@@ -12,3 +12,5 @@ Claude Code specifics:
   worktree needs.
 - Use your session ID prefix as the `ops/main-commit.sh` session label, for example
   `claude-190ddcd1`.
+- Never call `/Applications/BillieWeather Dev.app` or :3000 "updated" until `ops/dev-update.sh status`
+  shows the commit you mean as deployed. Development updates happen on commit, not on request.

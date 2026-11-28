@@ -51,11 +51,34 @@ create one. Exactly two runtime environments exist, and each runs a specific com
 
 | Environment | Source | App | Data |
 | --- | --- | --- | --- |
-| Development | the working tree of `main` (Rails :3000, identity-api :8100, Vite :1420, hot reload) | Dev app `com.billieweather.client.dev`, installed with `ops/install-dev.sh` | the synthetic Neon `development` branch, or the isolated local cluster; Dev SQLite only |
+| Development | the latest **committed** `main`, deployed automatically from a `git archive` snapshot (Rails :3000, identity-api :8100). The Vite preview on :1420 shows the working tree | Dev app `com.billieweather.client.dev`, built and installed automatically by `ops/dev-update.sh` | the synthetic Neon `development` branch; Dev SQLite only |
 | Production | an owner-approved `main` commit or `vX.Y.Z` tag, deployed **manually** by the owner | Stable app `com.billieweather.client`, built by `ops/release-build.sh` and installed by the owner | real data. Render auto-deploy is off, so a push to `main` never deploys |
 
 Never deploy to production, replace the installed Stable app, or touch real financial records from an
 AI session.
+
+## Automatic Development updates
+
+Completed work reaches Development by being committed on `main`. No one has to request a rebuild.
+When `refs/heads/main` moves, the commit hook starts `ops/dev-update.sh`. It builds Development Web
+and BillieWeather Dev.app from a `git archive` snapshot of that commit, so uncommitted work from any
+session is never included. It applies only additive migrations, and only to Neon `development` after
+verifying the database's identity. It restarts the Development services from the snapshot, checks
+their health, verifies the installed build number and embedded commit, and keeps the previous Dev.app
+and snapshot for recovery. Builds are serialized, and an unchanged commit is not rebuilt. Details:
+[docs/dual-mac/DEV_UPDATES.md](docs/dual-mac/DEV_UPDATES.md).
+
+- The owner has authorized routine Development builds, Development service reloads, and additive
+  Development migrations through this workflow. Do not ask the owner to approve them.
+- Do not run `ops/install-dev.sh` from the working tree, or stop or restart the managed :3000/:8100
+  services by hand. Either would install or serve unfinished work. Check `ops/dev-update.sh status`.
+  Use `ops/dev-update.sh run --force` to retry a fixed failure.
+- A migration that drops, renames, or rewrites data stops the update for review. Do not get around
+  that check.
+- Stable app releases, Production deploys, and pushes to GitHub always need the owner's explicit
+  approval for each one.
+- Preserve the owner's manual modifications and all existing user data. Dev app data lives outside
+  the bundle and survives updates.
 
 ## Testing without a QA environment
 
