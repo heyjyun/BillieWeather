@@ -45,6 +45,15 @@ runtimes exist: Development (with the Dev app) and Production (with the Stable a
 Migrations are append-only. Never edit or renumber a Rails or SQLite migration that is already on
 `main`.
 
+## Development updates are automatic
+
+Committing on `main` is the whole Development release step. The commit hook runs
+`ops/dev-update.sh`. It builds Development Web (:3000/:8100) and BillieWeather Dev.app from a
+`git archive` snapshot of the commit, applies additive migrations to Neon `development` only, and
+keeps the previous Dev.app for recovery. Check progress with `ops/dev-update.sh status`. Do not run
+`ops/install-dev.sh` from the working tree. See
+[docs/dual-mac/DEV_UPDATES.md](docs/dual-mac/DEV_UPDATES.md).
+
 ## Deployment
 
 A push to `main` does not deploy. Production deploys and Stable app releases are manual, owner-run
