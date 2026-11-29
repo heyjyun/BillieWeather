@@ -105,6 +105,7 @@ stage_migrate() {
 
 stage_deploy() {
   [[ -n "${BILLIE_RELEASE_APPROVAL:-}" ]] || { echo "set BILLIE_RELEASE_APPROVAL"; return 1; }
+  python3 -B ops/release_db.py ensure-signing-key
   # infrastructure.py verifies the Production pins read-only (owner URL from the Neon CLI, never printed).
   DATABASE_URL_UNPOOLED="$(python3 -c 'import sys; sys.dont_write_bytecode=True; sys.path.insert(0,"ops"); import release_db; print(release_db.production_url())')" \
     BILLIE_DB_ENV=production BILLIE_DB_HOST=ep-raspy-sound-bdlg3br7.c-8.us-east-2.aws.neon.tech BILLIE_DB_NAME=neondb \
