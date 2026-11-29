@@ -6,9 +6,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mergeOcrResults, parseOcrResult, type OcrResult } from "@billie/finance-core";
-import { draftFor, FIXTURES, IMAGE_CASES, score, table, TRUTH, type Score } from "./realEngine";
+import { buildVisionCli, draftFor, FIXTURES, IMAGE_CASES, score, table, TRUTH, VISION_SETUP_TIMEOUT, type Score } from "./realEngine";
 
-const SWIFT = join(__dirname, "../../src-tauri/ocr-apple");
 const OCR_PROCESS_OPTIONS = { encoding: "utf8", timeout: 25_000, killSignal: "SIGKILL" } as const;
 const available = process.platform === "darwin" && (() => {
   try {
@@ -24,12 +23,8 @@ describe.skipIf(!available)("Apple Vision (real engine)", () => {
   const scores: Score[] = [];
 
   beforeAll(() => {
-    const dir = mkdtempSync(join(tmpdir(), "billie-vision-"));
-    cli = join(dir, "billie-vision-cli");
-    execFileSync("xcrun", ["swiftc", "-O", join(SWIFT, "BillieVisionOCR.swift"), join(SWIFT, "cli/main.swift"), "-o", cli], {
-      stdio: "pipe", timeout: 170_000, killSignal: "SIGKILL",
-    });
-  }, 180_000);
+    cli = buildVisionCli(); // compiles, then prepares the models once (minutes on a cold cache, under a second warm)
+  }, VISION_SETUP_TIMEOUT);
 
   /** Runs the CLI with networking denied by the macOS sandbox: recognition must not need the network. */
   function recognize(files: string[], offline = true): OcrResult {

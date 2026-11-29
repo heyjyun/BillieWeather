@@ -1,11 +1,63 @@
 // Shared helpers for the real-engine OCR tests: ground truth, scoring, and the import pipeline
 // driven by a real engine's output. Synthetic fixtures only (test/ocr-fixtures/generate.py).
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Categorizer, commitPlan, createOcrDraft, decisionFor, reviseDraft, type ImportContext, type ImportDraft, type OcrEngine, type OcrImage, type OcrResult } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
 
 export const FIXTURES = join(__dirname, "../ocr-fixtures");
+
+/** beforeAll budget for buildVisionCli: compiling (up to 170 s), another worker's preparation (up to 300 s), then this one's (up to 300 s). */
+export const VISION_SETUP_TIMEOUT = 800_000;
+
+/**
+ * Compiles the exact Swift source the app links (src-tauri/ocr-apple) into a CLI and prepares Apple
+ * Vision's text models once, the way the app does (src-tauri/src/ocr/preparation.rs).
+ *
+ * The first recognition by an executable makes macOS compile the models for the Neural Engine
+ * (ANECompilerService, over XPC) and cache them in ~/Library/Caches/<executable name>/com.apple.e5rt.e5bundlecache,
+ * per OS build. Measured on Darwin 27.2: 62-93 s cold alone, 226 s cold inside a test run, 0.7 s warm. A
+ * process killed mid-compile throws the work away and leaves a *.tmp.* bundle, so the 25 s per-call limits
+ * on a cold cache failed on every run, forever. The name stays "billie-vision-cli" so every temporary build
+ * shares one cache, and one worker prepares at a time so the others find it warm instead of compiling again.
+ */
+export function buildVisionCli(): string {
+  const swift = join(__dirname, "../../src-tauri/ocr-apple");
+  const cli = join(mkdtempSync(join(tmpdir(), "billie-vision-")), "billie-vision-cli");
+  execFileSync("xcrun", ["swiftc", "-O", join(swift, "BillieVisionOCR.swift"), join(swift, "cli/main.swift"), "-o", cli], {
+    stdio: "pipe", timeout: 170_000, killSignal: "SIGKILL",
+  });
+  withLock(join(tmpdir(), "billie-vision-prepare.lock"), () => {
+    const prepared = JSON.parse(execFileSync(cli, ["en-US,zh-Hans,zh-Hant", join(FIXTURES, "zh-cn.png")], {
+      encoding: "utf8", timeout: 300_000, killSignal: "SIGKILL",
+    })) as { errors?: unknown[] };
+    if (prepared.errors?.length) throw new Error(`Apple Vision could not prepare its models: ${JSON.stringify(prepared.errors)}`);
+  });
+  return cli;
+}
+
+/** A lock shared by test workers (separate processes); a lock left by a killed worker expires. */
+function withLock(path: string, work: () => void): void {
+  const expires = 15 * 60_000;
+  for (;;) {
+    try {
+      mkdirSync(path);
+      break;
+    } catch {
+      try {
+        if (Date.now() - statSync(path).mtimeMs > expires) rmSync(path, { recursive: true, force: true });
+      } catch { /* released meanwhile */ }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+    }
+  }
+  try {
+    work();
+  } finally {
+    rmSync(path, { recursive: true, force: true });
+  }
+}
 
 export interface TruthRow { date: string; description: string; amountMinor: number; balanceMinor: number }
 export interface Truth { currency: string; opening: number; rows: TruthRow[]; pages?: string[]; variant?: string }
