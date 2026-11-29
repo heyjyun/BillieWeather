@@ -105,7 +105,8 @@ sections link to the existing Automation section. All strings exist in all six l
 | `test/services/ai/runtime_test.rb` (adapters, streaming, cancellation, retries, error mapping, routing, no silent switch, fallbacks, local-only, consent, isolation, encryption, SSRF, catalog statuses, cost, limits, entitlements, routing tables, billing, tools, agent, prompt-injection fixture) | 25 tests pass. Any network access a test did not stub fails. |
 | `test/controllers/ai_settings_controller_test.rb` (Settings page, connect and verify, refused providers, cross-user access, preferences and privacy, subscribe without charge, client API without secrets, admin access and configuration, agent proposal → confirmed execution) | 9 tests pass |
 | Existing AI suites (Insights, Ask Billie, Categorize, localized workflow) | Pass. The tests that check payloads show the OpenAI request body is unchanged. |
-| Full Rails suite | See the commit message for the run that went with this change |
+| Full Rails suite (the tree committed as `9ec5bfc`) | 1012 tests, 35435 assertions, 0 failures, 0 errors, 2 skips that predate this work |
+| Development deployment | Migration applied to Neon `development`. The first automatic update failed at the Web health check; see [the handoff](../handoff/ai-runtime-codex-handoff.md) §8 |
 
 **Not verified** (no real credentials or servers were used, and every provider was simulated):
 real calls to OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, Ollama, LM Studio, llama.cpp and
