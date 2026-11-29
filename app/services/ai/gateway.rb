@@ -5,7 +5,7 @@ module Ai
   # and records every attempt (UsageMeter). Approved fallbacks are tried only after a transient
   # failure (unavailable, timeout, rate limit, quota).
   module Gateway
-    Result = Data.define(:response, :target) do
+    Result = Data.define(:response, :target, :usage_event_ids) do
       def text = response.text
       def provider_name = target.name
     end
@@ -18,6 +18,7 @@ module Ai
       targets = targets.select { |candidate| candidate.same_connection?(target) } if target
       raise Error, :not_configured if targets.empty?
       last_error = nil
+      usage_event_ids = []
       targets.each_with_index do |target, index|
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
@@ -29,6 +30,7 @@ module Ai
           routed = request.with(model: target.model, reasoning_effort: effort)
           adapter = target.adapter
           reservation = UsageMeter.reserve!(user: user, target: target, request: routed, adapter: adapter, stream: !!on_delta)
+          usage_event_ids << reservation.id
         rescue Error => error
           error.provider_name = target.name
           UsageMeter.blocked!(user: user, target: target, task: request.task, error: error)
@@ -43,7 +45,7 @@ module Ai
           end
           response = adapter.complete(routed, cancel: cancel, &stream)
           UsageMeter.finish!(user: user, reservation: reservation, target: target, response: response, duration_ms: elapsed(started), attempts: adapter.attempts)
-          return Result.new(response: response, target: target)
+          return Result.new(response: response, target: target, usage_event_ids: usage_event_ids)
         rescue Error => error
           error.provider_name = target.name
           UsageMeter.finish!(user: user, reservation: reservation, target: target, error: error, duration_ms: elapsed(started), attempts: adapter.attempts)

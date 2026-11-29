@@ -285,6 +285,13 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     get finance_settings_path
     assert_select "#settings-rules", /synthetic grocery/
     assert_select "#settings-rules", {text: /private merchant/, count: 0}
+    version = mine.cache_key_with_version
+    patch update_rule_finance_settings_path(rule_id: foreign.id), params: {category: "Shopping", version: version}
+    assert_response :not_found
+    patch update_rule_finance_settings_path(rule_id: mine.id), params: {category: "Shopping", version: version}
+    assert_equal "Shopping", mine.reload.category
+    patch update_rule_finance_settings_path(rule_id: mine.id), params: {category: "Food & dining", version: version}
+    assert_equal "Shopping", mine.reload.category
     delete remove_rule_finance_settings_path(rule_id: foreign.id)
     assert_response :not_found
     assert Finance::MerchantRule.exists?(foreign.id)

@@ -17,7 +17,11 @@ class Ai::BillingTest < ActiveSupport::TestCase
     provider.receive(user: user, checkout: checkout, sequence: 2, status: "active", **window)
     provider.receive(user: user, checkout: checkout, sequence: 3, status: "active", **window)
     assert_equal Ai::Plan::FREE, Ai::Entitlements.plan_for(user).key
-    assert_equal "past_due", Ai::Subscription.for(user).status
+    subscription = Ai::Subscription.for(user)
+    refute subscription.cancel!
+    refute subscription.resume!
+    assert_equal "past_due", subscription.reload.status
+    assert_equal Ai::Plan::FREE, subscription.effective_plan.key
     assert_raises(Ai::Error) { provider.receive(user: other, checkout: checkout, sequence: 4, status: "active", **window) }
     assert_nil Ai::Subscription.find_by(user: other)
     provider.receive(user: user, checkout: checkout, sequence: 4, status: "active", **window)

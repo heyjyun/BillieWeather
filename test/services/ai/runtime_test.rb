@@ -147,6 +147,22 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal %w[Hel lo], deltas
   end
 
+  test "a server without credential keys refuses stored and new secrets" do
+    connection = connect(@user, "openai")
+    options = Rails.application.config.x
+    original = options.ai_credentials_available
+    begin
+      options.ai_credentials_available = false
+      assert_nil connection.api_key
+      refute connection.ready?
+      new_connection = @user.ai_connections.build(provider: "openai", model: "m", secret: "synthetic-only")
+      refute new_connection.save
+      assert new_connection.errors[:base].present?
+    ensure
+      options.ai_credentials_available = original
+    end
+  end
+
   test "legacy built-in overrides fail before credentials are sent" do
     connection = connect(@user, "openai")
     connection.update_column(:base_url, "https://example.org/v1")
@@ -466,6 +482,10 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
   test "a selected skill restricts both discovery and execution" do
     tools = tools_for(@user, skill: "billie-import")
     assert_equal ["billie_inbox"], tools.definitions.pluck(:name)
+    export = Ai::Skills.openclaw_markdown("billie-import")
+    assert_includes export, "name: billie-import"
+    assert_includes export, "billie_inbox"
+    refute_includes export, "billie_transactions_exclude"
     assert_equal({statement_drafts: 0, receipts: 0}, tools.call("billie_inbox", {})[:data])
     assert_equal({error: "unknown_tool"}, tools.call("billie_financial_summary", {}))
     assert_equal({error: "unknown_tool"}, tools.call("billie_transactions_exclude", {}))

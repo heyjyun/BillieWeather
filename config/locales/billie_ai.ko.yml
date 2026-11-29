@@ -92,6 +92,10 @@ ko:
         manage_connection: "연결 관리"
         agent_target: "게이트웨이 에이전트"
       settings:
+        scheduled_review: "재무 검토"
+        review_daily: "매일"
+        review_weekly: "매주"
+        review_monthly: "매월"
         inbox: "재무 수신함"
         agent_read_only: "Ask Billie를 읽기 전용으로 제한"
         routing_disabled: "사용 안 함"

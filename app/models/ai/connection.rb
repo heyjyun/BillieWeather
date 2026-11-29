@@ -16,7 +16,7 @@ module Ai
     validates :label, length: {maximum: 60}
     validates :model, length: {maximum: 120}, format: {with: /\A[\w.:\/@+-]*\z/}, allow_blank: true
     validates :base_url, length: {maximum: 300}
-    validates :secret, length: {maximum: MAX_SECRET}
+    validates :secret, length: {maximum: MAX_SECRET}, if: :credential_storage_available?
     validate :provider_requirements
 
     scope :usable, -> { where(revoked_at: nil).where.not(status: %w[revoked]) }
@@ -29,8 +29,10 @@ module Ai
     def effective_model = model.presence || definition.default_model
 
     # The stored secret, or nil when it can no longer be decrypted (keys rotated): treated as revoked.
+    def credential_storage_available? = Rails.application.config.x.ai_credentials_available == true
+
     def api_key
-      secret
+      secret if credential_storage_available?
     rescue ActiveRecord::Encryption::Errors::Decryption
       nil
     end
@@ -65,7 +67,11 @@ module Ai
       return unless ProviderCatalog.key?(provider)
       d = definition
       errors.add(:provider, I18n.t("billie.ai.settings.unavailable")) unless d.connectable?
-      errors.add(:secret, :blank) if d.requires_secret && !revoked? && secret.blank?
+      if !credential_storage_available? && (d.requires_secret || read_attribute_before_type_cast(:secret).present?)
+        errors.add(:base, I18n.t("billie.ai.errors.not_configured"))
+        return
+      end
+      errors.add(:secret, :blank) if d.requires_secret && !revoked? && api_key.blank?
       errors.add(:base_url, :blank) if d.custom_endpoint && endpoint.blank?
       # Built-in endpoints are trusted constants; a person-supplied one is checked here and again,
       # with the resolved address pinned, before every request (Adapters::Base).

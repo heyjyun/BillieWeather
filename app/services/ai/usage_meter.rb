@@ -23,8 +23,9 @@ module Ai
     def finish!(user:, reservation:, target:, response: nil, error: nil, duration_ms:, attempts:)
       input = response&.input_tokens
       output = response&.output_tokens
-      reported = [input, output].all? { |tokens| tokens.is_a?(Integer) && tokens >= 0 }
-      model = response&.model.presence&.first(120) || target.model
+      reported = [input, output].all? { |tokens| tokens.is_a?(Integer) && tokens.between?(0, 2_147_483_647) }
+      returned_model = response&.model
+      model = (returned_model.first(120) if returned_model.is_a?(String) && returned_model.present?) || target.model
       cost = estimated_cost(target, model, input, output) if reported
       if reported && cost.nil? && model != target.model
         cost = estimated_cost(target, target.model, input, output)

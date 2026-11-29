@@ -447,6 +447,27 @@
       return button;
     }
 
+    function showMonthlySummary(answer, summary) {
+      if (!summary || !Array.isArray(summary.monthly) || !summary.monthly.length) return;
+      var table = document.createElement("table");
+      table.className = "bw-table";
+      table.createCaption().textContent = summary.currency;
+      var header = table.createTHead().insertRow();
+      var columns = ["month", "income", "expenses", "net"];
+      columns.forEach(function (key) {
+        var cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = root.dataset[key];
+        header.appendChild(cell);
+      });
+      var body = table.createTBody();
+      summary.monthly.forEach(function (month) {
+        var row = body.insertRow();
+        columns.forEach(function (key) { row.insertCell().textContent = month[key]; });
+      });
+      answer.appendChild(table);
+    }
+
     function showProposal(answer, proposal) {
       var plan = proposal.plan;
       if (!plan || !plan.fingerprint || !plan.planId || !Array.isArray(plan.operations)) return;
@@ -529,6 +550,16 @@
           messages.push({ role: "assistant", content: result.data.answer, provider: result.data.provider });
           persist();
           var answer = bubble("assistant", result.data.answer, false, result.data.provider);
+          showMonthlySummary(answer, result.data.monthly_summary);
+          var usage = result.data.usage;
+          if (usage && Number.isSafeInteger(usage.tokens)) {
+            var meter = document.createElement("small");
+            meter.className = "bw-caption";
+            meter.textContent = root.dataset.tokens + " · " + usage.tokens;
+            if (Number.isSafeInteger(usage.estimated_cost_micros))
+              meter.textContent += " · " + root.dataset.cost + " USD " + (usage.estimated_cost_micros / 1000000).toFixed(6);
+            answer.appendChild(meter);
+          }
           (result.data.sources || []).forEach(function (source) {
             if (typeof source.url !== "string" || !/^\/[^/\\]/.test(source.url)) return;
             var link = document.createElement("a");

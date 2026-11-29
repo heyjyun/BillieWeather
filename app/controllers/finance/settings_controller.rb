@@ -1,6 +1,6 @@
 module Finance
   class SettingsController < BaseController
-    before_action :load_user, except: :remove_rule
+    before_action :load_user, except: [:remove_rule, :update_rule]
 
     def show
     end
@@ -89,6 +89,15 @@ module Finance
     rescue => error
       Rails.logger.warn("Password reset email could not be sent: #{error.class}")
       redirect_to finance_settings_path, status: :see_other, alert: t("billie.account.password_reset_failed")
+    end
+
+    def update_rule
+      rule = current_user.finance_merchant_rules.find(params[:rule_id])
+      message = rule.with_lock do
+        next t("billie.ai.ask.stale") unless params[:version] == rule.cache_key_with_version
+        rule.errors.full_messages.to_sentence unless rule.update(category: params[:category])
+      end
+      redirect_to finance_settings_path(anchor: "settings-rules"), status: :see_other, alert: message
     end
 
     def remove_rule

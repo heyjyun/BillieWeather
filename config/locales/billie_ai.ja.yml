@@ -92,6 +92,10 @@ ja:
         manage_connection: "接続を管理"
         agent_target: "ゲートウェイのエージェント"
       settings:
+        scheduled_review: "家計レビュー"
+        review_daily: "毎日"
+        review_weekly: "毎週"
+        review_monthly: "毎月"
         inbox: "財務受信箱"
         agent_read_only: "Ask Billie を読み取り専用にする"
         routing_disabled: "無効"

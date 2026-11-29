@@ -23,7 +23,7 @@ module Ai
 
     def self.allowance_usage(events)
       tokens, cost, requests = events.pick(
-        Arel.sql("COALESCE(SUM(COALESCE(accounted_tokens, input_tokens + output_tokens)), 0)"),
+        Arel.sql("COALESCE(SUM(COALESCE(accounted_tokens, input_tokens::bigint + output_tokens)), 0)"),
         Arel.sql("COALESCE(SUM(COALESCE(accounted_cost_micros, cost_micros)), 0)"),
         Arel.sql("COUNT(*)")
       )

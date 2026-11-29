@@ -13,11 +13,11 @@ module Ai
       def build(request, stream:)
         body = {model: request.model, max_tokens: request.max_output_tokens, messages: request.messages.map { |message| wire_message(message) }}
         body[:system] = request.instructions if request.instructions.present?
+        @structured = request.schema&.fetch(:name)
         tools = request.tools.map { |tool| {name: tool[:name], description: tool[:description].to_s, input_schema: tool[:parameters]} }
         if request.schema
           tools << {name: request.schema[:name], description: "Return the result.", input_schema: request.schema[:schema]}
           body[:tool_choice] = {type: "tool", name: request.schema[:name]}
-          @structured = request.schema[:name]
         end
         body[:tools] = tools if tools.any?
         body[:stream] = true if stream
@@ -43,6 +43,7 @@ module Ai
           next unless block.is_a?(Hash)
           if block["type"] == "text" then texts << block["text"].to_s
           elsif block["type"] == "tool_use"
+            raise Error, :invalid_result unless block["input"].is_a?(Hash)
             if block["name"] == @structured then texts << JSON.generate(block["input"] || {})
             else calls << {id: block["id"].to_s, name: block["name"].to_s, arguments: block["input"].is_a?(Hash) ? block["input"] : {}}
             end

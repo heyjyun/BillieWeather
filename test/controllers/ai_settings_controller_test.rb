@@ -139,6 +139,29 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["https://93.184.216.34/v1", "old-key", "active"], connection.reload.values_at(:base_url, :secret, :status)
   end
 
+  test "an optional local key stays bound to the approved endpoint" do
+    connection = @user.ai_connections.create!(provider: "ollama", model: "m", secret: "old-local-key", status: "active")
+    sign_in @user
+    get finance_settings_path
+    patch finance_ai_settings_connection_path(connection), params: {ai_connection: {base_url: "http://127.0.0.1:19000/v1"}}
+    assert_redirected_to finance_settings_path(anchor: "settings-ai-accounts")
+    assert_nil connection.reload.base_url
+  end
+
+  test "discovery rejects a missing model and disables an obsolete built-in override" do
+    connection = @user.ai_connections.create!(provider: "openai", model: "missing-model", secret: "test", status: "active")
+    sign_in @user
+    get finance_settings_path
+    stub_method(Net::HTTP, :new, Http.new(models_response)) do
+      post finance_ai_settings_verify_connection_path(connection)
+    end
+    assert_equal "error", connection.reload.status
+    connection.update_columns(base_url: "https://example.org/v1", status: "active")
+    post finance_ai_settings_verify_connection_path(connection)
+    assert_redirected_to finance_settings_path(anchor: "settings-ai-accounts")
+    assert_equal "error", connection.reload.status
+  end
+
   test "subscribing never charges while no billing provider is active" do
     Ai::Plan.ensure_defaults!
     Ai::Plan.find_by!(key: "ai_plus").update!(active: true, price_cents: 999)
