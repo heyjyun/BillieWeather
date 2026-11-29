@@ -12,6 +12,7 @@ import type { TransactionFilter } from "../commands/handlers";
 import { organizeRows } from "../services/organize";
 import { statementObservations } from "../services/statementObservations";
 import { localSources, currencyLookup } from "../overview/local";
+import { ASSISTANT_VISIBILITY } from "../overview/model";
 
 type Go = (page: Page, focus?: string | null, filter?: TransactionFilter, intent?: TransactionIntent) => void;
 export function NextStep({page, focus, go}: {page: Page; focus: string | null; go: Go}) {
@@ -38,8 +39,11 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
     let active = true;
     const run = () => void sync().then(() => { if (active) setVersion(n => n + 1); }).catch(() => {});
     run();
+    // Re-read the preference when the Overview's Customize panel or the bar's menu shows or hides it.
+    const changed = () => setVersion(n => n + 1);
     window.addEventListener("online", run);
-    return () => { active = false; window.removeEventListener("online", run); };
+    window.addEventListener(ASSISTANT_VISIBILITY, changed);
+    return () => { active = false; window.removeEventListener("online", run); window.removeEventListener(ASSISTANT_VISIBILITY, changed); };
   }, [store, ownerKey, getToken, syncEnabled]);
 
   useEffect(() => {
@@ -106,7 +110,7 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
   }, [page,focus,slot,version,store,accounts,currency,transactions,statements,locale]);
   const panel = <div ref={root} />;
   return <>{slot?.isConnected ? createPortal(panel,slot) : panel}{page === "settings" && settings && <section className="bw-panel">
-    <h2>{labels[locale].next}</h2>{(["enabled","organization","planning"] as const).map(key => <label className="bw-checkbox-card" key={key}>
+    <h2>{labels[locale].bar}</h2>{(["enabled","organization","planning"] as const).map(key => <label className="bw-checkbox-card" key={key}>
       <input type="checkbox" checked={settings[key] !== false} onChange={async e => {
         const value = e.target.checked;
         try { await saveAssistantChoice(store,key,value); setSettings(old => ({...old,[key]:value})); setError(""); void sync().catch(() => {}); }

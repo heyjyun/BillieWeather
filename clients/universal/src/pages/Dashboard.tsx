@@ -1,12 +1,13 @@
 import { dayPart, personalize } from "../services/greeting";
 import { localToday } from "@billie/finance-core";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { NicknamePrompt } from "../components/NicknamePrompt";
 import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
 import { Overview } from "../overview/Overview";
 import { localSources } from "../overview/local";
+import { assistantState, saveAssistantChoice, syncAssistantChoices } from "../services/assistantPreferences";
 import messages from "../overview/messages.json";
 import type { Action, Activity, Scope } from "../overview/model";
 import type { Page, TransactionIntent } from "../App";
@@ -19,11 +20,26 @@ export function Dashboard({
   go: (page: Page, part?: string | null, filter?: TransactionFilter, intent?: TransactionIntent) => void;
 }) {
   const finance = useFinance();
-  const { account } = useAccount();
+  const { account, getToken } = useAccount();
   const { m, locale } = useI18n();
   const c = messages[locale];
-  const { activeDatabaseId, databaseIds, databaseName, openStore, accounts, currency, ownerKey, statements } =
+  const { activeDatabaseId, databaseIds, databaseName, openStore, accounts, currency, ownerKey, statements, store, syncEnabled } =
     finance;
+  // Same preference as the bar's own "Hide" choice and Settings; synchronized like other choices.
+  const assistant = useMemo(
+    () =>
+      store
+        ? {
+            load: async () => (await assistantState(store)).enabled !== false,
+            save: async (enabled: boolean) => {
+              await saveAssistantChoice(store, "enabled", enabled);
+              const token = getToken?.();
+              if (token && ownerKey && syncEnabled) void syncAssistantChoices(store, token).catch(() => {});
+            },
+          }
+        : undefined,
+    [store, getToken, ownerKey, syncEnabled],
+  );
   const [names, setNames] = useState<Record<string, string | null>>({});
   const list = databaseIds.join("|");
   useEffect(() => {
@@ -88,11 +104,11 @@ export function Dashboard({
       name: a.unassigned ? m.ledger.accounts.unassigned : a.name,
       currency: a.currency ?? base,
     })),
+    // Each local database is a separate set of books on this device. The Overview offers them as
+    // ledgers only when there are several; one database is simply "the" ledger and is not shown.
     ledgers: databaseIds.map((id, i) => ({
       id,
-      name:
-        (id === activeDatabaseId ? databaseName : names[id]) ||
-        c.device + (databaseIds.length > 1 ? " " + (i + 1) : ""),
+      name: (id === activeDatabaseId ? databaseName : names[id]) || c.book + " " + (i + 1),
     })),
   };
   function navigate(action: Action, scope: Scope, category?: string, activity?: Activity) {
@@ -120,6 +136,7 @@ export function Dashboard({
         sources={sources}
         navigate={navigate}
         switchLedger={finance.switchDatabase}
+        assistant={assistant}
       />
       <NicknamePrompt ownerKey={ownerKey} />
     </>

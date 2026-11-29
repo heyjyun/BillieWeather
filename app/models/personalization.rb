@@ -21,9 +21,18 @@ module Personalization
     end
   end
 
+  # Nicknames that are themselves a greeting ("hello", "你好") would read "Good evening, hello!", so
+  # they get the plain form. Keep in sync with clients/universal/src/services/greeting.ts.
+  GREETING_WORDS = %w[hello hi hey hiya howdy yo hola bonjour hallo ciao 你好 您好 嗨 哈喽 こんにちは こんばんは おはよう 안녕 안녕하세요].freeze
+
+  def greeting_word?(name)
+    GREETING_WORDS.include?(name.to_s.downcase.gsub(/[[:punct:][:space:]！？。、，～~]+/, ""))
+  end
+
   # The localized message for `key` (e.g. :import_done or "forecast.gap"), with the nickname when there is one.
   def message(key, name: nil, **vars)
     name = name.to_s.squish.presence
+    name = nil if name && greeting_word?(name)
     form = name ? :named : :plain
     I18n.t("billie.personalization.#{key}.#{form}", **vars, name: name)
   end

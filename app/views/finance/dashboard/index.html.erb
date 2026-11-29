@@ -6,7 +6,7 @@
 <% else %>
   <% context = {
     locale: I18n.locale, greeting: personal_greeting, today: finance_today, owner: current_user.finance_owner_uid,
-    ledger: "web", ledgers: [{id: "web", name: current_user.cloud_database_name.presence || t("billie.overview.web_ledger")}],
+    ledger: "web", ledgers: [{id: "web", name: current_user.cloud_database_name.presence || t("billie.overview.web_ledger")}], periodExplicit: @period_explicit,
     currency: @profile.currency, currencies: @currencies,
     accounts: @accounts.map { |a| {id: a.id.to_s, name: a.display_name, currency: a.currency.presence || @profile.currency} },
     initial: {currency: @currency, account: @account&.id.to_s, period: {preset: @period.preset, startDate: @period.start_date, endDate: @period.end_date}}
@@ -17,7 +17,7 @@
     forecast: finance_forecast_path, insight: finance_insights_path, bills: finance_recurring_rules_path,
     budget: finance_budgets_path, report: finance_report_path
   } %>
-  <%= tag.div id: "financial-overview", data: {context: context.to_json, links: links.to_json, source: finance_dashboard_path(format: :json)} do %>
+  <%= tag.div id: "financial-overview", data: {context: context.to_json, links: links.to_json, source: finance_dashboard_path(format: :json), assistant: finance_next_steps_path, assistant_enabled: @profile.assistant_state.fetch("enabled", true) != false} do %>
     <h1><%= t("billie.modules.names.overview") %></h1>
     <p id="dashboard-greeting" data-day-part="<%= Personalization.day_part(personal_time) %>"><%= personal_greeting %></p>
     <%= link_to t("billie.export.button"), finance_report_path(preset: @period.preset, start_date: @period.start_date, end_date: @period.end_date), id: "dashboard-export-report" unless @account || @currency != @profile.currency %>

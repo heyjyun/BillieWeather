@@ -151,8 +151,8 @@ try {
   }
   if (process.env.ASSISTANT_SMOKE === "1") {
     assert.equal(populated,false);
-    await p.getByText("Add your first account to organize your financial records.").waitFor();
-    await p.getByRole("button",{name:"Review",exact:true}).click();
+    await p.getByText("Let's organize your finances.").waitFor();
+    await p.getByRole("button",{name:"Add account",exact:true}).click();
     if (process.env.ASSISTANT_OCR === "1") {
       const bank = await ctx.newPage();
       await bank.setContent('<body style="background:white;color:black;font:32px Arial;padding:30px"><p>Chase credit card</p><p>Current balance $50.00</p><p>Credit limit $900.00</p></body>');

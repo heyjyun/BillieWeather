@@ -89,7 +89,11 @@
     "missing": "No data yet",
     "device": "This device",
     "webLedger": "Web ledger",
-    "addSync": "Add & Sync"
+    "addSync": "Add & Sync",
+    "filters": "Financial filters",
+    "assistantBar": "AI Assistant Bar",
+    "assistantShow": "Show the AI Assistant Bar",
+    "book": "Ledger"
   },
   "zh-CN": {
     "title": "财务概览",
@@ -181,7 +185,11 @@
     "missing": "暂无数据",
     "device": "此设备",
     "webLedger": "网页账本",
-    "addSync": "添加与同步"
+    "addSync": "添加与同步",
+    "filters": "财务筛选",
+    "assistantBar": "AI 助手栏",
+    "assistantShow": "显示 AI 助手栏",
+    "book": "账本"
   },
   "zh-TW": {
     "title": "財務概覽",
@@ -273,7 +281,11 @@
     "missing": "尚無資料",
     "device": "此裝置",
     "webLedger": "網頁帳本",
-    "addSync": "新增與同步"
+    "addSync": "新增與同步",
+    "filters": "財務篩選",
+    "assistantBar": "AI 助理列",
+    "assistantShow": "顯示 AI 助理列",
+    "book": "帳本"
   },
   "ja": {
     "title": "財務概要",
@@ -365,7 +377,11 @@
     "missing": "データなし",
     "device": "この端末",
     "webLedger": "ウェブ帳簿",
-    "addSync": "追加と同期"
+    "addSync": "追加と同期",
+    "filters": "財務フィルター",
+    "assistantBar": "AI アシスタントバー",
+    "assistantShow": "AI アシスタントバーを表示",
+    "book": "帳簿"
   },
   "ko": {
     "title": "재무 개요",
@@ -457,7 +473,11 @@
     "missing": "데이터 없음",
     "device": "이 기기",
     "webLedger": "웹 장부",
-    "addSync": "추가 및 동기화"
+    "addSync": "추가 및 동기화",
+    "filters": "재무 필터",
+    "assistantBar": "AI 어시스턴트 바",
+    "assistantShow": "AI 어시스턴트 바 표시",
+    "book": "장부"
   },
   "es": {
     "title": "Resumen financiero",
@@ -549,6 +569,10 @@
     "missing": "Sin datos",
     "device": "Este dispositivo",
     "webLedger": "Libro web",
-    "addSync": "Añadir y sincronizar"
+    "addSync": "Añadir y sincronizar",
+    "filters": "Filtros financieros",
+    "assistantBar": "Barra del asistente de IA",
+    "assistantShow": "Mostrar la barra del asistente de IA",
+    "book": "Libro"
   }
 }

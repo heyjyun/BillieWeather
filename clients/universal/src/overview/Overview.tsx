@@ -2,9 +2,10 @@ import { useFocusWhenLost } from "../hooks/useFocus";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PRESETS, resolvePeriod } from "@billie/finance-core";
 import { icons, type IconName } from "@billie/design-tokens";
-import type { PeriodPreset } from "@billie/shared-types";
+import type { Period, PeriodPreset } from "@billie/shared-types";
 import { Breakdown, Trend, type Formats } from "./charts";
 import { Editor, useLayout, type Copy } from "./layout";
+import { ASSISTANT_VISIBILITY } from "./model";
 import {
   dateMs,
   groupBalance,
@@ -253,35 +254,40 @@ function ScopeToolbar({
   onError: (failed: boolean) => void;
 }) {
   const [switching, setSwitching] = useState(false);
+  // A Ledger choice exists only for someone who keeps several separate books. Storage locations,
+  // devices and databases are never offered as financial filters (Settings → Database lists them).
+  const books = ctx.ledgers.length > 1;
   return (
-    <div className="fo-toolbar">
-      <label>
-        {c.ledger}
-        <select
-          aria-label={c.ledger}
-          value={ctx.ledger}
-          disabled={ctx.ledgers.length < 2 || switching}
-          onChange={async (e) => {
-            setSwitching(true);
-            onError(false);
-            try {
-              await switchLedger?.(e.target.value);
-            } catch {
-              onError(true);
-            } finally {
-              setSwitching(false);
-            }
-          }}
-        >
-          {ctx.ledgers.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {c.account}
+    <div className="fo-toolbar" role="group" aria-label={c.filters}>
+      {books && (
+        <label className="fo-ledger">
+          <span className="fo-sr">{c.ledger}</span>
+          <select
+            aria-label={c.ledger}
+            value={ctx.ledger}
+            disabled={switching}
+            onChange={async (e) => {
+              setSwitching(true);
+              onError(false);
+              try {
+                await switchLedger?.(e.target.value);
+              } catch {
+                onError(true);
+              } finally {
+                setSwitching(false);
+              }
+            }}
+          >
+            {ctx.ledgers.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="fo-account">
+        <span className="fo-sr">{c.account}</span>
         <select
           aria-label={c.account}
           value={scope.account}
@@ -303,7 +309,7 @@ function ScopeToolbar({
         </select>
       </label>
       <label>
-        {c.currency}
+        <span className="fo-sr">{c.currency}</span>
         <select
           aria-label={c.currency}
           value={scope.currency}
@@ -316,7 +322,7 @@ function ScopeToolbar({
         </select>
       </label>
       <label>
-        {c.range}
+        <span className="fo-sr">{c.range}</span>
         <select aria-label={c.range} value={preset} onChange={(e) => periodChoice(e.target.value as PeriodPreset)}>
           {PRESETS.map((p) => (
             <option key={p} value={p}>
@@ -329,18 +335,74 @@ function ScopeToolbar({
   );
 }
 
+// The date range someone last chose is kept per account on this device; "This month" otherwise.
+const periodKey = (owner: string) => "billie.overview.period.v1:" + encodeURIComponent(owner);
+function savedPeriod(owner: string, today: string): Period | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(periodKey(owner)) ?? "null");
+    if (!v || !(PRESETS as readonly string[]).includes(v.preset)) return null;
+    return resolvePeriod(v.preset, { today, startDate: v.startDate, endDate: v.endDate });
+  } catch {
+    return null;
+  }
+}
+function savePeriod(owner: string, period: Period) {
+  try {
+    const { preset, startDate, endDate } = period;
+    localStorage.setItem(
+      periodKey(owner),
+      JSON.stringify(preset === "custom" ? { preset, startDate, endDate } : { preset }),
+    );
+  } catch {
+    /* Private browsing or full storage: the choice applies to this visit only. */
+  }
+}
+// Shows or hides the AI Assistant Bar through the same preference as its own menu and Settings.
+function useAssistantSetting(assistant: Host["assistant"]) {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!assistant) return;
+    let live = true;
+    assistant.load().then(
+      (value) => live && setEnabled(value),
+      () => live && setEnabled(null),
+    );
+    const heard = (e: Event) => setEnabled((e as CustomEvent<{ enabled?: boolean }>).detail?.enabled !== false);
+    window.addEventListener(ASSISTANT_VISIBILITY, heard);
+    return () => {
+      live = false;
+      window.removeEventListener(ASSISTANT_VISIBILITY, heard);
+    };
+  }, [assistant]);
+  async function change(value: boolean) {
+    if (!assistant) return;
+    const before = enabled;
+    setEnabled(value);
+    setFailed(false);
+    try {
+      await assistant.save(value);
+      window.dispatchEvent(new CustomEvent(ASSISTANT_VISIBILITY, { detail: { enabled: value } }));
+    } catch {
+      setEnabled(before);
+      setFailed(true);
+    }
+  }
+  return { enabled: assistant ? enabled : null, change, failed };
+}
+
 export function Overview(host: Host) {
   const { context: ctx } = host;
   const heading = useFocusWhenLost<HTMLHeadingElement>();
   const c = messages[ctx.locale as keyof typeof messages] ?? messages.en;
-  const [scope, setScope] = useState<Scope>(
-    () =>
-      ctx.initial ?? {
-        account: "",
-        currency: ctx.currency,
-        period: resolvePeriod("all_time", { today: ctx.today }),
-      },
-  );
+  const [scope, setScope] = useState<Scope>(() => {
+    // An explicit range (a link or the address bar) wins; otherwise the saved choice, then This month.
+    const period =
+      ctx.initial && ctx.periodExplicit !== false
+        ? ctx.initial.period
+        : (savedPeriod(ctx.owner, ctx.today) ?? resolvePeriod("this_month", { today: ctx.today }));
+    return { account: ctx.initial?.account ?? "", currency: ctx.initial?.currency ?? ctx.currency, period };
+  });
   const [preset, setPreset] = useState<PeriodPreset>(scope.period.preset);
   const [dates, setDates] = useState({
     startDate: scope.period.startDate ?? "",
@@ -349,6 +411,7 @@ export function Overview(host: Host) {
   const [invalid, setInvalid] = useState(false);
   const [switchError, setSwitchError] = useState(false);
   const { layout, save, failed } = useLayout(ctx.owner);
+  const assistant = useAssistantSetting(host.assistant);
   const [editing, setEditing] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const src = useMemo(() => host.sources(scope), [host.sources, scope]);
@@ -381,6 +444,7 @@ export function Overview(host: Host) {
     };
   }, [scope.currency, ctx.locale]);
   function update(next: Scope) {
+    if (next.period !== scope.period) savePeriod(ctx.owner, next.period);
     setScope(next);
     host.scopeChanged?.(next);
   }
@@ -673,8 +737,10 @@ export function Overview(host: Host) {
       )}
       {invalid && <p role="alert">{c.invalid}</p>}
       {switchError && <p role="alert">{c.error}</p>}
-      {editing && <Editor c={c} layout={layout} save={save} close={close} />}{" "}
-      {failed && <p role="alert">{c.saveError}</p>}
+      {editing && (
+        <Editor c={c} layout={layout} save={save} close={close} assistant={assistant.enabled} setAssistant={assistant.change} />
+      )}
+      {(failed || assistant.failed) && <p role="alert">{c.saveError}</p>}
       <div className="fo-metrics">{layout.cards.map(metric)}</div>
       <div className="fo-widgets">
         {layout.order.filter(shown).map((id) => (

@@ -53,6 +53,8 @@ export interface Context {
   currencies: string[];
   accounts: AccountChoice[];
   initial?: Scope;
+  /** False when `initial.period` is only the server's default, so a saved range may replace it. */
+  periodExplicit?: boolean;
 }
 export interface Day {
   date: string;
@@ -112,7 +114,11 @@ export interface Host {
   navigate: (action: Action, scope: Scope, category?: string, activity?: Activity) => void;
   switchLedger?: (id: string) => Promise<void>;
   scopeChanged?: (scope: Scope) => void;
+  /** The AI Assistant Bar's visibility preference, shared with Settings and the bar's own menu. */
+  assistant?: { load: () => Promise<boolean>; save: (enabled: boolean) => Promise<void> };
 }
+/** Sent on window whenever the AI Assistant Bar is shown or hidden (public/next-steps.mjs uses the same name). */
+export const ASSISTANT_VISIBILITY = "billie:assistant-visibility";
 export const dateMs = (day: string) => Date.parse(day + "T00:00:00Z");
 export const shift = (day: string, n: number) => new Date(dateMs(day) + n * 86400000).toISOString().slice(0, 10);
 export const within = (date: string, p: Pick<Period, "startDate" | "endDate">) =>

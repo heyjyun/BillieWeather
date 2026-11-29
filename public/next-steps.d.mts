@@ -11,4 +11,6 @@ export function nextSteps(facts: NextFacts, page: string, state?: AssistantState
 export function resolvedChoices(facts: NextFacts,state: AssistantState): Array<[string,Feedback]>;
 export function selectSuggestion(text: string,items: Suggestion[]): Suggestion[];
 export function mountNext(root: HTMLElement, options: {facts: NextFacts; page: string; state: AssistantState; copy: Record<string,string>;
-  choose(item: Suggestion): void; save(key: string, value: Feedback, expected?: Feedback): Promise<void>}): void;
+  choose(item: Suggestion): void; save(key: string, value: Feedback | boolean, expected?: Feedback): Promise<void>}): void;
+export function actionLabel(item: Suggestion, copy: Record<string,string>): string;
+export const VISIBILITY_EVENT: "billie:assistant-visibility";

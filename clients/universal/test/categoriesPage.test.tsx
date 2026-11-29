@@ -87,6 +87,8 @@ it("adds a category, categorizes with AI after consent, and manages the category
 
   // Where the money goes: the dashboard splits spending by category and links to each one's details.
   await nav("Dashboard");
+  // The Overview opens on This month; the fixtures are older, so look at all time.
+  fireEvent.change(await screen.findByLabelText("Date range"), { target: { value: "all_time" } });
   const mix = within(await screen.findByRole("region", { name: "Spending breakdown" }));
   expect(await mix.findByText("$1,650.00")).toBeTruthy();
   const housing = await mix.findByRole("button", { name: "Housing" });
