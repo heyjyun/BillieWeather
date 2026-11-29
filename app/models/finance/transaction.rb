@@ -29,7 +29,10 @@ module Finance
     has_many :receipt_matches, class_name: "Finance::ReceiptMatch", foreign_key: :transaction_id, inverse_of: :finance_transaction
     has_one :recorded_receipt, class_name: "Finance::Receipt", foreign_key: :transaction_id, inverse_of: :entry
 
-    attr_readonly :original_description
+    def denominated_currency = source_currency.presence || statement&.currency.presence || bank_account&.currency
+
+    attr_readonly :original_description, :source_currency
+    before_validation(on: :create) { self.source_currency ||= statement&.currency.presence || bank_account&.currency }
 
     # Live rows: everything not in the trash and not set aside for the bank's row of the same purchase.
     # `included` rows count in income/expense totals. Every total, balance, report and forecast reads one of these.

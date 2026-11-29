@@ -26,6 +26,9 @@ class Finance::Fx::ValuationTest < ActiveSupport::TestCase
     quote = {from: "EUR", to: "USD", rate: "1.31", source: "receipt", on: @sheet.effective_on}
     confirmed = quote.merge(rate: "1.30", source: "user")
     assert_equal "131.00", @value.convert(**args, settlement: quote, confirmed: confirmed)[:converted_amount]
+    cross = @value.convert(amount: "100", from: "EUR", to: "CNY", settlement: quote)
+    assert_equal ["943.20", "settlement_and_reference", @sheet.id], cross.values_at(:converted_amount, :rate_type, :snapshot_id)
+    assert_equal "receipt", cross.dig(:transaction_rate, :source)
     assert_equal "130.00", @value.convert(**args, confirmed: confirmed)[:converted_amount]
     assert_equal "125.00", @value.convert(**args, settlement: quote.merge(to: "CAD"))[:converted_amount]
     assert_nil @value.convert(**args, settlement: quote.merge(on: "2030-01-01"))[:converted_amount]

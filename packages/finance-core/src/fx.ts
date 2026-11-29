@@ -137,3 +137,18 @@ export function fxPosition(holdings: FxHolding[], to: string, on: string, sheet:
   const known = {assets: display(assets), liabilities: display(debt), net_worth: display(net)};
   return {rows, missing, totals: missing ? null : known, known_totals: known};
 }
+
+// Revalue the opening quantities at closing rates. Differences use the same displayed
+// net-worth boundaries as the report, so the two changes add to the total exactly.
+export function fxPositionChange(opening: FxHolding[], closing: FxHolding[], to: string, on: string,
+  previous: FxSnapshot, latest: FxSnapshot) {
+  const first = fxPosition(opening, to, previous.effective_on, previous).totals;
+  const middle = fxPosition(opening, to, on, latest).totals;
+  const end = fxPosition(closing, to, on, latest).totals;
+  if (!first || !middle || !end) return null;
+  const [a, scale] = decimal(first.net_worth);
+  const [b] = decimal(middle.net_worth);
+  const [c] = decimal(end.net_worth);
+  return {from: previous.effective_on, fx_change: fixed(b - a, scale, units[to]),
+    balance_change: fixed(c - b, scale, units[to]), total_change: fixed(c - a, scale, units[to])};
+}

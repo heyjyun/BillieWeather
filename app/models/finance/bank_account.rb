@@ -17,6 +17,7 @@ module Finance
     validates :identity_key, format: {with: /\A[0-9a-f]{64}\z/}, uniqueness: {scope: :user_id}, if: -> { !manual? || identity_key.present? }
     validates :bank_name, presence: true, length: {maximum: 100}, unless: :manual?
     validates :bank_name, length: {maximum: 100}, allow_nil: true
+    validates :currency, inclusion: {in: Fx::Registry::UNITS.keys}, allow_nil: true, if: :will_save_change_to_currency?
     validates :name, presence: true, length: {maximum: 100}
     validates :last4, format: {with: /\A\d{4}\z/}, unless: :manual?
     validates :last4, format: {with: /\A\d{4}\z/}, allow_blank: true, if: :manual?
@@ -26,11 +27,19 @@ module Finance
     validate { errors.add(:account_subtype, :inclusion) if account_subtype && SUBTYPES[account_subtype] != account_type }
     validates :custom_name, length: {maximum: 60}, format: {with: /\A[^\p{Cc}]*\z/, message: :control_characters}, allow_nil: true
     validates :opening_balance, numericality: {greater_than: -10**13, less_than: 10**13}
+    validate do
+      if (will_save_change_to_opening_balance? || will_save_change_to_currency?) && (places = Fx::Registry::UNITS[currency])
+        amount = BigDecimal(opening_balance_before_type_cast.to_s, exception: false)
+        errors.add(:opening_balance, :invalid) if amount && (!amount.finite? || amount != amount.round([2, places].min))
+      end
+      errors.add(:currency, :invalid) if persisted? && currency_in_database.present? && will_save_change_to_currency?
+    end
     validates :credit_limit, numericality: {greater_than_or_equal_to: 0, less_than: 10**13}, allow_nil: true
     validates :statement_day, :due_day, numericality: {only_integer: true, in: 1..31}, allow_nil: true
     validates :note, length: {maximum: 500}
 
     before_validation { self.custom_name = custom_name.to_s.squish.presence }
+    before_validation(on: :create) { self.currency ||= user&.finance_profile&.currency if manual? }
     before_validation :keep_legacy_kind
 
     scope :active, -> { where(archived_at: nil) }
@@ -130,14 +139,11 @@ module Finance
 
     # Assets, liabilities (positive amount owed) and net worth over accounts included in net worth.
     def self.net_worth_for(user, as_of: nil)
-      balances = balances_for(user, as_of: as_of)
-      assets = BigDecimal(0)
-      liabilities = BigDecimal(0)
-      where(user_id: user.id, include_in_net_worth: true).find_each do |account|
-        balance = balances[account.id] || 0
-        account.liability? ? (liabilities -= balance) : (assets += balance)
-      end
-      {assets: assets, liabilities: liabilities, net_worth: assets - liabilities}
+      currency = Fx::Preferences.new(user).read[:base_currency]
+      day = as_of || Time.current.in_time_zone(user.time_zone.presence || "America/Chicago").to_date
+      result = Fx::Portfolio.new(user: user, on: day).value(to: currency)
+      %i[assets liabilities net_worth].index_with { |key| result.dig(:totals, key)&.to_d }
+        .merge(currency: currency, missing: result[:missing])
     end
 
     private

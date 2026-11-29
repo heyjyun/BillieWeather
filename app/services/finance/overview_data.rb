@@ -11,7 +11,7 @@ module Finance
 
     def self.in_currency(rows, currency, base_currency)
       rows.left_outer_joins(:statement, :bank_account).where(
-        "COALESCE(finance_statements.currency, finance_bank_accounts.currency, ?) = ?", base_currency, currency
+        "COALESCE(finance_transactions.source_currency, finance_statements.currency, finance_bank_accounts.currency, ?) = ?", base_currency, currency
       )
     end
 
@@ -103,7 +103,7 @@ module Finance
         mixed_accounts = @user.finance_transactions.live.joins(:statement, :bank_account)
           .where("finance_statements.currency <> COALESCE(finance_bank_accounts.currency, ?)", @profile.currency)
           .distinct.pluck(:bank_account_id)
-        observed = (scoped.any? { |a| !a.manual? }) ? BalanceSync.summary(user: @user)[:accounts].index_by { |row| row[:account].id } : {}
+        observed = (scoped.any? { |a| !a.manual? }) ? BalanceSync.summary(user: @user, as_of: @today)[:accounts].index_by { |row| row[:account].id } : {}
         scoped.map do |a|
           from_statement = false
           amount = if (a.balance_pending? && a.manual?) || mixed_accounts.include?(a.id) || (a.opening_balance_on && a.opening_balance_on > @today)

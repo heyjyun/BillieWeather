@@ -25,11 +25,13 @@ module Finance
       all_transactions = all_transactions.where(bank_account_id: @account_id) if @account_id
       included = all_transactions.included
       profile = Profile.find_by(user_id: @user.id)
-      income_by_category = included.income_kind.group(:category).sum(:amount)
+      currency = Fx::Preferences.new(@user).read[:base_currency]
+      values = Fx::LedgerValues.new(currency: currency)
+      income_by_category = values.grouped(included.income_kind, :category)
       income = income_by_category.values.sum(BigDecimal(0))
       # A refund (positive, kind refund) reduces spending; a card repayment or transfer never counts.
-      expenses = -included.expense_kind.sum(:amount)
-      monthly = included.group(BOOKING_MONTH, :kind).sum(:amount)
+      expenses = -values.sum(included.expense_kind)
+      monthly = values.grouped(included, BOOKING_MONTH, :kind)
         .group_by { |(month, _kind), _amount| month }
         .sort_by(&:first)
         .map do |month, totals|
@@ -38,14 +40,18 @@ module Finance
           outgoing = -Domain::EXPENSE_KINDS.sum(BigDecimal(0)) { |kind| amounts_by_kind.fetch(kind, 0) }
           {month: month, income: incoming, expenses: outgoing, net: incoming - outgoing}
         end
-      categories = included.expense_kind.group(:category).sum(:amount)
+      categories = values.grouped(included.expense_kind, :category)
         .map { |name, amount| {name: name, amount: -amount} }
         .select { |category| category[:amount].positive? }
         .sort_by { |category| -category[:amount] }
 
       {
-        currency: profile&.currency || "USD",
-        current_balance: profile&.current_balance || BigDecimal(0),
+        currency: currency, missing_valuations: values.missing_ids.size,
+        current_balance: (if profile && profile.currency != currency
+          Fx::History.new.convert(on: Date.current, amount: profile.current_balance, from: profile.currency, to: currency)[:converted_amount]&.to_d
+        else
+          profile&.current_balance || BigDecimal(0)
+        end),
         income: income,
         expenses: expenses,
         net: income - expenses,

@@ -8,10 +8,12 @@ module Finance
   class LedgerReport
     DIMENSIONS = %w[category account merchant project tag].freeze
 
-    attr_reader :start_date, :end_date
+    attr_reader :start_date, :end_date, :currency, :valuation
 
     def initialize(user:, start_date: nil, end_date: nil)
       @user = user
+      @currency = Fx::Preferences.new(user).read[:base_currency]
+      @valuation = Fx::LedgerValues.new(currency: currency)
       @start_date = start_date
       @end_date = end_date
     end
@@ -23,11 +25,11 @@ module Finance
       scope
     end
 
-    def income_total = counted.income_kind.sum(:amount)
-    def expense_total = -counted.expense_kind.sum(:amount)
+    def income_total = valuation.sum(counted.income_kind)
+    def expense_total = -valuation.sum(counted.expense_kind)
 
-    def expense_by_category = sorted(counted.expense_kind.group(:category).sum(:amount).transform_values(&:-@))
-    def income_by_category = sorted(counted.income_kind.group(:category).sum(:amount))
+    def expense_by_category = sorted(valuation.grouped(counted.expense_kind, :category).transform_values(&:-@))
+    def income_by_category = sorted(valuation.grouped(counted.income_kind, :category))
 
     # {label => {income:, expense:}} for one dimension. Rows without a value are grouped under nil.
     # Category rows also carry `direct:` (the node's own entries) and `drill:` (it has children).
@@ -42,7 +44,7 @@ module Finance
       end
       scope = (dimension == "tag") ? counted.joins(:transaction_tags) : counted
       rows = Hash.new { |hash, label| hash[label] = {income: BigDecimal(0), expense: BigDecimal(0)} }
-      scope.group(key, :kind).sum(:amount).each do |(id, kind), amount|
+      valuation.grouped(scope, key, :kind).each do |(id, kind), amount|
         label = id && names[id]
         (Domain.counts_as(kind) == "income") ? (rows[label][:income] += amount) : (rows[label][:expense] -= amount)
       end
@@ -50,7 +52,7 @@ module Finance
     end
 
     def monthly
-      counted.order(:booked_on).pluck(:booked_on, :amount, :kind).group_by { |date, _, _| date.beginning_of_month }.map do |month, values|
+      valuation.grouped(counted, :booked_on, :kind).sort.map { |(date, kind), amount| [date, amount, kind] }.group_by { |date, _, _| date.beginning_of_month }.map do |month, values|
         income = values.sum(BigDecimal(0)) { |_, amount, kind| (Domain.counts_as(kind) == "income") ? amount : 0 }
         expense = -values.sum(BigDecimal(0)) { |_, amount, kind| (Domain.counts_as(kind) == "expense") ? amount : 0 }
         {month: month, income: income, expense: expense, net: income - expense}
@@ -58,19 +60,19 @@ module Finance
     end
 
     def net_worth
-      BankAccount.net_worth_for(@user, as_of: @end_date)
+      @net_worth ||= Fx::Portfolio.new(user: @user, on: [@end_date || Date.current, Date.current].min).value(to: currency)
     end
-
-    private
 
     def tree
       @tree ||= CategoryTree.new(@user)
     end
 
+    private
+
     def by_category(node = nil)
       focus = node && tree.node(node)
       rows = Hash.new { |hash, label| hash[label] = {income: BigDecimal(0), expense: BigDecimal(0), direct: false, drill: false} }
-      counted.group(:category, :kind).sum(:amount).each do |(category, kind), amount|
+      valuation.grouped(counted, :category, :kind).each do |(category, kind), amount|
         label, direct = if focus
           path = tree.path_names(category)
           index = path.index(focus.name)

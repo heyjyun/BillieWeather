@@ -25,6 +25,7 @@ export interface AccountRow {
   currency: string;
   /** Ledger-signed balance in minor units, or null when it is not known. */
   balance: number | null;
+  equivalent?: {converted_amount: string | null; converted_currency: string; freshness?: string; effective_on?: string} | null;
   archived: boolean;
   includeInNetWorth: boolean;
   /** "manual": created by hand; "imported": first seen on a statement. */

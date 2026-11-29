@@ -92,3 +92,18 @@ export async function syncFromWeb(store: FinanceStore, token: string, options: {
   await store.markWebChecked(data.version);
   return { status: "updated", result };
 }
+
+
+export interface FxPreferences {
+  base_currency: string;
+  fx_auto_refresh: boolean;
+  fx_show_original: boolean;
+  fx_show_change: boolean;
+}
+
+export const fetchFx = (token: string) => get<{
+  preferences: FxPreferences;
+  snapshot: import("@billie/finance-core").FxSnapshot | null;
+  synchronized_at: string | null;
+  last_success: string | null;
+}>("/fx", token);

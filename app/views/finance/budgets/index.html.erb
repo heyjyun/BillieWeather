@@ -20,7 +20,7 @@
           <tr class="bw-budget-<%= status[:level] %>">
             <td><strong><%= budget.project ? "#{t("billie.ledger.fields.project")}: #{budget.project.name}" : (budget.category.present? ? finance_label(budget.category) : t("billie.ledger.budgets.total")) %></strong><small class="bw-muted"><%= finance_date(status[:from]) %> – <%= finance_date(status[:to]) %></small></td>
             <td><%= t("billie.ledger.budgets.periods.#{budget.period}") %></td>
-            <td class="bw-text-right bw-nowrap"><%= finance_money(status[:spent], @profile.currency) %></td>
+            <td class="bw-text-right bw-nowrap"><%= finance_money(status[:spent], @profile.currency) %><% if status[:missing].to_i.positive? %><small><%= t("billie.fx.known_only") %></small><% end %></td>
             <td class="bw-text-right bw-nowrap">
               <%= form_with url: finance_budget_path(budget), method: :patch, scope: :budget, data: {turbo: false}, class: "bw-inline-edit" do |form| %>
                 <%= form.label :amount, t("billie.ledger.budgets.limit"), class: "bw-sr-only", for: "budget-#{budget.id}" %><%= form.text_field :amount, value: budget.amount.to_s("F"), id: "budget-#{budget.id}", size: 8, inputmode: "decimal" %>

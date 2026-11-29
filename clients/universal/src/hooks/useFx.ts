@@ -1,0 +1,68 @@
+import { useEffect, useState } from "react";
+import { valuationCurrencies, type FxSnapshot } from "@billie/finance-core";
+import { useAccount } from "./useAccount";
+import { useFinance } from "./useFinance";
+import { FxCache } from "../services/fxCache";
+import { fetchFx, type FxPreferences } from "../services/webSync";
+
+function isPreference(value: unknown): value is FxPreferences {
+  if (!value || typeof value !== "object") return false;
+  const pref = value as Partial<FxPreferences>;
+  return typeof pref.base_currency === "string" && valuationCurrencies.includes(pref.base_currency) &&
+    [pref.fx_auto_refresh, pref.fx_show_original, pref.fx_show_change].every(field => typeof field === "boolean");
+}
+
+export function useFx() {
+  const { store, currency } = useFinance();
+  const { offline, getToken } = useAccount();
+  const token = offline ? null : getToken?.();
+  const [revision, reload] = useState(0);
+  const [result, setResult] = useState<{owner: typeof store; preferences: FxPreferences; sheet: FxSnapshot | null; previous: FxSnapshot | null; offline: boolean; lastSuccess: string | null}>();
+  useEffect(() => {
+    if (!store?.sql) return;
+    const cache = new FxCache(store.sql);
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      let prefs: FxPreferences = {base_currency: currency || "USD", fx_auto_refresh: true, fx_show_original: true, fx_show_change: false};
+      let lastSuccess: string | null = null;
+      let sheet: FxSnapshot | null = null;
+      let previous: FxSnapshot | null = null;
+      let disconnected = true;
+      try {
+        const saved = await store.ledger.setting("fx.preferences");
+        if (saved) {
+          const parsed: unknown = JSON.parse(saved);
+          if (isPreference(parsed)) prefs = parsed;
+        }
+        lastSuccess = await store.ledger.setting("fx.last_success");
+        sheet = await cache.asOf(new Date().toISOString().slice(0,10));
+        if (token && active) {
+          const remote = await fetchFx(token);
+          if (!active) return;
+          if (!isPreference(remote.preferences)) throw new Error("invalid_fx_preferences");
+          if (remote.snapshot && remote.synchronized_at) await cache.save(remote.snapshot, remote.synchronized_at);
+          prefs = remote.preferences;
+          lastSuccess = remote.last_success;
+          await store.sql.transaction([
+            {sql:"INSERT OR REPLACE INTO settings(key,value) VALUES('fx.preferences',?)",params:[JSON.stringify(prefs)]},
+            {sql:"INSERT OR REPLACE INTO settings(key,value) VALUES('fx.last_success',?)",params:[lastSuccess || ""]},
+          ]);
+          sheet = await cache.asOf(new Date().toISOString().slice(0,10));
+          disconnected = false;
+        }
+      } catch { /* The previously synchronized sheet remains usable offline. */ }
+      if (sheet && prefs.fx_show_change) {
+        const before = new Date(Date.parse(sheet.effective_on + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+        try { previous = await cache.asOf(before); } catch { /* Prior evidence may be unavailable offline. */ }
+      }
+      if (active) {
+        setResult({owner:store, preferences:prefs, sheet, previous, offline:disconnected, lastSuccess});
+        if (prefs.fx_auto_refresh) timer = setTimeout(() => void refresh(), 3600000);
+      }
+    };
+    void refresh();
+    return () => { active = false; clearTimeout(timer); };
+  }, [store, currency, token, revision]);
+  return {state: result?.owner === store ? result : undefined, token, refresh: () => reload(n => n + 1)};
+}

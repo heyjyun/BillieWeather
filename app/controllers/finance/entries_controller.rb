@@ -3,7 +3,7 @@ module Finance
   # by hand with the same model imports use. Deleting moves an entry to the trash (回收站), from where
   # it can be restored or, for manual entries, removed for good.
   class EntriesController < BaseController
-    PERMITTED = %i[kind amount booked_on occurred_at_time account_id to_account_id category merchant_id merchant_name project_id
+    PERMITTED = %i[kind destination_amount fee amount booked_on occurred_at_time account_id to_account_id category merchant_id merchant_name project_id
       tag_names note description refund_of_id excluded tax_review].freeze
 
     before_action :load_form_data, only: [:new, :preview_quick, :create, :edit, :update]
@@ -103,7 +103,8 @@ module Finance
         partner_account = to&.bank_account_id
         account_id = from&.bank_account_id
       end
-      {kind: entry.kind, amount: (entry.kind == "adjustment") ? entry.amount.to_s("F") : entry.amount.abs.to_s("F"), booked_on: entry.booked_on.iso8601,
+      {kind: entry.kind, amount: (entry.kind == "adjustment") ? entry.amount.to_s("F") : (from || entry).amount.abs.to_s("F"), booked_on: entry.booked_on.iso8601,
+       destination_amount: link&.fx_details&.dig("destination_amount"), fee: link&.fx_details&.dig("fee"),
        occurred_at_time: entry.occurred_at_time, account_id: account_id || entry.bank_account_id, to_account_id: partner_account,
        category: entry.category, merchant_id: entry.merchant_id, project_id: entry.project_id, tag_names: entry.tags.map(&:name).join(", "),
        note: entry.note, description: entry.description, excluded: entry.excluded, tax_review: entry.tax_review}

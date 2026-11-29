@@ -10,6 +10,7 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
   PROTECTED = [
     [:get, "/api/client/v1/account"], [:patch, "/api/client/v1/account"],
     [:get, "/api/client/v1/finance"], [:patch, "/api/client/v1/finance"], [:delete, "/api/client/v1/finance"],
+    [:get, "/api/client/v1/finance/fx"],
     [:get, "/api/client/v1/finance/statements"], [:post, "/api/client/v1/finance/statements"], [:delete, "/api/client/v1/finance/statements/1"],
     [:get, "/api/client/v1/finance/transactions"], [:get, "/api/client/v1/finance/rules"], [:get, "/api/client/v1/finance/categories"],
     [:post, "/api/client/v1/finance/categorize"], [:post, "/api/client/v1/finance/receipts"], [:get, "/api/client/v1/finance/receipts/1"],

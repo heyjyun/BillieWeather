@@ -1,0 +1,45 @@
+en:
+  billie:
+    fx:
+      available_funds: "Available funds"
+      profile_balance: "Entered cash balance"
+      cash_on_hand: "Cash on hand"
+      offline: Offline
+      save_error: Could not save currency preferences.
+      assets: Assets
+      liabilities: Liabilities
+      net_worth: Net worth
+      evidence: Transaction exchange-rate evidence
+      target: Quote currency
+      settlement: Actual settlement rate
+      confirmed: User-confirmed rate
+      tax_source: Download original amounts and conversion evidence
+      tax_note: Reference valuations are for record preparation. Filing rules depend on the jurisdiction.
+      pocket: Additional balance currency
+      received: Amount received in destination currency
+      fee: Fee included in source amount
+      known_only: Incomplete valuation. Totals include only amounts with known balances, currencies and rates.
+      fx_change: FX valuation change
+      heading: Currency & exchange rates
+      base: Reporting currency
+      position: Consolidated account balances
+      balances: Account balances
+      effective: Reference date
+      synced: Last successful synchronization
+      refresh: Refresh reference rates
+      unavailable: Reference rates are unavailable.
+      degraded: A rate provider is unavailable. See the effective date of the stored rates.
+      stale: Stale reference rates
+      partial:
+        one: "Incomplete valuation · %{count} balance could not be valued"
+        other: "Incomplete valuation · %{count} balances could not be valued"
+      fx_auto_refresh: Automatically refresh valuations
+      fx_show_original: Show original amounts
+      fx_show_change: Show FX valuation changes
+      warnings:
+        unsupported_currency: Unknown or unsupported currency
+        missing_amount: Unknown balance
+        missing_rate: Missing reference rate
+        prior_reference_date: Earlier reference date
+        observation_carried_forward: Earlier observation
+        stale_reference: Stale reference rate

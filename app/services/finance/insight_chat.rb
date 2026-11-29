@@ -112,6 +112,7 @@ module Finance
     def aggregate_data
       snapshot = Snapshot.new(user: @user).to_h
       profile = Profile.find_by(user: @user)
+      @currency_units = Fx::Registry::UNITS.fetch(snapshot.fetch(:currency))
       {
         today: Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date.iso8601,
         currency: snapshot.fetch(:currency),
@@ -125,7 +126,8 @@ module Finance
         period_end: snapshot[:period_end]&.iso8601,
         categories: snapshot.fetch(:categories).map { |category| {name: category.fetch(:name), amount: decimal_string(category.fetch(:amount))} },
         monthly: snapshot.fetch(:monthly).last(MONTHS).map { |month| {month: month.fetch(:month).iso8601, income: decimal_string(month.fetch(:income)), expenses: decimal_string(month.fetch(:expenses)), net: decimal_string(month.fetch(:net))} },
-        monthly_categories: monthly_categories,
+        monthly_categories: monthly_categories(snapshot.fetch(:currency)),
+        missing_valuations: snapshot.fetch(:missing_valuations),
         tax_country: profile&.tax_country.presence,
         tax_profile: profile&.tax_profile.presence
       }
@@ -133,9 +135,9 @@ module Finance
 
     # Spending per category per month for the last MONTHS months with data (same rules as Snapshot:
     # live, included, expense kinds; refunds reduce spending).
-    def monthly_categories
-      rows = Transaction.live.included.expense_kind.where(user_id: @user.id)
-        .group(Arel.sql("date_trunc('month', booked_on)::date"), :category).sum(:amount)
+    def monthly_categories(currency)
+      scope = Transaction.live.included.expense_kind.where(user_id: @user.id)
+      rows = Fx::LedgerValues.new(currency: currency).grouped(scope, Snapshot::BOOKING_MONTH, :category)
       by_month = rows.each_with_object(Hash.new { |hash, key| hash[key] = {} }) do |((month, category), amount), result|
         spent = -amount
         result[month.to_date][category] = spent if spent.positive?
@@ -146,10 +148,7 @@ module Finance
     end
 
     def decimal_string(value)
-      amount = BigDecimal(value.to_s).round(2)
-      amount = BigDecimal(0) if amount.zero? # never "-0.00"
-      whole, fraction = amount.to_s("F").split(".")
-      "#{whole}.#{fraction.to_s.ljust(2, "0")}"
+      Fx::Registry.fixed(BigDecimal(value.to_s).to_r, @currency_units)
     end
   end
 end

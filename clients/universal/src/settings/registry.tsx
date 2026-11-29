@@ -17,6 +17,7 @@ import { AccountSection, AppearanceSection, RulesSection } from "./accountSectio
 import { DataSection, DatabaseSection, SyncSection } from "./dataSections";
 import { AutomationSection, FeatureLibrarySection, ModuleSettingsSection } from "./featureSections";
 import { SidebarCustomizationSection } from "./SidebarCustomization";
+import { CurrencySection } from "./CurrencySection";
 import { AiAccountsSection } from "./aiSection";
 
 export type SettingsArea = "features" | "ai" | "database" | "data" | "sync" | "account" | "appearance" | "rules" | "modules";
@@ -46,6 +47,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: "feature-library", area: "features", render: (props) => <FeatureLibrarySection {...props} /> },
   { id: "sidebar", area: "features", render: (props) => <SidebarCustomizationSection {...props} /> },
   { id: "ai-accounts", area: "ai", render: () => <AiAccountsSection /> },
+  { id: "currency", area: "data", needsShell: true, render: () => <CurrencySection /> },
   { id: "database", area: "database", render: (props) => <DatabaseSection {...props} /> },
   { id: "data", area: "data", needsShell: true, render: (props) => <DataSection {...props} /> },
   { id: "sync", area: "sync", render: (props) => <SyncSection {...props} /> },

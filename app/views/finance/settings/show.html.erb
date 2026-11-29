@@ -27,6 +27,7 @@
   <%= render "finance/feature_library/manager", embedded: true, filter: "all" %>
   <%= render "finance/feature_library/sidebar_customization" %>
   <%= render "finance/ai_settings/sections", ai: Ai::SettingsView.new(current_user) %>
+  <%= render "finance/settings/currency" %>
   <%= render "finance/settings/workspace_tools" %>
   <section class="bw-panel" id="settings-profile" aria-labelledby="settings-profile-heading">
     <h2 id="settings-profile-heading"><%= t("billie.account.profile_heading") %></h2>

@@ -16,6 +16,19 @@ module Finance
         end
       end
 
+      # One request per distinct day across books. Retry dates without a successful archive
+      # according to persistent backoff; successful weekend fallbacks also satisfy that date.
+      def pending_history(on:, limit: 7)
+        Transaction.live.included.where(booked_on: ...on)
+          .where("NOT EXISTS (SELECT 1 FROM finance_fx_snapshots WHERE effective_on = finance_transactions.booked_on)")
+          .where(<<~SQL.squish)
+            NOT EXISTS (SELECT 1 FROM finance_fx_sync_states
+              WHERE id = to_char(finance_transactions.booked_on, 'YYYY-MM-DD')
+              AND (details ? 'succeeded_at' OR (details->>'retry_after')::timestamptz > CURRENT_TIMESTAMP))
+          SQL
+          .distinct.order(booked_on: :desc).limit(limit).pluck(:booked_on)
+      end
+
       def health(key) = State.find_by(id: key)&.details
 
       def record(key, details)

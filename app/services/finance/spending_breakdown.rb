@@ -21,6 +21,7 @@ module Finance
 
     def initialize(user:)
       @user = user
+      @values = Fx::LedgerValues.new(currency: Fx::Preferences.new(user).read[:base_currency])
     end
 
     # Category names that own a color, in slot order.
@@ -52,7 +53,7 @@ module Finance
         named << part(OTHER, "other", rest.values.sum(BigDecimal(0)), total).merge(members: members)
       end
       named << part(UNCATEGORIZED, "uncategorized", totals[UNCATEGORIZED], total) if totals[UNCATEGORIZED]
-      {total: total, parts: named}
+      {total: total, parts: named}.tap { |result| result[:missing_valuations] = @values.missing_ids.size if @values.missing_ids.any? }
     end
 
     # Spending per calendar month for the latest `months` months that have counted
@@ -62,7 +63,7 @@ module Finance
       window = month_window(months)
       return [] if window.empty?
       sums = Hash.new { |hash, key| hash[key] = Hash.new(BigDecimal(0)) }
-      within(spending, window.first, window.last.end_of_month).pluck(:booked_on, :category, :amount).each do |date, stored, amount|
+      @values.grouped(within(spending, window.first, window.last.end_of_month), :booked_on, :category).each do |(date, stored), amount|
         category = tree.root_of(stored)
         key = if palette.include?(category)
           category
@@ -88,7 +89,8 @@ module Finance
       window = month_window(months)
       return {months: [], average: nil, latest: nil} if window.empty?
       sums = Hash.new(BigDecimal(0))
-      within(spending.where(category: tree.subtree(name)), window.first, window.last.end_of_month).pluck(:booked_on, :amount).each do |date, amount|
+      scope = within(spending.where(category: tree.subtree(name)), window.first, window.last.end_of_month)
+      @values.grouped(scope, :booked_on).each do |date, amount|
         sums[date.beginning_of_month] -= amount
       end
       rows = window.map { |month| {month: month, amount: sums[month]} }
@@ -100,7 +102,7 @@ module Finance
     # Where a category's money went, biggest merchants first.
     def top_merchants(name, limit: MERCHANT_LIMIT)
       totals = Hash.new { |hash, key| hash[key] = {amount: BigDecimal(0), count: 0} }
-      spending.where(category: tree.subtree(name)).pluck(:description, :amount).each do |description, amount|
+      @values.grouped(spending.where(category: tree.subtree(name)), :description, :id).each do |(description, _id), amount|
         key = Categorizer.merchant_key(description) || description.to_s.strip.downcase
         totals[key][:amount] -= amount
         totals[key][:count] += 1
@@ -132,7 +134,7 @@ module Finance
 
     # Spending per top-level category (subcategories counted in their root).
     def totals_by_category(scope)
-      scope.group(:category).sum(:amount).each_with_object(Hash.new(BigDecimal(0))) { |(name, amount), totals| totals[tree.root_of(name)] -= amount }
+      @values.grouped(scope, :category).each_with_object(Hash.new(BigDecimal(0))) { |(name, amount), totals| totals[tree.root_of(name)] -= amount }
         .select { |_name, amount| amount.positive? }
     end
 

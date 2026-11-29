@@ -6,7 +6,7 @@ module Finance
 
     belongs_to :user
     validates :name, presence: true, length: {maximum: 60}
-    validates :base_currency, inclusion: {in: Finance::Profile::CURRENCIES}
+    validates :base_currency, inclusion: {in: Fx::Registry::SELECTABLE}
     validates :book_type, inclusion: {in: %w[personal business]}
     validates :month_start_day, numericality: {only_integer: true, in: 1..28}
 

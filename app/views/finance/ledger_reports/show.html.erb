@@ -11,12 +11,14 @@
   <% end %>
   <p class="bw-caption"><%= @period.start_date ? "#{finance_date(@period.start_date)} – #{finance_date(@period.end_date)}" : t("billie.ledger.report.presets.all_time") %></p>
 </section>
-<% income = @report.income_total %><% expense = @report.expense_total %><% worth = @report.net_worth %>
+<% income = @report.income_total %><% expense = @report.expense_total %><% position = @report.net_worth; worth = position[:totals] %>
+<% missing = @report.valuation.missing_ids.size + position[:missing] + (@monthly_missing || 0) %>
+<% if missing.positive? %><p role="status"><%= t("billie.fx.known_only") %></p><% end %>
 <div class="bw-metrics bw-section-gap" id="report-metrics">
-  <div class="bw-metric"><span><%= t("billie.ledger.report.income") %></span><strong><%= finance_money(income, @profile.currency) %></strong></div>
-  <div class="bw-metric"><span><%= t("billie.ledger.report.spending") %></span><strong><%= finance_money(expense, @profile.currency) %></strong></div>
-  <div class="bw-metric"><span><%= t("billie.ledger.report.net") %></span><strong><%= finance_money(income - expense, @profile.currency) %></strong></div>
-  <div class="bw-metric bw-metric-mint"><span><%= t("billie.ledger.accounts.net_worth") %></span><strong><%= finance_money(worth[:net_worth], @profile.currency) %></strong></div>
+  <div class="bw-metric"><span><%= t("billie.ledger.report.income") %></span><strong><%= finance_money(income, @report.currency) %></strong></div>
+  <div class="bw-metric"><span><%= t("billie.ledger.report.spending") %></span><strong><%= finance_money(expense, @report.currency) %></strong></div>
+  <div class="bw-metric"><span><%= t("billie.ledger.report.net") %></span><strong><%= finance_money(income - expense, @report.currency) %></strong></div>
+  <div class="bw-metric bw-metric-mint"><span><%= t("billie.ledger.accounts.net_worth") %></span><strong><%= worth ? finance_money(worth[:net_worth], @report.currency) : "—" %></strong></div>
 </div>
 <section class="bw-panel bw-panel-flush bw-section-gap">
   <div class="bw-panel-heading"><div><h2><%= t("billie.ledger.report.by_title", dimension: t("billie.ledger.report.dimensions.#{@dimension}")) %></h2><p><%= t("billie.ledger.report.refund_note") %></p>
@@ -27,9 +29,9 @@
       <tbody>
         <% @rows.each do |label, row| %>
           <tr><td><% if label.nil? %><%= t("billie.ledger.report.none") %><% elsif @dimension != "category" %><%= label %><% elsif row[:direct] %><%= t("billie.categories.report_direct", name: finance_label(label)) %><% elsif row[:drill] %><%= link_to finance_label(label), finance_ledger_report_path(request.query_parameters.merge("node" => label)), class: "bw-table-link" %><% else %><%= finance_label(label) %><% end %></td>
-            <td class="bw-text-right bw-nowrap"><%= finance_money(row[:expense], @profile.currency) %></td>
+            <td class="bw-text-right bw-nowrap"><%= finance_money(row[:expense], @report.currency) %></td>
             <td class="bw-text-right"><%= finance_share(expense.positive? && row[:expense].positive? ? row[:expense] / expense : nil) %></td>
-            <td class="bw-text-right bw-nowrap"><%= finance_money(row[:income], @profile.currency) %></td></tr>
+            <td class="bw-text-right bw-nowrap"><%= finance_money(row[:income], @report.currency) %></td></tr>
         <% end %>
       </tbody>
     </table></div>
@@ -42,12 +44,12 @@
     <div class="bw-panel-heading"><div><h2><%= t("billie.ledger.report.monthly") %></h2></div></div>
     <div class="bw-table-scroll"><table class="bw-table" id="monthly-table">
       <thead><tr><th scope="col"><%= t("billie.ledger.report.month") %></th><th scope="col" class="bw-text-right"><%= t("billie.ledger.report.income") %></th><th scope="col" class="bw-text-right"><%= t("billie.ledger.report.spending") %></th><th scope="col" class="bw-text-right"><%= t("billie.ledger.report.net") %></th></tr></thead>
-      <tbody><% @monthly.each do |month| %><tr><td><%= finance_date(month[:month], "%b %Y") %></td><td class="bw-text-right"><%= finance_money(month[:income], @profile.currency) %></td><td class="bw-text-right"><%= finance_money(month[:expense], @profile.currency) %></td><td class="bw-text-right <%= 'bw-negative' if month[:net].negative? %>"><%= finance_money(month[:net], @profile.currency) %></td></tr><% end %></tbody>
+      <tbody><% @monthly.each do |month| %><tr><td><%= finance_date(month[:month], "%b %Y") %></td><td class="bw-text-right"><%= finance_money(month[:income], @report.currency) %></td><td class="bw-text-right"><%= finance_money(month[:expense], @report.currency) %></td><td class="bw-text-right <%= 'bw-negative' if month[:net].negative? %>"><%= finance_money(month[:net], @report.currency) %></td></tr><% end %></tbody>
     </table></div>
   </section>
   <section class="bw-panel">
     <h2><%= t("billie.ledger.accounts.net_worth") %></h2>
-    <dl class="bw-db-facts"><dt><%= t("billie.ledger.accounts.assets") %></dt><dd><%= finance_money(worth[:assets], @profile.currency) %></dd><dt><%= t("billie.ledger.accounts.liabilities") %></dt><dd><%= finance_money(worth[:liabilities], @profile.currency) %></dd><dt><%= t("billie.ledger.accounts.net_worth") %></dt><dd><strong><%= finance_money(worth[:net_worth], @profile.currency) %></strong></dd></dl>
+    <dl class="bw-db-facts"><dt><%= t("billie.ledger.accounts.assets") %></dt><dd><%= worth ? finance_money(worth[:assets], @report.currency) : "—" %></dd><dt><%= t("billie.ledger.accounts.liabilities") %></dt><dd><%= worth ? finance_money(worth[:liabilities], @report.currency) : "—" %></dd><dt><%= t("billie.ledger.accounts.net_worth") %></dt><dd><strong><%= worth ? finance_money(worth[:net_worth], @report.currency) : "—" %></strong></dd></dl>
     <%= link_to t("billie.ledger.accounts.title"), finance_accounts_path, class: "bw-text-link" %>
   </section>
 </div>

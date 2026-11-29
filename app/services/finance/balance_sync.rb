@@ -23,8 +23,9 @@ module Finance
       end
     end
 
-    def self.summary(user:)
+    def self.summary(user:, as_of: nil)
       statements = Statement.where(user_id: user.id).includes(:bank_account).to_a
+      statements.select! { |s| (date = observation_date(s)) && date <= as_of && (!s.closing_balance_on || s.closing_balance_on <= as_of) } if as_of
       groups = statements.select(&:bank_account_id).group_by(&:bank_account_id)
       today = Time.current.in_time_zone(user.time_zone.presence || "America/Chicago").to_date
       accounts = groups.values.map do |history|
@@ -55,15 +56,19 @@ module Finance
       end.compact.sort_by { |row| row[:account].display_name.downcase }
       known = accounts.select { |row| row[:status] == "known" }
       unassigned = statements.reject(&:bank_account_id).sort_by { |statement| [statement.created_at, statement.id] }.reverse
+      # This writes an original profile cash balance. Only amounts in that denomination belong here.
+      currency = Profile.where(user_id: user.id).pick(:currency) || "USD"
+      same_currency = known.all? { |row| row[:statement].currency == currency }
+      known = known.select { |row| row[:statement].currency == currency }
       dates = known.map { |row| row[:as_of] }
-      owed = accounts.select { |row| row[:status] == "excluded_credit" && row[:credit_balance] }
+      owed = accounts.select { |row| row[:status] == "excluded_credit" && row[:credit_balance] && row[:statement].currency == currency }
       {
         accounts: accounts,
         unassigned_statements: unassigned,
         total: (known.sum(BigDecimal(0)) { |row| row[:balance] } if known.any?),
         credit_total: (owed.sum(BigDecimal(0)) { |row| row[:credit_balance] } if owed.any?),
         credit_count: owed.size,
-        complete: known.any? && unassigned.empty? && accounts.all? { |row| row[:status].in?(%w[known excluded_credit]) },
+        complete: same_currency && known.any? && unassigned.empty? && accounts.all? { |row| row[:status].in?(%w[known excluded_credit]) },
         as_of_start: dates.min,
         as_of_end: dates.max
       }

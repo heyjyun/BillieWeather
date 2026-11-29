@@ -6,7 +6,7 @@ require "test_helper"
 class Finance::CategoryTest < ActiveSupport::TestCase
   setup do
     @user = create(:onboarded_user, usage_region: "US")
-    @account = Finance::BankAccount.create!(user: @user, identity_key: "c" * 64, bank_name: "Synthetic Bank", name: "Checking", last4: "1234", kind: "cash")
+    @account = Finance::BankAccount.create!(user: @user, identity_key: "c" * 64, bank_name: "Synthetic Bank", name: "Checking", currency: "USD", last4: "1234", kind: "cash")
   end
 
   def category(name) = Finance::Category.for_user(@user).find_by!(name: name)
