@@ -57,7 +57,7 @@ module Ai
         when "response.output_text.delta" then event["delta"].to_s
         when "response.completed", "response.incomplete", "response.failed"
           final = parse(event["response"] || {})
-          state.merge!(tool_calls: final.tool_calls, input_tokens: final.input_tokens, output_tokens: final.output_tokens, status: final.status, model: final.model)
+          state.merge!(finished: true, tool_calls: final.tool_calls, input_tokens: final.input_tokens, output_tokens: final.output_tokens, status: final.status, model: final.model)
           nil
         end
       end

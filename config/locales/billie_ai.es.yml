@@ -92,6 +92,8 @@ es:
         manage_connection: "Gestionar conexión"
         agent_target: "Agente del gateway"
       settings:
+        inbox: "Bandeja financiera"
+        agent_read_only: "Limitar Ask Billie a herramientas de solo lectura"
         routing_disabled: "Desactivado"
         accounts_title: Cuentas de IA conectadas
         accounts_subtitle: Conecta tus suscripciones de IA existentes o proveedores de API, o usa el servicio de IA gestionado de BillieWeather.

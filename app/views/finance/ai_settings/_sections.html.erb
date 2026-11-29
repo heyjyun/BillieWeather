@@ -169,6 +169,7 @@
   </ul>
   <%= form_with scope: :ai_preference, url: finance_ai_settings_preferences_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
     <%= form.hidden_field :section, value: "privacy", id: nil %>
+    <label class="bw-checkbox-inline"><%= form.check_box :agent_read_only, {checked: pref.agent_read_only, id: "ai-agent-read-only"}, "1", "0" %><span><%= t("billie.ai.settings.agent_read_only") %></span></label>
     <label class="bw-checkbox-inline"><%= form.check_box :managed_ai_enabled, {checked: pref.managed_ai_enabled, id: "ai-managed-enabled"}, "1", "0" %><span><%= t("billie.ai.settings.allow_managed") %></span></label>
     <label class="bw-checkbox-inline"><%= form.check_box :allow_cloud, {checked: pref.allow_cloud, id: "ai-allow-cloud"}, "1", "0" %><span><%= t("billie.ai.settings.allow_cloud") %></span></label>
     <label class="bw-checkbox-inline"><%= form.check_box :local_only, {checked: pref.local_only, id: "ai-local-only"}, "1", "0" %><span><%= t("billie.ai.settings.local_only") %></span></label>

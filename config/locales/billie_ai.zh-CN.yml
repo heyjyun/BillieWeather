@@ -92,6 +92,8 @@ zh-CN:
         manage_connection: "管理连接"
         agent_target: "网关智能体"
       settings:
+        inbox: "财务收件箱"
+        agent_read_only: "将 Ask Billie 限制为只读"
         routing_disabled: "已停用"
         accounts_title: 已连接的 AI 账户
         accounts_subtitle: 连接你现有的 AI 订阅或 API 提供商，或使用 BillieWeather 的托管 AI 服务。

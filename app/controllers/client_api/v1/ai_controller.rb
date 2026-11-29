@@ -18,7 +18,7 @@ module ClientApi
           end,
           connections: view.connections.map(&:as_public_json),
           preferences: {default_target: preference.target_for("default"), task_overrides: preference.task_overrides, fallbacks: preference.fallback_targets.map(&:to_s),
-                        managed_ai_enabled: preference.managed_ai_enabled, local_only: preference.local_only, allow_cloud: preference.allow_cloud,
+                        managed_ai_enabled: preference.managed_ai_enabled, local_only: preference.local_only, agent_read_only: preference.agent_read_only, allow_cloud: preference.allow_cloud,
                         automatic_selection: preference.automatic_selection, monthly_token_limit: preference.monthly_token_limit,
                         monthly_spend_limit_micros: preference.monthly_spend_limit_micros},
           usage: view.month_usage

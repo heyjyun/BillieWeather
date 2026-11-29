@@ -7,6 +7,19 @@
     <p><%= t("#{a}.intro") %></p>
   </div>
 </div>
+<% if @inbox_drafts.any? || @inbox_receipts.any? %>
+  <section class="bw-panel" id="financial-inbox" aria-labelledby="financial-inbox-heading">
+    <h2 id="financial-inbox-heading"><%= t("billie.ai.settings.inbox") %></h2>
+    <ul class="bw-plain-list">
+      <% @inbox_drafts.each do |draft| %>
+        <li><%= link_to draft.filename, finance_statement_draft_path(draft) %> · <%= t("billie.modules.sections.statements") %></li>
+      <% end %>
+      <% @inbox_receipts.each do |receipt| %>
+        <li><%= link_to receipt.display_name, finance_receipt_path(receipt) %> · <%= t("billie.modules.sections.receipts") %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
 <ul class="bw-capability-grid" role="list" id="add-sync">
   <li class="bw-capability is-coming-soon" id="capability-connect">
     <div class="bw-capability-head"><span class="bw-library-icon"><%= finance_icon "link", size: 22 %></span><h2><%= t("#{a}.connect.title") %></h2><span class="bw-badge bw-badge-soon"><%= t("#{a}.coming_soon") %></span></div>

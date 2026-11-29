@@ -20,6 +20,16 @@
     </div>
     <form class="bw-chat-form" data-chat-form novalidate>
       <label class="bw-checkbox-inline"><input type="checkbox" data-chat-consent> <span><%= t(@ask_billie_uses_tools ? "billie.ai.ask.consent" : "billie.insight_chat.consent", service: @ask_billie_target.name) %></span></label>
+      <% if @ask_billie_uses_tools %>
+        <label><%= t("billie.ai.settings.capabilities_title") %>
+          <select data-chat-skill>
+            <option value=""><%= t("billie.insight_chat.title") %></option>
+            <% Ai::Skills::CAPABILITIES.each do |id, capability| %>
+              <option value="<%= id %>"><%= t("billie.ai.capabilities.#{capability}") %></option>
+            <% end %>
+          </select>
+        </label>
+      <% end %>
       <div class="bw-chat-input-row">
         <label class="bw-sr-only" for="ask-billie-input"><%= t("billie.insight_chat.placeholder") %></label>
         <textarea id="ask-billie-input" data-chat-input rows="2" maxlength="<%= Finance::InsightChat::MAX_MESSAGE_LENGTH %>" placeholder="<%= t("billie.insight_chat.placeholder") %>"></textarea>

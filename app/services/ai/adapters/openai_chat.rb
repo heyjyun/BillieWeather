@@ -75,6 +75,7 @@ module Ai
         end
         choice = Array(event["choices"]).first
         return unless choice.is_a?(Hash)
+        state[:finished] = true if choice["finish_reason"].present?
         state[:status] = "incomplete" if choice["finish_reason"] == "length"
         choice.dig("delta", "content").to_s.presence
       end

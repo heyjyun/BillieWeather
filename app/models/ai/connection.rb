@@ -47,6 +47,7 @@ module Ai
     end
 
     def adapter(model: nil)
+      raise Error, :invalid_endpoint if base_url.present? && !definition.custom_endpoint
       definition.adapter_class.new(provider: provider, base_url: endpoint, api_key: api_key, model: model.presence || effective_model,
         allow_private: local? || definition.private_network, guard: base_url.present? || local? || definition.private_network)
     end
@@ -68,7 +69,10 @@ module Ai
       errors.add(:base_url, :blank) if d.custom_endpoint && endpoint.blank?
       # Built-in endpoints are trusted constants; a person-supplied one is checked here and again,
       # with the resolved address pinned, before every request (Adapters::Base).
-      EndpointGuard.validate!(base_url, allow_private: d.local || d.private_network) if base_url.present?
+      if base_url.present?
+        raise Ai::Error, :invalid_endpoint unless d.custom_endpoint
+        EndpointGuard.validate!(base_url, allow_private: d.local || d.private_network)
+      end
     rescue Ai::Error => error
       errors.add(:base_url, error.message)
     end

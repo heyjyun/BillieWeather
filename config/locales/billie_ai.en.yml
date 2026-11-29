@@ -92,6 +92,8 @@ en:
         manage_connection: "Manage connection"
         agent_target: "Gateway agent target"
       settings:
+        inbox: "Financial Inbox"
+        agent_read_only: "Limit Ask Billie to read-only tools"
         routing_disabled: "Disabled"
         accounts_title: Connected AI Accounts
         accounts_subtitle: Connect your existing AI subscriptions, API providers, or use BillieWeather's managed AI service.

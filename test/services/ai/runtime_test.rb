@@ -29,11 +29,12 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
 
   # Any request a test did not stub fails instead of reaching a real provider.
   setup do
+    @original_http_constructor = Net::HTTP.singleton_class.instance_method(:new)
     Net::HTTP.singleton_class.define_method(:new) { |*| raise "Ai::RuntimeTest: unstubbed network access" }
   end
 
   teardown do
-    Net::HTTP.singleton_class.remove_method(:new) if Net::HTTP.singleton_class.method_defined?(:new, false)
+    Net::HTTP.singleton_class.define_method(:new, @original_http_constructor)
   end
 
   setup do
@@ -52,6 +53,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     http_response = klass.new("1.1", code, "x")
     payload = body.is_a?(String) ? body : JSON.generate(body)
     http_response.define_singleton_method(:body) { payload }
+    http_response.define_singleton_method(:read_body) { |&block| block.call(payload) }
     http_response
   end
 
@@ -143,6 +145,29 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
       assert_equal [3, 2], [response.input_tokens, response.output_tokens]
     end
     assert_equal %w[Hel lo], deltas
+  end
+
+  test "legacy built-in overrides fail before credentials are sent" do
+    connection = connect(@user, "openai")
+    connection.update_column(:base_url, "https://example.org/v1")
+    assert_equal :invalid_endpoint, assert_raises(Ai::Error) { connection.adapter }.code
+  end
+
+  test "response limits cover discovery and the entire stream" do
+    adapter = connect(@user, "openrouter").adapter
+    large = "x" * (Ai::Adapters::Base::MAX_RESPONSE_BYTES + 1)
+    stub_method(Net::HTTP, :new, Http.new(ok(large))) do
+      assert_equal :invalid_result, assert_raises(Ai::Error) { adapter.list_models }.code
+    end
+    stream = ok("")
+    chunk = ": " + "x" * 1000 + "\r\n\r\n"
+    stream.define_singleton_method(:read_body) { |&block| 2100.times { block.call(chunk) } }
+    stub_method(Net::HTTP, :new, Http.new(stream)) do
+      assert_equal :invalid_result, assert_raises(Ai::Error) { adapter.complete(request) { |_| } }.code
+    end
+    stub_method(Net::HTTP, :new, Http.new(ok(""))) do
+      assert_equal :invalid_result, assert_raises(Ai::Error) { adapter.complete(request) { |_| } }.code
+    end
   end
 
   test "cancellation stops a stream between chunks" do
@@ -432,10 +457,32 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
 
   # ── Financial tools and agents ───────────────────────────────────────────────────────────────
 
-  def tools_for(user)
+  def tools_for(user, skill: nil)
     executor = Finance::SmartCommand::Executor.new(user: user, urls: {pages: Hash.new("/app"), transactions: ->(_params) { "/app/transactions" }},
       money: ->(amount) { "$#{format("%.2f", amount)}" }, category_label: ->(name) { name })
-    Ai::Tools.new(user: user, executor: executor)
+    Ai::Tools.new(user: user, executor: executor, skill: skill)
+  end
+
+  test "a selected skill restricts both discovery and execution" do
+    tools = tools_for(@user, skill: "billie-import")
+    assert_equal ["billie_inbox"], tools.definitions.pluck(:name)
+    assert_equal({statement_drafts: 0, receipts: 0}, tools.call("billie_inbox", {})[:data])
+    assert_equal({error: "unknown_tool"}, tools.call("billie_financial_summary", {}))
+    assert_equal({error: "unknown_tool"}, tools.call("billie_transactions_exclude", {}))
+    assert_equal :unsupported, assert_raises(Ai::Error) { tools_for(@user, skill: "other") }.code
+    Ai::Skills::CAPABILITIES.each_key { |skill| assert_predicate tools_for(@user, skill: skill).definitions, :present? }
+  end
+
+  test "read-only permissions invalidate an outstanding agent write preview" do
+    tools = tools_for(@user)
+    tools.call("billie_transactions_exclude", {"query" => "SYNTHETIC GROCER"})
+    plan = tools.proposals.sole[:plan]
+    @user.create_ai_preference!(agent_read_only: true)
+    assert_equal({error: "unknown_tool"}, tools_for(@user).call("billie_transactions_exclude", {}))
+    executor = Finance::SmartCommand::Executor.new(user: @user, urls: {}, money: ->(a) { a.to_s }, category_label: ->(n) { n })
+    result = executor.execute({"protocol" => "nlae/1", "plan" => plan, "confirmation" => {"confirmed" => true}})
+    assert_equal "read_only", result[:code]
+    assert_equal 0, @user.finance_transactions.where(excluded: true).count
   end
 
   test "read tools return BillieWeather's own deterministic totals" do
@@ -496,6 +543,23 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     other_executor = Finance::SmartCommand::Executor.new(user: @other, urls: {pages: Hash.new("/"), transactions: ->(_) { "/" }}, money: ->(a) { a.to_s }, category_label: ->(n) { n })
     result = other_executor.execute({"protocol" => "nlae/1", "plan" => plan, "idempotencyKey" => "agent-key-0003", "confirmation" => {"confirmed" => true}})
     assert_equal "scope_mismatch", result[:code]
+  end
+
+  test "an agent preview preserves user classifications and rejects a newer manual lock" do
+    row = @user.finance_transactions.find_by!(description: "SYNTHETIC CAFE")
+    manual = @user.finance_transactions.find_by!(description: "SYNTHETIC GROCER")
+    manual.update!(category_source: "user")
+    tools = tools_for(@user)
+    assert_equal "proposed", tools.call("billie_transactions_categorize", {"query" => "SYNTHETIC", "category" => "Shopping"})[:status]
+    plan = tools.proposals.sole[:plan]
+    refute_includes plan["operations"].map { |entry| entry.dig(:target, :id) }, manual.id.to_s
+    row.lock_fields!("category")
+    row.save!
+    executor = Finance::SmartCommand::Executor.new(user: @user, urls: {}, money: ->(a) { a.to_s }, category_label: ->(n) { n })
+    result = executor.execute({"protocol" => "nlae/1", "plan" => plan, "confirmation" => {"confirmed" => true}})
+    assert_equal "stale_preview", result[:code]
+    assert_equal "Uncategorized", row.reload.category
+    assert_equal "Food & dining", manual.reload.category
   end
 
   test "an agent answers from tool results and leaves changes as proposals, ignoring injected instructions" do

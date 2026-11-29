@@ -7,6 +7,9 @@ module Ai
       "billie_budgets" => ["current budget periods, spending and remaining amounts", :budgets],
       "billie_recurring" => ["next dates and amounts of upcoming configured recurring entries", :recurring],
       "billie_audit" => ["review counts for duplicate candidates and uncategorized entries", :audit],
+      "billie_inbox" => ["counts of statement drafts and receipts awaiting review; no document contents", :inbox],
+      "billie_reconcile" => ["counts by discrepancy type in the reconciliation center, within its review window", :reconcile],
+      "billie_settings" => ["AI permissions and configured monthly limits", :settings],
       "billie_memory" => ["counts of confirmed merchant classification rules by category", :memory]
     }.freeze
     LIMIT = 20
@@ -69,6 +72,19 @@ module Ai
       entries = @user.finance_transactions.live
       duplicates = @user.finance_transaction_links.suggested.where(link_type: "duplicate_of").joins(:from_transaction).merge(Finance::Transaction.live)
       {duplicate_candidates: duplicates.count, uncategorized_entries: entries.included.where(category: Finance::Transaction::UNCATEGORIZED).count}
+    end
+
+    def inbox(_arguments)
+      {statement_drafts: @user.finance_statement_drafts.active.count, receipts: Finance::Receipt.awaiting_review_for(@user).count}
+    end
+
+    def reconcile(_arguments)
+      report = Finance::ReconciliationReport.new(@user, today: @today)
+      {review_counts: report.discrepancies.transform_values(&:size), as_of: @today}
+    end
+
+    def settings(_arguments)
+      Preference.for(@user).slice(:local_only, :allow_cloud, :managed_ai_enabled, :agent_read_only, :monthly_token_limit, :monthly_spend_limit_micros)
     end
 
     def memory(_arguments)

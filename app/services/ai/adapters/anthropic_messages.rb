@@ -56,6 +56,9 @@ module Ai
 
       def stream_event(event, state)
         case event["type"]
+        when "message_stop"
+          state[:finished] = true
+          nil
         when "message_start" then state[:input_tokens] = event.dig("message", "usage", "input_tokens")
           nil
         when "content_block_delta" then (event.dig("delta", "type") == "text_delta") ? event.dig("delta", "text").to_s : nil

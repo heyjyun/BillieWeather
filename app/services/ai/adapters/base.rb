@@ -37,6 +37,7 @@ module Ai
       # Returns Ai::Response. With a block, streams: yields each text delta as it arrives.
       def complete(request, cancel: nil, &on_delta)
         raise Error, :not_configured if @model.blank?
+        raise Error, :unsupported if on_delta && (request.schema || request.tools.present?) && !is_a?(OpenaiResponses)
         path, body = build(request.with(model: request.model.presence || @model), stream: block_given?)
         response = post(path, body, timeout: request.timeout, cancel: cancel, stream: block_given? ? on_delta : nil)
         response.is_a?(Response) ? response : parse(response)
@@ -47,7 +48,7 @@ module Ai
         uri = URI("#{@base_url}#{models_path}")
         response = perform(Net::HTTP::Get.new(uri), uri, timeout: 15)
         check_status!(response)
-        data = JSON.parse(response.body.to_s.first(MAX_RESPONSE_BYTES))
+        data = JSON.parse(response.body.to_s)
         raise Error, :invalid_result unless data.is_a?(Hash) && data["data"].is_a?(Array)
         data["data"].filter_map { |entry| entry["id"] if entry.is_a?(Hash) && entry["id"].is_a?(String) }.first(200)
       rescue JSON::ParserError
@@ -108,11 +109,22 @@ module Ai
 
       def perform(request, uri, timeout:)
         headers.each { |name, value| request[name] = value }
-        Timeout.timeout(timeout + 5) { connection(uri, timeout).request(request) }
+        Timeout.timeout(timeout + 5) do
+          connection(uri, timeout).request(request) { |response| read_bounded_body(response) }
+        end
       rescue Timeout::Error, Net::ReadTimeout, Net::OpenTimeout
         raise Error, :timeout
       rescue SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::HTTPError
         raise Error, :unavailable
+      end
+
+      def read_bounded_body(response)
+        body = +"".b
+        response.read_body do |chunk|
+          raise Error, :invalid_result if body.bytesize + chunk.bytesize > MAX_RESPONSE_BYTES
+          body << chunk
+        end
+        response.body = body
       end
 
       # Server-sent events: yields text deltas, returns the final Response.
@@ -122,16 +134,23 @@ module Ai
         state = {text: +"", tool_calls: [], input_tokens: nil, output_tokens: nil, status: "completed", model: @model}
         Timeout.timeout(timeout + 5) do
           connection(uri, timeout).request(request) do |response|
+            read_bounded_body(response) unless response.is_a?(Net::HTTPSuccess)
             check_status!(response)
+            received = 0
             buffer = +""
             response.read_body do |chunk|
               raise Error, :cancelled if cancel&.cancelled?
+              received += chunk.bytesize
+              raise Error, :invalid_result if received > MAX_RESPONSE_BYTES
               buffer << chunk
-              raise Error, :invalid_result if buffer.bytesize > MAX_RESPONSE_BYTES
-              while (index = buffer.index("\n\n"))
-                event = buffer.slice!(0..index + 1)
+              while (separator = /\r?\n\r?\n/.match(buffer))
+                event = buffer.slice!(0...separator.end(0))
                 data = event.lines.filter_map { |line| line.delete_prefix("data:").strip if line.start_with?("data:") }.join
-                next if data.empty? || data == "[DONE]"
+                if data == "[DONE]"
+                  state[:finished] = true
+                  next
+                end
+                next if data.empty?
                 delta = stream_event(JSON.parse(data), state)
                 if delta.present?
                   state[:text] << delta
@@ -141,6 +160,7 @@ module Ai
             end
           end
         end
+        raise Error, :invalid_result unless state[:finished]
         Response.new(text: state[:text], tool_calls: state[:tool_calls], input_tokens: state[:input_tokens], output_tokens: state[:output_tokens],
           model: state[:model], provider: provider, status: state[:status])
       rescue JSON::ParserError

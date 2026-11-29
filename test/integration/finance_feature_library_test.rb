@@ -198,6 +198,18 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert Finance::Transaction.where(user_id: @user.id, entry_origin: "recurring").exists?, "hiding a module never stops processing"
   end
 
+  test "the Financial Inbox resumes this user’s pending reviews" do
+    receipt = @user.finance_receipts.create!(filename: "review.jpg", source: "upload", status: "needs_review")
+    @user.finance_receipts.create!(filename: "dismissed.jpg", source: "upload", status: "dismissed")
+    create(:onboarded_user).finance_receipts.create!(filename: "another-person.jpg", source: "upload", status: "needs_review")
+    draft = @user.finance_statement_drafts.create!(filename: "review.pdf", sha256: "a" * 64, currency: "USD", expires_at: 20.minutes.from_now,
+      rows: [{"description" => "Synthetic", "booked_on" => "2026-11-01", "amount" => "-1"}])
+    get finance_add_sync_path
+    assert_select "#financial-inbox a", count: 2
+    assert_select "#financial-inbox a[href=?]", finance_receipt_path(receipt), text: "review.jpg"
+    assert_select "#financial-inbox a[href=?]", finance_statement_draft_path(draft), text: "review.pdf"
+  end
+
   test "Add & Sync lists the four capabilities and marks bank connections as coming soon" do
     get finance_add_sync_path
     assert_response :success
