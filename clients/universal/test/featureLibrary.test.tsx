@@ -208,8 +208,11 @@ it("Settings is a registry of sections, with database management and an integrit
   await click((await sidebar()).getByRole("button", { name: "Settings" }));
   const index = await screen.findByRole("group", { name: "Settings sections" });
   expect(within(index).getAllByRole("button").map((button) => button.dataset.settingsArea))
-    .toEqual(["features", "database", "data", "sync", "account", "appearance", "rules", "modules"]);
-  for (const area of ["features", "database", "data", "sync", "account", "appearance", "rules", "modules"]) expect(document.getElementById(`settings-area-${area}`), area).toBeTruthy();
+    .toEqual(["features", "ai", "database", "data", "sync", "account", "appearance", "rules", "modules"]);
+  for (const area of ["features", "ai", "database", "data", "sync", "account", "appearance", "rules", "modules"]) expect(document.getElementById(`settings-area-${area}`), area).toBeTruthy();
+  const ai = screen.getByRole("region", { name: "Connected AI Accounts" });
+  expect(within(ai).getByRole("button", { name: "Manage on the website" })).toBeTruthy();
+  expect(ai.querySelector("input")).toBeNull();
   const database = document.getElementById("settings-database")!;
   expect(within(database).getByText("Library book")).toBeTruthy();
   const before = await fingerprint();

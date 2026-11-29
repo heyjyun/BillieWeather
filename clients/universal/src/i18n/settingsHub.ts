@@ -5,6 +5,7 @@
 export const settingsHubEn = {
   indexLabel: "Settings sections",
   areas: {
+    ai: "AI accounts",
     features: "Feature Library & sidebar", database: "Database", data: "Data", sync: "Sync",
     account: "Account & security", appearance: "Appearance", rules: "Transaction & category rules", modules: "Feature settings",
   },
@@ -57,6 +58,7 @@ export const settingsHubEn = {
     budgets: { body: "Monthly and yearly budget amounts.", action: "Manage budgets" },
     recurring: { body: "Recurring entries post on schedule, even when Recurring & Bills is not in your sidebar.", action: "Manage schedules" },
   },
+  ai: { title: "Connected AI Accounts", intro: "Manage your AI providers, preferences and usage on the BillieWeather website.", manage: "Manage on the website" },
 };
 
 export type SettingsHubMessages = typeof settingsHubEn;
@@ -64,6 +66,7 @@ export type SettingsHubMessages = typeof settingsHubEn;
 export const settingsHubZhCN: SettingsHubMessages = {
   indexLabel: "设置分区",
   areas: {
+    ai: "AI 账户",
     features: "功能库与侧边栏", database: "数据库管理", data: "数据管理", sync: "同步管理",
     account: "账户与安全", appearance: "外观与界面", rules: "交易与分类规则", modules: "其他功能设置",
   },
@@ -116,11 +119,13 @@ export const settingsHubZhCN: SettingsHubMessages = {
     budgets: { body: "每月和每年的预算金额。", action: "管理预算" },
     recurring: { body: "即使周期性交易未显示在侧边栏，周期记账也会按计划入账。", action: "管理计划" },
   },
+  ai: { title: "已连接的 AI 账户", intro: "在 BillieWeather 网站上管理 AI 提供商、偏好和用量。", manage: "在网站上管理" },
 };
 
 export const settingsHubZhTW: SettingsHubMessages = {
   indexLabel: "設定分區",
   areas: {
+    ai: "AI 帳戶",
     features: "功能庫與側邊欄", database: "資料庫管理", data: "資料管理", sync: "同步管理",
     account: "帳號與安全", appearance: "外觀與介面", rules: "交易與分類規則", modules: "其他功能設定",
   },
@@ -173,11 +178,13 @@ export const settingsHubZhTW: SettingsHubMessages = {
     budgets: { body: "每月和每年的預算金額。", action: "管理預算" },
     recurring: { body: "即使週期性交易未顯示在側邊欄，週期記帳也會依排程入帳。", action: "管理排程" },
   },
+  ai: { title: "已連結的 AI 帳戶", intro: "在 BillieWeather 網站管理 AI 供應商、偏好和用量。", manage: "在網站上管理" },
 };
 
 export const settingsHubJa: SettingsHubMessages = {
   indexLabel: "設定の項目",
   areas: {
+    ai: "AI アカウント",
     features: "機能ライブラリとサイドバー", database: "データベース管理", data: "データ管理", sync: "同期",
     account: "アカウントとセキュリティ", appearance: "外観と表示", rules: "取引と分類のルール", modules: "機能ごとの設定",
   },
@@ -230,11 +237,13 @@ export const settingsHubJa: SettingsHubMessages = {
     budgets: { body: "月ごと・年ごとの予算額。", action: "予算を管理" },
     recurring: { body: "定期・請求がサイドバーになくても、定期的な取引は予定どおり記録されます。", action: "予定を管理" },
   },
+  ai: { title: "接続済みの AI アカウント", intro: "BillieWeather のウェブサイトで AI プロバイダー、設定、利用状況を管理できます。", manage: "ウェブサイトで管理" },
 };
 
 export const settingsHubKo: SettingsHubMessages = {
   indexLabel: "설정 섹션",
   areas: {
+    ai: "AI 계정",
     features: "기능 라이브러리와 사이드바", database: "데이터베이스 관리", data: "데이터 관리", sync: "동기화",
     account: "계정 및 보안", appearance: "모양 및 화면", rules: "거래 및 분류 규칙", modules: "기능별 설정",
   },
@@ -287,11 +296,13 @@ export const settingsHubKo: SettingsHubMessages = {
     budgets: { body: "월별 및 연별 예산 금액.", action: "예산 관리" },
     recurring: { body: "반복 및 청구서가 사이드바에 없어도 반복 거래는 일정대로 기록됩니다.", action: "일정 관리" },
   },
+  ai: { title: "연결된 AI 계정", intro: "BillieWeather 웹사이트에서 AI 제공업체, 환경설정 및 사용량을 관리하세요.", manage: "웹사이트에서 관리" },
 };
 
 export const settingsHubEs: SettingsHubMessages = {
   indexLabel: "Secciones de ajustes",
   areas: {
+    ai: "Cuentas de IA",
     features: "Biblioteca de funciones y barra lateral", database: "Base de datos", data: "Datos", sync: "Sincronización",
     account: "Cuenta y seguridad", appearance: "Apariencia", rules: "Reglas de movimientos y categorías", modules: "Ajustes de funciones",
   },
@@ -344,4 +355,5 @@ export const settingsHubEs: SettingsHubMessages = {
     budgets: { body: "Importes de presupuesto mensuales y anuales.", action: "Gestionar presupuestos" },
     recurring: { body: "Los movimientos recurrentes se registran según lo previsto, aunque Recurrentes y facturas no esté en tu barra lateral.", action: "Gestionar calendarios" },
   },
+  ai: { title: "Cuentas de IA conectadas", intro: "Gestiona tus proveedores de IA, preferencias y uso en el sitio web de BillieWeather.", manage: "Gestionar en el sitio web" },
 };
