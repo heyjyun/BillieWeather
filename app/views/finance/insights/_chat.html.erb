@@ -7,6 +7,9 @@
   data-error="<%= t("billie.insight_chat.errors.failed") %>" data-consent-error="<%= t("billie.insight_chat.errors.consent_required") %>"
   data-confirm="<%= t("billie.ai.ask.confirm") %>" data-dismiss="<%= t("billie.ai.ask.dismiss") %>" data-undo="<%= t("billie.ai.ask.undo") %>"
   data-change-error="<%= t("billie.ai.ask.change_error") %>" data-stale="<%= t("billie.ai.ask.stale") %>"
+  data-month="<%= t("billie.finance.ui.month") %>" data-income="<%= t("billie.finance.ui.income") %>"
+  data-expenses="<%= t("billie.finance.ui.expenses") %>" data-net="<%= t("billie.finance.ui.net_cash_flow") %>"
+  data-tokens="<%= t("billie.ai.settings.col_tokens") %>" data-cost="<%= t("billie.ai.settings.col_cost") %>"
   data-source="<%= t("billie.ai.ask.source") %>"<% end %>>
   <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.insight_chat.eyebrow") %></span><h2 id="ask-billie-title"><%= t("billie.insight_chat.title") %></h2><% if @ask_billie_target %><p><%= t("billie.insight_chat.description", service: @ask_billie_target.name) %></p><% end %></div><%= finance_icon "insights" %></div>
   <% if @ask_billie_target %>

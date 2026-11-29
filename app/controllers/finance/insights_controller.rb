@@ -57,8 +57,12 @@ module Finance
       language = InsightGenerator::OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")
       result = Ai::Agent.new(user: current_user, tools: Ai::Tools.new(user: current_user, executor: executor, skill: params[:skill]), messages: messages,
         locale_instruction: "Reply in #{language} unless the person writes in another language.").run
+      events = current_user.ai_usage_events.where(id: result.usage_event_ids).to_a
+      exact = events.all? { |e| e.usage_reported && e.provider_attempts == 1 }
+      usage = {requests: events.size, tokens: (events.sum(&:tokens) if exact),
+        estimated_cost_micros: (events.sum(&:cost_micros) if exact && events.all? { |e| e.accounted_cost_micros.present? })}
       render json: {answer: result.text.first(InsightChat::MAX_ANSWER_LENGTH), provider: result.provider_name,
-                    proposals: result.proposals, sources: result.sources.uniq}
+                    proposals: result.proposals, sources: result.sources.uniq, monthly_summary: result.monthly_summary, usage: usage.compact}
     rescue Ai::Error => error
       render json: {error: error.message, code: error.code}, status: :unprocessable_entity
     end
@@ -66,6 +70,7 @@ module Finance
     private
 
     def load_insights
+      @scheduled_review = ScheduledReview.refresh(current_user)
       @snapshot = Snapshot.new(user: current_user).to_h
       @insight = current_user.finance_insights.general.latest_first.first
       @insight_stale = insight_stale?(@insight)

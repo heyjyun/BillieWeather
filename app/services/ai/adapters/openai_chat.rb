@@ -60,9 +60,10 @@ module Ai
 
       def parse_arguments(raw)
         value = raw.is_a?(String) ? JSON.parse(raw) : raw
-        value.is_a?(Hash) ? value : {}
+        raise Error, :invalid_result unless value.is_a?(Hash)
+        value
       rescue JSON::ParserError
-        {}
+        raise Error, :invalid_result
       end
 
       # Local models often wrap JSON in ```json fences despite json_object mode.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -150,6 +150,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "agent_read_only", default: false, null: false
+    t.string "review_cadence"
+    t.jsonb "last_review"
     t.index ["user_id"], name: "index_ai_preferences_on_user_id", unique: true
   end
 

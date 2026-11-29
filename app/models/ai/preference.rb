@@ -12,6 +12,7 @@ module Ai
     belongs_to :user
     validates :default_model, length: {maximum: 120}, format: {with: /\A[\w.:\/@+-]*\z/}, allow_blank: true
     validates :monthly_token_limit, :monthly_spend_limit_micros, numericality: {greater_than_or_equal_to: 0, only_integer: true}, allow_nil: true
+    validates :review_cadence, inclusion: {in: Finance::ScheduledReview::CADENCES}, allow_nil: true
     validate :targets_belong_to_user
 
     # Always read fresh: preferences may change between requests within one process (no stale has_one cache).

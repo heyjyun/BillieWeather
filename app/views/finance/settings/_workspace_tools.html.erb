@@ -11,10 +11,18 @@
   <h2 id="settings-rules-heading"><%= t("billie.settings_hub.rules") %></h2>
   <%= link_to t("billie.modules.names.categories"), finance_categories_path, class: "bw-text-link" %>
   <% if @merchant_rules.any? %>
+    <% options = Finance::CategoryTree.new(current_user).options(label: method(:finance_label)).reject { |_, name| name == Finance::Transaction::UNCATEGORIZED } %>
     <ul class="bw-settings-capabilities">
       <% @merchant_rules.each do |rule| %>
         <li>
           <span><strong><%= rule.merchant_key %></strong> · <%= rule.income? ? t("billie.ledger.kinds.income") : t("billie.ledger.kinds.expense") %> → <%= finance_label(rule.category) %></span>
+          <%= form_with url: update_rule_finance_settings_path(rule_id: rule.id), method: :patch, class: "bw-inline-form", data: {turbo: false} do |form| %>
+            <%= form.hidden_field :version, value: rule.cache_key_with_version, id: nil %>
+            <%= form.label :category, t("billie.finance.ui.category"), for: "rule-category-#{rule.id}", class: "bw-sr-only" %>
+            <%= form.select :category, options_for_select(options, rule.category), {}, id: "rule-category-#{rule.id}" %>
+            <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-outline bw-button-small" %>
+          <% end %>
+          <time datetime="<%= rule.updated_at.iso8601 %>"><%= finance_date(rule.updated_at.to_date) %></time>
           <%= button_to t("billie.settings_hub.remove_rule"), remove_rule_finance_settings_path(rule_id: rule.id), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
         </li>
       <% end %>

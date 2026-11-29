@@ -162,6 +162,7 @@ Rails.application.routes.draw do
       patch :database_name
       patch :password
       delete :sessions
+      patch "rules/:rule_id", action: :update_rule, as: :update_rule
       delete "rules/:rule_id", action: :remove_rule, as: :remove_rule
       patch :supporter_recognition
       post :password_reset

@@ -92,6 +92,10 @@ zh-CN:
         manage_connection: "管理连接"
         agent_target: "网关智能体"
       settings:
+        scheduled_review: "财务回顾"
+        review_daily: "每天"
+        review_weekly: "每周"
+        review_monthly: "每月"
         inbox: "财务收件箱"
         agent_read_only: "将 Ask Billie 限制为只读"
         routing_disabled: "已停用"

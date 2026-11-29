@@ -32,7 +32,7 @@ module Finance
       reconnect = false
       saved = @connection.with_lock do
         @connection.assign_attributes(attributes)
-        if @connection.base_url_changed? && @connection.definition.requires_secret && !attributes.key?(:secret)
+        if @connection.base_url_changed? && @connection.api_key.present? && !attributes.key?(:secret)
           @connection.errors.add(:secret, :blank)
           next false
         end
@@ -84,8 +84,12 @@ module Finance
 
     def update_preferences
       preference = Ai::Preference.for(current_user)
-      raw = params.require(:ai_preference).permit(:default_target, :default_model, :managed_ai_enabled, :local_only, :allow_cloud, :agent_read_only, :automatic_selection,
+      raw = params.require(:ai_preference).permit(:default_target, :default_model, :managed_ai_enabled, :local_only, :allow_cloud, :agent_read_only, :review_cadence, :automatic_selection,
         :monthly_token_limit, :monthly_spend_limit, :section, task_overrides: {}, fallbacks: [])
+      if raw.key?(:review_cadence)
+        preference.review_cadence = raw[:review_cadence].presence
+        preference.last_review = nil if preference.review_cadence_changed?
+      end
       if raw.key?(:default_target)
         preference.default_connection_id = owned_id(raw[:default_target])
         preference.default_model = raw[:default_model].to_s.strip.presence
@@ -127,12 +131,12 @@ module Finance
 
     def cancel_subscription
       subscription = current_user.ai_subscription
-      Ai::Billing.provider.cancel(subscription: subscription) if subscription
+      return back(alert: t("billie.ai.settings.plan_unavailable"), anchor: "settings-ai-usage") unless subscription && Ai::Billing.provider.cancel(subscription: subscription)
       back(notice: t("billie.ai.settings.subscription_canceled"), anchor: "settings-ai-usage")
     end
 
     def resume_subscription
-      current_user.ai_subscription&.resume!
+      return back(alert: t("billie.ai.settings.plan_unavailable"), anchor: "settings-ai-usage") unless current_user.ai_subscription&.resume!
       back(notice: t("billie.ai.settings.saved"), anchor: "settings-ai-usage")
     end
 
@@ -170,14 +174,14 @@ module Finance
       version = connection.updated_at
       attributes = begin
         models = connection.adapter.list_models
-        raise Ai::Error, :invalid_result if models.empty? || (connection.effective_model.present? && !models.include?(connection.effective_model))
+        raise Ai::Error, :invalid_result if !models.include?(connection.effective_model)
         {status: "active", last_verified_at: Time.current, last_error: nil,
          capabilities: {"models" => models.first(50), "features" => connection.definition.capability_list}}
       rescue Ai::Error => error
         {status: "error", last_error: error.message.first(200), capabilities: {}}
       end
       connection.with_lock do
-        connection.update!(attributes) if connection.updated_at == version && !connection.revoked?
+        connection.update_columns(attributes.merge(updated_at: Time.current)) if connection.updated_at == version && !connection.revoked?
       end
     end
 

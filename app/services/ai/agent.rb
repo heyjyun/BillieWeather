@@ -16,7 +16,7 @@ module Ai
       answers concise, in plain text.
     TEXT
 
-    Result = Data.define(:text, :proposals, :provider_name, :tool_calls, :sources)
+    Result = Data.define(:text, :proposals, :provider_name, :tool_calls, :sources, :monthly_summary, :usage_event_ids)
 
     def initialize(user:, tools:, messages:, locale_instruction: nil)
       @user = user
@@ -28,18 +28,21 @@ module Ai
     def run(cancel: nil)
       conversation = @messages.dup
       calls_made = []
+      usage_event_ids = []
       target = nil
       MAX_STEPS.times do |step|
         tools = (step == MAX_STEPS - 1 || calls_made.size >= MAX_TOOL_CALLS) ? [] : @tools.definitions
         request = Request.new(task: Tasks::AGENT, instructions: [INSTRUCTIONS, @locale_instruction].compact.join("\n"), messages: conversation,
           tools: tools, max_output_tokens: 2500)
         result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true)
+        usage_event_ids.concat(result.usage_event_ids)
         target = result.target
         response = result.response
         raise Error, :invalid_result unless response.completed?
         if response.tool_calls.empty?
           raise Error, :invalid_result if response.text.blank?
-          return Result.new(text: response.text.strip, proposals: @tools.proposals, provider_name: result.provider_name, tool_calls: calls_made, sources: @tools.sources)
+          return Result.new(text: response.text.strip, proposals: @tools.proposals, provider_name: result.provider_name, tool_calls: calls_made, sources: @tools.sources,
+            monthly_summary: @tools.monthly_summary, usage_event_ids: usage_event_ids)
         end
         raise Error, :invalid_result if tools.empty? || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size
         conversation << {role: "assistant", content: response.text, tool_calls: response.tool_calls}

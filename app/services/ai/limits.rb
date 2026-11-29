@@ -6,7 +6,7 @@ module Ai
 
     def month_usage(user, now: Time.current)
       events = user.ai_usage_events.since(now.beginning_of_month).settled.chargeable
-      {tokens: events.sum("input_tokens + output_tokens").to_i, cost_micros: events.sum(:cost_micros).to_i, requests: events.count}
+      {tokens: events.sum("input_tokens::bigint + output_tokens").to_i, cost_micros: events.sum(:cost_micros).to_i, requests: events.count}
     end
 
     def check!(user, preference, proposed: nil, now: Time.current)

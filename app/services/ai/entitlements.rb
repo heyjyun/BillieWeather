@@ -9,7 +9,7 @@ module Ai
     def period_usage(user, now: Time.current)
       start = Subscription.for(user).period_start(now: now)
       events = user.ai_usage_events.where(route: "managed").since(start).settled.chargeable
-      {since: start, tokens: events.sum("input_tokens + output_tokens").to_i, requests: events.count, cost_micros: events.sum(:cost_micros).to_i}
+      {since: start, tokens: events.sum("input_tokens::bigint + output_tokens").to_i, requests: events.count, cost_micros: events.sum(:cost_micros).to_i}
     end
 
     def check!(user, target, now: Time.current, proposed: nil)

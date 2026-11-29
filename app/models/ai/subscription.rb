@@ -16,7 +16,7 @@ module Ai
     # due, expired or ended subscriptions fall back to Free.
     def effective_plan(now: Time.current)
       return Plan.free if plan_key == Plan::FREE
-      in_period = current_period_end.nil? || current_period_end > now
+      in_period = (!current_period_start || current_period_start <= now) && (!current_period_end || current_period_end > now)
       usable = (%w[active trialing].include?(status) || (status == "canceled" && cancel_at_period_end)) && in_period
       (usable && Plan.find_by(key: plan_key, active: true)) || Plan.free
     end
@@ -28,19 +28,26 @@ module Ai
 
     def renewal_state(now: Time.current)
       return "free" if plan_key == Plan::FREE
-      return "ends_at_period_end" if cancel_at_period_end && status != "expired"
       return "ended" if current_period_end && current_period_end <= now
+      return "ends_at_period_end" if cancel_at_period_end && %w[active trialing canceled].include?(status)
       status
     end
 
     def cancel!(now: Time.current)
-      return if plan_key == Plan::FREE
-      update!(cancel_at_period_end: true, canceled_at: now, status: "canceled")
+      with_lock do
+        return false if plan_key == Plan::FREE || !%w[active trialing].include?(status) || !current_period_end || current_period_end <= now
+        update!(cancel_at_period_end: true, canceled_at: now)
+      end
     end
 
     def resume!
-      return unless status == "canceled" && (current_period_end.nil? || current_period_end > Time.current)
-      update!(cancel_at_period_end: false, canceled_at: nil, status: "active")
+      with_lock do
+        return false unless cancel_at_period_end && current_period_end && current_period_end > Time.current && %w[active trialing canceled].include?(status)
+        # Older manual cancellations stored "canceled". A provider-ended subscription can
+        # only be reactivated by its provider.
+        return false if status == "canceled" && billing_provider != "manual"
+        update!(cancel_at_period_end: false, canceled_at: nil, status: status == "canceled" ? "active" : status)
+      end
     end
   end
 end

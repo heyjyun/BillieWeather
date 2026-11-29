@@ -92,6 +92,10 @@ zh-TW:
         manage_connection: "管理連線"
         agent_target: "閘道代理程式"
       settings:
+        scheduled_review: "財務回顧"
+        review_daily: "每日"
+        review_weekly: "每週"
+        review_monthly: "每月"
         inbox: "財務收件匣"
         agent_read_only: "將 Ask Billie 限制為唯讀"
         routing_disabled: "已停用"

@@ -31,6 +31,7 @@ module Finance
     # For callers that already hold the user's lock inside their own transaction.
     def delete_records!
       ActiveStorage::Attachment.where(record_type: Receipt.name, record_id: Receipt.where(user_id: @user.id).select(:id)).includes(:blob).find_each(&:purge)
+      Ai::Preference.where(user_id: @user.id).update_all(review_cadence: nil, last_review: nil)
       counts = MODELS.to_h { |model| [model.table_name, model.where(user_id: @user.id).delete_all] }
       # Starting over: the next read creates the default categories again (Finance::Category.ensure_seeded!).
       User.where(id: @user.id).update_all(finance_categories_seeded_at: nil)

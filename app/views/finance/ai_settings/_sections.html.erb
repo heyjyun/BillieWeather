@@ -114,6 +114,9 @@
       <% end %>
     </fieldset>
     <label class="bw-checkbox-inline"><%= form.check_box :automatic_selection, {checked: pref.automatic_selection, id: "ai-automatic"}, "1", "0" %><span><%= t("billie.ai.settings.automatic") %></span></label>
+    <div class="bw-field"><%= form.label :review_cadence, t("billie.ai.settings.scheduled_review"), for: "ai-review-cadence" %>
+      <%= form.select :review_cadence, options_for_select([[t("billie.ai.settings.routing_disabled"), ""]] + Finance::ScheduledReview::CADENCES.map { |c| [t("billie.ai.settings.review_#{c}"), c] }, pref.review_cadence), {}, id: "ai-review-cadence" %>
+    </div>
     <div class="bw-field"><%= form.label :monthly_token_limit, t("billie.ai.settings.token_limit"), for: "ai-token-limit" %><%= form.number_field :monthly_token_limit, value: pref.monthly_token_limit, min: 0, step: 1, id: "ai-token-limit" %></div>
     <div class="bw-field"><%= form.label :monthly_spend_limit, t("billie.ai.settings.spend_limit"), for: "ai-spend-limit" %><%= form.number_field :monthly_spend_limit, value: pref.monthly_spend_limit_micros && (pref.monthly_spend_limit_micros / 1_000_000.0), min: 0, step: 0.01, id: "ai-spend-limit" %></div>
     <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-dark" %>
@@ -153,7 +156,7 @@
       <thead><tr><th><%= t("billie.ai.settings.col_time") %></th><th><%= t("billie.ai.settings.col_task") %></th><th><%= t("billie.ai.settings.col_provider") %></th><th><%= t("billie.ai.settings.col_status") %></th><th><%= t("billie.ai.settings.col_tokens") %></th><th><%= t("billie.ai.settings.col_cost") %></th></tr></thead>
       <tbody>
         <% events.each do |event| %>
-          <tr><td><%= l(event.created_at.in_time_zone(current_user.time_zone.presence || "UTC"), format: :short) %></td><td><%= t("billie.ai.tasks.#{event.task}", default: event.task) %></td><td><%= Ai::ProviderCatalog.key?(event.provider) ? Ai::ProviderCatalog.fetch(event.provider).name : event.provider %><%= " · #{event.model}" if event.model.present? %></td><td><%= t("billie.ai.event_status.#{event.status}") %><%= " · #{t("billie.ai.errors.#{event.error_code}", default: event.error_code)}" if event.error_code.present? %></td><td><%= number_with_delimiter(event.tokens) %></td><td><%= ai.money(event.cost_micros) %></td></tr>
+          <tr><td><%= l(event.created_at.in_time_zone(current_user.time_zone.presence || "UTC"), format: :short) %></td><td><%= t("billie.ai.tasks.#{event.task}", default: event.task) %></td><td><%= Ai::ProviderCatalog.key?(event.provider) ? Ai::ProviderCatalog.fetch(event.provider).name : event.provider %><%= " · #{event.model}" if event.model.present? %></td><td><%= t("billie.ai.event_status.#{event.status}") %><%= " · #{t("billie.ai.errors.#{event.error_code}", default: event.error_code)}" if event.error_code.present? %></td><td><%= event.usage_reported == false && event.provider_attempts.to_i > 0 ? t("billie.ai.settings.not_set") : number_with_delimiter(event.tokens) %></td><td><%= event.provider_attempts.to_i > 0 && event.accounted_cost_micros.nil? ? t("billie.ai.settings.not_set") : ai.money(event.cost_micros) %></td></tr>
         <% end %>
       </tbody>
     </table></div>

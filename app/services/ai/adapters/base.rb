@@ -40,7 +40,10 @@ module Ai
         raise Error, :unsupported if on_delta && (request.schema || request.tools.present?) && !is_a?(OpenaiResponses)
         path, body = build(request.with(model: request.model.presence || @model), stream: block_given?)
         response = post(path, body, timeout: request.timeout, cancel: cancel, stream: block_given? ? on_delta : nil)
-        response.is_a?(Response) ? response : parse(response)
+        result = response.is_a?(Response) ? response : parse(response)
+        names = request.tools.pluck(:name)
+        raise Error, :invalid_result unless result.tool_calls.all? { |call| names.include?(call[:name]) && call[:id].present? }
+        result
       end
 
       # Capability discovery: the model ids the endpoint offers (also proves the credential works).
@@ -50,7 +53,7 @@ module Ai
         check_status!(response)
         data = JSON.parse(response.body.to_s)
         raise Error, :invalid_result unless data.is_a?(Hash) && data["data"].is_a?(Array)
-        data["data"].filter_map { |entry| entry["id"] if entry.is_a?(Hash) && entry["id"].is_a?(String) }.first(200)
+        data["data"].filter_map { |entry| entry["id"] if entry.is_a?(Hash) && entry["id"].is_a?(String) && entry["id"].length.between?(1, 120) }.uniq
       rescue JSON::ParserError
         raise Error, :invalid_result
       end
@@ -151,7 +154,9 @@ module Ai
                   next
                 end
                 next if data.empty?
-                delta = stream_event(JSON.parse(data), state)
+                payload = JSON.parse(data)
+                raise Error, :invalid_result unless payload.is_a?(Hash) && !payload.key?("error")
+                delta = stream_event(payload, state)
                 if delta.present?
                   state[:text] << delta
                   on_delta.call(delta)

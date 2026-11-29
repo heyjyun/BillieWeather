@@ -92,6 +92,10 @@ es:
         manage_connection: "Gestionar conexión"
         agent_target: "Agente del gateway"
       settings:
+        scheduled_review: "Revisión financiera"
+        review_daily: "Diaria"
+        review_weekly: "Semanal"
+        review_monthly: "Mensual"
         inbox: "Bandeja financiera"
         agent_read_only: "Limitar Ask Billie a herramientas de solo lectura"
         routing_disabled: "Desactivado"
