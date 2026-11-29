@@ -43,7 +43,8 @@ describe("data isolation", () => {
   // migration files exist, so a stale server is reported instead of used. GET, no body, imports nothing.
   const DEV_STATUS = join(ROOT, "src/services/devServerStatus.ts");
   const AI_STATUS = join(ROOT, "src/services/aiStatus.ts");
-  const NETWORK_FILES = [ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
+  const AI_CONVERSATION = join(ROOT, "src/services/aiConversation.ts");
+  const NETWORK_FILES = [ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
 
   it("AI status can only read from the configured account server and cannot attach financial data", () => {
     const source = readFileSync(AI_STATUS, "utf8");
@@ -52,6 +53,17 @@ describe("data isolation", () => {
     expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["GET"]);
     expect(source).toContain('credentials: "omit", redirect: "error", cache: "no-store"');
     expect(source).not.toMatch(/\bbody\s*:|JSON\.stringify|https?:\/\/|\blocalStorage\b|\bsessionStorage\b|\bFinanceStore\b/);
+  });
+
+  it("only the consented question and conversation can be sent to the website ledger", () => {
+    const source = readFileSync(AI_CONVERSATION, "utf8");
+    expect(source.match(/^import .*$/gm)).toEqual(['import { API_ORIGIN } from "./account";']);
+    expect(source.match(/fetch\(.*$/gm)).toEqual(['fetch(`${API_ORIGIN}/api/client/v1/ai/ask`, {']);
+    expect(source).toContain('method: "POST", credentials: "omit", redirect: "error"');
+    expect(source).toContain("consent: true, route_key: routeKey, messages: messages.slice(-12).map(({role, content}) => ({role, content}))");
+    expect(source).not.toMatch(/FinanceStore|localStorage|sessionStorage|useFinance|statement_id|account_id/);
+    const callers = all.filter(file => file !== AI_CONVERSATION && /\baskWebsiteLedger\b/.test(readFileSync(file, "utf8")));
+    expect(callers).toEqual([join(ROOT, "src/components/AskBilliePanel.tsx")]);
   });
 
   it("the dev-server check stays local and read-only: one same-origin GET, development only, no body, no imports", () => {

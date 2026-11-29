@@ -1,4 +1,8 @@
 # See `config/routes.rb` for details.
+
+# Native website-ledger chat authenticates with the app session in ClientApi::V1.
+post "client/v1/ai/ask", to: "/client_api/v1/ai#ask", defaults: {format: :json}
+
 collection_actions = [:index, :new, :create] # standard:disable Lint/UselessAssignment
 extending = {only: []}
 
