@@ -17,7 +17,13 @@ Two triggers work together:
   at background priority. It finishes a deferred Dev.app install and restarts the deployed
   Development services if they are down, for example after a reboot. It runs a copy of the script
   in `~/.billieweather-dev/dev-update/bin/` and never reads the repository, because macOS privacy
-  protection (TCC) does not let launchd jobs read `~/Documents`.
+  protection (TCC) does not let launchd jobs read `~/Documents`. Every successful `run` refreshes
+  that copy from the committed script, so fixes reach the job without `install-agent`.
+- **Restart target:** `tick` restarts the snapshot that `runtime/current` points to. If the link is
+  missing, it relinks to the snapshot recorded in `deployed` (checked against that snapshot's
+  `REVISION`). If neither one matches, it logs why in `logs/agent.log` and changes nothing. Before
+  2026-11-29, the cleanup after each update deleted the link, because its `*/` glob also matched
+  symlinks, so recovery after a crash or reboot silently did nothing. `status` shows the link.
 
 A run with nothing new exits in about a second. Runs are serialized by a lock, so concurrent commits
 or agents never start two builds. A commit that has already been deployed, or one that has already
