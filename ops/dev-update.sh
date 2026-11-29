@@ -3,7 +3,8 @@
 #
 #   ops/dev-update.sh run [--force]    update to the current committed main (no-op when already there)
 #   ops/dev-update.sh status           deployed commit, installed Dev.app build/commit, services, last failure
-#   ops/dev-update.sh tick             finish a deferred install; restart the deployed services if down
+#   ops/dev-update.sh tick             finish a deferred install; restart whichever deployed service is down
+#   ops/dev-update.sh supervise <name> <snapshot>   (internal) keeps one service running; used inside tmux
 #   ops/dev-update.sh install-agent    install/refresh the launchd job that runs `tick` (and enable the trigger)
 #   ops/dev-update.sh remove-agent     unload and delete that job
 #
@@ -202,27 +203,64 @@ SH
 }
 
 # --- 5. services ----------------------------------------------------------------------------------------
+# Each service runs under `supervise` inside its own tmux session: a crash is restarted at once (event-driven,
+# backoff 2 s doubling to 60 s, reset after 2 minutes up). `tick` (launchd, at login and every 60 s) covers what
+# a supervisor cannot: a reboot, a killed tmux server, or a service that listens but stops answering.
+RECOVERY_LOG="$LOGS/recovery.log"
+event() { printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$RECOVERY_LOG"; }
+web_ok() { curl -fs -o /dev/null --max-time 5 http://127.0.0.1:3000/up; }
+identity_ok() { curl -fs -o /dev/null --max-time 5 http://127.0.0.1:8100/health; }
 stop_port() {
   local pid; pid="$(pid_on "$1")"; [[ -n "$pid" ]] || return 0
   kill -TERM "$pid" 2>/dev/null || true
   for _ in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.5; done
   kill -KILL "$pid" 2>/dev/null || true
 }
-start_services() {  # $1 snapshot
-  local rt="$1"
-  tmux kill-session -t billie-rails 2>/dev/null || true; tmux kill-session -t billie-id 2>/dev/null || true
-  tmux kill-session -t billie-identity 2>/dev/null || true
-  stop_port 3000; stop_port 8100
-  tmux new-session -d -s billie-id -c "$rt/services/identity-api" \
-    "UV_PROJECT_ENVIRONMENT='$CACHE/identity-venv' uv run --frozen uvicorn identity_api.main:app --host 127.0.0.1 --port 8100 --no-access-log 2>&1 | tee -a '$LOGS/identity.log'"
-  tmux new-session -d -s billie-rails -c "$rt" \
-    "eval \"\$(mise activate bash 2>/dev/null)\"; export PATH=\"\$HOME/.local/share/mise/installs/ruby/4.0.3/bin:\$PATH\"; bin/rails server -b 127.0.0.1 -p 3000 2>&1 | tee -a '$LOGS/rails.log'"
+service_port() { case "$1" in rails) echo 3000 ;; identity) echo 8100 ;; esac; }
+service_session() { case "$1" in rails) echo billie-rails ;; identity) echo billie-id ;; esac; }
+service_command() {  # $1 name, $2 snapshot — the foreground server command
+  case "$1" in
+    rails) printf '%s' "cd '$2' && eval \"\$(mise activate bash 2>/dev/null)\"; export PATH=\"\$HOME/.local/share/mise/installs/ruby/4.0.3/bin:\$PATH\"; exec bin/rails server -b 127.0.0.1 -p 3000 >>'$LOGS/rails.log' 2>&1" ;;
+    identity) printf '%s' "cd '$2/services/identity-api' && UV_PROJECT_ENVIRONMENT='$CACHE/identity-venv' exec uv run --frozen uvicorn identity_api.main:app --host 127.0.0.1 --port 8100 --no-access-log >>'$LOGS/identity.log' 2>&1" ;;
+  esac
 }
-healthy() {  # $1 snapshot
-  local ok=""
-  for _ in $(seq 1 90); do
-    if curl -fsS -o /dev/null http://127.0.0.1:3000/up && curl -fsS -o /dev/null http://127.0.0.1:8100/health; then ok=1; break; fi
-    sleep 1
+supervise() {  # $1 name, $2 snapshot — runs in the service's tmux session until the session is killed
+  local name="$1" rt="$2" port delay=2 began code holder lock="$BASE/run/$1.lock"
+  port="$(service_port "$name")"; mkdir -p "$BASE/run"
+  # One supervisor per service: a second one (duplicate tmux session, manual start) exits at once.
+  if ! mkdir "$lock" 2>/dev/null; then
+    holder="$(cat "$lock/pid" 2>/dev/null || true)"
+    if [[ -n "$holder" ]] && kill -0 "$holder" 2>/dev/null; then event "$name: supervisor $holder already running; duplicate exits"; exit 0; fi
+    rm -rf "$lock"; mkdir "$lock"
+  fi
+  echo $$ >"$lock/pid"; trap 'rm -rf "$lock"' EXIT
+  while true; do
+    holder="$(pid_on "$port")"
+    if [[ -n "$holder" ]]; then  # never two servers on one port: a leftover from another snapshot is stopped
+      if [[ "$(cwd_of "$holder")" == "$rt"* ]]; then event "$name: :$port already served from this snapshot (pid $holder); waiting"; while kill -0 "$holder" 2>/dev/null; do sleep 2; done; continue; fi
+      event "$name: stopping stray :$port listener $holder from $(cwd_of "$holder")"; stop_port "$port"
+    fi
+    [[ "$name" == rails ]] && rm -f "$rt/tmp/pids/server.pid"
+    began=$(date +%s); event "$name: starting from ${rt##*/}"
+    set +e; bash -c "$(service_command "$name" "$rt")"; code=$?; set -e
+    (( $(date +%s) - began > 120 )) && delay=2
+    event "$name: exited with status $code after $(( $(date +%s) - began )) s; restarting in $delay s"
+    sleep "$delay"; delay=$(( delay * 2 > 60 ? 60 : delay * 2 ))
+  done
+}
+start_service() {  # $1 name, $2 snapshot
+  local session; session="$(service_session "$1")"
+  tmux kill-session -t "$session" 2>/dev/null || true
+  [[ "$1" == identity ]] && tmux kill-session -t billie-identity 2>/dev/null || true
+  rm -rf "$BASE/run/$1.lock"; stop_port "$(service_port "$1")"
+  tmux new-session -d -s "$session" "/bin/bash '$BASE/bin/dev-update.sh' supervise '$1' '$2'"
+}
+start_services() { start_service identity "$1"; start_service rails "$1"; }
+healthy() {  # $1 snapshot, $2 seconds (default 120)
+  local ok="" waited=0 limit="${2:-120}"
+  while (( waited < limit )); do
+    if web_ok && identity_ok; then ok=1; break; fi
+    sleep 1; waited=$((waited + 1))
   done
   [[ -n "$ok" ]] || return 1
   [[ "$(cwd_of "$(pid_on 3000)")" == "$1" ]]
@@ -232,14 +270,17 @@ healthy() {  # $1 snapshot
 run() {
   local force="${1:-}"
   acquire
-  finish_staged
   SHA="$(git -C "$REPO" rev-parse --verify refs/heads/main)"; BUILD="$(git -C "$REPO" rev-list --count "$SHA")"
+  # Refresh the launchd copy before anything can fail: on 2026-11-29 a fix sat unused for 20 minutes after a
+  # reboot because the copy was only refreshed after a successful update.
+  refresh_agent_copy
+  finish_staged
   local short="${SHA:0:12}" rt="$RUNTIMES/${SHA:0:12}"
   if [[ "$force" != --force ]]; then
     if [[ "$(state deployed)" == "$SHA" && "$(plist "$DEST" CFBundleVersion)" == "$BUILD" || "$(state deployed)" == "$SHA" && -n "$(state staged-build)" ]]; then
       current_runtime >/dev/null || true
       if healthy "$rt"; then exit 0; fi
-      say "services for $short are down; restarting"; start_services "$rt"; healthy "$rt" || fail services "services for $short do not come up"; exit 0
+      say "services for $short are down; restarting"; event "run: restarting services for $short"; start_services "$rt"; healthy "$rt" || fail services "services for $short do not come up"; exit 0
     fi
     [[ "$(state failed-sha)" != "$SHA" ]] || { say "commit $short failed before ($(state failed-reason)); waiting for a new commit or --force"; exit 0; }
   fi
@@ -291,12 +332,34 @@ run() {
 tick() {  # no repository access: only the deployed snapshot and staged bundle
   acquire
   finish_staged
-  local rt; LOG="$LOGS/agent.log"
+  local rt down="" began failures next; LOG="$LOGS/agent.log"
   rt="$(current_runtime)" || { say "no deployed snapshot to restart (runtime/current and deployed state do not match a snapshot); waiting for the next commit or 'run --force'"; exit 0; }
-  healthy "$rt" && exit 0
-  SHA="$(cat "$rt/REVISION" 2>/dev/null)"
-  say "Development services are down; restarting from ${rt##*/}"; start_services "$rt"
-  healthy "$rt" || fail services "services for ${rt##*/} do not come up after a restart"
+  if web_ok && identity_ok && [[ "$(cwd_of "$(pid_on 3000)")" == "$rt" ]]; then setstate recovery-failures 0; exit 0; fi
+  failures="$(state recovery-failures)"; failures="${failures:-0}"; next="$(state recovery-next)"
+  if (( failures > 0 )) && [[ "$next" =~ ^[0-9]+$ ]] && (( $(date +%s) < next )); then exit 0; fi  # backing off
+  # A supervisor that restarted its service within the last 2 minutes is still bringing it up: leave it.
+  for name in rails identity; do
+    if [[ "$name" == rails ]] && web_ok && [[ "$(cwd_of "$(pid_on 3000)")" == "$rt" ]]; then continue; fi
+    if [[ "$name" == identity ]] && identity_ok; then continue; fi
+    if tmux has-session -t "$(service_session "$name")" 2>/dev/null && [[ -d "$BASE/run/$name.lock" ]] &&
+       find "$RECOVERY_LOG" -mmin -2 2>/dev/null | grep -q . && tail -20 "$RECOVERY_LOG" | grep -q "$name: starting"; then continue; fi
+    down="$down $name"
+  done
+  began=$(date +%s)
+  if [[ -n "$down" ]]; then
+    say "Development services down:$down; restarting from ${rt##*/}"; event "tick: restarting$down from ${rt##*/}"
+    for name in $down; do start_service "$name" "$rt"; done
+  fi
+  if healthy "$rt" 120; then
+    event "tick: healthy after $(( $(date +%s) - began )) s${down:+ (restarted$down)}"; setstate recovery-failures 0
+  else
+    failures=$((failures + 1)); next=$(( 60 * (1 << (failures > 4 ? 4 : failures - 1)) ))
+    setstate recovery-failures "$failures"; setstate recovery-next "$(( $(date +%s) + next ))"
+    event "tick: still unhealthy after 120 s (attempt $failures); next attempt in $next s"
+    say "services for ${rt##*/} do not come up (attempt $failures); retrying in $next s. See $RECOVERY_LOG, $LOGS/rails.log, $LOGS/identity.log"
+    notify "Development services are down" "Recovery attempt $failures failed; retrying in $next s."
+    exit 1
+  fi
 }
 
 status() {
@@ -309,7 +372,10 @@ status() {
   echo "Web :3000:          $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/up 2>/dev/null || echo down) from $(cwd_of "$(pid_on 3000)" 2>/dev/null)"
   echo "identity :8100:     $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8100/health 2>/dev/null || echo down)"
   echo "last failure:       $(state failed-reason | sed 's/^$/none/')"
-  echo "agent (tick):       $(launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 && echo loaded || echo 'not loaded')"
+  echo "agent (tick):       $(launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 && echo loaded || echo 'not loaded'), every 60 s and at login"
+  echo "supervisors:        rails $([[ -d "$BASE/run/rails.lock" ]] && echo up || echo down), identity $([[ -d "$BASE/run/identity.lock" ]] && echo up || echo down)"
+  echo "recovery failures:  $(state recovery-failures | sed 's/^$/0/')"
+  echo "last recovery:      $(tail -1 "$LOGS/recovery.log" 2>/dev/null || echo none)"
   echo "commit trigger:     $([[ "$(git -C "$REPO" config --get core.hooksPath)" == .githooks ]] && echo 'on (.githooks/reference-transaction)' || echo off)"
   echo "Stable (untouched): $(plist "$STABLE_APP" CFBundleShortVersionString) build $(plist "$STABLE_APP" CFBundleVersion)"
 }
@@ -331,6 +397,7 @@ case "${1:-status}" in
   run) MODE=run; run "${2:-}" ;;
   tick) tick ;;
   status) status ;;
+  supervise) supervise "$2" "$3" ;;
   install-agent) install_agent ;;
   remove-agent) launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/$LABEL.plist"; echo removed ;;
   *) sed -n 2,7p "$0"; exit 2 ;;

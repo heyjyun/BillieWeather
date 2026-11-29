@@ -2,20 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Automatic Development updates (docs/dual-mac/DEV_UPDATES.md). Install with: ops/dev-update.sh install-agent
      New commits are built by the .githooks/reference-transaction trigger. This job runs `tick` from a copy outside
-     the repository, because launchd jobs may not read ~/Documents. Every 5 minutes and at login it finishes a
-     deferred Dev.app install and restarts the deployed Development services if they are down (for example after
-     a reboot). Background priority so it does not compete with the person using the Mac. -->
+     the repository, because launchd jobs may not read ~/Documents. At login (RunAtLoad) and then every 60 seconds
+     it finishes a deferred Dev.app install and restarts whichever deployed Development service is down (after a
+     reboot, or when a tmux server died). Crashes are restarted at once by each service's supervisor; this job is
+     the fallback. A healthy check is two local HTTP requests. Standard priority so recovery at login is not
+     throttled (targets: 60 s after login, 120 s after a failure); the servers it starts run niced. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.billieweather.dev-update</string>
   <key>ProgramArguments</key>
   <array><string>/bin/bash</string><string>__BIN__</string><string>tick</string></array>
-  <key>StartInterval</key><integer>300</integer>
+  <key>StartInterval</key><integer>60</integer>
   <key>RunAtLoad</key><true/>
   <key>AbandonProcessGroup</key><true/>
-  <key>ProcessType</key><string>Background</string>
-  <key>LowPriorityIO</key><true/>
-  <key>Nice</key><integer>10</integer>
+  <key>ProcessType</key><string>Standard</string>
+  <key>Nice</key><integer>5</integer>
   <key>StandardOutPath</key><string>__HOME__/.billieweather-dev/dev-update/logs/agent.log</string>
   <key>StandardErrorPath</key><string>__HOME__/.billieweather-dev/dev-update/logs/agent.log</string>
 </dict>
