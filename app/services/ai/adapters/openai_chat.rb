@@ -53,8 +53,8 @@ module Ai
           {id: call["id"].to_s, name: call.dig("function", "name").to_s, arguments: parse_arguments(call.dig("function", "arguments"))}
         end
         usage = result["usage"].is_a?(Hash) ? result["usage"] : {}
-        Response.new(text: strip_fences(message["content"].to_s), tool_calls: calls, input_tokens: usage["prompt_tokens"].to_i,
-          output_tokens: usage["completion_tokens"].to_i, model: result["model"] || @model, provider: provider,
+        Response.new(text: strip_fences(message["content"].to_s), tool_calls: calls, input_tokens: usage["prompt_tokens"],
+          output_tokens: usage["completion_tokens"], model: result["model"] || @model, provider: provider,
           status: (choice["finish_reason"] == "length") ? "incomplete" : "completed")
       end
 
@@ -70,8 +70,8 @@ module Ai
 
       def stream_event(event, state)
         if event["usage"].is_a?(Hash)
-          state[:input_tokens] = event.dig("usage", "prompt_tokens").to_i
-          state[:output_tokens] = event.dig("usage", "completion_tokens").to_i
+          state[:input_tokens] = event.dig("usage", "prompt_tokens")
+          state[:output_tokens] = event.dig("usage", "completion_tokens")
         end
         choice = Array(event["choices"]).first
         return unless choice.is_a?(Hash)

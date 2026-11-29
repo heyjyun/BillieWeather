@@ -5,7 +5,7 @@ module Ai
     self.table_name = "ai_usage_events"
 
     ROUTES = %w[managed own local].freeze
-    STATUSES = %w[ok error blocked].freeze
+    STATUSES = %w[ok error blocked reserved].freeze
 
     belongs_to :user
     validates :route, inclusion: {in: ROUTES}
@@ -14,9 +14,20 @@ module Ai
 
     scope :since, ->(time) { where(created_at: time..) }
     scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+    scope :settled, -> { where.not(status: "reserved") }
+    scope :chargeable, -> { where.not(status: "blocked") }
 
     def readonly? = persisted?
 
     def tokens = input_tokens + output_tokens
+
+    def self.allowance_usage(events)
+      tokens, cost, requests = events.pick(
+        Arel.sql("COALESCE(SUM(COALESCE(accounted_tokens, input_tokens + output_tokens)), 0)"),
+        Arel.sql("COALESCE(SUM(COALESCE(accounted_cost_micros, cost_micros)), 0)"),
+        Arel.sql("COUNT(*)")
+      )
+      {tokens: tokens, cost_micros: cost, requests: requests}
+    end
   end
 end

@@ -49,18 +49,18 @@ module Ai
           end
         end
         usage = result["usage"].is_a?(Hash) ? result["usage"] : {}
-        Response.new(text: @structured ? texts.last.to_s : texts.join, tool_calls: calls, input_tokens: usage["input_tokens"].to_i,
-          output_tokens: usage["output_tokens"].to_i, model: result["model"] || @model, provider: provider,
+        Response.new(text: @structured ? texts.last.to_s : texts.join, tool_calls: calls, input_tokens: usage["input_tokens"],
+          output_tokens: usage["output_tokens"], model: result["model"] || @model, provider: provider,
           status: (result["stop_reason"] == "max_tokens") ? "incomplete" : "completed")
       end
 
       def stream_event(event, state)
         case event["type"]
-        when "message_start" then state[:input_tokens] = event.dig("message", "usage", "input_tokens").to_i
+        when "message_start" then state[:input_tokens] = event.dig("message", "usage", "input_tokens")
           nil
         when "content_block_delta" then (event.dig("delta", "type") == "text_delta") ? event.dig("delta", "text").to_s : nil
         when "message_delta"
-          state[:output_tokens] = event.dig("usage", "output_tokens").to_i
+          state[:output_tokens] = event.dig("usage", "output_tokens")
           state[:status] = "incomplete" if event.dig("delta", "stop_reason") == "max_tokens"
           nil
         end

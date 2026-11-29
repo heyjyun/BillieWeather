@@ -8,22 +8,28 @@ module Ai
 
     def period_usage(user, now: Time.current)
       start = Subscription.for(user).period_start(now: now)
-      events = user.ai_usage_events.where(route: "managed", status: "ok").since(start)
+      events = user.ai_usage_events.where(route: "managed").since(start).settled.chargeable
       {since: start, tokens: events.sum("input_tokens + output_tokens").to_i, requests: events.count, cost_micros: events.sum(:cost_micros).to_i}
     end
 
-    def check!(user, target, now: Time.current)
-      plan = plan_for(user)
+    def check!(user, target, now: Time.current, proposed: nil)
+      subscription = Subscription.for(user)
+      plan = subscription.effective_plan(now: now)
       raise Error, :blocked_by_policy unless plan.active && plan.allows_model?(target.model)
+      if Rails.env.production? && (!plan.monthly_cost_cap_micros || !ModelPrice.exists?(provider: "openai", model: target.model, active: true, managed: true))
+        raise Error, :blocked_by_policy
+      end
+      events = user.ai_usage_events.where(route: "managed").chargeable
       if plan.requests_per_minute
-        recent = user.ai_usage_events.where(route: "managed").where.not(status: "blocked").since(now - 1.minute).count
+        recent = events.since(now - 1.minute).count
         raise Error, :rate_limited if recent >= plan.requests_per_minute
       end
       return if plan.monthly_token_allowance.nil? && plan.monthly_request_allowance.nil? && plan.monthly_cost_cap_micros.nil?
-      usage = period_usage(user, now: now)
-      raise Error, :limit_reached if plan.monthly_token_allowance && usage[:tokens] >= plan.monthly_token_allowance
-      raise Error, :limit_reached if plan.monthly_request_allowance && usage[:requests] >= plan.monthly_request_allowance
-      raise Error, :limit_reached if plan.monthly_cost_cap_micros && usage[:cost_micros] >= plan.monthly_cost_cap_micros
+      usage = UsageEvent.allowance_usage(events.since(subscription.period_start(now: now)))
+      Limits.check_limit!(plan.monthly_token_allowance, usage[:tokens], proposed&.fetch(:tokens))
+      Limits.check_limit!(plan.monthly_request_allowance, usage[:requests], 1)
+      Limits.check_limit!(plan.monthly_cost_cap_micros, usage[:cost_micros], proposed&.fetch(:cost_micros))
+      raise Error, :blocked_by_policy if proposed && plan.monthly_cost_cap_micros && proposed[:cost_micros].nil?
     end
   end
 end

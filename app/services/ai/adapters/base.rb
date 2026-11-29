@@ -12,7 +12,7 @@ module Ai
       MAX_RESPONSE_BYTES = 2_000_000
       RETRY_STATUSES = %w[502 503 504].freeze
 
-      attr_reader :provider, :model, :base_url
+      attr_reader :provider, :model, :base_url, :attempts
 
       # cancel: any object answering #cancelled? (checked between streamed chunks and retries).
       def initialize(provider:, base_url:, api_key:, model:, allow_private: false, guard: false, retries: 1)
@@ -23,6 +23,15 @@ module Ai
         @allow_private = allow_private
         @guard = guard
         @retries = retries
+        @attempts = 0
+      end
+
+      def maximum_attempts(stream:) = stream ? 1 : @retries + 1
+
+      def estimated_tokens(request, stream:)
+        _, body = build(request, stream: stream)
+        # Serialized bytes plus framing provide a conservative input estimate for admission.
+        [JSON.generate(body).bytesize + 128, request.max_output_tokens]
       end
 
       # Returns Ai::Response. With a block, streams: yields each text delta as it arrives.
@@ -38,7 +47,9 @@ module Ai
         uri = URI("#{@base_url}#{models_path}")
         response = perform(Net::HTTP::Get.new(uri), uri, timeout: 15)
         check_status!(response)
-        Array(JSON.parse(response.body.to_s.first(MAX_RESPONSE_BYTES))["data"]).filter_map { |entry| entry["id"] if entry.is_a?(Hash) && entry["id"].is_a?(String) }.first(200)
+        data = JSON.parse(response.body.to_s.first(MAX_RESPONSE_BYTES))
+        raise Error, :invalid_result unless data.is_a?(Hash) && data["data"].is_a?(Array)
+        data["data"].filter_map { |entry| entry["id"] if entry.is_a?(Hash) && entry["id"].is_a?(String) }.first(200)
       rescue JSON::ParserError
         raise Error, :invalid_result
       end
@@ -55,8 +66,10 @@ module Ai
         request.body = JSON.generate(body)
         attempts = 0
         begin
+          @attempts = attempts
           raise Error, :cancelled if cancel&.cancelled?
           attempts += 1
+          @attempts = attempts
           return perform_stream(request, uri, timeout: timeout, cancel: cancel, on_delta: stream) if stream
           response = perform(request, uri, timeout: timeout)
           raise RetryableStatus if RETRY_STATUSES.include?(response.code) && attempts <= @retries
@@ -82,8 +95,9 @@ module Ai
 
       def connection(uri, timeout)
         pinned = @guard ? EndpointGuard.validate!(uri.to_s, allow_private: @allow_private).last : nil
-        http = Net::HTTP.new(uri.host, uri.port)
-        http.ipaddr = pinned if pinned && http.respond_to?(:ipaddr=)
+        # A proxy would resolve the user-supplied hostname again and bypass the checked address.
+        http = pinned ? Net::HTTP.new(uri.hostname, uri.port, nil) : Net::HTTP.new(uri.hostname, uri.port)
+        http.ipaddr = pinned if pinned
         http.use_ssl = uri.scheme == "https"
         http.open_timeout = 5
         http.read_timeout = timeout
@@ -94,8 +108,7 @@ module Ai
 
       def perform(request, uri, timeout:)
         headers.each { |name, value| request[name] = value }
-        http = connection(uri, timeout)
-        Timeout.timeout(timeout + 5) { http.request(request) }
+        Timeout.timeout(timeout + 5) { connection(uri, timeout).request(request) }
       rescue Timeout::Error, Net::ReadTimeout, Net::OpenTimeout
         raise Error, :timeout
       rescue SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::HTTPError
@@ -106,10 +119,9 @@ module Ai
       def perform_stream(request, uri, timeout:, cancel:, on_delta:)
         headers.each { |name, value| request[name] = value }
         request["Accept"] = "text/event-stream"
-        state = {text: +"", tool_calls: [], input_tokens: 0, output_tokens: 0, status: "completed", model: @model}
-        http = connection(uri, timeout)
+        state = {text: +"", tool_calls: [], input_tokens: nil, output_tokens: nil, status: "completed", model: @model}
         Timeout.timeout(timeout + 5) do
-          http.request(request) do |response|
+          connection(uri, timeout).request(request) do |response|
             check_status!(response)
             buffer = +""
             response.read_body do |chunk|

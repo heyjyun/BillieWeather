@@ -14,7 +14,7 @@ module Ai
   # The unified response. `status` is "completed" or "incomplete"; `text` is the joined output text;
   # tool_calls: [{id:, name:, arguments: Hash}].
   Response = Data.define(:text, :tool_calls, :input_tokens, :output_tokens, :model, :provider, :status) do
-    def initialize(text: "", tool_calls: [], input_tokens: 0, output_tokens: 0, model: nil, provider: nil, status: "completed")
+    def initialize(text: "", tool_calls: [], input_tokens: nil, output_tokens: nil, model: nil, provider: nil, status: "completed")
       super
     end
 

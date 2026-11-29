@@ -16,7 +16,7 @@ module Finance
       else
         finance_today
       end
-      @statuses = @budgets.to_h { |budget| [budget.id, status_for(budget)] }
+      @statuses = @budgets.to_h { |budget| [budget.id, budget.status_on(@on, month_start: @month_start, tree: @tree)] }
     end
 
     def create
@@ -62,12 +62,5 @@ module Finance
       permitted
     end
 
-    def status_for(budget)
-      from, to = Domain.period_bounds(@on, budget.period, @month_start)
-      scope = Transaction.included.expense_kind.where(user_id: current_user.id, booked_on: from..to)
-      scope = scope.where(category: @tree.with_children(budget.category)) if budget.category.present?
-      scope = scope.where(project_id: budget.project_id) if budget.project_id
-      Domain.budget_status(-scope.sum(:amount), budget.amount, budget.alert_percent).merge(from: from, to: to)
-    end
   end
 end

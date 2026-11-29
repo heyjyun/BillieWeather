@@ -81,7 +81,18 @@ ko:
       capability_status:
         tool: 에이전트가 사용할 수 있습니다. 변경 사항은 제안만 되며, 확정은 사용자가 합니다.
         app: BillieWeather에서 사용할 수 있습니다. 에이전트는 아직 사용할 수 없습니다.
+      ask:
+        confirm: "변경 적용"
+        dismiss: "닫기"
+        undo: "실행 취소"
+        change_error: "변경 사항을 저장하지 못했습니다. 다시 시도해 주세요."
+        stale: "기록이 변경되었습니다. Billie에게 새 미리보기를 요청하세요."
+        source: "일치하는 거래 보기"
+        consent: "이 요청을 위해 이 대화와 관련 금융 도구의 결과를 %{service}에 공유하는 데 동의합니다."
+        manage_connection: "연결 관리"
+        agent_target: "게이트웨이 에이전트"
       settings:
+        routing_disabled: "사용 안 함"
         accounts_title: 연결된 AI 계정
         accounts_subtitle: 기존 AI 구독이나 API 제공업체를 연결하거나, BillieWeather의 관리형 AI 서비스를 사용하세요.
         optional_notice: AI는 선택 사항입니다. BillieWeather의 모든 기능은 AI 계정 없이도 작동합니다.

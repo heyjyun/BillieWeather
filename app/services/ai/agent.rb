@@ -16,7 +16,7 @@ module Ai
       answers concise, in plain text.
     TEXT
 
-    Result = Data.define(:text, :proposals, :provider_name, :tool_calls)
+    Result = Data.define(:text, :proposals, :provider_name, :tool_calls, :sources)
 
     def initialize(user:, tools:, messages:, locale_instruction: nil)
       @user = user
@@ -28,25 +28,26 @@ module Ai
     def run(cancel: nil)
       conversation = @messages.dup
       calls_made = []
-      provider_name = nil
+      target = nil
       MAX_STEPS.times do |step|
         tools = (step == MAX_STEPS - 1 || calls_made.size >= MAX_TOOL_CALLS) ? [] : @tools.definitions
         request = Request.new(task: Tasks::AGENT, instructions: [INSTRUCTIONS, @locale_instruction].compact.join("\n"), messages: conversation,
           tools: tools, max_output_tokens: 2500)
-        result = Gateway.complete(user: @user, request: request, cancel: cancel)
-        provider_name = result.provider_name
+        result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true)
+        target = result.target
         response = result.response
         if response.tool_calls.empty?
-          return Result.new(text: response.text.strip, proposals: @tools.proposals, provider_name: provider_name, tool_calls: calls_made)
+          return Result.new(text: response.text.strip, proposals: @tools.proposals, provider_name: result.provider_name, tool_calls: calls_made, sources: @tools.sources)
         end
+        raise Error, :invalid_result if tools.empty? || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size
         conversation << {role: "assistant", content: response.text, tool_calls: response.tool_calls}
-        response.tool_calls.first(MAX_TOOL_CALLS - calls_made.size).each do |call|
+        response.tool_calls.each do |call|
           calls_made << call[:name]
           output = @tools.call(call[:name], call[:arguments])
           conversation << {role: "tool", tool_call_id: call[:id], content: JSON.generate(output).first(20_000)}
         end
       end
-      Result.new(text: "", proposals: @tools.proposals, provider_name: provider_name, tool_calls: calls_made)
+      raise Error, :invalid_result
     end
   end
 end

@@ -3,16 +3,59 @@ module Ai
   module UsageMeter
     module_function
 
-    def record!(user:, target:, task:, status:, response: nil, error: nil, duration_ms: nil, tool_calls: [])
-      input = response&.input_tokens.to_i
-      output = response&.output_tokens.to_i
-      model = response&.model.presence || target&.model
-      provider = target&.provider || "none"
-      price_provider = target&.managed? ? "openai" : provider
-      cost = target&.local? ? 0 : ModelPrice.cost_micros(provider: price_provider, model: model, input_tokens: input, output_tokens: output)
-      UsageEvent.create!(user: user, connection_id: target&.connection&.id, route: target&.route || "managed", provider: provider, model: model,
-        task: task.to_s.first(40), status: status, error_code: error&.code&.to_s, input_tokens: input, output_tokens: output, cost_micros: cost,
-        billable_to_billieweather: target&.managed? || false, duration_ms: duration_ms, tool_calls: tool_calls.first(20), created_at: Time.current)
+    def reserve!(user:, target:, request:, adapter:, stream:)
+      input, output = adapter.estimated_tokens(request, stream: stream)
+      attempts = adapter.maximum_attempts(stream: stream)
+      cost = estimated_cost(target, target.model, input, output)
+      proposed = {tokens: (input + output) * attempts, cost_micros: cost && cost * attempts}
+      user.with_lock do
+        now = Time.current
+        user.ai_usage_events.where(status: "reserved", reserved_until: ..now).update_all(status: "error", error_code: "timeout", reserved_until: nil)
+        current_target = Router.candidates(user, request.task).find { |candidate| candidate.same_connection?(target) }
+        raise Error, :not_configured unless current_target
+        Policy.check!(user, Preference.for(user), current_target, proposed: proposed, now: now)
+        user.ai_usage_events.create!(event_attributes(target, request.task).merge(status: "reserved", created_at: now,
+          reserved_until: now + ((request.timeout + 6) * attempts + 15).seconds, accounted_tokens: proposed[:tokens],
+          accounted_cost_micros: proposed[:cost_micros]))
+      end
+    end
+
+    def finish!(user:, reservation:, target:, response: nil, error: nil, duration_ms:, attempts:)
+      input = response&.input_tokens
+      output = response&.output_tokens
+      reported = [input, output].all? { |tokens| tokens.is_a?(Integer) && tokens >= 0 }
+      model = response&.model.presence&.first(120) || target.model
+      cost = estimated_cost(target, model, input, output) if reported
+      if reported && cost.nil? && model != target.model
+        cost = estimated_cost(target, target.model, input, output)
+      end
+      account_exact_usage = reported && attempts == 1
+      unused = attempts.zero?
+      user.with_lock do
+        user.ai_usage_events.where(id: reservation.id).update_all(
+          status: error ? "error" : "ok", error_code: error&.code&.to_s, model: model, reserved_until: nil,
+          input_tokens: reported ? input : 0, output_tokens: reported ? output : 0, cost_micros: cost || 0,
+          usage_reported: reported, provider_attempts: attempts, duration_ms: duration_ms,
+          accounted_tokens: unused ? 0 : (account_exact_usage ? input + output : reservation.accounted_tokens),
+          accounted_cost_micros: unused ? 0 : (account_exact_usage && cost ? cost : reservation.accounted_cost_micros),
+          tool_calls: Array(response&.tool_calls).first(20).map { |call| {name: call[:name].to_s.first(120)} }
+        )
+      end
+    end
+
+    def blocked!(user:, target:, task:, error:)
+      user.ai_usage_events.create!(event_attributes(target, task).merge(status: "blocked", error_code: error.code.to_s,
+        created_at: Time.current, usage_reported: false, provider_attempts: 0))
+    end
+
+    def estimated_cost(target, model, input, output)
+      return 0 if target.local?
+      ModelPrice.cost_micros(provider: target.managed? ? "openai" : target.provider, model: model, input_tokens: input, output_tokens: output)
+    end
+
+    def event_attributes(target, task)
+      {connection_id: target.connection&.id, route: target.route, provider: target.provider, model: target.model,
+       task: task.to_s.first(40), billable_to_billieweather: target.managed?}
     end
   end
 end

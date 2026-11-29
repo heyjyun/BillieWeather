@@ -17,6 +17,14 @@ module Finance
       category.presence
     end
 
+    def status_on(on, month_start:, tree:)
+      from, to = Domain.period_bounds(on, period, month_start)
+      entries = Transaction.included.expense_kind.where(user_id: user_id, booked_on: from..to)
+      entries = entries.where(category: tree.with_children(category)) if category.present?
+      entries = entries.where(project_id: project_id) if project_id
+      Domain.budget_status(-entries.sum(:amount), amount, alert_percent).merge(from: from, to: to)
+    end
+
     private
 
     def one_scope

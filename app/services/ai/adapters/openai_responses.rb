@@ -41,7 +41,7 @@ module Ai
           end
         end
         usage = result["usage"].is_a?(Hash) ? result["usage"] : {}
-        Response.new(text: texts.join, tool_calls: calls, input_tokens: usage["input_tokens"].to_i, output_tokens: usage["output_tokens"].to_i,
+        Response.new(text: texts.join, tool_calls: calls, input_tokens: usage["input_tokens"], output_tokens: usage["output_tokens"],
           model: result["model"] || @model, provider: provider, status: (result["status"] == "completed") ? "completed" : "incomplete")
       end
 

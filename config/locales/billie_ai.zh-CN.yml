@@ -81,7 +81,18 @@ zh-CN:
       capability_status:
         tool: 智能体可以使用此功能。更改只会以建议的形式提出，由你确认。
         app: 可在 BillieWeather 中使用。智能体暂时无法使用此功能。
+      ask:
+        confirm: "应用更改"
+        dismiss: "关闭"
+        undo: "撤销"
+        change_error: "无法保存更改。请重试。"
+        stale: "记录已有变化。请让 Billie 重新生成预览。"
+        source: "查看匹配的交易"
+        consent: "我同意为本次请求向 %{service} 共享此对话和相关财务工具的结果。"
+        manage_connection: "管理连接"
+        agent_target: "网关智能体"
       settings:
+        routing_disabled: "已停用"
         accounts_title: 已连接的 AI 账户
         accounts_subtitle: 连接你现有的 AI 订阅或 API 提供商，或使用 BillieWeather 的托管 AI 服务。
         optional_notice: AI 是可选的。BillieWeather 的所有功能无需 AI 账户即可使用。

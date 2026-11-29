@@ -33,8 +33,8 @@ module Finance
     def chat
       raw = params[:messages]
       messages = raw.is_a?(Array) ? raw.last(InsightChat::MAX_TURNS).filter_map { |message| message.permit(:role, :content).to_h if message.is_a?(ActionController::Parameters) } : []
-      answer = InsightChat.new(user: current_user, messages: messages, consent: params[:consent].to_s == "1").call
-      render json: {answer: answer}
+      chat = InsightChat.new(user: current_user, messages: messages, consent: params[:consent].to_s == "1")
+      render json: {answer: chat.call, provider: chat.provider_name}
     rescue InsightChat::Error => error
       render json: {error: error.message}, status: :unprocessable_entity
     end
@@ -45,7 +45,11 @@ module Finance
       return render json: {error: I18n.t("billie.insight_chat.errors.consent_required")}, status: :unprocessable_entity unless params[:consent].to_s == "1"
       raw = params[:messages]
       messages = raw.is_a?(Array) ? raw.last(InsightChat::MAX_TURNS).filter_map { |message| message.permit(:role, :content).to_h if message.is_a?(ActionController::Parameters) } : []
-      messages = messages.select { |message| %w[user assistant].include?(message["role"]) && message["content"].to_s.strip.present? && message["content"].to_s.length <= InsightChat::MAX_MESSAGE_LENGTH }
+      messages = messages.select do |message|
+        role, content = message.values_at("role", "content")
+        max_length = role == "assistant" ? InsightChat::MAX_ANSWER_LENGTH : InsightChat::MAX_MESSAGE_LENGTH
+        %w[user assistant].include?(role) && content.is_a?(String) && content.present? && content.length <= max_length
+      end.drop_while { |message| message["role"] != "user" }
       return render json: {error: I18n.t("billie.insight_chat.errors.invalid_question")}, status: :unprocessable_entity unless messages.last&.dig("role") == "user"
       currency = Profile.find_by(user_id: current_user.id)&.currency || "USD"
       executor = SmartCommand::Executor.new(user: current_user, urls: {pages: Hash.new(finance_dashboard_path), transactions: ->(filters) { finance_transactions_path(filters) }},
@@ -54,7 +58,7 @@ module Finance
       result = Ai::Agent.new(user: current_user, tools: Ai::Tools.new(user: current_user, executor: executor), messages: messages,
         locale_instruction: "Reply in #{language} unless the person writes in another language.").run
       render json: {answer: result.text.first(InsightChat::MAX_ANSWER_LENGTH), provider: result.provider_name,
-                    proposals: result.proposals.map { |proposal| proposal.slice(:plan, :summary, :action) }}
+                    proposals: result.proposals, sources: result.sources.uniq}
     rescue Ai::Error => error
       render json: {error: error.message, code: error.code}, status: :unprocessable_entity
     end
@@ -66,6 +70,11 @@ module Finance
       @insight = current_user.finance_insights.general.latest_first.first
       @insight_stale = insight_stale?(@insight)
       @ai_available = InsightGenerator.ai_available?(current_user)
+      @ask_billie_target = Ai::Router.first_allowed(current_user, Ai::Tasks::AGENT, tools: true)
+      @ask_billie_uses_tools = @ask_billie_target.present?
+      unless @ask_billie_uses_tools || Ai::Preference.for(current_user).task_overrides.key?(Ai::Tasks::AGENT)
+        @ask_billie_target = Ai::Router.first_allowed(current_user, Ai::Tasks::CHAT)
+      end
     end
   end
 end
