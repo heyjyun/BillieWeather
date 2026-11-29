@@ -25,12 +25,13 @@ module Finance
       (0..days).map { |day| {date: today + day, balance: (opening + daily_net * day).round(2)} }
     end
 
-    def to_h
+    def to_h(sync_balance: true)
       today = Date.current
-      balance_summary = BalanceSync.call(user: @user)
+      balance_summary = sync_balance ? BalanceSync.call(user: @user) : BalanceSync.summary(user: @user)
       profile = Profile.find_by(user_id: @user.id)
-      current_balance = profile&.current_balance || BigDecimal(0)
-      balance_available = !!profile&.balance_available?
+      balance = sync_balance ? (profile.current_balance if profile&.balance_available?) : profile&.displayed_balance(balance_summary)
+      balance_available = !balance.nil?
+      current_balance = balance || BigDecimal(0)
       transactions = Transaction.where(user_id: @user.id).included.where(booked_on: (today - 89)..today)
       first_date = transactions.minimum(:booked_on)
       # Historical average: normally the last 90 days up to today. If the data is stale (nothing in
@@ -93,7 +94,7 @@ module Finance
         assumptions << I18n.t("billie.backend.forecast_stale_history", date: I18n.l(last_known, format: I18n.t("billie.helpers.date_format")))
       end
       assumptions << I18n.t("billie.backend.forecast_no_balance") unless balance_available
-      assumptions << I18n.t("billie.backend.forecast_partial_balance") if balance_available && profile.balance_source == "statement" && !balance_summary[:complete]
+      assumptions << I18n.t("billie.backend.forecast_partial_balance") if balance_available && !profile.manual_balance? && !balance_summary[:complete]
 
       {
         currency: profile&.currency || "USD",

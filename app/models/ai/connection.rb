@@ -39,7 +39,7 @@ module Ai
 
     # Usable for a request right now (ownership is checked by the caller's scope).
     def ready?
-      !revoked? && definition.connectable? && (!definition.requires_secret || api_key.present?) && (local? || consented?)
+      status == "active" && !revoked? && definition.connectable? && (!definition.requires_secret || api_key.present?) && (local? || consented?)
     end
 
     def revoke!
@@ -48,7 +48,7 @@ module Ai
 
     def adapter(model: nil)
       definition.adapter_class.new(provider: provider, base_url: endpoint, api_key: api_key, model: model.presence || effective_model,
-        allow_private: local? || definition.private_network, guard: base_url.present?)
+        allow_private: local? || definition.private_network, guard: base_url.present? || local? || definition.private_network)
     end
 
     # What any client may see. Never the secret, not even a prefix.

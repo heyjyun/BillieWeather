@@ -386,12 +386,13 @@
       try { store.setItem(storeKey, JSON.stringify(messages.slice(-40))); } catch (error) { /* storage full or blocked */ }
     }
 
-    function bubble(role, text, pending) {
+    function bubble(role, text, pending, provider) {
       var item = document.createElement("div");
       item.className = "bw-chat-message bw-chat-message-" + role + (pending ? " bw-chat-message-pending" : "");
       var author = document.createElement("span");
       author.className = "bw-chat-author";
       author.textContent = role === "user" ? root.dataset.you : root.dataset.billie;
+      if (role === "assistant" && provider) author.textContent += " · " + provider;
       var body = document.createElement("div");
       body.className = "bw-chat-bubble";
       body.textContent = text;
@@ -415,7 +416,99 @@
       if (send) send.disabled = value;
     }
 
-    messages.forEach(function (message) { bubble(message.role, message.content); });
+    function post(url, body) {
+      var token = document.querySelector('meta[name="csrf-token"]');
+      return fetch(url, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": token ? token.content : "" },
+        body: JSON.stringify(body)
+      }).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) { return { ok: response.ok, data: data }; });
+      });
+    }
+
+    function summaryText(summary) {
+      if (typeof summary === "string") return summary;
+      if (!summary || typeof summary.message !== "string") return "";
+      return summary.message.replace(/\{(\w+)\}/g, function (_match, key) {
+        var value = summary.vars && summary.vars[key];
+        return (typeof value === "string" || typeof value === "number") ? String(value) : "";
+      });
+    }
+
+    function appendActionButton(parent, label, action) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "bw-button bw-button-outline bw-button-small";
+      button.textContent = label;
+      button.addEventListener("click", action);
+      parent.appendChild(button);
+      return button;
+    }
+
+    function showProposal(answer, proposal) {
+      var plan = proposal.plan;
+      if (!plan || !plan.fingerprint || !plan.planId || !Array.isArray(plan.operations)) return;
+      var panel = document.createElement("div");
+      panel.className = "bw-chat-bubble";
+      panel.dataset.chatProposal = "";
+      var heading = document.createElement("p");
+      heading.textContent = summaryText(proposal.summary);
+      panel.appendChild(heading);
+      var changes = document.createElement("ul");
+      plan.operations.forEach(function (operation) {
+        var row = document.createElement("li");
+        var before = Object.values(operation.before || {}).join(", ");
+        var after = Object.values(operation.after || {}).join(", ");
+        row.textContent = [operation.target && operation.target.label, [before, after].filter(Boolean).join(" → ")].filter(Boolean).join(" · ");
+        changes.appendChild(row);
+      });
+      panel.appendChild(changes);
+      var actions = document.createElement("div");
+      actions.className = "bw-inline-form";
+      panel.appendChild(actions);
+      var feedback = document.createElement("p");
+      feedback.setAttribute("role", "status");
+      panel.appendChild(feedback);
+      answer.appendChild(panel);
+      var confirm = appendActionButton(actions, root.dataset.confirm, function () {
+        confirm.disabled = dismiss.disabled = true;
+        post(root.dataset.executeUrl, {protocol: plan.protocol, plan: plan, idempotencyKey: plan.planId, confirmation: {confirmed: true}})
+          .then(function (result) {
+            if (!result.ok || result.data.status !== "succeeded") {
+              feedback.textContent = result.data.code === "stale_preview" ? root.dataset.stale : (summaryText(result.data.summary) || root.dataset.changeError);
+              dismiss.disabled = false;
+              confirm.disabled = result.data.code === "stale_preview";
+              return;
+            }
+            actions.replaceChildren();
+            feedback.textContent = summaryText(result.data.summary);
+            var token = result.data.undo && result.data.undo.token;
+            if (token) showUndo(actions, feedback, token);
+          }).catch(function () {
+            feedback.textContent = root.dataset.changeError;
+            confirm.disabled = dismiss.disabled = false;
+          });
+      });
+      var dismiss = appendActionButton(actions, root.dataset.dismiss, function () { panel.remove(); });
+    }
+
+    function showUndo(actions, feedback, token) {
+      var undo = appendActionButton(actions, root.dataset.undo, function () {
+        undo.disabled = true;
+        post(root.dataset.undoUrl, {token: token}).then(function (result) {
+          feedback.textContent = summaryText(result.data.summary) || root.dataset.changeError;
+          if (result.ok && result.data.status === "succeeded") undo.remove();
+          else undo.disabled = false;
+        }).catch(function () {
+          feedback.textContent = root.dataset.changeError;
+          undo.disabled = false;
+        });
+      });
+    }
+
+    messages.forEach(function (message) { bubble(message.role, message.content, false, message.provider); });
 
     function ask(question) {
       question = (question || "").trim();
@@ -424,28 +517,32 @@
       showError("");
       messages.push({ role: "user", content: question });
       persist();
-      bubble("user", question);
+      var asked = bubble("user", question);
       input.value = "";
       var pending = bubble("assistant", root.dataset.thinking, true);
       setBusy(true);
-      var token = document.querySelector('meta[name="csrf-token"]');
-      fetch(root.dataset.url, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": token ? token.content : "" },
-        body: JSON.stringify({ consent: "1", messages: messages.slice(-12) })
-      }).then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (data) { return { ok: response.ok, data: data }; });
-      }).then(function (result) {
+      var history = messages.slice(-12).map(function (message) { return {role: message.role, content: message.content}; });
+      post(root.dataset.url, {consent: "1", messages: history}).then(function (result) {
         pending.remove();
-        if (result.ok && result.data.answer) {
-          messages.push({ role: "assistant", content: result.data.answer });
+        var proposals = Array.isArray(result.data.proposals) ? result.data.proposals : [];
+        if (result.ok && (result.data.answer || proposals.length)) {
+          messages.push({ role: "assistant", content: result.data.answer, provider: result.data.provider });
           persist();
-          bubble("assistant", result.data.answer);
+          var answer = bubble("assistant", result.data.answer, false, result.data.provider);
+          (result.data.sources || []).forEach(function (source) {
+            if (typeof source.url !== "string" || !/^\/[^/\\]/.test(source.url)) return;
+            var link = document.createElement("a");
+            link.className = "bw-text-link";
+            link.href = source.url;
+            link.textContent = summaryText(source.summary) || root.dataset.source;
+            answer.appendChild(link);
+          });
+          proposals.forEach(function (proposal) { showProposal(answer, proposal); });
         } else {
           // Keep the question so the person can retry, but take it out of the history sent next time.
           messages.pop();
           persist();
+          asked.remove();
           input.value = question;
           showError(result.data.error || root.dataset.error);
         }
@@ -453,6 +550,7 @@
         pending.remove();
         messages.pop();
         persist();
+        asked.remove();
         input.value = question;
         showError(root.dataset.error);
       }).then(function () {

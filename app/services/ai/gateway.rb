@@ -12,34 +12,43 @@ module Ai
 
     module_function
 
-    def complete(user:, request:, cancel: nil, &on_delta)
+    def complete(user:, request:, cancel: nil, target: nil, require_tools: false, &on_delta)
       raise Error, :sensitive_content if request.messages.any? { |message| Finance::ProviderPrivacy.sensitive?(message[:content].to_s) }
-      preference = Preference.for(user)
       targets = Router.candidates(user, request.task)
+      targets = targets.select { |candidate| candidate.same_connection?(target) } if target
       raise Error, :not_configured if targets.empty?
       last_error = nil
       targets.each_with_index do |target, index|
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
-          Policy.check!(user, preference, target)
+          definition = target.definition
+          raise Error, :unsupported if (require_tools || request.tools.present?) && !definition.tools
+          raise Error, :unsupported if request.schema && !definition.structured
+          raise Error, :unsupported if on_delta && !definition.streaming
+          effort = target.managed? ? (request.reasoning_effort.presence || Managed.reasoning_effort.presence) : request.reasoning_effort
+          routed = request.with(model: target.model, reasoning_effort: effort)
+          adapter = target.adapter
+          reservation = UsageMeter.reserve!(user: user, target: target, request: routed, adapter: adapter, stream: !!on_delta)
         rescue Error => error
           error.provider_name = target.name
-          UsageMeter.record!(user: user, target: target, task: request.task, status: "blocked", error: error)
+          UsageMeter.blocked!(user: user, target: target, task: request.task, error: error)
           last_error = error
           next if index < targets.length - 1
           raise
         end
+        emitted = false
         begin
-          effort = target.managed? ? (request.reasoning_effort.presence || Managed.reasoning_effort.presence) : request.reasoning_effort
-          response = target.adapter.complete(request.with(model: target.model, reasoning_effort: effort), cancel: cancel, &on_delta)
-          UsageMeter.record!(user: user, target: target, task: request.task, status: "ok", response: response, duration_ms: elapsed(started),
-            tool_calls: response.tool_calls.map { |call| {name: call[:name]} })
+          stream = if on_delta
+            ->(delta) { emitted = true; on_delta.call(delta) }
+          end
+          response = adapter.complete(routed, cancel: cancel, &stream)
+          UsageMeter.finish!(user: user, reservation: reservation, target: target, response: response, duration_ms: elapsed(started), attempts: adapter.attempts)
           return Result.new(response: response, target: target)
         rescue Error => error
           error.provider_name = target.name
-          UsageMeter.record!(user: user, target: target, task: request.task, status: "error", error: error, duration_ms: elapsed(started))
+          UsageMeter.finish!(user: user, reservation: reservation, target: target, error: error, duration_ms: elapsed(started), attempts: adapter.attempts)
           last_error = error
-          raise unless error.transient? && index < targets.length - 1
+          raise unless !emitted && error.transient? && index < targets.length - 1
         end
       end
       raise last_error || Error.new(:not_configured)

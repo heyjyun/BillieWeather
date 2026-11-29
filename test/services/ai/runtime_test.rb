@@ -236,6 +236,29 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal [0], @user.ai_usage_events.where(route: "local").pluck(:cost_micros)
   end
 
+  test "a local connection must resolve only to private addresses and hosted Rails cannot enable them" do
+    assert_raises(Ai::Error) { Ai::EndpointGuard.validate!("https://93.184.216.34/v1", allow_private: true) }
+    assert_raises(Ai::Error) { Ai::EndpointGuard.validate!("https://[::ffff:127.0.0.1]/v1", allow_private: false) }
+    assert_raises(Ai::Error) { Ai::EndpointGuard.validate!("http://192.168.1.1/v1", allow_private: true) }
+    stub_method(Ai::EndpointGuard, :resolve, ["127.0.0.1", "93.184.216.34"]) do
+      assert_raises(Ai::Error) { Ai::EndpointGuard.validate!("https://model.example/v1", allow_private: true) }
+    end
+    stub_method(Rails, :env, ActiveSupport::EnvironmentInquirer.new("production")) do
+      assert_raises(Ai::Error) { Ai::EndpointGuard.validate!("http://127.0.0.1/v1", allow_private: true) }
+    end
+  end
+
+  test "unverified accounts and unsupported tool requests stop before network access" do
+    connection = connect(@user, "llamacpp", status: "unverified")
+    Ai::Preference.create!(user: @user, default_connection_id: connection.id)
+    assert_equal :not_configured, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }.code
+    connection.update!(status: "active")
+    error = assert_raises(Ai::Error) do
+      Ai::Gateway.complete(user: @user, request: request, require_tools: true)
+    end
+    assert_equal :unsupported, error.code
+  end
+
   test "cloud providers need data-sharing consent; turning off cloud AI blocks them" do
     connection = connect(@user, "openai", consent: false)
     Ai::Preference.create!(user: @user, default_connection_id: connection.id)
@@ -352,6 +375,34 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     end
   end
 
+  test "an in-flight request reserves the last managed slot before contacting the provider" do
+    Ai::Plan.free.update!(monthly_request_allowance: 1)
+    http = Http.new(responses_answer("First request"))
+    first_request = http.method(:request)
+    assertion = -> do
+      reservation = @user.ai_usage_events.find_by!(status: "reserved")
+      assert_operator reservation.accounted_tokens, :>, 2000
+      assert_equal :limit_reached, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }.code
+    end
+    http.define_singleton_method(:request) do |outbound|
+      assertion.call
+      first_request.call(outbound)
+    end
+    with_managed do
+      stub_method(Net::HTTP, :new, http) { assert_equal "First request", Ai::Gateway.complete(user: @user, request: request).text }
+    end
+    assert_equal 1, http.requests.size
+    assert_equal [true, 15, 1], @user.ai_usage_events.find_by!(status: "ok").values_at(:usage_reported, :accounted_tokens, :provider_attempts)
+  end
+
+  test "a request exceeding remaining token budget stops before provider access" do
+    Ai::Preference.create!(user: @user, monthly_token_limit: 100)
+    with_managed do
+      assert_equal :limit_reached, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }.code
+    end
+    assert_equal ["blocked"], @user.ai_usage_events.pluck(:status)
+  end
+
   test "routing tables pick the managed model per task without a client update" do
     Ai::Plan.ensure_defaults!
     Ai::Plan.free.update!(routing: {"categorize" => "small-model"}, allowed_models: %w[small-model managed-model])
@@ -396,6 +447,27 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal "succeeded", result[:status]
     assert_equal "42.5", result.dig(:data, :total)
     assert_equal "47.50", tools.call("billie_financial_summary", {})[:data][:expenses]
+  end
+
+  test "domain tools return scoped deterministic budgets, schedules, forecasts and memory" do
+    @user.finance_budgets.create!(period: "year", amount: 100)
+    @other.finance_budgets.create!(period: "year", amount: 999)
+    @user.finance_recurring_rules.create!(name: "Synthetic subscription", frequency: "monthly", start_on: Date.current,
+      template: {"amount" => "10.50", "kind" => "expense", "note" => "private note"})
+    @user.finance_merchant_rules.create!(merchant_key: "synthetic-grocer", income: false, category: "Food & dining")
+    tools = tools_for(@user)
+    budget = tools.call("billie_budgets", {})[:data]
+    assert_equal 1, budget[:total_count]
+    assert_equal BigDecimal("47.50"), budget[:budgets].sole[:spent]
+    recurring = tools.call("billie_recurring", {})[:data][:recurring].sole
+    assert_equal "10.50", recurring["amount"]
+    refute recurring.key?("note")
+    assert_equal 1, tools.call("billie_audit", {})[:data][:uncategorized_entries]
+    assert_equal({"Food & dining" => 1}, tools.call("billie_memory", {})[:data][:by_category])
+    assert_equal({error: "invalid_arguments"}, tools.call("billie_forecast", {"days" => 120}))
+    forecast = tools.call("billie_forecast", {"days" => 60})[:data]
+    assert_equal [60, :linear, false], forecast.values_at(:days, :method, :balance_available)
+    assert_nil forecast[:projected_balance]
   end
 
   test "write tools only propose; nothing changes until the person confirms" do

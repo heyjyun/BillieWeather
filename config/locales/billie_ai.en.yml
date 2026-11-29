@@ -81,7 +81,18 @@ en:
       capability_status:
         tool: Agents can use this. Changes are only proposed, and you confirm them.
         app: Available in BillieWeather. Agents cannot use this yet.
+      ask:
+        confirm: "Apply change"
+        dismiss: "Dismiss"
+        undo: "Undo"
+        change_error: "The change could not be saved. Try again."
+        stale: "Your records changed. Ask Billie for a fresh preview."
+        source: "View matching transactions"
+        consent: "I agree to share this conversation and relevant financial tool results with %{service} for this request."
+        manage_connection: "Manage connection"
+        agent_target: "Gateway agent target"
       settings:
+        routing_disabled: "Disabled"
         accounts_title: Connected AI Accounts
         accounts_subtitle: Connect your existing AI subscriptions, API providers, or use BillieWeather's managed AI service.
         optional_notice: AI is optional. Everything in BillieWeather works without an AI account.

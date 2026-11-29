@@ -81,7 +81,18 @@ zh-TW:
       capability_status:
         tool: 代理程式可以使用此功能。變更只會以建議的形式提出，由你確認。
         app: 可在 BillieWeather 中使用。代理程式暫時無法使用此功能。
+      ask:
+        confirm: "套用變更"
+        dismiss: "關閉"
+        undo: "復原"
+        change_error: "無法儲存變更。請重試。"
+        stale: "記錄已變更。請讓 Billie 重新產生預覽。"
+        source: "查看相符的交易"
+        consent: "我同意為本次請求向 %{service} 分享此對話和相關財務工具的結果。"
+        manage_connection: "管理連線"
+        agent_target: "閘道代理程式"
       settings:
+        routing_disabled: "已停用"
         accounts_title: 已連線的 AI 帳戶
         accounts_subtitle: 連線你現有的 AI 訂閱或 API 供應商，或使用 BillieWeather 的代管 AI 服務。
         optional_notice: AI 是選用的。BillieWeather 的所有功能不需 AI 帳戶即可使用。

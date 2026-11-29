@@ -81,7 +81,18 @@ es:
       capability_status:
         tool: Los agentes pueden usar esto. Los cambios solo se proponen y tú los confirmas.
         app: Disponible en BillieWeather. Los agentes aún no pueden usar esto.
+      ask:
+        confirm: "Aplicar cambio"
+        dismiss: "Descartar"
+        undo: "Deshacer"
+        change_error: "No se pudo guardar el cambio. Vuelve a intentarlo."
+        stale: "Tus datos han cambiado. Pide a Billie una nueva vista previa."
+        source: "Ver movimientos coincidentes"
+        consent: "Acepto compartir esta conversación y los resultados pertinentes de las herramientas financieras con %{service} para esta solicitud."
+        manage_connection: "Gestionar conexión"
+        agent_target: "Agente del gateway"
       settings:
+        routing_disabled: "Desactivado"
         accounts_title: Cuentas de IA conectadas
         accounts_subtitle: Conecta tus suscripciones de IA existentes o proveedores de API, o usa el servicio de IA gestionado de BillieWeather.
         optional_notice: La IA es opcional. Todo en BillieWeather funciona sin una cuenta de IA.

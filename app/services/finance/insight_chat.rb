@@ -19,6 +19,7 @@ module Finance
     MAX_ANSWER_LENGTH = 6000
     MAX_RESPONSE_BYTES = 100_000
     MONTHS = 12
+    attr_reader :provider_name
 
     INSTRUCTIONS = <<~TEXT.freeze
       You are Billie, the BillieWeather assistant. Answer the user's questions about their personal
@@ -61,7 +62,9 @@ module Finance
       conversation = clean_messages
       raise Error, I18n.t("billie.insight_chat.errors.invalid_question") if conversation.empty? || conversation.last[:role] != "user"
 
-      answer = Ai::Gateway.complete(user: @user, request: request(conversation)).text.strip
+      result = Ai::Gateway.complete(user: @user, request: request(conversation))
+      @provider_name = result.provider_name
+      answer = result.text.strip
       raise Error, I18n.t("billie.insight_chat.errors.no_answer") if answer.blank?
       answer.first(MAX_ANSWER_LENGTH)
     rescue Ai::Error => error

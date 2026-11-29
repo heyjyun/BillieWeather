@@ -7,6 +7,7 @@ module Ai
     self.table_name = "ai_preferences"
 
     MANAGED = "managed"
+    DISABLED = "disabled"
 
     belongs_to :user
     validates :default_model, length: {maximum: 120}, format: {with: /\A[\w.:\/@+-]*\z/}, allow_blank: true
@@ -16,27 +17,29 @@ module Ai
     # Always read fresh: preferences may change between requests within one process (no stale has_one cache).
     def self.for(user) = find_by(user_id: user.id) || new(user: user)
 
-    # "managed" or a connection id (Integer) for a task; the default when the task has no override.
+    # A task override, an account, managed AI, or an explicitly disabled default.
     def target_for(task)
-      override = task_overrides.is_a?(Hash) ? task_overrides[task.to_s] : nil
-      normalize(override) || normalize(default_connection_id) || MANAGED
+      overrides = task_overrides.is_a?(Hash) ? task_overrides : {}
+      override = overrides[task.to_s]
+      override ||= overrides[Tasks::CHAT] if task.to_s == Tasks::AGENT
+      normalize(override) || normalize(default_connection_id) || normalize(overrides["default"]) || MANAGED
     end
 
-    def fallback_targets = Array(fallbacks).filter_map { |entry| normalize(entry) }.uniq
+    def fallback_targets = Array(fallbacks).filter_map { |entry| normalize(entry) }.uniq - [DISABLED]
 
     private
 
     def normalize(value)
-      return MANAGED if value.to_s == MANAGED
+      return value.to_s if [MANAGED, DISABLED].include?(value.to_s)
       Integer(value.to_s, exception: false)
     end
 
     def targets_belong_to_user
       ids = ([default_connection_id] + Array(task_overrides&.values) + Array(fallbacks)).filter_map { |value| normalize(value) }.grep(Integer)
+      errors.add(:task_overrides, :invalid) unless (task_overrides || {}).keys.all? { |task| task == "default" || Tasks::ALL.include?(task) }
       return if ids.empty?
       owned = Connection.where(user_id: user_id, id: ids).pluck(:id)
       errors.add(:base, :invalid) unless (ids - owned).empty?
-      errors.add(:task_overrides, :invalid) unless (task_overrides || {}).keys.all? { |task| Tasks::ALL.include?(task) }
     end
   end
 end

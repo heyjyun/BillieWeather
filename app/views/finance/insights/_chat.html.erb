@@ -1,7 +1,15 @@
-<%# "Ask Billie": free-form questions about the person's finances (Finance::InsightChat). The conversation lives in this browser tab only; public/billie.js sends it to chat_finance_insights_path. %>
-<section class="bw-panel bw-section-gap bw-chat" id="ask-billie" aria-labelledby="ask-billie-title"<% if @ai_available %> data-insight-chat data-url="<%= chat_finance_insights_path %>" data-store-key="billie-insight-chat-<%= current_user.id %>" data-you="<%= t("billie.insight_chat.you") %>" data-billie="<%= t("billie.insight_chat.billie") %>" data-thinking="<%= t("billie.insight_chat.thinking") %>" data-error="<%= t("billie.insight_chat.errors.failed") %>" data-consent-error="<%= t("billie.insight_chat.errors.consent_required") %>"<% end %>>
-  <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.insight_chat.eyebrow") %></span><h2 id="ask-billie-title"><%= t("billie.insight_chat.title") %></h2><p><%= t("billie.insight_chat.description", service: Finance::InsightChat.service_name(current_user)) %></p></div><%= finance_icon "insights" %></div>
-  <% if @ai_available %>
+<%# The conversation stays in the browser tab. Financial changes use the shared command executor. %>
+<section class="bw-panel bw-section-gap bw-chat" id="ask-billie" aria-labelledby="ask-billie-title"<% if @ask_billie_target %>
+  data-insight-chat data-url="<%= @ask_billie_uses_tools ? agent_finance_insights_path : chat_finance_insights_path %>"
+  data-execute-url="<%= finance_command_execute_path %>" data-undo-url="<%= finance_command_undo_path %>"
+  data-store-key="billie-insight-chat-<%= current_user.id %>"
+  data-you="<%= t("billie.insight_chat.you") %>" data-billie="<%= t("billie.insight_chat.billie") %>" data-thinking="<%= t("billie.insight_chat.thinking") %>"
+  data-error="<%= t("billie.insight_chat.errors.failed") %>" data-consent-error="<%= t("billie.insight_chat.errors.consent_required") %>"
+  data-confirm="<%= t("billie.ai.ask.confirm") %>" data-dismiss="<%= t("billie.ai.ask.dismiss") %>" data-undo="<%= t("billie.ai.ask.undo") %>"
+  data-change-error="<%= t("billie.ai.ask.change_error") %>" data-stale="<%= t("billie.ai.ask.stale") %>"
+  data-source="<%= t("billie.ai.ask.source") %>"<% end %>>
+  <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.insight_chat.eyebrow") %></span><h2 id="ask-billie-title"><%= t("billie.insight_chat.title") %></h2><% if @ask_billie_target %><p><%= t("billie.insight_chat.description", service: @ask_billie_target.name) %></p><% end %></div><%= finance_icon "insights" %></div>
+  <% if @ask_billie_target %>
     <div class="bw-chat-log" data-chat-log role="log" aria-live="polite" aria-label="<%= t("billie.insight_chat.title") %>">
       <div class="bw-chat-empty" data-chat-empty>
         <p><%= t("billie.insight_chat.empty") %></p>
@@ -11,7 +19,7 @@
       </div>
     </div>
     <form class="bw-chat-form" data-chat-form novalidate>
-      <label class="bw-checkbox-inline"><input type="checkbox" data-chat-consent> <span><%= t("billie.insight_chat.consent", service: Finance::InsightChat.service_name(current_user)) %></span></label>
+      <label class="bw-checkbox-inline"><input type="checkbox" data-chat-consent> <span><%= t(@ask_billie_uses_tools ? "billie.ai.ask.consent" : "billie.insight_chat.consent", service: @ask_billie_target.name) %></span></label>
       <div class="bw-chat-input-row">
         <label class="bw-sr-only" for="ask-billie-input"><%= t("billie.insight_chat.placeholder") %></label>
         <textarea id="ask-billie-input" data-chat-input rows="2" maxlength="<%= Finance::InsightChat::MAX_MESSAGE_LENGTH %>" placeholder="<%= t("billie.insight_chat.placeholder") %>"></textarea>

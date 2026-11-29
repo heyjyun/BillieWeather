@@ -10,8 +10,11 @@ module Ai
 
     def self.cost_micros(provider:, model:, input_tokens:, output_tokens:)
       price = find_by(provider: provider, model: model, active: true)
-      return 0 unless price
-      ((input_tokens.to_i * price.input_micros_per_mtok) + (output_tokens.to_i * price.output_micros_per_mtok)).fdiv(1_000_000).ceil
+      price&.estimate_micros(input_tokens, output_tokens)
+    end
+
+    def estimate_micros(input_tokens, output_tokens)
+      ((input_tokens * input_micros_per_mtok) + (output_tokens * output_micros_per_mtok) + 999_999) / 1_000_000
     end
   end
 end

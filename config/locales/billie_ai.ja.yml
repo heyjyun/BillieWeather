@@ -81,7 +81,18 @@ ja:
       capability_status:
         tool: エージェントが使用できます。変更は提案のみで、確定するのはあなたです。
         app: BillieWeather で利用できます。エージェントはまだ使用できません。
+      ask:
+        confirm: "変更を適用"
+        dismiss: "閉じる"
+        undo: "元に戻す"
+        change_error: "変更を保存できませんでした。もう一度お試しください。"
+        stale: "データが更新されました。Billie に新しいプレビューを依頼してください。"
+        source: "一致する取引を表示"
+        consent: "このリクエストのために、この会話と関連する財務ツールの結果を %{service} に共有することに同意します。"
+        manage_connection: "接続を管理"
+        agent_target: "ゲートウェイのエージェント"
       settings:
+        routing_disabled: "無効"
         accounts_title: 接続済みの AI アカウント
         accounts_subtitle: お持ちの AI サブスクリプションや API プロバイダーを接続するか、BillieWeather のマネージド AI サービスを利用できます。
         optional_notice: AI の利用は任意です。BillieWeather のすべての機能は AI アカウントなしで使えます。

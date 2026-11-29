@@ -12,6 +12,10 @@ module Ai
       def local? = !managed? && connection.local?
       def route = managed? ? "managed" : (local? ? "local" : "own")
       def provider = managed? ? "billieweather" : connection.provider
+      def definition = ProviderCatalog.fetch(provider)
+      def same_connection?(other)
+        self == other && connection&.updated_at == other.connection&.updated_at
+      end
       # BillieWeather AI names its inference processor, so consent and error text say where data goes.
       def name = managed? ? "#{ProviderCatalog.fetch("billieweather").name} (OpenAI)" : connection.display_name
       def adapter = managed? ? Managed.adapter(model: model) : connection.adapter(model: model)
@@ -24,6 +28,7 @@ module Ai
     def candidates(user, task)
       preference = Preference.for(user)
       primary = preference.target_for(task)
+      return [] if primary == Preference::DISABLED
       chosen = ([primary] + preference.fallback_targets).uniq
       targets = chosen.filter_map { |entry| build(user, preference, entry, task: task, primary: entry == primary) }
       targets = targets.sort_by.with_index { |target, index| [target.local? ? 0 : 1, index] } if preference.automatic_selection
@@ -31,9 +36,10 @@ module Ai
     end
 
     # The first target that policy allows, without calling anything (for "is AI available?").
-    def first_allowed(user, task)
+    def first_allowed(user, task, tools: false)
       preference = Preference.for(user)
       candidates(user, task).find do |target|
+        next false if tools && !target.definition.tools
         Policy.check!(user, preference, target)
         true
       rescue Error
@@ -41,7 +47,7 @@ module Ai
       end
     end
 
-    def available?(user, task) = first_allowed(user, task).present?
+    def available?(user, task, **options) = first_allowed(user, task, **options).present?
 
     # Who receives the data, for consent text. BillieWeather AI names its inference provider.
     def service_name(user, task)

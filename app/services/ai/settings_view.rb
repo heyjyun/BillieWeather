@@ -19,7 +19,7 @@ module Ai
     def plans = Plan.ordered.to_a
     def month_usage = @month_usage ||= Limits.month_usage(user)
     def managed_usage = @managed_usage ||= Entitlements.period_usage(user)
-    def recent_events = user.ai_usage_events.newest_first.limit(12).to_a
+    def recent_events = user.ai_usage_events.settled.newest_first.limit(12).to_a
     def billing = Billing.provider
     def capabilities = Tools::CAPABILITIES
     def private_endpoints_allowed? = EndpointGuard.private_allowed?
@@ -30,6 +30,8 @@ module Ai
     def target_options
       [[ProviderCatalog.fetch("billieweather").name, Preference::MANAGED]] + active_connections.map { |connection| [connection.display_name, connection.id.to_s] }
     end
+
+    def selectable_targets = target_options + [[I18n.t("billie.ai.settings.routing_disabled"), Preference::DISABLED]]
 
     def target_label(value)
       return ProviderCatalog.fetch("billieweather").name if value.to_s == Preference::MANAGED

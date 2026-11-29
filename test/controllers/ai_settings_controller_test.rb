@@ -123,6 +123,19 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, Ai::Connection.where(user: @user).count
     assert_nil preference.reload.default_connection_id
     assert_empty preference.fallbacks - ["managed"]
+    assert_equal Ai::Preference::DISABLED, preference.target_for("chat")
+    assert_empty Ai::Router.candidates(@user, "chat")
+    assert_equal Ai::Preference::MANAGED, preference.target_for("categorize")
+  end
+
+  test "changing the endpoint never forwards a previously saved credential" do
+    connection = @user.ai_connections.create!(provider: "openai_compatible", model: "m", secret: "old-key",
+      status: "active", base_url: "https://93.184.216.34/v1", data_sharing_consented_at: Time.current)
+    sign_in @user
+    get finance_settings_path
+    patch finance_ai_settings_connection_path(connection), params: {ai_connection: {base_url: "https://93.184.216.35/v1"}}
+    assert_redirected_to finance_settings_path(anchor: "settings-ai-accounts")
+    assert_equal ["https://93.184.216.34/v1", "old-key", "active"], connection.reload.values_at(:base_url, :secret, :status)
   end
 
   test "subscribing never charges while no billing provider is active" do

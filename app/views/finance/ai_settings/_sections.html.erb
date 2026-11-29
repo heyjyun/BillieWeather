@@ -38,7 +38,7 @@
               <% if definition.custom_endpoint %>
                 <div class="bw-field"><%= form.label :base_url, t("billie.ai.settings.base_url"), for: "ai-url-#{definition.key}" %><%= form.url_field :base_url, id: "ai-url-#{definition.key}", value: definition.base_url, required: definition.base_url.nil?, maxlength: 300 %></div>
               <% end %>
-              <div class="bw-field"><%= form.label :model, t("billie.ai.settings.model"), for: "ai-model-#{definition.key}" %><%= form.text_field :model, id: "ai-model-#{definition.key}", maxlength: 120, required: true, autocomplete: "off" %></div>
+              <div class="bw-field"><%= form.label :model, t(definition.key == "openclaw" ? "billie.ai.ask.agent_target" : "billie.ai.settings.model"), for: "ai-model-#{definition.key}" %><%= form.text_field :model, id: "ai-model-#{definition.key}", value: definition.default_model, maxlength: 120, required: true, autocomplete: "off" %></div>
               <% if definition.requires_secret || definition.key == "openclaw" %>
                 <div class="bw-field"><%= form.label :secret, definition.key == "openclaw" ? t("billie.ai.settings.gateway_token") : t("billie.ai.settings.api_key"), for: "ai-secret-#{definition.key}" %><%= form.password_field :secret, id: "ai-secret-#{definition.key}", required: definition.requires_secret, autocomplete: "off", maxlength: Ai::Connection::MAX_SECRET %><small><%= t("billie.ai.settings.secret_help") %></small></div>
               <% elsif definition.local %>
@@ -70,11 +70,23 @@
             <% end %>
             <%= button_to t("billie.ai.settings.remove"), finance_ai_settings_connection_path(connection), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
           </span>
-          <% unless connection.revoked? || connection.local? || connection.consented? %>
-            <%= form_with scope: :ai_connection, url: finance_ai_settings_connection_path(connection), method: :patch, data: {turbo: false}, class: "bw-inline-form" do |form| %>
-              <label class="bw-checkbox-inline"><%= form.check_box :consent, {id: "ai-consent-existing-#{connection.id}"}, "1", "0" %><span><%= t("billie.ai.settings.consent", name: connection.display_name) %></span></label>
-              <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-outline bw-button-small" %>
-            <% end %>
+          <% if definition.connectable? %>
+            <details class="bw-ai-connect">
+              <summary class="bw-button bw-button-outline bw-button-small"><%= t("billie.ai.ask.manage_connection") %></summary>
+              <%= form_with scope: :ai_connection, url: finance_ai_settings_connection_path(connection), method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
+                <% if definition.custom_endpoint %>
+                  <div class="bw-field"><%= form.label :base_url, t("billie.ai.settings.base_url"), for: "ai-edit-url-#{connection.id}" %><%= form.url_field :base_url, id: "ai-edit-url-#{connection.id}", value: connection.endpoint, required: true, maxlength: 300 %></div>
+                <% end %>
+                <div class="bw-field"><%= form.label :model, t(definition.key == "openclaw" ? "billie.ai.ask.agent_target" : "billie.ai.settings.model"), for: "ai-edit-model-#{connection.id}" %><%= form.text_field :model, id: "ai-edit-model-#{connection.id}", value: connection.effective_model, required: true, maxlength: 120, autocomplete: "off" %></div>
+                <% if definition.requires_secret || definition.local %>
+                  <div class="bw-field"><%= form.label :secret, t(definition.key == "openclaw" ? "billie.ai.settings.gateway_token" : "billie.ai.settings.api_key"), for: "ai-edit-secret-#{connection.id}" %><%= form.password_field :secret, id: "ai-edit-secret-#{connection.id}", required: definition.requires_secret && !connection.api_key.present?, autocomplete: "off", maxlength: Ai::Connection::MAX_SECRET %><small><%= t("billie.ai.settings.secret_help") %></small></div>
+                <% end %>
+                <% unless definition.local %>
+                  <label class="bw-checkbox-inline"><%= form.check_box :consent, {id: "ai-consent-existing-#{connection.id}", checked: connection.consented?}, "1", "0" %><span><%= t("billie.ai.settings.consent", name: connection.display_name) %></span></label>
+                <% end %>
+                <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-outline bw-button-small" %>
+              <% end %>
+            </details>
           <% end %>
         </li>
       <% end %>
@@ -86,12 +98,12 @@
   <h2 id="settings-ai-preferences-heading"><%= t("billie.ai.settings.preferences_title") %></h2>
   <p class="bw-caption"><%= t("billie.ai.settings.no_silent_switch") %></p>
   <%= form_with scope: :ai_preference, url: finance_ai_settings_preferences_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
-    <div class="bw-field"><%= form.label :default_target, t("billie.ai.settings.default_provider"), for: "ai-default-target" %><%= form.select :default_target, options_for_select(ai.target_options, pref.target_for("default").to_s), {}, id: "ai-default-target" %></div>
+    <div class="bw-field"><%= form.label :default_target, t("billie.ai.settings.default_provider"), for: "ai-default-target" %><%= form.select :default_target, options_for_select(ai.selectable_targets, pref.target_for("default").to_s), {}, id: "ai-default-target" %></div>
     <div class="bw-field"><%= form.label :default_model, t("billie.ai.settings.default_model"), for: "ai-default-model" %><%= form.text_field :default_model, value: pref.default_model, id: "ai-default-model", maxlength: 120, placeholder: t("billie.ai.settings.model_placeholder") %></div>
     <fieldset class="bw-field"><legend><%= t("billie.ai.settings.task_overrides") %></legend>
       <% Ai::Tasks::ALL.each do |task| %>
         <label for="ai-task-<%= task %>"><%= t("billie.ai.tasks.#{task}") %></label>
-        <%= select_tag "ai_preference[task_overrides][#{task}]", options_for_select([[t("billie.ai.settings.use_default"), ""]] + ai.target_options, pref.task_overrides[task].to_s), id: "ai-task-#{task}" %>
+        <%= select_tag "ai_preference[task_overrides][#{task}]", options_for_select([[t("billie.ai.settings.use_default"), ""]] + ai.selectable_targets, pref.task_overrides[task].to_s), id: "ai-task-#{task}" %>
       <% end %>
     </fieldset>
     <fieldset class="bw-field"><legend><%= t("billie.ai.settings.fallbacks") %></legend>
