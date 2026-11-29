@@ -107,6 +107,11 @@ No integration is complete until someone connects a real account in Development 
 
 ## 8. Environments at handoff
 
+> **Update 01:44, 2026-11-29:** the forced retry succeeded. Development deployed `9ec5bfc` and then
+> `bf1c1cb` (Web :3000 answered 200 from the `bf1c1cb` snapshot, identity :8100 answered 200, Dev.app
+> build 221 embeds the deployed commit, last failure: none). Blocker §9.2 is resolved. The history
+> below is kept for context.
+
 - **Development**: migration `20261129100000` **was applied to Neon `development`** by the
   automatic update. The update itself **failed at the Web health check** ("Development Web did not
   come up from 9ec5bfcd3582; previous snapshot restarted", log
@@ -123,7 +128,7 @@ No integration is complete until someone connects a real account in Development 
 ## 9. Known issues, dependencies, debt, risks, blockers
 
 1. **Blocker**: the desktop section waits on `privacy.test.ts`, which `claude-d154b8cf` holds (§4).
-2. **Blocker**: the Development update for `9ec5bfc` must succeed before any Dev acceptance (§8).
+2. ~~The Development update for `9ec5bfc` must succeed before any Dev acceptance.~~ Resolved: the retry deployed it (§8).
 3. **Before Production**: set `AI_CREDENTIALS_PRIMARY_KEY`, `AI_CREDENTIALS_DETERMINISTIC_KEY` and
    `AI_CREDENTIALS_KEY_DERIVATION_SALT`. The fallback derives the keys from `secret_key_base`, and
    rotating that makes stored keys unreadable.
@@ -141,7 +146,7 @@ No integration is complete until someone connects a real account in Development 
 
 ## 10. Recommended next steps for Codex
 
-1. Run `ops/dev-update.sh status`. If `9ec5bfc` or later is not deployed, read the newest log in
+1. Run `ops/dev-update.sh status`. It should show `bf1c1cb` or later deployed. If it does not, read the newest log in
    `~/.billieweather-dev/dev-update/logs/` and use `ops/dev-update.sh run --force` after fixing the cause.
 2. Land the desktop section (`docs/handoff/ai-runtime-client/README.md`) once `privacy.test.ts` is free.
 3. Development acceptance with synthetic data: open Settings → Connected AI Accounts on :3000,
