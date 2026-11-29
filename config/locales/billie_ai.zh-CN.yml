@@ -82,6 +82,7 @@ zh-CN:
         tool: 智能体可以使用此功能。更改只会以建议的形式提出，由你确认。
         app: 可在 BillieWeather 中使用。智能体暂时无法使用此功能。
       ask:
+        no_verified_result: "我未能根据你的记录核实答案。请说明要查看哪些记录或哪个时段。"
         confirm: "应用更改"
         dismiss: "关闭"
         undo: "撤销"

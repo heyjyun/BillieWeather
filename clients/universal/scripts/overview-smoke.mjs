@@ -152,7 +152,7 @@ try {
   if (process.env.ASSISTANT_SMOKE === "1") {
     assert.equal(populated,false);
     await p.getByText("Let's organize your finances.").waitFor();
-    await p.getByRole("button",{name:"Add account",exact:true}).click();
+    await p.getByRole("button",{name:"Add account",exact:true}).and(p.locator(".bw-assist-primary")).click();
     if (process.env.ASSISTANT_OCR === "1") {
       const bank = await ctx.newPage();
       await bank.setContent('<body style="background:white;color:black;font:32px Arial;padding:30px"><p>Chase credit card</p><p>Current balance $50.00</p><p>Credit limit $900.00</p></body>');
@@ -179,14 +179,26 @@ try {
     await proposals.first().getByLabel("Balance date").fill("2026-11-01");
     await p.getByRole("button",{name:"Confirm selected accounts"}).click();
     await p.getByText("Synthetic QA card",{exact:true}).waitFor();
-    await p.getByText("Balance pending confirmation",{exact:true}).waitFor();
+    await p.getByRole("row").filter({hasText: /WeChat/i}).getByText("Balance not entered", {exact:true}).waitFor();
     await p.getByText(/Your accounts are ready/).waitFor();
-    await p.getByRole("button",{name:"Dismiss",exact:true}).click();
+    const assistantBar = p.locator(".bw-assist").filter({hasText: "Your accounts are ready"});
+    await assistantBar.getByRole("button",{name:"More options",exact:true}).click();
+    await assistantBar.getByRole("menuitem",{name:"Dismiss",exact:true}).click();
     await p.getByText(/Your accounts are ready/).waitFor({state:"detached"});
     await p.reload();
     await p.getByRole("navigation").waitFor();
     assert.equal(await p.getByText(/Your accounts are ready/).count(),0);
   }
+  await p.getByRole("navigation").getByRole("button", {name: "Settings", exact: true}).click();
+  const ai = p.getByRole("region", {name: "Connected AI Accounts"});
+  await ai.waitFor();
+  assert.equal(await ai.locator("input").count(), 0);
+  await p.evaluate(() => { window.open = (url) => { window.__openedWebsite = String(url); return null; }; });
+  await ai.getByRole("button", {name: "Manage on the website"}).click();
+  const target = new URL(await p.evaluate(() => window.__openedWebsite));
+  assert.equal(target.pathname, "/app/settings");
+  assert.equal(target.searchParams.get("locale"), "en");
+  assert.equal(target.hash, "#settings-ai-accounts");
   assert.deepEqual(errors, []);
   console.log(
     engine.name(),

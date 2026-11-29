@@ -82,6 +82,7 @@ zh-TW:
         tool: 代理程式可以使用此功能。變更只會以建議的形式提出，由你確認。
         app: 可在 BillieWeather 中使用。代理程式暫時無法使用此功能。
       ask:
+        no_verified_result: "我未能根據你的紀錄核實答案。請說明要查看哪些紀錄或哪個時段。"
         confirm: "套用變更"
         dismiss: "關閉"
         undo: "復原"
