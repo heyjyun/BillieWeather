@@ -134,13 +134,18 @@ class FinanceLocalizedWorkflowTest < ActionDispatch::IntegrationTest
     successful_response.define_singleton_method(:body) { response_body }
     payloads = []
     generator = Finance::InsightGenerator.new(user: @user, provider: "openai", consent: true)
-    generator.define_singleton_method(:request_response) do |payload|
-      payloads << payload
+    # Requests leave through Ai::Gateway (BillieWeather AI → OpenAI Responses); capture them at HTTP.
+    http = Object.new
+    %i[use_ssl= open_timeout= read_timeout= write_timeout= max_retries=].each { |name| http.define_singleton_method(name) { |_value| } }
+    http.define_singleton_method(:request) do |request|
+      payloads << JSON.parse(request.body, symbolize_names: true)
       successful_response
     end
-    stub_method(Finance::InsightGenerator, :ai_available?, true) do
-      stub_method(Finance::InsightGenerator, :model, "test-model") do
-        %w[en zh-CN zh-TW ja ko es].each { |locale| I18n.with_locale(locale) { generator.call } }
+    stub_method(Ai::Managed, :api_key, "test-key") do
+      stub_method(Ai::Managed, :model, "test-model") do
+        stub_method(Net::HTTP, :new, http) do
+          %w[en zh-CN zh-TW ja ko es].each { |locale| I18n.with_locale(locale) { generator.call } }
+        end
       end
     end
     assert_equal 6, payloads.length

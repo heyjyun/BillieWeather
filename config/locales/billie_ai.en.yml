@@ -1,0 +1,185 @@
+en:
+  billie:
+    ai:
+      errors:
+        not_configured: No AI provider is set up for this.
+        unsupported: This AI provider does not support that.
+        consent_required: Agree to share data with this AI provider in Settings first.
+        blocked_by_policy: Your AI permissions in Settings do not allow this provider.
+        limit_reached: The monthly AI limit has been reached.
+        rate_limited: Too many AI requests. Wait a minute and try again.
+        quota: The AI provider has no credit left or reached its usage limit.
+        auth_failed: The AI provider rejected the credentials.
+        unavailable: The AI provider could not be reached.
+        timeout: The AI provider took too long to answer.
+        cancelled: The AI request was cancelled.
+        invalid_result: The AI provider returned an unexpected answer.
+        sensitive_content: The request looked like it contained a password or an account number, so it was not sent.
+        invalid_endpoint: This address cannot be used. Public endpoints need HTTPS; local addresses only work when BillieWeather runs on your own computer.
+        failed: The AI request failed.
+        billing_unavailable: BillieWeather AI plans are not on sale yet. Nothing was charged.
+      availability:
+        available: Available
+        experimental: Experimental
+        unavailable: Not available
+      status:
+        ready: Ready
+        not_configured: Not set up on this server
+      reasons:
+        chatgpt: OpenAI only lets approved apps bill requests to a ChatGPT plan, and BillieWeather is not approved. Your ChatGPT password is never requested.
+        claude: Anthropic does not allow other apps to sign in with a Claude.ai account or use Claude plan credentials.
+        codex: Codex can only be connected through ChatGPT sign-in, which BillieWeather is not approved for.
+        openclaw: Your own OpenClaw Gateway with its OpenAI-compatible endpoint turned on, on this computer or your private network only.
+      families:
+        subscription: AI subscription
+        api_key: Your own API key
+        local: Runs on your computer
+        agent: Agent gateway
+      connection_status:
+        unverified: Not tested
+        active: Connected
+        error: Problem
+        revoked: Revoked
+      features:
+        structured_output: structured answers
+        tool_calls: tools
+        streaming: streaming
+      tasks:
+        chat: Ask Billie
+        insights: Insights and tax preparation
+        categorize: Categorize with AI
+        agent: Billie agent
+        verify: Connection test
+      renewal:
+        free: Free
+        ends_at_period_end: Ends at the end of the period
+        ended: Ended
+        active: Renews automatically
+        trialing: Trial
+        past_due: Payment overdue
+        canceled: Canceled
+        expired: Expired
+      event_status:
+        ok: Completed
+        error: Failed
+        blocked: Not allowed
+      capabilities:
+        financial_query: Financial questions
+        classification: Transaction classification
+        deduplication: Duplicate detection
+        statement_import: Statement import
+        receipts: Receipt processing
+        reconciliation: Account reconciliation
+        audit: Financial audit
+        forecast: Cash flow forecast
+        budgets: Budget analysis
+        recurring: Recurring transactions
+        reporting: Financial reporting
+        tax: Tax preparation help
+        memory: Financial memory and rules
+        settings: Settings
+      capability_status:
+        tool: Agents can use this. Changes are only proposed, and you confirm them.
+        app: Available in BillieWeather. Agents cannot use this yet.
+      settings:
+        accounts_title: Connected AI Accounts
+        accounts_subtitle: Connect your existing AI subscriptions, API providers, or use BillieWeather's managed AI service.
+        optional_notice: AI is optional. Everything in BillieWeather works without an AI account.
+        managed_body: Premium AI from BillieWeather. No AI account needed.
+        current_plan: "Plan: %{plan}"
+        view_plans: Plans and usage
+        use_instead: "Use %{name} instead."
+        local_hosted_unavailable: Local AI can only be used when BillieWeather runs on your own computer.
+        connect: Connect
+        label: Name
+        base_url: Endpoint address
+        model: Model
+        gateway_token: Gateway token
+        api_key: API key
+        secret_help: Stored encrypted and never shown again. Leave it blank to keep the saved key.
+        optional_key: API key (optional)
+        consent: I agree that BillieWeather may send the minimized data described below to %{name} when I use AI features with it.
+        consent_missing: Data sharing is not approved yet
+        models_found:
+          one: "%{count} model found"
+          other: "%{count} models found"
+        test: Test
+        revoke: Revoke
+        remove: Remove
+        save: Save
+        too_many: You have reached the maximum number of AI connections.
+        unavailable: This AI provider cannot be connected.
+        connected: "%{name} was connected."
+        verified: "%{name} works."
+        verify_failed: "%{name} could not be reached: %{reason}"
+        revoked: "%{name} was revoked and its saved key deleted."
+        removed: The AI connection was removed.
+        invalid_number: Enter a valid number.
+        plan_unavailable: This plan is not available.
+        subscription_canceled: Your plan will end at the end of the current period.
+        preferences_title: AI Provider Preferences
+        no_silent_switch: BillieWeather only uses the providers you choose here. It never switches you to another provider, or to a paid BillieWeather plan, unless you add that provider as a fallback.
+        default_provider: Default AI provider
+        default_model: Default model
+        model_placeholder: The provider's model
+        task_overrides: Provider for each task
+        use_default: Use the default
+        fallbacks: Fallback providers
+        fallbacks_help: Used in this order only when the chosen provider is unreachable or out of credit. Selecting a provider here allows your data to be sent to it.
+        may_cost: may use your plan allowance
+        automatic: Choose automatically among these providers, local models first
+        token_limit: Maximum AI tokens per month
+        spend_limit: Maximum estimated AI spending per month (USD)
+        usage_title: AI Usage & Billing
+        month_usage: "This month: %{requests} AI requests, %{tokens} tokens, estimated cost %{cost}."
+        plan_usage: "BillieWeather AI (%{plan}): %{tokens} tokens used this period of %{allowance} included. %{state}."
+        not_set: no set limit
+        billing_inactive: Paid plans are not on sale yet. BillieWeather never charges you without your explicit purchase.
+        price_not_set: Price to be announced
+        not_offered: Not offered yet
+        current: Current plan
+        subscribe: Subscribe
+        resume: Keep my plan
+        cancel: Cancel plan
+        audit_log: Recent AI activity. No questions or answers are stored.
+        col_time: Time
+        col_task: Task
+        col_provider: Provider
+        col_status: Result
+        col_tokens: Tokens
+        col_cost: Est. cost
+        privacy_title: AI Permissions & Privacy
+        privacy_minimized: AI features send only what each task needs, such as totals or cleaned merchant names. Account numbers, balances and file names are never sent, and anything that looks like a password is blocked.
+        privacy_credentials: Your AI keys belong to your account only. They are stored encrypted, never shown again and never shared, and you can revoke them at any time.
+        privacy_local: Local-only mode allows only models running on your computer. Nothing is sent to cloud AI.
+        allow_managed: Allow BillieWeather AI
+        allow_cloud: Allow cloud AI providers
+        local_only: Local only. Use only AI running on my computer.
+        capabilities_title: Agent Capabilities
+        capabilities_body: AI agents use BillieWeather's own tools and never change your records directly. Totals are calculated by BillieWeather, not by the AI. Changes are shown to you as a preview first and need your confirmation, and they can be undone and are kept in the operation log.
+        automation_link: Automation preferences
+      admin:
+        title: BillieWeather AI
+        intro: Plans, allowances, rate limits, models, routing and model prices. Changes apply to the next AI request.
+        status: Status
+        billing: "Billing provider: %{provider}"
+        saved: Saved.
+        not_found: Not found.
+        active: Offered to people
+        price_cents: Price (cents per period)
+        currency: Currency
+        monthly_token_allowance: Tokens included per period
+        monthly_request_allowance: Requests included per period
+        monthly_cost_cap_micros: Cost cap per period (micro-dollars)
+        requests_per_minute: Requests per minute
+        allowed_models: Allowed models (comma separated; the first is the default)
+        routing: Model per task (task=model, one per line)
+        prices: Model prices
+        input_price: Input (micro-dollars per million tokens)
+        output_price: Output (micro-dollars per million tokens)
+        managed: Used by BillieWeather AI
+        inactive: inactive
+        grant: Assign a plan
+        grant_help: For support and testing. Assigning a plan never charges anyone.
+        user_id: User ID
+        plan: Plan

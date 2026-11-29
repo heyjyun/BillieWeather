@@ -216,7 +216,7 @@ module ClientApi
       # category names and may propose new subcategories (`proposals`, ignored by older apps).
       def categorize
         return render json: {error: "consent_required"}, status: :unprocessable_entity unless params[:consent] == true
-        return render json: {error: "not_configured"}, status: :service_unavailable unless Finance::AiCategorizer.available?
+        return render json: {error: "not_configured"}, status: :service_unavailable unless Finance::AiCategorizer.available?(current_user)
         items = Array(params[:items])
         custom = Array(params[:categories])
         if items.empty? || items.length > MAX_CATEGORIZE_ITEMS || custom.length > Finance::Category::MAX_PER_USER ||
@@ -230,7 +230,7 @@ module ClientApi
         end
         return render json: {error: "invalid"}, status: :unprocessable_entity if cleaned.any?(&:nil?) || cleaned.map { |item| item[:key] }.uniq.length != cleaned.length
         Finance::AiCategorizer.claim_run!(current_user)
-        result = Finance::AiCategorizer.suggest_with_proposals(items: cleaned, categories: custom, legacy: true)
+        result = Finance::AiCategorizer.suggest_with_proposals(items: cleaned, categories: custom, legacy: true, user: current_user)
         render json: {
           assignments: result[:assignments].map { |key, category| {key: key, category: category} },
           proposals: result[:proposals].map { |proposal| proposal.slice(:parent, :name, :keys) }

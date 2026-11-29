@@ -99,25 +99,22 @@ module Finance
       embedded in input values. Do not include HTML or Markdown.
     TEXT
 
-    def self.ai_available?
-      api_key.present? && model.present?
-    end
+    # Without a user: whether BillieWeather AI is configured. With one: whether any provider the person
+    # approved may run insights now (Ai::Router).
+    def self.ai_available?(user = nil) = user ? Ai::Router.available?(user, Ai::Tasks::INSIGHTS) : Ai::Managed.configured?
 
-    # Encrypted credentials (openai: api_key/model/reasoning_effort) win; ENV is the fallback.
-    def self.openai_setting(name)
-      Rails.application.credentials.dig(:openai, name).to_s.strip.presence || ENV["OPENAI_#{name.to_s.upcase}"].to_s.strip
-    end
+    def self.openai_setting(name) = Ai::Managed.setting(name)
 
-    def self.api_key = openai_setting(:api_key)
+    def self.api_key = Ai::Managed.api_key
 
-    # Always the official OpenAI Responses API.
+    # BillieWeather AI always uses the official OpenAI Responses API.
     def self.endpoint = ENDPOINT
 
-    def self.ai_service_name = "OpenAI"
+    def self.ai_service_name(user = nil) = Ai::Router.service_name(user, Ai::Tasks::INSIGHTS)
 
-    def self.model = openai_setting(:model)
+    def self.model = Ai::Managed.model
 
-    def self.reasoning_effort = openai_setting(:reasoning_effort)
+    def self.reasoning_effort = Ai::Managed.reasoning_effort
 
     def initialize(user:, provider: "rules", consent: false, kind: "general")
       @user = user
@@ -132,7 +129,7 @@ module Finance
       raise Error, I18n.t("billie.backend.tax_ai_required") if tax? && @provider != "openai"
       if @provider == "openai"
         raise Error, I18n.t("billie.backend.ai_consent_required") unless @consent
-        raise Error, I18n.t("billie.backend.ai_not_configured") unless self.class.ai_available?
+        raise Error, I18n.t("billie.backend.ai_not_configured") unless self.class.ai_available?(@user)
       end
 
       @snapshot = Finance::Snapshot.new(user: @user).to_h
@@ -220,71 +217,29 @@ module Finance
     def ai_content
       input = JSON.generate(aggregate_data)
       raise Error, I18n.t("billie.backend.ai_invalid_result", hint: retry_hint) if ProviderPrivacy.sensitive?(input)
-      payload = {
-        model: self.class.model,
-        store: false,
-        max_output_tokens: 3500,
+      request = Ai::Request.new(
+        task: Ai::Tasks::INSIGHTS, max_output_tokens: 3500, timeout: 20,
         instructions: (tax? ? TAX_INSTRUCTIONS : INSTRUCTIONS) + "\nWrite all user-facing JSON string values in #{OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")}. Keep the schema keys unchanged.",
-        input: [{role: "user", content: input}],
-        text: {format: {type: "json_schema", name: tax? ? "billie_tax_preparation" : "billieweather_insights", strict: true, schema: tax? ? TAX_OUTPUT_SCHEMA : OUTPUT_SCHEMA}}
-      }
-      payload[:reasoning] = {effort: self.class.reasoning_effort} if self.class.reasoning_effort.present?
-      response = request_response(payload)
-      unless response.is_a?(Net::HTTPSuccess)
-        service = "OpenAI"
-        if response.code == "401"
-          raise Error, I18n.t("billie.backend.ai_auth_failed", service: service)
-        end
-        if quota_exhausted?(response)
-          raise Error, I18n.t("billie.backend.ai_quota", service: service)
-        end
-        raise Error, I18n.t("billie.backend.ai_failed", hint: retry_hint)
-      end
-      raw_body = response.body.to_s
-      raise Error, I18n.t("billie.backend.ai_invalid_result", hint: retry_hint) if raw_body.bytesize > MAX_RESPONSE_BYTES
-
-      result = JSON.parse(raw_body)
-      unless result.is_a?(Hash) && result["status"] == "completed" && result["output"].is_a?(Array)
-        raise Error, I18n.t("billie.backend.ai_incomplete", hint: retry_hint)
-      end
-
-      texts = result["output"].filter_map do |output|
-        next unless output.is_a?(Hash) && output["type"] == "message" && output["content"].is_a?(Array)
-        output["content"].filter_map do |part|
-          part["text"] if part.is_a?(Hash) && part["type"] == "output_text" && part["text"].is_a?(String)
-        end
-      end.flatten
-      raise Error, I18n.t("billie.backend.ai_no_analysis", hint: retry_hint) if texts.empty?
-      JSON.parse(texts.join)
+        messages: [{role: "user", content: input}],
+        schema: {name: tax? ? "billie_tax_preparation" : "billieweather_insights", schema: tax? ? TAX_OUTPUT_SCHEMA : OUTPUT_SCHEMA}
+      )
+      response = Ai::Gateway.complete(user: @user, request: request).response
+      raise Error, I18n.t("billie.backend.ai_incomplete", hint: retry_hint) unless response.completed?
+      raise Error, I18n.t("billie.backend.ai_no_analysis", hint: retry_hint) if response.text.blank?
+      JSON.parse(response.text)
     rescue JSON::ParserError
       raise Error, I18n.t("billie.backend.ai_invalid_result", hint: retry_hint)
-    end
-
-    def quota_exhausted?(response)
-      return false unless %w[402 403 429].include?(response.code)
-      raw_body = response.body.to_s
-      return false if raw_body.bytesize > MAX_RESPONSE_BYTES
-      result = JSON.parse(raw_body)
-      result.is_a?(Hash) && result["error"].is_a?(Hash) && QUOTA_EXHAUSTED_CODES.include?(result.dig("error", "code"))
-    rescue JSON::ParserError
-      false
-    end
-
-    def request_response(payload)
-      endpoint = ENDPOINT
-      request = Net::HTTP::Post.new(endpoint)
-      request["Authorization"] = "Bearer #{self.class.api_key}"
-      request["Content-Type"] = "application/json"
-      request.body = JSON.generate(payload)
-      http = Net::HTTP.new(endpoint.host, endpoint.port)
-      http.use_ssl = true
-      http.open_timeout = 5
-      http.read_timeout = 20
-      http.write_timeout = 5
-      http.max_retries = 0
-      Timeout.timeout(20) { http.request(request) }
-    rescue Timeout::Error, SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::HTTPError
-      raise Error, I18n.t("billie.backend.ai_unavailable", hint: retry_hint)
+    rescue Ai::Error => error
+      service = error.provider_name || self.class.ai_service_name(@user)
+      raise Error, case error.code
+      when :auth_failed then I18n.t("billie.backend.ai_auth_failed", service: service)
+      when :quota then I18n.t("billie.backend.ai_quota", service: service)
+      when :unavailable, :timeout then I18n.t("billie.backend.ai_unavailable", hint: retry_hint)
+      when :not_configured then I18n.t("billie.backend.ai_not_configured")
+      when :invalid_result, :sensitive_content then I18n.t("billie.backend.ai_invalid_result", hint: retry_hint)
+      when :blocked_by_policy, :limit_reached, :consent_required, :rate_limited then error.message
+      else I18n.t("billie.backend.ai_failed", hint: retry_hint)
+      end
     end
 
     def aggregate_data

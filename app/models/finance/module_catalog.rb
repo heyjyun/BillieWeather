@@ -73,7 +73,7 @@ module Finance
       "reports" => [["billie.ledger.report.title", "finance_ledger_report", %w[ledger_reports]], ["billie.export.title", "finance_report", %w[reports]]],
       "categories" => [["billie.categories.nav", "finance_categories", %w[categories]], ["billie.ledger.nav.lists", "finance_dimension_index", %w[dimensions]]]
     }.freeze
-    SYSTEM_CONTROLLERS = %w[base settings feature_library profiles financial_data local_devices modes commands bank_accounts capture_tokens next_steps].freeze
+    SYSTEM_CONTROLLERS = %w[base settings ai_settings feature_library profiles financial_data local_devices modes commands bank_accounts capture_tokens next_steps].freeze
 
     module_function
 

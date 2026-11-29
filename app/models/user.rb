@@ -26,6 +26,11 @@ class User < ApplicationRecord
   attr_accessor :editing_nickname
 
   has_one :finance_profile, class_name: "Finance::Profile", dependent: :destroy
+  # Unified AI Runtime (docs/architecture/ai-runtime.md): per-user, never shared.
+  has_many :ai_connections, class_name: "Ai::Connection", dependent: :delete_all
+  has_one :ai_preference, class_name: "Ai::Preference", dependent: :delete
+  has_one :ai_subscription, class_name: "Ai::Subscription", dependent: :delete
+  has_many :ai_usage_events, class_name: "Ai::UsageEvent", dependent: :delete_all
   has_many :finance_statements, class_name: "Finance::Statement", dependent: :destroy
   has_many :finance_transactions, class_name: "Finance::Transaction", dependent: :destroy
   has_many :finance_insights, class_name: "Finance::Insight", dependent: :destroy

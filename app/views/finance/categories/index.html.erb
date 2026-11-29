@@ -1,5 +1,5 @@
 <% content_for :title, t("billie.categories.title") %>
-<% ai_service_name = Finance::AiCategorizer.service_name if @ai_available %>
+<% ai_service_name = Finance::AiCategorizer.service_name(current_user) if @ai_available %>
 <div class="bw-page-heading">
   <div>
     <span class="bw-eyebrow"><%= t("billie.categories.eyebrow") %></span>

@@ -1,0 +1,176 @@
+<%# Settings → AI (Unified AI Runtime). `ai` is an Ai::SettingsView. Secrets are write-only: never rendered. %>
+<% pref = ai.preference %>
+<% availability_badge = ->(definition) { tag.span(t("billie.ai.availability.#{definition.connectable? ? definition.availability : "unavailable"}"), class: "bw-badge #{definition.connectable? ? (definition.availability == "available" ? "bw-badge-available" : "bw-badge-review") : "bw-badge-soon"}") } %>
+<section class="bw-panel" id="settings-ai-accounts" aria-labelledby="settings-ai-accounts-heading">
+  <h2 id="settings-ai-accounts-heading"><%= t("billie.ai.settings.accounts_title") %></h2>
+  <p class="bw-caption"><%= t("billie.ai.settings.accounts_subtitle") %></p>
+  <p class="bw-caption"><%= t("billie.ai.settings.optional_notice") %></p>
+  <ul class="bw-settings-capabilities" data-ai-providers>
+    <li data-ai-provider="billieweather">
+      <span>
+        <strong><%= Ai::ProviderCatalog.fetch("billieweather").name %></strong>
+        <%= tag.span(ai.managed_available? ? t("billie.ai.status.ready") : t("billie.ai.status.not_configured"), class: "bw-badge #{ai.managed_available? ? "bw-badge-available" : "bw-badge-soon"}") %>
+        · <%= t("billie.ai.settings.managed_body") %>
+        · <%= t("billie.ai.settings.current_plan", plan: ai.plan.name) %>
+      </span>
+      <a class="bw-text-link" href="#settings-ai-usage"><%= t("billie.ai.settings.view_plans") %></a>
+    </li>
+    <% ai.catalog.each do |definition| %>
+      <% connections = ai.connections_for(definition) %>
+      <li data-ai-provider="<%= definition.key %>">
+        <span>
+          <strong><%= definition.name %></strong> <%= availability_badge.call(definition) %>
+          <% if definition.availability == "unavailable" %>
+            · <%= t("billie.ai.reasons.#{definition.reason_key}") %>
+            <% if definition.alternative %> · <%= t("billie.ai.settings.use_instead", name: Ai::ProviderCatalog.fetch(definition.alternative).name) %><% end %>
+          <% elsif !definition.connectable? %>
+            · <%= t("billie.ai.settings.local_hosted_unavailable") %>
+          <% else %>
+            · <%= t("billie.ai.families.#{definition.family}") %><% if definition.reason_key %> · <%= t("billie.ai.reasons.#{definition.reason_key}") %><% end %>
+          <% end %>
+        </span>
+        <% if definition.connectable? %>
+          <details class="bw-ai-connect">
+            <summary class="bw-button bw-button-outline bw-button-small"><%= t("billie.ai.settings.connect") %></summary>
+            <%= form_with scope: :ai_connection, url: finance_ai_settings_connections_path, method: :post, data: {turbo: false}, class: "bw-form" do |form| %>
+              <%= form.hidden_field :provider, value: definition.key, id: nil %>
+              <div class="bw-field"><%= form.label :label, t("billie.ai.settings.label"), for: "ai-label-#{definition.key}" %><%= form.text_field :label, id: "ai-label-#{definition.key}", maxlength: 60, placeholder: definition.name %></div>
+              <% if definition.custom_endpoint %>
+                <div class="bw-field"><%= form.label :base_url, t("billie.ai.settings.base_url"), for: "ai-url-#{definition.key}" %><%= form.url_field :base_url, id: "ai-url-#{definition.key}", value: definition.base_url, required: definition.base_url.nil?, maxlength: 300 %></div>
+              <% end %>
+              <div class="bw-field"><%= form.label :model, t("billie.ai.settings.model"), for: "ai-model-#{definition.key}" %><%= form.text_field :model, id: "ai-model-#{definition.key}", maxlength: 120, required: true, autocomplete: "off" %></div>
+              <% if definition.requires_secret || definition.key == "openclaw" %>
+                <div class="bw-field"><%= form.label :secret, definition.key == "openclaw" ? t("billie.ai.settings.gateway_token") : t("billie.ai.settings.api_key"), for: "ai-secret-#{definition.key}" %><%= form.password_field :secret, id: "ai-secret-#{definition.key}", required: definition.requires_secret, autocomplete: "off", maxlength: Ai::Connection::MAX_SECRET %><small><%= t("billie.ai.settings.secret_help") %></small></div>
+              <% elsif definition.local %>
+                <div class="bw-field"><%= form.label :secret, t("billie.ai.settings.optional_key"), for: "ai-secret-#{definition.key}" %><%= form.password_field :secret, id: "ai-secret-#{definition.key}", autocomplete: "off" %></div>
+              <% end %>
+              <% unless definition.local %>
+                <label class="bw-checkbox-inline"><%= form.check_box :consent, {id: "ai-consent-#{definition.key}"}, "1", "0" %><span><%= t("billie.ai.settings.consent", name: definition.name) %></span></label>
+              <% end %>
+              <%= form.submit t("billie.ai.settings.connect"), class: "bw-button bw-button-dark bw-button-small" %>
+            <% end %>
+          </details>
+        <% end %>
+      </li>
+      <% connections.each do |connection| %>
+        <li class="bw-ai-connection" data-ai-connection="<%= connection.id %>">
+          <span>
+            ↳ <strong><%= connection.display_name %></strong>
+            <%= tag.span(t("billie.ai.connection_status.#{connection.status}"), class: "bw-badge #{connection.status == "active" ? "bw-badge-available" : (connection.status == "unverified" ? "bw-badge-review" : "bw-badge-failed")}") %>
+            · <%= connection.effective_model %>
+            <% unless connection.local? || connection.consented? %> · <%= t("billie.ai.settings.consent_missing") %><% end %>
+            <% if connection.capabilities["features"].present? %> · <%= connection.capabilities["features"].map { |feature| t("billie.ai.features.#{feature}") }.join(", ") %><% end %>
+            <% if connection.capabilities["models"].present? %> · <%= t("billie.ai.settings.models_found", count: connection.capabilities["models"].size) %><% end %>
+            <% if connection.last_error.present? %> · <span class="bw-muted"><%= connection.last_error %></span><% end %>
+          </span>
+          <span class="bw-inline-form">
+            <% unless connection.revoked? %>
+              <%= button_to t("billie.ai.settings.test"), finance_ai_settings_verify_connection_path(connection), method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+              <%= button_to t("billie.ai.settings.revoke"), finance_ai_settings_revoke_connection_path(connection), method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+            <% end %>
+            <%= button_to t("billie.ai.settings.remove"), finance_ai_settings_connection_path(connection), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+          </span>
+          <% unless connection.revoked? || connection.local? || connection.consented? %>
+            <%= form_with scope: :ai_connection, url: finance_ai_settings_connection_path(connection), method: :patch, data: {turbo: false}, class: "bw-inline-form" do |form| %>
+              <label class="bw-checkbox-inline"><%= form.check_box :consent, {id: "ai-consent-existing-#{connection.id}"}, "1", "0" %><span><%= t("billie.ai.settings.consent", name: connection.display_name) %></span></label>
+              <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-outline bw-button-small" %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    <% end %>
+  </ul>
+</section>
+
+<section class="bw-panel" id="settings-ai-preferences" aria-labelledby="settings-ai-preferences-heading">
+  <h2 id="settings-ai-preferences-heading"><%= t("billie.ai.settings.preferences_title") %></h2>
+  <p class="bw-caption"><%= t("billie.ai.settings.no_silent_switch") %></p>
+  <%= form_with scope: :ai_preference, url: finance_ai_settings_preferences_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
+    <div class="bw-field"><%= form.label :default_target, t("billie.ai.settings.default_provider"), for: "ai-default-target" %><%= form.select :default_target, options_for_select(ai.target_options, pref.target_for("default").to_s), {}, id: "ai-default-target" %></div>
+    <div class="bw-field"><%= form.label :default_model, t("billie.ai.settings.default_model"), for: "ai-default-model" %><%= form.text_field :default_model, value: pref.default_model, id: "ai-default-model", maxlength: 120, placeholder: t("billie.ai.settings.model_placeholder") %></div>
+    <fieldset class="bw-field"><legend><%= t("billie.ai.settings.task_overrides") %></legend>
+      <% Ai::Tasks::ALL.each do |task| %>
+        <label for="ai-task-<%= task %>"><%= t("billie.ai.tasks.#{task}") %></label>
+        <%= select_tag "ai_preference[task_overrides][#{task}]", options_for_select([[t("billie.ai.settings.use_default"), ""]] + ai.target_options, pref.task_overrides[task].to_s), id: "ai-task-#{task}" %>
+      <% end %>
+    </fieldset>
+    <fieldset class="bw-field"><legend><%= t("billie.ai.settings.fallbacks") %></legend>
+      <small><%= t("billie.ai.settings.fallbacks_help") %></small>
+      <%= hidden_field_tag "ai_preference[fallbacks][]", "", id: nil %>
+      <% ai.target_options.each do |label, value| %>
+        <label class="bw-checkbox-inline"><%= check_box_tag "ai_preference[fallbacks][]", value, pref.fallback_targets.map(&:to_s).include?(value), id: "ai-fallback-#{value}" %><span><%= label %><%= " · #{t("billie.ai.settings.may_cost")}" if value == Ai::Preference::MANAGED %></span></label>
+      <% end %>
+    </fieldset>
+    <label class="bw-checkbox-inline"><%= form.check_box :automatic_selection, {checked: pref.automatic_selection, id: "ai-automatic"}, "1", "0" %><span><%= t("billie.ai.settings.automatic") %></span></label>
+    <div class="bw-field"><%= form.label :monthly_token_limit, t("billie.ai.settings.token_limit"), for: "ai-token-limit" %><%= form.number_field :monthly_token_limit, value: pref.monthly_token_limit, min: 0, step: 1, id: "ai-token-limit" %></div>
+    <div class="bw-field"><%= form.label :monthly_spend_limit, t("billie.ai.settings.spend_limit"), for: "ai-spend-limit" %><%= form.number_field :monthly_spend_limit, value: pref.monthly_spend_limit_micros && (pref.monthly_spend_limit_micros / 1_000_000.0), min: 0, step: 0.01, id: "ai-spend-limit" %></div>
+    <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-dark" %>
+  <% end %>
+</section>
+
+<section class="bw-panel" id="settings-ai-usage" aria-labelledby="settings-ai-usage-heading">
+  <h2 id="settings-ai-usage-heading"><%= t("billie.ai.settings.usage_title") %></h2>
+  <% usage = ai.month_usage %>
+  <p><%= t("billie.ai.settings.month_usage", requests: usage[:requests], tokens: number_with_delimiter(usage[:tokens]), cost: ai.money(usage[:cost_micros])) %></p>
+  <% managed = ai.managed_usage %>
+  <p><%= t("billie.ai.settings.plan_usage", plan: ai.plan.name, tokens: number_with_delimiter(managed[:tokens]), allowance: ai.plan.monthly_token_allowance ? number_with_delimiter(ai.plan.monthly_token_allowance) : t("billie.ai.settings.not_set"), state: t("billie.ai.renewal.#{ai.subscription.renewal_state}")) %></p>
+  <% unless ai.billing.charges_enabled? %><p class="bw-caption"><%= t("billie.ai.settings.billing_inactive") %></p><% end %>
+  <ul class="bw-settings-capabilities" data-ai-plans>
+    <% ai.plans.each do |plan| %>
+      <li data-ai-plan="<%= plan.key %>">
+        <span><strong><%= plan.name %></strong> · <%= plan.price_cents ? number_to_currency(plan.price_cents / 100.0, unit: plan.currency + " ") : t("billie.ai.settings.price_not_set") %><% unless plan.active %> · <%= t("billie.ai.settings.not_offered") %><% end %></span>
+        <% if plan.key == ai.plan.key %>
+          <span class="bw-badge bw-badge-available"><%= t("billie.ai.settings.current") %></span>
+        <% elsif plan.active && plan.key != Ai::Plan::FREE %>
+          <%= button_to t("billie.ai.settings.subscribe"), finance_ai_settings_subscribe_path(plan: plan.key), method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <% if ai.subscription.persisted? && ai.subscription.plan_key != Ai::Plan::FREE %>
+    <% if ai.subscription.cancel_at_period_end %>
+      <%= button_to t("billie.ai.settings.resume"), finance_ai_settings_resume_subscription_path, method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+    <% else %>
+      <%= button_to t("billie.ai.settings.cancel"), finance_ai_settings_cancel_subscription_path, method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+    <% end %>
+  <% end %>
+  <% events = ai.recent_events %>
+  <% if events.any? %>
+    <div class="bw-table-scroll"><table class="bw-table" data-ai-usage-log>
+      <caption class="bw-caption"><%= t("billie.ai.settings.audit_log") %></caption>
+      <thead><tr><th><%= t("billie.ai.settings.col_time") %></th><th><%= t("billie.ai.settings.col_task") %></th><th><%= t("billie.ai.settings.col_provider") %></th><th><%= t("billie.ai.settings.col_status") %></th><th><%= t("billie.ai.settings.col_tokens") %></th><th><%= t("billie.ai.settings.col_cost") %></th></tr></thead>
+      <tbody>
+        <% events.each do |event| %>
+          <tr><td><%= l(event.created_at.in_time_zone(current_user.time_zone.presence || "UTC"), format: :short) %></td><td><%= t("billie.ai.tasks.#{event.task}", default: event.task) %></td><td><%= Ai::ProviderCatalog.key?(event.provider) ? Ai::ProviderCatalog.fetch(event.provider).name : event.provider %><%= " · #{event.model}" if event.model.present? %></td><td><%= t("billie.ai.event_status.#{event.status}") %><%= " · #{t("billie.ai.errors.#{event.error_code}", default: event.error_code)}" if event.error_code.present? %></td><td><%= number_with_delimiter(event.tokens) %></td><td><%= ai.money(event.cost_micros) %></td></tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% end %>
+</section>
+
+<section class="bw-panel" id="settings-ai-privacy" aria-labelledby="settings-ai-privacy-heading">
+  <h2 id="settings-ai-privacy-heading"><%= t("billie.ai.settings.privacy_title") %></h2>
+  <ul class="bw-caption">
+    <li><%= t("billie.ai.settings.privacy_minimized") %></li>
+    <li><%= t("billie.ai.settings.privacy_credentials") %></li>
+    <li><%= t("billie.ai.settings.privacy_local") %></li>
+  </ul>
+  <%= form_with scope: :ai_preference, url: finance_ai_settings_preferences_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
+    <%= form.hidden_field :section, value: "privacy", id: nil %>
+    <label class="bw-checkbox-inline"><%= form.check_box :managed_ai_enabled, {checked: pref.managed_ai_enabled, id: "ai-managed-enabled"}, "1", "0" %><span><%= t("billie.ai.settings.allow_managed") %></span></label>
+    <label class="bw-checkbox-inline"><%= form.check_box :allow_cloud, {checked: pref.allow_cloud, id: "ai-allow-cloud"}, "1", "0" %><span><%= t("billie.ai.settings.allow_cloud") %></span></label>
+    <label class="bw-checkbox-inline"><%= form.check_box :local_only, {checked: pref.local_only, id: "ai-local-only"}, "1", "0" %><span><%= t("billie.ai.settings.local_only") %></span></label>
+    <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-dark" %>
+  <% end %>
+</section>
+
+<section class="bw-panel" id="settings-ai-capabilities" aria-labelledby="settings-ai-capabilities-heading">
+  <h2 id="settings-ai-capabilities-heading"><%= t("billie.ai.settings.capabilities_title") %></h2>
+  <p class="bw-caption"><%= t("billie.ai.settings.capabilities_body") %></p>
+  <ul class="bw-settings-capabilities" data-ai-capabilities>
+    <% ai.capabilities.each do |key, capability| %>
+      <li data-ai-capability="<%= key %>"><span><strong><%= t("billie.ai.capabilities.#{key}") %></strong> · <%= t("billie.ai.capability_status.#{capability[:status]}") %></span></li>
+    <% end %>
+  </ul>
+  <p class="bw-caption"><a class="bw-text-link" href="#settings-automation"><%= t("billie.ai.settings.automation_link") %></a></p>
+</section>

@@ -1,0 +1,185 @@
+ko:
+  billie:
+    ai:
+      errors:
+        not_configured: 이 기능에 사용할 AI 제공업체가 설정되어 있지 않습니다.
+        unsupported: 이 AI 제공업체는 해당 기능을 지원하지 않습니다.
+        consent_required: 먼저 설정에서 이 AI 제공업체와 데이터를 공유하는 데 동의해 주세요.
+        blocked_by_policy: 설정의 AI 권한에서 이 제공업체를 허용하지 않습니다.
+        limit_reached: 월간 AI 사용 한도에 도달했습니다.
+        rate_limited: AI 요청이 너무 많습니다. 1분 후에 다시 시도해 주세요.
+        quota: AI 제공업체의 크레딧이 없거나 사용 한도에 도달했습니다.
+        auth_failed: AI 제공업체가 인증 정보를 거부했습니다.
+        unavailable: AI 제공업체에 연결할 수 없습니다.
+        timeout: AI 제공업체의 응답 시간이 너무 오래 걸렸습니다.
+        cancelled: AI 요청이 취소되었습니다.
+        invalid_result: AI 제공업체가 예상하지 못한 답변을 반환했습니다.
+        sensitive_content: 요청에 비밀번호나 계좌 번호가 포함된 것으로 보여 전송하지 않았습니다.
+        invalid_endpoint: 이 주소는 사용할 수 없습니다. 공개 엔드포인트에는 HTTPS가 필요하며, 로컬 주소는 BillieWeather를 내 컴퓨터에서 실행할 때만 사용할 수 있습니다.
+        failed: AI 요청에 실패했습니다.
+        billing_unavailable: BillieWeather AI 요금제는 아직 판매되지 않습니다. 요금이 청구되지 않았습니다.
+      availability:
+        available: 사용 가능
+        experimental: 실험적
+        unavailable: 사용 불가
+      status:
+        ready: 준비됨
+        not_configured: 이 서버에 설정되지 않음
+      reasons:
+        chatgpt: OpenAI는 승인된 앱만 ChatGPT 요금제로 요청을 청구할 수 있도록 허용하며, BillieWeather는 승인되지 않았습니다. ChatGPT 비밀번호는 절대 요청하지 않습니다.
+        claude: Anthropic은 다른 앱이 Claude.ai 계정으로 로그인하거나 Claude 요금제 인증 정보를 사용하는 것을 허용하지 않습니다.
+        codex: Codex는 ChatGPT 로그인을 통해서만 연결할 수 있으며, BillieWeather는 이에 대한 승인을 받지 않았습니다.
+        openclaw: OpenAI 호환 엔드포인트를 켠 내 OpenClaw Gateway로, 이 컴퓨터나 개인 네트워크에서만 사용할 수 있습니다.
+      families:
+        subscription: AI 구독
+        api_key: 내 API 키
+        local: 내 컴퓨터에서 실행
+        agent: 에이전트 Gateway
+      connection_status:
+        unverified: 테스트 안 됨
+        active: 연결됨
+        error: 문제 있음
+        revoked: 해지됨
+      features:
+        structured_output: 구조화된 답변
+        tool_calls: 도구
+        streaming: 스트리밍
+      tasks:
+        chat: Billie에게 묻기
+        insights: 분석 및 세금 준비
+        categorize: AI로 분류
+        agent: Billie 에이전트
+        verify: 연결 테스트
+      renewal:
+        free: 무료
+        ends_at_period_end: 기간 종료 시 종료
+        ended: 종료됨
+        active: 자동 갱신
+        trialing: 체험 중
+        past_due: 결제 연체
+        canceled: 취소됨
+        expired: 만료됨
+      event_status:
+        ok: 완료
+        error: 실패
+        blocked: 허용되지 않음
+      capabilities:
+        financial_query: 재정 질문
+        classification: 거래 분류
+        deduplication: 중복 감지
+        statement_import: 명세서 가져오기
+        receipts: 영수증 처리
+        reconciliation: 계좌 대사
+        audit: 재무 점검
+        forecast: 현금 흐름 예측
+        budgets: 예산 분석
+        recurring: 정기 거래
+        reporting: 재무 보고서
+        tax: 세금 준비 도움
+        memory: 재무 메모 및 규칙
+        settings: 설정
+      capability_status:
+        tool: 에이전트가 사용할 수 있습니다. 변경 사항은 제안만 되며, 확정은 사용자가 합니다.
+        app: BillieWeather에서 사용할 수 있습니다. 에이전트는 아직 사용할 수 없습니다.
+      settings:
+        accounts_title: 연결된 AI 계정
+        accounts_subtitle: 기존 AI 구독이나 API 제공업체를 연결하거나, BillieWeather의 관리형 AI 서비스를 사용하세요.
+        optional_notice: AI는 선택 사항입니다. BillieWeather의 모든 기능은 AI 계정 없이도 작동합니다.
+        managed_body: BillieWeather의 프리미엄 AI입니다. AI 계정이 필요하지 않습니다.
+        current_plan: "요금제: %{plan}"
+        view_plans: 요금제 및 사용량
+        use_instead: "대신 %{name}을(를) 사용하세요."
+        local_hosted_unavailable: 로컬 AI는 BillieWeather를 내 컴퓨터에서 실행할 때만 사용할 수 있습니다.
+        connect: 연결
+        label: 이름
+        base_url: 엔드포인트 주소
+        model: 모델
+        gateway_token: Gateway 토큰
+        api_key: API 키
+        secret_help: 암호화되어 저장되며 다시 표시되지 않습니다. 저장된 키를 유지하려면 비워 두세요.
+        optional_key: API 키(선택 사항)
+        consent: 이 제공업체로 AI 기능을 사용할 때 BillieWeather가 아래에 설명된 최소한의 데이터를 %{name}에 보내는 데 동의합니다.
+        consent_missing: 데이터 공유가 아직 승인되지 않았습니다
+        models_found:
+          one: "모델 %{count}개를 찾았습니다"
+          other: "모델 %{count}개를 찾았습니다"
+        test: 테스트
+        revoke: 해지
+        remove: 삭제
+        save: 저장
+        too_many: AI 연결 최대 개수에 도달했습니다.
+        unavailable: 이 AI 제공업체는 연결할 수 없습니다.
+        connected: "%{name}이(가) 연결되었습니다."
+        verified: "%{name}이(가) 정상적으로 작동합니다."
+        verify_failed: "%{name}에 연결할 수 없습니다: %{reason}"
+        revoked: "%{name}이(가) 해지되었고 저장된 키가 삭제되었습니다."
+        removed: AI 연결이 삭제되었습니다.
+        invalid_number: 올바른 숫자를 입력해 주세요.
+        plan_unavailable: 이 요금제는 사용할 수 없습니다.
+        subscription_canceled: 요금제는 현재 기간이 끝나면 종료됩니다.
+        preferences_title: AI 제공업체 환경설정
+        no_silent_switch: BillieWeather는 여기에서 선택한 제공업체만 사용합니다. 해당 제공업체를 대체 제공업체로 추가하지 않는 한, 다른 제공업체나 BillieWeather 유료 요금제로 전환하지 않습니다.
+        default_provider: 기본 AI 제공업체
+        default_model: 기본 모델
+        model_placeholder: 제공업체의 모델
+        task_overrides: 작업별 제공업체
+        use_default: 기본값 사용
+        fallbacks: 대체 제공업체
+        fallbacks_help: 선택한 제공업체에 연결할 수 없거나 크레딧이 없을 때만 이 순서대로 사용됩니다. 여기에서 제공업체를 선택하면 해당 제공업체로 데이터를 보내는 것을 허용하게 됩니다.
+        may_cost: 요금제 사용량이 차감될 수 있음
+        automatic: 이 제공업체 중에서 자동 선택(로컬 모델 우선)
+        token_limit: 월간 최대 AI 토큰
+        spend_limit: 월간 최대 예상 AI 지출(USD)
+        usage_title: AI 사용량 및 결제
+        month_usage: "이번 달: AI 요청 %{requests}건, 토큰 %{tokens}개, 예상 비용 %{cost}."
+        plan_usage: "BillieWeather AI(%{plan}): 이번 기간 포함된 %{allowance} 중 토큰 %{tokens}개 사용. %{state}."
+        not_set: 한도 없음
+        billing_inactive: 유료 요금제는 아직 판매되지 않습니다. BillieWeather는 명시적인 구매 없이 요금을 청구하지 않습니다.
+        price_not_set: 가격 추후 공개
+        not_offered: 아직 제공되지 않음
+        current: 현재 요금제
+        subscribe: 구독
+        resume: 요금제 유지
+        cancel: 요금제 취소
+        audit_log: 최근 AI 활동입니다. 질문과 답변은 저장되지 않습니다.
+        col_time: 시간
+        col_task: 작업
+        col_provider: 제공업체
+        col_status: 결과
+        col_tokens: 토큰
+        col_cost: 예상 비용
+        privacy_title: AI 권한 및 개인정보 보호
+        privacy_minimized: AI 기능은 합계나 정리된 가맹점 이름처럼 각 작업에 필요한 정보만 보냅니다. 계좌 번호, 잔액, 파일 이름은 절대 보내지 않으며, 비밀번호처럼 보이는 내용은 차단됩니다.
+        privacy_credentials: AI 키는 내 계정에만 속합니다. 암호화되어 저장되고 다시 표시되거나 공유되지 않으며, 언제든지 해지할 수 있습니다.
+        privacy_local: 로컬 전용 모드에서는 내 컴퓨터에서 실행되는 모델만 사용합니다. 클라우드 AI로는 아무것도 보내지 않습니다.
+        allow_managed: BillieWeather AI 허용
+        allow_cloud: 클라우드 AI 제공업체 허용
+        local_only: 로컬 전용. 내 컴퓨터에서 실행되는 AI만 사용합니다.
+        capabilities_title: 에이전트 기능
+        capabilities_body: AI 에이전트는 BillieWeather 자체 도구를 사용하며 기록을 직접 변경하지 않습니다. 합계는 AI가 아니라 BillieWeather가 계산합니다. 변경 사항은 먼저 미리보기로 표시되고 확인이 필요하며, 되돌릴 수 있고 작업 기록에 남습니다.
+        automation_link: 자동화 환경설정
+      admin:
+        title: BillieWeather AI
+        intro: 요금제, 사용량, 속도 제한, 모델, 라우팅 및 모델 가격. 변경 사항은 다음 AI 요청부터 적용됩니다.
+        status: 상태
+        billing: "결제 제공업체: %{provider}"
+        saved: 저장되었습니다.
+        not_found: 찾을 수 없습니다.
+        active: 사용자에게 제공 중
+        price_cents: 가격(기간당 센트)
+        currency: 통화
+        monthly_token_allowance: 기간당 포함 토큰
+        monthly_request_allowance: 기간당 포함 요청
+        monthly_cost_cap_micros: 기간당 비용 상한(마이크로달러)
+        requests_per_minute: 분당 요청 수
+        allowed_models: 허용 모델(쉼표로 구분, 첫 번째가 기본값)
+        routing: 작업별 모델(task=model, 한 줄에 하나씩)
+        prices: 모델 가격
+        input_price: 입력(토큰 100만 개당 마이크로달러)
+        output_price: 출력(토큰 100만 개당 마이크로달러)
+        managed: BillieWeather AI에서 사용
+        inactive: 비활성
+        grant: 요금제 할당
+        grant_help: 지원 및 테스트용입니다. 요금제를 할당해도 누구에게도 요금이 청구되지 않습니다.
+        user_id: 사용자 ID
+        plan: 요금제

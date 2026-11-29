@@ -1,0 +1,66 @@
+module Ai
+  module Adapters
+    # OpenAI Responses API (POST /v1/responses). Used by BillieWeather AI and by personal OpenAI API
+    # keys. Always store: false.
+    class OpenaiResponses < Base
+      private
+
+      def build(request, stream:)
+        body = {model: request.model, store: false, max_output_tokens: request.max_output_tokens}
+        body[:instructions] = request.instructions if request.instructions.present?
+        body[:input] = request.messages.map { |message| input_item(message) }.flatten
+        body[:text] = {format: {type: "json_schema", name: request.schema[:name], strict: true, schema: request.schema[:schema]}} if request.schema
+        body[:reasoning] = {effort: request.reasoning_effort} if request.reasoning_effort.present?
+        if request.tools.present?
+          body[:tools] = request.tools.map { |tool| {type: "function", name: tool[:name], description: tool[:description], parameters: tool[:parameters]} }
+        end
+        body[:stream] = true if stream
+        ["/responses", body]
+      end
+
+      def input_item(message)
+        case message[:role].to_s
+        when "tool" then {type: "function_call_output", call_id: message[:tool_call_id], output: message[:content].to_s}
+        when "assistant"
+          calls = Array(message[:tool_calls]).map { |call| {type: "function_call", call_id: call[:id], name: call[:name], arguments: JSON.generate(call[:arguments] || {})} }
+          message[:content].present? ? [{role: "assistant", content: message[:content]}] + calls : calls
+        else {role: message[:role].to_s, content: message[:content].to_s}
+        end
+      end
+
+      def parse(result)
+        raise Error, :invalid_result unless result.is_a?(Hash) && result["output"].is_a?(Array)
+        texts = []
+        calls = []
+        result["output"].each do |output|
+          next unless output.is_a?(Hash)
+          if output["type"] == "message" && output["content"].is_a?(Array)
+            output["content"].each { |part| texts << part["text"] if part.is_a?(Hash) && part["type"] == "output_text" && part["text"].is_a?(String) }
+          elsif output["type"] == "function_call"
+            calls << {id: output["call_id"].to_s, name: output["name"].to_s, arguments: parse_arguments(output["arguments"])}
+          end
+        end
+        usage = result["usage"].is_a?(Hash) ? result["usage"] : {}
+        Response.new(text: texts.join, tool_calls: calls, input_tokens: usage["input_tokens"].to_i, output_tokens: usage["output_tokens"].to_i,
+          model: result["model"] || @model, provider: provider, status: (result["status"] == "completed") ? "completed" : "incomplete")
+      end
+
+      def parse_arguments(raw)
+        value = raw.is_a?(String) ? JSON.parse(raw) : raw
+        value.is_a?(Hash) ? value : {}
+      rescue JSON::ParserError
+        {}
+      end
+
+      def stream_event(event, state)
+        case event["type"]
+        when "response.output_text.delta" then event["delta"].to_s
+        when "response.completed", "response.incomplete", "response.failed"
+          final = parse(event["response"] || {})
+          state.merge!(tool_calls: final.tool_calls, input_tokens: final.input_tokens, output_tokens: final.output_tokens, status: final.status, model: final.model)
+          nil
+        end
+      end
+    end
+  end
+end

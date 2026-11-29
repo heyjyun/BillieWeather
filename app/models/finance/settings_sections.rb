@@ -12,6 +12,11 @@ module Finance
     ALL = [
       Section.new(id: "feature_library", area: "features", title_key: "billie.modules.library.management", module_id: nil),
       Section.new(id: "sidebar", area: "features", title_key: "billie.modules.sidebar.title", module_id: nil),
+      Section.new(id: "ai_accounts", area: "ai", title_key: "billie.ai.settings.accounts_title", module_id: nil),
+      Section.new(id: "ai_preferences", area: "ai", title_key: "billie.ai.settings.preferences_title", module_id: nil),
+      Section.new(id: "ai_usage", area: "ai", title_key: "billie.ai.settings.usage_title", module_id: nil),
+      Section.new(id: "ai_privacy", area: "ai", title_key: "billie.ai.settings.privacy_title", module_id: nil),
+      Section.new(id: "ai_capabilities", area: "ai", title_key: "billie.ai.settings.capabilities_title", module_id: nil),
       Section.new(id: "automation", area: "automation", title_key: "billie.settings_hub.automation", module_id: nil),
       Section.new(id: "rules", area: "automation", title_key: "billie.settings_hub.rules", module_id: "categories"),
       Section.new(id: "data_tools", area: "data", title_key: "billie.settings_hub.data_tools", module_id: nil),

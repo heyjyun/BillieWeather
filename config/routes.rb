@@ -22,6 +22,11 @@ Rails.application.routes.draw do
         resource :support_access, only: [:create, :destroy], controller: "community_support_accesses"
       end
     end
+    # BillieWeather AI: plans, allowances, model prices and routing (no client update needed).
+    get "ai", to: "ai_catalog#index", as: :ai_catalog
+    patch "ai/plans/:key", to: "ai_catalog#update_plan", as: :ai_plan, constraints: {key: /[a-z0-9_]{2,30}/}
+    post "ai/prices", to: "ai_catalog#upsert_price", as: :ai_prices
+    post "ai/grants", to: "ai_catalog#grant_plan", as: :ai_grant
     # Payment methods: QR uploads and which methods appear in the support modal.
     resources :payment_methods, only: [:index, :update], param: :key, path: "payment-methods",
       constraints: {key: /alipay|wechat_pay|zelle|venmo/} do
@@ -139,6 +144,18 @@ Rails.application.routes.draw do
     # Transactions › Add & Sync: every way to bring transactions in (links to the existing tools).
     get "add", to: "add_sync#show", as: :add_sync
     get "data", to: "settings#data", as: :data_management
+    # Unified AI Runtime settings (docs/architecture/ai-runtime.md).
+    scope "settings/ai", controller: :ai_settings, as: :ai_settings do
+      post "connections", action: :create_connection, as: :connections
+      patch "connections/:id", action: :update_connection, as: :connection
+      delete "connections/:id", action: :destroy_connection
+      post "connections/:id/verify", action: :verify_connection, as: :verify_connection
+      post "connections/:id/revoke", action: :revoke_connection, as: :revoke_connection
+      patch "preferences", action: :update_preferences, as: :preferences
+      post "subscription", action: :subscribe, as: :subscribe
+      post "subscription/cancel", action: :cancel_subscription, as: :cancel_subscription
+      post "subscription/resume", action: :resume_subscription, as: :resume_subscription
+    end
     resource :settings, only: [:show, :update], controller: :settings do
       patch :nickname
       post :dismiss_nickname_prompt
@@ -157,6 +174,9 @@ Rails.application.routes.draw do
     resource :insights, only: :show, controller: :insights do
       post :generate
       post :chat, defaults: {format: :json}
+      # Ask Billie with BillieWeather Financial Tools (Ai::Agent): answers plus change proposals the
+      # person confirms through the command bar's execute endpoint. Nothing is applied here.
+      post :agent, defaults: {format: :json}
     end
     resource :tax_preparation, only: :show, path: "tax", controller: :tax_preparation do
       post :generate
@@ -211,6 +231,8 @@ Rails.application.routes.draw do
     resource :account, only: [:show, :update]
     resource :assistant_preferences, only: [:show, :update], controller: :assistant_preferences
     resource :module_preferences, only: [:show, :update], controller: :module_preferences
+    # The person's AI connections (never secrets), preferences, plan and usage, for the apps' Settings.
+    get "ai", to: "ai#show", as: :ai
     # Read-only copy of the person's web financial data for the app's local database.
     # One-way metadata from the app about its local databases (names, sizes, counts; never financial
     # content). The website only displays it. There is deliberately no route that commands a device.
