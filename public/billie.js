@@ -522,7 +522,7 @@
       var pending = bubble("assistant", root.dataset.thinking, true);
       setBusy(true);
       var history = messages.slice(-12).map(function (message) { return {role: message.role, content: message.content}; });
-      post(root.dataset.url, {consent: "1", messages: history}).then(function (result) {
+      post(root.dataset.url, {consent: "1", messages: history, skill: form.querySelector("[data-chat-skill]")?.value}).then(function (result) {
         pending.remove();
         var proposals = Array.isArray(result.data.proposals) ? result.data.proposals : [];
         if (result.ok && (result.data.answer || proposals.length)) {

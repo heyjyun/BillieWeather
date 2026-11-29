@@ -27,6 +27,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   setup do
+    @original_http_constructor = Net::HTTP.singleton_class.instance_method(:new)
     Net::HTTP.singleton_class.define_method(:new) { |*| raise "AiSettingsControllerTest: unstubbed network access" }
     @user = create(:onboarded_user, usage_region: "US", password: PASSWORD, password_confirmation: PASSWORD)
     @other = create(:onboarded_user, usage_region: "US")
@@ -34,7 +35,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   teardown do
-    Net::HTTP.singleton_class.remove_method(:new) if Net::HTTP.singleton_class.method_defined?(:new, false)
+    Net::HTTP.singleton_class.define_method(:new, @original_http_constructor)
   end
 
   def models_response

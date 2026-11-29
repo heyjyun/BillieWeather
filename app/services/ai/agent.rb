@@ -36,7 +36,9 @@ module Ai
         result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true)
         target = result.target
         response = result.response
+        raise Error, :invalid_result unless response.completed?
         if response.tool_calls.empty?
+          raise Error, :invalid_result if response.text.blank?
           return Result.new(text: response.text.strip, proposals: @tools.proposals, provider_name: result.provider_name, tool_calls: calls_made, sources: @tools.sources)
         end
         raise Error, :invalid_result if tools.empty? || response.tool_calls.size > MAX_TOOL_CALLS - calls_made.size

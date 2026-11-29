@@ -92,6 +92,8 @@ ko:
         manage_connection: "연결 관리"
         agent_target: "게이트웨이 에이전트"
       settings:
+        inbox: "재무 수신함"
+        agent_read_only: "Ask Billie를 읽기 전용으로 제한"
         routing_disabled: "사용 안 함"
         accounts_title: 연결된 AI 계정
         accounts_subtitle: 기존 AI 구독이나 API 제공업체를 연결하거나, BillieWeather의 관리형 AI 서비스를 사용하세요.

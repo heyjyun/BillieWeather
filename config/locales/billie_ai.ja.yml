@@ -92,6 +92,8 @@ ja:
         manage_connection: "接続を管理"
         agent_target: "ゲートウェイのエージェント"
       settings:
+        inbox: "財務受信箱"
+        agent_read_only: "Ask Billie を読み取り専用にする"
         routing_disabled: "無効"
         accounts_title: 接続済みの AI アカウント
         accounts_subtitle: お持ちの AI サブスクリプションや API プロバイダーを接続するか、BillieWeather のマネージド AI サービスを利用できます。

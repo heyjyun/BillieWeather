@@ -48,8 +48,9 @@ module Finance
       # Concrete operations (no writes) and a server-keyed fingerprint of them.
       def preview(plan)
         action, args = @validator.admit(plan, allowed_actions: actions)
-        prepared = prepare(action, args)
-        {ok: true, summary: prepared[:summary], plan: plan.merge("operations" => prepared[:operations], "fingerprint" => fingerprint(action, args, prepared[:operations]),
+        agent = plan["planId"].start_with?("agent-")
+        prepared = prepare(action, args, agent: agent)
+        {ok: true, summary: prepared[:summary], plan: plan.merge("operations" => prepared[:operations], "fingerprint" => fingerprint(action, args, prepared[:operations], agent: agent),
           "risk" => action["risk"], "confirmation" => @manifest.confirmation_for(action), "confirmationPhrase" => nil)}.compact
       rescue Rejection => rejection
         {ok: false, plan: plan.is_a?(Hash) ? plan : {}, rejection: {code: rejection.code, summary: rejection.summary}}
@@ -101,9 +102,12 @@ module Finance
       end
 
       # {operations:, summary:, payload:}; raises no_effect when a data change would change nothing.
-      def prepare(action, args, lock: false)
+      def prepare(action, args, lock: false, agent: false)
         return {operations: @reads.prepare(action["id"], args)} if action["risk"] == "none"
-        prepared = @writes.prepare(action["id"], args, lock: lock)
+        if agent && Ai::Preference.for(@user).agent_read_only?
+          raise Rejection.new("read_only", I18n.t("billie.ai.settings.agent_read_only"))
+        end
+        prepared = @writes.prepare(action["id"], args, lock: lock, protect_manual_category: agent)
         if prepared[:operations].empty?
           summary = prepared[:summary] || message("no_effect", "Nothing would change.")
           raise Rejection.new("no_effect", summary[:message], summary[:vars], summary_code: summary[:code])
@@ -117,14 +121,17 @@ module Finance
       end
 
       def run_write(plan_id, key, action, args, previewed)
-        digest = Digest::SHA256.hexdigest(canonical([action["id"], args]))
+        agent = plan_id.start_with?("agent-")
+        digest_values = [action["id"], args]
+        digest_values.prepend("agent") if agent
+        digest = Digest::SHA256.hexdigest(canonical(digest_values))
         CommandExecution.prune!(@user)
         CommandExecution.transaction do
           record, created = claim(key, action, digest)
           next replay(record, digest) unless created
 
-          prepared = prepare(action, args, lock: true)
-          unless previewed.is_a?(String) && ActiveSupport::SecurityUtils.secure_compare(previewed, fingerprint(action, args, prepared[:operations]))
+          prepared = prepare(action, args, lock: true, agent: agent)
+          unless previewed.is_a?(String) && ActiveSupport::SecurityUtils.secure_compare(previewed, fingerprint(action, args, prepared[:operations], agent: agent))
             raise Rejection.new("stale_preview", "The data changed since the preview. Review the updated preview.")
           end
           outcome = @writes.execute(action["id"], prepared, args)
@@ -192,8 +199,9 @@ module Finance
 
       # Keyed hash of what a preview showed. Only the server can produce it, and execution recomputes
       # it from the current data: a different value means the data changed since the preview.
-      def fingerprint(action, args, operations)
-        OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, canonical(["smart-command-preview", @tenant, action["id"], args, operations])).first(32)
+      def fingerprint(action, args, operations, agent: false)
+        purpose = agent ? "billie-agent-preview" : "smart-command-preview"
+        OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, canonical([purpose, @tenant, action["id"], args, operations])).first(32)
       end
 
       def canonical(value)

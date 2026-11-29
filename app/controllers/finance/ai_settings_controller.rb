@@ -84,7 +84,7 @@ module Finance
 
     def update_preferences
       preference = Ai::Preference.for(current_user)
-      raw = params.require(:ai_preference).permit(:default_target, :default_model, :managed_ai_enabled, :local_only, :allow_cloud, :automatic_selection,
+      raw = params.require(:ai_preference).permit(:default_target, :default_model, :managed_ai_enabled, :local_only, :allow_cloud, :agent_read_only, :automatic_selection,
         :monthly_token_limit, :monthly_spend_limit, :section, task_overrides: {}, fallbacks: [])
       if raw.key?(:default_target)
         preference.default_connection_id = owned_id(raw[:default_target])
@@ -102,6 +102,7 @@ module Finance
         preference.monthly_spend_limit_micros = raw[:monthly_spend_limit].presence && (BigDecimal(raw[:monthly_spend_limit].to_s) * MICROS).to_i
       end
       if raw[:section] == "privacy"
+        preference.agent_read_only = raw[:agent_read_only] == "1" if raw.key?(:agent_read_only)
         preference.managed_ai_enabled = raw[:managed_ai_enabled] == "1"
         preference.local_only = raw[:local_only] == "1"
         preference.allow_cloud = raw[:allow_cloud] == "1"
@@ -169,7 +170,7 @@ module Finance
       version = connection.updated_at
       attributes = begin
         models = connection.adapter.list_models
-        raise Ai::Error, :invalid_result if models.empty?
+        raise Ai::Error, :invalid_result if models.empty? || (connection.effective_model.present? && !models.include?(connection.effective_model))
         {status: "active", last_verified_at: Time.current, last_error: nil,
          capabilities: {"models" => models.first(50), "features" => connection.definition.capability_list}}
       rescue Ai::Error => error

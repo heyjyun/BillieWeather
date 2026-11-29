@@ -55,7 +55,7 @@ module Finance
       executor = SmartCommand::Executor.new(user: current_user, urls: {pages: Hash.new(finance_dashboard_path), transactions: ->(filters) { finance_transactions_path(filters) }},
         money: ->(amount) { helpers.finance_money(amount, currency) }, category_label: ->(name) { DefaultCategories.label(name) })
       language = InsightGenerator::OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")
-      result = Ai::Agent.new(user: current_user, tools: Ai::Tools.new(user: current_user, executor: executor), messages: messages,
+      result = Ai::Agent.new(user: current_user, tools: Ai::Tools.new(user: current_user, executor: executor, skill: params[:skill]), messages: messages,
         locale_instruction: "Reply in #{language} unless the person writes in another language.").run
       render json: {answer: result.text.first(InsightChat::MAX_ANSWER_LENGTH), provider: result.provider_name,
                     proposals: result.proposals, sources: result.sources.uniq}

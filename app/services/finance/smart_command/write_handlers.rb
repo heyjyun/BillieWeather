@@ -18,9 +18,9 @@ module Finance
         @category_label = category_label
       end
 
-      def prepare(action_id, args, lock: false)
+      def prepare(action_id, args, lock: false, protect_manual_category: false)
         case action_id
-        when "transactions.categorize" then prepare_rows(args, lock, field: "category", value: args["category"], category_filter: false)
+        when "transactions.categorize" then prepare_rows(args, lock, field: "category", value: args["category"], category_filter: false, protect_manual_category: protect_manual_category)
         when "transactions.exclude" then prepare_rows(args, lock, field: "excluded", value: true)
         when "transactions.include" then prepare_rows(args, lock, field: "excluded", value: false)
         when "categories.create" then prepare_create(args)
@@ -68,8 +68,11 @@ module Finance
 
       # ---------- transactions: category, excluded ----------
 
-      def prepare_rows(args, lock, field:, value:, category_filter: true)
+      def prepare_rows(args, lock, field:, value:, category_filter: true, protect_manual_category: false)
         scope = TransactionFilter.apply(transactions, args, category: category_filter, user: @user).where.not(field => value).order(:id)
+        if protect_manual_category
+          scope = scope.where.not(category_source: "user").where.not("jsonb_exists(user_locked_fields, 'category')")
+        end
         scope = scope.lock if lock
         rows = scope.limit(MAX_BULK + 1).to_a
         return {operations: [], summary: message("too_many", "More than #{MAX_BULK} transactions match. Narrow it down.", max: MAX_BULK)} if rows.size > MAX_BULK

@@ -44,6 +44,13 @@ module Finance
     validate :same_owner_as_references
     validate :category_is_known
 
+    # Only receipts needing a decision, including unresolved match suggestions.
+    def self.awaiting_review_for(user)
+      owned = where(user_id: user.id)
+      suggested = ReceiptMatch.suggested.where(user_id: user.id).select(:receipt_id)
+      owned.where(status: %w[needs_review possible_duplicate]).or(owned.where(id: suggested))
+    end
+
     scope :visible, -> { where.not(status: "dismissed") }
     scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
