@@ -100,9 +100,10 @@ export async function openInShell(label: string): Promise<void> {
   const { act, fireEvent, screen, waitFor, within } = await import("@testing-library/react");
   const navigation = await screen.findByRole("navigation");
   const sidebar = within(navigation);
+  const click = async (element: HTMLElement) => act(async () => { fireEvent.click(element); });
   const direct = sidebar.queryByRole("button", { name: label });
   if (direct) {
-    fireEvent.click(direct);
+    await click(direct);
     return;
   }
   const route = SHELL_ROUTES[label] ?? [];
@@ -110,20 +111,20 @@ export async function openInShell(label: string): Promise<void> {
   let steps = route;
   if (moduleId && !navigation.querySelector(`[data-module="${moduleId}"]`)) {
     // Not in the sidebar: Settings › Open Feature Library › the module's Open button.
-    await act(async () => { fireEvent.click(sidebar.getByRole("button", { name: "Settings" })); });
+    await click(sidebar.getByRole("button", { name: "Settings" }));
     // Settings and the library are loaded on first use, which can take a moment in a cold test run.
     const library = await screen.findByRole("button", { name: "Open Feature Library" }, { timeout: 5000 }); // waited outside act() so the page can render
-    await act(async () => { fireEvent.click(library); });
+    await click(library);
     const card = await waitFor(() => { const found = document.querySelector<HTMLElement>(`#feature-library [data-module="${moduleId}"]`); if (!found) throw new Error("no card"); return found; }, { timeout: 5000 });
-    await act(async () => { fireEvent.click(within(card).getByRole("button", { name: /^Open / })); });
+    await click(within(card).getByRole("button", { name: /^Open / }));
     steps = route.slice(1);
   } else {
     if (!route.length) throw new Error(`openInShell: no route to "${label}"`);
-    fireEvent.click(sidebar.getByRole("button", { name: route[0] }));
+    await click(sidebar.getByRole("button", { name: route[0] }));
     steps = route.slice(1);
   }
   // The shell's tabs come before the page in the document, so the first match is the tab.
-  for (const step of steps) fireEvent.click((await screen.findAllByRole("button", { name: step }))[0]);
+  for (const step of steps) await click((await screen.findAllByRole("button", { name: step }))[0]);
 }
 
 /**
