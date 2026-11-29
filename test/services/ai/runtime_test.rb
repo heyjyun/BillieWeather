@@ -524,6 +524,11 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     end
   end
 
+  test "the distributed OpenClaw query skill matches the financial tool registry" do
+    sample = Rails.root.join("docs/integrations/openclaw/billie-query/SKILL.md")
+    assert_equal Ai::Skills.openclaw_markdown("billie-query"), sample.read
+  end
+
   test "a selected skill restricts both discovery and execution" do
     tools = tools_for(@user, skill: "billie-import")
     assert_equal ["billie_inbox"], tools.definitions.pluck(:name)
