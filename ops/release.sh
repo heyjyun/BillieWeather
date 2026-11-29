@@ -43,8 +43,10 @@ record() {  # $1 stage $2 passed|failed $3 evidence (one line, no secrets)
   printf '{"stage":"%s","result":"%s","at":"%s","operator":"%s","evidence":%s}\n' "$1" "$2" "$(date -u +%FT%TZ)" \
     "$(id -un)@$(scutil --get LocalHostName 2>/dev/null || hostname -s)" "$(printf '%s' "$3" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')" >>"$GATES"
 }
-passed() { grep -q "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES"; }
+passed() { grep -q "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES"; }  # gates.jsonl is compact JSON
 last_evidence() { grep "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES" | tail -1 | python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["evidence"])'; }
+# The backup file named by the backup gate (also inside evidence carried over from a tree-identical commit).
+backup_file() { last_evidence backup | grep -oE '/[^ ;]+/production-[0-9TZ]+\.dump(\.gpg)?' | head -1; }
 require_previous() {
   local i
   for i in "${!STAGES[@]}"; do
@@ -90,14 +92,14 @@ stage_backup() {
 }
 
 stage_rehearse() {
-  local file; file="$(last_evidence backup)"
+  local file; file="$(backup_file)"
   python3 ops/release_db.py verify-backup "$file"
   python3 ops/release_db.py rehearse "$file" --commit "$COMMIT"
   echo "verified and rehearsed: $file.verified.json, $file.rehearsal-${COMMIT:0:12}.json"
 }
 
 stage_migrate() {
-  local approval="${BILLIE_RELEASE_APPROVAL:-}" file; file="$(last_evidence backup)"
+  local approval="${BILLIE_RELEASE_APPROVAL:-}" file; file="$(backup_file)"
   [[ -n "$approval" ]] || { echo "set BILLIE_RELEASE_APPROVAL to the owner's approval reference"; return 1; }
   python3 ops/release_db.py migrate --commit "$COMMIT" --approval "$approval" --backup "$file"
   echo "migrated: $file.production-${COMMIT:0:12}.json"
@@ -167,7 +169,7 @@ stage_acceptance() {
 }
 
 stage_recovery() {
-  local file; file="$(last_evidence backup)"
+  local file; file="$(backup_file)"
   [[ -f "$file" && -f "$file.verified.json" ]] || { echo "verified backup missing"; return 1; }
   local previous; previous="$(render deploys list "$BILLIE_PROD_RENDER_WEB" -o json | python3 -c 'import json,sys,os; d=[r.get("deploy",r) for r in json.load(sys.stdin)]; c=os.environ["C"]; print(next((x["commit"]["id"] for x in d if x["status"] in ("deactivated",) and x["commit"]["id"]!=c), ""))' C="$COMMIT")"
   echo "rollback: backend → ops/infrastructure.py rollback ${previous:-<previous live commit>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $file; Stable → ops/install-stable.sh --rollback"
