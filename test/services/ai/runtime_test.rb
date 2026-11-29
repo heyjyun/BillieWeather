@@ -479,6 +479,22 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     Ai::Tools.new(user: user, executor: executor, skill: skill)
   end
 
+  test "an agent cannot report an unsupported balance after skipping or failing a financial tool" do
+    connection = connect(@user, "openrouter")
+    Ai::Preference.create!(user: @user, default_connection_id: connection.id)
+    unsupported = chat_answer("Your balance is $999,999.")
+    invalid_call = chat_answer("", calls: [{id: "c1", name: "billie_inbox", arguments: {extra: true}}])
+    [[unsupported], [invalid_call, unsupported]].each do |replies|
+      stub_method(Net::HTTP, :new, Http.new(*replies)) do
+        result = Ai::Agent.new(user: @user, tools: tools_for(@user, skill: "billie-import"),
+          messages: [{role: "user", content: "Check my records"}]).run
+        assert_equal I18n.t("billie.ai.ask.no_verified_result"), result.text
+        assert_empty result.proposals
+        assert_equal replies.size, result.usage_event_ids.size
+      end
+    end
+  end
+
   test "a selected skill restricts both discovery and execution" do
     tools = tools_for(@user, skill: "billie-import")
     assert_equal ["billie_inbox"], tools.definitions.pluck(:name)
@@ -491,6 +507,25 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal({error: "unknown_tool"}, tools.call("billie_transactions_exclude", {}))
     assert_equal :unsupported, assert_raises(Ai::Error) { tools_for(@user, skill: "other") }.code
     Ai::Skills::CAPABILITIES.each_key { |skill| assert_predicate tools_for(@user, skill: skill).definitions, :present? }
+  end
+
+  test "tax preparation reports flagged records for the selected tenant and filing period" do
+    tools = tools_for(@user, skill: "billie-tax")
+    assert_equal ["billie_tax_records"], tools.definitions.pluck(:name)
+    period = {"start_date" => "2025-04-06", "end_date" => "2026-04-05"}
+    Finance::Profile.find_by!(user: @user).update!(tax_country: "United Kingdom", tax_profile: "personal")
+    rows = @user.finance_transactions.order(:id).to_a
+    rows[0].update!(tax_review: true, booked_on: Date.iso8601(period["start_date"]))
+    rows[1].update!(tax_review: true, booked_on: Date.new(2026, 4, 6))
+    rows[2].update!(tax_review: true, booked_on: Date.iso8601(period["end_date"]), excluded: true)
+    data = tools.call("billie_tax_records", period).fetch(:data)
+    assert_equal ["2025-04-06", "2026-04-05", "United Kingdom", "personal", 1, []],
+      data.values_at(:period_start, :period_end, :tax_country, :taxpayer_type, :flagged_count, :tax_law_sources)
+    other = tools_for(@other, skill: "billie-tax").call("billie_tax_records", period).fetch(:data)
+    assert_equal [nil, nil, 0], other.values_at(:tax_country, :taxpayer_type, :flagged_count)
+    assert_equal({error: "invalid_arguments"}, tools.call("billie_tax_records", {}))
+    assert_equal({error: "invalid_arguments"}, tools.call("billie_tax_records", period.merge("end_date" => "2025-04-05")))
+    assert_equal({error: "unknown_tool"}, tools.call("billie_financial_summary", {}))
   end
 
   test "read-only permissions invalidate an outstanding agent write preview" do

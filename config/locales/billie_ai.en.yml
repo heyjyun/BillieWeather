@@ -82,6 +82,7 @@ en:
         tool: Agents can use this. Changes are only proposed, and you confirm them.
         app: Available in BillieWeather. Agents cannot use this yet.
       ask:
+        no_verified_result: "I couldn’t verify an answer from your records. Specify the records or period you want me to check."
         confirm: "Apply change"
         dismiss: "Dismiss"
         undo: "Undo"

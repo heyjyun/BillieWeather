@@ -82,6 +82,7 @@ es:
         tool: Los agentes pueden usar esto. Los cambios solo se proponen y tú los confirmas.
         app: Disponible en BillieWeather. Los agentes aún no pueden usar esto.
       ask:
+        no_verified_result: "No pude verificar una respuesta con tus registros. Indica qué registros o período quieres que revise."
         confirm: "Aplicar cambio"
         dismiss: "Descartar"
         undo: "Deshacer"
