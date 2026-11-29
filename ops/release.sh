@@ -11,7 +11,8 @@
 #   migrate        Neon restore point, marker, Rails migrations, runtime roles (needs --approval REF)
 #   deploy         Render manual deploy of <commit>, health, database identity, no-token 401
 #   identity       hosted Identity: https, /health, /v1/config (open registration, required email
-#                  verification, Postmark), CORS for the app, pinned in ops/release-targets.env
+#                  verification, Postmark), CORS for the app, pinned in ops/release-targets.env.
+#                  Create/deploy it first: POSTMARK_API_TOKEN=… MAIL_FROM=… ops/release_identity.py create --commit <sha>
 #   stable-build   ops/release-build.sh at the release tag (Production origins only, isolation scans)
 #   install        ops/install-stable.sh --check, then install (backs up app + data first)
 #   acceptance     Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS
