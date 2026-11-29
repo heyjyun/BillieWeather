@@ -156,3 +156,10 @@ No integration is complete until someone connects a real account in Development 
 5. Add more agent tools only where a previewable and undoable service exists.
 6. Production prerequisites (§9.3, §9.7) need owner approval. No push, deploy, Stable replacement
    or billing without the owner.
+
+## 11. Codex intake
+
+The working tree was clean on `main` at `79d0581adc2975d452beecaaed6044f4311a6361`.
+The Claude server commit and the persistent desktop candidate are both present. The privacy test
+claim was still held by `claude-d154b8cf`. See the [progress record](../progress/ai-runtime-progress.md)
+for independent verification and implementation checkpoints.
