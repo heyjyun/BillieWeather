@@ -28,6 +28,9 @@ The nine base types (`account_type`) are unchanged. Six refined types are stored
 The base types `payment_app`, `loan` and `other` are shown as Digital wallets, Other liabilities and
 Other assets.
 
+The table above lists category names. Each account's type label is singular ("Checking account",
+"Mortgage", "Digital wallet"), because it names one account and seeds AI capture's suggested names.
+
 - **No reclassification.** Existing accounts keep `account_subtype = NULL` and their exact meaning.
   Older app versions and sync peers still see a valid `account_type`.
 - **Additive migrations only:** Rails `20261128002000_add_finance_account_subtype` and SQLite
