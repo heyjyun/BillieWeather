@@ -35,6 +35,9 @@ vi.mock("../src/services/account", async (importOriginal) => {
 });
 
 const { default: App } = await import("../src/App");
+// The pages opened below are React.lazy chunks; the first import in a worker compiles them, which takes
+// seconds on a busy machine. Loading them (and SQL's WASM) here keeps that out of the UI waits.
+await Promise.all([initSqlJs(), import("../src/pages/Transactions"), import("../src/pages/AddSync"), import("../src/pages/Import"), import("../src/pages/Categories")]);
 
 const nav = (label: string) => openInShell(label);
 
@@ -75,17 +78,19 @@ it("adds a category, categorizes with AI after consent, and manages the category
   const file = new File([bytes as BlobPart], "basic-amount.csv", { type: "text/csv" });
   Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
   await act(async () => fireEvent.change(input, { target: { files: [file] } }));
-  // Reading a file crosses real async boundaries (hashing, decoding); let React apply the result.
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
   // Every file is previewed first; nothing is saved until the person confirms.
-  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Import 9 transactions" }, { timeout: 8000 })));
+  // Reading the file crosses real async boundaries (hashing, decoding). Wait for the preview outside act():
+  // inside it React holds the result back until the callback ends, so the button could never appear.
+  const confirm = await screen.findByRole("button", { name: "Import 9 transactions" }, { timeout: 8000 });
+  await act(async () => fireEvent.click(confirm));
   await screen.findByText(/9 transactions imported/);
 
   // Where the money goes: the dashboard splits spending by category and links to each one's details.
   await nav("Dashboard");
   const mix = within(await screen.findByRole("region", { name: "Spending breakdown" }));
   expect(await mix.findByText("$1,650.00")).toBeTruthy();
-  await act(async () => fireEvent.click(await mix.findByRole("button", { name: "Housing" })));
+  const housing = await mix.findByRole("button", { name: "Housing" });
+  await act(async () => fireEvent.click(housing));
   expect(await screen.findByRole("heading", { name: "Transactions", level: 1 })).toBeTruthy();
   expect(await screen.findByText(/Monthly rent - Oak Street Apartments/i)).toBeTruthy();
 
@@ -145,7 +150,7 @@ it("adds a category, categorizes with AI after consent, and manages the category
   const select = (await screen.findByLabelText("Category for AMAZON WEB SERVICES AWS.AMAZON.CO")) as HTMLSelectElement;
   fireEvent.focus(select); // a row's picker builds its list when it is used
   expect([...select.options].map((option) => option.value)).toContain("Pets");
-});
+}, 30_000); // the whole app: sign-in, a database, an import and several pages; 4-10 s when the full suite loads the machine
 
 it("explains a server without AI and an offline device, and changes nothing", async () => {
   let mode: "not_configured" | "offline" = "not_configured";
@@ -176,10 +181,11 @@ it("explains a server without AI and an offline device, and changes nothing", as
   const file = new File([bytes as BlobPart], "basic-amount.csv", { type: "text/csv" });
   Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
   await act(async () => fireEvent.change(input, { target: { files: [file] } }));
-  // Reading a file crosses real async boundaries (hashing, decoding); let React apply the result.
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
   // Every file is previewed first; nothing is saved until the person confirms.
-  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Import 9 transactions" }, { timeout: 8000 })));
+  // Reading the file crosses real async boundaries (hashing, decoding). Wait for the preview outside act():
+  // inside it React holds the result back until the callback ends, so the button could never appear.
+  const confirm = await screen.findByRole("button", { name: "Import 9 transactions" }, { timeout: 8000 });
+  await act(async () => fireEvent.click(confirm));
   await screen.findByText(/9 transactions imported/);
 
   await nav("Categories");
@@ -192,7 +198,7 @@ it("explains a server without AI and an offline device, and changes nothing", as
     await screen.findByText(message);
   }
   expect(screen.getByText("2 transaction(s) are Uncategorized. AI can suggest a category for each; categories you chose are never changed.")).toBeTruthy();
-});
+}, 30_000); // the whole app: sign-in, a database, an import and several pages; 4-10 s when the full suite loads the machine
 
 it("shows the category tree collapsed, saves expanding a category, and adds a subcategory", async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
