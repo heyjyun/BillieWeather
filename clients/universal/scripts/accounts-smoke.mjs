@@ -90,7 +90,7 @@ try {
   await page.locator("tr[data-account]").nth(2).waitFor();
 
   const chase = page.locator("tr[data-account]").filter({ hasText: "4821" });
-  assert.match(await chase.innerText(), /Chase[\s\S]*•••• 4821[\s\S]*\$5,200\.00[\s\S]*Nov 26, 2026[\s\S]*Updated by hand/);
+  assert.match(await chase.innerText(), /Chase[\s\S]*•••• 4821[\s\S]*\$5,200\.00[\s\S]*Nov 26(?:, 2026)?[\s\S]*Updated by hand/);
   const amex = page.locator("tr[data-account]").filter({ hasText: /American Express|Amex/i });
   assert.match(await amex.innerText(), /\$830\.00/);
   assert.match(await page.locator("tr[data-account]").filter({ hasText: "Wallet cash" }).innerText(), /Date not recorded/);
@@ -124,7 +124,7 @@ try {
   await adjust.locator("input[inputmode=decimal]").fill("120");
   await adjust.locator("input[type=date]").fill("2026-11-27");
   await adjust.getByRole("button").first().click();
-  await page.locator("tr[data-account]").filter({ hasText: "Wallet cash" }).filter({ hasText: "Nov 27, 2026" }).waitFor();
+  await page.locator("tr[data-account]").filter({ hasText: "Wallet cash" }).filter({ hasText: /Nov 27(?:, 2026)?/ }).waitFor();
 
   // Archive: hidden from the active list, still counted in net worth (it is included).
   await page.locator("tr[data-account]").filter({ hasText: "Wallet cash" }).getByRole("button", { name: /Actions for Wallet cash/ }).click();

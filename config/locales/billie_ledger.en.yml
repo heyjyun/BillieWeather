@@ -17,21 +17,21 @@ en:
         adjustment: Balance adjustment
         ignored: Not counted
       account_types:
-        checking: Checking accounts
-        savings: Savings accounts
+        checking: Checking account
+        savings: Savings account
         cash: Cash
-        payment_app: Digital wallets
-        term_deposit: Term deposits
-        investment: Investment accounts
-        receivable: Receivables and debt claims
-        retirement: Retirement accounts
-        credit_card: Credit cards
-        mortgage: Mortgages
-        auto_loan: Auto loans
-        personal_loan: Personal loans
-        loan: Other liabilities
-        other: Other assets
-        custom: Custom accounts
+        payment_app: Digital wallet
+        term_deposit: Term deposit
+        investment: Investment account
+        receivable: "Receivable / debt claim"
+        retirement: Retirement account
+        credit_card: Credit card
+        mortgage: Mortgage
+        auto_loan: Auto loan
+        personal_loan: Personal loan
+        loan: Other liability
+        other: Other asset
+        custom: Custom account
       account_groups:
         liquid: Liquid assets
         financial: Financial assets
