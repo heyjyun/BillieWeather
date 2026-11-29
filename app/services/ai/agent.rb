@@ -36,7 +36,7 @@ module Ai
       MAX_STEPS.times do |step|
         tools = (step == MAX_STEPS - 1 || calls_made.size >= MAX_TOOL_CALLS) ? [] : @tools.definitions
         request = Request.new(task: Tasks::AGENT, instructions: [INSTRUCTIONS, @locale_instruction].compact.join("\n"), messages: conversation,
-          tools: tools, max_output_tokens: 2500)
+          tools: tools, required_tool: (@tools.initial_read_tool if step.zero?), max_output_tokens: 2500)
         result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true)
         usage_event_ids.concat(result.usage_event_ids)
         target = result.target

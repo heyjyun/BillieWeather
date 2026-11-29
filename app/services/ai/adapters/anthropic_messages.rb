@@ -15,6 +15,7 @@ module Ai
         body[:system] = request.instructions if request.instructions.present?
         @structured = request.schema&.fetch(:name)
         tools = request.tools.map { |tool| {name: tool[:name], description: tool[:description].to_s, input_schema: tool[:parameters]} }
+        body[:tool_choice] = {type: "tool", name: request.required_tool} if request.required_tool
         if request.schema
           tools << {name: request.schema[:name], description: "Return the result.", input_schema: request.schema[:schema]}
           body[:tool_choice] = {type: "tool", name: request.schema[:name]}

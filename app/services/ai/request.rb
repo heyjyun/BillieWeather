@@ -3,8 +3,11 @@ module Ai
   #   messages: [{role: "user"|"assistant"|"tool", content: String, tool_call_id:, tool_calls:}]
   #   schema:   {name:, schema:} for structured JSON output
   #   tools:    [{name:, description:, parameters: JSON Schema}]
-  Request = Data.define(:task, :instructions, :messages, :schema, :tools, :max_output_tokens, :reasoning_effort, :model, :timeout, :store) do
-    def initialize(task:, messages:, instructions: nil, schema: nil, tools: [], max_output_tokens: 2000, reasoning_effort: nil, model: nil, timeout: 45, store: false)
+  Request = Data.define(:task, :instructions, :messages, :schema, :tools, :required_tool, :max_output_tokens, :reasoning_effort, :model, :timeout, :store) do
+    def initialize(task:, messages:, instructions: nil, schema: nil, tools: [], required_tool: nil, max_output_tokens: 2000, reasoning_effort: nil, model: nil, timeout: 45, store: false)
+      if required_tool && (schema || tools.none? { |tool| tool[:name] == required_tool })
+        raise ArgumentError, "required_tool must name a supplied function and cannot accompany an output schema"
+      end
       super
     end
 

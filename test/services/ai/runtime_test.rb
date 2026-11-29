@@ -495,6 +495,35 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     end
   end
 
+  test "only the opening round of an explicitly selected parameterless read pins a function" do
+    tools = tools_for(@user, skill: "billie-import")
+    assert_nil tools_for(@user).initial_read_tool
+    assert_nil tools_for(@user, skill: "billie-tax").initial_read_tool
+    assert_nil tools_for(@user, skill: "billie-classify").initial_read_tool
+    assert_raises(ArgumentError) { request(required_tool: "billie_inbox") }
+    Ai::Preference.create!(user: @user, default_connection_id: connect(@user, "openrouter").id)
+    call = {id: "read-1", name: "billie_inbox", arguments: {}}
+    http = Http.new(chat_answer("", calls: [call]), chat_answer("There are no pending drafts."))
+    stub_method(Net::HTTP, :new, http) do
+      result = Ai::Agent.new(user: @user, tools: tools, messages: [{role: "user", content: "Check my inbox"}]).run
+      assert_equal ["billie_inbox"], result.tool_calls
+      assert_equal "There are no pending drafts.", result.text
+    end
+    first, followup = http.bodies
+    assert_equal({"type" => "function", "function" => {"name" => "billie_inbox"}}, first.fetch("tool_choice"))
+    refute followup.key?("tool_choice")
+    assert_equal "read-1", followup.fetch("messages").last.fetch("tool_call_id")
+
+    [ ["openai", responses_answer("done"), "function"], ["anthropic", ok(content: [{type: "text", text: "done"}], stop_reason: "end_turn"), "tool"] ].each do |provider, answer, type|
+      connection = connect(@user, provider)
+      http = Http.new(answer)
+      stub_method(Net::HTTP, :new, http) do
+        connection.adapter.complete(request(Ai::Tasks::AGENT, tools: tools.definitions, required_tool: tools.initial_read_tool))
+      end
+      assert_equal({"type" => type, "name" => "billie_inbox"}, http.bodies.sole.fetch("tool_choice"))
+    end
+  end
+
   test "a selected skill restricts both discovery and execution" do
     tools = tools_for(@user, skill: "billie-import")
     assert_equal ["billie_inbox"], tools.definitions.pluck(:name)
