@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -306,6 +306,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
     t.datetime "archived_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "fx_auto_refresh", default: true, null: false
+    t.boolean "fx_show_original", default: true, null: false
+    t.boolean "fx_show_change", default: false, null: false
     t.index ["user_id"], name: "index_finance_books_on_user_id"
     t.index ["user_id"], name: "index_finance_books_one_default", unique: true, where: "default_book"
     t.index ["uuid"], name: "index_finance_books_on_uuid", unique: true
@@ -407,12 +410,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
     t.index ["user_id", "idempotency_key"], name: "index_finance_command_executions_on_user_and_key", unique: true
   end
 
+  create_table "finance_currency_balances", force: :cascade do |t|
+    t.bigint "bank_account_id", null: false
+    t.string "currency", limit: 3, null: false
+    t.decimal "amount", precision: 28, scale: 4, null: false
+    t.date "observed_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bank_account_id", "currency", "observed_on"], name: "index_currency_balances_observation", unique: true
+    t.index ["bank_account_id"], name: "index_finance_currency_balances_on_bank_account_id"
+  end
+
   create_table "finance_custom_categories", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "name", limit: 40, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index "user_id, lower((name)::text)", name: "index_finance_custom_categories_on_user_and_lower_name", unique: true
+  end
+
+  create_table "finance_fx_snapshots", id: { type: :string, limit: 64 }, force: :cascade do |t|
+    t.date "effective_on", null: false
+    t.datetime "synchronized_at", null: false
+    t.jsonb "payload", null: false
+    t.index ["effective_on", "synchronized_at"], name: "index_fx_snapshots_as_of"
+    t.check_constraint "length(id::text) = 64 AND (payload ->> 'id'::text) = id::text AND jsonb_typeof(payload -> 'rates'::text) = 'object'::text", name: "finance_fx_snapshot_shape"
+  end
+
+  create_table "finance_fx_sync_states", id: :string, force: :cascade do |t|
+    t.jsonb "details", null: false
   end
 
   create_table "finance_insights", force: :cascade do |t|
@@ -753,6 +779,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
     t.string "decided_by", default: "user", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "fx_details"
     t.index ["from_transaction_id"], name: "index_finance_transaction_links_on_from_transaction_id"
     t.index ["link_type", "from_transaction_id", "to_transaction_id"], name: "index_finance_links_unique", unique: true
     t.index ["to_transaction_id"], name: "index_finance_transaction_links_on_to_transaction_id"
@@ -801,6 +828,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
     t.bigint "recurring_rule_id"
     t.date "recurring_on"
     t.bigint "superseded_by_id"
+    t.string "source_currency", limit: 3
+    t.jsonb "settlement_fx"
+    t.jsonb "confirmed_fx"
     t.index ["bank_account_id", "booked_on", "amount"], name: "index_finance_transactions_on_account_date_amount"
     t.index ["id", "user_id"], name: "index_finance_transactions_on_id_and_owner", unique: true
     t.index ["merchant_id"], name: "index_finance_transactions_on_merchant", where: "(merchant_id IS NOT NULL)"
@@ -1156,6 +1186,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_130000) do
   add_foreign_key "finance_category_proposals", "users", on_delete: :cascade
   add_foreign_key "finance_category_settings", "users"
   add_foreign_key "finance_command_executions", "users"
+  add_foreign_key "finance_currency_balances", "finance_bank_accounts", column: "bank_account_id", on_delete: :cascade
   add_foreign_key "finance_custom_categories", "users"
   add_foreign_key "finance_insights", "users"
   add_foreign_key "finance_local_database_audits", "users", on_delete: :cascade
