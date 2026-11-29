@@ -205,6 +205,8 @@ it("keeps the active ledger visible when a website download finishes for the old
 
   try {
     render(<App />);
+    // The Overview opens on This month; the fixture is older, so look at all time.
+    fireEvent.change(await screen.findByLabelText("Date range"), { target: { value: "all_time" } });
     await screen.findByText("LOCAL ONLY");
     await waitFor(() => expect(homeStarted).toBe(true));
     const ledger = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Ledger" });

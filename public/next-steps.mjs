@@ -121,6 +121,35 @@ export function selectSuggestion(text, items) {
   return items.filter(item => topicsAsked.includes(item.kind) || (item.target && item.target.length >= 3 && query.toLowerCase().includes(item.target.toLowerCase())));
 }
 
+// One explicit verb per recommendation instead of a generic "Review".
+const ACTIONS = {account:"action_account", discover:"action_account", import:"action_import", classify:"action_classify",
+  duplicates:"action_duplicates", matches:"action_matches", reconcile:"action_reconcile", budget:"action_budget",
+  report:"action_report", forecast:"action_forecast", recurring:"action_recurring"};
+export function actionLabel(item, copy) {
+  if (item.label === "overBudget" && copy.action_overBudget) return copy.action_overBudget;
+  return copy[ACTIONS[item.kind]] || copy.reviewAction;
+}
+// Tells every view (the Overview's Customize panel, other tabs of the same page) that the bar was shown or hidden.
+export const VISIBILITY_EVENT = "billie:assistant-visibility";
+function announce(enabled) {
+  try { globalThis.dispatchEvent?.(new CustomEvent(VISIBILITY_EVENT, {detail: {enabled}})); } catch { /* no DOM events */ }
+}
+const SPARKLE = "M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3zM18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z";
+function sparkle(doc) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = doc.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const path = doc.createElementNS(ns, "path");
+  path.setAttribute("d", SPARKLE);
+  path.setAttribute("fill", "currentColor");
+  svg.append(path);
+  return svg;
+}
+
 export function mountNext(root, { facts, page, state, copy, choose, save }) {
   let query = "";
   let explanation = false;
@@ -141,56 +170,141 @@ export function mountNext(root, { facts, page, state, copy, choose, save }) {
   for (const [key,value] of changes) {
     void save(key,value,state[key]).then(() => {state[key] = value;}).catch(() => {});
   }
+  const titleOf = item => copy[item.kind === "forecast" && facts.shortfall ? "shortfall" : item.kind === "import" && facts.latest ? "stale" : item.label];
   function elReason(text) {
     const reason = document.createElement("p");
     reason.textContent = text;
     return reason;
   }
+  // The compact AI Assistant Bar: one recommendation, one explicit action, secondary choices in a menu.
+  function bar(item) {
+    const section = document.createElement("section");
+    section.className = "bw-next-step bw-assist";
+    section.setAttribute("aria-label", copy.assistantLabel || copy.next);
+    const icon = document.createElement("span");
+    icon.className = "bw-assist-icon";
+    icon.append(sparkle(document));
+    const text = document.createElement("div");
+    text.className = "bw-assist-text";
+    const title = document.createElement("strong");
+    title.textContent = titleOf(item);
+    text.append(title);
+    if (item.detail) {
+      const detail = document.createElement("span");
+      detail.className = "bw-assist-detail";
+      detail.textContent = item.detail;
+      text.append(detail);
+    }
+    const actions = document.createElement("div");
+    actions.className = "bw-assist-actions";
+    const primary = document.createElement("button");
+    primary.type = "button";
+    primary.className = "bw-button bw-button-outline bw-assist-primary";
+    primary.textContent = actionLabel(item, copy);
+    const menuWrap = document.createElement("div");
+    menuWrap.className = "bw-assist-more";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "bw-assist-close";
+    toggle.setAttribute("aria-label", copy.moreOptions || copy.dismiss);
+    toggle.setAttribute("aria-haspopup", "menu");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.textContent = "×";
+    const menu = document.createElement("div");
+    menu.className = "bw-assist-menu";
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+    const buttons = () => [primary, toggle, ...menu.children];
+    const fail = () => { title.textContent = copy.actionFailure; for (const b of buttons()) b.disabled = false; };
+    const run = async (work) => {
+      for (const b of buttons()) b.disabled = true;
+      try { await work(); render(); } catch { fail(); }
+    };
+    const open = (show) => {
+      menu.hidden = !show;
+      toggle.setAttribute("aria-expanded", String(show));
+      if (show) menu.querySelector("button")?.focus();
+    };
+    const choices = [
+      ["later", () => perform(item, "deferred")],
+      ["dismiss", () => perform(item, "dismissed")],
+      ["hideBar", async () => { await save("enabled", false); state.enabled = false; announce(false); }],
+    ];
+    for (const [key, work] of choices) {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.setAttribute("role", "menuitem");
+      choice.dataset.choice = key;
+      choice.textContent = copy[key] || key;
+      choice.onclick = () => { open(false); void run(work); };
+      menu.append(choice);
+    }
+    primary.onclick = () => void run(() => perform(item, "accepted"));
+    toggle.onclick = () => open(menu.hidden);
+    menu.onkeydown = (event) => {
+      const items = [...menu.children];
+      const at = items.indexOf(document.activeElement);
+      if (event.key === "Escape") { event.preventDefault(); open(false); toggle.focus(); }
+      else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        items[(at + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+      }
+    };
+    menuWrap.addEventListener("focusout", (event) => {
+      if (!menuWrap.contains(event.relatedTarget)) open(false);
+    });
+    menuWrap.append(toggle, menu);
+    actions.append(primary, menuWrap);
+    section.append(icon, text, actions);
+    return section;
+  }
   function render() {
     root.replaceChildren();
     const items = nextSteps(facts, page, state).filter(item => !(state[item.key]?.status === "accepted" && targetPages[item.kind] === page));
     if (!items.length) return;
+    if (page !== "assistant") {
+      root.append(bar(items[0]));
+      return;
+    }
     const section = document.createElement("section");
     section.className = "bw-panel bw-section-gap bw-next-step";
     const heading = document.createElement("h2");
     heading.textContent = copy.next;
     section.append(heading);
-    const limit = page === "assistant" ? 3 : 1;
-    if (page === "assistant") {
-      const form = document.createElement("form");
-      const input = document.createElement("input");
-      input.value = query;
-      input.maxLength = 160;
-      input.setAttribute("aria-label", copy.askAction);
-      input.placeholder = copy.askAction;
-      const submit = document.createElement("button");
-      submit.type = "submit";
-      submit.className = "bw-button bw-button-outline";
-      submit.textContent = copy.reviewAction;
-      form.append(input, submit);
-      form.onsubmit = async event => {
-        event.preventDefault();
-        query = input.value;
-        const matches = selectSuggestion(query,items);
-        explanation = /why|explain|por qu[eé]|explica|为什么|為什麼|理由|なぜ|왜|이유/i.test(query);
-        const defer = /^(?:defer|postpone|later|aplaza|posp[oó]n|稍后|稍後|推迟|延後|後で|나중에)/i.test(query.trim());
-        const open = /^(?:open|review|show me|abre|revisa|查看|打开|開啟|確認する|열기|검토)/i.test(query.trim());
-        if (matches.length === 1 && !explanation && (defer || open)) {
-          submit.disabled = true;
-          try { await perform(matches[0],defer ? "deferred" : "accepted"); query = ""; }
-          catch { section.append(document.createTextNode(copy.actionFailure)); submit.disabled = false; return; }
-        }
-        render();
-        root.querySelector("form input")?.focus();
-      };
-      section.append(form);
-    }
+    const limit = 3;
+    const form = document.createElement("form");
+    const input = document.createElement("input");
+    input.value = query;
+    input.maxLength = 160;
+    input.setAttribute("aria-label", copy.askAction);
+    input.placeholder = copy.askAction;
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.className = "bw-button bw-button-outline";
+    submit.textContent = copy.reviewAction;
+    form.append(input, submit);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      query = input.value;
+      const matches = selectSuggestion(query,items);
+      explanation = /why|explain|por qu[eé]|explica|为什么|為什麼|理由|なぜ|왜|이유/i.test(query);
+      const defer = /^(?:defer|postpone|later|aplaza|posp[oó]n|稍后|稍後|推迟|延後|後で|나중에)/i.test(query.trim());
+      const open = /^(?:open|review|show me|abre|revisa|查看|打开|開啟|確認する|열기|검토)/i.test(query.trim());
+      if (matches.length === 1 && !explanation && (defer || open)) {
+        submit.disabled = true;
+        try { await perform(matches[0],defer ? "deferred" : "accepted"); query = ""; }
+        catch { section.append(document.createTextNode(copy.actionFailure)); submit.disabled = false; return; }
+      }
+      render();
+      root.querySelector("form input")?.focus();
+    };
+    section.append(form);
     const visible = selectSuggestion(query,items);
     if (!visible.length) section.append(document.createTextNode(copy.noAction));
     for (const item of visible.slice(0, limit)) {
       const row = document.createElement("div");
       const title = document.createElement("strong");
-      title.textContent = copy[item.kind === "forecast" && facts.shortfall ? "shortfall" : item.kind === "import" && facts.latest ? "stale" : item.label];
+      title.textContent = titleOf(item);
       row.append(title);
       if (explanation) row.append(elReason(copy[["report","budget","forecast","recurring"].includes(item.kind) ? "whyPlanning" : "whyOrganize"]));
       if (item.detail) {
@@ -200,11 +314,11 @@ export function mountNext(root, { facts, page, state, copy, choose, save }) {
       }
       const actions = document.createElement("div");
       actions.className = "bw-heading-actions";
-      for (const [key,status] of [["reviewAction","accepted"],["later","deferred"],["dismiss","dismissed"]]) {
+      for (const [key,status] of [["primary","accepted"],["later","deferred"],["dismiss","dismissed"]]) {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = key === "reviewAction" ? "bw-button bw-button-outline" : "bw-link-button";
-        button.textContent = copy[key];
+        button.className = key === "primary" ? "bw-button bw-button-outline" : "bw-link-button";
+        button.textContent = key === "primary" ? actionLabel(item, copy) : copy[key];
         button.onclick = async () => {
           for (const b of actions.children) b.disabled = true;
           try {

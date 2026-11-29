@@ -9,7 +9,7 @@ import { CategoryTree } from "@billie/finance-core";
 
 const finance = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("../src/hooks/useFinance", () => ({ useFinance: () => finance.current, useOptionalCategoryTree: () => null }));
-vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: null }) }));
+vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: null, getToken: () => null }) }));
 afterEach(cleanup);
 
 function txn(id: number, description: string, amountCents: number, kind: Transaction["kind"], accountId: number, bookedOn: string): Transaction {
@@ -55,4 +55,56 @@ it("filters accounts and custom dates, with interactive month figures calculated
 
   fireEvent.change(screen.getByLabelText("Ledger"), { target: { value: "two" } });
   await waitFor(() => expect(switchDatabase).toHaveBeenCalledWith("two"));
+});
+
+it("hides the Ledger choice for one ledger, opens on This month, and remembers a chosen range", async () => {
+  localStorage.clear();
+  const today = new Date();
+  const thisMonth = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(today);
+  finance.current = {
+    store: { ledger: { recurringRules: async () => [] } }, categoryTree: new CategoryTree([]), transactions: data, statements: [], currency: "USD", ownerKey: "owner-1",
+    accounts: [{ id: 1, name: "Checking" }], activeDatabaseId: "one", databaseIds: ["one"], databaseName: "MacBook Air",
+    openStore: vi.fn(), switchDatabase: vi.fn(),
+  };
+  const first = render(<I18nProvider><Dashboard go={vi.fn()} /></I18nProvider>);
+  expect(screen.queryByLabelText("Ledger")).toBeNull();
+  expect(screen.queryByText("MacBook Air")).toBeNull();
+  expect(screen.getByRole("group", { name: "Financial filters" })).toBeTruthy();
+  expect((screen.getByLabelText("Date range") as HTMLSelectElement).value).toBe("this_month");
+  expect(screen.getByRole("heading", { level: 1 }).parentElement!.textContent).toContain(thisMonth.split(" ")[0]);
+  // The account, currency and range controls keep accessible names without visible labels.
+  for (const name of ["Account", "Currency", "Date range"]) expect(screen.getByLabelText(name).closest("label")!.querySelector(".fo-sr")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Date range"), { target: { value: "last_year" } });
+  first.unmount();
+  render(<I18nProvider><Dashboard go={vi.fn()} /></I18nProvider>);
+  expect((screen.getByLabelText("Date range") as HTMLSelectElement).value).toBe("last_year");
+});
+
+it("turns the AI Assistant Bar on and off from Customize through the shared preference", async () => {
+  localStorage.clear();
+  const settings = new Map<string, string>([["assistant.state.enabled", "true"]]);
+  const store = {
+    ledger: { recurringRules: async () => [], setting: async (key: string) => settings.get(key) ?? null },
+    sql: {
+      select: async () => [...settings].filter(([k]) => k.startsWith("assistant.state.")).map(([key, value]) => ({ key, value })),
+      transaction: async (changes: { params: [string, string] }[]) => { for (const c of changes) settings.set(c.params[0], c.params[1]); },
+    },
+  };
+  finance.current = {
+    store, categoryTree: new CategoryTree([]), transactions: [], statements: [], currency: "USD", ownerKey: null, accounts: [],
+    activeDatabaseId: "one", databaseIds: ["one"], databaseName: "Home", openStore: vi.fn(), switchDatabase: vi.fn(),
+  };
+  const heard = vi.fn();
+  window.addEventListener("billie:assistant-visibility", heard);
+  render(<I18nProvider><Dashboard go={vi.fn()} /></I18nProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+  const box = (await screen.findByLabelText("Show the AI Assistant Bar")) as HTMLInputElement;
+  expect(box.checked).toBe(true);
+  fireEvent.click(box);
+  await waitFor(() => expect(settings.get("assistant.state.enabled")).toBe("false"));
+  await waitFor(() => expect(heard).toHaveBeenCalled());
+  expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({ enabled: false });
+  window.dispatchEvent(new CustomEvent("billie:assistant-visibility", { detail: { enabled: true } }));
+  await waitFor(() => expect(box.checked).toBe(true));
+  window.removeEventListener("billie:assistant-visibility", heard);
 });

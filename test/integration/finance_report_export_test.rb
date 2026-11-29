@@ -28,7 +28,10 @@ class FinanceReportExportTest < ActionDispatch::IntegrationTest
     get finance_dashboard_path(preset: "this_month")
     assert_response :success
     assert_select "a#dashboard-export-report[href*='preset=this_month']", text: /Export report/
+    # Without an explicit range the Overview opens on This month, and the export matches it.
     get finance_dashboard_path
+    assert_select "a#dashboard-export-report[href*='preset=this_month']"
+    get finance_dashboard_path(preset: "all_time")
     assert_select "a#dashboard-export-report[href*='preset=all_time']"
   end
 

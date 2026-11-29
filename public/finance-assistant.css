@@ -25,7 +25,7 @@
 .bw-account-capture details > summary, details.bw-account-capture > summary { cursor: pointer; }
 .bw-next-step form { display: flex; align-items: center; gap: var(--bw-space-2); }
 .bw-next-step .bw-heading-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--bw-space-2); }
-.bw-next-step > div + div { margin-block-start: var(--bw-space-4); }
+.bw-next-step:not(.bw-assist) > div + div { margin-block-start: var(--bw-space-4); }
 @media (max-width: 600px) {
   .bw-account-capture .bw-button { max-width: 100%; white-space: normal; }
 }
@@ -33,3 +33,78 @@
 .bw-next-slot:not(:has(.bw-next-step)) { display: none; }
 
 .bw-assistant-field > small { color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); }
+
+/* AI Assistant Bar: one compact line above the filters, never a card that competes with the figures. */
+.bw-assist {
+  display: flex;
+  align-items: center;
+  gap: var(--bw-space-3);
+  min-height: 60px;
+  margin: 0;
+  padding: var(--bw-space-2) var(--bw-space-3) var(--bw-space-2) var(--bw-space-4);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-md);
+  background: var(--bw-color-surface);
+  color: var(--bw-color-text);
+  box-shadow: none;
+}
+.bw-assist-icon { display: inline-flex; flex: none; color: var(--bw-color-accent); }
+.bw-assist-text { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; column-gap: var(--bw-space-2); min-width: 0; }
+.bw-assist-text strong { font-size: var(--bw-font-size-sm); font-weight: var(--bw-font-weight-semibold, 600); }
+.bw-assist-detail {
+  overflow: hidden;
+  color: var(--bw-color-text-muted);
+  font-size: var(--bw-font-size-xs);
+  text-overflow: ellipsis;
+}
+.bw-assist-actions { display: flex; flex: none; align-items: center; gap: var(--bw-space-1, 4px); }
+.bw-assist .bw-assist-primary { min-height: 2rem; padding-block: 0; padding-inline: var(--bw-space-3); font-size: var(--bw-font-size-sm); white-space: nowrap; }
+.bw-assist-more { position: relative; }
+.bw-assist-close {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bw-radius-sm);
+  background: transparent;
+  color: var(--bw-color-text-muted);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.bw-assist-close:hover, .bw-assist-close[aria-expanded="true"] { background: var(--bw-color-surface-muted); color: var(--bw-color-text); }
+.bw-assist-close:focus-visible, .bw-assist-menu button:focus-visible { outline: 2px solid var(--bw-color-focus-ring); outline-offset: 1px; }
+.bw-assist-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 13rem;
+  padding: var(--bw-space-1, 4px);
+  border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-md);
+  background: var(--bw-color-surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+.bw-assist-menu[hidden] { display: none; }
+.bw-assist-menu button {
+  padding: var(--bw-space-2) var(--bw-space-3);
+  border: 0;
+  border-radius: var(--bw-radius-sm);
+  background: transparent;
+  color: var(--bw-color-text);
+  font: inherit;
+  font-size: var(--bw-font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.bw-assist-menu button:hover { background: var(--bw-color-surface-muted); }
+@media (max-width: 600px) {
+  .bw-assist { flex-wrap: wrap; }
+  .bw-assist-text { flex-basis: calc(100% - 2.5rem); }
+  .bw-assist-actions { margin-inline-start: auto; }
+}
