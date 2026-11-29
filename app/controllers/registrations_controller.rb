@@ -3,6 +3,16 @@ class RegistrationsController < Devise::RegistrationsController
 
   layout "billie"
 
+  # Production website sign-up is closed: Devise here has no :confirmable, so an account would exist
+  # without proof that its owner reads the mailbox. New accounts are created in the app through the
+  # Identity service, which requires an emailed code (services/identity-api). Accepting a team
+  # invitation still works: the invitation link was delivered to that mailbox.
+  before_action :refuse_unverified_sign_up, only: [:new, :create]
+
+  def self.web_sign_up_open?(rails_env = Rails.env)
+    !rails_env.to_s.casecmp?("production")
+  end
+
   # A new account is welcomed by the nickname it just chose, in its own language. Prepended because
   # Bullet Train defines #create on this class (Registrations::ControllerBase `included` block: default
   # team, welcome email); `super` here runs all of that first.
@@ -13,6 +23,13 @@ class RegistrationsController < Devise::RegistrationsController
     end
   end
   prepend WelcomeByNickname
+
+  private def refuse_unverified_sign_up
+    return if self.class.web_sign_up_open?
+    return if session[:invitation_uuid].present? || session[:invitation_key].present? || params[:invitation_uuid].present?
+    redirect_to new_user_session_path, status: :see_other,
+      alert: t("billie.registration.web_closed", default: "Create your account in the BillieWeather app. It verifies your email address before the account exists.")
+  end
 
   # Devise's stock DELETE /users destroys the account immediately. BillieWeather requires
   # explicit confirmation and refuses when team data is shared; see AccountDeletion.
