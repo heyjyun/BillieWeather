@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds a stable BillieWeather release on the development Mac (the Mac mini).
-#   BILLIE_API_URL=… BILLIE_IDENTITY_URL=… ops/release-build.sh [--skip-tests]
+# Builds a stable BillieWeather release. Normally started by ops/release.sh stable-build.
+#   ops/release-build.sh [--skip-tests]     (servers come from ops/release-targets.env)
 #
 # Gates, in order: clean tree at a release tag (vX.Y.Z[-pre]) whose version matches Cargo/Tauri;
 # release notes present; test suites pass; two clean builds give the same executable; package.mjs
@@ -30,9 +30,12 @@ JS
 NOTES="docs/releases/$VERSION.md"; [[ -f "$NOTES" ]] || die "missing $NOTES"
 REV="$(git rev-parse HEAD)"
 
-# 2. servers the installed app will talk to
-: "${BILLIE_API_URL:?set BILLIE_API_URL (the stable account server)}"
-: "${BILLIE_IDENTITY_URL:?set BILLIE_IDENTITY_URL to the verified hosted Identity URL}"
+# 2. servers the installed app will talk to: exactly the Production origins pinned in ops/release-targets.env
+source ops/release-targets.env; source ops/lib/stable-guard.sh
+BILLIE_API_URL="${BILLIE_API_URL:-$BILLIE_PROD_API_URL}"; BILLIE_IDENTITY_URL="${BILLIE_IDENTITY_URL:-$BILLIE_PROD_IDENTITY_URL}"
+[[ -n "$BILLIE_PROD_IDENTITY_URL" ]] || die "no verified Production Identity URL in ops/release-targets.env (run ops/release.sh identity first)"
+[[ "$BILLIE_API_URL" == "$BILLIE_PROD_API_URL" && "$BILLIE_IDENTITY_URL" == "$BILLIE_PROD_IDENTITY_URL" ]] ||
+  die "Stable may only use the pinned Production origins ($BILLIE_PROD_API_URL, $BILLIE_PROD_IDENTITY_URL)"
 node - "$BILLIE_API_URL" "$BILLIE_IDENTITY_URL" <<'JS' || die "Stable requires two verified HTTPS service origins"
 for (const value of process.argv.slice(2)) {
   const url = new URL(value);
@@ -57,12 +60,19 @@ if [[ "${1:-}" != --skip-tests ]]; then ops/doctor.sh --tests || die "tests fail
 
 # 4. two clean builds must produce the same executable
 WORK="$(mktemp -d /tmp/billie-release.XXXXXX)"; trap 'rm -rf "$WORK"' EXIT
-export CARGO_TARGET_DIR="$WORK/target" BILLIE_SOURCE_REVISION="$REV"
+export CARGO_TARGET_DIR="$WORK/target" BILLIE_SOURCE_REVISION="$REV" BILLIE_RELEASE_BUILD=1 BILLIE_VARIANT=stable
+export BILLIE_API_URL BILLIE_IDENTITY_URL
+unset BILLIE_ALLOW_LOCAL_SERVERS VITE_BILLIE_API_URL VITE_BILLIE_IDENTITY_URL
 APP="$WORK/target/release/bundle/macos/BillieWeather.app"; SUMS=()
 for n in 1 2; do
   (cd clients/universal/src-tauri && cargo clean -p billieweather --release >/dev/null 2>&1 || true)
   (cd clients/universal && node scripts/tauri.mjs build --bundles app) >"$WORK/build-$n.log" 2>&1 || { tail -30 "$WORK/build-$n.log"; die "build $n failed"; }
   SUMS+=("$(shasum -a 256 "$APP/Contents/MacOS/billieweather" | cut -d' ' -f1)")
+  # Environment isolation gates: no development endpoint, database identifier or Neon host anywhere, and the
+  # binary itself reports exactly the two Production origins and this commit.
+  stable_scan_dist clients/universal/dist || die "build $n: the frontend contains a development or database reference"
+  stable_scan_bundle "$APP" || die "build $n: the bundle contains a development or database reference"
+  stable_check_identity "$APP" "$REV" "$BILLIE_API_URL" "$BILLIE_IDENTITY_URL" || die "build $n: the binary's own configuration is not Production"
 done
 [[ "${SUMS[0]}" == "${SUMS[1]}" ]] || die "builds differ (${SUMS[0]} vs ${SUMS[1]}): not reproducible"
 ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
@@ -83,6 +93,7 @@ cat >"$OUT/compat.json" <<JSON
   "databaseSchema": $SCHEMA, "upgradesFromSchemaAtLeast": 1,
   "olderAppsCanOpenAfterUpgrade": false,
   "executableSha256": "$PACKAGED_SHA", "apiUrl": "$BILLIE_API_URL", "identityUrl": "$BILLIE_IDENTITY_URL",
+  "isolationGates": "passed: no development endpoints, database hosts or identifiers; binary reports Production origins",
   "builtOn": "$(scutil --get LocalHostName 2>/dev/null || hostname -s)", "builtAt": "$(date -u +%FT%TZ)" }
 JSON
 (cd "$OUT" && shasum -a 256 "BillieWeather-$VERSION.dmg" manifest.json compat.json RELEASE_NOTES.md > SHA256SUMS)

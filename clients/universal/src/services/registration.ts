@@ -4,8 +4,8 @@
 // (enforced by test/privacy.test.ts). Signing in afterwards uses the existing account service.
 
 const configured = (import.meta.env.VITE_BILLIE_IDENTITY_URL as string | undefined)?.trim();
-/** Origin of the identity service, set at build time by scripts/tauri.mjs (BILLIE_IDENTITY_URL). */
-export const IDENTITY_ORIGIN = new URL(configured || "http://localhost:8100").origin;
+/** Origin of the identity service, set at build time by scripts/tauri.mjs (BILLIE_IDENTITY_URL). No localhost fallback in production bundles. */
+export const IDENTITY_ORIGIN = new URL(configured || (import.meta.env.DEV || import.meta.env.MODE === "test" ? "http://localhost:8100" : "https://unconfigured.invalid")).origin;
 const API = `${IDENTITY_ORIGIN}/v1`;
 /** A development build pointing at the identity service on this computer (scripts/tauri.mjs refuses this for release builds). */
 export const IDENTITY_IS_LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(IDENTITY_ORIGIN);

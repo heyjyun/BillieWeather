@@ -8,6 +8,8 @@
 #   install-stable.sh --rollback [backup]     restore the app and data from a backup (default: newest)
 # The release folder is what ops/release-build.sh produced (DMG, manifest.json, compat.json, SHA256SUMS).
 set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+source "$HERE/release-targets.env"; source "$HERE/lib/stable-guard.sh"
 APP_ID=com.billieweather.client
 # Overrides exist only for rehearsing in a scratch folder; normal use sets none of them.
 APP="${BILLIE_INSTALL_APP:-/Applications/BillieWeather.app}"
@@ -27,6 +29,10 @@ verify_release() {
   say "checksums ok"
   VERSION="$(json "$dir/compat.json" version)"; NEW_SCHEMA="$(json "$dir/compat.json" databaseSchema)"
   MIN_SCHEMA="$(json "$dir/compat.json" upgradesFromSchemaAtLeast)"; EXE_SHA="$(json "$dir/compat.json" executableSha256)"
+  API_URL="$(json "$dir/compat.json" apiUrl)"; IDENTITY_URL="$(json "$dir/compat.json" identityUrl)"; REVISION="$(json "$dir/compat.json" sourceRevision)"
+  [[ -n "$BILLIE_PROD_IDENTITY_URL" && "$API_URL" == "$BILLIE_PROD_API_URL" && "$IDENTITY_URL" == "$BILLIE_PROD_IDENTITY_URL" ]] ||
+    die "this release talks to $API_URL / $IDENTITY_URL, not the pinned Production servers (ops/release-targets.env)"
+  say "servers: Production ($API_URL, $IDENTITY_URL)"
   CUR_SCHEMA="$(schema_of "$DATA/billieweather.db")"
   say "release $VERSION (database schema $NEW_SCHEMA); installed $(installed_version) (schema $CUR_SCHEMA)"
   (( CUR_SCHEMA <= NEW_SCHEMA )) || die "your database (schema $CUR_SCHEMA) is newer than this release understands ($NEW_SCHEMA). Not installing a downgrade; use --rollback instead."
@@ -115,6 +121,9 @@ case "${1:-}" in
     [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$SRC/Contents/Info.plist")" == "$VERSION" ]] || die "version inside the DMG differs"
     [[ "$(shasum -a 256 "$SRC/Contents/MacOS/billieweather" | cut -d' ' -f1)" == "$EXE_SHA" ]] || die "the executable differs from the verified build"
     codesign --verify --deep --strict "$SRC" || die "signature check failed"
+    stable_scan_bundle "$SRC" || die "the app contains a development endpoint or database reference; not installing"
+    stable_check_identity "$SRC" "$REVISION" "$API_URL" "$IDENTITY_URL" || die "the app's own configuration is not Production; not installing"
+    say "isolation checks ok: Production servers only, commit ${REVISION:0:12}"
     ditto "$SRC" "$APP.new"; rm -rf "$APP"; mv "$APP.new" "$APP"
     say "installed $(installed_version). Your data folder was not modified; the app upgrades it on first launch"
     say "(and keeps its own pre-upgrade copy beside the database). Open BillieWeather and check your books."
