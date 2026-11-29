@@ -183,12 +183,14 @@ module Finance
       @category_records = Category.where(user_id: current_user.id).index_by(&:name)
       names = @tree.names
       # Spending by kind: expenses minus refunds; income only from income entries (not refunds or repayments).
-      direct = current_user.finance_transactions.live.group(:category).pluck(
-        :category, Arel.sql("COUNT(*)"),
-        Arel.sql("COALESCE(SUM(CASE WHEN kind IN ('expense', 'refund') AND NOT excluded THEN -amount ELSE 0 END), 0)"),
-        Arel.sql("COALESCE(SUM(CASE WHEN kind = 'income' AND NOT excluded THEN amount ELSE 0 END), 0)"),
-        Arel.sql("MAX(booked_on)")
-      ).to_h { |name, count, spent, received, last| [name, {count: count, spent: spent, received: received, last_on: last}] }
+      @report_currency = Fx::Preferences.new(current_user).read[:base_currency]
+      valuation = Fx::LedgerValues.new(currency: @report_currency)
+      all = current_user.finance_transactions.live
+      spent = valuation.grouped(all.included.expense_kind, :category)
+      income = valuation.grouped(all.included.income_kind, :category)
+      @missing_valuations = valuation.missing_ids.size
+      direct = all.group(:category).pluck(:category, Arel.sql("COUNT(*)"), Arel.sql("MAX(booked_on)"))
+        .to_h { |name, count, last| [name, {count: count, spent: -spent[name], received: income[name], last_on: last}] }
       # A category's totals are its own entries plus its descendants' (roll-up).
       stats = names.to_h do |name|
         rows = @tree.subtree(name).filter_map { |member| direct[member] }

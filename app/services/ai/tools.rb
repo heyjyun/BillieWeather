@@ -16,7 +16,7 @@ module Ai
     # What the Agent Capabilities settings section lists, and how each one is available to agents
     # today. "tool": exposed as an agent tool. "app": a BillieWeather feature agents cannot call yet.
     CAPABILITIES = {
-      "financial_query" => {status: "tool", tools: %w[finance.spending finance.income finance.balance transactions.find]},
+      "financial_query" => {status: "tool", tools: %w[finance.spending finance.income finance.balance transactions.find billie_fx_rate billie_fx_convert billie_fx_status billie_fx_position]},
       "classification" => {status: "tool", tools: %w[transactions.categorize transactions.exclude transactions.include categories.create categories.rename categories.list]},
       "deduplication" => {status: "tool", tools: %w[billie_audit]}, "statement_import" => {status: "tool", tools: %w[billie_inbox]}, "receipts" => {status: "tool", tools: %w[billie_inbox]},
       "reconciliation" => {status: "tool", tools: %w[billie_reconcile]}, "audit" => {status: "tool", tools: %w[billie_audit]},

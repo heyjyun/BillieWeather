@@ -9,6 +9,11 @@ module ClientApi
       end
 
       def update
+        if params.dig(:account, :fx)
+          fields = params.require(:account).require(:fx).permit(*Finance::Fx::Preferences::FIELDS)
+          Finance::Fx::Preferences.new(current_user).update!(fields.to_h.symbolize_keys)
+          return render json: {account: account_json(current_user)}
+        end
         attributes = params.require(:account).permit(:locale, :nickname, :time_zone)
         if attributes.key?(:locale) && attributes[:locale].present? && !I18n.available_locales.include?(attributes[:locale].to_s.to_sym)
           return render json: {error: "invalid", message: "Unsupported language."}, status: :unprocessable_content
@@ -25,6 +30,8 @@ module ClientApi
           fields = current_user.errors.details.transform_values { |details| details.map { |detail| detail[:error].to_s } }
           render json: {error: "invalid", message: current_user.errors.full_messages.to_sentence, fields: fields}, status: :unprocessable_content
         end
+      rescue ActiveRecord::RecordInvalid
+        render json: {error: "invalid"}, status: :unprocessable_entity
       end
     end
   end

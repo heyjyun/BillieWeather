@@ -65,3 +65,28 @@ plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# One elected synchronizer per shared database. Puma already runs in Development and on Render.
+after_booted do
+  if defined?(Rails) && (Rails.env.development? || Rails.env.production?)
+    Thread.new do
+      loop do
+        delay = 60
+        begin
+          Rails.application.executor.wrap do
+            store = Finance::Fx::Store.new
+            sync = Finance::Fx::Synchronizer.new(store: store)
+            if sync.sync == :ok
+              store.pending_history(on: Time.now.utc.to_date).each { |day| sync.sync(on: day) }
+            end
+            deadline = store.health("latest")&.fetch("retry_after", nil)
+            delay = (Time.iso8601(deadline) - Time.now).clamp(60, 3600) if deadline
+          end
+        rescue StandardError => error
+          Rails.logger.warn("FX synchronization failed (#{error.class})")
+        end
+        sleep delay
+      end
+    end
+  end
+end

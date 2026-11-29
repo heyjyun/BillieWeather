@@ -8,7 +8,9 @@ module Finance
       @report = LedgerReport.new(user: current_user, start_date: @period.start_date, end_date: @period.end_date)
       @node = (@dimension == "category" && params[:node].present? && @report.tree.node(params[:node])) ? @report.tree.node(params[:node]).name : nil
       @rows = @report.by(@dimension, node: @node)
-      @monthly = LedgerReport.new(user: current_user, start_date: (@period.end_date || finance_today) << 11, end_date: @period.end_date || finance_today).monthly
+      monthly_report = LedgerReport.new(user: current_user, start_date: (@period.end_date || finance_today) << 11, end_date: @period.end_date || finance_today)
+      @monthly = monthly_report.monthly
+      @monthly_missing = monthly_report.valuation.missing_ids.size
     rescue DashboardPeriod::InvalidPeriod => error
       @period = DashboardPeriod.new(preset: "this_month", today: finance_today)
       flash.now[:alert] = error.message

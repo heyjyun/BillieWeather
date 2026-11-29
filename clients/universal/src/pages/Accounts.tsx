@@ -1,3 +1,4 @@
+import { FxPosition } from "../components/FxPosition";
 // Accounts (账户): every place money is, grouped into assets and liabilities, with balances and net
 // worth. Create, edit, reorder, archive / restore, delete an unused account, and record the real
 // balance (余额) as one adjustment entry.
@@ -265,6 +266,7 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
         <AccountForm account={editing === "new" ? null : editing} currency={cur} onCancel={() => setEditing(null)} onDone={done} />
       )}
       {adjusting && <AdjustForm account={adjusting} onDone={done} onCancel={() => setAdjusting(null)} />}
+      <FxPosition />
       <AccountsTable rows={rows} summaries={summaries} actions={actions}
         context={{ locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: DISPLAY_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}` }}
         add={<button type="button" className="bw-button bw-button-dark bw-button-small" onClick={() => { if (!openCapture()) setEditing("new"); }}>{x.add}</button>}>

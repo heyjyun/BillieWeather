@@ -1,0 +1,15 @@
+<% state = Finance::Fx::Preferences.new(current_user).status; prefs = state[:preferences]; sheet = state[:snapshot] %>
+<section class="bw-panel" id="settings-currency">
+  <h2><%= t("billie.fx.heading") %></h2>
+  <%= form_with url: finance_fx_path, method: :patch, scope: :fx, class: "bw-form" do |form| %>
+    <%= form.label :base_currency, t("billie.fx.base") %>
+    <%= form.select :base_currency, Finance::Fx::Registry::SELECTABLE, selected: prefs[:base_currency] %>
+    <% %i[fx_auto_refresh fx_show_original fx_show_change].each do |field| %>
+      <label><%= form.check_box field, checked: prefs[field] %> <%= t("billie.fx.#{field}") %></label>
+    <% end %>
+    <%= form.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+  <% end %>
+  <p class="bw-caption"><% if sheet %><%= sheet["provider"] %> · <%= t("billie.fx.effective") %> <%= sheet["effective_on"] %> · <%= t("billie.fx.synced") %> <%= state[:last_success] %><% else %><%= t("billie.fx.unavailable") %><% end %></p>
+  <% if state[:errors].any? %><p role="status"><%= t("billie.fx.degraded") %></p><% end %>
+  <%= button_to t("billie.fx.refresh"), refresh_finance_fx_path, class: "bw-button bw-button-outline bw-button-small" %>
+</section>

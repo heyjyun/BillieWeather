@@ -11,9 +11,9 @@
 </section>
 
 <div class="bw-metrics bw-section-gap" id="manual-summary">
-  <div class="bw-metric"><span><%= t("billie.ledger.accounts.assets") %></span><strong><%= finance_money(@net_worth[:assets], @profile.currency) %></strong></div>
-  <div class="bw-metric"><span><%= t("billie.ledger.accounts.liabilities") %></span><strong><%= finance_money(@net_worth[:liabilities], @profile.currency) %></strong></div>
-  <div class="bw-metric bw-metric-mint"><span><%= t("billie.ledger.accounts.net_worth") %></span><strong><%= finance_money(@net_worth[:net_worth], @profile.currency) %></strong></div>
+  <div class="bw-metric"><span><%= t("billie.ledger.accounts.assets") %></span><strong><%= @net_worth[:assets] ? finance_money(@net_worth[:assets], @net_worth[:currency]) : t("billie.fx.known_only") %></strong></div>
+  <div class="bw-metric"><span><%= t("billie.ledger.accounts.liabilities") %></span><strong><%= @net_worth[:liabilities] ? finance_money(@net_worth[:liabilities], @net_worth[:currency]) : t("billie.fx.known_only") %></strong></div>
+  <div class="bw-metric bw-metric-mint"><span><%= t("billie.ledger.accounts.net_worth") %></span><strong><%= @net_worth[:net_worth] ? finance_money(@net_worth[:net_worth], @net_worth[:currency]) : t("billie.fx.known_only") %></strong></div>
 </div>
 
 <% groups = [

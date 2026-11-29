@@ -27,7 +27,7 @@ module Finance
     end
 
     def create
-      @account = current_user.finance_bank_accounts.new(account_params.merge(manual: true, currency: @profile.currency,
+      @account = current_user.finance_bank_accounts.new(account_params.merge(manual: true, currency: params.dig(:finance_bank_account, :currency).presence || @profile.currency,
         sort_order: (current_user.finance_bank_accounts.maximum(:sort_order) || 0) + 1))
       @account.name = @account.custom_name.presence || I18n.t("billie.ledger.account_types.#{@account.display_type}", default: "Account")
       @account.identity_key = BankAccount.statement_key(@account.bank_name, @account.last4, @account.account_type)
@@ -47,6 +47,7 @@ module Finance
     def update
       before = audit_values(@account, FIELDS)
       attributes = account_params
+      attributes[:currency] = params.dig(:finance_bank_account, :currency) if @account.currency.blank? && params.dig(:finance_bank_account, :currency).present?
       # Imported accounts keep the type their statements were read with unless the person changes it.
       if @account.update(attributes)
         audit!("update", @account, before, audit_values(@account, FIELDS))

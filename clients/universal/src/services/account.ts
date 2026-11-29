@@ -21,6 +21,7 @@ export interface Account {
 }
 
 export interface AccountPreferences {
+  fx?: {base_currency?: string; fx_auto_refresh?: boolean; fx_show_original?: boolean; fx_show_change?: boolean};
   locale?: string;
   nickname?: string;
   time_zone?: string;

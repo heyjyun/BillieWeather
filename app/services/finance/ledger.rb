@@ -65,6 +65,9 @@ module Finance
           apply_display(entry, p)
         end
         # Category validation may normalize kind; check relations against the final kind.
+        if (entry.settlement_fx.present? || entry.confirmed_fx.present?) && (entry.will_save_change_to_booked_on? || entry.will_save_change_to_amount?)
+          raise Invalid, "invalid_entry"
+        end
         entry.validate!
         entry.outgoing_links.where(link_type: "refund_of").destroy_all if entry.kind != "refund"
         validate_refund_integrity!(entry)
@@ -297,6 +300,10 @@ module Finance
     def validate!(p, account, to_account: nil, refund_of: :unset, account_optional: false)
       codes = Domain.entry_problems(kind: p[:kind], amount: p[:amount], occurred_on: p[:booked_on], account_id: account&.id,
         to_account_id: to_account&.id, category_kind: p[:category].present? ? tree.kind_of(p[:category].to_s) : nil, refund_of: refund_of)
+      if account&.currency && (units = Fx::Registry::UNITS[account.currency])
+        amount = BigDecimal(p[:amount].to_s.delete(","), exception: false)
+        codes << "amount_precision" if amount&.finite? && amount != amount.round(units)
+      end
       codes.delete("account_required") if account_optional && account.nil?
       codes << "kind_invalid" unless MANUAL_KINDS.include?(p[:kind]) || p[:kind] == "card_payment"
       raise Invalid, codes.uniq if codes.any?
@@ -327,6 +334,9 @@ module Finance
       # An entry recorded from a receipt may not know the account yet (the bank row will).
       validate!(p, account, refund_of: (p[:kind] == "refund" && p[:refund_of_id].present?) ? refund_info : :unset, account_optional: origin == "receipt")
       raise Invalid, "refund_target_invalid" if refund_target && !%w[expense].include?(refund_target.kind)
+      if refund_target && account && refund_target.denominated_currency != account.currency
+        raise Invalid, "refund_target_invalid"
+      end
       amount = Domain.signed_amount(p[:kind], money!(p[:amount]))
       category = p[:category].presence || refund_target&.category || Transaction::UNCATEGORIZED
       known_category!(category)
@@ -355,16 +365,32 @@ module Finance
       kind = Domain.transfer_kind(to.account_type)
       dims = dimensions(p)
       date = date!(p[:booked_on])
-      legs = [[from, -amount], [to, amount]].map do |account, signed|
+      received, details = transfer_amounts(from, to, amount, p)
+      legs = [[from, -amount], [to, received]].map do |account, signed|
         Transaction.create!(user: @user, bank_account: account, entry_origin: origin, kind: kind, amount: signed, booked_on: date,
           occurred_at_time: p[:occurred_at_time].presence, category: tree.transfer_category(p[:category]), category_source: "user", note: p[:note].presence,
           description: p[:description].presence || transfer_description(from, to), project: dims[:project], user_locked_fields: %w[kind],
           recurring_rule: recurring&.first, recurring_on: recurring&.last)
       end
-      TransactionLink.create!(user: @user, link_type: kind, from_transaction: legs[0], to_transaction: legs[1], status: "confirmed", decided_by: "user")
+      TransactionLink.create!(user: @user, link_type: kind, from_transaction: legs[0], to_transaction: legs[1], status: "confirmed", decided_by: "user", fx_details: details)
       legs.each { |leg| audit("create", leg, {}, snapshot(leg), actor: actor, batch_id: batch_id) }
       touch
       legs[0]
+    end
+
+    # The source leg includes the fee. The exchange rate applies to the principal.
+    def transfer_amounts(from, to, amount, params)
+      return [amount, nil] if from.currency == to.currency && params[:destination_amount].blank? && params[:fee].blank?
+      raise Invalid, "invalid_entry" unless [from.currency, to.currency].all? { |c| Fx::Registry::UNITS.key?(c) }
+      fee = params[:fee].present? ? money!(params[:fee], allow_zero: true, allow_negative: true) : 0.to_d
+      raise Invalid, "invalid_entry" unless fee >= 0 && fee < amount
+      received = params[:destination_amount].present? ? money!(params[:destination_amount], allow_negative: true) : nil
+      received ||= amount - fee if from.currency == to.currency
+      raise Invalid, "invalid_entry" unless received&.positive?
+      raise Invalid, "invalid_entry" if from.currency == to.currency && received != amount - fee
+      rate = Fx::Registry.fixed(received.to_r / (amount - fee).to_r, 20)
+      [received, {source_currency: from.currency, destination_currency: to.currency, source_amount: amount.to_s("F"),
+        destination_amount: received.to_s("F"), fee: fee.to_s("F"), fee_currency: from.currency, actual_rate: rate}]
     end
 
     def create_adjustment(p, account, actor, batch_id)
@@ -395,6 +421,7 @@ module Finance
         raise Invalid, "refund_too_large" if typed > cap
         link.update!(amount: typed)
       end
+      raise Invalid, "invalid_entry" if entry.source_currency.present? && account && entry.source_currency != account.currency
       entry.assign_attributes(kind: kind, bank_account: account, booked_on: date, category: category,
         amount: (kind == "adjustment") ? typed : Domain.signed_amount(kind, typed))
       apply_common(entry, p)
@@ -407,13 +434,18 @@ module Finance
       from_account = p[:account_id].present? ? find_account(p[:account_id]) : from.bank_account
       to_account = p[:to_account_id].present? ? find_account(p[:to_account_id]) : to.bank_account
       raise Invalid, "accounts_same" if from_account == to_account
+      link = TransactionLink.find_by!(user_id: @user.id, from_transaction_id: from.id, to_transaction_id: to.id, link_type: %w[transfer card_payment])
+      raise Invalid, "invalid_entry" if [from, to].zip([from_account, to_account]).any? { |record, account| record.source_currency && record.source_currency != account.currency }
+      existing = (link.fx_details || {}).symbolize_keys.slice(:destination_amount, :fee)
+      received, details = transfer_amounts(from_account, to_account, amount, existing.merge(p))
       kind = Domain.transfer_kind(to_account.account_type)
       leg_before = snapshot(leg)
       from.assign_attributes(bank_account: from_account, amount: -amount, booked_on: date, kind: kind)
-      to.assign_attributes(bank_account: to_account, amount: amount, booked_on: date, kind: kind)
+      to.assign_attributes(bank_account: to_account, amount: received, booked_on: date, kind: kind)
       [from, to].each { |record| apply_common(record, p.except(:merchant_id, :merchant_name)) }
       leg.save!
-      TransactionLink.where(user_id: @user.id, from_transaction_id: [from.id, to.id]).where(link_type: %w[transfer card_payment]).update_all(link_type: kind)
+      link.assign_attributes(link_type: kind, fx_details: details, from_transaction: from, to_transaction: to)
+      link.save!
       audit("update", leg, leg_before, snapshot(leg))
     end
 

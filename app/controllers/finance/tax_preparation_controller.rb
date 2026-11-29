@@ -1,6 +1,7 @@
 module Finance
   class TaxPreparationController < BaseController
     def show
+      return download_evidence if request.format.json?
       load_tax_preparation
     end
 
@@ -22,6 +23,18 @@ module Finance
     end
 
     private
+
+    def download_evidence
+      base = Fx::Preferences.new(current_user).read[:base_currency]
+      values = Fx::LedgerValues.new(currency: base)
+      rows = current_user.finance_transactions.live.included.where(tax_review: true).includes(:statement, :bank_account)
+      evidence = rows.find_each.map do |entry|
+        values.convert(entry.booked_on, entry.amount, entry.denominated_currency,
+          entry.settlement_fx, entry.confirmed_fx).merge(transaction_id: entry.id, booked_on: entry.booked_on)
+      end
+      send_data JSON.generate({currency: base, generated_at: Time.now.utc.iso8601, records: evidence}),
+        filename: "billie-tax-fx-evidence.json", type: "application/json", disposition: "attachment"
+    end
 
     def load_tax_preparation
       @snapshot = Snapshot.new(user: current_user).to_h

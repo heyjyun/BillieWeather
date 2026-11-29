@@ -2,6 +2,7 @@
 <% ai_service_name = Finance::InsightGenerator.ai_service_name(current_user) %>
 <div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.finance.ui.u_s_personal_tax_preparation") %></span><h1><%= t("billie.finance.ui.tax_preparation") %></h1><p><%= t("billie.finance.ui.billie_reviews_your_financial_summary_and_your_saved_tax_context_to_help_you_org") %></p></div><span class="bw-pill"><%= finance_icon "file", size: 16 %> <%= t("billie.finance.ui.billie_insights") %></span></div>
 <%= render "finance/shared/analysis_summary" %>
+<p><%= link_to t("billie.fx.tax_source"), finance_tax_preparation_path(format: :json) %> · <%= t("billie.fx.tax_note") %></p>
 <% if @tax_insight.present? && @tax_insight_stale %><div class="bw-stale-notice" role="status"><%= t("billie.finance.ui.your_records_or_profile_changed_since_billie_prepared_these_tax_insights_ask_bil") %></div><% end %>
 <section class="bw-panel bw-section-gap" id="billie-tax-insights">
   <div class="bw-panel-heading">

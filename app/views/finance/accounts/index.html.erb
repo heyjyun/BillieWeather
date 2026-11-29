@@ -15,6 +15,7 @@
   <% end %>
 </div>
 
+<%= render "finance/fx/mount" %>
 <% rows = @table.rows %>
 <% table = {
   context: {locale: I18n.locale.to_s, primary: @profile.currency, today: finance_today.iso8601,

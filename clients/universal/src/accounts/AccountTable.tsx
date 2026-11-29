@@ -235,6 +235,7 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
           row.creditLimit !== null && row.balance !== null ? fill(c.availableCredit, { amount: f.money(row.creditLimit + row.balance, row.currency) }) : ""].filter(Boolean).join(" · ");
         return <td key={column} className="at-col-balance at-num" title={title || undefined}>
           <Amount value={value} currency={row.currency} hidden={prefs.hideBalances} f={f} c={c} />
+          {row.equivalent && !prefs.hideBalances && <small title={[row.equivalent.effective_on, row.equivalent.freshness].filter(Boolean).join(" · ")}>{row.equivalent.converted_currency} {row.equivalent.converted_amount ?? DASH}</small>}
           {!row.includeInNetWorth && <span className="at-flag" aria-label={c.notInNetWorth}>◌</span>}
         </td>;
       }

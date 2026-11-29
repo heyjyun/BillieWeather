@@ -64,10 +64,23 @@ module Finance
           return [result.merge(rate: "1", rate_type: "identity", freshness: "not_applicable"), quantity]
         end
         {settlement: settlement, confirmed: confirmed}.each do |kind, quote|
-          next unless quote && quote[:from] == from && quote[:to] == to
+          next unless quote && quote[:from] == from && Registry::UNITS.key?(quote[:to])
+          next if quote[:to] != to && !(@snapshot&.rates&.key?(quote[:to]) && @snapshot.rates.key?(to))
           return fail_with.call("invalid_transaction_rate") unless quote[:on].to_s == @on.iso8601 && !quote[:source].to_s.strip.empty?
-          rate = Registry.decimal(quote.fetch(:rate))
+          begin
+            rate = Registry.decimal(quote[:rate])
+          rescue ArgumentError
+            return fail_with.call("invalid_transaction_rate")
+          end
           return fail_with.call("invalid_transaction_rate") unless rate.positive?
+          if quote[:to] != to
+            reference, multiplier = calculate("1", quote[:to], to)
+            return fail_with.call("missing_rate") unless multiplier
+            combined = rate * multiplier
+            return [result.merge(reference.except(:original_amount, :original_currency), rate: Registry.fixed(combined, 20),
+              rate_type: "#{kind}_and_reference", transaction_rate: quote.slice(:from, :to, :rate, :source, :on),
+              reference_leg: reference), quantity * combined]
+          end
           return [result.merge(rate: quote[:rate].to_s, rate_type: kind.to_s, effective_on: @on.iso8601, provider: quote[:source], freshness: "transaction"), quantity * rate]
         end
         sheet = @snapshot

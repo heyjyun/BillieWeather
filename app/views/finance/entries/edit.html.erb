@@ -1,5 +1,5 @@
 <% content_for :title, t("billie.ledger.entries.edit_title") %>
-<div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.kinds.#{@entry.kind}") %></span><h1><%= @entry.description %></h1><p><%= finance_date(@entry.booked_on) %> · <%= finance_money(@entry.amount, @profile.currency) %></p></div><%= link_to t("billie.finance.ui.back_to_transactions"), finance_transactions_path, class: "bw-text-link" %></div>
+<div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.kinds.#{@entry.kind}") %></span><h1><%= @entry.description %></h1><p><%= finance_date(@entry.booked_on) %> · <%= @entry.denominated_currency ? finance_money(@entry.amount, @entry.denominated_currency) : @entry.amount.to_s("F") %></p></div><%= link_to t("billie.finance.ui.back_to_transactions"), finance_transactions_path, class: "bw-text-link" %></div>
 <div class="bw-two-column">
   <section class="bw-panel"><%= render "form", form_data: @form, entry: @entry, accounts: @accounts, tree: @tree, merchants: @merchants, projects: @projects, refundable: @refundable %></section>
   <aside class="bw-panel bw-panel-soft">
@@ -17,3 +17,20 @@
     </dl>
   </aside>
 </div>
+
+<% if @entry.denominated_currency && !Finance::Transaction::TRANSFER_LIKE.include?(@entry.kind) %>
+  <details class="bw-panel"><summary><%= t("billie.fx.evidence") %></summary>
+    <% [["settlement", @entry.settlement_fx], ["confirmed", @entry.confirmed_fx]].each do |kind, quote| %>
+      <% if quote %>
+        <p><%= t("billie.fx.#{kind}") %> · 1 <%= quote["from"] %> = <%= quote["rate"] %> <%= quote["to"] %> · <%= quote["on"] %></p>
+      <% else %>
+        <%= form_with url: evidence_finance_fx_path(transaction_id: @entry.id), scope: :quote, method: :post do |f| %>
+          <%= f.hidden_field :kind, value: kind %>
+          <label><%= t("billie.fx.#{kind}") %> · 1 <%= @entry.denominated_currency %> = <%= f.text_field :rate, required: true, inputmode: "decimal" %></label>
+          <label><%= t("billie.fx.target") %> <%= f.select :to, Finance::Fx::Registry::SELECTABLE - [@entry.denominated_currency] %></label>
+          <%= f.submit t("billie.ledger.save") %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </details>
+<% end %>

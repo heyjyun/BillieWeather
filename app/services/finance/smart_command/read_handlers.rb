@@ -57,13 +57,23 @@ module Finance
         # By kind, like the dashboard: refunds reduce spending, card repayments and transfers never count.
         rows = TransactionFilter.apply(transactions.included, args, user: @user)
         rows = sign.negative? ? rows.expense_kind : rows.income_kind
-        sum = rows.sum(:amount).to_d
+        currency = Fx::Preferences.new(@user).read[:base_currency]
+        values = Fx::LedgerValues.new(currency: currency)
+        sum = values.sum(rows)
+        if values.missing_ids.any?
+          return {summary: I18n.t("billie.fx.known_only"), data: {currency: currency, missing: values.missing_ids.size, total: nil}}
+        end
         sum = -sum if sign.negative?
         count = rows.count
-        if sign.negative?
-          {summary: message("spending_total", "Spent {amount} across {count} transaction(s).", amount: @money.call(sum), count: count), data: {total: sum.to_s("F"), count: count}}
+        formatted = if currency == (@user.finance_profile&.currency || "USD")
+          @money.call(sum)
         else
-          {summary: message("income_total", "Received {amount} across {count} transaction(s).", amount: @money.call(sum), count: count), data: {total: sum.to_s("F"), count: count}}
+          "#{currency} #{Fx::Registry.fixed(sum.to_r, Fx::Registry::UNITS.fetch(currency))}"
+        end
+        if sign.negative?
+          {summary: message("spending_total", "Spent {amount} across {count} transaction(s).", amount: formatted, count: count), data: {total: sum.to_s("F"), count: count}}
+        else
+          {summary: message("income_total", "Received {amount} across {count} transaction(s).", amount: formatted, count: count), data: {total: sum.to_s("F"), count: count}}
         end
       end
 

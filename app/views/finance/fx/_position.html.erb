@@ -1,0 +1,27 @@
+<% code = position[:currency] %>
+<section class="bw-panel" aria-label="<%= t("billie.fx.position") %>">
+  <strong><%= t("billie.fx.position") %> · <%= code %></strong>
+  <% if position[:complete] %>
+    <% position[:totals].each do |key, amount| %>
+      <span><%= t("billie.ledger.accounts.#{key}") %> <b><%= code %> <%= amount %></b></span>
+    <% end %>
+  <% else %>
+    <span role="status"><%= t("billie.fx.partial", count: position[:missing]) %></span>
+  <% end %>
+  <% if position[:available_funds] %><span><%= t("billie.fx.available_funds") %> <b><%= code %> <%= position[:available_funds] %></b></span><% end %>
+  <% if position[:effective_on] %>
+    <small><%= position[:provider] %> · <%= t("billie.fx.effective") %> <%= position[:effective_on] %></small>
+  <% end %>
+  <% if position[:rows].any? { |row| row[:freshness] == "stale" } %><small><%= t("billie.fx.stale") %></small><% end %>
+  <% if change = position[:attribution] %><small><%= t("billie.fx.fx_change") %> <%= code %> <%= change[:fx_change] %> · <%= change[:from] %></small><% end %>
+  <details><summary><%= t("billie.fx.balances") %></summary>
+    <% names = current_user.finance_bank_accounts.where(id: position[:rows].map { |r| r[:account] }).pluck(:id, :custom_name, :name).to_h { |id, custom, name| [id.to_s, custom.presence || name] } %>
+    <% position[:rows].each do |row| %>
+      <div><%= names[row[:account]] || t("billie.fx.#{row[:account]}") %>
+        <% if prefs[:fx_show_original] && row[:original_currency] != code %><%= row[:original_currency] %> <%= row[:original_amount] || "—" %> · <% end %>
+        <%= code %> <%= row[:converted_amount] || "—" %>
+        <% if row[:warnings].any? %><small><%= row[:warnings].map { |w| t("billie.fx.warnings.#{w}") }.join(", ") %></small><% end %>
+      </div>
+    <% end %>
+  </details>
+</section>

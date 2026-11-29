@@ -137,6 +137,11 @@ Rails.application.routes.draw do
     resource :financial_data, only: :destroy, controller: :financial_data
     resource :profile, only: :update
     # Feature Library (Settings › Feature Library): which modules the sidebar shows. View preferences only.
+    resource :fx, only: [:show, :update], controller: :fx do
+      post :refresh
+      post :pocket
+      post :evidence
+    end
     get "settings/features", to: "feature_library#show", as: :feature_library
     post "settings/features/reset", to: "feature_library#reset", as: :reset_feature_library
     patch "settings/sidebar", to: "feature_library#reorder", as: :sidebar_order
@@ -231,6 +236,7 @@ Rails.application.routes.draw do
     delete "sessions", to: "sessions#destroy_others", as: :other_sessions
     resource :account, only: [:show, :update]
     resource :assistant_preferences, only: [:show, :update], controller: :assistant_preferences
+    get "finance/fx", to: "fx#show", as: :fx
     resource :module_preferences, only: [:show, :update], controller: :module_preferences
     # The person's AI connections (never secrets), preferences, plan and usage, for the apps' Settings.
     get "ai", to: "ai#show", as: :ai

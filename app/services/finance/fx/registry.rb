@@ -1,4 +1,5 @@
 require "json"
+require "bigdecimal"
 
 module Finance
   module Fx

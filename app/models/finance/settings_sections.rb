@@ -20,6 +20,7 @@ module Finance
       Section.new(id: "automation", area: "automation", title_key: "billie.settings_hub.automation", module_id: nil),
       Section.new(id: "rules", area: "automation", title_key: "billie.settings_hub.rules", module_id: "categories"),
       Section.new(id: "data_tools", area: "data", title_key: "billie.settings_hub.data_tools", module_id: nil),
+      Section.new(id: "currency", area: "data", title_key: "billie.fx.heading", module_id: nil),
       Section.new(id: "appearance", area: "appearance", title_key: "billie.settings_hub.appearance", module_id: nil),
       Section.new(id: "profile", area: "account", title_key: "billie.account.profile_heading", module_id: nil),
       Section.new(id: "community", area: "account", title_key: "billie.community.settings.heading", module_id: nil),

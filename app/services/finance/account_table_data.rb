@@ -30,6 +30,8 @@ module Finance
       differs = BalanceSync.reconciliation_evidence(@user)
       statements = (@accounts.any? { |a| a.account_type.in?(%w[checking savings]) }) ? BalanceSync.summary(user: @user)[:accounts].index_by { |row| row[:account].id } : {}
 
+      prefs = Fx::Preferences.new(@user).read
+      valuation = Fx::Valuation.new(snapshot: Fx::Store.new.latest(on: @today), on: @today)
       @accounts.map do |account|
         row = amounts[account.id] || {}
         amount = row[:amount]
@@ -47,6 +49,7 @@ module Finance
         {
           id: account.id.to_s, name: account.display_name, institution: account.bank_name.presence, last4: account.last4.presence,
           type: account.display_type, liability: account.liability?, currency: currency_of(account),
+          equivalent: (valuation.convert(amount: amount, from: account.currency, to: prefs[:base_currency]) if account.currency != prefs[:base_currency]),
           balance: (cents(amount) unless amount.nil?), archived: account.archived?, includeInNetWorth: account.include_in_net_worth,
           origin: account.manual? ? "manual" : "imported", confirmedOn: confirmed_on&.iso8601, confirmedBy: confirmed_by,
           lastEntryOn: last_entry[account.id]&.iso8601, statementDiffers: differs.key?(account.id),

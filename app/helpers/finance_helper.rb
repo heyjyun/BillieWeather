@@ -1,5 +1,5 @@
 module FinanceHelper
-  def finance_money(amount, currency = "USD", precision: 2)
+  def finance_money(amount, currency = "USD", precision: Finance::Fx::Registry::UNITS.fetch(currency, 2))
     units = {"USD" => "$", "CAD" => "CA$", "EUR" => "€", "GBP" => "£", "AUD" => "A$", "CNY" => "¥"}
     number_to_currency(amount || 0, unit: units.fetch(currency, "#{currency} "), precision: precision)
   end

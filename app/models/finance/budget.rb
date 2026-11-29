@@ -22,7 +22,9 @@ module Finance
       entries = Transaction.included.expense_kind.where(user_id: user_id, booked_on: from..to)
       entries = entries.where(category: tree.with_children(category)) if category.present?
       entries = entries.where(project_id: project_id) if project_id
-      Domain.budget_status(-entries.sum(:amount), amount, alert_percent).merge(from: from, to: to)
+      values = Fx::LedgerValues.new(currency: user.finance_profile&.currency || "USD")
+      spent = -values.sum(entries)
+      Domain.budget_status(spent, amount, alert_percent).merge(from: from, to: to, missing: values.missing_ids.size)
     end
 
     private

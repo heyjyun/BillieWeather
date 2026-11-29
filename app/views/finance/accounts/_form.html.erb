@@ -4,6 +4,7 @@
   <div class="bw-form-grid">
     <div class="bw-field"><%= form.label :custom_name, t("billie.ledger.accounts.name") %><%= form.text_field :custom_name, value: account.custom_name || (account.manual? ? account.name : nil), maxlength: 60, list: "suggested-account-names", placeholder: account.manual? ? t("billie.ledger.accounts.name_placeholder") : account.auto_name %><datalist id="suggested-account-names" data-name-options></datalist></div>
     <div class="bw-field"><%= form.label :display_type, t("billie.ledger.accounts.type") %><%= form.select :display_type, grouped_options_for_select(Finance::Domain::ACCOUNT_GROUPS.map { |group, types| [t("billie.ledger.account_groups.#{group}"), types.map { |type| [t("billie.ledger.account_types.#{type}"), type] }] }, account.display_type) %></div>
+    <% if account.new_record? || account.currency.blank? %><div class="bw-field"><%= form.label :currency %><%= form.select :currency, Finance::Fx::Registry::SELECTABLE, {include_blank: account.persisted?, selected: account.currency} %></div><% end %>
     <div class="bw-field"><%= form.label :bank_name, assistant_copy["institution"] %><%= form.text_field :bank_name, list: "account-institutions", maxlength: 60 %><datalist id="account-institutions"></datalist></div>
     <div class="bw-field"><%= form.label :opening_balance, (account.liability? ? assistant_copy["owed"] : assistant_copy["balance"]), data: {amount_label: true} %><%= form.text_field :opening_balance, value: ((account.liability? ? -account.opening_balance : account.opening_balance).to_s("F") if account.persisted? && !account.balance_pending?), placeholder: assistant_copy["unknown"], inputmode: "decimal", pattern: "-?[0-9,]+(\\.[0-9]{1,2})?" %></div>
   </div>
@@ -18,4 +19,16 @@
   <label class="bw-checkbox-card"><%= form.check_box :include_in_net_worth %><span><strong><%= t("billie.ledger.accounts.include_in_net_worth") %></strong><small><%= t("billie.ledger.accounts.include_in_net_worth_help") %></small></span></label>
   </details>
   <div class="bw-form-footer"><%= link_to t("billie.finance.ui.cancel"), finance_accounts_path, class: "bw-text-link" %><%= form.submit t("billie.ledger.save"), class: "bw-button bw-button-dark" %></div>
+<% end %>
+
+<% if account.persisted? %>
+  <%= form_with url: pocket_finance_fx_path, scope: :pocket, class: "bw-form" do |form| %>
+    <%= hidden_field_tag :account_id, account.id %>
+    <div class="bw-form-grid">
+      <div class="bw-field"><%= form.label :currency, t("billie.fx.pocket") %><%= form.select :currency, Finance::Fx::Registry::SELECTABLE - [account.currency] %></div>
+      <div class="bw-field"><%= form.label :amount, t("billie.ledger.fields.amount_signed") %><%= form.text_field :amount, required: true, inputmode: "decimal" %></div>
+      <div class="bw-field"><%= form.label :observed_on, t("billie.ledger.fields.date") %><%= form.date_field :observed_on, required: true, value: finance_today, max: finance_today %></div>
+    </div>
+    <%= form.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+  <% end %>
 <% end %>

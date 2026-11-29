@@ -20,10 +20,9 @@ module Finance
         @user, @on, @store = user, on, store
       end
 
-      def value(to:, account_id: nil, snapshot_id: nil, show_change: false)
+      def value(to:, account_id: nil, snapshot_id: nil, show_change: false, snapshot: nil)
         accounts = @user.finance_bank_accounts.ordered.to_a
         accounts.select! { |a| a.id.to_s == account_id.to_s } if account_id
-        accounts.select! { |a| a.include_in_net_worth } unless account_id
         profile = @user.finance_profile || Profile.new(currency: "USD")
         amounts = accounts.group_by(&:currency).flat_map do |code, group|
           source = OverviewData.new(user: @user, profile: profile, accounts: group, account: nil, currency: code, today: @on, period: nil)
@@ -37,8 +36,36 @@ module Finance
           .select("DISTINCT ON (bank_account_id, currency) *").order(:bank_account_id, :currency, observed_on: :desc).each do |row|
           amounts << {account: row.bank_account_id.to_s, currency: row.currency, liability: by_id.fetch(row.bank_account_id).liability?, amount: row.amount}
         end
-        sheet = @store.latest(on: @on, id: snapshot_id)
-        result = Valuation.new(snapshot: sheet, on: @on).position(holdings: amounts, to: to)
+        sheet = snapshot || @store.latest(on: @on, id: snapshot_id)
+        valuation = Valuation.new(snapshot: sheet, on: @on)
+        eligible = accounts.index_by { |a| a.id.to_s }
+        liquid = ->(a) { %w[cash checking savings payment_app].include?(a.account_type) }
+        net = amounts.select { |h| account_id || eligible.fetch(h[:account]).include_in_net_worth }
+        cash = amounts.select { |h| (a = eligible.fetch(h[:account])) && !a.archived? && liquid.call(a) }
+        if account_id.nil?
+          today = Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date
+          profile_cash = accounts.select { |a| a.currency == profile.currency && liquid.call(a) }
+          override = profile.manual_balance? && (profile.balance_as_of == @on || @on == today) &&
+            profile_cash.none?(&:manual?)
+          extra = profile.cash_on_hand if (profile.cash_on_hand_on && profile.cash_on_hand_on <= @on) ||
+            (@on == today && profile.cash_on_hand.to_d.positive?)
+          if override
+            covered = profile_cash.map { |a| a.id.to_s }
+            represented = ->(h) { covered.include?(h[:account]) && h[:currency] == profile.currency }
+            entered = {account: "profile_balance", currency: profile.currency, amount: profile.current_balance, liability: false}
+            cash = cash.reject(&represented) + [entered]
+            net = net.reject(&represented) + [entered] if profile_cash.none? { |a| a.archived? || !a.include_in_net_worth }
+          end
+          if extra
+            entered = {account: "cash_on_hand", currency: profile.currency, amount: extra, liability: false}
+            cash << entered
+            net << entered
+          end
+        end
+        result = valuation.position(holdings: net, to: to)
+        available = valuation.position(holdings: cash, to: to) if cash.any?
+        result[:available_funds] = available&.dig(:totals, :net_worth)
+        result[:liquid_balances_missing] = available&.dig(:missing)
         if show_change && sheet
           previous = @store.latest(on: sheet.effective_on - 1)
           if previous
