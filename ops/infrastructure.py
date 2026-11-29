@@ -18,6 +18,18 @@ DEV_HOST = "ep-old-surf-be0dnct5.c-9.us-east-2.aws.neon.tech"
 DEV_TARGET = "billieweather-development-odd-firefly-71205607"
 SERVICE = "srv-dbngjbrrjlhs738oms5g"
 API = "https://web-68wd.onrender.com"
+# PostgreSQL client tools must be at least the server's major version (Neon runs 18; Homebrew's default
+# psql/pg_dump is 14, which refuses to dump an 18 server). BILLIE_PG_BIN overrides the location.
+PG_BIN = Path(os.environ.get("BILLIE_PG_BIN", "/opt/homebrew/opt/postgresql@18/bin"))
+
+
+def pg(tool):
+    path = PG_BIN / tool
+    if not path.is_file():
+        raise OperationError(f"PostgreSQL 18 client tool {tool} not found in {PG_BIN} (brew install postgresql@18)")
+    return str(path)
+
+
 class OperationError(Exception):
     """An error message safe for the operator log."""
 
@@ -96,7 +108,7 @@ def db_config(read_only):
 
 
 def sql(env, statement):
-    return call(["psql", "-XAtw", "-v", "ON_ERROR_STOP=1", "-c", statement],
+    return call([pg("psql"), "-XAtw", "-v", "ON_ERROR_STOP=1", "-c", statement],
                 env=env, stdout=subprocess.PIPE).stdout.decode().strip()
 
 
@@ -139,7 +151,7 @@ def backup(path, recipient, before_marker=False):
                 header = {"format": 1, "environment": kind}
                 gpg.stdin.write((json.dumps(header) + "\n").encode())
                 gpg.stdin.flush()
-                call(["pg_dump", "--no-password", "--format=custom", "--no-owner", "--no-acl",
+                call([pg("pg_dump"), "--no-password", "--format=custom", "--no-owner", "--no-acl",
                       "--exclude-schema=billie_release"], env=env, stdout=gpg.stdin)
                 gpg.stdin.close()
                 if gpg.wait():
@@ -169,7 +181,7 @@ def restore(path):
             if gpg.wait() or json.loads(header) != {"format": 1, "environment": kind}:
                 raise OperationError("Backup decryption failed or its environment does not match")
         archive.seek(0)
-        call(["pg_restore", "--no-password", "--no-acl", "--no-owner", "--single-transaction",
+        call([pg("pg_restore"), "--no-password", "--no-acl", "--no-owner", "--single-transaction",
               "--exit-on-error", "--dbname", env["PGDATABASE"]], env=env, stdin=archive,
              stdout=subprocess.DEVNULL)
     print("Restore completed in a single PostgreSQL transaction")
