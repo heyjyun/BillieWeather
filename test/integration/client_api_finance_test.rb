@@ -46,6 +46,16 @@ class ClientApiFinanceTest < ActionDispatch::IntegrationTest
     assert_equal [{"merchant_key" => "zed bakers", "income" => false, "category" => "Business"}], response.parsed_body["rules"]
   end
 
+  test "statement downloads carry the original denomination and immutable transaction quotes" do
+    row = @user.finance_transactions.order(:id).first
+    quote = {from: "USD", to: "EUR", on: row.booked_on.iso8601, rate: "0.801299", source: "Statement settlement"}.stringify_keys
+    row.update!(settlement_fx: quote)
+    get "/api/client/v1/finance/transactions", headers: @auth, as: :json
+    assert_response :success
+    download = response.parsed_body.fetch("transactions").find { |t| t["id"] == row.id }
+    assert_equal ["USD", quote, nil], download.values_at("source_currency", "settlement_fx", "confirmed_fx")
+  end
+
   test "pages transactions by id" do
     get "/api/client/v1/finance/transactions", params: {limit: 4}, headers: @auth
     first = response.parsed_body

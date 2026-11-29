@@ -5,6 +5,16 @@ import { FxCache, fxSnapshotId } from "../src/services/fxCache";
 import fixture from "../../../packages/finance-core/fixtures/fx.json";
 import { convertFx, type FxSnapshot } from "@billie/finance-core";
 
+it("carries exact transaction-specific rates into a third currency and rejects a malformed confirmed rate", () => {
+  const sheet: FxSnapshot = {...fixture, id:"0".repeat(64), observed_on:{}, published_at:null, rate_type:"daily_reference"};
+  const quote = {from:"CNY", to:"EUR", on:sheet.effective_on, rate:"0.12496", source:"Recorded settlement"};
+  const result = convertFx("100", "CNY", "USD", sheet.effective_on, sheet, {settlement:quote});
+  expect(result).toMatchObject({converted_amount:"15.62", rate_type:"settlement_and_reference",
+    transaction_rate:quote, reference_leg:{snapshot_id:sheet.id}});
+  expect(convertFx("100", "CNY", "EUR", sheet.effective_on, null, {confirmed:{...quote, rate:"0"}}))
+    .toMatchObject({converted_amount:null, warnings:["invalid_transaction_rate"]});
+});
+
 it("reopens offline evidence, keeps pinned revisions, and compacts duplicate and unpinned sheets", async () => {
   const {db} = await newStore();
   try {

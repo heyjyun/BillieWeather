@@ -31,7 +31,7 @@ module ClientApi
         render json: {
           currency: profile&.currency,
           name: current_user.cloud_database_name,
-          version: Digest::SHA256.hexdigest(parts.to_json),
+          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1"]).to_json),
           statement_count: parts[0], transaction_count: parts[2], rule_count: parts[4],
           bank_account_count: overview.bank_account_count,
           pending_import_count: overview.pending_import_count,
@@ -182,11 +182,12 @@ module ClientApi
         after_id = params[:after_id].to_i
         limit = params[:limit].to_i.clamp(1, PAGE_SIZE)
         limit = PAGE_SIZE if params[:limit].blank?
-        page = Finance::Transaction.live.where(user_id: current_user.id).where.not(statement_id: nil).where("id > ?", after_id).order(:id).limit(limit).to_a
+        page = Finance::Transaction.live.where(user_id: current_user.id).where.not(statement_id: nil).where("id > ?", after_id).order(:id).limit(limit).preload(:statement, :bank_account).to_a
         render json: {
           transactions: page.map do |transaction|
             {id: transaction.id, uuid: transaction.uuid, statement_id: transaction.statement_id, booked_on: transaction.booked_on.iso8601,
              description: transaction.description, original_description: transaction.original_description, amount: decimal(transaction.amount),
+             source_currency: transaction.denominated_currency, settlement_fx: transaction.settlement_fx.presence, confirmed_fx: transaction.confirmed_fx.presence,
              category: transaction.category, kind: transaction.kind, tax_review: transaction.tax_review, excluded: transaction.excluded}
           end,
           next_after_id: (page.length == limit) ? page.last.id : nil

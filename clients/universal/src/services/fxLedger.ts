@@ -1,10 +1,10 @@
 import { isIsoDate, localToday, valuationCurrencies, minorToDecimalString, balances, fxPosition, isLiability, centsToDecimalString, convertFx, currencyExponent, decimalToMinor, isCountedEntry,
-  type FxSnapshot, type LedgerEntry } from "@billie/finance-core";
+  type FxEvidence, type FxSnapshot, type LedgerEntry } from "@billie/finance-core";
 import { FxCache } from "./fxCache";
 import type { Account } from "./ledger";
 import type { SqlDriver } from "./store";
 
-export type DenominatedEntry = LedgerEntry & {currency: string | null};
+export type DenominatedEntry = LedgerEntry & {currency: string | null; fx?: FxEvidence};
 
 // The input uses the local ledger's scale of 100. Grouping consumes integers in the
 // reporting currency's minor unit, including for JPY and KWD.
@@ -21,7 +21,7 @@ export async function valueEntries(db: SqlDriver, entries: DenominatedEntry[], t
       const age = sheet ? Date.parse(day) - Date.parse(sheet.effective_on) : Infinity;
       sheets.set(day, age <= 7 * 86400000 ? sheet : null);
     }
-    const result = convertFx(centsToDecimalString(entry.amountMinor), entry.currency, to, day, sheets.get(day) ?? null);
+    const result = convertFx(centsToDecimalString(entry.amountMinor), entry.currency, to, day, sheets.get(day) ?? null, entry.fx);
     const parsed = result.converted_amount === null ? null : decimalToMinor(result.converted_amount, currencyExponent(to));
     if (!parsed?.ok) missing.add(entry.id);
     else valued.push({...entry, amountMinor: parsed.minor});

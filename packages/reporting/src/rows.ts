@@ -26,7 +26,7 @@ export function reportRows(transactions: readonly Transaction[], statements: rea
       description: transaction.description,
       category: transaction.category,
       amountCents: transaction.amountCents,
-      currency: transaction.sourceCurrency ?? statement?.currency ?? "",
+      currency: transaction.sourceCurrency === undefined ? statement?.currency ?? "" : transaction.sourceCurrency ?? "",
       taxReview: transaction.taxReview,
       excluded: transaction.excluded,
       counted: isCounted(transaction),

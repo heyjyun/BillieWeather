@@ -4,7 +4,7 @@
 import type { Category, Currency, MerchantRule, ParsedStatement, Statement, Transaction } from "@billie/shared-types";
 import { CURRENCIES } from "@billie/shared-types";
 import { accountKey, accountTypeFromLegacy, isAccountType, kindForCategorized, legacyKind, isTransactionKind, type AccountKind, type AccountRef, type AccountType } from "@billie/finance-core";
-import { detectDuplicates } from "@billie/finance-core";
+import { detectDuplicates, type FxEvidence } from "@billie/finance-core";
 import { aiGroups, Categorizer, CATEGORY_MAX, categoryNameProblem, CategoryTree, defaultCategory, flatDefaultCategories, isUncategorized, matchAiCategory, SYSTEM_KEYS, UNCATEGORIZED, type AiProposal, type CategoryKindName, type CategoryRow, merchantKey, normalizeCategoryName, normalizeRegion, normalizeRegionSource, parseDetection, recategorizeUncategorized, serializeDetection, type RegionDetection, type RegionSource, ruleFor, titleizeMerchant, transactionsMatchingRule, type AiGroup, type CategoryNameProblem, type ExistingTransaction, type ImportReport, type ImportTemplate, type PlannedRow, type PlannedStatement } from "@billie/finance-core";
 import { randomId } from "./ids";
 import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
@@ -75,7 +75,7 @@ const parseList = (value: unknown): string[] => {
   }
 };
 const toTransaction = (row: Row): Transaction => ({
-  ...(row.currency ? {sourceCurrency: String(row.currency)} : {}),
+  ...("source_currency" in row ? {sourceCurrency: row.source_currency == null ? null : String(row.source_currency)} : {}),
   id: Number(row.id), statementId: Number(row.statement_id), bookedOn: String(row.booked_on), description: String(row.description),
   amountCents: Number(row.amount_cents), category: row.category as Category, taxReview: Number(row.tax_review) === 1, excluded: Number(row.excluded) === 1,
   ...(row.kind !== undefined ? {
@@ -89,9 +89,10 @@ const toTransaction = (row: Row): Transaction => ({
 });
 
 /** Live (not trashed) entries with their dimensions, newest first. */
-const TRANSACTIONS_SQL = `SELECT t.*, m.name AS merchant_name, p.name AS project_name,
+const TRANSACTIONS_SQL = `SELECT t.*, CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS source_currency, m.name AS merchant_name, p.name AS project_name,
   (SELECT group_concat(g.name, char(31)) FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id = t.id) AS tag_names
-  FROM transactions t LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id
+  FROM transactions t LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id
+  LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id
   WHERE t.deleted_at IS NULL ORDER BY t.booked_on DESC, t.id DESC`;
 /** Imported statements only: the hidden manual-entries container (ledger.ts) is not a statement to people. */
 const REAL_STATEMENTS = "COALESCE(source_format, '') <> 'manual'";
@@ -100,7 +101,7 @@ const REAL_STATEMENTS = "COALESCE(source_format, '') <> 'manual'";
 export interface WebData {
   currency: Currency | null;
   statements: Array<{ remoteId: number; filename: string; currency: Currency; sha256: string; transactionCount: number; closingBalanceCents: number | null; closingBalanceOn: string | null; importedAt: string }>;
-  transactions: Array<{ remoteId: number; remoteStatementId: number; bookedOn: string; description: string; amountCents: number; category: Category; taxReview: boolean; excluded: boolean; kind?: string; originalDescription?: string }>;
+  transactions: Array<{ remoteId: number; remoteStatementId: number; bookedOn: string; description: string; amountCents: number; category: Category; taxReview: boolean; excluded: boolean; kind?: string; originalDescription?: string; sourceCurrency?: string | null; fx?: FxEvidence }>;
   rules: MerchantRule[];
   /** The person's own categories on the website (older servers send none). */
   categories?: string[];
@@ -1518,12 +1519,18 @@ export class FinanceStore {
     const alreadyStored = new Set(fresh.filter((_, index) => verdicts[index].result === "duplicate").map((transaction) => transaction.remoteId));
     const seen = new Set<number>();
     const inserts: unknown[][] = [];
+    const evidence: unknown[][] = [];
     for (const transaction of incoming) {
       seen.add(transaction.remoteId);
       const row = existingTx.get(transaction.remoteId);
       if (!row && alreadyStored.has(transaction.remoteId)) {
         result.duplicateTransactionsSkipped += 1;
         continue;
+      }
+      if (transaction.sourceCurrency !== undefined) {
+        evidence.push([transaction.remoteId, transaction.sourceCurrency,
+          transaction.fx?.settlement ? JSON.stringify(transaction.fx.settlement) : null,
+          transaction.fx?.confirmed ? JSON.stringify(transaction.fx.confirmed) : null]);
       }
       if (!row) {
         const category = FinanceStore.knownCategory(transaction.category, custom);
@@ -1559,6 +1566,20 @@ export class FinanceStore {
         params: batch.flat(),
       });
       result.transactionsAdded += batch.length;
+    }
+    for (let start = 0; start < evidence.length; start += 100) {
+      const batch = evidence.slice(start, start + 100);
+      const values = batch.map(() => "(?,?,?,?)").join(",");
+      // A legacy or partial server answer cannot erase an already confirmed quote.
+      statements.push({
+        sql: `WITH incoming(remote_id,currency,settlement,confirmed) AS (VALUES ${values})
+          INSERT INTO fx_transaction_evidence(transaction_id,currency,settlement,confirmed)
+          SELECT t.id,i.currency,i.settlement,i.confirmed FROM incoming i JOIN transactions t ON t.remote_id=i.remote_id WHERE true
+          ON CONFLICT(transaction_id) DO UPDATE SET currency=excluded.currency,
+            settlement=coalesce(fx_transaction_evidence.settlement,excluded.settlement),
+            confirmed=coalesce(fx_transaction_evidence.confirmed,excluded.confirmed)`,
+        params: batch.flat(),
+      });
     }
     for (const [remoteId, row] of existingTx) {
       if (seen.has(remoteId)) continue;
