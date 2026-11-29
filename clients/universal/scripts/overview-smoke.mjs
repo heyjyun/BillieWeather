@@ -62,6 +62,9 @@ try {
     }));
     const replies = {
       account: { account },
+      ai: {managed: {configured: false, plan_name: "Free"}, providers: [],
+        connections: [{id: 7, name: "Synthetic local model", model: "synthetic", status: "active"}],
+        preferences: {local_only: true}, usage: {requests: 3, tokens: 20}},
       assistant_preferences: {},
       module_preferences: { format: 2, modules: {}, sidebar_order: null },
       finance: {
@@ -192,6 +195,8 @@ try {
   await p.getByRole("navigation").getByRole("button", {name: "Settings", exact: true}).click();
   const ai = p.getByRole("region", {name: "Connected AI Accounts"});
   await ai.waitFor();
+  await ai.getByText("Synthetic local model", {exact: true}).waitFor();
+  assert.match(await ai.locator("[data-ai-connections]").innerText(), /Connected/);
   assert.equal(await ai.locator("input").count(), 0);
   await p.evaluate(() => { window.open = (url) => { window.__openedWebsite = String(url); return null; }; });
   await ai.getByRole("button", {name: "Manage on the website"}).click();

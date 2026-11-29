@@ -19,7 +19,7 @@ const all = [...SOURCES, RUST].flatMap(files);
 describe("data isolation", () => {
   it("found the source files", () => expect(all.length).toBeGreaterThan(10));
 
-  // Six reviewed exceptions may use the network, all only with the BillieWeather server:
+  // The reviewed exceptions below may use the network, all only with the BillieWeather server:
   // account.ts (sign-in and preferences, no financial code) and webSync.ts (read-only
   // download of the person's website data: GET only, never a request body).
   const ACCOUNT = join(ROOT, "src/services/account.ts");
@@ -42,7 +42,17 @@ describe("data isolation", () => {
   // devServerStatus.ts: development only, the browser preview asks its own dev server (same origin) which
   // migration files exist, so a stale server is reported instead of used. GET, no body, imports nothing.
   const DEV_STATUS = join(ROOT, "src/services/devServerStatus.ts");
-  const NETWORK_FILES = [ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
+  const AI_STATUS = join(ROOT, "src/services/aiStatus.ts");
+  const NETWORK_FILES = [ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
+
+  it("AI status can only read from the configured account server and cannot attach financial data", () => {
+    const source = readFileSync(AI_STATUS, "utf8");
+    expect(source.match(/^import .*$/gm)).toEqual(['import { API_ORIGIN } from "./account";']);
+    expect(source.match(/fetcher\(.*$/gm)).toEqual(['fetcher(`${API_ORIGIN}/api/client/v1/ai`, {']);
+    expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["GET"]);
+    expect(source).toContain('credentials: "omit", redirect: "error", cache: "no-store"');
+    expect(source).not.toMatch(/\bbody\s*:|JSON\.stringify|https?:\/\/|\blocalStorage\b|\bsessionStorage\b|\bFinanceStore\b/);
+  });
 
   it("the dev-server check stays local and read-only: one same-origin GET, development only, no body, no imports", () => {
     const source = readFileSync(DEV_STATUS, "utf8");
@@ -139,6 +149,8 @@ describe("data isolation", () => {
     expect(source).toMatch(/const ENDPOINT = `\$\{API_ORIGIN\}\/api\/client\/v1\/finance\/categorize`/);
     expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["POST"]);
     expect(source.match(/fetch\(/g)?.length).toBe(1);
+    expect(source).toContain('redirect: "error"');
+    expect(source).toContain('referrerPolicy: "no-referrer"');
     // The request body, field by field.
     const body = /body: JSON\.stringify\(\{([\s\S]*?)\}\),\n\s*credentials/.exec(source)![1];
     expect([...body.matchAll(/(\w+):/g)].map((match) => match[1])).toEqual(["consent", "categories", "items", "key", "description", "direction"]);

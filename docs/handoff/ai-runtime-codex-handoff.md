@@ -4,6 +4,8 @@ Read [AGENTS.md](../../AGENTS.md) first: main-only, claim files through `ops/mai
 commit only your own paths, no push or Production change without the owner's approval for each one.
 The design and its guarantees are in [docs/architecture/ai-runtime.md](../architecture/ai-runtime.md).
 
+The Claude sections below describe the historical intake. Current architecture, acceptance and release gates are in the final section and the progress record.
+
 ## 1. Commits
 
 | Commit | What |
@@ -163,3 +165,13 @@ The working tree was clean on `main` at `79d0581adc2975d452beecaaed6044f4311a636
 The Claude server commit and the persistent desktop candidate are both present. The privacy test
 claim was still held by `claude-d154b8cf`. See the [progress record](../progress/ai-runtime-progress.md)
 for independent verification and implementation checkpoints.
+
+## 12. Release boundary after takeover
+
+The concurrent release recorded by `c8ca4a4` deployed the earlier backend `34a5f6d`. Read-only Render inspection confirmed the live commit, and HTTP checks returned 200 for `/up` and 404 for the unreleased AI route. The release record documents Production role and marker installation, a restore point and a rehearsal for that earlier tree. It supersedes the intake snapshot. Its backup is access-controlled and unencrypted. Stable 0.9.0 build 179 still targets Development. The current AI changes have only been deployed to Development by this work. [Concurrent release evidence](../releases/2026-11-29-production-backend.md)
+
+Before releasing AI, freeze one authorized commit on main, take and verify a fresh protected backup, restore it into a disposable PostgreSQL 18 database and rehearse the entire pending migration sequence through `20261129130000`. Compare pre/post counts, verify restricted runtime roles, reconnect the old backend to the additive schema in rehearsal, and run the AI regressions and signed-in acceptance with synthetic records. Check primary, deterministic and salt keys and their recovery procedure before accepting credentials. Verify paid plan caps and prices separately from the billing integration.
+
+For an approved rollout, the owner creates a fresh restore point, applies the rehearsed migrations, deploys that exact backend and checks health, auth boundaries and tenant isolation. Complete hosted Identity, verified Postmark sender and app CORS before building and installing Stable with the approved Production origins. The rollback path is the previous backend and app; restore the database into a separate target only if reconciliation requires it. Do not infer authorization from the earlier release. The current feature matrix and remaining dependencies are maintained in [the architecture](../architecture/ai-runtime.md) and [the progress record](../progress/ai-runtime-progress.md).
+
+The final Rails implementation commit is `9e1ced7`. The full release run passed 1,032 tests and 35,763 assertions with two inherited skips. The focused release run passed 52 tests and 368 assertions. The desktop status integration followed after the privacy-test owner released its claim. The complete Universal suite, the offline Rust tests and the empty/populated browser scenarios passed. The Development database has all four AI migrations. The [phase ledger](../progress/ai-runtime-progress.md) and [provider matrix](../architecture/ai-runtime.md) identify external dependencies and pending native acceptance.

@@ -255,5 +255,7 @@ it("AI Insight is usable by default and offers AI categorization without the Cat
   await screen.findByRole("heading", { name: "AI Insight", level: 1 });
   expect(screen.getByRole("heading", { name: "Categorize with AI" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Ask in plain words" })).toBeTruthy();
+  await click(screen.getByRole("button", {name: "Open the command bar"}));
+  expect(document.activeElement).toBe(document.querySelector(".bw-command .nlae-input"));
   expect(screen.getByText(/on the BillieWeather website for now/)).toBeTruthy();
 });

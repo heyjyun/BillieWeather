@@ -20,3 +20,55 @@ The desktop tracked patch passes `git apply --check` against the intake tree.
 
 The audit paths are claimed by `codex-ai-runtime`. Claims are checked again before each code change.
 Claude's recorded Rails baseline is 1012 tests, 35435 assertions, zero failures/errors, two skips.
+
+## Checkpoint when the session model changed
+
+The previous composer selection briefly showed GPT-6.1 Sol Ultra. The resumed execution record confirms GPT-6.2 Astra with Ultra reasoning. The AI work remains on
+`main` in the nested repository. The intake documentation commit is `1ca6944` after a concurrent
+metadata-only history rewrite. The implementation commit is `4efd1b4`. No push was requested.
+
+`4efd1b4` wires Web Ask Billie to consented financial tools and review/apply/undo, hardens endpoint
+and capability admission, preserves explicit provider routing on disconnect, reserves usage before
+outbound requests, adds deterministic domain reads, and adds a test-only subscription simulator.
+Focused Rails ran 45 tests with 287 assertions. Headless Chrome ran one Ask Billie scenario with
+nine assertions. Both had zero failures, errors or skips. The additive migration ran in disposable
+PostgreSQL 18. An isolated OpenClaw 2026.11.12 gateway returned 200 for health and authenticated
+agent discovery and 401 without its test token. It made no model calls.
+
+Changes awaiting verification and commit cover the localized Universal Settings link, validation
+of provider models and endpoints, and preserving manual classifications in AI proposals. The owner
+`codex-ai-runtime` holds those claims. `claude-d154b8cf` still holds the Universal privacy test and
+native shell paths. Preserve the recovered desktop files in the handoff directory. The interim
+Settings entry opens the configured website without a new network request.
+
+The corrected full Rails run is writing `/tmp/billie-ai-full.log`. The final focused Rails run is
+writing `/tmp/billie-ai-release-targeted.log`, and the final Universal rerun is intended to write
+`/tmp/billie-ai-client-link-final.log`. The asset-free intake Rails run's failures are not a product
+baseline. Universal TypeScript and Vite build passed before the Settings link. The first full
+Vitest run had five failures, 1316 passes and 13 skips. Four of the five failed cases passed in
+the isolated retry. Keep the live provider, deployment and browser acceptance results distinct.
+
+Latest confirmed Development deployment at checkpoint was `1ca6944`, Dev.app build 227.
+The managed update to `4efd1b4` is in progress. Render reported Production live at `e4380af1`,
+with `/up` returning 200 and the AI API absent (404). Stable is 0.9.0 build 179. The 01:47
+Production backup manifest contains neither AI migration and its rehearsal covers the older
+`34d15e6` only. Production Identity targets remain unpinned in the release configuration.
+
+## Astra audit and implementation · November 29, 2026
+
+| Phase | Current result and evidence |
+| --- | --- |
+| 0–1 Recovery and architecture | Source recovered as `20034c9` and `60c268a`. The verified runtime, reservations, tenant scope and financial command executor from `4efd1b4` remain in use. Independent review identified an HTTP test pollution bug, unbounded response bodies, silent acceptance of incomplete streams, an end-point override on inherited rows, optional local key forwarding, and a billing cancellation path that could restore past-due entitlements. The fixes have regression coverage. |
+| 2 Connected AI Accounts | `52b762f` and `8354d5c` cover Web discovery and Universal Settings. Universal TypeScript/Vite succeeded; Vitest with Chrome installed ran all 1,334 tests across 105 files with zero failures or skips. After the privacy-test owner released the path, the reviewed status reader, Settings section and six localized status displays were integrated. The source inventory admits one exact file, purpose and endpoint. Six status tests cover account switch, sign-out, redirect policy, malformed data and offline recovery. |
+| 3 Adapters | Real local llama.cpp and isolated OpenClaw gateway inference passed, including Rails routing and metering. OpenClaw discovered the workspace skill. A required client-tool call returned HTTP 502 with the cached translation model. A pinned public Qwen3-0.6B model ran locally with the exported `billie-import` skill. OpenClaw returned a structured `billie_inbox` call, which Rails validated and executed for a synthetic tenant (1 draft, 0 receipts). The gateway continuation returned the correct total of 1 and reported 2,507 input / 9 output tokens. Unrestricted selection skipped the function. The complete Ask Billie agent prompt still returned an unavailable-provider error with function pinning on this model. The lower-level authenticated skill round trip passed on repeat. With an official digest-verified Qwen3-1.7B model on local llama.cpp, the full Rails agent called the financial tool once, reported 1 draft and 0 receipts, and recorded two non-billable usage events (2,616/18 and 2,686/28 input/output tokens) without a mutation. The temporary official Qwen3-0.6B-Q8_0 GGUF was verified against SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031` before use. No cloud accounts were contacted. See the [provider matrix](../architecture/ai-runtime.md). |
+| 4–5 Skills and Ask Billie | Explicit skills restrict both tool discovery and invocation. Read-only mode applies to existing previews at execution. The Web UI renders provider, usage, monthly financial rows, sources and reviewable changes. Real Chrome exercised deterministic table, confirmation, persisted change and undo with a synthetic provider. Native assistant chat opens the website. Ask Billie requests clarification when no tool returned usable evidence. The tax skill uses an explicit filing period, the person’s tax profile and flagged ledger count. |
+| 6 Inbox and memory | Add & Sync links current-user receipt decisions and unexpired statement drafts to existing review workflows. Merchant rule edits validate tenant, category and version, preserve historical transactions and can be revoked. Existing local OCR, import deduplication and category trees remain authoritative. |
+| 7 Commercial | Production credential storage now requires explicit encryption keys. Simulated billing covers failure, reordering and replay. Past-due subscriptions cannot reacquire paid benefits by toggling renewal. Paid checkout, processor verification and real invoices remain external dependencies. |
+| 8 Cross-module | Financial tools reuse budget, recurring, forecast, reconciliation and transaction services. Daily, weekly or monthly calendar reviews are opt-in and computed from ledger records without model calls. Insights catches up the latest period; a batch task supports a deployment scheduler. No scheduler or notification service was installed. |
+| 9 Security | Focused release-candidate run including restored HTTP constructor, credential gates, agent permissions, memory, Settings and Chrome finished with 79 tests / 661 assertions / zero failures, errors or skips. The independent Chrome proposal flow passed 12 assertions. Native Rust library tests passed 44/44. Independent browser runs passed with both empty and populated SQLite, including local screenshot OCR, review, persisted dismissal and the configured website link. The four AI migrations applied in sequence from the predecessor schema in disposable PostgreSQL 18. |
+| 10 Development | Build 232 deployed `128be0d` with its embedded revision verified, Web and Identity health 200, client AI status 401 without a token, and Web Settings and Insights redirecting to sign-in. Development migration status confirms all four AI versions through `20261129130000` are up. The managed updater builds subsequent commits in order or coalesces them to the latest main. Live authentication against third-party paid accounts and native GUI testing with the owner's library are outside these results. |
+| 11 Production | Another session released `34a5f6d` during the audit. Render and read-only HTTP confirm the earlier backend. This session made no Production change. The concurrent release report supersedes the intake snapshot. AI upgrade still requires its own backup, rehearsal, approval, Identity/Postmark and Stable targeting gates. |
+
+All changes are made through the scoped main-only workflow. The owner released `clients/universal/test/privacy.test.ts` before the desktop integration. Codex claimed it through the normal workflow. No claims belonging to another session were modified.
+
+Implementation commit `128be0d` includes the financial reviews, merchant rule edits, skill export, credential storage and entitlement fixes. At `128be0d` the full suite ran 1,029 tests / 35,728 assertions / zero failures or errors / two inherited skips. `dec4cf3` adds the grounded-answer and tax-period regressions. Its focused runtime, Settings and browser run passed 51 tests / 357 assertions with zero failures, errors or skips. Claude’s recorded baseline was 1,012 / 35,435 / zero failures or errors / the same two skips. At `dec4cf3` the full Rails suite passed 1,031 tests / 35,752 assertions / zero failures or errors / two inherited skips. `9e1ced7` then wired function selection into all three provider protocols for a selected parameterless read. Its focused run passed 52 tests / 368 assertions with zero failures, errors or skips. Its full Rails run passed 1,032 tests / 35,763 assertions with zero failures or errors and the same two inherited skips (membership ability and the scaffold redirect). The integrated Universal status, privacy, feature-library and signed-in workflow suite passed 46/46. A concurrent high-load focused run had timed out on the complete signed-in workflow; the untouched ten-second test passed in the rerun. Both populated and empty browser smokes verified live status rendering and the external Settings link. The project’s Mac policy reserves native GUI acceptance for a manual Dev.app session on the Mac mini. Browser and Rust results are reported separately.
