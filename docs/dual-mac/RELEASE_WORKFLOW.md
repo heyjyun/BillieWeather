@@ -1,5 +1,58 @@
 # Release workflow
 
+## Standard release pipeline (since 2026-11-29)
+
+Every Production + Stable release goes through one entry point, `ops/release.sh <stage> <full commit sha>`.
+Each stage is a gate: it records `passed` or `failed` with evidence in
+`~/BillieWeather-Releases/audit/<commit>/gates.jsonl` (one log per stage beside it, no secrets) and refuses
+to run unless the stage before it passed for the same commit. `ops/release.sh status <commit>` prints them.
+
+| # | Stage | What it proves | Tooling |
+| --- | --- | --- | --- |
+| 1 | `preflight` | the commit is on `origin/main`; Render `web` tracks `main` with Auto-Deploy **off**; PostgreSQL 18 client tools; pinned targets | `render`, `git` |
+| 2 | `backup` | Production identity (verify-full TLS: host, project, branch, `neondb`/`neondb_owner`, marker, users, both migration histories), then an owner-only (0600 in a 0700 folder) or GPG-encrypted dump with a manifest of checksums and exact row counts | `ops/release_db.py identity`, `backup` |
+| 3 | `rehearse` | the backup restores completely into a disposable socket-only PostgreSQL 18 cluster and matches the manifest; the exact Production procedure (marker → `bin/billie-release rails` → runtime roles → `billie:release:check` as the restricted role → Identity schema check) succeeds there; no existing table changes rows; runtime privileges are no wider than required | `verify-backup`, `rehearse` |
+| 4 | `migrate` | Neon no-compute restore branch, then marker, Rails migrations and runtime roles on Production, only for the backup and commit that passed 2–3; the Rails runtime URL goes straight into Render, never to disk or the terminal; existing rows unchanged afterwards | `ops/release_db.py migrate` (needs `BILLIE_RELEASE_APPROVAL`) |
+| 5 | `deploy` | Render manual deploy of exactly that commit, database identity verified read-only first, `/up` 200, `/account` 401 without a token, Render reports that commit live | `ops/infrastructure.py deploy` |
+| 6 | `identity` | the hosted Identity service is https, `/health` 200, `/v1/config` has open registration, **required** email verification and **Postmark** delivery, and the app's CORS origin is allowed | `curl` |
+| 7 | `stable-build` | `ops/release-build.sh` at the release tag: tests, two identical builds, and the isolation gates below | `ops/release-build.sh` |
+| 8 | `install` | `install-stable.sh --check`, then install with a full backup of the app and its data first; the same isolation gates run on the DMG's app | `ops/install-stable.sh` |
+| 9 | `acceptance` | Production health, token boundaries, website sign-up closed, CORS, module sync behind auth, Identity health; account-level acceptance (register, verify, sign in/out, reset, sync) is recorded in `docs/releases/` | `curl` + manual |
+| 10 | `recovery` | the verified backup and Neon restore point exist; the rollback commands for backend, database and Stable are recorded | — |
+
+### Environment isolation gates (Stable can never talk to Development)
+
+Stable 0.9.0 build 179 (2026-11-28, commit aa9d666) was built with `scripts/tauri.mjs` and the former
+`BILLIE_ALLOW_LOCAL_SERVERS=1` override instead of `release-build.sh`, so the shipped identifier embedded
+`localhost:3000/8100` and signed people into Development. Now:
+
+- **Build time** (`scripts/tauri.mjs`): a Stable build needs `BILLIE_RELEASE_BUILD=1`, which only
+  `release-build.sh` sets, and public https origins (no loopback, private, `.local`, tailnet, IP-literal or
+  `dev`/`staging`/`qa`/`test` hosts). The override is gone. Stable enables only the `default` capability and
+  removes `devUrl`, so the binary has no localhost address; the Dev-only `dev-local` capability opens
+  `localhost:3000` pages.
+- **Release pins** (`ops/release-targets.env`): `release-build.sh` and `install-stable.sh` accept only the
+  pinned Production API and Identity origins. An empty Identity origin blocks Stable.
+- **Artifact scans** (`ops/lib/stable-guard.sh`): the frontend build and every file in the bundle must not
+  contain `localhost:3000/8100/1420`, `127.0.0.1:3000/8100`, any `neon.tech` host, or a Development database
+  identifier; the binary's own `--billie-identity` report must name `com.billieweather.client`, a release
+  build, the release commit, no `devUrl`, and exactly the two Production origins. Installed Stable 179 fails
+  these checks.
+- **Run time** (`src-tauri/src/variant.rs`): a release Stable binary whose connect-src names a non-https or
+  local/private host stops before opening any window, database or keychain.
+- **Server side**: Production refuses unapproved databases at start-up (`billie:release:check`), Development
+  refuses the Production endpoint, and Production website sign-up is closed (accounts are created through
+  Identity, which requires an emailed code).
+
+### Migration rollback policy
+
+Application rollback does **not** roll the database back. Every pending migration is reviewed before release
+(`docs/releases/` records the review). Additive migrations are rolled forward: an older release keeps running
+on the newer schema, so the backend rollback is a redeploy of the previous commit. A database rollback is a
+restore from the Neon restore branch or the verified backup into an isolated target, reconciled before
+cutover — never `down` migrations by default (some are data migrations or empty).
+
+
 Two separate pipelines start from `main`:
 
 1. **Desktop app**: development → automated tests → release build → verified DMG →
@@ -15,7 +68,7 @@ Two separate pipelines start from `main`:
 | 2. Automated tests | `ops/doctor.sh --tests` | Rails, vitest, typecheck, cargo test, identity-api pytest, all on the isolated cluster |
 | 3. Native checks | `cargo test` (SQLite migrations on synthetic books in temporary directories: upgrade from the previous release's schema, failed migration, rollback) and a manual pass in the Dev app | no QA app or QA environment; evidence, if any, in `docs/audits/` |
 | 4. Version | bump `src-tauri/Cargo.toml` + `tauri.conf.json`; write `docs/releases/<version>.md`; commit on `main`; `git tag -a v<version>` | versions agree with the tag |
-| 5. Release build | `BILLIE_API_URL=… BILLIE_IDENTITY_URL=… ops/release-build.sh` | clean tree at a tag, tests pass, **two clean builds give the same executable**, identifier `com.billieweather.client` |
+| 5. Release build | `ops/release.sh stable-build <sha>` (servers from `ops/release-targets.env`) | clean tree at a tag, tests pass, **two clean builds give the same executable**, identifier `com.billieweather.client` |
 | 6. Verified DMG | (same script) `scripts/package.mjs` | manifest with signature facts and distribution blockers; `SHA256SUMS`; `compat.json` with database schema |
 | 7. Install | MacBook: `install-stable.sh --check`, then install | see MACBOOK_STABLE.md |
 

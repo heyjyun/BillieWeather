@@ -73,3 +73,22 @@ Web snapshot stays in `runtime/` until the next successful update.
 - Commit when work is complete and validated. The update job picks it up within seconds.
 - A migration that is not additive stops the automatic update. A person reviews it and runs
   `ops/dev-update.sh run --force` once it is safe for the Development database.
+
+## Recovery (since 2026-11-29)
+
+After the 2026-11-28 23:59 reboot Development took about 20 minutes to come back. Every tick exited silently
+because `runtime/current` had been deleted (fixed in e31d4f2). The launchd copy of the script was refreshed
+only after a successful update, so the fix did not reach the agent until a session ran one. The agent polled
+every 5 minutes with one fixed 90 s wait, and it restarted both services together.
+
+| Mechanism | What it covers | Target |
+| --- | --- | --- |
+| Supervisor per service (`dev-update.sh supervise`, inside tmux `billie-rails` / `billie-id`) | crash or exit of Rails or Identity: restarted at once, backoff 2 s doubling to 60 s (reset after 2 minutes up), stale Puma pid file cleared | seconds |
+| Duplicate protection | one supervisor per service (`run/<name>.lock`); a listener on the port from another snapshot is stopped; one from the same snapshot is waited on | — |
+| `tick` at login (`RunAtLoad`) and every 60 s, Standard priority | reboot, killed tmux server, a service that listens but stops answering: restarts only what is down, waits up to 120 s, then backs off 1, 2, 4, 8, 16 minutes and notifies | 60 s after login, 120 s after a failure |
+| Two locks | builds hold `lock.d` for minutes; service starts take `services.lock.d` for seconds, so recovery continues during a build | — |
+| `run` refreshes the launchd copy first | a fix to recovery reaches the agent with the next commit, even if that update fails | — |
+
+Every start, exit, restart and recovery time is appended to `~/.billieweather-dev/dev-update/logs/recovery.log`.
+`ops/dev-update.sh status` shows the supervisors, consecutive failures and the last recovery event. After
+changing the launchd template, run `ops/dev-update.sh install-agent` once.

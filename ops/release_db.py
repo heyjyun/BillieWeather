@@ -32,6 +32,7 @@ import sys
 import tempfile
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit, quote
 
+sys.dont_write_bytecode = True  # no ops/__pycache__ in the checkout
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from infrastructure import (OperationError, PG_BIN, PROD_DIRECT_HOST, PROD_PROJECT, call, pg, sql)  # noqa: E402
 

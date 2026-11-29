@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# The one entry point for a BillieWeather Production + Stable release. Every stage is a gate: it records
+# passed/failed with evidence in an audit folder, and refuses to run unless the stage before it passed for
+# the same commit. Credentials come from the signed-in Neon/Render CLIs and are never printed.
+#
+#   ops/release.sh <stage> <commit> [options]
+#
+#   preflight      commit is on origin/main; Render web on main with Auto-Deploy Off; pinned targets; tools
+#   backup         Production identity, owner-only (or --recipient GPG) backup with manifest
+#   rehearse       full restore of that backup into a disposable cluster + the exact migration procedure
+#   migrate        Neon restore point, marker, Rails migrations, runtime roles (needs --approval REF)
+#   deploy         Render manual deploy of <commit>, health, database identity, no-token 401
+#   identity       hosted Identity: https, /health, /v1/config (open registration, required email
+#                  verification, Postmark), CORS for the app, pinned in ops/release-targets.env
+#   stable-build   ops/release-build.sh at the release tag (Production origins only, isolation scans)
+#   install        ops/install-stable.sh --check, then install (backs up app + data first)
+#   acceptance     Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS
+#   recovery       records the rollback path for app, backend and database; verifies backups exist
+#   status <commit>   every gate's result for that commit
+#
+# Audit: ~/BillieWeather-Releases/audit/<commit>/gates.jsonl (+ one log per stage). No secrets.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+die() { printf 'release: %s\n' "$*" >&2; exit 1; }
+STAGES=(preflight backup rehearse migrate deploy identity stable-build install acceptance recovery)
+STAGE="${1:-}"; COMMIT="${2:-}"; shift 2 2>/dev/null || true
+[[ -n "$STAGE" ]] || { sed -n 2,24p "$0"; exit 2; }
+[[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || die "give the full 40-character release commit"
+git cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
+source ops/release-targets.env
+AUDIT="${BILLIE_RELEASE_AUDIT:-$HOME/BillieWeather-Releases/audit}/$COMMIT"
+mkdir -p "$AUDIT"; chmod 700 "$AUDIT" "$(dirname "$AUDIT")"
+GATES="$AUDIT/gates.jsonl"; touch "$GATES"
+BACKUPS="${BILLIE_RELEASE_BACKUPS:-$HOME/BillieWeather-Backups/production}"
+export PATH="/opt/homebrew/opt/postgresql@18/bin:$PATH"
+CA="$(mktemp -t billie-roots)"; trap 'rm -f "$CA"' EXIT
+security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain >"$CA"
+export SSL_CERT_FILE="$CA"
+
+record() {  # $1 stage $2 passed|failed $3 evidence (one line, no secrets)
+  printf '{"stage":"%s","result":"%s","at":"%s","operator":"%s","evidence":%s}\n' "$1" "$2" "$(date -u +%FT%TZ)" \
+    "$(id -un)@$(scutil --get LocalHostName 2>/dev/null || hostname -s)" "$(printf '%s' "$3" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')" >>"$GATES"
+}
+passed() { grep -q "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES"; }
+last_evidence() { grep "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES" | tail -1 | python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["evidence"])'; }
+require_previous() {
+  local i
+  for i in "${!STAGES[@]}"; do
+    if [[ "${STAGES[$i]}" == "$STAGE" ]]; then
+      (( i == 0 )) || passed "${STAGES[$((i - 1))]}" || die "gate '${STAGES[$((i - 1))]}' has not passed for ${COMMIT:0:12}"
+      return 0
+    fi
+  done
+  die "unknown stage $STAGE"
+}
+http() { curl -s -o /dev/null --max-time 90 -w '%{http_code}' "$@"; }
+run_stage() {  # runs the stage body, recording the result; output also kept in the stage log
+  local log="$AUDIT/$STAGE.log" evidence out code
+  out="$(mktemp -t billie-stage)"
+  echo "== $(date -u +%FT%TZ) $STAGE ${COMMIT:0:12}" >>"$log"
+  set +e; "stage_${STAGE//-/_}" >"$out" 2>&1; code=$?; set -e
+  cat "$out" | tee -a "$log"; evidence="$(grep -v '^\s*$' "$out" | tail -1)"; rm -f "$out"
+  if (( code == 0 )); then record "$STAGE" passed "$evidence"; echo "GATE $STAGE: PASSED — $evidence"
+  else record "$STAGE" failed "$evidence"; echo "GATE $STAGE: FAILED — $evidence (log $log)"; exit 1; fi
+}
+
+stage_preflight() {
+  git fetch -q origin main
+  git merge-base --is-ancestor "$COMMIT" origin/main || { echo "commit is not on origin/main (push main first)"; return 1; }
+  local service
+  service="$(render services -o json | python3 -c '
+import json,sys
+for i in json.load(sys.stdin):
+    s=i.get("service",i)
+    if s.get("id")==sys.argv[1]: print(s.get("autoDeployTrigger"), s.get("branch"), s.get("suspended")); break' "$BILLIE_PROD_RENDER_WEB")"
+  [[ "$service" == "off main not_suspended" ]] || { echo "Render web must be on main, Auto-Deploy off, not suspended (is: $service)"; return 1; }
+  for tool in neon render psql pg_dump uv bundle; do command -v "$tool" >/dev/null || { echo "missing $tool"; return 1; }; done
+  [[ "$(pg_dump --version | sed -E 's/[^0-9]*([0-9]+).*/\1/')" -ge 18 ]] || { echo "pg_dump must be 18+"; return 1; }
+  [[ "$BILLIE_PROD_API_URL" == https://* ]] || { echo "BILLIE_PROD_API_URL must be https"; return 1; }
+  local pending; pending="$(git ls-tree --name-only "$COMMIT" db/migrate/ | wc -l | tr -d ' ')"
+  echo "commit ${COMMIT:0:12} on origin/main ($(git log -1 --format=%s "$COMMIT" | cut -c1-60)); Render web on main, Auto-Deploy off; $pending Rails migration files; tools ok"
+}
+
+stage_backup() {
+  local file; file="$(python3 ops/release_db.py backup "$BACKUPS" ${BILLIE_BACKUP_RECIPIENT:+--recipient "$BILLIE_BACKUP_RECIPIENT"} | tail -1)"
+  [[ -f "$file" ]] || { echo "no backup file"; return 1; }
+  echo "$file"
+}
+
+stage_rehearse() {
+  local file; file="$(last_evidence backup)"
+  python3 ops/release_db.py verify-backup "$file"
+  python3 ops/release_db.py rehearse "$file" --commit "$COMMIT"
+  echo "verified and rehearsed: $file.verified.json, $file.rehearsal-${COMMIT:0:12}.json"
+}
+
+stage_migrate() {
+  local approval="${BILLIE_RELEASE_APPROVAL:-}" file; file="$(last_evidence backup)"
+  [[ -n "$approval" ]] || { echo "set BILLIE_RELEASE_APPROVAL to the owner's approval reference"; return 1; }
+  python3 ops/release_db.py migrate --commit "$COMMIT" --approval "$approval" --backup "$file"
+  echo "migrated: $file.production-${COMMIT:0:12}.json"
+}
+
+stage_deploy() {
+  [[ -n "${BILLIE_RELEASE_APPROVAL:-}" ]] || { echo "set BILLIE_RELEASE_APPROVAL"; return 1; }
+  # infrastructure.py verifies the Production pins read-only (owner URL from the Neon CLI, never printed).
+  DATABASE_URL_UNPOOLED="$(python3 -c 'import sys; sys.dont_write_bytecode=True; sys.path.insert(0,"ops"); import release_db; print(release_db.production_url())')" \
+    BILLIE_DB_ENV=production BILLIE_DB_HOST=ep-raspy-sound-bdlg3br7.c-8.us-east-2.aws.neon.tech BILLIE_DB_NAME=neondb \
+    BILLIE_DB_TARGET_ID=billieweather-production-sparkling-sun-34139417 \
+    python3 -B ops/infrastructure.py deploy "$COMMIT"
+  local up account
+  up="$(http "$BILLIE_PROD_API_URL/up")"; account="$(http "$BILLIE_PROD_API_URL/api/client/v1/account")"
+  [[ "$up" == 200 && "$account" == 401 ]] || { echo "after deploy: /up $up, /account $account"; return 1; }
+  local live; live="$(render deploys list "$BILLIE_PROD_RENDER_WEB" -o json | python3 -c 'import json,sys; d=[r.get("deploy",r) for r in json.load(sys.stdin)]; l=[x for x in d if x["status"]=="live"]; print(l[0]["commit"]["id"] if l else "")')"
+  [[ "$live" == "$COMMIT" ]] || { echo "Render live commit is $live"; return 1; }
+  echo "Render web live at ${COMMIT:0:12}; /up 200; /account without token 401"
+}
+
+stage_identity() {
+  [[ -n "$BILLIE_PROD_IDENTITY_URL" ]] || { echo "no Production Identity URL pinned in ops/release-targets.env"; return 1; }
+  [[ "$BILLIE_PROD_IDENTITY_URL" == https://* ]] || { echo "Identity must be https"; return 1; }
+  local health config cors
+  health="$(http "$BILLIE_PROD_IDENTITY_URL/health")"
+  config="$(curl -s --max-time 90 "$BILLIE_PROD_IDENTITY_URL/v1/config")"
+  cors="$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: tauri://localhost' -H 'Access-Control-Request-Method: POST' "$BILLIE_PROD_IDENTITY_URL/v1/registrations")"
+  python3 - "$config" <<'PY' || return 1
+import json, sys
+c = json.loads(sys.argv[1] or "{}")
+problems = [k for k, v in (("registration_open", True), ("email_verification", "required"), ("mail_delivery", "postmark")) if c.get(k) != v]
+if problems: print("Identity config not ready: " + ", ".join(problems)); sys.exit(1)
+PY
+  [[ "$health" == 200 && "$cors" =~ ^2 ]] || { echo "Identity /health $health, CORS preflight $cors"; return 1; }
+  echo "Identity $BILLIE_PROD_IDENTITY_URL: /health 200, registration open, email verification required, Postmark delivery, app CORS ok"
+}
+
+stage_stable_build() {
+  local tag; tag="$(git describe --tags --exact-match "$COMMIT" 2>/dev/null)" || { echo "tag the release commit (git tag -a v<version> $COMMIT)"; return 1; }
+  [[ "$(git rev-parse HEAD)" == "$COMMIT" ]] || { echo "check out the release commit in a clean tree before building (HEAD is $(git rev-parse --short HEAD))"; return 1; }
+  ops/release-build.sh
+  echo "Stable $tag built in ${BILLIE_RELEASE_DIR:-$HOME/BillieWeather-Releases}/${tag#v}"
+}
+
+stage_install() {
+  local tag dir; tag="$(git describe --tags --exact-match "$COMMIT")"; dir="${BILLIE_RELEASE_DIR:-$HOME/BillieWeather-Releases}/${tag#v}"
+  ops/install-stable.sh --check "$dir"
+  ops/install-stable.sh "$dir"
+  echo "installed Stable ${tag#v} from $dir"
+}
+
+stage_acceptance() {
+  local checks=() code
+  code="$(http "$BILLIE_PROD_API_URL/up")"; checks+=("api /up $code"); [[ "$code" == 200 ]] || { echo "${checks[*]}"; return 1; }
+  code="$(http "$BILLIE_PROD_API_URL/api/client/v1/account")"; checks+=("account no-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }
+  code="$(http -H 'Authorization: Bearer invalid-token' "$BILLIE_PROD_API_URL/api/client/v1/account")"; checks+=("account bad-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }
+  code="$(http "$BILLIE_PROD_API_URL/users/sign_up")"; checks+=("web sign-up $code"); [[ "$code" =~ ^30 ]] || { echo "${checks[*]} (website sign-up must be closed)"; return 1; }
+  code="$(http -X OPTIONS -H 'Origin: tauri://localhost' -H 'Access-Control-Request-Method: POST' "$BILLIE_PROD_API_URL/api/client/v1/session")"; checks+=("api CORS $code"); [[ "$code" =~ ^2 ]] || { echo "${checks[*]}"; return 1; }
+  code="$(http "$BILLIE_PROD_API_URL/api/client/v1/module_preferences")"; checks+=("module sync no-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }
+  if [[ -n "$BILLIE_PROD_IDENTITY_URL" ]]; then
+    code="$(http "$BILLIE_PROD_IDENTITY_URL/health")"; checks+=("identity /health $code"); [[ "$code" == 200 ]] || { echo "${checks[*]}"; return 1; }
+  else
+    checks+=("identity not deployed"); echo "${checks[*]}"; return 1
+  fi
+  echo "${checks[*]}; account-level acceptance (register, verify, sign in/out, reset, sync) is recorded separately in docs/releases"
+}
+
+stage_recovery() {
+  local file; file="$(last_evidence backup)"
+  [[ -f "$file" && -f "$file.verified.json" ]] || { echo "verified backup missing"; return 1; }
+  local previous; previous="$(render deploys list "$BILLIE_PROD_RENDER_WEB" -o json | python3 -c 'import json,sys,os; d=[r.get("deploy",r) for r in json.load(sys.stdin)]; c=os.environ["C"]; print(next((x["commit"]["id"] for x in d if x["status"] in ("deactivated",) and x["commit"]["id"]!=c), ""))' C="$COMMIT")"
+  echo "rollback: backend → ops/infrastructure.py rollback ${previous:-<previous live commit>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $file; Stable → ops/install-stable.sh --rollback"
+}
+
+case "$STAGE" in
+  status)
+    [[ -s "$GATES" ]] || { echo "no gates recorded for $COMMIT"; exit 0; }
+    python3 - "$GATES" <<'PY'
+import json, sys
+latest = {}
+for line in open(sys.argv[1]):
+    row = json.loads(line); latest[row["stage"]] = row
+for stage in ["preflight","backup","rehearse","migrate","deploy","identity","stable-build","install","acceptance","recovery"]:
+    row = latest.get(stage)
+    print(f"{stage:13} {row['result'] if row else 'not run':8} {row['at'] if row else '':21} {(row or {}).get('evidence','')[:110]}")
+PY
+    ;;
+  *) require_previous; run_stage ;;
+esac
