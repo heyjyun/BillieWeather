@@ -17,14 +17,25 @@ ja:
         adjustment: 残高調整
         ignored: 集計しない
       account_types:
-        checking: 普通預金
-        savings: 貯蓄
+        checking: 普通預金口座
+        savings: 貯蓄預金口座
         cash: 現金
-        payment_app: 決済アプリ・ウォレット
-        investment: 投資
-        receivable: 貸付金（受け取る予定のお金）
+        payment_app: デジタルウォレット
+        term_deposit: 定期預金
+        investment: 投資口座
+        receivable: 貸付金・債権
+        retirement: 退職金口座
         credit_card: クレジットカード
-        loan: ローン・借入
+        mortgage: 住宅ローン
+        auto_loan: 自動車ローン
+        personal_loan: 個人ローン
+        loan: その他の負債
+        other: その他の資産
+        custom: カスタム口座
+      account_groups:
+        liquid: 流動資産
+        financial: 金融資産
+        liabilities: 負債
         other: その他
       origins:
         import: 取り込んだ明細

@@ -45,10 +45,10 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
   const setStatus = (text: string) => setStatusState({ text, error: false });
   const setError = (text: string) => setStatusState({ text, error: true });
   // The open entry form is part of the draft, so it is still open (and filled in) after a mode switch.
-  const [form, setForm] = useDraftState<{ entry: EntryDetail | null; kind?: TransactionKind; prefill?: TransactionIntent["entryDraft"]; draftId?: string } | null>("transactions-page", "form", null);
+  const [form, setForm] = useDraftState<{ entry: EntryDetail | null; kind?: TransactionKind; prefill?: TransactionIntent["entryDraft"]; accountId?: number; draftId?: string } | null>("transactions-page", "form", null);
   const [requestedView, setView] = useState<View>(intent?.view ?? "list");
   const view: View = requestedView;
-  useEffect(() => { if (intent?.entryKind) setForm({ entry: null, kind: intent.entryKind, prefill: intent.entryDraft, draftId: intent.entryDraft ? randomId() : undefined }); }, [intent, setForm]);
+  useEffect(() => { if (intent?.entryKind) { const accountId = typeof preset?.accountId === "number" ? preset.accountId : undefined; setForm({ entry: null, kind: intent.entryKind, prefill: intent.entryDraft, accountId, draftId: intent.entryDraft || accountId ? randomId() : undefined }); } }, [intent, setForm]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [batchCategory, setBatchCategory] = useState("");
   const [batchText, setBatchText] = useState({ merchant: "", project: "", tag: "" });
@@ -148,7 +148,7 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
     </>
   );
   const formPanel = form && (
-    <EntryForm key={form.draftId ?? form.entry?.id ?? "new"} entry={form.entry} initialKind={form.kind} prefill={form.prefill} draftId={form.draftId} onCancel={() => setForm(null)} onDone={(message) => { setForm(null); setStatus(message); }} />
+    <EntryForm key={form.draftId ?? form.entry?.id ?? "new"} entry={form.entry} initialKind={form.kind} prefill={form.prefill} initialAccountId={form.accountId} draftId={form.draftId} onCancel={() => setForm(null)} onDone={(message) => { setForm(null); setStatus(message); }} />
   );
 
   if (view === "organize") return <>{heading}{statusLine}<OrganizePanel onClose={() => setView("list")} /></>;

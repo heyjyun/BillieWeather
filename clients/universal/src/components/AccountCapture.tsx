@@ -20,7 +20,7 @@ export function AccountCapture({ currency, manual, statement, suggestion }: { su
     if (!root.current) return;
     return mountCapture(root.current, {
       copy: copy[locale], types: m.ledger.accountTypes, add: copy[locale].ai, empty: !accounts.some(a => !a.archived && !a.unassigned),
-      currency, region, accounts, suggestion, id: randomId, manual: () => callbacks.current.manual(), statement: () => callbacks.current.statement(),
+      currency, region, accounts: accounts.map(a => ({ ...a, type: a.displayType })), suggestion, id: randomId, manual: () => callbacks.current.manual(), statement: () => callbacks.current.statement(),
       recognize: async file => {
         const { recognizeReceipt } = await import("../services/receipt");
         const result = await recognizeReceipt(new Uint8Array(await file.arrayBuffer()), file.name);

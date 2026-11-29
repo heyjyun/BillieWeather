@@ -12,6 +12,12 @@ module Finance
 
     VERSION = SCHEMA.fetch("version")
     ACCOUNT_TYPES = SCHEMA.fetch("account_types").keys.freeze
+    # Refined types stored next to a base type (account_subtype). A subtype never changes the base type's
+    # class, group or statement identity, so records without one keep their exact meaning.
+    ACCOUNT_SUBTYPES = SCHEMA.fetch("account_subtypes").transform_values { |v| v.fetch("base") }.freeze
+    # Display order: group => types (base or subtype) shown to people, in this order.
+    ACCOUNT_GROUPS = SCHEMA.fetch("account_groups").transform_values(&:freeze).freeze
+    DISPLAY_TYPES = ACCOUNT_GROUPS.values.flatten.freeze
     TRANSACTION_KINDS = SCHEMA.fetch("transaction_kinds").keys.freeze
     LINK_TYPES = SCHEMA.fetch("link_types").keys.freeze
     LINK_STATUSES = SCHEMA.fetch("link_statuses").freeze

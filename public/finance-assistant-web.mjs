@@ -81,7 +81,7 @@ function connect() {
   }
   for (const form of document.querySelectorAll("[data-manual-assistant]")) {
     const {copy, region} = JSON.parse(form.dataset.manualAssistant);
-    const type = form.querySelector("[name$='[account_type]']");
+    const type = form.querySelector("[name$='[display_type]'], [name$='[account_type]']");
     const label = form.querySelector("[data-amount-label]");
     const name = form.querySelector("[name$='[custom_name]']");
     const bank = form.querySelector("[name$='[bank_name]']");

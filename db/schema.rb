@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_001200) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_002000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -174,9 +174,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_001200) do
     t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
     t.boolean "balance_pending", default: false, null: false
     t.boolean "balance_snapshot", default: false, null: false
+    t.string "account_subtype"
     t.index ["id", "user_id"], name: "index_finance_bank_accounts_on_id_and_owner", unique: true
     t.index ["user_id", "identity_key"], name: "index_finance_bank_accounts_on_user_id_and_identity_key", unique: true
     t.index ["uuid"], name: "index_finance_bank_accounts_on_uuid", unique: true
+    t.check_constraint "account_subtype IS NULL OR account_subtype::text = 'term_deposit'::text AND account_type::text = 'savings'::text OR account_subtype::text = 'retirement'::text AND account_type::text = 'investment'::text OR account_subtype::text = 'mortgage'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'auto_loan'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'personal_loan'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'custom'::text AND account_type::text = 'other'::text", name: "finance_bank_accounts_subtype"
     t.check_constraint "account_type::text = ANY (ARRAY['checking'::character varying::text, 'savings'::character varying::text, 'cash'::character varying::text, 'payment_app'::character varying::text, 'investment'::character varying::text, 'receivable'::character varying::text, 'credit_card'::character varying::text, 'loan'::character varying::text, 'other'::character varying::text])", name: "finance_bank_accounts_type"
     t.check_constraint "due_day IS NULL OR due_day >= 1 AND due_day <= 31", name: "finance_bank_accounts_due_day"
     t.check_constraint "manual OR identity_key IS NOT NULL", name: "finance_bank_accounts_identity_or_manual"

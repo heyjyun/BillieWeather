@@ -18,13 +18,24 @@ ko:
         ignored: 집계 제외
       account_types:
         checking: 입출금 계좌
-        savings: 저축
+        savings: 저축 계좌
         cash: 현금
-        payment_app: 간편결제·지갑
-        investment: 투자
-        receivable: 받을 돈
+        payment_app: 디지털 지갑
+        term_deposit: 정기예금
+        investment: 투자 계좌
+        receivable: 받을 돈·채권
+        retirement: 퇴직연금 계좌
         credit_card: 신용카드
-        loan: 대출·부채
+        mortgage: 주택담보대출
+        auto_loan: 자동차 대출
+        personal_loan: 개인 대출
+        loan: 기타 부채
+        other: 기타 자산
+        custom: 사용자 지정 계좌
+      account_groups:
+        liquid: 유동자산
+        financial: 금융자산
+        liabilities: 부채
         other: 기타
       origins:
         import: 가져온 명세서

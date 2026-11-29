@@ -75,7 +75,7 @@ module Finance
     def attributes_for(row)
       raise Invalid unless row.is_a?(Hash) && (row.keys - FIELDS).empty? && row.values.all? { |v| v.is_a?(String) }
       name, type, currency, bank, suffix, amount, date = FIELDS.map { |key| row[key].to_s.strip }
-      raise Invalid unless name.length.between?(1, 60) && BankAccount::TYPES.include?(type) && currency == @currency
+      raise Invalid unless name.length.between?(1, 60) && BankAccount::DISPLAY_TYPES.include?(type) && currency == @currency
       raise Invalid unless bank.size <= 60 && (suffix.empty? || suffix.match?(/\A\d{4}\z/))
       raise Invalid unless date.empty? || date.match?(/\A\d{4}-\d{2}-\d{2}\z/)
       raise Invalid unless amount.empty? || amount.match?(/\A-?\d{1,12}(?:\.\d{1,2})?\z/)
@@ -84,10 +84,11 @@ module Finance
       today = Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date
       raise Invalid if day && day > today
       signed = amount.presence&.to_d
-      signed = -signed if signed && Domain.liability?(type)
+      base = BankAccount::SUBTYPES[type] || type
+      signed = -signed if signed && Domain.liability?(base)
       {name: name, custom_name: name, account_type: type, currency: currency, bank_name: bank.presence, last4: suffix.presence,
        balance_snapshot: signed.present? && date.present?, opening_balance: signed || 0, balance_pending: signed.nil?, opening_balance_on: day,
-       identity_key: BankAccount.statement_key(bank, suffix, type)}
+       identity_key: BankAccount.statement_key(bank, suffix, base)}
     rescue Date::Error
       raise Invalid
     end

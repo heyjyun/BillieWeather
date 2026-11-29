@@ -13,7 +13,8 @@ export const ledgerEn = {
   },
   nav: { accounts: "Accounts", planning: "Budgets & schedules", lists: "Merchants & tags" },
   kinds: { expense: "Expense", income: "Income", refund: "Refund", transfer: "Transfer", card_payment: "Card payment", opening_balance: "Opening balance", adjustment: "Balance adjustment", ignored: "Not counted" },
-  accountTypes: { checking: "Checking / debit", savings: "Savings", cash: "Cash", payment_app: "Payment app / wallet", investment: "Investment", receivable: "Money owed to me", credit_card: "Credit card", loan: "Loan / liability", other: "Other" },
+  accountTypes: { checking: "Checking accounts", savings: "Savings accounts", cash: "Cash", payment_app: "Digital wallets", term_deposit: "Term deposits", investment: "Investment accounts", receivable: "Receivables and debt claims", retirement: "Retirement accounts", credit_card: "Credit cards", mortgage: "Mortgages", auto_loan: "Auto loans", personal_loan: "Personal loans", loan: "Other liabilities", other: "Other assets", custom: "Custom accounts" },
+  accountGroups: { liquid: "Liquid assets", financial: "Financial assets", liabilities: "Liabilities", other: "Other" },
   common: { save: "Save", cancel: "Cancel", edit: "Edit", delete: "Delete", archive: "Archive", unarchive: "Restore", rename: "Rename", merge: "Merge into…", moveUp: "Move up", moveDown: "Move down", none: "None", optional: "optional", add: "Add", close: "Close", saving: "Saving…", saved: "Saved.", showArchived: "Show archived", entries: "{count} entries", confirmDelete: "Delete for good? This cannot be undone." },
   problems: {
     amount_required: "Enter an amount.", amount_zero: "The amount can't be zero.", amount_too_large: "That amount is too large.", amount_precision: "Use at most two decimal places.",

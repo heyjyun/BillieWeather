@@ -46,7 +46,7 @@ module Finance
         confirmed_on, confirmed_by = candidates.max_by { |date, by| [date, (by == "manual") ? 1 : 0] }
         {
           id: account.id.to_s, name: account.display_name, institution: account.bank_name.presence, last4: account.last4.presence,
-          type: account.account_type, liability: account.liability?, currency: currency_of(account),
+          type: account.display_type, liability: account.liability?, currency: currency_of(account),
           balance: (cents(amount) unless amount.nil?), archived: account.archived?, includeInNetWorth: account.include_in_net_worth,
           origin: account.manual? ? "manual" : "imported", confirmedOn: confirmed_on&.iso8601, confirmedBy: confirmed_by,
           lastEntryOn: last_entry[account.id]&.iso8601, statementDiffers: differs.key?(account.id),

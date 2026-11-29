@@ -1,5 +1,5 @@
 import type { Period } from "@billie/shared-types";
-import { nextOccurrence, type Frequency } from "@billie/finance-core";
+import { ACCOUNT_SUBTYPES, isAccountSubtype, nextOccurrence, type Frequency } from "@billie/finance-core";
 
 export const widgets = ["trend", "spending", "forecast", "accounts", "bills", "recent", "insight"] as const;
 export const metrics = [
@@ -160,8 +160,10 @@ export function buckets(days: Day[], p: Period, scale: Scale) {
 
 export function group(h: Holding): Group {
   if (h.liability) return "liabilities";
-  if (["checking", "savings", "cash", "payment_app"].includes(h.type)) return "liquid";
-  if (["investment", "receivable"].includes(h.type)) return "financial";
+  // A refined type (term deposit, retirement, ...) belongs to its base type's group.
+  const type = isAccountSubtype(h.type) ? ACCOUNT_SUBTYPES[h.type] : h.type;
+  if (["checking", "savings", "cash", "payment_app"].includes(type)) return "liquid";
+  if (["investment", "receivable"].includes(type)) return "financial";
   return "other";
 }
 function balance(rows: Holding[]) {

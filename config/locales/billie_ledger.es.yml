@@ -17,15 +17,26 @@ es:
         adjustment: Ajuste de saldo
         ignored: No contabilizado
       account_types:
-        checking: Cuenta corriente
-        savings: Ahorros
+        checking: Cuentas corrientes
+        savings: Cuentas de ahorro
         cash: Efectivo
-        payment_app: App de pagos / billetera
-        investment: Inversión
-        receivable: Dinero que te deben
-        credit_card: Tarjeta de crédito
-        loan: Préstamo / deuda
-        other: Otra
+        payment_app: Billeteras digitales
+        term_deposit: Depósitos a plazo
+        investment: Cuentas de inversión
+        receivable: Cuentas por cobrar y créditos
+        retirement: Cuentas de jubilación
+        credit_card: Tarjetas de crédito
+        mortgage: Hipotecas
+        auto_loan: Préstamos de auto
+        personal_loan: Préstamos personales
+        loan: Otros pasivos
+        other: Otros activos
+        custom: Cuentas personalizadas
+      account_groups:
+        liquid: Activos líquidos
+        financial: Activos financieros
+        liabilities: Pasivos
+        other: Otros
       origins:
         import: Extracto importado
         manual: Ingresado a mano

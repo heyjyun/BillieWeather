@@ -4,7 +4,7 @@ module Finance
   # edited, reordered, archived (history kept), deleted when nothing uses them, and set to the balance
   # the person sees with an adjustment entry.
   class AccountsController < BaseController
-    FIELDS = %w[custom_name name account_type opening_balance opening_balance_on credit_limit statement_day due_day include_in_net_worth note archived_at sort_order].freeze
+    FIELDS = %w[custom_name name account_type account_subtype opening_balance opening_balance_on credit_limit statement_day due_day include_in_net_worth note archived_at sort_order].freeze
 
     before_action :load_account, except: [:index, :new, :create, :reorder]
 
@@ -15,21 +15,21 @@ module Finance
       @balances = BankAccount.balances_for(current_user)
       @active = accounts.reject(&:archived?)
       @archived = accounts.select(&:archived?)
-      @groups = @active.group_by(&:account_type).sort_by { |type, _| BankAccount::TYPES.index(type) }
+      @groups = @active.group_by(&:display_type).sort_by { |type, _| BankAccount::DISPLAY_TYPES.index(type) }
       @net_worth = BankAccount.net_worth_for(current_user)
       @entry_counts = current_user.finance_transactions.live.group(:bank_account_id).count
       @table = AccountTableData.new(user: current_user, profile: @profile, today: finance_today)
     end
 
     def new
-      @account = current_user.finance_bank_accounts.new(manual: true, account_type: params[:type].presence_in(BankAccount::TYPES) || "cash",
+      @account = current_user.finance_bank_accounts.new(manual: true, display_type: params[:type].presence_in(BankAccount::DISPLAY_TYPES) || "cash",
         currency: @profile.currency, opening_balance_on: finance_today)
     end
 
     def create
       @account = current_user.finance_bank_accounts.new(account_params.merge(manual: true, currency: @profile.currency,
         sort_order: (current_user.finance_bank_accounts.maximum(:sort_order) || 0) + 1))
-      @account.name = @account.custom_name.presence || I18n.t("billie.ledger.account_types.#{@account.account_type}", default: "Account")
+      @account.name = @account.custom_name.presence || I18n.t("billie.ledger.account_types.#{@account.display_type}", default: "Account")
       @account.identity_key = BankAccount.statement_key(@account.bank_name, @account.last4, @account.account_type)
       if @account.save
         audit!("create", @account, {}, audit_values(@account, FIELDS))
@@ -73,7 +73,7 @@ module Finance
 
     # Moves an account one place up or down among the accounts of its type.
     def move
-      siblings = current_user.finance_bank_accounts.ordered.where(account_type: @account.account_type).to_a
+      siblings = current_user.finance_bank_accounts.ordered.where(account_type: @account.account_type).select { |a| a.display_type == @account.display_type }
       index = siblings.index(@account)
       other = siblings[(params[:direction] == "up") ? index - 1 : index + 1] if index
       if other && (params[:direction] != "up" || index.positive?)
@@ -146,13 +146,14 @@ module Finance
     end
 
     def account_params
-      permitted = params.require(:finance_bank_account).permit(:custom_name, :bank_name, :last4, :account_type, :opening_balance, :opening_balance_on, :credit_limit,
+      permitted = params.require(:finance_bank_account).permit(:custom_name, :bank_name, :last4, :account_type, :display_type, :opening_balance, :opening_balance_on, :credit_limit,
         :statement_day, :due_day, :include_in_net_worth, :note)
       if permitted.key?(:opening_balance) || action_name == "create"
         value = permitted[:opening_balance].to_s.delete(",").strip
         permitted[:balance_pending] = value.empty?
         # The assisted form asks for debt owed. Older callers still submit a signed ledger value.
-        type = permitted[:account_type] || @account&.account_type
+        type = permitted[:display_type].presence || permitted[:account_type] || @account&.account_type
+        type = BankAccount::SUBTYPES[type] || type
         if params[:amount_as_owed] == "1" && Domain.liability?(type) && value.match?(/\A-?\d+(?:\.\d{1,2})?\z/)
           value = (-BigDecimal(value)).to_s("F")
         end
