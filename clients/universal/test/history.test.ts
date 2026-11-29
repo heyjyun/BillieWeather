@@ -519,7 +519,13 @@ describe("upgrade from version 9", () => {
     const before = await withoutTree(sqljsDriver(db));
     migrate(db);
     const now = await open(db);
-    expect(await withoutTree(now.sql)).toEqual({ ...before, settings: [...(before.settings as string[]), JSON.stringify({ key: "category_seed", value: "legacy" })].sort() });
+    expect(await withoutTree(now.sql)).toEqual({
+      ...before,
+      fx_snapshots: [],
+      fx_currency_balances: [],
+      fx_transaction_evidence: [],
+      settings: [...(before.settings as string[]), JSON.stringify({ key: "category_seed", value: "legacy" })].sort(),
+    });
     // The nine old built-ins became ordinary categories with their legacy keys; nothing new was added.
     expect((await now.store.categoryRows()).map((row) => row.key).sort()).toEqual(["business", "food", "health", "housing", "income", "shopping", "transfers", "transport", "utilities"]);
     expect(await now.h.state()).toEqual({ undo: null, redo: null });

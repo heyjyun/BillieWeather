@@ -5,6 +5,7 @@ module Finance
         self.table_name = "finance_currency_balances"
         belongs_to :bank_account, class_name: "Finance::BankAccount"
         validates :currency, inclusion: {in: Registry::SELECTABLE}
+        validates :amount, :observed_on, presence: true
         validate do
           errors.add(:currency, :invalid) if currency == bank_account&.currency
           if amount && Registry::UNITS.key?(currency)

@@ -58,7 +58,22 @@ export function validateFxSnapshot(sheet: FxSnapshot): void {
 }
 
 // Takes the immutable, validated sheet downloaded from BillieWeather or its local cache.
+export interface FxTransactionQuote {
+  from: string;
+  to: string;
+  rate: string;
+  source: string;
+  on: string;
+}
+
+export interface FxEvidence {
+  settlement?: FxTransactionQuote | null;
+  confirmed?: FxTransactionQuote | null;
+}
+
 export interface FxConversion {
+  transaction_rate?: FxTransactionQuote;
+  reference_leg?: FxConversion;
   original_amount: string | null;
   original_currency: string | null;
   converted_currency: string;
@@ -78,7 +93,7 @@ export interface FxConversion {
   provider?: string;
 }
 
-export function convertFx(amount: string | null, from: string | null, to: string, on: string, sheet: FxSnapshot | null): FxConversion {
+export function convertFx(amount: string | null, from: string | null, to: string, on: string, sheet: FxSnapshot | null, evidence?: FxEvidence): FxConversion {
   const original = {original_amount: amount, original_currency: from, converted_currency: to, valuation_on: on};
   const missing = (warning: string) => ({ ...original, converted_amount: null, warnings: [warning] });
   const day = dateValue(on);
@@ -86,6 +101,23 @@ export function convertFx(amount: string | null, from: string | null, to: string
   if (!from || !Object.hasOwn(units, from) || !Object.hasOwn(units, to)) return missing("unsupported_currency");
   const [n, d] = decimal(amount);
   if (from === to) return {...original, converted_amount: fixed(n, d, units[to]), rate: "1", rate_type: "identity", freshness: "not_applicable", warnings: []};
+  for (const kind of ["settlement", "confirmed"] as const) {
+    const quote = evidence?.[kind];
+    if (!quote || quote.from !== from || !Object.hasOwn(units, quote.to)) continue;
+    if (quote.to !== to && !(sheet?.rates[quote.to] && sheet.rates[to])) continue;
+    if (quote.on !== on || typeof quote.source !== "string" || !quote.source.trim()) return missing("invalid_transaction_rate");
+    let rate: [bigint, bigint];
+    try { rate = decimal(quote.rate); } catch { return missing("invalid_transaction_rate"); }
+    if (rate[0] <= 0n) return missing("invalid_transaction_rate");
+    if (quote.to === to) return {...original, converted_amount: fixed(n * rate[0], d * rate[1], units[to]), rate: quote.rate,
+      rate_type: kind, effective_on: on, provider: quote.source, freshness: "transaction", warnings: []};
+    const leg = convertFx("1", quote.to, to, on, sheet);
+    if (leg.converted_amount === null || !leg.source_leg || !leg.target_leg) return missing("missing_rate");
+    const [sn, sd] = decimal(leg.source_leg), [tn, td] = decimal(leg.target_leg);
+    const numerator = rate[0] * tn * sd, denominator = rate[1] * td * sn;
+    return {...leg, ...original, converted_amount: fixed(n * numerator, d * denominator, units[to]),
+      rate: fixed(numerator, denominator, 20), rate_type: kind + "_and_reference", transaction_rate: quote, reference_leg: leg};
+  }
   if (!sheet || sheet.effective_on > on || !sheet.rates[from] || !sheet.rates[to]) return missing("missing_rate");
   const [sourceN, sourceD] = decimal(sheet.rates[from]);
   const [targetN, targetD] = decimal(sheet.rates[to]);

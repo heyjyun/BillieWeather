@@ -1506,10 +1506,11 @@ export class LedgerStore {
 
   /** Entries for the pure domain functions (live and trashed; trashed are marked deleted). */
   async ledgerEntries(): Promise<DenominatedEntry[]> {
-    const rows = await this.db.select<Row>(`SELECT t.id, t.account_id, t.booked_on, t.amount_cents, t.kind, t.category, t.excluded, t.deleted_at, COALESCE(NULLIF(t.currency,''),s.currency,a.currency) AS source_currency, m.name AS merchant, p.name AS project,
+    const rows = await this.db.select<Row>(`SELECT t.id, t.account_id, t.booked_on, t.amount_cents, t.kind, t.category, t.excluded, t.deleted_at, CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS source_currency, e.settlement, e.confirmed, m.name AS merchant, p.name AS project,
         (SELECT group_concat(g.name, char(31)) FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id = t.id) AS tag_names
-      FROM transactions t LEFT JOIN statements s ON s.id=t.statement_id LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id`);
+      FROM transactions t LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id`);
     return rows.map((row) => ({
+      fx: {settlement: row.settlement ? JSON.parse(String(row.settlement)) : null, confirmed: row.confirmed ? JSON.parse(String(row.confirmed)) : null},
       currency: str(row.source_currency), id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: Number(row.amount_cents),
       kind: (isTransactionKind(row.kind) ? row.kind : "expense") as TransactionKind, category: String(row.category), excluded: Number(row.excluded) === 1, deleted: row.deleted_at !== null,
       merchant: str(row.merchant), project: str(row.project), tags: row.tag_names ? String(row.tag_names).split("\u001f") : [],

@@ -6,6 +6,7 @@ import { importFile } from "../src/services/importFile";
 import initSqlJs from "sql.js";
 import { sqljsDriver } from "../src/services/sqljsDriver";
 import { FinanceStore } from "../src/services/store";
+import { createBackup, restoreInto } from "../src/services/backup";
 
 const web = (overrides: Partial<WebData> = {}): WebData => ({
   currency: "USD",
@@ -159,7 +160,9 @@ describe("syncFromWeb (network)", () => {
       if (path === "") return json({ currency: "USD", version, statement_count: 1, transaction_count: 1 });
       if (path === "/statements") return json({ statements: [{ id: 7, filename: "w.csv", currency: "USD", sha256: "e".repeat(64), transaction_count: 1, closing_balance: "10.50", closing_balance_on: "2026-01-31", imported_at: "2026-02-01T00:00:00Z" }] });
       if (path === "/rules") return json({ rules: [] });
-      if (path.startsWith("/transactions")) return json({ transactions: [{ id: 70, statement_id: 7, booked_on: "2026-01-05", description: "WEB SHOP", amount: "-12.5", category: "Shopping", tax_review: false, excluded: false }], next_after_id: null });
+      if (path.startsWith("/transactions")) return json({ transactions: [{ id: 70, statement_id: 7, booked_on: "2026-01-05", description: "WEB SHOP", amount: "-12.5", source_currency: "EUR",
+        confirmed_fx: {from: "EUR", to: "USD", rate: "1.50", on: "2026-01-05", source: "User confirmation"},
+        settlement_fx: {from: "EUR", to: "USD", rate: "1.25", on: "2026-01-05", source: "Bank settlement"}, category: "Shopping", tax_review: false, excluded: false }], next_after_id: null });
       return new Response("{}", { status: 404 });
     });
     return calls;
@@ -170,7 +173,8 @@ describe("syncFromWeb (network)", () => {
     const { store } = await newStore();
     const calls = fakeServer("v1");
     expect(await syncFromWeb(store, "tok")).toMatchObject({ status: "updated", result: { statementsAdded: 1, transactionsAdded: 1 } });
-    expect((await store.transactions())[0]).toMatchObject({ description: "WEB SHOP", amountCents: -1250 });
+    expect((await store.transactions())[0]).toMatchObject({ description: "WEB SHOP", amountCents: -1250, sourceCurrency: "EUR" });
+    expect(await store.ledger.report("month", {}, null, "USD")).toMatchObject({missing: 0, expenseMinor: 1562});
     const downloaded = calls.length;
     expect(await syncFromWeb(store, "tok")).toEqual({ status: "upToDate" });
     expect(calls.length).toBe(downloaded + 1); // only the version check
@@ -181,6 +185,27 @@ describe("syncFromWeb (network)", () => {
       expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok");
     }
     expect((await store.webSyncSettings()).version).toBe("v1");
+  });
+
+  it("retains settlement evidence across partial downloads and a backup restore", async () => {
+    const {store, db} = await newStore();
+    const target = await newStore();
+    try {
+      const data = web();
+      const entry = data.transactions[1];
+      entry.sourceCurrency = "EUR";
+      entry.fx = {settlement: {from:"EUR", to:"USD", on:entry.bookedOn, rate:"1.5", source:"Settlement"}};
+      await store.applyWebData(data);
+      entry.fx = {};
+      await store.applyWebData(data);
+      const backup = await createBackup(sqljsDriver(db));
+      expect(backup.manifest.rows.fx_transaction_evidence).toBe(1);
+      await restoreInto(sqljsDriver(target.db), backup);
+      expect(await target.store.ledger.report("month", {}, null, "USD")).toMatchObject({missing:0, expenseMinor:1674});
+    } finally {
+      db.close();
+      target.db.close();
+    }
   });
 
   it("does nothing at all when website download is turned off", async () => {

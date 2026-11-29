@@ -47,6 +47,10 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
   test "dated currency pockets and transfers preserve signed amounts, fee and user ownership" do
     source = account("CNY", "720")
     target = account("USD", "0")
+    assert_no_difference("Finance::Fx::Portfolio::Pocket.count") do
+      post pocket_finance_fx_path, params: {account_id: source.id, pocket: {currency: "EUR", amount: "", observed_on: @day}}
+      assert_response :unprocessable_entity
+    end
     post pocket_finance_fx_path, params: {account_id: source.id, pocket: {currency: "EUR", amount: "8", observed_on: @day}}
     assert_response :redirect
     ledger = Finance::Ledger.new(@user)

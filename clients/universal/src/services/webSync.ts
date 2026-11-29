@@ -2,7 +2,7 @@
 // it can be copied into this device's database. Only GET requests and never a request body;
 // nothing on this device is uploaded (enforced by test/privacy.test.ts).
 import type { Category, Currency, MerchantRule } from "@billie/shared-types";
-import { decimalToCents } from "@billie/finance-core";
+import { decimalToCents, type FxTransactionQuote } from "@billie/finance-core";
 import { API_ORIGIN, AccountError } from "./account";
 import type { FinanceStore, WebCategory, WebData, WebSyncResult } from "./store";
 
@@ -43,11 +43,12 @@ export async function fetchWebData(token: string, knownSummary?: Summary): Promi
   const transactions: WebData["transactions"] = [];
   let afterId = 0;
   for (let page = 0; page < 500; page += 1) {
-    const body = await get<{ transactions: Array<{ id: number; statement_id: number; booked_on: string; description: string; original_description?: string; kind?: string; amount: string; category: Category; tax_review: boolean; excluded: boolean }>; next_after_id: number | null }>(`/transactions?after_id=${afterId}`, token);
+    const body = await get<{ transactions: Array<{ id: number; statement_id: number; booked_on: string; description: string; original_description?: string; kind?: string; source_currency?: string | null; settlement_fx?: FxTransactionQuote | null; confirmed_fx?: FxTransactionQuote | null; amount: string; category: Category; tax_review: boolean; excluded: boolean }>; next_after_id: number | null }>(`/transactions?after_id=${afterId}`, token);
     for (const row of body.transactions) {
       if (!Number.isSafeInteger(row.id) || row.id <= (transactions.at(-1)?.remoteId ?? 0)) throw new AccountError("unknown");
       transactions.push({ remoteId: row.id, remoteStatementId: row.statement_id, bookedOn: row.booked_on, description: row.description,
         amountCents: decimalToCents(row.amount), category: row.category, taxReview: row.tax_review, excluded: row.excluded,
+        sourceCurrency: row.source_currency, fx: {settlement: row.settlement_fx, confirmed: row.confirmed_fx},
         kind: row.kind, originalDescription: row.original_description });
     }
     if (!body.next_after_id) break;
