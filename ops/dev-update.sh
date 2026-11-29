@@ -47,6 +47,22 @@ cwd_of() { lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1; 
 dev_running() { pgrep -f "BillieWeather Dev.app/Contents/MacOS/" >/dev/null 2>&1; }
 embeds() { [[ -n "$2" ]] && grep -aqF "$2" "$1/Contents/MacOS/billieweather" 2>/dev/null; }   # Rust packs literals: search bytes
 all_but_newest() { sort | awk -v k="$1" '{a[NR]=$0} END {for (i = 1; i <= NR - k; i++) print a[i]}'; }
+snapshots() { local d; for d in "$RUNTIMES"/*; do [[ -d "$d" && ! -L "$d" ]] && echo "$d"; done; return 0; }   # never the current link
+current_runtime() {  # prints the deployed snapshot; recreates runtime/current from the deployed state if it is missing
+  local rt d; rt="$(readlink "$RUNTIMES/current" 2>/dev/null || true)"
+  if [[ -n "$rt" && -d "$rt" ]]; then echo "$rt"; return 0; fi
+  d="$(state deployed)"; [[ "$d" =~ ^[0-9a-f]{40}$ ]] || return 1
+  rt="$RUNTIMES/${d:0:12}"; [[ -d "$rt" && "$(cat "$rt/REVISION" 2>/dev/null)" == "$d" ]] || return 1
+  ln -sfn "$rt" "$RUNTIMES/current.new" && mv -fh "$RUNTIMES/current.new" "$RUNTIMES/current"
+  say "runtime/current was missing; relinked to deployed snapshot ${rt##*/}" >&2
+  echo "$rt"
+}
+refresh_agent_copy() {  # launchd runs a copy outside ~/Documents; keep it identical to the committed script
+  local bin="$BASE/bin/dev-update.sh" src; src="$(git -C "$REPO" show "$SHA:ops/dev-update.sh" 2>/dev/null)" || return 0
+  [[ -f "$bin" ]] && [[ "$(cat "$bin")" == "$src" ]] && return 0
+  mkdir -p "$BASE/bin"; printf '%s\n' "$src" >"$bin.new" && chmod 700 "$bin.new" && mv -f "$bin.new" "$bin"
+  say "refreshed the launchd copy of dev-update.sh from ${SHA:0:12}"
+}
 
 FAIL_STAGE=""
 fail() {  # $1 stage, $2 reason — keeps the last working build and services
@@ -221,6 +237,7 @@ run() {
   local short="${SHA:0:12}" rt="$RUNTIMES/${SHA:0:12}"
   if [[ "$force" != --force ]]; then
     if [[ "$(state deployed)" == "$SHA" && "$(plist "$DEST" CFBundleVersion)" == "$BUILD" || "$(state deployed)" == "$SHA" && -n "$(state staged-build)" ]]; then
+      current_runtime >/dev/null || true
       if healthy "$rt"; then exit 0; fi
       say "services for $short are down; restarting"; start_services "$rt"; healthy "$rt" || fail services "services for $short do not come up"; exit 0
     fi
@@ -228,7 +245,7 @@ run() {
   fi
   LOG="$LOGS/$(date +%Y%m%d-%H%M%S)-$short.log"; exec > >(tee -a "$LOG") 2>&1
   say "updating Development to main $short (build $BUILD)"
-  local prev; prev="$(readlink "$RUNTIMES/current" 2>/dev/null || true)"
+  local prev; prev="$(current_runtime 2>/dev/null || true)"
 
   # 1. snapshot
   rm -rf "$rt.partial"; mkdir -p "$rt.partial"
@@ -261,7 +278,11 @@ run() {
   # 6. install
   install_app "$built" "$SHA" "$BUILD"
   setstate deployed "$SHA"; setstate failed-sha ""; setstate failed-reason ""
-  ls -1d "$RUNTIMES"/*/ 2>/dev/null | sed 's:/$::' | grep -v -e "$rt\$" -e "${prev:-NONE}\$" | while read -r d; do rm -rf "$d"; done || true
+  # Keep the new and previous snapshots. snapshots() never lists the runtime/current symlink: a `*/` glob
+  # matched it, and removing it left `tick` with nothing to restart after a crash or reboot.
+  snapshots | grep -vxF -e "$rt" -e "${prev:-NONE}" | while read -r d; do rm -rf "$d"; done || true
+  [[ "$(readlink "$RUNTIMES/current")" == "$rt" ]] || fail services "runtime/current does not point at $rt after cleanup"
+  refresh_agent_copy
   say "Development is at $short: Web from $rt, Dev.app build $BUILD"
   [[ -n "$(state staged-build)" ]] || notify "Updated to build $BUILD" "Development Web and BillieWeather Dev run commit ${SHA:0:8}."
   again
@@ -270,10 +291,10 @@ run() {
 tick() {  # no repository access: only the deployed snapshot and staged bundle
   acquire
   finish_staged
-  local rt; rt="$(readlink "$RUNTIMES/current" 2>/dev/null || true)"
-  [[ -n "$rt" && -d "$rt" ]] || exit 0
+  local rt; LOG="$LOGS/agent.log"
+  rt="$(current_runtime)" || { say "no deployed snapshot to restart (runtime/current and deployed state do not match a snapshot); waiting for the next commit or 'run --force'"; exit 0; }
   healthy "$rt" && exit 0
-  SHA="$(cat "$rt/REVISION" 2>/dev/null)"; LOG="$LOGS/agent.log"
+  SHA="$(cat "$rt/REVISION" 2>/dev/null)"
   say "Development services are down; restarting from ${rt##*/}"; start_services "$rt"
   healthy "$rt" || fail services "services for ${rt##*/} do not come up after a restart"
 }
@@ -282,6 +303,7 @@ status() {
   local d; d="$(state deployed)"
   echo "committed main:     $(git -C "$REPO" rev-parse refs/heads/main) (build $(git -C "$REPO" rev-list --count refs/heads/main))"
   echo "deployed:           ${d:-none}"
+  echo "runtime/current:    $(readlink "$RUNTIMES/current" 2>/dev/null || echo 'MISSING (tick relinks it from the deployed state)')"
   echo "Dev.app:            build $(plist "$DEST" CFBundleVersion), embeds deployed commit: $(embeds "$DEST" "$d" && echo yes || echo no)"
   echo "staged install:     $(state staged-build | sed 's/^$/none/')"
   echo "Web :3000:          $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/up 2>/dev/null || echo down) from $(cwd_of "$(pid_on 3000)" 2>/dev/null)"
