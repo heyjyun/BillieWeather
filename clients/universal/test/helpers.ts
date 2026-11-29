@@ -100,7 +100,11 @@ export async function openInShell(label: string): Promise<void> {
   const { act, fireEvent, screen, waitFor, within } = await import("@testing-library/react");
   const navigation = await screen.findByRole("navigation");
   const sidebar = within(navigation);
-  const click = async (element: HTMLElement) => act(async () => { fireEvent.click(element); });
+  const click = async (element: HTMLElement) => {
+    await act(async () => { fireEvent.click(element); });
+    // A sidebar, library or tab click can load a workspace on demand.
+    await act(() => vi.dynamicImportSettled());
+  };
   const direct = sidebar.queryByRole("button", { name: label });
   if (direct) {
     await click(direct);
@@ -123,12 +127,8 @@ export async function openInShell(label: string): Promise<void> {
     await click(sidebar.getByRole("button", { name: route[0] }));
     steps = route.slice(1);
   }
-  for (const step of steps) {
-    // The preceding click can start a lazy workspace import. Let React render it before finding the next control.
-    await act(() => vi.dynamicImportSettled());
-    // The shell's tabs precede the page, so the first match is the tab.
-    await click((await screen.findAllByRole("button", { name: step }))[0]);
-  }
+  // The shell's tabs precede the page, so the first match is the tab.
+  for (const step of steps) await click((await screen.findAllByRole("button", { name: step }))[0]);
 }
 
 /**
