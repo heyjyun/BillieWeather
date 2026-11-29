@@ -13,6 +13,8 @@
 # State lives in the shared git directory (one copy for every worktree), never in the tree:
 #   $(git rev-parse --git-common-dir)/billie-coordination/{claims.tsv,git.lock.d/}
 set -euo pipefail
+# Paths are given relative to where the command runs; claims and commits store them repo-relative.
+PREFIX="$(git rev-parse --show-prefix 2>/dev/null || true)"
 cd "$(dirname "$0")/.."
 die() { printf 'main-commit: %s\n' "$*" >&2; exit 1; }
 
@@ -37,7 +39,12 @@ acquire() {  # $1 owner — mkdir is atomic; a lock whose holder process is gone
   trap 'rm -rf "$LOCK"' EXIT
 }
 
-norm() { local p="${1#./}"; echo "${p%/}"; }
+norm() {
+  local p="$1" top
+  if [[ "$p" == /* ]]; then top="$(pwd -P)/"; p="${p#"$top"}"; else p="$PREFIX${p#./}"; fi
+  while [[ "$p" == *"/./"* ]]; do p="${p/\/.\//\/}"; done
+  echo "${p%/}"
+}
 overlaps() { [[ "$1" == "$2" || "$1" == "$2"/* || "$2" == "$1"/* ]]; }
 holder() {  # $1 path, $2 owner → prints a conflicting claim's owner, if any
   local p c o
@@ -91,6 +98,7 @@ case "$cmd" in
     [[ "${1:-}" == -m && -n "${2:-}" ]] || die "usage: commit <owner> -m <message> <path>..."
     msg="$2"; shift 2; (( $# )) || die "name the exact paths to commit; whole-tree commits are refused"
     acquire "$owner"; on_main
+    set -- $(for p in "$@"; do norm "$p"; done)
     for p in "$@"; do
       h="$(holder "$p" "$owner")"; [[ -z "$h" ]] || die "$p is claimed by $h — not committing another session's work"
       case "$(norm "$p")" in
