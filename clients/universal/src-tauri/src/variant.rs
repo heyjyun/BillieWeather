@@ -204,10 +204,10 @@ mod tests {
     #[test]
     fn the_shipped_app_connects_only_to_public_https_servers() {
         let sources = |extra: &[&str]| -> Vec<String> { IPC_SOURCES.iter().chain(extra).map(|s| s.to_string()).collect() };
-        let prod = ["https://web-68wd.onrender.com", "https://billieweather-identity-api.onrender.com"];
+        let prod = ["https://api.billieweather.example.org", "https://identity.billieweather.example.org"];
         assert_eq!(stable_origin_refusal(PRODUCTION_IDENTIFIER, &sources(&prod)), None);
         for bad in ["http://localhost:3000", "https://localhost:8100", "https://127.0.0.1", "https://[::1]:8100", "https://mini.local",
-            "https://mini.tail1.ts.net", "http://web-68wd.onrender.com", "*"] {
+            "https://mini.tail1.ts.net", "http://api.billieweather.example.org", "*"] {
             assert!(stable_origin_refusal(PRODUCTION_IDENTIFIER, &sources(&[prod[0], bad])).is_some(), "{bad}");
         }
         assert_eq!(stable_origin_refusal(DEV, &sources(&["http://localhost:3000", "http://localhost:8100"])), None);
