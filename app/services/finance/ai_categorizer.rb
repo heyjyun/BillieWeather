@@ -3,9 +3,10 @@ require "net/http"
 require "timeout"
 
 module Finance
-  # "Categorize with AI": asks OpenAI (Responses API, structured JSON output, store: false) to
-  # pick a category for Uncategorized transactions. Uses the same openai credentials as
-  # Finance::InsightGenerator.
+  # "Categorize with AI": asks the person's chosen AI provider (Ai::Gateway; BillieWeather AI by
+  # default: OpenAI Responses API, structured JSON output, store: false) to pick a category for
+  # Uncategorized transactions. Merchant rules and categories a person chose are applied before
+  # this and never sent (execution hierarchy, docs/architecture/ai-runtime.md §7).
   #
   # What is sent: for each distinct merchant, a cleaned description (digit runs such as card,
   # reference and phone numbers removed, at most 80 characters) and whether money came in or
@@ -17,9 +18,9 @@ module Finance
     class Error < StandardError
       attr_reader :code
 
-      def initialize(code)
+      def initialize(code, message = nil)
         @code = code
-        super(I18n.t("billie.categories.ai_errors.#{code}"))
+        super(message || I18n.t("billie.categories.ai_errors.#{code}", default: I18n.t("billie.ai.errors.#{code}", default: code.to_s.humanize)))
       end
     end
 
@@ -59,9 +60,9 @@ module Finance
       text.match?(/\p{L}{2,}/) ? text : nil
     end
 
-    def self.available? = InsightGenerator.ai_available?
+    def self.available?(user = nil) = user ? Ai::Router.available?(user, Ai::Tasks::CATEGORIZE) : Ai::Managed.configured?
 
-    def self.service_name = InsightGenerator.ai_service_name
+    def self.service_name(user = nil) = Ai::Router.service_name(user, Ai::Tasks::CATEGORIZE)
 
     # The leaf name of a category reference ("Food & dining › Groceries" -> "Groceries").
     def self.leaf(reference)
@@ -78,8 +79,8 @@ module Finance
 
     # Asks the AI about the given items. items: [{key:, text:, direction: "in"/"out"}].
     # Returns {key => category name} for the keys it could place (never "Uncategorized").
-    def self.suggest(items:, categories:)
-      suggest_with_proposals(items: items, categories: categories, legacy: true)[:assignments]
+    def self.suggest(items:, categories:, user:)
+      suggest_with_proposals(items: items, categories: categories, legacy: true, user: user)[:assignments]
     end
 
     # Like `suggest`, plus proposed new subcategories. `categories`: names or full paths. With
@@ -87,8 +88,8 @@ module Finance
     # `income_names`: categories only for money in (default: the Income tree by path).
     # `existing_names`: every name already in use (a proposal may not reuse one).
     # Returns {assignments: {key => name}, proposals: [{parent:, name:, keys: [...]}]}.
-    def self.suggest_with_proposals(items:, categories:, legacy: false, income_names: nil, existing_names: nil)
-      raise Error, :not_configured unless available?
+    def self.suggest_with_proposals(items:, categories:, user:, legacy: false, income_names: nil, existing_names: nil)
+      raise Error, :not_configured unless available?(user)
       return {assignments: {}, proposals: []} if items.empty?
 
       allowed = legacy ? offered_categories(categories) : Array(categories).uniq
@@ -102,19 +103,13 @@ module Finance
       end
       income = (income_names || allowed.select { |ref| ref.split(SEPARATOR.strip).first.to_s.strip == "Income" }.map { |ref| leaf(ref) }).to_set
       taken = (Array(existing_names) + by_reference.values).map(&:downcase).to_set
-      payload = {
-        model: InsightGenerator.model,
-        store: false,
-        max_output_tokens: 8000,
-        instructions: INSTRUCTIONS,
-        input: [{role: "user", content: JSON.generate(categories: allowed, items: items.map { |item| item.slice(:key, :text, :direction) })}],
-        text: {format: {type: "json_schema", name: "billie_categories", strict: true, schema: schema(allowed)}}
-      }
-      effort = InsightGenerator.reasoning_effort
-      payload[:reasoning] = {effort: effort} if effort.present?
+      request = Ai::Request.new(task: Ai::Tasks::CATEGORIZE, max_output_tokens: 8000, timeout: 45, instructions: INSTRUCTIONS,
+        messages: [{role: "user", content: JSON.generate(categories: allowed, items: items.map { |item| item.slice(:key, :text, :direction) })}],
+        schema: {name: "billie_categories", schema: schema(allowed)})
 
       directions = items.to_h { |item| [item[:key], item[:direction]] }
-      answer = parse(request(payload))
+      text, provider = run(user, request)
+      answer = parse(text)
       assignments = answer[:assignments].each_with_object({}) do |entry, result|
         key = entry["key"]
         category = by_reference[entry["category"]]
@@ -135,7 +130,7 @@ module Finance
         proposals << {parent: parent, name: name, keys: keys}
         break if proposals.length >= MAX_PROPOSALS
       end
-      {assignments: assignments, proposals: proposals}
+      {assignments: assignments, proposals: proposals, provider: (provider == "billieweather") ? "openai" : provider}
     end
 
     def self.schema(allowed)
@@ -166,36 +161,20 @@ module Finance
       }
     end
 
-    def self.request(payload)
-      endpoint = InsightGenerator::ENDPOINT
-      http_request = Net::HTTP::Post.new(endpoint)
-      http_request["Authorization"] = "Bearer #{InsightGenerator.api_key}"
-      http_request["Content-Type"] = "application/json"
-      http_request.body = JSON.generate(payload)
-      http = Net::HTTP.new(endpoint.host, endpoint.port)
-      http.use_ssl = true
-      http.open_timeout = 5
-      http.read_timeout = 45
-      http.write_timeout = 5
-      http.max_retries = 0
-      response = Timeout.timeout(50) { http.request(http_request) }
-      raise Error, :auth_failed if response.code == "401"
-      raise Error, :quota if %w[402 429].include?(response.code)
-      raise Error, :failed unless response.is_a?(Net::HTTPSuccess)
-      response
-    rescue Timeout::Error, SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::HTTPError
-      raise Error, :unavailable
+    def self.run(user, request)
+      response = Ai::Gateway.complete(user: user, request: request).response
+      raise Error, :invalid_result unless response.completed?
+      [response.text, response.provider.presence || "openai"]
+    rescue Ai::Error => error
+      code = {auth_failed: :auth_failed, quota: :quota, rate_limited: :quota, unavailable: :unavailable, timeout: :unavailable,
+              not_configured: :not_configured, invalid_result: :invalid_result, sensitive_content: :unavailable}[error.code]
+      raise Error.new(code) if code
+      raise Error.new(error.code, error.message) if %i[blocked_by_policy limit_reached consent_required].include?(error.code)
+      raise Error, :failed
     end
 
-    def self.parse(response)
-      raw = response.body.to_s
-      raise Error, :invalid_result if raw.bytesize > MAX_RESPONSE_BYTES
-      result = JSON.parse(raw)
-      raise Error, :invalid_result unless result.is_a?(Hash) && result["status"] == "completed" && result["output"].is_a?(Array)
-      text = result["output"].filter_map do |output|
-        next unless output.is_a?(Hash) && output["type"] == "message" && output["content"].is_a?(Array)
-        output["content"].filter_map { |part| part["text"] if part.is_a?(Hash) && part["type"] == "output_text" && part["text"].is_a?(String) }
-      end.join
+    def self.parse(text)
+      raise Error, :invalid_result if text.bytesize > MAX_RESPONSE_BYTES
       parsed = JSON.parse(text)
       assignments = parsed["assignments"]
       proposals = parsed["proposals"] || []
@@ -205,7 +184,7 @@ module Finance
     rescue JSON::ParserError, TypeError, NoMethodError
       raise Error, :invalid_result
     end
-    private_class_method :schema, :request, :parse
+    private_class_method :schema, :run, :parse
 
     # Starts a run for this person unless one started less than COOLDOWN ago. Raises Error(:wait).
     def self.claim_run!(user)
@@ -226,7 +205,7 @@ module Finance
     # Proposed new subcategories are stored as pending Finance::CategoryProposal rows (never created).
     def call
       raise Error, :consent_required unless @consent
-      raise Error, :not_configured unless self.class.available?
+      raise Error, :not_configured unless self.class.available?(@user)
 
       groups = uncategorized_groups
       raise Error, :nothing_to_do if groups.empty?
@@ -235,7 +214,7 @@ module Finance
       batch = groups.first(MAX_ITEMS)
       items = batch.each_with_index.map { |group, index| {key: (index + 1).to_s, text: group[:text], direction: group[:direction]} }
       tree = CategoryTree.new(@user)
-      result = self.class.suggest_with_proposals(items: items, categories: offered_paths(tree), income_names: tree.income_names, existing_names: tree.names)
+      result = self.class.suggest_with_proposals(items: items, categories: offered_paths(tree), user: @user, income_names: tree.income_names, existing_names: tree.names)
       suggestions = result[:assignments]
 
       assignments = batch.each_with_index.filter_map do |group, index|
@@ -245,7 +224,7 @@ module Finance
       # One audited batch (actor "ai", action "ai_apply"), all or nothing, undoable from the
       # operation log or the Categories page. Never overwrites a category a person chose or
       # locked (invariant I-16): Ledger#apply_ai_categories only touches automatic rows.
-      applied = Ledger.new(@user).apply_ai_categories(assignments, model: "openai")
+      applied = Ledger.new(@user).apply_ai_categories(assignments, model: result[:provider] || "openai")
       proposals = store_proposals(result[:proposals], batch)
       Result.new(updated: applied[:updated], sent: items.length, remaining: [groups.length - batch.length, 0].max, batch_id: applied[:batch_id],
         proposals: proposals)

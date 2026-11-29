@@ -1,7 +1,7 @@
 module Finance
   class InsightsController < BaseController
-    skip_before_action :load_finance_profile, only: :chat
-    rate_limit to: 10, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: :chat,
+    skip_before_action :load_finance_profile, only: [:chat, :agent]
+    rate_limit to: 10, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: [:chat, :agent],
       with: -> { render json: {error: I18n.t("billie.insight_chat.errors.rate_limited")}, status: :too_many_requests }
 
     def show
@@ -39,13 +39,33 @@ module Finance
       render json: {error: error.message}, status: :unprocessable_entity
     end
 
+    # Requires the same consent as Ask Billie. Tool results come from BillieWeather's own services;
+    # write tools return previews only (Ai::Tools), which the browser confirms via commands#execute.
+    def agent
+      return render json: {error: I18n.t("billie.insight_chat.errors.consent_required")}, status: :unprocessable_entity unless params[:consent].to_s == "1"
+      raw = params[:messages]
+      messages = raw.is_a?(Array) ? raw.last(InsightChat::MAX_TURNS).filter_map { |message| message.permit(:role, :content).to_h if message.is_a?(ActionController::Parameters) } : []
+      messages = messages.select { |message| %w[user assistant].include?(message["role"]) && message["content"].to_s.strip.present? && message["content"].to_s.length <= InsightChat::MAX_MESSAGE_LENGTH }
+      return render json: {error: I18n.t("billie.insight_chat.errors.invalid_question")}, status: :unprocessable_entity unless messages.last&.dig("role") == "user"
+      currency = Profile.find_by(user_id: current_user.id)&.currency || "USD"
+      executor = SmartCommand::Executor.new(user: current_user, urls: {pages: Hash.new(finance_dashboard_path), transactions: ->(filters) { finance_transactions_path(filters) }},
+        money: ->(amount) { helpers.finance_money(amount, currency) }, category_label: ->(name) { DefaultCategories.label(name) })
+      language = InsightGenerator::OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")
+      result = Ai::Agent.new(user: current_user, tools: Ai::Tools.new(user: current_user, executor: executor), messages: messages,
+        locale_instruction: "Reply in #{language} unless the person writes in another language.").run
+      render json: {answer: result.text.first(InsightChat::MAX_ANSWER_LENGTH), provider: result.provider_name,
+                    proposals: result.proposals.map { |proposal| proposal.slice(:plan, :summary, :action) }}
+    rescue Ai::Error => error
+      render json: {error: error.message, code: error.code}, status: :unprocessable_entity
+    end
+
     private
 
     def load_insights
       @snapshot = Snapshot.new(user: current_user).to_h
       @insight = current_user.finance_insights.general.latest_first.first
       @insight_stale = insight_stale?(@insight)
-      @ai_available = InsightGenerator.ai_available?
+      @ai_available = InsightGenerator.ai_available?(current_user)
     end
   end
 end

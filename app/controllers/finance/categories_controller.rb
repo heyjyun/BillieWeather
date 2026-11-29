@@ -221,7 +221,7 @@ module Finance
       end
       @proposals = current_user.finance_category_proposals.pending.order(:id).to_a
       @missing_suggestions = @tree.missing_defaults.length
-      @ai_available = AiCategorizer.available?
+      @ai_available = AiCategorizer.available?(current_user)
     end
   end
 end

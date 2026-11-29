@@ -26,6 +26,11 @@
       <p><%= t("billie.community.admin.home_community") %></p>
       <small><%= t("billie.community.admin.home_counts", members: @founding_member_count, patrons: @patron_count, viewers: @viewer_count) %></small>
     <% end %>
+    <%= link_to admin_ai_catalog_path, class: "bw-panel bw-admin-home-card" do %>
+      <span class="bw-feature-icon"><%= finance_icon "insights", size: 22 %></span>
+      <h2><%= t("billie.ai.admin.title") %></h2>
+      <p><%= t("billie.ai.admin.intro") %></p>
+    <% end %>
     <%= link_to admin_payment_methods_path, class: "bw-panel bw-admin-home-card" do %>
       <span class="bw-feature-icon"><%= finance_icon "qr", size: 22 %></span>
       <h2><%= t("billie.community.nav.payment_methods") %></h2>

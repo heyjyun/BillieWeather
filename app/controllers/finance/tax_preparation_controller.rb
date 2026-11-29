@@ -29,7 +29,7 @@ module Finance
       @tax_insight_stale = insight_stale?(@tax_insight)
       # The general analysis may include a tax checklist; show it until Billie prepares a dedicated one.
       @insight = current_user.finance_insights.general.latest_first.first
-      @ai_available = InsightGenerator.ai_available?
+      @ai_available = InsightGenerator.ai_available?(current_user)
     end
   end
 end

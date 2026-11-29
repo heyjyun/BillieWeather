@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_002000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -83,6 +83,107 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_002000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["addressable_type", "addressable_id"], name: "index_addresses_on_addressable"
+  end
+
+  create_table "ai_connections", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "provider", null: false
+    t.string "label"
+    t.string "base_url"
+    t.string "model"
+    t.text "secret"
+    t.string "status", default: "unverified", null: false
+    t.jsonb "capabilities", default: {}, null: false
+    t.datetime "data_sharing_consented_at"
+    t.datetime "last_verified_at"
+    t.string "last_error"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "provider"], name: "index_ai_connections_on_user_id_and_provider"
+    t.index ["user_id"], name: "index_ai_connections_on_user_id"
+  end
+
+  create_table "ai_model_prices", force: :cascade do |t|
+    t.string "provider", null: false
+    t.string "model", null: false
+    t.bigint "input_micros_per_mtok", default: 0, null: false
+    t.bigint "output_micros_per_mtok", default: 0, null: false
+    t.boolean "managed", default: false, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider", "model"], name: "index_ai_model_prices_on_provider_and_model", unique: true
+  end
+
+  create_table "ai_plans", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.integer "price_cents"
+    t.string "currency", default: "USD", null: false
+    t.string "interval", default: "month", null: false
+    t.bigint "monthly_token_allowance"
+    t.integer "monthly_request_allowance"
+    t.bigint "monthly_cost_cap_micros"
+    t.integer "requests_per_minute"
+    t.jsonb "allowed_models", default: [], null: false
+    t.jsonb "routing", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_ai_plans_on_key", unique: true
+  end
+
+  create_table "ai_preferences", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.bigint "default_connection_id"
+    t.string "default_model"
+    t.jsonb "task_overrides", default: {}, null: false
+    t.jsonb "fallbacks", default: [], null: false
+    t.boolean "managed_ai_enabled", default: true, null: false
+    t.boolean "local_only", default: false, null: false
+    t.boolean "allow_cloud", default: true, null: false
+    t.boolean "automatic_selection", default: false, null: false
+    t.bigint "monthly_token_limit"
+    t.bigint "monthly_spend_limit_micros"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_ai_preferences_on_user_id", unique: true
+  end
+
+  create_table "ai_subscriptions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "plan_key", null: false
+    t.string "status", default: "active", null: false
+    t.string "billing_provider", default: "none", null: false
+    t.string "external_reference"
+    t.datetime "current_period_start"
+    t.datetime "current_period_end"
+    t.boolean "cancel_at_period_end", default: false, null: false
+    t.datetime "canceled_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_ai_subscriptions_on_user_id", unique: true
+  end
+
+  create_table "ai_usage_events", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.bigint "connection_id"
+    t.string "route", null: false
+    t.string "provider", null: false
+    t.string "model"
+    t.string "task", null: false
+    t.string "status", null: false
+    t.string "error_code"
+    t.integer "input_tokens", default: 0, null: false
+    t.integer "output_tokens", default: 0, null: false
+    t.bigint "cost_micros", default: 0, null: false
+    t.boolean "billable_to_billieweather", default: false, null: false
+    t.integer "duration_ms"
+    t.jsonb "tool_calls", default: [], null: false
+    t.datetime "created_at", null: false
+    t.index ["user_id", "created_at"], name: "index_ai_usage_events_on_user_id_and_created_at"
   end
 
   create_table "community_honors", force: :cascade do |t|
@@ -1024,6 +1125,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_002000) do
   add_foreign_key "account_onboarding_invitation_lists", "teams"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "ai_connections", "users"
+  add_foreign_key "ai_preferences", "users"
+  add_foreign_key "ai_subscriptions", "users"
+  add_foreign_key "ai_usage_events", "users"
   add_foreign_key "community_honors", "users", column: "granted_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", column: "revoked_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", on_delete: :cascade

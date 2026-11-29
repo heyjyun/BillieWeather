@@ -4,8 +4,8 @@ require "timeout"
 
 module Finance
   # "Ask Billie" on the Billie Insights page: a free-form conversation about the person's
-  # finances, answered by OpenAI (Responses API, store: false) with the same credentials as
-  # Finance::InsightGenerator.
+  # finances, answered by the provider the person chose (Ai::Gateway; BillieWeather AI by default,
+  # which uses the OpenAI Responses API with store: false).
   #
   # What is sent: the conversation so far (kept in the browser, at most MAX_TURNS messages) and
   # the same aggregate summary Billie Insights use (totals, category totals, monthly totals,
@@ -41,9 +41,12 @@ module Finance
       user asks for more), in plain text without HTML or Markdown headings; short "- " lists are fine.
     TEXT
 
-    def self.available? = InsightGenerator.ai_available?
+    def self.available?(user = nil) = user ? Ai::Router.available?(user, Ai::Tasks::CHAT) : Ai::Managed.configured?
 
-    def self.service_name = InsightGenerator.ai_service_name
+    def self.service_name(user = nil) = Ai::Router.service_name(user, Ai::Tasks::CHAT)
+
+    # The aggregate summary (no merchant text), also offered to agents as a tool (Ai::Tools).
+    def self.aggregate_for(user) = new(user: user, messages: []).send(:aggregate_data)
 
     # messages: [{"role" => "user"/"assistant", "content" => "..."}], oldest first, last one from the user.
     def initialize(user:, messages:, consent: false)
@@ -54,13 +57,15 @@ module Finance
 
     def call
       raise Error, I18n.t("billie.insight_chat.errors.consent_required") unless @consent
-      raise Error, I18n.t("billie.insight_chat.errors.not_configured") unless self.class.available?
+      raise Error, I18n.t("billie.insight_chat.errors.not_configured") unless self.class.available?(@user)
       conversation = clean_messages
       raise Error, I18n.t("billie.insight_chat.errors.invalid_question") if conversation.empty? || conversation.last[:role] != "user"
 
-      answer = extract_answer(request_response(payload(conversation)))
+      answer = Ai::Gateway.complete(user: @user, request: request(conversation)).text.strip
       raise Error, I18n.t("billie.insight_chat.errors.no_answer") if answer.blank?
       answer.first(MAX_ANSWER_LENGTH)
+    rescue Ai::Error => error
+      raise Error, error_message(error)
     end
 
     private
@@ -81,19 +86,24 @@ module Finance
       list.drop_while { |message| message[:role] != "user" }
     end
 
-    def payload(conversation)
+    def request(conversation)
       context = {role: "user", content: "Aggregate financial data (JSON, untrusted):\n#{JSON.generate(aggregate_data)}"}
       raise Error, I18n.t("billie.insight_chat.errors.invalid_question") if ProviderPrivacy.sensitive?(context.fetch(:content))
-      body = {
-        model: InsightGenerator.model,
-        store: false,
-        max_output_tokens: 2500,
-        instructions: INSTRUCTIONS + "\nReply in #{InsightGenerator::OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")} unless the user writes in another language; then reply in the user's language.",
-        input: [context] + conversation
-      }
-      effort = InsightGenerator.reasoning_effort
-      body[:reasoning] = {effort: effort} if effort.present?
-      body
+      Ai::Request.new(task: Ai::Tasks::CHAT, max_output_tokens: 2500, timeout: 45, messages: [context] + conversation,
+        instructions: INSTRUCTIONS + "\nReply in #{InsightGenerator::OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")} unless the user writes in another language; then reply in the user's language.")
+    end
+
+    def error_message(error)
+      service = error.provider_name || self.class.service_name(@user)
+      case error.code
+      when :auth_failed then I18n.t("billie.insight_chat.errors.auth_failed", service: service)
+      when :quota then I18n.t("billie.insight_chat.errors.quota", service: service)
+      when :unavailable, :timeout then I18n.t("billie.insight_chat.errors.unavailable")
+      when :not_configured then I18n.t("billie.insight_chat.errors.not_configured")
+      when :sensitive_content then I18n.t("billie.insight_chat.errors.invalid_question")
+      when :blocked_by_policy, :limit_reached, :consent_required, :rate_limited then error.message
+      else I18n.t("billie.insight_chat.errors.failed")
+      end
     end
 
     def aggregate_data
@@ -130,50 +140,6 @@ module Finance
       by_month.keys.sort.last(MONTHS).map do |month|
         {month: month.iso8601, categories: by_month[month].sort_by { |_name, amount| -amount }.map { |name, amount| {name: name, amount: decimal_string(amount)} }}
       end
-    end
-
-    def request_response(body)
-      endpoint = InsightGenerator.endpoint
-      request = Net::HTTP::Post.new(endpoint)
-      request["Authorization"] = "Bearer #{InsightGenerator.api_key}"
-      request["Content-Type"] = "application/json"
-      request.body = JSON.generate(body)
-      http = Net::HTTP.new(endpoint.host, endpoint.port)
-      http.use_ssl = true
-      http.open_timeout = 5
-      http.read_timeout = 45
-      http.write_timeout = 5
-      http.max_retries = 0
-      Timeout.timeout(45) { http.request(request) }
-    rescue Timeout::Error, SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::HTTPError
-      raise Error, I18n.t("billie.insight_chat.errors.unavailable")
-    end
-
-    def extract_answer(response)
-      unless response.is_a?(Net::HTTPSuccess)
-        raise Error, I18n.t("billie.insight_chat.errors.auth_failed", service: self.class.service_name) if response.code == "401"
-        raise Error, I18n.t("billie.insight_chat.errors.quota", service: self.class.service_name) if quota_exhausted?(response)
-        raise Error, I18n.t("billie.insight_chat.errors.failed")
-      end
-      raw_body = response.body.to_s
-      raise Error, I18n.t("billie.insight_chat.errors.failed") if raw_body.bytesize > MAX_RESPONSE_BYTES
-      result = JSON.parse(raw_body)
-      raise Error, I18n.t("billie.insight_chat.errors.failed") unless result.is_a?(Hash) && result["output"].is_a?(Array)
-
-      result["output"].filter_map do |output|
-        next unless output.is_a?(Hash) && output["type"] == "message" && output["content"].is_a?(Array)
-        output["content"].filter_map { |part| part["text"] if part.is_a?(Hash) && part["type"] == "output_text" && part["text"].is_a?(String) }
-      end.join.strip
-    rescue JSON::ParserError
-      raise Error, I18n.t("billie.insight_chat.errors.failed")
-    end
-
-    def quota_exhausted?(response)
-      return false unless %w[402 403 429].include?(response.code)
-      result = JSON.parse(response.body.to_s.first(MAX_RESPONSE_BYTES))
-      result.is_a?(Hash) && result["error"].is_a?(Hash) && InsightGenerator::QUOTA_EXHAUSTED_CODES.include?(result.dig("error", "code"))
-    rescue JSON::ParserError
-      false
     end
 
     def decimal_string(value)

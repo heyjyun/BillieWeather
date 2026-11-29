@@ -1,0 +1,57 @@
+<% content_for :title, t("billie.ai.admin.title") %>
+<div class="bw-page-heading"><div>
+  <span class="bw-eyebrow"><%= t("billie.community.admin.eyebrow") %></span>
+  <h1><%= t("billie.ai.admin.title") %></h1>
+  <p><%= t("billie.ai.admin.intro") %></p>
+</div></div>
+<div class="bw-settings-stack bw-admin-stack">
+  <section class="bw-panel" aria-labelledby="ai-admin-status">
+    <h2 id="ai-admin-status"><%= t("billie.ai.admin.status") %></h2>
+    <p>
+      <span class="bw-badge <%= @managed_configured ? "" : "bw-badge-review" %>"><%= @managed_configured ? t("billie.ai.status.ready") : t("billie.ai.status.not_configured") %></span>
+      <span class="bw-badge bw-badge-review"><%= t("billie.ai.admin.billing", provider: @billing.key) %></span>
+    </p>
+    <p class="bw-caption"><%= t("billie.ai.settings.billing_inactive") %></p>
+  </section>
+  <% @plans.each do |plan| %>
+    <section class="bw-panel" id="ai-plan-<%= plan.key %>" aria-labelledby="ai-plan-<%= plan.key %>-heading">
+      <h2 id="ai-plan-<%= plan.key %>-heading"><%= plan.name %> <small class="bw-muted"><%= plan.key %></small></h2>
+      <%= form_with scope: :plan, url: admin_ai_plan_path(plan.key), method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
+        <div class="bw-field"><%= form.label :name, t("billie.ai.settings.label"), for: "plan-name-#{plan.key}" %><%= form.text_field :name, value: plan.name, id: "plan-name-#{plan.key}" %></div>
+        <label class="bw-checkbox-inline"><%= form.check_box :active, {checked: plan.active, id: "plan-active-#{plan.key}"}, "1", "0" %><span><%= t("billie.ai.admin.active") %></span></label>
+        <% %i[price_cents monthly_token_allowance monthly_request_allowance monthly_cost_cap_micros requests_per_minute].each do |field| %>
+          <div class="bw-field"><%= form.label field, t("billie.ai.admin.#{field}"), for: "plan-#{field}-#{plan.key}" %><%= form.number_field field, value: plan.public_send(field), min: 0, step: 1, id: "plan-#{field}-#{plan.key}" %></div>
+        <% end %>
+        <div class="bw-field"><%= form.label :currency, t("billie.ai.admin.currency"), for: "plan-currency-#{plan.key}" %><%= form.text_field :currency, value: plan.currency, maxlength: 3, id: "plan-currency-#{plan.key}" %></div>
+        <div class="bw-field"><%= form.label :allowed_models, t("billie.ai.admin.allowed_models"), for: "plan-models-#{plan.key}" %><%= form.text_field :allowed_models, value: Array(plan.allowed_models).join(", "), id: "plan-models-#{plan.key}" %></div>
+        <div class="bw-field"><%= form.label :routing, t("billie.ai.admin.routing"), for: "plan-routing-#{plan.key}" %><%= form.text_area :routing, value: plan.routing.map { |task, model| "#{task}=#{model}" }.join("\n"), rows: 3, id: "plan-routing-#{plan.key}" %><small><%= Ai::Tasks::ALL.join(", ") %></small></div>
+        <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-dark bw-button-small" %>
+      <% end %>
+    </section>
+  <% end %>
+  <section class="bw-panel" aria-labelledby="ai-admin-prices">
+    <h2 id="ai-admin-prices"><%= t("billie.ai.admin.prices") %></h2>
+    <% if @prices.any? %>
+      <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie.ai.settings.col_provider") %></th><th><%= t("billie.ai.settings.model") %></th><th><%= t("billie.ai.admin.input_price") %></th><th><%= t("billie.ai.admin.output_price") %></th><th><%= t("billie.ai.admin.managed") %></th></tr></thead><tbody>
+        <% @prices.each do |price| %><tr><td><%= price.provider %></td><td><%= price.model %></td><td><%= price.input_micros_per_mtok %></td><td><%= price.output_micros_per_mtok %></td><td><%= price.managed ? "✓" : "" %><%= " · #{t("billie.ai.admin.inactive")}" unless price.active %></td></tr><% end %>
+      </tbody></table></div>
+    <% end %>
+    <%= form_with scope: :price, url: admin_ai_prices_path, method: :post, data: {turbo: false}, class: "bw-form" do |form| %>
+      <div class="bw-field"><%= form.label :provider, t("billie.ai.settings.col_provider"), for: "price-provider" %><%= form.text_field :provider, required: true, id: "price-provider", placeholder: "openai" %></div>
+      <div class="bw-field"><%= form.label :model, t("billie.ai.settings.model"), for: "price-model" %><%= form.text_field :model, required: true, id: "price-model" %></div>
+      <div class="bw-field"><%= form.label :input_micros_per_mtok, t("billie.ai.admin.input_price"), for: "price-input" %><%= form.number_field :input_micros_per_mtok, min: 0, step: 1, id: "price-input" %></div>
+      <div class="bw-field"><%= form.label :output_micros_per_mtok, t("billie.ai.admin.output_price"), for: "price-output" %><%= form.number_field :output_micros_per_mtok, min: 0, step: 1, id: "price-output" %></div>
+      <label class="bw-checkbox-inline"><%= form.check_box :managed, {id: "price-managed"}, "1", "0" %><span><%= t("billie.ai.admin.managed") %></span></label>
+      <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-dark bw-button-small" %>
+    <% end %>
+  </section>
+  <section class="bw-panel" aria-labelledby="ai-admin-grant">
+    <h2 id="ai-admin-grant"><%= t("billie.ai.admin.grant") %></h2>
+    <p class="bw-caption"><%= t("billie.ai.admin.grant_help") %></p>
+    <%= form_with url: admin_ai_grant_path, method: :post, data: {turbo: false}, class: "bw-form" do |form| %>
+      <div class="bw-field"><%= form.label :user_id, t("billie.ai.admin.user_id"), for: "grant-user" %><%= form.number_field :user_id, required: true, min: 1, id: "grant-user" %></div>
+      <div class="bw-field"><%= form.label :plan_key, t("billie.ai.admin.plan"), for: "grant-plan" %><%= form.select :plan_key, @plans.map { |plan| [plan.name, plan.key] }, {}, id: "grant-plan" %></div>
+      <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-dark bw-button-small" %>
+    <% end %>
+  </section>
+</div>

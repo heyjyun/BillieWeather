@@ -1,0 +1,185 @@
+es:
+  billie:
+    ai:
+      errors:
+        not_configured: No hay ningún proveedor de IA configurado para esto.
+        unsupported: Este proveedor de IA no admite esa función.
+        consent_required: Primero acepta compartir datos con este proveedor de IA en Ajustes.
+        blocked_by_policy: Tus permisos de IA en Ajustes no permiten este proveedor.
+        limit_reached: Se alcanzó el límite mensual de IA.
+        rate_limited: Demasiadas solicitudes de IA. Espera un minuto y vuelve a intentarlo.
+        quota: El proveedor de IA no tiene crédito o alcanzó su límite de uso.
+        auth_failed: El proveedor de IA rechazó las credenciales.
+        unavailable: No se pudo contactar con el proveedor de IA.
+        timeout: El proveedor de IA tardó demasiado en responder.
+        cancelled: Se canceló la solicitud de IA.
+        invalid_result: El proveedor de IA devolvió una respuesta inesperada.
+        sensitive_content: La solicitud parecía contener una contraseña o un número de cuenta, así que no se envió.
+        invalid_endpoint: "Esta dirección no se puede usar. Los endpoints públicos necesitan HTTPS; las direcciones locales solo funcionan cuando BillieWeather se ejecuta en tu propio ordenador."
+        failed: La solicitud de IA falló.
+        billing_unavailable: Los planes de BillieWeather AI aún no están a la venta. No se cobró nada.
+      availability:
+        available: Disponible
+        experimental: Experimental
+        unavailable: No disponible
+      status:
+        ready: Listo
+        not_configured: No configurado en este servidor
+      reasons:
+        chatgpt: OpenAI solo permite que las apps aprobadas cobren solicitudes a un plan de ChatGPT, y BillieWeather no está aprobada. Nunca se te pide la contraseña de ChatGPT.
+        claude: Anthropic no permite que otras apps inicien sesión con una cuenta de Claude.ai ni usen las credenciales de un plan de Claude.
+        codex: Codex solo se puede conectar mediante el inicio de sesión de ChatGPT, para el que BillieWeather no está aprobada.
+        openclaw: Tu propio OpenClaw Gateway con su endpoint compatible con OpenAI activado, solo en este ordenador o en tu red privada.
+      families:
+        subscription: Suscripción de IA
+        api_key: Tu propia clave de API
+        local: Se ejecuta en tu ordenador
+        agent: Gateway de agentes
+      connection_status:
+        unverified: Sin probar
+        active: Conectado
+        error: Problema
+        revoked: Revocado
+      features:
+        structured_output: respuestas estructuradas
+        tool_calls: herramientas
+        streaming: streaming
+      tasks:
+        chat: Pregunta a Billie
+        insights: Análisis y preparación de impuestos
+        categorize: Categorizar con IA
+        agent: Agente Billie
+        verify: Prueba de conexión
+      renewal:
+        free: Gratis
+        ends_at_period_end: Termina al final del periodo
+        ended: Finalizado
+        active: Se renueva automáticamente
+        trialing: Prueba
+        past_due: Pago vencido
+        canceled: Cancelado
+        expired: Caducado
+      event_status:
+        ok: Completado
+        error: Falló
+        blocked: No permitido
+      capabilities:
+        financial_query: Preguntas financieras
+        classification: Clasificación de transacciones
+        deduplication: Detección de duplicados
+        statement_import: Importación de estados de cuenta
+        receipts: Procesamiento de recibos
+        reconciliation: Conciliación de cuentas
+        audit: Auditoría financiera
+        forecast: Previsión de flujo de caja
+        budgets: Análisis de presupuesto
+        recurring: Transacciones recurrentes
+        reporting: Informes financieros
+        tax: Ayuda con la preparación de impuestos
+        memory: Memoria financiera y reglas
+        settings: Ajustes
+      capability_status:
+        tool: Los agentes pueden usar esto. Los cambios solo se proponen y tú los confirmas.
+        app: Disponible en BillieWeather. Los agentes aún no pueden usar esto.
+      settings:
+        accounts_title: Cuentas de IA conectadas
+        accounts_subtitle: Conecta tus suscripciones de IA existentes o proveedores de API, o usa el servicio de IA gestionado de BillieWeather.
+        optional_notice: La IA es opcional. Todo en BillieWeather funciona sin una cuenta de IA.
+        managed_body: IA premium de BillieWeather. No necesitas una cuenta de IA.
+        current_plan: "Plan: %{plan}"
+        view_plans: Planes y uso
+        use_instead: "Usa %{name} en su lugar."
+        local_hosted_unavailable: La IA local solo se puede usar cuando BillieWeather se ejecuta en tu propio ordenador.
+        connect: Conectar
+        label: Nombre
+        base_url: Dirección del endpoint
+        model: Modelo
+        gateway_token: Token del Gateway
+        api_key: Clave de API
+        secret_help: Se guarda cifrada y nunca se vuelve a mostrar. Déjala en blanco para conservar la clave guardada.
+        optional_key: Clave de API (opcional)
+        consent: Acepto que BillieWeather envíe a %{name} los datos mínimos descritos abajo cuando use funciones de IA con este proveedor.
+        consent_missing: El intercambio de datos aún no está aprobado
+        models_found:
+          one: "Se encontró %{count} modelo"
+          other: "Se encontraron %{count} modelos"
+        test: Probar
+        revoke: Revocar
+        remove: Quitar
+        save: Guardar
+        too_many: Alcanzaste el número máximo de conexiones de IA.
+        unavailable: No se puede conectar este proveedor de IA.
+        connected: "Se conectó %{name}."
+        verified: "%{name} funciona."
+        verify_failed: "No se pudo contactar con %{name}: %{reason}"
+        revoked: "Se revocó %{name} y se eliminó su clave guardada."
+        removed: Se quitó la conexión de IA.
+        invalid_number: Introduce un número válido.
+        plan_unavailable: Este plan no está disponible.
+        subscription_canceled: Tu plan terminará al final del periodo actual.
+        preferences_title: Preferencias de proveedor de IA
+        no_silent_switch: BillieWeather solo usa los proveedores que elijas aquí. Nunca te cambia a otro proveedor ni a un plan de pago de BillieWeather, salvo que añadas ese proveedor como alternativo.
+        default_provider: Proveedor de IA predeterminado
+        default_model: Modelo predeterminado
+        model_placeholder: El modelo del proveedor
+        task_overrides: Proveedor para cada tarea
+        use_default: Usar el predeterminado
+        fallbacks: Proveedores alternativos
+        fallbacks_help: Se usan en este orden solo cuando el proveedor elegido no está disponible o no tiene crédito. Seleccionar un proveedor aquí permite que tus datos se le envíen.
+        may_cost: puede consumir la asignación de tu plan
+        automatic: Elegir automáticamente entre estos proveedores, primero los modelos locales
+        token_limit: Máximo de tokens de IA al mes
+        spend_limit: Gasto estimado máximo en IA al mes (USD)
+        usage_title: Uso y facturación de IA
+        month_usage: "Este mes: %{requests} solicitudes de IA, %{tokens} tokens, costo estimado %{cost}."
+        plan_usage: "BillieWeather AI (%{plan}): %{tokens} tokens usados en este periodo de %{allowance} incluidos. %{state}."
+        not_set: sin límite establecido
+        billing_inactive: Los planes de pago aún no están a la venta. BillieWeather nunca te cobra sin que hagas una compra explícita.
+        price_not_set: Precio por anunciar
+        not_offered: Aún no disponible
+        current: Plan actual
+        subscribe: Suscribirse
+        resume: Mantener mi plan
+        cancel: Cancelar plan
+        audit_log: Actividad reciente de IA. No se guardan preguntas ni respuestas.
+        col_time: Hora
+        col_task: Tarea
+        col_provider: Proveedor
+        col_status: Resultado
+        col_tokens: Tokens
+        col_cost: Costo est.
+        privacy_title: Permisos y privacidad de IA
+        privacy_minimized: Las funciones de IA envían solo lo que necesita cada tarea, como totales o nombres de comercios depurados. Nunca se envían números de cuenta, saldos ni nombres de archivo, y se bloquea todo lo que parezca una contraseña.
+        privacy_credentials: Tus claves de IA pertenecen solo a tu cuenta. Se guardan cifradas, nunca se vuelven a mostrar ni se comparten, y puedes revocarlas en cualquier momento.
+        privacy_local: El modo solo local permite únicamente modelos que se ejecutan en tu ordenador. No se envía nada a la IA en la nube.
+        allow_managed: Permitir BillieWeather AI
+        allow_cloud: Permitir proveedores de IA en la nube
+        local_only: Solo local. Usar únicamente IA que se ejecute en mi ordenador.
+        capabilities_title: Capacidades de los agentes
+        capabilities_body: Los agentes de IA usan las propias herramientas de BillieWeather y nunca cambian tus registros directamente. Los totales los calcula BillieWeather, no la IA. Los cambios se te muestran primero como vista previa y necesitan tu confirmación; se pueden deshacer y quedan en el registro de operaciones.
+        automation_link: Preferencias de automatización
+      admin:
+        title: BillieWeather AI
+        intro: Planes, asignaciones, límites de frecuencia, modelos, enrutamiento y precios de modelos. Los cambios se aplican a la siguiente solicitud de IA.
+        status: Estado
+        billing: "Proveedor de facturación: %{provider}"
+        saved: Guardado.
+        not_found: No encontrado.
+        active: Ofrecido a los usuarios
+        price_cents: Precio (centavos por periodo)
+        currency: Moneda
+        monthly_token_allowance: Tokens incluidos por periodo
+        monthly_request_allowance: Solicitudes incluidas por periodo
+        monthly_cost_cap_micros: Límite de costo por periodo (microdólares)
+        requests_per_minute: Solicitudes por minuto
+        allowed_models: Modelos permitidos (separados por comas; el primero es el predeterminado)
+        routing: Modelo por tarea (task=model, uno por línea)
+        prices: Precios de modelos
+        input_price: Entrada (microdólares por millón de tokens)
+        output_price: Salida (microdólares por millón de tokens)
+        managed: Usado por BillieWeather AI
+        inactive: inactivo
+        grant: Asignar un plan
+        grant_help: Para soporte y pruebas. Asignar un plan nunca le cobra a nadie.
+        user_id: ID de usuario
+        plan: Plan

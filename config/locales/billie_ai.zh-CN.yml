@@ -1,0 +1,185 @@
+zh-CN:
+  billie:
+    ai:
+      errors:
+        not_configured: 尚未为此设置 AI 提供商。
+        unsupported: 此 AI 提供商不支持该功能。
+        consent_required: 请先在“设置”中同意与此 AI 提供商共享数据。
+        blocked_by_policy: “设置”中的 AI 权限不允许使用此提供商。
+        limit_reached: 已达到每月 AI 使用上限。
+        rate_limited: AI 请求过多。请等待一分钟后再试。
+        quota: AI 提供商的额度已用完或已达到使用上限。
+        auth_failed: AI 提供商拒绝了凭据。
+        unavailable: 无法连接到 AI 提供商。
+        timeout: AI 提供商响应时间过长。
+        cancelled: AI 请求已取消。
+        invalid_result: AI 提供商返回了意外的回答。
+        sensitive_content: 请求中似乎包含密码或账号，因此未发送。
+        invalid_endpoint: 此地址无法使用。公共端点需要 HTTPS；本地地址仅在 BillieWeather 运行于你自己的电脑上时可用。
+        failed: AI 请求失败。
+        billing_unavailable: BillieWeather AI 套餐尚未开售。未产生任何扣费。
+      availability:
+        available: 可用
+        experimental: 实验性
+        unavailable: 不可用
+      status:
+        ready: 就绪
+        not_configured: 此服务器尚未设置
+      reasons:
+        chatgpt: OpenAI 仅允许经批准的应用将请求计入 ChatGPT 套餐，而 BillieWeather 未获批准。我们绝不会索要你的 ChatGPT 密码。
+        claude: Anthropic 不允许其他应用使用 Claude.ai 账户登录或使用 Claude 套餐凭据。
+        codex: Codex 只能通过 ChatGPT 登录连接，而 BillieWeather 未获此批准。
+        openclaw: 你自己的 OpenClaw Gateway，需开启其 OpenAI 兼容端点，且仅限在这台电脑或你的私有网络上使用。
+      families:
+        subscription: AI 订阅
+        api_key: 你自己的 API 密钥
+        local: 在你的电脑上运行
+        agent: 智能体 Gateway
+      connection_status:
+        unverified: 未测试
+        active: 已连接
+        error: 有问题
+        revoked: 已撤销
+      features:
+        structured_output: 结构化回答
+        tool_calls: 工具
+        streaming: 流式输出
+      tasks:
+        chat: 问问 Billie
+        insights: 分析与报税准备
+        categorize: 使用 AI 分类
+        agent: Billie 智能体
+        verify: 连接测试
+      renewal:
+        free: 免费
+        ends_at_period_end: 本期结束时终止
+        ended: 已结束
+        active: 自动续订
+        trialing: 试用中
+        past_due: 付款逾期
+        canceled: 已取消
+        expired: 已过期
+      event_status:
+        ok: 已完成
+        error: 失败
+        blocked: 不允许
+      capabilities:
+        financial_query: 财务问题
+        classification: 交易分类
+        deduplication: 重复检测
+        statement_import: 账单导入
+        receipts: 收据处理
+        reconciliation: 账户对账
+        audit: 财务审查
+        forecast: 现金流预测
+        budgets: 预算分析
+        recurring: 定期交易
+        reporting: 财务报告
+        tax: 报税准备帮助
+        memory: 财务记忆与规则
+        settings: 设置
+      capability_status:
+        tool: 智能体可以使用此功能。更改只会以建议的形式提出，由你确认。
+        app: 可在 BillieWeather 中使用。智能体暂时无法使用此功能。
+      settings:
+        accounts_title: 已连接的 AI 账户
+        accounts_subtitle: 连接你现有的 AI 订阅或 API 提供商，或使用 BillieWeather 的托管 AI 服务。
+        optional_notice: AI 是可选的。BillieWeather 的所有功能无需 AI 账户即可使用。
+        managed_body: 来自 BillieWeather 的高级 AI。无需 AI 账户。
+        current_plan: "套餐：%{plan}"
+        view_plans: 套餐与用量
+        use_instead: "请改用 %{name}。"
+        local_hosted_unavailable: 本地 AI 仅在 BillieWeather 运行于你自己的电脑上时可用。
+        connect: 连接
+        label: 名称
+        base_url: 端点地址
+        model: 模型
+        gateway_token: Gateway 令牌
+        api_key: API 密钥
+        secret_help: 加密存储，不会再次显示。留空即可保留已保存的密钥。
+        optional_key: API 密钥（可选）
+        consent: 我同意在使用此提供商的 AI 功能时，BillieWeather 可以将下方所述的最少量数据发送给 %{name}。
+        consent_missing: 尚未批准数据共享
+        models_found:
+          one: "找到 %{count} 个模型"
+          other: "找到 %{count} 个模型"
+        test: 测试
+        revoke: 撤销
+        remove: 移除
+        save: 保存
+        too_many: 你已达到 AI 连接的数量上限。
+        unavailable: 无法连接此 AI 提供商。
+        connected: "已连接 %{name}。"
+        verified: "%{name} 工作正常。"
+        verify_failed: "无法连接到 %{name}：%{reason}"
+        revoked: "已撤销 %{name} 并删除其已保存的密钥。"
+        removed: 已移除 AI 连接。
+        invalid_number: 请输入有效的数字。
+        plan_unavailable: 此套餐不可用。
+        subscription_canceled: 你的套餐将在当前周期结束时终止。
+        preferences_title: AI 提供商偏好
+        no_silent_switch: BillieWeather 只使用你在此处选择的提供商。除非你将其他提供商添加为备用，否则绝不会将你切换到其他提供商或 BillieWeather 付费套餐。
+        default_provider: 默认 AI 提供商
+        default_model: 默认模型
+        model_placeholder: 提供商的模型
+        task_overrides: 各任务使用的提供商
+        use_default: 使用默认设置
+        fallbacks: 备用提供商
+        fallbacks_help: 仅在所选提供商无法连接或额度用尽时按此顺序使用。在此选择提供商即表示允许将你的数据发送给它。
+        may_cost: 可能消耗你的套餐额度
+        automatic: 在这些提供商中自动选择，优先使用本地模型
+        token_limit: 每月 AI 令牌上限
+        spend_limit: 每月预估 AI 支出上限（USD）
+        usage_title: AI 用量与账单
+        month_usage: "本月：%{requests} 次 AI 请求，%{tokens} 个令牌，预估费用 %{cost}。"
+        plan_usage: "BillieWeather AI（%{plan}）：本周期已使用 %{tokens} 个令牌，共含 %{allowance}。%{state}。"
+        not_set: 未设置上限
+        billing_inactive: 付费套餐尚未开售。未经你明确购买，BillieWeather 绝不会向你收费。
+        price_not_set: 价格待公布
+        not_offered: 暂未提供
+        current: 当前套餐
+        subscribe: 订阅
+        resume: 保留我的套餐
+        cancel: 取消套餐
+        audit_log: 最近的 AI 活动。不会保存任何问题或回答。
+        col_time: 时间
+        col_task: 任务
+        col_provider: 提供商
+        col_status: 结果
+        col_tokens: 令牌
+        col_cost: 预估费用
+        privacy_title: AI 权限与隐私
+        privacy_minimized: AI 功能只发送每项任务所需的信息，例如总额或整理后的商户名称。绝不会发送账号、余额和文件名，任何看起来像密码的内容都会被拦截。
+        privacy_credentials: 你的 AI 密钥仅属于你的账户。它们加密存储，不会再次显示，也不会被共享，你可以随时撤销。
+        privacy_local: 仅本地模式只允许使用在你的电脑上运行的模型。不会向云端 AI 发送任何内容。
+        allow_managed: 允许 BillieWeather AI
+        allow_cloud: 允许云端 AI 提供商
+        local_only: 仅本地。只使用在我的电脑上运行的 AI。
+        capabilities_title: 智能体功能
+        capabilities_body: AI 智能体使用 BillieWeather 自己的工具，绝不会直接更改你的记录。总额由 BillieWeather 计算，而不是由 AI 计算。更改会先以预览形式显示，需要你确认；更改可以撤销，并会保存在操作日志中。
+        automation_link: 自动化偏好
+      admin:
+        title: BillieWeather AI
+        intro: 套餐、额度、速率限制、模型、路由和模型价格。更改将应用于下一次 AI 请求。
+        status: 状态
+        billing: "计费提供商：%{provider}"
+        saved: 已保存。
+        not_found: 未找到。
+        active: 向用户提供
+        price_cents: 价格（每周期美分）
+        currency: 货币
+        monthly_token_allowance: 每周期包含的令牌数
+        monthly_request_allowance: 每周期包含的请求数
+        monthly_cost_cap_micros: 每周期费用上限（微美元）
+        requests_per_minute: 每分钟请求数
+        allowed_models: 允许的模型（以逗号分隔；第一个为默认模型）
+        routing: 各任务使用的模型（task=model，每行一个）
+        prices: 模型价格
+        input_price: 输入（每百万令牌的微美元）
+        output_price: 输出（每百万令牌的微美元）
+        managed: 由 BillieWeather AI 使用
+        inactive: 未启用
+        grant: 分配套餐
+        grant_help: 用于支持和测试。分配套餐绝不会向任何人收费。
+        user_id: 用户 ID
+        plan: 套餐
