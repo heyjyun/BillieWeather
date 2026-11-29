@@ -9,13 +9,12 @@ import { createOcrDraft } from "@billie/finance-core";
 import { appleVisionDesktopEngine } from "../../src/services/ocr/nativeEngines";
 import { tesseractEngine } from "../../src/services/ocr/tesseractEngine";
 import { OCR_ASSETS } from "../../vite.config";
-import { context, draftFor, FIXTURES, imagesFor, score, TRUTH } from "./realEngine";
+import { buildVisionCli, context, draftFor, FIXTURES, imagesFor, score, TRUTH, VISION_SETUP_TIMEOUT } from "./realEngine";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 const require = createRequire(import.meta.url);
-const SWIFT = join(__dirname, "../../src-tauri/ocr-apple");
 const available = process.platform === "darwin" && (() => { try { execFileSync("xcrun", ["--find", "swiftc"], { stdio: "ignore" }); return true; } catch { return false; } })();
 
 describe.skipIf(!available)("Vision then Tesseract (real engines)", () => {
@@ -25,9 +24,8 @@ describe.skipIf(!available)("Vision then Tesseract (real engines)", () => {
   let failing = new Set<number>();
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "billie-chain-"));
-    cli = join(dir, "cli");
-    execFileSync("xcrun", ["swiftc", "-O", join(SWIFT, "BillieVisionOCR.swift"), join(SWIFT, "cli/main.swift"), "-o", cli], { stdio: "pipe", timeout: 170_000 });
-  }, 180_000);
+    cli = buildVisionCli(); // prepared once: a cold model compile stopped by the 25 s limit below made every Vision read fail
+  }, VISION_SETUP_TIMEOUT);
   beforeEach(() => {
     reads = []; failing = new Set();
     // Stands in for the Tauri command only; the recognition is real.
@@ -38,7 +36,7 @@ describe.skipIf(!available)("Vision then Tesseract (real engines)", () => {
       if (failing.has(page)) throw "ocr_failed";
       const file = join(dir, `page-${page}.png`);
       writeFileSync(file, bytes);
-      const result = JSON.parse(execFileSync(cli, [options.headers["x-ocr-languages"], file], { encoding: "utf8", timeout: 25_000 }).trim());
+      const result = JSON.parse(execFileSync(cli, [options.headers["x-ocr-languages"], file], { encoding: "utf8", timeout: 25_000, killSignal: "SIGKILL" }).trim());
       return { ...result, pages: result.pages.map((item: object) => ({ ...item, page })), errors: (result.errors ?? []).map((item: object) => ({ ...item, page })) };
     });
   });
