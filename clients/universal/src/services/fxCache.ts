@@ -3,7 +3,9 @@ import type { SqlDriver } from "./store";
 
 export async function fxSnapshotId(sheet: FxSnapshot): Promise<string> {
   const pairs = (object: Record<string,string>) => Object.keys(object).sort().map(key => [key, object[key]]);
-  const content = JSON.stringify([sheet.provider, sheet.base, sheet.effective_on, pairs(sheet.rates), pairs(sheet.observed_on)]);
+  const fields = [sheet.provider, sheet.base, sheet.effective_on, pairs(sheet.rates), pairs(sheet.observed_on)];
+  if (sheet.quote_dates) fields.push(pairs(sheet.quote_dates));
+  const content = JSON.stringify(fields);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }

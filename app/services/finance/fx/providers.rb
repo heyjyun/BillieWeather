@@ -36,7 +36,7 @@ module Finance
           rows = JSON.parse(@http.get(uri), decimal_class: BigDecimal)
           raise Unavailable, "invalid_rows" unless rows.is_a?(Array)
           fetched = Time.now.utc
-          rates, observations, dates = {}, {}, []
+          rates, observations, dates = {}, {}, {}
           rows.each do |row|
             code = row.fetch("quote")
             next unless Registry::UNITS.key?(code)
@@ -44,13 +44,17 @@ module Finance
             raise Unavailable, "invalid_row" if rates.key?(code) || row.fetch("base") != "USD" || day > (on || fetched.to_date)
             rate = row.fetch("rate")
             rates[code] = rate.is_a?(BigDecimal) ? rate.to_s("F") : rate.to_s
-            observations[code] = Array(row["providers"]).reject { |p| p["excluded"] }.map { |p| Date.iso8601(p.fetch("date")) }.max || day
-            raise Unavailable, "future_observation" if observations[code] > day
-            dates << day
+            contributors = Array(row["providers"]).reject { |p| p["excluded"] }.map { |p| Date.iso8601(p.fetch("date")) }
+            raise Unavailable, "future_observation" if contributors.any? { |observation| observation > day }
+            observations[code] = contributors.min.iso8601 if contributors.any?
+            dates[code] = day.iso8601
           end
           raise Unavailable, "incomplete_batch" unless %w[EUR GBP JPY].all? { |c| rates[c] }
-          Snapshot.new(base: "USD", provider: "Frankfurter", effective_on: dates.max, rates: rates,
-            observed_on: observations.transform_values(&:iso8601), fetched_at: fetched.iso8601)
+          # The USD/USD identity has no market observation. Snapshot also checks that its rate is one.
+          dates.delete("USD")
+          observations.delete("USD")
+          Snapshot.new(base: "USD", provider: "Frankfurter", effective_on: dates.values.max, rates: rates,
+            quote_dates: dates, observed_on: observations, fetched_at: fetched.iso8601)
         rescue KeyError, TypeError, ArgumentError, JSON::ParserError, NoMethodError => error
           raise Unavailable, "invalid_payload_#{error.class.name}"
         end

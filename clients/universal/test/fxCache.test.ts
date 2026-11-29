@@ -15,6 +15,24 @@ it("carries exact transaction-specific rates into a third currency and rejects a
     .toMatchObject({converted_amount:null, warnings:["invalid_transaction_rate"]});
 });
 
+it("validates per-currency effective dates and measures the oldest contributing leg", async () => {
+  const sheet: FxSnapshot = {base:"USD", effective_on:"2024-05-10", fetched_at:"2024-05-11T08:00:00Z",
+    id:"0".repeat(64), provider:"Frankfurter", published_at:null, rate_type:"daily_reference",
+    rates:{USD:"1", CAD:"1.2", AED:"3.67"}, quote_dates:{CAD:"2024-05-09", AED:"2024-05-09"}, observed_on:{CAD:"2024-05-03"}};
+  sheet.id = await fxSnapshotId(sheet);
+  // Canonical ID computed from the same per-leg evidence by the Rails snapshot.
+  expect(sheet.id).toBe("52c3bd5e1dafd443f1ba9dcbc0189dfdc1458fff6ba3286aa593bb1675d2209d");
+  const {db} = await newStore();
+  try {
+    const cache = new FxCache(sqljsDriver(db));
+    await cache.save(sheet, sheet.fetched_at);
+    const cached = await cache.asOf(sheet.effective_on);
+    expect(convertFx("1", "CAD", "AED", sheet.effective_on, cached)).toMatchObject({effective_on:"2024-05-09",
+      snapshot_effective_on:"2024-05-10", observed_on:"2024-05-03", freshness:"stale", warnings:expect.arrayContaining(["observation_date_unavailable"])});
+    await expect(cache.save({...sheet, quote_dates:{...sheet.quote_dates, CAD:"2024-05-08", AED:"2024-05-09"}}, sheet.fetched_at)).rejects.toThrow("corrupt_fx_snapshot");
+  } finally { db.close(); }
+});
+
 it("reopens offline evidence, keeps pinned revisions, and compacts duplicate and unpinned sheets", async () => {
   const {db} = await newStore();
   try {

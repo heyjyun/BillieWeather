@@ -10,11 +10,21 @@ class Finance::Fx::ProvidersTest < ActiveSupport::TestCase
     rows = %w[EUR GBP JPY].map do |c|
       %({"base":"USD","quote":"#{c}","date":"2024-05-10","rate":1.123456789012345678,"providers":[{"date":"2024-05-09"},{"date":"2024-05-10","excluded":true}]})
     end
+    rows << %({"base":"USD","quote":"USD","date":"2024-05-10","rate":1})
+    rows << %({"base":"USD","quote":"CAD","date":"2024-05-09","rate":1.2,"providers":[{"date":"2024-05-03"},{"date":"2024-05-09"}]})
+    rows << %({"base":"USD","quote":"AED","date":"2024-05-09","rate":3.67,"providers":[{"date":"2024-05-08","excluded":true}]})
     provider = Fx::Providers::Frankfurter.new(http: FakeHttp.new("[#{rows.join(",")}]"))
     sheet = provider.fetch(on: Date.new(2024, 5, 10))
     assert_nil sheet.published_at
     assert_equal "1.123456789012345678", sheet.rates.fetch("EUR")
     assert_equal "2024-05-09", sheet.observed_on.fetch("EUR")
+    valuation = Fx::Valuation.new(snapshot: sheet, on: Date.new(2024, 5, 10))
+    result = valuation.convert(amount: "1", from: "CAD", to: "AED")
+    assert_equal ["2024-05-09", "2024-05-10", "2024-05-03", "stale"], result.values_at(:effective_on, :snapshot_effective_on, :observed_on, :freshness)
+    assert_includes result[:warnings], "observation_date_unavailable"
+    assert_nil sheet.observed_on["AED"]
+    roundtrip = Fx::Snapshot.new(**sheet.as_json.except(:id, :rate_type))
+    assert_equal sheet.id, roundtrip.id
     assert_raises(Fx::Providers::Unavailable) { provider.fetch(on: Date.new(2024, 5, 1)) }
     assert_raises(Fx::Providers::Unavailable) { Fx::Providers::Frankfurter.new(http: FakeHttp.new("[]")).fetch }
   end

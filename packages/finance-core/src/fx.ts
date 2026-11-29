@@ -13,6 +13,7 @@ export interface FxSnapshot {
   rate_type: "daily_reference";
   rates: Record<string, string>;
   observed_on: Record<string, string>;
+  quote_dates?: Record<string, string>;
 }
 
 function decimal(value: string): [bigint, bigint] {
@@ -52,8 +53,13 @@ export function validateFxSnapshot(sheet: FxSnapshot): void {
   for (const [code, value] of Object.entries(sheet.rates)) {
     if (!Object.hasOwn(units, code) || decimal(value)[0] <= 0n) throw new Error("invalid_rate");
   }
+  if (sheet.quote_dates !== undefined) {
+    const codes = Object.keys(sheet.rates).filter(code => code !== sheet.base);
+    if (Object.keys(sheet.quote_dates).length !== codes.length ||
+        codes.some(code => dateValue(sheet.quote_dates![code]) > effective)) throw new Error("invalid_quote_date");
+  }
   for (const [code, date] of Object.entries(sheet.observed_on)) {
-    if (!Object.hasOwn(sheet.rates, code) || dateValue(date) > effective) throw new Error("invalid_observation");
+    if (!Object.hasOwn(sheet.rates, code) || dateValue(date) > effective || (sheet.quote_dates && (!sheet.quote_dates[code] || date > sheet.quote_dates[code]))) throw new Error("invalid_observation");
   }
 }
 
@@ -87,6 +93,7 @@ export interface FxConversion {
   freshness?: string;
   snapshot_id?: string;
   effective_on?: string;
+  snapshot_effective_on?: string;
   observed_on?: string | null;
   published_at?: string | null;
   fetched_at?: string;
@@ -123,13 +130,17 @@ export function convertFx(amount: string | null, from: string | null, to: string
   const [targetN, targetD] = decimal(sheet.rates[to]);
   if (sourceN <= 0n || targetN <= 0n) throw new Error("invalid_rate");
   const numerator = targetN * sourceD, denominator = targetD * sourceN;
-  const observed = [from, to].filter(code => code !== sheet.base).map(code => sheet.observed_on[code]).filter(Boolean).sort()[0];
+  const legs = [from, to].filter(code => code !== sheet.base);
+  const observed = legs.map(code => sheet.observed_on[code]).filter(Boolean).sort()[0];
+  const effective = sheet.quote_dates ? legs.map(code => sheet.quote_dates![code]).sort()[0] : sheet.effective_on;
   const warnings: string[] = [];
-  if (sheet.effective_on < on) warnings.push("prior_reference_date");
+  if (effective < on) warnings.push("prior_reference_date");
   if (observed && observed < sheet.effective_on) warnings.push("observation_carried_forward");
-  if (day - dateValue(observed || sheet.effective_on) > 3 * 86400000) warnings.push("stale_reference");
+  if (sheet.quote_dates && legs.some(code => !sheet.observed_on[code])) warnings.push("observation_date_unavailable");
+  if (sheet.provider === "Frankfurter" && !sheet.quote_dates) warnings.push("legacy_observation_metadata");
+  if (day - dateValue(observed && observed < effective ? observed : effective) > 3 * 86400000) warnings.push("stale_reference");
   return {...original, converted_amount: fixed(n * numerator, d * denominator, units[to]), rate: fixed(numerator, denominator, 20),
-    source_leg: sheet.rates[from], target_leg: sheet.rates[to], snapshot_id: sheet.id, effective_on: sheet.effective_on,
+    source_leg: sheet.rates[from], target_leg: sheet.rates[to], snapshot_id: sheet.id, effective_on: effective, snapshot_effective_on: sheet.effective_on,
     observed_on: observed ?? null, fetched_at: sheet.fetched_at, published_at: sheet.published_at, provider: sheet.provider, rate_type: sheet.rate_type,
     freshness: warnings.includes("stale_reference") ? "stale" : "reference", warnings};
 }
