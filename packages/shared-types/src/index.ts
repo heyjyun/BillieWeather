@@ -56,6 +56,8 @@ export interface Statement {
 export type TransactionKind = "expense" | "income" | "refund" | "transfer" | "card_payment" | "opening_balance" | "adjustment" | "ignored";
 
 export interface Transaction {
+  /** Original denomination recorded with the ledger entry. */
+  sourceCurrency?: string | null;
   id: number;
   statementId: number;
   bookedOn: IsoDate;

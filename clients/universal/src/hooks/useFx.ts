@@ -38,13 +38,16 @@ export function useFx() {
         lastSuccess = await store.ledger.setting("fx.last_success");
         sheet = await cache.asOf(new Date().toISOString().slice(0,10));
         if (token && active) {
-          const remote = await fetchFx(token);
+          const known = await store.ledger.setting("fx.archive_version");
+          const remote = await fetchFx(token, known);
           if (!active) return;
           if (!isPreference(remote.preferences)) throw new Error("invalid_fx_preferences");
+          if (remote.archive) await cache.saveBatch(remote.archive);
           if (remote.snapshot && remote.synchronized_at) await cache.save(remote.snapshot, remote.synchronized_at);
           prefs = remote.preferences;
           lastSuccess = remote.last_success;
           await store.sql.transaction([
+            {sql:"INSERT OR REPLACE INTO settings(key,value) VALUES('fx.archive_version',?)",params:[remote.archive_version ?? ""]},
             {sql:"INSERT OR REPLACE INTO settings(key,value) VALUES('fx.preferences',?)",params:[JSON.stringify(prefs)]},
             {sql:"INSERT OR REPLACE INTO settings(key,value) VALUES('fx.last_success',?)",params:[lastSuccess || ""]},
           ]);

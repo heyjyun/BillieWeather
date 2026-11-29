@@ -380,13 +380,15 @@ module Finance
 
     # The source leg includes the fee. The exchange rate applies to the principal.
     def transfer_amounts(from, to, amount, params)
-      return [amount, nil] if from.currency == to.currency && params[:destination_amount].blank? && params[:fee].blank?
       raise Invalid, "invalid_entry" unless [from.currency, to.currency].all? { |c| Fx::Registry::UNITS.key?(c) }
+      return [amount, nil] if from.currency == to.currency && params[:destination_amount].blank? && params[:fee].blank?
       fee = params[:fee].present? ? money!(params[:fee], allow_zero: true, allow_negative: true) : 0.to_d
       raise Invalid, "invalid_entry" unless fee >= 0 && fee < amount
       received = params[:destination_amount].present? ? money!(params[:destination_amount], allow_negative: true) : nil
       received ||= amount - fee if from.currency == to.currency
       raise Invalid, "invalid_entry" unless received&.positive?
+      raise Invalid, "amount_precision" unless fee == fee.round(Fx::Registry::UNITS.fetch(from.currency)) &&
+        received == received.round(Fx::Registry::UNITS.fetch(to.currency))
       raise Invalid, "invalid_entry" if from.currency == to.currency && received != amount - fee
       rate = Fx::Registry.fixed(received.to_r / (amount - fee).to_r, 20)
       [received, {source_currency: from.currency, destination_currency: to.currency, source_amount: amount.to_s("F"),

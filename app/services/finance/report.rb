@@ -23,7 +23,7 @@ module Finance
     end
 
     def currency
-      profile.currency
+      @currency ||= Fx::Preferences.new(user).read[:base_currency]
     end
 
     def snapshot
@@ -36,7 +36,16 @@ module Finance
 
     # The balance shown on the dashboard's balance card; nil when none is known.
     def available_balance
-      profile.displayed_balance(balance_summary)
+      if user.finance_bank_accounts.where.not(currency: profile.currency).exists?
+        return Fx::Portfolio.new(user: user, on: Date.current).value(to: currency)[:available_funds]&.to_d
+      end
+      in_reporting_currency(profile.displayed_balance(balance_summary))
+    end
+
+    def in_reporting_currency(amount)
+      return amount if amount.nil? || profile.currency == currency
+      @current_valuation ||= Fx::Valuation.new(snapshot: Fx::Store.new.latest(on: Date.current), on: Date.current)
+      @current_valuation.convert(amount: amount, from: profile.currency, to: currency)[:converted_amount]&.to_d
     end
 
     def balance_as_of
@@ -74,7 +83,7 @@ module Finance
         description: transaction.description,
         category: transaction.category,
         amount: transaction.amount,
-        currency: statement&.currency || currency || Profile.find_by(user_id: user.id)&.currency || "USD",
+        currency: transaction.source_currency.presence || statement&.currency.presence || account&.currency,
         tax_review: transaction.tax_review,
         excluded: transaction.excluded,
         counted: transaction.counted?

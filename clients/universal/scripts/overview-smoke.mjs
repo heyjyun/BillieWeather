@@ -1,6 +1,7 @@
 // Run against an isolated Vite preview. The SQLite database and account below belong to
 // the fresh browser context. Requests outside its loopback origin are intercepted.
 import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
 import { chromium, webkit } from "playwright-core";
 const origin = process.env.OVERVIEW_ORIGIN ?? "http://127.0.0.1:18480";
 assert.equal(new URL(origin).hostname, "127.0.0.1");
@@ -18,6 +19,11 @@ try {
   });
   const errors = [];
   const feedback = {};
+  const sheet = {base: "USD", rates: {USD: "1", EUR: "0.8"}, observed_on: {},
+    effective_on: "2026-11-20", fetched_at: "2026-11-20T18:00:00Z", published_at: null,
+    provider: "Browser fixture", rate_type: "daily_reference"};
+  const id = createHash("sha256").update(JSON.stringify([sheet.provider, sheet.base, sheet.effective_on,
+    Object.entries(sheet.rates).sort(), []])).digest("hex");
   await ctx.addInitScript(() => {
     sessionStorage.setItem("billie.token", "overview-synthetic");
     localStorage.setItem("billie.locale", "en");
@@ -62,6 +68,8 @@ try {
     }));
     const replies = {
       account: { account },
+      fx: {preferences: {base_currency: "EUR", fx_auto_refresh: true, fx_show_original: true, fx_show_change: false},
+        snapshot: {...sheet, id}, synchronized_at: sheet.fetched_at, last_success: sheet.fetched_at},
       ai: {conversation: {provider: "Synthetic local provider", route_key: "a".repeat(64)}, managed: {configured: false, plan_name: "Free"}, providers: [],
         connections: [{id: 7, name: "Synthetic local model", model: "synthetic", status: "active"}],
         preferences: {local_only: true}, usage: {requests: 3, tokens: 20}},
@@ -200,6 +208,9 @@ try {
     assert.equal(await p.getByText(/Your accounts are ready/).count(),0);
   }
   await p.getByRole("navigation").getByRole("button", {name: "Settings", exact: true}).click();
+  const fx = p.locator("#settings-currency");
+  await fx.getByText(/Browser fixture/).waitFor();
+  assert.equal(await fx.getByLabel("Reporting currency").inputValue(), "EUR");
   const ai = p.getByRole("region", {name: "Connected AI Accounts"});
   await ai.waitFor();
   await ai.getByText("Synthetic local model", {exact: true}).waitFor();

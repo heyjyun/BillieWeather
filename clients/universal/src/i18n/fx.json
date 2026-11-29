@@ -17,7 +17,9 @@
     "stale": "Stale reference rates",
     "fx_auto_refresh": "Automatically refresh valuations",
     "fx_show_original": "Show original amounts",
-    "fx_show_change": "Show FX valuation changes"
+    "fx_show_change": "Show FX valuation changes",
+    "pocket": "Additional balance currency",
+    "balances": "Account balances"
   },
   "zh-CN": {
     "offline": "离线",
@@ -37,7 +39,9 @@
     "effective": "参考汇率日期",
     "fx_auto_refresh": "自动刷新估值",
     "fx_show_original": "显示原币金额",
-    "fx_show_change": "显示汇率估值变化"
+    "fx_show_change": "显示汇率估值变化",
+    "pocket": "额外余额的币种",
+    "balances": "账户余额"
   },
   "zh-TW": {
     "offline": "離線",
@@ -57,7 +61,9 @@
     "effective": "參考匯率日期",
     "fx_auto_refresh": "自動重新整理估值",
     "fx_show_original": "顯示原幣金額",
-    "fx_show_change": "顯示匯率估值變化"
+    "fx_show_change": "顯示匯率估值變化",
+    "pocket": "額外餘額的幣別",
+    "balances": "帳戶餘額"
   },
   "ja": {
     "offline": "オフライン",
@@ -77,7 +83,9 @@
     "effective": "参照レートの日付",
     "fx_auto_refresh": "評価額を自動更新",
     "fx_show_original": "元の通貨の金額を表示",
-    "fx_show_change": "為替による評価差額を表示"
+    "fx_show_change": "為替による評価差額を表示",
+    "pocket": "追加残高の通貨",
+    "balances": "口座残高"
   },
   "ko": {
     "offline": "오프라인",
@@ -97,7 +105,9 @@
     "effective": "참고 환율 기준일",
     "fx_auto_refresh": "평가액 자동 업데이트",
     "fx_show_original": "원래 통화 금액 표시",
-    "fx_show_change": "환율 평가 변동 표시"
+    "fx_show_change": "환율 평가 변동 표시",
+    "pocket": "추가 잔액 통화",
+    "balances": "계좌 잔액"
   },
   "es": {
     "offline": "Sin conexión",
@@ -117,6 +127,8 @@
     "effective": "Fecha del tipo de referencia",
     "fx_auto_refresh": "Actualizar valoraciones automáticamente",
     "fx_show_original": "Mostrar importes originales",
-    "fx_show_change": "Mostrar variaciones por tipo de cambio"
+    "fx_show_change": "Mostrar variaciones por tipo de cambio",
+    "pocket": "Moneda del saldo adicional",
+    "balances": "Saldos de cuentas"
   }
 }

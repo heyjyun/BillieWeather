@@ -3,3 +3,10 @@
 ^packages/design-tokens/dist/
 # Content: placeholder connection strings in redaction tests (user:p@ss, user:***).
 postgres(ql)?://user:(p@ss|\*\*\*)@host
+# Reviewed literal-only mock AI connection tests. Match only these complete added lines.
+^[0-9]+:\+      post finance_ai_settings_connections_path, params: \{ai_connection: \{provider: "openrouter", model: "model-a", secret: "s[k]-or-synthetic-secret-123", consent: "1"\}\}$
+^[0-9]+:\+    assert_equal "Bearer s[k]-or-synthetic-secret-123", http\.requests\.sole\["Authorization"\]$
+^[0-9]+:\+    refute_includes response\.body, "s[k]-or-synthetic-secret-123"$
+^[0-9]+:\+    connection = connect\(@user, "openai", secret: "s[k]-synthetic-plaintext-0001"\)$
+^[0-9]+:\+    refute_includes raw, "s[k]-synthetic-plaintext-0001"$
+^[0-9]+:\+    assert_equal "s[k]-synthetic-plaintext-0001", Ai::Connection\.find\(connection\.id\)\.api_key$

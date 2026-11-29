@@ -17,7 +17,8 @@ module Finance
       package = Axlsx::Package.new
       package.use_shared_strings = true
       package.workbook.escape_formulas = true if package.workbook.respond_to?(:escape_formulas=)
-      @styles = build_styles(package.workbook.styles)
+      @workbook_styles = package.workbook.styles
+      @styles = build_styles(@workbook_styles)
       @sheets.each { |sheet| send(:"add_#{sheet}", package.workbook) }
       package.to_stream
     end
@@ -49,7 +50,9 @@ module Finance
 
     def currency_format(currency)
       unit = CURRENCY_UNITS.fetch(currency, "#{currency} ").delete('"')
-      %("#{unit}"#,##0.00;[Red]-"#{unit}"#,##0.00)
+      digits = Fx::Registry::UNITS.fetch(currency, 2)
+      pattern = digits.zero? ? "#,##0" : "#,##0." + "0" * digits
+      %("#{unit}"#{pattern};[Red]-"#{unit}"#{pattern})
     end
 
     def build_styles(styles)
@@ -86,8 +89,15 @@ module Finance
       [value.to_s, :string, style]
     end
 
-    def money(value, style = :money)
-      value.nil? ? [t("not_available"), :string, :text] : [value.to_d.round(2).to_f, :float, style]
+    def money(value, style = :money, currency: report.currency)
+      return [t("not_available"), :string, :text] if value.nil?
+      if currency != report.currency
+        return [value.to_d.to_s("F"), :string, :text] if currency.blank?
+        key = [:money, currency]
+        @styles[key] ||= @workbook_styles.add_style(format_code: currency_format(currency))
+        style = key
+      end
+      [value.to_d, :float, style]
     end
 
     def date(value, style = :date)
@@ -135,8 +145,8 @@ module Finance
         row(sheet, [text(t("rows.available_balance"), :label), money(report.available_balance, :money_bold)])
         row(sheet, [text(t("rows.balance_as_of"), :label), date(report.balance_as_of)])
         row(sheet, [text(t("rows.balance_source"), :label), text(balance_source_text)])
-        row(sheet, [text(t("rows.cash_on_hand"), :label), money(overview.cash_on_hand)])
-        row(sheet, [text(t("rows.owed_on_credit_cards"), :label), money(overview.credit_total)])
+        row(sheet, [text(t("rows.cash_on_hand"), :label), money(report.in_reporting_currency(overview.cash_on_hand))])
+        row(sheet, [text(t("rows.owed_on_credit_cards"), :label), money(report.in_reporting_currency(overview.credit_total))])
         row(sheet, [text(t("balance_note"), :note)])
         sheet.add_row []
         row(sheet, [text(t("rows.transactions"), :label), integer(snapshot[:transaction_count])])
@@ -167,16 +177,19 @@ module Finance
         accounts.each do |item|
           account = item[:account]
           row(sheet, [text(account.display_name), text(account.bank_name), text(t("account_kinds.#{account.kind}", default: account.kind)),
-            text(account.last4), (item[:balance].nil? ? text("") : money(item[:balance])),
-            (item[:credit_balance].nil? ? text("") : money(item[:credit_balance])), date(item[:as_of]),
+            text(account.last4), (item[:balance].nil? ? text("") : money(item[:balance], currency: item[:statement].currency)),
+            (item[:credit_balance].nil? ? text("") : money(item[:credit_balance], currency: item[:statement].currency)), date(item[:as_of]),
             text(t("account_statuses.#{item[:status]}", default: item[:status].to_s))])
         end
-        row(sheet, [text(t("rows.cash_on_hand")), text(""), text(t("account_kinds.cash")), text(""), money(overview.cash_on_hand),
+        row(sheet, [text(t("rows.cash_on_hand")), text(""), text(t("account_kinds.cash")), text(""), money(report.in_reporting_currency(overview.cash_on_hand)),
           text(""), date(report.profile.cash_on_hand_on), text("")])
         row(sheet, [text(t("rows.total_cash"), :total_label), text("", :total_label), text("", :total_label), text("", :total_label),
-          money(overview.total_cash, :money_bold), money(overview.credit_total || 0, :money_bold), text("", :total_label), text("", :total_label)])
+          money(report.in_reporting_currency(overview.total_cash), :money_bold), money(report.in_reporting_currency(overview.credit_total || 0), :money_bold), text("", :total_label), text("", :total_label)])
         if accounts.empty?
           row(sheet, [text(t("no_accounts"), :note)])
+        end
+        if report.snapshot[:missing_valuations].positive?
+          row(sheet, [text(I18n.t("billie.fx.known_only"), :note)])
         end
         if overview.cash_total_partial?
           row(sheet, [text(t("partial_total_note"), :note)])
@@ -218,7 +231,7 @@ module Finance
         report.each_transaction_row do |item|
           count += 1
           row(sheet, [date(item.booked_on), text(item.account), text(item.merchant), text(item.description), text(category_label(item.category)),
-            money(item.amount), text(item.currency), text(yes_no(item.tax_review)), text(yes_no(item.excluded)), text(yes_no(item.counted))])
+            money(item.amount, currency: item.currency), text(item.currency), text(yes_no(item.tax_review)), text(yes_no(item.excluded)), text(yes_no(item.counted))])
         end
         if count.zero?
           row(sheet, [text(t("no_transactions"), :note)])

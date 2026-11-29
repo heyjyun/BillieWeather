@@ -1,14 +1,24 @@
 import type { PeriodPreset } from "@billie/shared-types";
-import { buildSnapshot, DIRECT_SUFFIX, localToday, resolvePeriod } from "@billie/finance-core";
+import { buildSnapshot, currencyExponent, minorToDecimalString, DIRECT_SUFFIX, localToday, resolvePeriod } from "@billie/finance-core";
 import { excelReport, reportFilename, reportRows, transactionCsv } from "@billie/reporting";
 import { useEffect, useMemo, useState } from "react";
 import { Empty, Money, PageHeading, PeriodPicker } from "../components/common";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
+import translations from "../i18n/fx.json";
+import { useFx } from "../hooks/useFx";
 import { saveFile } from "../services/platform";
 
+function ReportMoney({minor, currency, signed = false}: {minor: number; currency: string; signed?: boolean}) {
+  const units = currencyExponent(currency);
+  if (units === 2) return <Money cents={minor} currency={currency} signed={signed}/>;
+  return <span>{currency} {signed && minor > 0 ? "+" : ""}{minorToDecimalString(minor, units)}</span>;
+}
+
 export function Reports() {
-  const { m, t } = useI18n();
+  const { m, t, locale } = useI18n();
+  const {state: fx} = useFx();
+  const base = fx?.preferences.base_currency;
   const { transactions, statements, currency, store, accounts, categoryTree } = useFinance();
   const [dimension, setDimension] = useState<"category" | "account" | "merchant" | "project" | "tag" | "month">("category");
   // By category: top-level categories first; choosing one shows what is inside it (any depth).
@@ -22,10 +32,10 @@ export function Reports() {
   const rows = useMemo(() => reportRows(transactions, statements, period), [transactions, statements, period]);
   const x = m.reports;
   const r = m.ledger.reports;
-  useEffect(() => { void store.ledger.report(dimension, { from: period.startDate, to: period.endDate }, dimension === "category" ? focus : null).then(setReport); }, [store, dimension, period, transactions, focus]);
+  useEffect(() => { void store.ledger.report(dimension, { from: period.startDate, to: period.endDate }, dimension === "category" ? focus : null, base).then(setReport); }, [store, dimension, period, transactions, focus, base, fx?.sheet?.id]);
   const categoryName = (key: string) => (key.endsWith(DIRECT_SUFFIX) ? t("ledger.reports.direct", { name: categoryLabel(m, key.slice(0, -DIRECT_SUFFIX.length)) }) : categoryLabel(m, key));
   const drillable = (key: string) => !key.endsWith(DIRECT_SUFFIX) && (categoryTree.get(key)?.children.length ?? 0) > 0;
-  useEffect(() => { void store.ledger.netWorthHistory(12).then(setHistory); }, [store, transactions, accounts]);
+  useEffect(() => { void store.ledger.netWorthHistory(12, localToday(), base).then(setHistory); }, [store, transactions, accounts, base, fx?.sheet?.id]);
 
   // CSV keeps canonical English categories (same as the Rails export); Excel is translated.
   async function exportCsv() {
@@ -57,6 +67,7 @@ export function Reports() {
         </section>
       </div>
       <p className="bw-caption">{t("reports.count", { count: rows.length })}</p>
+      {report && report.missing > 0 && <p role="status">{translations[locale].known_only} ({report.missing})</p>}
       {report && (
         <section className="bw-panel bw-section-gap" aria-labelledby="dimension-heading">
           <h2 id="dimension-heading">{r.by}: {r.dimensions[dimension]}</h2>
@@ -66,9 +77,9 @@ export function Reports() {
             ))}
           </div>
           <div className="bw-metrics">
-            <div className="bw-metric"><span>{r.income}</span><strong><Money cents={report.incomeMinor} currency={cur} /></strong></div>
-            <div className="bw-metric"><span>{r.expense}</span><strong><Money cents={report.expenseMinor} currency={cur} /></strong></div>
-            <div className="bw-metric bw-metric-accent"><span>{r.net}</span><strong><Money cents={report.netMinor} currency={cur} signed /></strong></div>
+            <div className="bw-metric"><span>{r.income}</span><strong><ReportMoney minor={report.incomeMinor} currency={report.currency} /></strong></div>
+            <div className="bw-metric"><span>{r.expense}</span><strong><ReportMoney minor={report.expenseMinor} currency={report.currency} /></strong></div>
+            <div className="bw-metric bw-metric-accent"><span>{r.net}</span><strong><ReportMoney minor={report.netMinor} currency={report.currency} signed /></strong></div>
           </div>
           <div className="bw-table-scroll">
             <table className="bw-cat-table">
@@ -85,8 +96,8 @@ export function Reports() {
                     <td>{row.key ? (dimension === "category" ? (drillable(row.key)
                       ? <button type="button" className="bw-link-button" aria-label={t("ledger.reports.drill", { name: categoryName(row.key) })} onClick={() => setFocus(row.key)}>{categoryName(row.key)} ›</button>
                       : categoryName(row.key)) : row.key) : r.unlabeled}</td>
-                    <td><Money cents={row.incomeMinor} currency={cur} /></td>
-                    <td><Money cents={row.expenseMinor} currency={cur} /></td>
+                    <td><ReportMoney minor={row.incomeMinor} currency={report.currency} /></td>
+                    <td><ReportMoney minor={row.expenseMinor} currency={report.currency} /></td>
                     <td>{row.count}</td>
                   </tr>
                 ))}
@@ -101,7 +112,10 @@ export function Reports() {
           <div className="bw-table-scroll">
             <table className="bw-cat-table">
               <thead><tr><th scope="col">{r.month}</th><th scope="col">{r.assets}</th><th scope="col">{r.liabilities}</th><th scope="col">{r.netWorth}</th></tr></thead>
-              <tbody>{history.map((row) => <tr key={row.month}><td>{row.month}</td><td><Money cents={row.assetsMinor} currency={cur} /></td><td><Money cents={row.liabilitiesMinor} currency={cur} /></td><td><Money cents={row.netWorthMinor} currency={cur} signed /></td></tr>)}</tbody>
+              <tbody>{history.map(row => <tr key={row.month}><td>{row.month}</td>
+                {row.totals ? (["assets", "liabilities", "net_worth"] as const).map(key =>
+                  <td key={key}>{row.currency} {row.totals![key]}</td>) :
+                  <td colSpan={3}>{translations[locale].known_only} ({row.missing})</td>}</tr>)}</tbody>
             </table>
           </div>
         </section>
