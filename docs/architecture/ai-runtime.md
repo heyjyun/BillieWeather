@@ -137,3 +137,8 @@ tests it there.
 6. **ChatGPT, Claude and Codex subscriptions**: stay unavailable unless OpenAI approves BillieWeather
    for Sign in with ChatGPT (apply through the waitlist) or Anthropic's terms change.
 7. **Limits** are checked before each request, so the request that crosses a limit still completes.
+
+## 9. Implementation checkpoints
+
+The [AI runtime progress record](../progress/ai-runtime-progress.md) tracks the current code,
+environment evidence and outstanding acceptance criteria from the Codex intake onward.
