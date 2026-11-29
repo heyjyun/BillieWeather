@@ -27,7 +27,7 @@ module Ai
 
     def self.tool_name(action_id) = "billie_#{action_id.tr(".", "_")}"
 
-    attr_reader :proposals, :sources, :monthly_summary
+    attr_reader :proposals, :sources, :monthly_summary, :initial_read_tool
 
     # executor: a Finance::SmartCommand::Executor for this user (built by the controller, which
     # knows the URLs and money format).
@@ -40,6 +40,10 @@ module Ai
       allowed_actions = CAPABILITIES.values.flat_map { |capability| Array(capability[:tools]) }.uniq
       allowed_actions = Skills.tools_for(skill) if skill.present?
       @allowed_reads = allowed_actions.select { |id| id.start_with?("billie_") }
+      # A selected skill with a single parameterless read already determines its first action.
+      if skill.present? && allowed_actions.one? && @allowed_reads.one? && !FinancialReads::PARAMETERS.key?(@allowed_reads.first)
+        @initial_read_tool = @allowed_reads.first
+      end
       @actions = (executor.actions & allowed_actions).filter_map { |id| manifest.action(id) }.index_by { |action| self.class.tool_name(action["id"]) }
       @actions.reject! { |_name, action| action["risk"] != "none" } if Preference.for(user).agent_read_only?
       @financial_reads = FinancialReads.new(user)

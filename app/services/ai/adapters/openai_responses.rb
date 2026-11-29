@@ -12,6 +12,7 @@ module Ai
         body[:text] = {format: {type: "json_schema", name: request.schema[:name], strict: true, schema: request.schema[:schema]}} if request.schema
         body[:reasoning] = {effort: request.reasoning_effort} if request.reasoning_effort.present?
         if request.tools.present?
+          body[:tool_choice] = {type: "function", name: request.required_tool} if request.required_tool
           body[:tools] = request.tools.map { |tool| {type: "function", name: tool[:name], description: tool[:description], parameters: tool[:parameters]} }
         end
         body[:stream] = true if stream
