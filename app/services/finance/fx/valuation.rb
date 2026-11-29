@@ -85,15 +85,19 @@ module Finance
         end
         sheet = @snapshot
         return fail_with.call("missing_rate") unless sheet && sheet.effective_on <= @on && sheet.rates[from] && sheet.rates[to]
-        observed = [from, to].reject { |c| c == sheet.base }.filter_map { |c| sheet.observed_on[c] }.min
-        day = observed ? Date.iso8601(observed) : sheet.effective_on
+        legs = [from, to].reject { |c| c == sheet.base }
+        observed = legs.filter_map { |c| sheet.observed_on[c] }.min
+        effective = sheet.quote_dates ? legs.map { |c| sheet.quote_dates.fetch(c) }.min : sheet.effective_on.iso8601
+        day = Date.iso8601([effective, observed].compact.min)
         warnings = []
-        warnings << "prior_reference_date" if sheet.effective_on < @on
-        warnings << "observation_carried_forward" if day < sheet.effective_on
+        warnings << "prior_reference_date" if effective < @on.iso8601
+        warnings << "observation_carried_forward" if observed && observed < sheet.effective_on.iso8601
+        warnings << "observation_date_unavailable" if sheet.quote_dates && legs.any? { |c| !sheet.observed_on[c] }
+        warnings << "legacy_observation_metadata" if sheet.provider == "Frankfurter" && !sheet.quote_dates
         warnings << "stale_reference" if @on - day > 3
         rate = Registry.decimal(sheet.rates.fetch(to)) / Registry.decimal(sheet.rates.fetch(from))
         [result.merge(rate: Registry.fixed(rate, 20), source_leg: sheet.rates[from], target_leg: sheet.rates[to],
-          snapshot_id: sheet.id, effective_on: sheet.effective_on.iso8601, observed_on: observed, fetched_at: sheet.fetched_at.iso8601,
+          snapshot_id: sheet.id, effective_on: effective, snapshot_effective_on: sheet.effective_on.iso8601, observed_on: observed, fetched_at: sheet.fetched_at.iso8601,
           published_at: sheet.published_at&.iso8601, provider: sheet.provider, rate_type: "daily_reference",
           freshness: warnings.include?("stale_reference") ? "stale" : "reference", warnings: warnings), quantity * rate]
       end
