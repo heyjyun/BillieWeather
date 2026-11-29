@@ -31,6 +31,9 @@ vi.mock("../src/services/platform", async () => {
 const account = { email: "jyun@example.com", nickname: "jyun", locale: "en", timeZone: null, usageRegion: "US", registeredAt: "2025-11-01T12:00:00Z" /* an established account: not shown the new-account welcome */, badges: [] };
 vi.mock("../src/services/account", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/services/account")>()), fetchAccount: vi.fn(async () => account) }));
 const { default: App } = await import("../src/App");
+// The pages opened below are React.lazy chunks; the first import in a worker compiles them, which takes
+// seconds on a busy machine. Loading them here keeps that out of the UI waits, which then wait for the UI.
+await Promise.all([import("../src/pages/Settings"), import("../src/pages/Data")]);
 const platform = (await import("../src/services/platform")) as unknown as { resetDatabases: () => void };
 
 let reports: Array<{ method: string; path: string; body: { database?: Record<string, unknown> } | null }>;
@@ -58,8 +61,8 @@ async function openApp() {
   localStorage.setItem("billie.account", JSON.stringify(account));
   localStorage.setItem("billie.locale", "en");
   render(<App />);
-  await screen.findByRole("heading", { name: "Dashboard" }).catch(() => undefined);
-  await waitFor(() => expect(screen.getAllByRole("navigation").length).toBeGreaterThan(0));
+  // The app has opened the database and shows its landing page (the Financial Overview).
+  await screen.findByRole("heading", { name: "Financial Overview", level: 1 });
 }
 const go = (name: string) => openInShell(name);
 

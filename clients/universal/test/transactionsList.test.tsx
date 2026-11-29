@@ -28,6 +28,9 @@ vi.mock("../src/services/platform", async () => {
   };
 });
 const { default: App } = await import("../src/App");
+// The Transactions page is a React.lazy chunk; its first import in a worker compiles it, which takes
+// seconds on a busy machine. Loading it here keeps that out of the UI waits below.
+await import("../src/pages/Transactions");
 
 beforeEach(() => {
   showAllModulesInSidebar(); localStorage.clear(); sessionStorage.clear(); files.clear();
