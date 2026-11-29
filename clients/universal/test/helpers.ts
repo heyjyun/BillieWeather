@@ -123,8 +123,12 @@ export async function openInShell(label: string): Promise<void> {
     await click(sidebar.getByRole("button", { name: route[0] }));
     steps = route.slice(1);
   }
-  // The shell's tabs come before the page in the document, so the first match is the tab.
-  for (const step of steps) await click((await screen.findAllByRole("button", { name: step }))[0]);
+  for (const step of steps) {
+    // The preceding click can start a lazy workspace import. Let React render it before finding the next control.
+    await act(() => vi.dynamicImportSettled());
+    // The shell's tabs precede the page, so the first match is the tab.
+    await click((await screen.findAllByRole("button", { name: step }))[0]);
+  }
 }
 
 /**
