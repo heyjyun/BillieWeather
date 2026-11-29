@@ -1,7 +1,7 @@
 // Accounts (账户): every place money is, grouped into assets and liabilities, with balances and net
 // worth. Create, edit, reorder, archive / restore, delete an unused account, and record the real
 // balance (余额) as one adjustment entry.
-import { ACCOUNT_TYPES, formatMoney, isLiability, localToday, type AccountType } from "@billie/finance-core";
+import { ACCOUNT_GROUPS, DISPLAY_TYPES, formatMoney, isLiability, localToday, splitType, type AccountGroup, type DisplayType } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
 import { useEffect, useState, type FormEvent } from "react";
 import { useDraftState, useMode } from "../hooks/useMode";
@@ -57,7 +57,8 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
   const x = m.ledger.accounts;
   const { store, refresh } = useFinance();
   const [name, setName] = useDraftState(draftKey, "name", account?.name ?? "");
-  const [type, setType] = useDraftState<AccountType>(draftKey, "type", account?.type ?? "checking");
+  const [type, setType] = useDraftState<DisplayType>(draftKey, "type", account?.displayType ?? "checking");
+  const baseType = splitType(type).type;
   const [institution, setInstitution] = useDraftState(draftKey, "institution", account?.institution ?? "");
   const [last4, setLast4] = useDraftState(draftKey, "last4", account?.last4 ?? "");
   const [opening, setOpening] = useDraftState(draftKey, "opening", account && account.openingBalanceSource !== "unknown" ? ((isLiability(account.type) ? -1 : 1) * account.openingBalanceCents / 100).toFixed(2) : "");
@@ -76,8 +77,8 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
     if ((opening.trim() && openingCents === null) || (limit.trim() && limitCents === null)) return setError(m.ledger.problems.amount_required);
     const day = (text: string) => (text.trim() ? Math.min(31, Math.max(1, Math.trunc(Number(text)))) : null);
     const input: AccountInput = {
-      name: name.trim() || [institution, m.ledger.accountTypes[type]].filter(Boolean).join(" "), type, institution: institution || null, last4: last4 || null, openingBalanceCents: openingCents !== null && isLiability(type) ? -openingCents : openingCents, openingBalanceOn: openingOn || null,
-      creditLimitCents: isLiability(type) ? limitCents : null, statementDay: type === "credit_card" ? day(statementDay) : null, dueDay: isLiability(type) ? day(dueDay) : null,
+      name: name.trim() || [institution, m.ledger.accountTypes[type]].filter(Boolean).join(" "), type, institution: institution || null, last4: last4 || null, openingBalanceCents: openingCents !== null && isLiability(baseType) ? -openingCents : openingCents, openingBalanceOn: openingOn || null,
+      creditLimitCents: isLiability(baseType) ? limitCents : null, statementDay: type === "credit_card" ? day(statementDay) : null, dueDay: isLiability(baseType) ? day(dueDay) : null,
       includeInNetWorth: include, note: note || null,
     };
     try {
@@ -97,18 +98,18 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
         <label className="bw-field"><span>{x.name}</span><input list="manual-account-names" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={[institution, m.ledger.accountTypes[type]].filter(Boolean).join(" ")} /><datalist id="manual-account-names">{[...new Set([m.ledger.accountTypes[type],[institution,m.ledger.accountTypes[type]].filter(Boolean).join(" ")])].map(n => <option key={n} value={n} />)}</datalist></label>
         <label className="bw-field">
           <span>{x.type}</span>
-          <select value={type} onChange={(e) => setType(e.target.value as AccountType)}>
-            {ACCOUNT_TYPES.map((option) => <option key={option} value={option}>{m.ledger.accountTypes[option]}</option>)}
+          <select value={type} onChange={(e) => setType(e.target.value as DisplayType)}>
+            {(Object.entries(ACCOUNT_GROUPS) as [AccountGroup, DisplayType[]][]).map(([group, options]) => <optgroup key={group} label={m.ledger.accountGroups[group]}>{options.map((option) => <option key={option} value={option}>{m.ledger.accountTypes[option]}</option>)}</optgroup>)}
           </select>
         </label>
         <label className="bw-field"><span>{x.institution} <small>({m.ledger.common.optional})</small></span><input list="manual-account-banks" value={institution} onChange={(e) => setInstitution(e.target.value)} maxLength={60} /><datalist id="manual-account-banks">{(institutions[owner?.usageRegion || ""] || []).map(bank => <option key={bank} value={bank} />)}</datalist></label>
         <label className="bw-field"><span>{x.last4} <small>({m.ledger.common.optional})</small></span><input value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" /></label>
-        <label className="bw-field"><span>{isLiability(type) ? text.owed : type === "cash" ? text.cash : text.balance}</span><input inputMode="decimal" placeholder={text.unknown} value={opening} onChange={(e) => setOpening(e.target.value)} /></label>
+        <label className="bw-field"><span>{isLiability(baseType) ? text.owed : type === "cash" ? text.cash : text.balance}</span><input inputMode="decimal" placeholder={text.unknown} value={opening} onChange={(e) => setOpening(e.target.value)} /></label>
       </div><details><summary>{text.advanced}</summary><div className="bw-form-grid">
         <label className="bw-field"><span>{x.openingOn} <small>({m.ledger.common.optional})</small></span><input type="date" value={openingOn} onChange={(e) => setOpeningOn(e.target.value)} /></label>
-        {isLiability(type) && <label className="bw-field"><span>{x.creditLimit} <small>({m.ledger.common.optional})</small></span><input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} /></label>}
+        {isLiability(baseType) && <label className="bw-field"><span>{x.creditLimit} <small>({m.ledger.common.optional})</small></span><input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} /></label>}
         {type === "credit_card" && <label className="bw-field"><span>{x.statementDay} <small>({m.ledger.common.optional})</small></span><input type="number" min={1} max={31} value={statementDay} onChange={(e) => setStatementDay(e.target.value)} /></label>}
-        {isLiability(type) && <label className="bw-field"><span>{x.dueDay} <small>({m.ledger.common.optional})</small></span><input type="number" min={1} max={31} value={dueDay} onChange={(e) => setDueDay(e.target.value)} /></label>}
+        {isLiability(baseType) && <label className="bw-field"><span>{x.dueDay} <small>({m.ledger.common.optional})</small></span><input type="number" min={1} max={31} value={dueDay} onChange={(e) => setDueDay(e.target.value)} /></label>}
         <label className="bw-check"><input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} /> {x.includeInNetWorth}</label>
         <label className="bw-field bw-grow"><span>{x.note} <small>({m.ledger.common.optional})</small></span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></label>
       </div></details>
@@ -175,7 +176,7 @@ function toRow(account: Account, evidence: AccountEvidence | undefined, differs:
   if (evidence?.statementMatches && evidence.statementOn) candidates.push([evidence.statementOn, "statement"]);
   const [confirmedOn, confirmedBy] = candidates.sort((a, b) => b[0].localeCompare(a[0]))[0] ?? [null, null];
   return {
-    id: String(account.id), name: account.unassigned ? "" : account.name, institution: account.institution, last4: account.last4, type: account.type,
+    id: String(account.id), name: account.unassigned ? "" : account.name, institution: account.institution, last4: account.last4, type: account.displayType,
     liability: isLiability(account.type), currency: account.currency,
     balance: account.unassigned || account.openingBalanceSource === "unknown" ? null : account.balanceCents,
     archived: account.archived, includeInNetWorth: account.includeInNetWorth, origin: evidence?.imported ? "imported" : "manual",
@@ -265,7 +266,7 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
       )}
       {adjusting && <AdjustForm account={adjusting} onDone={done} onCancel={() => setAdjusting(null)} />}
       <AccountsTable rows={rows} summaries={summaries} actions={actions}
-        context={{ locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: ACCOUNT_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}` }}
+        context={{ locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: DISPLAY_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}` }}
         add={<button type="button" className="bw-button bw-button-dark bw-button-small" onClick={() => { if (!openCapture()) setEditing("new"); }}>{x.add}</button>}>
         <AccountCapture suggestion={suggestion} currency={cur} manual={() => setEditing("new")} statement={() => onStatement?.()} />
         <div className="bw-next-slot" data-account-next-slot />

@@ -7,19 +7,31 @@ export const institutions = {
 };
 const bankNames = [...new Set([...Object.values(institutions).flat(), "Alipay", "WeChat", "PayPal", "Venmo", "微信支付"])]
   .sort((a, b) => b.length - a.length);
+// Specific types come first: the first matching pattern wins, and a subtype implies its base type.
 const types = [
+  ["term_deposit", /term deposit|certificate of deposit|fixed deposit|time deposit|dep[oó]sito a plazo|定期存款|定期存單|定期預金|정기예금/i],
+  ["retirement", /retirement|401\(?k\)?|403\(?b\)?|\bIRA\b|\broth\b|pension|jubilaci[oó]n|pensi[oó]n|养老金|養老金|退休|年金|iDeCo|퇴직연금/i],
+  ["mortgage", /mortgage|home loan|hipoteca|房贷|房貸|住房贷款|住宅ローン|주택담보대출|모기지/i],
+  ["auto_loan", /auto loan|car loan|vehicle loan|pr[eé]stamo (?:de )?(?:auto|coche|veh[ií]culo)|车贷|車貸|汽车贷款|汽車貸款|自動車ローン|カーローン|자동차 ?대출|오토론/i],
+  ["personal_loan", /personal loan|pr[eé]stamo personal|个人贷款|個人貸款|个人消费贷|個人ローン|フリーローン|개인 ?대출|신용대출/i],
   ["credit_card", /credit card|tarjeta de cr[eé]dito|信用卡|クレジットカード|신용카드/i],
   ["checking", /checking|chequing|cuenta corriente|支票|活期|当座|입출금/i],
   ["savings", /savings?|cuenta de ahorro|储蓄|儲蓄|普通預金|저축/i],
   ["payment_app", /wallet|alipay|wechat|paypal|venmo|billetera|钱包|錢包|微信|支付[宝寶]|ウォレット|지갑/i],
-  ["loan", /loan|mortgage|pr[eé]stamo|贷款|貸款|ローン|대출/i],
+  ["loan", /loan|pr[eé]stamo|贷款|貸款|ローン|대출/i],
   ["investment", /investment|brokerage|inversi[oó]n|投资|投資|투자/i],
   ["receivable", /receivable|应收|應收/i], ["cash", /\bcash\b|efectivo|现金|現金|현금/i],
 ];
 const nonCurrent = /credit limit|available(?: credit| balance)?|pending|statement balance|minimum(?: payment)?|额度|額度|信用限度|可用|待入账|账单余额|帳單餘額|l[ií]mite|disponible|利用可能|한도/i;
 const currentLabel = /current (?:outstanding |account )?balance|outstanding (?:balance|debt)|amount owed|actual balance|余额|餘額|saldo actual|現在残高|현재 잔액/i;
 const codes = /\b(?:USD|CAD|EUR|GBP|AUD|NZD|SGD|HKD|CNY|JPY)\b/gi;
-export const isDebt = type => type === "credit_card" || type === "loan";
+export const subtypeBase = { term_deposit: "savings", retirement: "investment", mortgage: "loan", auto_loan: "loan", personal_loan: "loan", custom: "other" };
+export const isDebt = type => ["credit_card", "loan"].includes(subtypeBase[type] || type);
+// Types a text names, without counting a base type that one of its own subtypes already explains.
+function namedTypes(text) {
+  const hits = types.filter(([, pattern]) => pattern.test(text)).map(([type]) => type);
+  return hits.filter(type => !hits.some(other => subtypeBase[other] === type));
+}
 function hasInstitution(text,name) {
   const lower = text.toLowerCase();
   if (!/^[a-z]/i.test(name)) return lower.includes(name);
@@ -53,7 +65,7 @@ export function proposeAccounts(input, screenshot = false) {
     const banks = bankNames.filter(name => hasInstitution(text,name)).filter((name,_,all) => !all.some(longer => longer !== name && longer.includes(name)));
     const suffixes = new Set([...text.matchAll(/(?:[•*x]{2,}|ending in|尾号|尾號)\s*(\d{4})/gi)].map(hit => hit[1]));
     // A combined overview could place one account's balance below another account's header.
-    if (banks.length > 1 || suffixes.size > 1 || types.filter(([,pattern]) => pattern.test(text)).length > 1) return [];
+    if (banks.length > 1 || suffixes.size > 1 || namedTypes(text).length > 1) return [];
   }
   const parts = screenshot ? [text] : text.split(/(?:[,，](?!\d)|;|；|\n|\band\b|\by una?\b|以及|还有|還有|、|和)/i);
   const groups = [];

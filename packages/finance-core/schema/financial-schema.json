@@ -48,6 +48,63 @@
       "en": "Other"
     }
   },
+  "account_subtypes": {
+    "term_deposit": {
+      "base": "savings",
+      "zh": "定期存款",
+      "en": "Term deposit"
+    },
+    "retirement": {
+      "base": "investment",
+      "zh": "退休账户",
+      "en": "Retirement account"
+    },
+    "mortgage": {
+      "base": "loan",
+      "zh": "房贷",
+      "en": "Mortgage"
+    },
+    "auto_loan": {
+      "base": "loan",
+      "zh": "车贷",
+      "en": "Auto loan"
+    },
+    "personal_loan": {
+      "base": "loan",
+      "zh": "个人贷款",
+      "en": "Personal loan"
+    },
+    "custom": {
+      "base": "other",
+      "zh": "自定义账户",
+      "en": "Custom account"
+    }
+  },
+  "account_groups": {
+    "liquid": [
+      "checking",
+      "savings",
+      "cash",
+      "payment_app",
+      "term_deposit"
+    ],
+    "financial": [
+      "investment",
+      "receivable",
+      "retirement"
+    ],
+    "liabilities": [
+      "credit_card",
+      "mortgage",
+      "auto_loan",
+      "personal_loan",
+      "loan"
+    ],
+    "other": [
+      "other",
+      "custom"
+    ]
+  },
   "legacy_account_kinds": {
     "$comment": "Existing vocabularies mapped onto account_types. Web finance_bank_accounts.kind: cash|credit|unknown. Local statements.account_kind: checking|savings|credit_card|loan|unknown.",
     "web": {

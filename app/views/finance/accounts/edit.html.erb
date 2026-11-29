@@ -1,5 +1,5 @@
 <% content_for :title, @account.display_name %>
-<div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.account_types.#{@account.account_type}") %></span><h1><%= @account.display_name %></h1><p><%= t("billie.ledger.accounts.current_balance", amount: (@account.balance_pending? ? assistant_copy["unknown"] : finance_money(@balance, @profile.currency))) %></p></div><%= link_to t("billie.ledger.accounts.back"), finance_accounts_path, class: "bw-text-link" %></div>
+<div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.account_types.#{@account.display_type}") %></span><h1><%= @account.display_name %></h1><p><%= t("billie.ledger.accounts.current_balance", amount: (@account.balance_pending? ? assistant_copy["unknown"] : finance_money(@balance, @profile.currency))) %></p></div><%= link_to t("billie.ledger.accounts.back"), finance_accounts_path, class: "bw-text-link" %></div>
 <div class="bw-two-column">
   <section class="bw-panel"><%= render "form", account: @account %></section>
   <aside class="bw-settings-stack">

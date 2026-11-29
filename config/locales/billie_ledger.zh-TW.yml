@@ -17,14 +17,25 @@ zh-TW:
         adjustment: 餘額調整
         ignored: 不計入
       account_types:
-        checking: 儲蓄卡/活期
-        savings: 儲蓄
+        checking: 活期帳戶
+        savings: 儲蓄帳戶
         cash: 現金
-        payment_app: 網路帳戶/錢包
-        investment: 投資
-        receivable: 債權（別人欠你的錢）
+        payment_app: 電子錢包
+        term_deposit: 定期存款
+        investment: 投資帳戶
+        receivable: 應收款與債權
+        retirement: 退休帳戶
         credit_card: 信用卡
-        loan: 貸款/負債
+        mortgage: 房貸
+        auto_loan: 車貸
+        personal_loan: 個人貸款
+        loan: 其他負債
+        other: 其他資產
+        custom: 自訂帳戶
+      account_groups:
+        liquid: 流動資產
+        financial: 金融資產
+        liabilities: 負債
         other: 其他
       origins:
         import: 匯入的帳單

@@ -26,7 +26,7 @@ export function parseAmount(text: string, allowNegative = false): number | null 
   }
 }
 
-type EntryFormProps = { entry?: EntryDetail | null; initialKind?: TransactionKind; prefill?: QuickEntry; draftId?: string; onDone: (message: string) => void; onCancel: () => void };
+type EntryFormProps = { entry?: EntryDetail | null; initialKind?: TransactionKind; prefill?: QuickEntry; /** Preselected account for a new entry (e.g. "Add transaction" from an account). */ initialAccountId?: number; draftId?: string; onDone: (message: string) => void; onCancel: () => void };
 
 /**
  * The fields are a draft (useDraftState), so switching to Default Mode and back keeps what was typed.
@@ -52,7 +52,7 @@ export function EntryForm(props: EntryFormProps) {
   );
 }
 
-function EntryFormFields({ entry, initialKind = "expense", prefill, onDone, onCancel, draftKey }: EntryFormProps & { draftKey: string }) {
+function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccountId, onDone, onCancel, draftKey }: EntryFormProps & { draftKey: string }) {
   const { m, t } = useI18n();
   const x = m.ledger.entry;
   const { store, accounts, categoryTree, currency, refresh } = useFinance();
@@ -67,7 +67,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, onDone, onCa
   const [amount, setAmount] = useDraftState(draftKey, "amount", entry ? centsToDecimalString(startKind === "adjustment" ? entry.amountCents : Math.abs(entry.amountCents)).replace(/\.(\d)$/, ".$10") : prefill?.amount ?? "");
   const [date, setDate] = useDraftState(draftKey, "date", entry?.occurredOn ?? localToday());
   const [time, setTime] = useDraftState(draftKey, "time", entry?.time ?? "");
-  const [accountId, setAccountId] = useDraftState<number | "">(draftKey, "accountId", transferFrom ?? live.find((account) => !account.unassigned)?.id ?? "");
+  const [accountId, setAccountId] = useDraftState<number | "">(draftKey, "accountId", transferFrom ?? live.find((account) => account.id === initialAccountId && !account.archived)?.id ?? live.find((account) => !account.unassigned)?.id ?? "");
   const [toAccountId, setToAccountId] = useDraftState<number | "">(draftKey, "toAccountId", transferTo ?? "");
   const [category, setCategory] = useDraftState(draftKey, "category", entry?.category ?? "");
   const [merchant, setMerchant] = useDraftState(draftKey, "merchant", entry?.merchant ?? "");

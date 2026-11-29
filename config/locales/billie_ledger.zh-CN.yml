@@ -17,14 +17,25 @@ zh-CN:
         adjustment: 余额调整
         ignored: 不计入
       account_types:
-        checking: 储蓄卡/活期
-        savings: 储蓄
+        checking: 活期账户
+        savings: 储蓄账户
         cash: 现金
-        payment_app: 网络账户/钱包
-        investment: 投资
-        receivable: 债权（别人欠你的钱）
+        payment_app: 电子钱包
+        term_deposit: 定期存款
+        investment: 投资账户
+        receivable: 应收款与债权
+        retirement: 退休账户
         credit_card: 信用卡
-        loan: 贷款/负债
+        mortgage: 房贷
+        auto_loan: 车贷
+        personal_loan: 个人贷款
+        loan: 其他负债
+        other: 其他资产
+        custom: 自定义账户
+      account_groups:
+        liquid: 流动资产
+        financial: 金融资产
+        liabilities: 负债
         other: 其他
       origins:
         import: 导入的账单

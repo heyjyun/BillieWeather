@@ -27,6 +27,24 @@ export type BudgetPeriod = "month" | "year";
 export type Frequency = "daily" | "weekly" | "monthly" | "yearly";
 
 export const ACCOUNT_TYPES = Object.keys(schema.account_types) as AccountType[];
+/** Refined types stored beside a base type (account_subtype); they never change the base type's class or group. */
+export type AccountSubtype = keyof typeof schema.account_subtypes;
+/** A type as people choose and see it: a base type, or a subtype that implies its base. */
+export type DisplayType = AccountType | AccountSubtype;
+export type AccountGroup = keyof typeof schema.account_groups;
+export const ACCOUNT_SUBTYPES = Object.fromEntries(Object.entries(schema.account_subtypes).map(([key, value]) => [key, value.base])) as Record<AccountSubtype, AccountType>;
+export const ACCOUNT_GROUPS = schema.account_groups as Record<AccountGroup, DisplayType[]>;
+export const DISPLAY_TYPES = Object.values(ACCOUNT_GROUPS).flat() as DisplayType[];
+export const isAccountSubtype = (value: unknown): value is AccountSubtype => typeof value === "string" && Object.hasOwn(ACCOUNT_SUBTYPES, value);
+export const isDisplayType = (value: unknown): value is DisplayType => typeof value === "string" && (DISPLAY_TYPES as string[]).includes(value);
+/** The stored pair for a chosen type: a subtype keeps its base type; a base type has no subtype. */
+export function splitType(value: DisplayType): { type: AccountType; subtype: AccountSubtype | null } {
+  return isAccountSubtype(value) ? { type: ACCOUNT_SUBTYPES[value], subtype: value } : { type: value as AccountType, subtype: null };
+}
+/** The type to show: the subtype when it is valid for the base type, otherwise the base type. */
+export function displayType(type: AccountType, subtype?: string | null): DisplayType {
+  return isAccountSubtype(subtype) && ACCOUNT_SUBTYPES[subtype] === type ? subtype : type;
+}
 export const TRANSACTION_KINDS = Object.keys(schema.transaction_kinds) as TransactionKind[];
 export const LINK_TYPES = Object.keys(schema.link_types) as LinkType[];
 export const ENTRY_ORIGINS = schema.entry_origins as EntryOrigin[];

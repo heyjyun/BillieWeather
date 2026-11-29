@@ -18,7 +18,7 @@
 <% rows = @table.rows %>
 <% table = {
   context: {locale: I18n.locale.to_s, primary: @profile.currency, today: finance_today.iso8601,
-    typeNames: Finance::BankAccount::TYPES.index_with { |type| t("billie.ledger.account_types.#{type}") }, typeOrder: Finance::BankAccount::TYPES,
+    typeNames: Finance::BankAccount::DISPLAY_TYPES.index_with { |type| t("billie.ledger.account_types.#{type}") }, typeOrder: Finance::BankAccount::DISPLAY_TYPES,
     storageKey: "billie.accounts.table.v1:web:#{current_user.finance_owner_uid || current_user.id}"},
   rows: rows, positions: @table.positions, addLabel: t("billie.ledger.accounts.new"),
   links: {edit: edit_finance_account_path("__ID__"), transactions: finance_transactions_path(account_id: "__ID__"), entry: new_finance_entry_path(account_id: "__ID__"),

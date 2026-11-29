@@ -10,7 +10,7 @@
 // - Deleting is a soft delete into the trash; every change writes an audit event with undo data.
 // - Placeholders are `?` (positional in both sql.js and sqlx), never out-of-order `$n`.
 import {
-  accountKey, accountClass, adjustmentFor, isIsoDate, localToday, budgetStatus, categoryKindFor, entryProblems, isAccountType, isLiability, isTransactionKind, netWorth, nextOccurrence,
+  accountKey, accountClass, adjustmentFor, isIsoDate, localToday, budgetStatus, categoryKindFor, entryProblems, isAccountType, isDisplayType, splitType, displayType, type AccountSubtype, type DisplayType, isLiability, isTransactionKind, netWorth, nextOccurrence,
   occurrences, periodBounds, signedAmount, totals, transferKind, transferLegs, type AccountType, type BudgetPeriod, type BudgetStatus, type CategoryKind,
   type EntryProblem, type Frequency, type LedgerAccount, type LedgerEntry, type TransactionKind, FREQUENCIES,
   normalizeCategoryName, CategoryTree, flatDefaultCategories, rollUpGroup, rollUpName, SYSTEM_KEYS, UNCATEGORIZED, type CategoryKindName, type CategoryNode, type CategoryRow,
@@ -45,6 +45,10 @@ export interface Account {
   uuid: string;
   name: string;
   type: AccountType;
+  /** Refined type stored beside the base type (mortgage, term deposit, ...); null for plain base types. */
+  subtype: AccountSubtype | null;
+  /** What people see and choose: the subtype, or the base type. */
+  displayType: DisplayType;
   accountClass: "asset" | "liability";
   currency: string;
   institution: string | null;
@@ -70,7 +74,8 @@ export interface Account {
 
 export interface AccountInput {
   name: string;
-  type: AccountType;
+  /** A base type or a subtype; a subtype is stored as its base type plus account_subtype. */
+  type: DisplayType;
   currency?: string;
   institution?: string | null;
   last4?: string | null;
@@ -250,8 +255,9 @@ const parseLocked = (value: unknown): string[] => {
 
 const toAccount = (row: Row): Account => {
   const type = (isAccountType(row.account_type) ? row.account_type : "other") as AccountType;
+  const shown = displayType(type, str(row.account_subtype));
   return {
-    id: Number(row.id), uuid: String(row.uuid), name: String(row.name), type, accountClass: accountClass(type), currency: String(row.currency),
+    id: Number(row.id), uuid: String(row.uuid), name: String(row.name), type, subtype: shown === type ? null : shown as AccountSubtype, displayType: shown, accountClass: accountClass(type), currency: String(row.currency),
     institution: str(row.institution), last4: str(row.last4), accountKey: str(row.account_key), openingBalanceCents: Number(row.opening_balance_cents ?? 0),
     openingBalanceOn: str(row.opening_balance_on), balanceSnapshot: Boolean(row.balance_snapshot), openingBalanceSource: (str(row.opening_balance_source) ?? "user") as Account["openingBalanceSource"],
     creditLimitCents: num(row.credit_limit_cents), statementDay: num(row.statement_day), dueDay: num(row.due_day),
@@ -477,7 +483,8 @@ export class LedgerStore {
     for (const [i, input] of inputs.entries()) {
       const name = cleanName(input.name);
       if (!name || input.name.trim().length > 60) throw new LedgerError("invalid_name", "Give this account a name.");
-      if (!isAccountType(input.type)) throw new LedgerError("invalid_account_type", "Unknown account type.");
+      if (!isDisplayType(input.type)) throw new LedgerError("invalid_account_type", "Unknown account type.");
+      const { type: baseType, subtype } = splitType(input.type);
       if ((input.openingBalanceOn && !isIsoDate(input.openingBalanceOn)) || (batch && ((input.openingBalanceCents != null && !input.openingBalanceOn) || (input.openingBalanceOn && input.openingBalanceOn > localToday())))) throw new LedgerError("invalid_entry","Choose a valid balance date.",["date_invalid"]);
       if (input.last4 && !/^\d{4}$/.test(input.last4)) throw new LedgerError("invalid_entry", "Check the last four digits.");
       if (input.openingBalanceCents != null && (!Number.isSafeInteger(input.openingBalanceCents) || Math.abs(input.openingBalanceCents) >= 1e15)) throw new LedgerError("invalid_entry", "Check the balance.");
@@ -485,16 +492,16 @@ export class LedgerStore {
       names.add(name.toLowerCase());
       await this.checkAccountName(name);
       const activeName = batch ? "" : " AND archived_at IS NULL";
-      const kind = input.type === "checking" || input.type === "savings" || input.type === "loan" || input.type === "credit_card" ? input.type : null;
+      const kind = baseType === "checking" || baseType === "savings" || baseType === "loan" || baseType === "credit_card" ? baseType : null;
       const identity = kind && input.institution && input.last4 ? accountKey(input.institution, input.last4, kind) : null;
       // Guard again inside the write transaction so simultaneous previews cannot both create the same account.
       plan.push({ sql: `INSERT INTO accounts (uuid,name,account_type,currency,institution,last4,account_key,opening_balance_cents,opening_balance_on,opening_balance_source,
-        credit_limit_cents,statement_day,due_day,include_in_net_worth,note,sort_order,created_at,updated_at,balance_snapshot)
+        credit_limit_cents,statement_day,due_day,include_in_net_worth,note,sort_order,created_at,updated_at,balance_snapshot,account_subtype)
         VALUES (?,CASE WHEN EXISTS(SELECT 1 FROM accounts WHERE lower(name)=lower(?)${activeName}) THEN NULL ELSE ? END,?,?,?,?,?,?,?,?,?,?,?,?,?,
-        (SELECT COALESCE(MAX(sort_order),0)+1 FROM accounts),?,?,?)`,
-        params: [uuids[i], name, name, input.type, currency, input.institution?.trim() || null, input.last4 || null, identity, input.openingBalanceCents ?? 0,
+        (SELECT COALESCE(MAX(sort_order),0)+1 FROM accounts),?,?,?,?)`,
+        params: [uuids[i], name, name, baseType, currency, input.institution?.trim() || null, input.last4 || null, identity, input.openingBalanceCents ?? 0,
           input.openingBalanceOn || null, (input.openingBalanceCents === null || (batch && input.openingBalanceCents === undefined)) ? "unknown" : "user", input.creditLimitCents ?? null, input.statementDay ?? null,
-          input.dueDay ?? null, input.includeInNetWorth === false ? 0 : 1, input.note?.trim() || null, stamp, stamp, input.openingBalanceOn && (batch || input.balanceSnapshot) && input.openingBalanceCents != null ? 1 : 0] },
+          input.dueDay ?? null, input.includeInNetWorth === false ? 0 : 1, input.note?.trim() || null, stamp, stamp, input.openingBalanceOn && (batch || input.balanceSnapshot) && input.openingBalanceCents != null ? 1 : 0, subtype] },
         this.auditStatement({ actor, action: "create", subjectType: "account", subjectId: uuids[i], batchId: batch?.key, summary: name,
           changes: { name: [null, name], type: [null, input.type], openingBalanceCents: [null,input.openingBalanceCents], source: [null,batch?.source ?? "manual"], ...(origins ? {origins:[null,origins[i]]} : {}) } }));
     }
@@ -523,8 +530,10 @@ export class LedgerStore {
       fields.name = name;
     }
     if (patch.type !== undefined) {
-      if (!isAccountType(patch.type)) throw new LedgerError("invalid_account_type", "Unknown account type.");
-      fields.account_type = patch.type;
+      if (!isDisplayType(patch.type)) throw new LedgerError("invalid_account_type", "Unknown account type.");
+      const { type: baseType, subtype } = splitType(patch.type);
+      fields.account_type = baseType;
+      fields.account_subtype = subtype;
     }
     if (patch.institution !== undefined) fields.institution = patch.institution?.trim() || null;
     if (patch.last4 !== undefined) fields.last4 = patch.last4?.trim() || null;
@@ -542,8 +551,8 @@ export class LedgerStore {
     for (const key of Object.keys(patch) as Array<keyof AccountInput>) {
       const column = key === "type" ? "account_type" : key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
       if (!(column in fields)) continue;
-      const was = (before as unknown as Record<string, unknown>)[key];
-      const is = key === "includeInNetWorth" ? fields[column] === 1 : fields[column] ?? null;
+      const was = key === "type" ? before.displayType : (before as unknown as Record<string, unknown>)[key];
+      const is = key === "type" ? patch.type : key === "includeInNetWorth" ? fields[column] === 1 : fields[column] ?? null;
       if (was !== is) changes[key] = [was, is];
     }
     // The change and its record are written together.

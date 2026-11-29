@@ -10,7 +10,8 @@ export const ledgerZhCN: LedgerMessages = {
   },
   nav: { accounts: "账户", planning: "预算与周期", lists: "商家与标签" },
   kinds: { expense: "支出", income: "收入", refund: "退款", transfer: "转账", card_payment: "还款", opening_balance: "期初余额", adjustment: "余额调整", ignored: "不计入" },
-  accountTypes: { checking: "储蓄卡", savings: "储蓄", cash: "现金", payment_app: "网络账户 / 钱包", investment: "投资", receivable: "债权", credit_card: "信用卡", loan: "贷款 / 负债", other: "其他" },
+  accountTypes: { checking: "活期账户", savings: "储蓄账户", cash: "现金", payment_app: "电子钱包", term_deposit: "定期存款", investment: "投资账户", receivable: "应收款与债权", retirement: "退休账户", credit_card: "信用卡", mortgage: "房贷", auto_loan: "车贷", personal_loan: "个人贷款", loan: "其他负债", other: "其他资产", custom: "自定义账户" },
+  accountGroups: { liquid: "流动资产", financial: "金融资产", liabilities: "负债", other: "其他" },
   common: { save: "保存", cancel: "取消", edit: "编辑", delete: "删除", archive: "归档", unarchive: "恢复", rename: "重命名", merge: "合并到…", moveUp: "上移", moveDown: "下移", none: "无", optional: "选填", add: "添加", close: "关闭", saving: "正在保存…", saved: "已保存。", showArchived: "显示已归档", entries: "{count} 笔流水", confirmDelete: "彻底删除？此操作无法撤销。" },
   problems: {
     amount_required: "请输入金额。", amount_zero: "金额不能为零。", amount_too_large: "金额太大了。", amount_precision: "最多保留两位小数。",
@@ -112,7 +113,8 @@ export const ledgerZhTW: LedgerMessages = {
   },
   nav: { accounts: "帳戶", planning: "預算與週期", lists: "商家與標籤" },
   kinds: { expense: "支出", income: "收入", refund: "退款", transfer: "轉帳", card_payment: "還款", opening_balance: "期初餘額", adjustment: "餘額調整", ignored: "不計入" },
-  accountTypes: { checking: "活期 / 簽帳金融卡", savings: "儲蓄", cash: "現金", payment_app: "支付 App / 電子錢包", investment: "投資", receivable: "應收款", credit_card: "信用卡", loan: "貸款 / 負債", other: "其他" },
+  accountTypes: { checking: "活期帳戶", savings: "儲蓄帳戶", cash: "現金", payment_app: "電子錢包", term_deposit: "定期存款", investment: "投資帳戶", receivable: "應收款與債權", retirement: "退休帳戶", credit_card: "信用卡", mortgage: "房貸", auto_loan: "車貸", personal_loan: "個人貸款", loan: "其他負債", other: "其他資產", custom: "自訂帳戶" },
+  accountGroups: { liquid: "流動資產", financial: "金融資產", liabilities: "負債", other: "其他" },
   common: { save: "儲存", cancel: "取消", edit: "編輯", delete: "刪除", archive: "封存", unarchive: "還原", rename: "重新命名", merge: "合併到…", moveUp: "上移", moveDown: "下移", none: "無", optional: "選填", add: "新增", close: "關閉", saving: "儲存中…", saved: "已儲存。", showArchived: "顯示已封存", entries: "{count} 筆紀錄", confirmDelete: "要永久刪除嗎？此動作無法復原。" },
   problems: {
     amount_required: "請輸入金額。", amount_zero: "金額不能為零。", amount_too_large: "金額太大了。", amount_precision: "最多輸入兩位小數。",
@@ -214,7 +216,8 @@ export const ledgerJa: LedgerMessages = {
   },
   nav: { accounts: "口座", planning: "予算と定期", lists: "店舗とタグ" },
   kinds: { expense: "支出", income: "収入", refund: "返金", transfer: "振替", card_payment: "カード返済", opening_balance: "開始残高", adjustment: "残高調整", ignored: "集計対象外" },
-  accountTypes: { checking: "普通預金 / デビット", savings: "貯蓄", cash: "現金", payment_app: "決済アプリ / ウォレット", investment: "投資", receivable: "貸付金", credit_card: "クレジットカード", loan: "ローン / 負債", other: "その他" },
+  accountTypes: { checking: "普通預金口座", savings: "貯蓄預金口座", cash: "現金", payment_app: "デジタルウォレット", term_deposit: "定期預金", investment: "投資口座", receivable: "貸付金・債権", retirement: "退職金口座", credit_card: "クレジットカード", mortgage: "住宅ローン", auto_loan: "自動車ローン", personal_loan: "個人ローン", loan: "その他の負債", other: "その他の資産", custom: "カスタム口座" },
+  accountGroups: { liquid: "流動資産", financial: "金融資産", liabilities: "負債", other: "その他" },
   common: { save: "保存", cancel: "キャンセル", edit: "編集", delete: "削除", archive: "アーカイブ", unarchive: "元に戻す", rename: "名前を変更", merge: "統合先…", moveUp: "上へ", moveDown: "下へ", none: "なし", optional: "任意", add: "追加", close: "閉じる", saving: "保存中…", saved: "保存しました。", showArchived: "アーカイブを表示", entries: "{count} 件", confirmDelete: "完全に削除しますか？この操作は取り消せません。" },
   problems: {
     amount_required: "金額を入力してください。", amount_zero: "金額を 0 にはできません。", amount_too_large: "金額が大きすぎます。", amount_precision: "小数点以下は 2 桁までです。",
@@ -316,7 +319,8 @@ export const ledgerKo: LedgerMessages = {
   },
   nav: { accounts: "계좌", planning: "예산 및 반복", lists: "거래처 및 태그" },
   kinds: { expense: "지출", income: "수입", refund: "환불", transfer: "이체", card_payment: "카드 대금", opening_balance: "시작 잔액", adjustment: "잔액 조정", ignored: "집계 제외" },
-  accountTypes: { checking: "입출금 / 체크카드", savings: "저축", cash: "현금", payment_app: "간편결제 / 지갑", investment: "투자", receivable: "받을 돈", credit_card: "신용카드", loan: "대출 / 부채", other: "기타" },
+  accountTypes: { checking: "입출금 계좌", savings: "저축 계좌", cash: "현금", payment_app: "디지털 지갑", term_deposit: "정기예금", investment: "투자 계좌", receivable: "받을 돈·채권", retirement: "퇴직연금 계좌", credit_card: "신용카드", mortgage: "주택담보대출", auto_loan: "자동차 대출", personal_loan: "개인 대출", loan: "기타 부채", other: "기타 자산", custom: "사용자 지정 계좌" },
+  accountGroups: { liquid: "유동자산", financial: "금융자산", liabilities: "부채", other: "기타" },
   common: { save: "저장", cancel: "취소", edit: "수정", delete: "삭제", archive: "보관", unarchive: "복원", rename: "이름 변경", merge: "다음으로 병합…", moveUp: "위로", moveDown: "아래로", none: "없음", optional: "선택", add: "추가", close: "닫기", saving: "저장 중…", saved: "저장했습니다.", showArchived: "보관함 보기", entries: "내역 {count}건", confirmDelete: "완전히 삭제할까요? 되돌릴 수 없습니다." },
   problems: {
     amount_required: "금액을 입력하세요.", amount_zero: "금액은 0이 될 수 없습니다.", amount_too_large: "금액이 너무 큽니다.", amount_precision: "소수점 이하는 두 자리까지 가능합니다.",
@@ -418,7 +422,8 @@ export const ledgerEs: LedgerMessages = {
   },
   nav: { accounts: "Cuentas", planning: "Presupuestos y recurrentes", lists: "Comercios y etiquetas" },
   kinds: { expense: "Gasto", income: "Ingreso", refund: "Reembolso", transfer: "Transferencia", card_payment: "Pago de tarjeta", opening_balance: "Saldo inicial", adjustment: "Ajuste de saldo", ignored: "No cuenta" },
-  accountTypes: { checking: "Cuenta corriente / débito", savings: "Ahorros", cash: "Efectivo", payment_app: "App de pago / monedero", investment: "Inversión", receivable: "Dinero que me deben", credit_card: "Tarjeta de crédito", loan: "Préstamo / deuda", other: "Otro" },
+  accountTypes: { checking: "Cuentas corrientes", savings: "Cuentas de ahorro", cash: "Efectivo", payment_app: "Billeteras digitales", term_deposit: "Depósitos a plazo", investment: "Cuentas de inversión", receivable: "Cuentas por cobrar y créditos", retirement: "Cuentas de jubilación", credit_card: "Tarjetas de crédito", mortgage: "Hipotecas", auto_loan: "Préstamos de auto", personal_loan: "Préstamos personales", loan: "Otros pasivos", other: "Otros activos", custom: "Cuentas personalizadas" },
+  accountGroups: { liquid: "Activos líquidos", financial: "Activos financieros", liabilities: "Pasivos", other: "Otros" },
   common: { save: "Guardar", cancel: "Cancelar", edit: "Editar", delete: "Eliminar", archive: "Archivar", unarchive: "Restaurar", rename: "Renombrar", merge: "Combinar con…", moveUp: "Subir", moveDown: "Bajar", none: "Ninguno", optional: "opcional", add: "Añadir", close: "Cerrar", saving: "Guardando…", saved: "Guardado.", showArchived: "Mostrar archivados", entries: "{count} movimientos", confirmDelete: "¿Eliminar definitivamente? No se puede deshacer." },
   problems: {
     amount_required: "Introduce un importe.", amount_zero: "El importe no puede ser cero.", amount_too_large: "Ese importe es demasiado grande.", amount_precision: "Usa como máximo dos decimales.",

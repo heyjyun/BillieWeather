@@ -6,6 +6,8 @@ module Finance
 
     KINDS = %w[cash credit unknown].freeze
     TYPES = Domain::ACCOUNT_TYPES
+    SUBTYPES = Domain::ACCOUNT_SUBTYPES
+    DISPLAY_TYPES = Domain::DISPLAY_TYPES
 
     belongs_to :user
     has_many :statements, class_name: "Finance::Statement", dependent: :nullify
@@ -20,6 +22,8 @@ module Finance
     validates :last4, format: {with: /\A\d{4}\z/}, allow_blank: true, if: :manual?
     validates :kind, inclusion: {in: KINDS}
     validates :account_type, inclusion: {in: TYPES}
+    validates :account_subtype, inclusion: {in: SUBTYPES.keys}, allow_nil: true
+    validate { errors.add(:account_subtype, :inclusion) if account_subtype && SUBTYPES[account_subtype] != account_type }
     validates :custom_name, length: {maximum: 60}, format: {with: /\A[^\p{Cc}]*\z/, message: :control_characters}, allow_nil: true
     validates :opening_balance, numericality: {greater_than: -10**13, less_than: 10**13}
     validates :credit_limit, numericality: {greater_than_or_equal_to: 0, less_than: 10**13}, allow_nil: true
@@ -72,6 +76,36 @@ module Finance
 
     def liability?
       Domain.liability?(account_type)
+    end
+
+    # The type people see and choose: the subtype (mortgage, term deposit, ...) or the base type.
+    def display_type
+      (account_subtype if account_subtype && SUBTYPES[account_subtype] == account_type) || account_type
+    end
+
+    # An explicit choice of a display type: a subtype stores its base type; a base type clears the subtype.
+    def display_type=(value)
+      value = value.to_s
+      if (base = SUBTYPES[value])
+        self[:account_type] = base
+        self.account_subtype = value
+      else
+        self[:account_type] = value
+        self.account_subtype = nil
+      end
+    end
+
+    # Writers that pass a display type (account capture, older forms) store it as base + subtype; a base
+    # type keeps a subtype that still fits it, so a refined classification is never silently dropped.
+    def account_type=(value)
+      value = value.to_s
+      return self.display_type = value if SUBTYPES.key?(value)
+      super
+      self.account_subtype = nil if account_subtype && SUBTYPES[account_subtype] != value
+    end
+
+    def self.display_types_for(base_type)
+      DISPLAY_TYPES.select { |type| (SUBTYPES[type] || type) == base_type }
     end
 
     def archived?
