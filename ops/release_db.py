@@ -483,6 +483,29 @@ def render_env_put(key, value):
     log(f"Render web: {key} set")
 
 
+def ensure_signing_key(group="evg-dbngj83rjlhs738omi6g", key="BILLIE_SECRET_KEY_BASE"):
+    """The release start-up check needs a 64+ character signing key; Render's generateValue makes 44. A short key
+    is replaced by 128 hex characters, written only to the Render environment group (never printed)."""
+    import urllib.request
+    config = (Path.home() / ".render/cli.yaml").read_text()
+    token = re.search(r"^\s+key:\s*(\S+)", config, re.M).group(1)
+    import ssl
+    context = ssl.create_default_context(cafile=certificates())
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json", "Content-Type": "application/json"}
+    with urllib.request.urlopen(urllib.request.Request(f"https://api.render.com/v1/env-groups/{group}", headers=headers),
+                                timeout=60, context=context) as response:
+        current = next((v.get("value", "") for v in json.load(response)["envVars"] if v["key"] == key), "")
+    if len(current) >= 64:
+        log(f"{key} is long enough ({len(current)} characters); unchanged")
+        return
+    request = urllib.request.Request(f"https://api.render.com/v1/env-groups/{group}/env-vars/{key}", method="PUT",
+                                     data=json.dumps({"value": secrets.token_hex(64)}).encode(), headers=headers)
+    with urllib.request.urlopen(request, timeout=60, context=context) as response:
+        if response.status != 200:
+            raise OperationError(f"Render refused {key}")
+    log(f"{key} was {len(current)} characters; replaced with a 128-character key in the Render settings group")
+
+
 def migrate(commit, approval, path):
     manifest = manifest_of(path)
     for gate in (f"{path}.verified.json", f"{path}.rehearsal-{commit[:12]}.json"):
@@ -571,6 +594,7 @@ def main():
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("identity")
     commands.add_parser("restore-point")
+    commands.add_parser("ensure-signing-key")
     b = commands.add_parser("backup")
     b.add_argument("directory")
     b.add_argument("--recipient")
@@ -587,6 +611,8 @@ def main():
         identity_report()
     elif args.command == "restore-point":
         restore_point()
+    elif args.command == "ensure-signing-key":
+        ensure_signing_key()
     elif args.command == "backup":
         print(backup(args.directory, args.recipient))
     elif args.command == "verify-backup":
