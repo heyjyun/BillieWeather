@@ -85,3 +85,20 @@ ACCOUNTS_ORIGIN=http://127.0.0.1:18481 ACCOUNTS_TEST_PASSWORD=… CAPTURE_PREFIX
 ```
 
 Afterwards, drop `accounts_preview_test` and stop the servers.
+
+## Development runtime acceptance (deployed `7f8003c`, Dev.app build 211)
+
+Headless Chrome against the deployed Development Web (`http://localhost:3000`, Neon `development`),
+signed in as a synthetic development user (`dev-acceptance-…@example.invalid`). Two synthetic accounts
+were created through the grouped selector:
+
+- [Accounts & Assets](devweb-runtime-accounts.png): the 6-month CD sits under Liquid assets and the
+  mortgage under Liabilities. Total liabilities are $180,000, net worth is −$175,000, and liquid
+  assets are $5,000.
+- [New account form](devweb-runtime-new-account.png): the type selector grouped as Liquid assets /
+  Financial assets / Liabilities / Other, with all 15 types.
+
+The timing badge in the corner is the development-only profiler. Native Dev.app GUI acceptance was not
+run, because opening the app would take the foreground from the owner. The installed bundle was verified
+instead: identifier `com.billieweather.client.dev`, build 211, embedded commit `7f8003c…`, localhost
+servers only, and a valid signature.
