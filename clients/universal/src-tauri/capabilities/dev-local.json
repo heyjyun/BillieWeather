@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "dev-local",
+  "description": "Dev app only: open pages of the Development website on this computer (sign-up, password reset). A Stable build enables only the default capability (scripts/tauri.mjs), so it carries no localhost address.",
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "macOS",
+    "windows",
+    "linux"
+  ],
+  "permissions": [
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "http://localhost:3000/*"
+        }
+      ]
+    }
+  ]
+}

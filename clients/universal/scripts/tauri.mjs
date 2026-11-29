@@ -2,10 +2,11 @@
 // Runs the Tauri CLI with the BillieWeather servers baked in:
 //   BILLIE_API_URL=https://your-app.onrender.com BILLIE_IDENTITY_URL=https://your-identity.onrender.com npm run desktop:build
 // `dev` defaults to the local Rails server (http://localhost:3000) and the local identity service
-// (services/identity-api, http://localhost:8100). `build` refuses those defaults: an installed app
-// that silently depends on development servers on this computer fails with "Can't reach
-// BillieWeather" as soon as they stop. Set both URLs, or BILLIE_ALLOW_LOCAL_SERVERS=1 to build a
-// local-only development app on purpose.
+// (services/identity-api, http://localhost:8100). A Stable `build` (com.billieweather.client) refuses
+// them with no override: Stable 0.9.0 build 179 (2026-11-28) was built outside ops/release-build.sh with
+// the former BILLIE_ALLOW_LOCAL_SERVERS=1 escape hatch and signed real users into Development. Stable is
+// built only by ops/release-build.sh (BILLIE_RELEASE_BUILD=1) against public https servers; a local app is
+// always BILLIE_VARIANT=dev.
 // It allows exactly those two origins in the app's Content Security Policy and passes them to the
 // frontend as VITE_BILLIE_API_URL and VITE_BILLIE_IDENTITY_URL. Nothing else may reach the network.
 // `dev` and BILLIE_VARIANT=dev builds run as com.billieweather.client.dev with their own data folder; the app refuses to start as a
@@ -55,7 +56,7 @@ export function assertVariantOrigins(variant, origins) {
   );
 }
 
-/** Throws when a release build would bake in a localhost server without an explicit opt-in. */
+/** Throws when a release build would bake in a localhost server. `allowLocal` is only ever the Dev variant. */
 export function assertReleaseOrigins(command, origins, allowLocal = false) {
   if (command !== "build" || allowLocal) return;
   const local = Object.entries(origins).filter(([, origin]) => isLocal(origin));
@@ -63,9 +64,35 @@ export function assertReleaseOrigins(command, origins, allowLocal = false) {
   throw new Error(
     `Refusing to build a desktop app that depends on development servers on this computer:\n` +
     local.map(([name, origin]) => `  ${name} → ${origin}`).join("\n") +
-    `\nSet BILLIE_API_URL and BILLIE_IDENTITY_URL to the deployed https servers, or set ` +
-    `BILLIE_ALLOW_LOCAL_SERVERS=1 to build a local-development app on purpose.`,
+    `\nSet BILLIE_API_URL and BILLIE_IDENTITY_URL to the deployed https servers, or build the Dev app ` +
+    `(BILLIE_VARIANT=dev) for local servers.`,
   );
+}
+
+/** Hosts a Stable app must never talk to: this computer, private networks, the tailnet, mDNS, Neon Development. */
+export function developmentHost(hostname) {
+  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (["localhost", "0.0.0.0", "::", "::1"].includes(host) || host.endsWith(".localhost")) return true;
+  if (/\.(local|internal|lan|home|test|example|invalid|ts\.net)$/.test(host)) return true;
+  if (/^[0-9.]+$/.test(host) || host.includes(":")) return true; // IP literals: no certificate-backed identity
+  return /(^|[.-])(dev|development|staging|qa|test)([.-]|$)|odd-firefly|ep-old-surf/.test(host);
+}
+
+/**
+ * A Stable build (the shipped identifier) is a release: only ops/release-build.sh makes one, and only
+ * against public https origins. There is deliberately no override.
+ */
+export function assertStableBuild(variant, command, origins, env = {}) {
+  if (variant !== "stable" || command !== "build") return;
+  const problems = [];
+  if (env.BILLIE_RELEASE_BUILD !== "1") problems.push("Stable builds come only from ops/release-build.sh (BILLIE_RELEASE_BUILD=1)");
+  if (env.BILLIE_ALLOW_LOCAL_SERVERS) problems.push("BILLIE_ALLOW_LOCAL_SERVERS was removed; build the Dev app (BILLIE_VARIANT=dev) for local servers");
+  for (const [name, origin] of Object.entries(origins)) {
+    const url = new URL(origin);
+    if (url.protocol !== "https:") problems.push(`${name} → ${origin} is not https`);
+    else if (developmentHost(url.hostname)) problems.push(`${name} → ${origin} is a development or private host`);
+  }
+  if (problems.length) throw new Error(`Refusing to build BillieWeather Stable:\n  ${problems.join("\n  ")}`);
 }
 
 export function cspWithOrigin(csp, ...origins) {
@@ -105,7 +132,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     variant = buildVariant(process.env.BILLIE_VARIANT, process.argv[2]);
     const origins = { BILLIE_API_URL: origin, BILLIE_IDENTITY_URL: identity };
     assertVariantOrigins(variant, origins);
-    assertReleaseOrigins(process.argv[2], origins, variant === "dev" || process.env.BILLIE_ALLOW_LOCAL_SERVERS === "1");
+    assertReleaseOrigins(process.argv[2], origins, variant === "dev");
+    assertStableBuild(variant, process.argv[2], origins, process.env);
   } catch (error) {
     console.error(`\n${error.message}\n`);
     process.exit(1);
@@ -114,7 +142,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const base = JSON.parse(readFileSync(join(root, "src-tauri/tauri.conf.json"), "utf8"));
   const revision = process.env.BILLIE_SOURCE_REVISION ?? sourceRevision(root);
   const overridePath = join(root, "src-tauri/tauri.api.conf.json");
-  writeFileSync(overridePath, JSON.stringify({ ...developmentIdentity(process.argv[2], variant), ...(process.argv[2] === "build" ? { bundle: bundleVersion(commitCount(root)) } : {}), app: { ...(developmentIdentity(process.argv[2], variant).identifier ? { windows: base.app.windows.map((window) => ({ ...window, title: "BillieWeather Dev" })) } : {}), security: { csp: cspWithOrigin(base.app.security.csp, origin, identity) } } }, null, 2) + "\n");
+  // Stable enables only the default capability; dev-local.json (opening http://localhost:3000 pages) is Dev-only.
+  // The release binary embeds its configuration; null removes devUrl (JSON merge patch), so a Stable bundle holds
+  // no localhost address at all.
+  const capabilities = variant === "stable" ? { capabilities: ["default"] } : {};
+  const stableBuild = variant === "stable" && process.argv[2] === "build" ? { build: { devUrl: null } } : {};
+  writeFileSync(overridePath, JSON.stringify({ ...developmentIdentity(process.argv[2], variant), ...stableBuild, ...(process.argv[2] === "build" ? { bundle: bundleVersion(commitCount(root)) } : {}), app: { ...(developmentIdentity(process.argv[2], variant).identifier ? { windows: base.app.windows.map((window) => ({ ...window, title: "BillieWeather Dev" })) } : {}), security: { ...capabilities, csp: cspWithOrigin(base.app.security.csp, origin, identity) } } }, null, 2) + "\n");
   const result = spawnSync("npx", ["tauri", ...process.argv.slice(2), "--config", overridePath], {
     cwd: root,
     stdio: "inherit",

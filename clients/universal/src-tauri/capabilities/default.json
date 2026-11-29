@@ -30,9 +30,6 @@
       "allow": [
         {
           "url": "https://*"
-        },
-        {
-          "url": "http://localhost:3000/*"
         }
       ]
     }

@@ -260,7 +260,7 @@ describe("data isolation", () => {
     expect(() => assertReleaseOrigins("build", local)).toThrow(/BILLIE_API_URL → http:\/\/localhost:3000[\s\S]*BILLIE_IDENTITY_URL → http:\/\/localhost:8100/);
     expect(() => assertReleaseOrigins("build", { ...local, BILLIE_API_URL: "https://billieweather.example.com" })).toThrow(/BILLIE_IDENTITY_URL/);
     expect(() => assertReleaseOrigins("build", { BILLIE_API_URL: "https://a.example.com", BILLIE_IDENTITY_URL: "https://b.example.com" })).not.toThrow();
-    expect(() => assertReleaseOrigins("build", local, true)).not.toThrow(); // BILLIE_ALLOW_LOCAL_SERVERS=1
+    expect(() => assertReleaseOrigins("build", local, true)).not.toThrow(); // the Dev variant only
     expect(() => assertReleaseOrigins("dev", local)).not.toThrow();
   });
 

@@ -3,8 +3,8 @@
 // It must never import financial code or data (enforced by test/privacy.test.ts).
 
 const configured = (import.meta.env.VITE_BILLIE_API_URL as string | undefined)?.trim();
-/** Origin of the BillieWeather server, set at build time by scripts/tauri.mjs. */
-export const API_ORIGIN = new URL(configured || "http://localhost:3000").origin;
+/** Origin of the BillieWeather server, set at build time by scripts/tauri.mjs. Only the Vite dev server and tests fall back to localhost: a production bundle must not contain a localhost address (ops/release-build.sh scans for one). */
+export const API_ORIGIN = new URL(configured || (import.meta.env.DEV || import.meta.env.MODE === "test" ? "http://localhost:3000" : "https://unconfigured.invalid")).origin;
 const API = `${API_ORIGIN}/api/client/v1`;
 
 export interface Account {

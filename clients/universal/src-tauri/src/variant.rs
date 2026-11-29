@@ -38,6 +38,27 @@ pub fn refusal(build: &Build) -> Option<&'static str> {
     None
 }
 
+/// Tauri's own IPC sources, which every build's policy contains.
+const IPC_SOURCES: [&str; 3] = ["'self'", "ipc:", "http://ipc.localhost"];
+
+/// The shipped app may connect only to public https servers. Stable 0.9.0 build 179 (2026-11-28) was built
+/// with localhost servers and signed people into Development; a Stable binary like that now stops at launch.
+pub fn stable_origin_refusal(identifier: &str, connect: &[String]) -> Option<&'static str> {
+    if identifier != PRODUCTION_IDENTIFIER {
+        return None;
+    }
+    for source in connect.iter().filter(|source| !IPC_SOURCES.contains(&source.as_str())) {
+        let Some(host) = source.strip_prefix("https://") else { return Some("the shipped app may connect only to https servers") };
+        let host = host.split(['/', ':']).next().unwrap_or("").to_ascii_lowercase();
+        let local = host.is_empty() || host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local")
+            || host.ends_with(".ts.net") || host.starts_with('[') || host.chars().all(|c| c.is_ascii_digit() || c == '.');
+        if local {
+            return Some("the shipped app must not connect to a server on this computer or a private network");
+        }
+    }
+    None
+}
+
 /// The `connect-src` sources of the app's Content Security Policy.
 fn connect_sources(config: &Config) -> Vec<String> {
     let Some(Csp::Policy(policy)) = &config.app.security.csp else { return vec!["*".into()] };
@@ -80,7 +101,8 @@ pub fn enforce(config: &Config) {
     }
     let bundle = bundle_identifier();
     let build = Build { identifier: &config.identifier, bundle: bundle.as_deref(), debug: cfg!(debug_assertions) };
-    if let Some(reason) = refusal(&build) {
+    let origins = if build.debug { None } else { stable_origin_refusal(&config.identifier, &connect_sources(config)) };
+    if let Some(reason) = refusal(&build).or(origins) {
         use std::io::Write;
         // A fixed sentence only: no paths, names or data.
         let _ = std::io::stderr().lock().write_all(format!("BillieWeather did not start: {reason}.\n").as_bytes());
@@ -114,7 +136,7 @@ pub fn report(config: &Config) -> Value {
         "preferences": library("Preferences", &format!("{webkit}.plist")),
         "keychainService": crate::session::service_name(identifier, build.debug),
         "connect": connect,
-        "refusal": refusal(&build),
+        "refusal": refusal(&build).or_else(|| stable_origin_refusal(identifier, &connect)),
     })
 }
 
@@ -178,6 +200,18 @@ mod tests {
         assert!(check(DEV, Some(DEV), false));
     }
 
+
+    #[test]
+    fn the_shipped_app_connects_only_to_public_https_servers() {
+        let sources = |extra: &[&str]| -> Vec<String> { IPC_SOURCES.iter().chain(extra).map(|s| s.to_string()).collect() };
+        let prod = ["https://web-68wd.onrender.com", "https://billieweather-identity-api.onrender.com"];
+        assert_eq!(stable_origin_refusal(PRODUCTION_IDENTIFIER, &sources(&prod)), None);
+        for bad in ["http://localhost:3000", "https://localhost:8100", "https://127.0.0.1", "https://[::1]:8100", "https://mini.local",
+            "https://mini.tail1.ts.net", "http://web-68wd.onrender.com", "*"] {
+            assert!(stable_origin_refusal(PRODUCTION_IDENTIFIER, &sources(&[prod[0], bad])).is_some(), "{bad}");
+        }
+        assert_eq!(stable_origin_refusal(DEV, &sources(&["http://localhost:3000", "http://localhost:8100"])), None);
+    }
 
     #[cfg(unix)]
     #[test]
