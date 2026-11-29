@@ -42,7 +42,9 @@ module Finance
 
       def record_on(on:, id: nil)
         scope = Sheet.where(effective_on: ..on)
-        id ? scope.find_by(id: id) : scope.order(effective_on: :desc, synchronized_at: :desc, id: :desc).first
+        return scope.find_by(id: id) if id
+        scope.order(effective_on: :desc).order(Arel.sql("(payload->>'provider' = 'Frankfurter') DESC"))
+          .order(synchronized_at: :desc, id: :desc).first
       end
 
       def latest(on:, id: nil)

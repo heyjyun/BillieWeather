@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { centsToDecimalString, fxPosition, fxPositionChange, localToday, type FxHolding } from "@billie/finance-core";
+import { currencyPockets } from "../services/fxLedger";
 import { useFx } from "../hooks/useFx";
 import { useFinance } from "../hooks/useFinance";
 import { localSources } from "../overview/local";
@@ -28,7 +29,13 @@ export function FxPosition() {
           amount: h.balance !== null && Number.isSafeInteger(h.balance) ? centsToDecimalString(h.balance) : null,
         }] : []);
       }));
-      return groups.flat();
+      const rows = groups.flat();
+      const accounts = new Map(finance.accounts.filter(a => a.includeInNetWorth).map(a => [a.id, a]));
+      for (const pocket of await currencyPockets(finance.store.sql, day)) {
+        const account = accounts.get(pocket.account_id);
+        if (account) rows.push({account:account.name, currency:pocket.currency, amount:pocket.amount, liability:account.accountClass === "liability"});
+      }
+      return rows;
     }
     void Promise.all([holdings(today), from ? holdings(from) : Promise.resolve([])]).then(([rows, opening]) => {
       if (active) setBalances({owner: finance.store, rows, opening, from});

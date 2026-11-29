@@ -10,7 +10,7 @@
 // - Deleting is a soft delete into the trash; every change writes an audit event with undo data.
 // - Placeholders are `?` (positional in both sql.js and sqlx), never out-of-order `$n`.
 import {
-  accountKey, accountClass, adjustmentFor, isIsoDate, localToday, budgetStatus, categoryKindFor, entryProblems, isAccountType, isDisplayType, splitType, displayType, type AccountSubtype, type DisplayType, isLiability, isTransactionKind, netWorth, nextOccurrence,
+  toStorageCents, currencyExponent, accountKey, accountClass, adjustmentFor, isIsoDate, localToday, budgetStatus, categoryKindFor, entryProblems, isAccountType, isDisplayType, splitType, displayType, type AccountSubtype, type DisplayType, isLiability, isTransactionKind, netWorth, nextOccurrence,
   occurrences, periodBounds, signedAmount, totals, transferKind, transferLegs, type AccountType, type BudgetPeriod, type BudgetStatus, type CategoryKind,
   type EntryProblem, type Frequency, type LedgerAccount, type LedgerEntry, type TransactionKind, FREQUENCIES,
   normalizeCategoryName, CategoryTree, flatDefaultCategories, rollUpGroup, rollUpName, SYSTEM_KEYS, UNCATEGORIZED, type CategoryKindName, type CategoryNode, type CategoryRow,
@@ -18,6 +18,8 @@ import {
 import { CURRENCIES } from "@billie/shared-types";
 import { randomId } from "./ids";
 import type { SqlDriver, SqlStatement } from "./store";
+
+import { valueEntries, valueLocalPosition, type DenominatedEntry } from "./fxLedger";
 
 type Row = Record<string, unknown>;
 const now = () => new Date().toISOString();
@@ -181,6 +183,7 @@ export interface Budget {
   projectName: string | null;
   amountCents: number;
   alertPercent: number;
+  missingValuations?: number;
   from: string;
   to: string;
   status: BudgetStatus;
@@ -1502,12 +1505,12 @@ export class LedgerStore {
   // ------------------------------------------------------------------------------ ledger views
 
   /** Entries for the pure domain functions (live and trashed; trashed are marked deleted). */
-  async ledgerEntries(): Promise<LedgerEntry[]> {
-    const rows = await this.db.select<Row>(`SELECT t.id, t.account_id, t.booked_on, t.amount_cents, t.kind, t.category, t.excluded, t.deleted_at, m.name AS merchant, p.name AS project,
+  async ledgerEntries(): Promise<DenominatedEntry[]> {
+    const rows = await this.db.select<Row>(`SELECT t.id, t.account_id, t.booked_on, t.amount_cents, t.kind, t.category, t.excluded, t.deleted_at, COALESCE(NULLIF(t.currency,''),s.currency,a.currency) AS source_currency, m.name AS merchant, p.name AS project,
         (SELECT group_concat(g.name, char(31)) FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id = t.id) AS tag_names
-      FROM transactions t LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id`);
+      FROM transactions t LEFT JOIN statements s ON s.id=t.statement_id LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id`);
     return rows.map((row) => ({
-      id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: Number(row.amount_cents),
+      currency: str(row.source_currency), id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: Number(row.amount_cents),
       kind: (isTransactionKind(row.kind) ? row.kind : "expense") as TransactionKind, category: String(row.category), excluded: Number(row.excluded) === 1, deleted: row.deleted_at !== null,
       merchant: str(row.merchant), project: str(row.project), tags: row.tag_names ? String(row.tag_names).split("\u001f") : [],
     }));
@@ -1521,9 +1524,14 @@ export class LedgerStore {
     return netWorth(await this.ledgerAccounts(), await this.ledgerEntries(), asOf);
   }
 
+  async valuedNetWorth(currency: string, day = localToday()) {
+    return valueLocalPosition(this.db, await this.accounts({includeArchived: true}), await this.ledgerEntries(), currency, day);
+  }
+
   /** Month-end net worth for the last `months` months (oldest first). */
-  async netWorthHistory(months = 12, today = new Date().toISOString().slice(0, 10)): Promise<Array<{ month: string; assetsMinor: number; liabilitiesMinor: number; netWorthMinor: number }>> {
-    const accounts = await this.ledgerAccounts();
+  async netWorthHistory(months = 12, today = localToday(), targetCurrency?: string) {
+    const currency = targetCurrency ?? await this.bookCurrency() ?? "USD";
+    const accounts = await this.accounts({includeArchived: true});
     const entries = await this.ledgerEntries();
     const out = [];
     const [y, m] = today.split("-").map(Number);
@@ -1532,7 +1540,9 @@ export class LedgerStore {
       const year = Math.floor(total / 12);
       const month = (total % 12) + 1;
       const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
-      out.push({ month: `${year}-${String(month).padStart(2, "0")}`, ...netWorth(accounts, entries, end < today ? end : today) });
+      const day = end < today ? end : today;
+      const position = await valueLocalPosition(this.db, accounts, entries, currency, day);
+      out.push({month: day.slice(0, 7), currency, totals: position.totals, missing: position.missing});
     }
     return out;
   }
@@ -1542,9 +1552,13 @@ export class LedgerStore {
    * entries roll up to their root; with `focus` (a category), to the focused category's children, its own
    * entries shown as "X (direct)" when it has children, and entries outside its subtree left out.
    */
-  async report(dimension: "category" | "account" | "merchant" | "project" | "tag" | "month", range: { from?: string | null; to?: string | null } = {}, focus: string | null = null): Promise<{ incomeMinor: number; expenseMinor: number; netMinor: number; rows: Array<{ key: string; incomeMinor: number; expenseMinor: number; count: number }> }> {
+  async report(dimension: "category" | "account" | "merchant" | "project" | "tag" | "month", range: { from?: string | null; to?: string | null } = {}, focus: string | null = null, targetCurrency?: string): Promise<{ currency: string; missing: number; incomeMinor: number; expenseMinor: number; netMinor: number; rows: Array<{ key: string; incomeMinor: number; expenseMinor: number; count: number }> }> {
     const tree = dimension === "category" ? await this.categoryIndex() : null;
-    const entries = (await this.ledgerEntries()).filter((entry) => !tree || !focus || rollUpGroup(tree, entry.category, focus) !== null);
+    const currency = targetCurrency ?? await this.bookCurrency() ?? "USD";
+    const scoped = (await this.ledgerEntries()).filter(entry =>
+      (!tree || !focus || rollUpGroup(tree, entry.category, focus) !== null) &&
+      (!range.from || entry.occurredOn >= range.from) && (!range.to || entry.occurredOn <= range.to));
+    const {valued: entries, missing} = await valueEntries(this.db, scoped, currency);
     const accountNames = new Map((await this.accounts({ includeArchived: true })).map((account) => [account.id, account.name]));
     const total = totals(entries, range);
     const groups = new Map<string, { key: string; incomeMinor: number; expenseMinor: number; count: number }>();
@@ -1563,7 +1577,7 @@ export class LedgerStore {
         : String((dimension === "merchant" ? entry.merchant : entry.project) ?? ""), entry);
     }
     const rows = [...groups.values()].sort((a, b) => (dimension === "month" ? a.key.localeCompare(b.key) : b.expenseMinor + b.incomeMinor - (a.expenseMinor + a.incomeMinor)));
-    return { incomeMinor: total.incomeMinor, expenseMinor: total.expenseMinor, netMinor: total.netMinor, rows };
+    return { currency, missing: missing.size, incomeMinor: total.incomeMinor, expenseMinor: total.expenseMinor, netMinor: total.netMinor, rows };
   }
 
   // ---------------------------------------------------------------------------------- budgets
@@ -1572,19 +1586,23 @@ export class LedgerStore {
     const monthStart = await this.monthStartDay();
     const rows = await this.db.select<Row>("SELECT b.*, p.name AS project_name FROM budgets b LEFT JOIN projects p ON p.id = b.project_id ORDER BY b.period, b.category IS NOT NULL, b.category, b.id");
     const entries = await this.ledgerEntries();
+    const currency = await this.bookCurrency() ?? "USD";
     const tree = await this.categoryIndex();
-    return rows.map((row) => {
+    return Promise.all(rows.map(async (row) => {
       const period = String(row.period) as BudgetPeriod;
       const bounds = periodBounds(on, period, monthStart);
       // A budget on a category counts spending in its whole subtree.
       const inScope = row.category === null ? null : tree.has(String(row.category)) ? tree.subtreeSet(String(row.category)) : new Set([String(row.category).toLowerCase()]);
       const scoped = entries.filter((entry) => (inScope === null || inScope.has(entry.category.toLowerCase())) && (row.project_id === null || entry.project === row.project_name));
-      const spent = totals(scoped, bounds).expenseMinor;
+      const withinPeriod = scoped.filter(e => e.occurredOn >= bounds.from && e.occurredOn <= bounds.to);
+      const {valued, missing} = await valueEntries(this.db, withinPeriod, currency);
+      const spendCents = toStorageCents(totals(valued, bounds).expenseMinor, currencyExponent(currency));
+      const spent = spendCents ?? 0;
       return {
         id: Number(row.id), uuid: String(row.uuid), period, category: str(row.category), projectId: num(row.project_id), projectName: str(row.project_name), amountCents: Number(row.amount_cents),
-        alertPercent: Number(row.alert_percent), from: bounds.from, to: bounds.to, status: budgetStatus(spent, Number(row.amount_cents), Number(row.alert_percent)),
+        missingValuations: missing.size + Number(spendCents === null), alertPercent: Number(row.alert_percent), from: bounds.from, to: bounds.to, status: budgetStatus(spent, Number(row.amount_cents), Number(row.alert_percent)),
       };
-    });
+    }));
   }
 
   async saveBudget(input: { id?: number; period: BudgetPeriod; category?: string | null; projectId?: number | null; amountCents: number; alertPercent?: number }, actor = "user"): Promise<void> {

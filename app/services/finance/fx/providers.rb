@@ -12,9 +12,12 @@ module Finance
         def self.get(uri)
           # curl uses the deployment's verified OS trust store (including macOS Keychain).
           payload, status = Open3.capture2("curl", "--disable", "--silent", "--fail", "--proto", "=https",
-            "--connect-timeout", "4", "--max-time", "12", "--max-filesize", "4000000", uri.to_s)
+            "--connect-timeout", "4", "--max-time", "12", "--max-filesize", "4000000", "--write-out", "\n%{http_code}", uri.to_s)
+          body, _, http_status = payload.rpartition("\n")
+          raise Unavailable, "http_#{http_status}" if status.exitstatus == 22
           raise Unavailable, "transport_#{status.exitstatus}" unless status.success?
-          payload
+          raise Unavailable, "http_#{http_status}" unless http_status == "200"
+          body
         rescue Errno::ENOENT
           raise Unavailable, "transport_unavailable"
         end

@@ -75,6 +75,7 @@ const parseList = (value: unknown): string[] => {
   }
 };
 const toTransaction = (row: Row): Transaction => ({
+  ...(row.currency ? {sourceCurrency: String(row.currency)} : {}),
   id: Number(row.id), statementId: Number(row.statement_id), bookedOn: String(row.booked_on), description: String(row.description),
   amountCents: Number(row.amount_cents), category: row.category as Category, taxReview: Number(row.tax_review) === 1, excluded: Number(row.excluded) === 1,
   ...(row.kind !== undefined ? {

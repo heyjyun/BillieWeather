@@ -81,6 +81,25 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
     assert_equal BigDecimal("12"), Finance::LedgerReport.new(user: @user).expense_total
   end
 
+  test "authenticated clients receive changed archive revisions and update the shared preferences" do
+    password = "fx-integration-fixture-0526"
+    client = create(:onboarded_user, password: password, password_confirmation: password)
+    post "/api/client/v1/session", params: {email: client.email, password: password}, as: :json
+    assert_response :created
+    auth = {"Authorization" => "Bearer #{response.parsed_body.fetch("token")}"}
+    patch "/api/client/v1/account", params: {account: {fx: {base_currency: "JPY", fx_show_original: false}}}, headers: auth, as: :json
+    assert_response :success
+    get client_api_v1_fx_path, params: {archive: "1"}, headers: auth
+    assert_response :success
+    body = response.parsed_body
+    assert_equal "JPY", body.dig("preferences", "base_currency")
+    assert_equal false, body.dig("preferences", "fx_show_original")
+    assert_equal @sheet.id, body.fetch("archive").sole.dig("snapshot", "id")
+    get client_api_v1_fx_path, params: {archive: "1", known: body.fetch("archive_version")}, headers: auth
+    assert_response :success
+    refute response.parsed_body.key?("archive")
+  end
+
   test "legacy accounts without an identified denomination remain incomplete until the owner specifies it" do
     a = account("USD", "100")
     a.update_column(:currency, nil)

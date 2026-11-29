@@ -1,3 +1,5 @@
+import { useFx } from "../hooks/useFx";
+import fxCopy from "../i18n/fx.json";
 // The Manual Mode home (手动记账): quick ways to record each entry type, the book's totals, and every
 // manual bookkeeping tool grouped by task. It reads the same database as Default Mode.
 import type { TransactionKind } from "@billie/shared-types";
@@ -12,12 +14,19 @@ const QUICK_KINDS: TransactionKind[] = ["expense", "income", "transfer", "refund
 type Go = (page: Page, part?: string | null, filter?: undefined, intent?: TransactionIntent) => void;
 
 export function Manual({ go }: { go: Go }) {
-  const { m, t } = useI18n();
+  const { m, t, locale } = useI18n();
   const { store, accounts, transactions, currency } = useFinance();
   const x = m.ledger.manual;
   const cur = currency ?? accounts[0]?.currency ?? "USD";
-  const [totals, setTotals] = useState<{ assetsMinor: number; liabilitiesMinor: number; netWorthMinor: number } | null>(null);
-  useEffect(() => { void store.ledger.netWorth().then(setTotals); }, [store, accounts, transactions]);
+  const {state: fx} = useFx();
+  const base = fx?.preferences.base_currency ?? cur;
+  const [position, setPosition] = useState<Awaited<ReturnType<typeof store.ledger.valuedNetWorth>>>();
+  useEffect(() => {
+    let active = true;
+    void store.ledger.valuedNetWorth(base).then(value => { if (active) setPosition(value); });
+    return () => { active = false; };
+  }, [store, accounts, transactions, base, fx?.sheet?.id]);
+  const totals = position?.totals;
   const recent = useMemo(() => transactions.filter((tx) => tx.origin === "manual" || tx.origin === "recurring").slice(0, 5), [transactions]);
   const activeAccounts = accounts.filter((account) => !account.archived && !account.unassigned).length;
 
@@ -54,11 +63,12 @@ export function Manual({ go }: { go: Go }) {
       </section>
       {totals && (
         <div className="bw-metrics bw-section-gap">
-          <div className="bw-metric"><span>{m.ledger.accounts.assets}</span><strong><Money cents={totals.assetsMinor} currency={cur} /></strong></div>
-          <div className="bw-metric"><span>{m.ledger.accounts.liabilities}</span><strong><Money cents={totals.liabilitiesMinor} currency={cur} /></strong></div>
-          <div className="bw-metric bw-metric-accent"><span>{m.ledger.accounts.netWorth}</span><strong><Money cents={totals.netWorthMinor} currency={cur} signed /></strong></div>
+          <div className="bw-metric"><span>{m.ledger.accounts.assets}</span><strong>{base} {totals.assets}</strong></div>
+          <div className="bw-metric"><span>{m.ledger.accounts.liabilities}</span><strong>{base} {totals.liabilities}</strong></div>
+          <div className="bw-metric bw-metric-accent"><span>{m.ledger.accounts.netWorth}</span><strong>{base} {totals.net_worth}</strong></div>
         </div>
       )}
+      {position && !totals && <p role="status">{fxCopy[locale].known_only}</p>}
       {groups.map(({ group, tools }) => (
         <section key={group} className="bw-section-gap" aria-labelledby={`tools-${group}`}>
           <h2 className="bw-tool-group-title" id={`tools-${group}`}>{m.ledger.mode.groups[group]}</h2>

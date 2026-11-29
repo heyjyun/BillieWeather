@@ -7,13 +7,14 @@ import { categoryChoices, indented, Money, PageHeading } from "../components/com
 import { parseAmount } from "../components/EntryForm";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
+import fxCopy from "../i18n/fx.json";
 import { LedgerError, type Budget, type Dimension, type RecurringRule } from "../services/ledger";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** `focus: "schedules"` opens on the recurring section (Recurring & Bills in the Feature Library). */
 export function Planning({ focus = null }: { focus?: string | null } = {}) {
-  const { m, t } = useI18n();
+  const { m, t, locale } = useI18n();
   const x = m.ledger.planning;
   const { store, accounts, customCategories, categoryTree, currency, refresh, transactions } = useFinance();
   const cur = currency ?? accounts[0]?.currency ?? "USD";
@@ -98,6 +99,7 @@ export function Planning({ focus = null }: { focus?: string | null } = {}) {
                   <div className="bw-usage-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(budget.status.ratio * 100))} aria-label={t("ledger.planning.spent", { spent: formatMoney(budget.status.spentMinor, cur), limit: formatMoney(budget.amountCents, cur) })}>
                     <span className={budget.status.level === "over" ? "bw-usage-5" : budget.status.level === "warning" ? "bw-usage-3" : "bw-usage-1"} style={{ width: `${Math.min(100, budget.status.ratio * 100)}%` }} />
                   </div>
+                  {Boolean(budget.missingValuations) && <small role="status">{fxCopy[locale].known_only}</small>}
                   <small className={budget.status.level === "ok" ? "" : "bw-negative"}>
                     {t("ledger.planning.spent", { spent: formatMoney(budget.status.spentMinor, cur), limit: formatMoney(budget.amountCents, cur) })} · {budget.status.remainingMinor >= 0 ? t("ledger.planning.left", { amount: formatMoney(budget.status.remainingMinor, cur) }) : t("ledger.planning.over", { amount: formatMoney(-budget.status.remainingMinor, cur) })}
                   </small>

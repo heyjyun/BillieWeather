@@ -1,3 +1,6 @@
+import { convertFx, centsToDecimalString } from "@billie/finance-core";
+import { useFx } from "../hooks/useFx";
+import { FxPockets } from "../components/FxPockets";
 import { FxPosition } from "../components/FxPosition";
 // Accounts (账户): every place money is, grouped into assets and liabilities, with balances and net
 // worth. Create, edit, reorder, archive / restore, delete an unused account, and record the real
@@ -202,6 +205,7 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
   const [bookCurrency, setBookCurrency] = useState("USD");
   const today = localToday();
   const cur = currency ?? accounts[0]?.currency ?? bookCurrency;
+  const {state: fx} = useFx();
   const [evidence, setEvidence] = useState<{ dates: Map<number, AccountEvidence>; differs: Set<number> }>({ dates: new Map(), differs: new Set() });
   const [summaries, setSummaries] = useState<Summary[]>([]);
   useEffect(() => {
@@ -222,6 +226,10 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
   }, [finance, accounts, cur, today]);
   const rows = accounts.map((account) => {
     const row = toRow(account, evidence.dates.get(account.id), evidence.differs.has(account.id), today);
+    if (fx && account.currency !== fx.preferences.base_currency) {
+      row.equivalent = convertFx(row.balance === null ? null : centsToDecimalString(row.balance), account.currency,
+        fx.preferences.base_currency, today, fx.sheet);
+    }
     return account.unassigned ? { ...row, name: x.unassigned } : row;
   });
   const byId = new Map(accounts.map((a) => [String(a.id), a]));
@@ -265,6 +273,7 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
       {editing && (
         <AccountForm account={editing === "new" ? null : editing} currency={cur} onCancel={() => setEditing(null)} onDone={done} />
       )}
+      {editing && editing !== "new" && <FxPockets account={editing} onSaved={() => void refresh()} />}
       {adjusting && <AdjustForm account={adjusting} onDone={done} onCancel={() => setAdjusting(null)} />}
       <FxPosition />
       <AccountsTable rows={rows} summaries={summaries} actions={actions}

@@ -114,10 +114,12 @@ module Ai
 
     def recurring(_arguments)
       scope = @user.finance_recurring_rules.where(paused: false).where("end_on IS NULL OR end_on >= ?", @today).order(:next_on, :id)
-      rows = scope.limit(LIMIT).filter_map do |rule|
+      rules = scope.limit(LIMIT).to_a
+      accounts = @user.finance_bank_accounts.where(id: rules.filter_map { |r| r.template["account_id"] }).pluck(:id, :currency).to_h
+      rows = rules.filter_map do |rule|
         next_date = rule.upcoming(1, from: @today).first
         next unless next_date
-        rule.template.slice("kind", "amount", "category").merge(name: rule.name, frequency: rule.frequency, next_on: next_date)
+        rule.template.slice("kind", "amount", "category").merge(name: rule.name, frequency: rule.frequency, next_on: next_date, original_currency: accounts[rule.template["account_id"].to_i])
       end
       {recurring: rows, total_count: scope.count, currency: currency}
     end

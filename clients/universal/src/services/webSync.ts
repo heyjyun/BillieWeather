@@ -101,9 +101,11 @@ export interface FxPreferences {
   fx_show_change: boolean;
 }
 
-export const fetchFx = (token: string) => get<{
+export const fetchFx = (token: string, known?: string | null) => get<{
   preferences: FxPreferences;
   snapshot: import("@billie/finance-core").FxSnapshot | null;
   synchronized_at: string | null;
   last_success: string | null;
-}>("/fx", token);
+  archive_version?: string;
+  archive?: Array<{snapshot: import("@billie/finance-core").FxSnapshot; synchronized_at: string}>;
+}>("/fx?archive=1" + (known ? "&known=" + encodeURIComponent(known) : ""), token);

@@ -1,5 +1,5 @@
 // Port of Finance::Report.row_for: one export row per transaction, newest first.
-import type { Currency, IsoDate, Period, Statement, Transaction } from "@billie/shared-types";
+import type { IsoDate, Period, Statement, Transaction } from "@billie/shared-types";
 import { inPeriod, isCounted, merchantKey, newestFirst, titleizeMerchant } from "@billie/finance-core";
 
 export interface ReportRow {
@@ -9,7 +9,7 @@ export interface ReportRow {
   description: string;
   category: string;
   amountCents: number;
-  currency: Currency;
+  currency: string;
   taxReview: boolean;
   excluded: boolean;
   counted: boolean;
@@ -26,7 +26,7 @@ export function reportRows(transactions: readonly Transaction[], statements: rea
       description: transaction.description,
       category: transaction.category,
       amountCents: transaction.amountCents,
-      currency: statement?.currency ?? "USD",
+      currency: transaction.sourceCurrency ?? statement?.currency ?? "",
       taxReview: transaction.taxReview,
       excluded: transaction.excluded,
       counted: isCounted(transaction),
