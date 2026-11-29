@@ -28,7 +28,7 @@ try {
     if (url.origin === origin) return route.continue();
     const headers = {
       "access-control-allow-origin": origin,
-      "access-control-allow-methods": "GET,PUT,OPTIONS",
+      "access-control-allow-methods": "GET,PUT,POST,OPTIONS",
       "access-control-allow-headers": "authorization,content-type",
     };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
@@ -62,7 +62,7 @@ try {
     }));
     const replies = {
       account: { account },
-      ai: {managed: {configured: false, plan_name: "Free"}, providers: [],
+      ai: {conversation: {provider: "Synthetic local provider", route_key: "a".repeat(64)}, managed: {configured: false, plan_name: "Free"}, providers: [],
         connections: [{id: 7, name: "Synthetic local model", model: "synthetic", status: "active"}],
         preferences: {local_only: true}, usage: {requests: 3, tokens: 20}},
       assistant_preferences: {},
@@ -93,6 +93,13 @@ try {
       rules: { rules: [] },
       categories: { categories: [] },
     };
+    if (url.pathname === "/api/client/v1/ai/ask") {
+      assert.equal(req.method(), "POST");
+      assert.equal(req.headers().authorization, "Bearer overview-synthetic");
+      assert.deepEqual(req.postDataJSON(), {consent: true, route_key: "a".repeat(64), messages: [{role: "user", content: "How many drafts?"}]});
+      return route.fulfill({status: 200, contentType: "application/json", headers, body: JSON.stringify({
+        answer: "One synthetic draft.", provider: "Synthetic local provider", sources: [], usage: {tokens: 12}})});
+    }
     if (url.pathname.endsWith("/assistant_preferences")) {
       if (req.method() === "PUT") {
         const body = req.postDataJSON();
@@ -204,6 +211,16 @@ try {
   assert.equal(target.pathname, "/app/settings");
   assert.equal(target.searchParams.get("locale"), "en");
   assert.equal(target.hash, "#settings-ai-accounts");
+  await p.getByRole("navigation").getByRole("button", {name: "AI Insight", exact: true}).click();
+  const chat = p.getByRole("region", {name: "Ask Billie about website records"});
+  await chat.getByRole("button", {name: "Start conversation"}).click();
+  await chat.getByRole("textbox", {name: "Your question"}).fill("How many drafts?");
+  const send = chat.getByRole("button", {name: "Send", exact: true});
+  assert.equal(await send.isDisabled(), true);
+  await chat.getByRole("checkbox", {name: /Synthetic local provider/}).check();
+  await send.click();
+  await chat.getByText("One synthetic draft.", {exact:true}).waitFor();
+  await chat.getByText(/12 tokens/).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     engine.name(),

@@ -188,6 +188,45 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "native Ask Billie pins consent and uses only the current user's read tools" do
+    connection = @user.ai_connections.create!(provider: "openrouter", model: "test", secret: "synthetic", status: "active", data_sharing_consented_at: Time.current)
+    @user.create_ai_preference!(default_connection_id: connection.id)
+    post "/api/client/v1/session", params: {email: @user.email, password: PASSWORD}, as: :json
+    auth = {"Authorization" => "Bearer #{response.parsed_body.fetch("token")}"}
+    get "/api/client/v1/ai", headers: auth
+    route_key = response.parsed_body.fetch("conversation").fetch("route_key")
+    question = {consent: true, route_key: route_key, messages: [{role: "user", content: "Check pending drafts"}]}
+    post "/api/client/v1/ai/ask", params: question, as: :json
+    assert_response :unauthorized
+    post "/api/client/v1/ai/ask", params: question.merge(consent: false), headers: auth, as: :json
+    assert_response :unprocessable_entity
+    post "/api/client/v1/ai/ask", params: question.merge(route_key: "stale"), headers: auth, as: :json
+    assert_response :conflict
+    @other.finance_statement_drafts.create!(filename: "synthetic.pdf", sha256: "a" * 64, currency: "USD",
+      rows: [{"description" => "Private", "booked_on" => Date.current.iso8601, "amount" => "-1.00"}], expires_at: 10.minutes.from_now)
+    messages = [{content: "", tool_calls: [{id: "q1", type: "function", function: {name: "billie_inbox", arguments: "{}"}}]},
+      {content: "No pending reviews."}]
+    http = Http.new(nil)
+    http.define_singleton_method(:request) do |request|
+      @requests << request
+      json = {choices: [{message: messages.shift, finish_reason: "stop"}], usage: {prompt_tokens: 4, completion_tokens: 2}}
+      Net::HTTPOK.new("1.1", "200", "OK").tap { |r| r.define_singleton_method(:body) { json.to_json } }
+    end
+    stub_method(Net::HTTP, :new, http) { post "/api/client/v1/ai/ask", params: question, headers: auth, as: :json }
+    assert_response :success
+    assert_equal ["No pending reviews.", []], response.parsed_body.values_at("answer", "proposals")
+    assert_equal 12, response.parsed_body.dig("usage", "tokens")
+    tools = JSON.parse(http.requests.first.body).fetch("tools").map { |tool| tool.dig("function", "name") }
+    assert_includes tools, "billie_inbox"
+    refute_includes tools, "billie_transactions_categorize"
+    data = JSON.parse(JSON.parse(http.requests.last.body).fetch("messages").last.fetch("content"))
+    assert_equal 0, data.dig("data", "statement_drafts")
+    assert_equal 0, @other.ai_usage_events.count
+    connection.update!(status: "revoked")
+    post "/api/client/v1/ai/ask", params: question, headers: auth, as: :json
+    assert_response :conflict
+  end
+
   test "only operators reach the AI admin, and plan changes apply without a client update" do
     admin = create(:onboarded_user, usage_region: "US")
     sign_in @user

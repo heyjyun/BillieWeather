@@ -27,12 +27,11 @@ module Ai
       @locale_instruction = locale_instruction
     end
 
-    def run(cancel: nil)
+    def run(cancel: nil, target: nil)
       conversation = @messages.dup
       calls_made = []
       verified_result = false
       usage_event_ids = []
-      target = nil
       MAX_STEPS.times do |step|
         tools = (step == MAX_STEPS - 1 || calls_made.size >= MAX_TOOL_CALLS) ? [] : @tools.definitions
         request = Request.new(task: Tasks::AGENT, instructions: [INSTRUCTIONS, @locale_instruction].compact.join("\n"), messages: conversation,

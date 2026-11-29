@@ -4,6 +4,7 @@
 // showing a chat that does not exist in the app.
 import { useMemo, useState } from "react";
 import { PageHeading } from "../components/common";
+import { AskBilliePanel } from "../components/AskBilliePanel";
 import { AiCategorizePanel } from "../components/AiCategorizePanel";
 import { useFinance } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
@@ -30,6 +31,7 @@ export function Assistant() {
           <p>{x.commandsBody}</p>
           <button type="button" className="bw-link-button" onClick={() => document.querySelector<HTMLInputElement>(".bw-command .nlae-input")?.focus()}>{x.commandsOpen}</button>
         </section>
+        <AskBilliePanel />
         <AiCategorizePanel uncategorized={uncategorized} say={say} />
         <section className="bw-panel" aria-labelledby="assistant-insights-heading" id="assistant-insights">
           <h2 id="assistant-insights-heading">{x.insightsTitle}</h2>

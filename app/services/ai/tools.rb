@@ -31,7 +31,7 @@ module Ai
 
     # executor: a Finance::SmartCommand::Executor for this user (built by the controller, which
     # knows the URLs and money format).
-    def initialize(user:, executor:, skill: nil, manifest: Finance::SmartCommand::Manifest.current)
+    def initialize(user:, executor:, skill: nil, read_only: false, manifest: Finance::SmartCommand::Manifest.current)
       @user = user
       @executor = executor
       @manifest = manifest
@@ -45,7 +45,7 @@ module Ai
         @initial_read_tool = @allowed_reads.first
       end
       @actions = (executor.actions & allowed_actions).filter_map { |id| manifest.action(id) }.index_by { |action| self.class.tool_name(action["id"]) }
-      @actions.reject! { |_name, action| action["risk"] != "none" } if Preference.for(user).agent_read_only?
+      @actions.reject! { |_name, action| action["risk"] != "none" } if read_only || Preference.for(user).agent_read_only?
       @financial_reads = FinancialReads.new(user)
     end
 

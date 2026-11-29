@@ -1,0 +1,40 @@
+// Only the conversation the person types is sent. The server applies its own website-ledger permissions.
+import { API_ORIGIN } from "./account";
+
+export type ChatMessage = {role: "user" | "assistant"; content: string};
+export type ChatAnswer = {answer: string; provider: string; tokens?: number; costMicros?: number; sources: string[];
+  monthly?: {currency: string; rows: {month: string; income: string; expenses: string}[]}};
+
+function record(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+function count(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+export async function askWebsiteLedger(token: string, routeKey: string, messages: ChatMessage[], signal: AbortSignal): Promise<ChatAnswer> {
+  const response = await fetch(`${API_ORIGIN}/api/client/v1/ai/ask`, {
+    method: "POST", credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer", signal,
+    headers: {Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}`},
+    body: JSON.stringify({consent: true, route_key: routeKey, messages: messages.slice(-12).map(({role, content}) => ({role, content}))}),
+  });
+  if (!response.ok) throw new Error(response.status === 409 ? "route_changed" : "unavailable");
+  const json: unknown = await response.json();
+  if (!record(json) || typeof json.answer !== "string" || !json.answer.trim() || typeof json.provider !== "string") throw new Error("invalid_result");
+  const usage = record(json.usage) ? json.usage : {};
+  const sources: string[] = [];
+  if (Array.isArray(json.sources)) for (const source of json.sources) {
+    if (!record(source) || typeof source.url !== "string") continue;
+    if (!source.url.startsWith("/app/transactions")) continue;
+    const url = new URL(source.url, API_ORIGIN);
+    if (url.origin === API_ORIGIN && url.pathname === "/app/transactions") sources.push(url.href);
+  }
+  const result: ChatAnswer = {answer: json.answer, provider: json.provider, tokens: count(usage.tokens), costMicros: count(usage.estimated_cost_micros), sources};
+  const summary = json.monthly_summary;
+  if (record(summary) && typeof summary.currency === "string" && Array.isArray(summary.monthly)) {
+    const rows = summary.monthly.flatMap(row => record(row) && typeof row.month === "string" && typeof row.income === "string" && typeof row.expenses === "string"
+      ? [{month: row.month, income: row.income, expenses: row.expenses}] : []);
+    if (rows.length) result.monthly = {currency: summary.currency, rows};
+  }
+  return result;
+}

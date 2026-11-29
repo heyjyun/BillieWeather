@@ -5,6 +5,7 @@ type Availability = "available" | "experimental" | "unavailable";
 type ConnectionState = "unverified" | "active" | "error" | "revoked";
 
 export interface AiStatus {
+  conversation?: {provider: string; route_key: string};
   managed: { configured: boolean; plan_name: string };
   providers: { key: string; name: string; availability: Availability; connectable: boolean }[];
   connections: { id: number; name: string; model?: string; status: ConnectionState }[];
@@ -44,7 +45,10 @@ function decode(value: unknown): AiStatus | null {
         !(status === "unverified" || status === "active" || status === "error" || status === "revoked")) return null;
     connections.push({id, name, model, status});
   }
-  return {managed: {configured: managed.configured, plan_name: managed.plan_name}, providers, connections,
+  const chat = value.conversation;
+  const conversation = record(chat) && typeof chat.provider === "string" && chat.provider.trim() &&
+    typeof chat.route_key === "string" && /^[a-f0-9]{64}$/.test(chat.route_key) ? {provider: chat.provider, route_key: chat.route_key} : undefined;
+  return {...(conversation ? {conversation} : {}), managed: {configured: managed.configured, plan_name: managed.plan_name}, providers, connections,
     preferences: {local_only: preferences.local_only}, usage: {requests: usage.requests, tokens: usage.tokens}};
 }
 
