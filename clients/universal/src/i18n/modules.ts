@@ -77,6 +77,7 @@ export const modulesEn = {
   assistant: {
     eyebrow: "BILLIEWEATHER", title: "AI Insight", intro: "Ask in plain words and let BillieWeather help keep your records tidy. You approve every change, and every change can be undone.",
     commandsTitle: "Ask in plain words",
+    commandsOpen: "Open the command bar",
     commandsBody: "Use the command bar at the top of every page: “show coffee last month”, “how much did I spend on food this year”, “categorize Starbucks as Food & dining”. It runs on this device; changes are previewed first and can be undone.",
     insightsTitle: "Insights and chat", insightsBody: "Written analyses, tax preparation notes and chat about your money are on the BillieWeather website for now.", insightsOpen: "Open on the website",
   },
@@ -159,6 +160,7 @@ export const modulesZhCN: ModulesMessages = {
   assistant: {
     eyebrow: "AI 洞察", title: "AI Insight", intro: "用日常语言提问，让 BillieWeather 帮你整理记录。每项更改都由你确认，并且都可以撤销。",
     commandsTitle: "用日常语言提问",
+    commandsOpen: "打开命令栏",
     commandsBody: "使用每个页面顶部的指令栏：“显示上个月的咖啡”“今年在餐饮上花了多少”“把 Starbucks 归类为餐饮”。它在此设备上运行；更改会先预览，并且可以撤销。",
     insightsTitle: "洞察与对话", insightsBody: "书面分析、报税准备和关于你财务的对话目前在 BillieWeather 网站上。", insightsOpen: "在网站上打开",
   },
@@ -239,6 +241,7 @@ export const modulesZhTW: ModulesMessages = {
   assistant: {
     eyebrow: "AI 洞察", title: "AI Insight", intro: "用日常語言提問，讓 BillieWeather 協助你整理紀錄。每項變更都由你確認，而且都可以復原。",
     commandsTitle: "用日常語言提問",
+    commandsOpen: "開啟命令列",
     commandsBody: "使用每個頁面頂端的指令列：「顯示上個月的咖啡」「今年在餐飲上花了多少」「把 Starbucks 歸類為餐飲」。它在此裝置上執行；變更會先預覽，而且可以復原。",
     insightsTitle: "洞察與對話", insightsBody: "書面分析、報稅準備和關於你財務的對話目前在 BillieWeather 網站上。", insightsOpen: "在網站上開啟",
   },
@@ -319,6 +322,7 @@ export const modulesJa: ModulesMessages = {
   assistant: {
     eyebrow: "AI インサイト", title: "AI インサイト", intro: "ふだんの言葉で尋ねると、BillieWeather が記録の整理を手伝います。変更はすべてあなたが承認し、取り消すこともできます。",
     commandsTitle: "ふだんの言葉で尋ねる",
+    commandsOpen: "コマンドバーを開く",
     commandsBody: "各ページ上部のコマンドバーを使います。「先月のコーヒーを表示」「今年の食費はいくら」「Starbucks を食費に分類」など。この端末で動作し、変更は事前に確認でき、取り消せます。",
     insightsTitle: "分析とチャット", insightsBody: "文章での分析、確定申告の準備、お金についてのチャットは当面 BillieWeather のウェブサイトで利用できます。", insightsOpen: "ウェブサイトで開く",
   },
@@ -399,6 +403,7 @@ export const modulesKo: ModulesMessages = {
   assistant: {
     eyebrow: "AI 인사이트", title: "AI 인사이트", intro: "일상 언어로 물어보면 BillieWeather가 기록 정리를 돕습니다. 모든 변경은 직접 승인하며 되돌릴 수 있습니다.",
     commandsTitle: "일상 언어로 묻기",
+    commandsOpen: "명령 모음 열기",
     commandsBody: "모든 페이지 위쪽의 명령 표시줄을 사용하세요. “지난달 커피 보기”, “올해 식비는 얼마”, “Starbucks를 식비로 분류”. 이 기기에서 실행되며 변경 사항은 먼저 미리 보고 되돌릴 수 있습니다.",
     insightsTitle: "분석 및 채팅", insightsBody: "글로 된 분석, 세금 준비, 내 돈에 대한 채팅은 당분간 BillieWeather 웹사이트에서 이용할 수 있습니다.", insightsOpen: "웹사이트에서 열기",
   },
@@ -479,6 +484,7 @@ export const modulesEs: ModulesMessages = {
   assistant: {
     eyebrow: "PERSPECTIVA DE IA", title: "Perspectiva de IA", intro: "Pregunta con tus propias palabras y deja que BillieWeather te ayude a ordenar tus registros. Tú apruebas cada cambio, y cada cambio se puede deshacer.",
     commandsTitle: "Pregunta con tus palabras",
+    commandsOpen: "Abrir la barra de comandos",
     commandsBody: "Usa la barra de comandos de la parte superior de cada página: «muestra el café del mes pasado», «cuánto gasté en comida este año», «clasifica Starbucks como Comida». Funciona en este dispositivo; los cambios se previsualizan antes y se pueden deshacer.",
     insightsTitle: "Análisis y chat", insightsBody: "Los análisis escritos, la preparación de impuestos y el chat sobre tu dinero están por ahora en el sitio web de BillieWeather.", insightsOpen: "Abrir en el sitio web",
   },

@@ -1,7 +1,7 @@
 // "Categorize with AI": the one request that sends transaction text off the device, and only
 // after the person confirms the consent panel on the Categories page. It goes to the person's
-// own BillieWeather server, which holds the OpenAI key and asks OpenAI with store: false; the
-// app never talks to OpenAI and holds no key.
+// own BillieWeather server, which applies the account’s provider preferences and permissions; the
+// app holds no provider key.
 //
 // Sent, per merchant: a short key, the description already cleaned on this device
 // (cleanForAi: no digits, no email addresses) and "in"/"out". Plus the person's categories, each
@@ -46,6 +46,8 @@ export async function requestAiCategories(token: string, items: readonly AiItem[
         items: items.map((item) => ({ key: item.key, description: item.text, direction: item.direction })),
       }),
       credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
       cache: "no-store",
     });
   } catch {

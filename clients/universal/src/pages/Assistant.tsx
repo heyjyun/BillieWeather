@@ -28,12 +28,13 @@ export function Assistant() {
         <section className="bw-panel" aria-labelledby="assistant-commands-heading" id="assistant-commands">
           <h2 id="assistant-commands-heading">{x.commandsTitle}</h2>
           <p>{x.commandsBody}</p>
+          <button type="button" className="bw-link-button" onClick={() => document.querySelector<HTMLInputElement>(".bw-command .nlae-input")?.focus()}>{x.commandsOpen}</button>
         </section>
         <AiCategorizePanel uncategorized={uncategorized} say={say} />
         <section className="bw-panel" aria-labelledby="assistant-insights-heading" id="assistant-insights">
           <h2 id="assistant-insights-heading">{x.insightsTitle}</h2>
           <p>{x.insightsBody}</p>
-          <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/app/insights", locale))}>{x.insightsOpen} ↗</button>
+          <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/app/insights", locale) + "#ask-billie")}>{x.insightsOpen} ↗</button>
         </section>
       </div>
     </>

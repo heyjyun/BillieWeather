@@ -10,7 +10,7 @@ provider.
 | --- | --- | --- |
 | AI calls | Three services (`Finance::InsightChat`, `Finance::AiCategorizer`, `Finance::InsightGenerator`) each built their own HTTP request to the OpenAI Responses API. All of them used one server-wide key (`openai:` credentials or `OPENAI_*`). | Kept the services and their prompts, schemas, validation and privacy filtering. Only their transport now goes through `Ai::Gateway`. |
 | Privacy | `Finance::ProviderPrivacy` blocks credential-like text and account-number-like text. Each service sends minimized data: aggregates, or cleaned merchant text with no digits. | Reused unchanged. The Gateway also runs it on every message as a last check. |
-| Financial actions | `Finance::SmartCommand::Executor` does manifest-defined actions with preview, fingerprint, confirmation, idempotency, audit and undo, scoped by tenant. | Reused as the only path agents use to read or change data (`Ai::Tools`). |
+| Financial actions | `Finance::SmartCommand::Executor` does manifest-defined actions with preview, fingerprint, confirmation, idempotency, audit and undo, scoped by tenant. | Reused for manifest actions, every mutation preview and its eventual confirmation. Other read tools reuse tenant-scoped financial services. |
 | Audit | `Finance::AuditEvent` logs changes to financial records. | Unchanged. AI executions are logged separately in `ai_usage_events`, which stores no prompts or answers. |
 | Settings | `Finance::SettingsSections` (Web) and `clients/universal/src/settings/registry.tsx` (apps). | New sections were added to these registries. There is no new settings architecture. |
 | Client AI | `clients/universal/src/services/aiCategorize.ts` calls the person's BillieWeather server only. The app holds no AI keys. | Unchanged. The server now routes the apps' Categorize with AI by the person's preferences. `GET /api/client/v1/ai` is ready for the apps' Settings (§8). |
@@ -21,15 +21,14 @@ provider.
 | Connection | Status in BillieWeather | Basis |
 | --- | --- | --- |
 | BillieWeather AI | Available when the server has its OpenAI key | The existing managed path |
-| ChatGPT subscription | **Unavailable** | OpenAI's "Sign in with ChatGPT" lets an app bill a person's ChatGPT plan, but remotely hosted or paid apps must join a waitlist first (developers.openai.com/siwc, help.openai.com article 20001542). BillieWeather is not approved. BillieWeather never asks for a ChatGPT password. |
+| ChatGPT subscription | **Unavailable** | OpenAI's "Sign in with ChatGPT" lets an app bill a person's ChatGPT plan, but remotely hosted or paid apps must apply through the interest process first (developers.openai.com/siwc, help.openai.com article 20001542). No approval for BillieWeather was available for this audit. BillieWeather never asks for a ChatGPT password. |
 | Claude subscription / Claude Code login | **Unavailable** | Claude Code legal and compliance page: third parties may not offer Claude.ai login or route requests through Free, Pro, Max or Ultra plan credentials, and may not store such tokens (code.claude.com/docs/en/legal-and-compliance). The page points to the Anthropic API key instead. |
-| Codex | **Unavailable** | Codex app-server for third-party apps takes tokens from Sign in with ChatGPT (same waitlist). No official text allows reusing a person's local Codex CLI login. |
+| Codex | **Unavailable** | Codex app-server for third-party apps takes tokens from Sign in with ChatGPT (hosted approval required). The documented compatibility exception for existing local/open-source integrations does not authorize a hosted commercial service. |
 | OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, custom OpenAI-compatible | Available, using the person's own API key | Official APIs. Gemini uses its OpenAI-compatibility endpoint `…/v1beta/openai`. |
 | Ollama, LM Studio, llama.cpp, other local servers | Available **only when the BillieWeather server runs on the person's own computer** | They are reached over loopback or a private network (§5). |
 | OpenClaw Gateway | **Experimental**, private network only | The Gateway token is an owner credential, and the docs say not to expose it publicly. BillieWeather uses its `/v1/chat/completions` endpoint, which must be turned on in the gateway (`gateway.http.endpoints.chatCompletions.enabled`). The WebSocket protocol and `/tools/invoke` are not used. |
 
-Re-check these terms before any change of status. `Ai::ProviderCatalog` is the single place where the
-statuses are set.
+Re-check these terms before any change of status. `Ai::ProviderCatalog` is the source of the product availability labels.
 
 ## 3. Components (Rails, `app/services/ai`, `app/models/ai`)
 
@@ -42,7 +41,7 @@ statuses are set.
 | AI Gateway | `Ai::Gateway.complete`: the only entry point. It applies the privacy check, routing, policy, adapter call and metering. |
 | Model router | `Ai::Router`: uses the task override, then the default, then only the fallbacks the person listed. With automatic selection, local models among the approved targets go first. BillieWeather AI's model comes from the plan's routing table. |
 | Permission engine | `Ai::Policy`: ownership, revocation, data-sharing consent for cloud providers, local-only, cloud permission, BillieWeather AI permission, personal limits, plan entitlements. |
-| Usage meter / cost controller / audit log | `Ai::UsageMeter` writes one `ai_usage_events` row per attempt (ok, error or blocked) with route, provider, model, task, tokens, cost and duration. `Ai::Limits` enforces the person's monthly token and spend limits. Cost comes from `ai_model_prices`, which administrators set. |
+| Usage meter / cost controller / audit log | `Ai::UsageMeter` writes one `ai_usage_events` row per target with its transport attempt count (reserved, ok, error or blocked) with route, provider, model, task, tokens, cost and duration. `Ai::Limits` enforces the person's monthly token and spend limits. Cost comes from `ai_model_prices`, which administrators set. |
 | Entitlements and billing | `Ai::Plan` (Free, AI Plus, AI Pro; prices and allowances are administrator data, nil means not set), `Ai::Subscription` (active, trialing, past_due, canceled, expired; cancel at period end; resume), `Ai::Entitlements` (period allowances, requests per minute, allowed models), and `Ai::Billing` (provider abstraction; only `NoneProvider` exists, and it can never charge). |
 | Financial tools / skills registry | `Ai::Tools` exposes the command manifest's read actions and a deterministic financial summary. Write actions only return previews. |
 | Agent orchestrator | `Ai::Agent`: at most 4 rounds and 8 tool calls. Tool output is marked as untrusted data, and the model is told to state only numbers that come from tool results. |
@@ -58,11 +57,10 @@ New: `POST /app/insights/agent` (`agent`).
 - A person who picks their own provider is **never** moved to BillieWeather AI or to any other
   provider unless they listed it as a fallback. The fallback form tells them that listing a provider
   allows data to go to it, and marks BillieWeather AI as "may use your plan allowance".
-- Fallbacks are tried only after transient failures: unavailable, timeout, rate limited, quota.
+- Unavailable or policy-ineligible primary routes can be skipped in favor of explicitly listed targets. After transmission starts, only a transient failure before the first emitted delta allows a fallback. Agent rounds stay on the selected connection.
 - Local-only, or turning cloud off, refuses BillieWeather AI and every cloud connection before
   anything is sent. These refusals are recorded as `blocked`.
-- Consent text on the Insights, tax and Categories pages names the provider that will actually
-  receive the data (`Ai::Router.service_name`).
+- Consent text names the initially eligible provider. The fallback list authorizes any additional destinations in advance. Ask Billie returns the provider that answered.
 
 ## 5. Security and privacy
 
@@ -71,14 +69,12 @@ New: `POST /app/insights/agent` (`agent`).
   that person's scope, so even a forged row cannot reach another person's connection. Agent plans
   carry the executor's per-user tenant and are refused in another workspace (`scope_mismatch`).
 - **Credentials**: encrypted at rest and never rendered or logged (`filter_parameters`), with
-  per-user keys and revocation. Production should set `AI_CREDENTIALS_PRIMARY_KEY`,
-  `AI_CREDENTIALS_DETERMINISTIC_KEY` and `AI_CREDENTIALS_KEY_DERIVATION_SALT`. Without them the keys
-  are derived from `secret_key_base`, and rotating that makes stored AI keys unreadable (they are
-  then treated as missing).
+  per-user records and revocation. The deployment owns the encryption keys. Hosted credential storage requires `AI_CREDENTIALS_PRIMARY_KEY`,
+  `AI_CREDENTIALS_DETERMINISTIC_KEY` and `AI_CREDENTIALS_KEY_DERIVATION_SALT`. The derived-key fallback is confined to Development and Test.
 - **SSRF**: `Ai::EndpointGuard` accepts only public HTTPS endpoints. It refuses userinfo in the URL
   and cloud-metadata ranges, and pins the address it resolved (`Net::HTTP#ipaddr`) to block DNS
   rebinding. Loopback and private addresses are allowed only for local AI and OpenClaw, and only in
-  development or test, or with `BILLIE_AI_ALLOW_PRIVATE_ENDPOINTS=1`.
+  Development or Test. HTTP requires loopback. Built-in cloud provider URLs are fixed.
 - **Data minimization and prompt injection**: unchanged per-task payloads, plus a Gateway-wide
   check with `ProviderPrivacy`. Document and merchant text is passed as untrusted data, and tool
   results are labelled untrusted.
@@ -98,47 +94,32 @@ usage, plan allowance, plans, cancel and resume, recent AI activity), AI Permiss
 Agent Capabilities. Each capability says whether agents can use it as a tool or it is app-only. The
 sections link to the existing Automation section. All strings exist in all six languages.
 
-## 7. Verification (2026-11-29)
+## 7. Provider verification on November 29, 2026
 
-| Check | Result |
-| --- | --- |
-| `test/services/ai/runtime_test.rb` (adapters, streaming, cancellation, retries, error mapping, routing, no silent switch, fallbacks, local-only, consent, isolation, encryption, SSRF, catalog statuses, cost, limits, entitlements, routing tables, billing, tools, agent, prompt-injection fixture) | 25 tests pass. Any network access a test did not stub fails. |
-| `test/controllers/ai_settings_controller_test.rb` (Settings page, connect and verify, refused providers, cross-user access, preferences and privacy, subscribe without charge, client API without secrets, admin access and configuration, agent proposal → confirmed execution) | 9 tests pass |
-| Existing AI suites (Insights, Ask Billie, Categorize, localized workflow) | Pass. The tests that check payloads show the OpenAI request body is unchanged. |
-| Full Rails suite (the tree committed as `9ec5bfc`) | 1012 tests, 35435 assertions, 0 failures, 0 errors, 2 skips that predate this work |
-| Development deployment | Migration applied to Neon `development`. The first automatic update failed at the Web health check; see [the handoff](../handoff/ai-runtime-codex-handoff.md) §8 |
+| Connection | Adapter and test coverage | Real authentication, inference and usage | Tool execution and release status |
+| --- | --- | --- | --- |
+| BillieWeather AI | OpenAI Responses contract, mocked managed plan admission and metering | No authorized paid call | Mocked proposal and undo through the browser. Commercial activation pending. |
+| OpenAI API key | Responses adapter, mocked authorization header, structured output and usage | Test key needed | Financial tools exercised with doubles. Live verification pending. |
+| Anthropic API key | Messages adapter, mocked API key, forced structured tool and usage | Test key needed | Live tool and stream checks pending. |
+| Google Gemini | OpenAI-compatible request with structured output tested | Test key needed | Model-specific capabilities pending. |
+| DeepSeek | OpenAI-compatible JSON-object mode tested | Test key needed | Model-specific capabilities pending. |
+| OpenRouter | Mocked discovery, authentication failures, streaming, tools and accounting | Test key needed | Live model availability and pricing pending. |
+| Custom OpenAI-compatible | Bounded, pinned HTTPS transport and endpoint/key checks | Authorized endpoint and key needed | Discover and test the chosen model. |
+| Ollama | Local OpenAI-compatible transport, policy and response doubles | No running Ollama service verified | Test the chosen local model on the target installation. |
+| LM Studio | Shared local adapter and catalog | No running LM Studio service verified | Model-specific tool and stream support pending. |
+| llama.cpp | Real installed server and cached model over loopback | Rails gateway returned text with 9 input and 3 output tokens. Synthetic user, local-only, cloud disabled. | Direct local inference verified. The catalog disables agent tools for this adapter. |
+| Other local endpoint | Private-address validation and shared local transport | No separate implementation exercised | Endpoint and model-specific validation pending. |
+| OpenClaw | Experimental private gateway adapter. The selected model ID identifies an agent. | Fresh loopback gateway accepted its ephemeral token, rejected unauthenticated discovery, discovered the workspace skill and produced text through local llama.cpp. One run reported 2,273 input and 15 output tokens. The Rails adapter then completed discovery and inference using 2,275 input and 16 output tokens (own route, non-billable). | The installed translation model returned HTTP 502 on a required function call. A separate isolated Qwen3-0.6B run discovered the exported `billie-import` skill, emitted a function-pinned `billie_inbox` call, and Rails executed it for a synthetic person with one pending draft and zero receipts. The gateway accepted the resulting tool message with its call ID and returned the correct pending total of 1, reporting 2,507 input and 9 output tokens. Free tool selection on this model did not reliably invoke the function. The agent withheld the unsupported answer. With first-round function pinning, the full Ask Billie agent request returned a provider-unavailable error with this 0.6B model; the same complete Rails agent flow passed with an isolated Qwen3-1.7B server. It called `billie_inbox` exactly once, reported the correct 1 draft and 0 receipts, created no proposals and logged two non-billable requests (2,616/18 and 2,686/28 input/output tokens). A continuation that removed all tools was rejected by the gateway’s strict allowlist. Gateway configuration controls its own tools and storage. Hosting its operator credential for unrelated tenants remains outside the supported deployment. |
+| ChatGPT, Codex and Claude personal subscriptions | Unavailable in the product | No user plan, access token or CLI session consumed | Hosted approval, eligible account and a supported integration are prerequisites. |
 
-**Not verified** (no real credentials or servers were used, and every provider was simulated):
-real calls to OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, Ollama, LM Studio, llama.cpp and
-OpenClaw; real streaming from those providers; and the Development deployment. None of these
-integrations may be called complete until someone connects a real account in Development and
-tests it there.
+OpenAI documents dynamic registration for eligible local/open-source apps and a separate interest process for paid or remotely hosted apps. Its existing app-server authentication exception is scoped to local/open-source integrations. Anthropic directs third-party apps to its API or supported cloud providers. The token for OpenClaw's chat endpoint grants operator privileges. [OpenAI plan usage](https://developers.openai.com/siwc/token-sharing-open-source) · [Codex app-server authentication](https://learn.chatgpt.com/docs/app-server) · [Anthropic integration terms](https://code.claude.com/docs/en/legal-and-compliance) · [OpenClaw HTTP gateway](https://docs.openclaw.ai/gateway/openai-http-api)
 
-## 8. Not built yet / remaining production requirements
+## 8. Implementation and remaining acceptance
 
-1. **Apps**: `GET /api/client/v1/ai` exists and is tested, but the apps' Settings section that shows it
-   is **not landed**. A ready read-only section (with Vitest coverage) is waiting for
-   `clients/universal/test/privacy.test.ts`, which belongs to another session, to list
-   `src/services/aiStatus.ts` as a reviewed network file. Until it lands, AI is managed and shown on
-   the website only.
-   On-device local AI (the app calling Ollama directly, so local-only works with a hosted server)
-   and the `IntentFallback` hook of `nl-action-engine` are not implemented.
-2. **Web chat UI** for agent proposals: `POST /app/insights/agent` returns proposals, but the Ask
-   Billie panel still uses the plain chat and does not yet show the Confirm buttons. Streaming is
-   implemented in the adapters but not exposed over HTTP to browsers.
-3. **Agent tools** cover financial queries, classification, the summary and reporting. Statement
-   import, receipts, reconciliation, deduplication, forecasting, budgets, recurring analysis, memory
-   and settings remain app-only features until each one has a previewable and undoable service
-   interface for agents.
-4. **Billing**: choose and integrate a billing provider (checkout, webhooks, renewals) only after the
-   owner authorizes production billing. Set real prices and allowances in `/supportadmin/ai`.
-5. **Production**: set the `AI_CREDENTIALS_*` keys before anyone stores a credential. Production
-   deployment needs owner approval.
-6. **ChatGPT, Claude and Codex subscriptions**: stay unavailable unless OpenAI approves BillieWeather
-   for Sign in with ChatGPT (apply through the waitlist) or Anthropic's terms change.
-7. **Limits** are checked before each request, so the request that crosses a limit still completes.
-
-## 9. Implementation checkpoints
-
-The [AI runtime progress record](../progress/ai-runtime-progress.md) tracks the current code,
-environment evidence and outstanding acceptance criteria from the Codex intake onward.
+- **Web Ask Billie** uses the agent route for tool-capable providers. It renders the provider, progress, deterministic monthly rows when the summary tool runs, usage when reported, matching-record links, before/after previews and confirm, dismiss and undo controls. Lower-capability providers can use aggregate chat. The browser does not receive token-by-token streaming. A read-only preference is checked at discovery, preview and execution. If the model skips every financial tool or only obtains errors, the agent returns a localized request for more detail instead of publishing its unsupported answer.
+- **Skills** restrict both published definitions and dispatch. Purpose labels live in the capability registry. Typed inputs, risk and confirmation derive from the financial action manifest and `Ai::FinancialReads`. The app validates the tenant, arguments and preview again at execution. An explicitly selected skill with exactly one parameterless read pins that function on the first provider request. All later rounds let the model answer or request another allowed tool. `bin/rails 'billie:ai:skill[billie-forecast]'` prints an OpenClaw-compatible SKILL.md for the selected capability. Supply those functions through a scoped client request. The exported document grants no access. The tax skill returns only the profile jurisdiction, taxpayer type and count of included ledger records flagged for the selected dates. It retrieves no tax-law sources and cannot establish tax treatment.
+- **Financial Inbox and memory** reuse Add & Sync, expiring statement drafts, receipt reconciliation and the user's merchant rules. A user can resume a review, edit the category of a remembered rule, or remove it. Confirmed category edits and locks take precedence over agent classification. The Web and native importers retain their own supported file formats and review contracts. Live mailbox ingestion and arbitrary document connectors are pending.
+- **Financial reviews** support an opt-in local calendar day, Monday-based week, or month. The last completed period is materialized under a user lock and rendered in Insights. Opening Insights catches up missed runs. `bin/rails finance:scheduled_reviews` refreshes opted-in users in batches. No external scheduler, notifications or paid model is activated. Existing recurring-entry automation retains its own scope and revocation.
+- **Usage and billing** reserve the request budget including bounded retries under a per-user lock. Unknown cloud pricing blocks a spend-capped call. Hosted managed inference requires configured pricing and a plan cost cap. Estimates, token counts and quota debits have distinct semantics. The test provider simulates ordered events. Live checkout, signed webhooks and actual charges need an authorized provider.
+- **Desktop** exposes Connected AI Accounts in the existing Settings registry and opens the configured website. The integrated status reader makes one authenticated read-only request to the configured BillieWeather server. It rejects redirects, validates response fields and cancels stale sessions. The privacy inventory, signed-in workflow and six status tests cover this boundary. Direct on-device provider access and full native agent chat remain pending. The native Assistant opens the local command bar or the Web conversation at `#ask-billie`. Local command previews, undo and OCR work independently.
+- **Release** requires review of the exact deployment tree, an authenticated Development run for each cloud model advertised for release, encryption keys, model prices, operating limits, a tested Production restore and migration rehearsal, verified Identity/email, and an owner-approved Stable build. The latest deployment evidence is recorded separately. [Release handoff](../handoff/ai-runtime-codex-handoff.md) · [Progress and test results](../progress/ai-runtime-progress.md)
