@@ -80,16 +80,25 @@ again() {  # main moved while this run held the lock (its trigger was skipped): 
   (cd / && nohup nice -n 10 "$REPO/ops/dev-update.sh" run >/dev/null 2>&1 &)
 }
 
-acquire() {
-  local lock="$BASE/lock.d" pid waited=0
+LOCKS=()
+release_locks() { local l; for l in ${LOCKS[@]+"${LOCKS[@]}"}; do rm -rf "$l"; done; }
+trap release_locks EXIT
+take_lock() {  # $1 lock dir, $2 wait|try — mkdir is atomic; a lock whose holder process is gone is reclaimed
+  local lock="$1" pid waited=0
   while ! mkdir "$lock" 2>/dev/null; do
     pid="$(cat "$lock/pid" 2>/dev/null || true)"
     if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then rm -rf "$lock"; continue; fi
-    [[ "${1:-}" == wait ]] || { say "another update is running (pid $pid); skipping"; exit 0; }
-    (( waited++ > 3600 )) && { say "lock wait timed out"; exit 1; }; sleep 1
+    [[ "$2" == wait ]] || return 1
+    (( waited++ > 600 )) && { say "lock wait timed out ($lock)"; exit 1; }; sleep 1
   done
-  echo $$ >"$lock/pid"; trap 'rm -rf "$BASE/lock.d"' EXIT
+  echo $$ >"$lock/pid"; LOCKS+=("$lock")
 }
+drop_lock() { rm -rf "$1"; local kept=() l; for l in ${LOCKS[@]+"${LOCKS[@]}"}; do [[ "$l" == "$1" ]] || kept+=("$l"); done; LOCKS=("${kept[@]+"${kept[@]}"}"); }
+# Two locks: builds hold lock.d for minutes; starting/stopping services takes services.lock.d for seconds,
+# so tick can still bring a crashed service back while a build is running.
+acquire() { take_lock "$BASE/lock.d" try || { say "another update is running (pid $(cat "$BASE/lock.d/pid" 2>/dev/null)); skipping"; exit 0; }; }
+services_lock() { take_lock "$BASE/services.lock.d" wait; }
+services_unlock() { drop_lock "$BASE/services.lock.d"; }
 
 # --- 6. install (also used to finish a deferred install) ----------------------------------------------
 install_app() {  # $1 built bundle, $2 sha, $3 build number
@@ -280,7 +289,7 @@ run() {
     if [[ "$(state deployed)" == "$SHA" && "$(plist "$DEST" CFBundleVersion)" == "$BUILD" || "$(state deployed)" == "$SHA" && -n "$(state staged-build)" ]]; then
       current_runtime >/dev/null || true
       if healthy "$rt"; then exit 0; fi
-      say "services for $short are down; restarting"; event "run: restarting services for $short"; start_services "$rt"; healthy "$rt" || fail services "services for $short do not come up"; exit 0
+      services_lock; say "services for $short are down; restarting"; event "run: restarting services for $short"; start_services "$rt"; healthy "$rt" || fail services "services for $short do not come up"; exit 0
     fi
     [[ "$(state failed-sha)" != "$SHA" ]] || { say "commit $short failed before ($(state failed-reason)); waiting for a new commit or --force"; exit 0; }
   fi
@@ -309,12 +318,14 @@ run() {
   local built; built="$(build_app "$rt" "$SHA" "$BUILD")"
 
   # 5. services
+  services_lock
   ln -sfn "$rt" "$RUNTIMES/current.new" && mv -fh "$RUNTIMES/current.new" "$RUNTIMES/current"
   start_services "$rt"
   if ! healthy "$rt"; then
     if [[ -n "$prev" && -d "$prev" ]]; then ln -sfn "$prev" "$RUNTIMES/current"; start_services "$prev"; healthy "$prev" || true; fi
     fail services "Development Web did not come up from $short; previous snapshot restarted"
   fi
+  services_unlock
 
   # 6. install
   install_app "$built" "$SHA" "$BUILD"
@@ -330,8 +341,9 @@ run() {
 }
 
 tick() {  # no repository access: only the deployed snapshot and staged bundle
-  acquire
-  finish_staged
+  # A running update holds lock.d for minutes: then skip only the deferred install, never service recovery.
+  if take_lock "$BASE/lock.d" try; then finish_staged; drop_lock "$BASE/lock.d"; fi
+  services_lock
   local rt down="" began failures next; LOG="$LOGS/agent.log"
   rt="$(current_runtime)" || { say "no deployed snapshot to restart (runtime/current and deployed state do not match a snapshot); waiting for the next commit or 'run --force'"; exit 0; }
   if web_ok && identity_ok && [[ "$(cwd_of "$(pid_on 3000)")" == "$rt" ]]; then setstate recovery-failures 0; exit 0; fi
