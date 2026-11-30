@@ -124,15 +124,21 @@ module BillieDatabaseTarget
     expected_neon = pinned_host.match?(NEON_HOST) && !pinned_host.split(".").first.end_with?("-pooler")
     # Each failed condition is named (never a value), so a refused start says what to fix.
     problems = []
-    cloud_runtime = ENV["K_SERVICE"] || ENV["CLOUD_RUN_JOB"]
-    if cloud_runtime
-      expected = {"billie-dev-rails" => "development", "billie-prod-rails" => "production",
-                  "billie-dev-fx" => "development", "billie-prod-fx" => "production"}[cloud_runtime]
+    service = ENV["K_SERVICE"]
+    job = ENV["CLOUD_RUN_JOB"]
+    if service || job
+      expected = if job && !service
+        {"billie-dev-fx" => "development", "billie-dev-learning" => "development",
+         "billie-prod-fx" => "production", "billie-prod-learning" => "production"}[job]
+      elsif service && !job
+        {"billie-dev-rails" => "development", "billie-prod-rails" => "production"}[service]
+      end
       unless expected && expected == environment && !migration && target["user"] == "billie_rails_runtime"
         raise "Cloud Run requires the matching environment and restricted Rails runtime role"
       end
       if environment == "development"
         refuse_production!([pinned_host, target_host])
+        raise "Cloud Run requires the configured Development runtime URL" unless url == ENV["DATABASE_URL"]
         development_target!
         return target
       end

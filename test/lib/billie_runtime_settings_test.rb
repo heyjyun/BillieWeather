@@ -40,6 +40,14 @@ class BillieRuntimeSettingsTest < ActiveSupport::TestCase
     assert_not_includes error.message, "private-value"
   end
 
+  test "the Production learning job requires encrypted shared Redis" do
+    runtime = {"CLOUD_RUN_JOB" => "billie-prod-learning"}
+    assert_match(/TLS shared Redis/, errors(runtime).join)
+    assert_match(/TLS shared Redis/, errors(runtime.merge("REDIS_URL" => nil)).join)
+    assert_empty errors(runtime.merge("REDIS_URL" => "rediss://cache.example"))
+    assert_empty errors("CLOUD_RUN_JOB" => "billie-dev-learning", "REDIS_URL" => nil)
+  end
+
   test "degraded but safe settings only warn" do
     assert_match(/REDIS_URL/, warnings("REDIS_URL" => nil).join)
     assert_match(/no email delivery/, warnings("POSTMARK_API_TOKEN" => nil, "MAIL_FROM" => nil).join)
