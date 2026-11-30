@@ -11,7 +11,8 @@ const details = {
   S2: { title: "Lightweight Intelligence", provider: "Google Gemini", families: ["flash-lite"] },
   S3: { title: "Advanced Reasoning", provider: "Google Gemini", families: ["flash", "pro"] },
 } satisfies Record<Tier, { title: string; provider: string; families: Family[] }>;
-const families: Record<Family, string> = { jev: "Jev", "flash-lite": "Flash-Lite", flash: "Flash", pro: "Pro" };
+const families: Record<Family, string> = { jev: "Jev", "flash-lite": "Flash-Lite", flash: "Flash", pro: "Pro (Preview)" };
+const defaultModels: Record<Family, string> = { jev: "jev-latest", "flash-lite": "gemini-3.1-flash-lite", flash: "gemini-3.6-flash", pro: "gemini-3.1-pro-preview" };
 const limits = { requests_per_minute: "Requests per minute across all users (0 blocks)", monthly_requests: "Monthly request limit", monthly_tokens: "Monthly token limit", monthly_cost_micros: "Monthly spend limit (USD micros)" } as const;
 const numbers = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
 const money = new Intl.NumberFormat("en", { style: "currency", currency: "USD", maximumFractionDigits: 6 });
@@ -88,12 +89,12 @@ function Keychain({ tier }: { tier: Tier }) {
   </details>;
 }
 
-function Layer({ system, busy, save, remove }: { system: LayerSystem; busy: boolean;
+function Layer({ system, busy, save, remove, showMacKeychain }: { system: LayerSystem; busy: boolean; showMacKeychain: boolean;
   save: (tier: Tier, settings: LayerSettings, secret?: string) => void; remove: (tier: Tier) => void }) {
   const { tier } = system;
   const info = details[tier];
   const { family, model, enabled, project, requests_per_minute, monthly_requests, monthly_tokens, monthly_cost_micros } = system;
-  const [form, setForm] = useState<LayerSettings>({ family, model: model ?? "", enabled, project: project ?? "", requests_per_minute: requests_per_minute ?? 60,
+  const [form, setForm] = useState<LayerSettings>({ family, model: model || defaultModels[family], enabled, project: project ?? "", requests_per_minute: requests_per_minute ?? 60,
     monthly_requests, monthly_tokens, monthly_cost_micros });
   const password = useRef<HTMLInputElement>(null);
   return <section className="bw-panel" aria-labelledby={`baie-title-${tier}`}>
@@ -107,7 +108,7 @@ function Layer({ system, busy, save, remove }: { system: LayerSystem; busy: bool
       if (password.current) password.current.value = "";
       save(tier, form, secret);
     }}><fieldset disabled={busy || system.source === "deployment"}>
-      {tier === "S3" && <label className="bw-field">Model family <select value={form.family} onChange={e => setForm({ ...form, family: e.target.value as Family, model: "" })}>
+      {tier === "S3" && <label className="bw-field">Model family <select value={form.family} onChange={e => { const family = e.target.value as Family; setForm({ ...form, family, model: defaultModels[family] }); }}>
         {info.families.map(family => <option key={family} value={family}>{families[family]}</option>)}</select></label>}
       <label className="bw-field">Provider model identifier <input maxLength={120} required={form.enabled} value={form.model} onChange={e => setForm({ ...form, model: e.target.value })} /></label>
       {tier !== "S1" && <label className="bw-field">Google Cloud project ID <input maxLength={128} value={form.project} onChange={e => setForm({ ...form, project: e.target.value })} /></label>}
@@ -123,11 +124,11 @@ function Layer({ system, busy, save, remove }: { system: LayerSystem; busy: bool
         remove(tier);
       }}>Delete {tier} backend key</button>}
     </fieldset></form>
-    <Keychain tier={tier} /><Metrics metrics={system.metrics} />
+    {showMacKeychain && <Keychain tier={tier} />}<Metrics metrics={system.metrics} />
   </section>;
 }
 
-function Settings({ token }: { token: string }) {
+function Settings({ token, showMacKeychain }: { token: string; showMacKeychain: boolean }) {
   const [data, setData] = useState<DevelopmentRegistry | null>(null);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -156,7 +157,7 @@ function Settings({ token }: { token: string }) {
     {tiers.map(tier => {
       const system = data?.systems.find(row => row.tier === tier);
       return system && <Layer key={JSON.stringify([tier, system.family, system.model, system.project, system.enabled, system.configured,
-        system.requests_per_minute, system.monthly_requests, system.monthly_tokens, system.monthly_cost_micros])} system={system} busy={busy}
+        system.requests_per_minute, system.monthly_requests, system.monthly_tokens, system.monthly_cost_micros])} system={system} busy={busy} showMacKeychain={showMacKeychain}
         save={(id, form, secret) => void update(() => saveDevelopmentLayer(token, id, form, secret), `${id} backend settings saved.`)}
         remove={id => void update(() => deleteDevelopmentLayerKey(token, id), `${id} backend credential removed.`)} />;
     })}
@@ -164,12 +165,12 @@ function Settings({ token }: { token: string }) {
   </>;
 }
 
-export function CredentialRegistry() {
+export function CredentialRegistry({ showMacKeychain = true }: { showMacKeychain?: boolean } = {}) {
   const { getToken, offline } = useAccount();
   const [open, setOpen] = useState(false);
   const token = offline ? null : getToken?.();
   return <details className="bw-panel" onToggle={event => { if (event.target === event.currentTarget) setOpen(event.currentTarget.open); }}>
     <summary>Development credentials and intelligence layers</summary>
-    {open && (token ? <Settings key={token} token={token} /> : <p>Sign in to the Development backend to configure its intelligence systems.</p>)}
+    {open && (token ? <Settings key={token} token={token} showMacKeychain={showMacKeychain} /> : <p>Sign in to the Development backend to configure its intelligence systems.</p>)}
   </details>;
 }

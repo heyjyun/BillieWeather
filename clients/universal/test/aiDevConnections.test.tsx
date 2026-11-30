@@ -44,10 +44,10 @@ const { CLOUD_API_COMMANDS, LOCAL_AI_COMMANDS, developerAiSwitchKey } = await im
 const { AI_DEV_MESSAGES } = await import("../src/i18n/aiDev");
 const { LOCALES } = await import("../src/i18n");
 
-function mockWebsite() {
+function mockWebsite(developmentOperator = false) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input);
-    if (url.endsWith("/account")) return new Response(JSON.stringify({ account: { email: "dev@example.com", nickname: null, locale: "en", time_zone: null, usage_region: "US", registered_at: null, badges: [], owner_id: "12345678-1234-4123-8123-1234567890fe" } }), { status: 200 });
+    if (url.endsWith("/account")) return new Response(JSON.stringify({ account: { email: "dev@example.com", nickname: null, locale: "en", time_zone: null, usage_region: "US", registered_at: null, badges: [], development_operator: developmentOperator, owner_id: "12345678-1234-4123-8123-1234567890fe" } }), { status: 200 });
     if (url.endsWith("/api/client/v1/ai")) return new Response(JSON.stringify({ managed: { configured: true, plan_name: "Free" }, providers: [], connections: [], preferences: { local_only: false }, usage: { tokens: 0, requests: 0 }, conversation: { provider: "BillieWeather AI", route_key: "a".repeat(64) } }), { status: 200 });
     return new Response(JSON.stringify({ currency: null, version: "0", statement_count: 0, transaction_count: 0, statements: [], transactions: [], next_after_id: null, rules: [], categories: [] }), { status: 200 });
   });
@@ -79,6 +79,17 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const click = async (element: HTMLElement) => act(async () => { fireEvent.click(element); });
 const sidebar = async () => within(await screen.findByRole("navigation"));
+
+it("opens managed controls for an authenticated Development operator with personal routing off", async () => {
+  mockWebsite(true);
+  render(<App />);
+  await click(await (await sidebar()).findByRole("button", { name: "AI Connections" }));
+  expect(await screen.findByText("Learning Control Center")).toBeTruthy();
+  expect(screen.getByText("Development credentials and intelligence layers")).toBeTruthy();
+  expect(document.querySelector("[data-ai-provider=codex]")).toBeNull();
+  expect(native.mock.calls.some(([command]) => [LOCAL_AI_COMMANDS.detect as string, CLOUD_API_COMMANDS.list].includes(command))).toBe(false);
+  expect(localStorage.getItem(developerAiSwitchKey)).toBeNull();
+});
 
 it("the Dev app's local switch shows and hides AI Connections; it is saved on this device only", async () => {
   mockWebsite();

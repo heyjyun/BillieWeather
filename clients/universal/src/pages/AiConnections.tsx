@@ -1,10 +1,10 @@
 // AI Connections: a developer-only page of BillieWeather Mac Dev App (docs/architecture/ai-architecture-v2.md).
 // App.tsx imports this module dynamically only when DEVELOPER_AI is true, so public builds (Web, Stable,
-// Windows, mobile) do not contain it. It is shown while the device-local switch in Settings › Features &
-// Sidebar is on. Layout: Built-in AI (BillieWeather AI) on top, then A. AI Accounts, B. Local Agents,
-// C. Local Models, D. Cloud APIs and E. Advanced Connections (collapsed).
+// Windows, mobile) do not contain it. Authenticated Development operators manage the backend here.
+// The device-local switch independently controls personal connections and model overrides.
 import { useEffect, useMemo, useState } from "react";
 import "../components/ai/aiConnections.css";
+import { LearningControlCenter } from "../components/ai/LearningControlCenter";
 import { FeatureRouting } from "../components/ai/FeatureRouting";
 import { CredentialRegistry } from "../components/ai/CredentialRegistry";
 import { IntelligenceDashboard } from "../components/ai/IntelligenceDashboard";
@@ -73,6 +73,9 @@ const missingLocal = (id: LocalId): NativeLocalProvider => ({ id, installed: fal
 export function AiConnections({ openSettings }: { openSettings: (category: "features" | "privacy") => void }) {
   const x = useAiDevCopy();
   const [on] = useDeveloperAiSwitch();
+  const { account, offline, getToken } = useAccount();
+  const operator = account?.developmentOperator && !offline;
+  const token = operator ? getToken() : null;
   const [local, setLocal] = useState<Loaded<NativeLocalProvider>>(null);
   const [cloud, setCloud] = useState<Loaded<NativeCloudProvider>>(null);
   const [round, setRound] = useState(0);
@@ -86,16 +89,6 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
     return () => { live = false; };
   }, [on, round]);
 
-  if (!on) {
-    return (
-      <section className="bw-panel bw-module-disabled" id="ai-connections-off" aria-labelledby="ai-connections-off-heading">
-        <h1 id="ai-connections-off-heading">{x.page.offTitle}</h1>
-        <p className="bw-caption">{x.page.offBody}</p>
-        <button type="button" className="bw-button bw-button-dark" onClick={() => openSettings("features")}>{x.page.turnOn}</button>
-      </section>
-    );
-  }
-
   const localRow = (id: LocalId) => (local && "rows" in local ? local.rows.find((row) => row.id === id) ?? missingLocal(id) : null);
   const localCards = (ids: readonly LocalId[]) => {
     if (!local) return <p className="bw-caption">{x.common.loading}</p>;
@@ -107,39 +100,48 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
     <div data-ai-connections-page>
       <PageHeading eyebrow={x.page.eyebrow} title={x.nav} />
       <p className="bw-message" data-developer-only><strong>{x.badge}</strong></p>
-      <p className="bw-caption">{x.page.intro}</p>
-      <button type="button" className="bw-link-button" onClick={() => setRound((value) => value + 1)}>{x.local.detect}</button>
+      {token && <>
+        <CredentialRegistry showMacKeychain={on} />
+        <LearningControlCenter key={token} token={token} />
+        <IntelligenceDashboard />
+      </>}
+      {on ? <>
+        <p className="bw-caption">{x.page.intro}</p>
+        <button type="button" className="bw-link-button" onClick={() => setRound((value) => value + 1)}>{x.local.detect}</button>
 
-      <BuiltinCard />
-      <FeatureRouting />
-      <IntelligenceDashboard />
-      <CredentialRegistry />
+        <BuiltinCard />
+        <FeatureRouting />
 
-      <Section id="accounts">
-        <ChatgptCard />
-        <article className="bw-ai-card" data-ai-provider="claude_ai" aria-labelledby="ai-claude_ai-name">
-          <header className="bw-ai-card-head"><h4 id="ai-claude_ai-name">{x.claudeAi.name}</h4></header>
-          <p className="bw-caption">{x.claudeAi.body}</p>
-          <p className="bw-caption">{x.claudeAi.separate}</p>
-        </article>
-      </Section>
+        <Section id="accounts">
+          <ChatgptCard />
+          <article className="bw-ai-card" data-ai-provider="claude_ai" aria-labelledby="ai-claude_ai-name">
+            <header className="bw-ai-card-head"><h4 id="ai-claude_ai-name">{x.claudeAi.name}</h4></header>
+            <p className="bw-caption">{x.claudeAi.body}</p>
+            <p className="bw-caption">{x.claudeAi.separate}</p>
+          </article>
+        </Section>
 
-      <Section id="local_agents">{localCards(LOCAL_AGENT_IDS)}</Section>
-      <Section id="local_models">{localCards(LOCAL_MODEL_IDS)}</Section>
+        <Section id="local_agents">{localCards(LOCAL_AGENT_IDS)}</Section>
+        <Section id="local_models">{localCards(LOCAL_MODEL_IDS)}</Section>
 
-      <Section id="cloud_apis">
-        {!cloud ? <p className="bw-caption">{x.common.loading}</p>
-          : "error" in cloud ? <ErrorDetail code={cloud.error.code} detail={cloud.error.detail} />
-          : CLOUD_API_IDS.map((id) => <CloudCard key={`${id}-${round}`} row={cloud.rows.find((row) => row.id === id) ?? { id, hasKey: false, state: "not_connected" }} />)}
-      </Section>
+        <Section id="cloud_apis">
+          {!cloud ? <p className="bw-caption">{x.common.loading}</p>
+            : "error" in cloud ? <ErrorDetail code={cloud.error.code} detail={cloud.error.detail} />
+            : CLOUD_API_IDS.map((id) => <CloudCard key={`${id}-${round}`} row={cloud.rows.find((row) => row.id === id) ?? { id, hasKey: false, state: "not_connected" }} />)}
+        </Section>
 
-      <Section id="advanced">
-        <details data-ai-advanced>
-          <summary>{x.advanced.show}</summary>
-          <p className="bw-caption">{x.advanced.openclaw}</p>
-          {localCards(["openclaw"])}
-        </details>
-      </Section>
+        <Section id="advanced">
+          <details data-ai-advanced>
+            <summary>{x.advanced.show}</summary>
+            <p className="bw-caption">{x.advanced.openclaw}</p>
+            {localCards(["openclaw"])}
+          </details>
+        </Section>
+      </> : <section className="bw-panel bw-module-disabled" id="ai-connections-off" aria-labelledby="ai-connections-off-heading">
+        <h2 id="ai-connections-off-heading">{x.page.offTitle}</h2>
+        <p className="bw-caption">{x.page.offBody}</p>
+        <button type="button" className="bw-button bw-button-dark" onClick={() => openSettings("features")}>{x.page.turnOn}</button>
+      </section>}
     </div>
   );
 }

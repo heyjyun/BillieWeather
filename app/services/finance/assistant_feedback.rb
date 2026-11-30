@@ -41,6 +41,7 @@ module Finance
         current = portable_only ? portable(state)[key] : state[key]
         return state if expected != :any && current != expected
         profile.update!(assistant_state: without_legacy(state).merge(key => value))
+        LearningScope.for_user(profile.user).record!("decision_feedback") if current != value
         profile.assistant_state
       end
     end

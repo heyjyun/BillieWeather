@@ -242,6 +242,10 @@ Rails.application.routes.draw do
     # BillieWeather AI status, the person's AI settings, plan and usage, for the apps (no providers,
     # connections or credentials), and Settings › Language › AI responses.
     if Rails.env.development?
+      get "learning", to: "learning#show"
+      %w[start heartbeat complete cancel configure rollback].each do |operation|
+        post "learning/#{operation}", to: "learning##{operation}"
+      end
       get "intelligence", to: "intelligence#show"
       post "intelligence/evaluate", to: "intelligence#evaluate"
       get "credential_registry", to: "credential_registry#show"

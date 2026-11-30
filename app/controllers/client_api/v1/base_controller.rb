@@ -33,7 +33,7 @@ module ClientApi
           usage_region: user.usage_region,
           registered_at: user.created_at&.iso8601,
           badges: user.community_badges
-        }
+        }.tap { |data| data[:development_operator] = user.developer? if Rails.env.development? }
       end
     end
   end

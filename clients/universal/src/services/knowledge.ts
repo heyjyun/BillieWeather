@@ -5,6 +5,7 @@ export interface KnowledgeSnapshot {
   schema: number;
   owner: string;
   version: number;
+  global_version?: number;
   rules: Array<{ merchant: string; key: string; expires: number }>;
 }
 
@@ -12,6 +13,7 @@ export function parseKnowledge(value: unknown, owner: string | null): KnowledgeS
   if (!value || typeof value !== "object" || !owner) return null;
   const data = value as Partial<KnowledgeSnapshot>;
   if ("base" in data || (data.digest !== undefined && (typeof data.digest !== "string" || !/^[a-f0-9]{64}$/.test(data.digest)))) return null;
+  if (data.global_version !== undefined && (!Number.isSafeInteger(data.global_version) || data.global_version < 0)) return null;
   if (data.owner !== owner || !Number.isSafeInteger(data.version) || data.version! < 0 ||
       data.schema !== 1 || !Array.isArray(data.rules) || data.rules.length > 512) return null;
   const seen = new Set<string>();

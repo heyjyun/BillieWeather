@@ -10,7 +10,7 @@ const en = {
   badge: "Developer only — Mac Dev App",
   switch: {
     title: "AI Connections",
-    body: "Shows the AI Connections page and its sidebar entry on this Mac. Saved on this device only and never synced. BillieWeather AI and AI Insight work either way.",
+    body: "Enables personal AI accounts, local agents and model overrides on this Mac. Development operators can manage the backend and learning with this switch off.",
     open: "Open",
     on: "On",
     off: "Off",
@@ -18,7 +18,7 @@ const en = {
   page: {
     eyebrow: "Developer",
     intro: "AI accounts, local agents, local models and your own API keys on this Mac. Credentials stay in the macOS Keychain and never reach the server. AI Insight uses BillieWeather AI unless you choose a tested connection here.",
-    offTitle: "AI Connections is off on this Mac",
+    offTitle: "Personal AI connections are off on this Mac",
     offBody: "Turn it on in Settings › Features & Sidebar.",
     turnOn: "Open Features & Sidebar",
   },
@@ -201,11 +201,11 @@ export type AiDevMessages = typeof en;
 const zhCN: AiDevMessages = {
   nav: "AI 连接",
   badge: "仅限开发者 — Mac Dev App",
-  switch: { title: "AI 连接", body: "在此 Mac 上显示 AI 连接页面及其侧边栏入口。仅保存在此设备，从不同步。BillieWeather AI 和 AI Insight 不受影响。", open: "打开", on: "开", off: "关" },
+  switch: { title: "AI 连接", body: "启用此 Mac 上的个人 AI 账户、本地代理和模型覆盖。关闭后，开发者仍可管理后端和学习任务。", open: "打开", on: "开", off: "关" },
   page: {
     eyebrow: "开发者",
     intro: "此 Mac 上的 AI 账户、本地代理、本地模型和你自己的 API 密钥。凭据保存在 macOS 钥匙串中，从不发送到服务器。除非你在此选择一个已测试的连接，AI Insight 都使用 BillieWeather AI。",
-    offTitle: "此 Mac 上的 AI 连接已关闭",
+    offTitle: "此 Mac 上的个人 AI 连接已关闭",
     offBody: "请在 设置 › 功能库与侧边栏 中开启。",
     turnOn: "打开功能库与侧边栏",
   },
@@ -280,11 +280,11 @@ const zhCN: AiDevMessages = {
 const zhTW: AiDevMessages = {
   nav: "AI 連線",
   badge: "僅限開發者 — Mac Dev App",
-  switch: { title: "AI 連線", body: "在此 Mac 上顯示 AI 連線頁面及其側邊欄入口。僅儲存在此裝置，從不同步。BillieWeather AI 和 AI Insight 不受影響。", open: "開啟", on: "開", off: "關" },
+  switch: { title: "AI 連線", body: "啟用此 Mac 上的個人 AI 帳戶、本機代理和模型覆寫。關閉後，開發者仍可管理後端和學習工作。", open: "開啟", on: "開", off: "關" },
   page: {
     eyebrow: "開發者",
     intro: "此 Mac 上的 AI 帳戶、本機代理、本機模型和你自己的 API 金鑰。憑證儲存在 macOS 鑰匙圈中，從不傳送到伺服器。除非你在此選擇一個已測試的連線，AI Insight 都使用 BillieWeather AI。",
-    offTitle: "此 Mac 上的 AI 連線已關閉",
+    offTitle: "此 Mac 上的個人 AI 連線已關閉",
     offBody: "請在 設定 › 功能庫與側邊欄 中開啟。",
     turnOn: "開啟功能庫與側邊欄",
   },
@@ -359,11 +359,11 @@ const zhTW: AiDevMessages = {
 const ja: AiDevMessages = {
   nav: "AI 接続",
   badge: "開発者専用 — Mac Dev App",
-  switch: { title: "AI 接続", body: "この Mac で AI 接続ページとサイドバーの項目を表示します。このデバイスにのみ保存され、同期されません。BillieWeather AI と AI Insight はどちらでも使えます。", open: "開く", on: "オン", off: "オフ" },
+  switch: { title: "AI 接続", body: "この Mac の個人 AI アカウント、ローカルエージェント、モデルの切り替えを有効にします。オフでも開発者はバックエンドと学習を管理できます。", open: "開く", on: "オン", off: "オフ" },
   page: {
     eyebrow: "開発者",
     intro: "この Mac の AI アカウント、ローカルエージェント、ローカルモデル、自分の API キー。認証情報は macOS キーチェーンに保存され、サーバーには送られません。ここでテスト済みの接続を選ばない限り、AI Insight は BillieWeather AI を使います。",
-    offTitle: "この Mac では AI 接続がオフです",
+    offTitle: "この Mac では個人 AI 接続がオフです",
     offBody: "設定 › 機能ライブラリとサイドバー でオンにしてください。",
     turnOn: "機能ライブラリとサイドバーを開く",
   },
@@ -438,11 +438,11 @@ const ja: AiDevMessages = {
 const ko: AiDevMessages = {
   nav: "AI 연결",
   badge: "개발자 전용 — Mac Dev App",
-  switch: { title: "AI 연결", body: "이 Mac에서 AI 연결 페이지와 사이드바 항목을 표시합니다. 이 기기에만 저장되며 동기화되지 않습니다. BillieWeather AI와 AI Insight는 어느 쪽이든 작동합니다.", open: "열기", on: "켜짐", off: "꺼짐" },
+  switch: { title: "AI 연결", body: "이 Mac에서 개인 AI 계정, 로컬 에이전트와 모델 재정의를 활성화합니다. 꺼져 있어도 개발자는 백엔드와 학습을 관리할 수 있습니다.", open: "열기", on: "켜짐", off: "꺼짐" },
   page: {
     eyebrow: "개발자",
     intro: "이 Mac의 AI 계정, 로컬 에이전트, 로컬 모델, 내 API 키. 자격 증명은 macOS 키체인에 보관되며 서버로 전송되지 않습니다. 여기서 테스트를 통과한 연결을 선택하지 않으면 AI Insight는 BillieWeather AI를 사용합니다.",
-    offTitle: "이 Mac에서 AI 연결이 꺼져 있습니다",
+    offTitle: "이 Mac에서 개인 AI 연결이 꺼져 있습니다",
     offBody: "설정 › 기능 라이브러리 및 사이드바에서 켜세요.",
     turnOn: "기능 라이브러리 및 사이드바 열기",
   },
@@ -517,11 +517,11 @@ const ko: AiDevMessages = {
 const es: AiDevMessages = {
   nav: "Conexiones de IA",
   badge: "Solo para desarrolladores — Mac Dev App",
-  switch: { title: "Conexiones de IA", body: "Muestra la página Conexiones de IA y su entrada en la barra lateral en este Mac. Se guarda solo en este dispositivo y nunca se sincroniza. BillieWeather AI y AI Insight funcionan igualmente.", open: "Abrir", on: "Activado", off: "Desactivado" },
+  switch: { title: "Conexiones de IA", body: "Activa las cuentas personales de IA, los agentes locales y los modelos alternativos en este Mac. Los desarrolladores pueden gestionar el servidor y el aprendizaje con esta opción desactivada.", open: "Abrir", on: "Activado", off: "Desactivado" },
   page: {
     eyebrow: "Desarrollador",
     intro: "Cuentas de IA, agentes locales, modelos locales y tus propias claves de API en este Mac. Las credenciales se guardan en el llavero de macOS y nunca llegan al servidor. AI Insight usa BillieWeather AI salvo que elijas aquí una conexión probada.",
-    offTitle: "Conexiones de IA está desactivado en este Mac",
+    offTitle: "Las conexiones personales de IA están desactivadas en este Mac",
     offBody: "Actívalo en Ajustes › Funciones y barra lateral.",
     turnOn: "Abrir Funciones y barra lateral",
   },

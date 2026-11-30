@@ -17,6 +17,7 @@ export interface Account {
   usageRegion: string | null;
   registeredAt: string | null;
   badges: string[];
+  developmentOperator?: boolean;
   /** The account's immutable id (server `finance_owner_uid`); null from older servers. Binds local databases to this account. */
   ownerId: string | null;
 }
@@ -47,7 +48,7 @@ export function networkFailure(local: boolean = USES_LOCAL_SERVER): "offline" | 
 export const isNetworkFailure = (code: string): boolean => code === "timeout" || code === "offline" || code === "unreachable" || code === "local_server_down";
 
 export class AccountError extends Error {
-  constructor(public code: AccountErrorCode, message: string = code) {
+  constructor(public code: AccountErrorCode, message: string = code, public status?: number) {
     super(message);
     this.name = "AccountError";
   }
@@ -55,12 +56,13 @@ export class AccountError extends Error {
 
 interface AccountJson {
   email: string; nickname: string | null; locale: string | null; time_zone: string | null; iana_time_zone?: string | null;
-  usage_region: string | null; registered_at: string | null; badges?: string[]; owner_id?: string | null;
+  usage_region: string | null; registered_at: string | null; badges?: string[]; development_operator?: boolean; owner_id?: string | null;
 }
 
 const toAccount = (json: AccountJson): Account => ({
   email: json.email, nickname: json.nickname, locale: json.locale, timeZone: json.time_zone, ianaTimeZone: json.iana_time_zone,
   usageRegion: json.usage_region, registeredAt: json.registered_at, badges: json.badges ?? [],
+  ...(json.development_operator === true ? { developmentOperator: true } : {}),
   ownerId: typeof json.owner_id === "string" && /^[0-9a-f-]{36}$/i.test(json.owner_id) ? json.owner_id.toLowerCase() : null,
 });
 
@@ -96,7 +98,7 @@ async function request<T>(path: string, init: { method: string; token?: string; 
   if (!response.ok) {
     const known: AccountErrorCode[] = ["invalid_credentials", "locked", "otp_required", "invalid_otp", "rate_limited", "unconfirmed", "unauthorized", "invalid"];
     const code: AccountErrorCode = known.find((candidate) => candidate === json.error) ?? (response.status === 401 ? "unauthorized" : "unknown");
-    throw new AccountError(code, typeof json.message === "string" ? json.message : code);
+    throw new AccountError(code, typeof json.message === "string" ? json.message : code, response.status);
   }
   return json as T;
 }
@@ -104,9 +106,11 @@ async function request<T>(path: string, init: { method: string; token?: string; 
 /** Restricted transport for modules compiled into the Mac Development app. */
 export function developmentRequest<T>(path: string, init: { method: string; token: string; body?: unknown }) {
   const origin = new URL(API_ORIGIN);
+  const learningPath = init.method === "GET" ? /^\/learning\?scope=(tenant|global)$/.test(path)
+    : init.method === "POST" && /^\/learning\/(start|heartbeat|complete|cancel|configure|rollback)$/.test(path);
   if (import.meta.env.VITE_BILLIE_DEVELOPER_AI !== "1" ||
       (origin.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)) ||
-      !/^\/(intelligence(?:\/evaluate)?|credential_registry(?:\/(?:S[123]|layers\/S[123]))?)$/.test(path)) throw new AccountError("unauthorized");
+      !learningPath && !/^\/(intelligence(?:\/evaluate)?|credential_registry(?:\/(?:S[123]|layers\/S[123]))?)$/.test(path)) throw new AccountError("unauthorized");
   return request<T>(path, init);
 }
 

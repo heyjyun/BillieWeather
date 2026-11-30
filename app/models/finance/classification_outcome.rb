@@ -8,6 +8,7 @@ module Finance
       return unless category_id
       outcome = where(user_id: user.id, entry_id: entry.id, current_prediction: true).order(id: :desc).first
       return unless outcome && outcome.reviewed_at.nil?
+      LearningScope.for_user(user).record!("classification_review")
       outcome.update!(correct: outcome.predicted_category_id == category_id, reviewed_at: Time.current)
     end
   end

@@ -3,16 +3,16 @@
 | Layer | Execution | Reserved credential | Operator model selection |
 | --- | --- | --- | --- |
 | S0 | Local rules, reviewed knowledge and deterministic financial calculations | None | Built into the application |
-| S1 | TypeSafe Jev typed merchant decisions | `BAIE_S1_JEV_API_KEY` | Enter the Jev model identifier enabled for your TypeSafe account |
-| S2 | Google Gemini Flash-Lite for bounded generative work and monthly nominations | `BAIE_S2_GEMINI_API_KEY` | Enter your Flash-Lite model identifier |
-| S3 | Google Gemini for advanced interpretation, assistant and reasoning | `BAIE_S3_GEMINI_API_KEY` | Select Flash or Pro and enter the corresponding provider identifier |
+| S1 | TypeSafe Jev typed merchant decisions | `BAIE_S1_JEV_API_KEY` | Default `jev-latest` |
+| S2 | Google Gemini Flash-Lite for bounded generative work and monthly nominations | `BAIE_S2_GEMINI_API_KEY` | Default `gemini-3.1-flash-lite` |
+| S3 | Google Gemini for advanced interpretation, assistant and reasoning | `BAIE_S3_GEMINI_API_KEY` | Flash defaults to `gemini-3.6-flash`. Pro selects `gemini-3.1-pro-preview` |
 
-Model fields start empty. Each managed task has one eligible tier, provider and credential. Existing personal connections in Mac Dev retain their separate feature-override workflow. A plan can further restrict which models its members may use. Missing configuration leaves S0 available.
+Published model identifiers are editable. Account entitlements and model availability must be confirmed by the operator before authorizing inference. [TypeSafe System One](https://docs.typesafe.ai/api/system-one) · [Google Gemini model catalog](https://ai.google.dev/gemini-api/docs/models). Each managed task has one eligible tier, provider and credential. Existing personal connections in Mac Dev retain their separate feature-override workflow. A plan can further restrict which models its members may use. Missing configuration leaves S0 available.
 
 ## Enter the keys in Mac Development
 
-1. Sign in to **BillieWeather Dev** with a Development operator account listed in `BILLIE_ADMIN_OWNER_IDS`. In **Settings → Features & Sidebar**, turn on **AI Connections**. Open **AI Connections → Development credentials and intelligence layers**.
-2. In **S1 — Decision Intelligence**, enter the TypeSafe key in **Managed backend API key**. Enter the provider-confirmed Jev model identifier. Click **Save S1 backend settings**.
+1. Sign in to **BillieWeather Dev** with a Development operator account listed in `BILLIE_ADMIN_OWNER_IDS`. Open **Settings → Features & Sidebar → AI Connections → Open AI Connections**, then **Development credentials and intelligence layers**. Operator access works with the personal connections switch off.
+2. In **S1 — Decision Intelligence**, enter the TypeSafe key in **Managed backend API key**. Keep the default or select the Jev identifier authorized for your account. Click **Save S1 backend settings**.
 3. In **S2 — Lightweight Intelligence**, enter its dedicated Gemini key, Flash-Lite identifier and optional Google Cloud project ID. Click **Save S2 backend settings**.
 4. In **S3 — Advanced Reasoning**, choose **Flash** or **Pro**. Enter the matching model identifier, a different Gemini key and the optional S3 project ID. Click **Save S3 backend settings**. Keys can belong to separate Google Cloud projects. The project field is an operator label. Google attributes requests according to the key actually issued by the project.
 5. Set a requests-per-minute ceiling and monthly request, token and spend ceilings for each tier. Monetary limits are in millionths of a US dollar. Use the operator's price catalog for the exact provider/model before authorizing a finite spending budget. Gemini prices use input/output micro-USD per million tokens. In **Support admin → BillieWeather AI → Model prices**, enter provider `typesafe`, its exact model ID and the **TypeSafe price per decision (micro-USD)**, or provide the backend setting `BILLIE_AI_S1_DECISION_PRICE_MICROS`. Unknown pricing blocks a budgeted request. The account and plan's own limits and financial-data consent also apply.
@@ -20,7 +20,7 @@ Model fields start empty. Each managed task has one eligible tier, provider and 
 
 A blank key field preserves the stored value. To rotate, enter the new key in the same section and save. **Delete Sx backend key** clears the stored secret and disables the tier while retaining the model and limits. Each change applies to newly admitted requests without recompilation or redeployment. Rotation invalidates the previous managed learning grant. A request already dispatched can complete. A compromised key should also be revoked at its issuer.
 
-The optional **Mac Keychain** controls store, replace or delete an independent local copy in the Dev bundle's `.baie.development` Keychain service under the named reference. The app returns presence only. Use **Managed backend API key** to configure managed inference. An offline Mac cannot supply a credential to a remote worker.
+The optional **Mac Keychain** controls store, replace or delete an independent local copy in the Dev bundle's `.baie.development` Keychain service under the named reference. The app returns presence only. The personal connections switch controls local Keychain actions and per-feature overrides. Use **Managed backend API key** to configure managed inference. An offline Mac cannot supply a credential to a remote worker.
 
 ## Encrypted storage and cloud deployment
 
@@ -32,7 +32,7 @@ For a cloud deployment, bind each reserved reference separately. The Development
 ```text
 --baie-layer TIER,FAMILY,MODEL,PROJECT,RPM,MONTHLY_REQUESTS,TOKENS,COST_MICROS
 ```
-The Rails service accepts S1–S3. The monthly learning worker accepts only S2. Leave PROJECT empty for Jev. The renderer binds the environment's named Secret Manager volume, for example `billie-prod-baie-s2-gemini-api-key`, using version `latest`. A new version of that same secret takes effect without a new deployment. The first binding, IAM grants and any actual cloud release are operator actions. Grant a workload access only to its required secret resources. Populate model choices and limits using the [secret-free configuration example](../../config/baie.example.json).
+The Rails service accepts S1–S3. The cloud fallback worker optionally accepts S2 for separately consented, budgeted monthly nominations. Leave PROJECT empty for Jev. The renderer binds the environment's named Secret Manager volume, for example `billie-prod-baie-s2-gemini-api-key`, using version `latest`. A new version of that same secret takes effect without a new deployment. The first binding, IAM grants and any actual cloud release are operator actions. Grant a workload access only to its required secret resources. Populate model choices and limits using the [secret-free configuration example](../../config/baie.example.json).
 
 The separate `billie-dev-baie-key-registry` or `billie-prod-baie-key-registry` volume contains only environment-scoped SHA-256 fingerprints and generation IDs. The web service and worker mount the same registry; a worker can verify its S2 key belongs exclusively to S2 without access to S1 or S3 keys. Missing, mismatched or duplicate bindings block inference. Before configuring a cloud environment, prepare this file in a private terminal outside Git, substituting the environment and the tiers being deployed:
 
@@ -49,3 +49,5 @@ Layer statistics cover the signed-in account and environment over the last 90 ca
 S1 merchant nominations and S2/S3 monthly observations enter the existing append-only knowledge pipeline. Independent evidence and holdouts govern activation. Dated counts associate promotions with their originating usage events. S0 import and reclassification counts distinguish locally learned decisions from external classifications. They describe observed dependence over time. No historical savings or accuracy is inferred for older events without provenance. Correcting or invalidating evidence triggers the existing revocation and rollback workflow.
 
 The typed Jev adapter follows the published System One choice contract. The Gemini adapter uses Google's OpenAI-compatible chat endpoint. Provider access, model availability, latency, billing, accuracy and hardware Keychain operations require separate operator validation. [TypeSafe System One reference](https://docs.typesafe.ai/api/system-one) · [Google Gemini compatibility](https://ai.google.dev/gemini-api/docs/openai)
+
+See the [local-first learning guide](learning-cycle.md) for manual runs, evidence, costs and the fallback deadline.
