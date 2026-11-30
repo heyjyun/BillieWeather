@@ -5,6 +5,8 @@ module Ai
       "S2" => ["gemini", "BAIE_S2_GEMINI_API_KEY", %w[flash-lite]],
       "S3" => ["gemini", "BAIE_S3_GEMINI_API_KEY", %w[flash pro]]
     }.freeze
+    MODELS = {"jev" => "jev-latest", "flash-lite" => "gemini-3.1-flash-lite",
+      "flash" => "gemini-3.6-flash", "pro" => "gemini-3.1-pro-preview"}.freeze
     LIMITS = %w[monthly_requests monthly_tokens monthly_cost_micros].freeze
     module_function
 
@@ -29,7 +31,8 @@ module Ai
     end
 
     def defaults(tier)
-      { "family" => definition(tier).last.first, "model" => "", "enabled" => false, "project" => "", "requests_per_minute" => 60,
+      family = definition(tier).last.first
+      { "family" => family, "model" => MODELS.fetch(family), "enabled" => false, "project" => "", "requests_per_minute" => 60,
         **LIMITS.index_with { 0 } }
     end
 
@@ -49,7 +52,7 @@ module Ai
         raw
       end
       row = defaults(tier).merge("secret" => secret, "source" => "deployment",
-        "generation" => ENV["#{prefix}GENERATION"], "model" => ENV["#{prefix}MODEL"].to_s, "family" => ENV["#{prefix}FAMILY"].presence || defaults(tier)["family"],
+        "generation" => ENV["#{prefix}GENERATION"], "model" => ENV["#{prefix}MODEL"].presence || MODELS[ENV["#{prefix}FAMILY"].presence || defaults(tier)["family"]], "family" => ENV["#{prefix}FAMILY"].presence || defaults(tier)["family"],
         "project" => ENV["#{prefix}PROJECT"].to_s, "enabled" => ENV["#{prefix}ENABLED"] == "1")
       row["requests_per_minute"] = Integer(ENV.fetch(prefix + "REQUESTS_PER_MINUTE", "60"), exception: false)
       LIMITS.each { |k| row[k] = Integer(ENV.fetch(prefix + k.upcase, "0"), exception: false) }
@@ -91,6 +94,7 @@ module Ai
     def entries(local = nil)
       local ||= local_store? ? vault.read : {}
       rows = SYSTEMS.keys.index_with { |tier| external(tier) || defaults(tier).merge(local.fetch(tier, {}), "source" => "backend") }
+      rows.each_value { |row| row["model"] = MODELS[row["family"]] if row["model"].blank? && !row["enabled"] }
       if !local_store? && rows.values.any? { |row| row["secret"].present? } && !attest!(rows, cloud_manifest)
         rows.each_value { |row| row.delete("secret") }
       end
