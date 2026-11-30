@@ -1,0 +1,31 @@
+FROM node:24.15.0-bookworm-slim AS assets
+RUN npm install --global --force @yarnpkg/cli-dist@4.2.2
+
+FROM ruby:4.0.3-slim-bookworm AS base
+WORKDIR /app
+ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_WITHOUT=development:test \
+    RAILS_SERVE_STATIC_FILES=1
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libpq5 libvips42 \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM base AS build
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential git libpq-dev libyaml-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=assets /usr/local/bin/node /usr/local/bin/node
+COPY --from=assets /usr/local/lib/node_modules/@yarnpkg /usr/local/lib/node_modules/@yarnpkg
+RUN ln -s /usr/local/lib/node_modules/@yarnpkg/cli-dist/bin/yarn.js /usr/local/bin/yarn
+COPY Gemfile Gemfile.lock .ruby-version ./
+RUN gem install bundler -v 4.0.24 --no-document && bundle install --jobs 3
+COPY package.json yarn.lock .yarnrc.yml ./
+RUN yarn install --immutable
+COPY . .
+RUN DATABASE_URL=postgresql://127.0.0.1:1/billie_asset_build BILLIE_ASSET_BUILD=1 SECRET_KEY_BASE_DUMMY=1 \
+    SPROCKETS_NO_EXPORT_CONCURRENT=1 bundle exec rails assets:precompile
+RUN rm -rf node_modules .yarn/cache tmp/cache services ops
+
+FROM base
+COPY --from=build /usr/local/bundle /usr/local/bundle
+COPY --from=build /app /app
+RUN useradd --create-home --uid 10001 billie && mkdir -p log tmp/pids storage && chown -R billie log tmp storage
+USER billie
+CMD ["./bin/render-start.sh"]
