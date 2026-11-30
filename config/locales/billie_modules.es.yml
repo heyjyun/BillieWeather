@@ -142,6 +142,17 @@ es:
           manual: Contabilidad manual
           later: La entrada por voz, en lenguaje natural y los Atajos de Siri llegarán más adelante.
     settings_hub:
+      appearance_only: "Apariencia"
+      appearance_device: "Se guarda solo en este navegador; tus otros dispositivos conservan su propia apariencia."
+      optional_features: "Funciones opcionales"
+      module_settings: "Ajustes de funciones"
+      interface_language: "Idioma de la interfaz"
+      interface_language_help: "Se guarda en tu cuenta y también lo usan las apps de BillieWeather. No cambia tu país o región ni tu moneda base."
+      ai_language: "Idioma de las respuestas de IA"
+      ai_language_help: "El idioma en que responden AI Insight, Ask Billie y la preparación de impuestos."
+      follow_interface: "El mismo que la interfaz"
+      report_language: "Idioma de los informes"
+      report_language_help: "Los informes y las exportaciones usan el idioma de la interfaz (%{language}). Todavía no hay un idioma de informes independiente."
       appearance: "Apariencia e idioma"
       automation: "IA y automatización"
       data_tools: "Importación, exportación y datos"

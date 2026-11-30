@@ -10,7 +10,7 @@
   "default_category": "features",
   "sections": {
     "web": {
-      "features": ["feature_library", "optional_features", "sidebar", "automation", "module_settings"],
+      "features": ["feature_library", "optional_features", "official_ai", "sidebar", "automation", "module_settings"],
       "transactions": ["rules", "currency"],
       "appearance": ["appearance"],
       "account": ["profile", "region", "community", "password", "sessions"],
@@ -19,7 +19,7 @@
       "language": ["interface_language", "ai_language", "report_language"]
     },
     "app": {
-      "features": ["feature_library", "optional_features", "sidebar", "automation", "module_settings"],
+      "features": ["feature_library", "optional_features", "official_ai", "sidebar", "automation", "module_settings"],
       "transactions": ["rules", "currency"],
       "appearance": ["appearance"],
       "account": ["profile", "sessions"],

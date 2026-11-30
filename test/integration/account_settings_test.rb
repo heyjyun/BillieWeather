@@ -34,14 +34,14 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
       assert_select ".bw-hero-details span", text: promise
     end
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("account"), params: {locale: "en"}
     assert_select "#settings-profile p", count: 0
     refute_includes response.body, "legal name"
   end
 
   test "settings page offers nickname, password and searchable region sections" do
     sign_in @user
-    get finance_settings_path
+    get finance_settings_category_path("account")
     assert_response :success
     assert_select "#settings-profile input[name='user[nickname]']"
     assert_select "#settings-password input[name='user[current_password]'][required]"
@@ -60,7 +60,7 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
 
   test "region search terms include the English name in every language" do
     sign_in @user
-    get finance_settings_path, params: {locale: "zh-CN"}
+    get finance_settings_category_path("account"), params: {locale: "zh-CN"}
     assert_select "select#user_usage_region option[value='JP'][data-search*='日本'][data-search*='Japan']"
     assert_select "select#user_usage_region option[value='CN'][data-search*='中国大陆'][data-search*='中國大陸']"
   end
@@ -68,7 +68,7 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
   test "nickname can be changed and shown in the sidebar" do
     sign_in @user
     patch nickname_finance_settings_path, params: {user: {nickname: " Billie Fan "}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-profile")
     assert_equal "Billie Fan", @user.reload.nickname
     follow_redirect!
     assert_select ".bw-user strong", text: "Billie Fan"
@@ -82,7 +82,7 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
     patch nickname_finance_settings_path, params: {user: {nickname: "", email: "hijack@example.com", usage_region: "DE"}}
     assert_response :unprocessable_entity
     patch nickname_finance_settings_path, params: {user: {nickname: "Sky", email: "hijack@example.com", usage_region: "DE"}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-profile")
     @user.reload
     assert_equal "Sky", @user.nickname
     assert_equal "US", @user.usage_region
@@ -105,7 +105,7 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
     assert @user.reload.valid_password?(PASSWORD)
 
     patch password_finance_settings_path, params: {user: {current_password: PASSWORD, password: NEW_PASSWORD, password_confirmation: NEW_PASSWORD}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-password")
     assert @user.reload.valid_password?(NEW_PASSWORD)
     get finance_dashboard_path
     assert_response :success
@@ -116,22 +116,22 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "Google accounts can request a link to choose their own password" do
-    get finance_settings_path
+    get finance_settings_category_path("account")
     assert_redirected_to new_user_session_path
     post password_reset_finance_settings_path
     assert_redirected_to new_user_session_path
 
     sign_in @user
-    get finance_settings_path
+    get finance_settings_category_path("account")
     assert_select "#settings-password form[action='#{password_reset_finance_settings_path}']", count: 0
 
     @user.update!(google_uid: "google-settings-subject")
-    get finance_settings_path
+    get finance_settings_category_path("account")
     assert_select "#settings-password form[action='#{password_reset_finance_settings_path}']"
     assert_emails 1 do
       post password_reset_finance_settings_path
     end
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-password")
     assert @user.reload.reset_password_token.present?
   end
 

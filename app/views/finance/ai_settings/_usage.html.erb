@@ -1,0 +1,40 @@
+<%# AI Connections › AI usage, plan and billing, and the audit log. %>
+<section class="bw-panel" id="settings-ai-usage" aria-labelledby="settings-ai-usage-heading">
+  <h2 id="settings-ai-usage-heading"><%= t("billie.ai.settings.usage_title") %></h2>
+  <% usage = ai.month_usage %>
+  <p><%= t("billie.ai.settings.month_usage", requests: usage[:requests], tokens: number_with_delimiter(usage[:tokens]), cost: ai.money(usage[:cost_micros])) %></p>
+  <% managed = ai.managed_usage %>
+  <p><%= t("billie.ai.settings.plan_usage", plan: ai.plan.name, tokens: number_with_delimiter(managed[:tokens]), allowance: ai.plan.monthly_token_allowance ? number_with_delimiter(ai.plan.monthly_token_allowance) : t("billie.ai.settings.not_set"), state: t("billie.ai.renewal.#{ai.subscription.renewal_state}")) %></p>
+  <% unless ai.billing.charges_enabled? %><p class="bw-caption"><%= t("billie.ai.settings.billing_inactive") %></p><% end %>
+  <ul class="bw-settings-capabilities" data-ai-plans>
+    <% ai.plans.each do |plan| %>
+      <li data-ai-plan="<%= plan.key %>">
+        <span><strong><%= plan.name %></strong> · <%= plan.price_cents ? number_to_currency(plan.price_cents / 100.0, unit: plan.currency + " ") : t("billie.ai.settings.price_not_set") %><% unless plan.active %> · <%= t("billie.ai.settings.not_offered") %><% end %></span>
+        <% if plan.key == ai.plan.key %>
+          <span class="bw-badge bw-badge-available"><%= t("billie.ai.settings.current") %></span>
+        <% elsif plan.active && plan.key != Ai::Plan::FREE %>
+          <%= button_to t("billie.ai.settings.subscribe"), finance_ai_settings_subscribe_path(plan: plan.key), method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <% if ai.subscription.persisted? && ai.subscription.plan_key != Ai::Plan::FREE %>
+    <% if ai.subscription.cancel_at_period_end %>
+      <%= button_to t("billie.ai.settings.resume"), finance_ai_settings_resume_subscription_path, method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+    <% else %>
+      <%= button_to t("billie.ai.settings.cancel"), finance_ai_settings_cancel_subscription_path, method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+    <% end %>
+  <% end %>
+  <% events = ai.recent_events %>
+  <% if events.any? %>
+    <div class="bw-table-scroll"><table class="bw-table" data-ai-usage-log>
+      <caption class="bw-caption"><%= t("billie.ai.settings.audit_log") %></caption>
+      <thead><tr><th><%= t("billie.ai.settings.col_time") %></th><th><%= t("billie.ai.settings.col_task") %></th><th><%= t("billie.ai.settings.col_provider") %></th><th><%= t("billie.ai.settings.col_status") %></th><th><%= t("billie.ai.settings.col_tokens") %></th><th><%= t("billie.ai.settings.col_cost") %></th></tr></thead>
+      <tbody>
+        <% events.each do |event| %>
+          <tr><td><%= l(event.created_at.in_time_zone(current_user.time_zone.presence || "UTC"), format: :short) %></td><td><%= t("billie.ai.tasks.#{event.task}", default: event.task) %></td><td><%= Ai::ProviderCatalog.key?(event.provider) ? Ai::ProviderCatalog.fetch(event.provider).name : event.provider %><%= " · #{event.model}" if event.model.present? %></td><td><%= t("billie.ai.event_status.#{event.status}") %><%= " · #{t("billie.ai.errors.#{event.error_code}", default: event.error_code)}" if event.error_code.present? %></td><td><%= event.usage_reported == false && event.provider_attempts.to_i > 0 ? t("billie.ai.settings.not_set") : number_with_delimiter(event.tokens) %></td><td><%= event.provider_attempts.to_i > 0 && event.accounted_cost_micros.nil? ? t("billie.ai.settings.not_set") : ai.money(event.cost_micros) %></td></tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% end %>
+</section>

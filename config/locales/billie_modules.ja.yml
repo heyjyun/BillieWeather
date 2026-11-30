@@ -142,6 +142,17 @@ ja:
           manual: 手動記帳
           later: 音声入力、自然な文章での入力、Siri ショートカットは近日公開です。
     settings_hub:
+      appearance_only: "外観"
+      appearance_device: "このブラウザにのみ保存されます。ほかのデバイスはそれぞれの外観を保ちます。"
+      optional_features: "オプション機能"
+      module_settings: "機能の設定"
+      interface_language: "表示言語"
+      interface_language_help: "アカウントに保存され、BillieWeather アプリでも使われます。国・地域や基準通貨は変わりません。"
+      ai_language: "AI の回答言語"
+      ai_language_help: "AI インサイト、Ask Billie、税務準備が回答する言語です。"
+      follow_interface: "表示言語と同じ"
+      report_language: "レポートの言語"
+      report_language_help: "レポートとエクスポートは表示言語（%{language}）で作成されます。レポート専用の言語はまだ選べません。"
       appearance: "外観と言語"
       automation: "AI と自動化"
       data_tools: "インポート・エクスポートとデータ"

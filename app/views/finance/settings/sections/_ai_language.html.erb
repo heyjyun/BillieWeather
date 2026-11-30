@@ -1,0 +1,14 @@
+<%# Language › AI responses: the language AI Insight, Ask Billie and tax preparation answer in.
+    Blank follows the interface language. Saved to the account. %>
+<% current = Ai::Preference.for(current_user).response_locale %>
+<section class="bw-panel" id="settings-ai-language" aria-labelledby="settings-ai-language-heading">
+  <h2 id="settings-ai-language-heading"><%= t("billie.settings_hub.ai_language") %></h2>
+  <%= form_with url: finance_ai_settings_language_path, method: :patch, class: "bw-form", data: {turbo: false} do |form| %>
+    <div class="bw-field">
+      <%= label_tag "ai-response-locale", t("billie.settings_hub.ai_language") %>
+      <%= select_tag :response_locale, options_for_select([[t("billie.settings_hub.follow_interface"), ""]] + I18n.t("locale.locales").map { |locale, label| [label, locale.to_s] }, current.to_s), id: "ai-response-locale", "aria-describedby": "ai-response-locale-help" %>
+      <small id="ai-response-locale-help"><%= t("billie.settings_hub.ai_language_help") %></small>
+    </div>
+    <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-outline" %>
+  <% end %>
+</section>

@@ -1,0 +1,17 @@
+<%# AI Connections (an optional feature: Settings › Features & Sidebar). Reached from its sidebar entry
+    while the feature is on; the controller refuses it while it is off. %>
+<% feature = Finance::SettingsRegistry.feature("ai_connections") %>
+<% content_for :title, feature.label_for %>
+<div class="bw-page-heading">
+  <div>
+    <span class="bw-eyebrow"><%= Finance::SettingsRegistry.tagline %></span>
+    <h1><%= feature.label_for %></h1>
+    <p><%= t("billie.ai.connections.page_intro") %></p>
+  </div>
+</div>
+<div class="bw-settings-stack" data-ai-connections-page>
+  <%= render "finance/ai_settings/accounts", ai: @ai %>
+  <%= render "finance/ai_settings/preferences", ai: @ai %>
+  <%= render "finance/ai_settings/usage", ai: @ai %>
+  <p class="bw-caption"><%= link_to t("billie.ai.connections.privacy_link"), settings_anchor_path("settings-ai-privacy"), class: "bw-text-link" %></p>
+</div>

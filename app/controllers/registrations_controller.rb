@@ -40,7 +40,7 @@ class RegistrationsController < Devise::RegistrationsController
       Devise.sign_out_all_scopes ? sign_out : sign_out(resource_name)
       redirect_to billie_home_path, status: :see_other, notice: t("billie.privacy.account.deleted")
     else
-      redirect_to finance_settings_path(anchor: "settings-privacy"), status: :see_other, alert: deletion.error
+      redirect_to settings_anchor_path("settings-privacy"), status: :see_other, alert: deletion.error
     end
   end
 end

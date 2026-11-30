@@ -34,8 +34,10 @@ class FinanceDefaultModulesLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "export before deleting is a plain link to the export, whatever the sidebar shows" do
-    get finance_settings_path
-    assert_select "a[data-export-link='report'][href='#{finance_report_path}']", count: 3
+    get finance_settings_category_path("data")
+    assert_select "a[data-export-link='report'][href='#{finance_report_path}']", count: 1
+    get finance_settings_category_path("privacy")
+    assert_select "a[data-export-link='report'][href='#{finance_report_path}']", count: 2
     assert_select "form[data-export-link='turn-on']", count: 0
     get finance_report_path
     assert_module_page("reports")

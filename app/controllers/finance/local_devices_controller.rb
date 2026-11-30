@@ -10,14 +10,13 @@ module Finance
     # databases). The databases themselves stay on the devices.
     def remove
       ids = Array(params[:ids]).filter_map { |id| Integer(id.to_s, exception: false) }.select(&:positive?).uniq.first(MAX_REMOVE)
-      anchor = {anchor: "settings-local-manage"}
-      return redirect_to finance_settings_path(anchor), status: :see_other, alert: t("billie.database.local.manage.none_selected") if ids.empty?
+      return redirect_to settings_anchor_path("settings-local-manage"), status: :see_other, alert: t("billie.database.local.manage.none_selected") if ids.empty?
 
       removed = LocalDatabaseReport.remove_by_person!(user: current_user, ids: ids)
       if removed.zero?
-        redirect_to finance_settings_path(anchor), status: :see_other, alert: t("billie.database.local.manage.nothing_removed")
+        redirect_to settings_anchor_path("settings-local-manage"), status: :see_other, alert: t("billie.database.local.manage.nothing_removed")
       else
-        redirect_to finance_settings_path(anchor), status: :see_other, notice: t("billie.database.local.manage.removed", count: removed)
+        redirect_to settings_anchor_path("settings-local-manage"), status: :see_other, notice: t("billie.database.local.manage.removed", count: removed)
       end
     end
 
@@ -26,9 +25,9 @@ module Finance
       previous = device.label
       if device.update(label: params.dig(:local_device, :label))
         LocalDatabaseAudit.record!(user_id: current_user.id, event: "device_renamed", device_id: device.device_id, from: previous, to: device.label) if previous != device.label
-        redirect_to finance_settings_path(anchor: "settings-local-databases"), status: :see_other, notice: t("billie.database.local.renamed")
+        redirect_to settings_anchor_path("settings-local-databases"), status: :see_other, notice: t("billie.database.local.renamed")
       else
-        redirect_to finance_settings_path(anchor: "settings-local-databases"), status: :see_other, alert: t("billie.database.local.rename_invalid")
+        redirect_to settings_anchor_path("settings-local-databases"), status: :see_other, alert: t("billie.database.local.rename_invalid")
       end
     end
 
@@ -46,7 +45,7 @@ module Finance
           device_id: report.device_id, database_id: report.database_id, from_status: report.status, from_reason: report.status_reason, by: "person")
         (decision == "archive") ? report.set_status!("archived", "archived_by_person") : report.set_status!("active", nil)
       end
-      redirect_to finance_settings_path(anchor: "settings-local-review"), status: :see_other, notice: t("billie.database.local.review_saved")
+      redirect_to settings_anchor_path("settings-local-review"), status: :see_other, notice: t("billie.database.local.review_saved")
     end
   end
 end

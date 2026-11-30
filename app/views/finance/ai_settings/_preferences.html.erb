@@ -1,0 +1,30 @@
+<%# AI Connections › AI provider preferences: default provider and model, per-task routing, fallbacks (provider priority), limits. %>
+<% pref = ai.preference %>
+<section class="bw-panel" id="settings-ai-preferences" aria-labelledby="settings-ai-preferences-heading">
+  <h2 id="settings-ai-preferences-heading"><%= t("billie.ai.settings.preferences_title") %></h2>
+  <p class="bw-caption"><%= t("billie.ai.settings.no_silent_switch") %></p>
+  <%= form_with scope: :ai_preference, url: finance_ai_settings_preferences_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
+    <div class="bw-field"><%= form.label :default_target, t("billie.ai.settings.default_provider"), for: "ai-default-target" %><%= form.select :default_target, options_for_select(ai.selectable_targets, pref.target_for("default").to_s), {}, id: "ai-default-target" %></div>
+    <div class="bw-field"><%= form.label :default_model, t("billie.ai.settings.default_model"), for: "ai-default-model" %><%= form.text_field :default_model, value: pref.default_model, id: "ai-default-model", maxlength: 120, placeholder: t("billie.ai.settings.model_placeholder") %></div>
+    <fieldset class="bw-field"><legend><%= t("billie.ai.settings.task_overrides") %></legend>
+      <% Ai::Tasks::ALL.each do |task| %>
+        <label for="ai-task-<%= task %>"><%= t("billie.ai.tasks.#{task}") %></label>
+        <%= select_tag "ai_preference[task_overrides][#{task}]", options_for_select([[t("billie.ai.settings.use_default"), ""]] + ai.selectable_targets, pref.task_overrides[task].to_s), id: "ai-task-#{task}" %>
+      <% end %>
+    </fieldset>
+    <fieldset class="bw-field"><legend><%= t("billie.ai.settings.fallbacks") %></legend>
+      <small><%= t("billie.ai.settings.fallbacks_help") %></small>
+      <%= hidden_field_tag "ai_preference[fallbacks][]", "", id: nil %>
+      <% ai.target_options.each do |label, value| %>
+        <label class="bw-checkbox-inline"><%= check_box_tag "ai_preference[fallbacks][]", value, pref.fallback_targets.map(&:to_s).include?(value), id: "ai-fallback-#{value}" %><span><%= label %><%= " · #{t("billie.ai.settings.may_cost")}" if value == Ai::Preference::MANAGED %></span></label>
+      <% end %>
+    </fieldset>
+    <label class="bw-checkbox-inline"><%= form.check_box :automatic_selection, {checked: pref.automatic_selection, id: "ai-automatic"}, "1", "0" %><span><%= t("billie.ai.settings.automatic") %></span></label>
+    <div class="bw-field"><%= form.label :review_cadence, t("billie.ai.settings.scheduled_review"), for: "ai-review-cadence" %>
+      <%= form.select :review_cadence, options_for_select([[t("billie.ai.settings.routing_disabled"), ""]] + Finance::ScheduledReview::CADENCES.map { |c| [t("billie.ai.settings.review_#{c}"), c] }, pref.review_cadence), {}, id: "ai-review-cadence" %>
+    </div>
+    <div class="bw-field"><%= form.label :monthly_token_limit, t("billie.ai.settings.token_limit"), for: "ai-token-limit" %><%= form.number_field :monthly_token_limit, value: pref.monthly_token_limit, min: 0, step: 1, id: "ai-token-limit" %></div>
+    <div class="bw-field"><%= form.label :monthly_spend_limit, t("billie.ai.settings.spend_limit"), for: "ai-spend-limit" %><%= form.number_field :monthly_spend_limit, value: pref.monthly_spend_limit_micros && (pref.monthly_spend_limit_micros / 1_000_000.0), min: 0, step: 0.01, id: "ai-spend-limit" %></div>
+    <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-dark" %>
+  <% end %>
+</section>

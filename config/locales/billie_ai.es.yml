@@ -1,6 +1,21 @@
 es:
   billie:
     ai:
+      connections:
+        official_intro: "Funciona tanto si Conexiones de IA está activado como si no."
+        official_on: "El plan, el uso, los límites y el proveedor de cada tarea están en la página Conexiones de IA."
+        own_routes_paused: "Algunas tareas usan tus propias conexiones, que están desactivadas. Se detienen hasta que actives Conexiones de IA o elijas aquí BillieWeather AI."
+        page_intro: "Tus propias cuentas de IA, modelos y agentes locales, cómo se reparten las solicitudes entre ellos y lo que cuestan. Es opcional: BillieWeather AI y AI Insight funcionan sin ellas."
+        turned_on: "Conexiones de IA está activado. Ya aparece en tu barra lateral."
+        turned_off: "Conexiones de IA está desactivado. Tus conexiones y claves se conservan y volverán cuando lo actives de nuevo."
+        stale: "Conexiones de IA se cambió en otro dispositivo. Se muestra el ajuste actual; inténtalo de nuevo si aún quieres cambiarlo."
+        invalid: "No se pudo guardar ese cambio."
+        disabled: "Conexiones de IA está desactivado. Actívalo en Funciones y barra lateral para gestionar tus propias conexiones de IA."
+        help_on: "Activado: tus conexiones se usan donde las elegiste. Al desactivarlo se conservan todas las conexiones y claves."
+        help_off: "Desactivado: tus conexiones y claves se conservan pero no se usan. Las tareas configuradas con ellas se detienen hasta que lo actives; las tareas con BillieWeather AI y AI Insight siguen funcionando."
+        cli_note: "Todavía no se pueden conectar agentes de línea de comandos como Claude Code o Codex CLI, y los inicios de sesión con planes de ChatGPT, Claude o Codex no están permitidos en otras apps. Usa en su lugar la API correspondiente en Proveedores de API en la nube."
+        local_note: "Los modelos locales se alcanzan desde el ordenador que ejecuta BillieWeather. Solo pueden conectarse en una instalación local, no en el sitio web alojado."
+        privacy_link: "El acceso de la IA a los datos y los permisos de los agentes están en Privacidad y permisos."
       errors:
         not_configured: No hay ningún proveedor de IA configurado para esto.
         unsupported: Este proveedor de IA no admite esa función.

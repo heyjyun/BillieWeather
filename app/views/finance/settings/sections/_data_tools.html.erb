@@ -1,0 +1,10 @@
+<section class="bw-panel" id="settings-data-tools" aria-labelledby="settings-data-tools-heading">
+  <h2 id="settings-data-tools-heading"><%= t("billie.settings_hub.data_tools") %></h2>
+  <ul class="bw-inline-links">
+    <li><%= link_to t("billie.modules.names.import"), finance_statements_path, class: "bw-text-link" %></li>
+    <li><%= link_to t("billie.modules.names.receipts"), finance_receipts_path, class: "bw-text-link" %></li>
+    <li><%= link_to t("billie.modules.sections.reconciliation"), finance_reconciliation_path, class: "bw-text-link" %></li>
+    <li><%= link_to t("billie.modules.names.accounts"), finance_accounts_path, class: "bw-text-link" %></li>
+    <li><%= link_to t("billie.export.button"), finance_report_path, class: "bw-text-link" %></li>
+  </ul>
+</section>

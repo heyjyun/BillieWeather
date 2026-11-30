@@ -1,12 +1,3 @@
-<section class="bw-panel" id="settings-automation" aria-labelledby="settings-automation-heading">
-  <h2 id="settings-automation-heading"><%= t("billie.settings_hub.automation") %></h2>
-  <ul class="bw-inline-links">
-    <li><%= link_to t("billie.modules.names.ai_assistant"), finance_insights_path, class: "bw-text-link" %></li>
-    <li><%= link_to t("billie.modules.names.categories"), finance_categories_path, class: "bw-text-link" %></li>
-    <li><%= link_to t("billie.modules.names.recurring"), finance_recurring_rules_path, class: "bw-text-link" %></li>
-  </ul>
-</section>
-
 <section class="bw-panel" id="settings-rules" aria-labelledby="settings-rules-heading">
   <h2 id="settings-rules-heading"><%= t("billie.settings_hub.rules") %></h2>
   <%= link_to t("billie.modules.names.categories"), finance_categories_path, class: "bw-text-link" %>
@@ -28,23 +19,4 @@
       <% end %>
     </ul>
   <% end %>
-</section>
-
-<section class="bw-panel" id="settings-data-tools" aria-labelledby="settings-data-tools-heading">
-  <h2 id="settings-data-tools-heading"><%= t("billie.settings_hub.data_tools") %></h2>
-  <ul class="bw-inline-links">
-    <li><%= link_to t("billie.modules.names.import"), finance_statements_path, class: "bw-text-link" %></li>
-    <li><%= link_to t("billie.modules.names.receipts"), finance_receipts_path, class: "bw-text-link" %></li>
-    <li><%= link_to t("billie.modules.sections.reconciliation"), finance_reconciliation_path, class: "bw-text-link" %></li>
-    <li><%= link_to t("billie.modules.names.accounts"), finance_accounts_path, class: "bw-text-link" %></li>
-    <li><%= link_to t("billie.export.button"), finance_report_path, class: "bw-text-link" %></li>
-  </ul>
-</section>
-
-<section class="bw-panel" id="settings-appearance" aria-labelledby="settings-appearance-heading">
-  <h2 id="settings-appearance-heading"><%= t("billie.settings_hub.appearance") %></h2>
-  <div class="bw-inline-actions">
-    <%= render "shared/billie_theme_switcher" %>
-    <%= render "shared/billie_language_switcher" %>
-  </div>
 </section>

@@ -1,0 +1,9 @@
+<%# Data Management › Sync & backup. %>
+<section class="bw-panel" id="settings-sync-backup" aria-labelledby="settings-sync-backup-heading">
+  <h2 id="settings-sync-backup-heading"><%= t("billie.settings_hub.sync_backup") %></h2>
+  <p><%= t(Finance::ModulePreferenceSync.enabled? ? "billie.modules.library.synced_note" : "billie.modules.library.sync_note") %></p>
+  <div class="bw-inline-actions">
+    <%= link_to t("billie.settings_hub.database"), "#settings-database", class: "bw-text-link" %>
+    <%= link_to t("billie.export.button"), finance_report_path, class: "bw-text-link" %>
+  </div>
+</section>

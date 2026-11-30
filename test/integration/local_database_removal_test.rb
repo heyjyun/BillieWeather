@@ -37,7 +37,7 @@ class LocalDatabaseRemovalTest < ActionDispatch::IntegrationTest
     sign_in @user
 
     delete finance_remove_local_database_reports_path, params: {ids: [empty.id]}
-    assert_redirected_to finance_settings_path(anchor: "settings-local-manage")
+    assert_redirected_to finance_settings_category_path("data", anchor: "settings-local-manage")
     follow_redirect!
     assert_select ".bw-flash", text: /1 record removed/
 
@@ -108,7 +108,7 @@ class LocalDatabaseRemovalTest < ActionDispatch::IntegrationTest
     main = report(MAIN_DB)
     empty = empty_report(EMPTY_DB)
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_response :success
 
     assert_select "#settings-local-manage[data-local-manage]" do

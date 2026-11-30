@@ -1,6 +1,21 @@
 zh-CN:
   billie:
     ai:
+      connections:
+        official_intro: "无论是否开启 AI 连接都可以使用。"
+        official_on: "套餐、用量、限额以及每项任务使用的提供商位于 AI 连接页面。"
+        own_routes_paused: "部分任务设置为使用你自己的连接，而这些连接已关闭。在你开启 AI 连接或在此选择 BillieWeather AI 之前，这些任务会暂停。"
+        page_intro: "你自己的 AI 账户、本地模型和智能体，请求如何在它们之间路由，以及相关费用。此功能为可选：BillieWeather AI 和 AI 洞察无需它也能使用。"
+        turned_on: "AI 连接已开启，并已显示在侧边栏中。"
+        turned_off: "AI 连接已关闭。你的连接和密钥都已保留，重新开启后即可恢复。"
+        stale: "AI 连接已在另一台设备上更改。此处显示的是当前设置；如仍要更改，请重试。"
+        invalid: "无法保存该更改。"
+        disabled: "AI 连接已关闭。请在“功能库与侧边栏”中开启，以管理你自己的 AI 连接。"
+        help_on: "开启：你自己的连接可在你选择的地方使用。关闭后，所有连接和密钥都会保留。"
+        help_off: "关闭：你自己的连接和密钥会保留，但不会被使用。设置为使用它们的任务会暂停，直到你重新开启；设置为 BillieWeather AI 的任务和 AI 洞察照常运行。"
+        cli_note: "暂不支持连接 Claude Code、Codex CLI 等命令行智能体；ChatGPT、Claude 和 Codex 的套餐登录也不允许其他应用使用。请改用“云端 API 提供商”中对应的 API。"
+        local_note: "本地模型由运行 BillieWeather 的电脑访问，只能在本地安装中连接，托管网站上无法连接。"
+        privacy_link: "AI 数据访问和智能体权限位于“隐私与权限”中。"
       errors:
         not_configured: 尚未为此设置 AI 提供商。
         unsupported: 此 AI 提供商不支持该功能。

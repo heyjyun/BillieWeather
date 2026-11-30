@@ -19,6 +19,7 @@
   "sections": [
     { "id": "feature_library", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "revisioned", "sensitive": false },
     { "id": "optional_features", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
+    { "id": "official_ai", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
     { "id": "sidebar", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "revisioned", "sensitive": false },
     { "id": "automation", "category": "features", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false },
     { "id": "module_settings", "category": "features", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false },
@@ -42,7 +43,7 @@
     { "id": "ai_capabilities", "category": "privacy", "surfaces": ["web"], "scope": "navigation", "sync": "none", "sensitive": false },
     { "id": "data_deletion", "category": "privacy", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": true, "anchor": "settings-privacy" },
 
-    { "id": "interface_language", "category": "language", "surfaces": ["web", "app"], "scope": "account", "sync": "last_write", "sensitive": false },
+    { "id": "interface_language", "category": "language", "surfaces": ["web", "app"], "scope": "account", "sync": "last_write", "sensitive": false, "anchor": "settings-language" },
     { "id": "ai_language", "category": "language", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
     { "id": "report_language", "category": "language", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false }
   ],

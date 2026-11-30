@@ -48,7 +48,7 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "settings require authentication for both viewing and updating the region" do
-    get finance_settings_path
+    get finance_settings_category_path("account")
     assert_redirected_to new_user_session_path
     patch finance_settings_path, params: {user: {usage_region: "US"}}
     assert_redirected_to new_user_session_path
@@ -65,11 +65,11 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal "XG", user.usage_region
 
     patch finance_settings_path, params: {user: {usage_region: "JP"}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     patch finance_settings_path, params: {user: {usage_region: "xg"}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     assert_equal "XG", user.reload.usage_region
-    get finance_settings_path
+    get finance_settings_category_path("account")
     assert_select "select#user_usage_region option[value='XG'][selected]", text: "Global Citizen"
     assert_select "select#user_usage_region option" do |options|
       assert_equal "XG", options.find { |option| option["value"].present? }["value"]
@@ -83,16 +83,16 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
 
     [finance_dashboard_path, finance_transactions_path, finance_forecast_path, finance_insights_path, finance_tax_preparation_path, finance_statements_path].each do |path|
       get path
-      assert_redirected_to finance_settings_path
+      assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     end
-    get finance_settings_path
+    get finance_settings_category_path("account")
     assert_response :success
     # Global Citizen is preselected, but nothing is saved until the person submits.
     assert_select "select#user_usage_region option[value='XG'][selected]"
     assert_nil user.reload.usage_region
 
     patch finance_settings_path, params: {user: {usage_region: "jp"}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     assert_equal "JP", user.reload.usage_region
     assert_not user.usage_region_pending?
     get finance_dashboard_path
@@ -102,12 +102,12 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
   test "users can change their selected region but cannot clear it" do
     user = create(:user, usage_region: "JP")
     sign_in user
-    get finance_settings_path
+    get finance_settings_category_path("account")
     assert_response :success
     assert_select "select#user_usage_region option[value='JP'][selected]"
 
     patch finance_settings_path, params: {user: {usage_region: "KR"}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     assert_equal "KR", user.reload.usage_region
     patch finance_settings_path, params: {user: {usage_region: ""}}
     assert_response :unprocessable_entity
@@ -142,7 +142,7 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
 
     patch finance_settings_path, params: {user_id: other.id,
                                           user: {id: other.id, usage_region: "DE", usage_region_pending: true, email: "changed-region@example.com", first_name: "Changed"}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     assert_equal "DE", user.reload.usage_region
     assert_not user.usage_region_pending?
     assert_equal original_email, user.email
@@ -171,7 +171,7 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
      "zh-CN" => ["日本", "使用地区", "中国大陆", "世界公民"], "zh-TW" => ["日本", "使用地區", "中國大陸", "世界公民"],
      "ja" => ["日本", "利用する地域", "中国本土", "地球市民"], "ko" => ["일본", "사용 지역", "중국 본토", "세계 시민"],
      "es" => ["Japón", "Región de uso", "China continental", "Ciudadanía global"]}.each do |locale, (japan, label, mainland, global)|
-      get finance_settings_path, params: {locale: locale}
+      get finance_settings_category_path("account"), params: {locale: locale}
       assert_response :success
       assert_select "html[lang='#{locale}']"
       assert_select "label[for='user_usage_region']", text: label

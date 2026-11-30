@@ -142,6 +142,17 @@ zh-TW:
           manual: 手動記帳
           later: 語音記帳、自然語言記帳和 Siri 捷徑即將推出。
     settings_hub:
+      appearance_only: "外觀"
+      appearance_device: "僅儲存在此瀏覽器中；你的其他裝置保留各自的外觀設定。"
+      optional_features: "選用功能"
+      module_settings: "功能設定"
+      interface_language: "介面語言"
+      interface_language_help: "儲存到你的帳戶，BillieWeather 應用程式也會使用。它不會變更你的國家或地區，也不會變更基準貨幣。"
+      ai_language: "AI 回覆語言"
+      ai_language_help: "AI 洞察、Ask Billie 與報稅準備的回答所用的語言。"
+      follow_interface: "與介面語言相同"
+      report_language: "報表語言"
+      report_language_help: "報表與匯出使用介面語言（%{language}）。目前尚不支援單獨設定報表語言。"
       appearance: "外觀與語言"
       automation: "AI 與自動化"
       data_tools: "匯入、匯出與資料"

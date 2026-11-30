@@ -6,14 +6,14 @@ module Finance
 
     def update
       Fx::Preferences.new(current_user).update!(params.require(:fx).permit(*Fx::Preferences::FIELDS).to_h.symbolize_keys)
-      redirect_to finance_settings_path(anchor: "settings-currency"), status: :see_other
+      redirect_to settings_anchor_path("settings-currency"), status: :see_other
     rescue ActiveRecord::RecordInvalid => error
-      redirect_to finance_settings_path(anchor: "settings-currency"), alert: error.record.errors.full_messages.to_sentence
+      redirect_to settings_anchor_path("settings-currency"), alert: error.record.errors.full_messages.to_sentence
     end
 
     def refresh
       Fx::Synchronizer.new(store: Fx::Store.new).sync
-      redirect_to finance_settings_path(anchor: "settings-currency"), status: :see_other
+      redirect_to settings_anchor_path("settings-currency"), status: :see_other
     end
 
     def evidence
