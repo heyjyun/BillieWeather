@@ -34,7 +34,7 @@ fixture = (directory / "benchmark.rb").read_text()
 app = {
     "name": "rails", "image": f"us-east5-docker.pkg.dev/billieweather/billie-images/rails@{sys.argv[1]}",
     "command": ["bash", "-ec"], "args": ["cat > /tmp/benchmark.rb <<'RUBY_FIXTURE'\n" + fixture + "\nRUBY_FIXTURE\n" + runner],
-    "env": variables(RAILS_ENV="test", SECRET_KEY_BASE_DUMMY="1", RAILS_MAX_THREADS="10",
+    "env": variables(RAILS_ENV="test", SECRET_KEY_BASE_DUMMY="1", RAILS_MAX_THREADS="5",
                      DATABASE_URL="postgresql://postgres@127.0.0.1:5432/billie_container_test"),
     "resources": {"limits": {"cpu": "1", "memory": "2Gi"}},
 }

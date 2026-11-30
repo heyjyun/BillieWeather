@@ -2,7 +2,6 @@
 """Owner-side, Development-only provisioning. Secrets stay in process memory."""
 import argparse
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -47,10 +46,30 @@ def marker(conn, user):
 
 
 def rails_tables():
-    tables = re.findall(r'^  create_table "([a-z0-9_]+)"', (ROOT / "db/schema.rb").read_text(), re.M)
-    if not {"users", "user_sessions", "private_storage_files", "finance_transactions"} <= set(tables):
-        raise ValueError("Unexpected Rails schema")
-    return sorted(set(tables) - {"schema_migrations", "ar_internal_metadata"})
+    # Explicit release inventory. A later migration cannot confer runtime access by itself.
+    return """
+        account_onboarding_invitation_lists action_mailbox_inbound_emails action_text_rich_texts
+        active_storage_attachments active_storage_blobs active_storage_variant_records addresses
+        ai_connections ai_model_prices ai_plans ai_preferences ai_subscriptions ai_usage_events
+        community_honors community_payment_methods community_support_accesses finance_audit_events
+        finance_bank_accounts finance_books finance_budgets finance_capture_tokens finance_categories
+        finance_category_proposals finance_category_settings finance_command_executions
+        finance_currency_balances finance_custom_categories finance_fx_snapshots finance_fx_sync_states
+        finance_insights finance_local_database_audits finance_local_database_reports
+        finance_local_devices finance_merchant_rules finance_merchants
+        finance_module_preference_mutations finance_module_preferences finance_organize_runs
+        finance_profiles finance_projects finance_receipt_matches finance_receipts
+        finance_recurring_rules finance_sidebar_orders finance_statement_drafts finance_statements
+        finance_tags finance_transaction_links finance_transaction_tags finance_transactions
+        integrations_stripe_installations invitations memberships oauth_access_grants
+        oauth_access_tokens oauth_applications oauth_stripe_accounts private_storage_files
+        scaffolding_absolutely_abstract_creative_concepts
+        scaffolding_completely_concrete_tangible_things
+        scaffolding_completely_concrete_tangible_things_assignments teams user_sessions users
+        webhooks_incoming_bullet_train_webhooks webhooks_incoming_oauth_stripe_account_webhooks
+        webhooks_outgoing_deliveries webhooks_outgoing_delivery_attempts webhooks_outgoing_endpoints
+        webhooks_outgoing_events
+    """.split()
 
 
 def grant_rails(conn, tables):
@@ -98,6 +117,15 @@ def install_roles(conn, passwords):
             raise ValueError("Runtime role has excessive effective privileges")
     if conn.execute("SELECT has_any_column_privilege('billie_identity_runtime','public.finance_transactions','SELECT,INSERT,UPDATE') OR has_table_privilege('billie_identity_runtime','public.users','DELETE')").fetchone()[0]:
         raise ValueError("Identity exceeds its account boundary")
+    if conn.execute("""
+        SELECT has_any_column_privilege('billie_rails_runtime','public.finance_audit_events','UPDATE')
+            OR has_any_column_privilege('billie_rails_runtime','public.finance_local_database_audits','UPDATE')
+            OR has_any_column_privilege('billie_rails_runtime','public.finance_fx_snapshots','UPDATE')
+            OR has_table_privilege('billie_rails_runtime','public.finance_fx_snapshots','DELETE')
+            OR has_table_privilege('billie_rails_runtime','public.finance_fx_sync_states','DELETE')
+            OR has_column_privilege('billie_rails_runtime','public.ai_usage_events','user_id','UPDATE')
+    """).fetchone()[0]:
+        raise ValueError("Rails exceeds the audit or FX history boundary")
 
 
 def provision():
