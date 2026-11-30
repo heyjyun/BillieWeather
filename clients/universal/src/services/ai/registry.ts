@@ -6,12 +6,12 @@
 // adds the catalog the AI Connections page and the router need (names, sections, data destinations) and
 // one `deviceProvider(id)` entry point. Credentials stay in Rust and the Keychain.
 import {
-  AiProviderError,
+  AiProviderError, CLOUD_API_COMMANDS, CLOUD_API_EVENTS, LOCAL_AI_COMMANDS, LOCAL_AI_EVENTS,
   type AiDataDestination, type AiModel, type AiProvider, type AiProviderId, type AiProviderKind, type AiProviderStatus, type AiSectionId,
   type NativeChatgptStatus, type NativeCloudProvider, type NativeLocalProvider,
 } from "./contract";
 import { chatgptAccount, chatgptProvider } from "./chatgpt";
-import { createLocalProvider, detectLocalProviders, listLocalModels, removeOpenClawToken, saveOpenClawToken } from "./local";
+import { createLocalProvider, detectLocalProviders, listLocalModels, removeOpenClawToken, saveOpenClawToken, streamOverNative } from "./local";
 import { createCloudProvider, listCloudProviders, removeCloudKey, saveCloudKey } from "./cloud";
 
 // ─── Provider catalog ───────────────────────────────────────────────────────────────────────────
@@ -91,10 +91,53 @@ export const cloudApi = {
   test: (id: CloudId, model: string): Promise<AiProviderStatus> => createCloudProvider(id).test(model),
 };
 
-/** The device provider for one id, as the contract's `AiProvider`. `endpoint` is for local models and gateways. */
-export function deviceProvider(id: AiProviderId, endpoint?: string): AiProvider {
+/**
+ * The configuration a provider's native side will actually use: the saved, normalized endpoint and an
+ * opaque revision that changes whenever its key, token or endpoint changes. Consent and routes bind to
+ * these values, never to what is typed in a field. Null for ChatGPT (fixed destination) or when unknown.
+ */
+export interface ProviderConfig { endpoint?: string; configRevision?: string }
+type WithConfig = { endpoint?: string; configRevision?: string };
+
+export async function providerConfig(id: AiProviderId): Promise<ProviderConfig | null> {
+  if (isCloud(id)) {
+    const row = (await cloudApi.list()).find((item) => item.id === id) as (NativeCloudProvider & WithConfig) | undefined;
+    return row ? { endpoint: row.endpoint, configRevision: row.configRevision } : null;
+  }
+  if (isLocal(id)) {
+    const row = (await localAi.detect()).find((item) => item.id === id) as (NativeLocalProvider & WithConfig) | undefined;
+    return row ? { endpoint: row.endpoint, configRevision: row.configRevision } : null;
+  }
+  return null;
+}
+
+/**
+ * The device provider for one id, as the contract's `AiProvider`. `config` is the route's bound endpoint
+ * and configRevision: every stream carries the revision, so the native side refuses if the saved key,
+ * token or endpoint changed after consent.
+ */
+export function deviceProvider(id: AiProviderId, config: ProviderConfig = {}): AiProvider {
   if (id === "chatgpt") return chatgptProvider;
-  if (isLocal(id)) return createLocalProvider(id, { endpoint });
-  if (isCloud(id)) return createCloudProvider(id);
+  const revision = config.configRevision ? { configRevision: config.configRevision } : {};
+  if (isLocal(id)) {
+    const provider = createLocalProvider(id, { endpoint: config.endpoint });
+    return {
+      ...provider,
+      stream: (request) => streamOverNative({
+        command: LOCAL_AI_COMMANDS.stream, cancelCommand: LOCAL_AI_COMMANDS.cancelStream, event: LOCAL_AI_EVENTS.delta,
+        args: { id, model: request.model, instructions: request.instructions, input: request.input, endpoint: config.endpoint ?? null, ...revision },
+      }, request),
+    };
+  }
+  if (isCloud(id)) {
+    const provider = createCloudProvider(id);
+    return {
+      ...provider,
+      stream: (request) => streamOverNative({
+        command: CLOUD_API_COMMANDS.stream, cancelCommand: CLOUD_API_COMMANDS.cancelStream, event: CLOUD_API_EVENTS.delta,
+        args: { id, model: request.model, instructions: request.instructions, input: request.input, ...revision },
+      }, request),
+    };
+  }
   throw new AiProviderError("unsupported_capability", "unsupported_capability", id);
 }

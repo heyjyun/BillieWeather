@@ -4,6 +4,7 @@
 import { useRef, useState } from "react";
 import { AiProviderError, type AiModel, type NativeCloudProvider } from "../../services/ai/contract";
 import { cloudApi, PROVIDER_INFO } from "../../services/ai/registry";
+import { clearProviderRoutes } from "../../services/ai/router";
 import { useAiDevCopy } from "../../i18n/aiDev";
 import { ErrorDetail, ModelPicker, StateBadge, UseForInsight, type Tested } from "./shared";
 
@@ -23,6 +24,7 @@ export function CloudCard({ row: initial, api = cloudApi }: { row: NativeCloudPr
   const keyField = useRef<HTMLInputElement>(null);
   const [hasTyped, setHasTyped] = useState(false);
   const custom = meta.destination === "custom";
+  const saved = row as NativeCloudProvider & { endpoint?: string; configRevision?: string };
 
   async function act<T>(kind: NonNullable<typeof pending>, action: () => Promise<T>): Promise<T | undefined> {
     setPending(kind); setFailure(null); setNotice(null);
@@ -37,10 +39,13 @@ export function CloudCard({ row: initial, api = cloudApi }: { row: NativeCloudPr
     if (field) field.value = "";
     setHasTyped(false);
     if (!secret) return;
+    // A new key or endpoint is a new configuration: consent given for the old one no longer applies.
+    clearProviderRoutes(initial.id);
     const next = await act("save", () => api.saveKey(initial.id, secret, custom ? endpoint.trim() || undefined : undefined));
     if (next) { setRow(next); setTested({ state: next.state, verifiedAt: next.verifiedAt }); setNotice(x.cloud.saved); }
   }
   async function remove() {
+    clearProviderRoutes(initial.id);
     const next = await act("remove", () => api.removeKey(initial.id));
     if (next) { setRow(next); setModels([]); setModel(""); setTested({ state: next.state }); setNotice(x.cloud.removed); }
   }
@@ -89,7 +94,9 @@ export function CloudCard({ row: initial, api = cloudApi }: { row: NativeCloudPr
             {pending === "test" ? x.common.testing : x.common.test}
           </button>
           {tested.state === "connected" && <p className="bw-caption" data-ai-connected>{x.common.testOk}</p>}
-          <UseForInsight id={initial.id} model={model} tested={tested} endpoint={custom ? endpoint.trim() || row.endpoint : undefined} />
+          {/* Consent names only the endpoint the native layer saved and will send to, never an unsaved edit. */}
+          {custom && endpoint.trim() !== (saved.endpoint ?? "") ? <p className="bw-caption" data-ai-endpoint-unsaved>{x.cloud.endpointUnsaved}</p>
+            : <UseForInsight id={initial.id} model={model} tested={tested} endpoint={custom ? saved.endpoint : undefined} configRevision={saved.configRevision} />}
         </>
       )}
       {(failure || row.errorCode) && <ErrorDetail code={failure?.code ?? row.errorCode} detail={failure?.detail ?? row.detail} />}

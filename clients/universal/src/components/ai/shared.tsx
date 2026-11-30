@@ -48,8 +48,15 @@ export function useFinancialSummary(today = new Date().toISOString().slice(0, 10
   }, [transactions, accounts, statements, currency, budgets, today, m]);
 }
 
+/** Refusals that carry a specific reason in `detail` (client and native use the same values). */
+const DETAIL_MESSAGES = { sensitive_content: "sensitive_content", config_changed: "config_changed" } as const;
+type DetailKey = keyof typeof DETAIL_MESSAGES;
+const detailKey = (detail?: string): DetailKey | null => (detail && detail in DETAIL_MESSAGES ? detail as DetailKey : null);
+
 export function errorText(x: AiDevMessages, error: unknown): string {
   const code: AiErrorCode = error instanceof AiProviderError ? error.code : "unknown";
+  const special = error instanceof AiProviderError ? detailKey(error.detail) : null;
+  if (special) return x.refusals[special];
   return x.errors[code] ?? x.errors.unknown;
 }
 
@@ -58,8 +65,10 @@ export function ErrorDetail({ code, detail }: { code?: AiErrorCode; detail?: str
   if (!code && !detail) return null;
   return (
     <p className="bw-caption" role="alert" data-ai-error={code ?? "unknown"}>
-      {code && <>{x.errors[code] ?? x.errors.unknown} {fill(x.common.code, { code })}</>}
-      {detail && <> · {fill(x.common.detail, { detail })}</>}
+      {detailKey(detail) ? x.refusals[detailKey(detail)!] : <>
+        {code && <>{x.errors[code] ?? x.errors.unknown} {fill(x.common.code, { code })}</>}
+        {detail && <> · {fill(x.common.detail, { detail })}</>}
+      </>}
     </p>
   );
 }
@@ -96,7 +105,11 @@ export interface Tested { state: AiConnectionState; verifiedAt?: string }
  * "Use for AI Insight": offered only after a successful real test. Saving needs explicit consent that
  * names the data destination; router.saveDeviceRoute refuses anything else.
  */
-export function UseForInsight({ id, model, tested, endpoint }: { id: AiProviderId; model: string; tested: Tested; endpoint?: string }) {
+/**
+ * `endpoint` and `configRevision` must be the provider's SAVED configuration as the native layer reported
+ * it: the consent sentence names that endpoint and the route binds to both.
+ */
+export function UseForInsight({ id, model, tested, endpoint, configRevision }: { id: AiProviderId; model: string; tested: Tested; endpoint?: string; configRevision?: string }) {
   const x = useAiDevCopy();
   const accountId = useRouteAccount();
   const route = useDeviceRoute(accountId);
@@ -105,13 +118,14 @@ export function UseForInsight({ id, model, tested, endpoint }: { id: AiProviderI
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const meta = PROVIDER_INFO[id];
-  const ready = tested.state === "connected" && Boolean(tested.verifiedAt) && Boolean(model);
+  const needsEndpoint = meta.destination === "custom" || meta.destination === "gateway";
+  const ready = tested.state === "connected" && Boolean(tested.verifiedAt) && Boolean(model) && (!needsEndpoint || Boolean(endpoint));
   if (!ready || !accountId) return null;
-  if (route && route.provider === id && route.model === model) return <p className="bw-caption" data-ai-route-active={id}><strong>{x.common.inUse}</strong></p>;
+  if (route && route.provider === id && route.model === model && route.endpoint === endpoint && route.configRevision === configRevision) return <p className="bw-caption" data-ai-route-active={id}><strong>{x.common.inUse}</strong></p>;
   const sentence = meta.destination === "on_device" ? fill(x.consent.device, { provider: meta.name }) : fill(x.consent.cloud, { destination: recipientFor(id, endpoint) });
   function confirm() {
     try {
-      saveDeviceRoute(accountId!, { provider: id, model, tested, endpoint, consent: { accepted: agreed, destination: meta.destination } });
+      saveDeviceRoute(accountId!, { provider: id, model, tested, endpoint, configRevision, consent: { accepted: agreed, destination: meta.destination } });
       setOpen(false); setAgreed(false); setError(null);
     } catch (failure) {
       setError(errorText(x, failure));

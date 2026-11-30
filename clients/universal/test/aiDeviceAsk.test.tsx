@@ -107,3 +107,47 @@ it("without a device route (or with the switch off) the server conversation is s
   expect(await screen.findByRole("button", { name: "Start conversation" })).toBeTruthy();
   expect(screen.queryByText(/on this Mac/)).toBeNull();
 });
+
+it("a message with an account number or credential is refused before anything is sent", async () => {
+  localStorage.setItem(aiDeviceRouteKey("owner-1"), JSON.stringify(route));
+  const calls: string[] = [];
+  tauri.invoke = async (command) => { calls.push(command); return { text: "should not happen" }; };
+  view();
+  await ask("Why was card 4111 1111 1111 1111 charged?");
+  const refusal = await waitFor(() => { const node = document.querySelector<HTMLElement>("[data-ai-refusal]"); expect(node).toBeTruthy(); return node!; });
+  expect(refusal.dataset.aiRefusal).toBe("sensitive_content");
+  expect(refusal.textContent).toContain("Nothing was sent.");
+  expect(refusal.textContent).toContain("Remove it and ask again.");
+  expect(calls).toEqual([]);
+  // The draft stays so it can be edited; no switch to another provider is offered for this.
+  expect((screen.getByRole("textbox", { name: "Your question" }) as HTMLTextAreaElement).value).toContain("charged?");
+  expect(screen.queryByRole("button", { name: "Use BillieWeather AI instead" })).toBeNull();
+});
+
+it("the native refusal (consent_required / sensitive_content) shows the same message", async () => {
+  localStorage.setItem(aiDeviceRouteKey("owner-1"), JSON.stringify(route));
+  tauri.invoke = async () => { throw JSON.stringify({ code: "consent_required", detail: "sensitive_content" }); };
+  view();
+  await ask("Anything new?");
+  expect((await screen.findByText(/Nothing was sent\. Your message looks like/)).closest("[data-ai-refusal]")).toBeTruthy();
+});
+
+it("a provider whose saved endpoint or key changed after consent is refused and the route is dropped on request", async () => {
+  const custom = { provider: "openai_compatible", model: "m", destination: "custom", consentAt: "2026-11-30T12:00:00.000Z", verifiedAt: "2026-11-30T11:59:00.000Z", endpoint: "https://llm.example.test/v1", configRevision: "rev-1" };
+  localStorage.setItem(aiDeviceRouteKey("owner-1"), JSON.stringify(custom));
+  const calls: string[] = [];
+  tauri.invoke = async (command) => {
+    calls.push(command);
+    if (command === "cloud_api_list") return [{ id: "openai_compatible", hasKey: true, state: "connected", endpoint: "https://llm.example.test/v1", configRevision: "rev-2" }];
+    return { text: "should not happen" };
+  };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ managed: { configured: true, plan_name: "Free" }, providers: [], connections: [], preferences: {}, usage: { requests: 0, tokens: 0 } }));
+  view();
+  expect(await screen.findByText(/Custom API endpoint · m on this Mac/)).toBeTruthy();
+  await ask("How was November?");
+  expect((await screen.findByText(/changed after you agreed/)).closest("[data-ai-refusal]")?.getAttribute("data-ai-refusal")).toBe("config_changed");
+  expect(calls).toEqual(["cloud_api_list"]);
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use BillieWeather AI instead" })); });
+  expect(localStorage.getItem(aiDeviceRouteKey("owner-1"))).toBeNull();
+  expect(await screen.findByRole("button", { name: "Start conversation" })).toBeTruthy();
+});

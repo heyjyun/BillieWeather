@@ -85,6 +85,10 @@ const en = {
     account_mismatch: "A different account signed in than expected.",
     unknown: "Something went wrong.",
   },
+  refusals: {
+    sensitive_content: "Nothing was sent. Your message looks like it contains an account or card number, a password, a key or another credential. Remove it and ask again.",
+    config_changed: "Nothing was sent. This provider's key, token or endpoint changed after you agreed. Choose it again in AI Connections to review where your data goes.",
+  },
   common: {
     model: "Model",
     chooseModel: "Choose a model",
@@ -144,6 +148,7 @@ const en = {
     endpoint: "Endpoint",
   },
   cloud: {
+    endpointUnsaved: "Save the key with this endpoint before using it for AI Insight. Consent names only the saved endpoint.",
     key: "API key",
     hasKey: "Key saved in the Keychain",
     noKey: "No key saved",
@@ -178,7 +183,7 @@ const en = {
     confirm: "Use {provider}",
     cancel: "Cancel",
     preview: "What will be sent",
-    previewNote: "Monthly totals, top categories and budgets only, computed by BillieWeather. No account names or numbers, transactions or merchants. The model gets no tools.",
+    previewNote: "Monthly totals, top categories and budgets only, computed by BillieWeather. No account names or numbers, transactions or merchants. Category names are sent as you named them, with digits, e-mail addresses and links removed, so a category named after a person or a shop is sent too. The model gets no tools.",
   },
   ask: {
     via: "Answered by {provider} · {model} on this Mac",
@@ -229,6 +234,10 @@ const zhCN: AiDevMessages = {
     unavailable_here: "仅在 Mac 上的 BillieWeather Dev 中可用。", login_in_progress: "已有登录正在进行。", state_mismatch: "无法验证登录（state），请重试。",
     nonce_mismatch: "无法验证登录（nonce），请重试。", access_denied: "访问被拒绝。", registration_incomplete: "登录注册未完成。", account_mismatch: "登录的账户与预期不同。", unknown: "出现问题。",
   },
+  refusals: {
+    sensitive_content: "未发送任何内容。你的消息似乎包含账户或银行卡号、密码、密钥或其他凭据。请删除后再提问。",
+    config_changed: "未发送任何内容。你同意之后，此提供商的密钥、令牌或端点已更改。请在 AI 连接中重新选择它，以确认数据的去向。",
+  },
   common: {
     model: "模型", chooseModel: "选择模型", noModels: "未找到模型。", loadModels: "查找模型", test: "测试连接", testing: "正在测试…",
     testOk: "测试通过，已收到真实回答。", useForInsight: "用于 AI Insight", inUse: "正用于 AI Insight", verified: "已验证 {time}",
@@ -254,6 +263,7 @@ const zhCN: AiDevMessages = {
     endpoint: "端点",
   },
   cloud: {
+    endpointUnsaved: "请先用此端点保存密钥，再将其用于 AI Insight。同意时只会显示已保存的端点。",
     key: "API 密钥", hasKey: "密钥已保存在钥匙串中", noKey: "未保存密钥", save: "保存密钥", remove: "移除密钥",
     keyHelp: "密钥会直接存入 macOS 钥匙串，此输入框会立即清空，之后不会再显示。", endpoint: "端点 URL", saved: "密钥已保存。", removed: "密钥已移除。",
   },
@@ -262,7 +272,7 @@ const zhCN: AiDevMessages = {
   consent: {
     title: "将 {provider} 用于 AI Insight", cloud: "你的问题和一份精简的财务摘要将发送给 {destination}。", device: "你的问题和一份精简的财务摘要将留在此 Mac 上（{provider}）。",
     agree: "我已了解并同意", confirm: "使用 {provider}", cancel: "取消", preview: "将发送的内容",
-    previewNote: "仅包含由 BillieWeather 计算的月度合计、主要分类和预算。不含账户名称或号码、交易或商户。模型没有任何工具。",
+    previewNote: "仅包含由 BillieWeather 计算的月度合计、主要分类和预算。不含账户名称或号码、交易或商户。分类名称会按你的命名发送（已去除数字、电子邮件地址和链接），因此以人名或商店命名的分类也会被发送。模型没有任何工具。",
   },
   ask: { via: "由此 Mac 上的 {provider} · {model} 回答", sending: "正在回答…", stop: "停止", stopped: "已停止。", failed: "{provider} 无法回答。{error}", useServer: "改用 BillieWeather AI", backToDevice: "再次使用 {provider}" },
 };
@@ -303,6 +313,10 @@ const zhTW: AiDevMessages = {
     unavailable_here: "僅在 Mac 上的 BillieWeather Dev 中可用。", login_in_progress: "已有登入正在進行。", state_mismatch: "無法驗證登入（state），請重試。",
     nonce_mismatch: "無法驗證登入（nonce），請重試。", access_denied: "存取被拒絕。", registration_incomplete: "登入註冊未完成。", account_mismatch: "登入的帳戶與預期不同。", unknown: "發生問題。",
   },
+  refusals: {
+    sensitive_content: "未傳送任何內容。你的訊息似乎包含帳戶或卡號、密碼、金鑰或其他憑證。請刪除後再提問。",
+    config_changed: "未傳送任何內容。你同意之後，此提供者的金鑰、權杖或端點已變更。請在 AI 連線中重新選擇它，以確認資料的去向。",
+  },
   common: {
     model: "模型", chooseModel: "選擇模型", noModels: "找不到模型。", loadModels: "尋找模型", test: "測試連線", testing: "正在測試…",
     testOk: "測試通過，已收到真實回答。", useForInsight: "用於 AI Insight", inUse: "正用於 AI Insight", verified: "已驗證 {time}",
@@ -328,6 +342,7 @@ const zhTW: AiDevMessages = {
     endpoint: "端點",
   },
   cloud: {
+    endpointUnsaved: "請先用此端點儲存金鑰，再將其用於 AI Insight。同意時只會顯示已儲存的端點。",
     key: "API 金鑰", hasKey: "金鑰已儲存在鑰匙圈中", noKey: "未儲存金鑰", save: "儲存金鑰", remove: "移除金鑰",
     keyHelp: "金鑰會直接存入 macOS 鑰匙圈，此欄位會立即清空，之後不會再顯示。", endpoint: "端點 URL", saved: "金鑰已儲存。", removed: "金鑰已移除。",
   },
@@ -336,7 +351,7 @@ const zhTW: AiDevMessages = {
   consent: {
     title: "將 {provider} 用於 AI Insight", cloud: "你的問題和一份精簡的財務摘要將傳送給 {destination}。", device: "你的問題和一份精簡的財務摘要將留在此 Mac 上（{provider}）。",
     agree: "我已了解並同意", confirm: "使用 {provider}", cancel: "取消", preview: "將傳送的內容",
-    previewNote: "僅包含由 BillieWeather 計算的每月合計、主要分類和預算。不含帳戶名稱或號碼、交易或商家。模型沒有任何工具。",
+    previewNote: "僅包含由 BillieWeather 計算的每月合計、主要分類和預算。不含帳戶名稱或號碼、交易或商家。分類名稱會照你的命名傳送（已移除數字、電子郵件地址和連結），因此以人名或商店命名的分類也會被傳送。模型沒有任何工具。",
   },
   ask: { via: "由此 Mac 上的 {provider} · {model} 回答", sending: "正在回答…", stop: "停止", stopped: "已停止。", failed: "{provider} 無法回答。{error}", useServer: "改用 BillieWeather AI", backToDevice: "再次使用 {provider}" },
 };
@@ -377,6 +392,10 @@ const ja: AiDevMessages = {
     unavailable_here: "Mac の BillieWeather Dev でのみ利用できます。", login_in_progress: "すでにサインインが進行中です。", state_mismatch: "サインインを確認できませんでした（state）。もう一度お試しください。",
     nonce_mismatch: "サインインを確認できませんでした（nonce）。もう一度お試しください。", access_denied: "アクセスが拒否されました。", registration_incomplete: "サインインの登録が完了していません。", account_mismatch: "想定と異なるアカウントでサインインしました。", unknown: "問題が発生しました。",
   },
+  refusals: {
+    sensitive_content: "何も送信していません。メッセージに口座番号やカード番号、パスワード、キーなどの認証情報が含まれているようです。削除してからもう一度質問してください。",
+    config_changed: "何も送信していません。同意した後に、この提供元のキー、トークン、エンドポイントが変更されました。データの送信先を確認するため、AI 接続でもう一度選んでください。",
+  },
   common: {
     model: "モデル", chooseModel: "モデルを選択", noModels: "モデルが見つかりません。", loadModels: "モデルを探す", test: "接続をテスト", testing: "テストしています…",
     testOk: "テストに成功しました。実際の回答が返ってきました。", useForInsight: "AI Insight に使う", inUse: "AI Insight で使用中", verified: "{time} に確認",
@@ -402,6 +421,7 @@ const ja: AiDevMessages = {
     endpoint: "エンドポイント",
   },
   cloud: {
+    endpointUnsaved: "AI Insight に使う前に、このエンドポイントでキーを保存してください。同意には保存済みのエンドポイントだけが表示されます。",
     key: "API キー", hasKey: "キーはキーチェーンに保存済み", noKey: "キーは保存されていません", save: "キーを保存", remove: "キーを削除",
     keyHelp: "キーはそのまま macOS キーチェーンに送られ、この欄はすぐに消去されます。再表示はされません。", endpoint: "エンドポイント URL", saved: "キーを保存しました。", removed: "キーを削除しました。",
   },
@@ -410,7 +430,7 @@ const ja: AiDevMessages = {
   consent: {
     title: "{provider} を AI Insight に使う", cloud: "質問と最小限の財務サマリーが {destination} に送信されます。", device: "質問と最小限の財務サマリーはこの Mac に留まります（{provider}）。",
     agree: "内容を理解し同意します", confirm: "{provider} を使う", cancel: "キャンセル", preview: "送信される内容",
-    previewNote: "BillieWeather が計算した月別合計、主なカテゴリ、予算のみ。口座名や番号、取引、店舗は含みません。モデルはツールを使えません。",
+    previewNote: "BillieWeather が計算した月別合計、主なカテゴリ、予算のみ。口座名や番号、取引、店舗は含みません。カテゴリ名は付けた名前のまま（数字、メールアドレス、リンクは除去）送られるため、人や店の名前を付けたカテゴリも送られます。モデルはツールを使えません。",
   },
   ask: { via: "この Mac の {provider} · {model} が回答", sending: "回答しています…", stop: "停止", stopped: "停止しました。", failed: "{provider} は回答できませんでした。{error}", useServer: "代わりに BillieWeather AI を使う", backToDevice: "{provider} をもう一度使う" },
 };
@@ -451,6 +471,10 @@ const ko: AiDevMessages = {
     unavailable_here: "Mac의 BillieWeather Dev에서만 사용할 수 있습니다.", login_in_progress: "이미 로그인이 진행 중입니다.", state_mismatch: "로그인을 확인할 수 없습니다(state). 다시 시도하세요.",
     nonce_mismatch: "로그인을 확인할 수 없습니다(nonce). 다시 시도하세요.", access_denied: "접근이 거부되었습니다.", registration_incomplete: "로그인 등록이 완료되지 않았습니다.", account_mismatch: "예상과 다른 계정으로 로그인했습니다.", unknown: "문제가 발생했습니다.",
   },
+  refusals: {
+    sensitive_content: "아무것도 보내지 않았습니다. 메시지에 계좌 또는 카드 번호, 비밀번호, 키 등 자격 증명이 포함된 것 같습니다. 삭제한 뒤 다시 질문하세요.",
+    config_changed: "아무것도 보내지 않았습니다. 동의한 후 이 제공업체의 키, 토큰 또는 엔드포인트가 변경되었습니다. 데이터가 전송되는 곳을 확인하려면 AI 연결에서 다시 선택하세요.",
+  },
   common: {
     model: "모델", chooseModel: "모델 선택", noModels: "모델을 찾을 수 없습니다.", loadModels: "모델 찾기", test: "연결 테스트", testing: "테스트 중…",
     testOk: "테스트 통과. 실제 답변을 받았습니다.", useForInsight: "AI Insight에 사용", inUse: "AI Insight에 사용 중", verified: "{time}에 확인됨",
@@ -476,6 +500,7 @@ const ko: AiDevMessages = {
     endpoint: "엔드포인트",
   },
   cloud: {
+    endpointUnsaved: "AI Insight에 사용하기 전에 이 엔드포인트로 키를 저장하세요. 동의에는 저장된 엔드포인트만 표시됩니다.",
     key: "API 키", hasKey: "키가 키체인에 저장됨", noKey: "저장된 키 없음", save: "키 저장", remove: "키 제거",
     keyHelp: "키는 바로 macOS 키체인으로 전달되고 이 입력란은 즉시 지워집니다. 다시 표시되지 않습니다.", endpoint: "엔드포인트 URL", saved: "키를 저장했습니다.", removed: "키를 제거했습니다.",
   },
@@ -484,7 +509,7 @@ const ko: AiDevMessages = {
   consent: {
     title: "AI Insight에 {provider} 사용", cloud: "질문과 최소화된 재무 요약이 {destination}(으)로 전송됩니다.", device: "질문과 최소화된 재무 요약은 이 Mac에 남습니다({provider}).",
     agree: "이해했으며 동의합니다", confirm: "{provider} 사용", cancel: "취소", preview: "전송될 내용",
-    previewNote: "BillieWeather가 계산한 월별 합계, 주요 카테고리, 예산만 포함됩니다. 계좌 이름이나 번호, 거래, 가맹점은 포함되지 않습니다. 모델은 도구를 사용할 수 없습니다.",
+    previewNote: "BillieWeather가 계산한 월별 합계, 주요 카테고리, 예산만 포함됩니다. 계좌 이름이나 번호, 거래, 가맹점은 포함되지 않습니다. 카테고리 이름은 지정한 그대로(숫자, 이메일 주소, 링크 제거) 전송되므로 사람이나 상점 이름을 붙인 카테고리도 전송됩니다. 모델은 도구를 사용할 수 없습니다.",
   },
   ask: { via: "이 Mac의 {provider} · {model}이(가) 답변", sending: "답변 중…", stop: "중지", stopped: "중지했습니다.", failed: "{provider}이(가) 답변하지 못했습니다. {error}", useServer: "대신 BillieWeather AI 사용", backToDevice: "{provider} 다시 사용" },
 };
@@ -525,6 +550,10 @@ const es: AiDevMessages = {
     unavailable_here: "Solo disponible en BillieWeather Dev en un Mac.", login_in_progress: "Ya hay un inicio de sesión en curso.", state_mismatch: "No se pudo verificar el inicio de sesión (state). Inténtalo de nuevo.",
     nonce_mismatch: "No se pudo verificar el inicio de sesión (nonce). Inténtalo de nuevo.", access_denied: "Se denegó el acceso.", registration_incomplete: "El registro del inicio de sesión está incompleto.", account_mismatch: "Inició sesión una cuenta distinta de la esperada.", unknown: "Algo salió mal.",
   },
+  refusals: {
+    sensitive_content: "No se envió nada. Tu mensaje parece contener un número de cuenta o de tarjeta, una contraseña, una clave u otra credencial. Quítalo y vuelve a preguntar.",
+    config_changed: "No se envió nada. La clave, el token o el endpoint de este proveedor cambiaron después de que aceptaras. Vuelve a elegirlo en Conexiones de IA para revisar adónde van tus datos.",
+  },
   common: {
     model: "Modelo", chooseModel: "Elige un modelo", noModels: "No se encontraron modelos.", loadModels: "Buscar modelos", test: "Probar conexión", testing: "Probando…",
     testOk: "Prueba superada. Llegó una respuesta real.", useForInsight: "Usar para AI Insight", inUse: "Se usa para AI Insight", verified: "Verificado {time}",
@@ -550,6 +579,7 @@ const es: AiDevMessages = {
     endpoint: "Endpoint",
   },
   cloud: {
+    endpointUnsaved: "Guarda la clave con este endpoint antes de usarlo para AI Insight. El consentimiento solo nombra el endpoint guardado.",
     key: "Clave de API", hasKey: "Clave guardada en el llavero", noKey: "No hay clave guardada", save: "Guardar clave", remove: "Quitar clave",
     keyHelp: "La clave va directamente al llavero de macOS y este campo se vacía al instante. No se vuelve a mostrar.", endpoint: "URL del endpoint", saved: "Clave guardada.", removed: "Clave quitada.",
   },
@@ -558,7 +588,7 @@ const es: AiDevMessages = {
   consent: {
     title: "Usar {provider} para AI Insight", cloud: "Tu pregunta y un resumen financiero reducido se enviarán a {destination}.", device: "Tu pregunta y un resumen financiero reducido se quedan en este Mac ({provider}).",
     agree: "Lo entiendo y acepto", confirm: "Usar {provider}", cancel: "Cancelar", preview: "Lo que se enviará",
-    previewNote: "Solo totales mensuales, categorías principales y presupuestos, calculados por BillieWeather. Sin nombres ni números de cuenta, transacciones ni comercios. El modelo no tiene herramientas.",
+    previewNote: "Solo totales mensuales, categorías principales y presupuestos, calculados por BillieWeather. Sin nombres ni números de cuenta, transacciones ni comercios. Los nombres de categoría se envían tal como los pusiste, sin dígitos, direcciones de correo ni enlaces, así que también se envía una categoría con el nombre de una persona o una tienda. El modelo no tiene herramientas.",
   },
   ask: { via: "Respondido por {provider} · {model} en este Mac", sending: "Respondiendo…", stop: "Detener", stopped: "Detenido.", failed: "{provider} no pudo responder. {error}", useServer: "Usar BillieWeather AI en su lugar", backToDevice: "Volver a usar {provider}" },
 };
