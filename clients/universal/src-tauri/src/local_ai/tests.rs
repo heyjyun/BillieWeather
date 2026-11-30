@@ -848,3 +848,22 @@ async fn real_clis_start_in_their_sandbox() {
         assert!(text.contains("Logged in") || text.contains("Not logged in"), "codex reported no status");
     }
 }
+
+#[tokio::test]
+async fn openclaw_reports_whether_a_token_is_saved_but_never_the_token() {
+    let dir = temp_dir("openclaw-has-token");
+    let runtime = runtime_with(vec![], &dir);
+    // An unused loopback port, so detection makes no real connection.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!("http://{}", listener.local_addr().unwrap());
+    drop(listener);
+    imp::save_token(&runtime, "gateway-token-abcdef123456", Some(&endpoint)).unwrap();
+    let saved = imp::detect(&runtime, Local::OpenClaw).await;
+    assert_eq!(saved.has_token, Some(true));
+    let json = serde_json::to_string(&saved).unwrap();
+    assert!(json.contains("\"hasToken\":true") && !json.contains("gateway-token"), "{json}");
+    runtime.local.delete("openclaw").unwrap();
+    assert_eq!(imp::detect(&runtime, Local::OpenClaw).await.has_token, Some(false));
+    assert_eq!(imp::detect(&runtime, Local::Ollama).await.has_token, None, "only OpenClaw has a token");
+    std::fs::remove_dir_all(dir).unwrap();
+}

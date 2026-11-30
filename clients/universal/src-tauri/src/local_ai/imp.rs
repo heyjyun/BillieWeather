@@ -86,6 +86,9 @@ pub struct LocalProvider {
     pub reason: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub models: Option<Vec<Model>>,
+    /// OpenClaw only: whether a Gateway token is saved in the Keychain (never the token).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub has_token: Option<bool>,
     pub state: &'static str,
 }
 
@@ -181,7 +184,10 @@ pub async fn detect(runtime: &Runtime, kind: Local) -> LocalProvider {
                     Some(path) => cli::version(path).await,
                     None => None,
                 };
-                let mut found = detect_server(kind, &base, program.is_some(), runtime.openclaw_token().as_deref()).await;
+                let token = runtime.openclaw_token();
+                let mut found = detect_server(kind, &base, program.is_some(), token.as_deref()).await;
+                found.has_token = Some(token.is_some());
+                drop(token);
                 found.version = version;
                 found
             } else {
