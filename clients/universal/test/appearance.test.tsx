@@ -35,7 +35,7 @@ describe("theme preference", () => {
 
   it("is chosen in Settings (Traditional Chinese) without saving anything to the account or network", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    render(<I18nProvider initial="zh-TW"><Settings /></I18nProvider>);
+    render(<I18nProvider initial="zh-TW"><Settings focus="appearance" /></I18nProvider>);
     const group = screen.getByRole("radiogroup", { name: "主題" });
     expect(screen.getByRole("radio", { name: "跟隨系統" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "深色" }));

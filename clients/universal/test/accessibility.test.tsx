@@ -191,6 +191,7 @@ describe("signing out other devices", () => {
     render(<App />);
     await screen.findByRole("navigation");
     await nav("Settings");
+    await click(await screen.findByRole("tab", { name: "Account Settings" }));
     const ended = () => vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url).endsWith("/sessions") && init?.method === "DELETE").length;
     const ask = async () => click(await screen.findByRole("button", { name: "Sign out other devices" }));
     await ask();

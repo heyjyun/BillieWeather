@@ -1,27 +1,21 @@
-// The Settings section registry. Settings (pages/Settings.tsx) is the app's configuration and
-// management centre: it renders whatever is registered here, grouped by area, with an index. Add a
-// section by adding an entry to SETTINGS_SECTIONS; nothing in Settings.tsx needs to change.
+// The Settings Center in the apps. The tabs, their order and names, and which sections each tab holds
+// come from the shared registry (packages/shared-types/schema/settings-registry.json), the same one the
+// website renders (app/models/finance/settings_registry.rb). This file only says how the app renders
+// each section id; test/settingsCenter.test.tsx checks every app section in the registry has a renderer.
 //
-// - `area` groups sections; AREAS fixes the order of the groups.
-// - `module` ties a section to a Feature Library module: it is listed while that module can be used
-//   in the app (it is available), whether or not the module is in the sidebar.
+// - `module` (from the registry) ties a section to a Feature Library module: it is listed while that
+//   module can be used in the app, whether or not the module is in the sidebar.
 // - `needsShell` sections link to other pages; they are left out when Settings is rendered on its own
 //   (tests, previews) without the app shell's navigation.
-//
-// The website keeps the same areas in app/models/finance/settings_sections.rb.
-import { isModuleEnabled, type ModuleId } from "@billie/shared-types";
+import { isModuleEnabled, legacyTarget, sectionDefinition, sectionsFor, settingsCategory, isSettingsCategory, type ModuleDefinition, type SettingsCategoryId } from "@billie/shared-types";
 import type { ReactNode } from "react";
 import type { Page, TransactionIntent } from "../App";
-import type { ModuleDefinition } from "@billie/shared-types";
-import { AccountSection, AppearanceSection, RulesSection } from "./accountSections";
-import { DataSection, DatabaseSection, SyncSection } from "./dataSections";
-import { AutomationSection, FeatureLibrarySection, ModuleSettingsSection } from "./featureSections";
-import { SidebarCustomizationSection } from "./SidebarCustomization";
+import { AccountSection, AppearanceSection, RulesSection, SessionsSection } from "./accountSections";
+import { AiLanguageSection, AiPrivacySection, DataDeletionSection, InterfaceLanguageSection, ModuleSettingsGroup, OfficialAiSection, OptionalFeaturesSection, ReportLanguageSection } from "./centerSections";
 import { CurrencySection } from "./CurrencySection";
-import { AiAccountsSection } from "./aiSection";
-
-export type SettingsArea = "features" | "ai" | "database" | "data" | "sync" | "account" | "appearance" | "rules" | "modules";
-export const AREAS: readonly SettingsArea[] = ["features", "ai", "database", "data", "sync", "account", "appearance", "rules", "modules"];
+import { DataSection, DatabaseSection, SyncSection } from "./dataSections";
+import { AutomationSection, FeatureLibrarySection } from "./featureSections";
+import { SidebarCustomizationSection } from "./SidebarCustomization";
 
 export type Go = (page: Page, part?: string | null, filter?: undefined, intent?: TransactionIntent) => void;
 
@@ -35,36 +29,59 @@ export interface SectionProps {
   shell: SettingsShell | null;
 }
 
-export interface SettingsSection {
-  id: string;
-  area: SettingsArea;
-  module?: ModuleId;
+export interface SectionRenderer {
   needsShell?: boolean;
   render: (props: SectionProps) => ReactNode;
 }
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
-  { id: "feature-library", area: "features", render: (props) => <FeatureLibrarySection {...props} /> },
-  { id: "sidebar", area: "features", render: (props) => <SidebarCustomizationSection {...props} /> },
-  { id: "ai-accounts", area: "ai", render: () => <AiAccountsSection /> },
-  { id: "currency", area: "data", needsShell: true, render: () => <CurrencySection /> },
-  { id: "database", area: "database", render: (props) => <DatabaseSection {...props} /> },
-  { id: "data", area: "data", needsShell: true, render: (props) => <DataSection {...props} /> },
-  { id: "sync", area: "sync", render: (props) => <SyncSection {...props} /> },
-  { id: "account", area: "account", render: () => <AccountSection /> },
-  { id: "appearance", area: "appearance", render: () => <AppearanceSection /> },
-  { id: "automation", area: "rules", needsShell: true, render: (props) => <AutomationSection {...props} /> },
-  { id: "rules", area: "rules", render: (props) => <RulesSection {...props} /> },
-  { id: "module-accounts", area: "modules", module: "accounts", needsShell: true, render: (props) => <ModuleSettingsSection {...props} module="accounts" /> },
-  { id: "module-categories", area: "modules", module: "categories", needsShell: true, render: (props) => <ModuleSettingsSection {...props} module="categories" /> },
-  { id: "module-budgets", area: "modules", module: "budgets", needsShell: true, render: (props) => <ModuleSettingsSection {...props} module="budgets" /> },
-  { id: "module-recurring", area: "modules", module: "recurring", needsShell: true, render: (props) => <ModuleSettingsSection {...props} module="recurring" /> },
-];
+/** How the app renders each section id of the shared registry (surface "app"). */
+export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
+  feature_library: { render: (props) => <FeatureLibrarySection {...props} /> },
+  optional_features: { render: (props) => <OptionalFeaturesSection {...props} /> },
+  official_ai: { render: () => <OfficialAiSection /> },
+  sidebar: { render: (props) => <SidebarCustomizationSection {...props} /> },
+  automation: { needsShell: true, render: (props) => <AutomationSection {...props} /> },
+  module_settings: { needsShell: true, render: (props) => <ModuleSettingsGroup {...props} /> },
+  rules: { render: (props) => <RulesSection {...props} /> },
+  currency: { needsShell: true, render: () => <CurrencySection /> },
+  appearance: { render: () => <AppearanceSection /> },
+  profile: { render: () => <AccountSection /> },
+  sessions: { render: () => <SessionsSection /> },
+  data_tools: { needsShell: true, render: (props) => <DataSection {...props} /> },
+  sync_backup: { render: (props) => <SyncSection {...props} /> },
+  database: { render: (props) => <DatabaseSection {...props} /> },
+  ai_privacy: { render: () => <AiPrivacySection /> },
+  data_deletion: { render: () => <DataDeletionSection /> },
+  interface_language: { render: () => <InterfaceLanguageSection /> },
+  ai_language: { render: () => <AiLanguageSection /> },
+  report_language: { render: () => <ReportLanguageSection /> },
+};
 
-/** The sections to show, grouped by area in AREAS order; empty areas are left out. */
-export function visibleSections(hasShell: boolean, sections: readonly SettingsSection[] = SETTINGS_SECTIONS): Array<{ area: SettingsArea; sections: SettingsSection[] }> {
-  const shown = sections.filter((section) => (hasShell || !section.needsShell) && (!section.module || isModuleEnabled(section.module, "app")));
-  return AREAS.map((area) => ({ area, sections: shown.filter((section) => section.area === area) })).filter((group) => group.sections.length > 0);
+export interface VisibleSection { id: string; render: SectionRenderer["render"] }
+
+/** The sections of one tab in registry order, without those that need the shell when there is none. */
+export function visibleSections(category: SettingsCategoryId, hasShell: boolean): VisibleSection[] {
+  return sectionsFor(category, "app").flatMap((id) => {
+    const renderer = SECTION_RENDERERS[id];
+    const module = sectionDefinition(id)?.module;
+    if (!renderer || (renderer.needsShell && !hasShell) || (module && !isModuleEnabled(module, "app"))) return [];
+    return [{ id, render: renderer.render }];
+  });
 }
 
-export const areaAnchor = (area: SettingsArea) => `settings-area-${area}`;
+// Settings parts used before the seven tabs (the old areas), so existing go("settings", part) calls still land well.
+const LEGACY_AREAS: Record<string, SettingsCategoryId> = {
+  ai: "features", modules: "features", rules: "transactions", database: "data", sync: "data",
+};
+
+/** The tab a Settings `part` opens: a tab id, a retired area name or an old section anchor. */
+export function categoryForPart(part: string | null | undefined): SettingsCategoryId {
+  if (!part) return settingsCategory(null);
+  if (isSettingsCategory(part)) return part;
+  if (LEGACY_AREAS[part]) return LEGACY_AREAS[part];
+  const target = legacyTarget(part);
+  if (target && "category" in target) return target.category;
+  return settingsCategory(null);
+}
+
+export const tabId = (category: SettingsCategoryId) => `settings-tab-${category}`;

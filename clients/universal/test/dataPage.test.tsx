@@ -494,7 +494,7 @@ it("Settings has no website-data section any more; the website download still ha
   await openData(); // waits for "Downloaded from your website account"
   expect(requests.some((r) => r.method === "GET" && r.path === "/statements")).toBe(true);
   fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: "Settings" }));
-  await screen.findByRole("heading", { name: "Settings & privacy", level: 1 });
+  await screen.findByRole("heading", { name: "Settings & Privacy", level: 1 });
   expect(screen.queryByRole("heading", { name: "Website data" })).toBeNull();
   expect(screen.queryByRole("checkbox", { name: /Download my website data/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();

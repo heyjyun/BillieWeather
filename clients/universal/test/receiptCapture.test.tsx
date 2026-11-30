@@ -282,7 +282,11 @@ describe("deep links", () => {
     expect(routeFromUrl("https://example.com/capture/receipt")).toBeNull();
     expect(routeFromHash("#/capture/receipt")).toBe("capture/receipt");
     expect(routeFromHash("#capture/expense")).toBe("capture/expense");
-    expect(routeFromHash("#/settings")).toBeNull();
+    // Settings tabs (the shared registry) are screens too; anything else under settings is not.
+    expect(routeFromHash("#/settings/language")).toBe("settings/language");
+    expect(routeFromUrl("billieweather://settings/privacy")).toBe("settings/privacy");
+    expect(routeFromHash("#/settings/ai_connections")).toBeNull();
+    expect(routeFromHash("#/settings/delete-everything")).toBeNull();
   });
 
   it("#/capture/receipt opens the receipt capture screen", async () => {

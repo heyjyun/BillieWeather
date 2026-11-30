@@ -46,13 +46,16 @@ describe("data isolation", () => {
   const AI_CONVERSATION = join(ROOT, "src/services/aiConversation.ts");
   const NETWORK_FILES = [ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
 
-  it("AI status can only read from the configured account server and cannot attach financial data", () => {
+  it("AI status talks only to the configured account server and can never attach financial data", () => {
     const source = readFileSync(AI_STATUS, "utf8");
     expect(source.match(/^import .*$/gm)).toEqual(['import { API_ORIGIN } from "./account";']);
-    expect(source.match(/fetcher\(.*$/gm)).toEqual(['fetcher(`${API_ORIGIN}/api/client/v1/ai`, {']);
-    expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["GET"]);
+    // Reading the status, and the only two account settings the app may change: the AI Connections
+    // switch and the AI response language (Settings Center). Nothing else is ever sent.
+    expect(source.match(/fetcher\(.*$/gm)).toEqual(['fetcher(`${API_ORIGIN}/api/client/v1/ai`, {', 'fetcher(`${API_ORIGIN}/api/client/v1/ai/features`, {', 'fetcher(`${API_ORIGIN}/api/client/v1/ai/language`, {']);
+    expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["GET", "PATCH", "PATCH"]);
+    expect(source.match(/body: .*$/gm)).toEqual(["body: JSON.stringify({ enabled, expected_revision: expectedRevision }), ...REQUEST,", "body: JSON.stringify({ response_locale: locale }), ...REQUEST,"]);
     expect(source).toContain('credentials: "omit", redirect: "error", cache: "no-store"');
-    expect(source).not.toMatch(/\bbody\s*:|JSON\.stringify|https?:\/\/|\blocalStorage\b|\bsessionStorage\b|\bFinanceStore\b/);
+    expect(source).not.toMatch(/https?:\/\/|\blocalStorage\b|\bsessionStorage\b|\bFinanceStore\b/);
   });
 
   it("only the consented question and conversation can be sent to the website ledger", () => {

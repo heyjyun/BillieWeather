@@ -148,8 +148,10 @@ it("signs in, works with local data, switches language, and signs out", async ()
 
   // Switch to Simplified Chinese: the whole UI follows and the choice is saved to the account.
   await nav("Settings");
+  await act(async () => { fireEvent.click(await screen.findByRole("tab", { name: "Account Settings" })); });
   expect(await screen.findByText("jyun@example.com", { selector: "dd" })).toBeTruthy();
-  await act(async () => fireEvent.change(screen.getByLabelText("Language"), { target: { value: "zh-CN" } }));
+  await act(async () => { fireEvent.click(screen.getByRole("tab", { name: "Language" })); });
+  await act(async () => fireEvent.change(screen.getByRole("combobox", { name: "Interface language" }), { target: { value: "zh-CN" } }));
   await waitFor(() => expect(api.calls).toContainEqual(["updateAccount", { locale: "zh-CN" }]));
   expect(await screen.findByRole("heading", { name: "设置与隐私" })).toBeTruthy();
   expect(within(screen.getByRole("navigation")).getByRole("button", { name: "交易记录" })).toBeTruthy(); // the sidebar lists modules (Feature Library)
@@ -170,6 +172,7 @@ it("signs in, works with local data, switches language, and signs out", async ()
   await act(async () => fireEvent.click(within(row).getByRole("button", { name: "移除" })));
   await screen.findByText("已从本机移除「basic-amount.csv」。");
   await nav("设置");
+  await act(async () => { fireEvent.click(await screen.findByRole("tab", { name: "账户设置" })); });
 
   // Sign out → back to the sign-in screen, token gone.
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "退出登录" })));

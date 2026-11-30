@@ -1,10 +1,11 @@
-// Settings › Account & security, Appearance, and Transaction & category rules.
+// Settings › Account Settings (profile, sessions & devices), Appearance & Interface, and Transactions &
+// Rules › remembered rules. The interface language is in Settings › Language (settings/centerSections.tsx).
 import { useState } from "react";
 import { InlineDialog } from "../components/common";
 import { radioGroupKeys } from "../hooks/useFocus";
 import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
-import { categoryLabel, LanguageSelect, useI18n } from "../i18n";
+import { categoryLabel, useI18n } from "../i18n";
 import { websiteUrl } from "../services/account";
 import { NICKNAME_MAX, normalizeNickname, validateNickname, type NicknameProblem } from "../services/profile";
 import { regionLabel } from "../services/regions";
@@ -20,12 +21,10 @@ function regionName(code: string | null | undefined, locale: string, globalCitiz
 
 export function AccountSection() {
   const { m, locale } = useI18n();
-  const { account, offline, signOut, signOutOthers, savePreferences } = useAccount();
+  const { account, offline, savePreferences } = useAccount();
   const [nickname, setNickname] = useState(account?.nickname ?? "");
   const [accountStatus, setAccountStatus] = useState<"saved" | "saveFailed" | null>(null);
   const [nicknameProblem, setNicknameProblem] = useState<NicknameProblem | null>(null);
-  const [askOthers, setAskOthers] = useState(false);
-  const [othersStatus, setOthersStatus] = useState<string | null>(null);
   const x = m.settings;
   const n = m.personal.nickname;
 
@@ -40,7 +39,6 @@ export function AccountSection() {
   }
 
   async function save(preferences: Parameters<typeof savePreferences>[0]) {
-    setOthersStatus(null);
     try {
       await savePreferences(preferences);
       setAccountStatus("saved");
@@ -49,20 +47,10 @@ export function AccountSection() {
     }
   }
 
-  async function endOtherSessions() {
-    setAskOthers(false);
-    try {
-      await signOutOthers();
-      setOthersStatus(x.othersDone);
-    } catch {
-      setOthersStatus(x.othersFailed);
-    }
-  }
-
   const memberSince = account?.registeredAt ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(account.registeredAt)) : "—";
 
   return (
-    <section className="bw-panel bw-account" aria-labelledby="account-heading">
+    <section className="bw-panel bw-account" id="settings-profile" aria-labelledby="account-heading">
       <h2 id="account-heading">{x.account}</h2>
       {offline && <p className="bw-message bw-message-warn">{x.offlineAccount}</p>}
       <dl className="bw-account-facts">
@@ -79,17 +67,42 @@ export function AccountSection() {
           {nicknameProblem && <small id="settings-nickname-error" className="bw-field-error">{n.errors[nicknameProblem]}</small>}
         </label>
         <button type="button" className="bw-button bw-button-outline" disabled={normalizeNickname(nickname) === normalizeNickname(account?.nickname) && nickname.trim() !== ""} onClick={saveNickname}>{x.save}</button>
-        <label className="bw-field"><span>{x.language}</span>
-          <LanguageSelect id="settings-language" onChange={(next) => save({ locale: next })} />
-        </label>
       </div>
-      <p role="status" aria-live="polite" className="bw-sr-status">{othersStatus ?? (accountStatus && x[accountStatus])}</p>
+      <p role="status" aria-live="polite" className="bw-sr-status">{accountStatus && x[accountStatus]}</p>
       <p className="bw-caption">{x.accountOnline}</p>
       <div className="bw-account-actions">
-        <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/app/settings", locale))}>{x.manageOnline} ↗</button>
+        <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/app/settings/account", locale))}>{x.manageOnline} ↗</button>
+      </div>
+    </section>
+  );
+}
+
+/** Account Settings › Sessions & devices: sign out here, or sign every other app and browser out. */
+export function SessionsSection() {
+  const { m } = useI18n();
+  const { signOut, signOutOthers } = useAccount();
+  const [askOthers, setAskOthers] = useState(false);
+  const [othersStatus, setOthersStatus] = useState<string | null>(null);
+  const x = m.settings;
+
+  async function endOtherSessions() {
+    setAskOthers(false);
+    try {
+      await signOutOthers();
+      setOthersStatus(x.othersDone);
+    } catch {
+      setOthersStatus(x.othersFailed);
+    }
+  }
+
+  return (
+    <section className="bw-panel" id="settings-sessions" aria-labelledby="settings-sessions-heading">
+      <h2 id="settings-sessions-heading">{m.settingsHub.center.sessions.title}</h2>
+      <div className="bw-account-actions">
         <button type="button" className="bw-button bw-button-outline" onClick={() => signOut()}>{x.signOut}</button>
         <button type="button" className="bw-link-button" onClick={() => { setOthersStatus(null); setAskOthers(true); }}>{x.signOutOthers}</button>
       </div>
+      <p role="status" aria-live="polite" className="bw-sr-status">{othersStatus}</p>
       {askOthers && (
         <InlineDialog className="bw-confirm" role="alertdialog" label={x.othersQuestion} onCancel={() => setAskOthers(false)}>
           <p>{x.othersQuestion}</p>
@@ -106,7 +119,7 @@ export function AppearanceSection() {
   const [theme, setThemeState] = useState<ThemeChoice>(savedTheme);
   const x = m.settings;
   return (
-    <section className="bw-panel" aria-labelledby="appearance-heading">
+    <section className="bw-panel" id="settings-appearance" aria-labelledby="appearance-heading">
       <h2 id="appearance-heading">{x.appearance}</h2>
       <div className="bw-segmented" role="radiogroup" aria-label={x.theme} onKeyDown={radioGroupKeys}>
         {(["system", "light", "dark"] as const).map((choice) => (
@@ -117,6 +130,7 @@ export function AppearanceSection() {
         ))}
       </div>
       <p className="bw-caption bw-section-gap">{x.themeHelp}</p>
+      <p className="bw-caption">{m.settingsHub.center.appearanceDevice}</p>
     </section>
   );
 }

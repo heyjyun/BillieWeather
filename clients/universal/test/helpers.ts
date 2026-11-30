@@ -84,8 +84,8 @@ const SHELL_ROUTES: Record<string, string[]> = {
   "Budgets & schedules": ["Budgets"],
   "Merchants & tags": ["Categories", "Merchants & tags"],
   "Manual home": ["Transactions", "Add & Sync", "Manual bookkeeping"],
-  Data: ["Settings", "Open database manager"],
-  数据管理: ["设置", "打开数据库管理"],
+  Data: ["Settings", "Data Management", "Open database manager"],
+  数据管理: ["设置", "数据管理", "打开数据库管理"],
   导入: ["交易记录", "添加与同步", "导入账单"],
 };
 
@@ -114,12 +114,10 @@ export async function openInShell(label: string): Promise<void> {
   const moduleId = SHELL_MODULES[label];
   let steps = route;
   if (moduleId && !navigation.querySelector(`[data-module="${moduleId}"]`)) {
-    // Not in the sidebar: Settings › Open Feature Library › the module's Open button.
+    // Not in the sidebar: Settings › Features & Sidebar (the Feature Library) › the module's Open button.
     await click(sidebar.getByRole("button", { name: "Settings" }));
     // Settings and the library are loaded on first use, which can take a moment in a cold test run.
-    const library = await screen.findByRole("button", { name: "Open Feature Library" }, { timeout: 5000 }); // waited outside act() so the page can render
-    await click(library);
-    const card = await waitFor(() => { const found = document.querySelector<HTMLElement>(`#feature-library [data-module="${moduleId}"]`); if (!found) throw new Error("no card"); return found; }, { timeout: 5000 });
+    const card = await waitFor(() => { const found = document.querySelector<HTMLElement>(`#settings-feature-library [data-module="${moduleId}"]`); if (!found) throw new Error("no card"); return found; }, { timeout: 5000 });
     await click(within(card).getByRole("button", { name: /^Open / }));
     steps = route.slice(1);
   } else {
@@ -127,8 +125,15 @@ export async function openInShell(label: string): Promise<void> {
     await click(sidebar.getByRole("button", { name: route[0] }));
     steps = route.slice(1);
   }
-  // The shell's tabs precede the page, so the first match is the tab.
-  for (const step of steps) await click((await screen.findAllByRole("button", { name: step }))[0]);
+  // The shell's tabs precede the page, so the first match is the tab. Settings tabs are role="tab".
+  for (const step of steps) {
+    const target = await waitFor(() => {
+      const found = screen.queryAllByRole("tab", { name: step })[0] ?? screen.queryAllByRole("button", { name: step })[0];
+      if (!found) throw new Error(`openInShell: no "${step}"`);
+      return found;
+    }, { timeout: 5000 });
+    await click(target);
+  }
 }
 
 /**
