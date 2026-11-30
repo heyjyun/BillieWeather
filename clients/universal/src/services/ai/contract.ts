@@ -1,10 +1,22 @@
 // AI Architecture V2: the shared provider contract for the apps (docs/architecture/ai-architecture-v2.md).
+//
+// PRODUCT DECISION 2026-11-30: AI Connections is a developer-only feature of BillieWeather Mac Dev App.
+// Public builds (Web, Stable, Windows, iOS, Android) contain none of it. Code that renders or runs a
+// developer connection must check DEVELOPER_AI first and be reached only through a dynamic import, so
+// public bundles drop it. Every public surface uses BillieWeather-managed AI on the server.
 // Every provider the app can route AI Insight through implements `AiProvider`. Provider-specific
 // authentication and execution stay behind this interface; financial code only sees text in, text out.
 //
 // Credentials never cross this boundary. Device-side providers (ChatGPT OAuth, local CLIs, local
 // models) keep secrets in the native layer (Rust + macOS Keychain); the WebView sees status, account
 // labels, model lists and streamed text only.
+
+/**
+ * True only in BillieWeather Mac Dev App builds (scripts/tauri.mjs sets VITE_BILLIE_DEVELOPER_AI=1 for
+ * BILLIE_VARIANT=dev and enables the Cargo feature `developer-ai`). Vite replaces it at build time.
+ * The native layer re-checks independently (feature + bundle identifier), so this is not the only gate.
+ */
+export const DEVELOPER_AI: boolean = import.meta.env.VITE_BILLIE_DEVELOPER_AI === "1";
 
 /** The five sections of AI Connections, in display order. Built-in AI is shown above them. */
 export type AiSectionId = "accounts" | "local_agents" | "local_models" | "cloud_apis" | "advanced";
@@ -185,6 +197,28 @@ export interface NativeLocalProvider {
   state: AiConnectionState;
 }
 
+export const CLOUD_API_COMMANDS = {
+  list: "cloud_api_list",                 // () -> NativeCloudProvider[] (no secrets; hasKey only)
+  saveKey: "cloud_api_save_key",          // ({ id, apiKey, endpoint? }) -> NativeCloudProvider (key goes straight to Keychain)
+  removeKey: "cloud_api_remove_key",      // ({ id }) -> NativeCloudProvider
+  listModels: "cloud_api_list_models",    // ({ id }) -> AiModel[]
+  test: "cloud_api_test",                 // ({ id, model }) -> NativeCloudProvider
+  stream: "cloud_api_stream",             // ({ requestId, id, model, instructions, input }) -> AiStreamResult; deltas via CLOUD_API_EVENTS.delta
+  cancelStream: "cloud_api_cancel_stream",// ({ requestId }) -> void
+} as const;
+export const CLOUD_API_EVENTS = { delta: "cloud_api://delta" } as const;
+
+export interface NativeCloudProvider {
+  id: Extract<AiProviderId, "openai" | "anthropic" | "gemini" | "openai_compatible">;
+  hasKey: boolean;
+  endpoint?: string;
+  models?: AiModel[];
+  state: AiConnectionState;
+  errorCode?: AiErrorCode;
+  detail?: string;
+  verifiedAt?: string;
+}
+
 // ─── Device-side route preference (persisted per signed-in account, never a credential) ──────────
 export interface AiDeviceRoute {
   provider: AiProviderId;
@@ -195,3 +229,5 @@ export interface AiDeviceRoute {
   verifiedAt: string;
 }
 export const aiDeviceRouteKey = (accountId: string) => `billie.aiRoute.v2:${accountId}`;
+/** The Dev app's local AI Connections switch (device-only; never synced to the server). */
+export const developerAiSwitchKey = "billie.devAiConnections.v1";

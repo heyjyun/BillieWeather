@@ -1,6 +1,6 @@
 # AI Architecture V2: provider registry, AI Connections and native ChatGPT
 
-Status: in progress (started 2026-11-30). This document is the contract the parallel workstreams code
+Status: in progress (started 2026-11-30; product direction revised the same day, see §2). This document is the contract the parallel workstreams code
 against. It supersedes the provider grouping in [ai-runtime.md](ai-runtime.md) §2 and §6. That
 document's routing, policy, metering and privacy guarantees for the Rails runtime remain in force.
 
@@ -16,57 +16,83 @@ document's routing, policy, metering and privacy guarantees for the Rails runtim
 - Local models (Ollama, LM Studio, llama.cpp) and OpenClaw were verified through Rails when Rails ran on
   the same computer (ai-runtime.md §7).
 
-## 2. Taxonomy (all platforms)
+## 2. Product decision (owner, 2026-11-30, final)
 
-| Section | Providers | Kind |
+AI Connections is a **developer-only feature of BillieWeather Mac Dev App** (`com.billieweather.client.dev`).
+It is not part of the public product. Web (Development and Production), Mac Stable, Windows, iOS,
+iPadOS, Android and every other public build contain no AI Connections navigation, settings, toggle,
+provider configuration, API key management, subscription OAuth, local CLI agents, local models,
+gateways or custom endpoints. These are not shown as disabled or coming soon either. They are not
+in those builds at all.
+
+Public surfaces use **BillieWeather-managed AI** only: an internal, server-side provider registry
+(OpenAI, Anthropic and Gemini APIs) with internally managed routing, credentials, limits, cost control
+and fallback. AI Insight works without configuring anything. Managed credentials never reach a client.
+
+ChatGPT OAuth is an optional personal experiment. It must not block releases.
+
+## 3. Two separate stacks
+
+| | Production AI (all public surfaces) | Developer AI (Mac Dev App only) |
 | --- | --- | --- |
-| Built-in AI (above the sections) | BillieWeather AI | `builtin` |
-| A. AI Accounts | ChatGPT (Sign in with ChatGPT), Claude.ai (explanation only) | `account` |
-| B. Local Agents | Claude Code, Codex | `local_cli` |
-| C. Local Models | Ollama, Apple MLX, LM Studio | `local_model` |
-| D. Cloud APIs | OpenAI API, Anthropic API, Google Gemini API, Custom API Endpoint | `cloud_api` |
-| E. Advanced Connections | OpenClaw and other optional gateways | `gateway` |
+| Where it runs | Rails `Ai::Gateway` (managed providers only) | The Dev app's native layer (Rust) |
+| Credentials | Server credentials/ENV, never sent to clients | macOS Keychain service `<bundle id>.developer-ai.*`, never sent to the WebView, Rails, Neon or logs |
+| Providers | `Ai::ManagedProviders`: OpenAI, Anthropic, Gemini (admin/ENV configured) | ChatGPT OAuth; Claude Code and Codex CLIs; Ollama, MLX, LM Studio; OpenAI, Anthropic, Gemini and custom endpoints with the developer's own keys; OpenClaw |
+| Settings | none user-facing (admin `/supportadmin/ai` only) | device-local switch `billie.devAiConnections.v1`, never synced |
+| Financial context | server tools over the tenant's ledger (existing) | deterministic, minimized summary computed on the device, sent only after consent to the named destination |
 
-DeepSeek, OpenRouter, llama.cpp and "Other local server" stay supported. They appear under Custom API
-Endpoint and Local Models (or Advanced) instead of as top-level entries.
+User-owned `ai_connections` rows and AI preference columns stay in the database for compatibility
+(and for the Python migration), but no request path reads them. The server refuses the old
+connection-management routes.
 
-Availability is computed per surface at runtime and is never a global constant:
+## 4. Enforcement layers (developer AI cannot leak into public builds)
 
-| Surface | Account (ChatGPT) | Local CLI / Local models | Cloud APIs | Gateways |
-| --- | --- | --- | --- | --- |
-| Mac Dev app (`com.billieweather.client.dev`) | device-side OAuth, Keychain, direct Responses API | detected and run on this Mac | server (Rails) | server, private network |
-| Mac Stable app | `unavailable_here` until separately approved | same detection as Dev | server | server |
-| Hosted Web | `provider_approval_required` (hosted or paid apps need OpenAI approval) | `unavailable_here` without an authorized local bridge, except when Rails itself runs on the person's computer (Development) | server | server, private network only |
-| iOS, Android, Windows, Linux | `unavailable_here` | `unavailable_here` (Windows and Linux: detection may be added later) | server | server |
+1. **Build target**: `scripts/tauri.mjs` sets `VITE_BILLIE_DEVELOPER_AI=1` and Cargo feature
+   `developer-ai` only for `BILLIE_VARIANT=dev`. Without the feature, the native commands compile to
+   refusals. Without the Vite flag, the UI modules are never imported (dynamic import behind
+   `DEVELOPER_AI`), so public bundles omit them.
+2. **Runtime**: native commands also refuse unless the running bundle identifier is the Dev identifier
+   (`variant.rs`).
+3. **Server**: Rails has no developer connection routes. The router uses managed providers only.
+   `GET /api/client/v1/ai` returns no provider or connection list.
+4. **Tests** assert each layer, and that the Stable and Web bundles contain no AI Connections strings.
 
-## 3. Shared contracts
+## 5. Developer taxonomy (Mac Dev App)
+
+| Section | Providers |
+| --- | --- |
+| Built-in | BillieWeather AI (managed, through the Development server) |
+| A. AI Accounts | ChatGPT (Sign in with ChatGPT), Claude.ai (explanation only: no third-party subscription reuse) |
+| B. Local Agents | Claude Code, Codex (detected on this Mac, honest capability checks) |
+| C. Local Models | Ollama, Apple MLX, LM Studio |
+| D. Cloud APIs | OpenAI API, Anthropic API, Google Gemini API, Custom API Endpoint (developer's own keys, in the Keychain) |
+| E. Advanced Connections | OpenClaw and other optional gateways (never a default route) |
+
+## 6. Shared contracts
 
 - TypeScript: [clients/universal/src/services/ai/contract.ts](../../clients/universal/src/services/ai/contract.ts).
-  It defines `AiProvider`, connection states, error codes, the native command and event names, and the
-  device route preference.
-- Native commands: `chatgpt_*` in `src-tauri/src/chatgpt/`, and `local_ai_*` in `src-tauri/src/local_ai.rs`.
-  Both are registered in `src-tauri/src/lib.rs`.
-- Rails: `Ai::ProviderCatalog` gains the `section` and the per-surface availability. `GET /api/client/v1/ai`
-  returns both, so every surface renders the same taxonomy.
+  It defines `DEVELOPER_AI`, `AiProvider`, states, error codes, and the native `chatgpt_*`,
+  `local_ai_*` and `cloud_api_*` commands and events.
+- Native: `src-tauri/src/chatgpt/`, `src-tauri/src/local_ai.rs` and `src-tauri/src/cloud_api.rs`,
+  registered in `src-tauri/src/lib.rs`.
 
-## 4. Invariants
+## 7. Invariants
 
-1. ChatGPT OAuth credentials exist only in the Mac app's native layer and the macOS Keychain service
-   `<bundle identifier>.chatgpt`. They are never sent to the WebView, Rails, Neon, analytics, logs or
-   other processes.
-2. A provider is `connected` only after a real inference test succeeds. Receiving a token is not enough.
-3. Routing never falls back silently. A device route is used only after the person selected it, it
-   passed its test, and they consented to its data destination.
-4. Financial figures are computed deterministically on the device or server. The model gets a minimized,
-   redacted summary and interprets it. It has no shell, database or filesystem access and cannot write.
+1. ChatGPT OAuth credentials and developer API keys exist only in the Dev app's native layer and Keychain.
+2. A provider is `connected` only after a real inference test succeeds.
+3. No silent fallback. A device route is used only after the developer selected it, it passed its
+   test, and they consented to its data destination. If it fails, the app reports the error and does
+   not switch to another provider.
+4. Financial figures are computed deterministically. The model interprets a minimized, redacted
+   summary. It has no shell, database or filesystem access, and it cannot write.
 5. Stable and Production are not changed by this work.
 
-## 5. Workstream ownership (2026-11-30)
+## 8. Workstream ownership (2026-11-30)
 
 | Agent | Owns |
 | --- | --- |
-| 1 Architecture | `packages/shared-types/**` AI parts, `app/services/ai/provider_catalog.rb`, `app/controllers/client_api/v1/ai_controller.rb`, `app/services/ai/settings_view.rb`, `clients/universal/src/services/ai/{registry,router,context,serverProvider}.ts`, `clients/universal/src/services/aiStatus.ts`, related tests |
-| 2 ChatGPT OAuth | `src-tauri/src/chatgpt/**`, `src-tauri/src/lib.rs`, `src-tauri/Cargo.{toml,lock}`, `clients/universal/src/services/ai/chatgpt.ts`, its tests, `docs/architecture/chatgpt-oauth.md` |
-| 3 UI | `clients/universal/src/pages/AiConnections.tsx`, `src/settings/aiSection.tsx`, `src/components/ai/**`, `src/components/AskBilliePanel.tsx`, `src/i18n/**` AI keys, `app/views/finance/ai_settings/**`, `config/locales/billie_ai.*.yml` |
-| 4 CLI and local | `src-tauri/src/local_ai.rs`, `clients/universal/src/services/ai/local.ts`, its tests |
-| 5 Review | read-only review; findings are fixed by the owning agent |
+| 1 Server and public surfaces | Rails `app/services/ai/**`, `app/models/ai/**`, `app/controllers/finance/ai_settings_controller.rb`, `app/controllers/client_api/v1/ai_controller.rb`, `app/controllers/concerns/settings_paths.rb`, `app/views/finance/ai_settings/**`, `app/views/finance/settings/sections/_official_ai.html.erb`, `_optional_features.html.erb`, `app/views/finance/shared/_module_nav.html.erb`, `app/models/finance/settings_registry.rb`, `config/routes.rb` (AI lines), `config/locales/billie_ai.*.yml`, `packages/shared-types/**`, `clients/universal/src/services/aiStatus.ts`, `clients/universal/src/hooks/useAiFeature.tsx`, Rails tests under `test/**/ai*` |
+| 2 ChatGPT OAuth and build gating | `src-tauri/src/chatgpt/**`, `src-tauri/src/lib.rs`, `src-tauri/src/variant.rs` (additions only), `src-tauri/Cargo.{toml,lock}`, `clients/universal/scripts/tauri.mjs`, `clients/universal/src/vite-env.d.ts`, `clients/universal/src/services/ai/chatgpt.ts`, `docs/architecture/chatgpt-oauth.md` |
+| 3 Dev app UI and AI Insight routing | `clients/universal/src/App.tsx` (AI Connections lines), `src/pages/AiConnections.tsx`, `src/settings/aiSection.tsx`, `src/settings/featureSections.tsx` and `registry.tsx` (AI lines), `src/components/ai/**`, `src/components/AskBilliePanel.tsx`, `src/services/ai/{registry,router,context,serverProvider}.ts`, `src/i18n/**` AI keys |
+| 4 Local agents, local models, cloud APIs (native) | `src-tauri/src/local_ai.rs`, `src-tauri/src/cloud_api.rs`, `clients/universal/src/services/ai/{local,cloud}.ts` |
+| 5 Review | read-only; findings go back to the owning agent |

@@ -1,4 +1,5 @@
 mod chatgpt;
+mod cloud_api;
 mod device;
 mod identity;
 mod local_ai;
@@ -101,6 +102,13 @@ pub fn run() {
         .plugin(tauri_plugin_billie_ocr::init())
         .invoke_handler(tauri::generate_handler![
             chatgpt::chatgpt_status,
+            cloud_api::cloud_api_list,
+            cloud_api::cloud_api_save_key,
+            cloud_api::cloud_api_remove_key,
+            cloud_api::cloud_api_list_models,
+            cloud_api::cloud_api_test,
+            cloud_api::cloud_api_stream,
+            cloud_api::cloud_api_cancel_stream,
             local_ai::local_ai_detect,
             local_ai::local_ai_list_models,
             local_ai::local_ai_test,
