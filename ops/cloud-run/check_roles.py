@@ -1,6 +1,5 @@
 """Integration rehearsal inside the isolated build-worker PostgreSQL container only."""
 import os
-from urllib.parse import quote
 
 import psycopg
 from psycopg.rows import dict_row
@@ -27,7 +26,7 @@ with psycopg.connect(os.environ["DATABASE_URL"]) as owner:
 os.environ.update(BILLIE_DB_ENV="local", BILLIE_DB_TARGET_ID="synthetic_role_fixture")
 for service in SERVICES:
     user = f"billie_{service}_runtime"
-    with psycopg.connect(f"postgresql://{user}:{quote(passwords[service])}@{host}/{db}", row_factory=dict_row) as conn:
+    with psycopg.connect(host=host, dbname=db, user=user, password=passwords[service], row_factory=dict_row) as conn:
         verify_target(conn, {"dbname": db, "user": user}, migration=False)
         if service == "identity":
             assert not compatibility_problems(conn) and identity_schema_ready(conn)
