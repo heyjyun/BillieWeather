@@ -3,7 +3,9 @@
 
 <section class="bw-panel" id="capture" aria-labelledby="capture-heading">
   <h2 id="capture-heading" class="bw-sr-only"><%= t("billie.receipts.capture.heading") %></h2>
+  <%= render "finance/shared/browser_ocr", kind: "receipt" %>
   <div class="bw-capture-grid">
+    <details class="bw-capture-card"><summary><%= t("billie.browser_ocr.attach") %></summary>
     <%= form_with url: finance_receipts_path, multipart: true, data: {turbo: false}, class: "bw-capture-card", id: "scan-receipt" do |form| %>
       <span class="bw-feature-icon"><%= finance_icon "phone", size: 24 %></span>
       <h3><%= t("billie.receipts.capture.scan") %></h3>
@@ -27,6 +29,8 @@
       </div>
       <%= form.submit t("billie.receipts.capture.upload_submit"), data: {feedback_label: t("billie.interaction.scan")}, class: "bw-button bw-button-dark" %>
     <% end %>
+
+    </details>
 
     <div class="bw-capture-card" id="import-statement">
       <span class="bw-feature-icon"><%= finance_icon "file", size: 24 %></span>

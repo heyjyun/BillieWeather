@@ -1,0 +1,23 @@
+<% receipt = kind == "receipt" %>
+<script type="module" src="/finance-ocr/reader.js"></script>
+<%= form_with url: (receipt ? finance_receipts_path : finance_statements_path), scope: :browser_document, data: {
+  turbo: false, browser_ocr: kind, currency: @profile.currency,
+  max_pages: (receipt ? 5 : Finance::PdfStatementExtractor::MAX_PAGES),
+  max_text: (receipt ? Finance::ReceiptIngestion::MAX_TEXT : Finance::PdfStatementExtractor::MAX_TEXT_BYTES),
+  waiting: t("billie.browser_ocr.waiting"), reading: t("billie.browser_ocr.reading"), ready: t("billie.browser_ocr.ready"),
+  cancelled: t("billie.browser_ocr.cancelled"), failure: t("billie.browser_ocr.failure"),
+  too_large: t("billie.browser_ocr.too_large"), unsupported: t("billie.browser_ocr.unsupported")
+}, class: "bw-form" do |form| %>
+  <label class="bw-field"><span><%= t("billie.browser_ocr.choose") %></span>
+    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" data-ocr-file class="bw-file-input">
+  </label>
+  <p><%= t("billie.browser_ocr.privacy") %></p>
+  <p role="status" aria-live="polite"><%= t("billie.browser_ocr.waiting") %></p>
+  <button type="button" class="bw-button bw-button-outline" data-ocr-cancel hidden><%= t("billie.browser_ocr.cancel") %></button>
+  <pre data-ocr-preview></pre>
+  <%= form.hidden_field :checksum, value: "", data: {ocr_checksum: true} %>
+  <%= form.hidden_field :filename, value: "", data: {ocr_filename: true} %>
+  <div class="bw-field"><%= form.label :text, t("billie.browser_ocr.review") %>
+    <%= form.text_area :text, disabled: true, required: true, rows: 5, data: {ocr_text: true} %></div>
+  <button type="submit" class="bw-button bw-button-dark" disabled><%= t(receipt ? "billie.browser_ocr.save" : "billie.browser_ocr.draft") %></button>
+<% end %>

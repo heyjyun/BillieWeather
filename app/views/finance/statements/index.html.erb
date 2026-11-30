@@ -75,6 +75,9 @@
       </div>
       <%= finance_icon "upload" %>
     </div>
+    <%= render "finance/shared/browser_ocr", kind: "statement" %>
+    <details<%= " open" if @date_columns.present? || params[:account_review] == "1" %>>
+      <summary><%= t("billie.browser_ocr.originals") %></summary>
     <%= form_with url: finance_statements_path, multipart: true, data: {turbo: false, review_copy: assistant_copy.slice("sampleRows","proposedAccount","matchedAccount").to_json, review_url: (preview_finance_statements_path if params[:account_review] == "1")}, class: "bw-form" do |form| %>
       <div class="bw-upload-box" data-dropzone>
         <span class="bw-upload-icon"><%= finance_icon "upload", size: 32 %></span>
@@ -106,6 +109,7 @@
         <%= form.submit(params[:account_review] == "1" ? assistant_copy["preview"] : t("billie.finance.ui.import_statements"), class: "bw-button bw-button-dark", data: {feedback_label: t("billie.interaction.import"), confirm_label: t("billie.finance.ui.import_statements")}) %>
       </div>
     <% end %>
+    </details>
   </section>
 
   <aside class="bw-panel bw-panel-soft">

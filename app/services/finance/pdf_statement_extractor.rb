@@ -70,7 +70,35 @@ module Finance
 
       rows, warnings = read_document(raw)
 
+      persist_draft(filename, checksum, rows, warnings)
+    rescue ExtractionTimeout
+      raise ImportError, I18n.t("billie.backend.pdf_timeout")
+    rescue PDF::Reader::EncryptedPDFError
+      raise ImportError, I18n.t("billie.backend.pdf_encrypted")
+    rescue PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError, Zlib::Error, EOFError
+      raise ImportError, I18n.t("billie.backend.pdf_unreadable")
+    rescue ActiveRecord::RecordInvalid => error
+      raise ImportError, I18n.t("billie.backend.pdf_prepare_failed", errors: error.record.errors.full_messages.join(", "))
+    end
+
+    # The website submits edited text only after the person has reviewed it locally.
+    def from_browser_text(text:, filename:, checksum:)
+      unless text.is_a?(String) && text.valid_encoding? && text.bytesize.between?(1, MAX_TEXT_BYTES) &&
+          filename.is_a?(String) && filename.length.between?(1, 255) && checksum.is_a?(String) && /\A[0-9a-f]{64}\z/.match?(checksum)
+        raise ImportError, I18n.t("billie.browser_ocr.failure")
+      end
+      rows, warnings = extract_rows(text)
+      raise ImportError, I18n.t("billie.backend.pdf_no_rows") if rows.empty?
+      persist_draft(File.basename(filename.tr("\\", "/")), checksum, rows, warnings)
+    rescue ActiveRecord::RecordInvalid
+      raise ImportError, I18n.t("billie.browser_ocr.failure")
+    end
+
+    private
+
+    def persist_draft(filename, checksum, rows, warnings)
       @user.with_lock do
+        raise ImportError, I18n.t("billie.backend.statement_duplicate") if Statement.exists?(user_id: @user.id, sha256: checksum)
         profile = Profile.find_or_create_by!(user_id: @user.id) { |record| record.currency = @currency }
         if profile.currency != @currency
           raise ImportError, I18n.t("billie.backend.currency_mismatch", currency: profile.currency)
@@ -85,17 +113,7 @@ module Finance
           bank_account: (@user.finance_bank_accounts.find_by(identity_key: @account_identity[:account_key]) if @account_identity&.dig(:account_key)),
           balance_observed_on: @balance_observed_on)
       end
-    rescue ExtractionTimeout
-      raise ImportError, I18n.t("billie.backend.pdf_timeout")
-    rescue PDF::Reader::EncryptedPDFError
-      raise ImportError, I18n.t("billie.backend.pdf_encrypted")
-    rescue PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError, Zlib::Error, EOFError
-      raise ImportError, I18n.t("billie.backend.pdf_unreadable")
-    rescue ActiveRecord::RecordInvalid => error
-      raise ImportError, I18n.t("billie.backend.pdf_prepare_failed", errors: error.record.errors.full_messages.join(", "))
     end
-
-    private
 
     def read_document(raw)
       Timeout.timeout(TIMEOUT_SECONDS, ExtractionTimeout) { parse_document(raw) }

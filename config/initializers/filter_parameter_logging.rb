@@ -14,5 +14,7 @@ Rails.application.config.filter_parameters += [
   # Feature Library preference changes are private account information.
   :mutation_id, :expected_revision, "changes.module_key", "changes.enabled",
   # Manual ledger fields and automation payloads contain private financial context too.
-  :entry, :transaction, :recurring_rule, :budget, :dimension, :merchant, :project, :tag, :note, :template, :proposals, :undo
+  :entry, :transaction, :recurring_rule, :budget, :dimension, :merchant, :project, :tag, :note, :template, :proposals, :undo,
+  # The OCR request envelope and the persisted receipt fields also appear in SQL bind logging.
+  :browser_document, :ocr_text, :extraction, :total, :tax, :tip, :discount, :purchased_, :receipt_number, :payment_method, :card_last4
 ]

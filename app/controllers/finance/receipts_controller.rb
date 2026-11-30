@@ -15,6 +15,16 @@ module Finance
     end
 
     def create
+      if params.key?(:browser_document)
+        doc = params[:browser_document]
+        unless doc.is_a?(ActionController::Parameters) && doc[:text].is_a?(String) && doc[:text].bytesize.between?(1, ReceiptIngestion::MAX_TEXT) &&
+            doc[:checksum].is_a?(String) && /\A[0-9a-f]{64}\z/.match?(doc[:checksum])
+          return redirect_to finance_receipts_path, alert: t("billie.browser_ocr.failure")
+        end
+        result = ingest(source: "upload", text: doc[:text], engine: "browser-local", client_request_id: "browser-#{doc[:checksum]}")
+        return redirect_to finance_receipts_path, alert: @error unless result
+        return redirect_to finance_receipt_path(result.receipt), notice: t(result.created ? "billie.receipts.flash.added" : "billie.receipts.flash.already_added")
+      end
       receipt = params[:receipt]
       unless receipt.is_a?(ActionController::Parameters)
         return redirect_to finance_receipts_path, alert: t("billie.backend.unreadable_files")

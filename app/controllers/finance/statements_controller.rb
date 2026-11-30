@@ -11,6 +11,13 @@ module Finance
     end
 
     def create
+      if params.key?(:browser_document)
+        doc = params.require(:browser_document)
+        raise StatementImporter::ImportError, t("billie.browser_ocr.failure") unless doc.is_a?(ActionController::Parameters)
+        draft = PdfStatementExtractor.new(user: current_user, file: nil, currency: @profile.currency)
+          .from_browser_text(text: doc[:text], filename: doc[:filename], checksum: doc[:checksum])
+        return redirect_to finance_statement_draft_path(draft), notice: t("billie.backend.pdf_needs_review")
+      end
       return import_batch if params.key?(:files)
 
       file = params[:file]

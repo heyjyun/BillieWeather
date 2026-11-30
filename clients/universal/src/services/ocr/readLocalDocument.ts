@@ -1,0 +1,117 @@
+import { detectImage, isPdf, OCR_LANGUAGES, parseOcrResult, type OcrEngine, type OcrLine, type OcrPage, type ReceiptLine } from "@billie/finance-core";
+
+/** Larger files are refused before anything is read (a receipt photo is a few MB). */
+export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+/** Pages with at least this many non-space characters have a usable text layer (as in ocr/pdfRaster.ts). */
+const MIN_PDF_TEXT = 8;
+
+export type ReceiptErrorCode = "too_large" | "unsupported" | "ocr_unavailable" | "ocr_failed" | "cancelled" | "no_text" | "pdf_unreadable";
+
+export class ReceiptError extends Error {
+  constructor(public code: ReceiptErrorCode) {
+    super(code);
+    this.name = "ReceiptError";
+  }
+}
+
+export interface RecognizedReceipt {
+  lines: ReceiptLine[];
+  /** OCR engine id ("apple-vision", "mlkit-text-v2", "tesseract-…"), or "pdf-text" for a PDF's text layer. */
+  engine: string;
+  source: "image" | "pdf_text" | "pdf_scanned";
+}
+
+/**
+ * Engines may return the label and the amount of one printed row as two observations ("TOTAL" on the
+ * left, "48.60" on the right; Apple Vision does). Lines whose vertical centres are within half a line
+ * height are one row: joined left to right, with the lowest confidence of its parts.
+ */
+export function receiptLinesFromPages(pages: readonly OcrPage[]): ReceiptLine[] {
+  const out: ReceiptLine[] = [];
+  for (const page of [...pages].sort((a, b) => a.page - b.page)) {
+    const lines = page.lines.filter((line) => line.text.trim() !== "").sort((a, b) => a.y + a.height / 2 - (b.y + b.height / 2) || a.x - b.x);
+    const rows: OcrLine[][] = [];
+    for (const line of lines) {
+      const row = rows[rows.length - 1];
+      const centre = line.y + line.height / 2;
+      if (row) {
+        const first = row[0];
+        const tolerance = Math.max(2, Math.min(first.height, line.height) / 2);
+        if (Math.abs(first.y + first.height / 2 - centre) <= tolerance) {
+          row.push(line);
+          continue;
+        }
+      }
+      rows.push([line]);
+    }
+    for (const row of rows) {
+      row.sort((a, b) => a.x - b.x);
+      const known = row.map((line) => line.confidence).filter((value): value is number => value !== null);
+      out.push({ text: row.map((line) => line.text.trim()).join("   "), confidence: known.length === row.length ? Math.min(...known) : known.length > 0 ? Math.min(...known) : null });
+    }
+  }
+  return out;
+}
+
+async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; kind: "png" | "jpeg" | "heic" | "webp" | "tiff" }>, getEngine: () => Promise<OcrEngine | null>, signal?: AbortSignal): Promise<{ lines: ReceiptLine[]; engine: string }> {
+  const engine = await getEngine();
+  if (!engine || engine.info.location !== "device") throw new ReceiptError("ocr_unavailable");
+  let raw: unknown;
+  try {
+    raw = await engine.recognize({ images, languages: [...OCR_LANGUAGES], signal });
+  } catch (error) {
+    if (signal?.aborted || (error as { name?: string } | null)?.name === "AbortError") throw new ReceiptError("cancelled");
+    throw new ReceiptError("ocr_failed");
+  }
+  if (signal?.aborted) throw new ReceiptError("cancelled");
+  const result = parseOcrResult(raw);
+  const lines = receiptLinesFromPages(result.pages);
+  // A page that could not be read may hold the total: the receipt is refused rather than half read.
+  if (lines.length > 0 && result.errors.length > 0) throw new ReceiptError("ocr_failed");
+  if (lines.length === 0) throw new ReceiptError(result.errors.length > 0 ? "ocr_failed" : "no_text");
+  return { lines, engine: result.engine.id || engine.info.id };
+}
+
+/** Reads only the pages without a usable text layer. Page order survives mixed PDFs. */
+export async function readLocalDocument(bytes: Uint8Array, filename: string, getEngine: () => Promise<OcrEngine | null>,
+  pageLimit: number, signal?: AbortSignal, onPage?: (page: number, total: number) => void): Promise<RecognizedReceipt> {
+  if (bytes.byteLength > MAX_DOCUMENT_BYTES) throw new ReceiptError("too_large");
+  const image = detectImage(bytes);
+  if (image) {
+    onPage?.(1, 1);
+    return { ...(await recognizeImages([{ page: 1, bytes, kind: image }], getEngine, signal)), source: "image" };
+  }
+  if (!isPdf(bytes, filename)) throw new ReceiptError("unsupported");
+  let pages: string[];
+  try {
+    const { readPdfPages } = await import("../pdfText");
+    pages = await readPdfPages(bytes, signal);
+  } catch {
+    if (signal?.aborted) throw new ReceiptError("cancelled");
+    throw new ReceiptError("pdf_unreadable");
+  }
+  if (pages.length > pageLimit) throw new ReceiptError("unsupported");
+  const lines: ReceiptLine[] = [];
+  let engine = "pdf-text";
+  for (const [index, text] of pages.entries()) {
+    if (signal?.aborted) throw new ReceiptError("cancelled");
+    onPage?.(index + 1, pages.length);
+    if (text.replace(/\s/g, "").length >= MIN_PDF_TEXT) {
+      lines.push(...text.split("\n").filter(line => line.trim()).map(line => ({ text: line, confidence: null })));
+      continue;
+    }
+    let images;
+    try {
+      const { renderPages } = await import("./pdfRaster");
+      images = await renderPages(bytes, [index + 1], signal);
+    } catch (error) {
+      if (signal?.aborted || (error as Error)?.name === "AbortError") throw new ReceiptError("cancelled");
+      throw new ReceiptError("pdf_unreadable");
+    }
+    const result = await recognizeImages(images, getEngine, signal);
+    lines.push(...result.lines);
+    engine = result.engine;
+  }
+  if (!lines.length) throw new ReceiptError("no_text");
+  return { lines, engine, source: engine === "pdf-text" ? "pdf_text" : "pdf_scanned" };
+}
