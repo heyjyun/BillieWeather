@@ -1,3 +1,4 @@
+import { useInteractionCopy } from "./Interaction";
 import { useEffect, useRef } from "react";
 import { decimalToCents, isAccountType, isLiability } from "@billie/finance-core";
 import { mountCapture } from "../../../../public/account-assistant.mjs";
@@ -10,6 +11,7 @@ import { LedgerError } from "../services/ledger";
 
 export function AccountCapture({ currency, manual, statement, suggestion }: { suggestion?: string; currency: string; manual(): void; statement(): void }) {
   const { m, locale } = useI18n();
+  const { account: adding } = useInteractionCopy();
   const { account } = useAccount();
   const { store, accounts, refresh } = useFinance();
   const root = useRef<HTMLDivElement>(null);
@@ -19,7 +21,7 @@ export function AccountCapture({ currency, manual, statement, suggestion }: { su
   useEffect(() => {
     if (!root.current) return;
     return mountCapture(root.current, {
-      copy: copy[locale], types: m.ledger.accountTypes, add: copy[locale].ai, empty: !accounts.some(a => !a.archived && !a.unassigned),
+      adding, copy: copy[locale], types: m.ledger.accountTypes, add: copy[locale].ai, empty: !accounts.some(a => !a.archived && !a.unassigned),
       currency, region, accounts: accounts.map(a => ({ ...a, type: a.displayType })), suggestion, id: randomId, manual: () => callbacks.current.manual(), statement: () => callbacks.current.statement(),
       recognize: async file => {
         const { recognizeReceipt } = await import("../services/receipt");
@@ -39,6 +41,6 @@ export function AccountCapture({ currency, manual, statement, suggestion }: { su
         await callbacks.current.refresh();
       },
     });
-  }, [store, accounts, currency, region, locale, m, suggestion]);
+  }, [store, accounts, currency, region, locale, m, suggestion, adding]);
   return <div ref={root} />;
 }

@@ -5,8 +5,13 @@ class SessionsController < Devise::SessionsController
   # Bullet Train reads current_user in its callbacks. On a login POST that can
   # authenticate the password and rotate the CSRF token, so verify the form first.
   prepend_before_action :verify_authenticity_token, only: :create
-  after_action :prevent_sign_in_caching, only: [:new, :create]
+  after_action :prevent_sign_in_caching, only: [:new, :create, :status]
   rescue_from ActionController::InvalidAuthenticityToken, with: :restart_sign_in
+
+  # A lost POST response may still have installed a valid session cookie.
+  def status
+    render json: {destination: (after_sign_in_path_for(current_user) if user_signed_in?)}
+  end
 
   def create
     super do |user|
@@ -14,10 +19,30 @@ class SessionsController < Devise::SessionsController
       if identity && GoogleSignIn.connect_after_password_sign_in!(user: user, identity: identity)
         flash[:notice] = t("billie.auth.google_connected")
       end
+      return render json: {destination: after_sign_in_path_for(user)} if interaction_request?
     end
   end
 
   private
+
+  def interaction_request?
+    request.headers["X-Billie-Interaction"] == "sign-in"
+  end
+
+  def require_no_authentication
+    assert_is_devise_resource!
+    return unless is_navigational_format?
+
+    # Use Devise's no-input strategies, including remember-me. Password authentication
+    # belongs to create, after the CSRF check and the rest of the normal Devise lifecycle.
+    strategies = devise_mapping.no_input_strategies
+    existing = strategies.present? ? warden.authenticate?(*strategies, scope: resource_name) : warden.authenticated?(resource_name)
+    return unless existing && (user = warden.user(resource_name))
+
+    prevent_sign_in_caching
+    destination = after_sign_in_path_for(user)
+    interaction_request? ? render(json: {destination: destination}) : redirect_to(destination)
+  end
 
   # "Switch account" signs out and returns to the sign-in page.
   def after_sign_out_path_for(resource_or_scope)
@@ -38,7 +63,9 @@ class SessionsController < Devise::SessionsController
     locale = [request.query_parameters["locale"], cookies.signed[:billie_locale],
       browser_locale, I18n.default_locale.to_s]
       .find { |value| value.is_a?(String) && I18n.available_locales.include?(value.to_sym) }
-    redirect_to new_user_session_path, status: :see_other,
-      alert: I18n.t("billie.auth.page_expired", locale: locale)
+    flash[:alert] = I18n.t("billie.auth.page_expired", locale: locale)
+    return render json: {destination: new_user_session_path} if interaction_request?
+
+    redirect_to new_user_session_path, status: :see_other
   end
 end

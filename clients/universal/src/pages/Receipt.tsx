@@ -1,3 +1,4 @@
+import { AsyncButton, StatusIndicator, useInteractionCopy, useOperation } from "../components/Interaction";
 // Receipt capture: Scan (camera) or Upload (photo, screenshot, PDF; drag-and-drop on desktop) ->
 // read on this device -> the person reviews every field (uncertain and missing ones are marked,
 // never presented as fact) -> duplicate guard against the local ledger -> one manual expense or
@@ -5,7 +6,7 @@
 // separate, explicit button; nothing leaves the device otherwise.
 import { allCategories, formatMoney, type MatchResult, type ReceiptExtraction, type ReceiptIssue } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DocumentPicker } from "../components/DocumentPicker";
 import { currencyOptions, SearchableSelect } from "../components/SearchableSelect";
 import { categoryChoices, indented, InlineDialog, PageHeading } from "../components/common";
@@ -57,9 +58,15 @@ export function Receipt() {
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState("");
   const [reading, setReading] = useState<AbortController | null>(null);
-  const [busy, setBusy] = useState(false);
+  const reader = useRef<AbortController | null>(null);
+  useEffect(() => () => reader.current?.abort(), []);
+  const scan = useOperation();
+  const copy = useInteractionCopy();
+  const op = useOperation();
+  const busy = op.active !== null;
   const [web, setWeb] = useState<{ tone: "ok" | "error"; text: string; result?: WebReceiptResult } | null>(null);
-  const [sending, setSending] = useState(false);
+  const upload = useOperation();
+  const sending = upload.active !== null;
   // Captures already written to the ledger: a second press (double click, retry) never adds a second entry.
   const saved = useRef(new Set<string>());
   const inFlight = useRef(false);
@@ -80,9 +87,10 @@ export function Receipt() {
 
   async function onFile(files: LocalDocument[]) {
     const file = files[0];
-    if (!file) return;
+    if (!file || !scan.begin("scan")) return;
     reset();
     const controller = new AbortController();
+    reader.current = controller;
     setReading(controller);
     try {
       const bytes = await file.read(MAX_RECEIPT_BYTES);
@@ -110,7 +118,9 @@ export function Receipt() {
       const code = caught instanceof ReceiptError ? caught.code : caught instanceof DocumentTooLarge ? "too_large" : "ocr_failed";
       setError(x.errors[code]);
     } finally {
+      reader.current = null;
       setReading(null);
+      scan.end();
     }
   }
 
@@ -157,7 +167,7 @@ export function Receipt() {
     if (saved.current.has(capture.id)) return setError(x.done.already);
     if (inFlight.current) return;
     inFlight.current = true;
-    setBusy(true);
+    if (!op.begin("save")) return;
     setError("");
     try {
       const input = entryFromReceipt(values, { accountId: Number(accountId), category, words: x.note });
@@ -170,7 +180,7 @@ export function Receipt() {
       setError(caught instanceof LedgerError ? (caught.problems.length > 0 ? caught.problems.map((problem) => m.ledger.problems[problem]).join(" ") : m.ledger.errors[caught.code] ?? m.ledger.errors.unknown) : m.ledger.errors.unknown);
     } finally {
       inFlight.current = false;
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -186,7 +196,7 @@ export function Receipt() {
     if (!capture || !values) return;
     const token = getToken();
     if (!token) return setWeb({ tone: "error", text: x.web.signIn });
-    setSending(true);
+    if (!upload.begin("upload")) return;
     try {
       const result = await sendReceipt(token, {
         clientRequestId: capture.id, engine: capture.recognized.engine, lines: capture.recognized.lines, fields: webFields(values), file: capture.file,
@@ -196,7 +206,7 @@ export function Receipt() {
     } catch (caught) {
       setWeb({ tone: "error", text: caught instanceof AccountError && caught.code === "offline" ? x.web.offline : x.web.failed });
     } finally {
-      setSending(false);
+      upload.end();
     }
   }
 
@@ -221,7 +231,7 @@ export function Receipt() {
 
   const webSection = (
     <div className="bw-receipt-web">
-      <button type="button" className="bw-button bw-button-outline" disabled={sending} onClick={() => void send()}>{sending ? x.web.sending : x.web.send}</button>
+      <AsyncButton type="button" className="bw-button bw-button-outline" pending={sending} loadingLabel={x.web.sending} onClick={() => void send()}>{x.web.send}</AsyncButton>
       <small className="bw-muted">{x.web.explain}</small>
       {web && <p className={`bw-message bw-message-${web.tone}`} role={web.tone === "error" ? "alert" : "status"}>{web.text}</p>}
       {web?.result?.receipt.match?.transaction && (
@@ -238,7 +248,7 @@ export function Receipt() {
           <p>{x.intro}</p>
           <div className="bw-actions">
             <label className={`bw-button bw-button-dark bw-file-button${reading ? " is-busy" : ""}`}>
-              {x.scan}
+              {reading ? <StatusIndicator>{copy.scan}</StatusIndicator> : x.scan}
               <input type="file" accept="image/*" capture="environment" aria-label={x.scan} disabled={Boolean(reading)} onChange={(e) => { void onFile(webDocuments(e.target.files)); e.target.value = ""; }} />
             </label>
           </div>
@@ -358,7 +368,7 @@ export function Receipt() {
           )}
 
           <div className="bw-actions">
-            {!guard && <button type="submit" className="bw-button bw-button-dark" disabled={busy}>{busy ? x.saving : x.save}</button>}
+            {!guard && <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy} pending={busy} loadingLabel={copy.save}>{x.save}</AsyncButton>}
             <button type="button" className="bw-button bw-button-outline" disabled={busy} onClick={reset}>{x.discard}</button>
           </div>
           {webSection}

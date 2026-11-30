@@ -1,3 +1,4 @@
+import { AnimatedLoading, AsyncButton, InlineFeedback, useInteractionCopy, useOperation } from "../components/Interaction";
 // Create an account inside the app (macOS, Windows, iOS, Android: one implementation).
 // Talks to the identity service (services/registration.ts) and then signs in through the existing
 // account flow (useAccount().signIn), so the account-bound local database logic is unchanged:
@@ -69,7 +70,9 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const copy = useInteractionCopy();
+  const op = useOperation();
+  const busy = op.active !== null;
   const [google, setGoogle] = useState(false);
   const [closed, setClosed] = useState(false);
   const [code, setCode] = useState("");
@@ -167,7 +170,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     reset();
     const errors = validateSignUp(values);
     if (Object.keys(errors).length) return showFields(errors);
-    setBusy(true);
+    if (!op.begin("register")) return;
     try {
       const started = await startRegistration({
         email: values.email.trim(), password: values.password, passwordConfirmation: values.confirmation,
@@ -184,7 +187,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     } catch (caught) {
       handleFailure(caught);
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -193,7 +196,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     reset();
     const digits = code.replace(/[\s-]/g, "");
     if (!/^\d+$/.test(digits) || digits.length !== pending.codeLength) return showFields({ code: ["invalid"] });
-    setBusy(true);
+    if (!op.begin("verify")) return;
     try {
       const confirmed = await confirmRegistration(pending, digits);
       await finish(confirmed.email, values.password);
@@ -205,13 +208,13 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
         handleFailure(caught);
       }
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
   async function resend(pending: PendingRegistration) {
     reset();
-    setBusy(true);
+    if (!op.begin("resend")) return;
     try {
       await resendCode(pending);
       setResendAt(Date.now() + RESEND_SECONDS * 1000);
@@ -220,7 +223,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
       if (caught instanceof RegistrationError && caught.code === "resend_too_soon" && caught.retryAfter) setResendAt(Date.now() + caught.retryAfter * 1000);
       setError(errorText(caught));
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -228,7 +231,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
 
   async function beginGoogle() {
     reset();
-    setBusy(true);
+    if (!op.begin("google")) return;
     try {
       const flow = await startGoogle(locale);
       await openExternal(flow.authorizationUrl);
@@ -236,7 +239,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     } catch (caught) {
       setError(errorText(caught));
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -297,14 +300,14 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     reset();
     const errors = validateSignUp(values, { email: false });
     if (Object.keys(errors).length) return showFields(errors);
-    setBusy(true);
+    if (!op.begin("register")) return;
     try {
       await completeGoogle(flow, { password: values.password, passwordConfirmation: values.confirmation, usageRegion: values.region, nickname: normalizeNickname(values.nickname) ?? "" });
       await finish(email, values.password);
     } catch (caught) {
       handleFailure(caught);
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -312,7 +315,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     event.preventDefault();
     reset();
     if (!values.password) return showFields({ password: ["blank"] });
-    setBusy(true);
+    if (!op.begin("link")) return;
     try {
       await linkGoogle(flow, values.password);
       await finish(email, values.password);
@@ -320,7 +323,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
       setValues((current) => ({ ...current, password: "" }));
       handleFailure(caught);
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -328,13 +331,13 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
 
   const messages = (
     <>
-      {error && <p className="bw-message bw-message-error" role="alert">{error}</p>}
-      {notice && <p className="bw-message bw-message-ok" role="status">{notice}</p>}
+      {error && <InlineFeedback tone="error">{error}</InlineFeedback>}
+      {notice && <InlineFeedback tone="success">{notice}</InlineFeedback>}
     </>
   );
   const fieldProps = (field: string) => ({ field, errors: (fieldErrors[field] ?? []).map((problem) => fieldText(field, problem)) });
   const backButton = (
-    <button type="button" className="bw-link-button bw-register-back" onClick={() => {
+    <button type="button" className="bw-link-button bw-register-back" disabled={busy} onClick={() => {
       if (step.kind === "google-wait") void cancelGoogle(step.flow);
       onBack(step.kind === "created" || step.kind === "google-info" ? step.email : undefined);
     }}>
@@ -351,9 +354,9 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
         <p className="bw-muted">{r.intro}</p>
         {google && (
           <div className="bw-register-google">
-            <button type="button" className="bw-button bw-button-outline bw-google-button" disabled={busy || closed} onClick={() => void beginGoogle()} aria-describedby="register-google-help">
+            <AsyncButton type="button" pending={op.active === "google"} loadingLabel={copy.google} className="bw-button bw-button-outline bw-google-button" disabled={busy || closed} onClick={() => void beginGoogle()} aria-describedby="register-google-help">
               <GoogleMark /> {r.googleButton}
-            </button>
+            </AsyncButton>
             <small id="register-google-help" className="bw-muted">{r.googleHelp}</small>
             <p className="bw-register-divider"><span>{r.or}</span></p>
           </div>
@@ -372,7 +375,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           <TextField label={r.email} type="email" value={values.email} onChange={set("email")} autoComplete="email" inputMode="email" required disabled={busy} {...fieldProps("email")} />
           <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy} {...fieldProps("password")} />
           <PasswordField label={r.confirmPassword} value={values.confirmation} onChange={set("confirmation")} autoComplete="new-password" disabled={busy} {...fieldProps("password_confirmation")} />
-          <button type="submit" className="bw-button bw-button-dark" disabled={busy || closed}>{busy ? r.submitting : r.submit}</button>
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || closed} pending={op.active === "register"} loadingLabel={copy.register}>{r.submit}</AsyncButton>
         </form>
         <p className="bw-muted bw-register-privacy" id="register-privacy">{r.privacy}</p>
         <p className="bw-register-switch">{r.haveAccount} <button type="button" className="bw-link-button" onClick={() => onBack(values.email.trim() || undefined)}>{r.signIn}</button></p>
@@ -390,13 +393,13 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           {messages}
           <TextField label={r.verify.code} help={r.verify.codeHelp} value={code} onChange={setCode} autoComplete="one-time-code" inputMode="numeric"
             maxLength={pending.codeLength + 1} className="bw-code-input" disabled={busy} autoFocus {...fieldProps("code")} />
-          <button type="submit" className="bw-button bw-button-dark" disabled={busy || code.replace(/[\s-]/g, "").length === 0}>{busy ? r.verify.submitting : r.verify.submit}</button>
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || code.replace(/[\s-]/g, "").length === 0} pending={op.active === "verify"} loadingLabel={copy.verify}>{r.verify.submit}</AsyncButton>
         </form>
         <p className="bw-muted bw-register-note">{r.verify.notice}</p>
         <div className="bw-register-actions">
-          <button type="button" className="bw-link-button" disabled={busy || wait > 0} onClick={() => void resend(pending)}>
+          <AsyncButton type="button" pending={op.active === "resend"} loadingLabel={copy.resend} className="bw-link-button" disabled={busy || wait > 0} onClick={() => void resend(pending)}>
             {wait > 0 ? interpolate(r.verify.resendIn, { seconds: wait }) : r.verify.resend}
-          </button>
+          </AsyncButton>
           <button type="button" className="bw-link-button" disabled={busy} onClick={() => { reset(); setValues((current) => ({ ...current, password: "", confirmation: "" })); setStep({ kind: "form" }); }}>{r.verify.changeEmail}</button>
         </div>
       </>
@@ -407,7 +410,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
       <>
         <h1 ref={heading} tabIndex={-1}>{r.googleFlow.waiting}</h1>
         <p className="bw-muted">{r.googleFlow.waitingIntro}</p>
-        <p className="bw-register-progress" role="status"><span className="bw-spinner" aria-hidden="true" /> {r.googleFlow.waiting}</p>
+        <p className="bw-register-progress" role="status"><AnimatedLoading /> {r.googleFlow.waiting}</p>
         {messages}
         <div className="bw-register-actions">
           <button type="button" className="bw-button bw-button-outline" onClick={() => void openExternal(flow.authorizationUrl)}>{r.googleFlow.reopen}</button>
@@ -429,7 +432,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy} {...fieldProps("password")} />
           <PasswordField label={r.confirmPassword} value={values.confirmation} onChange={set("confirmation")} autoComplete="new-password" disabled={busy} {...fieldProps("password_confirmation")} />
           <small className="bw-muted">{r.googleFlow.newWhy}</small>
-          <button type="submit" className="bw-button bw-button-dark" disabled={busy}>{busy ? r.googleFlow.creating : r.googleFlow.create}</button>
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy} pending={op.active === "register"} loadingLabel={copy.register}>{r.googleFlow.create}</AsyncButton>
         </form>
       </>
     );
@@ -443,7 +446,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           {messages}
           <input type="email" value={email} autoComplete="username" readOnly hidden />
           <PasswordField label={r.password} value={values.password} onChange={set("password")} autoComplete="current-password" disabled={busy} {...fieldProps("password")} />
-          <button type="submit" className="bw-button bw-button-dark" disabled={busy || !values.password}>{busy ? r.googleFlow.linking : r.googleFlow.link}</button>
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || !values.password} pending={op.active === "link"} loadingLabel={r.googleFlow.linking}>{r.googleFlow.link}</AsyncButton>
         </form>
       </>
     );
@@ -459,7 +462,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     body = (
       <>
         <h1 ref={heading} tabIndex={-1}>{r.done.heading}</h1>
-        <p className="bw-register-progress" role="status"><span className="bw-spinner" aria-hidden="true" /> {r.done.signingIn}</p>
+        <p className="bw-register-progress" role="status"><AnimatedLoading /> {r.done.signingIn}</p>
       </>
     );
   } else {

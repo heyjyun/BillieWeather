@@ -1,3 +1,4 @@
+import { AsyncButton, StatusIndicator, useInteractionCopy } from "./Interaction";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "../hooks/useAccount";
 import { useI18n } from "../i18n";
@@ -20,6 +21,7 @@ export function AskBilliePanel() {
 }
 
 function Conversation({token}: {token: string}) {
+  const copy = useInteractionCopy();
   const { m, locale } = useI18n();
   const text = m.modules.assistant.chat;
   const [opened, setOpened] = useState(false);
@@ -94,9 +96,9 @@ function Conversation({token}: {token: string}) {
       </div>)}</div>
       <label className="bw-field"><span>{text.question}</span><textarea value={draft} maxLength={2000} disabled={busy} onChange={e => setDraft(e.target.value)} /></label>
       <label><input type="checkbox" checked={consented} disabled={busy} onChange={e => setConsented(e.target.checked)} /> {text.consent.replace("{provider}", connection.provider)}</label>
-      <div><button type="submit" className="bw-button" disabled={busy || !consented || !draft.trim()}>{text.send}</button></div>
+      <div><AsyncButton type="submit" className="bw-button" pending={busy} loadingLabel={copy.analyze} disabled={!consented || !draft.trim()}>{text.send}</AsyncButton></div>
     </form>}
-    {busy && <p role="status">{text.working}</p>}
+    {busy && !connection && <StatusIndicator>{text.working}</StatusIndicator>}
     {error && <p role="alert">{error}</p>}
   </>;
 }

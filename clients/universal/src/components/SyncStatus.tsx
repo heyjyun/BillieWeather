@@ -1,3 +1,4 @@
+import { AnimatedLoading } from "./Interaction";
 import { useFinance } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
 
@@ -29,5 +30,5 @@ export function SyncStatus() {
     default: text = null;
   }
   if (!text) return null;
-  return <p className={`bw-sync bw-sync-${tone}`} role="status" aria-live="polite">{text}</p>;
+  return <p className={`bw-sync bw-sync-${tone}`} role="status" aria-live="polite">{sync.status === "checking" && <><AnimatedLoading /> </>}{text}</p>;
 }

@@ -24,8 +24,6 @@
 .bw-register-privacy, .bw-register-note { font-size: var(--bw-font-size-xs); margin: 4px 0 0; }
 .bw-register-switch { margin: 4px 0 0; font-size: var(--bw-font-size-sm); color: var(--muted); text-align: center; }
 .bw-register-progress { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-.bw-spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--accent); animation: bw-spin 0.9s linear infinite; flex: none; }
-@keyframes bw-spin { to { transform: rotate(360deg); } }
 
 /* Tablet and desktop: a slightly wider card. */
 @media (min-width: 761px) {

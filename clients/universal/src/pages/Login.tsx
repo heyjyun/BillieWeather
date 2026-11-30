@@ -1,3 +1,4 @@
+import { AsyncButton, InlineFeedback, SlowFeedback, useInteractionCopy, useOperation } from "../components/Interaction";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { interpolate, LanguageSelect, useI18n } from "../i18n";
 import { useAccount } from "../hooks/useAccount";
@@ -16,7 +17,9 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [needsOtp, setNeedsOtp] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const copy = useInteractionCopy();
+  const operation = useOperation();
+  const busy = operation.active !== null;
   const [error, setError] = useState<string | null>(null);
   const [rejected, setRejected] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -24,15 +27,17 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
   useEffect(() => {
     if (error && !busy) form.current?.querySelector<HTMLInputElement>(needsOtp ? "[autocomplete=one-time-code]" : "[type=password]")?.focus();
   }, [error, busy, needsOtp]);
+  const ready = Boolean(email.trim() && password && (!needsOtp || otp.trim()));
   const problem = { "aria-describedby": error ? "login-error" : undefined, "aria-invalid": rejected || undefined };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!ready) return;
     await attempt(email.trim(), password, needsOtp ? otp.trim() : undefined);
   }
 
   async function attempt(email: string, password: string, otpAttempt?: string) {
-    setBusy(true);
+    if (!operation.begin("signIn")) return;
     setError(null);
     setRejected(false);
     try {
@@ -41,11 +46,11 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
       const code = caught instanceof AccountError ? caught.code : "unknown";
       if (code === "otp_required") setNeedsOtp(true);
       setRejected(code === "invalid_credentials" || code === "invalid_otp");
-      const messages = m.login.errors as Record<string, string>;
+      const messages: Record<string, string> = {...m.login.errors, invalid_credentials: copy.invalid, timeout: copy.connection};
       setError(interpolate(messages[code] ?? m.login.errors.unknown, { host: new URL(API_ORIGIN).host }));
       setPassword(code === "otp_required" || code === "invalid_otp" ? password : "");
     } finally {
-      setBusy(false);
+      operation.end();
     }
   }
 
@@ -72,11 +77,12 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
               <small>{m.login.otpHelp}</small>
             </label>
           )}
-          {error && <p className="bw-message bw-message-error" id="login-error" role="alert">{error}</p>}
-          <button type="submit" className="bw-button bw-button-dark" disabled={busy || !email || !password}>{busy ? m.login.submitting : m.login.submit}</button>
+          {error && <InlineFeedback tone="error" id="login-error">{error}</InlineFeedback>}
+          <AsyncButton type="submit" className="bw-button bw-button-dark" pending={busy} outcome={error ? "error" : undefined} loadingLabel={copy.signIn} disabled={!ready}>{m.login.submit}</AsyncButton>
+          <SlowFeedback pending={busy} label={copy.signIn} />
         </form>
         <div className="bw-login-links">
-          {onCreateAccount && <button type="button" className="bw-link-button" onClick={onCreateAccount}>{m.login.createAccount}</button>}
+          {onCreateAccount && <button type="button" className="bw-link-button" disabled={busy} onClick={onCreateAccount}>{m.login.createAccount}</button>}
           <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/users/password/new", locale))}>{m.login.forgot}</button>
         </div>
       </div>

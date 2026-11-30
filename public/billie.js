@@ -150,25 +150,6 @@
     });
   }
 
-  // Sign-in buttons rotate the CSRF token, so a second click would post a stale one.
-  // Submit once; pageshow re-enables the form when the browser restores this page from history.
-  function setupSingleSubmit(form) {
-    if (form.dataset.singleSubmitReady) return;
-    form.dataset.singleSubmitReady = "1";
-    form.addEventListener("submit", function (event) {
-      if (form.dataset.submitting) { event.preventDefault(); return; }
-      form.dataset.submitting = "1";
-      form.querySelectorAll("button[type=submit], input[type=submit], button:not([type])").forEach(function (button) {
-        button.setAttribute("aria-disabled", "true");
-      });
-    });
-    window.addEventListener("pageshow", function (event) {
-      if (!event.persisted) return;
-      delete form.dataset.submitting;
-      form.querySelectorAll("[aria-disabled]").forEach(function (button) { button.removeAttribute("aria-disabled"); });
-    });
-  }
-
   // Theme menu (System / Light / Dark). The choice stays in this browser only (see /billie-theme.js).
   function storageGet(key) { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
   function storageSet(key, value) { try { if (value === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch (error) { /* ignore */ } }
@@ -413,7 +394,11 @@
     function setBusy(value) {
       busy = value;
       input.disabled = value;
-      if (send) send.disabled = value;
+      if (send) {
+        send.disabled = value;
+        send.dataset.pending = String(value);
+        send.setAttribute("aria-busy", String(value));
+      }
     }
 
     function post(url, body) {
@@ -813,7 +798,6 @@
     document.querySelectorAll("[data-dialog-open]").forEach(setupDialogTrigger);
     document.querySelectorAll("[data-copy-text]").forEach(setupCopyButton);
     document.querySelectorAll("form[data-confirm]").forEach(setupConfirmForm);
-    document.querySelectorAll("form[data-single-submit]").forEach(setupSingleSubmit);
     document.querySelectorAll("[data-qr-zoom]").forEach(setupQrZoom);
     document.querySelectorAll("[data-qr-input]").forEach(setupQrPreview);
     document.querySelectorAll("[data-insight-chat]").forEach(setupInsightChat);

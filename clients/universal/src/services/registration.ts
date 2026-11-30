@@ -1,3 +1,4 @@
+import { DeadlineExceeded, withDeadline } from "./deadline";
 // Creating an account in the app. Talks ONLY to the BillieWeather identity service
 // (services/identity-api), never to the Rails website, and sends only sign-up details: email,
 // password, nickname, region and language. It must never import financial code or data
@@ -37,23 +38,32 @@ export class RegistrationError extends Error {
 }
 
 async function call<T>(path: string, method: "GET" | "POST", body?: Record<string, unknown>): Promise<T> {
-  let response: Response;
+  let result;
   try {
-    response = await fetch(`${API}${path}`, {
-      method,
-      headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: "omit",
-      cache: "no-store",
+    result = await withDeadline(async signal => {
+      const response = await fetch(`${API}${path}`, {
+        signal,
+        method,
+        headers: { Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: "omit",
+        cache: "no-store",
+      });
+      const json = response.status === 204 ? {} : await response.json().catch(error => {
+        if (signal.aborted) throw error;
+        return {};
+      });
+      return {response, json: json as Record<string, unknown>};
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof DeadlineExceeded) throw new RegistrationError("unreachable");
     // No answer at all. Say which: no network on this device, a local dev service that is not
     // running, or a server that is down — not always "check your internet".
     const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     throw new RegistrationError(offline ? "offline" : IDENTITY_IS_LOCAL ? "local_server_down" : "unreachable");
   }
+  const {response, json} = result;
   if (response.status === 204) return undefined as T;
-  const json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
     const code = KNOWN.find((known) => known === json.error) ?? "unknown";
     const fields = json.fields && typeof json.fields === "object" ? (json.fields as Record<string, string[]>) : {};

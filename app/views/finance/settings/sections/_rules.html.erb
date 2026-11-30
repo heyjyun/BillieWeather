@@ -11,7 +11,7 @@
             <%= form.hidden_field :version, value: rule.cache_key_with_version, id: nil %>
             <%= form.label :category, t("billie.finance.ui.category"), for: "rule-category-#{rule.id}", class: "bw-sr-only" %>
             <%= form.select :category, options_for_select(options, rule.category), {}, id: "rule-category-#{rule.id}" %>
-            <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-outline bw-button-small" %>
+            <%= form.submit t("billie.ai.settings.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline bw-button-small" %>
           <% end %>
           <time datetime="<%= rule.updated_at.iso8601 %>"><%= finance_date(rule.updated_at.to_date) %></time>
           <%= button_to t("billie.settings_hub.remove_rule"), remove_rule_finance_settings_path(rule_id: rule.id), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>

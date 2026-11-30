@@ -1,3 +1,4 @@
+import { AsyncButton } from "./Interaction";
 // Shown while signed in from the saved session but the BillieWeather server can't be reached.
 // Everything local keeps working; only account refresh and cloud features wait for the server.
 import { useAccount } from "../hooks/useAccount";
@@ -11,9 +12,7 @@ export function ConnectionStatus() {
   return (
     <p className="bw-message bw-message-warn bw-connection-status" role="status">
       {offlineReason === "offline" ? c.offline : c.unreachable}{" "}
-      <button type="button" className="bw-link-button" disabled={reconnecting} onClick={() => void reconnect()}>
-        {reconnecting ? c.checking : c.retry}
-      </button>
+      <AsyncButton type="button" className="bw-link-button" pending={reconnecting} loadingLabel={c.checking} onClick={reconnect}>{c.retry}</AsyncButton>
     </p>
   );
 }

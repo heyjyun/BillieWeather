@@ -25,7 +25,7 @@
         <%= form.select :review_cadence, options_for_select([[t("billie.ai.settings.routing_disabled"), ""]] + Finance::ScheduledReview::CADENCES.map { |c| [t("billie.ai.settings.review_#{c}"), c] }, pref.review_cadence), {}, id: "ai-official-review" %></div>
       <div class="bw-field"><%= form.label :monthly_token_limit, t("billie.ai.settings.token_limit"), for: "ai-official-token-limit" %><%= form.number_field :monthly_token_limit, value: pref.monthly_token_limit, min: 0, step: 1, id: "ai-official-token-limit" %></div>
       <div class="bw-field"><%= form.label :monthly_spend_limit, t("billie.ai.settings.spend_limit"), for: "ai-official-spend-limit" %><%= form.number_field :monthly_spend_limit, value: pref.monthly_spend_limit_micros && (pref.monthly_spend_limit_micros / 1_000_000.0), min: 0, step: 0.01, id: "ai-official-spend-limit" %></div>
-      <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-outline" %>
+      <%= form.submit t("billie.ai.settings.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline" %>
     <% end %>
   <% end %>
 </section>

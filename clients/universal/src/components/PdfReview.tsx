@@ -1,3 +1,4 @@
+import { AsyncButton, useInteractionCopy } from "./Interaction";
 // Review of a PDF statement before import, like the website's review page: every row can
 // be corrected or left out, and nothing is saved until the person confirms.
 import { useFocusWhenLost } from "../hooks/useFocus";
@@ -34,6 +35,7 @@ export function PdfReview({ review, busy, error, onConfirm, onCancel }: {
   onCancel: () => void;
 }) {
   const { ui, warning } = usePdfMessages();
+  const copy = useInteractionCopy();
   const { m } = useI18n();
   const issues = m.universal.issues;
   const heading = useFocusWhenLost<HTMLHeadingElement>();
@@ -113,7 +115,7 @@ export function PdfReview({ review, busy, error, onConfirm, onCancel }: {
       {error && <p className="bw-message bw-message-error" role="alert">{error}</p>}
       <div className="bw-review-actions">
         <button type="button" className="bw-button bw-button-outline" disabled={busy} onClick={onCancel}>{ui("cancel")}</button>
-        <button type="submit" className="bw-button bw-button-dark" disabled={busy || !confirmed}>{ui("submit")}</button>
+        <AsyncButton type="submit" className="bw-button bw-button-dark" pending={busy} loadingLabel={copy.import} disabled={!confirmed}>{ui("submit")}</AsyncButton>
       </div>
     </form>
   );

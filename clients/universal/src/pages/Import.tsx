@@ -1,9 +1,10 @@
+import { ProgressIndicator, useOperation } from "../components/Interaction";
 import { CURRENCIES, type Currency } from "@billie/shared-types";
 import {
   allCategories, ImportError, ImportPipelineError, isPdf, markPdfDuplicates, normalizeRegion, reviseDraft, STATEMENT_REGIONS, MAX_IMPORT_BYTES, templateFrom,
   type ImportContext, type ImportDraft, type ImportReport, type RegionDetection, type RegionSource, type ReviewedPdfRow,
 } from "@billie/finance-core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageHeading } from "../components/common";
 import { DocumentPicker } from "../components/DocumentPicker";
 import { ImportPreview } from "../components/ImportPreview";
@@ -45,7 +46,9 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
   const [region, setRegion] = useState("");
   const [editingRegion, setEditingRegion] = useState<{ key: string; value: string } | null>(null);
   const regionName = useRegionName();
-  const [busy, setBusy] = useState(false);
+  const [filesDone, setFilesDone] = useState<{count: number; total: number} | null>(null);
+  const op = useOperation();
+  const busy = op.active !== null;
   // `imported`: a statement was just added, so the message opens with "All set, Jyun!".
   const [message, setMessage] = useState<{ tone: "ok" | "warn" | "error"; text: string; imported?: boolean } | null>(null);
   const { p: personal, say } = usePersonal();
@@ -56,6 +59,12 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
   const [history, setHistory] = useState<History>([]);
   const [reversing, setReversing] = useState<string | null>(null);
   // Set while an on-device OCR engine is reading; Stop aborts it and nothing is imported.
+  const reader = useRef<AbortController | null>(null);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; reader.current?.abort(); };
+  }, []);
   const [recognition, setRecognition] = useState<AbortController | null>(null);
   const x = m.import;
   const u = m.universal;
@@ -83,7 +92,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
 
   async function onFiles(files: LocalDocument[]) {
     if (!files.length) return;
-    setBusy(true);
+    if (!op.begin("import")) return;
     const errors: string[] = [];
     const pendingPdf: Review[] = [];
     const pending: Waiting[] = [];
@@ -95,10 +104,14 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     });
 
     try {
+      if (files.length > 1) setFilesDone({count: 0, total: files.length});
       for (const file of files) {
+        if (!mounted.current) break;
         try {
           const bytes = await file.read(MAX_IMPORT_BYTES);
+          if (!mounted.current) break;
           const controller = new AbortController();
+          reader.current = controller;
           setRecognition(controller);
           try {
             if (isPdf(bytes, file.name)) {
@@ -110,17 +123,21 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
               pending.push(await waitingItem(draft));
             }
           } finally {
+            reader.current = null;
             setRecognition(null);
           }
         } catch (error) {
           errors.push(t("import.failed", { file: file.name, message: errorText(error) }));
+        } finally {
+          setFilesDone(value => value && {...value, count: value.count + 1});
         }
       }
       setReviews((current) => [...current, ...pendingPdf]);
       setDrafts((current) => [...current, ...pending]);
       setMessage(errors.length ? { tone: "error", text: errors.join(" ") } : null);
     } finally {
-      setBusy(false);
+      setFilesDone(null);
+      op.end();
     }
   }
 
@@ -135,7 +152,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
   }
 
   async function confirmDraft(draft: ImportDraft, context: ImportContext, regionInfo: Waiting["region"], template: { name: string } | null) {
-    setBusy(true);
+    if (!op.begin("import")) return;
     setReviewError(null);
     try {
       if (template && draft.source.kind === "table" && draft.headerRow !== null) {
@@ -150,7 +167,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     } catch (error) {
       setReviewError(errorText(error));
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -170,7 +187,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
 
   /** "Use detected region" for an import that is already saved: set it, then reclassify (only automatic categories can change). */
   async function acceptHistoryRegion(item: History[number], code: string) {
-    setBusy(true);
+    if (!op.begin("import")) return;
     try {
       const count = await store.record("region", async (book) => {
         await book.setStatementRegion(item.statementIds, code, "suggestion");
@@ -182,12 +199,12 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     } catch (error) {
       setMessage({ tone: "error", text: errorText(error) });
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
   async function keepHistoryRegion(item: History[number]) {
-    setBusy(true);
+    if (!op.begin("import")) return;
     try {
       await store.keepStatementRegion(item.statementIds);
       setHistory(await store.importHistory());
@@ -195,7 +212,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     } catch (error) {
       setMessage({ tone: "error", text: errorText(error) });
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -206,7 +223,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
   }
 
   async function confirmReview(review: Review, rows: ReviewedPdfRow[]) {
-    setBusy(true);
+    if (!op.begin("import")) return;
     setReviewError(null);
     try {
       const result = await importPdfReview(store, review, rows);
@@ -218,7 +235,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     } catch (error) {
       setReviewError(errorText(error));
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -229,7 +246,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
   }
 
   async function reverse(item: History[number]) {
-    setBusy(true);
+    if (!op.begin("import")) return;
     try {
       const removed = await store.reverseImport(item.statementIds);
       await refresh();
@@ -238,12 +255,12 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
       setMessage({ tone: "error", text: errorText(error) });
     } finally {
       setReversing(null);
-      setBusy(false);
+      op.end();
     }
   }
 
   async function saveRegion(item: History[number], value: string) {
-    setBusy(true);
+    if (!op.begin("import")) return;
     try {
       await store.setStatementRegion(item.statementIds, normalizeRegion(value));
       await refresh();
@@ -253,12 +270,12 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     } catch (error) {
       setMessage({ tone: "error", text: errorText(error) });
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
   async function reclassify(item: History[number]) {
-    setBusy(true);
+    if (!op.begin("import")) return;
     try {
       const count = await store.reclassifyStatements(item.statementIds);
       await refresh();
@@ -266,7 +283,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     } catch (error) {
       setMessage({ tone: "error", text: errorText(error) });
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -315,6 +332,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
             <RegionSelect id="import-region" label={u.region.label} value={region} disabled={busy} onChange={setRegion} />
             <small>{u.region.help}</small>
           </div>
+          {filesDone && <ProgressIndicator label={x.importing} value={filesDone.count} max={filesDone.total} />}
           <DocumentPicker extensions={statementExtensions} accept={UNIVERSAL_ACCEPT + ",.pdf,application/pdf"} multiple busy={busy}
             label={recognition ? u.ocr.reading : busy ? x.importing : u.choose} help={u.requirements} onChoose={onFiles}
             onError={() => setMessage({ tone: "error", text: x.genericError })} />

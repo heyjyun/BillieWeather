@@ -150,6 +150,61 @@ class SessionCsrfTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a valid browser session returns the destination without another login or an alert" do
+    token = sign_in_form_token
+    post user_session_path, params: login_params(token: token), headers: {"X-Billie-Interaction" => "sign-in", "Accept" => "text/html"}
+    assert_response :success
+    assert_equal finance_dashboard_path, response.parsed_body.fetch("destination")
+    count = @user.reload.sign_in_count
+
+    get new_user_session_path
+    assert_redirected_to finance_dashboard_path
+    assert_nil flash[:alert]
+    get users_session_status_path
+    assert_equal finance_dashboard_path, response.parsed_body.fetch("destination")
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_equal count, @user.reload.sign_in_count
+  end
+
+  test "the enhanced form keeps the stored destination across sign-in" do
+    get finance_accounts_path
+    assert_redirected_to new_user_session_path
+    token = sign_in_form_token
+    post user_session_path, params: login_params(token: token), headers: {"X-Billie-Interaction" => "sign-in", "Accept" => "text/html"}
+    assert_response :success
+    assert_equal finance_accounts_path, response.parsed_body.fetch("destination")
+  end
+
+  test "an obsolete stored return path falls back to Financial Overview" do
+    previous_base_url = ENV["BASE_URL"]
+    ENV["BASE_URL"] = "http://www.example.com"
+    get new_user_session_path, params: {return_url: "http://www.example.com/retired-billie-page"}
+    assert_response :success
+    token = Nokogiri::HTML(response.body).at_css("form[data-session-status] input[name=authenticity_token]")["value"]
+    post user_session_path, params: login_params(token: token)
+    assert_redirected_to finance_dashboard_path
+  ensure
+    ENV["BASE_URL"] = previous_base_url
+  end
+
+  test "the recovery probe reveals no private content for a signed-out browser" do
+    get users_session_status_path
+    assert_response :success
+    assert_equal({"destination" => nil}, response.parsed_body)
+    assert_includes response.headers["Cache-Control"], "no-store"
+  end
+
+  test "the enhanced password form returns the same inline error for either credential" do
+    token = sign_in_form_token
+    [@user.email, "missing@example.invalid"].each do |address|
+      params = login_params(token: token, password: "incorrect-password")
+      params[:user][:email] = address
+      post user_session_path, params: params, headers: {"X-Billie-Interaction" => "sign-in", "Accept" => "text/html"}
+      assert_select "#login-feedback[role=alert]", text: I18n.t("billie.interaction.invalid")
+      assert_select ".bw-flash-error", count: 0
+    end
+  end
+
   private
 
   def sign_in_form_token(browser = self)

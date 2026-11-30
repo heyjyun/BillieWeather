@@ -1,3 +1,4 @@
+import { AsyncButton, useInteractionCopy, useOperation } from "../components/Interaction";
 // Data page: every database the person has: each local database on this device and the
 // BillieWeather cloud. For each one: its name, size and share of the total, what it holds, and
 // when it changed. From here they can name, create and delete databases (a delete needs a typed
@@ -65,7 +66,9 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
   const [keepInCloud, setKeepInCloud] = useState(false);
   const [confirmingSync, setConfirmingSync] = useState(false);
   const [cloudSynced, setCloudSynced] = useState<string | null>(() => readCloudSynced(email));
-  const [busy, setBusy] = useState(false);
+  const op = useOperation();
+  const busy = op.active !== null;
+  const copy = useInteractionCopy();
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const num = (value: number) => new Intl.NumberFormat(locale).format(value);
   const range = (start: string | null, end: string | null) => (start && end ? (start === end ? start : `${start} – ${end}`) : "—");
@@ -127,8 +130,8 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
   const nameOf = (target: Target) => (target === "cloud" ? cloudName : locals?.find((db) => db.id === target)?.name ?? d.unnamed);
   const active = locals?.find((db) => db.id === activeDatabaseId) ?? null;
 
-  async function run(action: () => Promise<string>, reload: "all" | "none" = "all") {
-    setBusy(true);
+  async function run(action: () => Promise<string>, reload: "all" | "none" = "all", key = "working") {
+    if (!op.begin(key)) return;
     setStatus(null);
     try {
       const text = await action();
@@ -140,11 +143,14 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
         : error instanceof AccountError && error.message === "currency_mismatch" ? d.currencyMismatch : d.actionFailed;
       setStatus({ tone: "error", text });
     } finally {
-      setBusy(false);
-      if (reload === "all") {
-        await refresh();
-        await Promise.all([loadLocals(), loadCloud()]);
-      }
+      try {
+        if (reload === "all") {
+          await refresh();
+          await Promise.all([loadLocals(), loadCloud()]);
+        }
+      } catch {
+        setStatus({tone: "error", text: d.actionFailed});
+      } finally { op.end(); }
     }
   }
 
@@ -152,14 +158,14 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
   const removeFromDevice = (item: StatementInventoryItem) => run(async () => {
     await store.removeStatement(item.id);
     return t("data.removed", { name: item.filename });
-  });
+  }, "all", "remove");
   const deleteFromCloud = (item: CloudStatement) => run(async () => {
     const token = getToken();
     if (!token) throw new AccountError("unauthorized");
     await deleteCloudStatement(token, item.id);
     await syncNow(false); // the database in use follows right away
     return t("data.deletedCloud", { name: item.filename });
-  });
+  }, "all", "deleteCloud");
   const downloadToDevice = (item: CloudStatement) => run(async () => {
     await store.allowDownload(item.sha256);
     // There is no Settings switch for website download any more: asking for a statement turns it back on.
@@ -200,7 +206,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
     }
     setDeleting(null);
     return t("data.deletedDb", { name });
-  });
+  }, "all", "deleteDb");
 
   async function submitCreate(event: FormEvent) {
     event.preventDefault();
@@ -254,7 +260,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
       : t("data.synced", { statements: num(outcome.statementsAdded), transactions: num(outcome.transactionsAdded), target: nameOf(to) });
     void reportNow(); // a sync the person started just finished
     return outcome.keptInCloud > 0 ? `${base} ${t("data.syncedKept", { count: num(outcome.keptInCloud) })}` : base;
-  });
+  }, "all", "sync");
 
   // ---- storage shares
   const slices = useMemo(() => {
@@ -297,7 +303,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
           <input value={deleting.typed} autoComplete="off" disabled={busy} onChange={(e) => setDeleting({ target, typed: e.target.value })} />
         </label>
         <div>
-          <button type="button" className="bw-button bw-button-danger bw-button-small" disabled={busy || !ready} onClick={confirmDelete}>{busy ? d.working : d.confirmDeleteDb}</button>
+          <AsyncButton type="button" className="bw-button bw-button-danger bw-button-small" disabled={busy || !ready} onClick={confirmDelete} pending={op.active === "deleteDb"} loadingLabel={d.working}>{d.confirmDeleteDb}</AsyncButton>
           <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setDeleting(null)}>{d.cancel}</button>
         </div>
       </div>
@@ -461,7 +467,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
             </dl>
             <p>{to === "cloud" ? d.routeUp : from === "cloud" ? d.routeDown : keepInCloud ? d.routeLocalKeep : d.routeLocal}</p>
             <div>
-              <button type="button" className="bw-button bw-button-dark bw-button-small" disabled={busy} onClick={startSync}>{busy ? d.working : d.confirmSync}</button>
+              <AsyncButton type="button" className="bw-button bw-button-dark bw-button-small" disabled={busy} onClick={startSync} pending={op.active === "sync"} loadingLabel={copy.sync}>{d.confirmSync}</AsyncButton>
               <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setConfirmingSync(false)}>{d.cancel}</button>
             </div>
           </div>
@@ -493,7 +499,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
                 <div className="bw-confirm" role="group" aria-label={d.remove}>
                   <p>{t(item.source === "web" ? "data.removeConfirmWeb" : "data.removeConfirmLocal", { name: item.filename, count: num(item.transactionCount) })}</p>
                   <div>
-                    <button type="button" className="bw-button bw-button-danger bw-button-small" disabled={busy} onClick={() => removeFromDevice(item)}>{busy ? d.working : d.confirmRemove}</button>
+                    <AsyncButton type="button" className="bw-button bw-button-danger bw-button-small" disabled={busy} onClick={() => removeFromDevice(item)} pending={op.active === "remove"} loadingLabel={d.working}>{d.confirmRemove}</AsyncButton>
                     <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setPending(null)}>{d.cancel}</button>
                   </div>
                 </div>
@@ -531,7 +537,7 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
                   <div className="bw-confirm" role="group" aria-label={d.deleteCloud}>
                     <p>{t("data.deleteCloudConfirm", { name: item.filename, count: num(item.transactionCount) })}</p>
                     <div>
-                      <button type="button" className="bw-button bw-button-danger bw-button-small" disabled={busy} onClick={() => deleteFromCloud(item)}>{busy ? d.working : d.confirmDelete}</button>
+                      <AsyncButton type="button" className="bw-button bw-button-danger bw-button-small" disabled={busy} onClick={() => deleteFromCloud(item)} pending={op.active === "deleteCloud"} loadingLabel={d.working}>{d.confirmDelete}</AsyncButton>
                       <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setPending(null)}>{d.cancel}</button>
                     </div>
                   </div>

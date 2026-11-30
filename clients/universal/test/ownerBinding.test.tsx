@@ -140,11 +140,24 @@ it("does not use a saved token for cloud access until its cached account has bee
   const original = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation((input, init) => String(input).endsWith("/api/client/v1/account") ? pending : original(input, init));
   render(<App />);
-  await screen.findByRole("navigation");
-  await waitFor(async () => expect(await ownerOf("billieweather.db")).toBe("id:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"));
+  await waitFor(() => expect(fetch).toHaveBeenCalled());
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(files.size).toBe(0);
   await act(async () => { await Promise.resolve(); });
   expect(webRequests).toEqual([]);
   await act(async () => { verify(new Response(JSON.stringify({ account: accountJson() }), { status: 200 })); });
   await screen.findByRole("heading", { name: "Name this device's database" });
   expect(await rowsIn("billieweather.db")).toEqual(["ALICE PRIVATE ROW"]);
+});
+
+it("keeps a cold-start book closed through an outage and opens it after user-initiated verification", async () => {
+  sessionStorage.setItem("billie.token", "test-reconnect-token");
+  localStorage.setItem("billie.account", JSON.stringify({email: "cached@example.invalid", locale: "en"}));
+  vi.mocked(fetch).mockResolvedValueOnce(new Response("{}", {status: 503}));
+  render(<App />);
+  const retry = await screen.findByRole("button", {name: "Try again"});
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(files.size).toBe(0);
+  await act(async () => retry.click());
+  await screen.findByRole("heading", {name: "Is this database yours?"});
 });

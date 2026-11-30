@@ -7,7 +7,15 @@ class ApplicationController < ActionController::Base
 
   def after_sign_in_path_for(resource_or_scope)
     return finance_settings_category_path("account", anchor: "settings-region") if resource_or_scope.respond_to?(:needs_usage_region?) && resource_or_scope.needs_usage_region?
-    stored_location_for(resource_or_scope) || finance_dashboard_path
+    destination = url_from(stored_location_for(resource_or_scope))
+    return finance_dashboard_path if destination.blank?
+
+    path = URI.parse(destination).path
+    return finance_dashboard_path if path.blank? || path == new_user_session_path
+    Rails.application.routes.recognize_path(path, method: :get)
+    destination
+  rescue URI::InvalidURIError, ActionController::RoutingError
+    finance_dashboard_path
   end
 
   def after_sign_up_path_for(resource_or_scope)

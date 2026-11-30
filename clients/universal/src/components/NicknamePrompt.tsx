@@ -1,3 +1,4 @@
+import { AsyncButton, useOperation } from "./Interaction";
 // A gentle, dismissible suggestion for accounts created before nicknames were required.
 // It never blocks anything: "Maybe later" hides it on this device for a while. Saving sends only
 // the nickname to the BillieWeather account (useAccount().savePreferences) — no financial data.
@@ -35,7 +36,8 @@ export function NicknamePrompt({ ownerKey }: { ownerKey: string | null }) {
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState<NicknameProblem | null>(null);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const op = useOperation();
+  const busy = op.active !== null;
   const [hidden, setHidden] = useState(() => !ownerKey || isPromptSnoozed(ownerKey));
   const [savedAs, setSavedAs] = useState<string | null>(null);
   const x = p.nickname_prompt;
@@ -50,14 +52,14 @@ export function NicknamePrompt({ ownerKey }: { ownerKey: string | null }) {
     setFailed(false);
     if (issue) return;
     const nickname = normalizeNickname(value)!;
-    setBusy(true);
+    if (!op.begin("save")) return;
     try {
       await savePreferences({ nickname });
       setSavedAs(nickname);
     } catch {
       setFailed(true);
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -79,7 +81,7 @@ export function NicknamePrompt({ ownerKey }: { ownerKey: string | null }) {
             {problem && <small id={`${id}-error`} className="bw-field-error">{p.nickname.errors[problem]}</small>}
           </label>
           <div className="bw-nickname-prompt-actions">
-            <button type="submit" className="bw-button bw-button-dark" disabled={busy}>{busy ? x.saving : x.save}</button>
+            <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy} pending={busy} loadingLabel={x.saving}>{x.save}</AsyncButton>
             <button type="button" className="bw-link-button" disabled={busy} onClick={() => { if (ownerKey) snoozePrompt(ownerKey); setHidden(true); }}>{x.later}</button>
           </div>
           {failed && <p id={`${id}-failed`} className="bw-message bw-message-error" role="alert">{x.failed}</p>}

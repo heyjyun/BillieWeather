@@ -1,3 +1,4 @@
+import { AsyncButton, StatusIndicator, useInteractionCopy, useOperation } from "../components/Interaction";
 import type { PeriodPreset } from "@billie/shared-types";
 import { buildSnapshot, currencyExponent, minorToDecimalString, DIRECT_SUFFIX, localToday, resolvePeriod } from "@billie/finance-core";
 import { excelReport, reportFilename, reportRows, transactionCsv } from "@billie/reporting";
@@ -26,13 +27,24 @@ export function Reports() {
   const [report, setReport] = useState<Awaited<ReturnType<typeof store.ledger.report>> | null>(null);
   const [history, setHistory] = useState<Awaited<ReturnType<typeof store.ledger.netWorthHistory>>>([]);
   const [preset, setPreset] = useState<PeriodPreset>("all_time");
+  const op = useOperation();
+  const copy = useInteractionCopy();
+  const [reportPending, setReportPending] = useState(true);
   const [status, setStatus] = useState("");
   const cur = currency ?? "USD";
   const period = useMemo(() => resolvePeriod(preset, { today: localToday() }), [preset]);
   const rows = useMemo(() => reportRows(transactions, statements, period), [transactions, statements, period]);
   const x = m.reports;
   const r = m.ledger.reports;
-  useEffect(() => { void store.ledger.report(dimension, { from: period.startDate, to: period.endDate }, dimension === "category" ? focus : null, base).then(setReport); }, [store, dimension, period, transactions, focus, base, fx?.sheet?.id]);
+  useEffect(() => {
+    let current = true;
+    setReportPending(true);
+    void store.ledger.report(dimension, { from: period.startDate, to: period.endDate }, dimension === "category" ? focus : null, base)
+      .then(value => { if (current) setReport(value); })
+      .catch(() => { if (current) { setReport(null); setStatus(m.ledger.errors.unknown); } })
+      .finally(() => { if (current) setReportPending(false); });
+    return () => { current = false; };
+  }, [store, dimension, period, transactions, focus, base, fx?.sheet?.id, m]);
   const categoryName = (key: string) => (key.endsWith(DIRECT_SUFFIX) ? t("ledger.reports.direct", { name: categoryLabel(m, key.slice(0, -DIRECT_SUFFIX.length)) }) : categoryLabel(m, key));
   const drillable = (key: string) => !key.endsWith(DIRECT_SUFFIX) && (categoryTree.get(key)?.children.length ?? 0) > 0;
   useEffect(() => { void store.ledger.netWorthHistory(12, localToday(), base).then(setHistory); }, [store, transactions, accounts, base, fx?.sheet?.id]);
@@ -50,6 +62,13 @@ export function Reports() {
     setStatus(saved ? x.xlsxSaved : x.cancelled);
   }
 
+  async function download(kind: "csv" | "xlsx") {
+    if (!op.begin(kind)) return;
+    try { await (kind === "csv" ? exportCsv() : exportExcel()); }
+    catch { setStatus(m.ledger.errors.unknown); }
+    finally { op.end(); }
+  }
+
   if (transactions.length === 0) return <><PageHeading eyebrow={x.eyebrow} title={x.title} /><Empty title={x.emptyTitle} body={x.emptyBody} /></>;
   return (
     <>
@@ -58,15 +77,16 @@ export function Reports() {
         <section className="bw-panel bw-export">
           <h2>{x.csvTitle}</h2>
           <p>{x.csvBody}</p>
-          <button className="bw-button bw-button-dark" onClick={exportCsv} disabled={rows.length === 0}>{x.csvButton}</button>
+          <AsyncButton className="bw-button bw-button-dark" onClick={() => download("csv")} disabled={op.active !== null || rows.length === 0} pending={op.active === "csv"} loadingLabel={copy.export}>{x.csvButton}</AsyncButton>
         </section>
         <section className="bw-panel bw-export">
           <h2>{x.xlsxTitle}</h2>
           <p>{x.xlsxBody}</p>
-          <button className="bw-button bw-button-dark" onClick={exportExcel} disabled={rows.length === 0}>{x.xlsxButton}</button>
+          <AsyncButton className="bw-button bw-button-dark" onClick={() => download("xlsx")} disabled={op.active !== null || rows.length === 0} pending={op.active === "xlsx"} loadingLabel={copy.export}>{x.xlsxButton}</AsyncButton>
         </section>
       </div>
       <p className="bw-caption">{t("reports.count", { count: rows.length })}</p>
+      {reportPending && <StatusIndicator>{copy.report}</StatusIndicator>}
       {report && report.missing > 0 && <p role="status">{translations[locale].known_only} ({report.missing})</p>}
       {report && (
         <section className="bw-panel bw-section-gap" aria-labelledby="dimension-heading">

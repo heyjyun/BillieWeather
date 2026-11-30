@@ -125,7 +125,7 @@
           <small><%= t("billie.finance.ui.example_10_means_10_less_spending") %></small>
         </div>
       </div>
-      <%= form.submit t("billie.finance.ui.update_forecast"), class: "bw-button bw-button-dark" %>
+      <%= form.submit t("billie.finance.ui.update_forecast"), data: {feedback_label: t("billie.interaction.forecast")}, class: "bw-button bw-button-dark" %>
     <% end %>
   </section>
 
@@ -154,7 +154,7 @@
           <%= form.number_field :current_balance, step: "0.01", required: true %>
           <small><%= t("billie.finance.ui.a_manual_override_pauses_automatic_updates_until_you_switch_back_to_the_account") %></small>
         </div>
-        <%= form.submit t("billie.finance.ui.save_balance"), class: "bw-button bw-button-outline" %>
+        <%= form.submit t("billie.finance.ui.save_balance"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline" %>
       <% end %>
     </details>
     <div class="bw-assumptions">

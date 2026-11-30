@@ -166,8 +166,7 @@ class BillieLocalizationTest < ActionDispatch::IntegrationTest
       post user_session_path, params: {user: {email: "missing@example.com", password: "invalid-password"}}
       assert_response :unprocessable_entity
       assert_select "html[lang='#{locale}']"
-      assert_select "[role='alert']", text: I18n.t("devise.failure.invalid", locale: locale,
-        authentication_keys: I18n.t("activerecord.attributes.user.email", locale: locale))
+      assert_select "[role='alert']", text: I18n.t("billie.interaction.invalid", locale: locale)
       assert_select ".bw-language-switcher a[lang='en'][href='#{new_user_session_path(locale: "en")}']"
     end
 

@@ -17,7 +17,7 @@
       <%= form_with url: ai_categorize_finance_categories_path, data: {turbo: false}, class: "bw-form bw-ai-form" do |form| %>
         <%= hidden_field_tag :name, @selected, id: nil if @selected %>
         <label class="bw-checkbox-inline"><%= form.check_box :consent, {required: true}, "1", "0" %><span><%= t("billie.categories.ai_consent", service: ai_service_name, max: Finance::AiCategorizer::MAX_ITEMS) %></span></label>
-        <%= form.submit t("billie.categories.ai_button"), class: "bw-button bw-button-dark bw-full-width", disabled: @uncategorized_count.zero? %>
+        <%= form.submit t("billie.categories.ai_button"), data: {feedback_label: t("billie.interaction.classify")}, class: "bw-button bw-button-dark bw-full-width", disabled: @uncategorized_count.zero? %>
       <% end %>
       <p class="bw-caption"><%= t("billie.categories.ai_note") %></p>
     <% else %>

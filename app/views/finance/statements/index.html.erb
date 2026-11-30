@@ -103,7 +103,7 @@
       <%= form.hidden_field :currency, value: @profile.currency %>
       <div class="bw-form-footer">
         <span><%= t("billie.finance.ui.statement_currency") %> <strong><%= @profile.currency %></strong></span>
-        <%= form.submit(params[:account_review] == "1" ? assistant_copy["preview"] : t("billie.finance.ui.import_statements"), class: "bw-button bw-button-dark", data: {confirm_label: t("billie.finance.ui.import_statements")}) %>
+        <%= form.submit(params[:account_review] == "1" ? assistant_copy["preview"] : t("billie.finance.ui.import_statements"), class: "bw-button bw-button-dark", data: {feedback_label: t("billie.interaction.import"), confirm_label: t("billie.finance.ui.import_statements")}) %>
       </div>
     <% end %>
   </section>

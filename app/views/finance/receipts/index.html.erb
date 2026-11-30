@@ -11,7 +11,7 @@
       <%= hidden_field_tag "receipt[source]", "camera", id: nil %>
       <%= label_tag "receipt_camera_file", t("billie.receipts.capture.scan_input"), class: "bw-sr-only" %>
       <input type="file" name="receipt[files][]" id="receipt_camera_file" accept="image/*" capture="environment" class="bw-file-input" required>
-      <%= form.submit t("billie.receipts.capture.scan_submit"), class: "bw-button bw-button-dark" %>
+      <%= form.submit t("billie.receipts.capture.scan_submit"), data: {feedback_label: t("billie.interaction.scan")}, class: "bw-button bw-button-dark" %>
     <% end %>
 
     <%= form_with url: finance_receipts_path, multipart: true, data: {turbo: false}, class: "bw-capture-card", id: "upload-receipts" do |form| %>
@@ -25,7 +25,7 @@
         <small id="receipt-limits"><%= t("billie.receipts.capture.limits", count: Finance::ReceiptsController::MAX_FILES) %></small>
         <ul class="bw-dropzone-files" data-dropzone-files aria-live="polite" hidden></ul>
       </div>
-      <%= form.submit t("billie.receipts.capture.upload_submit"), class: "bw-button bw-button-dark" %>
+      <%= form.submit t("billie.receipts.capture.upload_submit"), data: {feedback_label: t("billie.interaction.scan")}, class: "bw-button bw-button-dark" %>
     <% end %>
 
     <div class="bw-capture-card" id="import-statement">

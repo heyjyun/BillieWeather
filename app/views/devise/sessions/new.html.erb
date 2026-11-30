@@ -5,12 +5,16 @@
     <h1><%= t("billie.account_access.welcome") %></h1>
     <p class="bw-muted"><%= t("billie.auth.login_description") %></p>
     <%= render "devise/shared/google_sign_in" %>
-    <%= form_for(resource, as: resource_name, url: session_path(resource_name), html: {data: {turbo: false}}) do |form| %>
-      <div class="bw-form-field"><%= form.label :email, t("billie.auth.email") %><%= form.email_field :email, required: true, autocomplete: "email", value: resource.email %></div>
-      <div class="bw-form-field"><%= form.label :password, t("billie.auth.password") %><%= form.password_field :password, required: true, autocomplete: "current-password" %></div>
+    <%= form_for(resource, as: resource_name, url: session_path(resource_name), html: {data: {turbo: false, session_status: users_session_status_path, slow_ms: t("billie.interaction.slowMs"), timeout_ms: t("billie.interaction.timeoutMs"), slow_label: t("billie.interaction.slow"), connection_error: t("billie.interaction.connection")}}) do |form| %>
+      <% invalid = flash[:alert] == t("billie.interaction.invalid") %>
+      <% credential_aria = {describedby: (flash[:alert].present? ? "login-feedback" : nil), invalid: (invalid || nil)} %>
+      <div class="bw-form-field"><%= form.label :email, t("billie.auth.email") %><%= form.email_field :email, required: true, autocomplete: "email", aria: credential_aria, value: resource.email %></div>
+      <div class="bw-form-field"><%= form.label :password, t("billie.auth.password") %><%= form.password_field :password, required: true, autocomplete: "current-password", aria: credential_aria %></div>
       <label class="bw-checkbox"><%= form.check_box :remember_me %> <%= t("billie.auth.remember_me") %></label>
       <% if defined?(two_factor_authentication_enabled?) && two_factor_authentication_enabled? %><div class="bw-form-field"><%= form.label :otp_attempt, t("billie.auth.authentication_code") %><%= form.text_field :otp_attempt, autocomplete: "one-time-code", inputmode: "numeric" %></div><% end %>
-      <%= form.submit t("billie.auth.log_in"), class: "bw-button bw-button-dark" %>
+      <div id="login-feedback" data-invalid="<%= invalid %>" class="bw-inline-feedback" data-tone="error" role="alert"><% if flash[:alert].present? %><span aria-hidden="true" data-feedback-icon="ⓘ"></span><%= flash[:alert] %><% end %></div>
+      <%= form.submit t("billie.auth.log_in"), data: {feedback_label: t("billie.interaction.signIn")}, class: "bw-button bw-button-dark" %>
+      <div class="bw-slow-feedback" role="status" data-slow-feedback></div>
     <% end %>
     <p class="bw-auth-switch"><%= t("billie.auth.new_here") %> <%= link_to t("billie.auth.create_an_account"), new_user_registration_path %></p>
     <% if !Rails.env.production? || (ENV["POSTMARK_API_TOKEN"].present? && ENV["MAIL_FROM"].present?) %><p><%= link_to t("billie.auth.forgot_password"), new_user_password_path %></p><% end %>

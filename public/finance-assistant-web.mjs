@@ -1,3 +1,4 @@
+import {prepare, setPending, idleLabel} from "./interaction-dom.mjs";
 import { mountNext } from "./next-steps.mjs";
 import { mountCapture } from "./account-assistant.mjs";
 import { institutions, isDebt } from "./account-capture.mjs";
@@ -28,15 +29,17 @@ function connect() {
   for (const form of document.querySelectorAll("form[data-review-url]")) {
     const preview = form.querySelector("[data-statement-preview]");
     const token = form.elements.review_token;
-    const submit = form.querySelector("[type=submit]");
+    const submit = prepare(form.querySelector("[type=submit]"));
     const original = submit.value;
     let revision = 0;
-    form.onchange = () => { revision++; token.value = ""; preview.replaceChildren(); submit.value = original; };
+    form.onchange = () => { revision++; token.value = ""; preview.replaceChildren(); idleLabel(submit, original); };
     form.onsubmit = async e => {
       if (token.value) return;
       e.preventDefault();
+      if (submit.disabled) return;
       const current = revision;
       submit.disabled = true;
+      setPending(submit, true);
       try {
         const result = await request(form.dataset.reviewUrl,"POST",new FormData(form));
         if (current !== revision) return;
@@ -54,9 +57,9 @@ function connect() {
           }
           if (file.error) preview.append(document.createTextNode(file.error));
         }
-        if (result.files.some(f => f.status !== "failed")) { token.value = result.token; submit.value = submit.dataset.confirmLabel; }
+        if (result.files.some(f => f.status !== "failed")) { token.value = result.token; idleLabel(submit, submit.dataset.confirmLabel); }
       } catch { preview.textContent = form.dataset.error || original; }
-      finally { submit.disabled = false; }
+      finally { submit.disabled = false; setPending(submit, false); }
     };
   }
   for (const root of document.querySelectorAll("[data-next-step-options]")) {

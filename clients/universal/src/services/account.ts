@@ -1,3 +1,4 @@
+import { DeadlineExceeded, withDeadline } from "./deadline";
 // The ONLY module that talks to the network. It sends sign-in details and account
 // preferences to the BillieWeather Rails API and receives account information back.
 // It must never import financial code or data (enforced by test/privacy.test.ts).
@@ -28,7 +29,7 @@ export interface AccountPreferences {
 }
 
 export type AccountErrorCode = "invalid_credentials" | "locked" | "otp_required" | "invalid_otp" | "rate_limited" | "unconfirmed" | "unauthorized" | "invalid"
-  | "offline" | "unreachable" | "local_server_down" | "server_error" | "unknown";
+  | "offline" | "unreachable" | "local_server_down" | "timeout" | "server_error" | "unknown";
 
 /** True when this build talks to a development server on this computer (never a release build; see scripts/tauri.mjs). */
 export const USES_LOCAL_SERVER = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(API_ORIGIN);
@@ -43,7 +44,7 @@ export function networkFailure(local: boolean = USES_LOCAL_SERVER): "offline" | 
   return local ? "local_server_down" : "unreachable";
 }
 
-export const isNetworkFailure = (code: string): boolean => code === "offline" || code === "unreachable" || code === "local_server_down";
+export const isNetworkFailure = (code: string): boolean => code === "timeout" || code === "offline" || code === "unreachable" || code === "local_server_down";
 
 export class AccountError extends Error {
   constructor(public code: AccountErrorCode, message: string = code) {
@@ -64,25 +65,33 @@ const toAccount = (json: AccountJson): Account => ({
 });
 
 async function request<T>(path: string, init: { method: string; token?: string; body?: unknown }): Promise<T> {
-  let response: Response;
+  let result;
   try {
-    response = await fetch(`${API}${path}`, {
-      method: init.method,
-      headers: {
-        Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-        ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
-      },
-      body: init.body ? JSON.stringify(init.body) : undefined,
-      credentials: "omit",
-      cache: "no-store",
+    result = await withDeadline(async signal => {
+      const response = await fetch(`${API}${path}`, {
+        signal,
+        method: init.method,
+        headers: {
+          Accept: "application/json",
+          ...(init.body ? { "Content-Type": "application/json" } : {}),
+          ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+        },
+        body: init.body ? JSON.stringify(init.body) : undefined,
+        credentials: "omit",
+        cache: "no-store",
+      });
+      const json = response.status === 204 ? {} : await response.json().catch(error => {
+        if (signal.aborted) throw error;
+        return {};
+      });
+      return {response, json: json as Record<string, unknown>};
     });
-  } catch {
-    throw new AccountError(networkFailure());
+  } catch (error) {
+    throw new AccountError(error instanceof DeadlineExceeded ? "timeout" : networkFailure());
   }
+  const {response, json} = result;
   if (response.status >= 500) throw new AccountError("server_error");
   if (response.status === 204) return undefined as T;
-  const json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
     const known: AccountErrorCode[] = ["invalid_credentials", "locked", "otp_required", "invalid_otp", "rate_limited", "unconfirmed", "unauthorized", "invalid"];
     const code: AccountErrorCode = known.find((candidate) => candidate === json.error) ?? (response.status === 401 ? "unauthorized" : "unknown");

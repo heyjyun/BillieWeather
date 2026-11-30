@@ -25,8 +25,10 @@ describe("login without quick sign-in", () => {
     render(<I18nProvider initial="en"><Login onCreateAccount={() => {}} /></I18nProvider>);
     expect(screen.getByLabelText(MESSAGES.en.login.email)).toBeTruthy();
     expect(screen.getByLabelText(MESSAGES.en.login.password)).toBeTruthy();
-    const buttons = screen.getAllByRole("button").map((button) => button.textContent);
-    expect(buttons).toEqual([MESSAGES.en.login.submit, MESSAGES.en.login.createAccount, MESSAGES.en.login.forgot]);
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+    for (const name of [MESSAGES.en.login.submit, MESSAGES.en.login.createAccount, MESSAGES.en.login.forgot]) {
+      expect(screen.getByRole("button", {name})).toBeTruthy();
+    }
     expect(screen.queryByRole("group")).toBeNull();
     expect(document.body.innerHTML).not.toMatch(/quick|heyjyun|example@example\.com|hello@hello\.com/i);
   });

@@ -1,3 +1,4 @@
+import { AsyncButton, useOperation } from "./Interaction";
 // First run on a device: before anything is stored, the person names this device's local
 // database. The field starts with the device's own name (computer name, phone model), so
 // one tap on "Create" is enough; any other name works too.
@@ -11,7 +12,8 @@ export function NameDatabase({ onSave }: { onSave: (name: string) => Promise<voi
   const { m } = useI18n();
   const n = m.dbName;
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
+  const op = useOperation();
+  const busy = op.active !== null;
   const [error, setError] = useState(false);
   const edited = useRef(false);
 
@@ -27,13 +29,13 @@ export function NameDatabase({ onSave }: { onSave: (name: string) => Promise<voi
     event.preventDefault();
     const clean = normalizeDatabaseName(name);
     if (!clean) return;
-    setBusy(true);
+    if (!op.begin("save")) return;
     setError(false);
     try {
       await onSave(clean);
     } catch {
       setError(true);
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -61,7 +63,7 @@ export function NameDatabase({ onSave }: { onSave: (name: string) => Promise<voi
             <small id="db-name-help">{n.help}</small>
           </label>
           {error && <p className="bw-message bw-message-error" role="alert">{n.failed}</p>}
-          <button type="submit" className="bw-button bw-button-dark" disabled={busy || !normalizeDatabaseName(name)}>{busy ? n.creating : n.create}</button>
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || !normalizeDatabaseName(name)} pending={busy} loadingLabel={n.creating}>{n.create}</AsyncButton>
         </form>
       </div>
       <p className="bw-login-footer">{m.footer}</p>

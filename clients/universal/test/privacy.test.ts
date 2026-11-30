@@ -98,9 +98,15 @@ describe("data isolation", () => {
     expect(source.match(/fetch\(/g)?.length).toBe(1);
   });
 
-  it("the account service cannot see financial data: it imports nothing", () => {
+  it("the authentication deadline depends only on static interaction tokens", () => {
+    const source = readFileSync(join(ROOT, "src/services/deadline.ts"), "utf8");
+    expect(source.match(/^import .*$/gm)).toEqual(['import contract from "../../../../packages/design-tokens/src/interaction.json";']);
+    expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|\bfetch\s*\(|@billie\//);
+  });
+
+  it("the account service can only import the data-independent deadline helper", () => {
     const source = readFileSync(ACCOUNT, "utf8");
-    expect(source.match(/^import .*$/gm) ?? []).toEqual([]);
+    expect(source.match(/^import .*$/gm) ?? []).toEqual(['import { DeadlineExceeded, withDeadline } from "./deadline";']);
     expect(source).not.toMatch(/@billie\/|\bFinanceStore\b|\bTransaction\b|\bStatement\b|amountCents|merchantKey/);
     // Only the account and sign-out endpoints are ever called.
     expect([...source.matchAll(/request<[^>]*>\("([^"]+)"/g)].map((match) => match[1]).sort()).toEqual(["/account", "/account", "/session", "/session", "/session/revocations", "/sessions"]);
@@ -206,7 +212,7 @@ describe("data isolation", () => {
 
   it("registration sends only sign-up details, to the identity service, and sees no financial code", () => {
     const source = readFileSync(REGISTRATION, "utf8");
-    expect(source.match(/^import .*$/gm) ?? []).toEqual([]);
+    expect(source.match(/^import .*$/gm) ?? []).toEqual(['import { DeadlineExceeded, withDeadline } from "./deadline";']);
     expect(source).not.toMatch(/@billie\/|\bFinanceStore\b|\bTransaction\b|\bStatement\b|amountCents|merchantKey|sqlite|localStorage|sessionStorage/i);
     expect(source).toMatch(/const API = `\$\{IDENTITY_ORIGIN\}\/v1`/);
     expect(source.match(/fetch\(/g)?.length).toBe(1);
