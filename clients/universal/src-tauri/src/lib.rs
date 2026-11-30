@@ -102,6 +102,15 @@ pub fn run() {
         .plugin(tauri_plugin_billie_ocr::init())
         .invoke_handler(tauri::generate_handler![
             chatgpt::chatgpt_status,
+            chatgpt::chatgpt_begin_login,
+            chatgpt::chatgpt_cancel_login,
+            chatgpt::chatgpt_list_models,
+            chatgpt::chatgpt_select_model,
+            chatgpt::chatgpt_test,
+            chatgpt::chatgpt_stream,
+            chatgpt::chatgpt_cancel_stream,
+            chatgpt::chatgpt_switch_account,
+            chatgpt::chatgpt_disconnect,
             cloud_api::cloud_api_list,
             cloud_api::cloud_api_save_key,
             cloud_api::cloud_api_remove_key,
