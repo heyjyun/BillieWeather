@@ -152,8 +152,8 @@ export function AiPrivacySection({ load = fetchAiStatus }: { load?: typeof fetch
   const x = m.settingsHub.center.privacy;
   const status = useAiStatus(load);
   const rows: Array<[string, boolean]> = status ? [
-    [x.managed, status.preferences.managed_ai_enabled], [x.cloud, status.preferences.allow_cloud],
-    [x.localOnly, status.preferences.local_only], [x.readOnly, status.preferences.agent_read_only],
+    // Local-only and cloud-provider switches were retired with AI Connections (2026-11-30): public AI is managed only.
+    [x.managed, status.preferences.managed_ai_enabled], [x.readOnly, status.preferences.agent_read_only],
   ] : [];
   return (
     <section className="bw-panel" id="settings-ai-privacy" aria-labelledby="settings-ai-privacy-heading" data-ai-privacy>
