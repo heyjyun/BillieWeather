@@ -19,6 +19,7 @@ RUN gem install bundler -v 4.0.24 --no-document && bundle install --jobs 3
 COPY package.json yarn.lock .yarnrc.yml ./
 RUN yarn install --immutable
 COPY . .
+RUN mkdir -p log tmp/pids storage
 RUN DATABASE_URL=postgresql://127.0.0.1:1/billie_asset_build BILLIE_ASSET_BUILD=1 SECRET_KEY_BASE_DUMMY=1 \
     SPROCKETS_NO_EXPORT_CONCURRENT=1 bundle exec rails assets:precompile
 RUN rm -rf node_modules .yarn/cache tmp/cache services ops
