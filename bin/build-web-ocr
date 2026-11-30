@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Package the same pinned local OCR engine used by the universal application for the Rails origin.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ "${BILLIE_WEB_OCR_PREBUILT:-}" == "1" ]]; then
+  for asset in reader.js ocr/worker.min.js ocr/lang/{eng,chi_sim,chi_tra}.traineddata.gz ocr/core/tesseract-core-{lstm,simd-lstm,relaxedsimd-lstm}.wasm.js; do
+    test -s "public/finance-ocr/$asset"
+  done
+  exit 0
+fi
+cd clients/universal
+if [[ ! -x node_modules/.bin/vite ]]; then npm ci --no-audit --no-fund; fi
+unset TAURI_ENV_PLATFORM
+exec node_modules/.bin/vite build --config vite.rails-ocr.config.ts

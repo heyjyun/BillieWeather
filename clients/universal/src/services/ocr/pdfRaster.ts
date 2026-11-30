@@ -44,6 +44,7 @@ export async function findScannedPages(bytes: Uint8Array): Promise<ScannedPages>
 
 /** Renders the given pages to PNG, one at a time (memory), checking `signal` between pages. */
 export async function renderPages(bytes: Uint8Array, pages: readonly number[], signal?: AbortSignal): Promise<OcrImage[]> {
+  if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
   const task = await loadPdf(bytes);
   const images: OcrImage[] = [];
   try {
@@ -60,7 +61,15 @@ export async function renderPages(bytes: Uint8Array, pages: readonly number[], s
       const context = canvas.getContext("2d")!;
       context.fillStyle = "white";
       context.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: context, viewport, canvas } as never).promise;
+      const render = page.render({ canvasContext: context, viewport, canvas } as never);
+      const cancel = () => render.cancel();
+      signal?.addEventListener("abort", cancel, { once: true });
+      if (signal?.aborted) cancel();
+      try {
+        await render.promise;
+      } finally {
+        signal?.removeEventListener("abort", cancel);
+      }
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       canvas.width = 0; // release the pixels before the next page
       canvas.height = 0;

@@ -32,6 +32,8 @@
 
 # Ignore assets.
 /node_modules/
+/clients/universal/node_modules/
+/public/finance-ocr/
 /app/assets/builds/*
 !/app/assets/builds/.keep
 /public/assets

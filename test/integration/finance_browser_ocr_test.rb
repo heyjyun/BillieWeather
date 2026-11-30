@@ -1,0 +1,52 @@
+require "test_helper"
+
+class FinanceBrowserOcrTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup do
+    @user = create(:onboarded_user, usage_region: "US")
+    sign_in @user
+  end
+
+  test "local readers submit only reviewed text and preserve separate original-file imports" do
+    [finance_receipts_path, finance_statements_path].each do |url|
+      get url
+      assert_response :success
+      assert_select 'form[data-browser-ocr] input[type=file]:not([name])', count: 1
+      assert_select 'form[data-browser-ocr] input[type=file][name]', count: 0
+      assert_select 'form[data-browser-ocr] button[type=submit][disabled]', count: 1
+      assert_select 'details input[type=file][name]'
+    end
+
+    doc = {text: "SYNTHETIC COFFEE\n11/24/2026\n2 x Tea 4.50 9.00\nSUBTOTAL $9.00\nTAX $1.25\nTOTAL $10.25\nCASH",
+      checksum: "a" * 64, filename: "synthetic.png"}
+    2.times { post finance_receipts_path, params: {browser_document: doc} }
+    receipt = @user.finance_receipts.sole
+    assert_redirected_to finance_receipt_path(receipt)
+    assert_equal BigDecimal("10.25"), receipt.total
+    refute receipt.file.attached?
+    assert_equal "2", receipt.extraction.fetch("lineItems").first.fetch("quantity")
+  end
+
+  test "Rails filters the document envelope and persisted OCR SQL bind values" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    %w[browser_document ocr_text extraction].each do |attribute|
+      assert_equal "[FILTERED]", filter.filter_param(attribute, "synthetic OCR canary")
+    end
+    filter = ActiveSupport::ParameterFilter.new(Finance::Receipt.filter_attributes)
+    %w[ocr_text extraction].each { |attribute| assert_equal "[FILTERED]", filter.filter_param(attribute, "synthetic OCR canary") }
+  end
+
+  test "recognized statement text can only create an owner-scoped draft for review" do
+    doc = {text: "2026-11-24 Synthetic Coffee -10.25", filename: "synthetic.pdf", checksum: "b" * 64}
+    post finance_statements_path, params: {browser_document: doc}
+    draft = @user.finance_statement_drafts.sole
+    assert_redirected_to finance_statement_draft_path(draft)
+    assert_equal "Synthetic Coffee", draft.rows.first.fetch("description")
+    assert_equal "-10.25", draft.rows.first.fetch("amount")
+    assert_empty @user.finance_transactions
+    post finance_statements_path, params: {browser_document: doc.merge(checksum: "invalid")}
+    assert_response :unprocessable_entity
+    assert_equal 1, @user.finance_statement_drafts.count
+  end
+end

@@ -19,7 +19,7 @@ function loadPdfjs() {
   return pdfjs;
 }
 
-export async function readPdfPages(bytes: Uint8Array): Promise<string[]> {
+export async function readPdfPages(bytes: Uint8Array, signal?: AbortSignal): Promise<string[]> {
   let lib: Awaited<ReturnType<typeof loadPdfjs>>;
   try {
     lib = await loadPdfjs();
@@ -27,6 +27,7 @@ export async function readPdfPages(bytes: Uint8Array): Promise<string[]> {
     pdfjs = undefined; // try again next time
     throw new ImportError("pdf_unreadable");
   }
+  if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
   const { getDocument, VerbosityLevel } = lib;
   const task = getDocument({
     data: bytes.slice(), // pdf.js takes ownership of the buffer
@@ -36,6 +37,8 @@ export async function readPdfPages(bytes: Uint8Array): Promise<string[]> {
     stopAtErrors: false,
     verbosity: VerbosityLevel.ERRORS, // pdf.js would otherwise log font and parsing notices
   });
+  const abort = () => { void task.destroy().catch(() => {}); };
+  signal?.addEventListener("abort", abort, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new ImportError("pdf_timeout")), PDF_TIMEOUT_MS);
@@ -43,13 +46,15 @@ export async function readPdfPages(bytes: Uint8Array): Promise<string[]> {
   try {
     return await Promise.race([readAll(), timeout]);
   } catch (error) {
+    if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
     if (error instanceof ImportError) throw error;
     // Do not show file contents or parser internals.
     if ((error as { name?: string } | null)?.name === "PasswordException") throw new ImportError("pdf_encrypted");
     throw new ImportError("pdf_unreadable");
   } finally {
     clearTimeout(timer);
-    void task.destroy();
+    signal?.removeEventListener("abort", abort);
+    if (!signal?.aborted) void task.destroy();
   }
 
   async function readAll(): Promise<string[]> {

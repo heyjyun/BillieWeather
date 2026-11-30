@@ -1,6 +1,15 @@
 FROM node:24.15.0-bookworm-slim AS assets
 RUN npm install --global --force @yarnpkg/cli-dist@4.2.2
 
+FROM assets AS browser_ocr
+WORKDIR /src
+COPY clients/universal/package*.json clients/universal/
+RUN cd clients/universal && npm ci --no-audit --no-fund
+COPY packages packages
+COPY clients/universal clients/universal
+COPY bin/build-web-ocr bin/build-web-ocr
+RUN bin/build-web-ocr
+
 FROM ruby:4.0.3-slim-bookworm AS base
 WORKDIR /app
 ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_WITHOUT=development:test \
@@ -19,9 +28,10 @@ RUN gem install bundler -v 4.0.24 --no-document && bundle install --jobs 3
 COPY package.json yarn.lock .yarnrc.yml ./
 RUN yarn install --immutable
 COPY . .
+COPY --from=browser_ocr /src/public/finance-ocr public/finance-ocr
 RUN mkdir -p log tmp/pids storage
 RUN DATABASE_URL=postgresql://127.0.0.1:1/billie_asset_build BILLIE_ASSET_BUILD=1 SECRET_KEY_BASE_DUMMY=1 \
-    SPROCKETS_NO_EXPORT_CONCURRENT=1 bundle exec rails assets:precompile
+    BILLIE_WEB_OCR_PREBUILT=1 SPROCKETS_NO_EXPORT_CONCURRENT=1 bundle exec rails assets:precompile
 RUN rm -rf node_modules .yarn/cache tmp/cache services ops
 
 FROM base

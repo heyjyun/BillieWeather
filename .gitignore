@@ -24,6 +24,7 @@
 !/tmp/storage/.keep
 
 /public/assets
+/public/finance-ocr
 
 # Ignore master key for decrypting credentials and more.
 /config/master.key
