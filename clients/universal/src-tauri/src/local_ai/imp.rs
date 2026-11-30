@@ -1,5 +1,6 @@
 //! Detection, model listing, connection tests and streaming for local agents and local models.
 use super::cli::{self, CliRun, Dialect, Scratch};
+use super::sandbox::{self, SandboxConfig};
 use super::common::{
     chat_stream, gate, list_models, normalize_endpoint, parse_input, test_messages, AiError, AiResult, ChatTarget, DeltaSink, Env, Keychain, Message, Model, Requests, Secrets, Settings,
     StreamResult, PROBE_TIMEOUT, STREAM_TIMEOUT, TEST_INSTRUCTIONS, TEST_TIMEOUT,
@@ -15,6 +16,7 @@ pub const DELTA_EVENT: &str = "local_ai://delta";
 
 const CLAUDE_TERMS: &str = "code.claude.com/docs/en/legal-and-compliance";
 const CODEX_TERMS: &str = "learn.chatgpt.com/docs/non-interactive-mode, learn.chatgpt.com/docs/app-server";
+const SANDBOX_NOTE: &str = "It runs under a macOS sandbox that can read only system folders, its own install and config folders and an empty scratch folder (never BillieWeather data, the Keychain files, Documents, Desktop or Downloads), and can reach only HTTPS.";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Local {
@@ -100,13 +102,14 @@ pub struct Runtime {
     pub cloud: Box<dyn Secrets>,
     pub local: Box<dyn Secrets>,
     pub settings: Settings,
+    pub sandbox: SandboxConfig,
 }
 
 impl Runtime {
     pub fn from_env(env: &Env) -> Runtime {
         let cloud: Keychain = env.cloud_secrets();
         let local: Keychain = env.local_secrets();
-        Runtime { dirs: cli::candidate_dirs(), applications: PathBuf::from("/Applications"), cloud: Box::new(cloud), local: Box::new(local), settings: env.settings() }
+        Runtime { dirs: cli::candidate_dirs(), applications: PathBuf::from("/Applications"), cloud: Box::new(cloud), local: Box::new(local), settings: env.settings(), sandbox: SandboxConfig::for_app(&env.config_dir) }
     }
 
     fn binary(&self, name: &str) -> Option<PathBuf> {
@@ -119,6 +122,16 @@ impl Runtime {
 
     fn anthropic_key(&self) -> Option<String> {
         self.cloud.get("anthropic").ok().flatten()
+    }
+
+    /// Codex's own config folder (its sign-in lives there), which its sandbox may use.
+    fn codex_home(&self) -> PathBuf {
+        std::env::var_os("CODEX_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| self.sandbox.home.join(".codex"))
+    }
+
+    /// The sandbox must demonstrably work before a CLI agent may run.
+    pub async fn sandbox_check(&self) -> Result<(), String> {
+        sandbox::self_check(&self.sandbox, None).await
     }
 
     /// The base URL to use: the caller's (loopback only), the saved one (OpenClaw), or the default.
@@ -138,9 +151,10 @@ impl Runtime {
 // ─── Detection ───────────────────────────────────────────────────────────────────────────────
 
 pub async fn detect_all(runtime: &Runtime) -> Vec<LocalProvider> {
+    let check = runtime.sandbox_check().await;
     let (a, b, c, d, e, f) = tokio::join!(
-        detect(runtime, Local::ClaudeCode),
-        detect(runtime, Local::Codex),
+        detect_claude(runtime.binary("claude"), runtime.anthropic_key().is_some(), &check),
+        detect_codex(runtime.binary("codex"), &check),
         detect(runtime, Local::Ollama),
         detect(runtime, Local::Mlx),
         detect(runtime, Local::LmStudio),
@@ -151,8 +165,8 @@ pub async fn detect_all(runtime: &Runtime) -> Vec<LocalProvider> {
 
 pub async fn detect(runtime: &Runtime, kind: Local) -> LocalProvider {
     match kind {
-        Local::ClaudeCode => detect_claude(runtime.binary("claude"), runtime.anthropic_key().is_some()).await,
-        Local::Codex => detect_codex(runtime.binary("codex")).await,
+        Local::ClaudeCode => detect_claude(runtime.binary("claude"), runtime.anthropic_key().is_some(), &runtime.sandbox_check().await).await,
+        Local::Codex => detect_codex(runtime.binary("codex"), &runtime.sandbox_check().await).await,
         _ => {
             let base = runtime.base(kind, None).unwrap_or_else(|_| kind.default_base().unwrap_or_default().to_string());
             let installed = match kind {
@@ -177,7 +191,7 @@ pub async fn detect(runtime: &Runtime, kind: Local) -> LocalProvider {
     }
 }
 
-pub async fn detect_claude(program: Option<PathBuf>, has_api_key: bool) -> LocalProvider {
+pub async fn detect_claude(program: Option<PathBuf>, has_api_key: bool, sandbox: &Result<(), String>) -> LocalProvider {
     let Some(program) = program else {
         return LocalProvider { id: "claude_code", installed: false, execution: "unavailable", state: "not_installed", reason: Some("Claude Code is not installed on this Mac.".into()), ..Default::default() };
     };
@@ -187,8 +201,10 @@ pub async fn detect_claude(program: Option<PathBuf>, has_api_key: bool) -> Local
     if has_api_key {
         methods.push("anthropic_api_key".into());
     }
-    let (execution, reason) = if has_api_key {
-        ("available", format!("Runs `claude --bare -p` with no tools, using your own Anthropic API key from Cloud APIs. Claude.ai sign-in and plan credentials are never used ({CLAUDE_TERMS})."))
+    let (execution, reason) = if let Err(problem) = sandbox {
+        ("detection_only", format!("{problem} Claude Code runs here only inside that sandbox."))
+    } else if has_api_key {
+        ("available", format!("Runs `claude --bare -p` with no tools, using your own Anthropic API key from Cloud APIs. Claude.ai sign-in and plan credentials are never used ({CLAUDE_TERMS}). {SANDBOX_NOTE}"))
     } else {
         ("detection_only", format!("Anthropic does not permit third-party apps to route requests through Claude subscription credentials ({CLAUDE_TERMS}). Add your Anthropic API key under Cloud APIs to run Claude Code with that key."))
     };
@@ -206,15 +222,17 @@ pub async fn detect_claude(program: Option<PathBuf>, has_api_key: bool) -> Local
     }
 }
 
-pub async fn detect_codex(program: Option<PathBuf>) -> LocalProvider {
+pub async fn detect_codex(program: Option<PathBuf>, sandbox: &Result<(), String>) -> LocalProvider {
     let Some(program) = program else {
         return LocalProvider { id: "codex", installed: false, execution: "unavailable", state: "not_installed", reason: Some("Codex CLI is not installed on this Mac.".into()), ..Default::default() };
     };
-    let (version, auth) = tokio::join!(cli::version(&program), cli::probe(&program, &["login", "status"], PROBE_TIMEOUT));
+    let (version, auth, features) = tokio::join!(cli::version(&program), cli::probe(&program, &["login", "status"], PROBE_TIMEOUT), codex_features(&program));
     let auth = auth.map(|(ok, text)| cli::parse_codex_auth(ok, &text)).unwrap_or(cli::CliAuth { state: "unknown", methods: vec![] });
-    let (execution, reason) = match auth.state {
-        "signed_in" => ("available", format!("Runs your own Codex CLI on this Mac with its own sign-in (`codex exec --json`, read-only sandbox, ephemeral, empty scratch folder, tools disabled). BillieWeather never reads its credentials. Local personal integrations are a documented use; not for hosted or commercial services ({CODEX_TERMS}).")),
-        "signed_out" => ("detection_only", "Codex is not signed in. Run `codex login` in Terminal, then detect again.".to_string()),
+    let (execution, reason) = match (auth.state, sandbox, codex_missing_switches(&features)) {
+        (_, Err(problem), _) => ("detection_only", format!("{problem} Codex runs here only inside that sandbox.")),
+        (_, _, Some(missing)) => ("detection_only", format!("This Codex version cannot switch off {missing}, so BillieWeather does not run it.")),
+        ("signed_in", Ok(()), None) => ("available", format!("Runs your own Codex CLI on this Mac with its own sign-in (`codex exec --json`, read-only, ephemeral, empty scratch folder, its shell, browser, computer use, apps and plugins switched off). BillieWeather never reads its credentials. {SANDBOX_NOTE} Local personal integrations are a documented use; not for hosted or commercial services ({CODEX_TERMS}).")),
+        ("signed_out", _, _) => ("detection_only", "Codex is not signed in. Run `codex login` in Terminal, then detect again.".to_string()),
         _ => ("detection_only", "Codex did not report its sign-in status in time. Detect again.".to_string()),
     };
     LocalProvider {
@@ -311,6 +329,16 @@ pub async fn detect_server(kind: Local, base: &str, installed: bool, token: Opti
     found
 }
 
+async fn codex_features(program: &Path) -> Vec<String> {
+    cli::probe(program, &["features", "list"], PROBE_TIMEOUT).await.map(|(_, text)| cli::parse_codex_features(&text)).unwrap_or_default()
+}
+
+/// The required switches this Codex version does not know, if any.
+fn codex_missing_switches(known: &[String]) -> Option<String> {
+    let missing: Vec<&str> = cli::CODEX_REQUIRED_OFF.iter().copied().filter(|f| !known.iter().any(|k| k == f)).collect();
+    (!missing.is_empty()).then(|| missing.join(", "))
+}
+
 fn cli_models(kind: Local) -> Vec<Model> {
     match kind {
         Local::ClaudeCode => vec![Model::new("default", "Claude Code default"), Model::new("sonnet", "Sonnet (latest)"), Model::new("opus", "Opus (latest)"), Model::new("haiku", "Haiku (latest)")],
@@ -345,16 +373,27 @@ pub async fn stream(runtime: &Runtime, kind: Local, model: &str, instructions: &
         Local::ClaudeCode => {
             let program = runtime.binary("claude").ok_or_else(|| AiError::new("provider_unavailable", "Claude Code is not installed"))?;
             let key = runtime.anthropic_key().ok_or_else(|| AiError::new("not_eligible", "Claude Code runs here only with your Anthropic API key (Cloud APIs); a Claude.ai sign-in cannot be used by other apps"))?;
+            runtime.sandbox_check().await.map_err(|problem| AiError::new("not_eligible", problem))?;
             let scratch = Scratch::new()?;
-            let (home, work) = (scratch.0.join("home"), scratch.0.join("work"));
-            for dir in [&home, &work] {
+            let (home, work, tmp) = (scratch.0.join("home"), scratch.0.join("work"), scratch.0.join("tmp"));
+            for dir in [&home, &work, &tmp] {
                 std::fs::create_dir(dir).map_err(|_| AiError::new("unknown", "no scratch folder"))?;
             }
             let system = scratch.0.join("system.txt");
             write_private(&system, if instructions.trim().is_empty() { "You are a helpful assistant." } else { instructions })?;
+            let profile = sandbox::profile(&runtime.sandbox, &program, None, &scratch.0)?;
+            let tmp_text = tmp.to_string_lossy().into_owned();
             let spec = CliRun {
                 args: cli::claude_args(model, &system),
-                env: vec![("ANTHROPIC_API_KEY".into(), key.clone()), ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC".into(), "1".into()), ("DISABLE_AUTOUPDATER".into(), "1".into())],
+                env: vec![
+                    ("ANTHROPIC_API_KEY".into(), key.clone()),
+                    ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC".into(), "1".into()),
+                    ("DISABLE_AUTOUPDATER".into(), "1".into()),
+                    // Claude Code otherwise writes to /tmp/claude-<uid>, which the sandbox does not allow.
+                    ("CLAUDE_CODE_TMPDIR".into(), tmp_text.clone()),
+                    ("TMPDIR".into(), tmp_text),
+                ],
+                sandbox: Some((runtime.sandbox.clone(), profile)),
                 home,
                 cwd: work,
                 stdin: cli::transcript(messages),
@@ -368,15 +407,23 @@ pub async fn stream(runtime: &Runtime, kind: Local, model: &str, instructions: &
         }
         Local::Codex => {
             let program = runtime.binary("codex").ok_or_else(|| AiError::new("provider_unavailable", "Codex CLI is not installed"))?;
-            let features = cli::probe(&program, &["features", "list"], PROBE_TIMEOUT).await.map(|(_, text)| cli::parse_codex_features(&text)).unwrap_or_default();
-            let scratch = Scratch::new()?;
-            let home = std::env::var_os("HOME").map(PathBuf::from).ok_or_else(|| AiError::code("unknown"))?;
-            let mut env = Vec::new();
-            if let Ok(codex_home) = std::env::var("CODEX_HOME") {
-                env.push(("CODEX_HOME".to_string(), codex_home));
+            runtime.sandbox_check().await.map_err(|problem| AiError::new("not_eligible", problem))?;
+            let features = codex_features(&program).await;
+            if let Some(missing) = codex_missing_switches(&features) {
+                return Err(AiError::new("not_eligible", format!("this Codex version cannot switch off {missing}")));
             }
+            let scratch = Scratch::new()?;
+            let tmp = scratch.0.join("tmp");
+            std::fs::create_dir(&tmp).map_err(|_| AiError::new("unknown", "no scratch folder"))?;
+            let home = runtime.sandbox.home.clone();
+            let codex_home = runtime.codex_home();
+            let mut env = vec![("TMPDIR".to_string(), tmp.to_string_lossy().into_owned())];
+            if std::env::var_os("CODEX_HOME").is_some() {
+                env.push(("CODEX_HOME".to_string(), codex_home.to_string_lossy().into_owned()));
+            }
+            let profile = sandbox::profile(&runtime.sandbox, &program, Some(&codex_home), &scratch.0)?;
             let prompt = if instructions.trim().is_empty() { cli::transcript(messages) } else { format!("<instructions>\n{instructions}\n</instructions>\n\n{}", cli::transcript(messages)) };
-            let spec = CliRun { args: cli::codex_args(model, &scratch.0, &features), env, home, cwd: scratch.0.clone(), stdin: prompt, dialect: Dialect::Codex, secret: None, program };
+            let spec = CliRun { args: cli::codex_args(model, &scratch.0, &features), env, home, cwd: scratch.0.clone(), stdin: prompt, dialect: Dialect::Codex, secret: None, sandbox: Some((runtime.sandbox.clone(), profile)), program };
             let result = cli::run(spec, signal, deadline, on_delta).await;
             drop(scratch);
             result
