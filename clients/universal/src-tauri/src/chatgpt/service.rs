@@ -531,6 +531,10 @@ impl Service {
 
     /// Streams one answer. Succeeds only on `response.completed`; deltas go out as chatgpt://delta.
     pub async fn stream(&self, request_id: &str, model: &str, instructions: &str, input: &[Message], timeout: Option<std::time::Duration>) -> Result<StreamResult, AiError> {
+        // Nothing that looks like an account number or a credential leaves the device.
+        if crate::ai_privacy::sensitive(instructions) || input.iter().any(|m| crate::ai_privacy::sensitive(&m.content)) {
+            return Err(AiError::detail("consent_required", crate::ai_privacy::SENSITIVE_DETAIL));
+        }
         let key = self.active_key()?;
         if !self.meta(&key).is_some_and(|m| m.plan_usage_granted) {
             return Err(AiError::detail("permission_denied", "plan usage (chatgpt.tokens.use.direct) was not granted"));
