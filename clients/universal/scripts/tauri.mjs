@@ -124,6 +124,23 @@ export function developmentIdentity(command, variant) {
   return { identifier: "com.billieweather.client.dev", productName: "BillieWeather Dev", plugins: { "deep-link": { desktop: { schemes: ["billieweather-dev"] }, mobile: [{ scheme: ["billieweather-dev"], appLink: false }] } } };
 }
 
+/**
+ * Developer-only AI Connections (docs/architecture/ai-architecture-v2.md §4): the Dev app gets Cargo feature
+ * `developer-ai` and VITE_BILLIE_DEVELOPER_AI=1; Stable never does, and an inherited flag is overwritten.
+ */
+export function developerAi(variant) {
+  return variant === "dev"
+    ? { args: ["--features", "developer-ai"], env: { VITE_BILLIE_DEVELOPER_AI: "1" } }
+    : { args: [], env: { VITE_BILLIE_DEVELOPER_AI: "" } };
+}
+
+/** A Stable run must not switch the feature on by hand (`--features developer-ai`, `-f developer-ai`). */
+export function assertNoDeveloperAi(variant, args) {
+  if (variant === "dev") return;
+  const named = args.some((arg, i) => /developer-ai/.test(arg) && (i > 0 && ["--features", "-f"].includes(args[i - 1]) || /^(--features=|-f)/.test(arg)));
+  if (named || args.includes("--all-features")) throw new Error("Refusing to build BillieWeather Stable with the developer-ai feature (Dev app only).");
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const origin = apiOrigin(process.env.BILLIE_API_URL);
   const identity = identityOrigin(process.env.BILLIE_IDENTITY_URL);
@@ -134,6 +151,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     assertVariantOrigins(variant, origins);
     assertReleaseOrigins(process.argv[2], origins, variant === "dev");
     assertStableBuild(variant, process.argv[2], origins, process.env);
+    assertNoDeveloperAi(variant, process.argv.slice(3));
   } catch (error) {
     console.error(`\n${error.message}\n`);
     process.exit(1);
@@ -148,10 +166,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const capabilities = variant === "stable" ? { capabilities: ["default"] } : {};
   const stableBuild = variant === "stable" && process.argv[2] === "build" ? { build: { devUrl: null } } : {};
   writeFileSync(overridePath, JSON.stringify({ ...developmentIdentity(process.argv[2], variant), ...stableBuild, ...(process.argv[2] === "build" ? { bundle: bundleVersion(commitCount(root)) } : {}), app: { ...(developmentIdentity(process.argv[2], variant).identifier ? { windows: base.app.windows.map((window) => ({ ...window, title: "BillieWeather Dev" })) } : {}), security: { ...capabilities, csp: cspWithOrigin(base.app.security.csp, origin, identity) } } }, null, 2) + "\n");
-  const result = spawnSync("npx", ["tauri", ...process.argv.slice(2), "--config", overridePath], {
+  const developer = developerAi(variant);
+  const result = spawnSync("npx", ["tauri", ...process.argv.slice(2), ...developer.args, "--config", overridePath], {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, BILLIE_SOURCE_REVISION: revision, VITE_BILLIE_API_URL: origin, VITE_BILLIE_IDENTITY_URL: identity },
+    env: { ...process.env, ...developer.env, BILLIE_SOURCE_REVISION: revision, VITE_BILLIE_API_URL: origin, VITE_BILLIE_IDENTITY_URL: identity },
   });
   process.exit(result.status ?? 1);
 }
