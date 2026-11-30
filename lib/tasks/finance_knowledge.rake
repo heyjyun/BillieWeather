@@ -1,9 +1,7 @@
 namespace :finance do
   desc "Resume pending evaluations and expire personal knowledge in bounded batches"
   task knowledge_maintenance: :environment do
-    User.where("finance_knowledge_version > 0").find_each(batch_size: 50) do |user|
-      user.with_lock { Finance::Knowledge.maintain(user, limit: 100) }
-    end
+    puts JSON.generate(processed_books: Finance::LearningQueue.tick, managed_nominations: Finance::CloudLearning.tick)
   end
 
   desc "Export evaluated synthetic classifications and timing as JSON to stdout"

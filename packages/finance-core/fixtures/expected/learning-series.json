@@ -1,0 +1,71 @@
+{
+  "dataset": "synthetic-forecast-v1",
+  "unit": "USD cents; bias = baseline minus actual",
+  "months": [
+    {
+      "month": "2025-01",
+      "actual": 40600,
+      "baseline": 40000
+    },
+    {
+      "month": "2025-02",
+      "actual": 40360,
+      "baseline": 40600
+    },
+    {
+      "month": "2025-03",
+      "actual": 40720,
+      "baseline": 40360
+    },
+    {
+      "month": "2025-04",
+      "actual": 40840,
+      "baseline": 40720
+    },
+    {
+      "month": "2025-05",
+      "actual": 41320,
+      "baseline": 40840
+    },
+    {
+      "month": "2025-06",
+      "actual": 41200,
+      "baseline": 41320
+    },
+    {
+      "month": "2025-07",
+      "actual": 41740,
+      "baseline": 41200
+    },
+    {
+      "month": "2025-08",
+      "actual": 41920,
+      "baseline": 41740
+    },
+    {
+      "month": "2025-09",
+      "actual": 41860,
+      "baseline": 41920
+    },
+    {
+      "month": "2025-10",
+      "actual": 42160,
+      "baseline": 41860
+    },
+    {
+      "month": "2025-11",
+      "actual": 42580,
+      "baseline": 42160
+    },
+    {
+      "month": "2025-12",
+      "actual": 42640,
+      "baseline": 42580
+    }
+  ],
+  "metrics": {
+    "mae_minor": 290,
+    "bias_minor": -220,
+    "observations": 12
+  }
+}

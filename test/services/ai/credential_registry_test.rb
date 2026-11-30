@@ -36,9 +36,13 @@ class Ai::CredentialRegistryTest < ActiveSupport::TestCase
         assert_equal "synthetic-credential-not-for-inference", row.api_key
         %w[S1 S2].each { |tier| assign(tier, first[:id]) }
         assign("S3", second[:id])
-        %w[categorize insights].each { |task| assert_equal first[:id], Ai::Router.candidates(@developer, task).sole.connection.id }
-        assert_equal second[:id], Ai::Router.candidates(@developer, "agent").sole.connection.id
-        target = Ai::Router.candidates(@developer, "insights").sole
+        %w[categorize insights].each { |task| assert_equal first[:id], Registry.override(@developer, task).sole.connection.id }
+        assert_equal second[:id], Registry.override(@developer, "agent").sole.connection.id
+        with_managed do
+          assert Ai::Router.candidates(@developer, "insights").all?(&:managed?)
+          assert_equal ["openai"], Ai::Router.candidates(@developer, "insights").map(&:processor)
+        end
+        target = Registry.override(@developer, "insights").sole
         assert_raises(Ai::Error) { Registry.check_override!(@developer, Ai::Preference.for(@developer), target,
           proposed: {tokens: 1, cost_micros: 1}, now: Time.current) }
         assert_raises(Ai::Error) { Registry.records(@other) }
@@ -50,6 +54,21 @@ class Ai::CredentialRegistryTest < ActiveSupport::TestCase
         assert_nil Ai::Connection.find(second[:id]).api_key
         refute Ai::Preference.for(@developer).baie_layers["S3"]["enabled"]
         assert_empty @developer.ai_usage_events
+      end
+    end
+  end
+
+  test "a Development route requires an explicitly positive spend and token allowance" do
+    with_managed do
+      target = Ai::Router.candidates(@developer, "insights").sole
+      stub_method(Ai::Managed, :development_infrastructure?, true) do
+        with_managed_env("BILLIE_DEV_AI_LIVE" => "1", "BILLIE_DEVELOPMENT_OPENAI_API_KEY" => "fixture",
+          "BILLIE_DEVELOPMENT_OPENAI_MODEL" => "managed-model") do
+          pref = Ai::Preference.for(@developer)
+          assert_equal :blocked_by_policy, assert_raises(Ai::Error) { Ai::Policy.check!(@developer, pref, target) }.code
+          pref.update!(monthly_spend_limit_micros: 1000, monthly_token_limit: 1000)
+          assert Ai::Policy.check!(@developer, pref, target)
+        end
       end
     end
   end

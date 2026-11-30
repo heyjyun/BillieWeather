@@ -1,6 +1,7 @@
 -- Apply within the owner's reviewed transaction after the database marker is verified.
 -- dev_roles.py grants the reviewed Rails table inventory and its owned sequences first.
 -- The two immutable audit models allow erasure with the user's data. FX stores preserve history.
+REVOKE UPDATE ON public.finance_knowledge_revisions FROM billie_rails_runtime;
 REVOKE UPDATE ON public.finance_audit_events, public.finance_local_database_audits FROM billie_rails_runtime;
 REVOKE UPDATE, DELETE ON public.finance_fx_snapshots FROM billie_rails_runtime;
 REVOKE DELETE ON public.finance_fx_sync_states FROM billie_rails_runtime;

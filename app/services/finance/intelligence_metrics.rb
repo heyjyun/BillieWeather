@@ -11,6 +11,7 @@ module Finance
       simulations = observed.where(simulated: true)
       attempts = observed.where(simulated: false)
       heads = Knowledge.heads(user)
+      queue = LearningQueue.find_by(user_id: user.id)
       states = heads.group(:state).count
       distribution = attempts.group(:task).sum(:provider_attempts).each_with_object(Hash.new(0)) do |(task, calls), counts|
         counts[Ai::Router.tier(task) || "Unassigned"] += calls
@@ -34,7 +35,8 @@ module Finance
         quality: {"Active validated rules" => states.fetch("active", 0), "Population accuracy" => nil,
           "Merchant recognition accuracy" => nil, "Transfer detection accuracy" => nil, "Rule precision and recall" => nil,
           "Revisions revoked by evaluation" => Knowledge.history(user).where(source: "evaluation", state: "revoked").count},
-        learning: {"Knowledge version" => user.finance_knowledge_version, "Engine version" => Knowledge::ENGINE_VERSION}.merge(states),
+        learning: {"Last worker check (UTC)" => queue&.checked_at&.utc&.iso8601, "Worker retries" => queue&.failures,
+          "Processed knowledge version" => queue&.processed_version, "Knowledge version" => user.finance_knowledge_version, "Engine version" => Knowledge::ENGINE_VERSION}.merge(states),
         usage: {"Simulated attempts this month" => simulations.sum(:provider_attempts), "Live attempts this month" => total, "Provider attempts today" => today.sum(:provider_attempts), "Estimated avoided API cost" => nil,
           "Reported input tokens" => reported_sum(estimates, :input_tokens), "Reported output tokens" => reported_sum(estimates, :output_tokens),
           "Estimated cost (USD micros)" => estimated_cost(estimates), "Provider-invoiced cost" => nil,

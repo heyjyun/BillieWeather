@@ -36,21 +36,33 @@ module Ai
 
     # Every managed target for a task, primary first; empty when BillieWeather AI is not configured.
     def candidates(user, task)
-      override = CredentialRegistry.override(user, task)
-      return override if override
       return [] unless CredentialRegistry.live_enabled?
       plan = Subscription.for(user).effective_plan
-      order = Managed.order(task)
+      order = Managed.configured_order(task)
       preferred = plan.preferred_provider(task)
-      order = [preferred] + (order - [preferred]) if preferred && order.include?(preferred)
-      order.flat_map do |key|
+      return [] if preferred && !order.include?(preferred)
+      order = [preferred] + (order - [preferred]) if preferred
+      fallback = Managed.fallback_authorized?
+      order = order.first(1) unless fallback
+      order.select { |key| Managed.provider_configured?(key, tier(task)) }.flat_map do |key|
         model = plan.model_for(task, provider: key)
         models = [model]
-        if key == "gemini" && task == Tasks::CATEGORIZE && model == "gemini-decision-1"
+        if fallback && key == "gemini" && task == Tasks::CATEGORIZE && model == "gemini-decision-1"
           models << ENV["BILLIE_AI_GEMINI_S1_FALLBACK_MODEL"].presence
         end
         models.compact.uniq.map { |id| Target.new(processor: key, model: id, tier: tier(task)) }
       end
+    end
+
+    # Only the explicit Dev verification controller may supply a personal target.
+    # Ordinary product traffic and background work always start with managed candidates.
+    def execution_targets(user, task, target = nil)
+      choices = if target.is_a?(CredentialRegistry::DevelopmentTarget)
+        Array(CredentialRegistry.override(user, task))
+      else
+        candidates(user, task)
+      end
+      target ? choices.select { |candidate| candidate.same_connection?(target) } : choices
     end
 
     # The first target that policy allows, without calling anything (for "is AI available?").

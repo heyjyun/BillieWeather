@@ -35,9 +35,11 @@ module Ai
     def provider(key) = BY_KEY.fetch(key.to_s)
     def provider?(key) = BY_KEY.key?(key.to_s)
 
+    def development_infrastructure? = Rails.env.development? || (Rails.env.production? && ENV["BILLIE_DB_ENV"] == "development")
+
     def server_credentials
       return {} if Rails.env.test?
-      return Rails.application.credentials unless Rails.env.development?
+      return Rails.application.credentials unless development_infrastructure?
       # A shared legacy credentials.yml.enc can also contain Production configuration.
       # Development reads only a separately provisioned environment-specific file.
       store = Rails.application.credentials
@@ -47,7 +49,7 @@ module Ai
     # One server setting of one provider: encrypted credentials first, then ENV.
     def credential(key, name)
       variable = "#{key.to_s.upcase}_#{name.to_s.upcase}"
-      variable = "BILLIE_DEVELOPMENT_#{variable}" if Rails.env.development?
+      variable = "BILLIE_DEVELOPMENT_#{variable}" if development_infrastructure?
       server_credentials.dig(key.to_sym, name.to_sym).to_s.strip.presence || ENV[variable].to_s.strip
     end
 
@@ -77,8 +79,12 @@ module Ai
     end
 
     # The configured providers for a task, in the internal fallback order.
+    def fallback_authorized? = ENV["BILLIE_AI_ALLOW_FALLBACK"] == "1"
+    def configured_order(task) = task_order(task) || general_order || DEFAULT_ORDER
+
     def order(task = nil)
-      listed = task_order(task) || general_order || DEFAULT_ORDER
+      listed = configured_order(task)
+      listed = listed.first(1) unless fallback_authorized?
       listed.select { |key| provider_configured?(key, Router.tier(task)) }
     end
 
@@ -97,8 +103,8 @@ module Ai
 
     # "openai, anthropic" or an array: known provider keys, in order, without duplicates. nil when empty.
     def parse_list(value)
-      list = (value.is_a?(Array) ? value : value.to_s.split(/[\s,]+/)).map { |key| key.to_s.strip.downcase }.select { |key| provider?(key) }.uniq
-      list.presence
+      return if value.blank?
+      (value.is_a?(Array) ? value : value.to_s.split(/[\s,]+/)).map { |key| key.to_s.strip.downcase }.uniq
     end
 
     def tier_model(provider, task)

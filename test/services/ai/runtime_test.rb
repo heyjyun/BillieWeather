@@ -106,6 +106,15 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal ["managed", "ok", 10, 5, true], [event.route, event.status, event.input_tokens, event.output_tokens, event.billable_to_billieweather]
   end
 
+  test "an absent primary or an unavailable first model cannot silently change the processor" do
+    with_providers(openai: "primary", anthropic: "secondary", order: "openai,anthropic") do
+      with_env("BILLIE_AI_ALLOW_FALLBACK" => nil) do
+        assert_equal ["openai"], Ai::Router.candidates(@user, "chat").map(&:processor)
+        with_env("OPENAI_API_KEY" => nil) { assert_empty Ai::Router.candidates(@user, "chat") }
+      end
+    end
+  end
+
   test "managed Anthropic sends the key header, the version and a forced tool for structured output" do
     http = Http.new(ok(content: [{type: "tool_use", id: "t1", name: "answer", input: {"ok" => true}}], usage: {input_tokens: 4, output_tokens: 2}, stop_reason: "tool_use"))
     with_providers(anthropic: "claude-test", order: "anthropic") do
@@ -283,7 +292,10 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     credentials = {anthropic: {api_key: "anthropic-credential-secret", model: "claude-credential"}, ai_managed: {providers: %w[anthropic openai], routing: {chat: ["openai"]}}}
     with_providers(openai: "gpt-env") do
       stub_method(Ai::Managed, :server_credentials, credentials) do
-        assert_equal [%w[anthropic claude-credential], %w[openai gpt-env]], Ai::Router.candidates(@user, "insights").map { |target| [target.processor, target.model] }
+        assert_equal [%w[anthropic claude-credential]], Ai::Router.candidates(@user, "insights").map { |target| [target.processor, target.model] }
+        with_env("BILLIE_AI_ALLOW_FALLBACK" => "1") do
+          assert_equal %w[anthropic openai], Ai::Router.candidates(@user, "insights").map(&:processor)
+        end
         assert_equal %w[openai], Ai::Router.candidates(@user, "chat").map(&:processor)
         with_env("BILLIE_AI_PROVIDERS_CHAT" => "anthropic") { assert_equal %w[anthropic], Ai::Router.candidates(@user, "chat").map(&:processor), "ENV per-task order wins over credentials" }
         assert_equal "anthropic-credential-secret", Ai::Managed.api_key_for("anthropic")

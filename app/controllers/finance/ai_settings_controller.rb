@@ -34,13 +34,19 @@ module Finance
     #   scheduled financial review.
     # Anything else (the retired provider-routing form) is refused.
     def update_preferences
-      raw = params.require(:ai_preference).permit(:managed_ai_enabled, :agent_read_only, :review_cadence, :monthly_token_limit, :monthly_spend_limit, :section)
+      raw = params.require(:ai_preference).permit(:managed_ai_enabled, :agent_read_only, :review_cadence, :monthly_token_limit, :monthly_spend_limit, :learning_receipt, :section)
       section = raw[:section].presence_in(%w[privacy official])
       return head(:not_found) if section.nil?
       saved, preference = current_user.with_lock do
         preference = Ai::Preference.for(current_user)
         (section == "privacy") ? apply_privacy(preference, raw) : apply_official(preference, raw)
-        [preference.save, preference]
+        saved = preference.save
+        if saved && section == "official" && raw.key?(:learning_receipt)
+          CloudLearning.configure!(current_user, preference, raw[:learning_receipt])
+        elsif saved && !preference.managed_ai_allowed?
+          CloudLearning.configure!(current_user, preference, nil)
+        end
+        [saved, preference]
       end
       anchor = (section == "privacy") ? "settings-ai-privacy" : "settings-official-ai"
       if saved

@@ -3,7 +3,7 @@ module Ai
   module UsageMeter
     module_function
 
-    def reserve!(user:, target:, request:, adapter:, stream:)
+    def reserve!(user:, target:, request:, adapter:, stream:, authorize: nil)
       input, output = adapter.estimated_tokens(request, stream: stream)
       attempts = adapter.maximum_attempts(stream: stream)
       cost = estimated_cost(target, target.model, input, output)
@@ -11,8 +11,9 @@ module Ai
       user.with_lock do
         now = Time.current
         user.ai_usage_events.where(status: "reserved", reserved_until: ..now).update_all(status: "error", error_code: "timeout", reserved_until: nil)
-        current_target = Router.candidates(user, request.task).find { |candidate| candidate.same_connection?(target) }
+        current_target = Router.execution_targets(user, request.task, target).first
         raise Error, :not_configured unless current_target
+        raise Error, :consent_required if authorize && !authorize.call
         Policy.check!(user, Preference.for(user), current_target, proposed: proposed, now: now)
         user.ai_usage_events.create!(event_attributes(target, request.task).merge(status: "reserved", created_at: now,
           reserved_until: now + ((request.timeout + 6) * attempts + 15).seconds, accounted_tokens: proposed[:tokens],
