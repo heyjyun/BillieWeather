@@ -55,10 +55,24 @@ pub struct Service {
     inner: Mutex<Inner>,
     refresh_locks: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     streams: Mutex<HashMap<String, Arc<Notify>>>,
+    /// Credentials the Keychain refused to store. Authoritative over the Keychain until a write succeeds.
+    unsaved: Mutex<HashMap<String, Credential>>,
 }
+
+const KEYCHAIN_ATTEMPTS: usize = 3;
 
 const SYNTHETIC_INSTRUCTIONS: &str = "You are a connection check. Reply with the single word: ready";
 const SYNTHETIC_PROMPT: &str = "Connection check. Reply with the single word: ready";
+
+/// Stream deadlines are kept between 1 s and 10 min (a huge timeoutMs must not overflow the clock).
+pub fn clamp_timeout(timeout: std::time::Duration) -> std::time::Duration {
+    timeout.clamp(std::time::Duration::from_secs(1), std::time::Duration::from_secs(600))
+}
+
+/// Request ids from the WebView: 1-128 characters of [A-Za-z0-9._:-].
+pub fn valid_request_id(id: &str) -> bool {
+    (1..=128).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+}
 
 /// Removes a stream's cancel handle when the stream ends, however it ends.
 struct StreamGuard<'a>(&'a Service, String);
@@ -84,7 +98,7 @@ impl Service {
             state = if has_tokens { meta.state.clone() } else { "reauthorization_required".into() };
         }
         let inner = Inner { index, state, error_code: None, detail: None, pending: None, models: vec![], next_attempt: 1 };
-        Ok(Self { settings, dir, secrets, events, browser, http, inner: Mutex::new(inner), refresh_locks: Mutex::default(), streams: Mutex::default() })
+        Ok(Self { settings, dir, secrets, events, browser, http, inner: Mutex::new(inner), refresh_locks: Mutex::default(), streams: Mutex::default(), unsaved: Mutex::default() })
     }
 
     // ── status ──────────────────────────────────────────────────────────────────────────────────
@@ -178,7 +192,7 @@ impl Service {
         let reauth = match &account_key {
             Some(key) => {
                 let meta = self.meta(key).ok_or_else(|| AiError::detail("account_mismatch", "unknown account"))?;
-                let hint = store::load_credential(self.secrets.as_ref(), key)?.map(|c| c.id_token).filter(|t| !t.is_empty());
+                let hint = self.credential(key)?.map(|c| c.id_token).filter(|t| !t.is_empty());
                 Some((meta, hint))
             }
             None => None,
@@ -251,16 +265,21 @@ impl Service {
     }
 
     async fn run_login(&self, id: u64, listener: tokio::net::TcpListener, attempt: Attempt, cancel: Arc<Notify>, expected: Option<AccountMeta>) -> Result<String, AiError> {
+        // Requests without this attempt's state (or for another Host or path) are answered and ignored:
+        // only the real callback, the user's cancel or the timeout ends the attempt.
+        let rejected = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let params = tokio::select! {
-            result = oauth::wait_callback(&listener) => result?,
+            result = oauth::wait_callback(&listener, &attempt.state, rejected.clone()) => result?,
             _ = cancel.notified() => return Err(AiError::new("cancelled")),
-            _ = tokio::time::sleep(self.settings.login_timeout) => return Err(AiError::detail("timeout", "no answer from the browser sign-in")),
+            _ = tokio::time::sleep(self.settings.login_timeout) => {
+                let ignored = rejected.load(std::sync::atomic::Ordering::SeqCst);
+                return Err(match ignored {
+                    0 => AiError::detail("timeout", "no answer from the browser sign-in"),
+                    n => AiError::detail("timeout", format!("no valid answer from the browser sign-in ({n} unexpected requests ignored)")),
+                });
+            }
         };
         drop(listener);
-        // State first: a callback that is not ours changes nothing.
-        if params.get("state") != Some(&attempt.state) {
-            return Err(AiError::new("state_mismatch"));
-        }
         if let Some(error) = params.get("error") {
             if error == "access_denied" {
                 return Err(AiError::new("access_denied"));
@@ -318,7 +337,7 @@ impl Service {
             scopes,
             saved_at: now_unix(),
         };
-        store::save_credential(self.secrets.as_ref(), &key, &credential)?;
+        self.persist(&key, &credential);
         let state = if plan_usage { "testing" } else { "authenticated_no_inference" };
         let meta = AccountMeta {
             key: key.clone(),
@@ -382,6 +401,28 @@ impl Service {
         }
     }
 
+    // ── credentials ─────────────────────────────────────────────────────────────────────────────
+
+    /// The current credential record: an unsaved one in memory wins over the Keychain.
+    fn credential(&self, key: &str) -> Result<Option<Credential>, AiError> {
+        if let Some(credential) = self.unsaved.lock().unwrap().get(key) {
+            return Ok(Some(credential.clone()));
+        }
+        store::load_credential(self.secrets.as_ref(), key)
+    }
+
+    /// Writes the whole record to the Keychain (retrying). Returns false if it is held in memory instead.
+    fn persist(&self, key: &str, credential: &Credential) -> bool {
+        for _ in 0..KEYCHAIN_ATTEMPTS {
+            if store::save_credential(self.secrets.as_ref(), key, credential).is_ok() {
+                self.unsaved.lock().unwrap().remove(key);
+                return true;
+            }
+        }
+        self.unsaved.lock().unwrap().insert(key.to_string(), credential.clone());
+        false
+    }
+
     // ── tokens ──────────────────────────────────────────────────────────────────────────────────
 
     fn refresh_lock(&self, key: &str) -> Arc<tokio::sync::Mutex<()>> {
@@ -400,7 +441,11 @@ impl Service {
     pub async fn access_token(&self, key: &str, rejected: Option<&str>) -> Result<String, AiError> {
         let lock = self.refresh_lock(key);
         let _guard = lock.lock().await;
-        let credential = store::load_credential(self.secrets.as_ref(), key)?.filter(|c| c.has_tokens());
+        let held = self.unsaved.lock().unwrap().get(key).cloned();
+        if let Some(held) = held {
+            self.persist(key, &held);
+        }
+        let credential = self.credential(key)?.filter(|c| c.has_tokens());
         let Some(mut credential) = credential else { return Err(self.require_reauth(key, "signed out")) };
         let skew = self.settings.refresh_skew.as_secs() as i64;
         let replaced = rejected.is_some_and(|bad| bad != credential.access_token);
@@ -417,7 +462,7 @@ impl Service {
                 Err(TokenError::Terminal(code)) => {
                     credential.access_token.clear();
                     credential.refresh_token.clear();
-                    store::save_credential(self.secrets.as_ref(), key, &credential)?;
+                    self.persist(key, &credential);
                     return Err(self.require_reauth(key, &format!("refresh: {code}")));
                 }
                 Err(TokenError::InvalidClient) => return Err(AiError::detail("unknown", "invalid_client")),
@@ -452,7 +497,9 @@ impl Service {
             }
         }
         credential.saved_at = now_unix();
-        store::save_credential(self.secrets.as_ref(), key, &credential)?;
+        // Under the refresh lock: if the Keychain refuses the write, the rotated credential stays authoritative
+        // in memory (the old refresh token is never used again) and is written on the next access.
+        self.persist(key, &credential);
         let plan = credential.scopes.iter().any(|s| s == PLAN_USAGE_SCOPE);
         let _ = self.save_index(|index| {
             if let Some(meta) = index.account_mut(key) {
@@ -480,9 +527,11 @@ impl Service {
         let key = self.active_key()?;
         let url = format!("{}/models", self.settings.endpoints.api_base);
         let response = self.authorized(&key, |token| self.http.get(&url).bearer_auth(token).header("Accept", "application/json")).await?;
+        let mut response = response;
         let request_id = api::request_id(response.headers());
         let status = response.status().as_u16();
-        let body = response.bytes().await.map_err(|_| AiError::detail("network", "model list interrupted"))?;
+        let limit = if (200..300).contains(&status) { api::JSON_BODY_LIMIT } else { api::ERROR_BODY_LIMIT };
+        let body = api::read_limited(&mut response, limit, "the model list").await.map_err(|e| e.with_request_id(request_id.clone()))?;
         if !(200..300).contains(&status) {
             let error = api::http_error(status, &body, request_id);
             if error.code == "reauthorization_required" {
@@ -531,6 +580,9 @@ impl Service {
 
     /// Streams one answer. Succeeds only on `response.completed`; deltas go out as chatgpt://delta.
     pub async fn stream(&self, request_id: &str, model: &str, instructions: &str, input: &[Message], timeout: Option<std::time::Duration>) -> Result<StreamResult, AiError> {
+        if !valid_request_id(request_id) {
+            return Err(AiError::detail("unknown", "invalid request id"));
+        }
         // Nothing that looks like an account number or a credential leaves the device.
         if crate::ai_privacy::sensitive(instructions) || input.iter().any(|m| crate::ai_privacy::sensitive(&m.content)) {
             return Err(AiError::detail("consent_required", crate::ai_privacy::SENSITIVE_DETAIL));
@@ -540,9 +592,15 @@ impl Service {
             return Err(AiError::detail("permission_denied", "plan usage (chatgpt.tokens.use.direct) was not granted"));
         }
         let cancel = Arc::new(Notify::new());
-        self.streams.lock().unwrap().insert(request_id.to_string(), cancel.clone());
+        {
+            let mut streams = self.streams.lock().unwrap();
+            if streams.contains_key(request_id) {
+                return Err(AiError::detail("unknown", "request id already in use"));
+            }
+            streams.insert(request_id.to_string(), cancel.clone());
+        }
         let _guard = StreamGuard(self, request_id.to_string());
-        let deadline = tokio::time::Instant::now() + timeout.unwrap_or(self.settings.stream_timeout);
+        let deadline = tokio::time::Instant::now() + clamp_timeout(timeout.unwrap_or(self.settings.stream_timeout));
         let result = tokio::select! {
             result = self.stream_inner(&key, request_id, model, instructions, input) => result,
             _ = cancel.notified() => Err(AiError::new("cancelled")),
@@ -567,7 +625,7 @@ impl Service {
         let provider_request = api::request_id(response.headers());
         let status = response.status().as_u16();
         if !(200..300).contains(&status) {
-            let body = response.bytes().await.unwrap_or_default();
+            let body = api::read_limited(&mut response, api::ERROR_BODY_LIMIT, "the error response").await.map_err(|e| e.with_request_id(provider_request.clone()))?;
             return Err(api::http_error(status, &body, provider_request));
         }
         let mut parser = api::SseParser::default();
@@ -577,9 +635,12 @@ impl Service {
             let Some(chunk) = chunk else {
                 return Err(AiError::detail("incomplete", "the stream ended before response.completed").with_request_id(provider_request));
             };
-            for (name, data) in parser.feed(&chunk) {
+            for (name, data) in parser.feed(&chunk).map_err(|e| e.with_request_id(provider_request.clone()))? {
                 match api::interpret(name.as_deref(), &data) {
                     Event::Delta(delta) => {
+                        if text.len() + delta.len() > api::TEXT_LIMIT {
+                            return Err(AiError::detail("invalid_response", "the answer exceeds the size limit").with_request_id(provider_request));
+                        }
                         if !delta.is_empty() {
                             self.events.emit(DELTA_EVENT, json!({ "requestId": request_id, "delta": delta }));
                             text.push_str(&delta);
@@ -624,7 +685,7 @@ impl Service {
     /// (its own client_id + id_token_hint; the returning sub must match).
     pub async fn switch_account(self: &Arc<Self>, key: &str) -> Result<Value, AiError> {
         let meta = self.meta(key).ok_or_else(|| AiError::detail("account_mismatch", "unknown account"))?;
-        let usable = store::load_credential(self.secrets.as_ref(), key)?.is_some_and(|c| !c.refresh_token.is_empty());
+        let usable = self.credential(key)?.is_some_and(|c| !c.refresh_token.is_empty());
         if !usable {
             return self.begin_login(Some(key.to_string())).await.map(|(status, _)| status);
         }
@@ -654,14 +715,14 @@ impl Service {
         let lock = self.refresh_lock(&key);
         let _guard = lock.lock().await;
         let mut remote_revoked = false;
-        if let Some(mut credential) = store::load_credential(self.secrets.as_ref(), &key)? {
+        if let Some(mut credential) = self.credential(&key)? {
             if !credential.refresh_token.is_empty() {
                 remote_revoked = oauth::revoke(&self.http, &self.settings.endpoints, &credential.client_id, &credential.refresh_token).await;
             }
             credential.access_token.clear();
             credential.refresh_token.clear();
             credential.saved_at = now_unix();
-            store::save_credential(self.secrets.as_ref(), &key, &credential)?;
+            self.persist(&key, &credential);
         }
         let was_active = {
             let mut inner = self.inner.lock().unwrap();

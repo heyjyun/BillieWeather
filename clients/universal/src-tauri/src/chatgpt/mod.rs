@@ -191,7 +191,7 @@ pub async fn chatgpt_stream(app: tauri::AppHandle, request_id: String, model: St
         if input.iter().any(|m| m.role != "user" && m.role != "assistant") {
             return Err(error::AiError::detail("unsupported_capability", "input roles are user or assistant").to_json());
         }
-        let timeout = timeout_ms.map(std::time::Duration::from_millis);
+        let timeout = timeout_ms.map(|ms| service::clamp_timeout(std::time::Duration::from_millis(ms.min(600_000))));
         let result = service.stream(&request_id, &model, &instructions, &input, timeout).await?;
         Ok(serde_json::to_value(result).unwrap_or_default())
     }

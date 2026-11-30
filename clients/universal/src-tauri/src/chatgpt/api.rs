@@ -154,50 +154,93 @@ pub fn interpret(event_name: Option<&str>, data: &str) -> Event {
     }
 }
 
-/// Incremental SSE parser (text/event-stream): feed bytes, get complete events.
+/// Caps on what the provider can make this process hold (LOW-3).
+pub const SSE_BUFFER_LIMIT: usize = 4 << 20;
+pub const TEXT_LIMIT: usize = 1 << 20;
+pub const ERROR_BODY_LIMIT: usize = 64 << 10;
+pub const JSON_BODY_LIMIT: usize = 4 << 20;
+
+fn too_large(what: &str) -> AiError {
+    AiError::detail("invalid_response", format!("{what} exceeds the size limit"))
+}
+
+/// Incremental SSE parser (text/event-stream, WHATWG rules): lines end with CRLF, LF or a bare CR; a blank
+/// line dispatches the event. Linear in the input; the unfinished line plus the pending event is capped.
 #[derive(Default)]
 pub struct SseParser {
-    buffer: Vec<u8>,
+    line: Vec<u8>,
+    data: Vec<u8>,
+    has_data: bool,
+    name: Option<String>,
+    after_cr: bool,
 }
 
 impl SseParser {
-    pub fn feed(&mut self, bytes: &[u8]) -> Vec<(Option<String>, String)> {
-        self.buffer.extend_from_slice(bytes);
-        // CRLF line endings become LF (a CR at the end waits for the next chunk's LF).
-        if self.buffer.windows(2).any(|w| w == b"\r\n") {
-            let mut normalized = Vec::with_capacity(self.buffer.len());
-            let mut i = 0;
-            while i < self.buffer.len() {
-                if self.buffer[i] == b'\r' && self.buffer.get(i + 1) == Some(&b'\n') {
-                    i += 1;
-                    continue;
-                }
-                normalized.push(self.buffer[i]);
-                i += 1;
-            }
-            self.buffer = normalized;
-        }
+    pub fn feed(&mut self, bytes: &[u8]) -> Result<Vec<(Option<String>, String)>, AiError> {
         let mut events = Vec::new();
-        loop {
-            let Some(end) = self.buffer.windows(2).position(|w| w == b"\n\n") else { break };
-            let len = 2;
-            let block = String::from_utf8_lossy(&self.buffer[..end]).into_owned();
-            self.buffer.drain(..end + len);
-            let mut name = None;
-            let mut data = Vec::new();
-            for line in block.lines() {
-                if let Some(value) = line.strip_prefix("data:") {
-                    data.push(value.strip_prefix(' ').unwrap_or(value).to_string());
-                } else if let Some(value) = line.strip_prefix("event:") {
-                    name = Some(value.trim().to_string());
+        for &byte in bytes {
+            if std::mem::take(&mut self.after_cr) && byte == b'\n' {
+                continue;
+            }
+            match byte {
+                b'\r' => {
+                    self.after_cr = true;
+                    self.end_line(&mut events);
+                }
+                b'\n' => self.end_line(&mut events),
+                _ => {
+                    self.line.push(byte);
+                    if self.line.len() + self.data.len() > SSE_BUFFER_LIMIT {
+                        return Err(too_large("the event stream"));
+                    }
                 }
             }
-            if !data.is_empty() {
-                events.push((name, data.join("\n")));
-            }
         }
-        events
+        Ok(events)
     }
+
+    fn end_line(&mut self, events: &mut Vec<(Option<String>, String)>) {
+        let line = std::mem::take(&mut self.line);
+        if line.is_empty() {
+            if std::mem::take(&mut self.has_data) {
+                events.push((self.name.take(), String::from_utf8_lossy(&self.data).into_owned()));
+            }
+            self.data.clear();
+            self.name = None;
+            return;
+        }
+        if line[0] == b':' {
+            return;
+        }
+        let (field, value) = match line.iter().position(|b| *b == b':') {
+            Some(at) => (&line[..at], &line[at + 1..]),
+            None => (&line[..], &line[line.len()..]),
+        };
+        let value = value.strip_prefix(b" ").unwrap_or(value);
+        match field {
+            b"data" => {
+                if self.has_data {
+                    self.data.push(b'\n');
+                }
+                self.data.extend_from_slice(value);
+                self.has_data = true;
+            }
+            b"event" => self.name = Some(String::from_utf8_lossy(value).trim().to_string()),
+            _ => {}
+        }
+    }
+}
+
+/// Reads a whole (non-streamed) body, refusing more than `limit` bytes.
+pub async fn read_limited(response: &mut reqwest::Response, limit: usize, what: &str) -> Result<Vec<u8>, AiError> {
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| AiError::detail("network", format!("{what} interrupted")))? {
+        if body.len() + chunk.len() > limit {
+            return Err(too_large(what));
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
 }
 
 #[cfg(test)]
@@ -225,11 +268,37 @@ mod tests {
     #[test]
     fn parses_split_sse_events() {
         let mut parser = SseParser::default();
-        assert!(parser.feed(b"event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",").is_empty());
-        let events = parser.feed(b"\"delta\":\"Hi\"}\r\n\r\n: comment\n\ndata: {\"type\":\"response.completed\",\"response\":{}}\n\n");
+        assert!(parser.feed(b"event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",").unwrap().is_empty());
+        assert!(parser.feed(b"\"delta\":\"Hi\"}\r").unwrap().is_empty());
+        let events = parser.feed(b"\n\r\n: comment\n\ndata: {\"type\":\"response.completed\",\"response\":{}}\n\n").unwrap();
         assert_eq!(events.len(), 2);
         assert_eq!(interpret(events[0].0.as_deref(), &events[0].1), Event::Delta("Hi".into()));
         assert_eq!(interpret(None, &events[1].1), Event::Completed(None));
+    }
+
+    #[test]
+    fn bare_cr_ends_lines_and_multiline_data_joins() {
+        let mut parser = SseParser::default();
+        let events = parser.feed(b"event: a\rdata: one\rdata: two\r\rdata:x\n\n").unwrap();
+        assert_eq!(events, vec![(Some("a".into()), "one\ntwo".into()), (None, "x".into())]);
+    }
+
+    #[test]
+    fn an_endless_line_or_event_is_refused() {
+        let mut parser = SseParser::default();
+        let block = vec![b'a'; 1 << 20];
+        let mut result = Ok(vec![]);
+        for _ in 0..5 {
+            result = parser.feed(&block);
+            if result.is_err() {
+                break;
+            }
+        }
+        assert_eq!(result.unwrap_err().code, "invalid_response");
+        let mut parser = SseParser::default();
+        let line = [b"data: ".as_slice(), &vec![b'b'; 1 << 20], b"\n"].concat();
+        let errors = (0..5).map(|_| parser.feed(&line)).filter(Result::is_err).count();
+        assert!(errors > 0, "accumulated data lines without a blank line are capped too");
     }
 
     #[test]
