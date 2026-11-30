@@ -33,6 +33,8 @@ def manifest(args):
     secrets = {"DATABASE_URL": f"{args.service}-database-url"}
     versions = dict(pair.split("=", 1) for pair in args.secret_version)
     shared_redis = "REDIS_URL" in versions
+    if prod and rails and not shared_redis:
+        raise ValueError("Production Rails requires a numbered REDIS_URL secret for its TLS Redis startup check")
     if rails:
         env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="0", RAILS_MAX_THREADS="5",
                    BILLIE_MODULE_SYNC="1", RAILS_SERVE_STATIC_FILES="1", HIDE_THINGS="true")
