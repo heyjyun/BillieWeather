@@ -95,9 +95,10 @@ def install_roles(conn, passwords):
         raise ValueError("Partial pre-existing roles require owner review")
     if not existing:
         for service, role in zip(SERVICES, roles):
-            verifier = conn.pgconn.encrypt_password(passwords[service].encode(), role.encode(), b"scram-sha-256").decode()
+            # Neon rejects pre-hashed verifiers with an internal error (XX000). It accepts only plain text over
+            # the verified TLS session and stores SCRAM. Neon API roles would join neon_superuser, so SQL stays.
             conn.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}")
-                         .format(sql.Identifier(role), sql.Literal(verifier)))
+                         .format(sql.Identifier(role), sql.Literal(passwords[service])))
         grant_rails(conn, rails_tables())
         conn.execute((ROOT / "ops/cloud-run/runtime-grants.sql").read_text())
     # Verify effective privileges, including PUBLIC and role membership, before committing.
@@ -164,4 +165,5 @@ if __name__ == "__main__":
         provision()
     except Exception as error:
         # Driver diagnostics and subprocess output can carry credential material.
-        sys.exit(f"Development provisioning stopped ({type(error).__name__}). Check the marker, owner grants and version 1 secrets.")
+        state = getattr(error, "sqlstate", None)
+        sys.exit(f"Development provisioning stopped ({type(error).__name__}{', SQLSTATE ' + state if state else ''}). Check the marker, owner grants and version 1 secrets.")
