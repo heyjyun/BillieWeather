@@ -138,6 +138,14 @@ class FinanceDashboardPeriodTest < ActionDispatch::IntegrationTest
     assert_equal ["-80.0", "30.0"], csv.map { |row| row["Amount"] }.sort
   end
 
+  test "a date without a confirmed balance does not turn an unknown holding into zero" do
+    known = Finance::BankAccount.create!(user: @user, manual: true, name: "Empty wallet", account_type: "cash", currency: "USD", opening_balance: 0)
+    pending = Finance::BankAccount.create!(user: @user, name: "Checking", bank_name: "Test bank", last4: "1234", identity_key: "c" * 64,
+      currency: "USD", account_type: "checking", balance_pending: true, opening_balance_on: Date.yesterday)
+    assert_equal 0, section("position", account_id: known.id).fetch("holdings").sole.fetch("balance")
+    assert_nil section("position", account_id: pending.id).fetch("holdings").sole.fetch("balance")
+  end
+
   test "invalid account scopes never expose a broader overview" do
     get finance_dashboard_path
     owner = create(:user)

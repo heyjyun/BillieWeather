@@ -51,8 +51,12 @@ export function FxPosition() {
     {result.totals ? <p>{copy.assets} {result.totals.assets} · {copy.liabilities} {result.totals.liabilities} · {copy.net_worth} {result.totals.net_worth}</p>
       : <p role="status">{copy.known_only} ({result.missing})</p>}
     {change && <p>{copy.fx_change} {code} {change.fx_change} · {change.from}</p>}
-    <p className="bw-caption">{state.offline && copy.offline + " · "}{state.sheet?.provider} {state.sheet?.effective_on}
-      {result.rows.some(r => r.warnings.includes("stale_reference")) && " · " + copy.stale}</p>
-    {result.rows.map((row,i) => <div key={i}>{row.account} · {state.preferences.fx_show_original && row.original_currency !== code && <>{row.original_currency} {row.original_amount ?? "—"} · </>}{code} {row.converted_amount ?? "—"}</div>)}
+    {result.rows.map((row, i) => <div key={i}>
+      {row.account} · {state.preferences.fx_show_original && row.original_currency !== code && <>{row.original_currency} {row.original_amount ?? "—"} · </>}{code} {row.converted_amount ?? "—"}
+      {row.rate_type === "daily_reference" && <small className="bw-caption"> · {state.offline && copy.offline + " · "}
+        {row.provider} · {copy.effective} {row.effective_on}
+        {row.warnings.includes("stale_reference") && " · " + copy.stale}
+      </small>}
+    </div>)}
   </details>;
 }

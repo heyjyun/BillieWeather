@@ -110,7 +110,7 @@ module Finance
             nil
           elsif a.balance_snapshot?
             a.balance(as_of: @today)
-          elsif a.manual? || a.opening_balance_on.present?
+          elsif !a.balance_pending? && (a.manual? || a.opening_balance_on.present?)
             a.opening_balance + movements.fetch(a.id, 0)
           else
             from_statement = true

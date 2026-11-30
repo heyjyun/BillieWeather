@@ -14,20 +14,22 @@ const browser = await engine.launch({
 try {
   const ctx = await browser.newContext({
     locale: "en-US",
+    reducedMotion: "reduce",
     timezoneId: "America/Chicago",
     viewport: { width: 1280, height: 900 },
   });
   const errors = [];
   const feedback = {};
+  let fxRequests = 0;
   const sheet = {base: "USD", rates: {USD: "1", EUR: "0.8"}, observed_on: {},
     effective_on: "2026-11-20", fetched_at: "2026-11-20T18:00:00Z", published_at: null,
     provider: "Browser fixture", rate_type: "daily_reference"};
   const id = createHash("sha256").update(JSON.stringify([sheet.provider, sheet.base, sheet.effective_on,
     Object.entries(sheet.rates).sort(), []])).digest("hex");
-  await ctx.addInitScript(() => {
-    sessionStorage.setItem("billie.token", "overview-synthetic");
+  await ctx.addInitScript((restore) => {
+    if (restore) sessionStorage.setItem("billie.token", "overview-synthetic");
     localStorage.setItem("billie.locale", "en");
-  });
+  }, populated);
   await ctx.route("**/*", async (route) => {
     const req = route.request(),
       url = new URL(req.url());
@@ -47,6 +49,11 @@ try {
       registered_at: null,
       owner_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     };
+    if (url.pathname === "/api/client/v1/session" && req.method() === "POST") {
+      return route.fulfill({status: 201, headers, contentType: "application/json",
+        body: JSON.stringify({token: "overview-synthetic", account})});
+    }
+    if (url.pathname === "/api/client/v1/fx") fxRequests++;
     const items = populated
       ? [
           ["Payroll", "2026-11-01", "1800.00", "Income", "income"],
@@ -70,7 +77,7 @@ try {
       account: { account },
       fx: {preferences: {base_currency: "EUR", fx_auto_refresh: true, fx_show_original: true, fx_show_change: false},
         snapshot: {...sheet, id}, synchronized_at: sheet.fetched_at, last_success: sheet.fetched_at},
-      ai: {conversation: {provider: "Synthetic local provider", route_key: "a".repeat(64)}, managed: {configured: false, plan_name: "Free"}, providers: [],
+      ai: {features: {ai_connections: {id: "ai_connections", enabled: true, explicit: true, revision: 1}}, conversation: {provider: "Synthetic local provider", route_key: "a".repeat(64)}, managed: {configured: false, plan_name: "Free"}, providers: [],
         connections: [{id: 7, name: "Synthetic local model", model: "synthetic", status: "active"}],
         preferences: {local_only: true}, usage: {requests: 3, tokens: 20}},
       assistant_preferences: {},
@@ -126,7 +133,21 @@ try {
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(origin);
+  if (!populated) {
+    await p.getByLabel("Email", {exact: true}).fill("overview@example.invalid");
+    await p.getByLabel("Password", {exact: true}).fill("synthetic-fixture");
+    await p.locator('button[type="submit"]').click();
+    const toast = p.locator(".bw-login-toast");
+    await toast.waitFor();
+    assert.equal(await toast.innerText(), "Signed in successfully.");
+    await toast.waitFor({state: "detached", timeout: 10000});
+  }
   await p.getByRole("heading", { name: "Financial Overview", exact: true }).waitFor();
+  assert.equal(await p.getByText(/Consolidated account balances/).count(), 0);
+  assert.equal(await p.locator(".bw-login-toast").count(), 0, "restoring a session is silent");
+  assert.deepEqual(await p.locator(".fo-metric").evaluateAll(cards => cards.map(el => el.id)),
+    ["dashboard-worth", "dashboard-available", "dashboard-income", "dashboard-expenses"]);
+  assert.equal(await p.locator("[data-widget]").first().getAttribute("data-widget"), "trend");
   const amount = p.locator("#dashboard-expenses strong");
   if (populated)
     await p.waitForFunction(() => document.querySelector("#dashboard-expenses strong")?.textContent === "$20.00");
@@ -135,9 +156,16 @@ try {
     assert.equal(await amount.innerText(), "—");
   }
   assert.equal(await p.locator("[data-widget]").count(), 7);
+  assert.equal(fxRequests, 0, "the overview does not fetch the removed consolidated balance panel");
   if (process.env.OVERVIEW_SCREENSHOT) {
     await p.getByRole("heading", { name: "Financial Overview", exact: true }).click();
     await p.screenshot({ path: process.env.OVERVIEW_SCREENSHOT, fullPage: true });
+  }
+  for (const [width, colorScheme] of [[390, "dark"], [1280, "light"]]) {
+    await p.emulateMedia({ colorScheme });
+    await p.setViewportSize({width, height: 900});
+    await p.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth &&
+      document.querySelector(".fo-dashboard").getBoundingClientRect().right <= innerWidth + 1);
   }
   assert.equal(await p.locator("#transactions-tabs").count(), 0);
   await p.getByRole("button", { name: "Customize", exact: true }).click();
@@ -208,18 +236,20 @@ try {
     assert.equal(await p.getByText(/Your accounts are ready/).count(),0);
   }
   await p.getByRole("navigation").getByRole("button", {name: "Settings", exact: true}).click();
+  await p.getByRole("tab", {name: "Transactions & Rules"}).click();
   const fx = p.locator("#settings-currency");
   await fx.getByText(/Browser fixture/).waitFor();
   assert.equal(await fx.getByLabel("Reporting currency").inputValue(), "EUR");
+  await p.getByRole("navigation").getByRole("button", {name: "AI Connections", exact: true}).click();
   const ai = p.getByRole("region", {name: "Connected AI Accounts"});
   await ai.waitFor();
   await ai.getByText("Synthetic local model", {exact: true}).waitFor();
   assert.match(await ai.locator("[data-ai-connections]").innerText(), /Connected/);
   assert.equal(await ai.locator("input").count(), 0);
   await p.evaluate(() => { window.open = (url) => { window.__openedWebsite = String(url); return null; }; });
-  await ai.getByRole("button", {name: "Manage on the website"}).click();
+  await ai.getByRole("button", {name: "Manage connections on the website"}).click();
   const target = new URL(await p.evaluate(() => window.__openedWebsite));
-  assert.equal(target.pathname, "/app/settings");
+  assert.equal(target.pathname, "/app/ai-connections");
   assert.equal(target.searchParams.get("locale"), "en");
   assert.equal(target.hash, "#settings-ai-accounts");
   await p.getByRole("navigation").getByRole("button", {name: "AI Insight", exact: true}).click();

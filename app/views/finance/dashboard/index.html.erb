@@ -4,7 +4,6 @@
   <p id="dashboard-period-error" role="alert"><%= @filter_error %></p>
   <%= link_to t("billie.finance.ui.view_all_dates"), finance_dashboard_path %>
 <% else %>
-  <%= render "finance/fx/mount" unless @account %>
   <% context = {
     locale: I18n.locale, greeting: personal_greeting, today: finance_today, owner: current_user.finance_owner_uid,
     ledger: "web", ledgers: [{id: "web", name: current_user.cloud_database_name.presence || t("billie.overview.web_ledger")}], periodExplicit: @period_explicit,

@@ -26,6 +26,10 @@ class SessionCsrfTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "#financial-overview"
+    assert_select ".bw-login-toast[role=status]", text: I18n.t("devise.sessions.signed_in")
+    assert_select "#main-content .bw-flash", count: 0
+    get finance_dashboard_path
+    assert_select ".bw-login-toast", count: 0
   end
 
   test "a missing CSRF token is rejected before valid credentials authenticate the user" do
