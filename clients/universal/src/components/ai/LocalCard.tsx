@@ -4,6 +4,7 @@
 import { useRef, useState } from "react";
 import { AiProviderError, type AiModel, type NativeLocalProvider } from "../../services/ai/contract";
 import { localAi, PROVIDER_INFO } from "../../services/ai/registry";
+import { clearProviderRoutes } from "../../services/ai/router";
 import { fill, useAiDevCopy } from "../../i18n/aiDev";
 import { ErrorDetail, ModelPicker, StateBadge, UseForInsight, type Tested } from "./shared";
 
@@ -14,6 +15,9 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
   const [row, setRow] = useState(initial);
   const meta = PROVIDER_INFO[row.id];
   const agent = meta.kind === "local_cli";
+  // OpenClaw's endpoint is saved with its token (below); the route binds to that saved endpoint.
+  const gateway = meta.destination === "gateway";
+  const configRevision = (row as NativeLocalProvider & { configRevision?: string }).configRevision;
   const [endpoint, setEndpoint] = useState(row.endpoint ?? "");
   const [models, setModels] = useState<AiModel[]>(row.models ?? []);
   const [model, setModel] = useState(row.models?.[0]?.id ?? "");
@@ -21,7 +25,7 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
   const [failure, setFailure] = useState<AiProviderError | null>(null);
   const [pending, setPending] = useState<"models" | "test" | null>(null);
   const usable = row.installed && row.execution === "available";
-  const custom = endpoint.trim() && endpoint.trim() !== row.endpoint ? endpoint.trim() : undefined;
+  const custom = !gateway && endpoint.trim() && endpoint.trim() !== row.endpoint ? endpoint.trim() : undefined;
 
   async function findModels() {
     setPending("models"); setFailure(null);
@@ -58,7 +62,7 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
       </ul>
       {usable && (
         <>
-          {!agent && (
+          {!agent && !gateway && (
             <label className="bw-field"><span>{x.local.endpoint}</span>
               <input type="url" value={endpoint} placeholder={row.endpoint} spellCheck={false} onChange={(event) => setEndpoint(event.target.value)} data-ai-endpoint={row.id} />
             </label>
@@ -69,10 +73,10 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
             {pending === "test" ? x.common.testing : x.common.test}
           </button>
           {tested.state === "connected" && <p className="bw-caption" data-ai-connected>{x.common.testOk}</p>}
-          <UseForInsight id={row.id} model={model} tested={tested} endpoint={custom ?? row.endpoint} />
+          <UseForInsight id={row.id} model={model} tested={tested} endpoint={custom ?? row.endpoint} configRevision={configRevision} />
         </>
       )}
-      {row.id === "openclaw" && <OpenClawToken api={api} onUpdate={(next) => { setRow(next); setEndpoint(next.endpoint ?? ""); setModels(next.models ?? []); setModel(next.models?.[0]?.id ?? ""); setTested({ state: next.state }); }} />}
+      {row.id === "openclaw" && <OpenClawToken api={api} hasToken={row.hasToken} onUpdate={(next) => { setRow(next); setEndpoint(next.endpoint ?? ""); setModels(next.models ?? []); setModel(next.models?.[0]?.id ?? ""); setTested({ state: next.state }); }} />}
       {failure && <ErrorDetail code={failure.code} detail={failure.detail} />}
     </article>
   );
@@ -83,20 +87,22 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
  * (never kept in React state), the field is cleared before the native call, and the token goes straight
  * to the Keychain. The gateway is re-detected afterwards; the native layer never returns the token.
  */
-function OpenClawToken({ api, onUpdate }: { api: Api; onUpdate: (row: NativeLocalProvider) => void }) {
+function OpenClawToken({ api, hasToken, onUpdate }: { api: Api; hasToken?: boolean; onUpdate: (row: NativeLocalProvider) => void }) {
   const x = useAiDevCopy();
   const field = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(false);
   const [endpoint, setEndpoint] = useState("");
-  // Whether a token is saved, as far as this session knows (detection reports no such field).
-  const [saved, setSaved] = useState<boolean | null>(null);
+  // Whether a token is saved: reported by detection (hasToken), then by each save or remove.
+  const [saved, setSaved] = useState<boolean | null>(hasToken ?? null);
   const [pending, setPending] = useState<"save" | "remove" | null>(null);
   const [failure, setFailure] = useState<AiProviderError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function run(kind: "save" | "remove", action: () => Promise<NativeLocalProvider>, after: boolean, message: string) {
     setPending(kind); setFailure(null); setNotice(null);
-    try { onUpdate(await action()); setSaved(after); setNotice(message); }
+    // A new token or endpoint is a new configuration: consent given for the old one no longer applies.
+    clearProviderRoutes("openclaw");
+    try { const next = await action(); onUpdate(next); setSaved(next.hasToken ?? after); setNotice(message); }
     catch (error) { setFailure(error instanceof AiProviderError ? error : new AiProviderError("unknown")); }
     finally { setPending(null); }
   }

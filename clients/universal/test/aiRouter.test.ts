@@ -14,8 +14,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (command: string, args?: Record
 vi.mock("@tauri-apps/api/event", () => ({ listen: async (event: string, handler: (message: { payload: unknown }) => void) => { tauri.listeners.set(event, handler); return () => { tauri.listeners.delete(event); }; } }));
 const emit = (event: string, payload: unknown) => tauri.listeners.get(event)?.({ payload });
 
-const { AiProviderError, aiDeviceRouteKey, developerAiSwitchKey, CHATGPT_COMMANDS, CHATGPT_EVENTS, LOCAL_AI_COMMANDS } = await import("../src/services/ai/contract");
-const { askDevice, clearDeviceRoute, readDeviceRoute, saveDeviceRoute, INSTRUCTIONS } = await import("../src/services/ai/router");
+const { AiProviderError, aiDeviceRouteKey, developerAiSwitchKey, CHATGPT_COMMANDS, CHATGPT_EVENTS, CLOUD_API_COMMANDS, LOCAL_AI_COMMANDS } = await import("../src/services/ai/contract");
+const { askDevice, clearDeviceRoute, clearProviderRoutes, readDeviceRoute, saveDeviceRoute, INSTRUCTIONS } = await import("../src/services/ai/router");
 const { deviceProvider } = await import("../src/services/ai/registry");
 type Provider = import("../src/services/ai/contract").AiProvider;
 
@@ -117,7 +117,7 @@ describe("asking through the device route", () => {
   it("local models stream through local_ai_stream with their id and endpoint", async () => {
     const invoke = vi.fn(async (_command: string, _args?: Record<string, unknown>) => ({ text: "ok" }));
     tauri.invoke = invoke;
-    await askDevice({ route: { ...route, provider: "ollama", destination: "on_device", endpoint: "http://127.0.0.1:11434" }, question: "q", history: [], summary: "s", locale: "ja" });
+    await askDevice({ route: { ...route, provider: "ollama", destination: "on_device", endpoint: "http://127.0.0.1:11434" }, question: "q", history: [], summary: "s", locale: "ja" }, { currentConfig: async () => ({ endpoint: "http://127.0.0.1:11434" }) });
     const [command, args] = invoke.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(command).toBe(LOCAL_AI_COMMANDS.stream);
     expect(args).toMatchObject({ id: "ollama", endpoint: "http://127.0.0.1:11434", model: "m" });
@@ -130,6 +130,66 @@ describe("asking through the device route", () => {
     tauri.invoke = invoke;
     expect((await deviceProvider("chatgpt").status()).state).toBe("unavailable_here");
     await expect(askDevice({ route, question: "q", history: [], summary: "s", locale: "en" })).rejects.toMatchObject({ code: "unavailable_here" });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe("consent is bound to the saved endpoint and configuration (MEDIUM-2)", () => {
+  const custom = { provider: "openai_compatible" as const, model: "m", destination: "custom" as const, consentAt: "2026-11-30T12:00:00Z", verifiedAt: "2026-11-30T12:00:00Z", endpoint: "https://llm.example.test/v1", configRevision: "rev-1" };
+
+  it("a custom endpoint or gateway route needs the saved endpoint, and stores endpoint and configRevision", () => {
+    expect(() => saveDeviceRoute("acct", { provider: "openai_compatible", model: "m", tested, consent: { accepted: true, destination: "custom" } })).toThrow(/consent_required/);
+    expect(() => saveDeviceRoute("acct", { provider: "openclaw", model: "m", tested, consent: { accepted: true, destination: "gateway" } })).toThrow(/consent_required/);
+    const saved = saveDeviceRoute("acct", { provider: "openai_compatible", model: "m", tested, endpoint: custom.endpoint, configRevision: "rev-1", consent: { accepted: true, destination: "custom" } });
+    expect(saved).toMatchObject({ endpoint: custom.endpoint, configRevision: "rev-1" });
+    expect(readDeviceRoute("acct")).toEqual(saved);
+    localStorage.setItem(aiDeviceRouteKey("acct"), JSON.stringify({ ...custom, endpoint: undefined }));
+    expect(readDeviceRoute("acct")).toBeNull();
+  });
+
+  it("refuses and drops the route when the saved endpoint or revision changed; otherwise streams with the revision", async () => {
+    const invoke = vi.fn(async (_command: string, _args?: Record<string, unknown>) => ({ text: "ok" }));
+    tauri.invoke = invoke;
+    const stale = vi.fn();
+    for (const current of [null, { endpoint: custom.endpoint, configRevision: "rev-2" }, { endpoint: "https://other.example.test/v1", configRevision: "rev-1" }]) {
+      await expect(askDevice({ route: custom, question: "q", history: [], summary: "s", locale: "en" }, { currentConfig: async () => current, onStaleRoute: stale }))
+        .rejects.toMatchObject({ code: "consent_required", detail: "config_changed" });
+    }
+    expect(stale).toHaveBeenCalledTimes(3);
+    expect(invoke).not.toHaveBeenCalled();
+
+    // Default: the current configuration comes from cloud_api_list.
+    tauri.invoke = vi.fn(async (command: string, args?: Record<string, unknown>) => {
+      if (command === CLOUD_API_COMMANDS.list) return [{ id: "openai_compatible", hasKey: true, state: "connected", endpoint: custom.endpoint, configRevision: "rev-1" }];
+      if (command === CLOUD_API_COMMANDS.stream) return { text: "ok", echo: args };
+      throw new Error(command);
+    });
+    await askDevice({ route: custom, question: "q", history: [], summary: "s", locale: "en" });
+    const streamCall = vi.mocked(tauri.invoke).mock.calls.find(([command]) => command === CLOUD_API_COMMANDS.stream)!;
+    expect(streamCall[1]).toMatchObject({ id: "openai_compatible", model: "m", configRevision: "rev-1" });
+  });
+
+  it("saving or removing a key clears that provider's routes on every account, and only those", () => {
+    saveDeviceRoute("a", { provider: "openai_compatible", model: "m", tested, endpoint: custom.endpoint, consent: { accepted: true, destination: "custom" } });
+    saveDeviceRoute("b", { provider: "openai_compatible", model: "m", tested, endpoint: custom.endpoint, consent: { accepted: true, destination: "custom" } });
+    saveDeviceRoute("c", { provider: "chatgpt", model: "m", tested, consent });
+    clearProviderRoutes("openai_compatible");
+    expect(readDeviceRoute("a")).toBeNull();
+    expect(readDeviceRoute("b")).toBeNull();
+    expect(readDeviceRoute("c")?.provider).toBe("chatgpt");
+  });
+});
+
+describe("sensitive content never leaves through the device route (MEDIUM-3)", () => {
+  const route = { provider: "chatgpt" as const, model: "m", destination: "openai" as const, consentAt: "2026-11-30T12:00:00Z", verifiedAt: "2026-11-30T12:00:00Z" };
+  it.each([
+    ["the question", "My card 4111 1111 1111 1111 was charged twice", []],
+    ["a history turn", "And now?", [{ role: "user" as const, content: "password: synthetic" }]],
+    ["an assistant turn", "And now?", [{ role: "assistant" as const, content: "Bearer abc.def" }]],
+  ])("refuses when %s looks like an account number or credential", async (_where, question, history) => {
+    const invoke = vi.fn(async () => ({ text: "should not happen" }));
+    tauri.invoke = invoke;
+    await expect(askDevice({ route, question, history, summary: "s", locale: "en" })).rejects.toMatchObject({ code: "consent_required", detail: "sensitive_content" });
     expect(invoke).not.toHaveBeenCalled();
   });
 });

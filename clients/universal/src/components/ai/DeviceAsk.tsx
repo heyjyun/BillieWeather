@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AiProviderError, type AiMessage } from "../../services/ai/contract";
 import { PROVIDER_INFO } from "../../services/ai/registry";
-import { askDevice, type StoredRoute } from "../../services/ai/router";
+import { askDevice, clearDeviceRoute, type StoredRoute } from "../../services/ai/router";
 import { useI18n } from "../../i18n";
 import { fill, useAiDevCopy } from "../../i18n/aiDev";
 import { ErrorDetail, errorText, SummaryPreview, useDeviceRoute, useFinancialSummary, useRouteAccount } from "./shared";
@@ -25,10 +25,10 @@ export default function DeviceAsk({ server }: { server: ReactNode }) {
       </>
     );
   }
-  return <DeviceConversation key={`${accountId}:${route.provider}:${route.model}`} route={route} onUseServer={() => setUseServer(true)} />;
+  return <DeviceConversation key={`${accountId}:${route.provider}:${route.model}`} route={route} onUseServer={() => setUseServer(true)} onStale={() => { if (accountId) clearDeviceRoute(accountId); }} />;
 }
 
-function DeviceConversation({ route, onUseServer }: { route: StoredRoute; onUseServer: () => void }) {
+function DeviceConversation({ route, onUseServer, onStale }: { route: StoredRoute; onUseServer: () => void; onStale: () => void }) {
   const x = useAiDevCopy();
   const { m, locale } = useI18n();
   const text = m.modules.assistant.chat;
@@ -40,6 +40,9 @@ function DeviceConversation({ route, onUseServer }: { route: StoredRoute; onUseS
   const [failure, setFailure] = useState<AiProviderError | null>(null);
   const [stopped, setStopped] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  // Set when the provider's saved configuration changed since consent; the route is dropped once the
+  // refusal has been shown, and AI Insight returns to BillieWeather AI until the person consents again.
+  const staleRoute = useRef(false);
   useEffect(() => () => pending.current?.abort(), []);
 
   async function send(event: React.FormEvent) {
@@ -54,7 +57,7 @@ function DeviceConversation({ route, onUseServer }: { route: StoredRoute; onUseS
       const result = await askDevice({
         route, question, history, summary, locale, signal: controller.signal,
         onDelta: (delta) => setStreaming((current) => (current ? { ...current, answer: current.answer + delta } : current)),
-      });
+      }, { onStaleRoute: () => staleRoute.current = true });
       setTurns((previous) => [...previous.slice(-5), { question, answer: result.text }]);
       setDraft("");
     } catch (error) {
@@ -84,9 +87,12 @@ function DeviceConversation({ route, onUseServer }: { route: StoredRoute; onUseS
       {stopped && <p className="bw-caption" role="status">{x.ask.stopped}</p>}
       {failure && (
         <div data-ai-device-failure={failure.code}>
-          <p role="alert">{fill(x.ask.failed, { provider, error: errorText(x, failure) })}</p>
-          <ErrorDetail code={failure.code} detail={failure.detail} />
-          <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={onUseServer}>{x.ask.useServer}</button>
+          {failure.detail === "sensitive_content" || failure.detail === "config_changed"
+            ? <p role="alert" data-ai-refusal={failure.detail}>{errorText(x, failure)}</p>
+            : <><p role="alert">{fill(x.ask.failed, { provider, error: errorText(x, failure) })}</p><ErrorDetail code={failure.code} detail={failure.detail} /></>}
+          {failure.detail !== "sensitive_content" && (
+            <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => (staleRoute.current ? onStale() : onUseServer())}>{x.ask.useServer}</button>
+          )}
         </div>
       )}
     </form>

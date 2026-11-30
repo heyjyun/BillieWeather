@@ -9,11 +9,19 @@
 // - The model receives the question, the recent conversation and a deterministic summary. No tools.
 import {
   AiProviderError, DEVELOPER_AI, aiDeviceRouteKey, developerAiSwitchKey, nativeError,
-  type AiDeviceRoute, type AiMessage, type AiProviderId, type AiProviderStatus, type AiStreamResult,
+  type AiDeviceRoute, type AiMessage, type AiProvider, type AiProviderId, type AiProviderStatus, type AiStreamResult,
 } from "./contract";
-import { deviceProvider, PROVIDER_INFO } from "./registry";
+import { deviceProvider, providerConfig, PROVIDER_INFO, type ProviderConfig } from "./registry";
+import { SENSITIVE_CONTENT, sensitive } from "./sensitive";
 
-export interface StoredRoute extends AiDeviceRoute { endpoint?: string }
+/**
+ * A stored route. `endpoint` and `configRevision` are the provider's saved configuration as the native
+ * layer reported it when the person consented; a route whose configuration has changed since is invalid.
+ */
+export interface StoredRoute extends AiDeviceRoute { endpoint?: string; configRevision?: string }
+
+/** Destinations whose recipient is an endpoint the developer chose: consent must name that endpoint. */
+const needsEndpoint = (provider: AiProviderId) => ["custom", "gateway"].includes(PROVIDER_INFO[provider].destination);
 
 const ROUTE_EVENT = "billie:ai-route";
 const DEVICE_PROVIDERS = new Set<AiProviderId>(Object.values(PROVIDER_INFO).filter((info) => info.section !== "builtin" && info.id !== "claude_ai").map((info) => info.id));
@@ -32,7 +40,9 @@ function valid(value: unknown): value is StoredRoute {
   return typeof route.model === "string" && route.model.length > 0 && route.destination === meta.destination &&
     typeof route.consentAt === "string" && !Number.isNaN(Date.parse(route.consentAt)) &&
     typeof route.verifiedAt === "string" && !Number.isNaN(Date.parse(route.verifiedAt)) &&
-    (route.endpoint === undefined || typeof route.endpoint === "string");
+    (route.endpoint === undefined || typeof route.endpoint === "string") &&
+    (route.configRevision === undefined || typeof route.configRevision === "string") &&
+    (!needsEndpoint(route.provider as AiProviderId) || (typeof route.endpoint === "string" && route.endpoint.length > 0));
 }
 
 /** The account's device route, or null (no route, switch off, public build or an invalid record). */
@@ -53,7 +63,9 @@ export interface RouteRequest {
   tested: Pick<AiProviderStatus, "state" | "verifiedAt">;
   /** The destination the person saw and accepted in the consent sentence. */
   consent: { accepted: boolean; destination: string };
+  /** The saved endpoint and configRevision reported by the native layer (never a typed, unsaved value). */
   endpoint?: string;
+  configRevision?: string;
 }
 
 /** Stores the device route. Refuses unless the test succeeded and consent names this provider's destination. */
@@ -64,10 +76,12 @@ export function saveDeviceRoute(accountId: string, request: RouteRequest, now = 
   if (request.tested.state !== "connected" || !request.tested.verifiedAt) throw new AiProviderError("unsupported_capability", "not_verified");
   if (!request.consent.accepted || request.consent.destination !== meta.destination) throw new AiProviderError("consent_required");
   if (!request.model) throw new AiProviderError("invalid_response", "no_model");
+  if (needsEndpoint(request.provider) && !request.endpoint) throw new AiProviderError("consent_required", "consent_required", "no_saved_endpoint");
   const route: StoredRoute = {
     provider: request.provider, model: request.model, destination: meta.destination,
     consentAt: now.toISOString(), verifiedAt: request.tested.verifiedAt,
     ...(request.endpoint ? { endpoint: request.endpoint } : {}),
+    ...(request.configRevision ? { configRevision: request.configRevision } : {}),
   };
   localStorage.setItem(aiDeviceRouteKey(accountId), JSON.stringify(route));
   window.dispatchEvent(new Event(ROUTE_EVENT));
@@ -77,6 +91,32 @@ export function saveDeviceRoute(accountId: string, request: RouteRequest, now = 
 export function clearDeviceRoute(accountId: string) {
   try { localStorage.removeItem(aiDeviceRouteKey(accountId)); } catch { /* nothing stored */ }
   window.dispatchEvent(new Event(ROUTE_EVENT));
+}
+
+const ROUTE_PREFIX = "billie.aiRoute.v2:";
+
+/**
+ * Removes every stored route (any account on this device) that uses `provider`. Called when its key,
+ * token or endpoint is saved or removed, so consent never carries over to a changed configuration.
+ */
+export function clearProviderRoutes(provider: AiProviderId) {
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key): key is string => Boolean(key?.startsWith(ROUTE_PREFIX)));
+    for (const key of keys) {
+      try { if ((JSON.parse(localStorage.getItem(key) ?? "null") as { provider?: string } | null)?.provider === provider) localStorage.removeItem(key); }
+      catch { localStorage.removeItem(key); }
+    }
+  } catch { /* storage blocked: nothing stored */ }
+  window.dispatchEvent(new Event(ROUTE_EVENT));
+}
+
+/** Whether the provider's current native configuration is still the one consented to. */
+export function sameConfig(route: StoredRoute, current: ProviderConfig | null): boolean {
+  if (route.provider === "chatgpt") return true;
+  if (!current) return false;
+  if ((route.configRevision ?? null) !== (current.configRevision ?? null)) return false;
+  if (needsEndpoint(route.provider) && route.endpoint !== current.endpoint) return false;
+  return true;
 }
 
 /** Calls `listener` when the route or the developer switch changes (this window or another). */
@@ -108,11 +148,36 @@ export interface DeviceAskRequest {
   onDelta?: (text: string) => void;
 }
 
-/** One answer through the device route. Rejects with a classified AiProviderError; never tries another provider. */
-export async function askDevice(request: DeviceAskRequest, provider = deviceProvider(request.route.provider, request.route.endpoint)): Promise<AiStreamResult> {
+export interface DeviceAskOptions {
+  provider?: AiProvider;
+  /** Reads the provider's current saved configuration (default: the native layer). */
+  currentConfig?: (provider: AiProviderId) => Promise<ProviderConfig | null>;
+  /** Called with the account's route key holder when a stale route must be dropped. */
+  onStaleRoute?: () => void;
+}
+
+/**
+ * One answer through the device route. Rejects with a classified AiProviderError; never tries another
+ * provider. Refuses before anything is sent when a message looks like it holds an account number or a
+ * credential (consent_required / sensitive_content, as the server and the native layer do), and when the
+ * provider's saved endpoint or configuration changed since consent (consent_required / config_changed).
+ */
+export async function askDevice(request: DeviceAskRequest, options: DeviceAskOptions | AiProvider = {}): Promise<AiStreamResult> {
+  const opts: DeviceAskOptions = "stream" in options ? { provider: options as AiProvider } : options;
   const question = request.question.trim();
   if (!question) throw new AiProviderError("invalid_response", "empty_question");
   const input: AiMessage[] = [...request.history.slice(-10), { role: "user", content: question.slice(0, 2000) }];
+  if (input.some((message) => sensitive(message.content))) throw new AiProviderError("consent_required", "consent_required", SENSITIVE_CONTENT);
+  if (request.route.provider !== "chatgpt") {
+    let current: ProviderConfig | null;
+    try { current = await (opts.currentConfig ?? providerConfig)(request.route.provider); }
+    catch (error) { throw error instanceof AiProviderError ? error : nativeError(error); }
+    if (!sameConfig(request.route, current)) {
+      opts.onStaleRoute?.();
+      throw new AiProviderError("consent_required", "consent_required", "config_changed");
+    }
+  }
+  const provider = opts.provider ?? deviceProvider(request.route.provider, { endpoint: request.route.endpoint, configRevision: request.route.configRevision });
   try {
     return await provider.stream({
       model: request.route.model,
