@@ -1,6 +1,6 @@
 # AI Architecture V2: provider registry, AI Connections and native ChatGPT
 
-Status: in progress (started 2026-11-30; product direction revised the same day, see §2). This document is the contract the parallel workstreams code
+Status (2026-11-30): implemented and reviewed. Automated tests pass (mocked providers). Live ChatGPT authorization and inference wait for the owner's own sign-in in Mac Dev App. Product direction was revised the same day; see §2. ChatGPT details: [chatgpt-oauth.md](chatgpt-oauth.md).
 against. It supersedes the provider grouping in [ai-runtime.md](ai-runtime.md) §2 and §6. That
 document's routing, policy, metering and privacy guarantees for the Rails runtime remain in force.
 
@@ -116,3 +116,22 @@ connection-management routes.
 | 3 Dev app UI and AI Insight routing | `clients/universal/src/App.tsx` (AI Connections lines), `src/pages/AiConnections.tsx`, `src/settings/aiSection.tsx`, `src/settings/featureSections.tsx` and `registry.tsx` (AI lines), `src/components/ai/**`, `src/components/AskBilliePanel.tsx`, `src/services/ai/{registry,router,context,serverProvider}.ts`, `src/i18n/**` AI keys |
 | 4 Local agents, local models, cloud APIs (native) | `src-tauri/src/local_ai.rs`, `src-tauri/src/cloud_api.rs`, `clients/universal/src/services/ai/{local,cloud}.ts` |
 | 5 Review | read-only; findings go back to the owning agent |
+
+## 9. Verification record (2026-11-30, HEAD 80a6ed7)
+
+| Check | Result |
+| --- | --- |
+| Rails full suite (local test DB, at c66d9ab; no Rails app changes since) | 1058 tests, 0 failures, 0 errors, 2 pre-existing skips |
+| Vitest (full) | 1489 passed, 13 skipped |
+| `tsc --noEmit` | clean |
+| `cargo test --features developer-ai` | 142 + 3 passed, 3 opt-in real-machine tests ignored |
+| `cargo test` (feature off) | 49 + 3 passed |
+| Public Vite bundle | 0 hits for AI Connections, ChatGPT, CLI, local-model and key-management markers; `scripts/developer-ai-scan.mjs` passes |
+| Dev Vite bundle and Dev.app build 292 | contain the developer AI code |
+| Installed Stable (build 179) | unchanged; no developer-AI markers |
+| Development Web | `/app/ai-connections`, `/app/settings/ai/features`, `PATCH /api/client/v1/ai/features` return 404 |
+| Independent security review | 0 critical/high. The 3 medium and 7 low findings are fixed (f1c62b6, 35b56ff, 0336793, 80a6ed7, d4050cd), except LOW-7 (legacy encrypted keys in `ai_connections`, owner decision) |
+
+Open owner decisions:
+- Delete the legacy `ai_connections` secrets. This is a data migration that also affects Production.
+- Whether the internal managed server fallback (OpenAI → Anthropic/Gemini, off by default) should also be prohibited.
