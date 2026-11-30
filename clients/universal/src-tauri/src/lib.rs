@@ -1,10 +1,13 @@
 // Developer-only AI Connections: refuse sensitive prompts before they leave the Mac (Dev app only).
 #[cfg(all(feature = "developer-ai", target_os = "macos"))]
 pub(crate) mod ai_privacy;
+#[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
 mod chatgpt;
+#[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
 mod cloud_api;
 mod device;
 mod identity;
+#[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
 mod local_ai;
 mod ocr;
 mod session;
@@ -104,29 +107,55 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_billie_ocr::init())
         .invoke_handler(tauri::generate_handler![
+            // Developer-only AI Connections. Without the developer-ai feature only chatgpt_status (answering
+            // supported:false) is registered, so a Stable binary carries none of these command names
+            // (ops/release-build.sh scans for them, scripts/developer-ai-scan.mjs).
             chatgpt::chatgpt_status,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_begin_login,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_cancel_login,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_list_models,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_select_model,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_test,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_stream,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_cancel_stream,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_switch_account,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_disconnect,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             cloud_api::cloud_api_list,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             cloud_api::cloud_api_save_key,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             cloud_api::cloud_api_remove_key,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             cloud_api::cloud_api_list_models,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             cloud_api::cloud_api_test,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             cloud_api::cloud_api_stream,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             cloud_api::cloud_api_cancel_stream,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             local_ai::local_ai_detect,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             local_ai::local_ai_list_models,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             local_ai::local_ai_test,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             local_ai::local_ai_stream,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             local_ai::local_ai_cancel_stream,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             local_ai::local_ai_save_token,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             local_ai::local_ai_remove_token,
             device::device_name,
             identity::device_identity,

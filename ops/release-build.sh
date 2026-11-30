@@ -72,6 +72,8 @@ for n in 1 2; do
   # binary itself reports exactly the two Production origins and this commit.
   stable_scan_dist clients/universal/dist || die "build $n: the frontend contains a development or database reference"
   stable_scan_bundle "$APP" || die "build $n: the bundle contains a development or database reference"
+  # Fail closed: no developer-only AI Connections code (command names, OAuth client, Dev switch, feature).
+  (cd clients/universal && node scripts/developer-ai-scan.mjs dist "$APP") || die "build $n: the Stable build contains developer-only AI code"
   stable_check_identity "$APP" "$REV" "$BILLIE_API_URL" "$BILLIE_IDENTITY_URL" || die "build $n: the binary's own configuration is not Production"
 done
 [[ "${SUMS[0]}" == "${SUMS[1]}" ]] || die "builds differ (${SUMS[0]} vs ${SUMS[1]}): not reproducible"

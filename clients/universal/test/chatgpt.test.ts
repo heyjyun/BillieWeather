@@ -55,6 +55,8 @@ it("turns native error JSON into AiProviderError codes", async () => {
   const { chatgptProvider, chatgptAccount } = await load(true);
   invoke.mockRejectedValueOnce('{"code":"login_in_progress"}');
   await expect(chatgptAccount.beginLogin()).rejects.toMatchObject({ name: "AiProviderError", code: "login_in_progress" });
+  invoke.mockRejectedValueOnce("Command chatgpt_begin_login not found");
+  await expect(chatgptAccount.beginLogin()).rejects.toMatchObject({ code: "unavailable_here" });
   invoke.mockRejectedValueOnce('{"code":"usage_limit","detail":"subscription_sharing_usage_limit_exceeded","requestId":"req_1"}');
   await expect(chatgptProvider.listModels()).rejects.toMatchObject({ code: "usage_limit", detail: "subscription_sharing_usage_limit_exceeded" });
 });
