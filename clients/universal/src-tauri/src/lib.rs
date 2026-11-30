@@ -1,5 +1,7 @@
+mod chatgpt;
 mod device;
 mod identity;
+mod local_ai;
 mod ocr;
 mod session;
 mod snapshot;
@@ -98,6 +100,12 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_billie_ocr::init())
         .invoke_handler(tauri::generate_handler![
+            chatgpt::chatgpt_status,
+            local_ai::local_ai_detect,
+            local_ai::local_ai_list_models,
+            local_ai::local_ai_test,
+            local_ai::local_ai_stream,
+            local_ai::local_ai_cancel_stream,
             device::device_name,
             identity::device_identity,
             ocr::ocr_capabilities,

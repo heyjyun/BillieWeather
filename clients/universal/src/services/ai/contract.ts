@@ -1,0 +1,197 @@
+// AI Architecture V2: the shared provider contract for the apps (docs/architecture/ai-architecture-v2.md).
+// Every provider the app can route AI Insight through implements `AiProvider`. Provider-specific
+// authentication and execution stay behind this interface; financial code only sees text in, text out.
+//
+// Credentials never cross this boundary. Device-side providers (ChatGPT OAuth, local CLIs, local
+// models) keep secrets in the native layer (Rust + macOS Keychain); the WebView sees status, account
+// labels, model lists and streamed text only.
+
+/** The five sections of AI Connections, in display order. Built-in AI is shown above them. */
+export type AiSectionId = "accounts" | "local_agents" | "local_models" | "cloud_apis" | "advanced";
+export const AI_SECTIONS: readonly AiSectionId[] = ["accounts", "local_agents", "local_models", "cloud_apis", "advanced"];
+
+export type AiProviderKind = "builtin" | "account" | "local_cli" | "local_model" | "cloud_api" | "gateway";
+
+/** Stable provider ids, shared with Rails `Ai::ProviderCatalog` keys where the provider exists there. */
+export type AiProviderId =
+  | "billieweather"
+  | "chatgpt" | "claude_ai"
+  | "claude_code" | "codex"
+  | "ollama" | "mlx" | "lmstudio"
+  | "openai" | "anthropic" | "gemini" | "openai_compatible"
+  | "openclaw";
+
+/** Where a provider runs from this surface's point of view. Never hard-coded globally. */
+export type AiRuntime = "device" | "server" | "none";
+
+/** Where prompts (and any financial context) go when this provider answers. Shown before consent. */
+export type AiDataDestination = "on_device" | "billieweather" | "openai" | "anthropic" | "google" | "custom" | "gateway";
+
+export type AiConnectionState =
+  | "not_connected"
+  | "connecting"
+  | "waiting_for_authorization"
+  | "authenticated_no_inference"   // identity OK, chatgpt.tokens.use.direct (or equivalent) not granted
+  | "testing"
+  | "connected"                    // only after a real inference test succeeded
+  | "reauthorization_required"
+  | "usage_limit_reached"
+  | "failed"
+  | "provider_approval_required"
+  | "not_installed"
+  | "unavailable_here";            // this platform/build cannot run it (e.g. hosted Web for a local CLI)
+
+export type AiErrorCode =
+  | "cancelled" | "timeout" | "network"
+  | "reauthorization_required" | "permission_denied" | "not_eligible" | "usage_limit"
+  | "unsupported_capability" | "provider_unavailable" | "incomplete" | "invalid_response"
+  | "consent_required" | "unavailable_here" | "login_in_progress" | "state_mismatch" | "nonce_mismatch"
+  | "access_denied" | "registration_incomplete" | "account_mismatch" | "unknown";
+
+export class AiProviderError extends Error {
+  constructor(public readonly code: AiErrorCode, message?: string, public readonly detail?: string) {
+    super(message ?? code);
+    this.name = "AiProviderError";
+  }
+}
+
+export interface AiModel {
+  id: string;           // value passed to the provider (e.g. the ChatGPT `slug`)
+  displayName: string;
+  capabilities?: { tools?: boolean; images?: boolean; streaming?: boolean };
+}
+
+export interface AiAccountLabel {
+  /** Opaque local key for this account's registration (never a token). */
+  key: string;
+  /** What to show: email or name from the validated ID token. */
+  label: string;
+}
+
+export interface AiProviderStatus {
+  id: AiProviderId;
+  state: AiConnectionState;
+  account?: AiAccountLabel;
+  /** Other signed-in accounts available for switching (ChatGPT). */
+  accounts?: AiAccountLabel[];
+  version?: string;
+  models?: AiModel[];
+  selectedModel?: string;
+  errorCode?: AiErrorCode;
+  /** Short diagnostic text from the provider (never contains a credential). */
+  detail?: string;
+  /** ISO time of the last successful real inference test. Required for state "connected". */
+  verifiedAt?: string;
+  usage?: { inputTokens?: number; outputTokens?: number };
+}
+
+export interface AiMessage { role: "user" | "assistant"; content: string }
+
+export interface AiStreamRequest {
+  model: string;
+  /** System guidance. Sent as Responses `instructions` (never a system message item). */
+  instructions: string;
+  input: AiMessage[];
+  signal?: AbortSignal;
+  onDelta?: (text: string) => void;
+  /** Overall deadline in ms (default 120 000). */
+  timeoutMs?: number;
+}
+
+export interface AiStreamResult {
+  text: string;
+  usage?: { inputTokens?: number; outputTokens?: number };
+  requestId?: string;
+}
+
+export interface AiProvider {
+  id: AiProviderId;
+  kind: AiProviderKind;
+  section: AiSectionId | "builtin";
+  destination: AiDataDestination;
+  /** Whether this surface can run it at all (checked at runtime, not hard-coded). */
+  runtime(): AiRuntime;
+  status(): Promise<AiProviderStatus>;
+  listModels(): Promise<AiModel[]>;
+  /** Streams one answer. Resolves only on a documented terminal success event; rejects with AiProviderError. */
+  stream(request: AiStreamRequest): Promise<AiStreamResult>;
+  /** A real, minimal inference with synthetic content. Success is what makes a provider "connected". */
+  test(model: string): Promise<AiProviderStatus>;
+}
+
+// ─── Native (Tauri) command contract ────────────────────────────────────────────────────────────
+// Implemented in clients/universal/src-tauri/src/chatgpt/ and src/local_ai.rs. Names are snake_case
+// Tauri commands; payloads are JSON with snake_case keys on the Rust side (serde rename_all = "camelCase"
+// is used so the WebView receives the camelCase shapes below).
+
+export const CHATGPT_COMMANDS = {
+  status: "chatgpt_status",               // () -> NativeChatgptStatus
+  beginLogin: "chatgpt_begin_login",      // ({ accountKey?: string }) -> NativeChatgptStatus (opens system browser; returns at once)
+  cancelLogin: "chatgpt_cancel_login",    // () -> NativeChatgptStatus
+  listModels: "chatgpt_list_models",      // () -> AiModel[]
+  selectModel: "chatgpt_select_model",    // ({ model: string }) -> NativeChatgptStatus
+  test: "chatgpt_test",                   // ({ model: string }) -> NativeChatgptStatus (real inference, synthetic prompt)
+  stream: "chatgpt_stream",               // ({ requestId, model, instructions, input }) -> AiStreamResult; deltas via CHATGPT_EVENTS.delta
+  cancelStream: "chatgpt_cancel_stream",  // ({ requestId }) -> void
+  switchAccount: "chatgpt_switch_account",// ({ accountKey }) -> NativeChatgptStatus
+  disconnect: "chatgpt_disconnect",       // ({ accountKey?: string }) -> { remoteRevoked: boolean; status: NativeChatgptStatus }
+} as const;
+
+export const CHATGPT_EVENTS = {
+  status: "chatgpt://status",             // payload NativeChatgptStatus, on every state change
+  delta: "chatgpt://delta",               // payload { requestId: string; delta: string }
+} as const;
+
+/** What chatgpt_status returns. `supported` is false on Stable and non-macOS builds. */
+export interface NativeChatgptStatus extends Omit<AiProviderStatus, "id"> {
+  supported: boolean;
+  /** Granted scopes include chatgpt.tokens.use.direct. */
+  planUsageGranted: boolean;
+}
+
+/** Native errors are returned as JSON strings: {"code": AiErrorCode, "detail"?: string, "requestId"?: string}. */
+export function nativeError(raw: unknown): AiProviderError {
+  const text = typeof raw === "string" ? raw : raw instanceof Error ? raw.message : "";
+  try {
+    const parsed = JSON.parse(text) as { code?: AiErrorCode; detail?: string };
+    if (parsed && typeof parsed.code === "string") return new AiProviderError(parsed.code, parsed.code, parsed.detail);
+  } catch { /* not JSON */ }
+  return new AiProviderError("unknown", "unknown", text.slice(0, 200) || undefined);
+}
+
+export const LOCAL_AI_COMMANDS = {
+  detect: "local_ai_detect",              // () -> NativeLocalProvider[]
+  listModels: "local_ai_list_models",     // ({ id, endpoint? }) -> AiModel[]
+  test: "local_ai_test",                  // ({ id, model, endpoint? }) -> NativeLocalProvider
+  stream: "local_ai_stream",              // ({ requestId, id, model, instructions, input, endpoint? }) -> AiStreamResult; deltas via LOCAL_AI_EVENTS.delta
+  cancelStream: "local_ai_cancel_stream", // ({ requestId }) -> void
+} as const;
+
+export const LOCAL_AI_EVENTS = { delta: "local_ai://delta" } as const;
+
+export interface NativeLocalProvider {
+  id: Extract<AiProviderId, "claude_code" | "codex" | "ollama" | "mlx" | "lmstudio" | "openclaw">;
+  installed: boolean;
+  running?: boolean;
+  version?: string;
+  endpoint?: string;
+  /** CLI agents only: what the CLI reports about its own sign-in. Never a token. */
+  auth?: "signed_in" | "signed_out" | "unknown";
+  authMethods?: string[];
+  /** Execution BillieWeather may use for this provider on this device, per provider terms. */
+  execution: "available" | "detection_only" | "unavailable";
+  reason?: string;
+  models?: AiModel[];
+  state: AiConnectionState;
+}
+
+// ─── Device-side route preference (persisted per signed-in account, never a credential) ──────────
+export interface AiDeviceRoute {
+  provider: AiProviderId;
+  model: string;
+  /** ISO time the user consented to sending minimized financial context to `destination`. */
+  consentAt: string;
+  destination: AiDataDestination;
+  verifiedAt: string;
+}
+export const aiDeviceRouteKey = (accountId: string) => `billie.aiRoute.v2:${accountId}`;
