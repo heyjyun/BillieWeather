@@ -28,8 +28,13 @@ This feature is a personal, developer-only experiment. It exists only in BillieW
    only for the Dev variant: `npm run desktop:dev`, and `BILLIE_VARIANT=dev ... build`, which is what
    `ops/install-dev.sh` and `ops/dev-update.sh` run. A Stable run that names the feature (`--features`,
    `-f`, `--all-features`) is refused. Without the feature, the implementation (and its reqwest, rustls
-   and aws-lc-rs dependencies) is not compiled. Every command then returns `{"code":"unavailable_here"}`,
-   and `chatgpt_status` returns `{"supported":false,"state":"unavailable_here"}`.
+   and aws-lc-rs dependencies) is not compiled. Only `chatgpt_status` is registered, and it returns
+   `{"supported":false,"state":"unavailable_here"}`. The other developer-AI commands (`chatgpt_*`,
+   `cloud_api_*`, `local_ai_*`) are not registered at all, so a Stable binary does not contain their
+   names. `chatgpt.ts` maps Tauri's "command not found" to `unavailable_here`. After each Stable build,
+   `ops/release-build.sh` runs `scripts/developer-ai-scan.mjs` on the dist and the .app. It fails closed
+   on `chatgpt_begin_login`, `dynamic_agent_client`, `billie.devAiConnections`, `local_ai_stream`,
+   `cloud_api_save_key` or `developer-ai`.
 2. **Vite flag `VITE_BILLIE_DEVELOPER_AI=1`**, set by the same script for Dev only. Stable sets it to an
    empty string, so an inherited value cannot leak in. `DEVELOPER_AI` in contract.ts reads it, and
    `chatgpt.ts` refuses every call without it.
@@ -50,8 +55,11 @@ This feature is a personal, developer-only experiment. It exists only in BillieW
      Reauthorization uses the saved issued client_id plus `id_token_hint`.
    - `ext_agent_host_id`, `response_type=code`, `scope`, `resource=https://api.openai.com/v1`,
      `prompt=consent`.
-5. The callback is checked in this order:
-   - `state` must match, otherwise `state_mismatch`, with no exchange.
+5. The listener accepts only a `GET /auth/callback` with `Host: 127.0.0.1:<port>` that carries this
+   attempt's `state` (compared in constant time). Every other request gets a 400 or 404 and is ignored.
+   Each connection is served in its own task with a 3 s deadline. A local process or web page therefore
+   cannot end or hijack the attempt. Only the real callback, a cancel or the timeout ends it, and the
+   timeout detail counts the ignored requests. The accepted callback is then checked in this order:
    - `error=access_denied` gives `access_denied`.
    - A new registration without an issued `client_id` gives `registration_incomplete`.
    - On reauthorization, a different `client_id` gives `account_mismatch`. A missing one keeps the saved
@@ -83,6 +91,13 @@ Other ways an attempt ends:
 - The local account key is `acct_` followed by the first 32 hex characters of
   SHA-256(`client_id` + newline + `sub`). Two registrations are never mixed, even when their emails match.
 - The host id is `urn:uuid:<v4>`. It is generated once per bundle and is opaque.
+- Before any `chatgpt_stream` or `chatgpt_test` request leaves the Mac, instructions and input are
+  checked by `src-tauri/src/ai_privacy.rs`, which mirrors Rails `Finance::ProviderPrivacy`. Text that
+  looks like an account number or a credential is refused with `consent_required`, detail
+  `sensitive_content`.
+- If the Keychain refuses a write (retried 3 times), the credential is kept in memory under the refresh
+  lock. It is authoritative until a later write succeeds, so a rotated refresh token is never lost and
+  the old one is never reused.
 - Each Keychain record is written as a whole. Access token, expiry, scopes and the rotated refresh
   token therefore always change together.
 - Tokens are never returned to JS, emitted, logged or put in URLs. The tests assert that no status
@@ -127,7 +142,12 @@ Other ways an attempt ends:
   - `x-request-id` is returned as `requestId`, on success and on error.
 - **Cancellation.** `chatgpt_cancel_stream({requestId})` cancels a stream. `AbortSignal` in
   `chatgpt.ts` calls it.
-- **Deadline.** The overall deadline is `timeoutMs`, 120 s by default.
+- **Deadline.** The overall deadline is `timeoutMs`, 120 s by default, clamped to 1 s to 10 min.
+- **Request ids.** A request id is 1 to 128 characters of `[A-Za-z0-9._:-]`. An id that is already in
+  use is refused.
+- **Size limits.** The SSE parser is linear and accepts CRLF, LF and bare CR. A pending event is
+  capped at 4 MB, an answer at 1 MB, an error body at 64 KB and the model list at 4 MB. Past any cap
+  the request fails with `invalid_response`.
 - **Connection test.** `chatgpt_test({model})` sends a synthetic, non-financial prompt ("Connection
   check. Reply with the single word: ready"). Only its success sets `connected` and `verifiedAt`.
 

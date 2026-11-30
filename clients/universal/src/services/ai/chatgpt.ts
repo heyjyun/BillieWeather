@@ -23,6 +23,8 @@ const invokeNative: Invoke = async <T>(command: string, args?: Record<string, un
   try {
     return await invoke<T>(command, args);
   } catch (error) {
+    // Builds without the developer-ai feature do not register these commands at all.
+    if (/command \S+ not found/i.test(String(error instanceof Error ? error.message : error))) throw new AiProviderError("unavailable_here");
     throw nativeError(error);
   }
 };
