@@ -22,6 +22,7 @@ from .errors import ApiError
 from .google import GoogleClient, GoogleFlows, callback_page
 from .mailer import Mailer, build_mailer
 from .passwords import PwnedChecker
+from .origin_guard import OriginGuardMiddleware
 from .ratelimit import PostgresRateLimiter, RateLimited, RateLimiter
 from .registration import RegistrationInput, RegistrationService
 from .schema import compatibility_problems, identity_schema_ready
@@ -178,6 +179,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         log.info("request method=%s route=%s status=%s ms=%d", request.method, getattr(route, "path", "unmatched"),
                  response.status_code, (time.perf_counter() - started) * 1000)
         return response
+
+    # Outermost (added last): only the edge Worker reaches the origin once BILLIE_ORIGIN_AUTH_SECRET is set.
+    app.add_middleware(OriginGuardMiddleware)
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, error: ApiError):

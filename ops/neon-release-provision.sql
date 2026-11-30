@@ -72,7 +72,7 @@ REVOKE ALL ON billie_release.target FROM PUBLIC;
   GRANT USAGE ON SCHEMA identity TO billie_identity_runtime;
   GRANT SELECT ON identity.schema_migrations TO billie_identity_runtime;
   GRANT SELECT, INSERT, UPDATE, DELETE ON identity.pending_registrations, identity.oauth_flows,
-    identity.email_verifications TO billie_identity_runtime;
+    identity.email_verifications, identity.rate_limit_windows TO billie_identity_runtime;
   GRANT SELECT, INSERT ON public.users, public.teams, public.memberships TO billie_identity_runtime;
   GRANT UPDATE (current_team_id, failed_attempts, google_uid, updated_at) ON public.users TO billie_identity_runtime;
   GRANT USAGE ON SEQUENCE public.users_id_seq, public.teams_id_seq, public.memberships_id_seq TO billie_identity_runtime;

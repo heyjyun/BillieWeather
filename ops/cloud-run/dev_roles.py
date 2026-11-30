@@ -50,7 +50,7 @@ def rails_tables():
     return """
         account_onboarding_invitation_lists action_mailbox_inbound_emails action_text_rich_texts
         active_storage_attachments active_storage_blobs active_storage_variant_records addresses
-        ai_connections ai_model_prices ai_plans ai_preferences ai_subscriptions ai_usage_events
+        ai_connections ai_model_prices ai_plans ai_preferences ai_subscriptions ai_usage_events billie_cache_entries
         community_honors community_payment_methods community_support_accesses finance_audit_events
         finance_bank_accounts finance_books finance_budgets finance_capture_tokens finance_categories
         finance_category_proposals finance_category_settings finance_command_executions
