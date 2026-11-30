@@ -283,6 +283,7 @@ dependencies = [
  "base64 0.22.1",
  "keyring",
  "libsqlite3-sys",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",
