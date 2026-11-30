@@ -355,6 +355,21 @@ def rails(source, env, *args):
     return output
 
 
+def identity_migrate(source, work, url, pins, approval):
+    """Apply pending Identity migrations through the release entry point (bin/billie-release identity)."""
+    env = dict(os.environ, IDENTITY_ENV="production", DATABASE_URL_UNPOOLED=url, BILLIE_RELEASE_APPROVAL=approval,
+               UV_PROJECT_ENVIRONMENT=str(Path(work) / "identity-venv"), **pins)
+    env.pop("DATABASE_URL", None)
+    call(["uv", "sync", "--frozen", "--no-dev", "--quiet"], cwd=source / "services/identity-api", env=env, stdout=DEVNULL)
+    result = subprocess.run([str(source / "bin/billie-release"), "identity"], cwd=source, env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+    output = result.stdout.decode(errors="replace").strip().splitlines()
+    if result.returncode:
+        raise OperationError("Identity migration failed: " + " / ".join(re.sub(r"postgres(ql)?://\S+", "<url>", l) for l in output[-6:]))
+    applied = next((line for line in output if line.startswith("Applied: ")), "Applied: unknown")
+    return applied[len("Applied: "):]
+
+
 def migration_versions(source):
     return sorted(p.name.split("_", 1)[0] for p in (source / "db/migrate").glob("*.rb"))
 
@@ -396,6 +411,11 @@ def rehearse(path, commit):
             raise OperationError("Rehearsal migration failed: " + " / ".join(re.sub(r"postgres(ql)?://\S+", "<url>", l) for l in tail))
         report["migration_seconds"] = round((datetime.datetime.now() - started).total_seconds(), 2)
         report["steps"].append("rails-migrations")
+        # 2b. Identity migrations through the release entry point, before the roles are granted their tables
+        report["identity_migrations_applied"] = identity_migrate(
+            source, work, cluster.url(PROD_OWNER), {key: pins[key] for key in pins if key.startswith("BILLIE_DB_")},
+            f"rehearsal-{commit[:12]}")
+        report["steps"].append("identity-migrations")
         # 3. runtime roles
         provision(owner, source, "local", target, "roles", {
             "BILLIE_RAILS_RUNTIME_PASSWORD": secrets.token_urlsafe(32), "BILLIE_IDENTITY_RUNTIME_PASSWORD": secrets.token_urlsafe(32)})
@@ -403,7 +423,7 @@ def rehearse(path, commit):
         after = inventory(owner)
         # 4. data integrity: every table that existed keeps its rows (the two data migrations insert only for users)
         changed = {name: (count, after["tables"].get(name)) for name, count in before["tables"].items()
-                   if name not in {"public.schema_migrations"} and after["tables"].get(name) != count}
+                   if name not in {"public.schema_migrations", "identity.schema_migrations"} and after["tables"].get(name) != count}
         if changed:
             raise OperationError(f"Existing tables changed row counts during migration: {sorted(changed)[:5]}")
         if sorted(after["rails_migrations"]) != expected:
@@ -411,7 +431,8 @@ def rehearse(path, commit):
         report["new_tables"] = sorted(set(after["tables"]) - set(before["tables"]))
         report["rows_before"], report["rows_after"] = before["rows"], after["rows"]
         # 5. the runtime start-up check exactly as Render runs it (as the restricted role)
-        check_env = dict(env, DATABASE_URL=cluster.url("billie_rails_runtime"))
+        # As Cloud Run Production starts: shared state in PostgreSQL (table privileges and a LISTEN session).
+        check_env = dict(env, DATABASE_URL=cluster.url("billie_rails_runtime"), BILLIE_SHARED_STATE="postgresql")
         rails(source, check_env, "rake", "billie:release:check")
         report["steps"].append("runtime-release-check")
         # 6. privilege facts for both runtime roles
@@ -424,12 +445,15 @@ def rehearse(path, commit):
             'identity_can_write_marker', has_table_privilege('billie_identity_runtime', 'billie_release.target', 'INSERT,UPDATE,DELETE'),
             'identity_inserts_users', has_table_privilege('billie_identity_runtime', 'public.users', 'INSERT'),
             'identity_deletes_users', has_table_privilege('billie_identity_runtime', 'public.users', 'DELETE'),
-            'identity_writes_verifications', has_table_privilege('billie_identity_runtime', 'identity.email_verifications', 'INSERT,UPDATE'))
+            'identity_writes_verifications', has_table_privilege('billie_identity_runtime', 'identity.email_verifications', 'INSERT,UPDATE'),
+            'rails_uses_shared_cache', has_table_privilege('billie_rails_runtime', 'public.billie_cache_entries', 'SELECT,INSERT,UPDATE,DELETE'),
+            'identity_uses_rate_limits', has_table_privilege('billie_identity_runtime', 'identity.rate_limit_windows', 'SELECT,INSERT,UPDATE,DELETE'))
         """)
         privileges = json.loads(facts)
         required = {"rails_can_create_in_public": False, "rails_can_write_marker": False, "rails_can_write_schema_migrations": False,
                     "rails_reads_new_tables": True, "identity_can_write_marker": False, "identity_inserts_users": True,
-                    "identity_deletes_users": False, "identity_writes_verifications": True}
+                    "identity_deletes_users": False, "identity_writes_verifications": True,
+                    "rails_uses_shared_cache": True, "identity_uses_rate_limits": True}
         if privileges != required:
             raise OperationError(f"Runtime role privileges are not as required: {privileges}")
         report["privileges"] = privileges
@@ -540,6 +564,10 @@ def migrate(commit, approval, path):
         report["migration_seconds"] = round((datetime.datetime.now() - started).total_seconds(), 2)
         report["steps"].append("rails-migrations")
         log(f"Production Rails migrations applied in {report['migration_seconds']} s")
+        identity_pins = {key: env[key] for key in ("BILLIE_DB_ENV", "BILLIE_DB_HOST", "BILLIE_DB_NAME", "BILLIE_DB_TARGET_ID")}
+        report["identity_migrations_applied"] = identity_migrate(source, work, env["DATABASE_URL_UNPOOLED"], identity_pins, approval)
+        report["steps"].append("identity-migrations")
+        log(f"Production Identity migrations applied: {report['identity_migrations_applied']}")
         roles = sql(env_ro(owner_env), "SELECT count(*) FROM pg_roles WHERE rolname IN ('billie_rails_runtime', 'billie_identity_runtime')")
         if roles == "0":
             rails_password = secrets.token_urlsafe(36)
@@ -559,7 +587,7 @@ def migrate(commit, approval, path):
         render_env_put(key, value)
     _, after, after_summary = identity_report()
     unchanged = [name for name, count in facts["tables"].items()
-                 if name != "public.schema_migrations" and after["tables"].get(name) != count]
+                 if name not in {"public.schema_migrations", "identity.schema_migrations"} and after["tables"].get(name) != count]
     if unchanged:
         raise OperationError(f"Existing Production tables changed row counts: {unchanged[:5]}")
     report["after"] = after_summary
