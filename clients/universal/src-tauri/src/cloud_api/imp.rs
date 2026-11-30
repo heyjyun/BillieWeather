@@ -183,9 +183,18 @@ impl CloudRuntime {
         url::Url::parse(base).ok().and_then(|u| u.host().map(|h| is_loopback_host(&h))).unwrap_or(false)
     }
 
+    fn request_base(&self, kind: Cloud) -> AiResult<String> {
+        let base = self.base(kind)?;
+        #[cfg(test)]
+        if !self.is_local(&base) {
+            return Err(AiError::new("permission_denied", "automated cloud tests require a loopback fixture"));
+        }
+        Ok(base)
+    }
+
     pub async fn list_models(&self, kind: Cloud) -> AiResult<Vec<Model>> {
         let key = self.key(kind)?;
-        let base = self.base(kind)?;
+        let base = self.request_base(kind)?;
         let local = self.is_local(&base);
         let client = http_client(local)?;
         let request = match kind {
@@ -220,7 +229,7 @@ impl CloudRuntime {
         }
         crate::local_ai::common::refuse_sensitive(instructions, messages)?;
         let key = self.key(kind)?;
-        let base = self.base(kind)?;
+        let base = self.request_base(kind)?;
         let local = self.is_local(&base);
         let client = http_client(local)?;
         let work = async {

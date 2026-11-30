@@ -43,7 +43,7 @@ module Ai
       routed = self.class.qualified(routed) if routed
       return routed.last if routed && routed.first == provider
       allowed = Array(allowed_models).map { |entry| self.class.qualified(entry) }.find { |entry| entry.first == provider }
-      allowed&.last.presence || Managed.model_for(provider)
+      allowed&.last.presence || Managed.tier_model(provider, task) || Managed.model_for(provider)
     end
 
     # The provider an administrator routed a task to ("chat=anthropic:claude-x"), or nil.

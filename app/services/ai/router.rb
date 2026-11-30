@@ -5,7 +5,8 @@ module Ai
   # person's own connections (legacy `ai_connections` rows) and the routing they once chose
   # (`ai_preferences` default/task overrides/fallbacks/automatic selection) are never read here.
   module Router
-    Target = Data.define(:processor, :model) do
+    Target = Data.define(:processor, :model, :tier) do
+      def initialize(processor:, model:, tier: nil) = super
       def kind = :managed
       def managed? = true
       def local? = false
@@ -17,18 +18,39 @@ module Ai
       def same_connection?(other) = other.is_a?(Target) && self == other
       # BillieWeather AI names its inference processor, so consent and error text say where data goes.
       def name = "#{Managed::NAME} (#{definition.name})"
-      def adapter = Managed.adapter(model: model, provider: processor)
+      def adapter = Managed.adapter(model: model, provider: processor, tier: tier)
     end
 
     module_function
 
+    # Tier describes the capability a task requires. Model and provider remain plan-controlled.
+    TIERS = {Tasks::CATEGORIZE => "S1", Tasks::INSIGHTS => "S2", Tasks::ADVANCED_INSIGHTS => "S3", Tasks::CHAT => "S3", Tasks::AGENT => "S3"}.freeze
+    def tier(task) = TIERS.fetch(task, nil)
+
+    Classification = Data.define(:tier, :category)
+
+    def classification(categorizer, description:, amount:, account_type: nil)
+      category = categorizer.categorize(description, amount, account_type: account_type)
+      Classification.new(tier: category == Finance::Category::UNCATEGORIZED ? "S1" : "S0", category: category)
+    end
+
     # Every managed target for a task, primary first; empty when BillieWeather AI is not configured.
     def candidates(user, task)
+      override = CredentialRegistry.override(user, task)
+      return override if override
+      return [] unless CredentialRegistry.live_enabled?
       plan = Subscription.for(user).effective_plan
       order = Managed.order(task)
       preferred = plan.preferred_provider(task)
       order = [preferred] + (order - [preferred]) if preferred && order.include?(preferred)
-      order.map { |key| Target.new(processor: key, model: plan.model_for(task, provider: key)) }
+      order.flat_map do |key|
+        model = plan.model_for(task, provider: key)
+        models = [model]
+        if key == "gemini" && task == Tasks::CATEGORIZE && model == "gemini-decision-1"
+          models << ENV["BILLIE_AI_GEMINI_S1_FALLBACK_MODEL"].presence
+        end
+        models.compact.uniq.map { |id| Target.new(processor: key, model: id, tier: tier(task)) }
+      end
     end
 
     # The first target that policy allows, without calling anything (for "is AI available?").
@@ -52,7 +74,7 @@ module Ai
     # Who may receive the data, for consent text: BillieWeather AI and every processor the request may
     # reach in its fallback order. Without a person, only the processors are named (as before).
     def service_name(user, task)
-      names = user ? allowed(user, task).map { |target| target.definition.name } : Managed.order(task).map { |key| Managed.provider(key).name }
+      names = user ? allowed(user, task).map { |target| target.managed? ? target.definition.name : target.name } : Managed.order(task).map { |key| Managed.provider(key).name }
       names = [Managed.provider("openai").name] if names.empty?
       user ? "#{Managed::NAME} (#{names.uniq.join(", ")})" : names.uniq.join(", ")
     end

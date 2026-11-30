@@ -15,7 +15,7 @@ module Ai
     scope :since, ->(time) { where(created_at: time..) }
     scope :newest_first, -> { order(created_at: :desc, id: :desc) }
     scope :settled, -> { where.not(status: "reserved") }
-    scope :chargeable, -> { where.not(status: "blocked") }
+    scope :chargeable, -> { where.not(status: "blocked").where.not(provider: "baie", route: "local") }
 
     def readonly? = persisted?
 

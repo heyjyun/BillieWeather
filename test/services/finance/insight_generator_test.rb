@@ -358,7 +358,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
 
     payload = JSON.parse(http.requests.first.body)
     assert_equal "billie_tax_preparation", payload.dig("text", "format", "name")
-    assert_equal %w[limitations questions summary tax_preparation], payload.dig("text", "format", "schema", "required").sort
+    assert_equal %w[limitations pattern questions summary tax_preparation], payload.dig("text", "format", "schema", "required").sort
     assert_includes payload.fetch("instructions"), "You are Billie"
     assert_equal false, payload.fetch("store")
     refute_includes http.requests.first.body, @user.email
@@ -404,7 +404,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
     settings = {"OPENAI_API_KEY" => key, "OPENAI_MODEL" => model, "OPENAI_REASONING_EFFORT" => reasoning_effort}
     previous = settings.keys.to_h { |name| [name, ENV[name]] }
     settings.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value.to_s }
-    stub_method(Rails.application, :credentials, credentials) { yield }
+    stub_method(Ai::Managed, :server_credentials, credentials) { yield }
   ensure
     previous.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
   end

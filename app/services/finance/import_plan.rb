@@ -31,8 +31,10 @@ module Finance
         end
         from_file = row[:file_category]
         row = row.except(:file_category)
-        if categorizer && account_type && !from_file
-          row = row.merge(category: categorizer.categorize(row[:description], row[:amount], account_type: account_type))
+        if categorizer && !from_file
+          category = Ai::Router.classification(categorizer, description: row[:description], amount: row[:amount], account_type: account_type).category
+          row = row.merge(category: category)
+          row = row.merge(category_model: "baie-s0", category_source: "rule") if categorizer.knowledge_hit
         end
         source = row[:category_source] || (from_file ? "file" : category_source)
         kind, category = EntryClassifier.classify(description: row[:description], amount: row[:amount], account_type: account_type,
@@ -40,6 +42,7 @@ module Finance
         # Device transfers already carry the person's explicit classification and bank evidence.
         kind = row[:kind] || kind
         category = Transaction.category_for_kind(kind, row[:category] || category, tree: tree)
+        row = row.reverse_merge(category_model: nil)
         @rows << row.merge(kind: kind, category: category, original_description: row[:original_description] || row[:description], entry_origin: origin,
           category_source: source, bank_account_id: bank_account&.id,
           tax_review: row[:tax_review] || tree.business?(category), excluded: row[:excluded] || false)

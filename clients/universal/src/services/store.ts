@@ -1,6 +1,7 @@
 // All reads and writes of local financial data. Talks only to the on-device SQLite
 // database through `SqlDriver` (Tauri's SQL plugin in the app, sql.js in tests and the
 // browser preview). Nothing here touches the network.
+import { parseKnowledge } from "./knowledge";
 import type { Category, Currency, MerchantRule, ParsedStatement, Statement, Transaction } from "@billie/shared-types";
 import { CURRENCIES } from "@billie/shared-types";
 import { accountKey, accountTypeFromLegacy, isAccountType, kindForCategorized, legacyKind, isTransactionKind, type AccountKind, type AccountRef, type AccountType } from "@billie/finance-core";
@@ -99,6 +100,7 @@ const REAL_STATEMENTS = "COALESCE(source_format, '') <> 'manual'";
 
 /** Financial data downloaded (read-only) from the person's BillieWeather web account. */
 export interface WebData {
+  knowledge?: unknown;
   currency: Currency | null;
   statements: Array<{ remoteId: number; filename: string; currency: Currency; sha256: string; transactionCount: number; closingBalanceCents: number | null; closingBalanceOn: string | null; importedAt: string }>;
   transactions: Array<{ remoteId: number; remoteStatementId: number; bookedOn: string; description: string; amountCents: number; category: Category; taxReview: boolean; excluded: boolean; kind?: string; originalDescription?: string; sourceCurrency?: string | null; fx?: FxEvidence }>;
@@ -678,8 +680,19 @@ export class FinanceStore {
   }
 
   /** The rule-based categorizer: remembered rules first, then the keyword lists (resolved to this book's names), then the optional region. */
+  async cachedKnowledge() {
+    const [cached] = await this.db.select<Row>("SELECT value FROM settings WHERE key = 'baie_knowledge'");
+    let snapshot = null;
+    if (cached) {
+      try { snapshot = parseKnowledge(JSON.parse(String(cached.value)), await this.owner()); }
+      catch (error) { if (!(error instanceof SyntaxError)) throw error; }
+    }
+    return snapshot;
+  }
+
   async categorizer(region?: string | null): Promise<Categorizer> {
-    return new Categorizer(await this.rules(), { region, tree: await this.categoryTree() });
+    const snapshot = await this.cachedKnowledge();
+    return new Categorizer(await this.rules(), { region, tree: await this.categoryTree(), knowledge: snapshot?.rules });
   }
 
   /**
@@ -1601,6 +1614,18 @@ export class FinanceStore {
         sql: "INSERT INTO merchant_rules (merchant_key, income, category, updated_at) VALUES ($1, $2, $3, $4) ON CONFLICT (merchant_key, income) DO NOTHING",
         params: [rule.merchantKey, rule.income ? 1 : 0, rule.category, stamp],
       });
+    }
+    // Replace the cache atomically with the download. The SQL version check also covers concurrent syncs.
+    const owner = await this.owner();
+    const knowledge = parseKnowledge(web.knowledge, owner);
+    if (knowledge) {
+      statements.push({ sql: `INSERT INTO settings (key,value) SELECT 'baie_knowledge', $1
+        WHERE EXISTS (SELECT 1 FROM settings WHERE key = 'owner_account_id' AND value = $2)
+        ON CONFLICT (key) DO UPDATE SET value = excluded.value
+        WHERE json_extract(settings.value, '$.version') <= json_extract(excluded.value, '$.version')`,
+        params: [JSON.stringify(knowledge), owner!] });
+    } else {
+      statements.push({ sql: "DELETE FROM settings WHERE key = 'baie_knowledge'" });
     }
     if (!deviceCurrency && web.currency && web.statements.length > 0) statements.push(FinanceStore.settingStatement("currency", web.currency));
     if (statements.length > 0) await this.db.transaction(statements);

@@ -5,6 +5,8 @@
 // C. Local Models, D. Cloud APIs and E. Advanced Connections (collapsed).
 import { useEffect, useMemo, useState } from "react";
 import "../components/ai/aiConnections.css";
+import { CredentialRegistry } from "../components/ai/CredentialRegistry";
+import { IntelligenceDashboard } from "../components/ai/IntelligenceDashboard";
 import { PageHeading } from "../components/common";
 import { ChatgptCard } from "../components/ai/ChatgptCard";
 import { CloudCard } from "../components/ai/CloudCard";
@@ -108,6 +110,8 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
       <button type="button" className="bw-link-button" onClick={() => setRound((value) => value + 1)}>{x.local.detect}</button>
 
       <BuiltinCard />
+      <IntelligenceDashboard />
+      <CredentialRegistry />
 
       <Section id="accounts">
         <ChatgptCard />

@@ -152,7 +152,7 @@ class FinanceLocalizedWorkflowTest < ActionDispatch::IntegrationTest
     ["English", "Simplified Chinese", "Traditional Chinese", "Japanese", "Korean", "Spanish"].each_with_index do |language, index|
       assert_includes payloads[index].fetch(:instructions), language
       assert_includes payloads[index].fetch(:instructions), "Keep the schema keys unchanged"
-      assert_equal Finance::InsightGenerator::OUTPUT_SCHEMA, payloads[index].dig(:text, :format, :schema)
+      assert_equal Finance::InsightPatterns.schema(Finance::InsightGenerator::OUTPUT_SCHEMA), payloads[index].dig(:text, :format, :schema)
     end
     assert_equal content, @user.finance_insights.last.content
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_170100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -156,6 +156,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
     t.bigint "custom_connections_revision", default: 0, null: false
     t.datetime "custom_connections_changed_at"
     t.string "response_locale", limit: 10
+    t.jsonb "baie_layers", default: {}, null: false
     t.index ["user_id"], name: "index_ai_preferences_on_user_id", unique: true
   end
 
@@ -196,6 +197,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
     t.bigint "accounted_cost_micros"
     t.boolean "usage_reported"
     t.integer "provider_attempts"
+    t.boolean "simulated", default: false, null: false
     t.index ["user_id", "created_at"], name: "index_ai_usage_events_on_user_id_and_created_at"
   end
 
@@ -455,6 +457,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
     t.string "kind", default: "general", null: false
     t.index ["user_id", "generated_at"], name: "index_finance_insights_on_user_id_and_generated_at"
     t.index ["user_id", "kind", "generated_at"], name: "index_finance_insights_on_user_id_and_kind_and_generated_at"
+  end
+
+  create_table "finance_knowledge_revisions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "version", null: false
+    t.integer "schema_version", default: 1, null: false
+    t.string "match_key", limit: 80, null: false
+    t.bigint "category_id"
+    t.string "state", limit: 12, null: false
+    t.string "source", limit: 32, null: false
+    t.bigint "evidence", default: [], null: false, array: true
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["user_id", "match_key", "version"], name: "index_knowledge_key_revision", unique: true
+    t.index ["user_id", "version"], name: "index_finance_knowledge_revisions_on_user_id_and_version", unique: true
+    t.index ["user_id"], name: "index_finance_knowledge_revisions_on_user_id"
+    t.check_constraint "(state::text = ANY (ARRAY['candidate'::character varying, 'validated'::character varying, 'shadow'::character varying, 'active'::character varying, 'revoked'::character varying, 'expired'::character varying]::text[])) AND cardinality(evidence) <= 3 AND version > 0", name: "finance_knowledge_revision_shape"
+    t.check_constraint "category_id IS NOT NULL AND match_key::text ~ '^[a-z][a-z &''-]{2,78}[a-z]$'::text OR category_id IS NULL AND (match_key::text = ANY (ARRAY['pattern/net_outflow'::character varying, 'pattern/spending_growth'::character varying]::text[]))", name: "finance_knowledge_capability"
   end
 
   create_table "finance_local_database_audits", force: :cascade do |t|
@@ -1083,6 +1103,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
     t.datetime "finance_ai_categorized_at"
     t.uuid "finance_owner_uid", default: -> { "gen_random_uuid()" }, null: false
     t.datetime "finance_categories_seeded_at"
+    t.bigint "finance_knowledge_version", default: 0, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["finance_owner_uid"], name: "index_users_on_finance_owner_uid", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true, where: "(google_uid IS NOT NULL)"
@@ -1193,6 +1214,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
   add_foreign_key "finance_currency_balances", "finance_bank_accounts", column: "bank_account_id", on_delete: :cascade
   add_foreign_key "finance_custom_categories", "users"
   add_foreign_key "finance_insights", "users"
+  add_foreign_key "finance_knowledge_revisions", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_audits", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_reports", "users", on_delete: :cascade
   add_foreign_key "finance_local_devices", "users", on_delete: :cascade

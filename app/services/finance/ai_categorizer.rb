@@ -205,10 +205,15 @@ module Finance
     # Proposed new subcategories are stored as pending Finance::CategoryProposal rows (never created).
     def call
       raise Error, :consent_required unless @consent
-      raise Error, :not_configured unless self.class.available?(@user)
-
+      local = @user.with_lock { Categorizer.recategorize_uncategorized!(user: @user) }
       groups = uncategorized_groups
+      if groups.empty? && local.positive?
+        @user.ai_usage_events.create!(route: "local", provider: "baie", model: Knowledge::ENGINE_VERSION, task: "categorize",
+          status: "ok", provider_attempts: 0, billable_to_billieweather: false, created_at: Time.current)
+        return Result.new(updated: local, sent: 0, remaining: 0, proposals: 0)
+      end
       raise Error, :nothing_to_do if groups.empty?
+      raise Error, :not_configured unless self.class.available?(@user)
       self.class.claim_run!(@user)
 
       batch = groups.first(MAX_ITEMS)
@@ -226,7 +231,7 @@ module Finance
       # locked (invariant I-16): Ledger#apply_ai_categories only touches automatic rows.
       applied = Ledger.new(@user).apply_ai_categories(assignments, model: result[:provider] || "openai")
       proposals = store_proposals(result[:proposals], batch)
-      Result.new(updated: applied[:updated], sent: items.length, remaining: [groups.length - batch.length, 0].max, batch_id: applied[:batch_id],
+      Result.new(updated: local + applied[:updated], sent: items.length, remaining: [groups.length - batch.length, 0].max, batch_id: applied[:batch_id],
         proposals: proposals)
     end
 

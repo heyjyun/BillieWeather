@@ -82,6 +82,7 @@ const ruleKey = (merchant: string, income: boolean) => `${income ? "in" : "out"}
 export type CategoryReason = "learned" | "transfer" | "income" | "rule" | "region" | "none";
 
 export interface CategorizerOptions {
+  knowledge?: ReadonlyArray<{ merchant: string; key: string; expires: number }>;
   /** The statement's optional country/region (regions.ts). */
   region?: string | null;
   /** The person's categories: keys resolve to their current names (else the defaults' names). */
@@ -89,15 +90,19 @@ export interface CategorizerOptions {
 }
 
 export class Categorizer {
+  private visibleKeys: Set<string | null>;
+  private knowledge: Map<string, { key: string; expires: number }>;
   private learned: Map<string, Category>;
   /** The statement's optional country/region (regions.ts), or null when not specified. */
   readonly region: StatementRegion | null;
   private tree: CategoryTree | null;
 
   constructor(rules: readonly MerchantRule[] = [], options: CategorizerOptions = {}) {
+    this.knowledge = new Map(options.knowledge?.map((rule) => [rule.merchant, rule]));
     this.learned = new Map(rules.map((rule) => [ruleKey(rule.merchantKey, rule.income), rule.category]));
     this.region = normalizeRegion(options.region);
     this.tree = options.tree ?? null;
+    this.visibleKeys = new Set(this.knowledge.size ? this.tree?.flatten().map(node => node.key) : []);
   }
 
   /** A default's key as the person's category name (parent key, then Uncategorized, when it was deleted). */
@@ -131,6 +136,12 @@ export class Categorizer {
     const rule = KEYWORD_RULES.find(([, pattern]) => pattern.test(description));
     // "Uncategorized" is itself a rule (AWS): a deliberate decision the region must not override.
     if (rule) return decided(rule[0], "rule");
+    if (amountCents < 0 && description.length <= 80 && /^[a-zA-Z &'\s-]+$/.test(description)) {
+      const rule = this.knowledge.get(description.trim().toLowerCase().replace(/\s+/g, " "));
+      const node = rule && this.tree?.byKeyNode(rule.key);
+      if (rule && node && rule.expires > Date.now() / 1000 && node.kind === "expense" && this.visibleKeys.has(node.key))
+        return { category: node.name, reason: "learned", key: node.key };
+    }
     const regional = regionalCategoryKey(this.region, description);
     return regional ? decided(regional, "region") : { category: UNCATEGORIZED, reason: "none", key: null };
   }

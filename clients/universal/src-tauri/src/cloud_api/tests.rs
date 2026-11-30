@@ -232,6 +232,17 @@ fn keys_and_endpoints_are_validated() {
 }
 
 #[tokio::test]
+async fn automated_cloud_models_and_inference_refuse_external_hosts() {
+    let folder = std::env::temp_dir().join(format!("billie-cloud-network-fence-{}", std::process::id()));
+    let rt = runtime("https://example.invalid", &folder);
+    rt.save_key(Cloud::OpenAi, KEY, None).unwrap();
+    assert_eq!(rt.list_models(Cloud::OpenAi).await.unwrap_err().code, "permission_denied");
+    let result = rt.test(Cloud::OpenAi, "synthetic").await.unwrap();
+    assert_eq!(result.error_code.as_deref(), Some("permission_denied"));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[tokio::test]
 async fn cancelling_a_cloud_stream() {
     static REQUESTS: Requests = Requests::new();
     let server = serve(|_| Reply { status: 200, content_type: "text/event-stream", chunks: vec![(0, "data: {\"type\":\"response.output_text.delta\",\"delta\":\"a\"}\n\n".into())], hold: true }).await;

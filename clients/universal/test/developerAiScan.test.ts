@@ -33,7 +33,7 @@ it("passes a clean Stable build", () => {
 });
 
 it("finds every marker in the frontend or inside the binary", () => {
-  expect(DEVELOPER_AI_MARKERS).toEqual(["chatgpt_begin_login", "dynamic_agent_client", "billie.devAiConnections", "local_ai_stream", "cloud_api_save_key", "developer-ai"]);
+  expect(DEVELOPER_AI_MARKERS).toEqual(["chatgpt_begin_login", "dynamic_agent_client", "billie.devAiConnections", "local_ai_stream", "cloud_api_save_key", "Intelligence dashboard", "Development credentials and intelligence layers", "developer-ai"]);
   for (const marker of DEVELOPER_AI_MARKERS) {
     rmSync(root, { recursive: true, force: true });
     mkdirSync(root);

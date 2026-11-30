@@ -67,11 +67,20 @@ module Finance
     # `account_type` (financial-schema account_types) makes money in on a credit card a refund or a
     # repayment rather than income. Money in is "Income" only when Domain.infer_kind says income; a
     # refund keeps an expense category (it reduces spending there); a repayment is a transfer.
+    attr_reader :knowledge_hit
+
     def categorize(description, amount, account_type: nil)
+      @knowledge_hit = false
       key = self.class.merchant_key(description)
       learned = key && learned_rules[[key, amount.positive?]]
       return learned if learned
-      tree.name_for_key(category_key(description, amount, account_type: account_type))
+      category = tree.name_for_key(category_key(description, amount, account_type: account_type))
+      return category unless category == Transaction::UNCATEGORIZED && amount.negative?
+      exact = Knowledge.merchant(description)
+      return category unless exact
+      @active_knowledge ||= Knowledge.active_categories(@user, tree)
+      @knowledge_hit = @active_knowledge.key?(exact)
+      @active_knowledge.fetch(exact, category)
     end
 
     # The default category key the built-in rules choose, or nil for Uncategorized.
@@ -96,7 +105,7 @@ module Finance
       categorizer = new(user: user)
       changes = Hash.new { |hash, category| hash[category] = [] }
       automatic(user).includes(:bank_account).find_each do |transaction|
-        category = categorizer.categorize(transaction.original_description, transaction.amount, account_type: transaction.bank_account&.account_type)
+        category = Ai::Router.classification(categorizer, description: transaction.original_description, amount: transaction.amount, account_type: transaction.bank_account&.account_type).category
         changes[category] << transaction.id unless category == Transaction::UNCATEGORIZED
       end
       changes.sum { |category, ids| update_category(ids, category, tree: categorizer.tree) }

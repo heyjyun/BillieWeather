@@ -1,6 +1,7 @@
 // Downloads (read-only) the person's financial data from their BillieWeather web account so
 // it can be copied into this device's database. Only GET requests and never a request body;
 // nothing on this device is uploaded (enforced by test/privacy.test.ts).
+import { expandKnowledge, type KnowledgeSnapshot } from "./knowledge";
 import type { Category, Currency, MerchantRule } from "@billie/shared-types";
 import { decimalToCents, type FxTransactionQuote } from "@billie/finance-core";
 import { API_ORIGIN, AccountError } from "./account";
@@ -28,11 +29,12 @@ async function get<T>(path: string, token: string): Promise<T> {
 
 interface Summary { currency: Currency | null; version: string; statement_count: number; transaction_count: number }
 
-export async function fetchWebData(token: string, knownSummary?: Summary): Promise<WebData & { version: string }> {
+export async function fetchWebData(token: string, knownSummary?: Summary, cached?: KnowledgeSnapshot | null): Promise<WebData & { version: string }> {
   const summary = knownSummary ?? await get<Summary>("", token);
-  const [{ statements }, { rules }, { categories, tree }] = await Promise.all([
+  const cursor = cached?.digest ? `?knowledge_version=${cached.version}&knowledge_digest=${cached.digest}` : "";
+  const [{ statements }, { rules, knowledge }, { categories, tree }] = await Promise.all([
     get<{ statements: Array<{ id: number; filename: string; currency: Currency; sha256: string; transaction_count: number; closing_balance: string | null; closing_balance_on: string | null; imported_at: string }> }>("/statements", token),
-    get<{ rules: Array<{ merchant_key: string; income: boolean; category: MerchantRule["category"] }> }>("/rules", token),
+    get<{ knowledge?: unknown; rules: Array<{ merchant_key: string; income: boolean; category: MerchantRule["category"] }> }>(`/rules${cursor}`, token),
     // The person's categories: `tree` (every category, parents first) from servers since 2026-11, else the
     // flat `categories`; a server without them answers 404, which means none.
     get<{ categories: string[]; tree?: unknown }>("/categories", token).catch((error: unknown) => {
@@ -60,6 +62,7 @@ export async function fetchWebData(token: string, knownSummary?: Summary): Promi
   return {
     version: summary.version,
     currency: summary.currency,
+    knowledge: expandKnowledge(knowledge, cached),
     statements: statements.map((s) => ({ remoteId: s.id, filename: s.filename, currency: s.currency, sha256: s.sha256, transactionCount: s.transaction_count,
       closingBalanceCents: s.closing_balance === null ? null : decimalToCents(s.closing_balance), closingBalanceOn: s.closing_balance_on, importedAt: s.imported_at })),
     transactions,
@@ -88,7 +91,7 @@ export async function syncFromWeb(store: FinanceStore, token: string, options: {
     await store.markWebChecked(null);
     return { status: "upToDate" };
   }
-  const data = await fetchWebData(token, summary);
+  const data = await fetchWebData(token, summary, await store.cachedKnowledge());
   const result = await store.applyWebData(data);
   await store.markWebChecked(data.version);
   return { status: "updated", result };

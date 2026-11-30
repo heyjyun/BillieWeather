@@ -11,7 +11,7 @@ const CREDENTIAL = new RegExp([
   String.raw`-----BEGIN\s[A-Z\s]*PRIVATE\sKEY-----`,
   String.raw`\bsecret\s*(?:is\b|[=:：])\s*\S+`,
   String.raw`\bBearer\s+[\w.\-]+`,
-  String.raw`\b(?:sk-[a-z0-9_-]{12,}|gh[pousr]_[a-z0-9]{16,}|AKIA[A-Z0-9]{16})\b`,
+  String.raw`\b(?:sk-[a-z0-9_-]{12,}|gh[pousr]_[a-z0-9]{16,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,})\b`,
   String.raw`\beyJ[\w-]+\.[\w-]+\.[\w-]+\b`,
   String.raw`\b[\w.+-]+:\/\/[^\s/]+:[^\s/]+@`,
   String.raw`(?:password|passcode|api[_\s-]?key|access[_\s-]?token|client[_\s-]?secret|cvv|cvc|one.time.code|密码|密碼|パスワード|비밀번호|contraseña)\s*(?:is\b|es\b|[=:：]|为|為|\s)\s*\S+`,

@@ -49,7 +49,7 @@ module Finance
     end
 
     # Edits an entry. Manual entries: every field. Imported entries: display fields only.
-    def update(entry, params = {}, actor: "user", **attributes)
+    def update(entry, params = {}, actor: "user", verify_category: false, **attributes)
       p = normalize(params.to_h.merge(attributes), partial: true)
       locked do
         entry = own(entry.id).lock!
@@ -73,6 +73,10 @@ module Finance
         validate_refund_integrity!(entry)
         entry.lock_fields!(*locked_fields_for(p, entry))
         entry.save!
+        if actor == "user" && p.key?(:category) && (verify_category || before["category"] != entry.category)
+          Knowledge.review(@user, entry, tree)
+        end
+        Knowledge.invalidate_evidence(@user, entry) if entry.saved_change_to_amount? || entry.saved_change_to_booked_on?
         audit("update", entry, before, snapshot(entry), actor: actor)
         entry
       end
@@ -85,6 +89,7 @@ module Finance
           next if record.deleted_at
           before = snapshot(record)
           record.update_columns(deleted_at: Time.current, updated_at: Time.current)
+          Knowledge.invalidate_evidence(@user, record)
           audit("delete", record, before, snapshot(record), actor: actor, batch_id: batch_id)
           # A bank row that stood for a receipt's purchase leaves: the receipt entry counts again.
           ReceiptReconciler.new(@user, actor: actor).release_superseded(record)
@@ -150,6 +155,9 @@ module Finance
           else raise Invalid, "unknown_action"
           end
           entry.save!
+          if actor == "user" && change[:action] == "category" && before["category"] != entry.category
+            Knowledge.review(@user, entry, tree, correction_only: true)
+          end
           audit("batch_update", entry, before, snapshot(entry), actor: actor, batch_id: batch_id)
         end
         touch
@@ -184,6 +192,7 @@ module Finance
           Transaction.sync_kinds_for_category!(locked_scope, category, @user.id)
           updated += locked_scope.update_all(attributes)
           Transaction.where(user_id: @user.id, id: ids).order(:id).each do |entry|
+            Knowledge.discover(@user, entry, tree)
             after = ai_snapshot(entry)
             changed = (before[entry.id].keys | after.keys).reject { |key| before[entry.id][key] == after[key] }
             next if changed.empty?
