@@ -245,6 +245,22 @@ The harness refuses any database that is not local and named `*_test` / `*_compa
 
 ### Scaling
 
-The per-IP/per-address windows are in-process. Per-registration limits are in the database and
-hold across instances. Before running more than one instance, move the windows to a shared store
-(e.g. the existing Render Key Value/Redis).
+The per-IP/per-address windows (`identity_api/ratelimit.py`) live in PostgreSQL, in
+`identity.rate_limit_windows` (migration `0003`), so they hold across every instance; no Redis is
+needed. Per-registration limits (resend spacing, code attempts) are stored with the registration.
+
+- One row per (limit, key). The IP address or email is stored only as an HMAC-SHA-256 digest under
+  `TOKEN_HMAC_KEY` (rotating the key resets the windows).
+- Each hit is one atomic `INSERT ... ON CONFLICT DO UPDATE ... WHERE` statement: concurrent hits on a
+  key serialize on its row, and refused hits are not counted. Eight processes racing on one key
+  accept exactly the limit.
+- Semantics: sliding-window counter. Within one window the limit is exact. Across a boundary the
+  previous window's count is weighted by the unelapsed fraction, so bursts are bounded by roughly the
+  limit (not the 2x of a fixed window). The in-memory limiter is an exact sliding log.
+- Fails closed: if the database cannot answer, the request gets `503 service_unavailable` with
+  `Retry-After: 5`. It is never let through unlimited.
+- Expired rows (older than two windows) are removed by a bounded `FOR UPDATE SKIP LOCKED` cleanup on
+  about one hit in 200.
+- The runtime role needs `SELECT, INSERT, UPDATE, DELETE` on `identity.rate_limit_windows` and
+  `USAGE` on the `identity` schema.
+- `RATE_LIMIT_STORE=memory` keeps the windows in one process (development only; production refuses it).
