@@ -1,5 +1,14 @@
 # BillieWeather on Cloud Run
 
+## Takeover status, November 30, 2026 (evening)
+
+Redis is replaced by PostgreSQL (`d7444cf`, `03adf7e`), the release pipeline applies Identity migrations
+(`0d7b9c1`), Production manifests carry the edge origin guard and per-tier Gemini mounts (`0564e73`), and the
+owner's activation workflow is `ops/cloud-run/activate_prod.py` (see
+[the takeover record](../../docs/releases/2026-12-01-production-takeover.md)). The sections below describe the
+earlier Development rollout and measurements; where they mention a Production Redis requirement, the PostgreSQL
+shared state supersedes it.
+
 ## State on November 30, 2026
 
 The application images for main commit `a4e4cabf1e83cd59679291b236a8b36d2b51b170` are in the immutable `billie-images` repository in `billieweather/us-east5`. Both Production and Development Neon endpoints are in AWS Ohio. Columbus is the geographically closest Cloud Run region. Development is the separate Neon project `odd-firefly-71205607`, main branch. Production is `sparkling-sun-34139417`, production branch.
@@ -93,19 +102,22 @@ Run the existing `preflight`, `backup`, `rehearse` and `migrate` stages for the 
 
 ```json
 {
-  "rails": {"secret_versions": {
-    "DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1,
-    "REDIS_URL": 1, "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1,
+  "rails": {"origin": "https://api.billieweather.com",
+            "secret_versions": {
+    "DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1, "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1,
     "AI_CREDENTIALS_PRIMARY_KEY": 1, "AI_CREDENTIALS_DETERMINISTIC_KEY": 1,
-    "AI_CREDENTIALS_KEY_DERIVATION_SALT": 1, "OPENAI_API_KEY": 1, "OPENAI_MODEL": 1
-  }},
-  "identity": {"secret_versions": {
-    "DATABASE_URL": 1, "TOKEN_HMAC_KEY": 1, "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1
-  }}
+    "AI_CREDENTIALS_KEY_DERIVATION_SALT": 1, "BILLIE_ORIGIN_AUTH_SECRET": 1},
+            "baie_layers": ["S3,flash,<model>,,<rpm>,<monthly requests>,<monthly tokens>,<monthly cost micros>",
+                            "S2,flash-lite,<model>,,<rpm>,<monthly requests>,<monthly tokens>,<monthly cost micros>"]},
+  "identity": {"origin": "https://id.billieweather.com",
+               "secret_versions": {
+    "DATABASE_URL": 1, "TOKEN_HMAC_KEY": 1, "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1, "BILLIE_ORIGIN_AUTH_SECRET": 1}}
 }
 ```
 
-`service.py` defines the exact Production secret names. Give each runtime account accessor access to its selected secrets. Use TLS-verified pooled URLs for the two restricted Production roles. The Production Rails startup check requires a reachable certificate-verified `rediss://` endpoint, including for an IAM-private revision. Development may use process-local cache and Action Cable with a one-instance limit when its Redis binding is absent. Production starts with one request-billed minimum instance per service, and Development remains at zero.
+`ops/cloud-run/activate_prod.py settings` writes this file (mode 0600) with the highest enabled version of each
+secret, so nobody types version numbers by hand.
+`service.py` defines the exact Production secret names. Give each runtime account accessor access to its selected secrets. Use TLS-verified pooled URLs for the two restricted Production roles. Production Rails sets `BILLIE_SHARED_STATE=postgresql`: rate limits and the cache live in `billie_cache_entries`, and Action Cable messages use LISTEN on the direct (non-pooler) Neon endpoint with NOTIFY through the pooler. `billie:release:check` refuses to start unless the runtime role has exactly the table privileges and can open that LISTEN session. Production Identity keeps its rate-limit windows in `identity.rate_limit_windows`. Both may therefore run three instances. A numbered `REDIS_URL` is still accepted for older images. Development may use process-local cache and Action Cable with a one-instance limit. Production starts with one request-billed minimum instance per service, and Development remains at zero.
 
 ```sh
 BILLIE_RELEASE_APPROVAL="$approval_reference" \
