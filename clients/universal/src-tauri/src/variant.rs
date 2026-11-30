@@ -10,6 +10,15 @@ use std::path::Path;
 use tauri::{utils::config::Csp, Config};
 
 pub const PRODUCTION_IDENTIFIER: &str = "com.billieweather.client";
+/// BillieWeather Dev.app (scripts/tauri.mjs `developmentIdentity`).
+pub const DEVELOPMENT_IDENTIFIER: &str = "com.billieweather.client.dev";
+
+/// Developer-only AI Connections run only inside the Dev app, never as the shipped identifier, even
+/// in a build that has the `developer-ai` feature (docs/architecture/ai-architecture-v2.md §4).
+#[allow(dead_code)]
+pub fn developer_ai_allowed(identifier: &str) -> bool {
+    identifier == DEVELOPMENT_IDENTIFIER && identifier != PRODUCTION_IDENTIFIER
+}
 /// Looked for (ops/sync-dev-mac.sh) before a binary is asked for `--billie-identity`: without it,
 /// the flag would be an unknown argument to an older build.
 #[used]
@@ -178,6 +187,15 @@ mod tests {
 
     fn check(identifier: &str, bundle: Option<&str>, debug: bool) -> bool {
         refusal(&Build { identifier, bundle, debug }).is_none()
+    }
+
+    #[test]
+    fn developer_ai_runs_only_in_the_dev_app() {
+        assert!(developer_ai_allowed(DEV));
+        assert!(!developer_ai_allowed(PRODUCTION_IDENTIFIER));
+        for other in ["", "com.billieweather.client.dev.x", "com.billieweather.client.beta", "COM.BILLIEWEATHER.CLIENT.DEV"] {
+            assert!(!developer_ai_allowed(other), "{other}");
+        }
     }
 
     #[test]
