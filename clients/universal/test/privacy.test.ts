@@ -57,7 +57,18 @@ describe("data isolation", () => {
   const DEVELOPER_AI_NATIVE_GATES = [join(RUST, "chatgpt/mod.rs"), join(RUST, "cloud_api.rs"), join(RUST, "local_ai.rs")];
   const DEVELOPER_AI_CLIENT = ["contract", "chatgpt", "local", "cloud", "registry"].map((name) => join(ROOT, `src/services/ai/${name}.ts`));
   const isDeveloperAiNative = (file: string) => !DEVELOPER_AI_NATIVE_GATES.includes(file) && DEVELOPER_AI_NATIVE_DIRS.some((dir) => file.startsWith(dir));
-  const isDeveloperAi = (file: string) => isDeveloperAiNative(file) || DEVELOPER_AI_NATIVE_GATES.includes(file) || DEVELOPER_AI_CLIENT.includes(file);
+  // ai_privacy.rs is the developer-AI prompt filter: it names credential words (api key, password) in order
+  // to refuse them. It has no network code and is declared in lib.rs behind the same cfg (asserted below).
+  const AI_PRIVACY = join(RUST, "ai_privacy.rs");
+  const isDeveloperAi = (file: string) => isDeveloperAiNative(file) || DEVELOPER_AI_NATIVE_GATES.includes(file) || DEVELOPER_AI_CLIENT.includes(file) || file === AI_PRIVACY;
+
+  it("the developer-AI prompt filter is compiled only with the developer-ai feature and has no network code", () => {
+    const lib = readFileSync(join(RUST, "lib.rs"), "utf8").split("\n").map((line) => line.trim());
+    const at = lib.indexOf("pub(crate) mod ai_privacy;");
+    expect(at).toBeGreaterThan(0);
+    expect(lib.slice(0, at).reverse().find((line) => line.startsWith("#[cfg"))).toBe('#[cfg(all(feature = "developer-ai", target_os = "macos"))]');
+    expect(readFileSync(AI_PRIVACY, "utf8")).not.toMatch(/reqwest|TcpStream|tokio::net|std::net|fetch\(/);
+  });
 
   it("developer AI native modules compile only with the developer-ai feature on macOS", () => {
     const gated = /^#\[cfg\(all\((test, )?feature = "developer-ai", target_os = "macos"\)\)\]$/;
