@@ -12,4 +12,4 @@ production:
   channel_prefix: untitled_application_production
   driver: :ruby
   ssl_params:
-    verify_mode: <%= OpenSSL::SSL::VERIFY_NONE %>
+    verify_mode: <%= OpenSSL::SSL::VERIFY_PEER %>

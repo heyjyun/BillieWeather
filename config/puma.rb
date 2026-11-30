@@ -68,7 +68,7 @@ pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
 
 # One elected synchronizer per shared database. Puma already runs in Development and on Render.
 after_booted do
-  if defined?(Rails) && (Rails.env.development? || Rails.env.production?)
+  if !ENV["K_SERVICE"] && defined?(Rails) && (Rails.env.development? || Rails.env.production?)
     Thread.new do
       loop do
         delay = 60
