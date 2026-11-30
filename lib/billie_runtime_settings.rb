@@ -37,13 +37,20 @@ module BillieRuntimeSettings
       warnings << "rollback fence open: an older release would sign with secret_key_base from the encrypted credentials"
     end
     errors << "BASE_URL must be an https address" unless https?(env["BASE_URL"].to_s.empty? ? env["RENDER_EXTERNAL_URL"] : env["BASE_URL"])
-    shared_redis_required = env["K_SERVICE"] == "billie-prod-rails" || env["CLOUD_RUN_JOB"] == "billie-prod-learning"
-    if shared_redis_required && !env["REDIS_URL"].to_s.start_with?("rediss://")
-      errors << "Cloud Run Production needs a TLS shared Redis endpoint"
+    # Cloud Run Production runs several instances, so rate limits and live-update messages must be shared:
+    # either the application database (BILLIE_SHARED_STATE=postgresql, checked against the schema by
+    # billie:release:check) or a TLS Redis endpoint.
+    shared_state_required = env["K_SERVICE"] == "billie-prod-rails" || env["CLOUD_RUN_JOB"] == "billie-prod-learning"
+    shared_state = env["BILLIE_SHARED_STATE"].to_s
+    errors << "BILLIE_SHARED_STATE must be postgresql when set" unless shared_state.empty? || shared_state == "postgresql"
+    if shared_state_required && shared_state != "postgresql" && !env["REDIS_URL"].to_s.start_with?("rediss://")
+      errors << "Cloud Run Production needs shared state: BILLIE_SHARED_STATE=postgresql or a TLS Redis endpoint"
     end
     half!(env, errors, "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
     half!(env, errors, "POSTMARK_API_TOKEN", "MAIL_FROM")
-    warnings << "REDIS_URL is missing: sign-in limits are counted per process and forgotten at restart" if env["REDIS_URL"].to_s.empty?
+    if env["REDIS_URL"].to_s.empty? && shared_state != "postgresql"
+      warnings << "no shared state: sign-in limits are counted per process and forgotten at restart"
+    end
     warnings << "no email delivery is configured: password resets cannot be sent" if env["POSTMARK_API_TOKEN"].to_s.empty? && env["MAILGUN_SMTP_SERVER"].to_s.empty?
     {errors: errors, warnings: warnings}
   end

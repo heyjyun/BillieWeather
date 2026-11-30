@@ -9,6 +9,14 @@ class BillieRuntimeSettingsTest < ActiveSupport::TestCase
   def errors(changes = {}) = BillieRuntimeSettings.review(GOOD.merge(changes))[:errors]
   def warnings(changes = {}) = BillieRuntimeSettings.review(GOOD.merge(changes))[:warnings]
 
+  def with_env(changes)
+    saved = changes.keys.to_h { |key| [key, ENV[key]] }
+    changes.each { |key, value| ENV[key] = value }
+    yield
+  ensure
+    saved.each { |key, value| ENV[key] = value }
+  end
+
   test "a complete environment has nothing to report" do
     assert_equal({errors: [], warnings: []}, BillieRuntimeSettings.review(GOOD))
   end
@@ -40,16 +48,29 @@ class BillieRuntimeSettingsTest < ActiveSupport::TestCase
     assert_not_includes error.message, "private-value"
   end
 
-  test "the Production learning job requires encrypted shared Redis" do
-    runtime = {"CLOUD_RUN_JOB" => "billie-prod-learning"}
-    assert_match(/TLS shared Redis/, errors(runtime).join)
-    assert_match(/TLS shared Redis/, errors(runtime.merge("REDIS_URL" => nil)).join)
-    assert_empty errors(runtime.merge("REDIS_URL" => "rediss://cache.example"))
+  test "Cloud Run Production requires shared state in PostgreSQL or TLS Redis" do
+    [{"CLOUD_RUN_JOB" => "billie-prod-learning"}, {"K_SERVICE" => "billie-prod-rails"}].each do |runtime|
+      assert_match(/needs shared state/, errors(runtime).join)
+      assert_match(/needs shared state/, errors(runtime.merge("REDIS_URL" => nil)).join)
+      assert_empty errors(runtime.merge("REDIS_URL" => "rediss://cache.example"))
+      assert_empty errors(runtime.merge("REDIS_URL" => nil, "BILLIE_SHARED_STATE" => "postgresql"))
+    end
+    assert_match(/must be postgresql/, errors("BILLIE_SHARED_STATE" => "memory").join)
     assert_empty errors("CLOUD_RUN_JOB" => "billie-dev-learning", "REDIS_URL" => nil)
   end
 
+  test "production selects the PostgreSQL cache and live-update adapter only when asked" do
+    production = Rails.root.join("config/environments/production.rb").read
+    assert_match(/BILLIE_SHARED_STATE"\] == "postgresql"\n\s+require .*billie_postgres_cache_store.*\n\s+BilliePostgresCacheStore.new/, production)
+    cable = ERB.new(Rails.root.join("config/cable.yml").read)
+    with_env("BILLIE_SHARED_STATE" => "postgresql", "REDIS_URL" => nil) do
+      assert_equal "billie_postgresql", YAML.safe_load(cable.result, aliases: true).dig("production", "adapter")
+    end
+  end
+
   test "degraded but safe settings only warn" do
-    assert_match(/REDIS_URL/, warnings("REDIS_URL" => nil).join)
+    assert_match(/no shared state/, warnings("REDIS_URL" => nil).join)
+    assert_empty warnings("REDIS_URL" => nil, "BILLIE_SHARED_STATE" => "postgresql").grep(/shared state/)
     assert_match(/no email delivery/, warnings("POSTMARK_API_TOKEN" => nil, "MAIL_FROM" => nil).join)
   end
 
