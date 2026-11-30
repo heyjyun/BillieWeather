@@ -123,6 +123,8 @@ pub fn run() {
             local_ai::local_ai_test,
             local_ai::local_ai_stream,
             local_ai::local_ai_cancel_stream,
+            local_ai::local_ai_save_token,
+            local_ai::local_ai_remove_token,
             device::device_name,
             identity::device_identity,
             ocr::ocr_capabilities,

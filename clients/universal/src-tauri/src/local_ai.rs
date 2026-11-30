@@ -88,9 +88,8 @@ pub async fn local_ai_cancel_stream(request_id: String) -> Result<(), String> {
 }
 
 /// Saves the OpenClaw Gateway token straight into the Keychain (`<id>.developer-ai.local`), and its
-/// loopback endpoint in the non-secret settings. Not in LOCAL_AI_COMMANDS yet: needs registration in lib.rs.
+/// loopback endpoint in the non-secret settings.
 #[tauri::command]
-#[allow(dead_code)]
 pub async fn local_ai_save_token(app: tauri::AppHandle, id: String, token: String, endpoint: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     return imp::save_token_command(&app, &id, &token, endpoint.as_deref()).await.map_err(|e| e.to_json(None));
@@ -103,7 +102,6 @@ pub async fn local_ai_save_token(app: tauri::AppHandle, id: String, token: Strin
 
 /// Removes the OpenClaw Gateway token from the Keychain.
 #[tauri::command]
-#[allow(dead_code)]
 pub async fn local_ai_remove_token(app: tauri::AppHandle, id: String) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     return imp::remove_token_command(&app, &id).await.map_err(|e| e.to_json(None));

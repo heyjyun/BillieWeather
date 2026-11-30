@@ -177,6 +177,8 @@ export const LOCAL_AI_COMMANDS = {
   test: "local_ai_test",                  // ({ id, model, endpoint? }) -> NativeLocalProvider
   stream: "local_ai_stream",              // ({ requestId, id, model, instructions, input, endpoint? }) -> AiStreamResult; deltas via LOCAL_AI_EVENTS.delta
   cancelStream: "local_ai_cancel_stream", // ({ requestId }) -> void
+  saveToken: "local_ai_save_token",       // ({ id: "openclaw", token, endpoint? }) -> NativeLocalProvider (token goes straight to Keychain)
+  removeToken: "local_ai_remove_token",   // ({ id: "openclaw" }) -> NativeLocalProvider
 } as const;
 
 export const LOCAL_AI_EVENTS = { delta: "local_ai://delta" } as const;
