@@ -43,10 +43,12 @@ module Finance
 
     # Prophet forecasts are cached for up to 12 hours under keys that start with the user's id.
     # Takes an id so it also works after the user record itself is gone.
-    # Redis matches a glob; the in-process stores turn a String into a Regexp, so they get an anchored one.
+    # Redis and the shared PostgreSQL store match a glob; the in-process stores turn a String into a Regexp, so
+    # they get an anchored one.
     def self.clear_cached_forecasts(user_id, cache: Rails.cache)
       prefix = "finance/prophet/v1/#{Integer(user_id)}/"
-      matcher = cache.is_a?(ActiveSupport::Cache::RedisCacheStore) ? "#{prefix}*" : /\A#{Regexp.escape(prefix)}/
+      glob = cache.is_a?(ActiveSupport::Cache::RedisCacheStore) || cache.is_a?(BilliePostgresCacheStore)
+      matcher = glob ? "#{prefix}*" : /\A#{Regexp.escape(prefix)}/
       cache.delete_matched(matcher)
     rescue NotImplementedError
       # A store that cannot match keys: entries still expire within 12 hours and are keyed by the

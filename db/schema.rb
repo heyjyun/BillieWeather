@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -215,6 +215,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
     t.integer "s0_decisions"
     t.integer "learned_decisions"
     t.index ["user_id", "created_at"], name: "index_ai_usage_events_on_user_id_and_created_at"
+  end
+
+  create_table "billie_cache_entries", primary_key: "key", id: :text, force: :cascade do |t|
+    t.bigint "counter"
+    t.binary "value"
+    t.datetime "expires_at"
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_billie_cache_entries_on_expires_at", where: "(expires_at IS NOT NULL)"
   end
 
   create_table "community_honors", force: :cascade do |t|

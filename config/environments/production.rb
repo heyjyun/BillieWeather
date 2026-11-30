@@ -163,10 +163,20 @@ Rails.application.configure do
   # ✅ YOUR APPLICATION'S CONFIGURATION
   # Free Render has no always-on worker. The first release processes short jobs inline.
   config.active_job.queue_adapter = :inline
-  config.cache_store = ENV["REDIS_URL"].present? ? [:redis_cache_store, {url: ENV["REDIS_URL"], namespace: "billieweather:cache"}] : :memory_store
-  # Rate limits (sign-in, the apps' API) count in this cache. Without Redis each process counts on its own and
-  # a restart forgets every count. Say so in the log; booting is deliberately unchanged.
-  if ENV["REDIS_URL"].blank? && ENV["BILLIE_ASSET_BUILD"] != "1"
+  # Rate limits (sign-in, the apps' API) and short-lived flags count in this cache, so every instance must share
+  # it. BILLIE_SHARED_STATE=postgresql (Cloud Run) keeps it in the application database (billie_cache_entries,
+  # lib/billie_postgres_cache_store.rb); REDIS_URL (Render) keeps Redis. Without either each process counts on its
+  # own and a restart forgets every count. Say so in the log; booting is deliberately unchanged.
+  config.cache_store =
+    if ENV["BILLIE_SHARED_STATE"] == "postgresql"
+      require Rails.root.join("lib/billie_postgres_cache_store").to_s
+      BilliePostgresCacheStore.new(namespace: "billieweather:cache")
+    elsif ENV["REDIS_URL"].present?
+      [:redis_cache_store, {url: ENV["REDIS_URL"], namespace: "billieweather:cache"}]
+    else
+      :memory_store
+    end
+  if ENV["REDIS_URL"].blank? && ENV["BILLIE_SHARED_STATE"] != "postgresql" && ENV["BILLIE_ASSET_BUILD"] != "1"
     config.after_initialize do
       Rails.logger.warn("REDIS_URL is not set: the cache and rate limits use per-process memory and reset on every restart")
     end
