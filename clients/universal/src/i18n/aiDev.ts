@@ -154,6 +154,18 @@ const en = {
     saved: "Key saved.",
     removed: "Key removed.",
   },
+  openclaw: {
+    token: "Gateway token",
+    tokenHelp: "The token goes straight to the macOS Keychain and this field is cleared at once. It is never shown again.",
+    endpoint: "Gateway endpoint (optional)",
+    endpointHelp: "Loopback only, for example http://127.0.0.1:18789. Leave empty for the default.",
+    hasToken: "Token saved in the Keychain",
+    noToken: "No token saved",
+    save: "Save token",
+    remove: "Remove token",
+    saved: "Token saved.",
+    removed: "Token removed.",
+  },
   advanced: {
     show: "Show advanced connections",
     openclaw: "OpenClaw is never a default route. Choose it only for experiments.",
@@ -245,6 +257,7 @@ const zhCN: AiDevMessages = {
     key: "API 密钥", hasKey: "密钥已保存在钥匙串中", noKey: "未保存密钥", save: "保存密钥", remove: "移除密钥",
     keyHelp: "密钥会直接存入 macOS 钥匙串，此输入框会立即清空，之后不会再显示。", endpoint: "端点 URL", saved: "密钥已保存。", removed: "密钥已移除。",
   },
+  openclaw: { token: "网关令牌", tokenHelp: "令牌会直接存入 macOS 钥匙串，此输入框会立即清空，之后不会再显示。", endpoint: "网关端点（可选）", endpointHelp: "仅限本机回环地址，例如 http://127.0.0.1:18789。留空则使用默认值。", hasToken: "令牌已保存在钥匙串中", noToken: "未保存令牌", save: "保存令牌", remove: "移除令牌", saved: "令牌已保存。", removed: "令牌已移除。" },
   advanced: { show: "显示高级连接", openclaw: "OpenClaw 从不作为默认路线，仅在实验时选择。" },
   consent: {
     title: "将 {provider} 用于 AI Insight", cloud: "你的问题和一份精简的财务摘要将发送给 {destination}。", device: "你的问题和一份精简的财务摘要将留在此 Mac 上（{provider}）。",
@@ -318,6 +331,7 @@ const zhTW: AiDevMessages = {
     key: "API 金鑰", hasKey: "金鑰已儲存在鑰匙圈中", noKey: "未儲存金鑰", save: "儲存金鑰", remove: "移除金鑰",
     keyHelp: "金鑰會直接存入 macOS 鑰匙圈，此欄位會立即清空，之後不會再顯示。", endpoint: "端點 URL", saved: "金鑰已儲存。", removed: "金鑰已移除。",
   },
+  openclaw: { token: "閘道權杖", tokenHelp: "權杖會直接存入 macOS 鑰匙圈，此欄位會立即清空，之後不會再顯示。", endpoint: "閘道端點（選填）", endpointHelp: "僅限本機回送位址，例如 http://127.0.0.1:18789。留空則使用預設值。", hasToken: "權杖已儲存在鑰匙圈中", noToken: "未儲存權杖", save: "儲存權杖", remove: "移除權杖", saved: "權杖已儲存。", removed: "權杖已移除。" },
   advanced: { show: "顯示進階連線", openclaw: "OpenClaw 從不作為預設路線，僅在實驗時選擇。" },
   consent: {
     title: "將 {provider} 用於 AI Insight", cloud: "你的問題和一份精簡的財務摘要將傳送給 {destination}。", device: "你的問題和一份精簡的財務摘要將留在此 Mac 上（{provider}）。",
@@ -391,6 +405,7 @@ const ja: AiDevMessages = {
     key: "API キー", hasKey: "キーはキーチェーンに保存済み", noKey: "キーは保存されていません", save: "キーを保存", remove: "キーを削除",
     keyHelp: "キーはそのまま macOS キーチェーンに送られ、この欄はすぐに消去されます。再表示はされません。", endpoint: "エンドポイント URL", saved: "キーを保存しました。", removed: "キーを削除しました。",
   },
+  openclaw: { token: "ゲートウェイトークン", tokenHelp: "トークンはそのまま macOS キーチェーンに送られ、この欄はすぐに消去されます。再表示はされません。", endpoint: "ゲートウェイのエンドポイント（任意）", endpointHelp: "ループバックのみ。例：http://127.0.0.1:18789。空欄なら既定値を使います。", hasToken: "トークンはキーチェーンに保存済み", noToken: "トークンは保存されていません", save: "トークンを保存", remove: "トークンを削除", saved: "トークンを保存しました。", removed: "トークンを削除しました。" },
   advanced: { show: "高度な接続を表示", openclaw: "OpenClaw は既定のルートにはなりません。実験のときだけ選んでください。" },
   consent: {
     title: "{provider} を AI Insight に使う", cloud: "質問と最小限の財務サマリーが {destination} に送信されます。", device: "質問と最小限の財務サマリーはこの Mac に留まります（{provider}）。",
@@ -464,6 +479,7 @@ const ko: AiDevMessages = {
     key: "API 키", hasKey: "키가 키체인에 저장됨", noKey: "저장된 키 없음", save: "키 저장", remove: "키 제거",
     keyHelp: "키는 바로 macOS 키체인으로 전달되고 이 입력란은 즉시 지워집니다. 다시 표시되지 않습니다.", endpoint: "엔드포인트 URL", saved: "키를 저장했습니다.", removed: "키를 제거했습니다.",
   },
+  openclaw: { token: "게이트웨이 토큰", tokenHelp: "토큰은 바로 macOS 키체인으로 전달되고 이 입력란은 즉시 지워집니다. 다시 표시되지 않습니다.", endpoint: "게이트웨이 엔드포인트(선택)", endpointHelp: "루프백만 가능합니다. 예: http://127.0.0.1:18789. 비워 두면 기본값을 사용합니다.", hasToken: "토큰이 키체인에 저장됨", noToken: "저장된 토큰 없음", save: "토큰 저장", remove: "토큰 제거", saved: "토큰을 저장했습니다.", removed: "토큰을 제거했습니다." },
   advanced: { show: "고급 연결 표시", openclaw: "OpenClaw는 기본 경로가 되지 않습니다. 실험할 때만 선택하세요." },
   consent: {
     title: "AI Insight에 {provider} 사용", cloud: "질문과 최소화된 재무 요약이 {destination}(으)로 전송됩니다.", device: "질문과 최소화된 재무 요약은 이 Mac에 남습니다({provider}).",
@@ -537,6 +553,7 @@ const es: AiDevMessages = {
     key: "Clave de API", hasKey: "Clave guardada en el llavero", noKey: "No hay clave guardada", save: "Guardar clave", remove: "Quitar clave",
     keyHelp: "La clave va directamente al llavero de macOS y este campo se vacía al instante. No se vuelve a mostrar.", endpoint: "URL del endpoint", saved: "Clave guardada.", removed: "Clave quitada.",
   },
+  openclaw: { token: "Token de la pasarela", tokenHelp: "El token va directamente al llavero de macOS y este campo se vacía al instante. No se vuelve a mostrar.", endpoint: "Endpoint de la pasarela (opcional)", endpointHelp: "Solo loopback, por ejemplo http://127.0.0.1:18789. Déjalo vacío para usar el predeterminado.", hasToken: "Token guardado en el llavero", noToken: "No hay token guardado", save: "Guardar token", remove: "Quitar token", saved: "Token guardado.", removed: "Token quitado." },
   advanced: { show: "Mostrar conexiones avanzadas", openclaw: "OpenClaw nunca es la ruta predeterminada. Elígelo solo para experimentos." },
   consent: {
     title: "Usar {provider} para AI Insight", cloud: "Tu pregunta y un resumen financiero reducido se enviarán a {destination}.", device: "Tu pregunta y un resumen financiero reducido se quedan en este Mac ({provider}).",

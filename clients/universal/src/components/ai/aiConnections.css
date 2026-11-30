@@ -1,0 +1,50 @@
+/* AI Connections (Mac Dev App only). Imported only by Dev-only modules (components/ai/shared.tsx and
+   pages/AiConnections.tsx), which public builds never load, so these rules are not in public bundles.
+   Uses the design tokens only (light and dark come from them); no new colours. */
+
+.bw-ai-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); margin-top: 12px; }
+
+.bw-ai-card { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 16px; border: 1px solid var(--bw-color-border);
+  border-radius: var(--bw-radius-md); background: var(--bw-color-surface-raised, var(--bw-color-surface)); }
+.bw-ai-card > * { margin: 0; }
+.bw-ai-card .bw-field { margin: 0; }
+.bw-ai-card .bw-button { justify-self: start; }
+.bw-ai-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bw-ai-card-head h4 { margin: 0; font-size: var(--bw-font-size-md); font-weight: var(--bw-font-weight-semibold); }
+
+/* Connection state badge. Neutral by default; colour only for the states that need attention. */
+.bw-ai-state { display: inline-block; padding: 2px 8px; border-radius: var(--bw-radius-pill); border: 1px solid var(--bw-color-border);
+  background: var(--bw-color-surface-muted); color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); font-weight: var(--bw-font-weight-semibold); white-space: nowrap; }
+.bw-ai-state.is-connected { background: var(--bw-color-positive-soft); border-color: var(--bw-color-positive-border); color: var(--bw-color-positive-text); }
+.bw-ai-state.is-connecting, .bw-ai-state.is-waiting_for_authorization, .bw-ai-state.is-testing, .bw-ai-state.is-authenticated_no_inference {
+  background: var(--bw-color-info-soft); border-color: transparent; color: var(--bw-color-info-text); }
+.bw-ai-state.is-reauthorization_required, .bw-ai-state.is-usage_limit_reached, .bw-ai-state.is-provider_approval_required {
+  background: var(--bw-color-warning-soft); border-color: var(--bw-color-warning-border); color: var(--bw-color-warning-text); }
+.bw-ai-state.is-failed { background: var(--bw-color-negative-soft); border-color: var(--bw-color-negative-border); color: var(--bw-color-negative-text); }
+
+.bw-ai-facts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--bw-font-size-sm); color: var(--bw-color-text-muted); }
+
+.bw-ai-account, .bw-ai-key { display: grid; gap: 10px; min-width: 0; }
+.bw-ai-key { padding-top: 10px; border-top: 1px solid var(--bw-color-border); }
+.bw-ai-card [role="alert"] { color: var(--bw-color-negative-text); }
+
+/* Consent before a device route is saved. */
+.bw-ai-consent { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--bw-color-accent-soft); border-radius: var(--bw-radius-md); background: var(--bw-color-accent-tint, var(--bw-color-surface-muted)); }
+.bw-ai-consent h4 { margin: 0; font-size: var(--bw-font-size-sm); font-weight: var(--bw-font-weight-semibold); }
+.bw-ai-consent p { margin: 0; }
+.bw-ai-consent label { display: flex; align-items: center; gap: 8px; font-size: var(--bw-font-size-sm); }
+
+/* What will be sent: collapsible, exact text. */
+.bw-ai-preview { border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-sm); background: var(--bw-color-surface-sunken, var(--bw-color-surface-muted)); }
+.bw-ai-preview > summary { cursor: pointer; padding: 8px 12px; font-size: var(--bw-font-size-sm); font-weight: var(--bw-font-weight-semibold); }
+.bw-ai-preview > p { margin: 0 12px 8px; }
+.bw-ai-preview pre { margin: 0; padding: 0 12px 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--bw-font-size-xs); color: var(--bw-color-text); }
+
+/* E. Advanced Connections, collapsed by default. */
+[data-ai-advanced] > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: var(--bw-font-size-sm); font-weight: var(--bw-font-weight-semibold); color: var(--bw-color-accent-strong); }
+[data-ai-advanced][open] > summary { margin-bottom: 8px; }
+
+/* The Developer-only label on the page. */
+[data-ai-connections-page] > [data-developer-only] { background: var(--bw-color-warning-soft); border-color: var(--bw-color-warning-border); color: var(--bw-color-warning-text); }
+[data-ai-connections-page] > .bw-panel { margin-top: 16px; }
