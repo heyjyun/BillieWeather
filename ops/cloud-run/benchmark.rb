@@ -23,7 +23,8 @@ end
 password = SecureRandom.hex(24)
 Devise.stretches = 11
 user = User.create!(email: "presenter@example.invalid", password: password, password_confirmation: password,
-  first_name: "Synthetic", last_name: "Presenter", usage_region: "US", locale: "en", time_zone: "UTC")
+  nickname: "Presenter", first_name: "Synthetic", last_name: "Presenter", usage_region: "US", locale: "en", time_zone: "UTC")
+user.create_default_team
 Finance::Profile.find_or_create_by!(user: user) { |profile| profile.currency = "USD" }
 routes = Rails.application.routes.url_helpers
 web = ActionDispatch::Integration::Session.new(Rails.application)
