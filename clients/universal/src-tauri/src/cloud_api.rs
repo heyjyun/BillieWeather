@@ -75,12 +75,13 @@ pub async fn cloud_api_test(app: tauri::AppHandle, id: String, model: String) ->
 }
 
 #[tauri::command]
-pub async fn cloud_api_stream(app: tauri::AppHandle, request_id: String, id: String, model: String, instructions: String, input: Vec<Value>) -> Result<Value, String> {
+#[allow(clippy::too_many_arguments)]
+pub async fn cloud_api_stream(app: tauri::AppHandle, request_id: String, id: String, model: String, instructions: String, input: Vec<Value>, config_revision: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::stream_command(&app, &request_id, &id, &model, &instructions, input).await.map_err(|e| e.to_json(Some(&request_id)));
+    return imp::stream_command(&app, &request_id, &id, &model, &instructions, input, config_revision.as_deref()).await.map_err(|e| e.to_json(Some(&request_id)));
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
-        let _ = (app, request_id, id, model, instructions, input);
+        let _ = (app, request_id, id, model, instructions, input, config_revision);
         Err(unavailable())
     }
 }

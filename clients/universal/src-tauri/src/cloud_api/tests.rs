@@ -262,3 +262,51 @@ fn openai_text_model_filter() {
         assert!(!imp::openai_text_model(no), "{no}");
     }
 }
+
+#[tokio::test]
+async fn config_revisions_bind_consent_to_the_saved_configuration() {
+    let server = serve(|_| Reply::sse(&[r#"{"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}"#, "[DONE]"])).await;
+    let folder = dir("revision");
+    let rt = runtime(&server.base, &folder);
+    let empty = rt.describe(Cloud::Custom).config_revision;
+    let first = rt.save_key(Cloud::Custom, KEY, Some(&format!("{}/a/v1", server.base))).unwrap();
+    assert_eq!(first.endpoint.as_deref(), Some(format!("{}/a/v1", server.base).as_str()), "the normalized saved endpoint is returned");
+    assert_eq!(first.config_revision.len(), 32);
+    assert!(!first.config_revision.contains(KEY));
+    assert_eq!(rt.describe(Cloud::Custom).config_revision, first.config_revision, "stable until something changes");
+    let same_again = rt.save_key(Cloud::Custom, KEY, None).unwrap();
+    let moved = rt.save_key(Cloud::Custom, KEY, Some(&format!("{}/b/v1", server.base))).unwrap();
+    let tested = rt.test(Cloud::Custom, "m").await.unwrap();
+    assert_eq!(tested.config_revision, moved.config_revision, "a test does not change the configuration");
+    assert!(tested.verified_at.is_some());
+    let removed = rt.remove_key(Cloud::Custom).unwrap();
+    assert!(removed.verified_at.is_none());
+    let all = [&empty, &first.config_revision, &same_again.config_revision, &moved.config_revision, &removed.config_revision];
+    for (i, a) in all.iter().enumerate() {
+        for b in &all[i + 1..] {
+            assert_ne!(a, b);
+        }
+    }
+    // A re-save clears verification as well.
+    rt.save_key(Cloud::Custom, KEY, None).unwrap();
+    assert!(rt.describe(Cloud::Custom).verified_at.is_none());
+    let current = rt.describe(Cloud::Custom).config_revision;
+    assert_eq!(crate::local_ai::common::check_revision(Some(&moved.config_revision), &current).unwrap_err().code, "consent_required");
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[tokio::test]
+async fn sensitive_prompts_are_refused_before_any_request() {
+    let server = serve(|_| Reply::sse(&[r#"{"type":"response.completed","response":{}}"#])).await;
+    let folder = dir("sensitive");
+    let rt = runtime(&server.base, &folder);
+    for kind in [Cloud::OpenAi, Cloud::Anthropic, Cloud::Gemini] {
+        rt.save_key(kind, KEY, None).unwrap();
+        for (instructions, text) in [("", "card 4111111111111111"), ("", "my password is hunter2hunter2"), ("Bearer abc.def.ghi", "hello")] {
+            let error = rt.stream(kind, "m", instructions, &user(text), never(), Duration::from_secs(5), &|_| {}).await.unwrap_err();
+            assert_eq!((error.code, error.detail.as_deref()), ("consent_required", Some(crate::ai_privacy::SENSITIVE_DETAIL)), "{kind:?} {text}");
+        }
+    }
+    assert!(server.recorded().is_empty(), "nothing was sent");
+    std::fs::remove_dir_all(folder).unwrap();
+}

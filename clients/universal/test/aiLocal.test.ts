@@ -129,3 +129,16 @@ describe("without DEVELOPER_AI", () => {
     vi.doUnmock("../src/services/ai/contract");
   });
 });
+
+it("a bound configRevision travels with the stream, and a changed configuration is refused", async () => {
+  invoke.mockImplementation(async (command: string, args: Record<string, unknown>) => {
+    if (command !== "local_ai_stream") return undefined;
+    if (args.configRevision !== "rev-1") throw JSON.stringify({ code: "consent_required", detail: "config_changed" });
+    return { text: "ok" };
+  });
+  const input = [{ role: "user" as const, content: "x" }];
+  await expect(createLocalProvider("ollama", { configRevision: "rev-1" }).stream({ model: "m", instructions: "", input })).resolves.toMatchObject({ text: "ok" });
+  await expect(createLocalProvider("ollama", { configRevision: "rev-0" }).stream({ model: "m", instructions: "", input })).rejects.toMatchObject({ code: "consent_required", detail: "config_changed" });
+  invoke.mockRejectedValue(JSON.stringify({ code: "consent_required", detail: "sensitive_content" }));
+  await expect(createLocalProvider("ollama").stream({ model: "m", instructions: "", input })).rejects.toMatchObject({ code: "consent_required", detail: "sensitive_content" });
+});

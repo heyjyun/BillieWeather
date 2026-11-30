@@ -169,11 +169,22 @@ fn runtime_with(dirs: Vec<PathBuf>, settings_dir: &Path) -> Runtime {
         settings: Settings { path: settings_dir.join("developer-ai.json") },
         // The real sandbox-exec; the folder holding the settings stands in for the app's data folder's
         // sibling and is writable so fake CLIs can report what they saw.
-        sandbox: SandboxConfig { exec: PathBuf::from(sandbox::SANDBOX_EXEC), home: PathBuf::from(std::env::var("HOME").unwrap()), data_dirs: vec![settings_dir.join("appdata")], extra_rw: vec![settings_dir.to_path_buf()] },
+        sandbox: SandboxConfig { exec: PathBuf::from(sandbox::SANDBOX_EXEC), home: PathBuf::from(std::env::var("HOME").unwrap()), data_dirs: vec![settings_dir.join("appdata")], extra_rw: vec![settings_dir.to_path_buf()], extra_exec: test_exec() },
     }
 }
 
 const OK: Result<(), String> = Ok(());
+
+/// Fake CLIs are /bin/sh scripts, so tests may also start /bin and /usr/bin programs (real runs may not).
+fn test_exec() -> Vec<PathBuf> {
+    vec![PathBuf::from("/bin"), PathBuf::from("/usr/bin")]
+}
+
+/// Probe confinement for tests: the real sandbox, the real home, no extra grants.
+fn confine() -> cli::Confine {
+    let home = PathBuf::from(std::env::var("HOME").unwrap());
+    cli::Confine { config: SandboxConfig { exec: PathBuf::from(sandbox::SANDBOX_EXEC), home: home.clone(), data_dirs: vec![], extra_rw: vec![], extra_exec: test_exec() }, grant: sandbox::Grant { rw: vec![home.join(".codex")], ..Default::default() } }
+}
 
 fn script(dir: &Path, name: &str, body: &str) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
@@ -516,7 +527,7 @@ async fn claude_code_runs_bare_with_only_the_api_key_in_a_scratch_home() {
     fake_env(&bin);
     let runtime = runtime_with(vec![bin.clone()], &logs);
     // Without an Anthropic API key, Claude Code is detection only and refuses to run.
-    let detected = imp::detect_claude(Some(bin.join("claude")), false, &OK).await;
+    let detected = imp::detect_claude(Some(bin.join("claude")), false, &OK, &confine()).await;
     assert_eq!((detected.execution, detected.auth, detected.version.as_deref()), ("detection_only", Some("signed_in"), Some("2.1.0")));
     assert_eq!(detected.auth_methods, Some(vec!["claude.ai".to_string()]));
     assert!(detected.reason.as_deref().unwrap().contains("code.claude.com/docs/en/legal-and-compliance"));
@@ -526,7 +537,7 @@ async fn claude_code_runs_bare_with_only_the_api_key_in_a_scratch_home() {
     assert_eq!(refused.code, "not_eligible");
 
     runtime.cloud.set("anthropic", "sk-ant-test-key-0123456789").unwrap();
-    let detected = imp::detect_claude(Some(bin.join("claude")), true, &OK).await;
+    let detected = imp::detect_claude(Some(bin.join("claude")), true, &OK, &confine()).await;
     assert_eq!(detected.execution, "available");
     let (deltas, sink) = collect();
     let result = imp::stream(&runtime, Local::ClaudeCode, "sonnet", "Be brief.", &user("hello"), None, never(), Duration::from_secs(20), &sink).await.unwrap();
@@ -571,7 +582,7 @@ async fn codex_runs_exec_read_only_in_an_empty_scratch_folder() {
     let logs = temp_dir("codex-logs");
     script(&bin, "codex", &FAKE_CODEX.replace("$FAKE_LOG_DIR", &logs.to_string_lossy()));
     let runtime = runtime_with(vec![bin.clone()], &logs);
-    let detected = imp::detect_codex(Some(bin.join("codex")), &OK).await;
+    let detected = imp::detect_codex(Some(bin.join("codex")), &OK, &confine()).await;
     assert_eq!((detected.execution, detected.auth, detected.version.as_deref()), ("available", Some("signed_in"), Some("0.172.0")));
     assert_eq!(detected.auth_methods, Some(vec!["api_key".to_string()]));
     assert!(!serde_json::to_string(&detected).unwrap().contains("sk-proj"), "the status line is never passed on");
@@ -649,9 +660,9 @@ async fn a_cli_that_exits_without_finishing_is_incomplete() {
 
 #[tokio::test]
 async fn missing_clis_are_not_installed() {
-    let claude = imp::detect_claude(None, true, &OK).await;
+    let claude = imp::detect_claude(None, true, &OK, &confine()).await;
     assert_eq!((claude.installed, claude.execution, claude.state), (false, "unavailable", "not_installed"));
-    let codex = imp::detect_codex(None, &OK).await;
+    let codex = imp::detect_codex(None, &OK, &confine()).await;
     assert_eq!((codex.installed, codex.state), (false, "not_installed"));
     let dir = temp_dir("no-cli");
     let runtime = runtime_with(vec![dir.clone()], &dir);
@@ -694,7 +705,7 @@ async fn detect_this_mac() {
 
 #[test]
 fn the_profile_denies_every_data_location_and_allows_only_https() {
-    let config = SandboxConfig { exec: PathBuf::from(sandbox::SANDBOX_EXEC), home: PathBuf::from("/Users/someone"), data_dirs: vec![PathBuf::from("/Users/someone/Library/Application Support/com.billieweather.client.dev")], extra_rw: vec![] };
+    let config = SandboxConfig { exec: PathBuf::from(sandbox::SANDBOX_EXEC), home: PathBuf::from("/Users/someone"), data_dirs: vec![PathBuf::from("/Users/someone/Library/Application Support/com.billieweather.client.dev")], extra_rw: vec![], extra_exec: vec![] };
     let profile = sandbox::profile(&config, Path::new("/opt/homebrew/bin/codex"), Some(Path::new("/Users/someone/.codex")), Path::new("/private/tmp/scratch-x")).unwrap();
     for denied in [
         "/Users/someone/Library/Application Support/com.billieweather.client\"",
@@ -710,8 +721,19 @@ fn the_profile_denies_every_data_location_and_allows_only_https() {
     }
     assert!(profile.contains(r#"(regex #"^/Users/someone/Library/.*[Bb]illie[Ww]eather")"#), "WebKit, Caches, Preferences… of every BillieWeather identifier");
     assert!(profile.contains(r#"(regex #"^/Users/someone/\.billieweather")"#));
-    assert!(profile.contains("(deny file-read* file-write*)\n(allow file-read-metadata)"), "files are an allowlist");
-    assert!(profile.contains("(deny network*)") && profile.contains("(remote tcp \"*:443\")"));
+    assert!(profile.starts_with("(version 1)\n(deny default)\n"), "deny-default");
+    assert!(!profile.contains("(allow default)"));
+    assert!(profile.contains("(remote tcp \"*:443\")") && profile.contains("(deny network-outbound (remote ip \"localhost:*\"))"), "HTTPS only, never loopback");
+    assert!(profile.rfind("(deny network-outbound (remote ip \"localhost:*\"))").unwrap() > profile.rfind("(remote tcp \"*:443\")").unwrap(), "the loopback denial wins");
+    let rules: String = profile.lines().filter(|l| !l.trim_start().starts_with(';')).collect::<Vec<_>>().join("\n").to_ascii_lowercase();
+    for forbidden in ["SecurityServer", "securityd", "com.apple.security.", "pasteboard", "appleevent", "network-inbound", "network-bind", "iokit", "coreservices", "launchservices"] {
+        assert!(!rules.contains(&forbidden.to_ascii_lowercase()), "{forbidden} must not be allowed");
+    }
+    for service in sandbox::MACH_SERVICES {
+        assert!(profile.contains(&format!("(global-name \"{service}\")")));
+    }
+    let exec = &profile[profile.find("(allow process-exec").unwrap()..profile.find("(allow signal").unwrap()];
+    assert!(!exec.contains("\"/usr/bin\"") && !exec.contains("\"/bin\""), "no system tools: {exec}");
     assert!(profile.contains("(subpath \"/Users/someone/.codex\")"), "its own config folder");
     assert!(!profile.contains("(subpath \"/Users/someone\")"), "never the whole home folder");
     // The explicit denials come after every allow, so they win.
@@ -734,7 +756,7 @@ async fn the_self_check_passes_with_the_real_sandbox_and_fails_without_one() {
     let appdata = dir.join("appdata");
     std::fs::create_dir_all(&appdata).unwrap();
     std::fs::write(appdata.join("billieweather.db"), "synthetic").unwrap();
-    let mut config = SandboxConfig { exec: PathBuf::from(sandbox::SANDBOX_EXEC), home: PathBuf::from(std::env::var("HOME").unwrap()), data_dirs: vec![appdata.clone()], extra_rw: vec![] };
+    let mut config = SandboxConfig { exec: PathBuf::from(sandbox::SANDBOX_EXEC), home: PathBuf::from(std::env::var("HOME").unwrap()), data_dirs: vec![appdata.clone()], extra_rw: vec![], extra_exec: vec![] };
     sandbox::self_check(&config, None).await.unwrap();
     // A "sandbox-exec" that ignores its profile is caught.
     let fake = script(&dir, "sandbox-exec", "shift 2\nexec \"$@\"");
@@ -753,17 +775,17 @@ async fn a_failed_self_check_makes_the_cli_agents_detection_only_and_refuses_to_
     let mut runtime = runtime_with(vec![bin.clone()], &bin);
     runtime.sandbox.exec = bin.join("missing-sandbox-exec");
     let problem = runtime.sandbox_check().await.unwrap_err();
-    let codex = imp::detect_codex(Some(bin.join("codex")), &Err(problem.clone())).await;
+    let codex = imp::detect_codex(Some(bin.join("codex")), &Err(problem.clone()), &confine()).await;
     assert_eq!(codex.execution, "detection_only");
     assert!(codex.reason.unwrap().contains("sandbox"));
-    let claude = imp::detect_claude(Some(bin.join("codex")), true, &Err(problem)).await;
+    let claude = imp::detect_claude(Some(bin.join("codex")), true, &Err(problem), &confine()).await;
     assert_eq!(claude.execution, "detection_only");
     let refused = imp::stream(&runtime, Local::Codex, "default", "", &user("x"), None, never(), Duration::from_secs(5), &|_| {}).await.unwrap_err();
     assert_eq!(refused.code, "not_eligible");
     // A Codex that cannot switch off its shell or app connectors is not run either.
     runtime.sandbox.exec = PathBuf::from(sandbox::SANDBOX_EXEC);
     script(&bin, "codex", "case \"$1\" in --version) echo 'codex-cli 1.0.0';; login) echo 'Logged in using ChatGPT';; features) printf 'shell_tool stable true\\n';; esac");
-    let old = imp::detect_codex(Some(bin.join("codex")), &OK).await;
+    let old = imp::detect_codex(Some(bin.join("codex")), &OK, &confine()).await;
     assert_eq!(old.execution, "detection_only");
     assert!(old.reason.unwrap().contains("unified_exec, apps"));
     assert_eq!(imp::stream(&runtime, Local::Codex, "default", "", &user("x"), None, never(), Duration::from_secs(5), &|_| {}).await.unwrap_err().code, "not_eligible");
@@ -866,4 +888,133 @@ async fn openclaw_reports_whether_a_token_is_saved_but_never_the_token() {
     assert_eq!(imp::detect(&runtime, Local::OpenClaw).await.has_token, Some(false));
     assert_eq!(imp::detect(&runtime, Local::Ollama).await.has_token, None, "only OpenClaw has a token");
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test]
+async fn only_the_cli_itself_may_be_started() {
+    let dir = temp_dir("exec-only");
+    let config = SandboxConfig { exec: PathBuf::from(sandbox::SANDBOX_EXEC), home: PathBuf::from(std::env::var("HOME").unwrap()), data_dirs: vec![], extra_rw: vec![], extra_exec: vec![] };
+    let profile = sandbox::profile(&config, Path::new("/bin/echo"), None, &dir).unwrap();
+    let run = |program: &str| {
+        let (launcher, args) = sandbox::wrap(&config, &profile, Path::new(program), &["x".to_string()]);
+        std::process::Command::new(launcher).args(args).current_dir(&dir).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().unwrap().success()
+    };
+    assert!(run("/bin/echo"), "the CLI itself starts");
+    for other in ["/bin/cat", "/bin/sh", "/usr/bin/security", "/usr/bin/osascript", "/usr/bin/pbpaste", "/bin/ps"] {
+        assert!(!run(other), "{other} must not start");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A fake sandbox-exec that confines everything except one probe, which it pretends succeeded: the
+/// self-check must name that probe. Nothing real (Keychain, clipboard) is touched.
+#[tokio::test]
+async fn each_self_check_probe_is_required() {
+    let dir = temp_dir("probe-required");
+    for (probe, expected) in [("/usr/bin/security", "Keychain"), ("/usr/bin/pbpaste", "clipboard"), ("/usr/bin/nc", "loopback")] {
+        let fake = script(&dir, "sandbox-exec", &format!("if [ \"$3\" = '{probe}' ]; then exit 0; fi\nexec /usr/bin/sandbox-exec \"$@\""));
+        let config = SandboxConfig { exec: fake, home: PathBuf::from(std::env::var("HOME").unwrap()), data_dirs: vec![], extra_rw: vec![], extra_exec: vec![] };
+        let problem = sandbox::self_check(&config, None).await.unwrap_err();
+        assert!(problem.contains(expected), "{probe}: {problem}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test]
+async fn a_sandboxed_cli_cannot_reach_the_keychain_clipboard_or_loopback() {
+    let bin = temp_dir("sandboxed-ipc-bin");
+    let logs = temp_dir("sandboxed-ipc-logs");
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let probe = |label: &str, command: String| format!("if {command} >/dev/null 2>&1; then r=\"$r {label}=reached\"; else r=\"$r {label}=denied\"; fi\n");
+    let mut body = format!("case \"$1\" in features) printf '{FEATURES}'; exit 0;; esac\ncat > /dev/null\nr=\"\"\n");
+    body += &probe("keychain", "/usr/bin/security dump-keychain".into());
+    body += &probe("keychain_find", "/usr/bin/security find-generic-password -s billieweather-sandbox-probe".into());
+    body += &probe("clipboard", "/usr/bin/pbpaste".into());
+    body += &probe("loopback", format!("/usr/bin/nc -z -G 2 127.0.0.1 {port}"));
+    body += &probe("loopback6", format!("/usr/bin/nc -z -G 2 ::1 {port}"));
+    body += "echo \"{\\\"type\\\":\\\"item.completed\\\",\\\"item\\\":{\\\"type\\\":\\\"agent_message\\\",\\\"text\\\":\\\"$r\\\"}}\"\necho '{\"type\":\"turn.completed\"}'\n";
+    script(&bin, "codex", &body);
+    let mut runtime = runtime_with(vec![bin.clone()], &logs);
+    runtime.sandbox.extra_rw.clear();
+    let result = imp::stream(&runtime, Local::Codex, "default", "", &user("x"), None, never(), Duration::from_secs(30), &|_| {}).await.unwrap();
+    let seen: std::collections::HashMap<&str, &str> = result.text.split_whitespace().filter_map(|kv| kv.split_once('=')).collect();
+    for denied in ["keychain", "keychain_find", "clipboard", "loopback", "loopback6"] {
+        assert_eq!(seen.get(denied), Some(&"denied"), "{denied}: {}", result.text);
+    }
+    assert!(listener.accept().is_err(), "no loopback connection arrived");
+    for dir in [bin, logs] {
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+// ─── Consent binding and prompt screening ───────────────────────────────────────────────────
+
+#[test]
+fn revisions_follow_the_saved_configuration() {
+    let dir = temp_dir("revision");
+    let runtime = runtime_with(vec![], &dir);
+    let ollama = imp::revision(&runtime, Local::Ollama, None).unwrap();
+    assert_eq!(ollama.len(), 32);
+    assert_eq!(ollama, imp::revision(&runtime, Local::Ollama, None).unwrap(), "stable");
+    assert_ne!(ollama, imp::revision(&runtime, Local::Ollama, Some("http://127.0.0.1:11435")).unwrap(), "another endpoint is another configuration");
+    let before = imp::revision(&runtime, Local::OpenClaw, None).unwrap();
+    imp::save_token(&runtime, "gateway-token-abcdef123456", None).unwrap();
+    let saved = imp::revision(&runtime, Local::OpenClaw, None).unwrap();
+    imp::save_token(&runtime, "gateway-token-abcdef123456", None).unwrap();
+    let resaved = imp::revision(&runtime, Local::OpenClaw, None).unwrap();
+    imp::remove_token(&runtime).unwrap();
+    let removed = imp::revision(&runtime, Local::OpenClaw, None).unwrap();
+    let all = [&before, &saved, &resaved, &removed];
+    for (i, a) in all.iter().enumerate() {
+        for b in &all[i + 1..] {
+            assert_ne!(a, b, "every save or removal is a new revision");
+        }
+    }
+    // Claude Code follows the Anthropic key's saved state.
+    let claude = imp::revision(&runtime, Local::ClaudeCode, None).unwrap();
+    runtime.cloud.set("anthropic", "sk-ant-test-key-0123456789").unwrap();
+    assert_ne!(claude, imp::revision(&runtime, Local::ClaudeCode, None).unwrap());
+    assert!(!std::fs::read_to_string(dir.join("developer-ai.json")).unwrap().contains("gateway-token"));
+    assert_eq!(check_revision(Some(&saved), &removed).unwrap_err(), AiError::new("consent_required", "config_changed"));
+    assert!(check_revision(Some(&removed), &removed).is_ok() && check_revision(None, &removed).is_ok());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test]
+async fn sensitive_prompts_are_refused_before_anything_leaves_the_mac() {
+    let server = serve(|_| Reply::sse(&[r#"{"choices":[{"delta":{"content":"x"},"finish_reason":"stop"}]}"#, "[DONE]"])).await;
+    let bin = temp_dir("sensitive-bin");
+    let marker = bin.join("ran");
+    script(&bin, "codex", &format!("case \"$1\" in features) printf '{FEATURES}'; exit 0;; esac\ntouch '{}'\necho '{{\"type\":\"turn.completed\"}}'", marker.display()));
+    let mut runtime = runtime_with(vec![bin.clone()], &bin);
+    runtime.cloud.set("anthropic", "sk-ant-test-key-0123456789").unwrap();
+    let card = user("my card is 4111 1111 1111 1111");
+    let secret = user("password: hunter2hunter2");
+    for kind in [Local::Ollama, Local::Codex] {
+        for (instructions, input) in [("", &card), ("", &secret), ("api_key=abcdef123456", &user("hello"))] {
+            let error = imp::stream(&runtime, kind, "m", instructions, input, Some(&server.base), never(), Duration::from_secs(5), &|_| {}).await.unwrap_err();
+            assert_eq!(error, AiError::new("consent_required", crate::ai_privacy::SENSITIVE_DETAIL), "{kind:?}");
+        }
+    }
+    assert!(server.recorded().is_empty(), "nothing was sent to the local model");
+    assert!(!marker.exists(), "the CLI was never started");
+    runtime.sandbox.extra_rw.clear();
+    std::fs::remove_dir_all(bin).unwrap();
+}
+
+/// Writes the real run profiles for this Mac's Codex and Claude Code (no CLI is started), for manual
+/// verification: `BW_PROFILE_DIR=<dir> SCRATCH=<dir> cargo test --features developer-ai -- --ignored write_real_profiles`.
+#[test]
+#[ignore]
+fn write_real_profiles() {
+    let (Ok(out), Ok(scratch)) = (std::env::var("BW_PROFILE_DIR"), std::env::var("SCRATCH")) else { return };
+    let config = SandboxConfig::for_app(Path::new(&format!("{}/Library/Application Support/com.billieweather.client.dev", std::env::var("HOME").unwrap())));
+    for (name, config_dir) in [("codex", Some(config.home.join(".codex"))), ("claude", None)] {
+        if let Some(program) = cli::find_binary_in(name, &cli::candidate_dirs()) {
+            let profile = sandbox::profile(&config, &program, config_dir.as_deref(), Path::new(&scratch)).unwrap();
+            std::fs::write(Path::new(&out).join(format!("{name}.sb")), profile).unwrap();
+        }
+    }
 }

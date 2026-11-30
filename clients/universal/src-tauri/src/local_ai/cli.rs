@@ -85,13 +85,25 @@ fn command_as(launcher: &Path, program: &Path, home: &Path, cwd: &Path) -> tokio
     command
 }
 
-/// Runs `program args` with stdin closed and returns (success, stdout+stderr), or None on timeout or
-/// spawn failure. Used for `--version` and status commands only.
-pub async fn probe(program: &Path, args: &[&str], timeout: Duration) -> Option<(bool, String)> {
+/// How a detection probe is confined: the sandbox and what the CLI may use (its own config folder).
+#[derive(Clone, Debug)]
+pub struct Confine {
+    pub config: super::sandbox::SandboxConfig,
+    pub grant: super::sandbox::Grant,
+}
+
+/// Runs `program args` with stdin closed, under its own deny-default sandbox profile, in an empty
+/// scratch folder, and returns (success, stdout+stderr), or None on timeout or spawn failure. Used for
+/// `--version` and status commands only.
+pub async fn probe(program: &Path, args: &[&str], timeout: Duration, confine: &Confine) -> Option<(bool, String)> {
     let home = home()?;
-    let cwd = std::env::temp_dir();
-    let mut cmd = command(program, &home, &cwd);
-    cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let scratch = Scratch::new().ok()?;
+    let grant = super::sandbox::Grant { exec_launcher_dir: true, ..confine.grant.clone() };
+    let profile = super::sandbox::profile_with(&confine.config, program, &grant, &scratch.0).ok()?;
+    let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+    let (launcher, wrapped) = super::sandbox::wrap(&confine.config, &profile, program, &args);
+    let mut cmd = command_as(&launcher, program, &home, &scratch.0);
+    cmd.args(wrapped).env("TMPDIR", &scratch.0).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     if let Some(codex_home) = std::env::var_os("CODEX_HOME") {
         cmd.env("CODEX_HOME", codex_home);
     }
@@ -112,8 +124,8 @@ pub fn parse_version(text: &str) -> Option<String> {
         .map(|w| w.chars().take(40).collect())
 }
 
-pub async fn version(program: &Path) -> Option<String> {
-    let (_, text) = probe(program, &["--version"], PROBE_TIMEOUT).await?;
+pub async fn version(program: &Path, confine: &Confine) -> Option<String> {
+    let (_, text) = probe(program, &["--version"], PROBE_TIMEOUT, confine).await?;
     parse_version(&text)
 }
 
@@ -437,7 +449,7 @@ pub fn claude_args(model: &str, system_prompt_file: &Path) -> Vec<String> {
 }
 
 /// Codex features that reach outside the prompt (shell, browser, computer use, apps, plugins).
-pub const CODEX_DISABLE: [&str; 10] = ["shell_tool", "unified_exec", "browser_use", "browser_use_external", "in_app_browser", "computer_use", "apps", "plugins", "remote_plugin", "code_mode_host"];
+pub const CODEX_DISABLE: [&str; 11] = ["shell_tool", "unified_exec", "shell_snapshot", "browser_use", "browser_use_external", "in_app_browser", "computer_use", "apps", "plugins", "remote_plugin", "code_mode_host"];
 
 /// Features that must be switchable off for Codex to run here: its shell and its app connectors.
 pub const CODEX_REQUIRED_OFF: [&str; 3] = ["shell_tool", "unified_exec", "apps"];

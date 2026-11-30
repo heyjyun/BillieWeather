@@ -94,3 +94,9 @@ describe("without DEVELOPER_AI", () => {
     vi.doUnmock("../src/services/ai/contract");
   });
 });
+
+it("passes the bound configRevision to cloud_api_stream", async () => {
+  invoke.mockResolvedValue({ text: "ok" });
+  await createCloudProvider("openai_compatible", { configRevision: "rev-9" }).stream({ model: "m", instructions: "", input: [{ role: "user", content: "x" }] });
+  expect(invoke).toHaveBeenCalledWith("cloud_api_stream", expect.objectContaining({ id: "openai_compatible", configRevision: "rev-9" }));
+});

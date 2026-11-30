@@ -127,6 +127,8 @@ function failedStatus(id: LocalProviderId, error: AiProviderError): AiProviderSt
 export interface LocalProviderOptions {
   /** Loopback base URL for a local model server (e.g. http://127.0.0.1:11434). Refused natively otherwise. */
   endpoint?: string;
+  /** The configRevision consent was given for; the native stream refuses once the configuration changed. */
+  configRevision?: string;
 }
 
 export function createLocalProvider(id: LocalProviderId, options: LocalProviderOptions = {}): AiProvider {
@@ -152,7 +154,7 @@ export function createLocalProvider(id: LocalProviderId, options: LocalProviderO
       command: LOCAL_AI_COMMANDS.stream,
       cancelCommand: LOCAL_AI_COMMANDS.cancelStream,
       event: LOCAL_AI_EVENTS.delta,
-      args: { id, model: request.model, instructions: request.instructions, input: request.input, endpoint },
+      args: { id, model: request.model, instructions: request.instructions, input: request.input, endpoint, ...(options.configRevision ? { configRevision: options.configRevision } : {}) },
     }, request),
     async test(model) {
       try {
