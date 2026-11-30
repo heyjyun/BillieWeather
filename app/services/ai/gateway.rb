@@ -13,10 +13,9 @@ module Ai
 
     module_function
 
-    def complete(user:, request:, cancel: nil, target: nil, require_tools: false, &on_delta)
-      raise Error, :sensitive_content if request.messages.any? { |message| Finance::ProviderPrivacy.sensitive?(message[:content].to_s) }
-      targets = Router.candidates(user, request.task)
-      targets = targets.select { |candidate| candidate.same_connection?(target) } if target
+    def complete(user:, request:, cancel: nil, target: nil, require_tools: false, authorize: nil, &on_delta)
+      raise Error, :sensitive_content if request.texts.any? { |text| Finance::ProviderPrivacy.sensitive?(text.to_s) }
+      targets = Router.execution_targets(user, request.task, target)
       raise Error, :not_configured if targets.empty?
       last_error = nil
       usage_event_ids = []
@@ -31,7 +30,7 @@ module Ai
           effort = (target.processor == "openai") ? (request.reasoning_effort.presence || Managed.reasoning_effort.presence) : nil
           routed = request.with(model: target.model, reasoning_effort: effort)
           adapter = target.adapter
-          reservation = UsageMeter.reserve!(user: user, target: target, request: routed, adapter: adapter, stream: !!on_delta)
+          reservation = UsageMeter.reserve!(user: user, target: target, request: routed, adapter: adapter, stream: !!on_delta, authorize: authorize)
           usage_event_ids << reservation.id
         rescue Error => error
           error.provider_name = target.name

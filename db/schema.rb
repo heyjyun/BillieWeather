@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_170100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_190100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -475,6 +475,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_170100) do
     t.index ["user_id"], name: "index_finance_knowledge_revisions_on_user_id"
     t.check_constraint "(state::text = ANY (ARRAY['candidate'::character varying, 'validated'::character varying, 'shadow'::character varying, 'active'::character varying, 'revoked'::character varying, 'expired'::character varying]::text[])) AND cardinality(evidence) <= 3 AND version > 0", name: "finance_knowledge_revision_shape"
     t.check_constraint "category_id IS NOT NULL AND match_key::text ~ '^[a-z][a-z &''-]{2,78}[a-z]$'::text OR category_id IS NULL AND (match_key::text = ANY (ARRAY['pattern/net_outflow'::character varying, 'pattern/spending_growth'::character varying]::text[]))", name: "finance_knowledge_capability"
+  end
+
+  create_table "finance_learning_queues", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.datetime "due_at", null: false
+    t.datetime "checked_at"
+    t.bigint "processed_version", default: 0, null: false
+    t.integer "failures", default: 0, null: false
+    t.string "authorization", limit: 64
+    t.datetime "authorization_expires_at"
+    t.datetime "next_nomination_at"
+    t.index ["due_at", "user_id"], name: "index_finance_learning_queues_on_due_at_and_user_id"
+    t.index ["next_nomination_at"], name: "index_finance_learning_queues_on_next_nomination_at", where: "(\"authorization\" IS NOT NULL)"
+    t.index ["user_id"], name: "index_finance_learning_queues_on_user_id", unique: true
   end
 
   create_table "finance_local_database_audits", force: :cascade do |t|
@@ -1215,6 +1229,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_170100) do
   add_foreign_key "finance_custom_categories", "users"
   add_foreign_key "finance_insights", "users"
   add_foreign_key "finance_knowledge_revisions", "users", on_delete: :cascade
+  add_foreign_key "finance_learning_queues", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_audits", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_reports", "users", on_delete: :cascade
   add_foreign_key "finance_local_devices", "users", on_delete: :cascade

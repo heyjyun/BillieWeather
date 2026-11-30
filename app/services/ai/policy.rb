@@ -14,6 +14,13 @@ module Ai
       # until the person allows it again in Privacy & Permissions, which clears them.
       raise Error, :blocked_by_policy unless preference.managed_ai_allowed?
       raise Error, :not_configured unless Managed.provider_configured?(target.processor, target.tier) && CredentialRegistry.live_enabled?
+      if Managed.development_infrastructure?
+        caps = {monthly_spend_limit_micros: "MONTHLY_COST_MICROS", monthly_token_limit: "MONTHLY_TOKENS"}
+        caps.each do |personal, setting|
+          configured = Integer(ENV["BILLIE_AI_#{target.tier}_#{setting}"], exception: false)
+          raise Error, :blocked_by_policy unless preference.public_send(personal).to_i.positive? || configured&.positive?
+        end
+      end
       Limits.check!(user, preference, proposed: proposed, now: now)
       CredentialRegistry.check_managed_limits!(user, target, proposed: proposed, now: now)
       Entitlements.check!(user, target, proposed: proposed, now: now)

@@ -73,8 +73,7 @@ This feature is a personal, developer-only experiment. It exists only in BillieW
    `account_mismatch`. The stored registration is not replaced.
 9. If the granted scope lacks `chatgpt.tokens.use.direct`, the sign-in is kept and the state becomes
    `authenticated_no_inference` (`planUsageGranted: false`).
-10. Otherwise the native layer discovers models and runs the real connection test. The state becomes
-    `connected` only if that test succeeds.
+10. With plan usage granted, select a discovered model and explicitly approve the synthetic test. Native code binds its verification time to the model and account.
 
 Other ways an attempt ends:
 
@@ -216,10 +215,8 @@ account needs ChatGPT Plus or Pro. Plus has a shared 5-hour limit; usage is show
    Agent 3's work.
 3. In the browser, sign in to ChatGPT and approve BillieWeather on the consent screen. The page then
    says you can close the window.
-4. Expect the state to go from `waiting_for_authorization` to `testing` to `connected`, with
-   `verifiedAt` set and your email as the account label. If plan usage was not granted, expect
-   `authenticated_no_inference`.
-5. Check the model list and pick a model. Then run the connection test again, and one AI Insight
+4. Confirm the active account and its plan-usage grant. Signing in does not send an inference request.
+5. Check the model list and pick a model. Then explicitly run the connection test, and one AI Insight
    question routed to ChatGPT (after consent).
 6. Disconnect, and confirm "remote revocation" was reported. Optionally confirm in ChatGPT Settings
    that BillieWeather is no longer connected.

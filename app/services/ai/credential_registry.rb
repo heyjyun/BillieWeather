@@ -9,7 +9,7 @@ module Ai
     module_function
 
     def local_registry?(user) = Rails.env.local? && user.developer?
-    def live_enabled? = !Rails.env.development? || ENV["BILLIE_DEV_AI_LIVE"] == "1"
+    def live_enabled? = !Managed.development_infrastructure? || ENV["BILLIE_DEV_AI_LIVE"] == "1"
 
     def records(user)
       raise Error, :blocked_by_policy unless local_registry?(user)
@@ -162,7 +162,7 @@ module Ai
       ref = ENV["BILLIE_AI_#{provider.upcase}_#{tier}_CREDENTIAL_REF"]
       return Managed.api_key_for(provider) if ref.blank?
       return unless /\A[a-z][a-z0-9_]{0,39}\z/.match?(ref)
-      env = Rails.env.to_s
+      env = Managed.development_infrastructure? ? "development" : Rails.env.to_s
       Managed.server_credentials.dig(:baie, env.to_sym, provider.to_sym, ref.to_sym).presence ||
         ENV["BILLIE_#{env.upcase}_AI_#{provider.upcase}_#{ref.upcase}_SECRET"].presence
     end

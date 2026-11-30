@@ -243,6 +243,7 @@ Rails.application.routes.draw do
     # connections or credentials), and Settings › Language › AI responses.
     if Rails.env.development?
       get "intelligence", to: "intelligence#show"
+      post "intelligence/evaluate", to: "intelligence#evaluate"
       get "credential_registry", to: "credential_registry#show"
       post "credential_registry", to: "credential_registry#save"
       delete "credential_registry/:id", to: "credential_registry#destroy"

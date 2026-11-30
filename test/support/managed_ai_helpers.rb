@@ -5,7 +5,7 @@ require_relative "billie_method_stub"
 # providers it names. Include BillieMethodStub alongside.
 module ManagedAiHelpers
   MANAGED_ENV = %w[OPENAI_API_KEY OPENAI_MODEL OPENAI_REASONING_EFFORT ANTHROPIC_API_KEY ANTHROPIC_MODEL GEMINI_API_KEY GEMINI_MODEL
-    BILLIE_AI_PROVIDERS BILLIE_AI_PROVIDERS_CHAT BILLIE_AI_PROVIDERS_INSIGHTS BILLIE_AI_PROVIDERS_CATEGORIZE BILLIE_AI_PROVIDERS_AGENT].freeze
+    BILLIE_AI_ALLOW_FALLBACK BILLIE_AI_PROVIDERS BILLIE_AI_PROVIDERS_CHAT BILLIE_AI_PROVIDERS_INSIGHTS BILLIE_AI_PROVIDERS_CATEGORIZE BILLIE_AI_PROVIDERS_AGENT].freeze
 
   # Each provider argument is its model name (nil = not configured). Keys are "managed-secret" for
   # OpenAI and "<provider>-managed-secret" otherwise.
@@ -16,6 +16,7 @@ module ManagedAiHelpers
       values["#{prefix}_API_KEY"] = (prefix == "OPENAI") ? "managed-secret" : "#{prefix.downcase}-managed-secret"
       values["#{prefix}_MODEL"] = model
     end
+    values["BILLIE_AI_ALLOW_FALLBACK"] = "1" if order.to_s.include?(",")
     values["BILLIE_AI_PROVIDERS"] = order
     task_orders.each { |task, list| values["BILLIE_AI_PROVIDERS_#{task.to_s.upcase}"] = list }
     stub_method(Ai::Managed, :server_credentials, {}) { with_managed_env(values, &block) }

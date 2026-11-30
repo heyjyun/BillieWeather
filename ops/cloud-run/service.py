@@ -62,6 +62,19 @@ def manifest(args):
                          if f"{provider}_API_KEY" in versions]
             if providers:
                 env["BILLIE_AI_PROVIDERS"] = ",".join(providers)
+    if rails and not prod:
+        for provider in ("OPENAI", "ANTHROPIC", "GEMINI"):
+            prefix = f"BILLIE_DEVELOPMENT_{provider}"
+            if any(f"{prefix}_{part}" in versions for part in ("API_KEY", "MODEL")):
+                for part in ("API_KEY", "MODEL"):
+                    secrets[f"{prefix}_{part}"] = f"{provider}_{part}".lower().replace("_", "-")
+        providers = [p.lower() for p in ("GEMINI", "OPENAI", "ANTHROPIC") if f"BILLIE_DEVELOPMENT_{p}_API_KEY" in versions]
+        if providers:
+            env["BILLIE_AI_PROVIDERS"] = ",".join(providers)
+    if getattr(args, "enable_dev_live", False):
+        if prod or not rails or not providers:
+            raise ValueError("--enable-dev-live requires Development Rails and a pinned managed provider")
+        env["BILLIE_DEV_AI_LIVE"] = "1"
     if "GOOGLE_CLIENT_ID" in versions or "GOOGLE_CLIENT_SECRET" in versions:
         secrets.update(GOOGLE_CLIENT_ID=f"{args.service}-google-client-id",
                        GOOGLE_CLIENT_SECRET=f"{args.service}-google-client-secret")
@@ -95,6 +108,7 @@ if __name__ == "__main__":
     parser.add_argument("service", choices=["rails", "identity"])
     parser.add_argument("digest")
     parser.add_argument("--origin")
+    parser.add_argument("--enable-dev-live", action="store_true")
     parser.add_argument("--secret-version", action="append", default=[])
     args = parser.parse_args()
     try:

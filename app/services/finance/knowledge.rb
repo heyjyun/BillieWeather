@@ -102,7 +102,15 @@ module Finance
       key = merchant(entry.original_description)
       return unless key && entry.amount.negative?
       previous = head(user, key)
-      return unless previous && previous.schema_version == SCHEMA_VERSION && previous.expires_at.future?
+      unless previous
+        node = tree.node(entry.category)
+        return if Categorizer.new(user: user).category_key(key, entry.amount)
+        if !correction_only && node&.kind == "expense" && !node.hidden && entry.user_locked_fields.include?("category")
+          append(user, key, node.id, "candidate", "user_review", [entry.id])
+        end
+        return
+      end
+      return unless previous.schema_version == SCHEMA_VERSION && previous.expires_at.future?
       if previous.state == "validated"
         evaluate(user, previous)
         previous = head(user, key)
@@ -160,6 +168,7 @@ module Finance
 
     def append(user, key, category_id, state, source, evidence)
       user.increment!(:finance_knowledge_version)
+      LearningQueue.wake(user)
       history(user).create!(version: user.reload.finance_knowledge_version, match_key: key, category_id: category_id,
         state: state, source: source, evidence: evidence, expires_at: category_id ? 90.days.from_now : 1.year.from_now)
     end
