@@ -45,7 +45,9 @@ def manifest(args):
                    EMAIL_VERIFICATION_REQUIRED="true", MAIL_DELIVERY="postmark" if prod else "memory")
         secrets["TOKEN_HMAC_KEY"] = "identity-hmac-key"
     if prod:
-        secrets.update(POSTMARK_API_TOKEN="postmark-token", MAIL_FROM="mail-from")
+        private_candidate = getattr(args, "private_rails_candidate", False)
+        if not (rails and private_candidate) or {"POSTMARK_API_TOKEN", "MAIL_FROM"} & versions.keys():
+            secrets.update(POSTMARK_API_TOKEN="postmark-token", MAIL_FROM="mail-from")
         if rails:
             for suffix in ("PRIMARY_KEY", "DETERMINISTIC_KEY", "KEY_DERIVATION_SALT"):
                 secrets["AI_CREDENTIALS_" + suffix] = "ai-" + suffix.lower().replace("_", "-")
@@ -76,7 +78,8 @@ def manifest(args):
     template = {"maxInstanceRequestConcurrency": 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
                 "serviceAccount": f"{name}@{PROJECT}.iam.gserviceaccount.com", "containers": [container]}
     if rails:
-        template["volumes"] = [{"name": "uploads", "gcs": {"bucket": f"{PROJECT}-{args.environment}-uploads-{NUMBER}",
+        bucket_environment = "production" if prod else "dev"
+        template["volumes"] = [{"name": "uploads", "gcs": {"bucket": f"{PROJECT}-{bucket_environment}-uploads-{NUMBER}",
                                                           "mountOptions": ["uid=10001", "gid=10001"]}}]
         container["volumeMounts"] = [{"name": "uploads", "mountPath": "/app/storage"}]
     return {"ingress": "INGRESS_TRAFFIC_ALL", "invokerIamDisabled": False,

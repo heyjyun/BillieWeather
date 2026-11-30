@@ -17,11 +17,12 @@ from service import NUMBER, PROJECT, REGION, manifest
 SERVICES = ("rails", "identity")
 
 
-def configs(settings, images):
-    if set(settings) != set(SERVICES) or set(images) != set(SERVICES):
-        raise ValueError("supply settings and immutable images for both services")
+def configs(settings, images, private_rails_candidate=False):
+    services = ("rails",) if private_rails_candidate else SERVICES
+    if set(settings) != set(services) or not set(services) <= images.keys():
+        raise ValueError("supply settings and immutable images for the selected services")
     result = {}
-    for kind in SERVICES:
+    for kind in services:
         config = settings[kind]
         name = f"billie-prod-{kind}"
         origin = config.get("origin", f"https://{name}-{NUMBER}.{REGION}.run.app")
@@ -31,12 +32,15 @@ def configs(settings, images):
         }
         if origin not in allowed:
             raise ValueError(f"unexpected {kind} Production origin")
+        if private_rails_candidate and not origin.endswith(".run.app"):
+            raise ValueError("private Rails verification requires the direct Cloud Run origin")
         prefix = f"{REGION}-docker.pkg.dev/{PROJECT}/billie-images/{kind}@"
         if not images[kind].startswith(prefix):
             raise ValueError(f"unexpected {kind} image repository")
         versions = config["secret_versions"]
         body = manifest(argparse.Namespace(environment="prod", service=kind, origin=origin,
                                             digest=images[kind][len(prefix):],
+                                            private_rails_candidate=private_rails_candidate,
                                             secret_version=[f"{key}={value}" for key, value in versions.items()]))
         if kind == "identity":
             for entry in body["template"]["containers"][0]["env"]:
@@ -59,8 +63,8 @@ def poll(operation, headers):
         raise RuntimeError("Cloud Run failed readiness; inspect the revision logs")
 
 
-def deploy(settings, images):
-    bodies = configs(settings, images)
+def deploy(settings, images, private_rails_candidate=False):
+    bodies = configs(settings, images, private_rails_candidate)
     headers = {"Authorization": "Bearer " + token("access"), "Content-Type": "application/json",
                "x-goog-user-project": PROJECT}
     for body in bodies.values():
@@ -83,6 +87,7 @@ def deploy(settings, images):
         if existing:
             policy = request(url + ":getIamPolicy", headers)
             if (existing.get("labels", {}).get("environment") != "production"
+                    or (private_rails_candidate and existing.get("invokerIamDisabled"))
                     or any(member in {"allUsers", "allAuthenticatedUsers"}
                            for binding in policy.get("bindings", []) for member in binding["members"])):
                 raise RuntimeError(f"{name} has an unexpected Production service policy")
@@ -114,6 +119,8 @@ def main():
     parser.add_argument("rails_image_commit")
     parser.add_argument("identity_image_commit")
     parser.add_argument("--audit", type=Path, required=True)
+    parser.add_argument("--private-rails-candidate", action="store_true",
+                        help="verify an IAM-private Rails revision while Identity or Postmark is unavailable")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-f0-9]{40}", args.commit) or not os.environ.get("BILLIE_RELEASE_APPROVAL", "").strip():
         parser.error("a full commit and owner release approval reference are required")
@@ -121,15 +128,21 @@ def main():
     gates = {}
     for line in (args.audit / args.commit / "gates.jsonl").read_text().splitlines():
         event = json.loads(line)
-        gates[event["stage"]] = event["result"]
-    if any(gates.get(stage) != "passed" for stage in ("preflight", "backup", "rehearse", "migrate")):
+        gates[event["stage"]] = event
+    if any(gates.get(stage, {}).get("result") != "passed" for stage in ("preflight", "backup", "rehearse", "migrate")):
         parser.error("preflight, backup, rehearsal and migration must pass for this commit")
+    backup = gates["backup"]["evidence"]
+    report = json.loads(Path(f"{backup}.production-{args.commit[:12]}.json").read_text())
+    if (report.get("commit") != args.commit or report.get("result") != "passed"
+            or report.get("approval") != os.environ["BILLIE_RELEASE_APPROVAL"]):
+        parser.error("the Production migration report must match the commit and approval reference")
     settings = json.loads(args.settings.read_text())
     command = [str(root / "ops/cloud-run/build-release.sh"), args.commit,
                args.rails_image_commit, args.identity_image_commit]
     images = dict(line.split() for line in subprocess.check_output(command, text=True).splitlines())
-    deploy(settings, images)
-    print(f"Cloud Run Production {args.commit}: Rails and Identity ready")
+    deploy(settings, images, args.private_rails_candidate)
+    services = "private Rails candidate" if args.private_rails_candidate else "Rails and Identity"
+    print(f"Cloud Run Production {args.commit}: {services} ready")
 
 
 if __name__ == "__main__":
