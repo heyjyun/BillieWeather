@@ -1,7 +1,7 @@
 // B. Local Agents (Claude Code, Codex), C. Local Models (Ollama, Apple MLX, LM Studio) and
 // E. Advanced Connections (OpenClaw) on BillieWeather Mac Dev App. What is shown comes from
 // local_ai_detect: installed, version, sign-in and whether BillieWeather may run it, per provider terms.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AiProviderError, type AiModel, type NativeLocalProvider } from "../../services/ai/contract";
 import { localAi, PROVIDER_INFO } from "../../services/ai/registry";
 import { fill, useAiDevCopy } from "../../i18n/aiDev";
@@ -9,8 +9,9 @@ import { ErrorDetail, ModelPicker, StateBadge, UseForInsight, type Tested } from
 
 type Api = typeof localAi;
 
-export function LocalCard({ row, api = localAi }: { row: NativeLocalProvider; api?: Api }) {
+export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalProvider; api?: Api }) {
   const x = useAiDevCopy();
+  const [row, setRow] = useState(initial);
   const meta = PROVIDER_INFO[row.id];
   const agent = meta.kind === "local_cli";
   const [endpoint, setEndpoint] = useState(row.endpoint ?? "");
@@ -71,7 +72,64 @@ export function LocalCard({ row, api = localAi }: { row: NativeLocalProvider; ap
           <UseForInsight id={row.id} model={model} tested={tested} endpoint={custom ?? row.endpoint} />
         </>
       )}
+      {row.id === "openclaw" && <OpenClawToken api={api} onUpdate={(next) => { setRow(next); setEndpoint(next.endpoint ?? ""); setModels(next.models ?? []); setModel(next.models?.[0]?.id ?? ""); setTested({ state: next.state }); }} />}
       {failure && <ErrorDetail code={failure.code} detail={failure.detail} />}
     </article>
+  );
+}
+
+/**
+ * E. Advanced › OpenClaw Gateway token. Same pattern as the cloud keys: the value is read from the field
+ * (never kept in React state), the field is cleared before the native call, and the token goes straight
+ * to the Keychain. The gateway is re-detected afterwards; the native layer never returns the token.
+ */
+function OpenClawToken({ api, onUpdate }: { api: Api; onUpdate: (row: NativeLocalProvider) => void }) {
+  const x = useAiDevCopy();
+  const field = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(false);
+  const [endpoint, setEndpoint] = useState("");
+  // Whether a token is saved, as far as this session knows (detection reports no such field).
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [pending, setPending] = useState<"save" | "remove" | null>(null);
+  const [failure, setFailure] = useState<AiProviderError | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function run(kind: "save" | "remove", action: () => Promise<NativeLocalProvider>, after: boolean, message: string) {
+    setPending(kind); setFailure(null); setNotice(null);
+    try { onUpdate(await action()); setSaved(after); setNotice(message); }
+    catch (error) { setFailure(error instanceof AiProviderError ? error : new AiProviderError("unknown")); }
+    finally { setPending(null); }
+  }
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    const input = field.current;
+    const secret = input?.value.trim() ?? "";
+    if (input) input.value = "";
+    setTyped(false);
+    if (!secret) return;
+    await run("save", () => api.saveToken(secret, endpoint.trim() || undefined), true, x.openclaw.saved);
+  }
+  const remove = () => run("remove", () => api.removeToken(), false, x.openclaw.removed);
+
+  return (
+    <form className="bw-ai-key" data-ai-openclaw-token onSubmit={(event) => void save(event)} autoComplete="off">
+      <label className="bw-field"><span>{x.openclaw.endpoint}</span>
+        <input type="url" value={endpoint} placeholder="http://127.0.0.1:18789" spellCheck={false} aria-describedby="ai-openclaw-endpoint-help"
+          onChange={(event) => setEndpoint(event.target.value)} data-ai-openclaw-endpoint />
+        <small id="ai-openclaw-endpoint-help">{x.openclaw.endpointHelp}</small>
+      </label>
+      <label className="bw-field"><span>{x.openclaw.token}</span>
+        <input ref={field} type="password" autoComplete="off" spellCheck={false} aria-describedby="ai-openclaw-token-help" data-ai-openclaw-token-field
+          onChange={(event) => setTyped(event.target.value.trim().length > 0)} />
+        <small id="ai-openclaw-token-help">{x.openclaw.tokenHelp}</small>
+      </label>
+      {saved !== null && <p className="bw-caption" data-ai-has-token={saved}>{saved ? x.openclaw.hasToken : x.openclaw.noToken}</p>}
+      <div className="bw-db-actions">
+        <button type="submit" className="bw-button bw-button-small" disabled={pending !== null || !typed}>{x.openclaw.save}</button>
+        <button type="button" className="bw-link-button" disabled={pending !== null || saved === false} onClick={() => void remove()}>{x.openclaw.remove}</button>
+      </div>
+      {failure && <ErrorDetail code={failure.code} detail={failure.detail} />}
+      {notice && <p className="bw-caption" role="status">{notice}</p>}
+    </form>
   );
 }

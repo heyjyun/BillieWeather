@@ -1,6 +1,7 @@
 // Pieces shared by the Dev app's AI Connections page and the device route of AI Insight.
 // DEVELOPER ONLY: reached only through modules loaded dynamically behind DEVELOPER_AI.
 import { useEffect, useMemo, useState } from "react";
+import "./aiConnections.css";
 import type { AiConnectionState, AiErrorCode, AiModel, AiProviderId } from "../../services/ai/contract";
 import { AiProviderError } from "../../services/ai/contract";
 import { buildFinancialSummary, summaryText, type BudgetUse } from "../../services/ai/context";

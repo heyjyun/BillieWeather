@@ -11,7 +11,7 @@ import {
   type NativeChatgptStatus, type NativeCloudProvider, type NativeLocalProvider,
 } from "./contract";
 import { chatgptAccount, chatgptProvider } from "./chatgpt";
-import { createLocalProvider, detectLocalProviders, listLocalModels } from "./local";
+import { createLocalProvider, detectLocalProviders, listLocalModels, removeOpenClawToken, saveOpenClawToken } from "./local";
 import { createCloudProvider, listCloudProviders, removeCloudKey, saveCloudKey } from "./cloud";
 
 // ─── Provider catalog ───────────────────────────────────────────────────────────────────────────
@@ -77,6 +77,9 @@ export const localAi = {
   listModels: (id: LocalId, endpoint?: string): Promise<AiModel[]> => listLocalModels(id, endpoint),
   /** A real inference; resolves to the status with `verifiedAt` only when it succeeded. */
   test: (id: LocalId, model: string, endpoint?: string): Promise<AiProviderStatus> => createLocalProvider(id, { endpoint }).test(model),
+  /** OpenClaw Gateway token: handed straight to the native layer (Keychain); resolves to the re-detected gateway. */
+  saveToken: (secret: string, endpoint?: string): Promise<NativeLocalProvider> => saveOpenClawToken(secret, endpoint),
+  removeToken: (): Promise<NativeLocalProvider> => removeOpenClawToken(),
 };
 
 export const cloudApi = {

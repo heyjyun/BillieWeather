@@ -4,6 +4,7 @@
 // Sidebar is on. Layout: Built-in AI (BillieWeather AI) on top, then A. AI Accounts, B. Local Agents,
 // C. Local Models, D. Cloud APIs and E. Advanced Connections (collapsed).
 import { useEffect, useMemo, useState } from "react";
+import "../components/ai/aiConnections.css";
 import { PageHeading } from "../components/common";
 import { ChatgptCard } from "../components/ai/ChatgptCard";
 import { CloudCard } from "../components/ai/CloudCard";
