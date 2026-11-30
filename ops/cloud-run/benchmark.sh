@@ -32,8 +32,8 @@ ruby -rnet/http -e '
       (Process.clock_gettime(Process::CLOCK_MONOTONIC) - t) * 1000
     end.sort
     puts "BILLIE_BENCH warm_http_health_n=12 median_ms=#{((a[5]+a[6])/2).round(2)} max_ms=#{a.last.round(2)}"
+    abort "fixture checks failed" unless system("bundle", "exec", "rails", "runner", "/tmp/benchmark.rb")
   ensure
     Process.kill("TERM", pid) rescue nil
     Process.wait(pid)
   end'
-bundle exec rails runner /tmp/benchmark.rb

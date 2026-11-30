@@ -59,6 +59,38 @@ measure("dashboard_data_recent") do
   web.get(routes.finance_dashboard_path(format: :json), params: {section: "recent"})
   expect_status(web, 200)
 end
+# Drive a real Puma socket with an authenticated synthetic cookie. The observer counts
+# client connections across both application processes in this otherwise empty cluster.
+cookies = web.cookies.to_hash.map { |key, value| "#{key}=#{value}" }.join("; ")
+endpoint = URI("http://127.0.0.1:8080" + routes.finance_dashboard_path(format: :json) + "?section=recent")
+latencies = []
+peak = 0
+PG.connect(ENV.fetch("DATABASE_URL")) do |observer|
+  3.times do
+    gate = Queue.new
+    ready = Queue.new
+    workers = Array.new(10) do
+      Thread.new do
+        ready << true
+        gate.pop
+        start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        result = Net::HTTP.get_response(endpoint, {"Cookie" => cookies})
+        raise "dashboard burst returned #{result.code}" unless result.code == "200" && result.content_type == "application/json"
+        (Process.clock_gettime(Process::CLOCK_MONOTONIC) - start) * 1000
+      end
+    end
+    10.times { ready.pop }
+    10.times { gate << true }
+    while workers.any?(&:alive?)
+      count = observer.exec("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend'").getvalue(0, 0).to_i
+      peak = [peak, count].max
+      sleep 0.02
+    end
+    latencies.concat(workers.map(&:value))
+  end
+end
+latencies.sort!
+puts "BILLIE_BENCH http_dashboard_concurrency=10 n=30 median_ms=#{((latencies[14]+latencies[15])/2).round(2)} p95_ms=#{latencies[28].round(2)} peak_pg_clients=#{peak}"
 measure("insight_rules") do
   web.post(routes.generate_finance_insights_path, params: {provider: "rules"})
   expect_status(web, 302, 303)
