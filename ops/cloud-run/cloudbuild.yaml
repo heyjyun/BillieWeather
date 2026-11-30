@@ -1,0 +1,11 @@
+# Select rails or identity with _SERVICE. Each build only publishes its own image.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, 'ops/cloud-run/${_SERVICE}.Dockerfile', -t, '${_REGISTRY}/${_SERVICE}:${_REVISION}', .]
+images: ['${_REGISTRY}/${_SERVICE}:${_REVISION}']
+substitutions:
+  _REGISTRY: us-east5-docker.pkg.dev/billieweather/billie-images
+options:
+  logging: CLOUD_LOGGING_ONLY
+serviceAccount: projects/billieweather/serviceAccounts/billie-build@billieweather.iam.gserviceaccount.com
+timeout: 1200s
