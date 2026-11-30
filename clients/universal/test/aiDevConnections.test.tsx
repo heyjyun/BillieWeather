@@ -55,6 +55,7 @@ function mockWebsite() {
 
 const native = vi.fn(async (command: string, args?: Record<string, unknown>): Promise<unknown> => {
   switch (command) {
+    case "developer_ai_set_enabled": return undefined;
     case LOCAL_AI_COMMANDS.detect: return [
       { id: "claude_code", installed: true, version: "9.9.9-synthetic", auth: "signed_in", execution: "detection_only", reason: "Synthetic reason", state: "not_connected" },
       { id: "ollama", installed: true, running: true, endpoint: "http://127.0.0.1:11434", execution: "available", models: [{ id: "synthetic:1b", displayName: "synthetic:1b" }], state: "not_connected" },
@@ -91,6 +92,7 @@ it("the Dev app's local switch shows and hides AI Connections; it is saved on th
 
   await click(toggle);
   expect(localStorage.getItem(developerAiSwitchKey)).toBe("1");
+  expect(native).toHaveBeenCalledWith("developer_ai_set_enabled", { enabled: true });
   await click(await navigation.findByRole("button", { name: "AI Connections" }));
   expect(await screen.findByRole("heading", { name: "AI Connections", level: 1 })).toBeTruthy();
   const sections = [...document.querySelectorAll<HTMLElement>("[data-ai-section]")].map((node) => node.dataset.aiSection);
@@ -111,6 +113,7 @@ it("the Dev app's local switch shows and hides AI Connections; it is saved on th
   await click(await screen.findByRole("switch", { name: "AI Connections" }));
   await waitFor(() => expect(navigation.queryByRole("button", { name: "AI Connections" })).toBeNull());
   expect(localStorage.getItem(developerAiSwitchKey)).toBeNull();
+  expect(native).toHaveBeenCalledWith("developer_ai_set_enabled", { enabled: false });
   expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
 });
 
@@ -130,7 +133,7 @@ it("local providers show detection honestly; a cloud key goes straight to the na
   await click(within(ollama).getByRole("button", { name: "Test connection" }));
   expect(native).toHaveBeenCalledWith(LOCAL_AI_COMMANDS.test, { id: "ollama", model: "synthetic:1b", endpoint: "http://127.0.0.1:11434" });
   expect(ollama.dataset.aiCardState).toBe("connected");
-  await click(within(ollama).getByRole("button", { name: "Use for AI Insight" }));
+  await click(within(ollama).getByRole("button", { name: "Assign to AI features" }));
   expect(within(ollama).getByText("Your question and a minimized financial summary stay on this Mac (Ollama).")).toBeTruthy();
 
   const openai = await waitFor(() => { const node = document.querySelector<HTMLElement>("[data-ai-provider=openai]"); expect(node).toBeTruthy(); return node!; });
@@ -147,7 +150,7 @@ it("local providers show detection honestly; a cloud key goes straight to the na
   await click(within(openai).getByRole("button", { name: "Test connection" }));
   expect(openai.dataset.aiCardState).toBe("failed");
   expect(openai.textContent).toContain("Error code: permission_denied");
-  expect(within(openai).queryByRole("button", { name: "Use for AI Insight" })).toBeNull();
+  expect(within(openai).queryByRole("button", { name: "Assign to AI features" })).toBeNull();
 });
 
 it("every language has the same Dev-only keys and placeholders", () => {

@@ -27,7 +27,7 @@ const { I18nProvider } = await import("../src/i18n");
 const { AskBilliePanel } = await import("../src/components/AskBilliePanel");
 const { CHATGPT_COMMANDS, CHATGPT_EVENTS, aiDeviceRouteKey, developerAiSwitchKey } = await import("../src/services/ai/contract");
 
-const route = { provider: "chatgpt", model: "synthetic-model", destination: "openai", consentAt: "2026-11-30T12:00:00.000Z", verifiedAt: "2026-11-30T11:59:00.000Z" };
+const route = { configRevision: "synthetic-account|synthetic-model|fixture", provider: "chatgpt", model: "synthetic-model", destination: "openai", consentAt: "2026-11-30T12:00:00.000Z", verifiedAt: "2026-11-30T11:59:00.000Z" };
 const view = () => render(<I18nProvider initial="en"><AskBilliePanel /></I18nProvider>);
 
 beforeEach(() => { localStorage.clear(); localStorage.setItem(developerAiSwitchKey, "1"); tauri.listeners.clear(); tauri.invoke = async () => undefined; });
@@ -148,6 +148,6 @@ it("a provider whose saved endpoint or key changed after consent is refused and 
   expect((await screen.findByText(/changed after you agreed/)).closest("[data-ai-refusal]")?.getAttribute("data-ai-refusal")).toBe("config_changed");
   expect(calls).toEqual(["cloud_api_list"]);
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use BillieWeather AI instead" })); });
-  expect(localStorage.getItem(aiDeviceRouteKey("owner-1"))).toBeNull();
+  expect(localStorage.getItem(aiDeviceRouteKey("owner-1"))).toBe(JSON.stringify("managed"));
   expect(await screen.findByRole("button", { name: "Start conversation" })).toBeTruthy();
 });

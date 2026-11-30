@@ -1,11 +1,11 @@
 // "Organize my finances": Analyze -> Preview -> Review -> Approve -> Apply -> Undo. Nothing changes
 // until the person approves; applied changes are one batch in the activity log and can be undone.
 import { formatMoney, type Proposal } from "@billie/finance-core";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
-import { requestAiCategories } from "../services/aiCategorize";
+import { previewClassification, runClassification, type RoutePreview } from "../services/featureClassification";
 import { analyze, applyProposals, undoRun } from "../services/organize";
 
 type Step = { step: "idle" } | { step: "working" } | { step: "review"; runId: string; proposals: Proposal[] } | { step: "applied"; batchId: string; applied: number } | { step: "undone" };
@@ -14,7 +14,22 @@ export function OrganizePanel({ onClose }: { onClose: () => void }) {
   const { m, t } = useI18n();
   const x = m.ledger.organize;
   const { store, transactions, currency, refresh, persistent } = useFinance();
-  const { getToken } = useAccount();
+  const { account, getToken } = useAccount();
+  const owner = account?.ownerId ?? (account?.email ? `email:${account.email.trim().toLowerCase()}` : null);
+  const [target, setTarget] = useState<RoutePreview | null>(null);
+  const session = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    session.current = controller; setCloud(false); setTarget(null); setState({ step: "idle" });
+    return () => controller.abort();
+  }, [owner]);
+  async function enableCloud() {
+    const signal = session.current?.signal;
+    try {
+      const preview = await previewClassification(owner, "classification");
+      if (!signal?.aborted) { setTarget(preview); setCloud(true); }
+    } catch { setError(m.ledger.errors.unknown); }
+  }
   const [cloud, setCloud] = useState(false);
   const [remember, setRemember] = useState(false);
   const [state, setState] = useState<Step>({ step: "idle" });
@@ -29,7 +44,11 @@ export function OrganizePanel({ onClose }: { onClose: () => void }) {
     setState({ step: "working" });
     try {
       const token = getToken();
-      const result = await analyze(store, store.sql, cloud && token ? { cloud: (items, custom) => requestAiCategories(token, items, custom) } : {});
+      const signal = session.current?.signal;
+      if (cloud && (!token || !target)) throw new Error("missing_consent");
+      const result = await analyze(store, store.sql, cloud && token && target
+        ? { cloud: (items, custom) => runClassification(owner, "classification", target, token, items, custom, signal) } : {});
+      if (signal?.aborted) return;
       setChosen(new Set(result.proposals.filter((p) => p.type !== "recurring" && p.confidence >= 70).map((p) => p.id)));
       setState({ step: "review", ...result });
     } catch {
@@ -59,8 +78,8 @@ export function OrganizePanel({ onClose }: { onClose: () => void }) {
         <>
           {state.step === "undone" && <p className="bw-message bw-message-ok" role="status">{x.undone}</p>}
           <label className="bw-check"><input type="radio" name="engine" checked={!cloud} onChange={() => setCloud(false)} /> {x.engineLocal}</label>
-          <label className="bw-check"><input type="radio" name="engine" checked={cloud} disabled={!persistent && !getToken()} onChange={() => setCloud(true)} /> {x.engineCloud}</label>
-          {cloud && <p className="bw-caption">{x.cloudConsent}</p>}
+          <label className="bw-check"><input type="radio" name="engine" checked={cloud} disabled={!persistent && !getToken()} onChange={() => void enableCloud()} /> {x.engineCloud}</label>
+          {cloud && <p className="bw-caption">{target?.revision === '"managed"' ? x.cloudConsent : `Send cleaned merchant labels, directions and category choices to ${target?.label}.`}</p>}
           <div className="bw-actions">
             <button type="button" className="bw-button bw-button-dark" onClick={run}>{x.analyze}</button>
             <button type="button" className="bw-link-button" onClick={onClose}>{m.ledger.common.close}</button>

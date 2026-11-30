@@ -5,6 +5,7 @@
 // C. Local Models, D. Cloud APIs and E. Advanced Connections (collapsed).
 import { useEffect, useMemo, useState } from "react";
 import "../components/ai/aiConnections.css";
+import { FeatureRouting } from "../components/ai/FeatureRouting";
 import { CredentialRegistry } from "../components/ai/CredentialRegistry";
 import { IntelligenceDashboard } from "../components/ai/IntelligenceDashboard";
 import { PageHeading } from "../components/common";
@@ -17,7 +18,7 @@ import { useAccount } from "../hooks/useAccount";
 import { fill, useAiDevCopy } from "../i18n/aiDev";
 import { AiProviderError, type AiProviderStatus, type NativeCloudProvider, type NativeLocalProvider } from "../services/ai/contract";
 import { CLOUD_API_IDS, cloudApi, LOCAL_AGENT_IDS, LOCAL_MODEL_IDS, localAi, PROVIDER_INFO, type LocalId } from "../services/ai/registry";
-import { clearDeviceRoute } from "../services/ai/router";
+import { selectPolicy, resolveFeature } from "../services/ai/router";
 import { serverProvider } from "../services/ai/serverProvider";
 
 type Loaded<T> = { rows: T[] } | { error: AiProviderError } | null;
@@ -49,9 +50,9 @@ function BuiltinCard() {
         </p>
       </article>
       <p data-ai-current-route={route ? route.provider : "billieweather"}>
-        <strong>{route ? fill(x.builtin.usesDevice, { provider: PROVIDER_INFO[route.provider].name, model: route.model }) : x.builtin.usesBuiltin}</strong>
+        <strong>{route ? fill(x.builtin.usesDevice, { provider: PROVIDER_INFO[route.provider].name, model: route.model }) : resolveFeature(accountId, "insight") === "disabled" ? "AI Insight is disabled." : x.builtin.usesBuiltin}</strong>
       </p>
-      {route && accountId && <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => clearDeviceRoute(accountId)}>{x.builtin.useBuiltin}</button>}
+      {route && accountId && <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => selectPolicy(accountId, "insight", "managed")}>{x.builtin.useBuiltin}</button>}
     </section>
   );
 }
@@ -110,6 +111,7 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
       <button type="button" className="bw-link-button" onClick={() => setRound((value) => value + 1)}>{x.local.detect}</button>
 
       <BuiltinCard />
+      <FeatureRouting />
       <IntelligenceDashboard />
       <CredentialRegistry />
 

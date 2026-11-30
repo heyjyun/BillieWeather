@@ -109,6 +109,8 @@ export function localStatus(native: NativeLocalProvider, extra?: Partial<AiProvi
     id: native.id,
     state,
     version: native.version,
+    endpoint: native.endpoint,
+    configRevision: native.configRevision,
     models: native.models,
     detail: native.reason,
     verifiedAt,
@@ -154,7 +156,7 @@ export function createLocalProvider(id: LocalProviderId, options: LocalProviderO
       command: LOCAL_AI_COMMANDS.stream,
       cancelCommand: LOCAL_AI_COMMANDS.cancelStream,
       event: LOCAL_AI_EVENTS.delta,
-      args: { id, model: request.model, instructions: request.instructions, input: request.input, endpoint, ...(options.configRevision ? { configRevision: options.configRevision } : {}) },
+      args: { id, feature: request.feature, ...(request.task ? { task: request.task } : {}), model: request.model, instructions: request.instructions, input: request.input, endpoint, ...(options.configRevision ? { configRevision: options.configRevision } : {}) },
     }, request),
     async test(model) {
       try {

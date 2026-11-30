@@ -6,12 +6,12 @@
 // adds the catalog the AI Connections page and the router need (names, sections, data destinations) and
 // one `deviceProvider(id)` entry point. Credentials stay in Rust and the Keychain.
 import {
-  AiProviderError, CLOUD_API_COMMANDS, CLOUD_API_EVENTS, LOCAL_AI_COMMANDS, LOCAL_AI_EVENTS,
+  AiProviderError,
   type AiDataDestination, type AiModel, type AiProvider, type AiProviderId, type AiProviderKind, type AiProviderStatus, type AiSectionId,
   type NativeChatgptStatus, type NativeCloudProvider, type NativeLocalProvider,
 } from "./contract";
 import { chatgptAccount, chatgptProvider } from "./chatgpt";
-import { createLocalProvider, detectLocalProviders, listLocalModels, removeOpenClawToken, saveOpenClawToken, streamOverNative } from "./local";
+import { createLocalProvider, detectLocalProviders, listLocalModels, removeOpenClawToken, saveOpenClawToken } from "./local";
 import { createCloudProvider, listCloudProviders, removeCloudKey, saveCloudKey } from "./cloud";
 
 // ─── Provider catalog ───────────────────────────────────────────────────────────────────────────
@@ -118,26 +118,7 @@ export async function providerConfig(id: AiProviderId): Promise<ProviderConfig |
  */
 export function deviceProvider(id: AiProviderId, config: ProviderConfig = {}): AiProvider {
   if (id === "chatgpt") return chatgptProvider;
-  const revision = config.configRevision ? { configRevision: config.configRevision } : {};
-  if (isLocal(id)) {
-    const provider = createLocalProvider(id, { endpoint: config.endpoint });
-    return {
-      ...provider,
-      stream: (request) => streamOverNative({
-        command: LOCAL_AI_COMMANDS.stream, cancelCommand: LOCAL_AI_COMMANDS.cancelStream, event: LOCAL_AI_EVENTS.delta,
-        args: { id, model: request.model, instructions: request.instructions, input: request.input, endpoint: config.endpoint ?? null, ...revision },
-      }, request),
-    };
-  }
-  if (isCloud(id)) {
-    const provider = createCloudProvider(id);
-    return {
-      ...provider,
-      stream: (request) => streamOverNative({
-        command: CLOUD_API_COMMANDS.stream, cancelCommand: CLOUD_API_COMMANDS.cancelStream, event: CLOUD_API_EVENTS.delta,
-        args: { id, model: request.model, instructions: request.instructions, input: request.input, ...revision },
-      }, request),
-    };
-  }
+  if (isLocal(id)) return createLocalProvider(id, config);
+  if (isCloud(id)) return createCloudProvider(id, config);
   throw new AiProviderError("unsupported_capability", "unsupported_capability", id);
 }

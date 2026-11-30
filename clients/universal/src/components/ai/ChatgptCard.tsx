@@ -131,7 +131,7 @@ export function ChatgptCard({ api = chatgpt }: { api?: Api }) {
             </>
           )}
           {connected && status.verifiedAt && <p className="bw-caption" data-ai-connected>{x.common.testOk} {fill(x.common.verified, { time: new Date(status.verifiedAt).toLocaleString() })}</p>}
-          {connected && <UseForInsight id="chatgpt" model={model || status.selectedModel || ""} tested={{ state: "connected", verifiedAt: status.verifiedAt }} />}
+          {connected && <UseForInsight configRevision={status.account && status.selectedModel && status.verifiedAt && status.selectedModel === model ? [status.account.key, status.selectedModel, status.verifiedAt].join("|") : undefined} id="chatgpt" model={model || status.selectedModel || ""} tested={{ state: "connected", verifiedAt: status.verifiedAt }} />}
           <div className="bw-db-actions">
             <button type="button" className="bw-link-button" disabled={loginLocked} onClick={() => void login()}>{x.chatgpt.addAccount}</button>
             <button type="button" className="bw-link-button" disabled={busy} onClick={() => void disconnect()}>{x.chatgpt.disconnect}</button>

@@ -17,7 +17,7 @@ export function CloudCard({ row: initial, api = cloudApi }: { row: NativeCloudPr
   const [endpoint, setEndpoint] = useState(initial.endpoint ?? "");
   const [models, setModels] = useState<AiModel[]>(initial.models ?? []);
   const [model, setModel] = useState(initial.models?.[0]?.id ?? "");
-  const [tested, setTested] = useState<Tested>({ state: initial.state, verifiedAt: initial.verifiedAt });
+  const [tested, setTested] = useState<Tested>({ state: "not_connected" });
   const [failure, setFailure] = useState<AiProviderError | null>(null);
   const [pending, setPending] = useState<"save" | "remove" | "models" | "test" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,18 +40,16 @@ export function CloudCard({ row: initial, api = cloudApi }: { row: NativeCloudPr
     setHasTyped(false);
     if (!secret) return;
     // A new key or endpoint is a new configuration: consent given for the old one no longer applies.
-    clearProviderRoutes(initial.id);
     const next = await act("save", () => api.saveKey(initial.id, secret, custom ? endpoint.trim() || undefined : undefined));
-    if (next) { setRow(next); setTested({ state: next.state, verifiedAt: next.verifiedAt }); setNotice(x.cloud.saved); }
+    if (next) { clearProviderRoutes(initial.id); setRow(next); setTested({ state: "not_connected" }); setModels([]); setModel(""); setNotice(x.cloud.saved); }
   }
   async function remove() {
-    clearProviderRoutes(initial.id);
     const next = await act("remove", () => api.removeKey(initial.id));
-    if (next) { setRow(next); setModels([]); setModel(""); setTested({ state: next.state }); setNotice(x.cloud.removed); }
+    if (next) { clearProviderRoutes(initial.id); setRow(next); setModels([]); setModel(""); setTested({ state: next.state }); setNotice(x.cloud.removed); }
   }
   async function findModels() {
     const list = await act("models", () => api.listModels(initial.id));
-    if (list) { setModels(list); if (!list.some((item) => item.id === model)) setModel(list[0]?.id ?? ""); }
+    if (list) { setModels(list); if (!list.some((item) => item.id === model)) { setModel(list[0]?.id ?? ""); setTested({ state: "not_connected" }); } }
   }
   async function test() {
     if (!model) return;

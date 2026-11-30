@@ -142,3 +142,14 @@ it("a bound configRevision travels with the stream, and a changed configuration 
   invoke.mockRejectedValue(JSON.stringify({ code: "consent_required", detail: "sensitive_content" }));
   await expect(createLocalProvider("ollama").stream({ model: "m", instructions: "", input })).rejects.toMatchObject({ code: "consent_required", detail: "sensitive_content" });
 });
+
+it("sends the exact authorized feature and fixture task through the actual CLI bridge", async () => {
+  invoke.mockResolvedValue({ text: "fixture" });
+  await createLocalProvider("codex", { configRevision: "rev-test" }).stream({
+    feature: "evaluation", task: "fixture_evaluation", model: "synthetic-model", instructions: "", input: [],
+  });
+  expect(invoke).toHaveBeenCalledWith("local_ai_stream", expect.objectContaining({
+    id: "codex", feature: "evaluation", task: "fixture_evaluation", model: "synthetic-model",
+    configRevision: "rev-test", instructions: "", input: [],
+  }));
+});

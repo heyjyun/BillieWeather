@@ -11,12 +11,31 @@ function read(): boolean {
   try { return localStorage.getItem(developerAiSwitchKey) === "1"; } catch { return false; }
 }
 
+let nativeState: boolean | undefined;
+let pending = Promise.resolve();
+function syncNative(on: boolean) {
+  if (!DEVELOPER_AI || nativeState === on) return;
+  nativeState = on;
+  pending = pending.then(async () => {
+    if (on && nativeState !== on) return;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("developer_ai_set_enabled", { enabled: on });
+  }).catch(() => {
+    nativeState = undefined;
+    if (on && read()) {
+      localStorage.removeItem(developerAiSwitchKey);
+      window.dispatchEvent(new Event(EVENT));
+    }
+  });
+}
+
 export function writeDeveloperAiSwitch(on: boolean) {
   if (!DEVELOPER_AI) return;
   try {
     if (on) localStorage.setItem(developerAiSwitchKey, "1");
     else localStorage.removeItem(developerAiSwitchKey);
   } catch { /* storage blocked: stays as it was */ }
+  syncNative(read());
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -25,7 +44,8 @@ export function useDeveloperAiSwitch(): [boolean, (on: boolean) => void] {
   const [on, setOn] = useState(read);
   useEffect(() => {
     if (!DEVELOPER_AI) return;
-    const update = () => setOn(read());
+    const update = () => { const next = read(); syncNative(next); setOn(next); };
+    update();
     const onStorage = (event: StorageEvent) => { if (!event.key || event.key === developerAiSwitchKey) update(); };
     window.addEventListener(EVENT, update);
     window.addEventListener("storage", onStorage);

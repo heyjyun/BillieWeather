@@ -60,7 +60,7 @@ describe("device route preference", () => {
 });
 
 describe("asking through the device route", () => {
-  const route = { provider: "chatgpt" as const, model: "m", destination: "openai" as const, consentAt: "2026-11-30T12:00:00Z", verifiedAt: "2026-11-30T12:00:00Z" };
+  const route = { configRevision: "account|m|fixture", provider: "chatgpt" as const, model: "m", destination: "openai" as const, consentAt: "2026-11-30T12:00:00Z", verifiedAt: "2026-11-30T12:00:00Z" };
 
   it("streams through chatgpt_stream with the summary in the instructions and no tools", async () => {
     const invoke = vi.fn(async (command: string, args?: Record<string, unknown>) => {
@@ -79,10 +79,11 @@ describe("asking through the device route", () => {
     expect(deltas.join("")).toBe("Spending fell.");
     const [, args] = invoke.mock.calls[0] as [string, Record<string, unknown>];
     expect(args.model).toBe("m");
+    expect(args.feature).toBe("insight");
     expect(args.instructions).toContain(INSTRUCTIONS);
     expect(args.instructions).toContain("2026-11: income 1,000.00 USD");
     expect(args.input).toEqual([{ role: "user", content: "How did I do?" }]);
-    expect(Object.keys(args).sort()).toEqual(["input", "instructions", "model", "requestId", "timeoutMs"]);
+    expect(Object.keys(args).sort()).toEqual(["configRevision", "feature", "input", "instructions", "model", "requestId", "timeoutMs"]);
     expect(tauri.listeners.size).toBe(0);
   });
 
@@ -117,7 +118,7 @@ describe("asking through the device route", () => {
   it("local models stream through local_ai_stream with their id and endpoint", async () => {
     const invoke = vi.fn(async (_command: string, _args?: Record<string, unknown>) => ({ text: "ok" }));
     tauri.invoke = invoke;
-    await askDevice({ route: { ...route, provider: "ollama", destination: "on_device", endpoint: "http://127.0.0.1:11434" }, question: "q", history: [], summary: "s", locale: "ja" }, { currentConfig: async () => ({ endpoint: "http://127.0.0.1:11434" }) });
+    await askDevice({ route: { ...route, configRevision: undefined, provider: "ollama", destination: "on_device", endpoint: "http://127.0.0.1:11434" }, question: "q", history: [], summary: "s", locale: "ja" }, { currentConfig: async () => ({ endpoint: "http://127.0.0.1:11434" }) });
     const [command, args] = invoke.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(command).toBe(LOCAL_AI_COMMANDS.stream);
     expect(args).toMatchObject({ id: "ollama", endpoint: "http://127.0.0.1:11434", model: "m" });
@@ -181,7 +182,7 @@ describe("consent is bound to the saved endpoint and configuration (MEDIUM-2)", 
 });
 
 describe("sensitive content never leaves through the device route (MEDIUM-3)", () => {
-  const route = { provider: "chatgpt" as const, model: "m", destination: "openai" as const, consentAt: "2026-11-30T12:00:00Z", verifiedAt: "2026-11-30T12:00:00Z" };
+  const route = { configRevision: "account|m|fixture", provider: "chatgpt" as const, model: "m", destination: "openai" as const, consentAt: "2026-11-30T12:00:00Z", verifiedAt: "2026-11-30T12:00:00Z" };
   it.each([
     ["the question", "My card 4111 1111 1111 1111 was charged twice", []],
     ["a history turn", "And now?", [{ role: "user" as const, content: "password: synthetic" }]],
