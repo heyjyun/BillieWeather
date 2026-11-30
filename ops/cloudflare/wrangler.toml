@@ -1,0 +1,16 @@
+# BillieWeather edge proxy. No account ID, zone ID or secret lives here: ops/cloudflare/activate.sh takes
+# CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_ZONE_ID from the environment and uploads ORIGIN_AUTH_SECRET as a
+# Worker secret read from Google Secret Manager (billie-prod-origin-auth-secret).
+name = "billie-prod-edge"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[vars]
+RAILS_HOST = "api.billieweather.com"
+IDENTITY_HOST = "id.billieweather.com"
+RAILS_ORIGIN = "https://billie-prod-rails-575127624994.us-east5.run.app"
+IDENTITY_ORIGIN = "https://billie-prod-identity-575127624994.us-east5.run.app"
+
+# Routes are applied by activate.sh (explicit, reversible) rather than by `wrangler deploy`:
+#   api.billieweather.com/*  and  id.billieweather.com/*
