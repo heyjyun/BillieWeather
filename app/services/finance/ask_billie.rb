@@ -4,7 +4,7 @@ module Finance
     class InvalidQuestion < StandardError; end
 
     def self.routing_key(target)
-      Digest::SHA256.hexdigest([target.kind, target.provider, target.model, target.connection&.id, target.connection&.updated_at&.iso8601(6)].to_json)
+      Digest::SHA256.hexdigest([target.kind, target.provider, target.model, target.tier, target.revision, target.connection&.id, target.connection&.updated_at&.iso8601(6)].to_json)
     end
 
     def initialize(user)

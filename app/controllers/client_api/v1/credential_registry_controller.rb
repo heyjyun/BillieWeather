@@ -16,57 +16,21 @@ module ClientApi
       end
 
       def show
-        render json: {records: Ai::CredentialRegistry.records(current_user).order(:id).map { |row| Ai::CredentialRegistry.metadata(row) },
-          layers: Ai::Preference.for(current_user).baie_layers.slice(*Ai::CredentialRegistry::TIERS),
-          provider_caps: Ai::Preference.for(current_user).baie_layers.fetch("provider_caps", {}), live_enabled: Ai::CredentialRegistry.live_enabled?}
+        render json: {systems: Ai::LayerConfig.systems.map { |row|
+          row.merge(metrics: Ai::LayerMetrics.for(current_user, row.fetch("tier")))
+        }, live_enabled: Ai::CredentialRegistry.live_enabled?}
       end
 
-      def save
+      def assign
         return head :payload_too_large if request.raw_post.bytesize > 8.kilobytes
-        Ai::CredentialRegistry.save(current_user, id: params[:id], provider: params[:provider], secret: params[:secret],
-          endpoint: params[:endpoint], monthly_requests: params[:monthly_requests])
+        settings = params.permit(:model, :family, :enabled, :project, :secret, :requests_per_minute, *Ai::LayerConfig::LIMITS).to_h
+        Ai::LayerConfig.update(params[:tier], settings)
         show
       end
 
       def destroy
-        Ai::CredentialRegistry.remove(current_user, params[:id])
+        Ai::LayerConfig.remove(params[:id])
         show
-      end
-
-      def assign
-        Ai::CredentialRegistry.assign(current_user, params[:tier], ref: params[:ref], model: params[:model], enabled: params[:enabled],
-          monthly_requests: params[:monthly_requests], monthly_tokens: params[:monthly_tokens], monthly_cost_micros: params[:monthly_cost_micros])
-        show
-      end
-
-      def verify
-        tier = params[:tier]
-        raise Ai::Error, :consent_required unless params[:consent] == true && Ai::CredentialRegistry::TIERS.include?(tier)
-        task = {"S1" => Ai::Tasks::CATEGORIZE, "S2" => Ai::Tasks::INSIGHTS, "S3" => Ai::Tasks::ADVANCED_INSIGHTS}.fetch(tier)
-        target = Ai::CredentialRegistry.override(current_user, task)&.first
-        return head :unprocessable_entity unless target && target.connection.updated_at.iso8601(6) == params[:revision] &&
-          target.connection.id == params[:ref] && target.model == params[:model]
-        decision = target.processor == "gemini" && target.model == "gemini-decision-1"
-        content = if decision
-          JSON.generate(categories: %w[Shopping Uncategorized], items: [{key: "test", text: "synthetic shop", direction: "out"}])
-        else
-          "Reply with the single word OK."
-        end
-        request = Ai::Request.new(task: task, instructions: "Synthetic connection test. Return OK or answer the typed decision.", messages: [{role: "user", content: content}],
-          max_output_tokens: 32, timeout: 10)
-        response = Ai::Gateway.complete(user: current_user, request: request, target: target).response
-        valid = if decision
-          response.json["assignments"]&.any? { |entry| entry["key"] == "test" && %w[Shopping Uncategorized].include?(entry["category"]) }
-        else
-          response.text.to_s.strip.casecmp?("OK")
-        end
-        raise Ai::Error, :invalid_result unless response.completed? && valid
-        current_user.with_lock do
-          current = Ai::CredentialRegistry.override(current_user, task)&.first
-          return head :conflict unless current && current.same_connection?(target)
-          current.connection.update_columns(last_verified_at: Time.current, status: "active")
-        end
-        render json: {status: "live_verified", verified_at: Time.current.iso8601}
       end
     end
   end

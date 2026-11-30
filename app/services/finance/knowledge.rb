@@ -86,14 +86,14 @@ module Finance
     end
 
     # Called while Ledger holds the owner's write lock. A second prediction adds no evidence.
-    def discover(user, entry, tree)
+    def discover(user, entry, tree, origin: nil)
       return unless entry.user_id == user.id && entry.category_source == "ai"
       key = merchant(entry.original_description)
       node = tree.node(entry.category)
       return unless key && entry.amount.negative? && node&.kind == "expense" && !node.hidden
       previous = head(user, key)
       return if previous && previous.state != "expired" && previous.expires_at.future?
-      append(user, key, node.id, "candidate", "managed_decision", [])
+      append(user, key, node.id, "candidate", "managed_decision", [], origin_id: origin&.id)
     end
 
     # Caller supplies a human-verified ledger entry under the same owner lock as the edit.
@@ -118,7 +118,7 @@ module Finance
       node = tree.node(entry.category)
       if node&.id != previous.category_id || node&.kind != "expense" || node.hidden
         return if previous.state == "revoked"
-        append(user, key, previous.category_id, "revoked", "correction", previous.evidence)
+        append(user, key, previous.category_id, "revoked", "correction", previous.evidence, origin_id: previous.origin_usage_event_id)
         append(user, key, node.id, "candidate", "correction", [entry.id]) if node&.kind == "expense" && !node.hidden
         return
       end
@@ -126,7 +126,7 @@ module Finance
       return unless %w[candidate shadow].include?(previous.state) && !previous.evidence.include?(entry.id)
       evidence = previous.evidence + [entry.id]
       state = evidence.size == 1 ? "candidate" : "validated"
-      row = append(user, key, node.id, state, "user_review", evidence)
+      row = append(user, key, node.id, state, "user_review", evidence, origin_id: previous.origin_usage_event_id)
       FinanceKnowledgeJob.perform_later(user.id, row.version) if state == "validated"
     end
 
@@ -146,7 +146,7 @@ module Finance
       return unless key
       row = head(user, key)
       return unless row && %w[candidate validated shadow active].include?(row.state) && row.evidence.include?(entry.id)
-      append(user, key, row.category_id, "revoked", "evaluation", row.evidence) unless evidence_valid?(user, row)
+      append(user, key, row.category_id, "revoked", "evaluation", row.evidence, origin_id: row.origin_usage_event_id) unless evidence_valid?(user, row)
     end
 
     def evaluate(user, row)
@@ -158,27 +158,27 @@ module Finance
       else
         row.evidence.size == 3 ? "active" : "shadow"
       end
-      append(user, row.match_key, row.category_id, state, "evaluation", row.evidence)
+      append(user, row.match_key, row.category_id, state, "evaluation", row.evidence, origin_id: row.origin_usage_event_id)
     end
 
     def expire(user, row)
       return unless row.expires_at.past? && row.state != "expired" && head(user, row.match_key)&.id == row.id
-      append(user, row.match_key, row.category_id, "expired", "expiry", row.evidence)
+      append(user, row.match_key, row.category_id, "expired", "expiry", row.evidence, origin_id: row.origin_usage_event_id)
     end
 
-    def append(user, key, category_id, state, source, evidence)
+    def append(user, key, category_id, state, source, evidence, origin_id: nil)
       user.increment!(:finance_knowledge_version)
       LearningQueue.wake(user)
       history(user).create!(version: user.reload.finance_knowledge_version, match_key: key, category_id: category_id,
-        state: state, source: source, evidence: evidence, expires_at: category_id ? 90.days.from_now : 1.year.from_now)
+        state: state, source: source, evidence: evidence, origin_usage_event_id: origin_id, expires_at: category_id ? 90.days.from_now : 1.year.from_now)
     end
     private_class_method :append
 
     # Pattern evidence consists of calendar months, represented as YYYYMM. Only a
     # fixed read-only observation can be activated. No amounts or model prose are stored.
-    def record_pattern(user, key, state, source, months)
+    def record_pattern(user, key, state, source, months, origin_id: nil)
       raise ArgumentError unless InsightPatterns::KEYS.include?(key)
-      append(user, key, nil, state, source, months)
+      append(user, key, nil, state, source, months, origin_id: origin_id)
     end
 
     def rollback!(user, version)
@@ -188,7 +188,7 @@ module Finance
         raise ArgumentError, "review required" unless category && usable?(old, CategoryTree.new(user).node(category.name)) && evidence_valid?(user, old)
         current = head(user, old.match_key)
         return current if current.version == old.version || (current.state == "active" && current.category_id == old.category_id)
-        append(user, old.match_key, old.category_id, "active", "rollback", old.evidence)
+        append(user, old.match_key, old.category_id, "active", "rollback", old.evidence, origin_id: old.origin_usage_event_id)
       end
     end
   end

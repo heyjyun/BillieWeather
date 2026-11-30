@@ -57,7 +57,7 @@ class Finance::LearningQueueTest < ActiveSupport::TestCase
       @user.with_lock { Cloud.configure!(@user, pref, receipt) }
       row = QueueRow.find_by!(user: @user)
       assert Cloud.authorized?(@user, row, route)
-      with_managed_env("OPENAI_API_KEY" => "rotated-fixture") { refute Cloud.authorized?(@user, row, route) }
+      with_managed_env("BILLIE_TEST_BAIE_S2_GEMINI_API_KEY" => "rotated-fixture") { refute Cloud.authorized?(@user, row, route) }
       latest = Date.current.beginning_of_month.prev_month
       snapshot = {missing_valuations: 0, monthly: [latest.prev_month, latest].each_with_index.map { |date, i|
         {month: date, net: -1, expenses: i + 1}
@@ -70,7 +70,7 @@ class Finance::LearningQueueTest < ActiveSupport::TestCase
         assert target.managed?
         assert authorize.call
         assert_equal({"both_months_net_negative" => true, "spending_increased" => true}, JSON.parse(request.messages.sole[:content]))
-        Struct.new(:response).new(Ai::Response.new(text: {pattern: "pattern/net_outflow"}.to_json))
+        Ai::Gateway::Result.new(response: Ai::Response.new(text: {pattern: "pattern/net_outflow"}.to_json), target: target, usage_event_ids: [])
       }
       stub_method(Finance::Snapshot, :new, reader) do
         stub_method(Ai::Gateway, :complete, transport) do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_190100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -113,6 +113,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_190100) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "billing_unit", limit: 16
+    t.bigint "micros_per_unit"
     t.index ["provider", "model"], name: "index_ai_model_prices_on_provider_and_model", unique: true
   end
 
@@ -198,6 +200,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_190100) do
     t.boolean "usage_reported"
     t.integer "provider_attempts"
     t.boolean "simulated", default: false, null: false
+    t.string "intelligence_layer", limit: 2
+    t.string "runtime_environment", limit: 16
+    t.string "credential_reference", limit: 80
+    t.string "requested_model", limit: 120
+    t.bigint "estimated_tokens"
+    t.bigint "estimated_cost_micros"
+    t.bigint "actual_cost_micros"
+    t.string "estimated_billing_unit", limit: 16
+    t.bigint "estimated_billing_quantity"
+    t.string "billing_unit", limit: 16
+    t.bigint "billing_quantity"
+    t.decimal "decision_confidence", precision: 7, scale: 6
+    t.integer "s0_decisions"
+    t.integer "learned_decisions"
     t.index ["user_id", "created_at"], name: "index_ai_usage_events_on_user_id_and_created_at"
   end
 
@@ -399,6 +415,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_190100) do
     t.check_constraint "category_kind::text = ANY (ARRAY['expense'::character varying::text, 'income'::character varying::text])", name: "finance_category_settings_kind"
   end
 
+  create_table "finance_classification_outcomes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "entry_id", null: false
+    t.bigint "usage_event_id", null: false
+    t.bigint "predicted_category_id", null: false
+    t.boolean "current_prediction", default: true, null: false
+    t.boolean "correct"
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.index ["usage_event_id"], name: "index_finance_classification_outcomes_on_usage_event_id"
+    t.index ["user_id", "entry_id", "usage_event_id"], name: "index_outcome_entry_event", unique: true
+    t.index ["user_id", "reviewed_at"], name: "idx_on_user_id_reviewed_at_e606309665"
+    t.index ["user_id"], name: "index_finance_classification_outcomes_on_user_id"
+  end
+
   create_table "finance_command_executions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "idempotency_key", limit: 100, null: false
@@ -470,6 +501,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_190100) do
     t.bigint "evidence", default: [], null: false, array: true
     t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
+    t.bigint "origin_usage_event_id"
+    t.index ["user_id", "created_at"], name: "index_knowledge_layer_metrics", where: "(origin_usage_event_id IS NOT NULL)"
     t.index ["user_id", "match_key", "version"], name: "index_knowledge_key_revision", unique: true
     t.index ["user_id", "version"], name: "index_finance_knowledge_revisions_on_user_id_and_version", unique: true
     t.index ["user_id"], name: "index_finance_knowledge_revisions_on_user_id"
@@ -1224,6 +1257,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_190100) do
   add_foreign_key "finance_categories", "users"
   add_foreign_key "finance_category_proposals", "users", on_delete: :cascade
   add_foreign_key "finance_category_settings", "users"
+  add_foreign_key "finance_classification_outcomes", "ai_usage_events", column: "usage_event_id", on_delete: :cascade
+  add_foreign_key "finance_classification_outcomes", "finance_transactions", column: "entry_id", on_delete: :cascade
+  add_foreign_key "finance_classification_outcomes", "users", on_delete: :cascade
   add_foreign_key "finance_command_executions", "users"
   add_foreign_key "finance_currency_balances", "finance_bank_accounts", column: "bank_account_id", on_delete: :cascade
   add_foreign_key "finance_custom_categories", "users"

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Render a private Cloud Run v2 Service body. Writes JSON to stdout only."""
+from baie_layers import attach
 import argparse
 import json
 import re
@@ -71,8 +72,13 @@ def manifest(args):
         providers = [p.lower() for p in ("GEMINI", "OPENAI", "ANTHROPIC") if f"BILLIE_DEVELOPMENT_{p}_API_KEY" in versions]
         if providers:
             env["BILLIE_AI_PROVIDERS"] = ",".join(providers)
+    # Older release images still accept their separately approved, numbered bindings.
+    # A fixed-tier BAIE manifest cannot include those provider-wide credentials.
+    layers = getattr(args, "baie_layer", [])
+    if layers and any(key.endswith(("_API_KEY", "_MODEL")) for key in versions):
+        raise ValueError("use dedicated BAIE mounts without provider-wide AI bindings")
     if getattr(args, "enable_dev_live", False):
-        if prod or not rails or not providers:
+        if prod or not rails or not (layers or providers):
             raise ValueError("--enable-dev-live requires Development Rails and a pinned managed provider")
         env["BILLIE_DEV_AI_LIVE"] = "1"
     if "GOOGLE_CLIENT_ID" in versions or "GOOGLE_CLIENT_SECRET" in versions:
@@ -97,6 +103,7 @@ def manifest(args):
         template["volumes"] = [{"name": "uploads", "gcs": {"bucket": f"{PROJECT}-{bucket_environment}-uploads-{NUMBER}",
                                                           "mountOptions": ["uid=10001", "gid=10001"]}}]
         container["volumeMounts"] = [{"name": "uploads", "mountPath": "/app/storage"}]
+    attach(template, args.environment, getattr(args, "baie_layer", []), allowed=("S1", "S2", "S3") if rails else ())
     return {"ingress": "INGRESS_TRAFFIC_ALL", "invokerIamDisabled": False,
             "labels": {"environment": environment}, "scaling": {"minInstanceCount": int(prod), "maxInstanceCount": 3 if rails and shared_redis else 1},
             "template": template}
@@ -108,6 +115,7 @@ if __name__ == "__main__":
     parser.add_argument("service", choices=["rails", "identity"])
     parser.add_argument("digest")
     parser.add_argument("--origin")
+    parser.add_argument("--baie-layer", action="append", default=[])
     parser.add_argument("--enable-dev-live", action="store_true")
     parser.add_argument("--secret-version", action="append", default=[])
     args = parser.parse_args()

@@ -106,7 +106,7 @@ export function developmentRequest<T>(path: string, init: { method: string; toke
   const origin = new URL(API_ORIGIN);
   if (import.meta.env.VITE_BILLIE_DEVELOPER_AI !== "1" ||
       (origin.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)) ||
-      !/^\/(intelligence(?:\/evaluate)?|credential_registry(?:\/(?:verify|\d+|layers\/S[123]))?)$/.test(path)) throw new AccountError("unauthorized");
+      !/^\/(intelligence(?:\/evaluate)?|credential_registry(?:\/(?:S[123]|layers\/S[123]))?)$/.test(path)) throw new AccountError("unauthorized");
   return request<T>(path, init);
 }
 

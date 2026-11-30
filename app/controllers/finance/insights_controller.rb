@@ -10,7 +10,7 @@ module Finance
 
     def generate
       provider = (params[:provider] == "openai") ? "openai" : "rules"
-      if provider == "openai" && current_user.finance_insights.general.where(source: "openai").where("generated_at > ?", 1.minute.ago).exists?
+      if provider == "openai" && current_user.finance_insights.general.managed.where("generated_at > ?", 1.minute.ago).exists?
         load_insights
         flash.now[:alert] = I18n.t("billie.backend.analysis_wait")
         return render :show, status: :too_many_requests

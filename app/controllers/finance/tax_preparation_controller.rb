@@ -7,7 +7,7 @@ module Finance
 
     # Billie's tax preparation insights always use the AI service; there is no rules-based version.
     def generate
-      if current_user.finance_insights.tax.where(source: "openai").where("generated_at > ?", 1.minute.ago).exists?
+      if current_user.finance_insights.tax.managed.where("generated_at > ?", 1.minute.ago).exists?
         load_tax_preparation
         flash.now[:alert] = I18n.t("billie.backend.analysis_wait")
         return render :show, status: :too_many_requests

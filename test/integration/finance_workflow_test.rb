@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../support/managed_ai_helpers"
 require "tempfile"
 require_relative "../support/finance_pdf_fixture"
 require_relative "../support/billie_method_stub"
@@ -9,6 +10,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
   include BillieModules::SignInWithFullSidebar
   include FinancePdfFixture
   include BillieMethodStub
+  include ManagedAiHelpers
 
   setup do
     @user = create(:user)
@@ -356,7 +358,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     get sample_finance_statements_path(format: :csv)
     upload_csv(response.body) { |file| post finance_statements_path, params: {file: file} }
 
-    with_openai_env(nil, nil) do
+    with_managed(s2: nil, s3: nil) do
       get finance_tax_preparation_path
       assert_response :success
       assert_select "h1", text: "Tax preparation"
@@ -376,14 +378,14 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
       "questions" => [{"title" => "Which records matter?", "body" => "Ask your tax professional what they need for your situation."}],
       "limitations" => ["No tax calculation or filing is performed."]
     }
-    body = JSON.generate(status: "completed", output: [{type: "message", content: [{type: "output_text", text: JSON.generate(content)}]}])
+    body = JSON.generate(choices: [{finish_reason: "stop", message: {content: JSON.generate(content)}}])
     ok = Net::HTTPOK.new("1.1", "200", "OK")
     ok.define_singleton_method(:body) { body }
     http = Object.new
     http.define_singleton_method(:request) { |_| ok }
     %i[use_ssl= open_timeout= read_timeout= write_timeout= max_retries=].each { |name| http.define_singleton_method(name) { |_| } }
 
-    with_openai_env("test-key", "test-model") do
+    with_managed do
       get finance_tax_preparation_path
       assert_select "#billie-tax-insights form[action='#{generate_finance_tax_preparation_path}']"
 
@@ -424,29 +426,20 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "AI consent names OpenAI as the service" do
+  test "AI consent names the configured Gemini processor" do
     sign_in @user
-    with_openai_env("test-key", "test-model") do
+    with_managed do
       get finance_insights_path
       assert_response :success
       # Billie Insights consent and the Ask Billie chat consent.
-      assert_select "label", text: /OpenAI/, count: 2
+      assert_select "label", text: /Google Gemini/, count: 2
       get finance_tax_preparation_path
       assert_response :success
-      assert_select "label", text: /OpenAI/, count: 1
+      assert_select "label", text: /Google Gemini/, count: 1
     end
   end
 
   private
-
-  def with_openai_env(key, model)
-    values = {"OPENAI_API_KEY" => key, "OPENAI_MODEL" => model, "OPENAI_REASONING_EFFORT" => nil}
-    previous = ENV.values_at(*values.keys)
-    values.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
-    stub_method(Rails.application, :credentials, {}) { yield }
-  ensure
-    values.keys.zip(previous).each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
-  end
 
   def upload_csv(content)
     Tempfile.create(["billie-test", ".csv"]) do |tempfile|

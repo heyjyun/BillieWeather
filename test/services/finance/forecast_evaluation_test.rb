@@ -16,6 +16,7 @@ class Finance::ForecastEvaluationTest < ActiveSupport::TestCase
     with_managed do
       response = ->(user:, request:, target:) {
         assert target.managed?
+        assert_equal "S3", target.tier
         assert_equal fixture, JSON.parse(request.messages.sole[:content])
         Struct.new(:response).new(Ai::Response.new(text: {"method" => "review_baseline", "signal" => "underforecast"}.to_json))
       }

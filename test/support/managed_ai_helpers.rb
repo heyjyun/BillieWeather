@@ -1,32 +1,28 @@
 require_relative "billie_method_stub"
 
-# Configures BillieWeather AI's managed providers (Ai::Managed) for one block, through ENV only:
-# encrypted credentials and every other managed setting are hidden, so a test sees exactly the
-# providers it names. Include BillieMethodStub alongside.
+# Configure the same independent tier bindings that the gateway reads in a deployment.
+# Prices, keys and identifiers here are synthetic. The test runtime rejects real Net::HTTP transports.
 module ManagedAiHelpers
-  MANAGED_ENV = %w[OPENAI_API_KEY OPENAI_MODEL OPENAI_REASONING_EFFORT ANTHROPIC_API_KEY ANTHROPIC_MODEL GEMINI_API_KEY GEMINI_MODEL
-    BILLIE_AI_ALLOW_FALLBACK BILLIE_AI_PROVIDERS BILLIE_AI_PROVIDERS_CHAT BILLIE_AI_PROVIDERS_INSIGHTS BILLIE_AI_PROVIDERS_CATEGORIZE BILLIE_AI_PROVIDERS_AGENT].freeze
+  MODELS = {"S1" => "jev-fixture", "S2" => "gemini-fixture-flash-lite", "S3" => "gemini-fixture-flash"}.freeze
 
-  # Each provider argument is its model name (nil = not configured). Keys are "managed-secret" for
-  # OpenAI and "<provider>-managed-secret" otherwise.
-  def with_providers(openai: nil, anthropic: nil, gemini: nil, order: nil, **task_orders, &block)
-    values = MANAGED_ENV.to_h { |name| [name, nil] }
-    {"OPENAI" => openai, "ANTHROPIC" => anthropic, "GEMINI" => gemini}.each do |prefix, model|
-      next unless model
-      values["#{prefix}_API_KEY"] = (prefix == "OPENAI") ? "managed-secret" : "#{prefix.downcase}-managed-secret"
-      values["#{prefix}_MODEL"] = model
+  def with_managed(s1: MODELS["S1"], s2: MODELS["S2"], s3: MODELS["S3"], &block)
+    values = {}
+    {"S1" => s1, "S2" => s2, "S3" => s3}.each do |tier, model|
+      provider, ref, families = Ai::LayerConfig::SYSTEMS.fetch(tier)
+      prefix = "BILLIE_TEST_BAIE_#{tier}_"
+      values["BILLIE_TEST_#{ref}"] = model.present? ? "synthetic-credential-#{tier}" : nil
+      values["BILLIE_TEST_#{ref}_FILE"] = nil
+      settings = {"MODEL" => model, "ENABLED" => model.present? ? "1" : "0", "FAMILY" => families.first, "PROJECT" => nil,
+        "REQUESTS_PER_MINUTE" => "60", "MONTHLY_REQUESTS" => "1000", "MONTHLY_TOKENS" => "10000000", "MONTHLY_COST_MICROS" => "1000000"}
+      settings.each { |name, value| values[prefix + name] = value }
+      next unless model.present?
+      Ai::ModelPrice.find_or_create_by!(provider: provider, model: model) do |price|
+        price.assign_attributes(active: true, input_micros_per_mtok: 1000, output_micros_per_mtok: 2000)
+        price.assign_attributes(billing_unit: "decisions", micros_per_unit: 2) if tier == "S1"
+      end
     end
-    values["BILLIE_AI_ALLOW_FALLBACK"] = "1" if order.to_s.include?(",")
-    values["BILLIE_AI_PROVIDERS"] = order
-    task_orders.each { |task, list| values["BILLIE_AI_PROVIDERS_#{task.to_s.upcase}"] = list }
-    stub_method(Ai::Managed, :server_credentials, {}) { with_managed_env(values, &block) }
+    with_managed_env(values, &block)
   end
-
-  # BillieWeather AI on its OpenAI account only: the default before the managed registry.
-  def with_managed(&block) = with_providers(openai: "managed-model", &block)
-
-  # BillieWeather AI on Gemini only (OpenAI-compatible Chat Completions answers).
-  def with_gemini(&block) = with_providers(gemini: "gemini-test", order: "gemini", &block)
 
   private
 

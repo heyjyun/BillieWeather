@@ -88,43 +88,31 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
 
   # ── Adapters: one request/response contract ──────────────────────────────────────────────────
 
-  test "BillieWeather AI uses the OpenAI Responses API with store false and meters tokens" do
+  test "the OpenAI Responses adapter disables provider storage and parses usage" do
+    adapter = Ai::Adapters::OpenaiResponses.new(provider: "openai", base_url: "https://api.openai.com/v1", api_key: "synthetic-response-key", model: "fixture-model")
     http = Http.new(responses_answer("Fine."))
-    with_managed do
-      stub_method(Net::HTTP, :new, http) do
-        result = Ai::Gateway.complete(user: @user, request: request(schema: {name: "x", schema: {type: "object"}}))
-        assert_equal "Fine.", result.text
-        assert result.target.managed?
-      end
-    end
-    body = http.bodies.first
-    assert_equal false, body["store"]
-    assert_equal "managed-model", body["model"]
-    assert_equal "json_schema", body.dig("text", "format", "type")
-    assert_equal "Bearer managed-secret", http.requests.first["Authorization"]
-    event = @user.ai_usage_events.sole
-    assert_equal ["managed", "ok", 10, 5, true], [event.route, event.status, event.input_tokens, event.output_tokens, event.billable_to_billieweather]
+    result = stub_method(Net::HTTP, :new, http) { adapter.complete(request(schema: {name: "x", schema: {type: "object"}})) }
+    assert_equal ["Fine.", 10, 5], [result.text, result.input_tokens, result.output_tokens]
+    assert_equal false, http.bodies.sole["store"]
+    assert_equal "json_schema", http.bodies.sole.dig("text", "format", "type")
+    assert_equal "Bearer synthetic-response-key", http.requests.sole["Authorization"]
   end
 
-  test "an absent primary or an unavailable first model cannot silently change the processor" do
-    with_providers(openai: "primary", anthropic: "secondary", order: "openai,anthropic") do
-      with_env("BILLIE_AI_ALLOW_FALLBACK" => nil) do
-        assert_equal ["openai"], Ai::Router.candidates(@user, "chat").map(&:processor)
-        with_env("OPENAI_API_KEY" => nil) { assert_empty Ai::Router.candidates(@user, "chat") }
+  test "an absent tier cannot use another configured tier or legacy key" do
+    with_managed(s3: nil) do
+      with_managed_env("OPENAI_API_KEY" => "synthetic-ignored", "BILLIE_AI_ALLOW_FALLBACK" => "1") do
+        assert_empty Ai::Router.candidates(@user, "chat")
+        assert_equal ["S2"], Ai::Router.candidates(@user, "insights").map(&:tier)
       end
     end
   end
 
-  test "managed Anthropic sends the key header, the version and a forced tool for structured output" do
+  test "the Anthropic adapter sends the key header, the version and a forced tool for structured output" do
     http = Http.new(ok(content: [{type: "tool_use", id: "t1", name: "answer", input: {"ok" => true}}], usage: {input_tokens: 4, output_tokens: 2}, stop_reason: "tool_use"))
-    with_providers(anthropic: "claude-test", order: "anthropic") do
-      stub_method(Net::HTTP, :new, http) do
-        result = Ai::Gateway.complete(user: @user, request: request(schema: {name: "answer", schema: {type: "object"}}))
-        assert_equal({"ok" => true}, result.response.json)
-        assert_equal [4, 2], [result.response.input_tokens, result.response.output_tokens]
-        assert_equal "BillieWeather AI (Anthropic)", result.provider_name
-      end
-    end
+    adapter = Ai::Adapters::AnthropicMessages.new(provider: "anthropic", base_url: "https://api.anthropic.com", api_key: "anthropic-managed-secret", model: "claude-test")
+    result = stub_method(Net::HTTP, :new, http) { adapter.complete(request(schema: {name: "answer", schema: {type: "object"}})) }
+    assert_equal({"ok" => true}, result.json)
+    assert_equal [4, 2], [result.input_tokens, result.output_tokens]
     sent = http.requests.first
     assert_equal "api.anthropic.com", sent.uri.host
     assert_equal "/v1/messages", sent.path
@@ -135,20 +123,20 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal "Be brief.", body["system"]
     assert_equal "claude-test", body["model"]
     assert_equal({"type" => "tool", "name" => "answer"}, body["tool_choice"])
-    assert_equal [["managed", "anthropic", "claude-test", true]], @user.ai_usage_events.pluck(:route, :provider, :model, :billable_to_billieweather)
+    assert_empty @user.ai_usage_events
   end
 
   test "managed Gemini uses its OpenAI-compatible endpoint with json_schema; json_object providers get a schema hint" do
     deepseek = Ai::Adapters::OpenaiChat.new(provider: "deepseek", base_url: "https://api.deepseek.com", api_key: "synthetic-key", model: "own-model")
     http = Http.new(chat_answer('{"a":1}'), chat_answer("```json\n{\"a\":2}\n```"))
-    with_gemini do
+    with_managed do
       stub_method(Net::HTTP, :new, http) do
         assert_equal({"a" => 1}, Ai::Gateway.complete(user: @user, request: request(schema: {name: "s", schema: {type: "object"}})).response.json)
         assert_equal({"a" => 2}, deepseek.complete(request(schema: {name: "s", schema: {type: "object"}})).json)
       end
     end
-    assert_equal "Bearer gemini-managed-secret", http.requests.first["Authorization"]
-    assert_equal "gemini-test", http.bodies.first["model"]
+    assert_equal "Bearer synthetic-credential-S3", http.requests.first["Authorization"]
+    assert_equal MODELS["S3"], http.bodies.first["model"]
     first, second = http.bodies
     assert_equal "json_schema", first.dig("response_format", "type")
     assert_equal "json_object", second.dig("response_format", "type")
@@ -243,7 +231,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     connection = connect(@user, "openai", secret: "sk-own-never-used-0001")
     Ai::Preference.create!(user: @user, default_connection_id: connection.id, default_model: "own-model", automatic_selection: true,
       task_overrides: {"chat" => connection.id.to_s, "categorize" => "disabled"}, fallbacks: [connection.id.to_s])
-    http = Http.new(responses_answer("managed answer"))
+    http = Http.new(chat_answer("managed answer"))
     queries = []
     collect = ->(*, payload) { queries << payload[:sql] }
     with_managed do
@@ -251,98 +239,46 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
         stub_method(Net::HTTP, :new, http) do
           result = Ai::Gateway.complete(user: @user, request: request)
           assert_equal "managed answer", result.text
-          assert_equal "BillieWeather AI (OpenAI)", result.provider_name
+          assert_equal "BillieWeather AI (Google Gemini)", result.provider_name
         end
       end
-      assert_equal [%w[openai managed-model]], Ai::Router.candidates(@user, "categorize").map { |target| [target.processor, target.model] }, "a legacy 'disabled' or own route is ignored"
+      assert_equal [["typesafe", MODELS["S1"]]], Ai::Router.candidates(@user, "categorize").map { |target| [target.processor, target.model] }, "a legacy 'disabled' or own route is ignored"
       # A forged target naming the connection is refused, both by policy and by the gateway.
       forged = Struct.new(:connection) { def managed? = false }.new(connection)
       assert_equal :blocked_by_policy, assert_raises(Ai::Error) { Ai::Policy.check!(@user, Ai::Preference.for(@user), forged) }.code
       assert_equal :not_configured, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request, target: forged) }.code
     end
-    assert_equal "Bearer managed-secret", http.requests.sole["Authorization"]
-    assert_equal "managed-model", http.bodies.sole["model"]
+    assert_equal "Bearer synthetic-credential-S3", http.requests.sole["Authorization"]
+    assert_equal MODELS["S3"], http.bodies.sole["model"]
     assert_empty queries.grep(/ai_connections/), "no request path reads ai_connections"
-    assert_equal [["managed", "openai", nil]], @user.ai_usage_events.pluck(:route, :provider, :connection_id)
+    assert_equal [["managed", "gemini", nil]], @user.ai_usage_events.pluck(:route, :provider, :connection_id)
     assert_equal "sk-own-never-used-0001", connection.reload.api_key, "legacy rows are kept untouched"
   end
 
-  test "the managed registry uses configured providers only, in the internal order, and OpenAI alone by default" do
-    with_providers(openai: "gpt-test") { assert_equal %w[openai], Ai::Router.candidates(@user, "chat").map(&:processor) }
-    with_providers(anthropic: "claude-test", gemini: "gemini-test") do
-      assert_empty Ai::Router.candidates(@user, "chat"), "without an internal order only OpenAI is used"
-      refute Ai::Managed.configured?
-    end
-    with_providers(openai: "gpt-test", order: "anthropic, openai, bogus") do
-      assert_equal %w[openai], Ai::Router.candidates(@user, "chat").map(&:processor), "a listed provider without credentials is skipped"
-    end
-    with_providers(openai: "gpt-test", anthropic: "claude-test", gemini: "gemini-test", order: "gemini,anthropic,openai", categorize: "anthropic") do
-      assert_equal [%w[gemini gemini-test], %w[anthropic claude-test], %w[openai gpt-test]], Ai::Router.candidates(@user, "chat").map { |target| [target.processor, target.model] }
-      assert_equal %w[anthropic], Ai::Router.candidates(@user, "categorize").map(&:processor), "a task order lists only its own providers"
-      assert_equal %w[gemini anthropic openai], Ai::Router.candidates(@user, "agent").map(&:processor)
-      assert_equal "BillieWeather AI (Google Gemini, Anthropic, OpenAI)", Ai::Router.service_name(@user, "chat"), "consent names every possible processor"
-      # An administrator can lead a task with a provider and pick its model in the plan's routing table.
-      Ai::Plan.free.update!(routing: {"chat" => "openai:gpt-routed", "insights" => "anthropic:claude-routed"})
-      assert_equal [%w[openai gpt-routed], %w[gemini gemini-test], %w[anthropic claude-test]], Ai::Router.candidates(@user, "chat").map { |target| [target.processor, target.model] }
-      assert_equal [%w[anthropic claude-routed], %w[gemini gemini-test], %w[openai gpt-test]], Ai::Router.candidates(@user, "insights").map { |target| [target.processor, target.model] }
-    end
-  end
-
-  test "managed providers and their order can come from encrypted credentials, which win over ENV" do
-    credentials = {anthropic: {api_key: "anthropic-credential-secret", model: "claude-credential"}, ai_managed: {providers: %w[anthropic openai], routing: {chat: ["openai"]}}}
-    with_providers(openai: "gpt-env") do
-      stub_method(Ai::Managed, :server_credentials, credentials) do
-        assert_equal [%w[anthropic claude-credential]], Ai::Router.candidates(@user, "insights").map { |target| [target.processor, target.model] }
-        with_env("BILLIE_AI_ALLOW_FALLBACK" => "1") do
-          assert_equal %w[anthropic openai], Ai::Router.candidates(@user, "insights").map(&:processor)
-        end
-        assert_equal %w[openai], Ai::Router.candidates(@user, "chat").map(&:processor)
-        with_env("BILLIE_AI_PROVIDERS_CHAT" => "anthropic") { assert_equal %w[anthropic], Ai::Router.candidates(@user, "chat").map(&:processor), "ENV per-task order wins over credentials" }
-        assert_equal "anthropic-credential-secret", Ai::Managed.api_key_for("anthropic")
+  test "the managed task registry fixes processors and isolates tier references" do
+    with_managed do
+      %w[categorize insights advanced_insights chat agent].zip(%w[S1 S2 S3 S3 S3]).each do |task, tier|
+        target = Ai::Router.candidates(@user, task).sole
+        assert_equal [tier, Ai::LayerConfig.provider(tier), MODELS[tier]], [target.tier, target.processor, target.model]
       end
     end
   end
 
-  test "the next managed provider is tried only after a transient failure, and never one that is not configured" do
-    Ai::Plan.free.update!(allowed_models: %w[gpt-test anthropic:claude-test])
-    with_providers(openai: "gpt-test", anthropic: "claude-test", order: "openai,anthropic") do
-      http = Http.new(response(Net::HTTPTooManyRequests, "429", "{}"), anthropic_answer("from anthropic"))
-      stub_method(Net::HTTP, :new, http) do
-        result = Ai::Gateway.complete(user: @user, request: request)
-        assert_equal ["from anthropic", "anthropic", "BillieWeather AI (Anthropic)"], [result.text, result.target.processor, result.provider_name]
-      end
-      assert_equal "Bearer managed-secret", http.requests.first["Authorization"]
-      assert_equal "anthropic-managed-secret", http.requests.last["x-api-key"]
-      assert_equal [%w[openai error], %w[anthropic ok]], @user.ai_usage_events.order(:id).pluck(:provider, :status)
-
-      # An authentication failure is not transient: the next provider is not tried.
-      http = Http.new(response(Net::HTTPUnauthorized, "401", "{}"))
-      stub_method(Net::HTTP, :new, http) { assert_equal :auth_failed, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }.code }
-      assert_equal 1, http.requests.size
-
-      # A provider whose model the plan does not allow is refused before anything is sent to it.
-      Ai::Plan.free.update!(allowed_models: %w[gpt-test])
-      http = Http.new(response(Net::HTTPTooManyRequests, "429", "{}"))
-      stub_method(Net::HTTP, :new, http) { assert_equal :blocked_by_policy, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }.code }
-      assert_equal 1, http.requests.size
-    end
-    with_providers(openai: "gpt-test", order: "openai,anthropic") do
-      http = Http.new(response(Net::HTTPTooManyRequests, "429", "{}"))
-      stub_method(Net::HTTP, :new, http) { assert_equal :rate_limited, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }.code }
-      assert_equal 1, http.requests.size, "an unconfigured provider is never a fallback"
+  test "a transient provider failure never reaches another credential" do
+    with_managed do
+      http = Http.new(response(Net::HTTPServiceUnavailable, "503", {}))
+      stub_method(Net::HTTP, :new, http) { assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) } }
+      assert_equal ["Bearer synthetic-credential-S3"], http.requests.map { |r| r["Authorization"] }
+      assert_equal [%w[S3 BAIE_S3_GEMINI_API_KEY]], @user.ai_usage_events.where(status: "error").pluck(:intelligence_layer, :credential_reference)
     end
   end
 
-  test "an agent conversation stays on the managed provider that answered its first round" do
-    Ai::Plan.free.update!(allowed_models: [])
-    call = {id: "read-1", name: "billie_inbox", arguments: {}}
-    with_providers(gemini: "gemini-test", anthropic: "claude-test", order: "gemini,anthropic") do
-      http = Http.new(chat_answer("", calls: [call]), response(Net::HTTPTooManyRequests, "429", "{}"))
-      stub_method(Net::HTTP, :new, http) do
-        assert_raises(Ai::Error) { Ai::Agent.new(user: @user, tools: tools_for(@user, skill: "billie-import"), messages: [{role: "user", content: "Check my inbox"}]).run }
+  test "the next agent round refuses a rotated configuration" do
+    with_managed do
+      target = Ai::Router.candidates(@user, "agent").sole
+      with_managed_env("BILLIE_TEST_BAIE_S3_GEMINI_API_KEY" => "synthetic-rotated") do
+        assert_empty Ai::Router.execution_targets(@user, "agent", target)
       end
-      assert_equal 2, http.requests.size
-      assert http.requests.all? { |sent| sent.uri.host == "generativelanguage.googleapis.com" }, "the second round never moves to Anthropic"
     end
   end
 
@@ -424,9 +360,9 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
   # ── Usage, limits, entitlements, billing ─────────────────────────────────────────────────────
 
   test "cost uses administrator prices and personal monthly limits stop further requests" do
-    Ai::ModelPrice.create!(provider: "openai", model: "managed-model", input_micros_per_mtok: 2_000_000, output_micros_per_mtok: 8_000_000, managed: true)
+    Ai::ModelPrice.create!(provider: "gemini", model: MODELS["S3"], input_micros_per_mtok: 2_000_000, output_micros_per_mtok: 8_000_000, managed: true)
     with_managed do
-      stub_method(Net::HTTP, :new, Http.new(responses_answer("a", input: 1000, output: 500))) { Ai::Gateway.complete(user: @user, request: request) }
+      stub_method(Net::HTTP, :new, Http.new(chat_answer("a", input: 1000, output: 500))) { Ai::Gateway.complete(user: @user, request: request) }
       assert_equal 2_000 + 4_000, @user.ai_usage_events.sole.cost_micros
       Ai::Preference.create!(user: @user, monthly_token_limit: 1500)
       http = Http.new
@@ -443,14 +379,16 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     Ai::Plan.ensure_defaults!
     Ai::Plan.free.update!(monthly_request_allowance: 1, requests_per_minute: 5)
     with_managed do
-      stub_method(Net::HTTP, :new, Http.new(responses_answer("one"))) { Ai::Gateway.complete(user: @user, request: request) }
+      stub_method(Net::HTTP, :new, Http.new(chat_answer("one"))) { Ai::Gateway.complete(user: @user, request: request) }
       assert_equal :limit_reached, assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }.code
       # A model outside the plan is never used, and a person's legacy default model is ignored.
       Ai::Preference.create!(user: @user, default_model: "expensive-model")
       Ai::Plan.free.update!(monthly_request_allowance: nil, allowed_models: ["other-model"])
-      http = Http.new(responses_answer("allowed"))
-      stub_method(Net::HTTP, :new, http) { Ai::Gateway.complete(user: @user, request: request) }
-      assert_equal "other-model", http.bodies.first["model"]
+      http = Http.new
+      stub_method(Net::HTTP, :new, http) do
+        assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) }
+      end
+      assert_empty http.requests
       # And a plan that is switched off refuses BillieWeather AI before anything is sent.
       Ai::Plan.free.update!(active: false)
       http = Http.new
@@ -463,7 +401,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
 
   test "an in-flight request reserves the last managed slot before contacting the provider" do
     Ai::Plan.free.update!(monthly_request_allowance: 1)
-    http = Http.new(responses_answer("First request"))
+    http = Http.new(chat_answer("First request"))
     first_request = http.method(:request)
     assertion = -> do
       reservation = @user.ai_usage_events.find_by!(status: "reserved")
@@ -478,7 +416,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
       stub_method(Net::HTTP, :new, http) { assert_equal "First request", Ai::Gateway.complete(user: @user, request: request).text }
     end
     assert_equal 1, http.requests.size
-    assert_equal [true, 15, 1], @user.ai_usage_events.find_by!(status: "ok").values_at(:usage_reported, :accounted_tokens, :provider_attempts)
+    assert_equal [true, 10, 1], @user.ai_usage_events.find_by!(status: "ok").values_at(:usage_reported, :accounted_tokens, :provider_attempts)
   end
 
   test "a request exceeding remaining token budget stops before provider access" do
@@ -489,12 +427,13 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal ["blocked"], @user.ai_usage_events.pluck(:status)
   end
 
-  test "routing tables pick the managed model per task without a client update" do
+  test "plan routing cannot replace a fixed tier assignment" do
     Ai::Plan.ensure_defaults!
     Ai::Plan.free.update!(routing: {"categorize" => "small-model"}, allowed_models: %w[small-model managed-model])
     with_managed do
-      assert_equal "small-model", Ai::Router.candidates(@user, "categorize").first.model
-      assert_equal "small-model", Ai::Router.candidates(@user, "chat").first.model, "first allowed model is the default"
+      assert_equal MODELS["S1"], Ai::Router.candidates(@user, "categorize").first.model
+      assert_equal MODELS["S3"], Ai::Router.candidates(@user, "chat").first.model
+      refute Ai::Router.available?(@user, "chat"), "the plan cannot substitute a model for the fixed tier"
     end
   end
 
@@ -528,7 +467,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     unsupported = chat_answer("Your balance is $999,999.")
     invalid_call = chat_answer("", calls: [{id: "c1", name: "billie_inbox", arguments: {extra: true}}])
     [[unsupported], [invalid_call, unsupported]].each do |replies|
-      with_gemini do
+      with_managed do
         stub_method(Net::HTTP, :new, Http.new(*replies)) do
           result = Ai::Agent.new(user: @user, tools: tools_for(@user, skill: "billie-import"),
             messages: [{role: "user", content: "Check my records"}]).run
@@ -548,7 +487,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { request(required_tool: "billie_inbox") }
     call = {id: "read-1", name: "billie_inbox", arguments: {}}
     http = Http.new(chat_answer("", calls: [call]), chat_answer("There are no pending drafts."))
-    with_gemini do
+    with_managed do
       stub_method(Net::HTTP, :new, http) do
         result = Ai::Agent.new(user: @user, tools: tools, messages: [{role: "user", content: "Check my inbox"}]).run
         assert_equal ["billie_inbox"], result.tool_calls
@@ -562,10 +501,10 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
 
     [ ["openai", responses_answer("done"), "function"], ["anthropic", anthropic_answer("done"), "tool"] ].each do |provider, answer, type|
       http = Http.new(answer)
-      with_providers(openai: "gpt-test", anthropic: "claude-test") do
-        stub_method(Net::HTTP, :new, http) do
-          Ai::Managed.adapter(provider: provider).complete(request(Ai::Tasks::AGENT, tools: tools.definitions, required_tool: tools.initial_read_tool))
-        end
+      spec = Ai::Managed.provider(provider)
+      adapter = spec.adapter_class.new(provider: provider, base_url: spec.base_url, api_key: "synthetic-adapter-key", model: "fixture-model")
+      stub_method(Net::HTTP, :new, http) do
+        adapter.complete(request(Ai::Tasks::AGENT, tools: tools.definitions, required_tool: tools.initial_read_tool))
       end
       assert_equal({"type" => type, "name" => "billie_inbox"}, http.bodies.sole.fetch("tool_choice"))
     end
@@ -704,7 +643,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
       chat_answer("", calls: [{id: "c1", name: "billie_finance_spending", arguments: {}}, {id: "c2", name: "billie_transactions_exclude", arguments: {query: "SYNTHETIC GROCER"}}]),
       chat_answer("You spent $47.50. I proposed excluding the grocer; please confirm.")
     )
-    with_gemini do
+    with_managed do
       stub_method(Net::HTTP, :new, http) do
         result = Ai::Agent.new(user: @user, tools: tools_for(@user), messages: [{role: "user", content: "How much did I spend?"}]).run
         assert_match "47.50", result.text

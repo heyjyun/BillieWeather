@@ -245,10 +245,8 @@ Rails.application.routes.draw do
       get "intelligence", to: "intelligence#show"
       post "intelligence/evaluate", to: "intelligence#evaluate"
       get "credential_registry", to: "credential_registry#show"
-      post "credential_registry", to: "credential_registry#save"
       delete "credential_registry/:id", to: "credential_registry#destroy"
       put "credential_registry/layers/:tier", to: "credential_registry#assign"
-      post "credential_registry/verify", to: "credential_registry#verify"
     end
     get "ai", to: "ai#show", as: :ai
     patch "ai/language", to: "ai#update_language", as: :ai_language

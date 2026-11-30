@@ -1,103 +1,41 @@
 {
-  "BILLIE_AI_PROVIDERS": "gemini,openai,anthropic",
-  "BILLIE_AI_GEMINI_PROFILE": "baie",
-  "BILLIE_AI_PROVIDERS_CATEGORIZE": "gemini",
-  "BILLIE_AI_PROVIDERS_INSIGHTS": "gemini",
-  "BILLIE_AI_PROVIDERS_ADVANCED_INSIGHTS": "gemini",
-  "BILLIE_AI_PROVIDERS_CHAT": "gemini",
-  "BILLIE_AI_PROVIDERS_AGENT": "gemini",
-  "BILLIE_AI_GEMINI_S1_MODEL": "gemini-decision-1",
-  "BILLIE_AI_GEMINI_S1_FALLBACK_MODEL": "gemini-3.5-flash-lite",
-  "BILLIE_AI_GEMINI_S2_MODEL": "gemini-3.5-flash-lite",
-  "BILLIE_AI_GEMINI_S3_MODEL": "gemini-3.8-flash",
-  "BILLIE_AI_GEMINI_S1_CREDENTIAL_REF": "shared",
-  "BILLIE_AI_GEMINI_S2_CREDENTIAL_REF": "shared",
-  "BILLIE_AI_GEMINI_S3_CREDENTIAL_REF": "reasoning",
-  "BILLIE_AI_S1_MONTHLY_COST_MICROS": "0",
-  "BILLIE_AI_S2_MONTHLY_COST_MICROS": "0",
-  "BILLIE_AI_S3_MONTHLY_COST_MICROS": "0",
-  "BILLIE_AI_ALLOW_FALLBACK": "0",
-  "BILLIE_DEV_AI_LIVE": "0",
-  "BILLIE_AI_OPENAI_S2_CREDENTIAL_REF": "openai_shared",
-  "BILLIE_AI_ANTHROPIC_S3_CREDENTIAL_REF": "anthropic_reasoning",
-  "BILLIE_AI_S1_MONTHLY_REQUESTS": "0",
-  "BILLIE_AI_S2_MONTHLY_TOKENS": "0",
-  "_development_registry_examples": {
-    "credentials": [
-      {
-        "reference": "gemini",
-        "provider": "gemini",
-        "storage": "encrypted",
-        "monthly_requests": 0
-      },
-      {
-        "reference": "openai",
-        "provider": "openai",
-        "storage": "encrypted",
-        "monthly_requests": 0
-      },
-      {
-        "reference": "anthropic",
-        "provider": "anthropic",
-        "storage": "encrypted",
-        "monthly_requests": 0
-      },
-      {
-        "reference": "deepseek",
-        "provider": "deepseek",
-        "storage": "encrypted",
-        "monthly_requests": 0
-      },
-      {
-        "reference": "openrouter",
-        "provider": "openrouter",
-        "storage": "encrypted",
-        "monthly_requests": 0
-      },
-      {
-        "reference": "openai_compatible",
-        "provider": "openai_compatible",
-        "storage": "encrypted",
-        "monthly_requests": 0
-      },
-      {
-        "reference": "ollama",
-        "provider": "ollama",
-        "storage": "none",
-        "monthly_requests": 0
-      },
-      {
-        "reference": "lmstudio",
-        "provider": "lmstudio",
-        "storage": "none",
-        "monthly_requests": 0
-      },
-      {
-        "reference": "llamacpp",
-        "provider": "llamacpp",
-        "storage": "none",
-        "monthly_requests": 0
-      }
-    ],
-    "layers": {
-      "S0": {
-        "mode": "deterministic"
-      },
-      "S1": {
-        "ref": "gemini",
-        "model": "gemini-decision-1",
-        "enabled": false
-      },
-      "S2": {
-        "ref": "gemini",
-        "model": "gemini-3.5-flash-lite",
-        "enabled": false
-      },
-      "S3": {
-        "ref": "ollama",
-        "model": "your-installed-model",
-        "enabled": false
-      }
-    }
+  "S0": {
+    "mode": "local_deterministic"
+  },
+  "S1": {
+    "provider": "typesafe",
+    "family": "jev",
+    "model": "",
+    "reference": "BAIE_S1_JEV_API_KEY",
+    "project": "",
+    "enabled": false,
+    "requests_per_minute": 60,
+    "monthly_requests": 0,
+    "monthly_tokens": 0,
+    "monthly_cost_micros": 0
+  },
+  "S2": {
+    "provider": "gemini",
+    "family": "flash-lite",
+    "model": "",
+    "reference": "BAIE_S2_GEMINI_API_KEY",
+    "project": "",
+    "enabled": false,
+    "requests_per_minute": 60,
+    "monthly_requests": 0,
+    "monthly_tokens": 0,
+    "monthly_cost_micros": 0
+  },
+  "S3": {
+    "provider": "gemini",
+    "family": "flash",
+    "model": "",
+    "reference": "BAIE_S3_GEMINI_API_KEY",
+    "project": "",
+    "enabled": false,
+    "requests_per_minute": 60,
+    "monthly_requests": 0,
+    "monthly_tokens": 0,
+    "monthly_cost_micros": 0
   }
 }

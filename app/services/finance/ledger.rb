@@ -74,6 +74,7 @@ module Finance
         entry.lock_fields!(*locked_fields_for(p, entry))
         entry.save!
         if actor == "user" && p.key?(:category) && (verify_category || before["category"] != entry.category)
+          ClassificationOutcome.review(@user, entry, tree.node(entry.category)&.id) if before["category_source"] == "ai"
           Knowledge.review(@user, entry, tree)
         end
         Knowledge.invalidate_evidence(@user, entry) if entry.saved_change_to_amount? || entry.saved_change_to_booked_on?
@@ -156,6 +157,7 @@ module Finance
           end
           entry.save!
           if actor == "user" && change[:action] == "category" && before["category"] != entry.category
+            ClassificationOutcome.review(@user, entry, tree.node(entry.category)&.id) if before["category_source"] == "ai"
             Knowledge.review(@user, entry, tree, correction_only: true)
           end
           audit("batch_update", entry, before, snapshot(entry), actor: actor, batch_id: batch_id)
@@ -173,10 +175,11 @@ module Finance
     # category not locked by a person) are touched, so a person's choice is never overwritten.
     # All or nothing: on any error no row and no audit event is written.
     # Returns {updated:, batch_id:} (batch_id is nil when nothing changed).
-    def apply_ai_categories(assignments, model: "openai")
+    def apply_ai_categories(assignments, model: "openai", usage_event_id: nil)
       batch_id = SecureRandom.uuid
       updated = 0
       locked do
+        origin = @user.ai_usage_events.where(intelligence_layer: "S1", task: Ai::Tasks::CATEGORIZE, status: "ok").find_by(id: usage_event_id) if usage_event_id
         rows = []
         now = Time.current
         assignments.each do |assignment|
@@ -191,8 +194,14 @@ module Finance
           locked_scope = Transaction.where(user_id: @user.id, id: ids)
           Transaction.sync_kinds_for_category!(locked_scope, category, @user.id)
           updated += locked_scope.update_all(attributes)
+          ClassificationOutcome.where(user_id: @user.id, entry_id: ids, current_prediction: true).update_all(current_prediction: false)
+          category_id = tree.node(category)&.id
+          if origin && category_id
+            ClassificationOutcome.insert_all!(ids.map { |id| {user_id: @user.id, entry_id: id, usage_event_id: origin.id,
+              predicted_category_id: category_id, created_at: now} })
+          end
           Transaction.where(user_id: @user.id, id: ids).order(:id).each do |entry|
-            Knowledge.discover(@user, entry, tree)
+            Knowledge.discover(@user, entry, tree, origin: origin)
             after = ai_snapshot(entry)
             changed = (before[entry.id].keys | after.keys).reject { |key| before[entry.id][key] == after[key] }
             next if changed.empty?
@@ -231,6 +240,9 @@ module Finance
           end
           validate_refund_integrity!(entry)
           entry.save!(validate: false)
+          if event.action == "ai_apply"
+            ClassificationOutcome.where(user_id: @user.id, entry_id: entry.id, current_prediction: true).update_all(current_prediction: false)
+          end
           audit("ai_undo", entry, before, snapshot(entry), actor: actor, batch_id: batch_id)
         end
         touch

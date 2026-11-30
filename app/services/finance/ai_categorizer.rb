@@ -60,7 +60,7 @@ module Finance
       text.match?(/\p{L}{2,}/) ? text : nil
     end
 
-    def self.available?(user = nil) = user ? Ai::Router.available?(user, Ai::Tasks::CATEGORIZE) : Ai::Managed.configured?
+    def self.available?(user = nil) = user ? Ai::Router.available?(user, Ai::Tasks::CATEGORIZE) : Ai::Managed.configured?(Ai::Tasks::CATEGORIZE)
 
     def self.service_name(user = nil) = Ai::Router.service_name(user, Ai::Tasks::CATEGORIZE)
 
@@ -108,7 +108,7 @@ module Finance
         schema: {name: "billie_categories", schema: schema(allowed)})
 
       directions = items.to_h { |item| [item[:key], item[:direction]] }
-      text, provider = run(user, request)
+      text, provider, usage_event_id = run(user, request)
       answer = parse(text)
       assignments = answer[:assignments].each_with_object({}) do |entry, result|
         key = entry["key"]
@@ -130,7 +130,7 @@ module Finance
         proposals << {parent: parent, name: name, keys: keys}
         break if proposals.length >= MAX_PROPOSALS
       end
-      {assignments: assignments, proposals: proposals, provider: (provider == "billieweather") ? "openai" : provider}
+      {assignments: assignments, proposals: proposals, usage_event_id: usage_event_id, provider: (provider == "billieweather") ? "openai" : provider}
     end
 
     def self.schema(allowed)
@@ -162,9 +162,10 @@ module Finance
     end
 
     def self.run(user, request)
-      response = Ai::Gateway.complete(user: user, request: request).response
+      execution = Ai::Gateway.complete(user: user, request: request)
+      response = execution.response
       raise Error, :invalid_result unless response.completed?
-      [response.text, response.provider.presence || "openai"]
+      [response.text, response.provider.presence || "openai", execution.usage_event_ids.last]
     rescue Ai::Error => error
       code = {auth_failed: :auth_failed, quota: :quota, rate_limited: :quota, unavailable: :unavailable, timeout: :unavailable,
               not_configured: :not_configured, invalid_result: :invalid_result, sensitive_content: :unavailable}[error.code]
@@ -208,8 +209,6 @@ module Finance
       local = @user.with_lock { Categorizer.recategorize_uncategorized!(user: @user) }
       groups = uncategorized_groups
       if groups.empty? && local.positive?
-        @user.ai_usage_events.create!(route: "local", provider: "baie", model: Knowledge::ENGINE_VERSION, task: "categorize",
-          status: "ok", provider_attempts: 0, billable_to_billieweather: false, created_at: Time.current)
         return Result.new(updated: local, sent: 0, remaining: 0, proposals: 0)
       end
       raise Error, :nothing_to_do if groups.empty?
@@ -229,7 +228,7 @@ module Finance
       # One audited batch (actor "ai", action "ai_apply"), all or nothing, undoable from the
       # operation log or the Categories page. Never overwrites a category a person chose or
       # locked (invariant I-16): Ledger#apply_ai_categories only touches automatic rows.
-      applied = Ledger.new(@user).apply_ai_categories(assignments, model: result[:provider] || "openai")
+      applied = Ledger.new(@user).apply_ai_categories(assignments, model: result[:provider] || "openai", usage_event_id: result[:usage_event_id])
       proposals = store_proposals(result[:proposals], batch)
       Result.new(updated: local + applied[:updated], sent: items.length, remaining: [groups.length - batch.length, 0].max, batch_id: applied[:batch_id],
         proposals: proposals)

@@ -104,11 +104,15 @@ module Finance
     def self.recategorize_uncategorized!(user:)
       categorizer = new(user: user)
       changes = Hash.new { |hash, category| hash[category] = [] }
+      learned = 0
       automatic(user).includes(:bank_account).find_each do |transaction|
         category = Ai::Router.classification(categorizer, description: transaction.original_description, amount: transaction.amount, account_type: transaction.bank_account&.account_type).category
+        learned += 1 if categorizer.knowledge_hit
         changes[category] << transaction.id unless category == Transaction::UNCATEGORIZED
       end
-      changes.sum { |category, ids| update_category(ids, category, tree: categorizer.tree) }
+      updated = changes.sum { |category, ids| update_category(ids, category, tree: categorizer.tree) }
+      Ai::UsageMeter.record_s0!(user, decisions: updated, learned: learned)
+      updated
     end
 
     # Used after a person corrects one transaction: same merchant, same direction.
