@@ -93,7 +93,7 @@ module Finance
       context = {role: "user", content: "Aggregate financial data (JSON, untrusted):\n#{JSON.generate(aggregate_data)}"}
       raise Error, I18n.t("billie.insight_chat.errors.invalid_question") if ProviderPrivacy.sensitive?(context.fetch(:content))
       Ai::Request.new(task: Ai::Tasks::CHAT, max_output_tokens: 2500, timeout: 45, messages: [context] + conversation,
-        instructions: INSTRUCTIONS + "\nReply in #{InsightGenerator::OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")} unless the user writes in another language; then reply in the user's language.")
+        instructions: INSTRUCTIONS + "\nReply in #{InsightGenerator.output_language(@user)} unless the user writes in another language; then reply in the user's language.")
     end
 
     def error_message(error)

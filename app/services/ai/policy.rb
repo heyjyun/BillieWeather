@@ -11,6 +11,8 @@ module Ai
       else
         connection = target.connection
         raise Error, :blocked_by_policy unless connection.user_id == user.id
+        # Settings › Features & Sidebar › AI Connections is off: own connections are never used.
+        raise Error, :blocked_by_policy unless preference.custom_connections_enabled?
         raise Error, :not_configured if connection.status != "active" || connection.revoked? || !connection.definition.connectable?
         raise Error, :not_configured if connection.definition.requires_secret && connection.api_key.blank?
         if connection.local?

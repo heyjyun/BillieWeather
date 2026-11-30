@@ -30,6 +30,10 @@ module Ai
       primary = preference.target_for(task)
       return [] if primary == Preference::DISABLED
       chosen = ([primary] + preference.fallback_targets).uniq
+      # AI Connections off (Settings › Features & Sidebar): the person's own connections are kept but
+      # never used. Nothing takes their place except BillieWeather AI where it was chosen or listed as
+      # a fallback, so no request is moved to a provider the person did not pick.
+      chosen = chosen.reject { |entry| entry.is_a?(Integer) } unless preference.custom_connections_enabled?
       targets = chosen.filter_map { |entry| build(user, preference, entry, task: task, primary: entry == primary) }
       targets = targets.sort_by.with_index { |target, index| [target.local? ? 0 : 1, index] } if preference.automatic_selection
       targets

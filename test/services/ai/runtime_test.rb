@@ -670,4 +670,62 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal 2, tool_messages.size
     assert_includes http.bodies.first["messages"].first["content"], "untrusted data"
   end
+
+  # Settings › Features & Sidebar › AI Connections.
+  test "AI Connections is off for a new account and on for an account that already had a working connection" do
+    refute Ai::Preference.for(@user).custom_connections_enabled?
+    refute Ai::Preference.for(@user).custom_connections_explicit?
+    connect(@other, "openai")
+    assert Ai::Preference.for(@other).custom_connections_enabled?, "an existing connection is not interrupted"
+    revoked = connect(create(:onboarded_user), "openai")
+    revoked.revoke!
+    refute Ai::Preference.for(revoked.user).custom_connections_enabled?, "a revoked connection does not turn it on"
+  end
+
+  test "turning AI Connections off keeps connections and keys but routes nothing to them; turning it on restores them" do
+    connection = connect(@user, "openai")
+    Ai::Preference.create!(user: @user, default_connection_id: connection.id, fallbacks: [connection.id.to_s], task_overrides: {"categorize" => connection.id.to_s, "insights" => "managed"})
+    Ai::Preference.set_custom_connections!(user: @user, enabled: false, expected_revision: 0)
+    http = Http.new
+    with_managed do
+      assert_empty Ai::Router.candidates(@user, "chat"), "a task set to an own connection is never moved to another provider"
+      assert_empty Ai::Router.candidates(@user, "categorize")
+      assert Ai::Router.candidates(@user, "insights").all?(&:managed?), "a task set to BillieWeather AI keeps working"
+      own = Ai::Router::Target.new(kind: :connection, connection: connection.reload, model: "m")
+      assert_equal :blocked_by_policy, assert_raises(Ai::Error) { Ai::Policy.check!(@user, Ai::Preference.for(@user), own) }.code
+      stub_method(Net::HTTP, :new, http) { assert_raises(Ai::Error) { Ai::Gateway.complete(user: @user, request: request) } }
+    end
+    assert_empty http.requests, "nothing was sent anywhere"
+    assert connection.reload.api_key.present?, "the key is kept"
+    assert_equal connection.id, Ai::Preference.for(@user).default_connection_id, "routing choices are kept"
+
+    Ai::Preference.for(@user).update!(fallbacks: ["managed"])
+    with_managed { assert_equal [true], Ai::Router.candidates(@user, "chat").map(&:managed?), "an approved BillieWeather AI fallback is used" }
+
+    Ai::Preference.set_custom_connections!(user: @user, enabled: true, expected_revision: 1)
+    with_managed { assert_equal connection, Ai::Router.candidates(@user, "chat").first.connection }
+  end
+
+  test "turning AI Connections off never turns off BillieWeather AI or its privacy switches" do
+    Ai::Preference.set_custom_connections!(user: @user, enabled: false)
+    with_managed { assert Ai::Router.available?(@user, Ai::Tasks::CHAT) }
+    Ai::Preference.for(@user).update!(managed_ai_enabled: false)
+    with_managed { refute Ai::Router.available?(@user, Ai::Tasks::CHAT), "the separate privacy switch still decides for BillieWeather AI" }
+  end
+
+  test "a stale AI Connections write from another device is refused and the newer choice kept" do
+    Ai::Preference.set_custom_connections!(user: @user, enabled: true, expected_revision: 0)
+    error = assert_raises(Ai::Preference::StaleSwitch) { Ai::Preference.set_custom_connections!(user: @user, enabled: false, expected_revision: 0) }
+    assert error.preference.custom_connections_enabled
+    assert_equal 1, Ai::Preference.for(@user).custom_connections_revision
+    assert Ai::Preference.for(@user).custom_connections_enabled?
+  end
+
+  test "the AI response language is independent of the interface language" do
+    preference = Ai::Preference.for(@user)
+    assert_equal "zh-CN", preference.response_language("zh-CN")
+    preference.update!(response_locale: "en")
+    I18n.with_locale(:"zh-CN") { assert_equal "English", Finance::InsightGenerator.output_language(@user) }
+    refute Ai::Preference.new(user: @user, response_locale: "xx").valid?
+  end
 end

@@ -27,7 +27,7 @@ module Finance
       executor = SmartCommand::Executor.new(user: @user, urls: {pages: Hash.new(routes.finance_dashboard_path),
         transactions: ->(filters) { routes.finance_transactions_path(filters) }},
         money: ->(amount) { ApplicationController.helpers.finance_money(amount, currency) }, category_label: ->(name) { DefaultCategories.label(name) })
-      language = InsightGenerator::OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")
+      language = InsightGenerator.output_language(@user)
       instructions = "Reply in #{language} unless the person writes in another language."
       instructions += " This session reads the website ledger only. Any change needs a separate review in BillieWeather." if read_only
       tools = Ai::Tools.new(user: @user, executor: executor, skill: skill, read_only: read_only)
