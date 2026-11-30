@@ -34,7 +34,7 @@ def manifest(args):
     versions = dict(pair.split("=", 1) for pair in args.secret_version)
     shared_redis = prod or "REDIS_URL" in versions
     if rails:
-        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="0", RAILS_MAX_THREADS="10",
+        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="0", RAILS_MAX_THREADS="5",
                    BILLIE_MODULE_SYNC="1", RAILS_SERVE_STATIC_FILES="1", HIDE_THINGS="true")
         secrets["BILLIE_SECRET_KEY_BASE"] = "rails-signing-key"
         if shared_redis:

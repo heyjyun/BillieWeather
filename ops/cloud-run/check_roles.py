@@ -35,5 +35,9 @@ for service in SERVICES:
             assert not conn.execute("SELECT has_column_privilege(current_user,'public.users','otp_secret','SELECT') AS ok").fetchone()["ok"]
         else:
             assert conn.execute("SELECT has_table_privilege(current_user,'public.finance_transactions','INSERT') AS ok").fetchone()["ok"]
+            assert not conn.execute("SELECT has_any_column_privilege(current_user,'public.finance_audit_events','UPDATE') AS ok").fetchone()["ok"]
+            assert not conn.execute("SELECT has_table_privilege(current_user,'public.finance_fx_snapshots','DELETE') AS ok").fetchone()["ok"]
+            assert conn.execute("SELECT has_column_privilege(current_user,'public.ai_usage_events','status','UPDATE') AS ok").fetchone()["ok"]
+            assert not conn.execute("SELECT has_column_privilege(current_user,'public.ai_usage_events','user_id','UPDATE') AS ok").fetchone()["ok"]
         conn.rollback()
 print("BILLIE_CHECK restricted grants, rerun, protected marker, schema readiness, account creation and rollback passed")

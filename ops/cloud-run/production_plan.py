@@ -22,8 +22,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE SELECT, INSERT, UPDATE, DELETE 
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE USAGE, SELECT ON SEQUENCES FROM billie_rails_runtime;
 REVOKE INSERT, UPDATE, DELETE ON public.schema_migrations, public.ar_internal_metadata FROM billie_rails_runtime;
 """)
-print((Path(__file__).parent / "runtime-grants.sql").read_text())
 print("GRANT SELECT, INSERT, UPDATE, DELETE ON " + ", ".join("public." + name for name in tables) + " TO billie_rails_runtime;")
+print((Path(__file__).parent / "runtime-grants.sql").read_text())
 print("""-- Sequence USAGE is sufficient for nextval. Review existing delegated privileges separately.
 SELECT format('GRANT USAGE ON SEQUENCE public.%I TO billie_rails_runtime', s.relname)
 FROM pg_class s JOIN pg_depend d ON d.objid=s.oid JOIN pg_class t ON t.oid=d.refobjid

@@ -1,5 +1,13 @@
 -- Apply within the owner's reviewed transaction after the database marker is verified.
--- Rails table/sequence grants are derived from the release's db/schema.rb by dev_roles.py.
+-- dev_roles.py grants the reviewed Rails table inventory and its owned sequences first.
+-- The two immutable audit models allow erasure with the user's data. FX stores preserve history.
+REVOKE UPDATE ON public.finance_audit_events, public.finance_local_database_audits FROM billie_rails_runtime;
+REVOKE UPDATE, DELETE ON public.finance_fx_snapshots FROM billie_rails_runtime;
+REVOKE DELETE ON public.finance_fx_sync_states FROM billie_rails_runtime;
+REVOKE UPDATE ON public.ai_usage_events FROM billie_rails_runtime;
+GRANT UPDATE (status, error_code, model, reserved_until, input_tokens, output_tokens, cost_micros,
+              usage_reported, provider_attempts, duration_ms, accounted_tokens, accounted_cost_micros, tool_calls)
+ON public.ai_usage_events TO billie_rails_runtime;
 GRANT USAGE ON SCHEMA public, billie_release TO billie_rails_runtime, billie_identity_runtime;
 GRANT SELECT ON billie_release.target TO billie_rails_runtime, billie_identity_runtime;
 GRANT SELECT ON public.schema_migrations, public.ar_internal_metadata TO billie_rails_runtime;
