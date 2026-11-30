@@ -192,6 +192,8 @@ export interface NativeLocalProvider {
   /** CLI agents only: what the CLI reports about its own sign-in. Never a token. */
   auth?: "signed_in" | "signed_out" | "unknown";
   authMethods?: string[];
+  /** OpenClaw only: a Gateway token is saved in the Keychain. Never the token itself. */
+  hasToken?: boolean;
   /** Execution BillieWeather may use for this provider on this device, per provider terms. */
   execution: "available" | "detection_only" | "unavailable";
   reason?: string;
