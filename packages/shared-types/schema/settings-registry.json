@@ -1,0 +1,99 @@
+{
+  "$comment": "The Settings Center's single source of truth, read by the website (app/models/finance/settings_registry.rb) and the apps (packages/shared-types/src/settings.ts). Both replay packages/shared-types/fixtures/settings-registry-cases.json. CATEGORIES are the seven permanent top-level tabs, in order; adding one needs product-owner approval. SECTIONS place every setting in exactly one category, per surface ('web' = Rails website, 'app' = universal client on macOS/Windows/iOS/Android). SCOPE says where a value lives: account (one value per BillieWeather account, synchronized through the server), ledger (inside one ledger/database), device (this browser or this installed app only, never synchronized), session (this sign-in only), environment (fixed per deployment, never user-editable), navigation (holds no value: links to the page that does it). SYNC says how a value moves: server (the server is authoritative; writes carry an expected revision and a stale write is refused), revisioned (per-item revision with offline queue and conflict review, as module preferences), last_write (plain update, last writer wins), ledger (travels with the ledger's data), none. ANCHOR (optional) keeps a section's historical element id; otherwise it is settings-<id with dashes>. SENSITIVE sections need explicit confirmation or re-authentication. OPTIONAL_FEATURES are switches in Features & Sidebar; they are never Settings tabs. LEGACY_ANCHORS maps every Settings anchor used before 2026-11-29 to its new home, so old links and bookmarks still land on the right tab.",
+  "version": 1,
+  "surfaces": ["web", "app"],
+  "scopes": ["account", "ledger", "device", "session", "environment", "navigation"],
+  "sync_policies": ["server", "revisioned", "last_write", "ledger", "none"],
+  "title": { "en": "Settings & Privacy", "zh-CN": "设置与隐私", "zh-TW": "設定與隱私", "ja": "設定とプライバシー", "ko": "설정 및 개인정보", "es": "Ajustes y privacidad" },
+  "tagline": { "en": "Your data, your control.", "zh-CN": "你的数据，你做主。", "zh-TW": "你的資料，你做主。", "ja": "あなたのデータは、あなたのもの。", "ko": "내 데이터는 내가 관리합니다.", "es": "Tus datos, bajo tu control." },
+  "default_category": "features",
+  "categories": [
+    { "id": "features", "order": 10, "slug": "features", "label": { "en": "Features & Sidebar", "zh-CN": "功能库与侧边栏", "zh-TW": "功能庫與側邊欄", "ja": "機能とサイドバー", "ko": "기능 및 사이드바", "es": "Funciones y barra lateral" } },
+    { "id": "transactions", "order": 20, "slug": "transactions", "label": { "en": "Transactions & Rules", "zh-CN": "交易与分类规则", "zh-TW": "交易與分類規則", "ja": "取引と分類ルール", "ko": "거래 및 분류 규칙", "es": "Movimientos y reglas" } },
+    { "id": "appearance", "order": 30, "slug": "appearance", "label": { "en": "Appearance & Interface", "zh-CN": "外观与界面", "zh-TW": "外觀與介面", "ja": "外観とインターフェース", "ko": "모양 및 인터페이스", "es": "Apariencia e interfaz" } },
+    { "id": "account", "order": 40, "slug": "account", "label": { "en": "Account Settings", "zh-CN": "账户设置", "zh-TW": "帳戶設定", "ja": "アカウント設定", "ko": "계정 설정", "es": "Ajustes de la cuenta" } },
+    { "id": "data", "order": 50, "slug": "data", "label": { "en": "Data Management", "zh-CN": "数据管理", "zh-TW": "資料管理", "ja": "データ管理", "ko": "데이터 관리", "es": "Gestión de datos" } },
+    { "id": "privacy", "order": 60, "slug": "privacy", "label": { "en": "Privacy & Permissions", "zh-CN": "隐私与权限", "zh-TW": "隱私與權限", "ja": "プライバシーと権限", "ko": "개인정보 및 권한", "es": "Privacidad y permisos" } },
+    { "id": "language", "order": 70, "slug": "language", "label": { "en": "Language", "zh-CN": "语言", "zh-TW": "語言", "ja": "言語", "ko": "언어", "es": "Idioma" } }
+  ],
+  "sections": [
+    { "id": "feature_library", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "revisioned", "sensitive": false },
+    { "id": "optional_features", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
+    { "id": "sidebar", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "revisioned", "sensitive": false },
+    { "id": "automation", "category": "features", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false },
+    { "id": "module_settings", "category": "features", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false },
+
+    { "id": "rules", "category": "transactions", "surfaces": ["web", "app"], "scope": "ledger", "sync": "ledger", "sensitive": false, "module": "categories" },
+    { "id": "currency", "category": "transactions", "surfaces": ["web", "app"], "scope": "account", "sync": "last_write", "sensitive": false },
+
+    { "id": "appearance", "category": "appearance", "surfaces": ["web", "app"], "scope": "device", "sync": "none", "sensitive": false },
+
+    { "id": "profile", "category": "account", "surfaces": ["web", "app"], "scope": "account", "sync": "last_write", "sensitive": false },
+    { "id": "region", "category": "account", "surfaces": ["web"], "scope": "account", "sync": "last_write", "sensitive": false },
+    { "id": "community", "category": "account", "surfaces": ["web"], "scope": "account", "sync": "last_write", "sensitive": false },
+    { "id": "password", "category": "account", "surfaces": ["web"], "scope": "account", "sync": "server", "sensitive": true },
+    { "id": "sessions", "category": "account", "surfaces": ["web", "app"], "scope": "session", "sync": "server", "sensitive": true },
+
+    { "id": "data_tools", "category": "data", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false },
+    { "id": "sync_backup", "category": "data", "surfaces": ["web", "app"], "scope": "device", "sync": "none", "sensitive": false },
+    { "id": "database", "category": "data", "surfaces": ["web", "app"], "scope": "ledger", "sync": "ledger", "sensitive": true },
+
+    { "id": "ai_privacy", "category": "privacy", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
+    { "id": "ai_capabilities", "category": "privacy", "surfaces": ["web"], "scope": "navigation", "sync": "none", "sensitive": false },
+    { "id": "data_deletion", "category": "privacy", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": true, "anchor": "settings-privacy" },
+
+    { "id": "interface_language", "category": "language", "surfaces": ["web", "app"], "scope": "account", "sync": "last_write", "sensitive": false },
+    { "id": "ai_language", "category": "language", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
+    { "id": "report_language", "category": "language", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false }
+  ],
+  "optional_features": [
+    {
+      "id": "ai_connections",
+      "default_enabled": false,
+      "scope": "account",
+      "sync": "server",
+      "never_disables": ["ai_assistant"],
+      "sidebar": { "icon": "plug", "destination": { "web": "finance_ai_connections", "app": "ai-connections" } },
+      "label": { "en": "AI Connections", "zh-CN": "AI 连接", "zh-TW": "AI 連線", "ja": "AI 接続", "ko": "AI 연결", "es": "Conexiones de IA" },
+      "description": { "en": "Enable custom AI connections.", "zh-CN": "启用自定义 AI 连接功能。", "zh-TW": "啟用自訂 AI 連線功能。", "ja": "カスタム AI 接続を有効にします。", "ko": "사용자 지정 AI 연결을 사용합니다.", "es": "Activa las conexiones de IA personalizadas." }
+    }
+  ],
+  "ai_connection_groups": [
+    { "id": "official", "families": ["managed"], "label": { "en": "Official Hosted AI", "zh-CN": "官方托管 AI", "zh-TW": "官方託管 AI", "ja": "公式ホスト AI", "ko": "공식 호스팅 AI", "es": "IA oficial alojada" } },
+    { "id": "local_agents", "families": ["agent", "subscription"], "label": { "en": "Local CLI Agents", "zh-CN": "本地 CLI 智能体", "zh-TW": "本機 CLI 代理", "ja": "ローカル CLI エージェント", "ko": "로컬 CLI 에이전트", "es": "Agentes CLI locales" } },
+    { "id": "local_models", "families": ["local"], "label": { "en": "Local AI Models", "zh-CN": "本地 AI 模型", "zh-TW": "本機 AI 模型", "ja": "ローカル AI モデル", "ko": "로컬 AI 모델", "es": "Modelos de IA locales" } },
+    { "id": "cloud_api", "families": ["api_key"], "label": { "en": "Cloud API Providers", "zh-CN": "云端 API 提供商", "zh-TW": "雲端 API 供應商", "ja": "クラウド API プロバイダー", "ko": "클라우드 API 제공업체", "es": "Proveedores de API en la nube" } }
+  ],
+  "legacy_anchors": {
+    "settings-index": { "category": "features" },
+    "settings-feature-library": { "category": "features" },
+    "feature-library": { "category": "features" },
+    "settings-sidebar": { "category": "features" },
+    "settings-automation": { "category": "features" },
+    "settings-modules-heading": { "category": "features" },
+    "settings-ai-accounts": { "feature": "ai_connections" },
+    "settings-ai-preferences": { "feature": "ai_connections" },
+    "settings-ai-usage": { "feature": "ai_connections" },
+    "settings-ai-privacy": { "category": "privacy" },
+    "settings-ai-capabilities": { "category": "privacy" },
+    "settings-rules": { "category": "transactions" },
+    "settings-currency": { "category": "transactions" },
+    "settings-appearance": { "category": "appearance" },
+    "settings-profile": { "category": "account" },
+    "settings-community": { "category": "account" },
+    "settings-password": { "category": "account" },
+    "settings-sessions": { "category": "account" },
+    "settings-region": { "category": "account" },
+    "settings-data-tools": { "category": "data" },
+    "settings-data": { "category": "data" },
+    "settings-sync": { "category": "data" },
+    "settings-sync-backup": { "category": "data" },
+    "settings-database": { "category": "data" },
+    "settings-web-database": { "category": "data" },
+    "settings-local-databases": { "category": "data" },
+    "settings-local-manage": { "category": "data" },
+    "settings-local-review": { "category": "data" },
+    "settings-privacy": { "category": "privacy" },
+    "settings-language": { "category": "language" }
+  }
+}
