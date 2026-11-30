@@ -2,9 +2,10 @@
 import json
 import re
 import sys
+from pathlib import Path
 
 if len(sys.argv) != 2 or not re.fullmatch(r"sha256:[a-f0-9]{64}", sys.argv[1]):
-    sys.exit("Supply the digest of the benchmark image built from the candidate Rails image.")
+    sys.exit("Supply the digest of the candidate Rails image.")
 
 
 def variables(**pairs):
@@ -26,8 +27,12 @@ wait "$pid"
     "env": variables(POSTGRES_HOST_AUTH_METHOD="trust", POSTGRES_DB="billie_container_test", PGDATA="/tmp/billie-pg"),
     "resources": {"limits": {"cpu": "1", "memory": "512Mi"}},
 }
+directory = Path(__file__).resolve().parent
+runner = (directory / "benchmark.sh").read_text()
+fixture = (directory / "benchmark.rb").read_text()
 app = {
-    "name": "rails", "image": f"us-east5-docker.pkg.dev/billieweather/billie-images/benchmark@{sys.argv[1]}",
+    "name": "rails", "image": f"us-east5-docker.pkg.dev/billieweather/billie-images/rails@{sys.argv[1]}",
+    "command": ["bash", "-ec"], "args": ["cat > /tmp/benchmark.rb <<'RUBY_FIXTURE'\n" + fixture + "\nRUBY_FIXTURE\n" + runner],
     "env": variables(RAILS_ENV="test", SECRET_KEY_BASE_DUMMY="1", RAILS_MAX_THREADS="10",
                      DATABASE_URL="postgresql://postgres@127.0.0.1:5432/billie_container_test"),
     "resources": {"limits": {"cpu": "1", "memory": "2Gi"}},

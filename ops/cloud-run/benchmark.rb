@@ -1,5 +1,4 @@
 # Runs inside the disposable network namespace created by benchmark.sh.
-require "benchmark"
 require "tempfile"
 require "rack/test"
 abort "isolated fixture required" unless Rails.env.test? &&
@@ -8,7 +7,11 @@ abort "expected an empty fixture" if User.exists?
 STDOUT.sync = true
 
 def measure(name)
-  samples = Array.new(7) { |i| Benchmark.realtime { yield i } * 1000 }
+  samples = Array.new(7) do |i|
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    yield i
+    (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
+  end
   warm = samples.drop(1).sort
   puts "BILLIE_BENCH #{name} first_ms=#{samples.first.round(2)} warm_n=#{warm.size} median_ms=#{((warm[2] + warm[3]) / 2).round(2)} max_ms=#{warm.last.round(2)}"
 end
@@ -60,7 +63,7 @@ measure("insight_rules") do
   expect_status(web, 302, 303)
 end
 # Exercise the real chat controller and parser with a deterministic provider response.
-# The enclosing worker has no network route to a model provider.
+# The fixture supplies its response in memory.
 ENV["OPENAI_API_KEY"] = "offline-fixture"
 ENV["OPENAI_MODEL"] = "fixture"
 response = Net::HTTPOK.new("1.1", "200", "OK")
