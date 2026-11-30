@@ -61,7 +61,12 @@ measure("dashboard_data_recent") do
 end
 # Drive a real Puma socket with an authenticated synthetic cookie. The observer counts
 # client connections across both application processes in this otherwise empty cluster.
-cookies = web.cookies.to_hash.map { |key, value| "#{key}=#{value}" }.join("; ")
+puma_origin = "http://127.0.0.1:8080"
+login = Net::HTTP.post_form(URI(puma_origin + routes.user_session_path),
+  {"user[email]" => user.email, "user[password]" => password})
+raise "Puma sign-in failed: HTTP #{login.code}" unless login.is_a?(Net::HTTPRedirection)
+cookies = Array(login.get_fields("set-cookie")).map { |item| item.split(";", 2).first }.join("; ")
+raise "Puma did not set a session cookie" if cookies.empty?
 endpoint = URI("http://127.0.0.1:8080" + routes.finance_dashboard_path(format: :json) + "?section=recent")
 latencies = []
 peak = 0
