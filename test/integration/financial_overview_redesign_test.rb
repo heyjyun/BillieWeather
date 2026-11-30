@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Financial Overview redesign: compact AI Assistant Bar, simplified filters, ledger abstraction.
+# Financial Overview redesign: always-on contextual AI Insight, simplified filters, ledger abstraction.
 class FinancialOverviewRedesignTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
@@ -35,32 +35,34 @@ class FinancialOverviewRedesignTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "the assistant mount point stays on the Overview while the bar is hidden" do
-    get finance_dashboard_path
-    assert_select "#financial-overview[data-assistant-enabled=true]"
-    assert_select "[data-next-step-options]", count: 1
+  test "AI Insight recommendations are always computed, and a stored legacy switch no longer hides them" do
+    profile = Finance::Profile.find_or_create_by!(user: @user)
+    profile.update!(assistant_state: {"enabled" => false, "organization" => false, "planning" => false, "account" => {"status" => "dismissed"}})
 
+    get finance_dashboard_path
+    assert_select "#financial-overview"
+    assert_select "#financial-overview[data-assistant-enabled]", count: 0
+    assert_select "[data-next-step-options]", count: 1
+    get finance_transactions_path
+    assert_select "[data-next-step-options]", count: 1, message: "contextual recommendations mount on every financial page"
+
+    get finance_next_steps_path, as: :json
+    assert response.parsed_body["facts"], "recommendations are computed without any activation"
+    assert_equal({"account" => {"status" => "dismissed"}}, response.parsed_body["state"], "individual dismissals survive; retired switches are not sent")
+
+    # Writes of the retired switches are accepted and ignored, and the next real write drops them.
     patch finance_next_steps_path, params: {key: "enabled", value: false}, as: :json
     assert_response :success
-    get finance_dashboard_path
-    assert_select "#financial-overview[data-assistant-enabled=false]"
-    assert_select "[data-next-step-options]", count: 1
-    get finance_next_steps_path, as: :json
-    assert_nil response.parsed_body["facts"], "no recommendations are computed while the bar is hidden"
-    # Other pages drop the mount point entirely while it is hidden.
-    get finance_transactions_path
-    assert_select "[data-next-step-options]", count: 0
-
-    patch finance_next_steps_path, params: {key: "enabled", value: true}, as: :json
-    get finance_next_steps_path, as: :json
-    assert response.parsed_body["facts"]
+    patch finance_next_steps_path, params: {key: "import", value: {status: "dismissed"}}, as: :json
+    assert_response :success
+    assert_equal({"account" => {"status" => "dismissed"}, "import" => {"status" => "dismissed"}}, profile.reload.assistant_state)
   end
 
-  test "Settings shows the AI Assistant Bar preference under its own name" do
+  test "Settings has no AI Assistant Bar section or recommendation visibility switches" do
     get finance_settings_path
     assert_response :success
-    assert_select "#settings-assistant-bar-heading", text: "AI Assistant Bar"
-    assert_select "#settings-assistant-bar label", text: /Show the AI Assistant Bar/
+    assert_select "#settings-assistant-bar", count: 0
+    assert_no_match(/AI Assistant Bar|Account and transaction suggestions|Budget, report and forecast suggestions/, response.body)
   end
 
   test "a nickname that is itself a greeting is not repeated after the greeting" do

@@ -29,7 +29,6 @@
     "later": "Later",
     "dismiss": "Dismiss",
     "reviewAction": "Review",
-    "enabled": "Show the AI Assistant Bar",
     "duplicate": "A matching account already exists.",
     "account": "Let's organize your finances.",
     "import": "Your accounts are ready. Import a statement to see recent activity.",
@@ -52,9 +51,6 @@
     "sampleRows": "Transactions (showing up to 10)",
     "undoCapture": "Undo account creation",
     "undoConflict": "The accounts changed or are in use. Review them individually.",
-    "organization": "Account and transaction suggestions",
-    "planning": "Budget, report and forecast suggestions",
-    "controlNotice": "Suggestions appear in the app. Account capture uses local rules and OCR. You review and confirm changes before they are saved.",
     "stale": "The latest recorded activity is over 45 days old. Review a newer statement.",
     "whyOrganize": "Checking the suggested records helps keep account balances and spending totals accurate.",
     "whyPlanning": "This suggestion uses your recorded history. Missing transactions can change the estimate.",
@@ -71,7 +67,6 @@
     "spendingChange": "Spending increased. Compare the latest completed month with the median of the preceding three recorded months.",
     "assistantLabel": "AI Assistant",
     "moreOptions": "More options",
-    "hideBar": "Hide AI Assistant Bar",
     "action_account": "Add account",
     "action_import": "Import statement",
     "action_classify": "Review uncategorized",
@@ -82,8 +77,7 @@
     "action_overBudget": "Review budget",
     "action_report": "Review spending",
     "action_forecast": "Review cash flow",
-    "action_recurring": "Review recurring payments",
-    "bar": "AI Assistant Bar"
+    "action_recurring": "Review recurring payments"
   },
   "zh-CN": {
     "start": "从这里开始整理你的账户。",
@@ -115,7 +109,6 @@
     "later": "稍后",
     "dismiss": "忽略",
     "reviewAction": "查看",
-    "enabled": "显示 AI 助手栏",
     "duplicate": "已有匹配的账户。",
     "account": "开始整理你的财务吧。",
     "import": "账户已就绪。导入账单以查看最近交易。",
@@ -138,9 +131,6 @@
     "sampleRows": "交易笔数（最多显示 10 笔）",
     "undoCapture": "撤销账户创建",
     "undoConflict": "账户已更改或使用，请逐一查看。",
-    "organization": "账户和交易建议",
-    "planning": "预算、报告和预测建议",
-    "controlNotice": "建议在应用内显示。账户识别使用本地规则和 OCR，修改须经你核对确认后才会保存。",
     "stale": "最近一笔交易距今已超过 45 天，建议核对较新的账单。",
     "whyOrganize": "核对这些记录有助于准确计算账户余额和支出。",
     "whyPlanning": "此建议来自账本内的历史记录，缺失的交易可能影响估算。",
@@ -157,7 +147,6 @@
     "spendingChange": "支出增加。可对比最近一个已结束月份的支出与之前三个有记录月份的中位数。",
     "assistantLabel": "AI 助手",
     "moreOptions": "更多选项",
-    "hideBar": "隐藏 AI 助手栏",
     "action_account": "添加账户",
     "action_import": "导入账单",
     "action_classify": "查看未分类交易",
@@ -168,8 +157,7 @@
     "action_overBudget": "查看预算",
     "action_report": "查看支出",
     "action_forecast": "查看现金流",
-    "action_recurring": "查看定期付款",
-    "bar": "AI 助手栏"
+    "action_recurring": "查看定期付款"
   },
   "zh-TW": {
     "start": "從這裡開始整理你的帳戶。",
@@ -201,7 +189,6 @@
     "later": "稍後",
     "dismiss": "略過",
     "reviewAction": "查看",
-    "enabled": "顯示 AI 助理列",
     "duplicate": "已有相符的帳戶。",
     "account": "開始整理你的財務吧。",
     "import": "帳戶已就緒。匯入帳單以查看最近交易。",
@@ -224,9 +211,6 @@
     "sampleRows": "交易筆數（最多顯示 10 筆）",
     "undoCapture": "復原帳戶建立",
     "undoConflict": "帳戶已變更或使用，請逐一查看。",
-    "organization": "帳戶和交易建議",
-    "planning": "預算、報告和預測建議",
-    "controlNotice": "建議在應用程式內顯示。帳戶辨識使用本機規則與 OCR，變更須經你核對確認才會儲存。",
     "stale": "最近一筆交易距今已超過 45 天，建議核對較新的帳單。",
     "whyOrganize": "核對這些紀錄有助於準確計算帳戶餘額與支出。",
     "whyPlanning": "此建議根據帳本中的歷史紀錄，缺少的交易可能影響估算。",
@@ -243,7 +227,6 @@
     "spendingChange": "支出增加。可比較最近一個已結束月份的支出與前三個有紀錄月份的中位數。",
     "assistantLabel": "AI 助理",
     "moreOptions": "更多選項",
-    "hideBar": "隱藏 AI 助理列",
     "action_account": "新增帳戶",
     "action_import": "匯入帳單",
     "action_classify": "查看未分類交易",
@@ -254,8 +237,7 @@
     "action_overBudget": "查看預算",
     "action_report": "查看支出",
     "action_forecast": "查看現金流",
-    "action_recurring": "查看定期付款",
-    "bar": "AI 助理列"
+    "action_recurring": "查看定期付款"
   },
   "ja": {
     "start": "口座の整理を始めましょう。",
@@ -287,7 +269,6 @@
     "later": "後で",
     "dismiss": "非表示",
     "reviewAction": "確認",
-    "enabled": "AI アシスタントバーを表示",
     "duplicate": "一致する口座があります。",
     "account": "家計の整理を始めましょう。",
     "import": "明細を取り込んで取引を確認しましょう。",
@@ -310,9 +291,6 @@
     "sampleRows": "取引数（最大10件表示）",
     "undoCapture": "口座作成を取り消す",
     "undoConflict": "変更または使用された口座を個別に確認してください。",
-    "organization": "口座と取引の提案",
-    "planning": "予算・レポート・予測の提案",
-    "controlNotice": "提案はアプリ内に表示されます。口座の読み取りにはローカルのルールと OCR を使い、変更は確認後に保存します。",
     "stale": "最新の取引から45日以上経過しています。新しい明細を確認してください。",
     "whyOrganize": "記録の確認は残高と支出の正確な計算に役立ちます。",
     "whyPlanning": "この提案は記録に基づきます。未記録の取引で推定が変わります。",
@@ -329,7 +307,6 @@
     "spendingChange": "支出が増加しました。最新の終了月と、その前の記録がある3か月の中央値を比較できます。",
     "assistantLabel": "AI アシスタント",
     "moreOptions": "その他のオプション",
-    "hideBar": "AI アシスタントバーを非表示",
     "action_account": "口座を追加",
     "action_import": "明細を取り込む",
     "action_classify": "未分類の取引を確認",
@@ -340,8 +317,7 @@
     "action_overBudget": "予算を確認",
     "action_report": "支出を確認",
     "action_forecast": "キャッシュフローを確認",
-    "action_recurring": "定期支払いを確認",
-    "bar": "AI アシスタントバー"
+    "action_recurring": "定期支払いを確認"
   },
   "ko": {
     "start": "계좌 정리를 시작하세요.",
@@ -373,7 +349,6 @@
     "later": "나중에",
     "dismiss": "숨기기",
     "reviewAction": "검토",
-    "enabled": "AI 어시스턴트 바 표시",
     "duplicate": "일치하는 계좌가 있습니다.",
     "account": "재정을 정리해 보세요.",
     "import": "명세서를 가져와 최근 거래를 확인하세요.",
@@ -396,9 +371,6 @@
     "sampleRows": "거래 수 (최대 10건 표시)",
     "undoCapture": "계좌 생성 취소",
     "undoConflict": "변경되었거나 사용 중인 계좌를 개별적으로 확인하세요.",
-    "organization": "계좌 및 거래 제안",
-    "planning": "예산, 보고서 및 예측 제안",
-    "controlNotice": "제안은 앱에 표시됩니다. 계좌 인식은 로컬 규칙과 OCR을 사용하며, 변경 사항은 확인 후 저장합니다.",
     "stale": "마지막 기록 후 45일 이상 지났습니다. 최신 명세서를 확인하세요.",
     "whyOrganize": "기록을 확인하면 잔액과 지출 합계를 정확히 계산할 수 있습니다.",
     "whyPlanning": "기록된 내역을 사용한 제안입니다. 누락된 거래는 추정치에 영향을 줍니다.",
@@ -415,7 +387,6 @@
     "spendingChange": "지출이 증가했습니다. 최근 마감 월과 이전에 기록된 3개월의 중앙값을 비교하세요.",
     "assistantLabel": "AI 어시스턴트",
     "moreOptions": "추가 옵션",
-    "hideBar": "AI 어시스턴트 바 숨기기",
     "action_account": "계좌 추가",
     "action_import": "명세서 가져오기",
     "action_classify": "미분류 거래 검토",
@@ -426,8 +397,7 @@
     "action_overBudget": "예산 검토",
     "action_report": "지출 검토",
     "action_forecast": "현금 흐름 검토",
-    "action_recurring": "정기 결제 검토",
-    "bar": "AI 어시스턴트 바"
+    "action_recurring": "정기 결제 검토"
   },
   "es": {
     "start": "Empieza a organizar tus cuentas.",
@@ -459,7 +429,6 @@
     "later": "Más tarde",
     "dismiss": "Descartar",
     "reviewAction": "Revisar",
-    "enabled": "Mostrar la barra del asistente de IA",
     "duplicate": "Ya existe una cuenta coincidente.",
     "account": "Organicemos tus finanzas.",
     "import": "Importa un extracto para ver los movimientos recientes.",
@@ -482,9 +451,6 @@
     "sampleRows": "Transacciones (hasta 10 visibles)",
     "undoCapture": "Deshacer la creación de cuentas",
     "undoConflict": "Revisa por separado las cuentas modificadas o en uso.",
-    "organization": "Sugerencias de cuentas y transacciones",
-    "planning": "Sugerencias de presupuestos, informes y previsiones",
-    "controlNotice": "Las sugerencias aparecen en la aplicación. La captura usa reglas y OCR locales. Revisas y confirmas los cambios antes de guardarlos.",
     "stale": "La última actividad tiene más de 45 días. Revisa un extracto reciente.",
     "whyOrganize": "Revisar estos registros ayuda a calcular correctamente tus saldos y gastos.",
     "whyPlanning": "Esta sugerencia usa el historial registrado. Las transacciones pendientes pueden cambiar la estimación.",
@@ -501,7 +467,6 @@
     "spendingChange": "El gasto aumentó. Compara el último mes cerrado con la mediana de los tres meses registrados anteriores.",
     "assistantLabel": "Asistente de IA",
     "moreOptions": "Más opciones",
-    "hideBar": "Ocultar la barra del asistente de IA",
     "action_account": "Añadir cuenta",
     "action_import": "Importar extracto",
     "action_classify": "Revisar sin categoría",
@@ -512,7 +477,6 @@
     "action_overBudget": "Revisar presupuesto",
     "action_report": "Revisar gastos",
     "action_forecast": "Revisar flujo de caja",
-    "action_recurring": "Revisar pagos recurrentes",
-    "bar": "Barra del asistente de IA"
+    "action_recurring": "Revisar pagos recurrentes"
   }
 }

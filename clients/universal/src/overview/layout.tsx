@@ -49,16 +49,11 @@ export function Editor({
   layout,
   save,
   close,
-  assistant = null,
-  setAssistant,
 }: {
   c: Copy;
   layout: Layout;
   save: (v: Layout) => void;
   close: () => void;
-  /** null while unknown or where the bar is unavailable: the choice is then not offered. */
-  assistant?: boolean | null;
-  setAssistant?: (enabled: boolean) => void;
 }) {
   const [drag, setDrag] = useState<Widget | null>(null);
   function move(id: Widget, index: number) {
@@ -69,17 +64,6 @@ export function Editor({
   }
   return (
     <section className="fo-editor" id="overview-editor" aria-label={c.customize}>
-      {assistant !== null && setAssistant && (
-        <fieldset>
-          <legend>{c.assistantBar}</legend>
-          <div className="fo-checks">
-            <label>
-              <input type="checkbox" checked={assistant} onChange={(e) => setAssistant(e.target.checked)} />
-              {c.assistantShow}
-            </label>
-          </div>
-        </fieldset>
-      )}
       <fieldset>
         <legend>{c.metricList}</legend>
         <div className="fo-checks">

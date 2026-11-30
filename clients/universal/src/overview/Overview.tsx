@@ -5,7 +5,6 @@ import { icons, type IconName } from "@billie/design-tokens";
 import type { Period, PeriodPreset } from "@billie/shared-types";
 import { Breakdown, Trend, type Formats } from "./charts";
 import { Editor, useLayout, type Copy } from "./layout";
-import { ASSISTANT_VISIBILITY } from "./model";
 import {
   dateMs,
   groupBalance,
@@ -357,40 +356,6 @@ function savePeriod(owner: string, period: Period) {
     /* Private browsing or full storage: the choice applies to this visit only. */
   }
 }
-// Shows or hides the AI Assistant Bar through the same preference as its own menu and Settings.
-function useAssistantSetting(assistant: Host["assistant"]) {
-  const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (!assistant) return;
-    let live = true;
-    assistant.load().then(
-      (value) => live && setEnabled(value),
-      () => live && setEnabled(null),
-    );
-    const heard = (e: Event) => setEnabled((e as CustomEvent<{ enabled?: boolean }>).detail?.enabled !== false);
-    window.addEventListener(ASSISTANT_VISIBILITY, heard);
-    return () => {
-      live = false;
-      window.removeEventListener(ASSISTANT_VISIBILITY, heard);
-    };
-  }, [assistant]);
-  async function change(value: boolean) {
-    if (!assistant) return;
-    const before = enabled;
-    setEnabled(value);
-    setFailed(false);
-    try {
-      await assistant.save(value);
-      window.dispatchEvent(new CustomEvent(ASSISTANT_VISIBILITY, { detail: { enabled: value } }));
-    } catch {
-      setEnabled(before);
-      setFailed(true);
-    }
-  }
-  return { enabled: assistant ? enabled : null, change, failed };
-}
-
 export function Overview(host: Host) {
   const { context: ctx } = host;
   const heading = useFocusWhenLost<HTMLHeadingElement>();
@@ -411,7 +376,6 @@ export function Overview(host: Host) {
   const [invalid, setInvalid] = useState(false);
   const [switchError, setSwitchError] = useState(false);
   const { layout, save, failed } = useLayout(ctx.owner);
-  const assistant = useAssistantSetting(host.assistant);
   const [editing, setEditing] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const src = useMemo(() => host.sources(scope), [host.sources, scope]);
@@ -738,9 +702,9 @@ export function Overview(host: Host) {
       {invalid && <p role="alert">{c.invalid}</p>}
       {switchError && <p role="alert">{c.error}</p>}
       {editing && (
-        <Editor c={c} layout={layout} save={save} close={close} assistant={assistant.enabled} setAssistant={assistant.change} />
+        <Editor c={c} layout={layout} save={save} close={close} />
       )}
-      {(failed || assistant.failed) && <p role="alert">{c.saveError}</p>}
+      {failed && <p role="alert">{c.saveError}</p>}
       <div className="fo-metrics">{layout.cards.map(metric)}</div>
       <div className="fo-widgets">
         {layout.order.filter(shown).map((id) => (

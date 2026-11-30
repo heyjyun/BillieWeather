@@ -59,22 +59,31 @@ it("resolves a verified change, invalidates vanished evidence, and permits new w
     ["account",{status:"completed"}],["reconcile:8",{status:"invalidated"}]]);
   const suggestions = nextSteps({...next,unclassified:3},"assistant",{classify:{status:"completed"}});
   expect(selectSuggestion("帮我分类",suggestions).map(item=>item.kind)).toEqual(["classify"]);
-  expect(nextSteps({...next,unclassified:3},"assistant",{organization:false})).toEqual([]);
+  // The retired "Account and transaction suggestions" switch no longer suppresses anything.
+  expect(nextSteps({...next,unclassified:3},"assistant",{organization:false}).map(item=>item.kind)).toContain("classify");
 });
 
 it("sends only cross-book choices, keeps financial evidence local and retries after offline use",async()=>{
   const {store} = await newStore();
+  // Rows an earlier version wrote for the retired "Show the AI Assistant Bar" switch.
+  await store.sql.transaction([{sql:"INSERT INTO settings(key,value) VALUES(?,?),(?,?)",
+    params:["assistant.state.enabled","false","assistant.pending.enabled",JSON.stringify({value:false,expected:null})]}]);
   await saveAssistantChoice(store,"reconcile:48",{status:"dismissed"});
   await saveAssistantChoice(store,"account",{status:"accepted"});
-  await saveAssistantChoice(store,"enabled",false);
+  await saveAssistantChoice(store,"import",{status:"dismissed"});
   const transport = vi.spyOn(globalThis,"fetch").mockRejectedValueOnce(new Error("offline"));
   try {
     await expect(syncAssistantChoices(store,"synthetic")).rejects.toThrow("offline");
-    expect(await assistantState(store)).toMatchObject({enabled:false,"reconcile:48":{status:"dismissed"}});
-    transport.mockImplementation(async (_url,init) => new Response(JSON.stringify(init?.method === "PUT" ? {enabled:false} : {})));
+    const local = await assistantState(store);
+    expect(local).toMatchObject({"reconcile:48":{status:"dismissed"},import:{status:"dismissed"}});
+    expect(local).not.toHaveProperty("enabled");
+    // The server keeps reporting the retired switches as on for older clients; this client ignores them.
+    transport.mockImplementation(async (_url,init) => new Response(JSON.stringify(init?.method === "PUT"
+      ? {enabled:true,organization:true,planning:true,import:{status:"dismissed"}} : {enabled:true,organization:true,planning:true})));
     await syncAssistantChoices(store,"synthetic");
     const writes = transport.mock.calls.filter(([,init])=>init?.method === "PUT");
-    expect(writes.map(([,init])=>JSON.parse(String(init?.body)))).toEqual([{key:"enabled",value:false,expected:null}]);
+    expect(writes.map(([,init])=>JSON.parse(String(init?.body)))).toEqual([{key:"import",value:{status:"dismissed"},expected:null}]);
+    expect(await store.sql.select("SELECT key FROM settings WHERE key LIKE 'assistant.%' AND (key LIKE '%.enabled' OR key LIKE '%.organization' OR key LIKE '%.planning')")).toEqual([]);
   } finally { transport.mockRestore(); }
 });
 

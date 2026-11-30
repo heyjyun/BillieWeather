@@ -6,11 +6,11 @@ export interface NextFacts {
 }
 export interface Suggestion { kind: string; label: string; key: string; detail: string; target: string; priority: number }
 export interface Feedback { status: "accepted" | "deferred" | "dismissed" | "completed" | "invalidated"; until?: number }
-export type AssistantState = {enabled?: boolean} & Record<string, Feedback | boolean | undefined>;
+/** Per-recommendation choices. Retired boolean visibility keys from older clients may appear and are ignored. */
+export type AssistantState = Record<string, Feedback | boolean | undefined>;
 export function nextSteps(facts: NextFacts, page: string, state?: AssistantState, now?: number): Suggestion[];
 export function resolvedChoices(facts: NextFacts,state: AssistantState): Array<[string,Feedback]>;
 export function selectSuggestion(text: string,items: Suggestion[]): Suggestion[];
 export function mountNext(root: HTMLElement, options: {facts: NextFacts; page: string; state: AssistantState; copy: Record<string,string>;
-  choose(item: Suggestion): void; save(key: string, value: Feedback | boolean, expected?: Feedback): Promise<void>}): void;
+  choose(item: Suggestion): void; save(key: string, value: Feedback, expected?: Feedback): Promise<void>}): void;
 export function actionLabel(item: Suggestion, copy: Record<string,string>): string;
-export const VISIBILITY_EVENT: "billie:assistant-visibility";

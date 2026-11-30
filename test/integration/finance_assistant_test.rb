@@ -66,7 +66,8 @@ class FinanceAssistantTest < ActionDispatch::IntegrationTest
     assert_equal "dismissed", response.parsed_body.dig("state","account","status")
     patch finance_next_steps_path, params: {key: "enabled", value: false}, as: :json
     get finance_next_steps_path, as: :json
-    assert_nil response.parsed_body["facts"]
+    assert response.parsed_body["facts"], "the retired visibility switch no longer suppresses recommendations"
+    assert_equal({"account" => {"status" => "dismissed"}}, response.parsed_body["state"])
     sign_out @owner
     get finance_next_steps_path, as: :json
     assert_response :unauthorized

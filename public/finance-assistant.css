@@ -31,10 +31,12 @@
 }
 
 .bw-next-slot:not(:has(.bw-next-step)) { display: none; }
+/* A contextual recommendation's mount point takes no space (not even a flex/grid gap) until it has one. */
+[data-next-step-options]:empty, .bw-next-root:empty { display: none; }
 
 .bw-assistant-field > small { color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); }
 
-/* AI Assistant Bar: one compact line above the filters, never a card that competes with the figures. */
+/* Contextual AI Insight: one compact line above the filters, never a card that competes with the figures. */
 .bw-assist {
   display: flex;
   align-items: center;

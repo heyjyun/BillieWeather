@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { organizeProposals, kindOf, localToday, resolvePeriod } from "@billie/finance-core";
-import { mountNext, type AssistantState, type NextFacts, type Suggestion } from "../../../../public/next-steps.mjs";
+import { mountNext, type NextFacts, type Suggestion } from "../../../../public/next-steps.mjs";
 import labels from "../../../../packages/shared-types/schema/assistant-copy.json";
 import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
@@ -12,7 +12,6 @@ import type { TransactionFilter } from "../commands/handlers";
 import { organizeRows } from "../services/organize";
 import { statementObservations } from "../services/statementObservations";
 import { localSources, currencyLookup } from "../overview/local";
-import { ASSISTANT_VISIBILITY } from "../overview/model";
 
 type Go = (page: Page, focus?: string | null, filter?: TransactionFilter, intent?: TransactionIntent) => void;
 export function NextStep({page, focus, go}: {page: Page; focus: string | null; go: Go}) {
@@ -29,8 +28,6 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
   const navigate = useRef(go);
   navigate.current = go;
   const [version, setVersion] = useState(0);
-  const [settings, setSettings] = useState<AssistantState | null>(null);
-  const [error, setError] = useState("");
   const sync = () => {
     const token = getToken();
     return token && ownerKey && syncEnabled ? syncAssistantChoices(store, token) : Promise.resolve();
@@ -39,11 +36,8 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
     let active = true;
     const run = () => void sync().then(() => { if (active) setVersion(n => n + 1); }).catch(() => {});
     run();
-    // Re-read the preference when the Overview's Customize panel or the bar's menu shows or hides it.
-    const changed = () => setVersion(n => n + 1);
     window.addEventListener("online", run);
-    window.addEventListener(ASSISTANT_VISIBILITY, changed);
-    return () => { active = false; window.removeEventListener("online", run); window.removeEventListener(ASSISTANT_VISIBILITY, changed); };
+    return () => { active = false; window.removeEventListener("online", run); };
   }, [store, ownerKey, getToken, syncEnabled]);
 
   useEffect(() => {
@@ -53,9 +47,8 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
     node.replaceChildren();
     async function render() {
       const state = await assistantState(store);
-      if (!current) return;
-      setSettings(state);
-      if (page === "settings" || state.enabled === false) return;
+      // Insight needs no activation; Settings has no contextual recommendation of its own.
+      if (!current || page === "settings") return;
       const day = localToday();
       const start = String(Number(day.slice(0,4)) - 1) + day.slice(4);
       const code = currencyLookup(accounts, statements, currency || "USD");
@@ -108,14 +101,6 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
     void render().catch(() => {});
     return () => { current = false; node.replaceChildren(); };
   }, [page,focus,slot,version,store,accounts,currency,transactions,statements,locale]);
-  const panel = <div ref={root} />;
-  return <>{slot?.isConnected ? createPortal(panel,slot) : panel}{page === "settings" && settings && <section className="bw-panel">
-    <h2>{labels[locale].bar}</h2>{(["enabled","organization","planning"] as const).map(key => <label className="bw-checkbox-card" key={key}>
-      <input type="checkbox" checked={settings[key] !== false} onChange={async e => {
-        const value = e.target.checked;
-        try { await saveAssistantChoice(store,key,value); setSettings(old => ({...old,[key]:value})); setError(""); void sync().catch(() => {}); }
-        catch { setError(labels[locale].failure); }
-      }} /> {labels[locale][key]}</label>)}
-    <p className="bw-caption">{labels[locale].controlNotice}</p>{error && <p role="alert">{error}</p>}
-  </section>}</>;
+  const panel = <div ref={root} className="bw-next-root" />;
+  return slot?.isConnected ? createPortal(panel,slot) : panel;
 }
