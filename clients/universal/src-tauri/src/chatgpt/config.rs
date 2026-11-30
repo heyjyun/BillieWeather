@@ -46,7 +46,8 @@ pub struct Settings {
     pub refresh_backoff: Vec<Duration>,
     /// Default overall deadline for one streamed answer.
     pub stream_timeout: Duration,
-    /// After sign-in with plan usage granted: discover models and run the real inference test.
+    /// Loopback test rig convenience; production sign-in never performs inference.
+    #[cfg(test)]
     pub verify_after_login: bool,
 }
 
@@ -58,7 +59,8 @@ impl Default for Settings {
             refresh_skew: Duration::from_secs(5 * 60),
             refresh_backoff: vec![Duration::from_millis(500), Duration::from_secs(2)],
             stream_timeout: Duration::from_secs(120),
-            verify_after_login: true,
+            #[cfg(test)]
+            verify_after_login: false,
         }
     }
 }

@@ -1,3 +1,4 @@
+import { developerAiOn } from "./router";
 import { developmentRequest } from "../account";
 
 export interface DevelopmentCredential {
@@ -18,6 +19,7 @@ export function developmentRegistry(token: string, action: "list" | "save" | "re
 }
 
 export function testDevelopmentLayer(token: string, tier: string, ref: number, model: string, revision: string) {
+  if (!developerAiOn()) throw new Error("Development AI Connections is disabled");
   return developmentRequest<{ status: string; verified_at: string }>("/credential_registry/verify", { method: "POST",
     token, body: { tier, ref, model, revision, consent: true } });
 }

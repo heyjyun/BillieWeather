@@ -77,9 +77,14 @@ mod live {
 
     static SERVICE: OnceLock<Arc<Service>> = OnceLock::new();
 
+    pub fn cancel_pending() {
+        if let Some(service) = SERVICE.get() { service.cancel_login(); }
+    }
+
     pub fn service(app: &tauri::AppHandle) -> Result<Arc<Service>, String> {
         let identifier = app.config().identifier.clone();
         super::gate(super::BUILT_IN, &identifier)?;
+        if !crate::developer_switch::enabled() { return Err(super::unavailable()); }
         if let Some(service) = SERVICE.get() {
             return Ok(service.clone());
         }
@@ -94,6 +99,9 @@ mod live {
         Ok(SERVICE.get_or_init(|| Arc::new(service)).clone())
     }
 }
+
+#[cfg(all(feature = "developer-ai", target_os = "macos"))]
+pub(crate) use live::cancel_pending as cancel_pending_authorization;
 
 #[derive(serde::Deserialize)]
 #[allow(dead_code)]
@@ -119,8 +127,10 @@ pub async fn chatgpt_status(app: tauri::AppHandle) -> Result<Value, String> {
 pub async fn chatgpt_begin_login(app: tauri::AppHandle, account_key: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     {
-        let service = live::service(&app)?;
-        Ok(service.begin_login(account_key).await.map(|(status, _)| status)?)
+        crate::developer_switch::run(async {
+            let service = live::service(&app)?;
+            Ok(service.begin_login(account_key).await.map(|(status, _)| status)?)
+        }).await
     }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
@@ -146,8 +156,10 @@ pub async fn chatgpt_cancel_login(app: tauri::AppHandle) -> Result<Value, String
 pub async fn chatgpt_list_models(app: tauri::AppHandle) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     {
-        let models = live::service(&app)?.list_models().await?;
-        Ok(serde_json::to_value(models).unwrap_or_default())
+        crate::developer_switch::run(async {
+            let models = live::service(&app)?.list_models().await?;
+            Ok(serde_json::to_value(models).unwrap_or_default())
+        }).await
     }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
@@ -160,7 +172,9 @@ pub async fn chatgpt_list_models(app: tauri::AppHandle) -> Result<Value, String>
 pub async fn chatgpt_select_model(app: tauri::AppHandle, model: String) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     {
-        Ok(live::service(&app)?.select_model(&model).await?)
+        crate::developer_switch::run(async {
+            Ok(live::service(&app)?.select_model(&model).await?)
+        }).await
     }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
@@ -173,7 +187,11 @@ pub async fn chatgpt_select_model(app: tauri::AppHandle, model: String) -> Resul
 pub async fn chatgpt_test(app: tauri::AppHandle, model: String) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     {
-        Ok(live::service(&app)?.test(&model).await)
+        crate::developer_switch::run(async {
+            let service = live::service(&app)?;
+            crate::developer_switch::confirm(&app, None, "connection_test", "chatgpt", &model, service.destination()).await.map_err(|e| e.to_json(None))?;
+            Ok(service.test(&model).await)
+        }).await
     }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
@@ -183,21 +201,25 @@ pub async fn chatgpt_test(app: tauri::AppHandle, model: String) -> Result<Value,
 }
 
 #[tauri::command]
-pub async fn chatgpt_stream(app: tauri::AppHandle, request_id: String, model: String, instructions: String, input: Vec<InputMessage>, timeout_ms: Option<u64>) -> Result<Value, String> {
+pub async fn chatgpt_stream(app: tauri::AppHandle, request_id: String, model: String, instructions: String, input: Vec<InputMessage>, timeout_ms: Option<u64>, config_revision: Option<String>, feature: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     {
-        let service = live::service(&app)?;
-        let input: Vec<api::Message> = input.into_iter().map(|m| api::Message { role: m.role, content: m.content }).collect();
-        if input.iter().any(|m| m.role != "user" && m.role != "assistant") {
-            return Err(error::AiError::detail("unsupported_capability", "input roles are user or assistant").to_json());
-        }
-        let timeout = timeout_ms.map(|ms| service::clamp_timeout(std::time::Duration::from_millis(ms.min(600_000))));
-        let result = service.stream(&request_id, &model, &instructions, &input, timeout).await?;
-        Ok(serde_json::to_value(result).unwrap_or_default())
+        crate::developer_switch::run(async {
+            let service = live::service(&app)?;
+            let input: Vec<api::Message> = input.into_iter().map(|m| api::Message { role: m.role, content: m.content }).collect();
+            if input.iter().any(|m| m.role != "user" && m.role != "assistant") {
+                return Err(error::AiError::detail("unsupported_capability", "input roles are user or assistant").to_json());
+            }
+            let timeout = timeout_ms.map(|ms| service::clamp_timeout(std::time::Duration::from_millis(ms.min(600_000))));
+            let binding = config_revision.as_deref().ok_or_else(|| error::AiError::new("consent_required"))?;
+            crate::developer_switch::confirm(&app, Some(&request_id), feature.as_deref().unwrap_or(""), "chatgpt", &model, service.destination()).await.map_err(|e| e.to_json(Some(&request_id)))?;
+            let result = service.stream_bound(&request_id, &model, &instructions, &input, timeout, Some(binding)).await?;
+            Ok(serde_json::to_value(result).unwrap_or_default())
+        }).await
     }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
-        let _ = (app, request_id, model, instructions, input, timeout_ms);
+        let _ = (app, request_id, model, instructions, input, timeout_ms, config_revision, feature);
         Err(unavailable())
     }
 }
@@ -206,6 +228,7 @@ pub async fn chatgpt_stream(app: tauri::AppHandle, request_id: String, model: St
 pub async fn chatgpt_cancel_stream(app: tauri::AppHandle, request_id: String) -> Result<(), String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     {
+        crate::developer_switch::cancel_consent(&request_id);
         live::service(&app)?.cancel_stream(&request_id);
         Ok(())
     }
@@ -220,7 +243,9 @@ pub async fn chatgpt_cancel_stream(app: tauri::AppHandle, request_id: String) ->
 pub async fn chatgpt_switch_account(app: tauri::AppHandle, account_key: String) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     {
-        Ok(live::service(&app)?.switch_account(&account_key).await?)
+        crate::developer_switch::run(async {
+            Ok(live::service(&app)?.switch_account(&account_key).await?)
+        }).await
     }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
@@ -233,8 +258,10 @@ pub async fn chatgpt_switch_account(app: tauri::AppHandle, account_key: String) 
 pub async fn chatgpt_disconnect(app: tauri::AppHandle, account_key: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
     {
-        let (remote_revoked, status) = live::service(&app)?.disconnect(account_key).await?;
-        Ok(json!({ "remoteRevoked": remote_revoked, "status": status }))
+        crate::developer_switch::run(async {
+            let (remote_revoked, status) = live::service(&app)?.disconnect(account_key).await?;
+            Ok(json!({ "remoteRevoked": remote_revoked, "status": status }))
+        }).await
     }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {

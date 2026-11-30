@@ -55,7 +55,7 @@ pub async fn cloud_api_remove_key(app: tauri::AppHandle, id: String) -> Result<V
 #[tauri::command]
 pub async fn cloud_api_list_models(app: tauri::AppHandle, id: String) -> Result<Vec<Value>, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::list_models_command(&app, &id).await.map_err(|e| e.to_json(None));
+    return crate::developer_switch::run(async { imp::list_models_command(&app, &id).await.map_err(|e| e.to_json(None)) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
         let _ = (app, id);
@@ -66,7 +66,7 @@ pub async fn cloud_api_list_models(app: tauri::AppHandle, id: String) -> Result<
 #[tauri::command]
 pub async fn cloud_api_test(app: tauri::AppHandle, id: String, model: String) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::test_command(&app, &id, &model).await.map_err(|e| e.to_json(None));
+    return crate::developer_switch::run(async { imp::test_command(&app, &id, &model).await.map_err(|e| e.to_json(None)) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
         let _ = (app, id, model);
@@ -76,12 +76,12 @@ pub async fn cloud_api_test(app: tauri::AppHandle, id: String, model: String) ->
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn cloud_api_stream(app: tauri::AppHandle, request_id: String, id: String, model: String, instructions: String, input: Vec<Value>, config_revision: Option<String>) -> Result<Value, String> {
+pub async fn cloud_api_stream(app: tauri::AppHandle, request_id: String, id: String, model: String, instructions: String, input: Vec<Value>, config_revision: Option<String>, feature: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::stream_command(&app, &request_id, &id, &model, &instructions, input, config_revision.as_deref()).await.map_err(|e| e.to_json(Some(&request_id)));
+    return crate::developer_switch::run(async { imp::stream_command(&app, &request_id, &id, &model, &instructions, input, config_revision.as_deref(), feature.as_deref().unwrap_or("")).await.map_err(|e| e.to_json(Some(&request_id))) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
-        let _ = (app, request_id, id, model, instructions, input, config_revision);
+        let _ = (app, request_id, id, model, instructions, input, config_revision, feature);
         Err(unavailable())
     }
 }
@@ -89,7 +89,7 @@ pub async fn cloud_api_stream(app: tauri::AppHandle, request_id: String, id: Str
 #[tauri::command]
 pub async fn cloud_api_cancel_stream(request_id: String) -> Result<(), String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    imp::CLOUD_REQUESTS.cancel(&request_id);
+    { crate::developer_switch::cancel_consent(&request_id); imp::CLOUD_REQUESTS.cancel(&request_id); }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     let _ = request_id;
     Ok(())

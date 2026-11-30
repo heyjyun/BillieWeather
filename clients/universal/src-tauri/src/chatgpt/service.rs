@@ -113,7 +113,7 @@ impl Service {
         });
         if let Some(a) = active {
             status["account"] = json!({ "key": a.key, "label": a.label });
-            if let Some(at) = &a.verified_at {
+            if let Some(at) = a.verified_at.as_ref().filter(|_| a.verified_model.is_some() && a.verified_model == inner.index.selected_model) {
                 status["verifiedAt"] = json!(at);
             }
         }
@@ -131,6 +131,8 @@ impl Service {
         }
         status
     }
+
+    pub fn destination(&self) -> &str { &self.settings.endpoints.api_base }
 
     pub fn status(&self) -> Value {
         Self::status_of(&self.inner.lock().unwrap())
@@ -179,8 +181,11 @@ impl Service {
 
     fn save_index(&self, change: impl FnOnce(&mut Index)) -> Result<(), AiError> {
         let mut inner = self.inner.lock().unwrap();
-        change(&mut inner.index);
-        inner.index.save(&self.dir)
+        let mut updated = inner.index.clone();
+        change(&mut updated);
+        updated.save(&self.dir)?;
+        inner.index = updated;
+        Ok(())
     }
 
     // ── sign-in ─────────────────────────────────────────────────────────────────────────────────
@@ -313,7 +318,7 @@ impl Service {
                 return Err(AiError::detail("account_mismatch", "a different ChatGPT account signed in"));
             }
         }
-        let scope = tokens.scope.clone().or_else(|| params.get("scope").cloned()).unwrap_or_default();
+        let scope = tokens.scope.clone().unwrap_or_default();
         let scopes: Vec<String> = scope.split([' ', '+']).filter(|s| !s.is_empty()).map(str::to_owned).collect();
         let plan_usage = scopes.iter().any(|s| s == PLAN_USAGE_SCOPE);
         if !self.still_pending(id) {
@@ -323,6 +328,9 @@ impl Service {
         let host_id = self.inner.lock().unwrap().index.host_id.clone();
         let refresh_lock = self.refresh_lock(&key);
         let _guard = refresh_lock.lock().await;
+        if !self.still_pending(id) {
+            return Err(AiError::new("cancelled"));
+        }
         let credential = Credential {
             email: identity.email.clone(),
             issuer: self.settings.endpoints.issuer.clone(),
@@ -348,6 +356,7 @@ impl Service {
             plan_usage_granted: plan_usage,
             state: if plan_usage { "not_connected".into() } else { state.into() },
             verified_at: None,
+            verified_model: None,
         };
         self.save_index(|index| {
             index.upsert(meta);
@@ -365,20 +374,25 @@ impl Service {
                 if !plan {
                     return Ok(self.transition(Some(&key), "authenticated_no_inference", None));
                 }
-                if !self.settings.verify_after_login {
-                    return Ok(self.transition(Some(&key), "not_connected", None));
-                }
-                // Connected only after a real inference test.
-                let model = match self.list_models().await {
-                    Ok(models) => {
-                        let selected = self.inner.lock().unwrap().index.selected_model.clone();
-                        selected.filter(|m| models.iter().any(|x| &x.id == m)).or_else(|| models.first().map(|m| m.id.clone()))
+                #[cfg(not(test))]
+                return Ok(self.transition(Some(&key), "authenticated_no_inference", None));
+                #[cfg(test)]
+                {
+                    if !self.settings.verify_after_login {
+                        return Ok(self.transition(Some(&key), "authenticated_no_inference", None));
                     }
-                    Err(error) => return Ok(self.settle_error(&key, &error)),
-                };
-                match model {
-                    Some(model) => Ok(self.test(&model).await),
-                    None => Ok(self.transition(Some(&key), "failed", Some(&AiError::detail("not_eligible", "no models are listed for this account")))),
+                    // Connected only after a real inference test.
+                    let model = match self.list_models().await {
+                        Ok(models) => {
+                            let selected = self.inner.lock().unwrap().index.selected_model.clone();
+                            selected.filter(|m| models.iter().any(|x| &x.id == m)).or_else(|| models.first().map(|m| m.id.clone()))
+                        }
+                        Err(error) => return Ok(self.settle_error(&key, &error)),
+                    };
+                    match model {
+                        Some(model) => Ok(self.test(&model).await),
+                        None => Ok(self.transition(Some(&key), "failed", Some(&AiError::detail("not_eligible", "no models are listed for this account")))),
+                    }
                 }
             }
             Err(error) => {
@@ -558,7 +572,12 @@ impl Service {
         if !known && !self.list_models().await?.iter().any(|m| m.id == model) {
             return Err(AiError::detail("unsupported_capability", "this model is not listed for the account"));
         }
-        self.save_index(|index| index.selected_model = Some(model.to_string()))?;
+        self.save_index(|index| {
+            if index.selected_model.as_deref() != Some(model) {
+                for registration in &mut index.accounts { registration.verified_at = None; }
+            }
+            index.selected_model = Some(model.to_string());
+        })?;
         Ok(self.emit_status())
     }
 
@@ -580,6 +599,10 @@ impl Service {
 
     /// Streams one answer. Succeeds only on `response.completed`; deltas go out as chatgpt://delta.
     pub async fn stream(&self, request_id: &str, model: &str, instructions: &str, input: &[Message], timeout: Option<std::time::Duration>) -> Result<StreamResult, AiError> {
+        self.stream_bound(request_id, model, instructions, input, timeout, None).await
+    }
+
+    pub async fn stream_bound(&self, request_id: &str, model: &str, instructions: &str, input: &[Message], timeout: Option<std::time::Duration>, revision: Option<&str>) -> Result<StreamResult, AiError> {
         if !valid_request_id(request_id) {
             return Err(AiError::detail("unknown", "invalid request id"));
         }
@@ -588,6 +611,13 @@ impl Service {
             return Err(AiError::detail("consent_required", crate::ai_privacy::SENSITIVE_DETAIL));
         }
         let key = self.active_key()?;
+        if let Some(expected) = revision {
+            let inner = self.inner.lock().unwrap();
+            let verified = inner.index.account(&key).filter(|a| a.verified_model.as_deref() == Some(model)).and_then(|a| a.verified_at.as_deref());
+            if inner.index.selected_model.as_deref() != Some(model) || !verified.is_some_and(|at| format!("{key}|{model}|{at}") == expected) {
+                return Err(AiError::detail("consent_required", "config_changed"));
+            }
+        }
         if !self.meta(&key).is_some_and(|m| m.plan_usage_granted) {
             return Err(AiError::detail("permission_denied", "plan usage (chatgpt.tokens.use.direct) was not granted"));
         }
@@ -666,13 +696,16 @@ impl Service {
         match self.stream(&request_id, model, SYNTHETIC_INSTRUCTIONS, &input, Some(std::time::Duration::from_secs(60))).await {
             Ok(_) => {
                 let now = crypto::iso8601(now_unix());
-                let _ = self.save_index(|index| {
+                if let Err(error) = self.save_index(|index| {
                     if let Some(meta) = index.account_mut(&key) {
                         meta.verified_at = Some(now.clone());
+                        meta.verified_model = Some(model.to_string());
                         meta.state = "connected".into();
                     }
-                    index.selected_model.get_or_insert_with(|| model.to_string());
-                });
+                    index.selected_model = Some(model.to_string());
+                }) {
+                    return self.settle_error(&key, &error);
+                }
                 self.transition(Some(&key), "connected", None)
             }
             Err(error) => self.settle_error(&key, &error),

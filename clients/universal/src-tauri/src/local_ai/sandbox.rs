@@ -82,6 +82,8 @@ pub struct Grant {
     /// Detection probes only: also exec from the folder the CLI was found in and /usr/bin/env, which
     /// node-based CLIs (`#!/usr/bin/env node`) need. Never for runs.
     pub exec_launcher_dir: bool,
+    /// Local status and catalog commands never need external network access.
+    pub offline: bool,
     /// The HTTPS port (443). The self-check uses its loopback listener's port to prove loopback stays denied.
     pub port: Option<u16>,
 }
@@ -213,6 +215,7 @@ pub fn profile_with(config: &SandboxConfig, program: &Path, grant: &Grant, scrat
     }
     let mach = MACH_SERVICES.iter().map(|m| format!("(global-name \"{m}\")")).collect::<Vec<_>>().join(" ");
     let port = grant.port.unwrap_or(443);
+    let offline_rule = if grant.offline { "(deny network*)" } else { "" };
     Ok(format!(
         "(version 1)\n\
          (deny default)\n\
@@ -236,6 +239,7 @@ pub fn profile_with(config: &SandboxConfig, program: &Path, grant: &Grant, scrat
          (allow system-socket)\n\
          (allow network-outbound (remote tcp \"*:{port}\") (literal \"/private/var/run/mDNSResponder\"))\n\
          (deny network-outbound (remote ip \"localhost:*\"))\n\
+         {offline_rule}\n\
          ; BillieWeather data, Keychain files and personal folders: never, whatever was allowed above\n\
          (deny file-read* file-write*\n  {deny}\n)\n",
         exec = exec.join("\n  "),

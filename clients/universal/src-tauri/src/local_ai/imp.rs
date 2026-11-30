@@ -123,10 +123,12 @@ impl Runtime {
     }
 
     fn openclaw_token(&self) -> Option<String> {
+        if self.settings.get("local", Local::OpenClaw.id())["pendingChange"] == true { return None; }
         self.local.get(Local::OpenClaw.id()).ok().flatten()
     }
 
     fn anthropic_key(&self) -> Option<String> {
+        if self.settings.get("cloud", "anthropic")["pendingChange"] == true { return None; }
         self.cloud.get("anthropic").ok().flatten()
     }
 
@@ -135,15 +137,15 @@ impl Runtime {
         std::env::var_os("CODEX_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| self.sandbox.home.join(".codex"))
     }
 
-    /// Probe confinement for Codex: its own config folder is writable (it keeps logs and its sign-in there).
+    /// Allow the installed CLI to read its own login. Session transcripts, plugins and unrelated configuration stay outside its grant.
     pub fn codex_confine(&self) -> cli::Confine {
-        cli::Confine { config: self.sandbox.clone(), grant: sandbox::Grant { rw: vec![self.codex_home()], ..Default::default() } }
+        cli::Confine { config: self.sandbox.clone(), grant: sandbox::Grant { read_files: vec![self.codex_home().join("auth.json"), self.codex_home().join("models_cache.json")], ..Default::default() } }
     }
 
     /// Probe confinement for Claude Code: its own ~/.claude and ~/.claude.json, read-only.
     pub fn claude_confine(&self) -> cli::Confine {
         let home = &self.sandbox.home;
-        cli::Confine { config: self.sandbox.clone(), grant: sandbox::Grant { read: vec![home.join(".claude")], read_files: vec![home.join(".claude.json")], ..Default::default() } }
+        cli::Confine { config: self.sandbox.clone(), grant: sandbox::Grant { read_files: vec![home.join(".claude.json")], ..Default::default() } }
     }
 
     /// Probe confinement with nothing beyond the basics (`--version`).
@@ -185,6 +187,7 @@ pub async fn detect_all(runtime: &Runtime) -> Vec<LocalProvider> {
     );
     let mut found = vec![a, b, c, d, e, f];
     for (provider, kind) in found.iter_mut().zip(Local::ALL) {
+        if kind == Local::Codex { provider.models = Some(cached_codex_models(&runtime.codex_home())); }
         provider.config_revision = revision(runtime, kind, None).ok();
     }
     found
@@ -200,7 +203,12 @@ pub fn revision(runtime: &Runtime, kind: Local, endpoint: Option<&str>) -> AiRes
             let key = if runtime.anthropic_key().is_some() { "key" } else { "nokey" };
             super::common::revision(&["local", kind.id(), &program("claude"), key, &changed("cloud", "anthropic")])
         }
-        Local::Codex => super::common::revision(&["local", kind.id(), &program("codex")]),
+        Local::Codex => {
+            use std::os::unix::fs::MetadataExt;
+            let identity = std::fs::metadata(runtime.codex_home().join("auth.json"))
+                .map(|m| format!("{}-{}-{}-{}", m.dev(), m.ino(), m.mtime(), m.mtime_nsec())).unwrap_or_default();
+            super::common::revision(&["local", kind.id(), &program("codex"), &identity])
+        }
         Local::OpenClaw => {
             let token = if runtime.openclaw_token().is_some() { "token" } else { "notoken" };
             super::common::revision(&["local", kind.id(), &runtime.base(kind, endpoint)?, token, &changed("local", kind.id())])
@@ -272,7 +280,7 @@ pub async fn detect_claude(program: Option<PathBuf>, has_api_key: bool, sandbox:
     } else if has_api_key {
         ("available", format!("Runs `claude --bare -p` with no tools, using your own Anthropic API key from Cloud APIs. Claude.ai sign-in and plan credentials are never used ({CLAUDE_TERMS}). {SANDBOX_NOTE}"))
     } else {
-        ("detection_only", format!("Anthropic does not permit third-party apps to route requests through Claude subscription credentials ({CLAUDE_TERMS}). Add your Anthropic API key under Cloud APIs to run Claude Code with that key."))
+        ("detection_only", format!("This integration supports Claude Code with your own Anthropic API key. Add that key under Cloud APIs to enable synthetic tests ({CLAUDE_TERMS})."))
     };
     LocalProvider {
         id: "claude_code",
@@ -405,6 +413,23 @@ fn codex_missing_switches(known: &[String]) -> Option<String> {
     (!missing.is_empty()).then(|| missing.join(", "))
 }
 
+fn cached_codex_models(folder: &Path) -> Vec<Model> {
+    use std::io::Read;
+    let mut models = cli_models(Local::Codex);
+    let Ok(mut file) = std::fs::File::open(folder.join("models_cache.json")) else { return models };
+    let mut data = Vec::new();
+    if file.by_ref().take(2_000_001).read_to_end(&mut data).is_err() || data.len() > 2_000_000 { return models; }
+    let Ok(catalog) = serde_json::from_slice::<Value>(&data) else { return models };
+    if let Some(rows) = catalog["models"].as_array() {
+        for row in rows.iter().filter(|row| row["visibility"] == "list").take(200) {
+            let Some(id) = row["slug"].as_str() else { continue };
+            if id.is_empty() || id.len() > 120 || !id.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c)) { continue; }
+            models.push(Model::new(id, id));
+        }
+    }
+    models
+}
+
 fn cli_models(kind: Local) -> Vec<Model> {
     match kind {
         Local::ClaudeCode => vec![Model::new("default", "Claude Code default"), Model::new("sonnet", "Sonnet (latest)"), Model::new("opus", "Opus (latest)"), Model::new("haiku", "Haiku (latest)")],
@@ -416,7 +441,8 @@ fn cli_models(kind: Local) -> Vec<Model> {
 
 pub async fn list(runtime: &Runtime, kind: Local, endpoint: Option<&str>) -> AiResult<Vec<Model>> {
     match kind {
-        Local::ClaudeCode | Local::Codex => Ok(cli_models(kind)),
+        Local::Codex => Ok(cached_codex_models(&runtime.codex_home())),
+        Local::ClaudeCode => Ok(cli_models(kind)),
         _ => {
             let base = runtime.base(kind, endpoint)?;
             let token = if kind == Local::OpenClaw {
@@ -439,7 +465,7 @@ pub async fn stream(runtime: &Runtime, kind: Local, model: &str, instructions: &
     match kind {
         Local::ClaudeCode => {
             let program = runtime.binary("claude").ok_or_else(|| AiError::new("provider_unavailable", "Claude Code is not installed"))?;
-            let key = runtime.anthropic_key().ok_or_else(|| AiError::new("not_eligible", "Claude Code runs here only with your Anthropic API key (Cloud APIs); a Claude.ai sign-in cannot be used by other apps"))?;
+            let key = runtime.anthropic_key().ok_or_else(|| AiError::new("not_eligible", "Claude Code runs here only with your Anthropic API key (Cloud APIs); this connector uses API-key authentication"))?;
             runtime.sandbox_check().await.map_err(|problem| AiError::new("not_eligible", problem))?;
             let scratch = Scratch::new()?;
             let (home, work, tmp) = (scratch.0.join("home"), scratch.0.join("work"), scratch.0.join("tmp"));
@@ -477,6 +503,9 @@ pub async fn stream(runtime: &Runtime, kind: Local, model: &str, instructions: &
         Local::Codex => {
             let program = runtime.binary("codex").ok_or_else(|| AiError::new("provider_unavailable", "Codex CLI is not installed"))?;
             runtime.sandbox_check().await.map_err(|problem| AiError::new("not_eligible", problem))?;
+            if !cached_codex_models(&runtime.codex_home()).iter().any(|entry| entry.id == model) {
+                return Err(AiError::new("unsupported_capability", "model is absent from the installed Codex catalog"));
+            }
             let features = codex_features(&program, &runtime.codex_confine()).await;
             if let Some(missing) = codex_missing_switches(&features) {
                 return Err(AiError::new("not_eligible", format!("this Codex version cannot switch off {missing}")));
@@ -485,17 +514,17 @@ pub async fn stream(runtime: &Runtime, kind: Local, model: &str, instructions: &
             let tmp = scratch.0.join("tmp");
             std::fs::create_dir(&tmp).map_err(|_| AiError::new("unknown", "no scratch folder"))?;
             let home = runtime.sandbox.home.clone();
-            let codex_home = runtime.codex_home();
-            let mut env = vec![
+            let grant = runtime.codex_confine().grant;
+            let codex_home = cli::isolated_codex_home(&scratch.0, &grant)
+                .map_err(|_| AiError::new("not_eligible", "isolated Codex state unavailable"))?;
+            let env = vec![
+                ("CODEX_HOME".to_string(), codex_home.to_string_lossy().into_owned()),
                 ("TMPDIR".to_string(), tmp.to_string_lossy().into_owned()),
                 // TLS trust from the system CA bundle: the sandbox gives no Keychain access.
                 ("SSL_CERT_FILE".to_string(), sandbox::CA_BUNDLE.to_string()),
                 ("CODEX_CA_CERTIFICATE".to_string(), sandbox::CA_BUNDLE.to_string()),
             ];
-            if std::env::var_os("CODEX_HOME").is_some() {
-                env.push(("CODEX_HOME".to_string(), codex_home.to_string_lossy().into_owned()));
-            }
-            let profile = sandbox::profile(&runtime.sandbox, &program, Some(&codex_home), &scratch.0)?;
+            let profile = sandbox::profile_with(&runtime.sandbox, &program, &grant, &scratch.0)?;
             let prompt = if instructions.trim().is_empty() { cli::transcript(messages) } else { format!("<instructions>\n{instructions}\n</instructions>\n\n{}", cli::transcript(messages)) };
             let spec = CliRun { args: cli::codex_args(model, &scratch.0, &features), env, home, cwd: scratch.0.clone(), stdin: prompt, dialect: Dialect::Codex, secret: None, sandbox: Some((runtime.sandbox.clone(), profile)), program };
             let result = cli::run(spec, signal, deadline, on_delta).await;
@@ -544,6 +573,7 @@ pub async fn test(runtime: &Runtime, kind: Local, model: &str, endpoint: Option<
 
 fn runtime(app: &tauri::AppHandle) -> AiResult<Runtime> {
     gate(&tauri::Manager::config(app).identifier)?;
+    if !crate::developer_switch::enabled() { return Err(AiError::code("unavailable_here")); }
     Ok(Runtime::from_env(&Env::from_app(app)?))
 }
 
@@ -558,16 +588,58 @@ pub async fn list_models_command(app: &tauri::AppHandle, id: &str, endpoint: Opt
     Ok(models.iter().map(|m| serde_json::to_value(m).unwrap_or(Value::Null)).collect())
 }
 
+fn recipient(runtime: &Runtime, kind: Local, endpoint: Option<&str>) -> AiResult<String> {
+    match kind {
+        Local::Codex => Ok("OpenAI via Codex CLI (synthetic only)".into()),
+        Local::ClaudeCode => Ok("Anthropic via Claude Code (synthetic only)".into()),
+        _ => runtime.base(kind, endpoint),
+    }
+}
+
 pub async fn test_command(app: &tauri::AppHandle, id: &str, model: &str, endpoint: Option<&str>) -> AiResult<Value> {
     let runtime = runtime(app)?;
-    Ok(test(&runtime, Local::parse(id)?, model, endpoint).await?.to_value())
+    let kind = Local::parse(id)?;
+    let before = revision(&runtime, kind, endpoint)?;
+    crate::developer_switch::confirm(app, None, "connection_test", id, model, &recipient(&runtime, kind, endpoint)?).await?;
+    super::common::check_revision(Some(&before), &revision(&runtime, kind, endpoint)?)?;
+    let result = test(&runtime, kind, model, endpoint).await?;
+    if result.config_revision.as_deref() != Some(&before) {
+        return Err(AiError::new("consent_required", "config_changed"));
+    }
+    runtime.settings.update("local", kind.id(), |entry| {
+        entry.insert("verifiedModel".into(), json!(model));
+        entry.insert("verifiedRevision".into(), json!(before));
+    })?;
+    Ok(result.to_value())
 }
 
 #[allow(clippy::too_many_arguments)]
-pub async fn stream_command(app: &tauri::AppHandle, request_id: &str, id: &str, model: &str, instructions: &str, input: Vec<Value>, endpoint: Option<&str>, config_revision: Option<&str>) -> AiResult<Value> {
+pub async fn stream_command(app: &tauri::AppHandle, request_id: &str, id: &str, model: &str, instructions: &str, input: Vec<Value>, endpoint: Option<&str>, config_revision: Option<&str>, task: Option<&str>, feature: &str) -> AiResult<Value> {
     let runtime = runtime(app)?;
     let kind = Local::parse(id)?;
-    let messages = parse_input(input)?;
+    let (instructions, messages) = if matches!(kind, Local::ClaudeCode | Local::Codex) {
+        if !instructions.is_empty() || !input.is_empty() {
+            return Err(AiError::new("permission_denied", "CLI agents accept the built-in synthetic evaluation only"));
+        }
+        match (task, feature) {
+            (Some("fixture_evaluation"), "learning" | "optimization" | "evaluation") => (
+                "Score three synthetic transactions. Return only JSON with cases [{id,category}] and proposal: keep_rules, review_merchant, or review_transfer.",
+                vec![Message { role: "user".into(), content: "a: coffee purchase -425 cents; b: transfer between own accounts; c: ambiguous merchant. Choices: Food & dining, Transfers, Uncategorized.".into() }]),
+            (Some("fixture_statistics"), "statistics") => (
+                "Interpret the synthetic holdout. Return only JSON with method compare_periods or review_baseline and signal overforecast, underforecast or mixed. Bias is baseline minus actual.",
+                vec![Message { role: "user".into(), content: include_str!("../../../../../packages/finance-core/fixtures/expected/learning-series.json").into() }]),
+            _ => return Err(AiError::new("permission_denied", "unknown synthetic evaluation task")),
+        }
+    } else {
+        (instructions, parse_input(input)?)
+    };
+    let current = revision(&runtime, kind, endpoint)?;
+    super::common::check_revision(config_revision, &current)?;
+    let saved = runtime.settings.get("local", kind.id());
+    if saved["verifiedModel"].as_str() != Some(model) || saved["verifiedRevision"].as_str() != Some(&current) {
+        return Err(AiError::new("consent_required", "config_changed"));
+    }
+    crate::developer_switch::confirm(app, Some(request_id), feature, id, model, &recipient(&runtime, kind, endpoint)?).await?;
     super::common::check_revision(config_revision, &revision(&runtime, kind, endpoint)?)?;
     let registration = LOCAL_REQUESTS.register(request_id)?;
     let emitter = app.clone();
@@ -595,8 +667,14 @@ pub async fn save_token_command(app: &tauri::AppHandle, id: &str, token: &str, e
 pub fn save_token(runtime: &Runtime, token: &str, endpoint: Option<&str>) -> AiResult<()> {
     let token = super::common::validate_secret(token)?;
     let endpoint = endpoint.filter(|e| !e.trim().is_empty()).map(|e| normalize_endpoint(e, true)).transpose()?;
+    runtime.settings.update("local", Local::OpenClaw.id(), |entry| {
+        entry.insert("pendingChange".into(), json!(true));
+        entry.remove("verifiedRevision");
+        entry.insert("changedAt".into(), json!(super::common::change_stamp()));
+    })?;
     runtime.local.set(Local::OpenClaw.id(), &token)?;
     runtime.settings.update("local", Local::OpenClaw.id(), |entry| {
+        entry.remove("pendingChange");
         if let Some(endpoint) = endpoint {
             entry.insert("endpoint".into(), json!(endpoint));
         }

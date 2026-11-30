@@ -24,7 +24,7 @@ function Layer({ tier, data, busy, save, verify }: {
       <label>Model <input required maxLength={120} value={entry.model} onChange={event => set({ ...entry, model: event.target.value })} /></label>
       {limits.map((key, index) => <label key={key}>{labels[index]} <input type="number" min="0" max="2147483647" required value={entry[key]}
         onChange={event => set({ ...entry, [key]: event.target.valueAsNumber })} /></label>)}
-      <label><input type="checkbox" checked={entry.enabled} onChange={event => set({ ...entry, enabled: event.target.checked })} /> Enable this Development override</label>
+      <label><input type="checkbox" checked={entry.enabled} onChange={event => set({ ...entry, enabled: event.target.checked })} /> Enable synthetic testing for this layer</label>
       <button className="bw-button" disabled={!entry.ref}>Save {tier}</button>
       {current?.enabled && data.live_enabled && <button type="button" className="bw-link-button" onClick={() => verify(current)}>Send a live test to {current.model}</button>}
     </fieldset>
@@ -58,12 +58,12 @@ function Settings({ token }: { token: string }) {
   const record = data.records.find(item => item.id === selected);
   const kind = record?.provider ?? provider;
   return <>
-    <p>Backend credentials use encrypted Development storage. The device provider cards use this Mac’s Keychain.</p>
+    <p>These encrypted backend references are for explicit synthetic tests. Product requests use managed routing. The device provider cards use this Mac’s Keychain.</p>
     <form className="bw-form" autoComplete="off" onSubmit={event => {
       event.preventDefault();
       const secret = password.current?.value;
       if (password.current) password.current.value = "";
-      void run(async () => setData(await developmentRegistry(token, "save", { id: selected || undefined, provider: kind, secret, endpoint, monthly_requests: limit })), "Credential saved. Referencing overrides must be enabled again.");
+      void run(async () => setData(await developmentRegistry(token, "save", { id: selected || undefined, provider: kind, secret, endpoint, monthly_requests: limit })), "Credential saved. Referencing layers must be enabled again for testing.");
     }}><fieldset disabled={busy}><legend>Development credential</legend>
       <label>Credential <select value={selected} onChange={event => { const id = Number(event.target.value); select(id); setEndpoint("");
         if (password.current) password.current.value = ""; const item = data.records.find(row => row.id === id); setLimit(item ? data.provider_caps[item.provider] ?? item.monthly_requests : 0); }}>
