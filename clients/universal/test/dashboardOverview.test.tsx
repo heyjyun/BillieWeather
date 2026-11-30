@@ -88,3 +88,27 @@ it("offers no AI Assistant Bar visibility switch in Customize", async () => {
   expect(screen.queryByText(/AI Assistant Bar/)).toBeNull();
   expect(screen.queryAllByRole("checkbox").some((box) => /assistant/i.test(box.closest("label")?.textContent ?? ""))).toBe(false);
 });
+
+it("keeps an unknown cash balance distinct from a confirmed zero in the rendered cards", async () => {
+  const cash = { type: "cash", accountClass: "asset", includeInNetWorth: true, balanceCents: 0 };
+  finance.current = {
+    store: { ledger: { recurringRules: async () => [], budgets: async () => [] } },
+    categoryTree: new CategoryTree([]), transactions: [], statements: [], currency: "USD", ownerKey: "balances",
+    activeDatabaseId: "one", databaseIds: ["one"], openStore: vi.fn(), switchDatabase: vi.fn(),
+    accounts: [
+      { ...cash, id: 1, name: "Unknown", currency: "USD", openingBalanceSource: "unknown" },
+      { ...cash, id: 2, name: "Confirmed zero", currency: "EUR", openingBalanceSource: "user" },
+    ],
+  };
+  const go = vi.fn();
+  const view = render(<I18nProvider initial="en"><Dashboard go={go} /></I18nProvider>);
+  const amounts = () => [...view.container.querySelectorAll(".fo-metric strong")].map(node => node.textContent);
+  await screen.findByText("No spending recorded for this period.");
+  expect(amounts()).toEqual(["—", "—", "—", "—"]);
+  fireEvent.change(screen.getByLabelText("Account"), {target: {value: "2"}});
+  await waitFor(() => expect(amounts()).toEqual(["€0.00", "€0.00", "—", "—"]));
+  fireEvent.change(screen.getByLabelText("Account"), {target: {value: "1"}});
+  await waitFor(() => expect(amounts()).toEqual(["—", "—", "—", "—"]));
+  fireEvent.click(view.container.querySelector("#dashboard-worth button")!);
+  expect(go).toHaveBeenCalledWith("accounts");
+});

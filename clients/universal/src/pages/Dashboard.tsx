@@ -1,4 +1,3 @@
-import { FxPosition } from "../components/FxPosition";
 import { dayPart, personalize } from "../services/greeting";
 import { localToday } from "@billie/finance-core";
 import { useCallback, useEffect, useState } from "react";
@@ -114,7 +113,6 @@ export function Dashboard({
   }
   return (
     <>
-      <FxPosition />
       <Overview
         key={context.owner + ":" + activeDatabaseId}
         focusWidget={focus === "forecast" ? "forecast" : undefined}

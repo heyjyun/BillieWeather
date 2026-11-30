@@ -33,18 +33,25 @@ try {
     await page.goto(origin + "/users/sign_in");
     await page.locator("#user_email").fill(fixture + "@example.invalid");
     await page.locator("#user_password").fill(process.env.OVERVIEW_TEST_PASSWORD);
-    await page.locator("form#new_user input[type=submit]").click();
-    await page.goto(origin + "/app");
+    await page.locator("form#new_user").getByRole("button", {name: "Log in"}).click();
+    const toast = page.locator(".bw-login-toast");
+    await toast.waitFor();
+    assert.deepEqual(await toast.evaluate(el => [getComputedStyle(el).position, getComputedStyle(el).pointerEvents]), ["fixed", "none"]);
+    await toast.waitFor({state: "hidden", timeout: 10000});
+    await page.goto(origin + "/app?locale=en");
     const widget = (id) => page.locator('[data-widget="' + id + '"]');
     await widget("recent").waitFor();
     await page.waitForLoadState("networkidle");
     assert.equal(await page.locator("[data-widget]").count(), 7);
     assert.equal(await page.locator(".fo-metric").count(), 4);
-    assert.equal(await page.locator("#transactions-tabs").count(), 0);
+    assert.equal(await page.locator("#transactions-tabs, [data-fx-position], script[src*='mini-profiler']").count(), 0);
+    assert.deepEqual(await page.locator(".fo-metric").evaluateAll(cards => cards.map(el => el.id)),
+      ["dashboard-worth", "dashboard-available", "dashboard-income", "dashboard-expenses"]);
+    assert.equal(await page.locator("[data-widget]").first().getAttribute("data-widget"), "trend");
     if (fixture === "empty") {
       assert.deepEqual(await page.locator(".fo-metric strong").allTextContents(), ["—", "—", "—", "—"]);
       for (const name of ["Add account", "Add transaction", "Import statement"])
-        assert(await page.getByRole("button", { name, exact: true }).isVisible());
+        assert(await page.locator(".fo-widgets").getByRole("button", { name, exact: true }).isVisible());
       assert.match(await widget("forecast").innerText(), /known cash balance/);
     } else {
       assert.match(await page.locator("#dashboard-worth").innerText(), /33,396/);
@@ -65,6 +72,10 @@ try {
       for (const theme of ["dark", "light"]) {
         await page.locator("[data-theme-menu] summary").click();
         await page.locator('[data-theme-choice="' + theme + '"]').click();
+        if (process.env.OVERVIEW_SCREENSHOT_DIR) {
+          await page.evaluate(() => scrollTo(0, 0));
+          await page.screenshot({path: process.env.OVERVIEW_SCREENSHOT_DIR + "/web-" + theme + ".png"});
+        }
         const ratios = await page.evaluate(() => {
           const lum = (value) => {
             const rgb = value
@@ -146,6 +157,7 @@ try {
       assert.match(await page.locator("table tbody").innerText(), /Studio payroll/);
       assert.doesNotMatch(await page.locator("table tbody").innerText(), /Bookshop|Apartment rent/);
       await page.goto(origin + "/app");
+      await page.getByLabel("Date range", {exact: true}).selectOption("all_time");
       await widget("spending")
         .getByRole("button", { name: /Housing/ })
         .click();
@@ -162,6 +174,7 @@ try {
         assert.equal(await widget("forecast").locator("h2").innerText(), c.forecast);
       }
       await page.goto(origin + "/app");
+      await page.waitForLoadState("networkidle");
       for (const width of [1440, 1024, 768, 390, 360]) {
         await page.setViewportSize({ width, height: 844 });
         await page.waitForFunction(
@@ -169,6 +182,8 @@ try {
             document.documentElement.scrollWidth <= innerWidth &&
             document.querySelector(".fo-dashboard")?.getBoundingClientRect().right <= innerWidth + 1,
         );
+        if (width === 390 && process.env.OVERVIEW_SCREENSHOT_DIR)
+          await page.screenshot({path: process.env.OVERVIEW_SCREENSHOT_DIR + "/web-mobile.png"});
       }
     }
     assert.deepEqual(errors, []);

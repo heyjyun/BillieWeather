@@ -33,3 +33,26 @@ button[data-outcome="error"]:not(:focus-visible) { outline: 1px solid var(--bw-c
 
 .bw-flash.bw-inline-feedback { position: static; padding: 0; border: 0; background: transparent; margin: .35rem 0; }
 .bw-flash.bw-inline-feedback::before { position: static; }
+
+.bw-login-toast {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 50;
+  max-width: calc(100% - 2rem);
+  box-sizing: border-box;
+  padding: .65rem 1rem;
+  border: 1px solid var(--bw-color-positive-border);
+  border-radius: var(--bw-radius-md);
+  background: var(--bw-color-positive-soft);
+  color: var(--bw-color-positive-text);
+  font-size: var(--bw-font-size-sm);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  /* A delayed visibility switch, with no motion even when reduced motion is enabled. */
+  animation: bw-dismiss-toast 0s 5s forwards !important;
+}
+@keyframes bw-dismiss-toast {
+  from { visibility: visible; }
+  to { visibility: hidden; }
+}

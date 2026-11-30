@@ -1,5 +1,6 @@
 // Validate a saved token before opening its book. An already verified book can keep working offline.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import interaction from "../../../../packages/design-tokens/src/interaction.json";
 import { AccountError, fetchAccount, isNetworkFailure, signIn as apiSignIn, signOutOthers as apiSignOutOthers, updateAccount, type Account, type AccountPreferences } from "../services/account";
 import { cacheAccount, clearSession, loadToken, saveToken } from "../services/session";
 import { finishSignOuts, retrySignOuts, revokeToken } from "../services/signOut";
@@ -35,6 +36,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const { locale, setLocale } = useI18n();
   const [status, setStatus] = useState<Status>("loading");
   const [account, setAccount] = useState<Account | null>(null);
+  const [showLoginToast, setShowLoginToast] = useState(false);
   const [offlineReason, setOfflineReason] = useState<"offline" | "unreachable" | null>(null);
   const offline = offlineReason !== null;
   const setOffline = useCallback((value: boolean | "offline" | "unreachable") => {
@@ -57,6 +59,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     token.current = null;
     tokenOwner.current = null;
     await clearSession().catch(() => undefined);
+    setShowLoginToast(false);
     setAccount(null);
     setStatus("signedOut");
   }, []);
@@ -160,7 +163,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const pendingLogin = useRef<Promise<void> | null>(null);
   const signIn = useCallback((email: string, password: string, otp?: string) => {
     if (pendingLogin.current) return pendingLogin.current;
-    pendingLogin.current = authenticate(email, password, otp).finally(() => { pendingLogin.current = null; });
+    pendingLogin.current = authenticate(email, password, otp)
+      .then(() => setShowLoginToast(true))
+      .finally(() => { pendingLogin.current = null; });
     return pendingLogin.current;
   }, [authenticate]);
 
@@ -200,7 +205,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const getToken = useCallback(() => tokenOwner.current !== null && tokenOwner.current === identityOf(account) ? token.current : null, [account]);
   const value = useMemo(() => ({ status, account, offline, offlineReason, reconnecting, reconnect, signIn, signOut, signOutOthers, savePreferences, getToken, expire: forget }),
     [status, account, offline, offlineReason, reconnecting, reconnect, signIn, signOut, signOutOthers, savePreferences, getToken, forget]);
-  return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
+  return <AccountContext.Provider value={value}>
+    {children}
+    {showLoginToast && status === "signedIn" && <div className="bw-login-toast" role="status" onAnimationEnd={() => setShowLoginToast(false)}>
+      {interaction.messages[locale].signedIn}
+    </div>}
+  </AccountContext.Provider>;
 }
 
 export function useAccount(): AccountContextValue {

@@ -19,6 +19,8 @@ class SessionsController < Devise::SessionsController
       if identity && GoogleSignIn.connect_after_password_sign_in!(user: user, identity: identity)
         flash[:notice] = t("billie.auth.google_connected")
       end
+      flash[:login_toast] = flash[:notice] if flash[:notice].present?
+      flash.delete(:notice)
       return render json: {destination: after_sign_in_path_for(user)} if interaction_request?
     end
   end

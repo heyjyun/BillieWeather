@@ -16,7 +16,7 @@ class Account::Oauth::OmniauthCallbacksController < Devise::OmniauthCallbacksCon
     handle_outstanding_invitation
     user.create_default_team unless user.teams.exists?
     user.send_welcome_email if service.created
-    redirect_to after_sign_in_path_for(user), notice: t("billie.auth.google_signed_in")
+    redirect_to after_sign_in_path_for(user), flash: {login_toast: t("billie.auth.google_signed_in")}
   rescue GoogleSignIn::RegionRequired => error
     session[:pending_google_signup] = error.identity
     redirect_to new_google_region_path

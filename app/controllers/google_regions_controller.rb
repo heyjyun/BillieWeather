@@ -28,8 +28,8 @@ class GoogleRegionsController < ApplicationController
     user.create_default_team unless user.teams.exists?
     user.send_welcome_email if service.created
     destination = after_sign_in_path_for(user)
-    notice = service.created ? helpers.personal_message("welcome.notice", user) : t("billie.auth.google_signed_in")
-    redirect_to invitation_confirmation_path || destination, status: :see_other, notice: notice
+    feedback = service.created ? {notice: helpers.personal_message("welcome.notice", user)} : {login_toast: t("billie.auth.google_signed_in")}
+    redirect_to invitation_confirmation_path || destination, status: :see_other, flash: feedback
   rescue GoogleSignIn::LinkRequired => error
     session.delete(:pending_google_signup)
     session[:pending_google_identity] = error.identity

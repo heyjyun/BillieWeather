@@ -32,6 +32,7 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
       get finance_fx_path
       assert_response :success
       assert_includes response.body, "96.00"
+      assert_select "details small", text: /Fixture.*#{@day}/, count: 2
     end
     assert_equal BigDecimal("720"), a.reload.opening_balance
     get client_api_v1_fx_path
@@ -39,7 +40,7 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
     assert_equal "EUR", Finance::Fx::Preferences.new(@user).read[:base_currency]
     assert_equal "USD", @user.reload.finance_profile.currency
     get finance_dashboard_path
-    assert_select "[data-fx-position]"
+    assert_select "[data-fx-position], script[src='/billie-fx.js']", count: 0
     get finance_accounts_path
     assert_select "[data-fx-position]"
   end
