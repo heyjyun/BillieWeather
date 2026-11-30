@@ -1,9 +1,21 @@
 # Select rails or identity with _SERVICE. Each build only publishes its own image.
 steps:
   - name: gcr.io/cloud-builders/docker
-    args: [build, -f, 'ops/cloud-run/${_SERVICE}.Dockerfile', -t, '${_REGISTRY}/${_SERVICE}:${_REVISION}', .]
+    env: [DOCKER_BUILDKIT=1]
+    entrypoint: bash
+    args:
+      - -ec
+      - |
+        cache=()
+        if [[ -n '${_CACHE_IMAGE}' ]]; then
+          cache=(--cache-from '${_CACHE_IMAGE}')
+        fi
+        docker build "$${cache[@]}" --build-arg BUILDKIT_INLINE_CACHE=1 \
+          -f 'ops/cloud-run/${_SERVICE}.Dockerfile' \
+          -t '${_REGISTRY}/${_SERVICE}:${_REVISION}' .
 images: ['${_REGISTRY}/${_SERVICE}:${_REVISION}']
 substitutions:
+  _CACHE_IMAGE: ''
   _REGISTRY: us-east5-docker.pkg.dev/billieweather/billie-images
 options:
   logging: CLOUD_LOGGING_ONLY
