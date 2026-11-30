@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../../support/billie_method_stub"
 
 class Finance::LearningOrchestratorTest < ActiveSupport::TestCase
   O = Finance::LearningOrchestrator
@@ -92,6 +93,27 @@ class Finance::LearningOrchestratorTest < ActiveSupport::TestCase
     assert_empty after[:rules]
     assert_equal 1, @scope.reload.evidence_cursor
     assert_nil @scope.last_successful_learning_at
+  end
+
+  test "rollback revalidates a published monthly observation against current facts" do
+    key = Finance::InsightPatterns::KEYS.first
+    months = [Date.current.beginning_of_month - 2.months, Date.current.beginning_of_month.prev_month]
+    sample = {missing_valuations: 0, monthly: months.map { |month| {month: month, net: -1, expenses: 2} }}
+    evidence = months.map { |month| month.year * 100 + month.month }
+    version = @user.with_lock do
+      original = Finance::Knowledge.record_pattern(@user, key, "active", "evaluation", evidence)
+      Finance::Knowledge.record_pattern(@user, key, "revoked", "correction", evidence)
+      original.version
+    end
+    extend BillieMethodStub
+    stub_method(Finance::Snapshot, :new, Struct.new(:to_h).new(sample)) do
+      sample[:missing_valuations] = 1
+      assert_raises(ArgumentError) { O.rollback(@scope, version, @user) }
+      sample[:missing_valuations] = 0
+      O.rollback(@scope, version, @user)
+    end
+    assert_equal "active", Finance::Knowledge.head(@user, key).state
+    assert_nil @scope.reload.last_successful_learning_at
   end
 
   test "financial erasure removes cooperative state, leases and evidence" do

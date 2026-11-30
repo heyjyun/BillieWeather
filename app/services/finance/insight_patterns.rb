@@ -15,6 +15,27 @@ module Finance
         I18n.t("billie.knowledge.spending_growth", default: "Spending increased between the two months.")
     end
 
+    def matches?(key, left, right)
+      case key
+      when KEYS.first then [left, right].all? { |month| month.fetch(:net).negative? }
+      when KEYS.last then left.fetch(:expenses).positive? && right.fetch(:expenses) > left.fetch(:expenses)
+      else false
+      end
+    end
+
+    # A rollback can restore an observation only while its reviewed evidence is
+    # still current and two complete months continue to support its predicate.
+    def restorable?(user, row)
+      return false unless KEYS.include?(row.match_key) && row.evidence.uniq.size >= 2 && row.expires_at.future?
+      first = Date.current.beginning_of_month
+      snapshot = Snapshot.new(user: user, start_date: first - 2.months, end_date: first.yesterday).to_h
+      return false unless snapshot[:missing_valuations].zero?
+      months = [first - 2.months, first.prev_month].map do |date|
+        snapshot.fetch(:monthly).find { |month| month.fetch(:month).to_date == date }
+      end
+      months.all? && matches?(row.match_key, *months)
+    end
+
     def observe(user, snapshot, proposal:, tier:, usage_event_id: nil)
       return [] unless snapshot[:missing_valuations].to_i.zero?
       latest = Date.current.beginning_of_month.prev_month
@@ -26,8 +47,7 @@ module Finance
       period = latest.year * 100 + latest.month
       KEYS.select do |key|
         row = Knowledge.head(user, key)
-        match = key == KEYS.first ? [left, right].all? { |month| month.fetch(:net).negative? } :
-          left.fetch(:expenses).positive? && right.fetch(:expenses) > left.fetch(:expenses)
+        match = matches?(key, left, right)
         if (!row || row.state == "expired" || row.expires_at.past?) && key == proposal && %w[S2 S3 local_review].include?(tier)
           source = {"S2" => "managed_summary", "S3" => "managed_reasoning", "local_review" => "local_review"}.fetch(tier)
           origin_id = user.ai_usage_events.where(id: usage_event_id, intelligence_layer: tier, status: "ok").pick(:id) if usage_event_id

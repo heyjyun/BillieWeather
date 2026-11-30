@@ -207,8 +207,13 @@ module Finance
         old = previous[current.match_key]
         if old&.state == "active" && old.expires_at.future?
           next if current.state == "active" && current.category_id == old.category_id && current.evidence == old.evidence
-          category = Category.find_by(user_id: user.id, id: old.category_id)
-          raise ArgumentError unless category && usable?(old, tree.node(category.name)) && evidence_valid?(user, old)
+          valid = if old.category_id
+            category = Category.find_by(user_id: user.id, id: old.category_id)
+            category && usable?(old, tree.node(category.name)) && evidence_valid?(user, old)
+          else
+            InsightPatterns.restorable?(user, old)
+          end
+          raise ArgumentError unless valid
           append(user, old.match_key, old.category_id, "active", "rollback", old.evidence, origin_id: old.origin_usage_event_id)
         elsif !%w[revoked expired].include?(current.state)
           append(user, current.match_key, current.category_id, "revoked", "rollback", current.evidence, origin_id: current.origin_usage_event_id)
