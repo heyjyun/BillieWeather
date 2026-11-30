@@ -37,9 +37,29 @@ ChatGPT OAuth is an optional personal experiment. It must not block releases.
 | --- | --- | --- |
 | Where it runs | Rails `Ai::Gateway` (managed providers only) | The Dev app's native layer (Rust) |
 | Credentials | Server credentials/ENV, never sent to clients | macOS Keychain service `<bundle id>.developer-ai.*`, never sent to the WebView, Rails, Neon or logs |
-| Providers | `Ai::ManagedProviders`: OpenAI, Anthropic, Gemini (admin/ENV configured) | ChatGPT OAuth; Claude Code and Codex CLIs; Ollama, MLX, LM Studio; OpenAI, Anthropic, Gemini and custom endpoints with the developer's own keys; OpenClaw |
+| Providers | `Ai::Managed`: OpenAI, Anthropic, Gemini (credentials/ENV configured, §3.1) | ChatGPT OAuth; Claude Code and Codex CLIs; Ollama, MLX, LM Studio; OpenAI, Anthropic, Gemini and custom endpoints with the developer's own keys; OpenClaw |
 | Settings | none user-facing (admin `/supportadmin/ai` only) | device-local switch `billie.devAiConnections.v1`, never synced |
 | Financial context | server tools over the tenant's ledger (existing) | deterministic, minimized summary computed on the device, sent only after consent to the named destination |
+
+### 3.1 Managed provider configuration (`Ai::Managed`)
+
+The encrypted credentials are read first, then ENV.
+
+| Setting | Source |
+| --- | --- |
+| OpenAI | `openai: {api_key, model, reasoning_effort}` or `OPENAI_*` |
+| Anthropic | `anthropic: {api_key, model}` or `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` |
+| Gemini (OpenAI-compatible endpoint) | `gemini: {api_key, model}` or `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| Order | `BILLIE_AI_PROVIDERS="openai,anthropic"` or `ai_managed: {providers: [...]}`. The default is OpenAI only. |
+| Per-task order | `BILLIE_AI_PROVIDERS_<CHAT/INSIGHTS/CATEGORIZE/AGENT>` or `ai_managed: {routing: {chat: [...]}}` |
+| Admin plan routing | `gpt-x`, `anthropic:claude-x` or `gemini:gemini-x` (`/supportadmin/ai`) |
+
+A listed provider with no key and model is skipped. A provider that is not listed is never tried. The
+next provider is tried only when the current one is refused before sending, or fails transiently before
+any output. Consent text names every provider that could receive the request.
+
+`GET /api/client/v1/ai` returns `conversation`, `managed`, `preferences` and `usage`. Older app builds
+still expect `providers` and `connections`, so these are sent as empty arrays.
 
 User-owned `ai_connections` rows and AI preference columns stay in the database for compatibility
 (and for the Python migration), but no request path reads them. The server refuses the old
