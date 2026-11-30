@@ -87,6 +87,36 @@ The targeted Rails database, runtime configuration and FX suites passed 26 tests
 
 ## Production approval and rollback
 
+### Prepare the private Cloud Run candidate
+
+Run the existing `preflight`, `backup`, `rehearse` and `migrate` stages for the approved full commit. They retain the upstream, backup and owner approval requirements. To select the Cloud Run deploy stage, supply a JSON file containing only public origins and numbered Secret Manager references:
+
+```json
+{
+  "rails": {"secret_versions": {
+    "DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1,
+    "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1,
+    "AI_CREDENTIALS_PRIMARY_KEY": 1, "AI_CREDENTIALS_DETERMINISTIC_KEY": 1,
+    "AI_CREDENTIALS_KEY_DERIVATION_SALT": 1, "OPENAI_API_KEY": 1, "OPENAI_MODEL": 1
+  }},
+  "identity": {"secret_versions": {
+    "DATABASE_URL": 1, "TOKEN_HMAC_KEY": 1, "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1
+  }}
+}
+```
+
+`service.py` defines the exact Production secret names. Give each runtime account accessor access to its selected secrets. Use TLS-verified pooled URLs for the two restricted Production roles. The optional `REDIS_URL` lets Rails scale to three instances. With the Redis binding absent, Rails uses process-local cache and Action Cable and is limited to one instance. Production starts with one request-billed minimum instance per service, and Development remains at zero.
+
+```sh
+BILLIE_RELEASE_APPROVAL="$approval_reference" \
+BILLIE_CLOUD_RUN_SETTINGS="$settings_json" \
+BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT="$previous_rails_image_commit" \
+BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT="$previous_identity_image_commit" \
+  ops/release.sh deploy "$release_commit"
+```
+
+The command prepares the immutable digests and checks both private services with the operator's invoker token. For the first cutover, use the direct Cloud Run origins for private verification. Reconcile Production uploads, test authentication and mail, and approve public routing before exposing the candidate. The existing Render services and their routes remain available during this stage.
+
 The owner can inspect the equivalent Production permission configuration without a database connection:
 
 ```sh
@@ -95,7 +125,7 @@ services/identity-api/.venv/bin/python ops/cloud-run/production_plan.py
 
 The generated review transaction pins the Production marker and ends with ROLLBACK. Reconcile the plan with the actual release commit, deployed grants, schema history and backups. Production already has runtime roles from its Render release. Preserve those credentials and existing sessions. Review any future grants with the migrations that introduce their objects.
 
-1. Keep the owner-controlled `ops/release.sh` gates for the approved commit, including preflight, recoverable backup, isolated restore rehearsal, and separately approved Production migrations. The current deploy stage implements Render. A Cloud Run Production deploy and its evidence must be explicitly integrated into that stage and approved before public rollout. The Development deploy command only accepts Development names.
+1. Keep the owner-controlled `ops/release.sh` gates for the approved commit, including preflight, recoverable backup, isolated restore rehearsal, and separately approved Production migrations. The deploy stage defaults to Render and selects the private Cloud Run candidate when `BILLIE_CLOUD_RUN_SETTINGS` is set. The Development deploy command only accepts Development names.
 2. Provision Production-only runtime identities, numbered secrets and durable storage under the approved change. Validate the private candidate, redirects, cookies, CORS, login/logout, verification email, uploads, FX freshness, rate limiting and live AI. Record image digests, original Cloudflare routing, the live Render revision and any writes made during the cutover window. A vendor-owned `.onrender.com` origin cannot be repointed through Cloudflare DNS.
 3. The owner separately approves Production routing, domain changes, presentation minimum instances, Stable build/install and final acceptance. If one warm Rails instance is approved, set the service-level minimum to one for the presentation window and restore zero afterwards.
 4. Before cutover, rollback consists of continuing to use Render. After an approved routing change, pause affected writes if consistency is uncertain. Restore the recorded Cloudflare origin/routing or the previously approved client endpoint. Confirm Render `/up` returns 200, the account API returns 401 without a token, and Identity, shared Redis, session revocation and uploads still work. Preserve new files and reconcile any writes. For a schema-compatible Cloud Run revision, the owner can instead restore its traffic allocation by the recorded revision name.

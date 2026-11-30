@@ -73,6 +73,7 @@ build_image() {
       fi
       cache_image="$registry/$service@$base_digest"
       gcloud builds submit "$object" --region="$region" --project="$project" \
+        --gcs-source-staging-dir="${object%/*}/source" \
         --config="$workdir/cloudbuild.yaml" \
         --substitutions="_SERVICE=$service,_REVISION=$revision,_CACHE_IMAGE=$cache_image" >&2
     fi
