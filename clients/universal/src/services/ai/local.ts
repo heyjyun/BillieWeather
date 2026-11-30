@@ -14,12 +14,9 @@ import { isTauri } from "../platform";
 
 export type LocalProviderId = NativeLocalProvider["id"];
 
-/** OpenClaw Gateway token commands (native, not yet in contract.ts LOCAL_AI_COMMANDS). The token goes
+/** OpenClaw Gateway token commands (contract.ts LOCAL_AI_COMMANDS). The token goes
  *  straight to the Keychain; it is never returned. */
-export const LOCAL_AI_TOKEN_COMMANDS = {
-  saveToken: "local_ai_save_token",     // ({ id: "openclaw", token, endpoint? }) -> NativeLocalProvider
-  removeToken: "local_ai_remove_token", // ({ id: "openclaw" }) -> NativeLocalProvider
-} as const;
+export const LOCAL_AI_TOKEN_COMMANDS = { saveToken: LOCAL_AI_COMMANDS.saveToken, removeToken: LOCAL_AI_COMMANDS.removeToken } as const;
 
 export const LOCAL_PROVIDER_META: Record<LocalProviderId, { kind: AiProviderKind; section: AiSectionId; destination: AiDataDestination }> = {
   // The CLIs send prompts to their vendor's cloud, not to this Mac.
