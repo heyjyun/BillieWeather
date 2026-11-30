@@ -10,11 +10,12 @@
 import { isModuleEnabled, legacyTarget, sectionDefinition, sectionsFor, settingsCategory, isSettingsCategory, type ModuleDefinition, type SettingsCategoryId } from "@billie/shared-types";
 import type { ReactNode } from "react";
 import type { Page, TransactionIntent } from "../App";
+import { DEVELOPER_AI } from "../services/ai/contract";
 import { AccountSection, AppearanceSection, RulesSection, SessionsSection } from "./accountSections";
-import { AiLanguageSection, AiPrivacySection, DataDeletionSection, InterfaceLanguageSection, ModuleSettingsGroup, OfficialAiSection, OptionalFeaturesSection, ReportLanguageSection } from "./centerSections";
+import { AiLanguageSection, AiPrivacySection, DataDeletionSection, InterfaceLanguageSection, ModuleSettingsGroup, OfficialAiSection, ReportLanguageSection } from "./centerSections";
 import { CurrencySection } from "./CurrencySection";
 import { DataSection, DatabaseSection, SyncSection } from "./dataSections";
-import { AutomationSection, FeatureLibrarySection } from "./featureSections";
+import { AutomationSection, DeveloperAiSettings, FeatureLibrarySection } from "./featureSections";
 import { SidebarCustomizationSection } from "./SidebarCustomization";
 
 export type Go = (page: Page, part?: string | null, filter?: undefined, intent?: TransactionIntent) => void;
@@ -37,7 +38,9 @@ export interface SectionRenderer {
 /** How the app renders each section id of the shared registry (surface "app"). */
 export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
   feature_library: { render: (props) => <FeatureLibrarySection {...props} /> },
-  optional_features: { render: (props) => <OptionalFeaturesSection {...props} /> },
+  // Retired: AI Connections is no longer an account-wide optional feature (ai-architecture-v2.md §2). Public
+  // builds show nothing for it; the Mac Dev App adds its own device-local switch (DEVELOPER_SECTION).
+  optional_features: { render: () => null },
   official_ai: { render: () => <OfficialAiSection /> },
   sidebar: { render: (props) => <SidebarCustomizationSection {...props} /> },
   automation: { needsShell: true, render: (props) => <AutomationSection {...props} /> },
@@ -57,16 +60,24 @@ export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
   report_language: { render: () => <ReportLanguageSection /> },
 };
 
+/** Section ids the app still renders (as nothing) while the shared registry lists them. */
+export const RETIRED_SECTIONS: readonly string[] = ["optional_features"];
+
+/** BillieWeather Mac Dev App only, not in the shared registry: shown at the end of Features & Sidebar. */
+export const DEVELOPER_SECTION = { id: "developer_ai", category: "features" as SettingsCategoryId, render: (props: SectionProps) => <DeveloperAiSettings {...props} /> };
+
 export interface VisibleSection { id: string; render: SectionRenderer["render"] }
 
 /** The sections of one tab in registry order, without those that need the shell when there is none. */
 export function visibleSections(category: SettingsCategoryId, hasShell: boolean): VisibleSection[] {
-  return sectionsFor(category, "app").flatMap((id) => {
+  const sections = sectionsFor(category, "app").flatMap((id) => {
     const renderer = SECTION_RENDERERS[id];
     const module = sectionDefinition(id)?.module;
-    if (!renderer || (renderer.needsShell && !hasShell) || (module && !isModuleEnabled(module, "app"))) return [];
+    if (!renderer || RETIRED_SECTIONS.includes(id) || (renderer.needsShell && !hasShell) || (module && !isModuleEnabled(module, "app"))) return [];
     return [{ id, render: renderer.render }];
   });
+  if (DEVELOPER_AI && category === DEVELOPER_SECTION.category) sections.push({ id: DEVELOPER_SECTION.id, render: DEVELOPER_SECTION.render });
+  return sections;
 }
 
 // Settings parts used before the seven tabs (the old areas), so existing go("settings", part) calls still land well.

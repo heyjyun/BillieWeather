@@ -1,11 +1,10 @@
 // Settings Center sections that are new with the seven tabs (packages/shared-types/schema/settings-registry.json):
-// Features & Sidebar › Optional features and Feature settings, Language (interface, AI responses,
+// Features & Sidebar › BillieWeather AI and Feature settings, Language (interface, AI responses,
 // reports) and Privacy & Permissions (AI data access, deleting data). What the app cannot change itself
 // is shown with its state and a link to the website page that changes it, never as a dead control.
-import { localized, moduleById, optionalFeature, type ModuleId } from "@billie/shared-types";
+import { moduleById, type ModuleId } from "@billie/shared-types";
 import { useEffect, useMemo, useState } from "react";
 import { useAccount } from "../hooks/useAccount";
-import { useAiFeature } from "../hooks/useAiFeature";
 import { useModules } from "../hooks/useModules";
 import { LanguageSelect, LOCALES, useI18n } from "../i18n";
 import { websiteUrl } from "../services/account";
@@ -29,52 +28,12 @@ export function useAiStatus(load: typeof fetchAiStatus = fetchAiStatus): AiStatu
   return token ? (loaded?.session === session ? loaded.status : undefined) : null;
 }
 
-/** Features & Sidebar › Optional features: AI Connections. Saved to the account at once. */
-export function OptionalFeaturesSection({ shell }: SectionProps) {
-  const { m, locale } = useI18n();
-  const x = m.settingsHub.center.optional;
-  const feature = optionalFeature("ai_connections");
-  const ai = useAiFeature();
-  const [message, setMessage] = useState<string | null>(null);
-  const name = localized(feature.label, locale);
-  const locked = ai.status === "offline" || ai.status === "unsupported" || ai.status === "saving" || ai.status === "loading";
-  async function toggle() {
-    setMessage(x.saving);
-    const saved = await ai.setEnabled(!ai.enabled);
-    setMessage(saved ? x.saved : null);
-  }
-  const note = ai.status === "stale" ? x.stale : ai.status === "failed" ? x.failed : ai.status === "offline" ? x.offline : ai.status === "unsupported" ? x.unsupported : null;
-  return (
-    <section className="bw-panel" id="settings-optional-features" aria-labelledby="settings-optional-features-heading" data-optional-features>
-      <h2 id="settings-optional-features-heading">{x.title}</h2>
-      <ul className="bw-settings-capabilities">
-        <li data-optional-feature="ai_connections" data-enabled={ai.enabled}>
-          <div>
-            <strong id="feature-ai_connections-name">{name}</strong>
-            <p className="bw-caption" id="feature-ai_connections-desc">{localized(feature.description, locale)}</p>
-            <p className="bw-caption" id="feature-ai_connections-help">{ai.enabled ? x.helpOn : x.helpOff}</p>
-          </div>
-          <div className="bw-db-actions">
-            {ai.enabled && shell && <button type="button" className="bw-link-button" onClick={() => shell.go("ai-connections")}>{x.open}</button>}
-            <button type="button" className={`bw-switch${ai.enabled ? " is-on" : ""}`} role="switch" aria-checked={ai.enabled} disabled={locked}
-              aria-labelledby="feature-ai_connections-name" aria-describedby="feature-ai_connections-desc feature-ai_connections-help" onClick={() => void toggle()}>
-              <span className="bw-switch-track" aria-hidden="true"><span className="bw-switch-thumb" /></span>
-            </button>
-          </div>
-        </li>
-      </ul>
-      <p role="status" aria-live="polite" className={note ? "bw-caption" : "bw-sr-status"} data-feature-status={ai.status}>{note ?? message}</p>
-    </section>
-  );
-}
-
-/** Features & Sidebar › BillieWeather AI: the official hosted AI, available whether or not AI Connections is on. */
+/** Features & Sidebar › BillieWeather AI: the managed AI every build uses. Nothing to configure. */
 export function OfficialAiSection({ load = fetchAiStatus }: { load?: typeof fetchAiStatus }) {
   const { m, locale } = useI18n();
   const x = m.settingsHub.ai;
   const c = m.settingsHub.center.official;
   const status = useAiStatus(load);
-  const ai = useAiFeature();
   return (
     <section className="bw-panel" id="settings-official-ai" aria-labelledby="settings-official-ai-heading" data-official-ai>
       <h2 id="settings-official-ai-heading">{x.managed}</h2>
@@ -84,7 +43,7 @@ export function OfficialAiSection({ load = fetchAiStatus }: { load?: typeof fetc
         <p className="bw-caption">{status.managed.configured ? x.ready : x.notConfigured} · {x.plan.replace("{plan}", status.managed.plan_name)}</p>
         <p className="bw-caption">{x.usage.replace("{requests}", String(status.usage.requests)).replace("{tokens}", String(status.usage.tokens))}</p>
       </>}
-      <button type="button" className="bw-link-button" onClick={() => openExternal(ai.enabled ? websiteUrl("/app/ai-connections", locale) + "#settings-ai-usage" : websiteUrl("/app/settings/features", locale) + "#settings-official-ai")}>{c.manage} <span aria-hidden="true">↗</span></button>
+      <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/app/settings/features", locale) + "#settings-official-ai")}>{c.manage} <span aria-hidden="true">↗</span></button>
     </section>
   );
 }

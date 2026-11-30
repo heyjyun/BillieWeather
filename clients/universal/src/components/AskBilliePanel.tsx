@@ -1,10 +1,15 @@
 import { AsyncButton, StatusIndicator, useInteractionCopy } from "./Interaction";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAccount } from "../hooks/useAccount";
 import { useI18n } from "../i18n";
 import { askWebsiteLedger, type ChatAnswer, type ChatMessage } from "../services/aiConversation";
 import { fetchAiStatus, type AiStatus } from "../services/aiStatus";
 import { openExternal } from "../services/session";
+import { DEVELOPER_AI } from "../services/ai/contract";
+
+// Mac Dev App only: a tested, consented device route answers instead of the server. Public builds never
+// load this module (DEVELOPER_AI is false at build time), so they always use the server route below.
+const DeviceAsk = DEVELOPER_AI ? lazy(() => import("./ai/DeviceAsk")) : null;
 
 type Connection = NonNullable<AiStatus["conversation"]>;
 
@@ -13,10 +18,13 @@ export function AskBilliePanel() {
   const { m } = useI18n();
   const text = m.modules.assistant.chat;
   const token = offline ? null : getToken?.();
+  const server = token ? <Conversation key={account?.ownerId || account?.email} token={token} /> : <p className="bw-caption">{text.offline}</p>;
   return <section className="bw-panel" aria-labelledby="ask-website-ledger">
     <h2 id="ask-website-ledger">{text.title}</h2>
     <p>{text.scope}</p>
-    {token ? <Conversation key={account?.ownerId || account?.email} token={token} /> : <p className="bw-caption">{text.offline}</p>}
+    {DeviceAsk
+      ? <Suspense fallback={null}><DeviceAsk server={server} /></Suspense>
+      : server}
   </section>;
 }
 

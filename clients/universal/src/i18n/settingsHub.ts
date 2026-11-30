@@ -60,7 +60,7 @@ export const settingsHubEn = {
     budgets: { body: "Monthly and yearly budget amounts.", action: "Manage budgets" },
     recurring: { body: "Recurring entries post on schedule, even when Recurring & Bills is not in your sidebar.", action: "Manage schedules" },
   },
-  ai: { title: "Connected AI Accounts", intro: "AI is optional. Connections, preferences and plans are managed on the website; this app shows their status. AI keys are never stored in this app.", managed: "BillieWeather AI", plan: "Plan: {plan}", notConfigured: "Not set up on the server", ready: "Configured on the server", none: "No AI accounts connected.", usage: "This month: {requests} AI requests, {tokens} tokens.", localOnly: "Local-only mode is on: nothing is sent to cloud AI.", unavailable: "Not available", experimental: "Experimental", manage: "Manage on the website", offline: "AI status is shown when you are signed in and online.", status: { unverified: "Not tested", active: "Connected", error: "Problem", revoked: "Revoked" } },
+  ai: { managed: "BillieWeather AI", plan: "Plan: {plan}", notConfigured: "Not set up on the server", ready: "Configured on the server", usage: "This month: {requests} AI requests, {tokens} tokens.", offline: "AI status is shown when you are signed in and online." },
 };
 
 export type SettingsHubMessages = typeof settingsHubEn;
@@ -122,7 +122,7 @@ export const settingsHubZhCN: SettingsHubMessages = {
     budgets: { body: "每月和每年的预算金额。", action: "管理预算" },
     recurring: { body: "即使周期性交易未显示在侧边栏，周期记账也会按计划入账。", action: "管理计划" },
   },
-  ai: { title: "已连接的 AI 账户", intro: "AI 是可选的。连接、偏好和方案在网站上管理，此应用只显示其状态。AI 密钥从不保存在此应用中。", managed: "BillieWeather AI", plan: "方案：{plan}", notConfigured: "服务器尚未设置", ready: "服务器已配置", none: "尚未连接 AI 账户。", usage: "本月：{requests} 次 AI 请求，{tokens} 个 token。", localOnly: "已开启仅本地模式：不会向云端 AI 发送任何数据。", unavailable: "不可用", experimental: "实验性", manage: "在网站上管理", offline: "登录并联网后显示 AI 状态。", status: { unverified: "未测试", active: "已连接", error: "有问题", revoked: "已撤销" } },
+  ai: { managed: "BillieWeather AI", plan: "方案：{plan}", notConfigured: "服务器尚未设置", ready: "服务器已配置", usage: "本月：{requests} 次 AI 请求，{tokens} 个 token。", offline: "登录并联网后显示 AI 状态。" },
 };
 
 export const settingsHubZhTW: SettingsHubMessages = {
@@ -182,7 +182,7 @@ export const settingsHubZhTW: SettingsHubMessages = {
     budgets: { body: "每月和每年的預算金額。", action: "管理預算" },
     recurring: { body: "即使週期性交易未顯示在側邊欄，週期記帳也會依排程入帳。", action: "管理排程" },
   },
-  ai: { title: "已連結的 AI 帳戶", intro: "AI 是選用的。連結、偏好和方案在網站上管理，此應用程式只顯示其狀態。AI 金鑰從不儲存在此應用程式中。", managed: "BillieWeather AI", plan: "方案：{plan}", notConfigured: "伺服器尚未設定", ready: "伺服器已設定", none: "尚未連結 AI 帳戶。", usage: "本月：{requests} 次 AI 請求，{tokens} 個 token。", localOnly: "已開啟僅限本機模式：不會向雲端 AI 傳送任何資料。", unavailable: "無法使用", experimental: "實驗性", manage: "在網站上管理", offline: "登入並連線後顯示 AI 狀態。", status: { unverified: "未測試", active: "已連結", error: "有問題", revoked: "已撤銷" } },
+  ai: { managed: "BillieWeather AI", plan: "方案：{plan}", notConfigured: "伺服器尚未設定", ready: "伺服器已設定", usage: "本月：{requests} 次 AI 請求，{tokens} 個 token。", offline: "登入並連線後顯示 AI 狀態。" },
 };
 
 export const settingsHubJa: SettingsHubMessages = {
@@ -242,7 +242,7 @@ export const settingsHubJa: SettingsHubMessages = {
     budgets: { body: "月ごと・年ごとの予算額。", action: "予算を管理" },
     recurring: { body: "定期・請求がサイドバーになくても、定期的な取引は予定どおり記録されます。", action: "予定を管理" },
   },
-  ai: { title: "接続済みの AI アカウント", intro: "AI は任意です。接続・設定・プランはウェブサイトで管理し、このアプリには状態だけが表示されます。AI キーがこのアプリに保存されることはありません。", managed: "BillieWeather AI", plan: "プラン：{plan}", notConfigured: "サーバーで未設定", ready: "サーバーで設定済み", none: "接続された AI アカウントはありません。", usage: "今月：AI リクエスト {requests} 件、{tokens} トークン。", localOnly: "ローカル専用モードがオンです。クラウド AI には何も送信されません。", unavailable: "利用不可", experimental: "試験的", manage: "ウェブサイトで管理", offline: "サインインしてオンラインのときに AI の状態が表示されます。", status: { unverified: "未テスト", active: "接続済み", error: "問題あり", revoked: "取り消し済み" } },
+  ai: { managed: "BillieWeather AI", plan: "プラン：{plan}", notConfigured: "サーバーで未設定", ready: "サーバーで設定済み", usage: "今月：AI リクエスト {requests} 件、{tokens} トークン。", offline: "サインインしてオンラインのときに AI の状態が表示されます。" },
 };
 
 export const settingsHubKo: SettingsHubMessages = {
@@ -302,7 +302,7 @@ export const settingsHubKo: SettingsHubMessages = {
     budgets: { body: "월별 및 연별 예산 금액.", action: "예산 관리" },
     recurring: { body: "반복 및 청구서가 사이드바에 없어도 반복 거래는 일정대로 기록됩니다.", action: "일정 관리" },
   },
-  ai: { title: "연결된 AI 계정", intro: "AI는 선택 사항입니다. 연결, 환경설정, 요금제는 웹사이트에서 관리하며 이 앱은 상태만 보여 줍니다. AI 키는 이 앱에 저장되지 않습니다.", managed: "BillieWeather AI", plan: "요금제: {plan}", notConfigured: "서버에 설정되지 않음", ready: "서버에 설정됨", none: "연결된 AI 계정이 없습니다.", usage: "이번 달: AI 요청 {requests}건, 토큰 {tokens}개.", localOnly: "로컬 전용 모드가 켜져 있습니다. 클라우드 AI로 아무것도 전송되지 않습니다.", unavailable: "사용할 수 없음", experimental: "실험적", manage: "웹사이트에서 관리", offline: "로그인하고 온라인일 때 AI 상태가 표시됩니다.", status: { unverified: "테스트 안 됨", active: "연결됨", error: "문제 있음", revoked: "취소됨" } },
+  ai: { managed: "BillieWeather AI", plan: "요금제: {plan}", notConfigured: "서버에 설정되지 않음", ready: "서버에 설정됨", usage: "이번 달: AI 요청 {requests}건, 토큰 {tokens}개.", offline: "로그인하고 온라인일 때 AI 상태가 표시됩니다." },
 };
 
 export const settingsHubEs: SettingsHubMessages = {
@@ -362,5 +362,5 @@ export const settingsHubEs: SettingsHubMessages = {
     budgets: { body: "Importes de presupuesto mensuales y anuales.", action: "Gestionar presupuestos" },
     recurring: { body: "Los movimientos recurrentes se registran según lo previsto, aunque Recurrentes y facturas no esté en tu barra lateral.", action: "Gestionar calendarios" },
   },
-  ai: { title: "Cuentas de IA conectadas", intro: "La IA es opcional. Las conexiones, preferencias y planes se gestionan en el sitio web; esta app muestra su estado. Las claves de IA nunca se guardan en esta app.", managed: "BillieWeather AI", plan: "Plan: {plan}", notConfigured: "No configurado en el servidor", ready: "Configurado en el servidor", none: "No hay cuentas de IA conectadas.", usage: "Este mes: {requests} solicitudes de IA, {tokens} tokens.", localOnly: "El modo solo local está activado: no se envía nada a la IA en la nube.", unavailable: "No disponible", experimental: "Experimental", manage: "Gestionar en el sitio web", offline: "El estado de la IA se muestra cuando inicias sesión y estás en línea.", status: { unverified: "Sin probar", active: "Conectada", error: "Problema", revoked: "Revocada" } },
+  ai: { managed: "BillieWeather AI", plan: "Plan: {plan}", notConfigured: "No configurado en el servidor", ready: "Configurado en el servidor", usage: "Este mes: {requests} solicitudes de IA, {tokens} tokens.", offline: "El estado de la IA se muestra cuando inicias sesión y estás en línea." },
 };

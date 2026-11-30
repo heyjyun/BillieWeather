@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 // The Settings Center in the apps: every registry section has a renderer, tabs are a keyboard tablist,
-// old Settings parts land on their new tab, and the AI Connections switch provider (cache, offline, stale).
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// old Settings parts land on their new tab. The app no longer uses the server AI Connections switch
+// (hooks/useAiFeature.tsx); the Mac Dev App's device-local switch is tested in aiDevConnections.test.tsx.
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SETTINGS_CATEGORIES, SETTINGS_SECTION_DEFINITIONS } from "@billie/shared-types";
 import { I18nProvider } from "../src/i18n";
-import { categoryForPart, SECTION_RENDERERS } from "../src/settings/registry";
-import { AiFeatureProvider, aiFeatureCacheKey, useAiFeature } from "../src/hooks/useAiFeature";
-import type { AiStatus } from "../src/services/aiStatus";
+import { categoryForPart, RETIRED_SECTIONS, SECTION_RENDERERS, visibleSections } from "../src/settings/registry";
 
 vi.mock("../src/hooks/useFinance", () => ({ useFinance: () => ({ rules: [], statements: [], transactions: [], store: {}, refresh: vi.fn(), persistent: false }) }));
 vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: null, offline: true, getToken: () => null, savePreferences: vi.fn(), signOut: vi.fn(), signOutOthers: vi.fn() }) }));
@@ -14,9 +13,15 @@ vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: null, 
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe("Settings Center registry in the app", () => {
-  it("renders every app section of the shared registry and nothing else", () => {
+  it("renders every app section of the shared registry and nothing else but retired ids", () => {
     const appSections = SETTINGS_SECTION_DEFINITIONS.filter((section) => section.surfaces.includes("app")).map((section) => section.id).sort();
-    expect(Object.keys(SECTION_RENDERERS).sort()).toEqual(appSections);
+    for (const id of appSections) expect(SECTION_RENDERERS[id], id).toBeDefined();
+    expect(Object.keys(SECTION_RENDERERS).filter((id) => !appSections.includes(id)).every((id) => RETIRED_SECTIONS.includes(id))).toBe(true);
+  });
+
+  it("a public build renders nothing for the retired AI Connections switch and adds no developer section", () => {
+    expect(visibleSections("features", true).map((section) => section.id)).not.toContain("optional_features");
+    expect(visibleSections("features", true).map((section) => section.id)).not.toContain("developer_ai");
   });
 
   it("sends old Settings parts to their new tab", () => {
@@ -61,56 +66,5 @@ describe("Settings Center registry in the app", () => {
     expect(screen.getByRole("tab", { selected: true }).textContent).toBe("Privacy & Permissions");
     fireEvent.click(screen.getByRole("tab", { name: "Language" }));
     expect(go).toHaveBeenCalledWith("settings", "language");
-  });
-});
-
-const status = (feature: AiStatus["feature"]): AiStatus => ({
-  managed: { configured: true, plan_name: "Free" }, providers: [], connections: [], feature, usage: { tokens: 0, requests: 0 },
-  preferences: { local_only: false, managed_ai_enabled: true, allow_cloud: true, agent_read_only: false, response_locale: null },
-});
-
-function Probe() {
-  const ai = useAiFeature();
-  return <><output data-testid="state">{`${ai.enabled}:${ai.status}`}</output><button type="button" onClick={() => void ai.setEnabled(!ai.enabled)}>flip</button></>;
-}
-
-describe("AI Connections switch provider", () => {
-  it("reads the account's switch, caches it for offline, and writes with the revision it saw", async () => {
-    const load = vi.fn(async () => status({ enabled: false, explicit: false, revision: 0, changedAt: null }));
-    const write = vi.fn(async () => ({ ok: true as const, feature: { enabled: true, explicit: true, revision: 1, changedAt: "2026-11-29T21:00:00.000Z" } }));
-    render(<AiFeatureProvider accountId="acct" getToken={() => "tok"} offline={false} load={load} write={write}><Probe /></AiFeatureProvider>);
-    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("false:ready"));
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "flip" })); });
-    expect(write).toHaveBeenCalledWith("tok", true, 0);
-    expect(screen.getByTestId("state").textContent).toBe("true:ready");
-    expect(JSON.parse(localStorage.getItem(aiFeatureCacheKey("acct"))!)).toMatchObject({ enabled: true, revision: 1 });
-    expect(localStorage.getItem(aiFeatureCacheKey("acct"))).not.toMatch(/tok|key|secret/i);
-  });
-
-  it("offline, shows the last known state and refuses to change it", async () => {
-    localStorage.setItem(aiFeatureCacheKey("acct"), JSON.stringify({ enabled: true, explicit: true, revision: 3, changedAt: null }));
-    const write = vi.fn();
-    render(<AiFeatureProvider accountId="acct" getToken={() => "tok"} offline load={vi.fn()} write={write}><Probe /></AiFeatureProvider>);
-    expect(screen.getByTestId("state").textContent).toBe("true:offline");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "flip" })); });
-    expect(write).not.toHaveBeenCalled();
-    expect(screen.getByTestId("state").textContent).toBe("true:offline");
-  });
-
-  it("a stale write shows the newer state from the server; an older answer never replaces a newer one", async () => {
-    const load = vi.fn().mockResolvedValueOnce(status({ enabled: false, explicit: true, revision: 4, changedAt: null }))
-      .mockResolvedValue(status({ enabled: false, explicit: true, revision: 2, changedAt: null }));
-    const write = vi.fn(async () => ({ ok: false as const, reason: "stale" as const, feature: { enabled: true, explicit: true, revision: 6, changedAt: null } }));
-    render(<AiFeatureProvider accountId="acct" getToken={() => "tok"} offline={false} load={load} write={write}><Probe /></AiFeatureProvider>);
-    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("false:ready"));
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "flip" })); });
-    expect(screen.getByTestId("state").textContent).toBe("true:stale");
-    await act(async () => { window.dispatchEvent(new Event("focus")); });
-    expect(screen.getByTestId("state").textContent.startsWith("true")).toBe(true);
-  });
-
-  it("an older website without the switch is reported, not guessed", async () => {
-    render(<AiFeatureProvider accountId="acct" getToken={() => "tok"} offline={false} load={vi.fn(async () => status(null))}><Probe /></AiFeatureProvider>);
-    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("false:unsupported"));
   });
 });

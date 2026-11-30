@@ -1,5 +1,8 @@
-// Settings › Features & Sidebar: the Feature Library and the AI & automation links.
+// Settings › Features & Sidebar: the Feature Library, the AI & automation links and, in BillieWeather
+// Mac Dev App only, the device-local AI Connections switch.
 import { MODULES } from "@billie/shared-types";
+import { lazy, Suspense } from "react";
+import { DEVELOPER_AI } from "../services/ai/contract";
 import { useI18n } from "../i18n";
 import { FeatureManager } from "../pages/FeatureLibrary";
 import type { SectionProps } from "./registry";
@@ -24,4 +27,13 @@ export function AutomationSection({ shell }: SectionProps) {
       </ul>
     </section>
   );
+}
+
+// Public builds never load it: DEVELOPER_AI is false at build time there.
+const DeveloperAiSection = DEVELOPER_AI ? lazy(() => import("../components/ai/DeveloperAiSection")) : null;
+
+/** Mac Dev App only: the device-local AI Connections switch (never synced). Renders nothing elsewhere. */
+export function DeveloperAiSettings({ shell }: SectionProps) {
+  if (!DeveloperAiSection) return null;
+  return <Suspense fallback={null}><DeveloperAiSection openPage={shell ? () => shell.go("ai-connections") : undefined} /></Suspense>;
 }
