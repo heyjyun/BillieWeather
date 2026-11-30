@@ -92,27 +92,48 @@ pub struct Confine {
     pub grant: super::sandbox::Grant,
 }
 
+/// Give Codex a fresh writable state directory. Only its installed authentication
+/// and model catalog can be read through individually sandboxed, read-only links.
+pub fn isolated_codex_home(scratch: &Path, grant: &super::sandbox::Grant) -> std::io::Result<PathBuf> {
+    let dir = scratch.join("codex-state");
+    std::fs::create_dir(&dir)?;
+    for path in &grant.read_files {
+        if let Some(name) = path.file_name().filter(|name| *name == "auth.json" || *name == "models_cache.json") {
+            if path.is_file() {
+                std::os::unix::fs::symlink(path, dir.join(name))?;
+            }
+        }
+    }
+    Ok(dir)
+}
+
 /// Runs `program args` with stdin closed, under its own deny-default sandbox profile, in an empty
 /// scratch folder, and returns (success, stdout+stderr), or None on timeout or spawn failure. Used for
 /// `--version` and status commands only.
 pub async fn probe(program: &Path, args: &[&str], timeout: Duration, confine: &Confine) -> Option<(bool, String)> {
     let home = home()?;
     let scratch = Scratch::new().ok()?;
-    let grant = super::sandbox::Grant { exec_launcher_dir: true, ..confine.grant.clone() };
+    let grant = super::sandbox::Grant { exec_launcher_dir: true, offline: true, ..confine.grant.clone() };
     let profile = super::sandbox::profile_with(&confine.config, program, &grant, &scratch.0).ok()?;
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
     let (launcher, wrapped) = super::sandbox::wrap(&confine.config, &profile, program, &args);
     let mut cmd = command_as(&launcher, program, &home, &scratch.0);
     cmd.args(wrapped).env("TMPDIR", &scratch.0).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    if let Some(codex_home) = std::env::var_os("CODEX_HOME") {
-        cmd.env("CODEX_HOME", codex_home);
+    if program.file_name().is_some_and(|name| name == "codex") {
+        cmd.env("CODEX_HOME", isolated_codex_home(&scratch.0, &grant).ok()?);
     }
-    let child = cmd.spawn().ok()?;
-    let output = tokio::time::timeout(timeout, child.wait_with_output()).await.ok()?.ok()?;
-    let mut text = String::from_utf8_lossy(&output.stdout[..output.stdout.len().min(64 * 1024)]).into_owned();
-    text.push('\n');
-    text.push_str(&String::from_utf8_lossy(&output.stderr[..output.stderr.len().min(16 * 1024)]));
-    Some((output.status.success(), text))
+    let mut child = cmd.kill_on_drop(true).spawn().ok()?;
+    let mut stdout = child.stdout.take()?.take(65_537);
+    let mut stderr = child.stderr.take()?.take(16_385);
+    tokio::time::timeout(timeout, async {
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        tokio::try_join!(stdout.read_to_end(&mut out), stderr.read_to_end(&mut err)).ok()?;
+        if out.len() > 65_536 || err.len() > 16_384 { return None; }
+        let status = child.wait().await.ok()?;
+        out.push(b'\n');
+        out.extend(err);
+        Some((status.success(), String::from_utf8_lossy(&out).into_owned()))
+    }).await.ok()?
 }
 
 /// `2.1.332 (Claude Code)` → `2.1.332`; `codex-cli 0.172.0` → `0.172.0`; `OpenClaw 2026.11.12 (d8f98b6)` → `2026.11.12`.

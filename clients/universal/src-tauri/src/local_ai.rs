@@ -43,7 +43,7 @@ pub(crate) fn unavailable() -> String {
 #[tauri::command]
 pub async fn local_ai_detect(app: tauri::AppHandle) -> Result<Vec<Value>, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::detect_command(&app).await.map_err(|e| e.to_json(None));
+    return crate::developer_switch::run(async { imp::detect_command(&app).await.map_err(|e| e.to_json(None)) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
         let _ = app;
@@ -54,7 +54,7 @@ pub async fn local_ai_detect(app: tauri::AppHandle) -> Result<Vec<Value>, String
 #[tauri::command]
 pub async fn local_ai_list_models(app: tauri::AppHandle, id: String, endpoint: Option<String>) -> Result<Vec<Value>, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::list_models_command(&app, &id, endpoint.as_deref()).await.map_err(|e| e.to_json(None));
+    return crate::developer_switch::run(async { imp::list_models_command(&app, &id, endpoint.as_deref()).await.map_err(|e| e.to_json(None)) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
         let _ = (app, id, endpoint);
@@ -65,7 +65,7 @@ pub async fn local_ai_list_models(app: tauri::AppHandle, id: String, endpoint: O
 #[tauri::command]
 pub async fn local_ai_test(app: tauri::AppHandle, id: String, model: String, endpoint: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::test_command(&app, &id, &model, endpoint.as_deref()).await.map_err(|e| e.to_json(None));
+    return crate::developer_switch::run(async { imp::test_command(&app, &id, &model, endpoint.as_deref()).await.map_err(|e| e.to_json(None)) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
         let _ = (app, id, model, endpoint);
@@ -75,12 +75,12 @@ pub async fn local_ai_test(app: tauri::AppHandle, id: String, model: String, end
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn local_ai_stream(app: tauri::AppHandle, request_id: String, id: String, model: String, instructions: String, input: Vec<Value>, endpoint: Option<String>, config_revision: Option<String>) -> Result<Value, String> {
+pub async fn local_ai_stream(app: tauri::AppHandle, request_id: String, id: String, model: String, instructions: String, input: Vec<Value>, endpoint: Option<String>, config_revision: Option<String>, task: Option<String>, feature: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::stream_command(&app, &request_id, &id, &model, &instructions, input, endpoint.as_deref(), config_revision.as_deref()).await.map_err(|e| e.to_json(Some(&request_id)));
+    return crate::developer_switch::run(async { imp::stream_command(&app, &request_id, &id, &model, &instructions, input, endpoint.as_deref(), config_revision.as_deref(), task.as_deref(), feature.as_deref().unwrap_or("")).await.map_err(|e| e.to_json(Some(&request_id))) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
-        let _ = (app, request_id, id, model, instructions, input, endpoint, config_revision);
+        let _ = (app, request_id, id, model, instructions, input, endpoint, config_revision, task, feature);
         Err(unavailable())
     }
 }
@@ -88,7 +88,7 @@ pub async fn local_ai_stream(app: tauri::AppHandle, request_id: String, id: Stri
 #[tauri::command]
 pub async fn local_ai_cancel_stream(request_id: String) -> Result<(), String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    imp::LOCAL_REQUESTS.cancel(&request_id);
+    { crate::developer_switch::cancel_consent(&request_id); imp::LOCAL_REQUESTS.cancel(&request_id); }
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     let _ = request_id;
     Ok(())
@@ -99,7 +99,7 @@ pub async fn local_ai_cancel_stream(request_id: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn local_ai_save_token(app: tauri::AppHandle, id: String, token: String, endpoint: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::save_token_command(&app, &id, &token, endpoint.as_deref()).await.map_err(|e| e.to_json(None));
+    return crate::developer_switch::run(async { imp::save_token_command(&app, &id, &token, endpoint.as_deref()).await.map_err(|e| e.to_json(None)) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
         let _ = (app, id, token, endpoint);
@@ -111,7 +111,7 @@ pub async fn local_ai_save_token(app: tauri::AppHandle, id: String, token: Strin
 #[tauri::command]
 pub async fn local_ai_remove_token(app: tauri::AppHandle, id: String) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::remove_token_command(&app, &id).await.map_err(|e| e.to_json(None));
+    return crate::developer_switch::run(async { imp::remove_token_command(&app, &id).await.map_err(|e| e.to_json(None)) }).await;
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
         let _ = (app, id);

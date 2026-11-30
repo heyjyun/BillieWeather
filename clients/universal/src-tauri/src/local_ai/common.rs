@@ -804,8 +804,8 @@ pub fn change_stamp() -> String {
 /// A stream bound to a consented configuration is refused once that configuration changed.
 pub fn check_revision(expected: Option<&str>, current: &str) -> AiResult<()> {
     match expected {
-        Some(expected) if expected != current => Err(AiError::new("consent_required", "config_changed")),
-        _ => Ok(()),
+        Some(expected) if expected == current => Ok(()),
+        _ => Err(AiError::new("consent_required", "config_changed")),
     }
 }
 

@@ -978,7 +978,7 @@ fn revisions_follow_the_saved_configuration() {
     assert_ne!(claude, imp::revision(&runtime, Local::ClaudeCode, None).unwrap());
     assert!(!std::fs::read_to_string(dir.join("developer-ai.json")).unwrap().contains("gateway-token"));
     assert_eq!(check_revision(Some(&saved), &removed).unwrap_err(), AiError::new("consent_required", "config_changed"));
-    assert!(check_revision(Some(&removed), &removed).is_ok() && check_revision(None, &removed).is_ok());
+    assert!(check_revision(Some(&removed), &removed).is_ok() && check_revision(None, &removed).is_err());
     std::fs::remove_dir_all(dir).unwrap();
 }
 

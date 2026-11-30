@@ -213,6 +213,21 @@ async fn keys_never_leave_the_secret_store() {
     std::fs::remove_dir_all(folder).unwrap();
 }
 
+#[tokio::test]
+async fn incomplete_credential_rotation_blocks_every_outbound_request() {
+    let server = serve(|_| Reply::json(200, json!({}))).await;
+    let folder = dir("incomplete-rotation");
+    let rt = runtime(&server.base, &folder);
+    rt.save_key(Cloud::Custom, KEY, Some(&server.base)).unwrap();
+    rt.settings.update("cloud", "openai_compatible", |entry| {
+        entry.insert("pendingChange".into(), json!(true));
+    }).unwrap();
+    assert!(rt.list_models(Cloud::Custom).await.is_err());
+    assert!(rt.stream(Cloud::Custom, "fixture", "", &user("hello"), never(), Duration::from_secs(1), &|_| {}).await.is_err());
+    assert!(server.recorded().is_empty());
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
 #[test]
 fn keys_and_endpoints_are_validated() {
     let folder = dir("validate");

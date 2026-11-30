@@ -456,7 +456,7 @@ fn temp_dir() -> PathBuf {
 }
 
 fn settings(mock: &Mock) -> Settings {
-    Settings { endpoints: mock.endpoints(), login_timeout: Duration::from_secs(5), refresh_backoff: vec![Duration::from_millis(5)], ..Settings::default() }
+    Settings { verify_after_login: true, endpoints: mock.endpoints(), login_timeout: Duration::from_secs(5), refresh_backoff: vec![Duration::from_millis(5)], ..Settings::default() }
 }
 
 impl Rig {

@@ -1,6 +1,8 @@
 // Developer-only AI Connections: refuse sensitive prompts before they leave the Mac (Dev app only).
 #[cfg(all(feature = "developer-ai", target_os = "macos"))]
 pub(crate) mod ai_privacy;
+#[cfg(all(feature = "developer-ai", target_os = "macos"))]
+mod developer_switch;
 #[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
 mod chatgpt;
 #[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
@@ -111,6 +113,8 @@ pub fn run() {
             // supported:false) is registered, so a Stable binary carries none of these command names
             // (ops/release-build.sh scans for them, scripts/developer-ai-scan.mjs).
             chatgpt::chatgpt_status,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
+            developer_switch::developer_ai_set_enabled,
             #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_begin_login,
             #[cfg(all(feature = "developer-ai", target_os = "macos"))]

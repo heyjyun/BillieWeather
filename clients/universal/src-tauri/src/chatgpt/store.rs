@@ -138,6 +138,8 @@ pub struct AccountMeta {
     /// The last settled AiConnectionState of this account.
     pub state: String,
     pub verified_at: Option<String>,
+    #[serde(default)]
+    pub verified_model: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

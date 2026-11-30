@@ -10,6 +10,9 @@ use serde_json::{json, Value};
 use std::time::Duration;
 use tokio::sync::watch;
 
+// Snapshot the endpoint and its credential together. A rotation may happen during
+// transport, but can never redirect an already authorized payload to a new host.
+static CONFIG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub static CLOUD_REQUESTS: Requests = Requests::new();
 pub const DELTA_EVENT: &str = "cloud_api://delta";
 pub const ANTHROPIC_VERSION: &str = "2023-06-01";
@@ -110,6 +113,9 @@ impl CloudRuntime {
     }
 
     fn key(&self, kind: Cloud) -> AiResult<String> {
+        if self.saved(kind)["pendingChange"] == true {
+            return Err(AiError::new("consent_required", "incomplete credential change"));
+        }
         self.secrets.get(kind.id())?.ok_or_else(|| AiError::new("reauthorization_required", "no API key is saved for this provider"))
     }
 
@@ -117,7 +123,7 @@ impl CloudRuntime {
         let has_key = self.secrets.get(kind.id()).ok().flatten().is_some();
         let saved = self.saved(kind);
         let text = |name: &str| saved.get(name).and_then(Value::as_str).map(str::to_string);
-        let verified_at = text("verifiedAt").filter(|_| has_key);
+        let verified_at = text("verifiedAt").filter(|_| has_key && saved["pendingChange"] != true);
         let error_code = text("errorCode").filter(|_| has_key && verified_at.is_none());
         let state = if !has_key {
             "not_connected"
@@ -155,11 +161,18 @@ impl CloudRuntime {
             _ if endpoint.is_some() => return Err(AiError::new("unsupported_capability", "this provider's endpoint is fixed")),
             _ => None,
         };
+        let _guard = CONFIG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        self.settings.update("cloud", kind.id(), |entry| {
+            entry.insert("pendingChange".into(), json!(true));
+            entry.remove("verifiedAt");
+            entry.insert("changedAt".into(), json!(crate::local_ai::common::change_stamp()));
+        })?;
         self.secrets.set(kind.id(), &key)?;
         self.settings.update("cloud", kind.id(), |entry| {
             for name in ["verifiedAt", "model", "errorCode", "detail"] {
                 entry.remove(name);
             }
+            entry.remove("pendingChange");
             if let Some(endpoint) = endpoint {
                 entry.insert("endpoint".into(), json!(endpoint));
             }
@@ -169,6 +182,7 @@ impl CloudRuntime {
     }
 
     pub fn remove_key(&self, kind: Cloud) -> AiResult<CloudProvider> {
+        let _guard = CONFIG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         self.secrets.delete(kind.id())?;
         self.settings.update("cloud", kind.id(), |entry| {
             for name in ["verifiedAt", "model", "errorCode", "detail"] {
@@ -193,8 +207,10 @@ impl CloudRuntime {
     }
 
     pub async fn list_models(&self, kind: Cloud) -> AiResult<Vec<Model>> {
-        let key = self.key(kind)?;
-        let base = self.request_base(kind)?;
+        let (key, base) = {
+            let _guard = CONFIG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            (self.key(kind)?, self.request_base(kind)?)
+        };
         let local = self.is_local(&base);
         let client = http_client(local)?;
         let request = match kind {
@@ -223,13 +239,24 @@ impl CloudRuntime {
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[cfg(test)]
     pub async fn stream(&self, kind: Cloud, model: &str, instructions: &str, messages: &[Message], signal: watch::Receiver<bool>, deadline: Duration, on_delta: DeltaSink<'_>) -> AiResult<StreamResult> {
+        self.stream_bound(kind, model, instructions, messages, signal, deadline, on_delta, None).await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn stream_bound(&self, kind: Cloud, model: &str, instructions: &str, messages: &[Message], signal: watch::Receiver<bool>, deadline: Duration, on_delta: DeltaSink<'_>, revision: Option<&str>) -> AiResult<StreamResult> {
         if model.trim().is_empty() {
             return Err(AiError::new("unsupported_capability", "choose a model first"));
         }
         crate::local_ai::common::refuse_sensitive(instructions, messages)?;
-        let key = self.key(kind)?;
-        let base = self.request_base(kind)?;
+        let (key, base) = {
+            let _guard = CONFIG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(expected) = revision {
+                crate::local_ai::common::check_revision(Some(expected), &self.describe(kind).config_revision)?;
+            }
+            (self.key(kind)?, self.request_base(kind)?)
+        };
         let local = self.is_local(&base);
         let client = http_client(local)?;
         let work = async {
@@ -243,11 +270,19 @@ impl CloudRuntime {
     }
 
     /// Real minimal inference with a synthetic prompt; the outcome is remembered (non-secret).
+    #[cfg(test)]
     pub async fn test(&self, kind: Cloud, model: &str) -> AiResult<CloudProvider> {
+        let before = self.describe(kind).config_revision;
+        self.test_bound(kind, model, &before).await
+    }
+
+    async fn test_bound(&self, kind: Cloud, model: &str, before: &str) -> AiResult<CloudProvider> {
         let (_keep, signal) = watch::channel(false);
-        let outcome = self.stream(kind, model, TEST_INSTRUCTIONS, &test_messages(), signal, TEST_TIMEOUT, &|_| {}).await.and_then(|r| {
+        let outcome = self.stream_bound(kind, model, TEST_INSTRUCTIONS, &test_messages(), signal, TEST_TIMEOUT, &|_| {}, Some(before)).await.and_then(|r| {
             if r.text.trim().is_empty() { Err(AiError::new("invalid_response", "the test answer was empty")) } else { Ok(r) }
         });
+        let _guard = CONFIG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::local_ai::common::check_revision(Some(before), &self.describe(kind).config_revision)?;
         let model = model.to_string();
         match &outcome {
             Ok(_) => self.settings.update("cloud", kind.id(), |entry| {
@@ -410,6 +445,7 @@ fn anthropic_error(value: &Value, key: &str) -> AiError {
 
 fn runtime(app: &tauri::AppHandle) -> AiResult<CloudRuntime> {
     gate(&tauri::Manager::config(app).identifier)?;
+    if !crate::developer_switch::enabled() { return Err(AiError::new("unavailable_here", "AI Connections is off")); }
     Ok(CloudRuntime::from_env(&Env::from_app(app)?))
 }
 
@@ -442,13 +478,25 @@ pub async fn list_models_command(app: &tauri::AppHandle, id: &str) -> AiResult<V
 
 pub async fn test_command(app: &tauri::AppHandle, id: &str, model: &str) -> AiResult<Value> {
     let runtime = runtime(app)?;
-    runtime.test(Cloud::parse(id)?, model).await.map(value)
+    let kind = Cloud::parse(id)?;
+    let base = runtime.base(kind)?;
+    let before = runtime.describe(kind).config_revision;
+    crate::developer_switch::confirm(app, None, "connection_test", id, model, &base).await?;
+    crate::local_ai::common::check_revision(Some(&before), &runtime.describe(kind).config_revision)?;
+    runtime.test_bound(kind, model, &before).await.map(value)
 }
 
-pub async fn stream_command(app: &tauri::AppHandle, request_id: &str, id: &str, model: &str, instructions: &str, input: Vec<Value>, config_revision: Option<&str>) -> AiResult<Value> {
+pub async fn stream_command(app: &tauri::AppHandle, request_id: &str, id: &str, model: &str, instructions: &str, input: Vec<Value>, config_revision: Option<&str>, feature: &str) -> AiResult<Value> {
     let runtime = runtime(app)?;
     let kind = Cloud::parse(id)?;
     let messages = parse_input(input)?;
+    crate::local_ai::common::check_revision(config_revision, &runtime.describe(kind).config_revision)?;
+    let saved = runtime.saved(kind);
+    if saved["verifiedAt"].as_str().is_none() || saved["model"].as_str() != Some(model) {
+        return Err(AiError::new("consent_required", "model requires verification"));
+    }
+    let base = runtime.base(kind)?;
+    crate::developer_switch::confirm(app, Some(request_id), feature, id, model, &base).await?;
     crate::local_ai::common::check_revision(config_revision, &runtime.describe(kind).config_revision)?;
     let registration = CLOUD_REQUESTS.register(request_id)?;
     let emitter = app.clone();
@@ -457,7 +505,7 @@ pub async fn stream_command(app: &tauri::AppHandle, request_id: &str, id: &str, 
         use tauri::Emitter;
         let _ = emitter.emit(DELTA_EVENT, json!({ "requestId": rid, "delta": delta }));
     };
-    let mut result = runtime.stream(kind, model, instructions, &messages, registration.signal(), STREAM_TIMEOUT, &sink).await?;
+    let mut result = runtime.stream_bound(kind, model, instructions, &messages, registration.signal(), STREAM_TIMEOUT, &sink, config_revision).await?;
     drop(registration);
     result.request_id = Some(request_id.to_string());
     Ok(serde_json::to_value(result).unwrap_or(Value::Null))
