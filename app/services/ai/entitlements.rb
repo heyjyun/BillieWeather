@@ -15,8 +15,8 @@ module Ai
     def check!(user, target, now: Time.current, proposed: nil)
       subscription = Subscription.for(user)
       plan = subscription.effective_plan(now: now)
-      raise Error, :blocked_by_policy unless plan.active && plan.allows_model?(target.model)
-      if Rails.env.production? && (!plan.monthly_cost_cap_micros || !ModelPrice.exists?(provider: "openai", model: target.model, active: true, managed: true))
+      raise Error, :blocked_by_policy unless plan.active && plan.allows_model?(target.model, provider: target.processor)
+      if Rails.env.production? && (!plan.monthly_cost_cap_micros || !ModelPrice.exists?(provider: target.processor, model: target.model, active: true, managed: true))
         raise Error, :blocked_by_policy
       end
       events = user.ai_usage_events.where(route: "managed").chargeable

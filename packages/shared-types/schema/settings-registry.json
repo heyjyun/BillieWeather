@@ -1,5 +1,5 @@
 {
-  "$comment": "The Settings Center's single source of truth, read by the website (app/models/finance/settings_registry.rb) and the apps (packages/shared-types/src/settings.ts). Both replay packages/shared-types/fixtures/settings-registry-cases.json. CATEGORIES are the seven permanent top-level tabs, in order; adding one needs product-owner approval. SECTIONS place every setting in exactly one category, per surface ('web' = Rails website, 'app' = universal client on macOS/Windows/iOS/Android). SCOPE says where a value lives: account (one value per BillieWeather account, synchronized through the server), ledger (inside one ledger/database), device (this browser or this installed app only, never synchronized), session (this sign-in only), environment (fixed per deployment, never user-editable), navigation (holds no value: links to the page that does it). SYNC says how a value moves: server (the server is authoritative; writes carry an expected revision and a stale write is refused), revisioned (per-item revision with offline queue and conflict review, as module preferences), last_write (plain update, last writer wins), ledger (travels with the ledger's data), none. ANCHOR (optional) keeps a section's historical element id; otherwise it is settings-<id with dashes>. SENSITIVE sections need explicit confirmation or re-authentication. OPTIONAL_FEATURES are switches in Features & Sidebar; they are never Settings tabs. LEGACY_ANCHORS maps every Settings anchor used before 2026-11-29 to its new home, so old links and bookmarks still land on the right tab.",
+  "$comment": "The Settings Center's single source of truth, read by the website (app/models/finance/settings_registry.rb) and the apps (packages/shared-types/src/settings.ts). Both replay packages/shared-types/fixtures/settings-registry-cases.json. CATEGORIES are the seven permanent top-level tabs, in order; adding one needs product-owner approval. SECTIONS place every setting in exactly one category, per surface ('web' = Rails website, 'app' = universal client on macOS/Windows/iOS/Android). SCOPE says where a value lives: account (one value per BillieWeather account, synchronized through the server), ledger (inside one ledger/database), device (this browser or this installed app only, never synchronized), session (this sign-in only), environment (fixed per deployment, never user-editable), navigation (holds no value: links to the page that does it). SYNC says how a value moves: server (the server is authoritative; writes carry an expected revision and a stale write is refused), revisioned (per-item revision with offline queue and conflict review, as module preferences), last_write (plain update, last writer wins), ledger (travels with the ledger's data), none. ANCHOR (optional) keeps a section's historical element id; otherwise it is settings-<id with dashes>. SENSITIVE sections need explicit confirmation or re-authentication. There are no optional features: developer-only features of the Mac Dev App (docs/architecture/ai-architecture-v2.md §2) live only in its developer build, never in this registry, which every public surface bundles. LEGACY_ANCHORS maps every Settings anchor used before 2026-11-29 to its new home, so old links and bookmarks still land on the right tab.",
   "version": 1,
   "surfaces": ["web", "app"],
   "scopes": ["account", "ledger", "device", "session", "environment", "navigation"],
@@ -18,7 +18,6 @@
   ],
   "sections": [
     { "id": "feature_library", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "revisioned", "sensitive": false },
-    { "id": "optional_features", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
     { "id": "official_ai", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
     { "id": "sidebar", "category": "features", "surfaces": ["web", "app"], "scope": "account", "sync": "revisioned", "sensitive": false },
     { "id": "automation", "category": "features", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false },
@@ -47,24 +46,6 @@
     { "id": "ai_language", "category": "language", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
     { "id": "report_language", "category": "language", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false }
   ],
-  "optional_features": [
-    {
-      "id": "ai_connections",
-      "default_enabled": false,
-      "scope": "account",
-      "sync": "server",
-      "never_disables": ["ai_assistant"],
-      "sidebar": { "icon": "plug", "destination": { "web": "finance_ai_connections", "app": "ai-connections" } },
-      "label": { "en": "AI Connections", "zh-CN": "AI 连接", "zh-TW": "AI 連線", "ja": "AI 接続", "ko": "AI 연결", "es": "Conexiones de IA" },
-      "description": { "en": "Enable custom AI connections.", "zh-CN": "启用自定义 AI 连接功能。", "zh-TW": "啟用自訂 AI 連線功能。", "ja": "カスタム AI 接続を有効にします。", "ko": "사용자 지정 AI 연결을 사용합니다.", "es": "Activa las conexiones de IA personalizadas." }
-    }
-  ],
-  "ai_connection_groups": [
-    { "id": "official", "families": ["managed"], "label": { "en": "Official Hosted AI", "zh-CN": "官方托管 AI", "zh-TW": "官方託管 AI", "ja": "公式ホスト AI", "ko": "공식 호스팅 AI", "es": "IA oficial alojada" } },
-    { "id": "local_agents", "families": ["agent", "subscription"], "label": { "en": "Local CLI Agents", "zh-CN": "本地 CLI 智能体", "zh-TW": "本機 CLI 代理", "ja": "ローカル CLI エージェント", "ko": "로컬 CLI 에이전트", "es": "Agentes CLI locales" } },
-    { "id": "local_models", "families": ["local"], "label": { "en": "Local AI Models", "zh-CN": "本地 AI 模型", "zh-TW": "本機 AI 模型", "ja": "ローカル AI モデル", "ko": "로컬 AI 모델", "es": "Modelos de IA locales" } },
-    { "id": "cloud_api", "families": ["api_key"], "label": { "en": "Cloud API Providers", "zh-CN": "云端 API 提供商", "zh-TW": "雲端 API 供應商", "ja": "クラウド API プロバイダー", "ko": "클라우드 API 제공업체", "es": "Proveedores de API en la nube" } }
-  ],
   "legacy_anchors": {
     "settings-index": { "category": "features" },
     "settings-feature-library": { "category": "features" },
@@ -72,9 +53,9 @@
     "settings-sidebar": { "category": "features" },
     "settings-automation": { "category": "features" },
     "settings-modules-heading": { "category": "features" },
-    "settings-ai-accounts": { "feature": "ai_connections" },
-    "settings-ai-preferences": { "feature": "ai_connections" },
-    "settings-ai-usage": { "feature": "ai_connections" },
+    "settings-ai-accounts": { "category": "features" },
+    "settings-ai-preferences": { "category": "features" },
+    "settings-ai-usage": { "category": "features" },
     "settings-ai-privacy": { "category": "privacy" },
     "settings-ai-capabilities": { "category": "privacy" },
     "settings-rules": { "category": "transactions" },

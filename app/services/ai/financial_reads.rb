@@ -149,7 +149,8 @@ module Ai
     end
 
     def settings(_arguments)
-      Preference.for(@user).slice(:local_only, :allow_cloud, :managed_ai_enabled, :agent_read_only, :monthly_token_limit, :monthly_spend_limit_micros)
+      preference = Preference.for(@user)
+      preference.slice(:agent_read_only, :monthly_token_limit, :monthly_spend_limit_micros).merge("managed_ai_enabled" => preference.managed_ai_allowed?)
     end
 
     def memory(_arguments)

@@ -1,18 +1,15 @@
-<%# Privacy & Permissions › AI data access and agent permissions. Separate from AI Connections: connecting a provider never grants access by itself. %>
+<%# Privacy & Permissions › whether BillieWeather AI may be used, and what Ask Billie may do. %>
 <% pref = Ai::Preference.for(current_user) %>
 <section class="bw-panel" id="settings-ai-privacy" aria-labelledby="settings-ai-privacy-heading">
   <h2 id="settings-ai-privacy-heading"><%= t("billie.ai.settings.privacy_title") %></h2>
   <ul class="bw-caption">
     <li><%= t("billie.ai.settings.privacy_minimized") %></li>
-    <li><%= t("billie.ai.settings.privacy_credentials") %></li>
-    <li><%= t("billie.ai.settings.privacy_local") %></li>
+    <li><%= t("billie.ai.settings.privacy_managed") %></li>
   </ul>
   <%= form_with scope: :ai_preference, url: finance_ai_settings_preferences_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
     <%= form.hidden_field :section, value: "privacy", id: nil %>
     <label class="bw-checkbox-inline"><%= form.check_box :agent_read_only, {checked: pref.agent_read_only, id: "ai-agent-read-only"}, "1", "0" %><span><%= t("billie.ai.settings.agent_read_only") %></span></label>
-    <label class="bw-checkbox-inline"><%= form.check_box :managed_ai_enabled, {checked: pref.managed_ai_enabled, id: "ai-managed-enabled"}, "1", "0" %><span><%= t("billie.ai.settings.allow_managed") %></span></label>
-    <label class="bw-checkbox-inline"><%= form.check_box :allow_cloud, {checked: pref.allow_cloud, id: "ai-allow-cloud"}, "1", "0" %><span><%= t("billie.ai.settings.allow_cloud") %></span></label>
-    <label class="bw-checkbox-inline"><%= form.check_box :local_only, {checked: pref.local_only, id: "ai-local-only"}, "1", "0" %><span><%= t("billie.ai.settings.local_only") %></span></label>
+    <label class="bw-checkbox-inline"><%= form.check_box :managed_ai_enabled, {checked: pref.managed_ai_allowed?, id: "ai-managed-enabled"}, "1", "0" %><span><%= t("billie.ai.settings.allow_managed") %></span></label>
     <%= form.submit t("billie.ai.settings.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-dark" %>
   <% end %>
 </section>

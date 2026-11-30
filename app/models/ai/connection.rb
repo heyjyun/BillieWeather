@@ -1,7 +1,9 @@
 module Ai
-  # One AI account or endpoint a person connected (an API key, a local server, an OpenClaw gateway).
-  # Owned by exactly one user; every lookup goes through `user.ai_connections`. The secret is
-  # encrypted at rest and never rendered, logged or returned by any API (see #as_public_json).
+  # LEGACY, unused: one AI account or endpoint a person connected through the retired website AI
+  # Connections (an API key, a local server, an OpenClaw gateway). No page, API or request path creates,
+  # reads or routes to these rows any more (docs/architecture/ai-architecture-v2.md §3); the table and
+  # this model stay for compatibility and the Python migration. Owned by exactly one user. The secret
+  # is encrypted at rest and never rendered, logged or returned by any API.
   class Connection < ActiveRecord::Base
     self.table_name = "ai_connections"
 

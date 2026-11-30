@@ -29,12 +29,34 @@ module Ai
 
     def paid? = price_cents.to_i.positive?
 
-    # The model for a task: routing table first, then the first allowed model, then the server default.
-    def model_for(task)
-      routed = routing.is_a?(Hash) ? routing[task.to_s].presence : nil
-      routed || Array(allowed_models).first.presence || Managed.model
+    # Routing values and allowed models name a model of BillieWeather AI's OpenAI account ("gpt-x"), or
+    # of another managed provider ("anthropic:claude-x", "gemini:gemini-x"). Returns [provider, model].
+    def self.qualified(value)
+      prefix, rest = value.to_s.split(":", 2)
+      (rest.present? && Managed.provider?(prefix)) ? [prefix, rest] : ["openai", value.to_s]
     end
 
-    def allows_model?(model) = Array(allowed_models).empty? || Array(allowed_models).include?(model)
+    # The model a managed provider uses for a task: the routing table first, then the plan's first
+    # allowed model for that provider, then the provider's server default.
+    def model_for(task, provider: "openai")
+      routed = routing.is_a?(Hash) ? routing[task.to_s].presence : nil
+      routed = self.class.qualified(routed) if routed
+      return routed.last if routed && routed.first == provider
+      allowed = Array(allowed_models).map { |entry| self.class.qualified(entry) }.find { |entry| entry.first == provider }
+      allowed&.last.presence || Managed.model_for(provider)
+    end
+
+    # The provider an administrator routed a task to ("chat=anthropic:claude-x"), or nil.
+    def preferred_provider(task)
+      routed = routing.is_a?(Hash) ? routing[task.to_s].presence : nil
+      return nil unless routed
+      provider, = self.class.qualified(routed)
+      (provider == "openai" && !routed.start_with?("openai:")) ? nil : provider
+    end
+
+    def allows_model?(model, provider: "openai")
+      list = Array(allowed_models)
+      list.empty? || list.map { |entry| self.class.qualified(entry) }.include?([provider.to_s, model.to_s])
+    end
   end
 end

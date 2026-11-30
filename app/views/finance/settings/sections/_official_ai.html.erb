@@ -1,34 +1,21 @@
-<%# Features & Sidebar › BillieWeather AI: the official hosted AI, which works whether or not AI
-    Connections is on. While AI Connections is off, its plan, usage, limits, scheduled review and whether
-    tasks use it are set here; while it is on, all of that is on the AI Connections page with the
-    person's own connections, so each control has exactly one home. %>
+<%# Features & Sidebar › BillieWeather AI: the AI behind AI Insight, Ask Billie, tax preparation and
+    Categorize with AI. It needs no setup by the person: BillieWeather runs it. Here are its status, the
+    person's own monthly limits, the scheduled financial review, and its plan and usage. %>
 <% ai = Ai::SettingsView.new(current_user) %>
 <% pref = ai.preference %>
-<% official = Ai::ProviderCatalog.fetch("billieweather").name %>
 <section class="bw-panel" id="settings-official-ai" aria-labelledby="settings-official-ai-heading" data-official-ai>
-  <h2 id="settings-official-ai-heading"><%= official %></h2>
+  <h2 id="settings-official-ai-heading"><%= ai.name %></h2>
   <p class="bw-caption">
     <%= tag.span(ai.managed_available? ? t("billie.ai.status.ready") : t("billie.ai.status.not_configured"), class: "bw-badge #{ai.managed_available? ? "bw-badge-available" : "bw-badge-soon"}") %>
-    <%= t("billie.ai.settings.current_plan", plan: ai.plan.name) %> · <%= t("billie.ai.connections.official_intro") %>
+    <%= t("billie.ai.settings.current_plan", plan: ai.plan.name) %> · <%= t("billie.ai.settings.managed_intro") %>
   </p>
-  <% if ai_connections_enabled? %>
-    <p class="bw-caption"><%= t("billie.ai.connections.official_on") %> <%= link_to Finance::SettingsRegistry.feature("ai_connections").label_for, finance_ai_connections_path(anchor: "settings-ai-preferences"), class: "bw-text-link" %></p>
-  <% else %>
-    <% default = pref.target_for("default") %>
-    <% own_routes = ([default] + pref.task_overrides.values + pref.fallback_targets).any? { |target| target.to_s.match?(/\A\d+\z/) } %>
-    <% if own_routes %><p class="bw-message bw-message-warn" role="status" data-own-routes-paused><%= t("billie.ai.connections.own_routes_paused") %></p><% end %>
-    <%= form_with scope: :ai_preference, url: finance_ai_settings_preferences_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
-      <%= form.hidden_field :section, value: "official", id: nil %>
-      <div class="bw-field"><%= form.label :default_target, t("billie.ai.settings.default_provider"), for: "ai-official-default" %>
-        <%= form.select :default_target, options_for_select([[official, Ai::Preference::MANAGED], [t("billie.ai.settings.routing_disabled"), Ai::Preference::DISABLED]], (default == Ai::Preference::DISABLED) ? Ai::Preference::DISABLED : Ai::Preference::MANAGED), {}, id: "ai-official-default" %></div>
-      <div class="bw-field"><%= form.label :review_cadence, t("billie.ai.settings.scheduled_review"), for: "ai-official-review" %>
-        <%= form.select :review_cadence, options_for_select([[t("billie.ai.settings.routing_disabled"), ""]] + Finance::ScheduledReview::CADENCES.map { |c| [t("billie.ai.settings.review_#{c}"), c] }, pref.review_cadence), {}, id: "ai-official-review" %></div>
-      <div class="bw-field"><%= form.label :monthly_token_limit, t("billie.ai.settings.token_limit"), for: "ai-official-token-limit" %><%= form.number_field :monthly_token_limit, value: pref.monthly_token_limit, min: 0, step: 1, id: "ai-official-token-limit" %></div>
-      <div class="bw-field"><%= form.label :monthly_spend_limit, t("billie.ai.settings.spend_limit"), for: "ai-official-spend-limit" %><%= form.number_field :monthly_spend_limit, value: pref.monthly_spend_limit_micros && (pref.monthly_spend_limit_micros / 1_000_000.0), min: 0, step: 0.01, id: "ai-official-spend-limit" %></div>
-      <%= form.submit t("billie.ai.settings.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline" %>
-    <% end %>
+  <%= form_with scope: :ai_preference, url: finance_ai_settings_preferences_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
+    <%= form.hidden_field :section, value: "official", id: nil %>
+    <div class="bw-field"><%= form.label :review_cadence, t("billie.ai.settings.scheduled_review"), for: "ai-official-review" %>
+      <%= form.select :review_cadence, options_for_select([[t("billie.ai.settings.routing_disabled"), ""]] + Finance::ScheduledReview::CADENCES.map { |c| [t("billie.ai.settings.review_#{c}"), c] }, pref.review_cadence), {}, id: "ai-official-review" %></div>
+    <div class="bw-field"><%= form.label :monthly_token_limit, t("billie.ai.settings.token_limit"), for: "ai-official-token-limit" %><%= form.number_field :monthly_token_limit, value: pref.monthly_token_limit, min: 0, step: 1, id: "ai-official-token-limit" %></div>
+    <div class="bw-field"><%= form.label :monthly_spend_limit, t("billie.ai.settings.spend_limit"), for: "ai-official-spend-limit" %><%= form.number_field :monthly_spend_limit, value: pref.monthly_spend_limit_micros && (pref.monthly_spend_limit_micros / 1_000_000.0), min: 0, step: 0.01, id: "ai-official-spend-limit" %></div>
+    <%= form.submit t("billie.ai.settings.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline" %>
   <% end %>
 </section>
-<% unless ai_connections_enabled? %>
-  <%= render "finance/ai_settings/usage", ai: ai %>
-<% end %>
+<%= render "finance/ai_settings/usage", ai: ai %>

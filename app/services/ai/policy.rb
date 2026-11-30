@@ -1,29 +1,18 @@
 module Ai
-  # Permission checks for one target, before any data leaves BillieWeather.
+  # Permission checks for one target, before any data leaves BillieWeather. Only BillieWeather AI's
+  # managed providers are ever allowed (docs/architecture/ai-architecture-v2.md §4); a person's own
+  # connections are refused even if a forged target names one.
   module Policy
     module_function
 
     def check!(user, preference, target, proposed: nil, now: Time.current)
-      if target.managed?
-        raise Error, :blocked_by_policy unless preference.managed_ai_enabled
-        raise Error, :blocked_by_policy if preference.local_only || !preference.allow_cloud
-        raise Error, :not_configured unless Managed.configured?
-      else
-        connection = target.connection
-        raise Error, :blocked_by_policy unless connection.user_id == user.id
-        # Settings › Features & Sidebar › AI Connections is off: own connections are never used.
-        raise Error, :blocked_by_policy unless preference.custom_connections_enabled?
-        raise Error, :not_configured if connection.status != "active" || connection.revoked? || !connection.definition.connectable?
-        raise Error, :not_configured if connection.definition.requires_secret && connection.api_key.blank?
-        if connection.local?
-          raise Error, :blocked_by_policy unless EndpointGuard.private_allowed?
-        else
-          raise Error, :blocked_by_policy if preference.local_only || !preference.allow_cloud
-          raise Error, :consent_required unless connection.consented?
-        end
-      end
+      raise Error, :blocked_by_policy unless target.is_a?(Router::Target) && target.managed?
+      # Includes the retired local-only and no-cloud switches: they still mean "no BillieWeather AI"
+      # until the person allows it again in Privacy & Permissions, which clears them.
+      raise Error, :blocked_by_policy unless preference.managed_ai_allowed?
+      raise Error, :not_configured unless Managed.provider_configured?(target.processor)
       Limits.check!(user, preference, proposed: proposed, now: now)
-      Entitlements.check!(user, target, proposed: proposed, now: now) if target.managed?
+      Entitlements.check!(user, target, proposed: proposed, now: now)
       true
     end
   end

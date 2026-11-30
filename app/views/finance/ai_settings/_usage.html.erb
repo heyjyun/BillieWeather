@@ -1,4 +1,4 @@
-<%# AI Connections › AI usage, plan and billing, and the audit log. %>
+<%# Features & Sidebar › BillieWeather AI: usage, plan and billing, and the activity log. %>
 <section class="bw-panel" id="settings-ai-usage" aria-labelledby="settings-ai-usage-heading">
   <h2 id="settings-ai-usage-heading"><%= t("billie.ai.settings.usage_title") %></h2>
   <% usage = ai.month_usage %>
@@ -32,7 +32,7 @@
       <thead><tr><th><%= t("billie.ai.settings.col_time") %></th><th><%= t("billie.ai.settings.col_task") %></th><th><%= t("billie.ai.settings.col_provider") %></th><th><%= t("billie.ai.settings.col_status") %></th><th><%= t("billie.ai.settings.col_tokens") %></th><th><%= t("billie.ai.settings.col_cost") %></th></tr></thead>
       <tbody>
         <% events.each do |event| %>
-          <tr><td><%= l(event.created_at.in_time_zone(current_user.time_zone.presence || "UTC"), format: :short) %></td><td><%= t("billie.ai.tasks.#{event.task}", default: event.task) %></td><td><%= Ai::ProviderCatalog.key?(event.provider) ? Ai::ProviderCatalog.fetch(event.provider).name : event.provider %><%= " · #{event.model}" if event.model.present? %></td><td><%= t("billie.ai.event_status.#{event.status}") %><%= " · #{t("billie.ai.errors.#{event.error_code}", default: event.error_code)}" if event.error_code.present? %></td><td><%= event.usage_reported == false && event.provider_attempts.to_i > 0 ? t("billie.ai.settings.not_set") : number_with_delimiter(event.tokens) %></td><td><%= event.provider_attempts.to_i > 0 && event.accounted_cost_micros.nil? ? t("billie.ai.settings.not_set") : ai.money(event.cost_micros) %></td></tr>
+          <tr><td><%= l(event.created_at.in_time_zone(current_user.time_zone.presence || "UTC"), format: :short) %></td><td><%= t("billie.ai.tasks.#{event.task}", default: event.task) %></td><td><%= ai.event_provider(event) %><%= " · #{event.model}" if event.model.present? %></td><td><%= t("billie.ai.event_status.#{event.status}") %><%= " · #{t("billie.ai.errors.#{event.error_code}", default: event.error_code)}" if event.error_code.present? %></td><td><%= event.usage_reported == false && event.provider_attempts.to_i > 0 ? t("billie.ai.settings.not_set") : number_with_delimiter(event.tokens) %></td><td><%= event.provider_attempts.to_i > 0 && event.accounted_cost_micros.nil? ? t("billie.ai.settings.not_set") : ai.money(event.cost_micros) %></td></tr>
         <% end %>
       </tbody>
     </table></div>

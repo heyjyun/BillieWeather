@@ -16,19 +16,33 @@ provider.
 | Client AI | `clients/universal/src/services/aiCategorize.ts` calls the person's BillieWeather server only. The app holds no AI keys. | Unchanged. The server now routes the apps' Categorize with AI by the person's preferences. `GET /api/client/v1/ai` is ready for the apps' Settings (§8). |
 | On-device NL commands | `packages/nl-action-engine` has an optional `IntentFallback` hook for an LLM. | Not wired yet (§8). |
 
-## 2. Provider authorization, checked against official sources on 2026-11-29
+## 2. Providers on public surfaces (revised 2026-11-30)
 
-| Connection | Status in BillieWeather | Basis |
-| --- | --- | --- |
-| BillieWeather AI | Available when the server has its OpenAI key | The existing managed path |
-| ChatGPT subscription | **Unavailable** | OpenAI's "Sign in with ChatGPT" lets an app bill a person's ChatGPT plan, but remotely hosted or paid apps must apply through the interest process first (developers.openai.com/siwc, help.openai.com article 20001542). No approval for BillieWeather was available for this audit. BillieWeather never asks for a ChatGPT password. |
-| Claude subscription / Claude Code login | **Unavailable** | Claude Code legal and compliance page: third parties may not offer Claude.ai login or route requests through Free, Pro, Max or Ultra plan credentials, and may not store such tokens (code.claude.com/docs/en/legal-and-compliance). The page points to the Anthropic API key instead. |
-| Codex | **Unavailable** | Codex app-server for third-party apps takes tokens from Sign in with ChatGPT (hosted approval required). The documented compatibility exception for existing local/open-source integrations does not authorize a hosted commercial service. |
-| OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, custom OpenAI-compatible | Available, using the person's own API key | Official APIs. Gemini uses its OpenAI-compatibility endpoint `…/v1beta/openai`. |
-| Ollama, LM Studio, llama.cpp, other local servers | Available **only when the BillieWeather server runs on the person's own computer** | They are reached over loopback or a private network (§5). |
-| OpenClaw Gateway | **Experimental**, private network only | The Gateway token is an owner credential, and the docs say not to expose it publicly. BillieWeather uses its `/v1/chat/completions` endpoint, which must be turned on in the gateway (`gateway.http.endpoints.chatCompletions.enabled`). The WebSocket protocol and `/tools/invoke` are not used. |
+**Superseded by [ai-architecture-v2.md](ai-architecture-v2.md) §2–§4.** Web (Development and
+Production), Mac Stable, Windows, iOS and Android use **BillieWeather AI only**: `Ai::Managed`, an
+internal registry of BillieWeather's own OpenAI (Responses), Anthropic (Messages) and Gemini
+(OpenAI-compatible endpoint) accounts. Nobody configures anything; AI Insight, Ask Billie, tax
+preparation and Categorize with AI work with zero setup.
 
-Re-check these terms before any change of status. `Ai::ProviderCatalog` is the source of the product availability labels.
+| Setting | Source (encrypted credentials first, then ENV) |
+| --- | --- |
+| Provider key and model | `openai: {api_key, model, reasoning_effort}` / `OPENAI_*`; `anthropic: {api_key, model}` / `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`; `gemini: {api_key, model}` / `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| Fallback order | `BILLIE_AI_PROVIDERS` (e.g. `openai,anthropic`) or credentials `ai_managed: {providers: [...]}`; default `openai` only (the previous behaviour) |
+| Per-task order | `BILLIE_AI_PROVIDERS_<CHAT\|INSIGHTS\|CATEGORIZE\|AGENT>` or credentials `ai_managed: {routing: {chat: [...]}}`; the agent follows chat. ENV orders win over credential orders |
+| Per-plan model and lead provider | `/supportadmin/ai` plan routing and allowed models: `gpt-x` (OpenAI) or `anthropic:claude-x`, `gemini:gemini-x` |
+
+A listed provider without a key and model is skipped; an unlisted one is never tried. The next
+provider is tried only when one is refused before sending or fails transiently before any output; an
+agent conversation stays on the provider of its first round. Consent text names every processor that
+may receive the request. Managed credentials never reach a client.
+
+The website AI Connections (own API keys, subscription sign-ins, local models, OpenClaw, custom
+endpoints, provider preferences and fallbacks) was removed on 2026-11-30: its URLs answer 404 and
+`GET /api/client/v1/ai` returns no provider catalog or connections. `ai_connections` rows and the
+routing columns of `ai_preferences` are kept, unread, for compatibility and the Python migration.
+Developer AI exists only in the Mac Dev App's native layer. `Ai::ProviderCatalog` and
+`Ai::Connection` below are legacy. §3–§5 and §7 describe the runtime as built on 2026-11-29; where they
+mention own connections, local routes or person-chosen fallbacks, that path no longer exists.
 
 ## 3. Components (Rails, `app/services/ai`, `app/models/ai`)
 
@@ -88,11 +102,12 @@ Web `POST /app/insights/agent` and native `POST /api/client/v1/ai/ask` share `Fi
 
 ## 6. Settings (Web)
 
-Settings → Connected AI Accounts (BillieWeather AI first, then every provider with an honest
-status, connect, test, revoke and remove), AI Provider Preferences, AI Usage & Billing (monthly
-usage, plan allowance, plans, cancel and resume, recent AI activity), AI Permissions & Privacy, and
-Agent Capabilities. Each capability says whether agents can use it as a tool or it is app-only. The
-sections link to the existing Automation section. All strings exist in all six languages.
+Revised 2026-11-30 (see §2). Settings → Features & Sidebar → BillieWeather AI: status, plan, personal
+monthly token and spending limits, the scheduled financial review, and AI Usage & Billing (usage,
+plans, cancel and resume, recent AI activity). Privacy & Permissions: "Allow BillieWeather AI" and
+"Limit Ask Billie to read-only tools", plus Agent Capabilities. Language: AI response language. There
+is no AI Connections page, switch, sidebar entry, provider choice, key, endpoint or fallback setting.
+All strings exist in all six languages.
 
 ## 7. Provider verification on November 29, 2026
 
