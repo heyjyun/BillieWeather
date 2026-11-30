@@ -36,4 +36,4 @@ ruby -rnet/http -e '
     Process.kill("TERM", pid) rescue nil
     Process.wait(pid)
   end'
-bundle exec rails runner /fixtures/benchmark.rb
+bundle exec rails runner /tmp/benchmark.rb
