@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
-// Settings › Connected AI Accounts in the apps: read-only, never asks for or shows a key.
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
-import { I18nProvider } from "../src/i18n";
+// The app's AI status request (services/aiStatus.ts): bearer token only, strict decoding.
+// The read-only provider list it once fed was removed with the developer-only AI Connections decision.
+import { describe, expect, it, vi } from "vitest";
 import type { AiStatus } from "../src/services/aiStatus";
-
-let token: string | null = "app-token";
-let offline = false;
-vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ offline, getToken: () => token }) }));
-const { AiAccountsSection } = await import("../src/settings/aiSection");
 const { fetchAiStatus } = await import("../src/services/aiStatus");
 
 const STATUS: AiStatus = {
@@ -24,30 +18,11 @@ const STATUS: AiStatus = {
   usage: { tokens: 1200, requests: 3 },
 };
 
-afterEach(() => { cleanup(); token = "app-token"; offline = false; });
-
-describe("AI accounts in the app's Settings", () => {
-  it("lists BillieWeather AI first with honest provider statuses, and has no key field", async () => {
-    const load = vi.fn(async () => STATUS);
-    const { container } = render(<I18nProvider initial="en"><AiAccountsSection load={load} /></I18nProvider>);
-    await waitFor(() => expect(container.querySelector("[data-ai-providers]")).not.toBeNull());
-    expect(load).toHaveBeenCalledWith("app-token", undefined, expect.any(AbortSignal));
-    const providers = [...container.querySelectorAll("[data-ai-providers] [data-ai-provider]")].map((node) => node.getAttribute("data-ai-provider"));
-    expect(providers).toEqual(["billieweather", "claude", "openclaw"]);
-    expect(container.querySelector("[data-ai-provider=claude]")?.textContent).toContain("Not available");
-    expect(container.querySelector("[data-ai-provider=openclaw]")?.textContent).toContain("Experimental");
-    expect(container.querySelector("[data-ai-connection=\"7\"]")?.textContent).toContain("My OpenAI · Connected");
-    expect(container.querySelector("[data-ai-local-only]")).not.toBeNull();
-    expect(container.querySelector("input")).toBeNull();
-  });
-
-  it("makes no request when signed out and explains why", async () => {
-    token = null;
+describe("AI status request", () => {
+  it("makes no request when signed out", async () => {
     const fetcher = vi.fn();
     expect(await fetchAiStatus(null, fetcher as unknown as typeof fetch)).toBeNull();
     expect(fetcher).not.toHaveBeenCalled();
-    const { container } = render(<I18nProvider initial="ja"><AiAccountsSection /></I18nProvider>);
-    await waitFor(() => expect(container.querySelector("[data-ai-offline]")).not.toBeNull());
   });
 
   it("sends only the bearer token and rejects malformed answers", async () => {
@@ -70,36 +45,6 @@ describe("AI accounts in the app's Settings", () => {
       expect(await fetchAiStatus("t", reply(invalid))).toBeNull();
     }
     expect(await fetchAiStatus("t", async () => new Response(null, {status: 404}))).toBeNull();
-  });
-
-  it("removes the previous account's results during an account change and on sign-out", async () => {
-    let complete: (value: AiStatus) => void = () => {};
-    const load = vi.fn().mockResolvedValueOnce(STATUS).mockImplementationOnce(() => new Promise<AiStatus>(resolve => { complete = resolve; }));
-    const view = () => <I18nProvider initial="en"><AiAccountsSection load={load} /></I18nProvider>;
-    const {container, rerender} = render(view());
-    await waitFor(() => expect(container.textContent).toContain("My OpenAI"));
-    token = "other-session";
-    rerender(view());
-    expect(container.textContent).not.toContain("My OpenAI");
-    token = null;
-    rerender(view());
-    complete(STATUS);
-    await waitFor(() => expect(container.querySelector("[data-ai-offline]")).not.toBeNull());
-    expect(container.textContent).not.toContain("My OpenAI");
-    expect(load).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not contact the website while offline and reloads when the account reconnects", async () => {
-    offline = true;
-    const load = vi.fn(async () => STATUS);
-    const view = () => <I18nProvider initial="en"><AiAccountsSection load={load} /></I18nProvider>;
-    const {container, rerender} = render(view());
-    expect(container.querySelector("[data-ai-offline]")).not.toBeNull();
-    expect(load).not.toHaveBeenCalled();
-    offline = false;
-    rerender(view());
-    await waitFor(() => expect(container.textContent).toContain("My OpenAI"));
-    expect(load).toHaveBeenCalledTimes(1);
   });
 
 });

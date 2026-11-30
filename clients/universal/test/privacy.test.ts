@@ -46,6 +46,53 @@ describe("data isolation", () => {
   const AI_CONVERSATION = join(ROOT, "src/services/aiConversation.ts");
   const NETWORK_FILES = [ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
 
+  // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
+  // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
+  // with credentials in the macOS Keychain. Every file below the gate files is compiled only with the
+  // Cargo feature `developer-ai` on macOS (asserted below), which scripts/tauri.mjs enables for the Dev
+  // app only, and the commands also refuse unless the bundle is the Dev identifier. The WebView modules
+  // only invoke those commands and are loaded through dynamic imports behind DEVELOPER_AI (asserted
+  // below), so public bundles contain none of it. Financial and ledger code is never exempt.
+  const DEVELOPER_AI_NATIVE_DIRS = ["chatgpt", "cloud_api", "local_ai"].map((dir) => join(RUST, dir) + "/");
+  const DEVELOPER_AI_NATIVE_GATES = [join(RUST, "chatgpt/mod.rs"), join(RUST, "cloud_api.rs"), join(RUST, "local_ai.rs")];
+  const DEVELOPER_AI_CLIENT = ["contract", "chatgpt", "local", "cloud", "registry"].map((name) => join(ROOT, `src/services/ai/${name}.ts`));
+  const isDeveloperAiNative = (file: string) => !DEVELOPER_AI_NATIVE_GATES.includes(file) && DEVELOPER_AI_NATIVE_DIRS.some((dir) => file.startsWith(dir));
+  const isDeveloperAi = (file: string) => isDeveloperAiNative(file) || DEVELOPER_AI_NATIVE_GATES.includes(file) || DEVELOPER_AI_CLIENT.includes(file);
+
+  it("developer AI native modules compile only with the developer-ai feature on macOS", () => {
+    const gated = /^#\[cfg\(all\((test, )?feature = "developer-ai", target_os = "macos"\)\)\]$/;
+    const modules = all.filter(isDeveloperAiNative);
+    expect(modules.length).toBeGreaterThan(3);
+    for (const file of modules) {
+      const relative = file.slice(RUST.length + 1);
+      const [dir, name] = relative.split("/");
+      const gate = readFileSync(join(RUST, dir === "chatgpt" ? "chatgpt/mod.rs" : `${dir}.rs`), "utf8").split("\n").map((line) => line.trim());
+      const at = dir === "chatgpt" ? gate.findIndex((line) => line === `mod ${name.replace(/\.rs$/, "")};`) : gate.findIndex((line) => line === `#[path = "${relative}"]`);
+      expect(at, `${relative} is declared in its gate file`).toBeGreaterThan(0);
+      const cfg = gate.slice(0, at).reverse().find((line) => line.startsWith("#[cfg"));
+      expect(cfg, `${relative} is behind #[cfg(all(feature = "developer-ai", target_os = "macos"))]`).toMatch(gated);
+      expect(gate[at - 1].startsWith("#[cfg") || gate[at - 1].startsWith("#[path") || gate[at - 2]?.startsWith("#[cfg"), relative).toBe(true);
+    }
+    // Without the feature the gate files compile to refusals only: no network code in them.
+    for (const gate of DEVELOPER_AI_NATIVE_GATES) expect(readFileSync(gate, "utf8"), gate).not.toMatch(/reqwest|https?:\/\/(?!127\.0\.0\.1|localhost)/);
+  });
+
+  it("developer AI modules are reached only through dynamic imports behind DEVELOPER_AI", () => {
+    // contract.ts (types, the build flag and command names; unused exports are dropped) and devSwitch.ts
+    // (a constant false outside the Dev app) may be imported statically. AiConnections.tsx and aiDev.ts
+    // are Dev-only themselves. Everything else under services/ai and components/ai is Dev-only.
+    const DEV_ONLY = [join(ROOT, "src/services/ai/"), join(ROOT, "src/components/ai/"), join(ROOT, "src/pages/AiConnections.tsx"), join(ROOT, "src/i18n/aiDev.ts")];
+    const devOnly = (file: string) => DEV_ONLY.some((path) => file.startsWith(path));
+    const STATIC_OK = /services\/ai\/contract"|components\/ai\/devSwitch"/;
+    const staticImporters = all.filter((file) => !devOnly(file)).filter((file) =>
+      (readFileSync(file, "utf8").match(/^import [^;]*from "[^"]*(services\/ai\/|components\/ai\/|i18n\/aiDev|pages\/AiConnections)[^"]*";$/gm) ?? []).some((line) => !STATIC_OK.test(line)));
+    expect(staticImporters).toEqual([]);
+    const dynamic = all.filter((file) => !devOnly(file)).flatMap((file) =>
+      (readFileSync(file, "utf8").match(/^.*import\("[^"]*(components\/ai\/|pages\/AiConnections|services\/ai\/(?!contract))[^"]*"\).*$/gm) ?? []).map((line) => [file, line] as const));
+    expect(dynamic.length).toBeGreaterThan(0);
+    for (const [file, line] of dynamic) expect(line, file).toMatch(/DEVELOPER_AI \? lazy\(\(\) => import\(/);
+  });
+
   it("AI status talks only to the configured account server and can never attach financial data", () => {
     const source = readFileSync(AI_STATUS, "utf8");
     expect(source.match(/^import .*$/gm)).toEqual(['import { API_ORIGIN } from "./account";']);
@@ -86,7 +133,7 @@ describe("data isolation", () => {
     ["EventSource", /\bEventSource\b/],
     ["tauri http plugin", /plugin-http|tauri_plugin_http|reqwest/],
   ])("no network API outside the reviewed services: %s", (_name, pattern) => {
-    expect(all.filter((file) => !NETWORK_FILES.includes(file) && pattern.test(readFileSync(file, "utf8")))).toEqual([]);
+    expect(all.filter((file) => !NETWORK_FILES.includes(file) && !isDeveloperAiNative(file) && pattern.test(readFileSync(file, "utf8")))).toEqual([]);
   });
 
   it("the website download can only read: GET requests, no body, finance endpoints only", () => {
@@ -236,8 +283,8 @@ describe("data isolation", () => {
     expect(all.filter((file) => /users\/sign_up/.test(readFileSync(file, "utf8")))).toEqual([]);
   });
 
-  it("the app never talks to OpenAI directly", () => {
-    expect(all.filter((file) => /openai\.com/i.test(readFileSync(file, "utf8")))).toEqual([]);
+  it("the app never talks to OpenAI directly (outside the Dev app's own developer AI modules)", () => {
+    expect(all.filter((file) => !isDeveloperAiNative(file) && /openai\.com/i.test(readFileSync(file, "utf8")))).toEqual([]);
   });
 
   it("only the reviewed services know the server API paths", () => {
@@ -250,7 +297,12 @@ describe("data isolation", () => {
   });
 
   it("no cloud credentials or Neon/Render endpoints", () => {
-    const offenders = all.filter((file) => /DATABASE_URL|neon\.tech|postgres(ql)?:\/\/|OPENAI_|sk-[A-Za-z0-9]{10,}|onrender\.com|api[_-]?key/i.test(readFileSync(file, "utf8")));
+    const offenders = all.filter((file) => {
+      const source = readFileSync(file, "utf8");
+      if (/DATABASE_URL|neon\.tech|postgres(ql)?:\/\/|sk-[A-Za-z0-9]{10,}|onrender\.com|OPENAI_[A-Z]/.test(source)) return true;
+      // Developer AI may name the native `apiKey` argument and the provider id `openai_compatible`, nothing more.
+      return !isDeveloperAi(file) && /OPENAI_|api[_-]?key/i.test(source);
+    });
     expect(offenders).toEqual([]);
   });
 

@@ -1,0 +1,94 @@
+// AI Insight's device route on BillieWeather Mac Dev App (loaded dynamically behind DEVELOPER_AI from
+// AskBilliePanel). With a valid device route (tested provider + consent to its destination), the answer
+// streams from that provider with a Stop button. Without one, the server conversation is shown as before.
+// A failure is reported with its classified error; switching to BillieWeather AI is the person's choice.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AiProviderError, type AiMessage } from "../../services/ai/contract";
+import { PROVIDER_INFO } from "../../services/ai/registry";
+import { askDevice, type StoredRoute } from "../../services/ai/router";
+import { useI18n } from "../../i18n";
+import { fill, useAiDevCopy } from "../../i18n/aiDev";
+import { ErrorDetail, errorText, SummaryPreview, useDeviceRoute, useFinancialSummary, useRouteAccount } from "./shared";
+
+export default function DeviceAsk({ server }: { server: ReactNode }) {
+  const x = useAiDevCopy();
+  const accountId = useRouteAccount();
+  const route = useDeviceRoute(accountId);
+  const [useServer, setUseServer] = useState(false);
+  useEffect(() => { setUseServer(false); }, [accountId, route?.provider, route?.model]);
+  if (!route) return <>{server}</>;
+  if (useServer) {
+    return (
+      <>
+        {server}
+        <button type="button" className="bw-link-button" data-ai-back-to-device onClick={() => setUseServer(false)}>{fill(x.ask.backToDevice, { provider: PROVIDER_INFO[route.provider].name })}</button>
+      </>
+    );
+  }
+  return <DeviceConversation key={`${accountId}:${route.provider}:${route.model}`} route={route} onUseServer={() => setUseServer(true)} />;
+}
+
+function DeviceConversation({ route, onUseServer }: { route: StoredRoute; onUseServer: () => void }) {
+  const x = useAiDevCopy();
+  const { m, locale } = useI18n();
+  const text = m.modules.assistant.chat;
+  const summary = useFinancialSummary();
+  const provider = PROVIDER_INFO[route.provider].name;
+  const [draft, setDraft] = useState("");
+  const [turns, setTurns] = useState<{ question: string; answer: string }[]>([]);
+  const [streaming, setStreaming] = useState<{ question: string; answer: string } | null>(null);
+  const [failure, setFailure] = useState<AiProviderError | null>(null);
+  const [stopped, setStopped] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function send(event: React.FormEvent) {
+    event.preventDefault();
+    const question = draft.trim();
+    if (pending.current || !question) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setFailure(null); setStopped(false); setStreaming({ question, answer: "" });
+    const history: AiMessage[] = turns.slice(-5).flatMap((turn) => [{ role: "user" as const, content: turn.question }, { role: "assistant" as const, content: turn.answer }]);
+    try {
+      const result = await askDevice({
+        route, question, history, summary, locale, signal: controller.signal,
+        onDelta: (delta) => setStreaming((current) => (current ? { ...current, answer: current.answer + delta } : current)),
+      });
+      setTurns((previous) => [...previous.slice(-5), { question, answer: result.text }]);
+      setDraft("");
+    } catch (error) {
+      const classified = error instanceof AiProviderError ? error : new AiProviderError("unknown");
+      if (classified.code === "cancelled" || controller.signal.aborted) setStopped(true);
+      else setFailure(classified);
+    } finally {
+      setStreaming(null);
+      if (pending.current === controller) pending.current = null;
+    }
+  }
+
+  return (
+    <form onSubmit={(event) => void send(event)} data-ai-device-route={route.provider}>
+      <p className="bw-caption" data-ai-via>{fill(x.ask.via, { provider, model: route.model })}</p>
+      <SummaryPreview text={summary} />
+      <div role="log" aria-live="polite">
+        {turns.map((turn, index) => <div key={index}><p><strong>{turn.question}</strong></p><p>{turn.answer}</p></div>)}
+        {streaming && <div data-ai-streaming><p><strong>{streaming.question}</strong></p><p>{streaming.answer || x.ask.sending}</p></div>}
+      </div>
+      <label className="bw-field"><span>{text.question}</span><textarea value={draft} maxLength={2000} disabled={streaming !== null} onChange={(event) => setDraft(event.target.value)} /></label>
+      <div className="bw-db-actions">
+        {streaming
+          ? <button type="button" className="bw-button bw-button-outline" onClick={() => pending.current?.abort()}>{x.ask.stop}</button>
+          : <button type="submit" className="bw-button" disabled={!draft.trim()}>{text.send}</button>}
+      </div>
+      {stopped && <p className="bw-caption" role="status">{x.ask.stopped}</p>}
+      {failure && (
+        <div data-ai-device-failure={failure.code}>
+          <p role="alert">{fill(x.ask.failed, { provider, error: errorText(x, failure) })}</p>
+          <ErrorDetail code={failure.code} detail={failure.detail} />
+          <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={onUseServer}>{x.ask.useServer}</button>
+        </div>
+      )}
+    </form>
+  );
+}

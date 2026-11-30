@@ -264,69 +264,22 @@ it("AI Insight is usable by default and offers AI categorization without the Cat
   expect(screen.getByText(/review and apply proposals/)).toBeTruthy();
 });
 
-// Settings › Features & Sidebar › AI Connections through the real shell, against a fake website that
-// holds the switch with a revision (app/controllers/client_api/v1/ai_controller.rb).
-function mockAiWebsite(initial: { enabled: boolean; revision: number }) {
-  const state = { ...initial };
-  const writes: unknown[] = [];
-  const feature = () => ({ id: "ai_connections", enabled: state.enabled, explicit: state.revision > 0, revision: state.revision, changed_at: null });
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-    const url = String(input);
-    if (url.endsWith("/account")) return new Response(JSON.stringify({ account: { email: "library@example.com", nickname: null, locale: "en", time_zone: null, usage_region: "US", registered_at: null, badges: [], owner_id: "12345678-1234-4123-8123-1234567890fe" } }), { status: 200 });
-    if (url.endsWith("/api/client/v1/ai/features")) {
-      const body = JSON.parse(String(init?.body)) as { enabled: boolean; expected_revision: number };
-      writes.push(body);
-      if (body.expected_revision !== state.revision) return new Response(JSON.stringify({ error: "stale", feature: feature() }), { status: 409 });
-      state.enabled = body.enabled;
-      state.revision += 1;
-      return new Response(JSON.stringify({ feature: feature() }), { status: 200 });
-    }
-    if (url.endsWith("/api/client/v1/ai")) {
-      return new Response(JSON.stringify({ managed: { configured: true, plan_name: "Free" }, providers: [{ key: "billieweather", name: "BillieWeather AI", family: "managed", availability: "available", connectable: false }],
-        connections: [], preferences: { local_only: false, managed_ai_enabled: true, allow_cloud: true, agent_read_only: false, response_locale: null }, features: { ai_connections: feature() }, usage: { tokens: 0, requests: 0 } }), { status: 200 });
-    }
-    return new Response(JSON.stringify({ currency: null, version: "0", statement_count: 0, transaction_count: 0, statements: [], transactions: [], next_after_id: null, rules: [], categories: [] }), { status: 200 });
-  });
-  return { state, writes };
-}
-
-it("AI Connections is off for a new account; turning it on adds its sidebar entry at once, turning it off removes it, and AI Insight stays", async () => {
-  const website = mockAiWebsite({ enabled: false, revision: 0 });
+// Public builds (DEVELOPER_AI false: Web, Stable, Windows, mobile) have no AI Connections at all: no
+// switch, no sidebar entry, no tab and no page, not even disabled. AI Insight works without setup.
+// The Mac Dev App's device-local switch is covered in aiDevConnections.test.tsx.
+it("a public build shows no AI Connections switch, sidebar entry, tab or page, and AI Insight stays", async () => {
+  mockAccount();
   render(<App />);
   const navigation = await sidebar();
   await openLibrary();
-  const toggle = await screen.findByRole("switch", { name: "AI Connections" });
-  await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
-  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  expect(screen.queryByRole("switch", { name: /AI Connections/ })).toBeNull();
+  expect(document.getElementById("settings-optional-features")).toBeNull();
+  expect(document.getElementById("settings-developer-ai")).toBeNull();
+  expect(screen.queryByText(/AI Connections|Developer only/)).toBeNull();
   expect(navigation.queryByRole("button", { name: "AI Connections" })).toBeNull();
-  expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
+  expect(document.querySelector("[data-developer-ai]")).toBeNull();
   expect(within(screen.getByRole("tablist")).queryByRole("tab", { name: "AI Connections" })).toBeNull();
-
-  await click(toggle);
-  await waitFor(() => expect(navigation.getByRole("button", { name: "AI Connections" })).toBeTruthy());
-  expect(website.writes).toEqual([{ enabled: true, expected_revision: 0 }]);
-  await click(navigation.getByRole("button", { name: "AI Connections" }));
-  expect(await screen.findByRole("heading", { name: "AI Connections", level: 1 })).toBeTruthy();
-  await waitFor(() => expect(document.querySelector("[data-ai-group=official]")).toBeTruthy());
   expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
-
-  await openLibrary();
-  await click(await screen.findByRole("switch", { name: "AI Connections" }));
-  await waitFor(() => expect(navigation.queryByRole("button", { name: "AI Connections" })).toBeNull());
-  expect(website.writes).toEqual([{ enabled: true, expected_revision: 0 }, { enabled: false, expected_revision: 1 }]);
-  expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
-});
-
-it("a change made on another device wins over a stale switch here, and is shown instead of overwritten", async () => {
-  const website = mockAiWebsite({ enabled: false, revision: 0 });
-  render(<App />);
-  await openLibrary();
-  const toggle = await screen.findByRole("switch", { name: "AI Connections" });
-  await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
-  // Another device turns it on and then off again while this app still shows revision 0.
-  website.state.revision = 2;
-  await click(toggle);
-  expect(await screen.findByText(/changed on another device/)).toBeTruthy();
-  expect(website.state.enabled).toBe(false);
-  expect(screen.getByRole("switch", { name: "AI Connections" }).getAttribute("aria-checked")).toBe("false");
+  // Nothing was asked of the old server-synced switch.
+  expect(vi.mocked(globalThis.fetch).mock.calls.some(([url]) => String(url).endsWith("/ai/features"))).toBe(false);
 });
