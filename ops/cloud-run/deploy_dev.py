@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from service import PROJECT, REGION, manifest
 
@@ -26,11 +26,16 @@ def token(kind):
     return subprocess.check_output(["gcloud", "auth", f"print-{kind}-token", "--quiet"], text=True).strip()
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def smoke(uri, path, expected, headers=None):
     if not uri.startswith("https://") or not uri.endswith(".run.app"):
         raise RuntimeError("unexpected service origin")
     try:
-        with urlopen(Request(uri + path, headers=headers or {}), timeout=45) as response:
+        with build_opener(NoRedirect).open(Request(uri + path, headers=headers or {}), timeout=45) as response:
             status = response.status
     except HTTPError as error:
         status = error.code

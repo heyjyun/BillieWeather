@@ -1,6 +1,5 @@
 """Integration rehearsal inside the isolated build-worker PostgreSQL container only."""
 import os
-import secrets
 from urllib.parse import quote
 
 import psycopg
@@ -15,7 +14,7 @@ db = "billie_container_test"
 host = "127.0.0.1"
 if os.environ["DATABASE_URL"] != f"postgresql://postgres@{host}/{db}":
     raise SystemExit("Isolated rehearsal URL required")
-passwords = {s: secrets.token_urlsafe(48) for s in SERVICES}
+passwords = {s: os.environ[f"FIXTURE_{s.upper()}_PASSWORD"] for s in SERVICES}
 with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
     migrate(conn)
     conn.execute("CREATE SCHEMA billie_release")
