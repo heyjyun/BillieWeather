@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -152,6 +152,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_140000) do
     t.boolean "agent_read_only", default: false, null: false
     t.string "review_cadence"
     t.jsonb "last_review"
+    t.boolean "custom_connections_enabled"
+    t.bigint "custom_connections_revision", default: 0, null: false
+    t.datetime "custom_connections_changed_at"
+    t.string "response_locale", limit: 10
     t.index ["user_id"], name: "index_ai_preferences_on_user_id", unique: true
   end
 

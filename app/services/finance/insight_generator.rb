@@ -13,6 +13,12 @@ module Finance
     TAX_CONTENT_KEYS = %w[summary tax_preparation questions limitations].freeze
     OUTPUT_LANGUAGES = {"en" => "English", "zh-CN" => "Simplified Chinese", "zh-TW" => "Traditional Chinese", "ja" => "Japanese", "ko" => "Korean", "es" => "Spanish"}.freeze
     MAX_RESPONSE_BYTES = 100_000
+
+    # The language AI writes in: Settings › Language › AI responses, else the interface language.
+    def self.output_language(user)
+      code = user ? Ai::Preference.for(user).response_language(I18n.locale) : I18n.locale.to_s
+      OUTPUT_LANGUAGES.fetch(code, "English")
+    end
     QUOTA_EXHAUSTED_CODES = %w[
       insufficient_quota credit_balance_exhausted organization_spend_limit_exceeded
       project_spend_limit_exceeded organization_usage_limit_exceeded
@@ -219,7 +225,7 @@ module Finance
       raise Error, I18n.t("billie.backend.ai_invalid_result", hint: retry_hint) if ProviderPrivacy.sensitive?(input)
       request = Ai::Request.new(
         task: Ai::Tasks::INSIGHTS, max_output_tokens: 3500, timeout: 20,
-        instructions: (tax? ? TAX_INSTRUCTIONS : INSTRUCTIONS) + "\nWrite all user-facing JSON string values in #{OUTPUT_LANGUAGES.fetch(I18n.locale.to_s, "English")}. Keep the schema keys unchanged.",
+        instructions: (tax? ? TAX_INSTRUCTIONS : INSTRUCTIONS) + "\nWrite all user-facing JSON string values in #{self.class.output_language(@user)}. Keep the schema keys unchanged.",
         messages: [{role: "user", content: input}],
         schema: {name: tax? ? "billie_tax_preparation" : "billieweather_insights", schema: tax? ? TAX_OUTPUT_SCHEMA : OUTPUT_SCHEMA}
       )
