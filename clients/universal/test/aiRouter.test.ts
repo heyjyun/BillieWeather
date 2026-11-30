@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+// AI Insight device routing (services/ai/router.ts, registry.ts): a route only after a successful test
+// and consent naming the destination; no silent fallback; streaming through the native contract.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/services/ai/contract", async (original) => ({ ...(await original<typeof import("../src/services/ai/contract")>()), DEVELOPER_AI: true }));
+vi.mock("../src/services/platform", async (original) => ({ ...(await original<typeof import("../src/services/platform")>()), isTauri: () => tauri.shell }));
+const tauri = vi.hoisted(() => ({
+  shell: true,
+  invoke: (async () => undefined) as (command: string, args?: Record<string, unknown>) => Promise<unknown>,
+  listeners: new Map<string, (message: { payload: unknown }) => void>(),
+}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (command: string, args?: Record<string, unknown>) => tauri.invoke(command, args) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async (event: string, handler: (message: { payload: unknown }) => void) => { tauri.listeners.set(event, handler); return () => { tauri.listeners.delete(event); }; } }));
+const emit = (event: string, payload: unknown) => tauri.listeners.get(event)?.({ payload });
+
+const { AiProviderError, aiDeviceRouteKey, developerAiSwitchKey, CHATGPT_COMMANDS, CHATGPT_EVENTS, LOCAL_AI_COMMANDS } = await import("../src/services/ai/contract");
+const { askDevice, clearDeviceRoute, readDeviceRoute, saveDeviceRoute, INSTRUCTIONS } = await import("../src/services/ai/router");
+const { deviceProvider } = await import("../src/services/ai/registry");
+type Provider = import("../src/services/ai/contract").AiProvider;
+
+const tested = { state: "connected" as const, verifiedAt: "2026-11-30T12:00:00.000Z" };
+const consent = { accepted: true, destination: "openai" };
+
+beforeEach(() => { localStorage.clear(); localStorage.setItem(developerAiSwitchKey, "1"); });
+afterEach(() => { tauri.shell = true; tauri.listeners.clear(); vi.restoreAllMocks(); });
+
+describe("device route preference", () => {
+  it("is saved only after a successful test and explicit consent to this provider's destination", () => {
+    expect(() => saveDeviceRoute("acct", { provider: "chatgpt", model: "m", tested: { state: "authenticated_no_inference" }, consent })).toThrow(AiProviderError);
+    expect(() => saveDeviceRoute("acct", { provider: "chatgpt", model: "m", tested: { state: "connected" }, consent })).toThrow(AiProviderError);
+    expect(() => saveDeviceRoute("acct", { provider: "chatgpt", model: "m", tested, consent: { accepted: false, destination: "openai" } })).toThrow(/consent_required/);
+    expect(() => saveDeviceRoute("acct", { provider: "chatgpt", model: "m", tested, consent: { accepted: true, destination: "anthropic" } })).toThrow(/consent_required/);
+    expect(() => saveDeviceRoute("acct", { provider: "billieweather", model: "m", tested, consent: { accepted: true, destination: "billieweather" } })).toThrow(AiProviderError);
+    expect(() => saveDeviceRoute("acct", { provider: "claude_ai", model: "m", tested, consent: { accepted: true, destination: "anthropic" } })).toThrow(AiProviderError);
+    expect(localStorage.getItem(aiDeviceRouteKey("acct"))).toBeNull();
+    expect(readDeviceRoute("acct")).toBeNull();
+
+    const route = saveDeviceRoute("acct", { provider: "chatgpt", model: "m", tested, consent }, new Date("2026-11-30T12:01:00.000Z"));
+    expect(route).toEqual({ provider: "chatgpt", model: "m", destination: "openai", consentAt: "2026-11-30T12:01:00.000Z", verifiedAt: tested.verifiedAt });
+    expect(readDeviceRoute("acct")).toEqual(route);
+    expect(readDeviceRoute("other-account")).toBeNull();
+    clearDeviceRoute("acct");
+    expect(readDeviceRoute("acct")).toBeNull();
+  });
+
+  it("is ignored while the developer switch is off, and refused when tampered with", () => {
+    saveDeviceRoute("acct", { provider: "ollama", model: "local", tested, consent: { accepted: true, destination: "on_device" } });
+    expect(readDeviceRoute("acct")?.provider).toBe("ollama");
+    localStorage.removeItem(developerAiSwitchKey);
+    expect(readDeviceRoute("acct")).toBeNull();
+    expect(() => saveDeviceRoute("acct", { provider: "ollama", model: "local", tested, consent: { accepted: true, destination: "on_device" } })).toThrow(/unavailable_here/);
+    localStorage.setItem(developerAiSwitchKey, "1");
+    // A stored route whose destination no longer matches the provider (edited by hand) is not used.
+    localStorage.setItem(aiDeviceRouteKey("acct"), JSON.stringify({ provider: "ollama", model: "local", destination: "openai", consentAt: "2026-11-30T12:00:00Z", verifiedAt: "2026-11-30T12:00:00Z" }));
+    expect(readDeviceRoute("acct")).toBeNull();
+    localStorage.setItem(aiDeviceRouteKey("acct"), JSON.stringify({ provider: "ollama", model: "local", destination: "on_device", verifiedAt: "2026-11-30T12:00:00Z" }));
+    expect(readDeviceRoute("acct")).toBeNull();
+  });
+});
+
+describe("asking through the device route", () => {
+  const route = { provider: "chatgpt" as const, model: "m", destination: "openai" as const, consentAt: "2026-11-30T12:00:00Z", verifiedAt: "2026-11-30T12:00:00Z" };
+
+  it("streams through chatgpt_stream with the summary in the instructions and no tools", async () => {
+    const invoke = vi.fn(async (command: string, args?: Record<string, unknown>) => {
+      if (command === CHATGPT_COMMANDS.stream) {
+        emit(CHATGPT_EVENTS.delta, { requestId: args!.requestId, delta: "Spending " });
+        emit(CHATGPT_EVENTS.delta, { requestId: "someone-else", delta: "IGNORED" });
+        emit(CHATGPT_EVENTS.delta, { requestId: args!.requestId, delta: "fell." });
+        return { text: "Spending fell." };
+      }
+      throw new Error("unexpected");
+    });
+    tauri.invoke = invoke;
+    const deltas: string[] = [];
+    const result = await askDevice({ route, question: "How did I do?", history: [], summary: "Monthly totals:\n- 2026-11: income 1,000.00 USD", locale: "en", onDelta: (d) => deltas.push(d) });
+    expect(result.text).toBe("Spending fell.");
+    expect(deltas.join("")).toBe("Spending fell.");
+    const [, args] = invoke.mock.calls[0] as [string, Record<string, unknown>];
+    expect(args.model).toBe("m");
+    expect(args.instructions).toContain(INSTRUCTIONS);
+    expect(args.instructions).toContain("2026-11: income 1,000.00 USD");
+    expect(args.input).toEqual([{ role: "user", content: "How did I do?" }]);
+    expect(Object.keys(args).sort()).toEqual(["input", "instructions", "model", "requestId", "timeoutMs"]);
+    expect(tauri.listeners.size).toBe(0);
+  });
+
+  it("Stop cancels the native stream", async () => {
+    let cancel: (reason: unknown) => void = () => {};
+    const invoke = vi.fn((command: string) => {
+      if (command === CHATGPT_COMMANDS.stream) return new Promise((_, reject) => { cancel = reject; });
+      if (command === CHATGPT_COMMANDS.cancelStream) cancel(JSON.stringify({ code: "cancelled" }));
+      return Promise.resolve(undefined);
+    });
+    tauri.invoke = invoke;
+    const controller = new AbortController();
+    const pending = askDevice({ route, question: "q", history: [], summary: "s", locale: "en", signal: controller.signal });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ code: "cancelled" });
+    expect(invoke.mock.calls.map(([command]) => command)).toContain(CHATGPT_COMMANDS.cancelStream);
+  });
+
+  it("reports a classified failure and never tries another provider", async () => {
+    const invoke = vi.fn(async (_command: string) => { throw JSON.stringify({ code: "usage_limit", detail: "synthetic" }); });
+    tauri.invoke = invoke;
+    await expect(askDevice({ route, question: "q", history: [], summary: "s", locale: "en" })).rejects.toMatchObject({ code: "usage_limit", detail: "synthetic" });
+    expect(invoke.mock.calls.map(([command]) => command)).toEqual([CHATGPT_COMMANDS.stream]);
+    const fetcher = vi.spyOn(globalThis, "fetch");
+    const other: Provider = { ...deviceProvider("ollama"), stream: vi.fn() };
+    await expect(askDevice({ route, question: "q", history: [], summary: "s", locale: "en" }, { ...deviceProvider("chatgpt"), stream: async () => { throw new AiProviderError("network"); } })).rejects.toMatchObject({ code: "network" });
+    expect(other.stream).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("local models stream through local_ai_stream with their id and endpoint", async () => {
+    const invoke = vi.fn(async (_command: string, _args?: Record<string, unknown>) => ({ text: "ok" }));
+    tauri.invoke = invoke;
+    await askDevice({ route: { ...route, provider: "ollama", destination: "on_device", endpoint: "http://127.0.0.1:11434" }, question: "q", history: [], summary: "s", locale: "ja" });
+    const [command, args] = invoke.mock.calls[0] as unknown as [string, Record<string, unknown>];
+    expect(command).toBe(LOCAL_AI_COMMANDS.stream);
+    expect(args).toMatchObject({ id: "ollama", endpoint: "http://127.0.0.1:11434", model: "m" });
+    expect(String(args.instructions)).toContain('"ja"');
+  });
+
+  it("outside the native shell, ChatGPT is unavailable_here and never invoked", async () => {
+    tauri.shell = false;
+    const invoke = vi.fn(async () => undefined);
+    tauri.invoke = invoke;
+    expect((await deviceProvider("chatgpt").status()).state).toBe("unavailable_here");
+    await expect(askDevice({ route, question: "q", history: [], summary: "s", locale: "en" })).rejects.toMatchObject({ code: "unavailable_here" });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+});
