@@ -140,13 +140,13 @@ class NicknamePersonalizationTest < ActionDispatch::IntegrationTest
   test "settings can change the nickname but not clear it" do
     user = create(:onboarded_user, nickname: "Sunny")
     sign_in user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("account"), params: {locale: "en"}
     assert_select "input#user_nickname[required][value='Sunny']"
     patch nickname_finance_settings_path, params: {user: {nickname: "  "}}
     assert_response :unprocessable_entity
     assert_equal "Sunny", user.reload.nickname
     patch nickname_finance_settings_path, params: {user: {nickname: "Sunny Day"}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-profile")
     assert_equal "Sunny Day", user.reload.nickname
   end
 

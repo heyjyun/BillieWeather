@@ -1,6 +1,21 @@
 zh-TW:
   billie:
     ai:
+      connections:
+        official_intro: "無論是否開啟 AI 連線都可以使用。"
+        official_on: "方案、用量、限額以及每項工作使用的供應商位於 AI 連線頁面。"
+        own_routes_paused: "部分工作設定為使用你自己的連線，而這些連線已關閉。在你開啟 AI 連線或在此選擇 BillieWeather AI 之前，這些工作會暫停。"
+        page_intro: "你自己的 AI 帳戶、本機模型與代理，請求如何在它們之間路由，以及相關費用。此功能為選用：BillieWeather AI 與 AI 洞察不需要它也能使用。"
+        turned_on: "AI 連線已開啟，並已顯示在側邊欄中。"
+        turned_off: "AI 連線已關閉。你的連線與金鑰都已保留，重新開啟後即可恢復。"
+        stale: "AI 連線已在另一台裝置上變更。此處顯示的是目前設定；如仍要變更，請再試一次。"
+        invalid: "無法儲存此變更。"
+        disabled: "AI 連線已關閉。請在「功能庫與側邊欄」中開啟，以管理你自己的 AI 連線。"
+        help_on: "開啟：你自己的連線可在你選擇的地方使用。關閉後，所有連線與金鑰都會保留。"
+        help_off: "關閉：你自己的連線與金鑰會保留，但不會被使用。設定為使用它們的工作會暫停，直到你重新開啟；設定為 BillieWeather AI 的工作與 AI 洞察照常運作。"
+        cli_note: "目前尚不支援連接 Claude Code、Codex CLI 等命令列代理；ChatGPT、Claude 與 Codex 的方案登入也不允許其他應用程式使用。請改用「雲端 API 供應商」中對應的 API。"
+        local_note: "本機模型由執行 BillieWeather 的電腦存取，只能在本機安裝中連接，託管網站上無法連接。"
+        privacy_link: "AI 資料存取與代理權限位於「隱私與權限」中。"
       errors:
         not_configured: 尚未為此設定 AI 供應商。
         unsupported: 此 AI 供應商不支援該功能。

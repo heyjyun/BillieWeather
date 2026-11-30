@@ -1,8 +1,14 @@
 module Finance
   class SettingsController < BaseController
     before_action :load_user, except: [:remove_rule, :update_rule]
+    # Panels that fail validation are shown again in their own tab.
+    FAILED_SECTION_CATEGORY = {region: "account", nickname: "account", password: "account", database: "data"}.freeze
+    helper_method :settings_category
 
+    # One Settings tab (Finance::SettingsRegistry): /app/settings opens Features & Sidebar.
     def show
+      @category = SettingsRegistry.category_id(params[:category])
+      @filter = params[:filter].presence_in(FeatureLibraryController::FILTERS) || "all"
     end
 
     def data
@@ -12,7 +18,7 @@ module Finance
       attributes = params.require(:user).permit(:usage_region)
       attributes[:usage_region] = nil unless attributes.key?(:usage_region)
       if @user.update(attributes)
-        redirect_to finance_settings_path, status: :see_other, notice: t("billie.region.saved")
+        redirect_to settings_anchor_path("settings-region"), status: :see_other, notice: t("billie.region.saved")
       else
         @failed_section = :region
         render :show, status: :unprocessable_entity
@@ -28,7 +34,7 @@ module Finance
       if @user.update(params.require(:user).permit(:nickname))
         session.delete(:nickname_prompt_dismissed)
         notice = first_nickname ? t("billie.personalization.nickname_prompt.saved", name: @user.nickname) : t("billie.account.nickname_saved")
-        redirect_to (from_dashboard ? finance_dashboard_path : finance_settings_path), status: :see_other, notice: notice
+        redirect_to (from_dashboard ? finance_dashboard_path : settings_anchor_path("settings-profile")), status: :see_other, notice: notice
       elsif from_dashboard
         redirect_to finance_dashboard_path, status: :see_other, alert: @user.errors.full_messages.to_sentence
       else
@@ -46,7 +52,7 @@ module Finance
     # Names the cloud database (the one the website and every app share).
     def database_name
       if @user.update(cloud_database_name: params.dig(:user, :cloud_database_name))
-        redirect_to finance_settings_path(anchor: "settings-database"), status: :see_other, notice: t("billie.database.name_saved")
+        redirect_to settings_anchor_path("settings-database"), status: :see_other, notice: t("billie.database.name_saved")
       else
         @failed_section = :database
         render :show, status: :unprocessable_entity
@@ -58,7 +64,7 @@ module Finance
       public_listing = params.dig(:user, :supporter_recognition_public) == "1"
       return head :forbidden if public_listing && !@user.founding_patron?
       @user.update!(supporter_recognition_public: public_listing)
-      redirect_to finance_settings_path(anchor: "settings-community"), status: :see_other, notice: t("billie.community.settings.recognition_saved")
+      redirect_to settings_anchor_path("settings-community"), status: :see_other, notice: t("billie.community.settings.recognition_saved")
     end
 
     # Changing the password always needs the current one, so an unattended
@@ -69,7 +75,7 @@ module Finance
         @user.errors.add(:password, :blank)
       elsif @user.update_with_password(attributes)
         bypass_sign_in(@user)
-        return redirect_to finance_settings_path, status: :see_other, notice: t("billie.account.password_changed")
+        return redirect_to settings_anchor_path("settings-password"), status: :see_other, notice: t("billie.account.password_changed")
       end
       @user.clean_up_passwords
       @failed_section = :password
@@ -79,16 +85,16 @@ module Finance
     # Signs out every other browser and app of this account. This browser stays signed in.
     def sessions
       UserSession.revoke_all!(@user, reason: "signed_out_elsewhere", keep: UserWebSession.current(request.env["warden"]))
-      redirect_to finance_settings_path(anchor: "settings-sessions"), status: :see_other, notice: t("billie.account.sessions_signed_out")
+      redirect_to settings_anchor_path("settings-sessions"), status: :see_other, notice: t("billie.account.sessions_signed_out")
     end
 
     # Google accounts get a random password at sign-up; this lets them choose one by email.
     def password_reset
       @user.send_reset_password_instructions
-      redirect_to finance_settings_path, status: :see_other, notice: t("billie.account.password_reset_sent", email: @user.email)
+      redirect_to settings_anchor_path("settings-password"), status: :see_other, notice: t("billie.account.password_reset_sent", email: @user.email)
     rescue => error
       Rails.logger.warn("Password reset email could not be sent: #{error.class}")
-      redirect_to finance_settings_path, status: :see_other, alert: t("billie.account.password_reset_failed")
+      redirect_to settings_anchor_path("settings-password"), status: :see_other, alert: t("billie.account.password_reset_failed")
     end
 
     def update_rule
@@ -97,15 +103,19 @@ module Finance
         next t("billie.ai.ask.stale") unless params[:version] == rule.cache_key_with_version
         rule.errors.full_messages.to_sentence unless rule.update(category: params[:category])
       end
-      redirect_to finance_settings_path(anchor: "settings-rules"), status: :see_other, alert: message
+      redirect_to settings_anchor_path("settings-rules"), status: :see_other, alert: message
     end
 
     def remove_rule
       MerchantRule.where(user_id: current_user.id).find(params[:rule_id]).destroy!
-      redirect_to finance_settings_path(anchor: "settings-rules"), status: :see_other
+      redirect_to settings_anchor_path("settings-rules"), status: :see_other
     end
 
     private
+
+    def settings_category
+      @category || FAILED_SECTION_CATEGORY.fetch(@failed_section, SettingsRegistry::DEFAULT_CATEGORY)
+    end
 
     def current_module_id = (action_name == "data") ? "data_management" : super
 

@@ -232,7 +232,7 @@ class ClientApiModulePreferencesTest < ActionDispatch::IntegrationTest
     reply = send_update(order_body(app_order, 1))
     assert_equal true, reply["order_applied"]
     assert_equal %w[categories forecast transactions accounts ai_assistant overview], reply.dig("sidebar_order", "module_keys")
-    get finance_settings_path
+    get finance_settings_category_path("features")
     assert_select "#settings-sidebar [data-sidebar-order] li", 7
     assert_equal %w[categories forecast transactions accounts ai_assistant overview settings], css_select("#settings-sidebar [data-sidebar-order] li").map { |item| item["data-module-key"] }
 

@@ -165,16 +165,16 @@ class GoogleUsageRegionTest < ActionDispatch::IntegrationTest
     assert_no_difference ["User.count", "Team.count", "Membership.count"] do
       get user_google_oauth2_omniauth_callback_path
     end
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     assert_nil user.reload.usage_region
     follow_redirect!
     assert_response :success
     assert_select "select#user_usage_region"
     get finance_dashboard_path
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
 
     patch finance_settings_path, params: {user: {usage_region: "TW"}}
-    assert_redirected_to finance_settings_path
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     assert_equal "TW", user.reload.usage_region
     assert_not user.usage_region_pending?
     assert_equal original_team_id, user.current_team_id

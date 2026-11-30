@@ -142,7 +142,7 @@ class CommunitySupportTest < ActionDispatch::IntegrationTest
       sign_in @friend
       get billie_features_path, params: {locale: "en"}
       assert_select "dialog[data-support-state='nickname_required']"
-      assert_select "dialog a[href='#{finance_settings_path(anchor: "settings-profile")}']"
+      assert_select "dialog a[href='#{finance_settings_category_path("account", anchor: "settings-profile")}']"
       assert_no_qr_codes
       assert_not_includes response.body, "#{@friend.email} donation"
     end
@@ -250,7 +250,7 @@ class CommunitySupportTest < ActionDispatch::IntegrationTest
     assert_select ".bw-supporters", count: 0
 
     sign_in @friend
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("account"), params: {locale: "en"}
     assert_select "#settings-community .bw-honor-founding-patron"
     patch supporter_recognition_finance_settings_path, params: {user: {supporter_recognition_public: "1"}}
     assert @friend.reload.supporter_recognition_public?
@@ -271,7 +271,7 @@ class CommunitySupportTest < ActionDispatch::IntegrationTest
     with_admin do
       [@stranger, @admin].each do |user|
         sign_in user
-        get finance_settings_path, params: {locale: "en"}
+        get finance_settings_category_path("account"), params: {locale: "en"}
         assert_select "#module-nav a[href='#{finance_dashboard_path}']", text: "Financial Overview"
         assert_select "#module-nav a[href='#{finance_transactions_path}']", count: 0
         assert_select "#module-nav a[href='#{finance_insights_path}']", text: "AI Insight"

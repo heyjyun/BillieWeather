@@ -1,6 +1,21 @@
 ko:
   billie:
     ai:
+      connections:
+        official_intro: "AI 연결을 켜든 끄든 사용할 수 있습니다."
+        official_on: "요금제, 사용량, 한도, 작업별 제공업체는 AI 연결 페이지에 있습니다."
+        own_routes_paused: "일부 작업이 꺼져 있는 내 연결을 사용하도록 설정되어 있습니다. AI 연결을 켜거나 여기서 BillieWeather AI를 선택할 때까지 해당 작업은 멈춥니다."
+        page_intro: "내 AI 계정, 로컬 모델과 에이전트, 이들 사이의 요청 라우팅, 그리고 비용입니다. 선택 기능이며, BillieWeather AI와 AI 인사이트는 이것 없이도 작동합니다."
+        turned_on: "AI 연결을 켰습니다. 이제 사이드바에 표시됩니다."
+        turned_off: "AI 연결을 껐습니다. 연결과 키는 그대로 보관되며 다시 켜면 돌아옵니다."
+        stale: "AI 연결이 다른 기기에서 변경되었습니다. 현재 설정을 표시합니다. 그래도 바꾸려면 다시 시도하세요."
+        invalid: "변경 내용을 저장할 수 없습니다."
+        disabled: "AI 연결이 꺼져 있습니다. 내 AI 연결을 관리하려면 '기능 및 사이드바'에서 켜세요."
+        help_on: "켜짐: 선택한 곳에서 내 연결을 사용할 수 있습니다. 꺼도 모든 연결과 키는 보관됩니다."
+        help_off: "꺼짐: 내 연결과 키는 보관되지만 사용되지 않습니다. 이를 사용하도록 설정한 작업은 다시 켤 때까지 멈추며, BillieWeather AI로 설정한 작업과 AI 인사이트는 계속 작동합니다."
+        cli_note: "Claude Code, Codex CLI 같은 명령줄 에이전트는 아직 연결할 수 없습니다. ChatGPT, Claude, Codex 요금제 로그인은 다른 앱에서 사용할 수 없습니다. 대신 '클라우드 API 제공업체'의 해당 API를 사용하세요."
+        local_note: "로컬 모델은 BillieWeather를 실행하는 컴퓨터에서 접속합니다. 로컬 설치에서만 연결할 수 있으며 호스팅된 웹사이트에서는 연결할 수 없습니다."
+        privacy_link: "AI 데이터 접근과 에이전트 권한은 '개인정보 및 권한'에 있습니다."
       errors:
         not_configured: 이 기능에 사용할 AI 제공업체가 설정되어 있지 않습니다.
         unsupported: 이 AI 제공업체는 해당 기능을 지원하지 않습니다.

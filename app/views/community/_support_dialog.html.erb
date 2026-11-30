@@ -48,7 +48,7 @@
         <code data-payment-note><%= payment_note %></code>
         <button type="button" class="bw-button bw-button-dark bw-copy-button" data-copy-text="<%= payment_note %>" data-copied-label="<%= t("billie.community.dialog.copied") %>"><%= finance_icon "copy", size: 15 %><span><%= t("billie.community.dialog.copy_note") %></span></button>
       </div>
-      <p class="bw-support-note-help"><%= t("billie.community.dialog.note_from_nickname") %> <%= link_to t("billie.community.dialog.change_nickname"), finance_settings_path(anchor: "settings-profile") %></p>
+      <p class="bw-support-note-help"><%= t("billie.community.dialog.note_from_nickname") %> <%= link_to t("billie.community.dialog.change_nickname"), settings_anchor_path("settings-profile") %></p>
     </section>
     <p class="bw-sr-only" role="status" aria-live="polite" data-copy-status></p>
 
@@ -76,7 +76,7 @@
       <div class="bw-feature-icon"><%= finance_icon "badge", size: 24 %></div>
       <h3><%= t("billie.community.dialog.nickname_title") %></h3>
       <p><%= t("billie.community.dialog.nickname_body") %></p>
-      <%= link_to t("billie.community.dialog.nickname_action"), finance_settings_path(anchor: "settings-profile"), class: "bw-button bw-button-dark" %>
+      <%= link_to t("billie.community.dialog.nickname_action"), settings_anchor_path("settings-profile"), class: "bw-button bw-button-dark" %>
     </div>
   <% when :not_invited %>
     <div class="bw-support-state">

@@ -142,15 +142,20 @@ Rails.application.routes.draw do
       post :pocket
       post :evidence
     end
-    get "settings/features", to: "feature_library#show", as: :feature_library
+    # Settings › Features & Sidebar is the Feature Library (the URL it always had).
+    get "settings/features", to: "settings#show", defaults: {category: "features"}, as: :feature_library
     post "settings/features/reset", to: "feature_library#reset", as: :reset_feature_library
     patch "settings/sidebar", to: "feature_library#reorder", as: :sidebar_order
     patch "settings/features/:id", to: "feature_library#update", as: :feature_library_module, constraints: {id: /[a-z_]{2,40}/}
     # Transactions › Add & Sync: every way to bring transactions in (links to the existing tools).
     get "add", to: "add_sync#show", as: :add_sync
     get "data", to: "settings#data", as: :data_management
+    # AI Connections: an optional feature (Settings › Features & Sidebar), its own page and sidebar entry.
+    get "ai-connections", to: "ai_settings#show", as: :ai_connections
     # Unified AI Runtime settings (docs/architecture/ai-runtime.md).
     scope "settings/ai", controller: :ai_settings, as: :ai_settings do
+      patch "features", action: :update_features, as: :features
+      patch "language", action: :update_language, as: :language
       post "connections", action: :create_connection, as: :connections
       patch "connections/:id", action: :update_connection, as: :connection
       delete "connections/:id", action: :destroy_connection
@@ -172,6 +177,9 @@ Rails.application.routes.draw do
       patch :supporter_recognition
       post :password_reset
     end
+    # The Settings Center's seven tabs, one page each (Finance::SettingsRegistry).
+    get "settings/:category", to: "settings#show", as: :settings_category,
+      constraints: {category: /features|transactions|appearance|account|data|privacy|language/}
     # Website-only labels and review decisions for local database METADATA. Nothing here
     # reaches a device or touches financial data.
     resources :local_devices, only: :update, param: :device_id, controller: :local_devices
@@ -240,6 +248,9 @@ Rails.application.routes.draw do
     resource :module_preferences, only: [:show, :update], controller: :module_preferences
     # The person's AI connections (never secrets), preferences, plan and usage, for the apps' Settings.
     get "ai", to: "ai#show", as: :ai
+    # Settings › Features & Sidebar › AI Connections and Settings › Language › AI responses, from the apps.
+    patch "ai/features", to: "ai#update_features", as: :ai_features
+    patch "ai/language", to: "ai#update_language", as: :ai_language
     # Read-only copy of the person's web financial data for the app's local database.
     # One-way metadata from the app about its local databases (names, sizes, counts; never financial
     # content). The website only displays it. There is deliberately no route that commands a device.

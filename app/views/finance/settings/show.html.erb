@@ -1,103 +1,26 @@
-<% content_for :title, t("billie.modules.nav.settings") %>
+<%# The Settings Center: seven tabs from the shared registry (Finance::SettingsRegistry), one page per
+    tab (/app/settings/<tab>), with only that tab's sections below. The apps render the same registry.
+    Old links to a section anchor (/app/settings#settings-currency) are sent to the tab that holds it
+    by /billie-settings.js. %>
+<% category = settings_category %>
+<% content_for :title, "#{Finance::SettingsRegistry.category(category).label_for} · #{Finance::SettingsRegistry.title}" %>
 <% errors_for = ->(section) { (@failed_section == section && @user.errors.any?) ? tag.div(@user.errors.full_messages.to_sentence, class: "bw-flash bw-flash-error", role: "alert") : nil } %>
-<div class="bw-page-heading">
+<div class="bw-page-heading bw-settings-heading">
   <div>
-    <span class="bw-eyebrow"><%= t("billie.region.nav") %></span>
-    <h1><%= t("billie.modules.nav.settings") %></h1>
-    <p><%= t("billie.account.intro") %></p>
+    <span class="bw-eyebrow"><%= Finance::SettingsRegistry.tagline %></span>
+    <h1><%= Finance::SettingsRegistry.title %></h1>
   </div>
 </div>
-<nav class="bw-settings-index" id="settings-index" aria-label="<%= t("billie.settings_hub.index_label") %>">
-  <ul>
-    <% Finance::SettingsSections.visible.each do |section| %>
-      <li><a href="#<%= section.anchor %>" data-settings-section="<%= section.id %>"><%= t(section.title_key) %></a></li>
-    <% end %>
-  </ul>
+<nav class="bw-tabs bw-settings-tabs" id="settings-tabs" aria-label="<%= t("billie.settings_hub.index_label") %>"
+     data-settings-tabs data-legacy-anchors="<%= Finance::SettingsRegistry::LEGACY_ANCHORS.transform_values { |target| target["category"] ? finance_settings_category_path(target["category"]) : settings_anchor_path("settings-ai-accounts").split("#").first }.to_json %>">
+  <% Finance::SettingsRegistry::CATEGORIES.each do |entry| %>
+    <% active = entry.id == category %>
+    <%= link_to entry.label_for, finance_settings_category_path(entry.id), class: ["bw-tab", ("is-active" if active)], "aria-current": ("page" if active), data: {settings_category: entry.id} %>
+  <% end %>
 </nav>
-<div class="bw-settings-stack">
-  <%= render "finance/feature_library/manager", embedded: true, filter: "all" %>
-  <%= render "finance/feature_library/sidebar_customization" %>
-  <%= render "finance/ai_settings/sections", ai: Ai::SettingsView.new(current_user) %>
-  <%= render "finance/settings/currency" %>
-  <%= render "finance/settings/workspace_tools" %>
-  <section class="bw-panel" id="settings-profile" aria-labelledby="settings-profile-heading">
-    <h2 id="settings-profile-heading"><%= t("billie.account.profile_heading") %></h2>
-    <%= errors_for.call(:nickname) %>
-    <%= form_with model: @user, scope: :user, url: nickname_finance_settings_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
-      <%= render "shared/nickname_field", form: form %>
-      <div class="bw-field">
-        <label for="settings_email"><%= t("billie.auth.email") %></label>
-        <input id="settings_email" type="email" value="<%= @user.email %>" readonly aria-describedby="settings_email_help">
-        <small id="settings_email_help"><%= t("billie.account.email_help") %></small>
-      </div>
-      <%= form.submit t("billie.account.save_nickname"), class: "bw-button bw-button-dark" %>
-    <% end %>
-  </section>
-
-  <section class="bw-panel" id="settings-community" aria-labelledby="settings-community-heading">
-    <h2 id="settings-community-heading"><%= t("billie.community.settings.heading") %></h2>
-    <p><%= t("billie.community.settings.intro") %></p>
-    <p><%= community_badges(@user) %></p>
-    <% if @user.founding_patron? %>
-      <%= form_with model: @user, scope: :user, url: supporter_recognition_finance_settings_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
-        <label class="bw-checkbox-label">
-          <%= form.check_box :supporter_recognition_public %>
-          <span><%= t("billie.community.settings.recognition_label") %></span>
-        </label>
-        <small class="bw-caption"><%= t("billie.community.settings.recognition_help") %></small>
-        <%= form.submit t("billie.community.settings.recognition_save"), class: "bw-button bw-button-outline" %>
-      <% end %>
-    <% end %>
-    <%= link_to t("billie.community.settings.learn_more"), billie_features_path(anchor: "membership"), class: "bw-text-link" %>
-  </section>
-
-  <section class="bw-panel" id="settings-password" aria-labelledby="settings-password-heading">
-    <h2 id="settings-password-heading"><%= t("billie.account.password_heading") %></h2>
-    <p><%= t("billie.account.password_intro") %></p>
-    <%= errors_for.call(:password) %>
-    <%= form_with model: @user, scope: :user, url: password_finance_settings_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
-      <div class="bw-field">
-        <%= form.label :current_password, t("billie.account.current_password") %>
-        <%= form.password_field :current_password, required: true, autocomplete: "current-password", value: nil %>
-      </div>
-      <div class="bw-field">
-        <%= form.label :password, t("billie.auth.new_password") %>
-        <%= form.password_field :password, required: true, autocomplete: "new-password", minlength: Devise.password_length.min, maxlength: Devise.password_length.max, value: nil, "aria-describedby": "user_password_help" %>
-        <small id="user_password_help"><%= t("billie.auth.unique_password_hint", count: Devise.password_length.min) %></small>
-      </div>
-      <div class="bw-field">
-        <%= form.label :password_confirmation, t("billie.auth.confirm_new_password") %>
-        <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", value: nil %>
-      </div>
-      <%= form.submit t("billie.auth.update_password"), class: "bw-button bw-button-dark" %>
-    <% end %>
-    <% if @user.google_uid.present? %>
-      <div class="bw-section-gap">
-        <p class="bw-caption"><%= t("billie.account.google_password_help") %></p>
-        <%= button_to t("billie.account.send_password_link"), password_reset_finance_settings_path, method: :post, form: {data: {turbo: false}}, class: "bw-button bw-button-outline" %>
-      </div>
-    <% end %>
-  </section>
-
-  <section class="bw-panel" id="settings-sessions" aria-labelledby="settings-sessions-heading">
-    <h2 id="settings-sessions-heading"><%= t("billie.account.sessions_heading") %></h2>
-    <p><%= t("billie.account.sessions_intro") %></p>
-    <%= button_to t("billie.account.sessions_sign_out"), sessions_finance_settings_path, method: :delete,
-          form: {data: {turbo: false, confirm: t("billie.account.sessions_confirm")}}, class: "bw-button bw-button-outline" %>
-  </section>
-
-  <section class="bw-panel" id="settings-region" aria-labelledby="settings-region-heading">
-    <h2 id="settings-region-heading"><%= t("billie.region.label") %></h2>
-    <p><%= t("billie.region.intro") %></p>
-    <%= errors_for.call(:region) %>
-    <%= form_with model: @user, scope: :user, url: finance_settings_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
-      <div class="bw-field">
-        <%= form.label :usage_region, t("billie.region.label") %>
-        <%= usage_region_select(form) %>
-        <small id="user_usage_region_help"><%= t("billie.region.help") %></small>
-      </div>
-      <%= form.submit t("billie.region.save"), class: "bw-button bw-button-dark" %>
-    <% end %>
-  </section>
-  <%= render "finance/settings/data_controls", errors_for: errors_for %>
+<div class="bw-settings-stack" id="settings-panel" data-settings-category="<%= category %>" aria-label="<%= Finance::SettingsRegistry.category(category).label_for %>" role="region">
+  <% Finance::SettingsSections.visible(category).each do |section| %>
+    <%= render section.partial, errors_for: errors_for, filter: (@filter || "all") %>
+  <% end %>
 </div>
+<script src="/billie-settings.js" defer></script>

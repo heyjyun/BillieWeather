@@ -1,0 +1,13 @@
+<section class="bw-panel" id="settings-region" aria-labelledby="settings-region-heading">
+  <h2 id="settings-region-heading"><%= t("billie.region.label") %></h2>
+  <p><%= t("billie.region.intro") %></p>
+  <%= errors_for.call(:region) %>
+  <%= form_with model: @user, scope: :user, url: finance_settings_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
+    <div class="bw-field">
+      <%= form.label :usage_region, t("billie.region.label") %>
+      <%= usage_region_select(form) %>
+      <small id="user_usage_region_help"><%= t("billie.region.help") %></small>
+    </div>
+    <%= form.submit t("billie.region.save"), class: "bw-button bw-button-dark" %>
+  <% end %>
+</section>

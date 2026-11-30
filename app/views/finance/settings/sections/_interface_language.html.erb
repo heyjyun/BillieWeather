@@ -1,0 +1,11 @@
+<%# Language › Interface language: saved to the account, so the apps use it too. Independent of the
+    country/region (Account Settings) and the base currency (Transactions & Rules). %>
+<section class="bw-panel" id="settings-language" aria-labelledby="settings-language-heading">
+  <h2 id="settings-language-heading"><%= t("billie.settings_hub.interface_language") %></h2>
+  <p class="bw-caption"><%= t("billie.settings_hub.interface_language_help") %></p>
+  <nav class="bw-segmented bw-language-choices" aria-label="<%= t("billie.settings_hub.interface_language") %>" data-interface-language>
+    <% I18n.t("locale.locales").each do |locale, label| %>
+      <%= link_to label, finance_settings_category_path("language", locale: locale), lang: locale, hreflang: locale, class: ("is-active" if I18n.locale.to_s == locale.to_s), "aria-current": ("true" if I18n.locale.to_s == locale.to_s), data: {turbo: false} %>
+    <% end %>
+  </nav>
+</section>

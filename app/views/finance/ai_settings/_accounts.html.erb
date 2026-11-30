@@ -1,0 +1,31 @@
+<%# AI Connections › Connected AI accounts, grouped as the registry groups providers
+    (Finance::SettingsRegistry::AI_CONNECTION_GROUPS): official hosted AI, local CLI agents, local models,
+    cloud API providers. `ai` is an Ai::SettingsView. Secrets are write-only: never rendered. %>
+<section class="bw-panel" id="settings-ai-accounts" aria-labelledby="settings-ai-accounts-heading">
+  <h2 id="settings-ai-accounts-heading"><%= t("billie.ai.settings.accounts_title") %></h2>
+  <p class="bw-caption"><%= t("billie.ai.settings.accounts_subtitle") %></p>
+  <% Finance::SettingsRegistry::AI_CONNECTION_GROUPS.each do |group| %>
+    <% definitions = ai.catalog.select { |definition| group.families.include?(definition.family.to_s) } %>
+    <div class="bw-ai-group" data-ai-group="<%= group.id %>">
+      <h3><%= group.label_for %></h3>
+      <ul class="bw-settings-capabilities" data-ai-providers>
+        <% if group.id == "official" %>
+  <li data-ai-provider="billieweather">
+    <span>
+      <strong><%= Ai::ProviderCatalog.fetch("billieweather").name %></strong>
+      <%= tag.span(ai.managed_available? ? t("billie.ai.status.ready") : t("billie.ai.status.not_configured"), class: "bw-badge #{ai.managed_available? ? "bw-badge-available" : "bw-badge-soon"}") %>
+      · <%= t("billie.ai.settings.managed_body") %>
+      · <%= t("billie.ai.settings.current_plan", plan: ai.plan.name) %>
+    </span>
+    <a class="bw-text-link" href="#settings-ai-usage"><%= t("billie.ai.settings.view_plans") %></a>
+  </li>
+        <% end %>
+        <% definitions.each do |definition| %>
+          <%= render "finance/ai_settings/provider", ai: ai, definition: definition %>
+        <% end %>
+      </ul>
+      <% if group.id == "local_agents" %><p class="bw-caption"><%= t("billie.ai.connections.cli_note") %></p><% end %>
+      <% if group.id == "local_models" && !ai.private_endpoints_allowed? %><p class="bw-caption"><%= t("billie.ai.connections.local_note") %></p><% end %>
+    </div>
+  <% end %>
+</section>

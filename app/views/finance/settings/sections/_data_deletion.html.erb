@@ -1,0 +1,70 @@
+<% errors_for = local_assigns.fetch(:errors_for) { ->(_) {} } %>
+<%# Privacy & data: two buttons only. The details and the confirmation live in small dialogs. %>
+<section class="bw-panel bw-panel-danger" id="settings-privacy" aria-labelledby="settings-privacy-heading">
+  <h2 id="settings-privacy-heading"><%= t("billie.privacy.heading") %></h2>
+  <div class="bw-privacy-buttons">
+    <button type="button" class="bw-button bw-button-danger-outline" data-dialog-open="privacy-delete-data-dialog" aria-haspopup="dialog" aria-controls="privacy-delete-data-dialog"><%= t("billie.privacy.data.heading") %></button>
+    <button type="button" class="bw-button bw-button-danger-outline" data-dialog-open="privacy-delete-account-dialog" aria-haspopup="dialog" aria-controls="privacy-delete-account-dialog"><%= t("billie.privacy.account.heading") %></button>
+  </div>
+
+  <dialog class="bw-modal" id="privacy-delete-data-dialog" aria-labelledby="privacy-delete-data-title">
+    <div class="bw-privacy-action" id="privacy-delete-data">
+      <div class="bw-modal-header">
+        <h3 id="privacy-delete-data-title"><%= t("billie.privacy.data.heading") %></h3>
+        <form method="dialog"><button type="submit" class="bw-icon-button bw-modal-close" aria-label="<%= t("billie.community.dialog.close") %>"><%= finance_icon "close" %></button></form>
+      </div>
+      <p class="bw-caption"><%= t("billie.privacy.data.summary", statements: @privacy_counts[:statements], transactions: @privacy_counts[:transactions], accounts: @privacy_counts[:accounts]) %></p>
+      <ul class="bw-privacy-list">
+        <% %w[transactions statements accounts rules insights profile].each do |item| %>
+          <li><%= t("billie.privacy.data.items.#{item}") %></li>
+        <% end %>
+      </ul>
+      <p class="bw-caption"><%= t("billie.privacy.data.kept") %></p>
+      <p class="bw-caption"><%= t("billie.privacy.data.devices") %></p>
+      <div class="bw-modal-note"><%= t("billie.privacy.export_first") %> <%= render "finance/shared/export_link", css: "bw-text-link" %></div>
+      <%= form_with url: finance_financial_data_path, method: :delete, scope: :financial_data, data: {turbo: false}, class: "bw-form" do |form| %>
+        <div class="bw-field">
+          <%= form.label :confirm_email, t("billie.privacy.type_email", email: @user.email) %>
+          <%= form.email_field :confirm_email, required: true, autocomplete: "off", value: nil %>
+        </div>
+        <%= form.submit t("billie.privacy.data.button"), class: "bw-button bw-button-danger" %>
+      <% end %>
+    </div>
+  </dialog>
+
+  <dialog class="bw-modal" id="privacy-delete-account-dialog" aria-labelledby="privacy-delete-account-title">
+    <div class="bw-privacy-action" id="privacy-delete-account">
+      <div class="bw-modal-header">
+        <h3 id="privacy-delete-account-title"><%= t("billie.privacy.account.heading") %></h3>
+        <form method="dialog"><button type="submit" class="bw-icon-button bw-modal-close" aria-label="<%= t("billie.community.dialog.close") %>"><%= finance_icon "close" %></button></form>
+      </div>
+      <ul class="bw-privacy-list">
+        <% %w[login financial teams].each do |item| %>
+          <li><%= t("billie.privacy.account.items.#{item}") %></li>
+        <% end %>
+      </ul>
+      <p class="bw-caption"><%= t("billie.privacy.backups_note") %></p>
+      <div class="bw-modal-note"><%= t("billie.privacy.export_first") %> <%= render "finance/shared/export_link", css: "bw-text-link" %></div>
+      <% blockers = @account_deletion.blockers %>
+      <% if blockers.any? %>
+        <div class="bw-flash bw-flash-error" role="alert" id="privacy-account-blocked">
+          <%= t("billie.privacy.account.blocked") %> <%= blockers.to_sentence %>
+        </div>
+      <% else %>
+        <%= form_with url: user_registration_path, method: :delete, scope: :user, data: {turbo: false}, class: "bw-form" do |form| %>
+          <div class="bw-field">
+            <%= form.label :confirm_email, t("billie.privacy.type_email", email: @user.email), for: "account_confirm_email" %>
+            <%= form.email_field :confirm_email, required: true, autocomplete: "off", value: nil, id: "account_confirm_email" %>
+          </div>
+          <% if @account_deletion.password_required? %>
+            <div class="bw-field">
+              <%= form.label :current_password, t("billie.account.current_password"), for: "account_current_password" %>
+              <%= form.password_field :current_password, required: true, autocomplete: "current-password", value: nil, id: "account_current_password" %>
+            </div>
+          <% end %>
+          <%= form.submit t("billie.privacy.account.button"), class: "bw-button bw-button-danger" %>
+        <% end %>
+      <% end %>
+    </div>
+  </dialog>
+</section>

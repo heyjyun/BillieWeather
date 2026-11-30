@@ -1,20 +1,15 @@
-<section class="bw-panel bw-feature-manager" id="<%= embedded ? "settings-feature-library" : "feature-library" %>" data-feature-library data-filter="<%= filter %>" aria-labelledby="feature-manager-title">
-  <% if embedded %>
-    <h2 id="feature-manager-title"><%= t("billie.modules.library.management") %></h2>
-  <% else %>
-    <p class="bw-eyebrow"><%= link_to t("billie.modules.library.eyebrow"), finance_settings_path(anchor: "settings-feature-library"), class: "bw-text-link" %></p>
-    <h1 id="feature-manager-title"><%= t("billie.modules.library.title") %></h1>
-  <% end %>
+<%# Settings › Features & Sidebar › Feature Library (finance_feature_library_path is this tab). %>
+<% embedded = local_assigns.fetch(:embedded, true) %>
+<section class="bw-panel bw-feature-manager" id="settings-feature-library" data-feature-library data-filter="<%= filter %>" aria-labelledby="feature-manager-title">
+  <h2 id="feature-manager-title"><%= t("billie.modules.library.management") %></h2>
   <p class="bw-muted"><%= t("billie.modules.library.sidebar_intro") %></p>
-  <% unless embedded %>
-    <div class="bw-library-toolbar">
-      <nav class="bw-segmented bw-library-filters" aria-label="<%= t("billie.modules.library.filters_label") %>">
-        <% Finance::FeatureLibraryController::FILTERS.each do |option| %>
-          <%= link_to t("billie.modules.library.filters.#{option}"), finance_feature_library_path(filter: (option unless option == "all")), class: (option == filter ? "is-active" : nil), "aria-current": ("true" if option == filter), data: {library_filter: option} %>
-        <% end %>
-      </nav>
-    </div>
-  <% end %>
+  <div class="bw-library-toolbar">
+    <nav class="bw-segmented bw-library-filters" aria-label="<%= t("billie.modules.library.filters_label") %>">
+      <% Finance::FeatureLibraryController::FILTERS.each do |option| %>
+        <%= link_to t("billie.modules.library.filters.#{option}"), finance_feature_library_path(filter: (option unless option == "all")), class: (option == filter ? "is-active" : nil), "aria-current": ("true" if option == filter), data: {library_filter: option} %>
+      <% end %>
+    </nav>
+  </div>
   <p class="bw-sr-status" role="status" aria-live="polite" data-library-status></p>
   <div class="bw-caption bw-visibility-heading"><%= t("billie.modules.library.show_in_sidebar") %></div>
   <div id="feature-rows">
@@ -63,13 +58,6 @@
     <span><%= finance_icon "lock", size: 16 %> <%= t("billie.modules.library.always_shown") %></span>
   </div>
   <%= render "finance/feature_library/sidebar_preview" %>
-  <%# In Settings, Restore defaults lives in Sidebar customization (one button per page). %>
-  <% unless embedded %>
-    <%= button_to t("billie.modules.library.reset"), finance_reset_feature_library_path,
-      form: {data: {turbo: false}, class: "bw-feature-reset"}, class: "bw-button bw-button-outline" %>
-  <% end %>
-  <% if embedded %>
-    <%= link_to t("billie.modules.library.open_library"), finance_feature_library_path, class: "bw-text-link", id: "open-feature-library" %>
-  <% end %>
+  <%# Restore defaults lives in Sidebar customization (one button per page). %>
   <p class="bw-caption"><%= t(Finance::ModulePreferenceSync.enabled? ? "billie.modules.library.synced_note" : "billie.modules.library.sync_note") %></p>
 </section>

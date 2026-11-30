@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="<%= I18n.locale %>">
   <head>
-    <title><%= content_for?(:title) ? "#{yield(:title)} · BillieWeather" : t('billie.layout.title') %></title>
+    <title><%= content_for?(:title) ? safe_join([yield(:title), " · BillieWeather"]) : t('billie.layout.title') %></title>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="<%= t('billie.layout.description') %>">
@@ -68,7 +68,7 @@
         <% end %>
         <% end %>
         <div class="bw-sidebar-bottom">
-          <div class="bw-user" aria-label="<%= t('billie.account_access.signed_in_as', name: current_user.nickname.presence || current_user.email) %>"><div><span class="bw-user-kind"><%= t('billie.account_access.account_kind') %></span><strong><%= link_to current_user.nickname.presence || t('billie.layout.your_account'), finance_settings_path(anchor: "settings-profile"), title: t("billie.modules.library.account") %></strong><small title="<%= current_user.email %>"><%= current_user.email %></small></div><%= button_to destroy_user_session_path, method: :delete, class: "bw-icon-button", title: t('billie.layout.log_out'), form: {data: {turbo: false}}, "aria-label": t('billie.layout.log_out') do %><%= finance_icon "logout" %><% end %></div>
+          <div class="bw-user" aria-label="<%= t('billie.account_access.signed_in_as', name: current_user.nickname.presence || current_user.email) %>"><div><span class="bw-user-kind"><%= t('billie.account_access.account_kind') %></span><strong><%= link_to current_user.nickname.presence || t('billie.layout.your_account'), settings_anchor_path("settings-profile"), title: t("billie.modules.library.account") %></strong><small title="<%= current_user.email %>"><%= current_user.email %></small></div><%= button_to destroy_user_session_path, method: :delete, class: "bw-icon-button", title: t('billie.layout.log_out'), form: {data: {turbo: false}}, "aria-label": t('billie.layout.log_out') do %><%= finance_icon "logout" %><% end %></div>
           <%= button_to t('billie.account_access.switch_account'), destroy_user_session_path, method: :delete, params: {switch_account: 1}, class: "bw-sidebar-switch", id: "switch-account", form: {data: {turbo: false}} %>
         </div>
       </aside>

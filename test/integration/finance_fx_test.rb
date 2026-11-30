@@ -23,7 +23,7 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
     assert_equal @sheet.as_json, @store.latest(on: @day).as_json
     a = account("CNY", "720")
     account("USD", "20")
-    get finance_settings_path
+    get finance_settings_category_path("transactions")
     assert_response :success
     assert_select "#settings-currency"
     assert_no_difference("Finance::Transaction.count") do

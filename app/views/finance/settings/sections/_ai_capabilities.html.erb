@@ -1,0 +1,12 @@
+<%# Privacy & Permissions › What BillieWeather AI agents can do. %>
+<% ai = Ai::SettingsView.new(current_user) %>
+<section class="bw-panel" id="settings-ai-capabilities" aria-labelledby="settings-ai-capabilities-heading">
+  <h2 id="settings-ai-capabilities-heading"><%= t("billie.ai.settings.capabilities_title") %></h2>
+  <p class="bw-caption"><%= t("billie.ai.settings.capabilities_body") %></p>
+  <ul class="bw-settings-capabilities" data-ai-capabilities>
+    <% ai.capabilities.each do |key, capability| %>
+      <li data-ai-capability="<%= key %>"><span><strong><%= t("billie.ai.capabilities.#{key}") %></strong> · <%= t("billie.ai.capability_status.#{capability[:status]}") %></span></li>
+    <% end %>
+  </ul>
+  <p class="bw-caption"><a class="bw-text-link" href="<%= settings_anchor_path("settings-automation") %>"><%= t("billie.ai.settings.automation_link") %></a></p>
+</section>

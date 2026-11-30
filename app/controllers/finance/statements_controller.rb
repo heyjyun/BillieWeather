@@ -51,7 +51,7 @@ module Finance
       BalanceSync.call(user: current_user)
       @profile.touch
       # Settings › Your database deletes statements too, and returns there.
-      back = (params[:return_to] == "settings") ? finance_settings_path(anchor: "settings-database") : finance_statements_path
+      back = (params[:return_to] == "settings") ? settings_anchor_path("settings-database") : finance_statements_path
       redirect_to back, status: :see_other, notice: I18n.t("billie.backend.statement_deleted")
     end
 

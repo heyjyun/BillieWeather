@@ -225,19 +225,21 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_select "#transactions-tabs .bw-subtab.is-active", text: "Statements"
   end
 
-  test "Settings links to the Feature Library and the library shows every module with a filter" do
+  test "the Feature Library is the Features & Sidebar tab, with every module and a filter" do
     get finance_settings_path
-    assert_select "#settings-feature-library a[href='#{finance_feature_library_path}']"
+    assert_select "#settings-tabs a[aria-current=page][data-settings-category=features]"
+    assert_select "#settings-feature-library .bw-library-filters a[data-library-filter]", 4
     get finance_feature_library_path
-    assert_select ".bw-library-card", count: 13
+    assert_select "#settings-tabs a[aria-current=page][data-settings-category=features]"
+    assert_select "#settings-feature-library .bw-library-card", count: 13
     assert_select "#module-transactions [role=switch][aria-checked=false]"
     assert_select "#module-budgets [role=switch][aria-checked=false]"
     get finance_feature_library_path(filter: "unavailable")
-    assert_select ".bw-library-card:not([hidden])", count: 1
+    assert_select "#settings-feature-library .bw-library-card:not([hidden])", count: 1
     get finance_feature_library_path(filter: "sidebar")
-    assert_select ".bw-library-card:not([hidden])", count: 2
+    assert_select "#settings-feature-library .bw-library-card:not([hidden])", count: 2
     get finance_feature_library_path(filter: "hidden")
-    assert_select ".bw-library-card:not([hidden])", {count: 10}, "all available modules outside the default sidebar"
+    assert_select "#settings-feature-library .bw-library-card:not([hidden])", {count: 10}, "all available modules outside the default sidebar"
   end
 
   test "Settings groups stay in catalog order after a cross-group reorder" do
@@ -267,22 +269,43 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_select "#module-nav a[aria-current=page][href=?]", finance_data_management_path
     assert_select "#settings-database"
     post finance_reset_feature_library_path, params: {settings: "1"}
-    assert_redirected_to finance_settings_path(anchor: "settings-feature-library")
+    assert_redirected_to finance_settings_category_path("features", anchor: "settings-feature-library")
   end
 
-  test "Settings is organized in sections from a registry, including database management" do
-    get finance_settings_path
-    Finance::SettingsSections.visible.each do |section|
-      assert_select "#settings-index a[href='##{section.anchor}']"
-      assert_select "##{section.anchor}", {count: 1}, "#{section.id} has its panel"
+  test "Settings has seven tabs from the registry, one page each, and every section on exactly one tab" do
+    seen = []
+    Finance::SettingsRegistry::CATEGORIES.each do |category|
+      get finance_settings_category_path(category.id)
+      assert_response :success
+      assert_equal Finance::SettingsRegistry::CATEGORIES.map(&:id), css_select("#settings-tabs a.bw-tab").map { |tab| tab["data-settings-category"] }
+      assert_select "#settings-tabs a[aria-current=page]", 1
+      assert_select "#settings-tabs a[aria-current=page][data-settings-category=?]", category.id
+      assert_select "#settings-panel[data-settings-category=?]", category.id
+      Finance::SettingsSections.visible(category.id).each do |section|
+        assert_select "##{section.anchor}", {count: 1}, "#{section.id} has its panel on #{category.id}"
+        seen << section.id
+      end
+      assert_select "#settings-index", 0
     end
-    assert_select "#settings-index a[data-settings-section=database]"
+    assert_equal Finance::SettingsSections.visible.map(&:id).sort, seen.sort
+    assert_includes seen, "database"
+    get finance_settings_category_path("language")
+    assert_select "#settings-language [data-interface-language]"
+    assert_select "#settings-ai-language select#ai-response-locale"
+    # The interface language belongs to the account, so the apps follow a change made here.
+    get finance_settings_category_path("language", locale: "ja")
+    assert_equal "ja", @user.reload.locale
+    get finance_dashboard_path
+    assert_equal "ja", css_select("html").first["lang"]
+    get finance_settings_category_path("language", locale: "en")
+    get finance_settings_category_path("appearance")
+    assert_select "#settings-language", 0
   end
 
   test "Settings removes only the signed-in user's remembered classification rule" do
     mine = Finance::MerchantRule.create!(user: @user, merchant_key: "synthetic grocery", income: false, category: "Food & dining")
     foreign = Finance::MerchantRule.create!(user: create(:onboarded_user), merchant_key: "private merchant", income: false, category: "Food & dining")
-    get finance_settings_path
+    get finance_settings_category_path("transactions")
     assert_select "#settings-rules", /synthetic grocery/
     assert_select "#settings-rules", {text: /private merchant/, count: 0}
     version = mine.cache_key_with_version
@@ -296,7 +319,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert Finance::MerchantRule.exists?(foreign.id)
     delete remove_rule_finance_settings_path(rule_id: mine.id)
-    assert_redirected_to finance_settings_path(anchor: "settings-rules")
+    assert_redirected_to finance_settings_category_path("transactions", anchor: "settings-rules")
     refute Finance::MerchantRule.exists?(mine.id)
   end
 
@@ -333,7 +356,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
   test "Settings has a Sidebar customization section with the entries in order, Settings fixed last" do
     get finance_settings_path
     assert_response :success
-    assert_select "#settings-index a[href='#settings-sidebar']"
+    assert_select "#settings-tabs a[aria-current=page][data-settings-category=features]"
     ids = css_select("#settings-sidebar [data-sidebar-order] li").map { |li| li["data-module-key"] }
     assert_equal %w[overview ai_assistant settings], ids
     assert_select "#settings-sidebar [data-module-key='settings'] form", count: 0
@@ -345,7 +368,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
 
   test "the arrow buttons move an entry without JavaScript and the sidebar follows" do
     patch finance_sidebar_order_path, params: {move: "ai_assistant", direction: "up", expected_revision: 0}
-    assert_redirected_to finance_settings_path(anchor: "settings-sidebar")
+    assert_redirected_to finance_settings_category_path("features", anchor: "settings-sidebar")
     follow_redirect!
     assert_equal ["AI Insight", "Financial Overview", "Settings"], sidebar_labels
     assert_equal %w[ai_assistant overview], Finance::SidebarOrder.keys_for(@user)
@@ -378,11 +401,11 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     toggle("accounts", true)
     Finance::SidebarOrder.set!(user: @user, module_keys: %w[accounts overview])
     patch finance_feature_library_module_path("budgets"), params: {sidebar_visible: "1", settings: "sidebar", expected_revision: 0}
-    assert_redirected_to finance_settings_path(anchor: "settings-sidebar")
+    assert_redirected_to finance_settings_category_path("features", anchor: "settings-sidebar")
     follow_redirect!
     assert_equal ["Accounts & Assets", "Financial Overview", "AI Insight", "Budgets", "Settings"], sidebar_labels
     post finance_reset_feature_library_path, params: {settings: "sidebar"}
-    assert_redirected_to finance_settings_path(anchor: "settings-sidebar")
+    assert_redirected_to finance_settings_category_path("features", anchor: "settings-sidebar")
     follow_redirect!
     assert_equal ["Financial Overview", "AI Insight", "Settings"], sidebar_labels
   end

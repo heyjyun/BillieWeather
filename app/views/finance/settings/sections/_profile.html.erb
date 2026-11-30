@@ -1,0 +1,13 @@
+<section class="bw-panel" id="settings-profile" aria-labelledby="settings-profile-heading">
+  <h2 id="settings-profile-heading"><%= t("billie.account.profile_heading") %></h2>
+  <%= errors_for.call(:nickname) %>
+  <%= form_with model: @user, scope: :user, url: nickname_finance_settings_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
+    <%= render "shared/nickname_field", form: form %>
+    <div class="bw-field">
+      <label for="settings_email"><%= t("billie.auth.email") %></label>
+      <input id="settings_email" type="email" value="<%= @user.email %>" readonly aria-describedby="settings_email_help">
+      <small id="settings_email_help"><%= t("billie.account.email_help") %></small>
+    </div>
+    <%= form.submit t("billie.account.save_nickname"), class: "bw-button bw-button-dark" %>
+  <% end %>
+</section>

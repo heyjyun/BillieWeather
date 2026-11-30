@@ -142,6 +142,17 @@ en:
           manual: Manual bookkeeping
           later: Voice entry, natural-language entry and Siri Shortcuts are coming later.
     settings_hub:
+      appearance_only: "Appearance"
+      appearance_device: "Saved on this browser only; your other devices keep their own appearance."
+      optional_features: "Optional features"
+      module_settings: "Feature settings"
+      interface_language: "Interface language"
+      interface_language_help: "Saved to your account and used by the BillieWeather apps too. It does not change your country or region, or your base currency."
+      ai_language: "AI response language"
+      ai_language_help: "The language AI Insight, Ask Billie and tax preparation answer in."
+      follow_interface: "Same as the interface language"
+      report_language: "Report language"
+      report_language_help: "Reports and exports use the interface language (%{language}). A separate report language is not available yet."
       appearance: "Appearance & language"
       automation: "AI & automation"
       data_tools: "Import, export & data"

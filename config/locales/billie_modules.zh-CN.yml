@@ -142,6 +142,17 @@ zh-CN:
           manual: 手动记账
           later: 语音记账、自然语言记账和 Siri 快捷指令即将推出。
     settings_hub:
+      appearance_only: "外观"
+      appearance_device: "仅保存在此浏览器中；你的其他设备保留各自的外观设置。"
+      optional_features: "可选功能"
+      module_settings: "功能设置"
+      interface_language: "界面语言"
+      interface_language_help: "保存到你的账户，BillieWeather 应用也会使用。它不会更改你的国家或地区，也不会更改基础货币。"
+      ai_language: "AI 回复语言"
+      ai_language_help: "AI 洞察、Ask Billie 和报税准备的回答所用的语言。"
+      follow_interface: "与界面语言相同"
+      report_language: "报表语言"
+      report_language_help: "报表和导出使用界面语言（%{language}）。暂不支持单独设置报表语言。"
       appearance: "外观与语言"
       automation: "AI 与自动化"
       data_tools: "导入、导出与数据"

@@ -1,5 +1,5 @@
 module Finance
-  # Settings › Feature Library: every BillieWeather module, its availability here, a way to open it,
+  # Settings › Features & Sidebar › Feature Library (the page is SettingsController#show): every BillieWeather module, its availability here, a way to open it,
   # and whether it shows in the sidebar (Finance::ModuleCatalog). Only the sidebar changes; every
   # available module keeps working while hidden, and no financial record is read for writing,
   # changed or deleted. JSON requests (the switches, without a page reload) get the new sidebar back.
@@ -7,10 +7,6 @@ module Finance
     skip_before_action :load_finance_profile
 
     FILTERS = %w[all sidebar hidden unavailable].freeze
-
-    def show
-      @filter = params[:filter].presence_in(FILTERS) || "all"
-    end
 
     def reset
       ModulePreference.restore_sidebar_defaults!(user: current_user)
@@ -53,8 +49,8 @@ module Finance
     private
 
     def library_path
-      return finance_settings_path(anchor: "settings-sidebar") if params[:settings] == "sidebar"
-      return finance_settings_path(anchor: "settings-feature-library") if params[:settings] == "1"
+      return settings_anchor_path("settings-sidebar") if params[:settings] == "sidebar"
+      return settings_anchor_path("settings-feature-library") if params[:settings] == "1"
 
       finance_feature_library_path(filter: params[:filter].presence_in(FILTERS))
     end
@@ -103,7 +99,7 @@ module Finance
           render json: {order: sidebar_modules.map(&:id), revision: sidebar_order_revision, message: message, **sidebar_fragments},
             status: conflict ? :conflict : :ok
         end
-        format.html { redirect_to finance_settings_path(anchor: "settings-sidebar"), status: :see_other, flash: {(conflict ? :alert : :notice) => message} }
+        format.html { redirect_to settings_anchor_path("settings-sidebar"), status: :see_other, flash: {(conflict ? :alert : :notice) => message} }
       end
     end
 

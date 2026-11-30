@@ -26,12 +26,13 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     css_select("#settings-database .bw-db-facts > div").find { |row| row.at_css("dt").text == label }&.at_css("dd")&.text
   end
 
-  test "the database section sits directly above Privacy & data and shows only this person's data" do
+  test "the database section closes Data Management and shows only this person's data; deleting everything is in Privacy" do
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_response :success
     ids = css_select("main section.bw-panel").map { |section| section["id"] }
-    assert_equal %w[settings-database settings-privacy], ids.last(2)
+    assert_equal "settings-database", ids.last
+    refute_includes ids, "settings-privacy", "deleting data lives in Privacy & Permissions"
 
     assert_equal "1", fact("Statements")
     assert_equal "2", fact("Transactions")
@@ -49,7 +50,8 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     end
     assert_select "#settings-database a[href='#{billie_download_path}']"
     assert_select "#settings-database a[href='#{finance_statements_path}']"
-    # The two "delete everything" buttons are unchanged.
+    # The two "delete everything" buttons are unchanged, in Privacy & Permissions.
+    get finance_settings_category_path("privacy"), params: {locale: "en"}
     assert_select "#settings-privacy > .bw-privacy-buttons button[data-dialog-open]", count: 2
   end
 
@@ -58,7 +60,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     assert_difference -> { Finance::Transaction.where(user_id: @user.id).count }, -2 do
       delete finance_statement_path(@statement), params: {return_to: "settings"}
     end
-    assert_redirected_to finance_settings_path(anchor: "settings-database")
+    assert_redirected_to finance_settings_category_path("data", anchor: "settings-database")
     follow_redirect!
     assert_equal "0", fact("Statements")
     assert_select "#settings-database .bw-db-empty"
@@ -77,7 +79,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
   test "the section is translated in every language" do
     sign_in @user
     %w[en es ja ko zh-CN zh-TW].each do |locale|
-      get finance_settings_path, params: {locale: locale}
+      get finance_settings_category_path("data"), params: {locale: locale}
       assert_response :success
       assert_no_match(/translation_missing|Translation missing/, response.body, locale)
       assert_select "#settings-database h2", text: I18n.t("billie.database.default_name", locale: locale)
@@ -86,12 +88,12 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
 
   test "the cloud database can be named on the website, and the name is the section's title" do
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_select "#settings-database-heading", text: "BillieWeather cloud"
     patch database_name_finance_settings_path, params: {user: {cloud_database_name: "  Family   books "}}
-    assert_redirected_to finance_settings_path(anchor: "settings-database")
+    assert_redirected_to finance_settings_category_path("data", anchor: "settings-database")
     assert_equal "Family books", @user.reload.cloud_database_name
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_select "#settings-database-heading", text: "Family books"
 
     patch database_name_finance_settings_path, params: {user: {cloud_database_name: "x" * 61}}
@@ -118,7 +120,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     report_local(@user)
     report_local(@other, name: "Someone else's")
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_response :success
     device_card = css_select("#settings-local-databases [data-local-device]").sole
     card = device_card.css("[data-local-database]").sole
@@ -150,7 +152,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
   test "storage keeps cloud and local separate and never counts local bytes as cloud storage" do
     report_local(@user, size: 10 * 1024 * 1024)
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     cloud_bytes = Finance::DatabaseOverview.new(@user).storage_bytes
     totals = css_select("[data-usage-totals]").sole.text.squish
     assert_includes totals, "Cloud storage on BillieWeather's servers: #{helper_size(cloud_bytes)}."
@@ -168,7 +170,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     report_local(@user, name: "Old one", reported_at: 31.days.ago)
     report_local(@user, name: "Fresh one", reported_at: 29.days.ago)
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     old, fresh = css_select("[data-local-database]").partition { |card| card.at_css("h5").text == "Old one" }.map(&:first)
     assert_includes old.text, "Not updated for over 30 days. Information may be outdated."
     assert_no_match(/Not updated for over 30 days/, fresh.text)
@@ -180,7 +182,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     @user.update!(time_zone: "Pacific Time (US & Canada)")
     report_local(@user, reported_at: Time.utc(2026, 11, 9, 22, 30))
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     text = css_select("[data-local-database]").sole.text
     assert_includes text, "November 9, 2026, 2:30 PM PST"
     assert_includes text, "November 9, 2026, 2:00 PM PST" # last modified on device
@@ -190,7 +192,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
   test "database and device names are shown as plain text, never as HTML" do
     report_local(@user, name: "<script>alert(1)</script>", device_name: "<img src=x onerror=alert(2)>")
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_not_includes response.body, "<script>alert(1)</script>"
     assert_not_includes response.body, "<img src=x"
     assert_includes response.body, "&lt;script&gt;alert(1)&lt;/script&gt;"
@@ -198,7 +200,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
 
   test "with nothing reported the section says local databases appear once the app is opened" do
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_includes css_select("#settings-local-databases").text, "They appear here after you open the BillieWeather app while signed in."
     assert_no_match(/Show My Local Databases|Turn on/, css_select("#settings-local-databases").text)
     assert_empty css_select("[data-local-database]")
@@ -208,7 +210,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     report = report_local(@user)
     report.update!(deleted_at: Time.current, name: nil, size_bytes: nil)
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_empty css_select("[data-local-database]")
   end
 
@@ -216,14 +218,14 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     report_local(@user)
     sign_in @user
     %w[en es ja ko zh-CN zh-TW].each do |locale|
-      get finance_settings_path, params: {locale: locale}
+      get finance_settings_category_path("data"), params: {locale: locale}
       assert_response :success
       assert_no_match(/translation_missing|Translation missing/, response.body, locale)
       card = css_select("[data-local-device]").sole
       assert_includes card.text, I18n.t("billie.database.local.status_local", locale: locale), locale
       assert_includes card.text, I18n.t("billie.database.local.reported", locale: locale), locale
     end
-    get finance_settings_path, params: {locale: "zh-CN"}
+    get finance_settings_category_path("data"), params: {locale: "zh-CN"}
     card = css_select("[data-local-device]").sole.text
     %w[本地数据库 元数据最近更新 最近同步 未同步 最近备份 还没有备份].each { |text| assert_includes card, text }
     assert_no_match(/Metadata Last Updated|Last Synced|Local Database|No backups yet/, card)
@@ -236,7 +238,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     report_local(@user, device_id: DEVICE_ID, name: "Work")
     report_local(@user, device_id: "9d8c7b6a-5e4f-4a3b-8c2d-1e0f9a8b7c6d", name: "Phone", device_name: "iPhone", platform: "ios")
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_equal 2, css_select("[data-local-device]").size
     assert_equal 3, css_select("[data-local-device] [data-local-database]").size
   end
@@ -246,7 +248,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     review = report_local(@user, name: "Unnamed database", device_id: "76cb29fd-45f3-4486-8c6a-6623eb50ec61", status: "review", status_reason: "unverified_empty")
     report_local(@user, name: "Unnamed database", device_id: "0c681977-f5f1-4928-b75a-3e6c3e96564d", status: "archived", status_reason: "ephemeral_preview")
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_equal 1, css_select("[data-local-device]").size
     list = css_select("[data-local-review]").sole
     assert_includes list.text, "Records to review (1) · archived history (1)"
@@ -254,7 +256,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     assert_includes list.text, "never deletes a database"
 
     patch finance_review_local_database_report_path(review), params: {decision: "archive"}
-    assert_redirected_to finance_settings_path(anchor: "settings-local-review")
+    assert_redirected_to finance_settings_category_path("data", anchor: "settings-local-review")
     assert_equal ["archived", "archived_by_person"], [review.reload.status, review.status_reason]
     assert Finance::LocalDatabaseAudit.exists?(user_id: @user.id, event: "review_archived", database_id: review.database_id)
     patch finance_review_local_database_report_path(review), params: {decision: "restore"}
@@ -266,11 +268,11 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     report_local(@other, name: "Someone else's")
     sign_in @user
     patch finance_local_device_path(DEVICE_ID), params: {local_device: {label: "Jyun’s laptop"}}
-    assert_redirected_to finance_settings_path(anchor: "settings-local-databases")
+    assert_redirected_to finance_settings_category_path("data", anchor: "settings-local-databases")
     assert_equal "Jyun’s laptop", Finance::LocalDevice.find_by!(user: @user, device_id: DEVICE_ID).label
     assert_nil Finance::LocalDevice.find_by!(user: @other, device_id: DEVICE_ID).label, "the same device id in another account is a different record"
     assert Finance::LocalDatabaseAudit.exists?(user_id: @user.id, event: "device_renamed")
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_equal "Jyun’s laptop", css_select("[data-local-device] h4").sole.text
 
     other_report = Finance::LocalDatabaseReport.find_by!(user: @other)
@@ -283,7 +285,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     other_visitor = create(:onboarded_user, email: "other-visitor@example.com", usage_region: "US")
     report_local(@user, name: "Owner MacBook Air", device_name: "Owner’s MacBook Air")
     sign_in other_visitor
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     assert_empty css_select("[data-local-device]")
     assert_not_includes response.body, "Owner MacBook Air"
     assert_not_includes response.body, DEVICE_ID
@@ -293,7 +295,7 @@ class SettingsDatabaseTest < ActionDispatch::IntegrationTest
     @user.update!(time_zone: "UTC")
     report_local(@user, synced_at: Time.utc(2026, 11, 10, 8))
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("data"), params: {locale: "en"}
     synced = css_select("[data-local-database] div").find { |row| row.at_css("dt")&.text == "Last Synced" }.at_css("dd").text
     assert_includes synced, "November 10, 2026"
   end

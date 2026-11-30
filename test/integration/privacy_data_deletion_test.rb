@@ -55,7 +55,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
 
   test "settings show just two buttons; the explanations and forms live in dialogs that start closed" do
     sign_in @user
-    get finance_settings_path, params: {locale: "en"}
+    get finance_settings_category_path("privacy"), params: {locale: "en"}
     assert_response :success
     assert_select "#settings-privacy > .bw-privacy-buttons button[data-dialog-open]", count: 2
     assert_select "#settings-privacy > .bw-privacy-buttons button[data-dialog-open='privacy-delete-data-dialog']", text: "Delete my financial data"
@@ -72,7 +72,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
   test "settings explain both actions, warn to export first and link to the export" do
     show_in_sidebar!(@user, "reports") # the export lives in Reports, an optional module
     sign_in @user
-    get finance_settings_path
+    get finance_settings_category_path("privacy")
     assert_response :success
     assert_select "#settings-privacy" do
       assert_select "a[href='#{finance_report_path}']"
@@ -82,7 +82,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
       assert_select "input[name='financial_data[confirm_email]'][required]"
     end
     assert_includes response.body, "not erased immediately"
-    get finance_settings_path, params: {locale: "ja"}
+    get finance_settings_category_path("privacy"), params: {locale: "ja"}
     assert_no_match(/translation_missing|Translation missing/, response.body)
     get finance_report_path
     assert_module_page("reports")
@@ -93,7 +93,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Finance::Transaction.count } do
       delete finance_financial_data_path, params: {financial_data: {confirm_email: "wrong@example.com"}}
     end
-    assert_redirected_to finance_settings_path(anchor: "settings-privacy")
+    assert_redirected_to finance_settings_category_path("privacy", anchor: "settings-privacy")
     assert_includes flash[:alert], "doesn't match"
     delete finance_financial_data_path
     delete finance_financial_data_path, params: {financial_data: {confirm_email: [@user.email]}}
@@ -104,7 +104,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     sign_in @user
     other_before = finance_counts(@other)
     delete finance_financial_data_path, params: {financial_data: {confirm_email: " #{@user.email.upcase} "}}
-    assert_redirected_to finance_settings_path(anchor: "settings-privacy")
+    assert_redirected_to finance_settings_category_path("privacy", anchor: "settings-privacy")
     assert_equal "Your financial data has been deleted. Your account is still active.", flash[:notice]
 
     assert finance_counts(@user).values.all?(&:zero?), finance_counts(@user).inspect
@@ -147,7 +147,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
       delete user_registration_path, params: {user: {confirm_email: @user.email, current_password: "wrong"}}
       delete user_registration_path, params: {user: {confirm_email: "x@example.com", current_password: PASSWORD}}
     end
-    assert_redirected_to finance_settings_path(anchor: "settings-privacy")
+    assert_redirected_to finance_settings_category_path("privacy", anchor: "settings-privacy")
     assert finance_counts(@user).values.all?(&:positive?)
   end
 
@@ -176,7 +176,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     team = @user.teams.sole
     Membership.create!(team: team, user: @other, role_ids: [], user_email: @other.email)
     sign_in @user
-    get finance_settings_path
+    get finance_settings_category_path("privacy")
     assert_select "#privacy-account-blocked", text: /share the team/
     assert_select "form[action='#{user_registration_path}']", count: 0
 
@@ -191,7 +191,7 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
   test "Google sign-up accounts confirm with their email because they never saw a password" do
     @user.update_columns(google_uid: "google-subject-delete")
     sign_in @user
-    get finance_settings_path
+    get finance_settings_category_path("privacy")
     assert_select "#privacy-delete-account input[name='user[current_password]']", count: 0
     delete user_registration_path, params: {user: {confirm_email: @user.email}}
     refute User.exists?(@user.id)

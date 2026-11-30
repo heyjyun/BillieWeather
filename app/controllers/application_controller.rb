@@ -1,11 +1,12 @@
 class ApplicationController < ActionController::Base
   include Controllers::Base
+  include SettingsPaths
 
   protect_from_forgery with: :exception, prepend: true
   before_action :configure_billie_authentication, if: :devise_controller?
 
   def after_sign_in_path_for(resource_or_scope)
-    return finance_settings_path if resource_or_scope.respond_to?(:needs_usage_region?) && resource_or_scope.needs_usage_region?
+    return finance_settings_category_path("account", anchor: "settings-region") if resource_or_scope.respond_to?(:needs_usage_region?) && resource_or_scope.needs_usage_region?
     stored_location_for(resource_or_scope) || finance_dashboard_path
   end
 
@@ -24,15 +25,28 @@ class ApplicationController < ActionController::Base
         value: requested_locale, expires: 1.year.from_now, httponly: true, same_site: :lax, secure: request.ssl?
       }
     end
+    # Settings › Language: a signed-in person's interface language belongs to the account, so the apps
+    # (which read and write users.locale) show the same language. The cookie is for signed-out pages.
+    # Only a choice the person made on this site counts: not a link from another site, not a prefetch.
+    account_locale = current_user&.locale
+    if requested_locale.is_a?(String) && I18n.available_locales.include?(requested_locale.to_sym) && current_user && account_locale != requested_locale && own_locale_choice?
+      current_user.update_column(:locale, requested_locale)
+      account_locale = requested_locale
+    end
     locale = [
       requested_locale,
+      account_locale,
       cookies.signed[:billie_locale],
-      current_user&.locale,
       current_user&.current_team&.locale,
       browser_locale,
       I18n.default_locale.to_s
     ].find { |value| value.is_a?(String) && I18n.available_locales.include?(value.to_sym) }
     I18n.with_locale(locale, &action)
+  end
+
+  def own_locale_choice?
+    return false if request.headers["Sec-Purpose"].to_s.include?("prefetch") || request.headers["Purpose"] == "prefetch" || request.headers["X-Sec-Purpose"].to_s.include?("prefetch")
+    request.headers["Sec-Fetch-Site"].blank? || %w[same-origin none].include?(request.headers["Sec-Fetch-Site"])
   end
 
   def configure_billie_authentication
@@ -42,7 +56,7 @@ class ApplicationController < ActionController::Base
 
   def require_usage_region
     if current_user&.needs_usage_region?
-      redirect_to finance_settings_path, alert: t("billie.region.required_notice")
+      redirect_to finance_settings_category_path("account", anchor: "settings-region"), alert: t("billie.region.required_notice")
     end
   end
 

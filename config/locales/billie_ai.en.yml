@@ -1,6 +1,21 @@
 en:
   billie:
     ai:
+      connections:
+        official_intro: "Works whether or not AI Connections is on."
+        official_on: "Plan, usage, limits and which provider each task uses are on the AI Connections page."
+        own_routes_paused: "Some tasks are set to your own connections, which are off. They stop until you turn AI Connections on, or choose BillieWeather AI here."
+        page_intro: "Your own AI accounts, local models and agents, how requests are routed between them, and what they cost. Optional: BillieWeather AI and AI Insight work without them."
+        turned_on: "AI Connections is on. It is now in your sidebar."
+        turned_off: "AI Connections is off. Your connections and keys are kept and will be back when you turn it on again."
+        stale: "AI Connections was changed on another device. The current setting is shown; try again if you still want to change it."
+        invalid: "That change could not be saved."
+        disabled: "AI Connections is off. Turn it on in Features & Sidebar to manage your own AI connections."
+        help_on: "On: your own connections can be used where you chose them. Turning it off keeps every connection and key."
+        help_off: "Off: your own connections and keys are kept but never used. Tasks set to them stop until you turn this on; tasks set to BillieWeather AI and AI Insight keep working."
+        cli_note: "Command-line agents such as Claude Code and Codex CLI cannot be connected yet; ChatGPT, Claude and Codex plan sign-ins are not permitted for other apps. Use the matching API under Cloud API providers instead."
+        local_note: "Local models are reached from the computer that runs BillieWeather. They can be connected on a local installation only, not on the hosted website."
+        privacy_link: "AI data access and agent permissions are in Privacy & Permissions."
       errors:
         not_configured: No AI provider is set up for this.
         unsupported: This AI provider does not support that.

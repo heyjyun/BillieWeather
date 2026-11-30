@@ -499,9 +499,14 @@ form.bw-inline-edit :is(input, select) { max-width: 100%; }
 
 /* ---------- Settings ---------- */
 .bw-settings-stack { display: grid; gap: 20px; max-width: 720px; }
-.bw-settings-index { max-width: 720px; margin: 0 0 16px; }
-.bw-settings-index ul { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; font-size: var(--bw-font-size-sm); }
-.bw-settings-index a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* Settings Center tabs (Finance::SettingsRegistry): one page per tab, the bar stays at the top while
+   the tab scrolls and scrolls sideways on narrow screens. */
+.bw-settings-heading { margin-bottom: 12px; }
+.bw-settings-tabs { position: sticky; top: var(--bw-topbar-height); z-index: 4; margin: 0 0 20px; background: var(--bw-color-bg); scroll-padding-inline: 12px; }
+.bw-settings-tabs .bw-tab:focus-visible { outline: 2px solid var(--bw-color-accent); outline-offset: -2px; }
+.bw-ai-group + .bw-ai-group { margin-top: 18px; }
+.bw-ai-group h3 { margin: 0 0 6px; font-size: var(--bw-font-size-sm); }
+.bw-language-choices { margin-top: 8px; }
 .bw-inline-links { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0 0 16px; padding: 0; }
 .bw-settings-stack .bw-panel h2 { margin-bottom: 4px; }
 .bw-settings-stack .bw-panel > p { margin-bottom: 16px; font-size: var(--bw-font-size-sm); }
