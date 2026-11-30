@@ -96,6 +96,31 @@ class BillieDatabaseTargetTest < ActiveSupport::TestCase
     end
   end
 
+  test "Cloud Run learning workers require their own environment, runtime role and approved target" do
+    url = DEV_POOLED.sub("dev@", "billie_rails_runtime@")
+    with_development_target("DATABASE_URL" => url, "CLOUD_RUN_JOB" => "billie-dev-learning", "K_SERVICE" => nil) do
+      assert_equal DEV_HOST.sub(".", "-pooler."), BillieDatabaseTarget.release_url!(url, migration: false).fetch("host")
+      assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(url, migration: true) }
+      assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(url.sub("ep-devsynthetic", "ep-other"), migration: false) }
+      assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(DEV_POOLED, migration: false) }
+      with_database_env("CLOUD_RUN_JOB" => "billie-prod-learning") do
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(url, migration: false) }
+      end
+      with_database_env("CLOUD_RUN_JOB" => nil, "K_SERVICE" => "billie-dev-learning") do
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(url, migration: false) }
+      end
+    end
+
+    with_release_target do
+      with_database_env("BILLIE_DB_ENV" => "production", "CLOUD_RUN_JOB" => "billie-prod-learning", "K_SERVICE" => nil) do
+        runtime = POOLED.sub("release@", "billie_rails_runtime@")
+        assert_equal "billie_rails_runtime", BillieDatabaseTarget.release_url!(runtime, migration: false).fetch("user")
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(runtime.sub("verify-full", "require"), migration: false) }
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(POOLED, migration: false) }
+      end
+    end
+  end
+
   test "release rejects a different branch, an unverified certificate or a connection override" do
     with_release_target do
       [DIRECT.sub("ep-synthetic", "ep-other"), DIRECT.sub("verify-full", "require"),

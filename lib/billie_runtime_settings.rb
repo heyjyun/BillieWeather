@@ -37,7 +37,8 @@ module BillieRuntimeSettings
       warnings << "rollback fence open: an older release would sign with secret_key_base from the encrypted credentials"
     end
     errors << "BASE_URL must be an https address" unless https?(env["BASE_URL"].to_s.empty? ? env["RENDER_EXTERNAL_URL"] : env["BASE_URL"])
-    if env["K_SERVICE"] == "billie-prod-rails" && !env["REDIS_URL"].to_s.start_with?("rediss://")
+    shared_redis_required = env["K_SERVICE"] == "billie-prod-rails" || env["CLOUD_RUN_JOB"] == "billie-prod-learning"
+    if shared_redis_required && !env["REDIS_URL"].to_s.start_with?("rediss://")
       errors << "Cloud Run Production needs a TLS shared Redis endpoint"
     end
     half!(env, errors, "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
