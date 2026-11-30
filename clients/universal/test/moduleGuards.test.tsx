@@ -75,7 +75,7 @@ it("revisits sidebar destinations and uses desktop Back and Forward without writ
   const pages = [
     ["Transactions", "Transactions"], ["AI Insight", "AI Insight"],
     ["Financial Overview", "Financial Overview"], ["Categories", "Categories"],
-    ["Accounts & Assets", "Accounts"], ["Settings", "Settings & privacy"],
+    ["Accounts & Assets", "Accounts"], ["Settings", "Settings & Privacy"],
   ] as const;
   for (const [label, heading] of pages) {
     const button = navigation.getByRole("button", { name: label });
@@ -87,7 +87,7 @@ it("revisits sidebar destinations and uses desktop Back and Forward without writ
   fireEvent.keyDown(window, { key: "[", metaKey: true });
   expect(await screen.findByRole("heading", { name: "Accounts", level: 1 })).toBeTruthy();
   fireEvent.keyDown(window, { key: "ArrowRight", altKey: true });
-  expect(await screen.findByRole("heading", { name: "Settings & privacy", level: 1 })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Settings & Privacy", level: 1 })).toBeTruthy();
   fireEvent.click(navigation.getByRole("button", { name: "Transactions" }));
   expect(await screen.findByRole("heading", { name: "Transactions", level: 1 })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Nothing to undo" }).getAttribute("aria-disabled")).toBe("true");

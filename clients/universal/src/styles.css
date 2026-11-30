@@ -666,9 +666,13 @@ button.bw-subtab.is-active { color: var(--accent-soft-text); border-color: var(-
 .bw-capability-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
 .bw-capability-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: auto; padding-top: 6px; }
 .bw-module-disabled { display: grid; justify-items: center; gap: 10px; padding: 40px 24px; text-align: center; }
-/* Settings hub (pages/Settings.tsx, settings/registry.tsx) */
-.bw-settings-index { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 16px; font-size: var(--bw-font-size-sm); }
-.bw-settings-area { display: grid; gap: 16px; margin-bottom: 16px; scroll-margin-top: 16px; }
+/* Settings Center (pages/Settings.tsx, settings/registry.tsx): the seven registry tabs stay at the top
+   while a tab scrolls, and scroll sideways on narrow windows. */
+.bw-settings-tabs { position: sticky; top: 0; z-index: 4; background: var(--paper); scroll-padding-inline: 12px; }
+.bw-settings-tabs .bw-tab:focus-visible { outline: 2px solid var(--bw-color-accent); outline-offset: -2px; }
+.bw-settings-panel { display: grid; gap: 16px; max-width: 760px; }
+.bw-ai-group + .bw-ai-group { margin-top: 18px; }
+.bw-ai-group h3 { margin: 0 0 6px; font-size: var(--bw-font-size-sm); }
 .bw-settings-capabilities { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
 .bw-settings-capabilities > li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bw-border, rgba(127, 127, 127, 0.2)); }
 .bw-settings-capabilities > li strong { margin-right: 8px; }

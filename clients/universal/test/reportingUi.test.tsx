@@ -75,7 +75,7 @@ it("there is no switch and no separate section: opening the app reports each dat
   expect((reports[0].body!.database as { name: string }).name).toBe("Home Mac");
   expect((reports[0].body!.database as { device_name: string }).device_name).toBe("Jyun's MacBook");
   await go("Settings");
-  await screen.findByRole("heading", { name: "Settings & privacy", level: 1 });
+  await screen.findByRole("heading", { name: "Settings & Privacy", level: 1 });
   expect(screen.queryByRole("heading", { name: /Local databases on the website/ })).toBeNull();
   expect(screen.queryByText(/Metadata Last Updated/)).toBeNull();
   expect(screen.queryByRole("checkbox", { name: /local databases/i })).toBeNull();

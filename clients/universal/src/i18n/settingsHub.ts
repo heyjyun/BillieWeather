@@ -1,8 +1,10 @@
 // Messages for the Settings hub (pages/Settings.tsx, settings/registry.tsx): the section index and
 // the sections that are not the account form. English is the reference; test/i18n.test.ts checks the
 // same keys and placeholders in each language.
+import { settingsCenterEn, settingsCenterEs, settingsCenterJa, settingsCenterKo, settingsCenterZhCN, settingsCenterZhTW } from "./settingsCenter";
 
 export const settingsHubEn = {
+  center: settingsCenterEn,
   indexLabel: "Settings sections",
   areas: {
     ai: "AI accounts",
@@ -64,6 +66,7 @@ export const settingsHubEn = {
 export type SettingsHubMessages = typeof settingsHubEn;
 
 export const settingsHubZhCN: SettingsHubMessages = {
+  center: settingsCenterZhCN,
   indexLabel: "设置分区",
   areas: {
     ai: "AI 账户",
@@ -123,6 +126,7 @@ export const settingsHubZhCN: SettingsHubMessages = {
 };
 
 export const settingsHubZhTW: SettingsHubMessages = {
+  center: settingsCenterZhTW,
   indexLabel: "設定分區",
   areas: {
     ai: "AI 帳戶",
@@ -182,6 +186,7 @@ export const settingsHubZhTW: SettingsHubMessages = {
 };
 
 export const settingsHubJa: SettingsHubMessages = {
+  center: settingsCenterJa,
   indexLabel: "設定の項目",
   areas: {
     ai: "AI アカウント",
@@ -241,6 +246,7 @@ export const settingsHubJa: SettingsHubMessages = {
 };
 
 export const settingsHubKo: SettingsHubMessages = {
+  center: settingsCenterKo,
   indexLabel: "설정 섹션",
   areas: {
     ai: "AI 계정",
@@ -300,6 +306,7 @@ export const settingsHubKo: SettingsHubMessages = {
 };
 
 export const settingsHubEs: SettingsHubMessages = {
+  center: settingsCenterEs,
   indexLabel: "Secciones de ajustes",
   areas: {
     ai: "Cuentas de IA",

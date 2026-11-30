@@ -100,13 +100,13 @@ export function FeatureManager({ open, openLibrary, embedded = false }: {
           </section>
         );
       })}
-      {!embedded && <div className="bw-library-toolbar">
+      <div className="bw-library-toolbar">
         <div className="bw-segmented" role="group" aria-label={x.library.filtersLabel}>
           {FILTERS.map((key) => (
             <button key={key} type="button" className={filter === key ? "is-active" : ""} aria-pressed={filter === key} onClick={() => setFilter(key)}>{x.library.filters[key]}</button>
           ))}
         </div>
-      </div>}
+      </div>
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
       {shown.length === 0 ? <p className="bw-muted">{x.library.empty}</p> : (
         <div id="feature-library">

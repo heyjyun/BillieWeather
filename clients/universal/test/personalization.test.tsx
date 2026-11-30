@@ -176,7 +176,7 @@ describe("editing the nickname in Settings", () => {
   const field = () => screen.getByLabelText(/^Nickname/) as HTMLInputElement;
 
   it("can be changed to any language but not cleared", async () => {
-    view(<Settings />);
+    view(<Settings focus="account" />);
     expect(field().value).toBe("Jyun");
     expect(field().required).toBe(true);
     fireEvent.change(field(), { target: { value: " " } });
@@ -192,12 +192,13 @@ describe("editing the nickname in Settings", () => {
 
 it.each(["saved", "saveFailed"] as const)("Settings shows %s in the newly selected language", async (result) => {
   if (result === "saveFailed") savePreferences.mockRejectedValueOnce(new Error("offline"));
-  view(<Settings />);
+  view(<Settings focus="language" />);
 
   await act(async () => {
-    fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "zh-CN" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Interface language" }), { target: { value: "zh-CN" } });
   });
 
   expect(savePreferences).toHaveBeenCalledExactlyOnceWith({ locale: "zh-CN" });
-  expect(within(screen.getByRole("region", { name: MESSAGES["zh-CN"].settings.account })).getByRole("status").textContent).toBe(MESSAGES["zh-CN"].settings[result]);
+  const language = MESSAGES["zh-CN"].settingsHub.center.language;
+  expect(within(screen.getByRole("region", { name: language.interface })).getByRole("status").textContent).toBe(result === "saved" ? language.saved : language.failed);
 });

@@ -3,3 +3,9 @@ import { configure } from "@testing-library/dom";
 // Cold SQL/WASM initialization and lazy page loading can exceed the DOM library's 1s default.
 // Keep assertions unchanged and wait for the condition instead of adding arbitrary sleeps.
 configure({ asyncUtilTimeout: 3000 });
+
+// The app keeps the open Settings tab in the address (#/settings/<tab>) so a reload reopens it. Tests
+// share one window, so start every test without it.
+afterEach(() => {
+  if (typeof window !== "undefined" && window.location.hash.startsWith("#/settings")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+});

@@ -50,10 +50,11 @@ const labels = async () => [...(await screen.findByRole("navigation")).querySele
 const click = async (element: HTMLElement) => act(async () => { fireEvent.click(element); });
 const fingerprint = async () => JSON.stringify(await files.get("billieweather.db")!.select("SELECT * FROM transactions ORDER BY id"));
 
+// The Feature Library is Settings › Features & Sidebar, the tab Settings opens on.
 async function openLibrary() {
   await click((await sidebar()).getByRole("button", { name: "Settings" }));
-  await click(await screen.findByRole("button", { name: "Open Feature Library" }));
-  await screen.findByRole("heading", { name: "Feature Library", level: 1 });
+  await screen.findByRole("tab", { name: "Features & Sidebar", selected: true }, { timeout: 5000 });
+  await waitFor(() => expect(document.getElementById("settings-feature-library")).toBeTruthy());
 }
 const switchFor = (name: string) => screen.getByRole("switch", { name: `Show ${name} in the sidebar` });
 const choicesSaved = () => Object.keys(localStorage).filter((key) => key.startsWith("billie.modules.v1:")).map((key) => localStorage.getItem(key));
@@ -91,7 +92,7 @@ it("every built module opens for a new person from Settings, without changing th
   const pages: Array<[string, string]> = [["Accounts & Assets", "Accounts"], ["Categories", "Categories"], ["Reports", "Reports"]];
   for (const [name, heading] of pages) {
     await click((await sidebar()).getByRole("button", { name: "Settings" }));
-    await screen.findByRole("heading", { name: "Settings & privacy", level: 1 });
+    await screen.findByRole("heading", { name: "Settings & Privacy", level: 1 });
     const manager = screen.getByRole("region", { name: "Feature Management" });
     await click(within(manager).getByRole("button", { name: `Open ${name}` }));
     expect(await screen.findByRole("heading", { name: heading, level: 1 })).toBeTruthy();
@@ -147,9 +148,9 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   expect(within(fixedAssets).getByText("Not implemented")).toBeTruthy();
   expect(within(fixedAssets).queryAllByRole("button")).toHaveLength(0);
   fireEvent.click(screen.getByRole("button", { name: "Not available yet" }));
-  expect(document.querySelectorAll("#feature-library li[data-module]")).toHaveLength(2);
+  expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "Hidden" }));
-  expect([...document.querySelectorAll<HTMLElement>("#feature-library li[data-module]")].map((item) => item.dataset.module)).toEqual(["transactions", "accounts", "categories", "budgets", "recurring", "reports", "import", "receipts", "data_management"]);
+  expect([...document.querySelectorAll<HTMLElement>("#settings-feature-library li[data-module]")].map((item) => item.dataset.module)).toEqual(["transactions", "accounts", "categories", "budgets", "recurring", "reports", "import", "receipts", "data_management"]);
   expect(screen.getByText("Always shown")).toBeTruthy();
   // Hiding every default entry, still leaves Settings.
   fireEvent.click(screen.getByRole("button", { name: "All" }));
@@ -163,8 +164,8 @@ it("keeps Settings open in both modes and restores the sidebar without changing 
   const navigation = await sidebar();
   const before = await fingerprint();
   await click(navigation.getByRole("button", { name: "Settings" }));
-  await screen.findByRole("button", { name: "Open Feature Library" });
-  const sectionIds = () => [...document.querySelectorAll("#settings-index button")].map((item) => item.textContent);
+  await screen.findByRole("tab", { name: "Features & Sidebar", selected: true }, { timeout: 5000 });
+  const sectionIds = () => [...document.querySelectorAll("#settings-tabs [role=tab]")].map((item) => item.textContent);
   const initial = sectionIds();
   expect(document.getElementById("settings-automation")).toBeTruthy();
   await click(screen.getByRole("button", { name: "Manual Accounting" }));
@@ -202,17 +203,19 @@ it("a module hidden from the sidebar still answers deep links, without a 'turned
   expect(await fingerprint()).toBe(before);
 });
 
-it("Settings is a registry of sections, with database management and an integrity check that changes nothing", async () => {
+it("Settings has the seven registry tabs, one tab's sections at a time, with database management and an integrity check that changes nothing", async () => {
   mockAccount();
   render(<App />);
   await click((await sidebar()).getByRole("button", { name: "Settings" }));
-  const index = await screen.findByRole("group", { name: "Settings sections" });
-  expect(within(index).getAllByRole("button").map((button) => button.dataset.settingsArea))
-    .toEqual(["features", "ai", "database", "data", "sync", "account", "appearance", "rules", "modules"]);
-  for (const area of ["features", "ai", "database", "data", "sync", "account", "appearance", "rules", "modules"]) expect(document.getElementById(`settings-area-${area}`), area).toBeTruthy();
-  const ai = screen.getByRole("region", { name: "Connected AI Accounts" });
-  expect(within(ai).getByRole("button", { name: "Manage on the website" })).toBeTruthy();
-  expect(ai.querySelector("input")).toBeNull();
+  const tabs = await screen.findByRole("tablist", { name: "Settings categories" }, { timeout: 5000 });
+  expect(within(tabs).getAllByRole("tab").map((tab) => tab.dataset.settingsCategory)).toEqual(["features", "transactions", "appearance", "account", "data", "privacy", "language"]);
+  expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Features & Sidebar", "Transactions & Rules", "Appearance & Interface", "Account Settings", "Data Management", "Privacy & Permissions", "Language"]);
+  expect(within(tabs).queryByRole("tab", { name: "AI Connections" })).toBeNull();
+  expect(screen.getByRole("tab", { name: "Features & Sidebar" }).getAttribute("aria-selected")).toBe("true");
+  expect(document.getElementById("settings-database")).toBeNull();
+  await click(screen.getByRole("tab", { name: "Data Management" }));
+  expect(screen.getByRole("tabpanel").dataset.settingsCategory).toBe("data");
+  expect(document.getElementById("settings-feature-library")).toBeNull();
   const database = document.getElementById("settings-database")!;
   expect(within(database).getByText("Library book")).toBeTruthy();
   const before = await fingerprint();
@@ -259,4 +262,71 @@ it("AI Insight is usable by default and offers AI categorization without the Cat
   await click(screen.getByRole("button", {name: "Open the command bar"}));
   expect(document.activeElement).toBe(document.querySelector(".bw-command .nlae-input"));
   expect(screen.getByText(/review and apply proposals/)).toBeTruthy();
+});
+
+// Settings › Features & Sidebar › AI Connections through the real shell, against a fake website that
+// holds the switch with a revision (app/controllers/client_api/v1/ai_controller.rb).
+function mockAiWebsite(initial: { enabled: boolean; revision: number }) {
+  const state = { ...initial };
+  const writes: unknown[] = [];
+  const feature = () => ({ id: "ai_connections", enabled: state.enabled, explicit: state.revision > 0, revision: state.revision, changed_at: null });
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/account")) return new Response(JSON.stringify({ account: { email: "library@example.com", nickname: null, locale: "en", time_zone: null, usage_region: "US", registered_at: null, badges: [], owner_id: "12345678-1234-4123-8123-1234567890fe" } }), { status: 200 });
+    if (url.endsWith("/api/client/v1/ai/features")) {
+      const body = JSON.parse(String(init?.body)) as { enabled: boolean; expected_revision: number };
+      writes.push(body);
+      if (body.expected_revision !== state.revision) return new Response(JSON.stringify({ error: "stale", feature: feature() }), { status: 409 });
+      state.enabled = body.enabled;
+      state.revision += 1;
+      return new Response(JSON.stringify({ feature: feature() }), { status: 200 });
+    }
+    if (url.endsWith("/api/client/v1/ai")) {
+      return new Response(JSON.stringify({ managed: { configured: true, plan_name: "Free" }, providers: [{ key: "billieweather", name: "BillieWeather AI", family: "managed", availability: "available", connectable: false }],
+        connections: [], preferences: { local_only: false, managed_ai_enabled: true, allow_cloud: true, agent_read_only: false, response_locale: null }, features: { ai_connections: feature() }, usage: { tokens: 0, requests: 0 } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ currency: null, version: "0", statement_count: 0, transaction_count: 0, statements: [], transactions: [], next_after_id: null, rules: [], categories: [] }), { status: 200 });
+  });
+  return { state, writes };
+}
+
+it("AI Connections is off for a new account; turning it on adds its sidebar entry at once, turning it off removes it, and AI Insight stays", async () => {
+  const website = mockAiWebsite({ enabled: false, revision: 0 });
+  render(<App />);
+  const navigation = await sidebar();
+  await openLibrary();
+  const toggle = await screen.findByRole("switch", { name: "AI Connections" });
+  await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  expect(navigation.queryByRole("button", { name: "AI Connections" })).toBeNull();
+  expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
+  expect(within(screen.getByRole("tablist")).queryByRole("tab", { name: "AI Connections" })).toBeNull();
+
+  await click(toggle);
+  await waitFor(() => expect(navigation.getByRole("button", { name: "AI Connections" })).toBeTruthy());
+  expect(website.writes).toEqual([{ enabled: true, expected_revision: 0 }]);
+  await click(navigation.getByRole("button", { name: "AI Connections" }));
+  expect(await screen.findByRole("heading", { name: "AI Connections", level: 1 })).toBeTruthy();
+  await waitFor(() => expect(document.querySelector("[data-ai-group=official]")).toBeTruthy());
+  expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
+
+  await openLibrary();
+  await click(await screen.findByRole("switch", { name: "AI Connections" }));
+  await waitFor(() => expect(navigation.queryByRole("button", { name: "AI Connections" })).toBeNull());
+  expect(website.writes).toEqual([{ enabled: true, expected_revision: 0 }, { enabled: false, expected_revision: 1 }]);
+  expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
+});
+
+it("a change made on another device wins over a stale switch here, and is shown instead of overwritten", async () => {
+  const website = mockAiWebsite({ enabled: false, revision: 0 });
+  render(<App />);
+  await openLibrary();
+  const toggle = await screen.findByRole("switch", { name: "AI Connections" });
+  await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+  // Another device turns it on and then off again while this app still shows revision 0.
+  website.state.revision = 2;
+  await click(toggle);
+  expect(await screen.findByText(/changed on another device/)).toBeTruthy();
+  expect(website.state.enabled).toBe(false);
+  expect(screen.getByRole("switch", { name: "AI Connections" }).getAttribute("aria-checked")).toBe("false");
 });

@@ -1,27 +1,11 @@
-// Settings › Feature Library & sidebar, and the per-feature settings area.
-import { moduleById, MODULES } from "@billie/shared-types";
+// Settings › Features & Sidebar: the Feature Library and the AI & automation links.
+import { MODULES } from "@billie/shared-types";
 import { useI18n } from "../i18n";
 import { FeatureManager } from "../pages/FeatureLibrary";
 import type { SectionProps } from "./registry";
 
 export function FeatureLibrarySection({ shell }: SectionProps) {
-  return <FeatureManager embedded open={shell?.openModule} openLibrary={shell ? () => shell.go("features") : undefined} />;
-}
-
-type ModuleWithSettings = "accounts" | "categories" | "budgets" | "recurring";
-
-export function ModuleSettingsSection({ shell, module }: SectionProps & { module: ModuleWithSettings }) {
-  const { m } = useI18n();
-  const text = m.settingsHub.modules[module];
-  const definition = moduleById(module);
-  if (!shell || !definition) return null;
-  return (
-    <section className="bw-panel bw-settings-module" aria-labelledby={`settings-module-${module}`} data-settings-module={module}>
-      <h3 id={`settings-module-${module}`}>{m.modules.names[module]}</h3>
-      <p className="bw-caption">{text.body}</p>
-      <div className="bw-db-actions"><button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => shell.openModule(definition)}>{text.action}</button></div>
-    </section>
-  );
+  return <FeatureManager embedded open={shell?.openModule} />;
 }
 
 export function AutomationSection({ shell }: SectionProps) {

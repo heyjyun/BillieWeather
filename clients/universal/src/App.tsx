@@ -23,7 +23,8 @@ import { BrandMark } from "./components/BrandMark";
 import { ModuleUnavailable } from "./components/ModuleUnavailable";
 import { ModuleIcon } from "./components/ModuleIcon";
 import { ModulesProvider, useModules } from "./hooks/useModules";
-import { moduleById, type ModuleDefinition, type ModuleId } from "@billie/shared-types";
+import { AiFeatureProvider, useAiFeature } from "./hooks/useAiFeature";
+import { localized, moduleById, optionalFeature, settingsCategory, type ModuleDefinition, type ModuleId } from "@billie/shared-types";
 
 // Load secondary workspaces when opened, so startup does not parse the import/report/editor UI.
 const Categories = lazy(() => import("./pages/Categories").then((module) => ({ default: module.Categories })));
@@ -40,18 +41,20 @@ const Receipt = lazy(() => import("./pages/Receipt").then((module) => ({ default
 const FeatureLibrary = lazy(() => import("./pages/FeatureLibrary").then((module) => ({ default: module.FeatureLibrary })));
 const AddSync = lazy(() => import("./pages/AddSync").then((module) => ({ default: module.AddSync })));
 const Assistant = lazy(() => import("./pages/Assistant").then((module) => ({ default: module.Assistant })));
+const AiConnections = lazy(() => import("./pages/AiConnections").then((module) => ({ default: module.AiConnections })));
 
-export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "planning" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant";
+export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "planning" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections";
 
 /**
  * Which Feature Library module each page belongs to (packages/shared-types/schema/module-catalog.json).
  * A page opens when one of its modules is usable in the app (available), whatever the sidebar shows; the
  * sidebar is navigation only. Settings and the Feature Library itself are system pages and always open.
+ * AI Connections is an optional feature, not a module: its page checks the feature switch itself.
  */
 export const PAGE_MODULES: Record<Page, readonly ModuleId[]> = {
   dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["import"], receipt: ["receipts"], addSync: ["transactions"],
   assistant: ["ai_assistant"], accounts: ["accounts"], categories: ["categories"], lists: ["categories"], planning: ["budgets", "recurring"], reports: ["reports"],
-  data: ["data_management"], settings: [], features: [],
+  data: ["data_management"], settings: [], features: [], "ai-connections": [],
 };
 
 /** Transactions › Overview / All Transactions / Add & Sync, and the pages under each. */
@@ -85,10 +88,11 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
 
 function Shell() {
   const initialPage = "dashboard";
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const { account } = useAccount();
   const { mode, manual, setMode } = useMode();
   const modules = useModules();
+  const aiFeature = useAiFeature();
   const [{ page, part: focus }, setLocation] = useState<PageLocation>({ page: initialPage, part: null });
   const navigation = useRef<{ current: PageLocation; back: PageLocation[]; forward: PageLocation[] }>({
     current: { page: initialPage, part: null }, back: [], forward: [],
@@ -103,7 +107,10 @@ function Shell() {
     setTransactionIntent(intent ? { key: Date.now(), intent } : null);
     setLocation(location);
   };
-  const go = (next: Page, part: string | null = null, filter?: TransactionFilter, intent?: TransactionIntent) => {
+  const go = (target: Page, requestedPart: string | null = null, filter?: TransactionFilter, intent?: TransactionIntent) => {
+    // The Feature Library is Settings › Features & Sidebar, as on the website.
+    const next: Page = target === "features" ? "settings" : target;
+    const part = target === "features" ? "features" : requestedPart;
     const history = navigation.current;
     if (history.current.page !== next || history.current.part !== part) {
       history.back.push(history.current);
@@ -175,11 +182,19 @@ function Shell() {
   goRef.current = go;
   useLayoutEffect(() => {
     const open = (route: DeepLinkRoute) => {
-      if (route === "capture/receipt") goRef.current("receipt");
+      if (route === "settings" || route.startsWith("settings/")) goRef.current("settings", settingsCategory(route.split("/")[1]));
+      else if (route === "capture/receipt") goRef.current("receipt");
       else if (route === "capture/expense") goRef.current("transactions", null, undefined, { entryKind: "expense" });
     };
     return subscribeDeepLinks(open);
   }, []); // the initial route is applied once, on mount
+  // The open Settings tab is kept in the address as #/settings/<tab>, so a reload (browser preview) opens it again.
+  useEffect(() => {
+    const hash = typeof window === "undefined" ? "" : window.location.hash;
+    const wanted = page === "settings" ? `#/settings/${settingsCategory(focus)}` : "";
+    if (hash === wanted || (!wanted && !hash.startsWith("#/settings"))) return;
+    try { window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + wanted); } catch { /* not allowed here: nothing to keep */ }
+  }, [page, focus]);
   const moduleButton = (module: ModuleDefinition) => {
     const label = m.modules.names[module.id];
     const active = moduleActive(module) && !settingsActive;
@@ -205,7 +220,18 @@ function Shell() {
         </div>
         {/* Sidebar: the modules the person shows (Feature Library), then Settings (always). The same in both modes.
             Modules not listed here still work; they open from Settings and the Feature Library. */}
-        <ul id="module-nav">{modules.sidebarList.map(moduleButton)}</ul>
+        <ul id="module-nav">
+          {modules.sidebarList.map(moduleButton)}
+          {/* AI Connections, while that optional feature is on (Settings › Features & Sidebar). */}
+          {aiFeature.enabled && (
+            <li>
+              <button type="button" className={page === "ai-connections" ? "bw-nav-item is-active" : "bw-nav-item"} title={collapsed ? localized(optionalFeature("ai_connections").label, locale) : undefined}
+                aria-current={page === "ai-connections" ? "page" : undefined} data-optional-feature="ai_connections" onClick={() => go("ai-connections")}>
+                <ModuleIcon name="plug" /><span>{localized(optionalFeature("ai_connections").label, locale)}</span>
+              </button>
+            </li>
+          )}
+        </ul>
         <div className="bw-nav-bottom">
           <ul className="bw-system-nav">
             <li>
@@ -279,6 +305,7 @@ function Shell() {
         {page === "features" && <FeatureLibrary open={openModule} />}
         {page === "addSync" && <AddSync openImport={() => go("import")} openReceipt={() => go("receipt")} openEntry={(entryDraft) => go("transactions", null, undefined, { entryKind: entryDraft?.kind ?? "expense", entryDraft })} openManual={() => go("manual")} />}
         {page === "assistant" && <Assistant />}
+        {page === "ai-connections" && <AiConnections openSettings={(category) => go("settings", category)} />}
         {["dashboard","transactions","accounts","categories","planning","reports","assistant","settings","import"].includes(page) && <NextStep page={page} focus={focus} go={go} />}
         </>
         )}
@@ -310,7 +337,7 @@ function Gate() {
   if (status === "loading") return <div className="bw-boot">{m.boot.opening}</div>;
   if (status === "signedOut") return <SignedOut />;
   if (!keys || keys.identity !== identity) return <div className="bw-boot">{m.boot.opening}</div>;
-  return <FinanceProvider key={keys.owner} ownerKey={keys.owner} emailKey={keys.email}><ModulesProvider key={keys.owner} ownerKey={keys.owner} accountId={ownerId} getToken={getToken} offline={offline}><ModeProvider><Shell /></ModeProvider></ModulesProvider></FinanceProvider>;
+  return <FinanceProvider key={keys.owner} ownerKey={keys.owner} emailKey={keys.email}><ModulesProvider key={keys.owner} ownerKey={keys.owner} accountId={ownerId} getToken={getToken} offline={offline}><AiFeatureProvider key={keys.owner} accountId={ownerId} getToken={getToken} offline={offline}><ModeProvider><Shell /></ModeProvider></AiFeatureProvider></ModulesProvider></FinanceProvider>;
 }
 
 export default function App() {
