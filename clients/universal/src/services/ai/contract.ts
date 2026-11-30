@@ -81,6 +81,8 @@ export interface AiAccountLabel {
 }
 
 export interface AiProviderStatus {
+  endpoint?: string;
+  configRevision?: string;
   id: AiProviderId;
   state: AiConnectionState;
   account?: AiAccountLabel;
@@ -100,6 +102,9 @@ export interface AiProviderStatus {
 export interface AiMessage { role: "user" | "assistant"; content: string }
 
 export interface AiStreamRequest {
+  feature?: string;
+  configRevision?: string;
+  task?: "fixture_evaluation" | "fixture_statistics";
   model: string;
   /** System guidance. Sent as Responses `instructions` (never a system message item). */
   instructions: string;

@@ -97,7 +97,7 @@ const en = {
     test: "Test connection",
     testing: "Testing…",
     testOk: "Test passed. A real answer came back.",
-    useForInsight: "Use for AI Insight",
+    useForInsight: "Assign to AI features",
     inUse: "Used for AI Insight",
     verified: "Verified {time}",
     code: "Error code: {code}",
@@ -240,7 +240,7 @@ const zhCN: AiDevMessages = {
   },
   common: {
     model: "模型", chooseModel: "选择模型", noModels: "未找到模型。", loadModels: "查找模型", test: "测试连接", testing: "正在测试…",
-    testOk: "测试通过，已收到真实回答。", useForInsight: "用于 AI Insight", inUse: "正用于 AI Insight", verified: "已验证 {time}",
+    testOk: "测试通过，已收到真实回答。", useForInsight: "分配给 AI 功能", inUse: "正用于 AI Insight", verified: "已验证 {time}",
     code: "错误代码：{code}", detail: "详情：{detail}", refresh: "重新检查", loading: "正在加载…",
   },
   chatgpt: {
@@ -319,7 +319,7 @@ const zhTW: AiDevMessages = {
   },
   common: {
     model: "模型", chooseModel: "選擇模型", noModels: "找不到模型。", loadModels: "尋找模型", test: "測試連線", testing: "正在測試…",
-    testOk: "測試通過，已收到真實回答。", useForInsight: "用於 AI Insight", inUse: "正用於 AI Insight", verified: "已驗證 {time}",
+    testOk: "測試通過，已收到真實回答。", useForInsight: "指派給 AI 功能", inUse: "正用於 AI Insight", verified: "已驗證 {time}",
     code: "錯誤代碼：{code}", detail: "詳情：{detail}", refresh: "重新檢查", loading: "正在載入…",
   },
   chatgpt: {
@@ -398,7 +398,7 @@ const ja: AiDevMessages = {
   },
   common: {
     model: "モデル", chooseModel: "モデルを選択", noModels: "モデルが見つかりません。", loadModels: "モデルを探す", test: "接続をテスト", testing: "テストしています…",
-    testOk: "テストに成功しました。実際の回答が返ってきました。", useForInsight: "AI Insight に使う", inUse: "AI Insight で使用中", verified: "{time} に確認",
+    testOk: "テストに成功しました。実際の回答が返ってきました。", useForInsight: "AI 機能に割り当てる", inUse: "AI Insight で使用中", verified: "{time} に確認",
     code: "エラーコード：{code}", detail: "詳細：{detail}", refresh: "再確認", loading: "読み込んでいます…",
   },
   chatgpt: {
@@ -477,7 +477,7 @@ const ko: AiDevMessages = {
   },
   common: {
     model: "모델", chooseModel: "모델 선택", noModels: "모델을 찾을 수 없습니다.", loadModels: "모델 찾기", test: "연결 테스트", testing: "테스트 중…",
-    testOk: "테스트 통과. 실제 답변을 받았습니다.", useForInsight: "AI Insight에 사용", inUse: "AI Insight에 사용 중", verified: "{time}에 확인됨",
+    testOk: "테스트 통과. 실제 답변을 받았습니다.", useForInsight: "AI 기능에 할당", inUse: "AI Insight에 사용 중", verified: "{time}에 확인됨",
     code: "오류 코드: {code}", detail: "세부 정보: {detail}", refresh: "다시 확인", loading: "불러오는 중…",
   },
   chatgpt: {
@@ -556,7 +556,7 @@ const es: AiDevMessages = {
   },
   common: {
     model: "Modelo", chooseModel: "Elige un modelo", noModels: "No se encontraron modelos.", loadModels: "Buscar modelos", test: "Probar conexión", testing: "Probando…",
-    testOk: "Prueba superada. Llegó una respuesta real.", useForInsight: "Usar para AI Insight", inUse: "Se usa para AI Insight", verified: "Verificado {time}",
+    testOk: "Prueba superada. Llegó una respuesta real.", useForInsight: "Asignar a funciones de IA", inUse: "Se usa para AI Insight", verified: "Verificado {time}",
     code: "Código de error: {code}", detail: "Detalle: {detail}", refresh: "Volver a comprobar", loading: "Cargando…",
   },
   chatgpt: {

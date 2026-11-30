@@ -77,7 +77,7 @@ export function createCloudProvider(id: CloudProviderId, options: CloudProviderO
       command: CLOUD_API_COMMANDS.stream,
       cancelCommand: CLOUD_API_COMMANDS.cancelStream,
       event: CLOUD_API_EVENTS.delta,
-      args: { id, model: request.model, instructions: request.instructions, input: request.input, ...(options.configRevision ? { configRevision: options.configRevision } : {}) },
+      args: { id, feature: request.feature, model: request.model, instructions: request.instructions, input: request.input, ...(options.configRevision ? { configRevision: options.configRevision } : {}) },
     }, request),
     async test(model) {
       try {

@@ -101,12 +101,12 @@ it("custom endpoint consent names the saved endpoint only, and an unsaved edit c
   const root = document.querySelector<HTMLElement>("[data-ai-provider=openai_compatible]")!;
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Find models" })); });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Test connection" })); });
-  // Editing the endpoint field without saving hides "Use for AI Insight".
+  // Editing the endpoint field without saving hides "Assign to AI features".
   fireEvent.change(root.querySelector("[data-ai-endpoint]")!, { target: { value: "https://typed.example.test/v1" } });
-  expect(screen.queryByRole("button", { name: "Use for AI Insight" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Assign to AI features" })).toBeNull();
   expect(root.querySelector("[data-ai-endpoint-unsaved]")).toBeTruthy();
   fireEvent.change(root.querySelector("[data-ai-endpoint]")!, { target: { value: "https://saved.example.test/v1" } });
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use for AI Insight" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Assign to AI features" })); });
   expect(screen.getByText("Your question and a minimized financial summary will be sent to Custom API endpoint (saved.example.test).")).toBeTruthy();
   fireEvent.click(screen.getByRole("checkbox", { name: "I understand and agree" }));
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use Custom API endpoint" })); });
@@ -125,11 +125,11 @@ it("saving or removing a cloud key or the gateway token drops that provider's ro
   const cloudKey = document.querySelector<HTMLInputElement>("[data-ai-key-field=openai_compatible]")!;
   fireEvent.change(cloudKey, { target: { value: SECRET } });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save key" })); });
-  expect(localStorage.getItem(aiDeviceRouteKey("owner-1"))).toBeNull();
+  expect(localStorage.getItem(aiDeviceRouteKey("owner-1"))).toBe(JSON.stringify("disabled"));
   expect(localStorage.getItem(aiDeviceRouteKey("owner-2"))).not.toBeNull();
   fireEvent.change(field(), { target: { value: SECRET } });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save token" })); });
-  expect(localStorage.getItem(aiDeviceRouteKey("owner-2"))).toBeNull();
+  expect(localStorage.getItem(aiDeviceRouteKey("owner-2"))).toBe(JSON.stringify("disabled"));
   expect(card().querySelector("[data-ai-has-token]")?.getAttribute("data-ai-has-token")).toBe("true");
 });
 

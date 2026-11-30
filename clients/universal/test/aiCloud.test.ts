@@ -60,10 +60,10 @@ it("streams over cloud_api_stream with its own events and destinations", async (
     return { text: "ok", requestId: args.requestId };
   });
   const deltas: string[] = [];
-  const result = await createCloudProvider("gemini").stream({ model: "gemini-2.5-flash", instructions: "x", input: [{ role: "user", content: "hi" }], onDelta: (d) => deltas.push(d) });
+  const result = await createCloudProvider("gemini").stream({ model: "gemini-2.5-flash", feature: "document", instructions: "x", input: [{ role: "user", content: "hi" }], onDelta: (d) => deltas.push(d) });
   expect(result.text).toBe("ok");
   expect(deltas).toEqual(["ok"]);
-  expect(invoke).toHaveBeenCalledWith("cloud_api_stream", expect.objectContaining({ id: "gemini", model: "gemini-2.5-flash", instructions: "x" }));
+  expect(invoke).toHaveBeenCalledWith("cloud_api_stream", expect.objectContaining({ id: "gemini", model: "gemini-2.5-flash", feature: "document", instructions: "x" }));
   expect(createCloudProvider("gemini").destination).toBe("google");
   expect(createCloudProvider("openai_compatible").destination).toBe("custom");
   expect(createCloudProvider("openai")).toMatchObject({ kind: "cloud_api", section: "cloud_apis" });

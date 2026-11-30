@@ -9,7 +9,7 @@
 // - The model receives the question, the recent conversation and a deterministic summary. No tools.
 import {
   AiProviderError, DEVELOPER_AI, aiDeviceRouteKey, developerAiSwitchKey, nativeError,
-  type AiDeviceRoute, type AiMessage, type AiProvider, type AiProviderId, type AiProviderStatus, type AiStreamResult,
+  type AiDeviceRoute, type AiMessage, type AiProvider, type AiProviderId, type AiProviderStatus, type AiStreamRequest, type AiStreamResult,
 } from "./contract";
 import { deviceProvider, providerConfig, PROVIDER_INFO, type ProviderConfig } from "./registry";
 import { SENSITIVE_CONTENT, sensitive } from "./sensitive";
@@ -32,28 +32,82 @@ export function developerAiOn(): boolean {
   try { return localStorage.getItem(developerAiSwitchKey) === "1"; } catch { return false; }
 }
 
+function safeEndpoint(value: unknown) {
+  if (value === undefined) return true;
+  if (typeof value !== "string" || value.length > 1024 || sensitive(value)) return false;
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash;
+  } catch { return false; }
+}
+
 function valid(value: unknown): value is StoredRoute {
   if (!value || typeof value !== "object") return false;
   const route = value as Record<string, unknown>;
   if (typeof route.provider !== "string" || !DEVICE_PROVIDERS.has(route.provider as AiProviderId)) return false;
   const meta = PROVIDER_INFO[route.provider as AiProviderId];
-  return typeof route.model === "string" && route.model.length > 0 && route.destination === meta.destination &&
+  return typeof route.model === "string" && route.model.length > 0 && route.model.length <= 256 && !sensitive(route.model) && route.destination === meta.destination &&
     typeof route.consentAt === "string" && !Number.isNaN(Date.parse(route.consentAt)) &&
     typeof route.verifiedAt === "string" && !Number.isNaN(Date.parse(route.verifiedAt)) &&
-    (route.endpoint === undefined || typeof route.endpoint === "string") &&
-    (route.configRevision === undefined || typeof route.configRevision === "string") &&
+    safeEndpoint(route.endpoint) &&
+    (route.configRevision === undefined || (typeof route.configRevision === "string" && route.configRevision.length <= 1024 && !sensitive(route.configRevision))) &&
     (!needsEndpoint(route.provider as AiProviderId) || (typeof route.endpoint === "string" && route.endpoint.length > 0));
 }
 
-/** The account's device route, or null (no route, switch off, public build or an invalid record). */
-export function readDeviceRoute(accountId: string | null | undefined): StoredRoute | null {
-  if (!accountId || !developerAiOn()) return null;
+export const FEATURES = {
+  insight: "AI Insight", assistant: "AI Assistant", overview: "Financial overview insights", budget: "Budget recommendations",
+  report: "Financial report explanations", forecast: "Cash-flow forecast interpretation", classification: "Transaction classification",
+  analysis: "Financial analysis", rules: "Classification rule proposals", document: "Receipt field understanding",
+  evaluation: "Synthetic classification regression",
+  statistics: "Synthetic forecast holdout analysis",
+  optimization: "System 0 optimization proposals",
+  learning: "Learning candidate evaluation",
+} as const;
+export type Feature = keyof typeof FEATURES;
+export const conversationTasks = ["insight", "assistant", "analysis", "overview", "budget", "report", "forecast"] as const;
+export type ConversationFeature = typeof conversationTasks[number];
+export const researchTasks = ["evaluation", "statistics", "optimization", "learning"] as const;
+export type ResearchFeature = typeof researchTasks[number];
+export const isResearchTask = (scope: Scope): scope is ResearchFeature => (researchTasks as readonly string[]).includes(scope);
+export type Scope = Feature | "global";
+export type Selection = StoredRoute | "managed" | "disabled";
+const ROUTE_PREFIX = "billie.aiRoute.v2:";
+const scopedPrefix = "billie.aiScope.v1:";
+const keyFor = (owner: string, scope: Scope) => scope === "insight" ? aiDeviceRouteKey(owner) :
+  scopedPrefix + JSON.stringify([owner, scope]);
+export const cliProvider = (id: AiProviderId) => id === "codex" || id === "claude_code";
+export const compatible = (id: AiProviderId, scope: Scope) => !cliProvider(id) || isResearchTask(scope);
+
+export function assignment(owner: string, scope: Scope): Selection | null {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(aiDeviceRouteKey(accountId)) ?? "null");
-    return valid(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+    const raw = localStorage.getItem(keyFor(owner, scope));
+    if (raw === null) return null;
+    const choice: unknown = JSON.parse(raw);
+    if (choice === "managed" || choice === "disabled") return choice;
+    return valid(choice) ? choice : "disabled";
+  } catch { return "disabled"; }
+}
+
+export function resolveFeature(owner: string | null | undefined, feature: Feature): Selection {
+  if (!owner || !developerAiOn()) return "managed";
+  return assignment(owner, feature) ?? assignment(owner, "global") ?? "managed";
+}
+
+export function readDeviceRoute(owner: string | null | undefined, feature: Feature = "insight"): StoredRoute | null {
+  const route = resolveFeature(owner, feature);
+  return typeof route === "object" ? route : null;
+}
+
+export function selectPolicy(owner: string, scope: Scope, mode: "inherit" | "managed" | "disabled") {
+  if (!owner || !developerAiOn()) throw new AiProviderError("unavailable_here");
+  if (mode === "inherit") localStorage.removeItem(keyFor(owner, scope));
+  else localStorage.setItem(keyFor(owner, scope), JSON.stringify(mode));
+  window.dispatchEvent(new Event(ROUTE_EVENT));
+}
+
+export function restoreManaged(owner: string) {
+  for (const scope of ["global", ...Object.keys(FEATURES)] as Scope[]) localStorage.removeItem(keyFor(owner, scope));
+  window.dispatchEvent(new Event(ROUTE_EVENT));
 }
 
 export interface RouteRequest {
@@ -69,10 +123,10 @@ export interface RouteRequest {
 }
 
 /** Stores the device route. Refuses unless the test succeeded and consent names this provider's destination. */
-export function saveDeviceRoute(accountId: string, request: RouteRequest, now = new Date()): StoredRoute {
+export function saveDeviceRoute(accountId: string, request: RouteRequest, now = new Date(), scope: Scope = "insight"): StoredRoute {
   if (!developerAiOn()) throw new AiProviderError("unavailable_here");
   const meta = PROVIDER_INFO[request.provider];
-  if (!meta || !DEVICE_PROVIDERS.has(request.provider)) throw new AiProviderError("unsupported_capability");
+  if (!accountId || !meta || !compatible(request.provider, scope) || !DEVICE_PROVIDERS.has(request.provider)) throw new AiProviderError("unsupported_capability");
   if (request.tested.state !== "connected" || !request.tested.verifiedAt) throw new AiProviderError("unsupported_capability", "not_verified");
   if (!request.consent.accepted || request.consent.destination !== meta.destination) throw new AiProviderError("consent_required");
   if (!request.model) throw new AiProviderError("invalid_response", "no_model");
@@ -83,7 +137,8 @@ export function saveDeviceRoute(accountId: string, request: RouteRequest, now = 
     ...(request.endpoint ? { endpoint: request.endpoint } : {}),
     ...(request.configRevision ? { configRevision: request.configRevision } : {}),
   };
-  localStorage.setItem(aiDeviceRouteKey(accountId), JSON.stringify(route));
+  if (!valid(route)) throw new AiProviderError("invalid_response");
+  localStorage.setItem(keyFor(accountId, scope), JSON.stringify(route));
   window.dispatchEvent(new Event(ROUTE_EVENT));
   return route;
 }
@@ -93,18 +148,16 @@ export function clearDeviceRoute(accountId: string) {
   window.dispatchEvent(new Event(ROUTE_EVENT));
 }
 
-const ROUTE_PREFIX = "billie.aiRoute.v2:";
-
 /**
  * Removes every stored route (any account on this device) that uses `provider`. Called when its key,
  * token or endpoint is saved or removed, so consent never carries over to a changed configuration.
  */
 export function clearProviderRoutes(provider: AiProviderId) {
   try {
-    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key): key is string => Boolean(key?.startsWith(ROUTE_PREFIX)));
+    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter((key): key is string => Boolean(key?.startsWith(ROUTE_PREFIX) || key?.startsWith(scopedPrefix)));
     for (const key of keys) {
-      try { if ((JSON.parse(localStorage.getItem(key) ?? "null") as { provider?: string } | null)?.provider === provider) localStorage.removeItem(key); }
-      catch { localStorage.removeItem(key); }
+      try { if ((JSON.parse(localStorage.getItem(key) ?? "null") as { provider?: string } | null)?.provider === provider) localStorage.setItem(key, JSON.stringify("disabled")); }
+      catch { localStorage.setItem(key, JSON.stringify("disabled")); }
     }
   } catch { /* storage blocked: nothing stored */ }
   window.dispatchEvent(new Event(ROUTE_EVENT));
@@ -112,16 +165,16 @@ export function clearProviderRoutes(provider: AiProviderId) {
 
 /** Whether the provider's current native configuration is still the one consented to. */
 export function sameConfig(route: StoredRoute, current: ProviderConfig | null): boolean {
-  if (route.provider === "chatgpt") return true;
+
   if (!current) return false;
   if ((route.configRevision ?? null) !== (current.configRevision ?? null)) return false;
-  if (needsEndpoint(route.provider) && route.endpoint !== current.endpoint) return false;
+  if ((route.endpoint || needsEndpoint(route.provider)) && route.endpoint !== current.endpoint) return false;
   return true;
 }
 
 /** Calls `listener` when the route or the developer switch changes (this window or another). */
 export function subscribeRoute(listener: () => void): () => void {
-  const onStorage = (event: StorageEvent) => { if (!event.key || event.key === developerAiSwitchKey || event.key.startsWith("billie.aiRoute.v2:")) listener(); };
+  const onStorage = (event: StorageEvent) => { if (!event.key || event.key === developerAiSwitchKey || event.key.startsWith(ROUTE_PREFIX) || event.key.startsWith(scopedPrefix)) listener(); };
   window.addEventListener(ROUTE_EVENT, listener);
   window.addEventListener("storage", onStorage);
   return () => { window.removeEventListener(ROUTE_EVENT, listener); window.removeEventListener("storage", onStorage); };
@@ -139,6 +192,8 @@ export function instructionsFor(summary: string, locale: string): string {
 }
 
 export interface DeviceAskRequest {
+  feature?: ConversationFeature;
+  owner?: string;
   route: StoredRoute;
   question: string;
   history: AiMessage[];
@@ -168,23 +223,94 @@ export async function askDevice(request: DeviceAskRequest, options: DeviceAskOpt
   if (!question) throw new AiProviderError("invalid_response", "empty_question");
   const input: AiMessage[] = [...request.history.slice(-10), { role: "user", content: question.slice(0, 2000) }];
   if (input.some((message) => sensitive(message.content))) throw new AiProviderError("consent_required", "consent_required", SENSITIVE_CONTENT);
-  if (request.route.provider !== "chatgpt") {
-    let current: ProviderConfig | null;
-    try { current = await (opts.currentConfig ?? providerConfig)(request.route.provider); }
-    catch (error) { throw error instanceof AiProviderError ? error : nativeError(error); }
-    if (!sameConfig(request.route, current)) {
-      opts.onStaleRoute?.();
+  return executeDevice(request.route, request.feature ?? "insight", {
+    model: request.route.model, instructions: instructionsFor(request.summary, request.locale) + (request.feature ? `\nTask: ${FEATURES[request.feature]}.` : ""),
+    input, signal: request.signal, onDelta: request.onDelta,
+  }, request.owner, opts);
+}
+
+export interface ExecutionEvent {
+  feature: Feature; provider: AiProviderId; model: string; at: string; durationMs: number;
+  status: string; inputTokens?: number; outputTokens?: number;
+}
+const historyByOwner = new Map<string, ExecutionEvent[]>();
+export function executionHistory(owner: string) { return historyByOwner.get(owner) ?? []; }
+
+/** All personal feature executions are pinned to a selection and cancelled on route changes. */
+export function executeDevice(route: StoredRoute, feature: Feature, request: AiStreamRequest,
+  owner?: string, opts: DeviceAskOptions = {}): Promise<AiStreamResult> {
+  return execute(route, feature, request, owner, opts, result => result);
+}
+
+export function executeStructured<T>(route: StoredRoute, feature: Feature, request: AiStreamRequest,
+  owner: string | undefined, parse: (answer: unknown) => T): Promise<T> {
+  return execute(route, feature, request, owner, {}, result => {
+    try { return parse(JSON.parse(result.text)); } catch { throw new AiProviderError("invalid_response"); }
+  });
+}
+
+async function execute<T>(route: StoredRoute, feature: Feature, request: AiStreamRequest,
+  owner: string | undefined, opts: DeviceAskOptions, parse: (result: AiStreamResult) => T): Promise<T> {
+  const assertCurrent = () => {
+    if (!developerAiOn()) throw new AiProviderError("unavailable_here");
+    if (!compatible(route.provider, feature) || (cliProvider(route.provider) && request.task !== (feature === "statistics" ? "fixture_statistics" : "fixture_evaluation"))) {
+      throw new AiProviderError("unsupported_capability");
+    }
+    if (cliProvider(route.provider) && (request.input.length || request.instructions)) throw new AiProviderError("unsupported_capability");
+    if (owner && JSON.stringify(resolveFeature(owner, feature)) !== JSON.stringify(route)) {
       throw new AiProviderError("consent_required", "consent_required", "config_changed");
     }
+  };
+  assertCurrent();
+  if ([request.instructions, ...request.input.map(message => message.content)].some(sensitive)) {
+    throw new AiProviderError("consent_required", "consent_required", SENSITIVE_CONTENT);
   }
-  const provider = opts.provider ?? deviceProvider(request.route.provider, { endpoint: request.route.endpoint, configRevision: request.route.configRevision });
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const unsubscribe = subscribeRoute(() => { try { assertCurrent(); } catch { cancel(); } });
+  request.signal?.addEventListener("abort", cancel, { once: true });
+  const started = Date.now();
+  let status = "failed";
+  let usage: AiStreamResult["usage"];
   try {
-    return await provider.stream({
-      model: request.route.model,
-      instructions: instructionsFor(request.summary, request.locale),
-      input, signal: request.signal, onDelta: request.onDelta,
-    });
+    if (request.signal?.aborted) throw new AiProviderError("cancelled");
+    if (route.provider === "chatgpt") {
+      if (!route.configRevision) {
+        opts.onStaleRoute?.();
+        throw new AiProviderError("consent_required", "consent_required", "config_changed");
+      }
+      // The native stream compares this account/model/verification revision atomically before sending.
+    } else if (opts.currentConfig || !route.configRevision || !["ollama", "mlx", "lmstudio"].includes(route.provider)) {
+      // Loopback model revisions bind the exact tested endpoint; native checks them atomically.
+      const current = await (opts.currentConfig ?? providerConfig)(route.provider);
+      if (!sameConfig(route, current)) {
+        opts.onStaleRoute?.();
+        throw new AiProviderError("consent_required", "consent_required", "config_changed");
+      }
+    }
+    assertCurrent();
+    if (controller.signal.aborted) throw new AiProviderError("cancelled");
+    const provider = opts.provider ?? deviceProvider(route.provider, route);
+    const result = await provider.stream({ ...request, feature, model: route.model, configRevision: route.configRevision, signal: controller.signal });
+    assertCurrent();
+    if (controller.signal.aborted) throw new AiProviderError("cancelled");
+    if (!result.text || result.text.length > 100000) throw new AiProviderError("invalid_response");
+    usage = result.usage;
+    const value = parse(result);
+    status = "ok";
+    return value;
   } catch (error) {
-    throw error instanceof AiProviderError ? error : nativeError(error);
+    const failure = error instanceof AiProviderError ? error : nativeError(error);
+    if (failure.detail === "config_changed" && route.provider === "chatgpt" && route.configRevision) opts.onStaleRoute?.();
+    status = failure.code;
+    throw failure;
+  } finally {
+    unsubscribe();
+    request.signal?.removeEventListener("abort", cancel);
+    if (owner) {
+      const event = { feature, provider: route.provider, model: route.model, at: new Date(started).toISOString(),
+        durationMs: Date.now() - started, status, inputTokens: usage?.inputTokens, outputTokens: usage?.outputTokens };
+      historyByOwner.set(owner, [event, ...executionHistory(owner)].slice(0, 50));
+    }
   }
 }

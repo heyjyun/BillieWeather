@@ -96,6 +96,8 @@ export const chatgptProvider: AiProvider = {
         model: request.model,
         instructions: request.instructions,
         input: request.input.map(({ role, content }) => ({ role, content })),
+        configRevision: request.configRevision,
+        feature: request.feature,
         timeoutMs: request.timeoutMs ?? 120_000,
       });
     } catch (error) {

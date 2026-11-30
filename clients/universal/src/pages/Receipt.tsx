@@ -7,6 +7,7 @@ import { AsyncButton, StatusIndicator, useInteractionCopy, useOperation } from "
 import { allCategories, formatMoney, type MatchResult, type ReceiptExtraction, type ReceiptIssue } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ReceiptSuggestion } from "../components/ReceiptSuggestion";
 import { DocumentPicker } from "../components/DocumentPicker";
 import { currencyOptions, SearchableSelect } from "../components/SearchableSelect";
 import { categoryChoices, indented, InlineDialog, PageHeading } from "../components/common";
@@ -309,6 +310,7 @@ export function Receipt() {
               <select id="receipt-category" value={category} onChange={(e) => { setCategory(e.target.value); setCategorySuggested(false); }}>
                 {categoryChoices(categoryTree, categories, category).map((c) => <option key={c.name} value={c.name}>{indented(categoryLabel(m, c.name), c.depth)}</option>)}
               </select>
+              <ReceiptSuggestion merchant={values.merchant} direction={values.direction} tree={categoryTree} choose={next => { setCategory(next); setCategorySuggested(true); }} />
               {categorySuggested && <small className="bw-certainty is-uncertain">{x.categorySuggested}</small>}
             </div>
             <div className="bw-field">

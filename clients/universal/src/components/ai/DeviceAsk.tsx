@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AiProviderError, type AiMessage } from "../../services/ai/contract";
 import { PROVIDER_INFO } from "../../services/ai/registry";
-import { askDevice, clearDeviceRoute, type StoredRoute } from "../../services/ai/router";
+import { askDevice, selectPolicy, developerAiOn, conversationTasks, FEATURES, resolveFeature, subscribeRoute, type ConversationFeature, type StoredRoute } from "../../services/ai/router";
 import { useI18n } from "../../i18n";
 import { fill, useAiDevCopy } from "../../i18n/aiDev";
 import { ErrorDetail, errorText, SummaryPreview, useDeviceRoute, useFinancialSummary, useRouteAccount } from "./shared";
@@ -13,26 +13,34 @@ import { ErrorDetail, errorText, SummaryPreview, useDeviceRoute, useFinancialSum
 export default function DeviceAsk({ server }: { server: ReactNode }) {
   const x = useAiDevCopy();
   const accountId = useRouteAccount();
-  const route = useDeviceRoute(accountId);
+  const [feature, setFeature] = useState<ConversationFeature>("insight");
+  const route = useDeviceRoute(accountId, feature);
+  const [, redraw] = useState(0);
+  useEffect(() => subscribeRoute(() => redraw(v => v + 1)), []);
+  const choice = resolveFeature(accountId, feature);
+  const selector = developerAiOn() && accountId && <label className="bw-field">Task <select value={feature}
+    onChange={event => setFeature(event.target.value as ConversationFeature)}>
+    {conversationTasks.map(id => <option key={id} value={id}>{FEATURES[id]}</option>)}</select></label>;
   const [useServer, setUseServer] = useState(false);
-  useEffect(() => { setUseServer(false); }, [accountId, route?.provider, route?.model]);
-  if (!route) return <>{server}</>;
+  useEffect(() => { setUseServer(false); }, [accountId, feature, route?.provider, route?.model]);
+  if (choice === "disabled") return <>{selector}<p>Optional AI is disabled for this task.</p></>;
+  if (!route) return <>{selector}{server}</>;
   if (useServer) {
     return (
       <>
-        {server}
+        {selector}{server}
         <button type="button" className="bw-link-button" data-ai-back-to-device onClick={() => setUseServer(false)}>{fill(x.ask.backToDevice, { provider: PROVIDER_INFO[route.provider].name })}</button>
       </>
     );
   }
-  return <DeviceConversation key={`${accountId}:${route.provider}:${route.model}`} route={route} onUseServer={() => setUseServer(true)} onStale={() => { if (accountId) clearDeviceRoute(accountId); }} />;
+  return <>{selector}<DeviceConversation key={JSON.stringify([accountId, feature, route])} owner={accountId!} feature={feature} route={route} onUseServer={() => setUseServer(true)} onStale={() => { if (accountId) selectPolicy(accountId, feature, "managed"); }} /></>;
 }
 
-function DeviceConversation({ route, onUseServer, onStale }: { route: StoredRoute; onUseServer: () => void; onStale: () => void }) {
+function DeviceConversation({ route, owner, feature, onUseServer, onStale }: { owner: string; feature: ConversationFeature; route: StoredRoute; onUseServer: () => void; onStale: () => void }) {
   const x = useAiDevCopy();
   const { m, locale } = useI18n();
   const text = m.modules.assistant.chat;
-  const summary = useFinancialSummary();
+  const summary = useFinancialSummary(feature);
   const provider = PROVIDER_INFO[route.provider].name;
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<{ question: string; answer: string }[]>([]);
@@ -55,7 +63,7 @@ function DeviceConversation({ route, onUseServer, onStale }: { route: StoredRout
     const history: AiMessage[] = turns.slice(-5).flatMap((turn) => [{ role: "user" as const, content: turn.question }, { role: "assistant" as const, content: turn.answer }]);
     try {
       const result = await askDevice({
-        route, question, history, summary, locale, signal: controller.signal,
+        owner, feature, route, question, history, summary, locale, signal: controller.signal,
         onDelta: (delta) => setStreaming((current) => (current ? { ...current, answer: current.answer + delta } : current)),
       }, { onStaleRoute: () => staleRoute.current = true });
       setTurns((previous) => [...previous.slice(-5), { question, answer: result.text }]);

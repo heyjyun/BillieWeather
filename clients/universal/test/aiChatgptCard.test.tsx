@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The Mac Dev App's ChatGPT card (components/ai/ChatgptCard.tsx): every connection state, one sign-in at
-// a time, models from chatgpt_list_models only, "Connected" and "Use for AI Insight" only after a real
+// a time, models from chatgpt_list_models only, "Connected" and "Assign to AI features" only after a real
 // test, consent naming OpenAI (ChatGPT), and disconnect reporting whether revocation was confirmed.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,7 +63,7 @@ describe("ChatGPT sign-in", () => {
     expect(card().dataset.aiCardState).toBe("not_connected");
   });
 
-  it("after sign-in: models come from chatgpt_list_models, and Connected / Use for AI Insight appear only after a real test", async () => {
+  it("after sign-in: models come from chatgpt_list_models, and Connected / Assign to AI features appear only after a real test", async () => {
     const { api, emit } = fakeApi();
     await view(api);
     await screen.findByRole("button", { name: "Continue with ChatGPT" });
@@ -74,7 +74,7 @@ describe("ChatGPT sign-in", () => {
     expect([...picker.options].filter((option) => !option.disabled).map((option) => option.value)).toEqual(["synthetic-model-a", "synthetic-model-b"]);
     const testButton = screen.getByRole("button", { name: "Test connection" }) as HTMLButtonElement;
     expect(testButton.disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Use for AI Insight" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Assign to AI features" })).toBeNull();
     expect(card().dataset.aiCardState).not.toBe("connected");
 
     await act(async () => { fireEvent.change(picker, { target: { value: "synthetic-model-b" } }); });
@@ -85,7 +85,7 @@ describe("ChatGPT sign-in", () => {
     expect(screen.getByText(/Test passed/)).toBeTruthy();
 
     // Consent names the destination; the route is saved only after it is accepted.
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use for AI Insight" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Assign to AI features" })); });
     expect(screen.getByText("Your question and a minimized financial summary will be sent to OpenAI (ChatGPT).")).toBeTruthy();
     expect(document.querySelector("[data-ai-preview] pre")?.textContent).toContain("Monthly totals:");
     const confirm = screen.getByRole("button", { name: "Use ChatGPT" }) as HTMLButtonElement;
@@ -108,7 +108,7 @@ describe("ChatGPT sign-in", () => {
     expect(card().dataset.aiCardState).toBe("failed");
     expect(card().textContent).toContain("Error code: permission_denied");
     expect(card().textContent).toContain("synthetic refusal");
-    expect(screen.queryByRole("button", { name: "Use for AI Insight" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Assign to AI features" })).toBeNull();
   });
 });
 
@@ -119,7 +119,7 @@ describe("every ChatGPT state is rendered", () => {
     ["waiting_for_authorization", {}, () => expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy()],
     ["authenticated_no_inference", { account, planUsageGranted: false }, (root) => expect(root.querySelector("[data-ai-plan-usage]")).toBeTruthy()],
     ["testing", { account }, (root) => expect(root.textContent).toContain("Testing…")],
-    ["connected", { account, selectedModel: "synthetic-model-a", verifiedAt: "2026-11-30T12:00:00.000Z" }, () => expect(screen.getByRole("button", { name: "Use for AI Insight" })).toBeTruthy()],
+    ["connected", { account, selectedModel: "synthetic-model-a", verifiedAt: "2026-11-30T12:00:00.000Z" }, () => expect(screen.getByRole("button", { name: "Assign to AI features" })).toBeTruthy()],
     ["reauthorization_required", { account }, () => expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy()],
     ["usage_limit_reached", { account }, () => expect(screen.getByRole("link", { name: /See usage on chatgpt.com/ }).getAttribute("href")).toBe(CHATGPT_USAGE_URL)],
     ["failed", { errorCode: "network", detail: "synthetic outage" }, (root) => { expect(root.textContent).toContain("Error code: network"); expect(root.textContent).toContain("synthetic outage"); }],

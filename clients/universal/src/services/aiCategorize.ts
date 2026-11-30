@@ -34,11 +34,12 @@ export class AiCategorizeError extends Error {
 export type AiAnswer = Array<{ key: string; category: string }> & { proposals?: unknown };
 
 /** Returns the server's suggestions. `categories`: the category paths to choose from. */
-export async function requestAiCategories(token: string, items: readonly AiItem[], customCategories: readonly string[]): Promise<AiAnswer> {
+export async function requestAiCategories(token: string, items: readonly AiItem[], customCategories: readonly string[], signal?: AbortSignal): Promise<AiAnswer> {
   let response: Response;
   try {
     response = await fetch(ENDPOINT, {
       method: "POST",
+      signal,
       headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         consent: true,

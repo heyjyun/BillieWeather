@@ -238,11 +238,14 @@ describe("data isolation", () => {
     // with AI" panel call it, with text already cleaned on the device (aiGroups/cleanForAi: no digits, no email
     // addresses), and only after the person chose the AI option.
     const callers = all.filter((file) => file !== AI && /\brequestAiCategories\b/.test(readFileSync(file, "utf8"))).sort();
-    expect(callers).toEqual([join(ROOT, "src/components/AiCategorizePanel.tsx"), join(ROOT, "src/components/OrganizePanel.tsx")]);
+    expect(callers).toEqual([join(ROOT, "src/services/ai/featureTasks.ts"), join(ROOT, "src/services/featureClassification.ts")]);
+    const callersOfGateway = all.filter(file => file !== join(ROOT, "src/services/featureClassification.ts") && /\brunClassification\b/.test(readFileSync(file, "utf8"))).sort();
+    expect(callersOfGateway).toEqual(["AiCategorizePanel", "OrganizePanel", "ReceiptSuggestion"].map(name => join(ROOT, `src/components/${name}.tsx`)));
+    expect(readFileSync(join(ROOT, "src/components/ReceiptSuggestion.tsx"), "utf8")).toContain("cleanForAi(merchant)");
     expect(readFileSync(join(ROOT, "src/components/AiCategorizePanel.tsx"), "utf8")).toMatch(/store\.aiCandidates\(\)/);
     const panelUsers = all.filter((file) => /<AiCategorizePanel\b/.test(readFileSync(file, "utf8"))).sort();
     expect(panelUsers).toEqual([join(ROOT, "src/pages/Assistant.tsx"), join(ROOT, "src/pages/Categories.tsx")]);
-    expect(readFileSync(join(ROOT, "src/components/OrganizePanel.tsx"), "utf8")).toMatch(/cloud && token \? \{ cloud: \(items, custom\) => requestAiCategories\(token, items, custom\) \}/);
+    expect(readFileSync(join(ROOT, "src/components/OrganizePanel.tsx"), "utf8")).toMatch(/cloud && token && target[\s\S]+runClassification\(owner, "classification", target, token, items, custom, signal\)/);
     expect(readFileSync(join(ROOT, "src/services/organize.ts"), "utf8")).toMatch(/aiGroups\(leftover/);
   });
 

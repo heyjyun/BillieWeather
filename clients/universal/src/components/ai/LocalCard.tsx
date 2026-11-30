@@ -17,7 +17,7 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
   const agent = meta.kind === "local_cli";
   // OpenClaw's endpoint is saved with its token (below); the route binds to that saved endpoint.
   const gateway = meta.destination === "gateway";
-  const configRevision = (row as NativeLocalProvider & { configRevision?: string }).configRevision;
+  const [bound, setBound] = useState<{ endpoint?: string; configRevision?: string }>({});
   const [endpoint, setEndpoint] = useState(row.endpoint ?? "");
   const [models, setModels] = useState<AiModel[]>(row.models ?? []);
   const [model, setModel] = useState(row.models?.[0]?.id ?? "");
@@ -32,7 +32,7 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
     try {
       const list = await api.listModels(row.id, custom ?? row.endpoint);
       setModels(list);
-      if (!list.some((item) => item.id === model)) setModel(list[0]?.id ?? "");
+      if (!list.some((item) => item.id === model)) { setModel(list[0]?.id ?? ""); setTested({ state: "not_connected" }); }
     } catch (error) { setFailure(error instanceof AiProviderError ? error : new AiProviderError("unknown")); } finally { setPending(null); }
   }
   async function test() {
@@ -40,7 +40,7 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
     setPending("test"); setFailure(null); setTested({ state: "testing" });
     try {
       const result = await api.test(row.id, model, custom ?? row.endpoint);
-      // Connected only with the time of the successful real inference (local.ts records it).
+      setBound({ endpoint: result.endpoint ?? custom ?? row.endpoint, configRevision: result.configRevision ?? row.configRevision });
       setTested({ state: result.state === "connected" && !result.verifiedAt ? "not_connected" : result.state, verifiedAt: result.verifiedAt });
       if (result.errorCode) setFailure(new AiProviderError(result.errorCode, result.errorCode, result.detail));
     } catch (error) {
@@ -64,7 +64,7 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
         <>
           {!agent && !gateway && (
             <label className="bw-field"><span>{x.local.endpoint}</span>
-              <input type="url" value={endpoint} placeholder={row.endpoint} spellCheck={false} onChange={(event) => setEndpoint(event.target.value)} data-ai-endpoint={row.id} />
+              <input type="url" value={endpoint} placeholder={row.endpoint} spellCheck={false} disabled={pending !== null} onChange={(event) => { setEndpoint(event.target.value); setTested({ state: "not_connected" }); }} data-ai-endpoint={row.id} />
             </label>
           )}
           <button type="button" className="bw-link-button" disabled={pending !== null} onClick={() => void findModels()}>{x.common.loadModels}</button>
@@ -73,7 +73,7 @@ export function LocalCard({ row: initial, api = localAi }: { row: NativeLocalPro
             {pending === "test" ? x.common.testing : x.common.test}
           </button>
           {tested.state === "connected" && <p className="bw-caption" data-ai-connected>{x.common.testOk}</p>}
-          <UseForInsight id={row.id} model={model} tested={tested} endpoint={custom ?? row.endpoint} configRevision={configRevision} />
+          <UseForInsight id={row.id} model={model} tested={tested} endpoint={bound.endpoint} configRevision={bound.configRevision} />
         </>
       )}
       {row.id === "openclaw" && <OpenClawToken api={api} hasToken={row.hasToken} onUpdate={(next) => { setRow(next); setEndpoint(next.endpoint ?? ""); setModels(next.models ?? []); setModel(next.models?.[0]?.id ?? ""); setTested({ state: next.state }); }} />}
@@ -101,8 +101,7 @@ function OpenClawToken({ api, hasToken, onUpdate }: { api: Api; hasToken?: boole
   async function run(kind: "save" | "remove", action: () => Promise<NativeLocalProvider>, after: boolean, message: string) {
     setPending(kind); setFailure(null); setNotice(null);
     // A new token or endpoint is a new configuration: consent given for the old one no longer applies.
-    clearProviderRoutes("openclaw");
-    try { const next = await action(); onUpdate(next); setSaved(next.hasToken ?? after); setNotice(message); }
+    try { const next = await action(); clearProviderRoutes("openclaw"); onUpdate(next); setSaved(next.hasToken ?? after); setNotice(message); }
     catch (error) { setFailure(error instanceof AiProviderError ? error : new AiProviderError("unknown")); }
     finally { setPending(null); }
   }

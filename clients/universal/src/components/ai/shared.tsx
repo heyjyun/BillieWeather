@@ -1,13 +1,15 @@
 // Pieces shared by the Dev app's AI Connections page and the device route of AI Insight.
 // DEVELOPER ONLY: reached only through modules loaded dynamically behind DEVELOPER_AI.
+import { resolvePeriod } from "@billie/finance-core";
 import { useEffect, useMemo, useState } from "react";
 import "./aiConnections.css";
 import type { AiConnectionState, AiErrorCode, AiModel, AiProviderId } from "../../services/ai/contract";
+import { sensitive } from "../../services/ai/sensitive";
 import { AiProviderError } from "../../services/ai/contract";
-import { buildFinancialSummary, summaryText, type BudgetUse } from "../../services/ai/context";
+import { buildFinancialSummary, formatMinor, summaryText, type BudgetUse } from "../../services/ai/context";
 import { PROVIDER_INFO } from "../../services/ai/registry";
-import { readDeviceRoute, saveDeviceRoute, subscribeRoute, type StoredRoute } from "../../services/ai/router";
-import { currencyLookup } from "../../overview/local";
+import { readDeviceRoute, saveDeviceRoute, subscribeRoute, assignment, FEATURES, conversationTasks, isResearchTask, compatible, type Scope, type Feature, type StoredRoute } from "../../services/ai/router";
+import { currencyLookup, localSources } from "../../overview/local";
 import { useAccount } from "../../hooks/useAccount";
 import { useFinance } from "../../hooks/useFinance";
 import { categoryLabel, useI18n } from "../../i18n";
@@ -19,33 +21,48 @@ export function useRouteAccount(): string | null {
   return account ? account.ownerId ?? `email:${account.email.trim().toLowerCase()}` : null;
 }
 
-export function useDeviceRoute(accountId: string | null): StoredRoute | null {
-  const [route, setRoute] = useState(() => readDeviceRoute(accountId));
-  useEffect(() => {
-    setRoute(readDeviceRoute(accountId));
-    return subscribeRoute(() => setRoute(readDeviceRoute(accountId)));
-  }, [accountId]);
-  return route;
+export function useDeviceRoute(accountId: string | null, feature: Feature = "insight"): StoredRoute | null {
+  const [, refresh] = useState(0);
+  useEffect(() => subscribeRoute(() => refresh(value => value + 1)), []);
+  return readDeviceRoute(accountId, feature);
 }
 
 /** The minimized summary of the open book, as text: exactly what a device provider receives. */
-export function useFinancialSummary(today = new Date().toISOString().slice(0, 10)): string {
+export function useFinancialSummary(scope: Scope = "insight", today = new Date().toISOString().slice(0, 10)): string {
   const { m } = useI18n();
-  const { transactions, accounts, statements, currency, store } = useFinance();
-  const [budgets, setBudgets] = useState<BudgetUse[]>([]);
+  const finance = useFinance();
+  const { transactions, accounts, statements, currency, store } = finance;
+  const [projection, setProjection] = useState<{ store: typeof store; text: string } | null>(null);
+  useEffect(() => {
+    if (scope !== "forecast") return;
+    let live = true;
+    const code = currency || "USD";
+    const record = (text: string) => {
+      if (live) setProjection(previous => previous?.store === store && previous.text === text ? previous : { store, text });
+    };
+    const source = localSources(finance, { account: "", currency: code, period: resolvePeriod("all_time", { today }) }, today, label => label);
+    source.forecast().then(points => {
+      if (!live) return;
+      const milestones = [0, 30, 90].flatMap(i => points[i] ? [`${points[i].date}: ${formatMinor(points[i].balance)} ${code}`] : []);
+      record(milestones.length ? "Local historical-average cash-flow projection (estimated balances): " + milestones.join(", ") : "Local forecast unavailable.");
+    }, () => record("Local forecast unavailable."));
+    return () => { live = false; };
+  }, [scope, accounts, transactions, statements, currency, store, today]);
+  const [budgets, setBudgets] = useState<{ store: typeof store; values: BudgetUse[] } | null>(null);
   useEffect(() => {
     let live = true;
     const ledger = (store as { ledger?: { budgets?: () => Promise<{ category: string | null; period: string; status: { limitMinor: number; spentMinor: number } }[]> } } | undefined)?.ledger;
     if (ledger?.budgets) {
-      ledger.budgets().then((rows) => { if (live) setBudgets(rows.map((row) => ({ category: row.category, period: row.period, limitMinor: row.status.limitMinor, spentMinor: row.status.spentMinor }))); }, () => undefined);
+      ledger.budgets().then((rows) => { if (live) setBudgets({ store, values: rows.map((row) => ({ category: row.category, period: row.period, limitMinor: row.status.limitMinor, spentMinor: row.status.spentMinor })) }); }, () => undefined);
     }
     return () => { live = false; };
   }, [store, transactions]);
   return useMemo(() => {
     const base = currency ?? accounts.find((row) => row.currency)?.currency ?? "USD";
     const currencyOf = currencyLookup(accounts, statements, base);
-    return summaryText(buildFinancialSummary({ transactions, currency: base, today, currencyOf, budgets, label: (name) => categoryLabel(m, name) }));
-  }, [transactions, accounts, statements, currency, budgets, today, m]);
+    const text = summaryText(buildFinancialSummary({ transactions, currency: base, today, currencyOf, budgets: budgets?.store === store ? budgets?.values : undefined, label: (name) => categoryLabel(m, name) }));
+    return scope === "forecast" ? text + "\n" + (projection?.store === store ? projection?.text : "Local forecast unavailable.") : text;
+  }, [scope, projection, store, transactions, accounts, statements, currency, budgets, today, m]);
 }
 
 /** Refusals that carry a specific reason in `detail` (client and native use the same values). */
@@ -63,11 +80,13 @@ export function errorText(x: AiDevMessages, error: unknown): string {
 export function ErrorDetail({ code, detail }: { code?: AiErrorCode; detail?: string }) {
   const x = useAiDevCopy();
   if (!code && !detail) return null;
+  const visibleCode = code && Object.hasOwn(x.errors, code) ? code : "unknown";
+  const visibleDetail = detail && !sensitive(detail) ? detail.slice(0, 200) : undefined;
   return (
-    <p className="bw-caption" role="alert" data-ai-error={code ?? "unknown"}>
+    <p className="bw-caption" role="alert" data-ai-error={visibleCode}>
       {detailKey(detail) ? x.refusals[detailKey(detail)!] : <>
-        {code && <>{x.errors[code] ?? x.errors.unknown} {fill(x.common.code, { code })}</>}
-        {detail && <> · {fill(x.common.detail, { detail })}</>}
+        {code && <>{x.errors[visibleCode]} {fill(x.common.code, { code: visibleCode })}</>}
+        {visibleDetail && <> · {fill(x.common.detail, { detail: visibleDetail })}</>}
       </>}
     </p>
   );
@@ -112,31 +131,51 @@ export interface Tested { state: AiConnectionState; verifiedAt?: string }
 export function UseForInsight({ id, model, tested, endpoint, configRevision }: { id: AiProviderId; model: string; tested: Tested; endpoint?: string; configRevision?: string }) {
   const x = useAiDevCopy();
   const accountId = useRouteAccount();
-  const route = useDeviceRoute(accountId);
-  const summary = useFinancialSummary();
+  const [scope, setScope] = useState<Scope>(compatible(id, "insight") ? "insight" : "evaluation");
+  const [, refresh] = useState(0);
+  useEffect(() => subscribeRoute(() => refresh(v => v + 1)), []);
+  const assigned = accountId && assignment(accountId, scope);
+  const selected = typeof assigned === "object" ? assigned : null;
+  const summary = useFinancialSummary(scope);
   const [open, setOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const meta = PROVIDER_INFO[id];
   const needsEndpoint = meta.destination === "custom" || meta.destination === "gateway";
-  const ready = tested.state === "connected" && Boolean(tested.verifiedAt) && Boolean(model) && (!needsEndpoint || Boolean(endpoint));
+  const ready = (id !== "chatgpt" || Boolean(configRevision)) && tested.state === "connected" && Boolean(tested.verifiedAt) && Boolean(model) && (!needsEndpoint || Boolean(endpoint));
   if (!ready || !accountId) return null;
-  if (route && route.provider === id && route.model === model && route.endpoint === endpoint && route.configRevision === configRevision) return <p className="bw-caption" data-ai-route-active={id}><strong>{x.common.inUse}</strong></p>;
-  const sentence = meta.destination === "on_device" ? fill(x.consent.device, { provider: meta.name }) : fill(x.consent.cloud, { destination: recipientFor(id, endpoint) });
+  const conversational = (conversationTasks as readonly string[]).includes(scope);
+  const sentence = !conversational ? `Destination · ${recipientFor(id, endpoint)} (${model})` : meta.destination === "on_device" ? fill(x.consent.device, { provider: meta.name }) : fill(x.consent.cloud, { destination: recipientFor(id, endpoint) });
   function confirm() {
     try {
-      saveDeviceRoute(accountId!, { provider: id, model, tested, endpoint, configRevision, consent: { accepted: agreed, destination: meta.destination } });
+      saveDeviceRoute(accountId!, { provider: id, model, tested, endpoint, configRevision, consent: { accepted: agreed, destination: meta.destination } }, new Date(), scope);
       setOpen(false); setAgreed(false); setError(null);
     } catch (failure) {
       setError(errorText(x, failure));
     }
   }
-  if (!open) return <button type="button" className="bw-button bw-button-outline bw-button-small" data-ai-use={id} onClick={() => setOpen(true)}>{x.common.useForInsight}</button>;
+  if (!open) {
+    const active = selected?.provider === id && selected.model === model && selected.configRevision === configRevision && selected.endpoint === endpoint;
+    return <>
+      {active && <small data-ai-route-active={id}>{scope === "insight" ? x.common.inUse : `Assigned · ${scope === "global" ? "Global developer default" : FEATURES[scope]}`}</small>}
+      <button type="button" className="bw-button bw-button-outline bw-button-small" data-ai-use={id} onClick={() => setOpen(true)}>{x.common.useForInsight}</button>
+    </>;
+  }
   return (
     <div className="bw-ai-consent" role="group" aria-labelledby={`ai-consent-${id}`} data-ai-consent={id}>
       <h4 id={`ai-consent-${id}`}>{fill(x.consent.title, { provider: meta.name })}</h4>
       <p data-ai-consent-sentence>{sentence}</p>
-      <SummaryPreview text={summary} />
+      <label>Assignment
+        <select value={scope} onChange={event => { setScope(event.target.value as Scope); setAgreed(false); }}>
+          {(["global", ...Object.keys(FEATURES)] as Scope[]).filter(item => compatible(id, item)).map(item =>
+            <option key={item} value={item}>{item === "global" ? "Global developer default" : FEATURES[item]}</option>)}
+        </select>
+      </label>
+      <p className="bw-caption">{isResearchTask(scope) ? "Only the built-in synthetic research fixture is sent." : scope === "classification"
+        ? "Sends cleaned merchant descriptions, directions and category names after batch confirmation." : scope === "global"
+        ? "Applies to eligible features without their own selection. Each operation uses its displayed input scope." :
+        "The selected feature sends the data displayed in its request preview."}</p>
+      {(["global", ...conversationTasks] as readonly string[]).includes(scope) && <SummaryPreview text={summary} />}
       <label><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /> {x.consent.agree}</label>
       <div className="bw-db-actions">
         <button type="button" className="bw-button bw-button-small" disabled={!agreed} onClick={confirm}>{fill(x.consent.confirm, { provider: meta.name })}</button>
@@ -150,13 +189,16 @@ export function UseForInsight({ id, model, tested, endpoint, configRevision }: {
 /** Model picker (from the provider's own list) and a real test. */
 export function ModelPicker({ id, models, value, onChange, disabled }: { id: string; models: AiModel[]; value: string; onChange: (model: string) => void; disabled?: boolean }) {
   const x = useAiDevCopy();
+  const personalGpt = ["chatgpt", "codex"].includes(id) || id.startsWith("openai");
+  const isPreferred = (model: AiModel) => [model.id, model.displayName].some(name => name?.toLowerCase().replace(/[^a-z0-9]/g, "") === "gpt62sol");
   if (models.length === 0) return <p className="bw-caption" data-ai-no-models>{x.common.noModels}</p>;
   return (
     <label className="bw-field"><span>{x.common.model}</span>
-      <select id={`ai-model-${id}`} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} data-ai-models={id}>
+      <select id={`ai-model-${id}`} aria-label={x.common.model} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} data-ai-models={id}>
         <option value="" disabled>{x.common.chooseModel}</option>
-        {models.map((model) => <option key={model.id} value={model.id}>{model.displayName || model.id}</option>)}
+        {models.map((model) => <option key={model.id} value={model.id}>{model.displayName || model.id}{personalGpt && isPreferred(model) ? " (preferred)" : ""}</option>)}
       </select>
+      {personalGpt && !models.some(isPreferred) && <small>GPT-6.2-Sol is unavailable in the returned model list.</small>}
     </label>
   );
 }
