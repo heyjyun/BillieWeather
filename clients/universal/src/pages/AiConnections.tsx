@@ -1,7 +1,7 @@
 // AI Connections: an optional feature (Settings › Features & Sidebar), its own page and sidebar entry
 // while it is on. While it is off this page shows only how to turn it on, whatever opened it (a stale
 // link, history, a command), and lists nothing. The server refuses own connections either way.
-import { localized, optionalFeature } from "@billie/shared-types";
+import { localized, optionalFeature, SETTINGS_TAGLINE } from "@billie/shared-types";
 import { PageHeading } from "../components/common";
 import { useAiFeature } from "../hooks/useAiFeature";
 import { useI18n } from "../i18n";
@@ -23,7 +23,7 @@ export function AiConnections({ openSettings }: { openSettings: (category: "feat
   }
   return (
     <>
-      <PageHeading eyebrow={m.settings.eyebrow} title={title} />
+      <PageHeading eyebrow={localized(SETTINGS_TAGLINE, locale)} title={title} />
       <p className="bw-caption">{c.intro}</p>
       <div className="bw-settings-panel" data-ai-connections-page>
         <AiAccountsSection />
