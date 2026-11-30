@@ -16,6 +16,7 @@ export function useFx() {
   const { store, currency } = useFinance();
   const { offline, getToken } = useAccount();
   const token = offline ? null : getToken?.();
+  const [refreshing, setRefreshing] = useState(false);
   const [revision, reload] = useState(0);
   const [result, setResult] = useState<{owner: typeof store; preferences: FxPreferences; sheet: FxSnapshot | null; previous: FxSnapshot | null; offline: boolean; lastSuccess: string | null}>();
   useEffect(() => {
@@ -24,6 +25,7 @@ export function useFx() {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {
+      setRefreshing(true);
       let prefs: FxPreferences = {base_currency: currency || "USD", fx_auto_refresh: true, fx_show_original: true, fx_show_change: false};
       let lastSuccess: string | null = null;
       let sheet: FxSnapshot | null = null;
@@ -60,6 +62,7 @@ export function useFx() {
         try { previous = await cache.asOf(before); } catch { /* Prior evidence may be unavailable offline. */ }
       }
       if (active) {
+        setRefreshing(false);
         setResult({owner:store, preferences:prefs, sheet, previous, offline:disconnected, lastSuccess});
         if (prefs.fx_auto_refresh) timer = setTimeout(() => void refresh(), 3600000);
       }
@@ -67,5 +70,5 @@ export function useFx() {
     void refresh();
     return () => { active = false; clearTimeout(timer); };
   }, [store, currency, token, revision]);
-  return {state: result?.owner === store ? result : undefined, token, refresh: () => reload(n => n + 1)};
+  return {state: result?.owner === store ? result : undefined, token, refreshing, refresh: () => reload(n => n + 1)};
 }

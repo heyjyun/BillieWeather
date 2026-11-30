@@ -1,3 +1,4 @@
+import { AsyncButton, useOperation } from "./Interaction";
 // Create or edit one manual entry (记一笔): expense, income, transfer / card payment, refund or a
 // balance adjustment. The same form edits imported rows (category, description, merchant, project,
 // tags, note); their amount and date stay as the bank printed them.
@@ -81,7 +82,8 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
   const [projects, setProjects] = useState<string[]>([]);
   const [problems, setProblems] = useState<EntryProblem[]>([]);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const op = useOperation();
+  const busy = op.active !== null;
   const cur = currency ?? accounts[0]?.currency ?? "USD";
 
   useEffect(() => {
@@ -127,7 +129,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
     const relevant = imported ? found.filter((problem) => !["amount_required", "amount_zero", "amount_precision", "date_invalid"].includes(problem)) : found;
     setProblems(relevant);
     if (relevant.length > 0) return;
-    setBusy(true);
+    if (!op.begin("save")) return;
     try {
       if (entry) {
         await store.ledger.updateEntry(entry.id, imported ? { ...input, amountCents: Math.abs(entry.amountCents), occurredOn: entry.occurredOn } : input);
@@ -144,7 +146,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
         setError(m.ledger.errors[caught.code] ?? m.ledger.errors.unknown);
       } else setError(m.ledger.errors.unknown);
     } finally {
-      setBusy(false);
+      op.end();
     }
   }
 
@@ -232,7 +234,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
       </div>
       {error && <p className="bw-message bw-message-error" role="alert">{error}</p>}
       <div className="bw-actions">
-        <button type="submit" className="bw-button bw-button-dark" disabled={busy}>{busy ? m.ledger.common.saving : m.ledger.common.save}</button>
+        <AsyncButton type="submit" className="bw-button bw-button-dark" pending={busy} loadingLabel={m.ledger.common.saving}>{m.ledger.common.save}</AsyncButton>
         <button type="button" className="bw-button bw-button-outline" onClick={onCancel}>{m.ledger.common.cancel}</button>
       </div>
     </form>

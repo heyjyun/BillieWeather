@@ -93,7 +93,7 @@ it("signs in, works with local data, switches language, and signs out", async ()
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "jyun@example.com" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong" } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign in" })));
-  await screen.findByText("That email and password don't match.");
+  await screen.findByText("Incorrect email or password. Please try again.");
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "right-password" } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign in" })));
   // First time on this device: name its database. The device's own name is filled in,

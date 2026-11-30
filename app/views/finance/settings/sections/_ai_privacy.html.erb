@@ -13,6 +13,6 @@
     <label class="bw-checkbox-inline"><%= form.check_box :managed_ai_enabled, {checked: pref.managed_ai_enabled, id: "ai-managed-enabled"}, "1", "0" %><span><%= t("billie.ai.settings.allow_managed") %></span></label>
     <label class="bw-checkbox-inline"><%= form.check_box :allow_cloud, {checked: pref.allow_cloud, id: "ai-allow-cloud"}, "1", "0" %><span><%= t("billie.ai.settings.allow_cloud") %></span></label>
     <label class="bw-checkbox-inline"><%= form.check_box :local_only, {checked: pref.local_only, id: "ai-local-only"}, "1", "0" %><span><%= t("billie.ai.settings.local_only") %></span></label>
-    <%= form.submit t("billie.ai.settings.save"), class: "bw-button bw-button-dark" %>
+    <%= form.submit t("billie.ai.settings.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-dark" %>
   <% end %>
 </section>

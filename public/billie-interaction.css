@@ -1,0 +1,35 @@
+/* Shared by the Rails layout and the Universal Client. */
+.bw-dots { display: inline-flex; align-items: center; gap: .19em; vertical-align: middle; }
+.bw-dots > i { width: .27em; height: .27em; border-radius: 50%; background: currentColor; animation: bw-dot-wave 1.35s ease-in-out infinite; }
+.bw-dots > i:nth-child(2) { animation-delay: .14s; }
+.bw-dots > i:nth-child(3) { animation-delay: .28s; }
+@keyframes bw-dot-wave {
+  0%, 55%, 100% { opacity: .5; transform: translateY(0); }
+  28% { opacity: 1; transform: translateY(-.13em); }
+}
+.bw-action-faces { display: inline-grid; align-items: center; justify-items: center; max-width: 100%; }
+.bw-action-faces > span { grid-area: 1 / 1; }
+.bw-action-wait, .bw-operation-status { display: inline-flex; align-items: center; gap: var(--bw-space-2, 8px); }
+.bw-action-wait, [data-pending="true"] .bw-action-idle { visibility: hidden; }
+[data-pending="true"] .bw-action-wait { visibility: visible; }
+button[data-pending="true"]:disabled, button[data-pending="true"][aria-disabled] { opacity: 1; cursor: progress; }
+button:enabled:active .bw-action-faces { transform: translateY(1px); }
+.bw-inline-feedback { display: flex; align-items: baseline; gap: .45em; font-size: var(--bw-font-size-sm); line-height: 1.45; color: var(--bw-color-text-muted); margin: .35rem 0; overflow-wrap: anywhere; }
+.bw-inline-feedback:empty { margin: 0; }
+.bw-inline-feedback[data-tone="error"] { color: var(--bw-color-negative-text); }
+.bw-inline-feedback[data-tone="success"] { color: var(--bw-color-positive-text); }
+.bw-slow-feedback { min-height: 1.45em; font-size: var(--bw-font-size-sm); color: var(--bw-color-text-muted); line-height: 1.45; }
+.bw-operation-progress { accent-color: var(--bw-color-accent-strong); max-width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .bw-dots > i { animation: none; }
+  button:enabled:active .bw-action-faces { transform: none; }
+}
+button[data-compact] .bw-action-wait { font-size: 0; }
+button[data-compact] .bw-dots { font-size: 14px; }
+
+[data-feedback-icon]::before { content: attr(data-feedback-icon); }
+button[data-outcome="success"] .bw-action-idle::after { content: " ✓"; }
+button[data-outcome="error"]:not(:focus-visible) { outline: 1px solid var(--bw-color-negative-text); outline-offset: -1px; }
+
+.bw-flash.bw-inline-feedback { position: static; padding: 0; border: 0; background: transparent; margin: .35rem 0; }
+.bw-flash.bw-inline-feedback::before { position: static; }

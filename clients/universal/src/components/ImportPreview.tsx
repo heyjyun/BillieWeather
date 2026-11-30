@@ -1,3 +1,4 @@
+import { AsyncButton } from "./Interaction";
 // Preview -> Confirm for the universal import. Shows how the file was read, every setting that
 // changes financial results (highlighted when the person must choose), the rows with their
 // status and notes, and the reconciliation. Nothing is saved until "Import" is pressed, and that
@@ -322,7 +323,7 @@ export function ImportPreview(props: {
       {props.error && <p className="bw-message bw-message-error" role="alert">{props.error}</p>}
       <div className="bw-review-actions">
         <button type="button" className="bw-button bw-button-outline" disabled={props.busy} onClick={props.onCancel}>{u.cancel}</button>
-        <button type="submit" className="bw-button bw-button-dark" disabled={props.busy || !plan.ok}>{props.busy ? u.importing : t(u.confirm, { count: included })}</button>
+        <AsyncButton type="submit" className="bw-button bw-button-dark" pending={props.busy} loadingLabel={u.importing} disabled={!plan.ok}>{t(u.confirm, { count: included })}</AsyncButton>
       </div>
     </form>
   );

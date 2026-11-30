@@ -1,3 +1,4 @@
+import { AsyncButton, useOperation, useInteractionCopy } from "../components/Interaction";
 import { convertFx, centsToDecimalString } from "@billie/finance-core";
 import { useFx } from "../hooks/useFx";
 import { FxPockets } from "../components/FxPockets";
@@ -74,6 +75,8 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
   const [note, setNote] = useDraftState(draftKey, "note", account?.note ?? "");
   const [error, setError] = useState("");
 
+  const op = useOperation();
+  const feedback = useInteractionCopy();
   async function submit(event: FormEvent) {
     event.preventDefault();
     const openingCents = parseAmount(opening, true);
@@ -85,6 +88,7 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
       creditLimitCents: isLiability(baseType) ? limitCents : null, statementDay: type === "credit_card" ? day(statementDay) : null, dueDay: isLiability(baseType) ? day(dueDay) : null,
       includeInNetWorth: include, note: note || null,
     };
+    if (!op.begin("save")) return;
     try {
       if (account) await store.ledger.updateAccount(account.id, input);
       else await store.ledger.createAccount({ ...input, currency });
@@ -92,7 +96,7 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
       onDone(m.ledger.common.saved);
     } catch (caught) {
       setError(caught instanceof LedgerError ? m.ledger.errors[caught.code] ?? m.ledger.errors.unknown : m.ledger.errors.unknown);
-    }
+    } finally { op.end(); }
   }
 
   return (
@@ -119,7 +123,7 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
       </div></details>
       {error && <p className="bw-message bw-message-error" role="alert">{error}</p>}
       <div className="bw-actions">
-        <button type="submit" className="bw-button bw-button-dark">{m.ledger.common.save}</button>
+        <AsyncButton type="submit" className="bw-button bw-button-dark" pending={op.active !== null} loadingLabel={account ? feedback.save : feedback.account}>{m.ledger.common.save}</AsyncButton>
         <button type="button" className="bw-button bw-button-outline" onClick={onCancel}>{m.ledger.common.cancel}</button>
       </div>
     </form>
@@ -139,17 +143,20 @@ function AdjustForm({ account, onDone, onCancel }: { account: Account; onDone: (
     return () => { active = false; };
   },[account.id,store]);
   const [error, setError] = useState("");
+  const op = useOperation();
+  const feedback = useInteractionCopy();
   async function submit(event: FormEvent) {
     event.preventDefault();
     const cents = parseAmount(target, true);
     if (cents === null) return setError(m.ledger.problems.amount_required);
+    if (!op.begin("save")) return;
     try {
       await store.ledger.adjustBalance(account.id, isLiability(account.type) ? -cents : cents, date);
       await refresh();
       onDone(m.ledger.common.save + " · " + formatMoney(cents, account.currency));
     } catch (err) {
       setError(err instanceof LedgerError && err.problems.includes("date_invalid") ? m.ledger.problems.date_invalid : copy[locale].failure);
-    }
+    } finally { op.end(); }
   }
   return (
     <form className="bw-panel bw-entry-form" aria-label={x.adjustTitle} onSubmit={submit}>
@@ -163,7 +170,7 @@ function AdjustForm({ account, onDone, onCancel }: { account: Account; onDone: (
       </div>
       {error && <p className="bw-message bw-message-error" role="alert">{error}</p>}
       <div className="bw-actions">
-        <button type="submit" className="bw-button bw-button-dark">{x.adjust}</button>
+        <AsyncButton type="submit" className="bw-button bw-button-dark" pending={op.active !== null} loadingLabel={feedback.save}>{x.adjust}</AsyncButton>
         <button type="button" className="bw-button bw-button-outline" onClick={onCancel}>{m.ledger.common.cancel}</button>
       </div>
     </form>

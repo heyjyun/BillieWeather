@@ -1,3 +1,4 @@
+import { StatusIndicator, useInteractionCopy, useOperation } from "./Interaction";
 // "Categorize with AI": shown on the Categories page and in AI Assistant, so it is reachable whether
 // or not the Categories & Tags module is on. Sends cleaned merchant names only, after consent, to the
 // BillieWeather server (which holds the AI key); the result is applied locally as ONE audited,
@@ -27,6 +28,8 @@ export function AiCategorizePanel({ uncategorized, say }: { uncategorized: numbe
   // Proposals from the last answer, with the name the person may edit, and the groups they refer to.
   const [proposals, setProposals] = useState<Array<AiProposal & { edited: string }>>([]);
   const [proposalGroups, setProposalGroups] = useState<AiGroup[]>([]);
+  const op = useOperation();
+  const copy = useInteractionCopy();
   const paths = aiCategoryPaths(categoryTree);
   const x = m.categoryPage;
 
@@ -44,6 +47,7 @@ export function AiCategorizePanel({ uncategorized, say }: { uncategorized: numbe
   }
 
   async function runAi(groups: AiGroup[], batch: AiGroup[]) {
+    if (!op.begin("classify")) return;
     setAi({ step: "working" });
     try {
       const token = getToken();
@@ -71,6 +75,7 @@ export function AiCategorizePanel({ uncategorized, say }: { uncategorized: numbe
       // instead of leaving an unhandled rejection and a silent panel.
       else say(x.aiErrorFailed, true);
     } finally {
+      op.end();
       setAi((current) => (current.step === "working" ? { step: "idle" } : current));
     }
   }
@@ -95,7 +100,7 @@ export function AiCategorizePanel({ uncategorized, say }: { uncategorized: numbe
       <h2 id="ai-heading">{x.aiTitle}</h2>
       <p>{uncategorized > 0 ? t("categoryPage.aiBody", { count: uncategorized }) : x.aiNone}</p>
       {ai.step === "idle" && <button type="button" className="bw-button bw-button-dark" disabled={uncategorized === 0} onClick={startAi}>{x.aiStart}</button>}
-      {ai.step === "working" && <p className="bw-caption" role="status">{x.aiWorking}</p>}
+      {ai.step === "working" && <StatusIndicator>{copy.classify}</StatusIndicator>}
       {ai.step === "consent" && (
         <InlineDialog className="bw-consent" label={x.aiConsentTitle} onCancel={() => setAi({ step: "idle" })}>
           <h3>{x.aiConsentTitle}</h3>

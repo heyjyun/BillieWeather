@@ -1,3 +1,4 @@
+import { AsyncButton, InlineFeedback, StatusIndicator, useInteractionCopy } from "./components/Interaction";
 import type { QuickEntry } from "./services/quickEntry";
 import { icons } from "@billie/design-tokens";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -251,7 +252,7 @@ function Shell() {
         <CommandCenter go={go} />
         <ConnectionStatus />
         <SyncStatus />
-        <Suspense fallback={<div className="bw-boot" role="status">{m.boot.opening}</div>}>
+        <Suspense fallback={<div className="bw-boot"><StatusIndicator>{m.boot.opening}</StatusIndicator></div>}>
         {section && page !== "dashboard" && (
           <div className="bw-section-tabs" id="transactions-tabs">
             <div className="bw-tabs" role="group" aria-label={m.modules.nav.sections}>
@@ -317,7 +318,8 @@ function Shell() {
 }
 
 function Gate() {
-  const { status, account, getToken, offline } = useAccount();
+  const copy = useInteractionCopy();
+  const { status, account, getToken, offline, reconnect, reconnecting, signOut } = useAccount();
   const { m } = useI18n();
   // Which account owns the databases this session may open (review P0-1). A new key remounts the
   // provider, so switching accounts never keeps another account's database open.
@@ -334,9 +336,14 @@ function Gate() {
     Promise.all([ownerKeyFor({ ownerId, email }), emailOwnerKey(email)]).then(([owner, emailKey]) => { if (!cancelled) setKeys({ owner, email: emailKey, identity }); });
     return () => { cancelled = true; };
   }, [ownerId, email, identity]);
-  if (status === "loading") return <div className="bw-boot">{m.boot.opening}</div>;
+  if (status === "loading") return <div className="bw-boot"><StatusIndicator>{m.boot.opening}</StatusIndicator></div>;
+  if (status === "unverified") return <main className="bw-login"><section className="bw-login-card">
+    <InlineFeedback tone="error">{copy.connection}</InlineFeedback>
+    <AsyncButton className="bw-button bw-button-dark" pending={reconnecting} loadingLabel={copy.checking} onClick={reconnect}>{m.connection.retry}</AsyncButton>
+    <button className="bw-link-button" onClick={signOut}>{m.settings.signOut}</button>
+  </section></main>;
   if (status === "signedOut") return <SignedOut />;
-  if (!keys || keys.identity !== identity) return <div className="bw-boot">{m.boot.opening}</div>;
+  if (!keys || keys.identity !== identity) return <div className="bw-boot"><StatusIndicator>{m.boot.opening}</StatusIndicator></div>;
   return <FinanceProvider key={keys.owner} ownerKey={keys.owner} emailKey={keys.email}><ModulesProvider key={keys.owner} ownerKey={keys.owner} accountId={ownerId} getToken={getToken} offline={offline}><AiFeatureProvider key={keys.owner} accountId={ownerId} getToken={getToken} offline={offline}><ModeProvider><Shell /></ModeProvider></AiFeatureProvider></ModulesProvider></FinanceProvider>;
 }
 

@@ -1,3 +1,4 @@
+import {prepare, setPending} from "./interaction-dom.mjs";
 import { institutions, isDebt, proposeAccounts } from "./account-capture.mjs";
 
 const el = (tag, text, css) => {
@@ -166,6 +167,7 @@ export function mountCapture(root, options) {
     }
     const confirm = el("button", copy.confirm, "bw-button bw-button-dark");
     confirm.type = "submit";
+    if (options.adding) { confirm.dataset.feedbackLabel = options.adding; prepare(confirm); }
     form.append(confirm);
     form.onsubmit = async event => {
       event.preventDefault();
@@ -174,13 +176,14 @@ export function mountCapture(root, options) {
       if (!rows.length || rows.some(row => row.currency !== currency)) return showMessage("failure");
       saving = true;
       confirm.disabled = true;
+      setPending(confirm, true);
       try {
         await options.commit({ key: requestKey, rows, source, confirmed: true });
         preview.replaceChildren();
         text.value = "";
         message.textContent = "";
       } catch (e) { showMessage(e.message === "duplicate" ? "duplicate" : "failure"); }
-      finally { saving = false; confirm.disabled = false; }
+      finally { saving = false; confirm.disabled = false; setPending(confirm, false); }
     };
     preview.append(form);
   }

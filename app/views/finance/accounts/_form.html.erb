@@ -18,7 +18,7 @@
   <div class="bw-field"><%= form.label :note, t("billie.ledger.fields.note") %><%= form.text_area :note, rows: 2, maxlength: 500 %></div>
   <label class="bw-checkbox-card"><%= form.check_box :include_in_net_worth %><span><strong><%= t("billie.ledger.accounts.include_in_net_worth") %></strong><small><%= t("billie.ledger.accounts.include_in_net_worth_help") %></small></span></label>
   </details>
-  <div class="bw-form-footer"><%= link_to t("billie.finance.ui.cancel"), finance_accounts_path, class: "bw-text-link" %><%= form.submit t("billie.ledger.save"), class: "bw-button bw-button-dark" %></div>
+  <div class="bw-form-footer"><%= link_to t("billie.finance.ui.cancel"), finance_accounts_path, class: "bw-text-link" %><%= form.submit t("billie.ledger.save"), data: {feedback_label: t(account.persisted? ? "billie.interaction.save" : "billie.interaction.account")}, class: "bw-button bw-button-dark" %></div>
 <% end %>
 
 <% if account.persisted? %>
@@ -29,6 +29,6 @@
       <div class="bw-field"><%= form.label :amount, t("billie.ledger.fields.amount_signed") %><%= form.text_field :amount, required: true, inputmode: "decimal" %></div>
       <div class="bw-field"><%= form.label :observed_on, t("billie.ledger.fields.date") %><%= form.date_field :observed_on, required: true, value: finance_today, max: finance_today %></div>
     </div>
-    <%= form.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+    <%= form.submit t("billie.ledger.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline" %>
   <% end %>
 <% end %>

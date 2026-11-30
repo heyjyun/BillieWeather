@@ -28,6 +28,10 @@ ops/git-sync.sh push main                              # only with the owner's a
 you name, so other people's uncommitted work is left alone. The full rules for concurrent humans and
 AI sessions are in [AGENTS.md](AGENTS.md).
 
+## Asynchronous user actions
+
+Use the [shared interaction components and behavior](packages/design-tokens/README.md#loading-and-operation-feedback) for new asynchronous actions in Rails and the Universal Client. Give each action a localized pending label, guard the form or request synchronously, and release the guard on every terminal path. Use measured progress when available and keep unrelated features accessible during background work. Include the slow, duplicate-submission, interruption and recovery paths when changing authentication.
+
 ## Tests
 
 | Area | Command |

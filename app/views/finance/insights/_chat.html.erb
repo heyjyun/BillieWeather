@@ -36,7 +36,7 @@
       <div class="bw-chat-input-row">
         <label class="bw-sr-only" for="ask-billie-input"><%= t("billie.insight_chat.placeholder") %></label>
         <textarea id="ask-billie-input" data-chat-input rows="2" maxlength="<%= Finance::InsightChat::MAX_MESSAGE_LENGTH %>" placeholder="<%= t("billie.insight_chat.placeholder") %>"></textarea>
-        <button type="submit" class="bw-button bw-button-dark" data-chat-send><%= t("billie.insight_chat.send") %></button>
+        <button type="submit" class="bw-button bw-button-dark" data-chat-send data-feedback-label="<%= t('billie.interaction.analyze') %>"><%= t("billie.insight_chat.send") %></button>
       </div>
       <p class="bw-chat-status" data-chat-status role="alert" hidden></p>
       <div class="bw-chat-footer"><span class="bw-caption"><%= t("billie.insight_chat.hint") %></span><button type="button" class="bw-chat-clear" data-chat-clear><%= t("billie.insight_chat.clear") %></button></div>

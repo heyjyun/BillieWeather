@@ -1,3 +1,4 @@
+import { AsyncButton, useInteractionCopy, useOperation } from "../components/Interaction";
 // Settings › Account Settings (profile, sessions & devices), Appearance & Interface, and Transactions &
 // Rules › remembered rules. The interface language is in Settings › Language (settings/centerSections.tsx).
 import { useState } from "react";
@@ -22,6 +23,8 @@ function regionName(code: string | null | undefined, locale: string, globalCitiz
 export function AccountSection() {
   const { m, locale } = useI18n();
   const { account, offline, savePreferences } = useAccount();
+  const op = useOperation();
+  const copy = useInteractionCopy();
   const [nickname, setNickname] = useState(account?.nickname ?? "");
   const [accountStatus, setAccountStatus] = useState<"saved" | "saveFailed" | null>(null);
   const [nicknameProblem, setNicknameProblem] = useState<NicknameProblem | null>(null);
@@ -39,12 +42,13 @@ export function AccountSection() {
   }
 
   async function save(preferences: Parameters<typeof savePreferences>[0]) {
+    if (!op.begin("save")) return;
     try {
       await savePreferences(preferences);
       setAccountStatus("saved");
     } catch {
       setAccountStatus("saveFailed");
-    }
+    } finally { op.end(); }
   }
 
   const memberSince = account?.registeredAt ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(account.registeredAt)) : "—";
@@ -66,7 +70,7 @@ export function AccountSection() {
           <small id="settings-nickname-help">{n.help}</small>
           {nicknameProblem && <small id="settings-nickname-error" className="bw-field-error">{n.errors[nicknameProblem]}</small>}
         </label>
-        <button type="button" className="bw-button bw-button-outline" disabled={normalizeNickname(nickname) === normalizeNickname(account?.nickname) && nickname.trim() !== ""} onClick={saveNickname}>{x.save}</button>
+        <AsyncButton type="button" className="bw-button bw-button-outline" disabled={normalizeNickname(nickname) === normalizeNickname(account?.nickname) && nickname.trim() !== ""} onClick={saveNickname} pending={op.active === "save"} outcome={accountStatus ? accountStatus === "saved" ? "success" : "error" : undefined} loadingLabel={copy.save}>{x.save}</AsyncButton>
       </div>
       <p role="status" aria-live="polite" className="bw-sr-status">{accountStatus && x[accountStatus]}</p>
       <p className="bw-caption">{x.accountOnline}</p>
@@ -80,6 +84,8 @@ export function AccountSection() {
 /** Account Settings › Sessions & devices: sign out here, or sign every other app and browser out. */
 export function SessionsSection() {
   const { m } = useI18n();
+  const op = useOperation();
+  const copy = useInteractionCopy();
   const { signOut, signOutOthers } = useAccount();
   const [askOthers, setAskOthers] = useState(false);
   const [othersStatus, setOthersStatus] = useState<string | null>(null);
@@ -99,7 +105,7 @@ export function SessionsSection() {
     <section className="bw-panel" id="settings-sessions" aria-labelledby="settings-sessions-heading">
       <h2 id="settings-sessions-heading">{m.settingsHub.center.sessions.title}</h2>
       <div className="bw-account-actions">
-        <button type="button" className="bw-button bw-button-outline" onClick={() => signOut()}>{x.signOut}</button>
+        <AsyncButton type="button" className="bw-button bw-button-outline" onClick={async () => { if (!op.begin("signOut")) return; try { await signOut(); } finally { op.end(); } }} pending={op.active === "signOut"} loadingLabel={copy.signOut}>{x.signOut}</AsyncButton>
         <button type="button" className="bw-link-button" onClick={() => { setOthersStatus(null); setAskOthers(true); }}>{x.signOutOthers}</button>
       </div>
       <p role="status" aria-live="polite" className="bw-sr-status">{othersStatus}</p>

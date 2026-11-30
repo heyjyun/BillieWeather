@@ -9,7 +9,7 @@
         <span><%= t("billie.community.settings.recognition_label") %></span>
       </label>
       <small class="bw-caption"><%= t("billie.community.settings.recognition_help") %></small>
-      <%= form.submit t("billie.community.settings.recognition_save"), class: "bw-button bw-button-outline" %>
+      <%= form.submit t("billie.community.settings.recognition_save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline" %>
     <% end %>
   <% end %>
   <%= link_to t("billie.community.settings.learn_more"), billie_features_path(anchor: "membership"), class: "bw-text-link" %>

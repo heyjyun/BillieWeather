@@ -1,3 +1,5 @@
+import { StatusIndicator } from "../components/Loading";
+import interaction from "../../../../packages/design-tokens/src/interaction.json";
 import { useFocusWhenLost } from "../hooks/useFocus";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PRESETS, resolvePeriod } from "@billie/finance-core";
@@ -72,7 +74,7 @@ interface Status {
   error?: boolean;
   retry: () => void;
 }
-function Waiting({ r, c }: { r: Status; c: Copy }) {
+function Waiting({ r, c, label }: { r: Status; c: Copy; label?: string }) {
   return r.error ? (
     <div className="fo-empty" role="alert">
       {c.error}{" "}
@@ -81,8 +83,8 @@ function Waiting({ r, c }: { r: Status; c: Copy }) {
       </button>
     </div>
   ) : (
-    <p className="fo-empty" role="status">
-      {c.loading}
+    <p className="fo-empty">
+      <StatusIndicator>{label ?? c.loading}</StatusIndicator>
     </p>
   );
 }
@@ -102,6 +104,7 @@ class Boundary extends Component<{ c: Copy; children: ReactNode }, { failed: boo
   }
 }
 function WidgetCard({
+  loadingLabel,
   id,
   c,
   action,
@@ -110,6 +113,7 @@ function WidgetCard({
   footer,
 }: {
   id: Widget;
+  loadingLabel?: string;
   c: Copy;
   action?: ReactNode;
   r: Status;
@@ -122,7 +126,7 @@ function WidgetCard({
         <h2 id={"overview-" + id}>{c[id]}</h2>
         {action}
       </header>
-      {r.value === undefined ? <Waiting r={r} c={c} /> : <RenderBody render={children} />}
+      {r.value === undefined ? <Waiting r={r} c={c} label={loadingLabel} /> : <RenderBody render={children} />}
       {footer && <footer className="fo-recent-actions">{footer}</footer>}
     </section>
   );
@@ -518,6 +522,7 @@ export function Overview(host: Host) {
     forecast: (
       <WidgetCard
         id="forecast"
+        loadingLabel={(interaction.messages[ctx.locale as keyof typeof interaction.messages] ?? interaction.messages.en).forecast}
         c={c}
         r={forecast}
         action={

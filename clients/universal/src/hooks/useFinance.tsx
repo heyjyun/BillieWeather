@@ -1,3 +1,4 @@
+import { StatusIndicator } from "../components/Interaction";
 import type { Currency, MerchantRule, Statement, Transaction } from "@billie/shared-types";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BackupError } from "../services/backup";
@@ -514,7 +515,7 @@ export function FinanceProvider({ children, ownerKey = null, emailKey = null }: 
       </div>
     );
   }
-  if (!value) return <div className="bw-boot">{m.boot.opening}</div>;
+  if (!value) return <div className="bw-boot"><StatusIndicator>{m.boot.opening}</StatusIndicator></div>;
   if (value.persistent && !databaseName) {
     return (
       <NameDatabase

@@ -1,3 +1,4 @@
+import { AsyncButton, InlineFeedback, StatusIndicator, useInteractionCopy, useOperation } from "../components/Interaction";
 import { useState } from "react";
 import { valuationCurrencies } from "@billie/finance-core";
 import { useFx } from "../hooks/useFx";
@@ -8,20 +9,22 @@ import { useI18n } from "../i18n";
 import translations from "../i18n/fx.json";
 
 export function CurrencySection() {
+  const feedback = useInteractionCopy();
   const {locale} = useI18n();
   const copy = translations[locale];
-  const {state, token, refresh} = useFx();
+  const {state, token, refresh, refreshing} = useFx();
   const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const op = useOperation();
+  const busy = op.active !== null;
   async function save(change: Partial<FxPreferences>) {
     if (!token) return;
-    setBusy(true);
+    if (!op.begin("save")) return;
     try {
       await updateAccount(token, {fx:change});
       setError(false);
       refresh();
     } catch { setError(true); }
-    finally { setBusy(false); }
+    finally { op.end(); }
   }
   return <section className="bw-panel" id="settings-currency"><h2>{copy.heading}</h2>
     {state && <>
@@ -32,7 +35,8 @@ export function CurrencySection() {
       <p className="bw-caption">{state.offline && copy.offline + " · "}{state.sheet ? state.sheet.provider + " · " + copy.effective + " " + state.sheet.effective_on : copy.unavailable}</p>
       {state.lastSuccess && <p className="bw-caption">{copy.synced} {state.lastSuccess}</p>}
     </>}
-    <button className="bw-link-button" onClick={refresh}>{copy.refresh}</button>
-    {error && <p role="status">{copy.save_error}</p>}
+    <AsyncButton type="button" className="bw-link-button" pending={refreshing} loadingLabel={feedback.fx} onClick={refresh}>{copy.refresh}</AsyncButton>
+    {busy && <StatusIndicator>{feedback.save}</StatusIndicator>}
+    {error && <InlineFeedback tone="error">{copy.save_error}</InlineFeedback>}
   </section>;
 }

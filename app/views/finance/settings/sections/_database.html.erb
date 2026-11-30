@@ -14,7 +14,7 @@
       <%= form.text_field :cloud_database_name, maxlength: 60, placeholder: t("billie.database.default_name"), autocomplete: "off", "aria-describedby": "user_cloud_database_name_help" %>
       <small id="user_cloud_database_name_help"><%= t("billie.database.name_help") %></small>
     </div>
-    <%= form.submit t("billie.database.save_name"), class: "bw-button bw-button-outline" %>
+    <%= form.submit t("billie.database.save_name"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline" %>
   <% end %>
   <dl class="bw-db-facts">
     <div><dt><%= t("billie.database.size") %></dt><dd><%= t("billie.database.size_approx", size: database_size(database.storage_bytes)) %></dd></div>
@@ -221,7 +221,7 @@
                   <%= form.text_field :label, id: "local_device_label_#{device_id}", maxlength: 80, placeholder: device.name, autocomplete: "off" %>
                   <small><%= t("billie.database.local.rename_help") %></small>
                 </div>
-                <%= form.submit t("billie.database.local.rename_save"), class: "bw-button bw-button-outline bw-button-small" %>
+                <%= form.submit t("billie.database.local.rename_save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-outline bw-button-small" %>
               <% end %>
             <% end %>
           </article>

@@ -8,6 +8,6 @@
       <input id="settings_email" type="email" value="<%= @user.email %>" readonly aria-describedby="settings_email_help">
       <small id="settings_email_help"><%= t("billie.account.email_help") %></small>
     </div>
-    <%= form.submit t("billie.account.save_nickname"), class: "bw-button bw-button-dark" %>
+    <%= form.submit t("billie.account.save_nickname"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-dark" %>
   <% end %>
 </section>

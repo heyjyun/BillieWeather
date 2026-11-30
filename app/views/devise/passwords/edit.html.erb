@@ -9,7 +9,7 @@
       <%= form.hidden_field :reset_password_token %>
       <div class="bw-field"><%= form.label :password, t("billie.auth.new_password") %><%= form.password_field :password, required: true, autocomplete: "new-password", autofocus: true, minlength: @minimum_password_length, maxlength: 128 %><small><%= t("billie.auth.password_hint", count: @minimum_password_length) %></small></div>
       <div class="bw-field"><%= form.label :password_confirmation, t("billie.auth.confirm_new_password") %><%= form.password_field :password_confirmation, required: true, autocomplete: "new-password" %></div>
-      <%= form.submit t("billie.auth.update_password"), class: "bw-button bw-button-dark" %>
+      <%= form.submit t("billie.auth.update_password"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-dark" %>
     <% end %>
     <div class="bw-auth-links"><%= link_to t("billie.auth.back_to_login"), new_user_session_path %></div>
   </div>

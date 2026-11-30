@@ -1,3 +1,4 @@
+import { AnimatedLoading } from "./Interaction";
 import { browseDocuments, usesDesktopDocumentPicker, webDocuments, type LocalDocument } from "../services/documentInput";
 import { useEffect, useRef, useState } from "react";
 import { prepareOcr } from "../services/ocrEngine";
@@ -26,7 +27,7 @@ export function DocumentPicker({ extensions, accept, multiple = false, label, he
     }
   }
 
-  const text = <><strong>{label}</strong><small>{help}</small></>;
+  const text = <><strong>{busy && <AnimatedLoading />} {label}</strong><small>{help}</small></>;
   return desktop ? (
     <button type="button" className={classes} aria-label={label} disabled={busy} onClick={() => void browse()}
       onDragOver={(event) => { event.preventDefault(); if (!busy) setDragOver(true); }}

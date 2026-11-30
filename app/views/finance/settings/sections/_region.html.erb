@@ -8,6 +8,6 @@
       <%= usage_region_select(form) %>
       <small id="user_usage_region_help"><%= t("billie.region.help") %></small>
     </div>
-    <%= form.submit t("billie.region.save"), class: "bw-button bw-button-dark" %>
+    <%= form.submit t("billie.region.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-dark" %>
   <% end %>
 </section>
