@@ -23,6 +23,7 @@ trap 'kill -TERM "$pid" 2>/dev/null || true' TERM INT EXIT
 while [ ! -e /coord/done ]; do kill -0 "$pid" || exit 1; sleep 1; done
 kill -TERM "$pid"
 wait "$pid"
+test "$(cat /coord/done)" = 0
 """],
     "env": variables(POSTGRES_HOST_AUTH_METHOD="trust", POSTGRES_DB="billie_container_test", PGDATA="/tmp/billie-pg"),
     "resources": {"limits": {"cpu": "1", "memory": "512Mi"}},

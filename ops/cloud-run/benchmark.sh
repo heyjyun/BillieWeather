@@ -2,7 +2,7 @@
 # Both containers exit after one synthetic run. No cloud credentials or Neon URL are injected.
 set -euo pipefail
 [[ "$RAILS_ENV" == test && "$DATABASE_URL" == postgresql://postgres@127.0.0.1:5432/billie_container_test ]]
-trap 'touch /coord/done' EXIT
+trap 'result=$?; echo "$result" > /coord/exit.tmp; mv /coord/exit.tmp /coord/done' EXIT
 bundle exec ruby -rpg -e '
   90.times do
     begin
