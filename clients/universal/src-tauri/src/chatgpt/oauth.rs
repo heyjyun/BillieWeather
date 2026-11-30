@@ -6,6 +6,8 @@ use super::crypto;
 use super::error::AiError;
 use serde::Deserialize;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
@@ -81,44 +83,105 @@ const PAGE: &str = "<!doctype html><meta charset=utf-8><title>BillieWeather Dev<
 <body style=\"font:16px -apple-system,system-ui;margin:3em\"><h1>BillieWeather Dev</h1>\
 <p>You can close this window and return to BillieWeather Dev.</p></body>";
 
-/// Accepts connections on the loopback listener until one asks for /auth/callback, answers it with
-/// a static page and returns its query parameters. Other paths (favicon, probes) get 404.
-pub async fn wait_callback(listener: &TcpListener) -> Result<HashMap<String, String>, AiError> {
-    loop {
-        let (mut socket, _) = listener.accept().await.map_err(|_| AiError::detail("network", "callback listener failed"))?;
+/// Constant-time comparison (for the callback `state`).
+pub fn same_secret(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// How one loopback request was judged.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Verdict {
+    /// Our callback: a GET of /auth/callback for Host 127.0.0.1:<port> carrying this attempt's state.
+    Accept(HashMap<String, String>),
+    /// Anything else (other path, wrong Host, missing or foreign state, malformed). Answered, then ignored.
+    Reject(u16),
+}
+
+/// Judges one request head. Pure, so the rules are unit-tested directly.
+pub fn judge(head: &str, port: u16, state: &str) -> Verdict {
+    let mut lines = head.split("\r\n");
+    let mut parts = lines.next().unwrap_or("").split(' ');
+    let (Some("GET"), Some(target), Some(version)) = (parts.next(), parts.next(), parts.next()) else { return Verdict::Reject(400) };
+    if !version.starts_with("HTTP/1.") || !target.starts_with('/') {
+        return Verdict::Reject(400);
+    }
+    let hosts: Vec<&str> = lines.filter_map(|line| line.split_once(':')).filter(|(name, _)| name.trim().eq_ignore_ascii_case("host")).map(|(_, value)| value.trim()).collect();
+    if hosts.len() != 1 || hosts[0] != format!("127.0.0.1:{port}") {
+        return Verdict::Reject(400);
+    }
+    let Ok(url) = url::Url::parse(&format!("http://127.0.0.1:{port}{target}")) else { return Verdict::Reject(400) };
+    if url.path() != CALLBACK_PATH {
+        return Verdict::Reject(404);
+    }
+    let params: HashMap<String, String> = url.query_pairs().map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+    match params.get("state") {
+        Some(given) if same_secret(given, state) => Verdict::Accept(params),
+        _ => Verdict::Reject(400),
+    }
+}
+
+const HEAD_LIMIT: usize = 16 * 1024;
+const CONNECTION_DEADLINE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Serves one loopback connection within a short deadline and reports an accepted callback.
+async fn serve(mut socket: tokio::net::TcpStream, port: u16, state: Arc<String>, found: tokio::sync::mpsc::Sender<HashMap<String, String>>, rejected: Arc<AtomicUsize>) {
+    let work = async {
         let mut buffer = Vec::with_capacity(2048);
         let mut chunk = [0u8; 2048];
         let head = loop {
-            let read = match tokio::time::timeout(std::time::Duration::from_secs(5), socket.read(&mut chunk)).await {
-                Ok(Ok(n)) if n > 0 => n,
-                _ => break None,
-            };
+            let read = socket.read(&mut chunk).await.ok().filter(|n| *n > 0)?;
             buffer.extend_from_slice(&chunk[..read]);
             if let Some(end) = buffer.windows(4).position(|w| w == b"\r\n\r\n") {
-                break Some(String::from_utf8_lossy(&buffer[..end]).into_owned());
+                break String::from_utf8(buffer[..end].to_vec()).ok();
             }
-            if buffer.len() > 16 * 1024 {
+            if buffer.len() > HEAD_LIMIT {
                 break None;
             }
         };
-        let Some(head) = head else { continue };
-        let target = head.lines().next().and_then(|line| {
-            let mut parts = line.split(' ');
-            (parts.next() == Some("GET")).then(|| parts.next()).flatten().map(str::to_owned)
-        });
-        let parsed = target.and_then(|t| url::Url::parse(&format!("http://127.0.0.1{t}")).ok());
-        match parsed {
-            Some(url) if url.path() == CALLBACK_PATH => {
+        let verdict = head.map_or(Verdict::Reject(400), |head| judge(&head, port, &state));
+        match verdict {
+            Verdict::Accept(params) => {
                 let response = format!(
                     "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{PAGE}",
                     PAGE.len()
                 );
                 let _ = socket.write_all(response.as_bytes()).await;
                 let _ = socket.shutdown().await;
-                return Ok(url.query_pairs().map(|(k, v)| (k.into_owned(), v.into_owned())).collect());
+                let _ = found.send(params).await;
             }
-            _ => {
-                let _ = socket.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
+            Verdict::Reject(status) => {
+                rejected.fetch_add(1, Ordering::SeqCst);
+                let reason = if status == 404 { "Not Found" } else { "Bad Request" };
+                let _ = socket.write_all(format!("HTTP/1.1 {status} {reason}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        }
+        Some(())
+    };
+    let _ = tokio::time::timeout(CONNECTION_DEADLINE, work).await;
+}
+
+/// Listens until a request carries this attempt's state (see `judge`). Every other request is answered
+/// (400/404) and ignored, so a hostile local process or web page cannot end the sign-in. Each connection
+/// is served in its own task with a short deadline. The caller bounds the whole wait (login timeout).
+/// `rejected` counts the ignored requests.
+pub async fn wait_callback(listener: &TcpListener, state: &str, rejected: Arc<AtomicUsize>) -> Result<HashMap<String, String>, AiError> {
+    let port = listener.local_addr().map_err(|_| AiError::detail("network", "callback listener failed"))?.port();
+    let state = Arc::new(state.to_string());
+    let (found, mut accepted) = tokio::sync::mpsc::channel(1);
+    loop {
+        tokio::select! {
+            Some(params) = accepted.recv() => return Ok(params),
+            connection = listener.accept() => {
+                let (socket, peer) = connection.map_err(|_| AiError::detail("network", "callback listener failed"))?;
+                if !peer.ip().is_loopback() {
+                    continue;
+                }
+                tokio::spawn(serve(socket, port, state.clone(), found.clone(), rejected.clone()));
             }
         }
     }
@@ -225,6 +288,23 @@ pub async fn fetch_jwks(http: &reqwest::Client, endpoints: &Endpoints) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_our_callback_is_accepted() {
+        let ok = |target: &str, host: &str| judge(&format!("GET {target} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: x"), 5555, "s3cret");
+        assert!(matches!(ok("/auth/callback?code=c&state=s3cret", "127.0.0.1:5555"), Verdict::Accept(p) if p["code"] == "c"));
+        assert_eq!(ok("/auth/callback?code=c&state=other", "127.0.0.1:5555"), Verdict::Reject(400));
+        assert_eq!(ok("/auth/callback?code=c", "127.0.0.1:5555"), Verdict::Reject(400));
+        assert_eq!(ok("/auth/callback?state=s3cret", "localhost:5555"), Verdict::Reject(400));
+        assert_eq!(ok("/auth/callback?state=s3cret", "127.0.0.1:5556"), Verdict::Reject(400));
+        assert_eq!(ok("/auth/callback?state=s3cret", "evil.example"), Verdict::Reject(400));
+        assert_eq!(ok("/favicon.ico", "127.0.0.1:5555"), Verdict::Reject(404));
+        assert_eq!(judge("POST /auth/callback?state=s3cret HTTP/1.1\r\nHost: 127.0.0.1:5555", 5555, "s3cret"), Verdict::Reject(400));
+        assert_eq!(judge("GET /auth/callback?state=s3cret HTTP/1.1", 5555, "s3cret"), Verdict::Reject(400), "no Host");
+        assert_eq!(judge("GET /auth/callback?state=s3cret HTTP/1.1\r\nHost: 127.0.0.1:5555\r\nHost: 127.0.0.1:5555", 5555, "s3cret"), Verdict::Reject(400));
+        assert_eq!(judge("garbage", 5555, "s3cret"), Verdict::Reject(400));
+        assert!(same_secret("abc", "abc") && !same_secret("abc", "abd") && !same_secret("abc", "ab"));
+    }
 
     #[test]
     fn redaction_removes_every_value() {
