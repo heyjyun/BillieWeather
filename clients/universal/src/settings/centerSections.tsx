@@ -161,7 +161,7 @@ export function AiLanguageSection({ load = fetchAiStatus, write = writeAiRespons
   return (
     <section className="bw-panel" id="settings-ai-language" aria-labelledby="settings-ai-language-heading">
       <h2 id="settings-ai-language-heading">{x.ai}</h2>
-      <label className="bw-field"><span>{x.ai}</span>
+      <label className="bw-field"><span className="bw-visually-hidden">{x.ai}</span>
         <select id="ai-response-locale" value={current ?? ""} disabled={!token || !status} aria-describedby="ai-response-locale-help" onChange={(event) => void change(event.target.value || null)}>
           <option value="">{x.followInterface}</option>
           {LOCALES.map((code) => <option key={code} value={code} lang={code}>{names[code]}</option>)}
