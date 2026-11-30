@@ -28,8 +28,8 @@ module Finance
         row = Knowledge.head(user, key)
         match = key == KEYS.first ? [left, right].all? { |month| month.fetch(:net).negative? } :
           left.fetch(:expenses).positive? && right.fetch(:expenses) > left.fetch(:expenses)
-        if (!row || row.state == "expired" || row.expires_at.past?) && key == proposal && %w[S2 S3].include?(tier)
-          source = tier == "S2" ? "managed_summary" : "managed_reasoning"
+        if (!row || row.state == "expired" || row.expires_at.past?) && key == proposal && %w[S2 S3 local_review].include?(tier)
+          source = {"S2" => "managed_summary", "S3" => "managed_reasoning", "local_review" => "local_review"}.fetch(tier)
           origin_id = user.ai_usage_events.where(id: usage_event_id, intelligence_layer: tier, status: "ok").pick(:id) if usage_event_id
           last_input = snapshot.fetch(:monthly).map { |month| month.fetch(:month).to_date }.max
           seen_through = [period, last_input.year * 100 + last_input.month].max

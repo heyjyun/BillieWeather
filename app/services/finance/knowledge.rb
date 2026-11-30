@@ -30,19 +30,26 @@ module Finance
       tree.nodes.select { |node| tree.path_names(node.name).none? { |name| tree.hidden?(name) } }.index_by(&:id)
     end
 
-    def active_categories(user, tree)
-      return {} if user.finance_knowledge_version.zero?
-      schedule_recovery(user)
-      nodes = visible_nodes(tree)
-      heads(user).where.not(category_id: nil).where(state: "active").where("expires_at > ?", Time.current).each_with_object({}) do |row, result|
-        node = nodes[row.category_id]
-        result[row.match_key] = node.name if usable?(row, node)
-      end
+    def public_rules(user, global)
+      rules = ReviewedKnowledge.wire(global)
+      return rules if rules.empty? || user.finance_knowledge_version.zero?
+      # A private correction, revocation or conflicting candidate has precedence.
+      occupied = heads(user).where(match_key: rules.pluck(:merchant)).pluck(:match_key)
+      rules.reject { |rule| occupied.include?(rule[:merchant]) }
     end
 
-    def schedule_recovery(user)
-      if Rails.cache.write("baie/recovery/#{user.id}", true, unless_exist: true, expires_in: 1.minute)
-        FinanceKnowledgeJob.perform_later(user.id)
+    def active_categories(user, tree)
+      nodes = visible_nodes(tree)
+      global = LearningScope.find_by(scope_key: "global")
+      by_key = nodes.values.index_by(&:key)
+      names = public_rules(user, global).each_with_object({}) do |rule, result|
+        node = by_key[rule[:key]]
+        result[rule[:merchant]] = node.name if node&.kind == "expense"
+      end
+      return names if user.finance_knowledge_version.zero?
+      heads(user).where.not(category_id: nil).where(state: "active").where("expires_at > ?", Time.current).each_with_object(names) do |row, result|
+        node = nodes[row.category_id]
+        result[row.match_key] = node.name if usable?(row, node)
       end
     end
 
@@ -60,6 +67,15 @@ module Finance
         version = user.finance_knowledge_version
         owner = "id:#{user.finance_owner_uid}"
         rules = wire_rules(user, nodes)
+        global = LearningScope.find_by(scope_key: "global")
+        global_version = global&.knowledge_version.to_i
+        if global_version.positive?
+          keys = nodes.values.filter_map(&:key)
+          shared = public_rules(user, global).select { |r| keys.include?(r[:key]) }
+          rules = (rules + shared).uniq { |r| r[:merchant] }.first(512)
+          next {schema: SCHEMA_VERSION, owner: owner, version: version, global_version: global_version,
+            digest: cache_digest(owner, version, rules), rules: rules}
+        end
         envelope = {schema: SCHEMA_VERSION, owner: owner, version: version, digest: cache_digest(owner, version, rules)}
         if since&.between?(0, version) && digest.to_s.match?(/\A[0-9a-f]{64}\z/)
           previous = since == version ? rules : wire_rules(user, nodes, through: since)
@@ -168,7 +184,7 @@ module Finance
 
     def append(user, key, category_id, state, source, evidence, origin_id: nil)
       user.increment!(:finance_knowledge_version)
-      LearningQueue.wake(user)
+      LearningScope.for_user(user).record!(source)
       history(user).create!(version: user.reload.finance_knowledge_version, match_key: key, category_id: category_id,
         state: state, source: source, evidence: evidence, origin_usage_event_id: origin_id, expires_at: category_id ? 90.days.from_now : 1.year.from_now)
     end
@@ -179,6 +195,25 @@ module Finance
     def record_pattern(user, key, state, source, months, origin_id: nil)
       raise ArgumentError unless InsightPatterns::KEYS.include?(key)
       append(user, key, nil, state, source, months, origin_id: origin_id)
+    end
+
+    # Restore one owner's published view. Later evidence remains immutable. Refuse
+    # to resurrect a rule whose three independent current labels no longer agree.
+    def restore_through!(user, version)
+      raise ArgumentError unless version.zero? || history(user).exists?(version: version)
+      previous = heads(user, through: version).index_by(&:match_key)
+      tree = CategoryTree.new(user)
+      heads(user).where("version > ?", version).order(:version).each do |current|
+        old = previous[current.match_key]
+        if old&.state == "active" && old.expires_at.future?
+          next if current.state == "active" && current.category_id == old.category_id && current.evidence == old.evidence
+          category = Category.find_by(user_id: user.id, id: old.category_id)
+          raise ArgumentError unless category && usable?(old, tree.node(category.name)) && evidence_valid?(user, old)
+          append(user, old.match_key, old.category_id, "active", "rollback", old.evidence, origin_id: old.origin_usage_event_id)
+        elsif !%w[revoked expired].include?(current.state)
+          append(user, current.match_key, current.category_id, "revoked", "rollback", current.evidence, origin_id: current.origin_usage_event_id)
+        end
+      end
     end
 
     def rollback!(user, version)

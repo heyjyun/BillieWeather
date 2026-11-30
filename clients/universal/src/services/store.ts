@@ -1622,7 +1622,8 @@ export class FinanceStore {
       statements.push({ sql: `INSERT INTO settings (key,value) SELECT 'baie_knowledge', $1
         WHERE EXISTS (SELECT 1 FROM settings WHERE key = 'owner_account_id' AND value = $2)
         ON CONFLICT (key) DO UPDATE SET value = excluded.value
-        WHERE json_extract(settings.value, '$.version') <= json_extract(excluded.value, '$.version')`,
+        WHERE json_extract(settings.value, '$.version') <= json_extract(excluded.value, '$.version')
+          AND coalesce(json_extract(settings.value, '$.global_version'), 0) <= coalesce(json_extract(excluded.value, '$.global_version'), 0)`,
         params: [JSON.stringify(knowledge), owner!] });
     } else {
       statements.push({ sql: "DELETE FROM settings WHERE key = 'baie_knowledge'" });

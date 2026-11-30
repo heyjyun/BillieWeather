@@ -31,7 +31,7 @@ module ClientApi
         render json: {
           currency: profile&.currency,
           name: current_user.cloud_database_name,
-          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", current_user.finance_knowledge_version]).to_json),
+          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", current_user.finance_knowledge_version, Finance::LearningScope.where(scope_key: "global").pick(:knowledge_version).to_i]).to_json),
           statement_count: parts[0], transaction_count: parts[2], rule_count: parts[4],
           bank_account_count: overview.bank_account_count,
           pending_import_count: overview.pending_import_count,

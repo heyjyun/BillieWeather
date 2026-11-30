@@ -21,11 +21,13 @@ module Ai
         CredentialRegistry.lock_tier!(current_target)
         raise Error, :consent_required if authorize && !authorize.call
         Policy.check!(user, Preference.for(user), current_target, proposed: proposed, now: now)
-        user.ai_usage_events.create!(event_attributes(target, request.task).merge(status: "reserved", created_at: now,
+        reservation = user.ai_usage_events.create!(event_attributes(target, request.task).merge(status: "reserved", created_at: now,
           reserved_until: now + ((request.timeout + 6) * attempts + 15).seconds, accounted_tokens: proposed[:tokens],
           estimated_tokens: proposed[:tokens], estimated_cost_micros: proposed[:cost_micros],
           estimated_billing_unit: units&.first, estimated_billing_quantity: units && units.last * attempts,
           accounted_cost_micros: proposed[:cost_micros]))
+        Finance::LearningRun::Context.run&.update!(cost_micros: nil, usage_event_id: reservation.id)
+        reservation
       end
     end
 
@@ -58,6 +60,13 @@ module Ai
       account_exact_usage = reported && attempts == 1
       unused = attempts.zero?
       user.with_lock do
+        run = Finance::LearningRun::Context.run
+        run&.update!(cost_micros: unused ? 0 : (actual || cost))
+        if attempts.positive? && %w[S1 S2 S3].include?(target.tier)
+          scope = Finance::LearningScope.for_user(user)
+          scope.record!("signal_#{target.tier.downcase}") unless error
+          scope.record!("external_classification", quantity: attempts) if !target.local? && reservation.task == Tasks::CATEGORIZE
+        end
         user.ai_usage_events.where(id: reservation.id).update_all(
           status: error ? "error" : "ok", error_code: error&.code&.to_s, model: model, reserved_until: nil,
           input_tokens: reported ? input : 0, output_tokens: reported ? output : 0, cost_micros: cost || 0,
@@ -85,7 +94,13 @@ module Ai
       value if value.is_a?(Integer) && value.between?(0, 2**63 - 1)
     end
 
-    def record_s0!(user, decisions:, learned:)
+    def record_s0!(user, decisions:, learned:, abstained: 0)
+      if decisions.positive? || abstained.positive?
+        scope = Finance::LearningScope.for_user(user)
+        scope.record!("s0_classified", quantity: decisions)
+        scope.record!("s0_abstained", quantity: abstained)
+        scope.record!("merchant_recognized", quantity: learned)
+      end
       return if decisions.zero?
       user.ai_usage_events.create!(route: "local", provider: "baie", model: Finance::Knowledge::ENGINE_VERSION,
         intelligence_layer: "S0", runtime_environment: LayerConfig.environment, task: Tasks::CATEGORIZE,

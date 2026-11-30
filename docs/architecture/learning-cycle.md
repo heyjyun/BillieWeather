@@ -1,0 +1,36 @@
+# Local-first BAIE learning
+
+## Operate the Mac Development app
+
+Sign in to BillieWeather Dev as an operator listed in the Development backend's `BILLIE_ADMIN_OWNER_IDS`. Open **Settings → Features & Sidebar → AI Connections → Open AI Connections → Learning Control Center**. You can leave personal routing off. Choose **My tenant** or **Global reviewed knowledge**. The tenant is derived from the authenticated session. Each scope has its own deadline, evidence cursor, budget checks and knowledge history. Normal clients receive approved rules through their existing authenticated finance sync.
+
+**Start local learning** claims the current evidence and candidate versions. Review the state, evidence count, local summary, and optional observation to nominate. **Submit for validation** asks the server to validate and commit the result. Keep the panel open during review for lease renewal. **Resume local review** takes up an existing local run for the same operator. **Cancel active run** relinquishes a live lease. The history records failure, expiry, cancellation, partial progress, success and rollback. **Save schedule** accepts a cycle from one hour to 90 days and a cloud fallback switch for this scope. **Review rollback** previews the target version. Confirm to append a new revision restoring eligible knowledge through that version. Version zero withdraws published knowledge. The server rejects restoration that would reactivate a merchant against current evidence or resurrect an obsolete public alias. Monthly observations that require fresh validation can be withdrawn; restoration of an old active observation requires fresh evidence.
+
+**Review synthetic cases with this connection** sends the existing synthetic exercise only after a personal route and explicit consent are present. The server independently recomputes outcomes from its authorized evidence. The manual observation field accepts only the named outflow and spending-growth candidates. No transaction descriptions, balances, receipts, model prose, credentials, or source patches are accepted by the local proposal interface.
+
+## Use Codex CLI, Claude Code or a local model
+
+From the repository root, run one of these commands in your terminal:
+
+```shell
+bin/baie-learning --scope tenant --assistant deterministic
+bin/baie-learning --scope tenant --assistant codex
+bin/baie-learning --scope tenant --assistant claude
+bin/baie-learning --scope global --assistant local
+```
+
+The helper signs in interactively to the Development Rails service at `127.0.0.1:3000`. Enter your Development login, password and optional one-time code at the prompts. It keeps the session token in memory, renews the lease every 45 seconds and revokes its session on exit. In deterministic mode it calculates the S0 coverage from the claimed counts and constructs a closed-form proposal.
+
+For assisted review, use a separate terminal in an empty directory and start your chosen tool with `codex`, `claude`, or your local model's usual command. Keep that tool in the empty directory with file and tool access disabled where supported. Review the displayed evidence and authorize sharing before copying the aggregate counts, candidate versions and proposal template into the tool. Ask it to review the statistics and return one JSON object matching the template. Paste the one-line result into the helper and confirm submission. The helper is the only participant authenticated to BillieWeather. Its protocol has no database selector, SQL, tenant ID, arbitrary prompt, free-text rule, filesystem access or source-code execution. An incomplete or abandoned helper session releases its claim or expires after five minutes. An agent can separately propose algorithm or architecture changes through the project's human-reviewed development workflow.
+
+## Scheduling and validation
+
+PostgreSQL stores minimized counters and versioned knowledge continuously. A user's current transaction, correction and specific evidence validation proceed during collection. The first evidence opens a 168-hour default cycle. New evidence increments a scope-locked cursor without postponing the deadline. The run freezes a high-water mark and candidate versions at claim time. A successful validation commits run status, approved rules, processed cursor and the deadline together, using PostgreSQL UTC time. Subsequent evidence remains pending. A success on day five moves an original day-seven deadline to day twelve. Changing the interval recalculates it from the last successful run or first collection. A partial batch leaves its deadline due for continued processing. Failed runs retain the deadline and receive a retry delay.
+
+The cloud job runs `finance:knowledge_maintenance`. Render an hourly UTC check with `python3 ops/cloud-run/learning_schedule.py dev`. For example, `--check-every-hours 2` checks every two hours. The Cloud Run Job can run independently of any Mac. Each invocation admits at most 32 due scopes with cloud fallback enabled, unprocessed evidence, and an available lease. A transaction locks the account and scope, rechecks eligibility, then installs a unique run ID. Fenced writes reject stale and cancelled owners. The next check can reclaim expired work. A check interval, platform delivery delay or backlog can delay takeover past the deadline.
+
+The deterministic worker needs zero API budget. Optional S2 nominations use the existing tenant's model-bound consent, reviewed aggregate fields, monthly slot, managed route, tier limits and gateway reservation. Usage reservations are associated with the learning run before transport. Cancellation cannot recall a request already dispatched. A local personal review has unknown cost unless supported billing data is available. The Control Center shows unknown amounts explicitly. Per-layer provider, coverage and billing observations are in **Development credentials and intelligence layers**. The control-center coverage delta compares classified S0 decisions divided by classified plus abstained decisions in two successful batches. The external-use delta compares classification attempts per S0 decision across those batches. These observed changes do not establish causal savings or classification accuracy.
+
+Global batches consume the finite, repository-reviewed public merchant alias catalog and verify every exact alias against the shared merchant registry and canonical deterministic expense category. Tenant observations never enter that catalog. Successful publication writes an independent global version. Authenticated clients receive visible category keys with the owner's rules and atomically replace the cache under both version checks. A private rule or correction takes precedence. Global rollback also publishes a newer version. Routine local and cloud proposals update structured PostgreSQL knowledge only.
+
+The release templates are ready to render offline. Deploying the job, Scheduler binding, runtime role grants and provider credentials to cloud environments is a separate operator action. Verify the first real scheduled takeover and signed-in manual submission in the intended environment after deployment.

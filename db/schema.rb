@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_000200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -518,6 +518,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000100) do
     t.check_constraint "category_id IS NOT NULL AND match_key::text ~ '^[a-z][a-z &''-]{2,78}[a-z]$'::text OR category_id IS NULL AND (match_key::text = ANY (ARRAY['pattern/net_outflow'::character varying, 'pattern/spending_growth'::character varying]::text[]))", name: "finance_knowledge_capability"
   end
 
+  create_table "finance_learning_events", force: :cascade do |t|
+    t.bigint "learning_scope_id", null: false
+    t.bigint "cursor", null: false
+    t.string "kind", null: false
+    t.integer "quantity", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.index ["learning_scope_id", "cursor"], name: "index_finance_learning_events_on_learning_scope_id_and_cursor", unique: true
+    t.index ["learning_scope_id"], name: "index_finance_learning_events_on_learning_scope_id"
+    t.check_constraint "cursor > 0 AND quantity > 0", name: "finance_learning_evidence_bounds"
+  end
+
   create_table "finance_learning_queues", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.datetime "due_at", null: false
@@ -530,6 +541,60 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000100) do
     t.index ["due_at", "user_id"], name: "index_finance_learning_queues_on_due_at_and_user_id"
     t.index ["next_nomination_at"], name: "index_finance_learning_queues_on_next_nomination_at", where: "(\"authorization\" IS NOT NULL)"
     t.index ["user_id"], name: "index_finance_learning_queues_on_user_id", unique: true
+  end
+
+  create_table "finance_learning_runs", id: :uuid, default: nil, force: :cascade do |t|
+    t.bigint "learning_scope_id", null: false
+    t.bigint "actor_id"
+    t.uuid "request_id", null: false
+    t.string "source", null: false
+    t.string "status", null: false
+    t.datetime "started_at", null: false
+    t.datetime "heartbeat_at", null: false
+    t.datetime "completed_at"
+    t.bigint "from_cursor", null: false
+    t.bigint "to_cursor", null: false
+    t.bigint "knowledge_version"
+    t.string "proposal_digest", limit: 64
+    t.bigint "usage_event_id"
+    t.bigint "cost_micros", default: 0
+    t.jsonb "candidates", default: [], null: false
+    t.jsonb "statistics", default: {}, null: false
+    t.jsonb "published_rules", default: [], null: false
+    t.string "catalog_digest"
+    t.index ["learning_scope_id", "request_id"], name: "idx_on_learning_scope_id_request_id_b990048d32", unique: true
+    t.index ["learning_scope_id", "started_at"], name: "idx_on_learning_scope_id_started_at_b43febb311"
+    t.index ["learning_scope_id"], name: "index_finance_learning_runs_on_learning_scope_id"
+    t.check_constraint "(source::text = 'local'::text AND actor_id IS NOT NULL OR source::text = 'cloud'::text AND actor_id IS NULL) AND (status::text = ANY (ARRAY['running'::character varying, 'succeeded'::character varying, 'partial'::character varying, 'expired'::character varying, 'cancelled'::character varying, 'failed'::character varying, 'rolled_back'::character varying]::text[])) AND from_cursor <= to_cursor", name: "finance_learning_run_shape"
+  end
+
+  create_table "finance_learning_scopes", force: :cascade do |t|
+    t.string "scope_key", null: false
+    t.bigint "learning_queue_id"
+    t.datetime "last_successful_local_learning_at"
+    t.datetime "last_successful_cloud_learning_at"
+    t.datetime "last_successful_learning_at"
+    t.datetime "next_cloud_learning_due_at", default: -> { "(CURRENT_TIMESTAMP + 'PT168H'::interval)" }, null: false
+    t.integer "learning_interval_seconds", default: 604800, null: false
+    t.uuid "active_learning_run_id"
+    t.string "active_learning_source"
+    t.datetime "learning_lease_expires_at"
+    t.datetime "retry_at"
+    t.bigint "knowledge_version", default: 0, null: false
+    t.bigint "last_processed_evidence_cursor", default: 0, null: false
+    t.bigint "evidence_cursor", default: 0, null: false
+    t.boolean "cloud_fallback_enabled", default: true, null: false
+    t.string "catalog_digest"
+    t.jsonb "published_rules", default: [], null: false
+    t.datetime "published_until"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["learning_queue_id"], name: "index_finance_learning_scopes_on_learning_queue_id", unique: true
+    t.index ["next_cloud_learning_due_at", "id"], name: "finance_learning_due", where: "(cloud_fallback_enabled AND (evidence_cursor > last_processed_evidence_cursor))"
+    t.index ["scope_key"], name: "index_finance_learning_scopes_on_scope_key", unique: true
+    t.check_constraint "active_learning_run_id IS NULL AND active_learning_source IS NULL AND learning_lease_expires_at IS NULL OR active_learning_run_id IS NOT NULL AND active_learning_source IS NOT NULL AND (active_learning_source::text = ANY (ARRAY['local'::character varying, 'cloud'::character varying]::text[])) AND learning_lease_expires_at IS NOT NULL", name: "finance_learning_lease_shape"
+    t.check_constraint "learning_interval_seconds >= 3600 AND learning_interval_seconds <= 7776000 AND last_processed_evidence_cursor >= 0 AND last_processed_evidence_cursor <= evidence_cursor", name: "finance_learning_cursor_limits"
+    t.check_constraint "scope_key::text = 'global'::text AND learning_queue_id IS NULL OR scope_key::text ~~ 'tenant/%'::text AND learning_queue_id IS NOT NULL", name: "finance_learning_scope_owner"
   end
 
   create_table "finance_local_database_audits", force: :cascade do |t|
@@ -1273,7 +1338,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000100) do
   add_foreign_key "finance_custom_categories", "users"
   add_foreign_key "finance_insights", "users"
   add_foreign_key "finance_knowledge_revisions", "users", on_delete: :cascade
+  add_foreign_key "finance_learning_events", "finance_learning_scopes", column: "learning_scope_id", on_delete: :cascade
   add_foreign_key "finance_learning_queues", "users", on_delete: :cascade
+  add_foreign_key "finance_learning_runs", "finance_learning_scopes", column: "learning_scope_id", on_delete: :cascade
+  add_foreign_key "finance_learning_scopes", "finance_learning_queues", column: "learning_queue_id", on_delete: :cascade
   add_foreign_key "finance_local_database_audits", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_reports", "users", on_delete: :cascade
   add_foreign_key "finance_local_devices", "users", on_delete: :cascade

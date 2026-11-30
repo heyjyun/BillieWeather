@@ -5,7 +5,7 @@ module Finance
     validates :state, inclusion: {in: %w[candidate validated shadow active revoked expired]}
     validates :schema_version, inclusion: {in: [1]}
     validates :match_key, if: :category_id?, format: {with: /\A[a-z][a-z &'-]{2,78}[a-z]\z/}
-    validates :source, inclusion: {in: %w[managed_decision user_review correction evaluation rollback expiry managed_summary managed_reasoning]}
+    validates :source, inclusion: {in: %w[managed_decision user_review correction evaluation rollback expiry managed_summary managed_reasoning local_review]}
     validate do
       if category_id.nil?
         errors.add(:match_key, :invalid) unless InsightPatterns::KEYS.include?(match_key)

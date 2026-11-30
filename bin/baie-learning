@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Review a Development learning batch through the loopback API. Never opens a database."""
+import argparse
+import getpass
+import http.client
+import json
+import sys
+import threading
+import uuid
+
+BASE = "/api/client/v1"
+PERMITTED_PATTERNS = {"pattern/net_outflow", "pattern/spending_growth"}
+
+
+def request(path, body=None, token=None, method=None):
+    # A fixed loopback origin, no proxy, no redirects and no command-line credentials.
+    connection = http.client.HTTPConnection("127.0.0.1", 3000, timeout=15)
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    try:
+        connection.request(method or ("POST" if body is not None else "GET"), BASE + path,
+                           body=json.dumps(body) if body is not None else None, headers=headers)
+        response = connection.getresponse()
+        data = response.read(262145)
+        if not 200 <= response.status < 300:
+            raise ValueError(f"Development API returned HTTP {response.status}")
+        return json.loads(data) if data else {}
+    finally:
+        connection.close()
+
+
+def review(opts, token):
+    scope = {"scope": opts.scope}
+    current = request("/learning/start", dict(scope, request_id=str(uuid.uuid4())), token)
+    run = dict(scope, run_id=current["request_run_id"])
+    stop = threading.Event()
+    lost = threading.Event()
+
+    def heartbeat():
+        while not stop.wait(45):
+            try:
+                request("/learning/heartbeat", run, token)
+            except (OSError, ValueError, http.client.HTTPException):
+                lost.set()
+                break
+
+    thread = threading.Thread(target=heartbeat, daemon=True)
+    thread.start()
+    finished = False
+    try:
+        sample = current["candidates"]
+        versions = [r["version"] for r in sample]
+        proposal = {"action": "validate_candidates", "versions": versions}
+        evidence = current["evidence"]
+        classified = evidence.get("s0_classified", 0)
+        total = classified + evidence.get("s0_abstained", 0)
+        print(json.dumps({"evidence_counts": evidence, "candidates": sample,
+                          "s0_coverage": classified / total if total else None}, indent=2))
+        accounting = "deterministic"
+        if opts.assistant != "deterministic":
+            print(f"Use {opts.assistant} in a separate local session only if you authorize sharing these counts.")
+            print("Return this JSON in one line. A tenant proposal may add pattern equal to "
+                  "pattern/net_outflow or pattern/spending_growth. The server independently checks it.")
+            print(json.dumps(proposal))
+            if input("Authorize sharing the displayed counts with this assistant? [y/N] ").lower() != "y":
+                return
+            accounting = "personal_unmetered"
+            request("/learning/heartbeat", dict(run, accounting=accounting), token)
+            proposal = json.loads(input("Paste the proposed JSON: "))
+            if (not isinstance(proposal, dict) or set(proposal) - {"action", "versions", "pattern"}
+                    or proposal.get("action") != "validate_candidates" or proposal.get("versions") != versions
+                    or ("pattern" in proposal and (opts.scope != "tenant" or proposal["pattern"] not in PERMITTED_PATTERNS))):
+                raise ValueError("Proposal outside the scoped contract")
+        print(json.dumps(proposal))
+        if lost.is_set() or input("Submit for server validation? [y/N] ").lower() != "y":
+            return
+        result = request("/learning/complete", dict(run, proposal=proposal, accounting=accounting), token)
+        finished = True
+        record = next(r for r in result["history"] if r["id"] == run["run_id"])
+        print(json.dumps({"status": record["status"], "knowledge_version": record["knowledge_version"],
+                          "next_cloud_learning_due_at": result["next_cloud_learning_due_at"]}))
+    finally:
+        stop.set()
+        thread.join()
+        if not finished:
+            request("/learning/cancel", run, token)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scope", choices=("tenant", "global"), default="tenant")
+    parser.add_argument("--assistant", choices=("deterministic", "codex", "claude", "local"), default="deterministic")
+    opts = parser.parse_args()
+    credentials = {"email": input("Development operator email: "), "password": getpass.getpass("Password: "),
+                   "otp_attempt": getpass.getpass("One-time code (empty if unused): ")}
+    session = request("/session", credentials)
+    credentials.clear()
+    try:
+        if not session["account"].get("development_operator"):
+            raise ValueError("A Development operator is required")
+        review(opts, session["token"])
+    finally:
+        request("/session", token=session["token"], method="DELETE")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, OSError, EOFError, KeyboardInterrupt, http.client.HTTPException) as error:
+        sys.exit("Learning stopped. " + (str(error) if type(error) is ValueError and str(error).startswith("Development API returned HTTP ") else "Check the Development Learning Control Center."))

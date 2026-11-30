@@ -16,6 +16,7 @@ class Finance::LearningQueueTest < ActiveSupport::TestCase
       csv.define_singleton_method(:original_filename) { "synthetic.csv" }
       Finance::StatementImporter.new(user: @user, file: csv, currency: "USD").call
       ledger.update(@user.finance_transactions.order(:id).last, {category: "Shopping"}, verify_category: true)
+      Finance::LearningScope.for_user(@user).update!(next_cloud_learning_due_at: 1.second.ago)
       QueueRow.tick
     end
     head = Finance::Knowledge.head(@user, "zorblax atelier")
@@ -23,24 +24,25 @@ class Finance::LearningQueueTest < ActiveSupport::TestCase
     assert_equal 3, head.evidence.uniq.size
     assert_equal head.version, QueueRow.find_by!(user: @user).processed_version
     assert_equal 0, QueueRow.tick
-    QueueRow.where(user: @user).delete_all # simulate a book created in the previous release
-    assert_equal 1, QueueRow.tick
+    assert_equal head.version, Finance::LearningScope.for_user(@user).knowledge_version
     assert_equal head.version, @user.reload.finance_knowledge_version
     assert_empty @user.ai_usage_events
     assert_empty Finance::Knowledge.snapshot(create(:onboarded_user))[:rules]
   end
 
   test "a failed transaction retries and deletion clears the durable queue" do
-    QueueRow.wake(@user)
-    stub_method(Finance::Knowledge, :maintain, ->(*) { raise ActiveRecord::Deadlocked }) do
+    scope = Finance::LearningScope.for_user(@user)
+    scope.record!("decision_feedback")
+    scope.update!(next_cloud_learning_due_at: 1.second.ago)
+    stub_method(Finance::LearningOrchestrator, :evaluate_book, ->(*) { raise ActiveRecord::Deadlocked }) do
       assert_equal 0, QueueRow.tick
     end
     row = QueueRow.find_by!(user: @user)
     assert_equal 1, row.failures
-    travel 6.minutes do
-      assert_equal 1, QueueRow.tick
-      assert_equal 0, row.reload.failures
-    end
+    assert_nil scope.reload.last_successful_cloud_learning_at
+    scope.update!(retry_at: 1.second.ago)
+    assert_equal 1, QueueRow.tick
+    assert_equal 0, row.reload.failures
     Finance::DataDeletion.call(user: @user)
     assert_nil QueueRow.find_by(user: @user)
   end
@@ -74,8 +76,11 @@ class Finance::LearningQueueTest < ActiveSupport::TestCase
       }
       stub_method(Finance::Snapshot, :new, reader) do
         stub_method(Ai::Gateway, :complete, transport) do
-          assert_equal 1, Cloud.tick
-          assert_equal 0, Cloud.tick
+          scope = Finance::LearningScope.for_user(@user)
+          scope.record!("decision_feedback")
+          scope.update!(next_cloud_learning_due_at: 1.second.ago)
+          assert_equal 1, QueueRow.tick
+          assert_equal 0, QueueRow.tick
         end
       end
       assert_equal 1, calls

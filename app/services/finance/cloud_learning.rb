@@ -43,48 +43,45 @@ module Finance
         budget?(Ai::Preference.for(user)) && row.authorization == authorization(user, route)
     end
 
-    def tick
-      now = Time.current
-      ids = LearningQueue.where.not(authorization: nil).where(authorization_expires_at: now.., next_nomination_at: ..now)
-        .order(:next_nomination_at, :user_id).limit(4).pluck(:user_id)
-      ids.count { |id| nominate(id, now) }
-    end
-
-    def nominate(id, now)
-      user = User.find_by(id: id)
-      return false unless user
-      # Commit the monthly slot before transport. A lost process cannot cause a
-      # second charge. Deterministic validation continues independently.
-      route = user.with_lock do
-        row = LearningQueue.lock.find_by(user_id: id)
-        next unless row&.next_nomination_at && row.next_nomination_at <= now
-        candidate = target(user)
-        row.update!(next_nomination_at: now.next_month.beginning_of_month)
-        candidate if authorized?(user, row, candidate)
-      end
-      return false unless route
+    def nominate(user, now, valid_lease)
+      id = user.id
+      row = LearningQueue.find_by(user_id: id)
+      return unless row&.next_nomination_at && row.next_nomination_at <= now && valid_lease.call
+      route = target(user)
+      return unless authorized?(user, row, route)
+      # Prioritize deterministic evaluation. Existing merchant evidence and known
+      # observations never need a new paid nomination.
+      return if Knowledge.heads(user).where(state: "validated").exists?
       first = Date.current.beginning_of_month
       snapshot = Snapshot.new(user: user, start_date: first - 2.months, end_date: first.yesterday).to_h
       months = snapshot[:monthly]
-      return false unless snapshot[:missing_valuations].zero? && months.length == 2
+      return unless snapshot[:missing_valuations].zero? && months.length == 2
       input = {both_months_net_negative: months.all? { |m| m[:net].negative? },
         spending_increased: months.first[:expenses].positive? && months.last[:expenses] > months.first[:expenses]}
+      known = Knowledge.heads(user).where(category_id: nil).where("expires_at > ?", now).pluck(:match_key)
+      return unless InsightPatterns::KEYS.zip(input.values).any? { |key, matches| matches && !known.include?(key) }
+      # Commit the monthly slot before transport, even if the worker later dies.
+      admitted = user.with_lock do
+        grant = LearningQueue.lock.find_by(user_id: id)
+        next false unless grant&.next_nomination_at && grant.next_nomination_at <= now &&
+          valid_lease.call && authorized?(user, grant, route)
+        grant.update!(next_nomination_at: now.next_month.beginning_of_month)
+      end
+      return unless admitted
       request = Ai::Request.new(task: TASK, instructions: "Nominate one matching monthly observation or none.",
         messages: [{role: "user", content: input.to_json}], schema: SCHEMA, max_output_tokens: 48, timeout: 10)
-      still_allowed = -> { authorized?(user, LearningQueue.find_by(user_id: id), route) }
+      still_allowed = -> { valid_lease.call && authorized?(user, LearningQueue.find_by(user_id: id), route) }
       result = Ai::Gateway.complete(user: user, request: request, target: route, authorize: still_allowed)
       response = result.response
       answer = response.json
-      return false unless response.completed? && answer.is_a?(Hash) && answer.keys == ["pattern"] && PATTERNS.include?(answer["pattern"])
-      user.with_lock do
-        next false unless still_allowed.call
+      raise Ai::Error, :invalid_result unless response.completed? && answer.is_a?(Hash) && answer.keys == ["pattern"] && PATTERNS.include?(answer["pattern"])
+      lambda do
+        raise Ai::Error, :consent_required unless still_allowed.call
         # Re-read financial facts after transport, then evaluate the nomination.
         fresh = Snapshot.new(user: user, start_date: first - 2.months, end_date: first.yesterday).to_h
         InsightPatterns.observe(user, fresh, proposal: answer["pattern"], tier: route.tier, usage_event_id: Array(result.usage_event_ids).last)
         true
       end
-    rescue Ai::Error, ActiveRecord::RecordNotFound
-      false
     end
   end
 end

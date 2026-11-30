@@ -94,7 +94,7 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
 function Shell() {
   const initialPage = "dashboard";
   const { m } = useI18n();
-  const { account } = useAccount();
+  const { account, offline } = useAccount();
   const { mode, manual, setMode } = useMode();
   const modules = useModules();
   const [developerAi] = useDeveloperAiSwitch();
@@ -227,8 +227,8 @@ function Shell() {
             Modules not listed here still work; they open from Settings and the Feature Library. */}
         <ul id="module-nav">
           {modules.sidebarList.map(moduleButton)}
-          {/* AI Connections (Mac Dev App only), while its device-local switch is on (Settings › Features & Sidebar). */}
-          {DevAiNavItem && developerAi && <Suspense fallback={null}><DevAiNavItem active={page === "ai-connections"} collapsed={collapsed} open={() => go("ai-connections")} /></Suspense>}
+          {/* AI Connections (Mac Dev App only), for authenticated Development operators or enabled personal connections. */}
+          {DevAiNavItem && (developerAi || (account?.developmentOperator && !offline)) && <Suspense fallback={null}><DevAiNavItem active={page === "ai-connections"} collapsed={collapsed} open={() => go("ai-connections")} /></Suspense>}
         </ul>
         <div className="bw-nav-bottom">
           <ul className="bw-system-nav">
