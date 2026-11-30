@@ -79,6 +79,8 @@ pub struct CloudProvider {
     pub detail: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verified_at: Option<String>,
+    /// Opaque revision of provider + endpoint + key presence + last change; consent binds to it.
+    pub config_revision: String,
 }
 
 fn state_for(code: &str) -> &'static str {
@@ -126,10 +128,13 @@ impl CloudRuntime {
         } else {
             "not_connected"
         };
+        let endpoint = self.base(kind).ok();
+        let config_revision = crate::local_ai::common::revision(&["cloud", kind.id(), endpoint.as_deref().unwrap_or(""), if has_key { "key" } else { "nokey" }, text("changedAt").as_deref().unwrap_or("")]);
         CloudProvider {
             id: kind.id(),
             has_key,
-            endpoint: self.base(kind).ok(),
+            config_revision,
+            endpoint,
             models: None,
             state,
             detail: if error_code.is_some() { text("detail") } else { None },
@@ -158,6 +163,7 @@ impl CloudRuntime {
             if let Some(endpoint) = endpoint {
                 entry.insert("endpoint".into(), json!(endpoint));
             }
+            entry.insert("changedAt".into(), json!(crate::local_ai::common::change_stamp()));
         })?;
         Ok(self.describe(kind))
     }
@@ -168,6 +174,7 @@ impl CloudRuntime {
             for name in ["verifiedAt", "model", "errorCode", "detail"] {
                 entry.remove(name);
             }
+            entry.insert("changedAt".into(), json!(crate::local_ai::common::change_stamp()));
         })?;
         Ok(self.describe(kind))
     }
@@ -211,6 +218,7 @@ impl CloudRuntime {
         if model.trim().is_empty() {
             return Err(AiError::new("unsupported_capability", "choose a model first"));
         }
+        crate::local_ai::common::refuse_sensitive(instructions, messages)?;
         let key = self.key(kind)?;
         let base = self.base(kind)?;
         let local = self.is_local(&base);
@@ -428,10 +436,11 @@ pub async fn test_command(app: &tauri::AppHandle, id: &str, model: &str) -> AiRe
     runtime.test(Cloud::parse(id)?, model).await.map(value)
 }
 
-pub async fn stream_command(app: &tauri::AppHandle, request_id: &str, id: &str, model: &str, instructions: &str, input: Vec<Value>) -> AiResult<Value> {
+pub async fn stream_command(app: &tauri::AppHandle, request_id: &str, id: &str, model: &str, instructions: &str, input: Vec<Value>, config_revision: Option<&str>) -> AiResult<Value> {
     let runtime = runtime(app)?;
     let kind = Cloud::parse(id)?;
     let messages = parse_input(input)?;
+    crate::local_ai::common::check_revision(config_revision, &runtime.describe(kind).config_revision)?;
     let registration = CLOUD_REQUESTS.register(request_id)?;
     let emitter = app.clone();
     let rid = request_id.to_string();

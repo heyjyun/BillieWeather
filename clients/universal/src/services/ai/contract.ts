@@ -175,7 +175,7 @@ export const LOCAL_AI_COMMANDS = {
   detect: "local_ai_detect",              // () -> NativeLocalProvider[]
   listModels: "local_ai_list_models",     // ({ id, endpoint? }) -> AiModel[]
   test: "local_ai_test",                  // ({ id, model, endpoint? }) -> NativeLocalProvider
-  stream: "local_ai_stream",              // ({ requestId, id, model, instructions, input, endpoint? }) -> AiStreamResult; deltas via LOCAL_AI_EVENTS.delta
+  stream: "local_ai_stream",              // ({ requestId, id, model, instructions, input, endpoint?, configRevision? }) -> AiStreamResult; deltas via LOCAL_AI_EVENTS.delta. A stale configRevision -> {"code":"consent_required","detail":"config_changed"}; account numbers or credentials -> {"code":"consent_required","detail":"sensitive_content"}
   cancelStream: "local_ai_cancel_stream", // ({ requestId }) -> void
   saveToken: "local_ai_save_token",       // ({ id: "openclaw", token, endpoint? }) -> NativeLocalProvider (token goes straight to Keychain)
   removeToken: "local_ai_remove_token",   // ({ id: "openclaw" }) -> NativeLocalProvider
@@ -194,6 +194,8 @@ export interface NativeLocalProvider {
   authMethods?: string[];
   /** OpenClaw only: a Gateway token is saved in the Keychain. Never the token itself. */
   hasToken?: boolean;
+  /** Opaque revision of this provider's configuration (binary, endpoint, saved key/token state). Bind consent to it. */
+  configRevision?: string;
   /** Execution BillieWeather may use for this provider on this device, per provider terms. */
   execution: "available" | "detection_only" | "unavailable";
   reason?: string;
@@ -207,7 +209,7 @@ export const CLOUD_API_COMMANDS = {
   removeKey: "cloud_api_remove_key",      // ({ id }) -> NativeCloudProvider
   listModels: "cloud_api_list_models",    // ({ id }) -> AiModel[]
   test: "cloud_api_test",                 // ({ id, model }) -> NativeCloudProvider
-  stream: "cloud_api_stream",             // ({ requestId, id, model, instructions, input }) -> AiStreamResult; deltas via CLOUD_API_EVENTS.delta
+  stream: "cloud_api_stream",             // ({ requestId, id, model, instructions, input, configRevision? }) -> AiStreamResult; deltas via CLOUD_API_EVENTS.delta. Same consent_required refusals as local_ai_stream
   cancelStream: "cloud_api_cancel_stream",// ({ requestId }) -> void
 } as const;
 export const CLOUD_API_EVENTS = { delta: "cloud_api://delta" } as const;
@@ -215,12 +217,15 @@ export const CLOUD_API_EVENTS = { delta: "cloud_api://delta" } as const;
 export interface NativeCloudProvider {
   id: Extract<AiProviderId, "openai" | "anthropic" | "gemini" | "openai_compatible">;
   hasKey: boolean;
+  /** The normalized saved endpoint (fixed for openai/anthropic/gemini). */
   endpoint?: string;
   models?: AiModel[];
   state: AiConnectionState;
   errorCode?: AiErrorCode;
   detail?: string;
   verifiedAt?: string;
+  /** Opaque revision of provider + endpoint + key presence + last change; every save or removal changes it. */
+  configRevision?: string;
 }
 
 // ─── Device-side route preference (persisted per signed-in account, never a credential) ──────────
@@ -231,6 +236,10 @@ export interface AiDeviceRoute {
   consentAt: string;
   destination: AiDataDestination;
   verifiedAt: string;
+  /** The provider's saved endpoint at consent time, as the native layer reported it. */
+  endpoint?: string;
+  /** The provider's configRevision at consent time; streams carry it and are refused once it changed. */
+  configRevision?: string;
 }
 export const aiDeviceRouteKey = (accountId: string) => `billie.aiRoute.v2:${accountId}`;
 /** The Dev app's local AI Connections switch (device-only; never synced to the server). */

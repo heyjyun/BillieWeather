@@ -50,7 +50,12 @@ export function cloudStatus(native: NativeCloudProvider, extra?: Partial<AiProvi
   };
 }
 
-export function createCloudProvider(id: CloudProviderId): AiProvider {
+export interface CloudProviderOptions {
+  /** The configRevision consent was given for; the native stream refuses once the configuration changed. */
+  configRevision?: string;
+}
+
+export function createCloudProvider(id: CloudProviderId, options: CloudProviderOptions = {}): AiProvider {
   return {
     id,
     kind: "cloud_api",
@@ -72,7 +77,7 @@ export function createCloudProvider(id: CloudProviderId): AiProvider {
       command: CLOUD_API_COMMANDS.stream,
       cancelCommand: CLOUD_API_COMMANDS.cancelStream,
       event: CLOUD_API_EVENTS.delta,
-      args: { id, model: request.model, instructions: request.instructions, input: request.input },
+      args: { id, model: request.model, instructions: request.instructions, input: request.input, ...(options.configRevision ? { configRevision: options.configRevision } : {}) },
     }, request),
     async test(model) {
       try {

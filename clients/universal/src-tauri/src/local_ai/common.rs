@@ -781,3 +781,38 @@ pub fn iso_from_unix(secs: u64) -> String {
     let year = yoe + era * 400 + if month <= 2 { 1 } else { 0 };
     format!("{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z", rem / 3600, (rem % 3600) / 60, rem % 60)
 }
+
+// ─── Consent binding and prompt screening ───────────────────────────────────────────────────
+
+/// An opaque configuration revision: SHA-256 over the non-secret parts (provider, endpoint, whether a
+/// key or token is saved, and the stamp of the last change). Never derived from secret material.
+pub fn revision(parts: &[&str]) -> String {
+    let joined = parts.join("\u{1f}");
+    let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, joined.as_bytes());
+    digest.as_ref()[..16].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// A fresh value for every saved change (time plus random bytes), so two saves never share a revision.
+pub fn change_stamp() -> String {
+    use aws_lc_rs::rand::SecureRandom;
+    let mut nonce = [0u8; 8];
+    let _ = aws_lc_rs::rand::SystemRandom::new().fill(&mut nonce);
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    format!("{nanos}-{}", nonce.iter().map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+/// A stream bound to a consented configuration is refused once that configuration changed.
+pub fn check_revision(expected: Option<&str>, current: &str) -> AiResult<()> {
+    match expected {
+        Some(expected) if expected != current => Err(AiError::new("consent_required", "config_changed")),
+        _ => Ok(()),
+    }
+}
+
+/// Refuses prompts that carry account numbers or credentials (`crate::ai_privacy`), before anything leaves the Mac.
+pub fn refuse_sensitive(instructions: &str, messages: &[Message]) -> AiResult<()> {
+    if crate::ai_privacy::sensitive(instructions) || messages.iter().any(|m| crate::ai_privacy::sensitive(&m.content)) {
+        return Err(AiError::new("consent_required", crate::ai_privacy::SENSITIVE_DETAIL));
+    }
+    Ok(())
+}

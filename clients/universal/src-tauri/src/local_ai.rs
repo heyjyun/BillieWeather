@@ -75,12 +75,12 @@ pub async fn local_ai_test(app: tauri::AppHandle, id: String, model: String, end
 
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub async fn local_ai_stream(app: tauri::AppHandle, request_id: String, id: String, model: String, instructions: String, input: Vec<Value>, endpoint: Option<String>) -> Result<Value, String> {
+pub async fn local_ai_stream(app: tauri::AppHandle, request_id: String, id: String, model: String, instructions: String, input: Vec<Value>, endpoint: Option<String>, config_revision: Option<String>) -> Result<Value, String> {
     #[cfg(all(feature = "developer-ai", target_os = "macos"))]
-    return imp::stream_command(&app, &request_id, &id, &model, &instructions, input, endpoint.as_deref()).await.map_err(|e| e.to_json(Some(&request_id)));
+    return imp::stream_command(&app, &request_id, &id, &model, &instructions, input, endpoint.as_deref(), config_revision.as_deref()).await.map_err(|e| e.to_json(Some(&request_id)));
     #[cfg(not(all(feature = "developer-ai", target_os = "macos")))]
     {
-        let _ = (app, request_id, id, model, instructions, input, endpoint);
+        let _ = (app, request_id, id, model, instructions, input, endpoint, config_revision);
         Err(unavailable())
     }
 }
