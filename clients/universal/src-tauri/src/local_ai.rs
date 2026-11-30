@@ -7,7 +7,10 @@
 //!
 //! - Claude Code: detected (`claude --version`, `claude auth status`). Runs only as `claude --bare -p`
 //!   with the developer's own Anthropic API key (Cloud APIs), never through a Claude.ai sign-in.
-//! - Codex: detected (`codex --version`, `codex login status`); runs `codex exec --json` read-only.
+//! - Codex: detected (`codex --version`, `codex login status`); runs `codex exec --json` read-only with
+//!   its shell, browser, apps and plugins switched off.
+//! - Both CLIs run only under a generated macOS sandbox profile (`local_ai/sandbox.rs`) that passed its
+//!   self-check on this Mac: no BillieWeather data, Keychain files or personal folders; HTTPS only.
 //! - Ollama, LM Studio, Apple MLX (`mlx_lm.server`): OpenAI-compatible servers on loopback only.
 //! - OpenClaw Gateway (Advanced): loopback, with a token the developer enters (Keychain).
 use serde_json::Value;
@@ -19,6 +22,10 @@ pub(crate) mod common;
 #[cfg(all(feature = "developer-ai", target_os = "macos"))]
 #[path = "local_ai/cli.rs"]
 mod cli;
+
+#[cfg(all(feature = "developer-ai", target_os = "macos"))]
+#[path = "local_ai/sandbox.rs"]
+mod sandbox;
 
 #[cfg(all(feature = "developer-ai", target_os = "macos"))]
 #[path = "local_ai/imp.rs"]

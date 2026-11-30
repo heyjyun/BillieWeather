@@ -63,7 +63,12 @@ fn child_path(program: &Path) -> String {
 
 /// A child with nothing of BillieWeather's environment: only what the CLI needs to start.
 fn command(program: &Path, home: &Path, cwd: &Path) -> tokio::process::Command {
-    let mut command = tokio::process::Command::new(program);
+    command_as(program, program, home, cwd)
+}
+
+/// `launcher` is what is executed (the CLI itself, or sandbox-exec wrapping it); PATH follows `program`.
+fn command_as(launcher: &Path, program: &Path, home: &Path, cwd: &Path) -> tokio::process::Command {
+    let mut command = tokio::process::Command::new(launcher);
     command
         .env_clear()
         .env("HOME", home)
@@ -205,6 +210,8 @@ pub struct CliRun {
     pub dialect: Dialect,
     /// Secrets passed in `env`, so they can be removed from any diagnostic text.
     pub secret: Option<String>,
+    /// Seatbelt confinement: the config and the generated profile. Always set for real runs.
+    pub sandbox: Option<(super::sandbox::SandboxConfig, String)>,
 }
 
 /// Parses the CLI's JSON lines into deltas and one terminal outcome.
@@ -325,8 +332,20 @@ impl LineParser {
 
 /// Runs the CLI once: prompt on stdin, JSON lines on stdout. Cancellation or the deadline kills it.
 pub async fn run(spec: CliRun, signal: watch::Receiver<bool>, deadline: Duration, on_delta: DeltaSink<'_>) -> AiResult<StreamResult> {
-    let mut cmd = command(&spec.program, &spec.home, &spec.cwd);
-    cmd.args(&spec.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut cmd = match &spec.sandbox {
+        Some((config, profile)) => {
+            let (launcher, args) = super::sandbox::wrap(config, profile, &spec.program, &spec.args);
+            let mut cmd = command_as(&launcher, &spec.program, &spec.home, &spec.cwd);
+            cmd.args(args);
+            cmd
+        }
+        None => {
+            let mut cmd = command(&spec.program, &spec.home, &spec.cwd);
+            cmd.args(&spec.args);
+            cmd
+        }
+    };
+    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     for (key, value) in &spec.env {
         cmd.env(key, value);
     }
@@ -419,6 +438,9 @@ pub fn claude_args(model: &str, system_prompt_file: &Path) -> Vec<String> {
 
 /// Codex features that reach outside the prompt (shell, browser, computer use, apps, plugins).
 pub const CODEX_DISABLE: [&str; 10] = ["shell_tool", "unified_exec", "browser_use", "browser_use_external", "in_app_browser", "computer_use", "apps", "plugins", "remote_plugin", "code_mode_host"];
+
+/// Features that must be switchable off for Codex to run here: its shell and its app connectors.
+pub const CODEX_REQUIRED_OFF: [&str; 3] = ["shell_tool", "unified_exec", "apps"];
 
 /// `codex features list` → the names this version knows (so `--disable` never fails on an unknown one).
 pub fn parse_codex_features(text: &str) -> Vec<String> {
