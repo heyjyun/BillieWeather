@@ -6,6 +6,12 @@ module Finance
         @store, @providers, @clock, @sleeper = store, providers, clock, sleeper
       end
 
+      def sync_with_history
+        status = sync
+        @store.pending_history(on: @clock.call.to_date).each { |day| sync(on: day) } if status == :ok
+        status
+      end
+
       def sync(on: nil)
         now = @clock.call
         day = Date.iso8601(on.to_s) if on

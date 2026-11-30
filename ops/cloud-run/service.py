@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Render a private Cloud Run v2 Service body. Writes JSON to stdout only."""
+import argparse
+import json
+import re
+from urllib.parse import urlsplit
+
+PROJECT = "billieweather"
+NUMBER = "575127624994"
+REGION = "us-east5"
+TARGETS = {
+    "dev": ("development", "ep-old-surf-be0dnct5.c-9.us-east-2.aws.neon.tech", "billieweather_development",
+            "billieweather-development-odd-firefly-71205607"),
+    "prod": ("production", "ep-raspy-sound-bdlg3br7.c-8.us-east-2.aws.neon.tech", "neondb",
+             "billieweather-production-sparkling-sun-34139417"),
+}
+
+
+def manifest(args):
+    name = f"billie-{args.environment}-{args.service}"
+    environment, host, db, marker = TARGETS[args.environment]
+    rails = args.service == "rails"
+    prod = args.environment == "prod"
+    origin = args.origin or f"https://{name}-{NUMBER}.{REGION}.run.app"
+    parsed = urlsplit(origin)
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.netloc != parsed.hostname
+            or parsed.path or parsed.query or parsed.fragment or (prod and not args.origin)):
+        raise ValueError("supply the approved HTTPS origin without a path for Production")
+    if not re.fullmatch(r"sha256:[a-f0-9]{64}", args.digest):
+        raise ValueError("expected a published image digest")
+    env = {"BILLIE_DB_ENV": environment, "BILLIE_DB_HOST": host, "BILLIE_DB_NAME": db,
+           "BILLIE_DB_TARGET_ID": marker}
+    secrets = {"DATABASE_URL": f"{args.service}-database-url"}
+    versions = dict(pair.split("=", 1) for pair in args.secret_version)
+    shared_redis = prod or "REDIS_URL" in versions
+    if rails:
+        env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="0", RAILS_MAX_THREADS="10",
+                   BILLIE_MODULE_SYNC="1", RAILS_SERVE_STATIC_FILES="1", HIDE_THINGS="true")
+        secrets["BILLIE_SECRET_KEY_BASE"] = "rails-signing-key"
+        if shared_redis:
+            secrets["REDIS_URL"] = "redis-url"
+    else:
+        env.update(IDENTITY_ENV=environment, PUBLIC_URL=origin, DB_POOL_MAX="3", TRUSTED_PROXY_HOPS="1",
+                   CORS_ALLOWED_ORIGINS="tauri://localhost,http://tauri.localhost,https://tauri.localhost",
+                   EMAIL_VERIFICATION_REQUIRED="true", MAIL_DELIVERY="postmark" if prod else "memory")
+        secrets["TOKEN_HMAC_KEY"] = "identity-hmac-key"
+    if prod:
+        secrets.update(POSTMARK_API_TOKEN="postmark-token", MAIL_FROM="mail-from")
+        if rails:
+            for suffix in ("PRIMARY_KEY", "DETERMINISTIC_KEY", "KEY_DERIVATION_SALT"):
+                secrets["AI_CREDENTIALS_" + suffix] = "ai-" + suffix.lower().replace("_", "-")
+    if "GOOGLE_CLIENT_ID" in versions or "GOOGLE_CLIENT_SECRET" in versions:
+        secrets.update(GOOGLE_CLIENT_ID=f"{args.service}-google-client-id",
+                       GOOGLE_CLIENT_SECRET=f"{args.service}-google-client-secret")
+    if set(versions) != set(secrets) or any(not re.fullmatch(r"[1-9][0-9]*", v) for v in versions.values()):
+        raise ValueError("supply a numbered --secret-version NAME=N for each of " + ", ".join(sorted(secrets)))
+    settings = [{"name": k, "value": v} for k, v in env.items()]
+    for key, secret in secrets.items():
+        ref = {"secret": f"billie-{args.environment}-{secret}", "version": versions[key]}
+        settings.append({"name": key, "valueSource": {"secretKeyRef": ref}})
+    container = {"image": f"{REGION}-docker.pkg.dev/{PROJECT}/billie-images/{args.service}@{args.digest}",
+                 "ports": [{"containerPort": 8080}], "env": settings,
+                 "resources": {"limits": {"cpu": "1", "memory": "2Gi" if rails else "512Mi"},
+                               "cpuIdle": True, "startupCpuBoost": True},
+                 "startupProbe": {"httpGet": {"path": "/up" if rails else "/health", "port": 8080},
+                                  "periodSeconds": 5, "timeoutSeconds": 3, "failureThreshold": 40}}
+    template = {"maxInstanceRequestConcurrency": 10, "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
+                "serviceAccount": f"{name}@{PROJECT}.iam.gserviceaccount.com", "containers": [container]}
+    if rails:
+        template["volumes"] = [{"name": "uploads", "gcs": {"bucket": f"{PROJECT}-{args.environment}-uploads-{NUMBER}",
+                                                          "mountOptions": ["uid=10001", "gid=10001"]}}]
+        container["volumeMounts"] = [{"name": "uploads", "mountPath": "/app/storage"}]
+    return {"ingress": "INGRESS_TRAFFIC_ALL", "invokerIamDisabled": False,
+            "labels": {"environment": environment}, "scaling": {"minInstanceCount": 0, "maxInstanceCount": 3 if rails and shared_redis else 1},
+            "template": template}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("environment", choices=TARGETS)
+    parser.add_argument("service", choices=["rails", "identity"])
+    parser.add_argument("digest")
+    parser.add_argument("--origin")
+    parser.add_argument("--secret-version", action="append", default=[])
+    args = parser.parse_args()
+    try:
+        print(json.dumps(manifest(args), indent=2))
+    except ValueError as error:
+        parser.error(str(error))

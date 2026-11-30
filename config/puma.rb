@@ -76,9 +76,7 @@ after_booted do
           Rails.application.executor.wrap do
             store = Finance::Fx::Store.new
             sync = Finance::Fx::Synchronizer.new(store: store)
-            if sync.sync == :ok
-              store.pending_history(on: Time.now.utc.to_date).each { |day| sync.sync(on: day) }
-            end
+            sync.sync_with_history
             deadline = store.health("latest")&.fetch("retry_after", nil)
             delay = (Time.iso8601(deadline) - Time.now).clamp(60, 3600) if deadline
           end

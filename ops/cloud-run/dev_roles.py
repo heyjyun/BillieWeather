@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Owner-side, Development-only provisioning. Secrets stay in process memory."""
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlsplit
+
+import psycopg
+from psycopg import sql
+from psycopg.rows import dict_row
+
+ROOT = Path(__file__).resolve().parents[2]
+HOST = "ep-old-surf-be0dnct5.c-9.us-east-2.aws.neon.tech"
+DATABASE = "billieweather_development"
+OWNER = "billie_development_owner"
+MARKER = "billieweather-development-odd-firefly-71205607"
+SERVICES = ("rails", "identity")
+
+
+def checked_url(value, user, pooled):
+    parsed = urlsplit(value)
+    params = dict(parse_qsl(parsed.query, strict_parsing=True))
+    ca = params.get("sslrootcert")
+    expected = HOST.replace(".", "-pooler.", 1) if pooled else HOST
+    if (parsed.scheme != "postgresql" or parsed.hostname != expected or parsed.port not in (None, 5432)
+            or parsed.username != user or not parsed.password or parsed.path != "/" + DATABASE
+            or parsed.fragment or params.get("sslmode") != "verify-full"
+            or set(params) - {"sslmode", "sslrootcert", "channel_binding", "connect_timeout"}
+            or ca not in {"/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "system"}):
+        raise ValueError("A connection failed its Development target checks")
+    return parsed
+
+
+def secret(service):
+    name = f"billie-dev-{service}-database-url"
+    return subprocess.check_output(["gcloud", "secrets", "versions", "access", "1", "--secret", name,
+                                    "--project", "billieweather", "--quiet"], stderr=subprocess.DEVNULL).decode().strip()
+
+
+def marker(conn, user):
+    row = conn.execute("SELECT current_database(),current_user,environment,target_id FROM billie_release.target WHERE singleton").fetchone()
+    if row != (DATABASE, user, "development", MARKER):
+        raise ValueError("Development server marker or login mismatch")
+
+
+def rails_tables():
+    tables = re.findall(r'^  create_table "([a-z0-9_]+)"', (ROOT / "db/schema.rb").read_text(), re.M)
+    if not {"users", "user_sessions", "private_storage_files", "finance_transactions"} <= set(tables):
+        raise ValueError("Unexpected Rails schema")
+    return sorted(set(tables) - {"schema_migrations", "ar_internal_metadata"})
+
+
+def grant_rails(conn, tables):
+    identifiers = sql.SQL(", ").join(sql.Identifier("public", name) for name in tables)
+    conn.execute(sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON {} TO billie_rails_runtime").format(identifiers))
+    # Rails needs nextval on sequences owned by those application tables only.
+    sequences = conn.execute("""
+        SELECT s.relname FROM pg_class s JOIN pg_depend d ON d.objid=s.oid
+        JOIN pg_class t ON t.oid=d.refobjid
+        WHERE s.relkind='S' AND s.relnamespace='public'::regnamespace AND t.relnamespace=s.relnamespace
+        AND d.classid='pg_class'::regclass AND d.refclassid=d.classid AND d.deptype IN ('a','i')
+        AND t.relname=ANY(%s)
+    """, (tables,)).fetchall()
+    for (sequence,) in sequences:
+        conn.execute(sql.SQL("GRANT USAGE ON SEQUENCE {} TO billie_rails_runtime").format(sql.Identifier("public", sequence)))
+
+
+def install_roles(conn, passwords):
+    conn.execute("SELECT pg_advisory_xact_lock(38531, 601)")
+    roles = [f"billie_{s}_runtime" for s in SERVICES]
+    existing = {row[0] for row in conn.execute("SELECT rolname FROM pg_roles WHERE rolname=ANY(%s)", (roles,))}
+    if existing and existing != set(roles):
+        raise ValueError("Partial pre-existing roles require owner review")
+    if not existing:
+        for service, role in zip(SERVICES, roles):
+            verifier = conn.pgconn.encrypt_password(passwords[service].encode(), role.encode(), b"scram-sha-256").decode()
+            conn.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}")
+                         .format(sql.Identifier(role), sql.Literal(verifier)))
+        grant_rails(conn, rails_tables())
+        conn.execute((ROOT / "ops/cloud-run/runtime-grants.sql").read_text())
+    # Verify effective privileges, including PUBLIC and role membership, before committing.
+    for role in roles:
+        unsafe = conn.execute("""
+            SELECT has_database_privilege(%s,current_database(),'CREATE')
+              OR EXISTS (SELECT FROM pg_namespace WHERE nspname IN ('public','identity','billie_release')
+                         AND has_schema_privilege(%s,oid,'CREATE'))
+              OR EXISTS (SELECT FROM pg_roles WHERE (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
+                         AND pg_has_role(%s,oid,'MEMBER'))
+              OR EXISTS (SELECT FROM pg_class WHERE relnamespace IN ('public'::regnamespace,'identity'::regnamespace,
+                         'billie_release'::regnamespace) AND pg_has_role(%s,relowner,'MEMBER'))
+              OR has_table_privilege(%s,'billie_release.target','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+              OR has_table_privilege(%s,'public.schema_migrations','INSERT,UPDATE,DELETE,TRUNCATE')
+        """, (role,) * 6).fetchone()[0]
+        if unsafe:
+            raise ValueError("Runtime role has excessive effective privileges")
+    if conn.execute("SELECT has_any_column_privilege('billie_identity_runtime','public.finance_transactions','SELECT,INSERT,UPDATE') OR has_table_privilege('billie_identity_runtime','public.users','DELETE')").fetchone()[0]:
+        raise ValueError("Identity exceeds its account boundary")
+
+
+def provision():
+    if any(v for k, v in os.environ.items() if k.startswith("PG")):
+        raise ValueError("Clear libpq environment overrides before running")
+    lines = (ROOT / ".env.local").read_text().splitlines()
+    config = dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+    direct = config["DATABASE_URL_UNPOOLED"].strip().strip('"').strip("'")
+    checked_url(direct, OWNER, False)
+    urls = {s: secret(s) for s in SERVICES}
+    passwords = {s: unquote(checked_url(urls[s], f"billie_{s}_runtime", True).password) for s in SERVICES}
+    if len(set(passwords.values())) != 2 or any(len(p) < 32 for p in passwords.values()):
+        raise ValueError("Runtime secrets must be independent")
+    ca = next(str(p) for p in map(Path, ["/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt"]) if p.is_file())
+    with psycopg.connect(direct, sslrootcert=ca, connect_timeout=8) as conn:
+        marker(conn, OWNER)
+        install_roles(conn, passwords)
+    # A retry with both roles already present verifies the original credentials without rotating them.
+    sys.path.insert(0, str(ROOT / "services/identity-api"))
+    from identity_api.schema import compatibility_problems, identity_schema_ready
+    for service in SERVICES:
+        with psycopg.connect(urls[service], sslrootcert=ca, connect_timeout=8) as conn:
+            marker(conn, f"billie_{service}_runtime")
+            if service == "identity":
+                conn.row_factory = dict_row
+                if compatibility_problems(conn) or not identity_schema_ready(conn):
+                    raise ValueError("Identity schema or account metadata grants are incomplete")
+    print("Development runtime roles and both pooled Secret Manager logins verified.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply-development", required=True, action="store_true")
+    parser.parse_args()
+    try:
+        provision()
+    except Exception as error:
+        # Driver diagnostics and subprocess output can carry credential material.
+        sys.exit(f"Development provisioning stopped ({type(error).__name__}). Check the marker, owner grants and version 1 secrets.")
