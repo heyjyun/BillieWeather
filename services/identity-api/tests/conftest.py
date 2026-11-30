@@ -76,7 +76,8 @@ def rails_full_schema(database_url: str) -> bool:
 def db(database_url: str):
     with psycopg.connect(database_url, autocommit=True) as conn:
         conn.execute("TRUNCATE public.users, public.teams, public.memberships RESTART IDENTITY CASCADE")
-        conn.execute("TRUNCATE identity.pending_registrations, identity.oauth_flows, identity.email_verifications")
+        conn.execute("TRUNCATE identity.pending_registrations, identity.oauth_flows, identity.email_verifications, "
+                     "identity.rate_limit_windows")
     database = Database(database_url, max_size=4)
     database.open()
     yield database
@@ -146,6 +147,8 @@ def make_client(settings, db, mail, pwned, clock):
         services = build_services(current, mail=mail, pwned=pwned, google_client=google_client, db=db)
         services.registrations.clock = clock
         services.google.clock = clock
+        if hasattr(services.limiter, "clock"):
+            services.limiter.clock = clock
         app = create_app(current, services)
         client = TestClient(app, client=("203.0.113.7", 50000))
         client.__enter__()

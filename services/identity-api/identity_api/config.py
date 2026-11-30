@@ -73,6 +73,10 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    # Where the per-IP/per-address windows live. postgres: identity.rate_limit_windows, shared by every
+    # instance (required in production). memory: this process only, development and tests.
+    rate_limit_store: Literal["postgres", "memory"] = "postgres"
+
     @field_validator("token_hmac_key")
     @classmethod
     def _strip(cls, value: str) -> str:
@@ -167,6 +171,8 @@ class Settings(BaseSettings):
                 problems.append("BCRYPT_COST must be at least 11 (Devise's production setting)")
             if self.email_verification_required is False:
                 problems.append("EMAIL_VERIFICATION_REQUIRED=false is refused in production")
+            if self.rate_limit_store != "postgres":
+                problems.append("RATE_LIMIT_STORE must be postgres in production (limits must hold across instances)")
         elif self.mail_delivery == "postmark" and (not self.postmark_api_token or not self.mail_from):
             # Development end-to-end testing with real email is opt-in and must be complete.
             problems.append("MAIL_DELIVERY=postmark needs POSTMARK_API_TOKEN and MAIL_FROM")

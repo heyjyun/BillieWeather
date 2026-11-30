@@ -22,7 +22,7 @@ from .errors import ApiError
 from .google import GoogleClient, GoogleFlows, callback_page
 from .mailer import Mailer, build_mailer
 from .passwords import PwnedChecker
-from .ratelimit import RateLimited, RateLimiter
+from .ratelimit import PostgresRateLimiter, RateLimited, RateLimiter
 from .registration import RegistrationInput, RegistrationService
 from .schema import compatibility_problems, identity_schema_ready
 from .validation import PASSWORD_MAX, PASSWORD_MIN
@@ -37,7 +37,7 @@ class Services:
     db: Database
     registrations: RegistrationService
     google: GoogleFlows
-    limiter: RateLimiter
+    limiter: RateLimiter | PostgresRateLimiter
     ready: bool = False
     problems: tuple[str, ...] = ()
 
@@ -52,7 +52,7 @@ def build_services(settings: Settings, *, mail: Mailer | None = None, pwned: Pwn
         settings=settings, db=db,
         registrations=RegistrationService(db, settings, mail or build_mailer(settings), pwned),
         google=GoogleFlows(db, settings, google_client, pwned),
-        limiter=RateLimiter(),
+        limiter=PostgresRateLimiter(db, settings.hmac_key) if settings.rate_limit_store == "postgres" else RateLimiter(),
     )
 
 
@@ -186,7 +186,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     @app.exception_handler(RateLimited)
     async def rate_limited(_request: Request, error: RateLimited):
-        return JSONResponse({"error": "rate_limited", "retry_after": error.retry_after}, status_code=429,
+        return JSONResponse({"error": error.error, "retry_after": error.retry_after}, status_code=error.status,
                             headers={"Retry-After": str(error.retry_after)})
 
     @app.exception_handler(RequestValidationError)
