@@ -150,17 +150,10 @@ Rails.application.routes.draw do
     # Transactions › Add & Sync: every way to bring transactions in (links to the existing tools).
     get "add", to: "add_sync#show", as: :add_sync
     get "data", to: "settings#data", as: :data_management
-    # AI Connections: an optional feature (Settings › Features & Sidebar), its own page and sidebar entry.
-    get "ai-connections", to: "ai_settings#show", as: :ai_connections
-    # Unified AI Runtime settings (docs/architecture/ai-runtime.md).
+    # BillieWeather AI settings (docs/architecture/ai-runtime.md). The website has no AI Connections:
+    # no page, switch, provider, key or endpoint routes (docs/architecture/ai-architecture-v2.md §4).
     scope "settings/ai", controller: :ai_settings, as: :ai_settings do
-      patch "features", action: :update_features, as: :features
       patch "language", action: :update_language, as: :language
-      post "connections", action: :create_connection, as: :connections
-      patch "connections/:id", action: :update_connection, as: :connection
-      delete "connections/:id", action: :destroy_connection
-      post "connections/:id/verify", action: :verify_connection, as: :verify_connection
-      post "connections/:id/revoke", action: :revoke_connection, as: :revoke_connection
       patch "preferences", action: :update_preferences, as: :preferences
       post "subscription", action: :subscribe, as: :subscribe
       post "subscription/cancel", action: :cancel_subscription, as: :cancel_subscription
@@ -246,10 +239,9 @@ Rails.application.routes.draw do
     resource :assistant_preferences, only: [:show, :update], controller: :assistant_preferences
     get "finance/fx", to: "fx#show", as: :fx
     resource :module_preferences, only: [:show, :update], controller: :module_preferences
-    # The person's AI connections (never secrets), preferences, plan and usage, for the apps' Settings.
+    # BillieWeather AI status, the person's AI settings, plan and usage, for the apps (no providers,
+    # connections or credentials), and Settings › Language › AI responses.
     get "ai", to: "ai#show", as: :ai
-    # Settings › Features & Sidebar › AI Connections and Settings › Language › AI responses, from the apps.
-    patch "ai/features", to: "ai#update_features", as: :ai_features
     patch "ai/language", to: "ai#update_language", as: :ai_language
     # Read-only copy of the person's web financial data for the app's local database.
     # One-way metadata from the app about its local databases (names, sizes, counts; never financial

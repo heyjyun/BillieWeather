@@ -1,7 +1,8 @@
 module Ai
-  # Every connection option shown under Settings → Connected AI Accounts, with whether BillieWeather
-  # may actually offer it. Support levels were checked against official documentation on 2026-11-29
-  # (docs/architecture/ai-runtime.md §2); "unavailable" entries are shown, never faked.
+  # LEGACY: the connection options of the retired website AI Connections. Kept only so legacy
+  # Ai::Connection rows still validate and Adapters::OpenaiChat knows each OpenAI-compatible API's
+  # structured-output mode. Never shown to anyone and never used for routing: public AI is
+  # BillieWeather AI only (Ai::Managed, docs/architecture/ai-architecture-v2.md).
   #
   #   availability: "available" | "experimental" | "unavailable"
   #   family:       managed | subscription | api_key | local | agent

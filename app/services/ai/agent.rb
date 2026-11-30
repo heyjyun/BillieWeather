@@ -38,6 +38,8 @@ module Ai
           tools: tools, required_tool: (@tools.initial_read_tool if step.zero?), max_output_tokens: 2500)
         result = Gateway.complete(user: @user, request: request, cancel: cancel, target: target, require_tools: true)
         usage_event_ids.concat(result.usage_event_ids)
+        # Every later round stays on the provider that answered the first one (no mid-conversation switch).
+        target ||= result.target
         target = result.target
         response = result.response
         raise Error, :invalid_result unless response.completed?

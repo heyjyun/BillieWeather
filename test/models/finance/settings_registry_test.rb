@@ -21,7 +21,7 @@ class Finance::SettingsRegistryTest < ActiveSupport::TestCase
   test "every category is translated into every supported locale" do
     locales = YAML.load_file(Rails.root.join("config/locales/locales.yml"), aliases: true).fetch("locales").keys
     assert_equal %w[en zh-CN zh-TW ja ko es], locales
-    (REGISTRY::CATEGORIES + REGISTRY::FEATURES + REGISTRY::AI_CONNECTION_GROUPS).each do |entry|
+    REGISTRY::CATEGORIES.each do |entry|
       locales.each { |locale| assert entry.label[locale].present?, "#{entry.id} #{locale}" }
     end
     locales.each { |locale| assert REGISTRY::SCHEMA.dig("title", locale).present? && REGISTRY::SCHEMA.dig("tagline", locale).present?, locale }
@@ -41,15 +41,15 @@ class Finance::SettingsRegistryTest < ActiveSupport::TestCase
     end
   end
 
-  test "language is its own tab and AI Connections is a feature, not a tab" do
+  test "language is its own tab and the website has no AI Connections anywhere" do
     refute_includes REGISTRY.sections_for("appearance").map(&:id), "interface_language"
     refute_includes REGISTRY::CATEGORY_IDS, "ai_connections"
     refute REGISTRY::SECTIONS.any? { |section| section.id.start_with?("ai_accounts", "ai_preferences", "ai_usage") }
-    feature = REGISTRY.feature("ai_connections")
-    expected = CASES.dig("optional_features", "ai_connections")
-    assert_equal expected.fetch("default_enabled"), feature.default_enabled
-    assert_equal expected.fetch("never_disables"), feature.never_disables
-    assert_equal expected.dig("destination", "web"), feature.route
+    web = REGISTRY::CATEGORY_IDS.flat_map { |category| REGISTRY.sections_for(category).map(&:id) }
+    refute_includes web, "optional_features"
+    refute REGISTRY.respond_to?(:feature), "the website reads no optional features"
+    %w[optional_features ai_connection_groups].each { |key| refute REGISTRY::SCHEMA.key?(key), key }
+    refute_match(/AI Connections|ai_connections/, File.read(REGISTRY::PATH), "the shared registry every public surface bundles never names it")
   end
 
   test "scopes keep device settings on the device" do
@@ -60,13 +60,6 @@ class Finance::SettingsRegistryTest < ActiveSupport::TestCase
     CASES.fetch("legacy").each do |anchor, target|
       target.nil? ? assert_nil(REGISTRY.legacy_target(anchor)) : assert_equal(target, REGISTRY.legacy_target(anchor), anchor)
     end
-    REGISTRY::LEGACY_ANCHORS.each_value do |target|
-      assert(target.key?("feature") ? REGISTRY.feature(target["feature"]) : REGISTRY::CATEGORY_IDS.include?(target["category"]))
-    end
-  end
-
-  test "AI connection groups cover every provider family" do
-    CASES.fetch("ai_groups").each { |family, group| assert_equal group, REGISTRY.ai_group_for(family), family }
-    Ai::ProviderCatalog::ALL.each { |definition| assert REGISTRY.ai_group_for(definition.family), definition.key }
+    REGISTRY::LEGACY_ANCHORS.each_value { |target| assert_includes REGISTRY::CATEGORY_IDS, target.fetch("category") }
   end
 end

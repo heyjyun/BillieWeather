@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  aiConnectionGroupFor, DEFAULT_SETTINGS_CATEGORY, legacyTarget, localized, optionalFeature, sectionDefinition, sectionsFor, SETTINGS_CATEGORIES,
+  DEFAULT_SETTINGS_CATEGORY, legacyTarget, localized, sectionDefinition, sectionsFor, SETTINGS_CATEGORIES,
   SETTINGS_SECTION_DEFINITIONS, SETTINGS_TAGLINE, SETTINGS_TITLE, settingsCategory, type SettingsCategoryId, type Surface,
 } from "@billie/shared-types";
 import { LOCALES } from "../src/i18n";
@@ -15,10 +15,8 @@ const CASES = JSON.parse(readFileSync(join(__dirname, "../../../packages/shared-
   tagline: Record<string, string>;
   default_category: SettingsCategoryId;
   sections: Record<Surface, Record<SettingsCategoryId, string[]>>;
-  optional_features: { ai_connections: { default_enabled: boolean; never_disables: string[]; destination: Record<Surface, string> } };
   scopes: Record<string, string>;
   legacy: Record<string, unknown>;
-  ai_groups: Record<string, string>;
 };
 
 describe("settings registry", () => {
@@ -36,12 +34,7 @@ describe("settings registry", () => {
 
   it("translates every tab into every app language", () => {
     for (const category of SETTINGS_CATEGORIES) for (const locale of LOCALES) expect(category.label[locale], `${category.id} ${locale}`).toBeTruthy();
-    const feature = optionalFeature("ai_connections");
-    for (const locale of LOCALES) {
-      expect(feature.label[locale]).toBeTruthy();
-      expect(feature.description[locale]).toBeTruthy();
-      expect(SETTINGS_TITLE[locale]).toBeTruthy();
-    }
+    for (const locale of LOCALES) expect(SETTINGS_TITLE[locale]).toBeTruthy();
   });
 
   it("places each section in the expected tab on each surface", () => {
@@ -57,10 +50,13 @@ describe("settings registry", () => {
   it("keeps Language out of Appearance and AI Connections out of the tabs", () => {
     expect(sectionsFor("appearance", "app")).not.toContain("interface_language");
     expect(SETTINGS_CATEGORIES.map((category) => category.id)).not.toContain("ai_connections");
-    const feature = optionalFeature("ai_connections");
-    expect(feature.defaultEnabled).toBe(CASES.optional_features.ai_connections.default_enabled);
-    expect(feature.neverDisables).toEqual(CASES.optional_features.ai_connections.never_disables);
-    expect(feature.sidebar.destination).toEqual(CASES.optional_features.ai_connections.destination);
+  });
+
+  it("holds no AI Connections on any surface: no optional features, no connection groups, no section", async () => {
+    const shared = await import("@billie/shared-types");
+    for (const name of ["optionalFeature", "OPTIONAL_FEATURES", "AI_CONNECTION_GROUPS", "aiConnectionGroupFor"]) expect(name in shared, name).toBe(false);
+    const raw = readFileSync(join(__dirname, "../../../packages/shared-types/schema/settings-registry.json"), "utf8");
+    expect(raw).not.toMatch(/AI Connections|ai_connections|optional_features|ai_connection_groups/);
   });
 
   it("scopes device settings to the device", () => {
@@ -72,7 +68,4 @@ describe("settings registry", () => {
     expect(legacyTarget("#settings-currency")).toEqual({ category: "transactions" });
   });
 
-  it("groups AI providers by family", () => {
-    for (const [family, group] of Object.entries(CASES.ai_groups)) expect(aiConnectionGroupFor(family)).toBe(group);
-  });
 });

@@ -1,21 +1,6 @@
 ja:
   billie:
     ai:
-      connections:
-        official_intro: "AI 接続のオン・オフにかかわらず使えます。"
-        official_on: "プラン、使用量、上限、各タスクが使うプロバイダーは AI 接続のページにあります。"
-        own_routes_paused: "一部のタスクがご自身の接続を使うよう設定されていますが、接続はオフです。AI 接続をオンにするか、ここで BillieWeather AI を選ぶまで、それらのタスクは停止します。"
-        page_intro: "ご自身の AI アカウント、ローカルモデルとエージェント、それらの間でのリクエストの振り分け、そして費用。任意の機能です。BillieWeather AI と AI インサイトはこれがなくても使えます。"
-        turned_on: "AI 接続をオンにしました。サイドバーに表示されます。"
-        turned_off: "AI 接続をオフにしました。接続とキーは保持され、再びオンにすると元に戻ります。"
-        stale: "AI 接続は別のデバイスで変更されました。現在の設定を表示しています。変更したい場合はもう一度お試しください。"
-        invalid: "この変更は保存できませんでした。"
-        disabled: "AI 接続はオフです。ご自身の AI 接続を管理するには「機能とサイドバー」でオンにしてください。"
-        help_on: "オン：ご自身の接続を、選んだ場所で使えます。オフにしても接続とキーはすべて保持されます。"
-        help_off: "オフ：ご自身の接続とキーは保持されますが使われません。それらを使うよう設定したタスクは、オンに戻すまで停止します。BillieWeather AI に設定したタスクと AI インサイトはそのまま動作します。"
-        cli_note: "Claude Code や Codex CLI などのコマンドラインエージェントはまだ接続できません。ChatGPT、Claude、Codex のプランでのサインインはほかのアプリでは使えません。代わりに「クラウド API プロバイダー」の対応する API をお使いください。"
-        local_note: "ローカルモデルには BillieWeather を実行しているコンピューターから接続します。接続できるのはローカル環境だけで、ホストされたウェブサイトでは接続できません。"
-        privacy_link: "AI のデータアクセスとエージェントの権限は「プライバシーと権限」にあります。"
       errors:
         not_configured: この機能に使う AI プロバイダーが設定されていません。
         unsupported: この AI プロバイダーはその機能に対応していません。
@@ -33,32 +18,9 @@ ja:
         invalid_endpoint: このアドレスは使用できません。公開エンドポイントには HTTPS が必要です。ローカルアドレスは BillieWeather をご自分のコンピューターで実行している場合にのみ使用できます。
         failed: AI リクエストに失敗しました。
         billing_unavailable: BillieWeather AI のプランはまだ販売されていません。料金は請求されていません。
-      availability:
-        available: 利用可能
-        experimental: 試験的
-        unavailable: 利用不可
       status:
         ready: 準備完了
         not_configured: このサーバーでは未設定
-      reasons:
-        chatgpt: OpenAI は承認済みのアプリにのみ ChatGPT プランへのリクエスト請求を許可しており、BillieWeather は承認されていません。ChatGPT のパスワードを求めることはありません。
-        claude: Anthropic は、他のアプリが Claude.ai アカウントでサインインしたり、Claude プランの認証情報を使用したりすることを許可していません。
-        codex: Codex は ChatGPT サインイン経由でのみ接続できますが、BillieWeather はその承認を受けていません。
-        openclaw: OpenAI 互換エンドポイントを有効にしたご自身の OpenClaw Gateway。このコンピューターまたはプライベートネットワーク内でのみ使用できます。
-      families:
-        subscription: AI サブスクリプション
-        api_key: ご自身の API キー
-        local: コンピューター上で実行
-        agent: エージェント Gateway
-      connection_status:
-        unverified: 未テスト
-        active: 接続済み
-        error: 問題あり
-        revoked: 取り消し済み
-      features:
-        structured_output: 構造化された回答
-        tool_calls: ツール
-        streaming: ストリーミング
       tasks:
         chat: Billie に質問
         insights: 分析と税務準備
@@ -105,9 +67,10 @@ ja:
         stale: "データが更新されました。Billie に新しいプレビューを依頼してください。"
         source: "一致する取引を表示"
         consent: "このリクエストのために、この会話と関連する財務ツールの結果を %{service} に共有することに同意します。"
-        manage_connection: "接続を管理"
-        agent_target: "ゲートウェイのエージェント"
       settings:
+        saved: 保存しました。
+        managed_intro: "AI インサイト、Billie に質問、確定申告の準備、AI で分類を動かします。設定は不要です。"
+        privacy_managed: "AI 機能は BillieWeather AI を使います。BillieWeather が自社の AI プロバイダーで運用しており、AI アカウントやキーは不要です。AI の回答には処理したプロバイダーが表示されます。"
         scheduled_review: "家計レビュー"
         review_daily: "毎日"
         review_weekly: "毎週"
@@ -115,52 +78,15 @@ ja:
         inbox: "財務受信箱"
         agent_read_only: "Ask Billie を読み取り専用にする"
         routing_disabled: "無効"
-        accounts_title: 接続済みの AI アカウント
-        accounts_subtitle: お持ちの AI サブスクリプションや API プロバイダーを接続するか、BillieWeather のマネージド AI サービスを利用できます。
-        optional_notice: AI の利用は任意です。BillieWeather のすべての機能は AI アカウントなしで使えます。
         managed_body: BillieWeather のプレミアム AI。AI アカウントは不要です。
         current_plan: "プラン：%{plan}"
-        view_plans: プランと利用状況
-        use_instead: "代わりに %{name} を使用してください。"
-        local_hosted_unavailable: ローカル AI は BillieWeather をご自分のコンピューターで実行している場合にのみ使用できます。
-        connect: 接続
         label: 名前
-        base_url: エンドポイントのアドレス
         model: モデル
-        gateway_token: Gateway トークン
-        api_key: API キー
-        secret_help: 暗号化して保存され、再表示されることはありません。保存済みのキーをそのまま使う場合は空欄のままにしてください。
-        optional_key: API キー（任意）
-        consent: このプロバイダーで AI 機能を使うとき、BillieWeather が下記の最小限のデータを %{name} に送信することに同意します。
-        consent_missing: データ共有はまだ承認されていません
-        models_found:
-          one: "%{count} 件のモデルが見つかりました"
-          other: "%{count} 件のモデルが見つかりました"
-        test: テスト
-        revoke: 取り消す
-        remove: 削除
         save: 保存
-        too_many: AI 接続の上限数に達しました。
         unavailable: この AI プロバイダーには接続できません。
-        connected: "%{name} を接続しました。"
-        verified: "%{name} は正常に動作しています。"
-        verify_failed: "%{name} に接続できませんでした：%{reason}"
-        revoked: "%{name} を取り消し、保存済みのキーを削除しました。"
-        removed: AI 接続を削除しました。
         invalid_number: 有効な数値を入力してください。
         plan_unavailable: このプランは利用できません。
         subscription_canceled: プランは現在の期間の終了時に終了します。
-        preferences_title: AI プロバイダーの設定
-        no_silent_switch: BillieWeather はここで選んだプロバイダーだけを使用します。そのプロバイダーを代替として追加しない限り、別のプロバイダーや BillieWeather の有料プランに切り替えることはありません。
-        default_provider: 既定の AI プロバイダー
-        default_model: 既定のモデル
-        model_placeholder: プロバイダーのモデル
-        task_overrides: タスクごとのプロバイダー
-        use_default: 既定を使用
-        fallbacks: 代替プロバイダー
-        fallbacks_help: 選択したプロバイダーに接続できない場合やクレジットが切れた場合にのみ、この順序で使用されます。ここでプロバイダーを選択すると、そのプロバイダーへのデータ送信を許可したことになります。
-        may_cost: プランの利用枠を消費する場合があります
-        automatic: これらのプロバイダーから自動で選択（ローカルモデルを優先）
         token_limit: 1 か月あたりの AI トークン上限
         spend_limit: 1 か月あたりの AI 推定利用額の上限（USD）
         usage_title: AI の利用状況と請求
@@ -183,11 +109,7 @@ ja:
         col_cost: 推定費用
         privacy_title: AI の許可とプライバシー
         privacy_minimized: AI 機能は、合計額や整理済みの加盟店名など、各タスクに必要な情報だけを送信します。口座番号、残高、ファイル名は送信されず、パスワードのように見えるものはブロックされます。
-        privacy_credentials: AI キーはあなたのアカウント専用です。暗号化して保存され、再表示や共有はされず、いつでも取り消せます。
-        privacy_local: ローカル専用モードでは、お使いのコンピューター上で動作するモデルだけを使用します。クラウド AI には何も送信されません。
         allow_managed: BillieWeather AI を許可
-        allow_cloud: クラウド AI プロバイダーを許可
-        local_only: ローカル専用。自分のコンピューター上で動作する AI だけを使用します。
         capabilities_title: エージェントの機能
         capabilities_body: AI エージェントは BillieWeather 独自のツールを使い、記録を直接変更することはありません。合計は AI ではなく BillieWeather が計算します。変更はまずプレビューとして表示され、あなたの確認が必要です。変更は元に戻すことができ、操作ログに記録されます。
         automation_link: 自動化の設定

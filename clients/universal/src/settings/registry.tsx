@@ -38,9 +38,6 @@ export interface SectionRenderer {
 /** How the app renders each section id of the shared registry (surface "app"). */
 export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
   feature_library: { render: (props) => <FeatureLibrarySection {...props} /> },
-  // Retired: AI Connections is no longer an account-wide optional feature (ai-architecture-v2.md §2). Public
-  // builds show nothing for it; the Mac Dev App adds its own device-local switch (DEVELOPER_SECTION).
-  optional_features: { render: () => null },
   official_ai: { render: () => <OfficialAiSection /> },
   sidebar: { render: (props) => <SidebarCustomizationSection {...props} /> },
   automation: { needsShell: true, render: (props) => <AutomationSection {...props} /> },
@@ -61,7 +58,7 @@ export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
 };
 
 /** Section ids the app still renders (as nothing) while the shared registry lists them. */
-export const RETIRED_SECTIONS: readonly string[] = ["optional_features"];
+export const RETIRED_SECTIONS: readonly string[] = [];
 
 /** BillieWeather Mac Dev App only, not in the shared registry: shown at the end of Features & Sidebar. */
 export const DEVELOPER_SECTION = { id: "developer_ai", category: "features" as SettingsCategoryId, render: (props: SectionProps) => <DeveloperAiSettings {...props} /> };

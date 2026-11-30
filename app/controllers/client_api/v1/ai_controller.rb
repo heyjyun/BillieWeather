@@ -1,9 +1,9 @@
 module ClientApi
   module V1
-    # AI status for the apps' Settings and AI Connections page: the same data as the website's AI
-    # sections. Never returns a credential; connections are managed on the website. The apps may change
-    # two account settings here: the AI Connections switch (with the revision they last saw) and the AI
-    # response language.
+    # BillieWeather AI for the apps: whether Ask Billie can answer (and who processes it), the plan, the
+    # person's AI settings and usage, and the AI response language. Never a credential, a provider
+    # catalog or a person's own connections: public apps have no AI Connections
+    # (docs/architecture/ai-architecture-v2.md §2–§4).
     class AiController < BaseController
       before_action :authenticate_client!
 
@@ -16,33 +16,19 @@ module ClientApi
         target = Ai::Router.first_allowed(current_user, Ai::Tasks::AGENT, tools: true)
         render json: {
           conversation: (target && {provider: target.name, route_key: Finance::AskBillie.routing_key(target)}),
-          managed: {name: Ai::ProviderCatalog.fetch("billieweather").name, configured: view.managed_available?, plan: view.plan.key,
+          managed: {name: view.name, configured: view.managed_available?, plan: view.plan.key,
                     plan_name: view.plan.name, renewal: view.subscription.renewal_state, usage: view.managed_usage.except(:since),
                     billing_enabled: view.billing.charges_enabled?},
-          providers: Ai::ProviderCatalog::ALL.map do |definition|
-            {key: definition.key, name: definition.name, family: definition.family, availability: definition.availability,
-             connectable: definition.connectable?, capabilities: definition.capability_list, alternative: definition.alternative}.compact
-          end,
-          connections: view.connections.map(&:as_public_json),
-          preferences: {default_target: preference.target_for("default"), task_overrides: preference.task_overrides, fallbacks: preference.fallback_targets.map(&:to_s),
-                        managed_ai_enabled: preference.managed_ai_enabled, local_only: preference.local_only, agent_read_only: preference.agent_read_only, allow_cloud: preference.allow_cloud,
-                        automatic_selection: preference.automatic_selection, monthly_token_limit: preference.monthly_token_limit,
-                        monthly_spend_limit_micros: preference.monthly_spend_limit_micros, response_locale: preference.response_locale},
-          features: {ai_connections: Ai::FeatureState.as_json(preference)},
+          # Always empty. App builds from before 2026-11-30 require both lists to read this response.
+          providers: [],
+          connections: [],
+          preferences: {managed_ai_enabled: preference.managed_ai_allowed?, agent_read_only: preference.agent_read_only,
+                        monthly_token_limit: preference.monthly_token_limit, monthly_spend_limit_micros: preference.monthly_spend_limit_micros,
+                        response_locale: preference.response_locale,
+                        # Retired switches, reported as "off" for those app builds.
+                        local_only: false, allow_cloud: true},
           usage: view.month_usage
         }
-      end
-
-      # {enabled: true|false, expected_revision: n}. A stale revision answers 409 with the current state.
-      def update_features
-        enabled = params[:enabled]
-        return render json: {error: "invalid"}, status: :unprocessable_entity unless [true, false].include?(enabled)
-        expected = params[:expected_revision]
-        return render json: {error: "invalid"}, status: :unprocessable_entity unless expected.is_a?(Integer) && expected >= 0
-        preference = Ai::Preference.set_custom_connections!(user: current_user, enabled: enabled, expected_revision: expected)
-        render json: {feature: Ai::FeatureState.as_json(preference)}
-      rescue Ai::Preference::StaleSwitch => error
-        render json: {error: "stale", feature: Ai::FeatureState.as_json(error.preference)}, status: :conflict
       end
 
       # {response_locale: "ja" | null}. null follows the interface language.

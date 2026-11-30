@@ -10,7 +10,7 @@
   "default_category": "features",
   "sections": {
     "web": {
-      "features": ["feature_library", "optional_features", "official_ai", "sidebar", "automation", "module_settings"],
+      "features": ["feature_library", "official_ai", "sidebar", "automation", "module_settings"],
       "transactions": ["rules", "currency"],
       "appearance": ["appearance"],
       "account": ["profile", "region", "community", "password", "sessions"],
@@ -19,7 +19,7 @@
       "language": ["interface_language", "ai_language", "report_language"]
     },
     "app": {
-      "features": ["feature_library", "optional_features", "official_ai", "sidebar", "automation", "module_settings"],
+      "features": ["feature_library", "official_ai", "sidebar", "automation", "module_settings"],
       "transactions": ["rules", "currency"],
       "appearance": ["appearance"],
       "account": ["profile", "sessions"],
@@ -29,11 +29,10 @@
     }
   },
   "never_in_category": { "language": "appearance", "ai_connections": "any" },
-  "optional_features": { "ai_connections": { "default_enabled": false, "never_disables": ["ai_assistant"], "destination": { "web": "finance_ai_connections", "app": "ai-connections" } } },
   "scopes": { "appearance": "device", "sync_backup": "device", "interface_language": "account", "ai_language": "account", "currency": "account", "rules": "ledger", "sessions": "session" },
   "legacy": {
     "settings-currency": { "category": "transactions" },
-    "settings-ai-accounts": { "feature": "ai_connections" },
+    "settings-ai-accounts": { "category": "features" },
     "settings-ai-privacy": { "category": "privacy" },
     "settings-appearance": { "category": "appearance" },
     "settings-language": { "category": "language" },
@@ -41,6 +40,5 @@
     "settings-privacy": { "category": "privacy" },
     "settings-profile": { "category": "account" },
     "not-a-settings-anchor": null
-  },
-  "ai_groups": { "managed": "official", "subscription": "local_agents", "agent": "local_agents", "local": "local_models", "api_key": "cloud_api" }
+  }
 }

@@ -1,9 +1,10 @@
 module Ai
-  # The single entry point for every AI request in BillieWeather. Routes by the person's
-  # preferences (Router), enforces permissions, limits and entitlements (Policy), refuses
+  # The single entry point for every AI request in BillieWeather. Routes to BillieWeather AI's managed
+  # providers (Router, Ai::Managed), enforces permissions, limits and entitlements (Policy), refuses
   # credential-like or account-number-like content (Finance::ProviderPrivacy), runs the adapter,
-  # and records every attempt (UsageMeter). Approved fallbacks are tried only after a transient
-  # failure (unavailable, timeout, rate limit, quota).
+  # and records every attempt (UsageMeter). The next provider in the internal fallback order is tried
+  # only when one is refused before sending or fails transiently (unavailable, timeout, rate limit,
+  # quota) before any output.
   module Gateway
     Result = Data.define(:response, :target, :usage_event_ids) do
       def text = response.text
@@ -26,7 +27,7 @@ module Ai
           raise Error, :unsupported if (require_tools || request.tools.present?) && !definition.tools
           raise Error, :unsupported if request.schema && !definition.structured
           raise Error, :unsupported if on_delta && !definition.streaming
-          effort = target.managed? ? (request.reasoning_effort.presence || Managed.reasoning_effort.presence) : request.reasoning_effort
+          effort = (target.processor == "openai") ? (request.reasoning_effort.presence || Managed.reasoning_effort.presence) : nil
           routed = request.with(model: target.model, reasoning_effort: effort)
           adapter = target.adapter
           reservation = UsageMeter.reserve!(user: user, target: target, request: routed, adapter: adapter, stream: !!on_delta)

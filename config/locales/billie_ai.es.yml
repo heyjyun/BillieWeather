@@ -1,21 +1,6 @@
 es:
   billie:
     ai:
-      connections:
-        official_intro: "Funciona tanto si Conexiones de IA está activado como si no."
-        official_on: "El plan, el uso, los límites y el proveedor de cada tarea están en la página Conexiones de IA."
-        own_routes_paused: "Algunas tareas usan tus propias conexiones, que están desactivadas. Se detienen hasta que actives Conexiones de IA o elijas aquí BillieWeather AI."
-        page_intro: "Tus propias cuentas de IA, modelos y agentes locales, cómo se reparten las solicitudes entre ellos y lo que cuestan. Es opcional: BillieWeather AI y AI Insight funcionan sin ellas."
-        turned_on: "Conexiones de IA está activado. Ya aparece en tu barra lateral."
-        turned_off: "Conexiones de IA está desactivado. Tus conexiones y claves se conservan y volverán cuando lo actives de nuevo."
-        stale: "Conexiones de IA se cambió en otro dispositivo. Se muestra el ajuste actual; inténtalo de nuevo si aún quieres cambiarlo."
-        invalid: "No se pudo guardar ese cambio."
-        disabled: "Conexiones de IA está desactivado. Actívalo en Funciones y barra lateral para gestionar tus propias conexiones de IA."
-        help_on: "Activado: tus conexiones se usan donde las elegiste. Al desactivarlo se conservan todas las conexiones y claves."
-        help_off: "Desactivado: tus conexiones y claves se conservan pero no se usan. Las tareas configuradas con ellas se detienen hasta que lo actives; las tareas con BillieWeather AI y AI Insight siguen funcionando."
-        cli_note: "Todavía no se pueden conectar agentes de línea de comandos como Claude Code o Codex CLI, y los inicios de sesión con planes de ChatGPT, Claude o Codex no están permitidos en otras apps. Usa en su lugar la API correspondiente en Proveedores de API en la nube."
-        local_note: "Los modelos locales se alcanzan desde el ordenador que ejecuta BillieWeather. Solo pueden conectarse en una instalación local, no en el sitio web alojado."
-        privacy_link: "El acceso de la IA a los datos y los permisos de los agentes están en Privacidad y permisos."
       errors:
         not_configured: No hay ningún proveedor de IA configurado para esto.
         unsupported: Este proveedor de IA no admite esa función.
@@ -33,32 +18,9 @@ es:
         invalid_endpoint: "Esta dirección no se puede usar. Los endpoints públicos necesitan HTTPS; las direcciones locales solo funcionan cuando BillieWeather se ejecuta en tu propio ordenador."
         failed: La solicitud de IA falló.
         billing_unavailable: Los planes de BillieWeather AI aún no están a la venta. No se cobró nada.
-      availability:
-        available: Disponible
-        experimental: Experimental
-        unavailable: No disponible
       status:
         ready: Listo
         not_configured: No configurado en este servidor
-      reasons:
-        chatgpt: OpenAI solo permite que las apps aprobadas cobren solicitudes a un plan de ChatGPT, y BillieWeather no está aprobada. Nunca se te pide la contraseña de ChatGPT.
-        claude: Anthropic no permite que otras apps inicien sesión con una cuenta de Claude.ai ni usen las credenciales de un plan de Claude.
-        codex: Codex solo se puede conectar mediante el inicio de sesión de ChatGPT, para el que BillieWeather no está aprobada.
-        openclaw: Tu propio OpenClaw Gateway con su endpoint compatible con OpenAI activado, solo en este ordenador o en tu red privada.
-      families:
-        subscription: Suscripción de IA
-        api_key: Tu propia clave de API
-        local: Se ejecuta en tu ordenador
-        agent: Gateway de agentes
-      connection_status:
-        unverified: Sin probar
-        active: Conectado
-        error: Problema
-        revoked: Revocado
-      features:
-        structured_output: respuestas estructuradas
-        tool_calls: herramientas
-        streaming: streaming
       tasks:
         chat: Pregunta a Billie
         insights: Análisis y preparación de impuestos
@@ -105,9 +67,10 @@ es:
         stale: "Tus datos han cambiado. Pide a Billie una nueva vista previa."
         source: "Ver movimientos coincidentes"
         consent: "Acepto compartir esta conversación y los resultados pertinentes de las herramientas financieras con %{service} para esta solicitud."
-        manage_connection: "Gestionar conexión"
-        agent_target: "Agente del gateway"
       settings:
+        saved: Guardado.
+        managed_intro: "Impulsa Análisis con IA, Pregunta a Billie, la preparación de impuestos y Categorizar con IA. No hay nada que configurar."
+        privacy_managed: "Las funciones de IA usan BillieWeather AI, que BillieWeather gestiona con sus propios proveedores de IA. Nunca necesitas una cuenta ni una clave de IA, y las respuestas indican el proveedor que las procesó."
         scheduled_review: "Revisión financiera"
         review_daily: "Diaria"
         review_weekly: "Semanal"
@@ -115,52 +78,15 @@ es:
         inbox: "Bandeja financiera"
         agent_read_only: "Limitar Ask Billie a herramientas de solo lectura"
         routing_disabled: "Desactivado"
-        accounts_title: Cuentas de IA conectadas
-        accounts_subtitle: Conecta tus suscripciones de IA existentes o proveedores de API, o usa el servicio de IA gestionado de BillieWeather.
-        optional_notice: La IA es opcional. Todo en BillieWeather funciona sin una cuenta de IA.
         managed_body: IA premium de BillieWeather. No necesitas una cuenta de IA.
         current_plan: "Plan: %{plan}"
-        view_plans: Planes y uso
-        use_instead: "Usa %{name} en su lugar."
-        local_hosted_unavailable: La IA local solo se puede usar cuando BillieWeather se ejecuta en tu propio ordenador.
-        connect: Conectar
         label: Nombre
-        base_url: Dirección del endpoint
         model: Modelo
-        gateway_token: Token del Gateway
-        api_key: Clave de API
-        secret_help: Se guarda cifrada y nunca se vuelve a mostrar. Déjala en blanco para conservar la clave guardada.
-        optional_key: Clave de API (opcional)
-        consent: Acepto que BillieWeather envíe a %{name} los datos mínimos descritos abajo cuando use funciones de IA con este proveedor.
-        consent_missing: El intercambio de datos aún no está aprobado
-        models_found:
-          one: "Se encontró %{count} modelo"
-          other: "Se encontraron %{count} modelos"
-        test: Probar
-        revoke: Revocar
-        remove: Quitar
         save: Guardar
-        too_many: Alcanzaste el número máximo de conexiones de IA.
         unavailable: No se puede conectar este proveedor de IA.
-        connected: "Se conectó %{name}."
-        verified: "%{name} funciona."
-        verify_failed: "No se pudo contactar con %{name}: %{reason}"
-        revoked: "Se revocó %{name} y se eliminó su clave guardada."
-        removed: Se quitó la conexión de IA.
         invalid_number: Introduce un número válido.
         plan_unavailable: Este plan no está disponible.
         subscription_canceled: Tu plan terminará al final del periodo actual.
-        preferences_title: Preferencias de proveedor de IA
-        no_silent_switch: BillieWeather solo usa los proveedores que elijas aquí. Nunca te cambia a otro proveedor ni a un plan de pago de BillieWeather, salvo que añadas ese proveedor como alternativo.
-        default_provider: Proveedor de IA predeterminado
-        default_model: Modelo predeterminado
-        model_placeholder: El modelo del proveedor
-        task_overrides: Proveedor para cada tarea
-        use_default: Usar el predeterminado
-        fallbacks: Proveedores alternativos
-        fallbacks_help: Se usan en este orden solo cuando el proveedor elegido no está disponible o no tiene crédito. Seleccionar un proveedor aquí permite que tus datos se le envíen.
-        may_cost: puede consumir la asignación de tu plan
-        automatic: Elegir automáticamente entre estos proveedores, primero los modelos locales
         token_limit: Máximo de tokens de IA al mes
         spend_limit: Gasto estimado máximo en IA al mes (USD)
         usage_title: Uso y facturación de IA
@@ -183,11 +109,7 @@ es:
         col_cost: Costo est.
         privacy_title: Permisos y privacidad de IA
         privacy_minimized: Las funciones de IA envían solo lo que necesita cada tarea, como totales o nombres de comercios depurados. Nunca se envían números de cuenta, saldos ni nombres de archivo, y se bloquea todo lo que parezca una contraseña.
-        privacy_credentials: Tus claves de IA pertenecen solo a tu cuenta. Se guardan cifradas, nunca se vuelven a mostrar ni se comparten, y puedes revocarlas en cualquier momento.
-        privacy_local: El modo solo local permite únicamente modelos que se ejecutan en tu ordenador. No se envía nada a la IA en la nube.
         allow_managed: Permitir BillieWeather AI
-        allow_cloud: Permitir proveedores de IA en la nube
-        local_only: Solo local. Usar únicamente IA que se ejecute en mi ordenador.
         capabilities_title: Capacidades de los agentes
         capabilities_body: Los agentes de IA usan las propias herramientas de BillieWeather y nunca cambian tus registros directamente. Los totales los calcula BillieWeather, no la IA. Los cambios se te muestran primero como vista previa y necesitan tu confirmación; se pueden deshacer y quedan en el registro de operaciones.
         automation_link: Preferencias de automatización

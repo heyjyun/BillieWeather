@@ -156,5 +156,5 @@ export interface Period {
 
 // The Feature Library catalog and preference rules (see ./modules.ts).
 export * from "./modules";
-// The Settings Center registry: seven tabs, section placement, optional features (see ./settings.ts).
+// The Settings Center registry: seven tabs and section placement (see ./settings.ts).
 export * from "./settings";

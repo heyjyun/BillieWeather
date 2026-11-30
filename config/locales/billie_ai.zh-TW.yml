@@ -1,21 +1,6 @@
 zh-TW:
   billie:
     ai:
-      connections:
-        official_intro: "無論是否開啟 AI 連線都可以使用。"
-        official_on: "方案、用量、限額以及每項工作使用的供應商位於 AI 連線頁面。"
-        own_routes_paused: "部分工作設定為使用你自己的連線，而這些連線已關閉。在你開啟 AI 連線或在此選擇 BillieWeather AI 之前，這些工作會暫停。"
-        page_intro: "你自己的 AI 帳戶、本機模型與代理，請求如何在它們之間路由，以及相關費用。此功能為選用：BillieWeather AI 與 AI 洞察不需要它也能使用。"
-        turned_on: "AI 連線已開啟，並已顯示在側邊欄中。"
-        turned_off: "AI 連線已關閉。你的連線與金鑰都已保留，重新開啟後即可恢復。"
-        stale: "AI 連線已在另一台裝置上變更。此處顯示的是目前設定；如仍要變更，請再試一次。"
-        invalid: "無法儲存此變更。"
-        disabled: "AI 連線已關閉。請在「功能庫與側邊欄」中開啟，以管理你自己的 AI 連線。"
-        help_on: "開啟：你自己的連線可在你選擇的地方使用。關閉後，所有連線與金鑰都會保留。"
-        help_off: "關閉：你自己的連線與金鑰會保留，但不會被使用。設定為使用它們的工作會暫停，直到你重新開啟；設定為 BillieWeather AI 的工作與 AI 洞察照常運作。"
-        cli_note: "目前尚不支援連接 Claude Code、Codex CLI 等命令列代理；ChatGPT、Claude 與 Codex 的方案登入也不允許其他應用程式使用。請改用「雲端 API 供應商」中對應的 API。"
-        local_note: "本機模型由執行 BillieWeather 的電腦存取，只能在本機安裝中連接，託管網站上無法連接。"
-        privacy_link: "AI 資料存取與代理權限位於「隱私與權限」中。"
       errors:
         not_configured: 尚未為此設定 AI 供應商。
         unsupported: 此 AI 供應商不支援該功能。
@@ -33,32 +18,9 @@ zh-TW:
         invalid_endpoint: 此位址無法使用。公開端點需要 HTTPS；本機位址僅在 BillieWeather 於你自己的電腦上執行時可用。
         failed: AI 請求失敗。
         billing_unavailable: BillieWeather AI 方案尚未開賣。未產生任何費用。
-      availability:
-        available: 可用
-        experimental: 實驗性
-        unavailable: 不可用
       status:
         ready: 就緒
         not_configured: 此伺服器尚未設定
-      reasons:
-        chatgpt: OpenAI 僅允許經核准的應用程式將請求計入 ChatGPT 方案，而 BillieWeather 未獲核准。我們絕不會要求你的 ChatGPT 密碼。
-        claude: Anthropic 不允許其他應用程式使用 Claude.ai 帳戶登入或使用 Claude 方案憑證。
-        codex: Codex 只能透過 ChatGPT 登入連線，而 BillieWeather 未獲此核准。
-        openclaw: 你自己的 OpenClaw Gateway，需開啟其 OpenAI 相容端點，且僅限在這台電腦或你的私人網路上使用。
-      families:
-        subscription: AI 訂閱
-        api_key: 你自己的 API 金鑰
-        local: 在你的電腦上執行
-        agent: 代理程式 Gateway
-      connection_status:
-        unverified: 未測試
-        active: 已連線
-        error: 有問題
-        revoked: 已撤銷
-      features:
-        structured_output: 結構化回答
-        tool_calls: 工具
-        streaming: 串流輸出
       tasks:
         chat: 問問 Billie
         insights: 分析與報稅準備
@@ -105,9 +67,10 @@ zh-TW:
         stale: "記錄已變更。請讓 Billie 重新產生預覽。"
         source: "查看相符的交易"
         consent: "我同意為本次請求向 %{service} 分享此對話和相關財務工具的結果。"
-        manage_connection: "管理連線"
-        agent_target: "閘道代理程式"
       settings:
+        saved: 已儲存。
+        managed_intro: "為 AI 洞察、問 Billie、報稅準備和 AI 分類提供支援，無需任何設定。"
+        privacy_managed: "AI 功能使用 BillieWeather AI，由 BillieWeather 透過自有的 AI 供應商運行。你不需要 AI 帳戶或金鑰，AI 回答會註明處理它的供應商。"
         scheduled_review: "財務回顧"
         review_daily: "每日"
         review_weekly: "每週"
@@ -115,52 +78,15 @@ zh-TW:
         inbox: "財務收件匣"
         agent_read_only: "將 Ask Billie 限制為唯讀"
         routing_disabled: "已停用"
-        accounts_title: 已連線的 AI 帳戶
-        accounts_subtitle: 連線你現有的 AI 訂閱或 API 供應商，或使用 BillieWeather 的代管 AI 服務。
-        optional_notice: AI 是選用的。BillieWeather 的所有功能不需 AI 帳戶即可使用。
         managed_body: 來自 BillieWeather 的進階 AI。不需 AI 帳戶。
         current_plan: "方案：%{plan}"
-        view_plans: 方案與用量
-        use_instead: "請改用 %{name}。"
-        local_hosted_unavailable: 本機 AI 僅在 BillieWeather 於你自己的電腦上執行時可用。
-        connect: 連線
         label: 名稱
-        base_url: 端點位址
         model: 模型
-        gateway_token: Gateway 權杖
-        api_key: API 金鑰
-        secret_help: 加密儲存，不會再次顯示。留空即可保留已儲存的金鑰。
-        optional_key: API 金鑰（選用）
-        consent: 我同意在使用此供應商的 AI 功能時，BillieWeather 可以將下方所述的最少量資料傳送給 %{name}。
-        consent_missing: 尚未核准資料分享
-        models_found:
-          one: "找到 %{count} 個模型"
-          other: "找到 %{count} 個模型"
-        test: 測試
-        revoke: 撤銷
-        remove: 移除
         save: 儲存
-        too_many: 你已達到 AI 連線的數量上限。
         unavailable: 無法連線此 AI 供應商。
-        connected: "已連線 %{name}。"
-        verified: "%{name} 運作正常。"
-        verify_failed: "無法連線到 %{name}：%{reason}"
-        revoked: "已撤銷 %{name} 並刪除其已儲存的金鑰。"
-        removed: 已移除 AI 連線。
         invalid_number: 請輸入有效的數字。
         plan_unavailable: 此方案不可用。
         subscription_canceled: 你的方案將在目前週期結束時終止。
-        preferences_title: AI 供應商偏好設定
-        no_silent_switch: BillieWeather 只使用你在此處選擇的供應商。除非你將其他供應商新增為備用，否則絕不會將你切換到其他供應商或 BillieWeather 付費方案。
-        default_provider: 預設 AI 供應商
-        default_model: 預設模型
-        model_placeholder: 供應商的模型
-        task_overrides: 各任務使用的供應商
-        use_default: 使用預設值
-        fallbacks: 備用供應商
-        fallbacks_help: 僅在所選供應商無法連線或額度用盡時依此順序使用。在此選擇供應商即表示允許將你的資料傳送給它。
-        may_cost: 可能消耗你的方案額度
-        automatic: 在這些供應商中自動選擇，優先使用本機模型
         token_limit: 每月 AI 權杖上限
         spend_limit: 每月預估 AI 支出上限（USD）
         usage_title: AI 用量與帳單
@@ -183,11 +109,7 @@ zh-TW:
         col_cost: 預估費用
         privacy_title: AI 權限與隱私
         privacy_minimized: AI 功能只傳送每項任務所需的資訊，例如總額或整理後的商家名稱。絕不會傳送帳號、餘額和檔案名稱，任何看起來像密碼的內容都會被封鎖。
-        privacy_credentials: 你的 AI 金鑰僅屬於你的帳戶。它們加密儲存，不會再次顯示，也不會被分享，你可以隨時撤銷。
-        privacy_local: 僅本機模式只允許使用在你的電腦上執行的模型。不會向雲端 AI 傳送任何內容。
         allow_managed: 允許 BillieWeather AI
-        allow_cloud: 允許雲端 AI 供應商
-        local_only: 僅本機。只使用在我的電腦上執行的 AI。
         capabilities_title: 代理程式功能
         capabilities_body: AI 代理程式使用 BillieWeather 自己的工具，絕不會直接變更你的記錄。總額由 BillieWeather 計算，而不是由 AI 計算。變更會先以預覽形式顯示，需要你確認；變更可以復原，並會保存在操作記錄中。
         automation_link: 自動化偏好設定

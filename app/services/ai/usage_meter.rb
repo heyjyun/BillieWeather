@@ -50,13 +50,12 @@ module Ai
     end
 
     def estimated_cost(target, model, input, output)
-      return 0 if target.local?
-      ModelPrice.cost_micros(provider: target.managed? ? "openai" : target.provider, model: model, input_tokens: input, output_tokens: output)
+      ModelPrice.cost_micros(provider: target.processor, model: model, input_tokens: input, output_tokens: output)
     end
 
     def event_attributes(target, task)
-      {connection_id: target.connection&.id, route: target.route, provider: target.provider, model: target.model,
-       task: task.to_s.first(40), billable_to_billieweather: target.managed?}
+      {connection_id: nil, route: target.route, provider: target.processor, model: target.model,
+       task: task.to_s.first(40), billable_to_billieweather: true}
     end
   end
 end

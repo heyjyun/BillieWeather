@@ -1,48 +1,44 @@
 module Ai
-  # Decides which provider may run a request, from the person's own preferences only.
-  #
-  # Order: the task override, else the default (BillieWeather AI when nothing is chosen), then the
-  # fallbacks the person listed, in their order. Nothing else is ever tried: a person who chose their
-  # own provider is never moved to BillieWeather AI (or to any other provider) unless they listed it
-  # as a fallback. With automatic selection, local models among those approved targets go first
-  # (cost-efficient execution hierarchy, docs/architecture/ai-runtime.md §7).
+  # Decides which BillieWeather AI provider runs a request. Public surfaces use managed providers only
+  # (docs/architecture/ai-architecture-v2.md §3–§4): the order is the internal registry's (Ai::Managed),
+  # optionally led by the provider an administrator routed the task to in the person's plan. A
+  # person's own connections (legacy `ai_connections` rows) and the routing they once chose
+  # (`ai_preferences` default/task overrides/fallbacks/automatic selection) are never read here.
   module Router
-    Target = Data.define(:kind, :connection, :model) do
-      def managed? = kind == :managed
-      def local? = !managed? && connection.local?
-      def route = managed? ? "managed" : (local? ? "local" : "own")
-      def provider = managed? ? "billieweather" : connection.provider
-      def definition = ProviderCatalog.fetch(provider)
-      def same_connection?(other)
-        self == other && connection&.updated_at == other.connection&.updated_at
-      end
+    Target = Data.define(:processor, :model) do
+      def kind = :managed
+      def managed? = true
+      def local? = false
+      def connection = nil
+      def route = "managed"
+      # The provider that processes the request (usage events, cost, routing key).
+      def provider = processor
+      def definition = Managed.provider(processor)
+      def same_connection?(other) = other.is_a?(Target) && self == other
       # BillieWeather AI names its inference processor, so consent and error text say where data goes.
-      def name = managed? ? "#{ProviderCatalog.fetch("billieweather").name} (OpenAI)" : connection.display_name
-      def adapter = managed? ? Managed.adapter(model: model) : connection.adapter(model: model)
+      def name = "#{Managed::NAME} (#{definition.name})"
+      def adapter = Managed.adapter(model: model, provider: processor)
     end
 
     module_function
 
-    # All approved targets for a task, primary first. Raises Ai::Error when the primary is unusable
-    # and no approved fallback exists.
+    # Every managed target for a task, primary first; empty when BillieWeather AI is not configured.
     def candidates(user, task)
-      preference = Preference.for(user)
-      primary = preference.target_for(task)
-      return [] if primary == Preference::DISABLED
-      chosen = ([primary] + preference.fallback_targets).uniq
-      # AI Connections off (Settings › Features & Sidebar): the person's own connections are kept but
-      # never used. Nothing takes their place except BillieWeather AI where it was chosen or listed as
-      # a fallback, so no request is moved to a provider the person did not pick.
-      chosen = chosen.reject { |entry| entry.is_a?(Integer) } unless preference.custom_connections_enabled?
-      targets = chosen.filter_map { |entry| build(user, preference, entry, task: task, primary: entry == primary) }
-      targets = targets.sort_by.with_index { |target, index| [target.local? ? 0 : 1, index] } if preference.automatic_selection
-      targets
+      plan = Subscription.for(user).effective_plan
+      order = Managed.order(task)
+      preferred = plan.preferred_provider(task)
+      order = [preferred] + (order - [preferred]) if preferred && order.include?(preferred)
+      order.map { |key| Target.new(processor: key, model: plan.model_for(task, provider: key)) }
     end
 
     # The first target that policy allows, without calling anything (for "is AI available?").
     def first_allowed(user, task, tools: false)
+      allowed(user, task, tools: tools).first
+    end
+
+    def allowed(user, task, tools: false)
       preference = Preference.for(user)
-      candidates(user, task).find do |target|
+      candidates(user, task).select do |target|
         next false if tools && !target.definition.tools
         Policy.check!(user, preference, target)
         true
@@ -53,23 +49,12 @@ module Ai
 
     def available?(user, task, **options) = first_allowed(user, task, **options).present?
 
-    # Who receives the data, for consent text. BillieWeather AI names its inference provider.
+    # Who may receive the data, for consent text: BillieWeather AI and every processor the request may
+    # reach in its fallback order. Without a person, only the processors are named (as before).
     def service_name(user, task)
-      return "OpenAI" if user.nil?
-      (first_allowed(user, task) || Target.new(kind: :managed, connection: nil, model: nil)).name
-    end
-
-    def build(user, preference, entry, task:, primary:)
-      if entry == Preference::MANAGED
-        plan = Subscription.for(user).effective_plan
-        model = (preference.default_model.present? && Array(plan.allowed_models).include?(preference.default_model)) ? preference.default_model : plan.model_for(task)
-        Target.new(kind: :managed, connection: nil, model: model)
-      else
-        connection = user.ai_connections.find_by(id: entry)
-        return nil unless connection
-        model = (primary && preference.default_model.present? && entry == preference.default_connection_id) ? preference.default_model : connection.effective_model
-        Target.new(kind: :connection, connection: connection, model: model)
-      end
+      names = user ? allowed(user, task).map { |target| target.definition.name } : Managed.order(task).map { |key| Managed.provider(key).name }
+      names = [Managed.provider("openai").name] if names.empty?
+      user ? "#{Managed::NAME} (#{names.uniq.join(", ")})" : names.uniq.join(", ")
     end
   end
 end
