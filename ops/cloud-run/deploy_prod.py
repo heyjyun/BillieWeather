@@ -1,6 +1,7 @@
 """Deploy Production revisions through ops/release.sh deploy."""
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -10,15 +11,16 @@ import sys
 import time
 from pathlib import Path
 from urllib.error import HTTPError
+from urllib.request import Request, build_opener
 
-from deploy_dev import API, LOCATION, request, smoke, token
+from deploy_dev import API, LOCATION, NoRedirect, request, smoke, token
 from service import NUMBER, PROJECT, REGION, manifest
 
 SERVICES = ("rails", "identity")
 
 
-def configs(settings, images, private_rails_candidate=False):
-    services = ("rails",) if private_rails_candidate else SERVICES
+def configs(settings, images, private_service=None):
+    services = (private_service,) if private_service else SERVICES
     if set(settings) != set(services) or not set(services) <= images.keys():
         raise ValueError("supply settings and immutable images for the selected services")
     result = {}
@@ -32,15 +34,15 @@ def configs(settings, images, private_rails_candidate=False):
         }
         if origin not in allowed:
             raise ValueError(f"unexpected {kind} Production origin")
-        if private_rails_candidate and not origin.endswith(".run.app"):
-            raise ValueError("private Rails verification requires the direct Cloud Run origin")
+        if private_service and not origin.endswith(".run.app"):
+            raise ValueError("private verification requires the direct Cloud Run origin")
         prefix = f"{REGION}-docker.pkg.dev/{PROJECT}/billie-images/{kind}@"
         if not images[kind].startswith(prefix):
             raise ValueError(f"unexpected {kind} image repository")
         versions = config["secret_versions"]
         body = manifest(argparse.Namespace(environment="prod", service=kind, origin=origin,
                                             digest=images[kind][len(prefix):],
-                                            private_rails_candidate=private_rails_candidate,
+                                            private_rails_candidate=private_service == "rails",
                                             secret_version=[f"{key}={value}" for key, value in versions.items()]))
         if kind == "identity":
             for entry in body["template"]["containers"][0]["env"]:
@@ -63,19 +65,44 @@ def poll(operation, headers):
         raise RuntimeError("Cloud Run failed readiness; inspect the revision logs")
 
 
-def deploy(settings, images, private_rails_candidate=False):
-    bodies = configs(settings, images, private_rails_candidate)
+def verify_gemini(references, headers):
+    access = "https://secretmanager.googleapis.com/v1/projects/" + PROJECT + "/secrets/"
+
+    def secret(name):
+        ref = references[name]
+        payload = request(f"{access}{ref['secret']}/versions/{ref['version']}:access", headers)
+        return base64.b64decode(payload["payload"]["data"], validate=True).decode().strip()
+
+    model = secret("GEMINI_MODEL")
+    if not re.fullmatch(r"gemini-[a-z0-9][a-z0-9.-]{1,100}", model):
+        raise ValueError("GEMINI_MODEL must contain a Gemini model identifier")
+    key = secret("GEMINI_API_KEY")
+    if not key or any(character.isspace() for character in key):
+        raise ValueError("GEMINI_API_KEY is empty or malformed")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}"
+    req = Request(url, headers={"x-goog-api-key": key, "Accept": "application/json"})
+    with build_opener(NoRedirect).open(req, timeout=20) as response:
+        metadata = json.load(response)
+    if metadata.get("name") != f"models/{model}" or "generateContent" not in metadata.get("supportedGenerationMethods", []):
+        raise RuntimeError(f"Gemini model {model} does not advertise generateContent")
+    print(f"Gemini model {model} verified by the provider API", flush=True)
+
+
+def deploy(settings, images, private_service=None):
+    bodies = configs(settings, images, private_service)
     headers = {"Authorization": "Bearer " + token("access"), "Content-Type": "application/json",
                "x-goog-user-project": PROJECT}
     for body in bodies.values():
         entries = body["template"]["containers"][0]["env"]
-        for entry in entries:
-            ref = entry.get("valueSource", {}).get("secretKeyRef")
-            if ref:
-                metadata = request(f"https://secretmanager.googleapis.com/v1/projects/{PROJECT}/secrets/"
-                                   f"{ref['secret']}/versions/{ref['version']}", headers)
-                if metadata["state"] != "ENABLED":
-                    raise RuntimeError(f"Disabled Production secret version: {ref['secret']}")
+        references = {entry["name"]: entry["valueSource"]["secretKeyRef"]
+                      for entry in entries if "valueSource" in entry}
+        for ref in references.values():
+            metadata = request(f"https://secretmanager.googleapis.com/v1/projects/{PROJECT}/secrets/"
+                               f"{ref['secret']}/versions/{ref['version']}", headers)
+            if metadata["state"] != "ENABLED":
+                raise RuntimeError(f"Disabled Production secret version: {ref['secret']}")
+        if "GEMINI_API_KEY" in references:
+            verify_gemini(references, headers)
     for name, body in bodies.items():
         url = f"{API}{LOCATION}/services/{name}"
         try:
@@ -87,7 +114,7 @@ def deploy(settings, images, private_rails_candidate=False):
         if existing:
             policy = request(url + ":getIamPolicy", headers)
             if (existing.get("labels", {}).get("environment") != "production"
-                    or (private_rails_candidate and existing.get("invokerIamDisabled"))
+                    or (private_service and existing.get("invokerIamDisabled"))
                     or any(member in {"allUsers", "allAuthenticatedUsers"}
                            for binding in policy.get("bindings", []) for member in binding["members"])):
                 raise RuntimeError(f"{name} has an unexpected Production service policy")
@@ -119,8 +146,11 @@ def main():
     parser.add_argument("rails_image_commit")
     parser.add_argument("identity_image_commit")
     parser.add_argument("--audit", type=Path, required=True)
-    parser.add_argument("--private-rails-candidate", action="store_true",
-                        help="verify an IAM-private Rails revision while Identity or Postmark is unavailable")
+    private = parser.add_mutually_exclusive_group()
+    private.add_argument("--private-rails-candidate", dest="private_service", action="store_const", const="rails",
+                         help="verify an IAM-private Rails revision while Identity or Postmark is unavailable")
+    private.add_argument("--private-identity-candidate", dest="private_service", action="store_const", const="identity",
+                         help="verify an IAM-private Identity revision while Rails is unavailable")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-f0-9]{40}", args.commit) or not os.environ.get("BILLIE_RELEASE_APPROVAL", "").strip():
         parser.error("a full commit and owner release approval reference are required")
@@ -140,8 +170,8 @@ def main():
     command = [str(root / "ops/cloud-run/build-release.sh"), args.commit,
                args.rails_image_commit, args.identity_image_commit]
     images = dict(line.split() for line in subprocess.check_output(command, text=True).splitlines())
-    deploy(settings, images, args.private_rails_candidate)
-    services = "private Rails candidate" if args.private_rails_candidate else "Rails and Identity"
+    deploy(settings, images, args.private_service)
+    services = f"private {args.private_service} candidate" if args.private_service else "Rails and Identity"
     print(f"Cloud Run Production {args.commit}: {services} ready")
 
 
