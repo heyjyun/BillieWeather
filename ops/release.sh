@@ -107,6 +107,15 @@ stage_migrate() {
 
 stage_deploy() {
   [[ -n "${BILLIE_RELEASE_APPROVAL:-}" ]] || { echo "set BILLIE_RELEASE_APPROVAL"; return 1; }
+  if [[ -n "${BILLIE_CLOUD_RUN_SETTINGS:-}" ]]; then
+    [[ -n "${BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT:-}" && -n "${BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT:-}" ]] || {
+      echo "set both BILLIE_CLOUD_RUN_*_IMAGE_COMMIT baseline commits"
+      return 1
+    }
+    python3 -B ops/cloud-run/deploy_prod.py "$COMMIT" "$BILLIE_CLOUD_RUN_SETTINGS" \
+      "$BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT" "$BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT" --audit "$(dirname "$AUDIT")"
+    return $?
+  fi
   python3 -B ops/release_db.py ensure-signing-key
   # infrastructure.py verifies the Production pins read-only (owner URL from the Neon CLI, never printed).
   DATABASE_URL_UNPOOLED="$(python3 -c 'import sys; sys.dont_write_bytecode=True; sys.path.insert(0,"ops"); import release_db; print(release_db.production_url())')" \

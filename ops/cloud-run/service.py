@@ -32,7 +32,7 @@ def manifest(args):
            "BILLIE_DB_TARGET_ID": marker}
     secrets = {"DATABASE_URL": f"{args.service}-database-url"}
     versions = dict(pair.split("=", 1) for pair in args.secret_version)
-    shared_redis = prod or "REDIS_URL" in versions
+    shared_redis = "REDIS_URL" in versions
     if rails:
         env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="0", RAILS_MAX_THREADS="5",
                    BILLIE_MODULE_SYNC="1", RAILS_SERVE_STATIC_FILES="1", HIDE_THINGS="true")
@@ -49,6 +49,15 @@ def manifest(args):
         if rails:
             for suffix in ("PRIMARY_KEY", "DETERMINISTIC_KEY", "KEY_DERIVATION_SALT"):
                 secrets["AI_CREDENTIALS_" + suffix] = "ai-" + suffix.lower().replace("_", "-")
+            for provider in ("OPENAI", "ANTHROPIC", "GEMINI"):
+                for setting in ("API_KEY", "MODEL"):
+                    key = f"{provider}_{setting}"
+                    if key in versions or any(f"{provider}_{part}" in versions for part in ("API_KEY", "MODEL")):
+                        secrets[key] = key.lower().replace("_", "-")
+            providers = [provider.lower() for provider in ("OPENAI", "ANTHROPIC", "GEMINI")
+                         if f"{provider}_API_KEY" in versions]
+            if providers:
+                env["BILLIE_AI_PROVIDERS"] = ",".join(providers)
     if "GOOGLE_CLIENT_ID" in versions or "GOOGLE_CLIENT_SECRET" in versions:
         secrets.update(GOOGLE_CLIENT_ID=f"{args.service}-google-client-id",
                        GOOGLE_CLIENT_SECRET=f"{args.service}-google-client-secret")
@@ -71,7 +80,7 @@ def manifest(args):
                                                           "mountOptions": ["uid=10001", "gid=10001"]}}]
         container["volumeMounts"] = [{"name": "uploads", "mountPath": "/app/storage"}]
     return {"ingress": "INGRESS_TRAFFIC_ALL", "invokerIamDisabled": False,
-            "labels": {"environment": environment}, "scaling": {"minInstanceCount": 0, "maxInstanceCount": 3 if rails and shared_redis else 1},
+            "labels": {"environment": environment}, "scaling": {"minInstanceCount": int(prod), "maxInstanceCount": 3 if rails and shared_redis else 1},
             "template": template}
 
 

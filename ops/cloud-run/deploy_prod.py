@@ -1,0 +1,141 @@
+"""Deploy Production revisions through ops/release.sh deploy."""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.error import HTTPError
+
+from deploy_dev import API, LOCATION, request, smoke, token
+from service import NUMBER, PROJECT, REGION, manifest
+
+SERVICES = ("rails", "identity")
+
+
+def configs(settings, images):
+    if set(settings) != set(SERVICES) or set(images) != set(SERVICES):
+        raise ValueError("supply settings and immutable images for both services")
+    result = {}
+    for kind in SERVICES:
+        config = settings[kind]
+        name = f"billie-prod-{kind}"
+        origin = config.get("origin", f"https://{name}-{NUMBER}.{REGION}.run.app")
+        allowed = {
+            f"https://{name}-{NUMBER}.{REGION}.run.app",
+            "https://billieweather.com" if kind == "rails" else "https://identity.billieweather.com",
+        }
+        if origin not in allowed:
+            raise ValueError(f"unexpected {kind} Production origin")
+        prefix = f"{REGION}-docker.pkg.dev/{PROJECT}/billie-images/{kind}@"
+        if not images[kind].startswith(prefix):
+            raise ValueError(f"unexpected {kind} image repository")
+        versions = config["secret_versions"]
+        body = manifest(argparse.Namespace(environment="prod", service=kind, origin=origin,
+                                            digest=images[kind][len(prefix):],
+                                            secret_version=[f"{key}={value}" for key, value in versions.items()]))
+        if kind == "identity":
+            for entry in body["template"]["containers"][0]["env"]:
+                if entry["name"] == "CORS_ALLOWED_ORIGINS":
+                    entry["value"] += ",https://billieweather.com"
+        fingerprint = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:32]
+        body["template"]["labels"] = {"billie-config": fingerprint}
+        result[name] = body
+    return result
+
+
+def poll(operation, headers):
+    deadline = time.monotonic() + 600
+    while not operation.get("done"):
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Cloud Run did not finish within ten minutes")
+        time.sleep(3)
+        operation = request(API + operation["name"], headers)
+    if "error" in operation:
+        raise RuntimeError("Cloud Run failed readiness; inspect the revision logs")
+
+
+def deploy(settings, images):
+    bodies = configs(settings, images)
+    headers = {"Authorization": "Bearer " + token("access"), "Content-Type": "application/json",
+               "x-goog-user-project": PROJECT}
+    for body in bodies.values():
+        entries = body["template"]["containers"][0]["env"]
+        for entry in entries:
+            ref = entry.get("valueSource", {}).get("secretKeyRef")
+            if ref:
+                metadata = request(f"https://secretmanager.googleapis.com/v1/projects/{PROJECT}/secrets/"
+                                   f"{ref['secret']}/versions/{ref['version']}", headers)
+                if metadata["state"] != "ENABLED":
+                    raise RuntimeError(f"Disabled Production secret version: {ref['secret']}")
+    for name, body in bodies.items():
+        url = f"{API}{LOCATION}/services/{name}"
+        try:
+            existing = request(url, headers)
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            existing = None
+        if existing:
+            policy = request(url + ":getIamPolicy", headers)
+            if (existing.get("labels", {}).get("environment") != "production"
+                    or any(member in {"allUsers", "allAuthenticatedUsers"}
+                           for binding in policy.get("bindings", []) for member in binding["members"])):
+                raise RuntimeError(f"{name} has an unexpected Production service policy")
+            if (existing["template"].get("labels", {}).get("billie-config") !=
+                    body["template"]["labels"]["billie-config"] or
+                    existing.get("latestCreatedRevision") != existing.get("latestReadyRevision")):
+                body["etag"] = existing["etag"]
+                poll(request(url + "?updateMask=template,scaling", headers, "PATCH", body), headers)
+        else:
+            poll(request(f"{API}{LOCATION}/services?serviceId={name}", headers, "POST", body), headers)
+        live = request(url, headers)
+        path = "/up" if name.endswith("rails") else "/health"
+        auth = None
+        if not live.get("invokerIamDisabled"):
+            smoke(live["uri"], path, {401, 403})
+            auth = {"X-Serverless-Authorization": "Bearer " + token("identity")}
+        smoke(live["uri"], path, {200}, auth)
+        if name.endswith("rails"):
+            smoke(live["uri"], "/api/client/v1/account", {401}, auth)
+        else:
+            smoke(live["uri"], "/v1/config", {200}, auth)
+        print(f"{name} {live['latestReadyRevision']} {live['uri']}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("commit")
+    parser.add_argument("settings", type=Path)
+    parser.add_argument("rails_image_commit")
+    parser.add_argument("identity_image_commit")
+    parser.add_argument("--audit", type=Path, required=True)
+    args = parser.parse_args()
+    if not re.fullmatch(r"[a-f0-9]{40}", args.commit) or not os.environ.get("BILLIE_RELEASE_APPROVAL", "").strip():
+        parser.error("a full commit and owner release approval reference are required")
+    root = Path(__file__).resolve().parents[2]
+    gates = {}
+    for line in (args.audit / args.commit / "gates.jsonl").read_text().splitlines():
+        event = json.loads(line)
+        gates[event["stage"]] = event["result"]
+    if any(gates.get(stage) != "passed" for stage in ("preflight", "backup", "rehearse", "migrate")):
+        parser.error("preflight, backup, rehearsal and migration must pass for this commit")
+    settings = json.loads(args.settings.read_text())
+    command = [str(root / "ops/cloud-run/build-release.sh"), args.commit,
+               args.rails_image_commit, args.identity_image_commit]
+    images = dict(line.split() for line in subprocess.check_output(command, text=True).splitlines())
+    deploy(settings, images)
+    print(f"Cloud Run Production {args.commit}: Rails and Identity ready")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except HTTPError as error:
+        sys.exit(f"Google API returned HTTP {error.code} for {error.url}")
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        sys.exit(str(error))

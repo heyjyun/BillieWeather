@@ -7,7 +7,7 @@ test:
   adapter: test
 
 production:
-  <% if ENV["K_SERVICE"] == "billie-dev-rails" && ENV["REDIS_URL"].to_s.empty? %>
+  <% if %w[billie-dev-rails billie-prod-rails].include?(ENV["K_SERVICE"]) && ENV["REDIS_URL"].to_s.empty? %>
   adapter: async
   <% else %>
   adapter: redis
