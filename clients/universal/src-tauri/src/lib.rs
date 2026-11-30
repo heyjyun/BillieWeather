@@ -1,3 +1,6 @@
+// Developer-only AI Connections: refuse sensitive prompts before they leave the Mac (Dev app only).
+#[cfg(all(feature = "developer-ai", target_os = "macos"))]
+pub(crate) mod ai_privacy;
 mod chatgpt;
 mod cloud_api;
 mod device;

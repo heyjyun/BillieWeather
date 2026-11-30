@@ -18,7 +18,7 @@ tauri-build = { version = "2", features = [] }
 default = []
 # Developer-only AI Connections (Sign in with ChatGPT) for BillieWeather Mac Dev App. scripts/tauri.mjs
 # enables it only for BILLIE_VARIANT=dev; Stable and every public build compile src/chatgpt to refusals.
-developer-ai = ["dep:reqwest", "dep:aws-lc-rs", "dep:base64", "dep:url", "tokio/net", "tokio/rt-multi-thread"]
+developer-ai = ["dep:reqwest", "dep:aws-lc-rs", "dep:base64", "dep:url", "dep:regex", "tokio/net", "tokio/rt-multi-thread"]
 
 [dependencies]
 tauri = { version = "2", features = [] }
@@ -45,6 +45,8 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls", "f
 aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys", "alloc"], optional = true }
 base64 = { version = "0.22", optional = true }
 url = { version = "2", optional = true }
+# developer-ai only (src/ai_privacy.rs): the Finance::ProviderPrivacy patterns.
+regex = { version = "1", optional = true }
 
 # Sign-in token storage: the system keychain where available.
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]

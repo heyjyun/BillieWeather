@@ -908,3 +908,15 @@ async fn mocked_test_without_completed_does_not_connect() {
     let status = rig.service.test("gpt-test-main").await;
     assert_eq!(status["state"], "connected");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mocked_sensitive_prompts_never_leave_the_device() {
+    let rig = Rig::new().await;
+    rig.login(None).await.unwrap();
+    let sent = rig.mock.with(|s| s.response_bodies.len());
+    for (instructions, text) in [("Be brief.", "My card is 4111 1111 1111 1111"), ("Be brief.", "password: hunter2"), ("Use Bearer abc.def", "hi")] {
+        let error = rig.service.stream("r1", "gpt-test-main", instructions, &user(text), None).await.unwrap_err();
+        assert_eq!((error.code, error.detail.as_deref()), ("consent_required", Some("sensitive_content")));
+    }
+    assert_eq!(rig.mock.with(|s| s.response_bodies.len()), sent, "no request was made");
+}
