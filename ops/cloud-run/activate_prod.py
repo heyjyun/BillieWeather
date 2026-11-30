@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Owner-run Production activation for BillieWeather on Cloud Run. Read-only unless a step says otherwise.
+
+  activate_prod.py check [--commit SHA]        secrets, IAM, release gates, services (read-only)
+  activate_prod.py credentials [--generate]    Postmark token + sender shape, Gemini S2/S3 live checks
+  activate_prod.py settings OUT --s2-model ID --s3-limits RPM,REQ,TOKENS,MICROS --s2-limits ...
+                                               write the deploy settings JSON (0600) with pinned versions
+  activate_prod.py deploy SHA SETTINGS --rails-image-commit C --identity-image-commit C
+                                               ops/release.sh deploy (needs BILLIE_RELEASE_APPROVAL)
+  activate_prod.py open-origins [--apply]      grant allUsers run.invoker on both services (domain cutover)
+  activate_prod.py smoke                       public end-to-end checks through billieweather.com
+
+Every secret is read into process memory only, sent only in request headers, and never printed or written.
+Output is one line per check: PASS, PENDING (owner action) or FAIL, ending in a summary.
+"""
+import argparse
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+from service import NUMBER, PROJECT, REGION  # noqa: E402
+
+SM = f"https://secretmanager.googleapis.com/v1/projects/{PROJECT}/secrets/"
+RUN = f"https://run.googleapis.com/v2/projects/{PROJECT}/locations/{REGION}/services/"
+RAILS_SA = f"serviceAccount:billie-prod-rails@{PROJECT}.iam.gserviceaccount.com"
+IDENTITY_SA = f"serviceAccount:billie-prod-identity@{PROJECT}.iam.gserviceaccount.com"
+PUBLIC = {"rails": "https://api.billieweather.com", "identity": "https://id.billieweather.com"}
+DIRECT = {kind: f"https://billie-prod-{kind}-{NUMBER}.{REGION}.run.app" for kind in ("rails", "identity")}
+
+# secret -> (accessors, owner-supplied?)
+SECRETS = {
+    "billie-prod-rails-database-url": ({RAILS_SA}, False),
+    "billie-prod-rails-signing-key": ({RAILS_SA}, False),
+    "billie-prod-ai-primary-key": ({RAILS_SA}, False),
+    "billie-prod-ai-deterministic-key": ({RAILS_SA}, False),
+    "billie-prod-ai-key-derivation-salt": ({RAILS_SA}, False),
+    "billie-prod-identity-database-url": ({IDENTITY_SA}, False),
+    "billie-prod-identity-hmac-key": ({IDENTITY_SA}, False),
+    "billie-prod-origin-auth-secret": ({RAILS_SA, IDENTITY_SA}, False),
+    "billie-prod-gemini-model": ({RAILS_SA}, False),
+    "billie-prod-postmark-token": ({RAILS_SA, IDENTITY_SA}, True),
+    "billie-prod-mail-from": ({RAILS_SA, IDENTITY_SA}, True),
+    "billie-prod-baie-s2-gemini-api-key": ({RAILS_SA}, True),
+    "billie-prod-baie-s3-gemini-api-key": ({RAILS_SA}, True),
+    "billie-prod-baie-key-registry": ({RAILS_SA}, True),
+}
+RAILS_VERSIONS = {"DATABASE_URL": "billie-prod-rails-database-url", "BILLIE_SECRET_KEY_BASE": "billie-prod-rails-signing-key",
+                  "POSTMARK_API_TOKEN": "billie-prod-postmark-token", "MAIL_FROM": "billie-prod-mail-from",
+                  "AI_CREDENTIALS_PRIMARY_KEY": "billie-prod-ai-primary-key",
+                  "AI_CREDENTIALS_DETERMINISTIC_KEY": "billie-prod-ai-deterministic-key",
+                  "AI_CREDENTIALS_KEY_DERIVATION_SALT": "billie-prod-ai-key-derivation-salt",
+                  "BILLIE_ORIGIN_AUTH_SECRET": "billie-prod-origin-auth-secret"}
+IDENTITY_VERSIONS = {"DATABASE_URL": "billie-prod-identity-database-url", "TOKEN_HMAC_KEY": "billie-prod-identity-hmac-key",
+                     "POSTMARK_API_TOKEN": "billie-prod-postmark-token", "MAIL_FROM": "billie-prod-mail-from",
+                     "BILLIE_ORIGIN_AUTH_SECRET": "billie-prod-origin-auth-secret"}
+
+results = []
+
+
+def report(status, name, detail=""):
+    results.append(status)
+    print(f"{status:<8} {name}{(' — ' + detail) if detail else ''}", flush=True)
+
+
+def token():
+    return subprocess.check_output(["gcloud", "auth", "print-access-token", "--quiet"], text=True).strip()
+
+
+def api(url, method="GET", payload=None, headers=None):
+    head = {"Authorization": "Bearer " + token(), "x-goog-user-project": PROJECT, "Content-Type": "application/json"}
+    head.update(headers or {})
+    body = json.dumps(payload).encode() if payload is not None else None
+    with urlopen(Request(url, data=body, method=method, headers=head), timeout=30) as response:
+        return json.load(response)
+
+
+def latest_enabled(secret):
+    """The highest ENABLED version number, or None. Metadata only."""
+    try:
+        listing = api(f"{SM}{secret}/versions?filter=state:ENABLED")
+    except HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+    numbers = [int(v["name"].rsplit("/", 1)[1]) for v in listing.get("versions", [])]
+    return max(numbers) if numbers else None
+
+
+def secret_value(secret, version):
+    payload = api(f"{SM}{secret}/versions/{version}:access")
+    return base64.b64decode(payload["payload"]["data"], validate=True).decode().strip()
+
+
+def http(url, headers=None, method="GET"):
+    request = Request(url, method=method, headers=dict({"User-Agent": "billie-activation"}, **(headers or {})))
+    started = time.monotonic()
+    try:
+        with urlopen(request, timeout=30) as response:
+            return response.status, dict(response.headers), response.read(65536), time.monotonic() - started
+    except HTTPError as error:
+        return error.code, dict(error.headers), error.read(65536), time.monotonic() - started
+
+
+def check(args):
+    for secret, (accessors, owner) in SECRETS.items():
+        version = latest_enabled(secret)
+        if version is None:
+            report("PENDING" if owner else "FAIL", f"secret {secret}", "owner must add a version" if owner else "no enabled version")
+            continue
+        policy = api(f"{SM}{secret}:getIamPolicy")
+        members = {m for b in policy.get("bindings", []) if b["role"] == "roles/secretmanager.secretAccessor" for m in b["members"]}
+        missing = accessors - members
+        report("FAIL" if missing else "PASS", f"secret {secret} v{version}",
+               f"accessor missing for {', '.join(sorted(missing))}" if missing else "")
+    for kind in ("rails", "identity"):
+        try:
+            service = api(RUN + f"billie-prod-{kind}")
+        except HTTPError as error:
+            report("PENDING", f"service billie-prod-{kind}", f"not created yet (HTTP {error.code}); created by the deploy step")
+            continue
+        ready = service.get("latestReadyRevision") and service.get("latestReadyRevision") == service.get("latestCreatedRevision")
+        scaling = service.get("scaling", {})
+        report("PASS" if ready else "PENDING", f"service billie-prod-{kind}",
+               f"ready={bool(ready)} min={scaling.get('minInstanceCount', 0)} max={scaling.get('maxInstanceCount')}")
+    if args.commit:
+        log = Path(os.environ.get("BILLIE_RELEASE_AUDIT", Path.home() / "BillieWeather-Releases/audit")) / args.commit / "gates.jsonl"
+        passed = {}
+        if log.exists():
+            for line in log.read_text().splitlines():
+                event = json.loads(line)
+                passed[event["stage"]] = event.get("result")
+        for stage in ("preflight", "backup", "rehearse", "migrate"):
+            report("PASS" if passed.get(stage) == "passed" else "PENDING", f"release gate {stage} for {args.commit[:12]}",
+                   "" if passed.get(stage) == "passed" else "run ops/release.sh " + stage + " " + args.commit)
+
+
+def credentials(args):
+    version = latest_enabled("billie-prod-postmark-token")
+    sender = latest_enabled("billie-prod-mail-from")
+    if version is None or sender is None:
+        report("PENDING", "Postmark", "add billie-prod-postmark-token and billie-prod-mail-from versions")
+    else:
+        status, _, body, _ = http("https://api.postmarkapp.com/server",
+                                  {"Accept": "application/json", "X-Postmark-Server-Token": secret_value("billie-prod-postmark-token", version)})
+        report("PASS" if status == 200 else "FAIL", "Postmark server token", f"HTTP {status}")
+        address = secret_value("billie-prod-mail-from", sender)
+        shaped = re.fullmatch(r"(?:[^<>@\s]+ )?<?[^<>@\s]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}>?", address) is not None
+        report("PASS" if shaped else "FAIL", "MAIL_FROM shape", "the sender must also be a confirmed Postmark sender signature")
+        del address
+    model = latest_enabled("billie-prod-gemini-model")
+    for tier, secret in (("S3", "billie-prod-baie-s3-gemini-api-key"), ("S2", "billie-prod-baie-s2-gemini-api-key")):
+        version = latest_enabled(secret)
+        if version is None:
+            report("PENDING", f"Gemini {tier} key", f"add a version to {secret}")
+            continue
+        command = [sys.executable, str(HERE / "verify_gemini.py"), "--secret", secret, "--version", str(version), "--tier", tier]
+        if tier == "S3":
+            command += ["--model-secret", f"billie-prod-gemini-model:{model}"]
+        elif args.s2_model:
+            command += ["--model", args.s2_model]
+        else:
+            report("PENDING", "Gemini S2 model", "pass --s2-model with the flash-lite model ID")
+            continue
+        registry = latest_enabled("billie-prod-baie-key-registry")
+        if registry:
+            command += ["--registry", f"billie-prod-baie-key-registry:{registry}"]
+        if args.generate:
+            command.append("--generate")
+        result = subprocess.run(command, text=True, capture_output=True)
+        verdict = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else result.stderr.strip()[-200:]
+        report("PASS" if result.returncode == 0 and "LIVE_VERIFIED" in verdict else "FAIL", f"Gemini {tier}", verdict[:200])
+
+
+def settings(args):
+    missing = []
+
+    def versions(mapping):
+        out = {}
+        for key, secret in mapping.items():
+            version = latest_enabled(secret)
+            if version is None:
+                missing.append(secret)
+            else:
+                out[key] = version
+        return out
+
+    def layer(tier, family, model, limits):
+        parts = limits.split(",")
+        if len(parts) != 4:
+            raise SystemExit(f"--{tier.lower()}-limits takes RPM,MONTHLY_REQUESTS,MONTHLY_TOKENS,MONTHLY_COST_MICROS")
+        return ",".join([tier, family, model, args.google_project or "", *parts])
+
+    model = secret_value("billie-prod-gemini-model", latest_enabled("billie-prod-gemini-model"))
+    layers = [layer("S3", "pro" if "-pro" in model else "flash", model, args.s3_limits)]
+    if args.s2_model:
+        layers.append(layer("S2", "flash-lite", args.s2_model, args.s2_limits or args.s3_limits))
+    body = {"rails": {"origin": PUBLIC["rails"], "secret_versions": versions(RAILS_VERSIONS), "baie_layers": layers},
+            "identity": {"origin": PUBLIC["identity"], "secret_versions": versions(IDENTITY_VERSIONS)}}
+    if missing:
+        raise SystemExit("Missing enabled versions: " + ", ".join(sorted(set(missing))))
+    out = Path(args.out)
+    out.touch(mode=0o600, exist_ok=False)
+    out.write_text(json.dumps(body, indent=2) + "\n")
+    report("PASS", f"settings written to {out}", "numbered versions only; no secret values")
+
+
+def deploy(args):
+    if not os.environ.get("BILLIE_RELEASE_APPROVAL", "").strip():
+        raise SystemExit("Set BILLIE_RELEASE_APPROVAL to the owner's approval reference for this commit")
+    env = dict(os.environ, BILLIE_CLOUD_RUN_SETTINGS=str(Path(args.settings).resolve()),
+               BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT=args.rails_image_commit,
+               BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT=args.identity_image_commit)
+    result = subprocess.run([str(ROOT / "ops/release.sh"), "deploy", args.commit], cwd=ROOT, env=env)
+    report("PASS" if result.returncode == 0 else "FAIL", "ops/release.sh deploy", f"exit {result.returncode}")
+
+
+def open_origins(args):
+    for kind in ("rails", "identity"):
+        name = f"billie-prod-{kind}"
+        service = api(RUN + name)
+        guarded = any(e["name"] == "BILLIE_ORIGIN_AUTH_SECRET" for e in service["template"]["containers"][0].get("env", []))
+        if not guarded or service.get("latestReadyRevision") != service.get("latestCreatedRevision"):
+            report("FAIL", f"{name} public invoker", "refused: the ready revision must carry the origin guard")
+            continue
+        if not args.apply:
+            report("PENDING", f"{name} public invoker", "rerun with --apply after the Cloudflare routes are ready")
+            continue
+        policy = api(RUN + name + ":getIamPolicy")
+        bindings = policy.setdefault("bindings", [])
+        invoker = next((b for b in bindings if b["role"] == "roles/run.invoker"), None)
+        if invoker is None:
+            bindings.append({"role": "roles/run.invoker", "members": ["allUsers"]})
+        elif "allUsers" not in invoker["members"]:
+            invoker["members"].append("allUsers")
+        api(RUN + name + ":setIamPolicy", "POST", {"policy": policy})
+        report("PASS", f"{name} public invoker", "allUsers can invoke; the origin guard admits only the Worker")
+
+
+def smoke(_args):
+    checks = [
+        ("rails", "/up", {200}), ("rails", "/api/client/v1/account", {401}), ("rails", "/users/sign_in", {200}),
+        ("identity", "/health", {200}), ("identity", "/v1/config", {200}),
+    ]
+    for kind, path, expected in checks:
+        status, headers, body, seconds = http(PUBLIC[kind] + path)
+        ok = status in expected
+        detail = f"HTTP {status} in {seconds * 1000:.0f} ms"
+        if ok and kind == "rails" and path == "/users/sign_in":
+            hsts = {k.lower(): v for k, v in headers.items()}.get("strict-transport-security", "")
+            ok = "max-age=" in hsts
+            detail += "; HSTS " + ("present" if ok else "missing")
+        if ok and path == "/v1/config":
+            config = json.loads(body or b"{}")
+            ok = config.get("email_verification_required") is True or config.get("emailVerificationRequired") is True
+            detail += "; email verification " + ("required" if ok else "NOT required")
+        report("PASS" if ok else "FAIL", f"{PUBLIC[kind]}{path}", detail)
+    for kind, path in (("rails", "/api/client/v1/account"), ("identity", "/v1/config")):
+        status, _, _, _ = http(DIRECT[kind] + path)
+        report("PASS" if status in {401, 403} else "FAIL", f"direct {kind} origin refuses {path}", f"HTTP {status}")
+    report("PENDING", "account acceptance",
+           "register a synthetic account, verify the emailed code, sign in/out, reset password, sync, upload, AI Insight "
+           "(docs/releases/: record the results)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    c = sub.add_parser("check")
+    c.add_argument("--commit")
+    k = sub.add_parser("credentials")
+    k.add_argument("--s2-model")
+    k.add_argument("--generate", action="store_true", help="also send one 8-token synthetic generation per tier")
+    s = sub.add_parser("settings")
+    s.add_argument("out")
+    s.add_argument("--s3-limits", required=True)
+    s.add_argument("--s2-model")
+    s.add_argument("--s2-limits")
+    s.add_argument("--google-project")
+    d = sub.add_parser("deploy")
+    d.add_argument("commit")
+    d.add_argument("settings")
+    d.add_argument("--rails-image-commit", required=True)
+    d.add_argument("--identity-image-commit", required=True)
+    o = sub.add_parser("open-origins")
+    o.add_argument("--apply", action="store_true")
+    sub.add_parser("smoke")
+    args = parser.parse_args()
+    if getattr(args, "commit", None) and not re.fullmatch(r"[0-9a-f]{40}", args.commit):
+        parser.error("use a full 40-character commit")
+    try:
+        {"check": check, "credentials": credentials, "settings": settings, "deploy": deploy,
+         "open-origins": open_origins, "smoke": smoke}[args.command](args)
+    except (HTTPError, URLError) as error:
+        report("FAIL", "Google or provider API", f"{type(error).__name__} {getattr(error, 'code', '')}".strip())
+    summary = {status: results.count(status) for status in ("PASS", "PENDING", "FAIL")}
+    print("SUMMARY " + " ".join(f"{k}={v}" for k, v in summary.items()))
+    sys.exit(1 if summary["FAIL"] else 0)
+
+
+if __name__ == "__main__":
+    main()

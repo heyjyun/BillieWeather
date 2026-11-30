@@ -33,17 +33,21 @@ def manifest(args):
            "BILLIE_DB_TARGET_ID": marker}
     secrets = {"DATABASE_URL": f"{args.service}-database-url"}
     versions = dict(pair.split("=", 1) for pair in args.secret_version)
+    # Shared rate limits, cache and live-update messages live in PostgreSQL (billie_cache_entries, LISTEN/NOTIFY).
+    # A numbered REDIS_URL is still accepted for older images that predate the PostgreSQL store.
     shared_redis = "REDIS_URL" in versions
-    if prod and rails and not shared_redis:
-        raise ValueError("Production Rails requires a numbered REDIS_URL secret for its TLS Redis startup check")
+    shared_postgres = rails and (prod or getattr(args, "shared_state", False)) and not shared_redis
     if rails:
         env.update(RAILS_ENV="production", BASE_URL=origin, WEB_CONCURRENCY="0", RAILS_MAX_THREADS="5",
                    BILLIE_MODULE_SYNC="1", RAILS_SERVE_STATIC_FILES="1", HIDE_THINGS="true")
         secrets["BILLIE_SECRET_KEY_BASE"] = "rails-signing-key"
         if shared_redis:
             secrets["REDIS_URL"] = "redis-url"
+        if shared_postgres:
+            env["BILLIE_SHARED_STATE"] = "postgresql"
     else:
         env.update(IDENTITY_ENV=environment, PUBLIC_URL=origin, DB_POOL_MAX="3", TRUSTED_PROXY_HOPS="1",
+                   RATE_LIMIT_STORE="postgres" if prod else "memory",
                    CORS_ALLOWED_ORIGINS="tauri://localhost,http://tauri.localhost,https://tauri.localhost",
                    EMAIL_VERIFICATION_REQUIRED="true", MAIL_DELIVERY="postmark" if prod else "memory")
         secrets["TOKEN_HMAC_KEY"] = "identity-hmac-key"
@@ -81,6 +85,15 @@ def manifest(args):
         if prod or not rails or not (layers or providers):
             raise ValueError("--enable-dev-live requires Development Rails and a pinned managed provider")
         env["BILLIE_DEV_AI_LIVE"] = "1"
+    # Public custom domains go through the Cloudflare Worker (ops/cloudflare); the origin then refuses any request
+    # without the Worker's secret header and accepts only its own public host.
+    custom_domain = not parsed.hostname.endswith(".run.app")
+    if custom_domain or "BILLIE_ORIGIN_AUTH_SECRET" in versions:
+        if not prod:
+            raise ValueError("the edge origin guard is for Production")
+        secrets["BILLIE_ORIGIN_AUTH_SECRET"] = "origin-auth-secret"
+        if custom_domain:
+            env["BILLIE_PUBLIC_HOSTS"] = parsed.hostname
     if "GOOGLE_CLIENT_ID" in versions or "GOOGLE_CLIENT_SECRET" in versions:
         secrets.update(GOOGLE_CLIENT_ID=f"{args.service}-google-client-id",
                        GOOGLE_CLIENT_SECRET=f"{args.service}-google-client-secret")
@@ -105,7 +118,8 @@ def manifest(args):
         container["volumeMounts"] = [{"name": "uploads", "mountPath": "/app/storage"}]
     attach(template, args.environment, getattr(args, "baie_layer", []), allowed=("S1", "S2", "S3") if rails else ())
     return {"ingress": "INGRESS_TRAFFIC_ALL", "invokerIamDisabled": False,
-            "labels": {"environment": environment}, "scaling": {"minInstanceCount": int(prod), "maxInstanceCount": 3 if rails and shared_redis else 1},
+            "labels": {"environment": environment}, "scaling": {"minInstanceCount": int(prod),
+                        "maxInstanceCount": 3 if (shared_redis or shared_postgres or (prod and not rails)) else 1},
             "template": template}
 
 
@@ -117,6 +131,8 @@ if __name__ == "__main__":
     parser.add_argument("--origin")
     parser.add_argument("--baie-layer", action="append", default=[])
     parser.add_argument("--enable-dev-live", action="store_true")
+    parser.add_argument("--shared-state", action="store_true",
+                        help="Development Rails: share limits and live updates in PostgreSQL (needs the migrated table)")
     parser.add_argument("--secret-version", action="append", default=[])
     args = parser.parse_args()
     try:

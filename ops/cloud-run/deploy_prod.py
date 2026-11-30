@@ -17,6 +17,8 @@ from deploy_dev import API, LOCATION, NoRedirect, request, smoke, token
 from service import NUMBER, PROJECT, REGION, manifest
 
 SERVICES = ("rails", "identity")
+# Served through the Cloudflare Worker (ops/cloudflare, docs/infrastructure/DOMAIN_AND_CLOUDFLARE.md).
+PUBLIC_ORIGINS = {"rails": "https://api.billieweather.com", "identity": "https://id.billieweather.com"}
 
 
 def configs(settings, images, private_service=None):
@@ -30,7 +32,7 @@ def configs(settings, images, private_service=None):
         origin = config.get("origin", f"https://{name}-{NUMBER}.{REGION}.run.app")
         allowed = {
             f"https://{name}-{NUMBER}.{REGION}.run.app",
-            "https://billieweather.com" if kind == "rails" else "https://identity.billieweather.com",
+            PUBLIC_ORIGINS[kind],
         }
         if origin not in allowed:
             raise ValueError(f"unexpected {kind} Production origin")
@@ -43,11 +45,12 @@ def configs(settings, images, private_service=None):
         body = manifest(argparse.Namespace(environment="prod", service=kind, origin=origin,
                                             digest=images[kind][len(prefix):],
                                             private_rails_candidate=private_service == "rails",
+                                            baie_layer=config.get("baie_layers", []) if kind == "rails" else [],
                                             secret_version=[f"{key}={value}" for key, value in versions.items()]))
         if kind == "identity":
             for entry in body["template"]["containers"][0]["env"]:
                 if entry["name"] == "CORS_ALLOWED_ORIGINS":
-                    entry["value"] += ",https://billieweather.com"
+                    entry["value"] += "," + PUBLIC_ORIGINS["rails"]
         fingerprint = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:32]
         body["template"]["labels"] = {"billie-config": fingerprint}
         result[name] = body
@@ -88,6 +91,13 @@ def verify_gemini(references, headers):
     print(f"Gemini model {model} verified by the provider API", flush=True)
 
 
+def secret_value(ref, headers):
+    """Read one Secret Manager version into memory only; never printed or written."""
+    payload = request(f"https://secretmanager.googleapis.com/v1/projects/{PROJECT}/secrets/{ref['secret']}"
+                      f"/versions/{ref['version']}:access", headers)
+    return base64.b64decode(payload["payload"]["data"], validate=True).decode().strip()
+
+
 def deploy(settings, images, private_service=None):
     bodies = configs(settings, images, private_service)
     headers = {"Authorization": "Bearer " + token("access"), "Content-Type": "application/json",
@@ -103,7 +113,16 @@ def deploy(settings, images, private_service=None):
                 raise RuntimeError(f"Disabled Production secret version: {ref['secret']}")
         if "GEMINI_API_KEY" in references:
             verify_gemini(references, headers)
+        # BAIE tier keys are mounted as files (latest version); each mounted secret needs an enabled version.
+        for volume in body["template"].get("volumes", []):
+            if "secret" in volume:
+                metadata = request(f"https://secretmanager.googleapis.com/v1/projects/{PROJECT}/secrets/"
+                                   f"{volume['secret']['secret']}/versions/latest", headers)
+                if metadata["state"] != "ENABLED":
+                    raise RuntimeError(f"Disabled Production secret version: {volume['secret']['secret']}")
+        body["_origin_auth"] = references.get("BILLIE_ORIGIN_AUTH_SECRET")
     for name, body in bodies.items():
+        origin_ref = body.pop("_origin_auth", None)
         url = f"{API}{LOCATION}/services/{name}"
         try:
             existing = request(url, headers)
@@ -127,10 +146,14 @@ def deploy(settings, images, private_service=None):
             poll(request(f"{API}{LOCATION}/services?serviceId={name}", headers, "POST", body), headers)
         live = request(url, headers)
         path = "/up" if name.endswith("rails") else "/health"
-        auth = None
+        auth = {}
         if not live.get("invokerIamDisabled"):
             smoke(live["uri"], path, {401, 403})
             auth = {"X-Serverless-Authorization": "Bearer " + token("identity")}
+        if origin_ref:
+            # The origin guard refuses everything but the health path without the Worker's header.
+            smoke(live["uri"], "/api/client/v1/account" if name.endswith("rails") else "/v1/config", {403}, auth)
+            auth = dict(auth, **{"x-billie-origin-auth": secret_value(origin_ref, headers)})
         smoke(live["uri"], path, {200}, auth)
         if name.endswith("rails"):
             smoke(live["uri"], "/api/client/v1/account", {401}, auth)

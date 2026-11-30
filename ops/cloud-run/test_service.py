@@ -1,0 +1,94 @@
+"""Offline checks of the rendered Cloud Run bodies: run with `python -m pytest ops/cloud-run/test_service.py`."""
+import argparse
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+from service import manifest  # noqa: E402
+import deploy_prod  # noqa: E402
+
+DIGEST = "sha256:" + "a" * 64
+RAILS_PROD = {"DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1, "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1,
+              "AI_CREDENTIALS_PRIMARY_KEY": 1, "AI_CREDENTIALS_DETERMINISTIC_KEY": 1,
+              "AI_CREDENTIALS_KEY_DERIVATION_SALT": 1}
+IDENTITY_PROD = {"DATABASE_URL": 1, "TOKEN_HMAC_KEY": 1, "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1}
+
+
+def render(environment, service, versions, origin=None, **extra):
+    args = argparse.Namespace(environment=environment, service=service, digest=DIGEST, origin=origin,
+                              secret_version=[f"{k}={v}" for k, v in versions.items()], **extra)
+    return manifest(args)
+
+
+def env(body):
+    return {e["name"]: e.get("value", "<secret>") for e in body["template"]["containers"][0]["env"]}
+
+
+def test_production_rails_shares_state_in_postgresql_with_one_warm_instance():
+    body = render("prod", "rails", RAILS_PROD, "https://billie-prod-rails-575127624994.us-east5.run.app")
+    assert body["scaling"] == {"minInstanceCount": 1, "maxInstanceCount": 3}
+    assert env(body)["BILLIE_SHARED_STATE"] == "postgresql"
+    assert "REDIS_URL" not in env(body)
+    assert body["template"]["containers"][0]["resources"]["cpuIdle"] is True  # request-based billing
+    assert body["invokerIamDisabled"] is False
+
+
+def test_development_scales_to_zero_and_keeps_process_local_state():
+    body = render("dev", "rails", {"DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1})
+    assert body["scaling"] == {"minInstanceCount": 0, "maxInstanceCount": 1}
+    assert "BILLIE_SHARED_STATE" not in env(body)
+    shared = render("dev", "rails", {"DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1}, shared_state=True)
+    assert env(shared)["BILLIE_SHARED_STATE"] == "postgresql" and shared["scaling"]["maxInstanceCount"] == 3
+
+
+def test_production_identity_uses_the_shared_limiter_and_may_scale_out():
+    body = render("prod", "identity", IDENTITY_PROD, "https://billie-prod-identity-575127624994.us-east5.run.app")
+    assert env(body)["RATE_LIMIT_STORE"] == "postgres"
+    assert body["scaling"] == {"minInstanceCount": 1, "maxInstanceCount": 3}
+    dev = render("dev", "identity", {"DATABASE_URL": 1, "TOKEN_HMAC_KEY": 1})
+    assert env(dev)["RATE_LIMIT_STORE"] == "memory" and dev["scaling"]["maxInstanceCount"] == 1
+
+
+def test_custom_domains_require_the_origin_guard_secret_and_pin_the_host():
+    with pytest.raises(ValueError, match="BILLIE_ORIGIN_AUTH_SECRET"):
+        render("prod", "rails", RAILS_PROD, "https://api.billieweather.com")
+    body = render("prod", "rails", dict(RAILS_PROD, BILLIE_ORIGIN_AUTH_SECRET=2), "https://api.billieweather.com")
+    values = env(body)
+    assert values["BILLIE_PUBLIC_HOSTS"] == "api.billieweather.com"
+    assert values["BASE_URL"] == "https://api.billieweather.com"
+    refs = {e["name"]: e["valueSource"]["secretKeyRef"] for e in body["template"]["containers"][0]["env"] if "valueSource" in e}
+    assert refs["BILLIE_ORIGIN_AUTH_SECRET"] == {"secret": "billie-prod-origin-auth-secret", "version": "2"}
+
+
+def test_secrets_are_numbered_references_never_values():
+    body = render("prod", "rails", RAILS_PROD, "https://billie-prod-rails-575127624994.us-east5.run.app")
+    for entry in body["template"]["containers"][0]["env"]:
+        if "valueSource" in entry:
+            assert entry["valueSource"]["secretKeyRef"]["version"].isdigit()
+            assert "value" not in entry
+    with pytest.raises(ValueError):
+        render("prod", "rails", dict(RAILS_PROD, MAIL_FROM="latest"), "https://billie-prod-rails-575127624994.us-east5.run.app")
+
+
+def test_deploy_configs_attach_baie_tiers_and_public_origins():
+    prefix = "us-east5-docker.pkg.dev/billieweather/billie-images/"
+    settings = {
+        "rails": {"origin": "https://api.billieweather.com",
+                  "secret_versions": dict(RAILS_PROD, BILLIE_ORIGIN_AUTH_SECRET=1),
+                  "baie_layers": ["S3,flash,gemini-3.8-flash,,60,10000,5000000,20000000"]},
+        "identity": {"origin": "https://id.billieweather.com",
+                     "secret_versions": dict(IDENTITY_PROD, BILLIE_ORIGIN_AUTH_SECRET=1)},
+    }
+    bodies = deploy_prod.configs(settings, {"rails": prefix + "rails@" + DIGEST, "identity": prefix + "identity@" + DIGEST})
+    rails = bodies["billie-prod-rails"]
+    mounts = {v["name"]: v["secret"]["secret"] for v in rails["template"]["volumes"] if "secret" in v}
+    assert mounts == {"baie-s3": "billie-prod-baie-s3-gemini-api-key", "baie-key-registry": "billie-prod-baie-key-registry"}
+    assert env(rails)["BILLIE_PRODUCTION_BAIE_S3_MODEL"] == "gemini-3.8-flash"
+    identity = env(bodies["billie-prod-identity"])
+    assert identity["CORS_ALLOWED_ORIGINS"].endswith(",https://api.billieweather.com")
+    assert identity["BILLIE_PUBLIC_HOSTS"] == "id.billieweather.com"
+    with pytest.raises(ValueError, match="origin"):
+        deploy_prod.configs(dict(settings, rails=dict(settings["rails"], origin="https://billieweather.com")),
+                            {"rails": prefix + "rails@" + DIGEST, "identity": prefix + "identity@" + DIGEST})

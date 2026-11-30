@@ -19,6 +19,8 @@ GRANT USAGE ON SCHEMA identity TO billie_identity_runtime;
 GRANT SELECT ON identity.schema_migrations TO billie_identity_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON identity.pending_registrations, identity.oauth_flows TO billie_identity_runtime;
 GRANT SELECT, INSERT, UPDATE ON identity.email_verifications TO billie_identity_runtime;
+-- Shared rate-limit windows (Identity migrations 0003/0004): upsert, read and bounded cleanup.
+GRANT SELECT, INSERT, UPDATE, DELETE ON identity.rate_limit_windows TO billie_identity_runtime;
 
 -- accounts.py reads login state and inserts Devise-compatible accounts, teams and memberships.
 GRANT SELECT (id, finance_owner_uid, email, encrypted_password, google_uid, otp_required_for_login,

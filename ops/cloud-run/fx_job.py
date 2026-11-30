@@ -31,8 +31,9 @@ for key, suffix, version in (("DATABASE_URL", "database-url", args.database_vers
                              ("BILLIE_SECRET_KEY_BASE", "signing-key", args.signing_version)):
     settings.append({"name": key, "valueSource": {"secretKeyRef": {
         "secret": f"billie-{args.environment}-rails-{suffix}", "version": str(version)}}})
-if args.task == "learning" and args.environment == "prod" and not args.redis_version:
-    parser.error("Production learning jobs require a numbered Redis binding")
+if args.environment == "prod" and not args.redis_version:
+    # Production jobs share rate limits and flags with the services through the PostgreSQL store.
+    settings.append({"name": "BILLIE_SHARED_STATE", "value": "postgresql"})
 if args.redis_version is not None:
     if args.redis_version < 1:
         parser.error("use a numbered Redis secret version")
