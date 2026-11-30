@@ -46,13 +46,16 @@ class FinanceReviewedIngestionTest < ActionDispatch::IntegrationTest
     auth = ->(user) { {"Authorization" => "Bearer #{ClientApi::SessionToken.issue(user).first}"} }
     put path, params: {key: "enabled", value: false, expected: nil}, as: :json
     assert_response :unauthorized
+    # Older installed clients still sync the retired visibility switches: accepted, ignored, reported as on.
     put path, params: {key: "enabled", value: false, expected: nil}, headers: auth.call(owner), as: :json
-    assert_equal false, response.parsed_body["enabled"]
-    put path, params: {key: "enabled", value: true, expected: nil}, headers: auth.call(owner), as: :json
-    assert_equal false, response.parsed_body["enabled"]
+    assert_response :success
+    assert_equal true, response.parsed_body["enabled"]
+    assert_equal true, response.parsed_body["planning"]
+    put path, params: {key: "import", value: {status: "dismissed"}, expected: nil}, headers: auth.call(owner), as: :json
+    assert_equal({"status" => "dismissed"}, response.parsed_body["import"])
     put path, params: {key: "reconcile:1", value: {status: "dismissed"}, expected: nil}, headers: auth.call(owner), as: :json
     assert_response :unprocessable_entity
     get path, headers: auth.call(other)
-    assert_equal({}, response.parsed_body)
+    assert_equal({"enabled" => true, "organization" => true, "planning" => true}, response.parsed_body)
   end
 end

@@ -2,13 +2,12 @@ import { institutionIn } from "./account-capture.mjs";
 
 // Only active, owned rows from the selected book may be supplied. Navigation is resolved by
 // each client against its supported routes. Advice never calls a financial write.
+// Insight is always available: the retired visibility switches (enabled, organization, planning)
+// that older clients may still store are ignored. Only per-recommendation choices are honoured.
 export function nextSteps(facts, page, state = {}, now = Date.now()) {
-  if (state.enabled === false) return [];
   const candidates = [];
   const accounts = facts.accounts.filter(a => !a.archived);
   const add = (kind, priority, detail = "", target = "", context = [], subject = "", label = kind) => {
-    const preference = ["budget","forecast","recurring","report"].includes(kind) ? "planning" : "organization";
-    if (state[preference] === false) return;
     const key = subject ? kind + ":" + subject : kind;
     const saved = state[key];
     if (saved?.status === "dismissed" || (saved?.status === "completed" && ["forecast","report"].includes(kind) && saved.until > now) ||
@@ -129,11 +128,6 @@ export function actionLabel(item, copy) {
   if (item.label === "overBudget" && copy.action_overBudget) return copy.action_overBudget;
   return copy[ACTIONS[item.kind]] || copy.reviewAction;
 }
-// Tells every view (the Overview's Customize panel, other tabs of the same page) that the bar was shown or hidden.
-export const VISIBILITY_EVENT = "billie:assistant-visibility";
-function announce(enabled) {
-  try { globalThis.dispatchEvent?.(new CustomEvent(VISIBILITY_EVENT, {detail: {enabled}})); } catch { /* no DOM events */ }
-}
 const SPARKLE = "M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3zM18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z";
 function sparkle(doc) {
   const ns = "http://www.w3.org/2000/svg";
@@ -176,7 +170,8 @@ export function mountNext(root, { facts, page, state, copy, choose, save }) {
     reason.textContent = text;
     return reason;
   }
-  // The compact AI Assistant Bar: one recommendation, one explicit action, secondary choices in a menu.
+  // The contextual recommendation: the highest-priority item for this page, one explicit action,
+  // Later (snooze) and Dismiss in a menu. Nothing is rendered when there is no recommendation.
   function bar(item) {
     const section = document.createElement("section");
     section.className = "bw-next-step bw-assist";
@@ -228,7 +223,6 @@ export function mountNext(root, { facts, page, state, copy, choose, save }) {
     const choices = [
       ["later", () => perform(item, "deferred")],
       ["dismiss", () => perform(item, "dismissed")],
-      ["hideBar", async () => { await save("enabled", false); state.enabled = false; announce(false); }],
     ];
     for (const [key, work] of choices) {
       const choice = document.createElement("button");

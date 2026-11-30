@@ -80,31 +80,11 @@ it("hides the Ledger choice for one ledger, opens on This month, and remembers a
   expect((screen.getByLabelText("Date range") as HTMLSelectElement).value).toBe("last_year");
 });
 
-it("turns the AI Assistant Bar on and off from Customize through the shared preference", async () => {
+it("offers no AI Assistant Bar visibility switch in Customize", async () => {
   localStorage.clear();
-  const settings = new Map<string, string>([["assistant.state.enabled", "true"]]);
-  const store = {
-    ledger: { recurringRules: async () => [], setting: async (key: string) => settings.get(key) ?? null },
-    sql: {
-      select: async () => [...settings].filter(([k]) => k.startsWith("assistant.state.")).map(([key, value]) => ({ key, value })),
-      transaction: async (changes: { params: [string, string] }[]) => { for (const c of changes) settings.set(c.params[0], c.params[1]); },
-    },
-  };
-  finance.current = {
-    store, categoryTree: new CategoryTree([]), transactions: [], statements: [], currency: "USD", ownerKey: null, accounts: [],
-    activeDatabaseId: "one", databaseIds: ["one"], databaseName: "Home", openStore: vi.fn(), switchDatabase: vi.fn(),
-  };
-  const heard = vi.fn();
-  window.addEventListener("billie:assistant-visibility", heard);
   render(<I18nProvider><Dashboard go={vi.fn()} /></I18nProvider>);
   fireEvent.click(screen.getByRole("button", { name: "Customize" }));
-  const box = (await screen.findByLabelText("Show the AI Assistant Bar")) as HTMLInputElement;
-  expect(box.checked).toBe(true);
-  fireEvent.click(box);
-  await waitFor(() => expect(settings.get("assistant.state.enabled")).toBe("false"));
-  await waitFor(() => expect(heard).toHaveBeenCalled());
-  expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({ enabled: false });
-  window.dispatchEvent(new CustomEvent("billie:assistant-visibility", { detail: { enabled: true } }));
-  await waitFor(() => expect(box.checked).toBe(true));
-  window.removeEventListener("billie:assistant-visibility", heard);
+  await screen.findByRole("region", { name: "Customize" }).catch(() => null);
+  expect(screen.queryByText(/AI Assistant Bar/)).toBeNull();
+  expect(screen.queryAllByRole("checkbox").some((box) => /assistant/i.test(box.closest("label")?.textContent ?? ""))).toBe(false);
 });

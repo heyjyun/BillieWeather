@@ -55,34 +55,9 @@ if (node) {
       },
     };
   }
-  const assistantUrl = node.dataset.assistant;
-  const call = async (method: string, body?: unknown) => {
-    const res = await fetch(assistantUrl!, {
-      method,
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "X-CSRF-Token": document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? "",
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!res.ok) throw Error(String(res.status));
-    return res.json();
-  };
-  const assistant = assistantUrl
-    ? {
-        load: async () => node.dataset.assistantEnabled !== "false",
-        save: async (enabled: boolean) => {
-          await call("PATCH", { key: "enabled", value: enabled });
-        },
-      }
-    : undefined;
   createRoot(node).render(
     <Overview
       context={context}
-      assistant={assistant}
       sources={sources}
       scopeChanged={(scope) => {
         history.replaceState(history.state, "", urlFor(location.pathname, scope));

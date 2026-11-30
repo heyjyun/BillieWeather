@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The compact AI Assistant Bar shared by Rails and the apps (public/next-steps.mjs).
+// Contextual AI Insight recommendations shared by Rails and the apps (public/next-steps.mjs), the same
+// engine that fills the AI Insight page.
 import { afterEach, expect, it, vi } from "vitest";
-import { actionLabel, mountNext, nextSteps, VISIBILITY_EVENT, type AssistantState, type NextFacts } from "../../../public/next-steps.mjs";
+import { actionLabel, mountNext, nextSteps, type AssistantState, type NextFacts } from "../../../public/next-steps.mjs";
 import copy from "../../../packages/shared-types/schema/assistant-copy.json";
 
 const en = copy.en as Record<string, string>;
@@ -83,19 +84,16 @@ it("keeps Later, Dismiss and Hide distinct, and leaves no empty bar behind", asy
   expect(dismissed.save).toHaveBeenCalledWith("classify", {status: "dismissed"});
   expect(nextSteps(f, "dashboard", dismissed.state, Date.now() + 30 * 86400000)).toEqual([]);
 
+  // Insight is always available: the menu offers only per-recommendation choices, no global switch.
   document.body.replaceChildren();
-  const heard = vi.fn();
-  window.addEventListener(VISIBILITY_EVENT, heard);
-  const hidden = mount({...f, duplicates: 1});
-  menuItem(hidden.root, "hideBar").click();
-  await flush();
-  window.removeEventListener(VISIBILITY_EVENT, heard);
-  expect(hidden.save).toHaveBeenCalledWith("enabled", false);
-  expect(hidden.state.enabled).toBe(false);
-  expect(hidden.root.children).toHaveLength(0);
-  expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({enabled: false});
-  // Hiding the bar silences every recommendation until it is turned back on.
-  expect(nextSteps({...f, duplicates: 3}, "dashboard", hidden.state)).toEqual([]);
+  const menu = mount({...f, duplicates: 1});
+  expect([...menu.root.querySelectorAll<HTMLElement>("[role=menuitem]")].map(b => b.dataset.choice)).toEqual(["later", "dismiss"]);
+});
+
+it("ignores the retired visibility switches that older clients stored", () => {
+  const legacy = {enabled: false, organization: false, planning: false} as AssistantState;
+  expect(nextSteps({...facts, duplicates: 3}, "dashboard", legacy).map(item => item.kind)).toContain("duplicates");
+  expect(mount(facts, legacy).root.children).toHaveLength(1);
 });
 
 it("closes its menu with Escape and moves through choices with the arrow keys", () => {
@@ -107,19 +105,19 @@ it("closes its menu with Escape and moves through choices with the arrow keys", 
   menu.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
   expect(document.activeElement).toBe(menuItem(root, "dismiss"));
   menu.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowUp", bubbles: true}));
+  expect(document.activeElement).toBe(menuItem(root, "later"));
   menu.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowUp", bubbles: true}));
-  expect(document.activeElement).toBe(menuItem(root, "hideBar"));
+  expect(document.activeElement).toBe(menuItem(root, "dismiss")); // wraps around
   menu.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
   expect(menu.hidden).toBe(true);
   expect(document.activeElement).toBe(toggle);
 });
 
-it("renders nothing when there is nothing actionable or the bar is off", () => {
+it("renders nothing, and takes no space, when there is nothing actionable", () => {
   expect(mount(formed, {}, "accounts").root.children.length).toBeGreaterThan(0); // import suggestion
   document.body.replaceChildren();
   const complete = {...formed, transactions: 3, statements: 1, latest: new Date().toISOString().slice(0, 10)};
   expect(mount(complete).root.children).toHaveLength(0);
-  expect(mount(facts, {enabled: false}).root.children).toHaveLength(0);
   expect(mount(facts, {account: {status: "dismissed"}}).root.children).toHaveLength(0);
 });
 

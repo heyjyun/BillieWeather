@@ -106,11 +106,3 @@ function connect() {
 }
 connect();
 document.addEventListener("turbo:load", connect);
-// The Overview's Customize panel and the bar's own menu share one preference: re-read it when either changes.
-window.addEventListener("billie:assistant-visibility", () => {
-  for (const root of document.querySelectorAll("[data-next-step-options]")) {
-    delete root.dataset.connected;
-    root.replaceChildren();
-  }
-  connect();
-});

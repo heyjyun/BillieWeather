@@ -18,7 +18,7 @@
     forecast: finance_forecast_path, insight: finance_insights_path, bills: finance_recurring_rules_path,
     budget: finance_budgets_path, report: finance_report_path
   } %>
-  <%= tag.div id: "financial-overview", data: {context: context.to_json, links: links.to_json, source: finance_dashboard_path(format: :json), assistant: finance_next_steps_path, assistant_enabled: @profile.assistant_state.fetch("enabled", true) != false} do %>
+  <%= tag.div id: "financial-overview", data: {context: context.to_json, links: links.to_json, source: finance_dashboard_path(format: :json)} do %>
     <h1><%= t("billie.modules.names.overview") %></h1>
     <p id="dashboard-greeting" data-day-part="<%= Personalization.day_part(personal_time) %>"><%= personal_greeting %></p>
     <%= link_to t("billie.export.button"), finance_report_path(preset: @period.preset, start_date: @period.start_date, end_date: @period.end_date), id: "dashboard-export-report" unless @account || @currency != @profile.currency %>
