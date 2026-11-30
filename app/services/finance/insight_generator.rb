@@ -6,7 +6,6 @@ module Finance
   class InsightGenerator
     class Error < StandardError; end
 
-    ENDPOINT = URI("https://api.openai.com/v1/responses")
     SECTION_KEYS = %w[observations actions tax_preparation].freeze
     CONTENT_KEYS = %w[summary observations actions tax_preparation limitations].freeze
     TAX_SECTION_KEYS = %w[tax_preparation questions].freeze
@@ -107,20 +106,9 @@ module Finance
 
     # Without a user: whether BillieWeather AI is configured. With one: whether any provider the person
     # approved may run insights now (Ai::Router).
-    def self.ai_available?(user = nil, task = Ai::Tasks::INSIGHTS) = user ? Ai::Router.available?(user, task) : Ai::Managed.configured?
-
-    def self.openai_setting(name) = Ai::Managed.setting(name)
-
-    def self.api_key = Ai::Managed.api_key
-
-    # BillieWeather AI always uses the official OpenAI Responses API.
-    def self.endpoint = ENDPOINT
+    def self.ai_available?(user = nil, task = Ai::Tasks::INSIGHTS) = user ? Ai::Router.available?(user, task) : Ai::Managed.configured?(task)
 
     def self.ai_service_name(user = nil, task = Ai::Tasks::INSIGHTS) = Ai::Router.service_name(user, task)
-
-    def self.model = Ai::Managed.model
-
-    def self.reasoning_effort = Ai::Managed.reasoning_effort
 
     def initialize(user:, provider: "rules", consent: false, kind: "general")
       @user = user
@@ -146,11 +134,11 @@ module Finance
       validate_content!(content)
       @user.with_lock do
         raise Error, I18n.t("billie.knowledge.changed", default: "Your records changed. Please run the analysis again.") if @user.finance_knowledge_version != version
-        patterns = InsightPatterns.observe(@user, @snapshot, proposal: proposal, tier: Ai::Router.tier(task))
+        patterns = InsightPatterns.observe(@user, @snapshot, proposal: proposal, tier: Ai::Router.tier(task), usage_event_id: @usage_event_id)
         if @provider == "rules"
           patterns.each { |key| content["observations"] << item(I18n.t("billie.knowledge.pattern", default: "Monthly pattern"), InsightPatterns.label(key)) }
         end
-        Finance::Insight.create!(user: @user, source: @provider, kind: @kind, content: content, generated_at: Time.current)
+        Finance::Insight.create!(user: @user, source: @processor || "rules", kind: @kind, content: content, generated_at: Time.current)
       end
     end
 
@@ -238,7 +226,10 @@ module Finance
         messages: [{role: "user", content: input}],
         schema: {name: tax? ? "billie_tax_preparation" : "billieweather_insights", schema: InsightPatterns.schema(tax? ? TAX_OUTPUT_SCHEMA : OUTPUT_SCHEMA)}
       )
-      response = Ai::Gateway.complete(user: @user, request: request).response
+      execution = Ai::Gateway.complete(user: @user, request: request)
+      response = execution.response
+      @processor = execution.target.processor
+      @usage_event_id = execution.usage_event_ids.last
       raise Error, I18n.t("billie.backend.ai_incomplete", hint: retry_hint) unless response.completed?
       raise Error, I18n.t("billie.backend.ai_no_analysis", hint: retry_hint) if response.text.blank?
       JSON.parse(response.text)

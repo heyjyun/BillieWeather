@@ -60,7 +60,7 @@ describe("data isolation", () => {
   // ai_privacy.rs is the developer-AI prompt filter: it names credential words (api key, password) in order
   // to refuse them. It has no network code and is declared in lib.rs behind the same cfg (asserted below).
   const AI_PRIVACY = join(RUST, "ai_privacy.rs");
-  const isDeveloperAi = (file: string) => isDeveloperAiNative(file) || DEVELOPER_AI_NATIVE_GATES.includes(file) || DEVELOPER_AI_CLIENT.includes(file) || file === AI_PRIVACY;
+  const isDeveloperAi = (file: string) => isDeveloperAiNative(file) || DEVELOPER_AI_NATIVE_GATES.includes(file) || DEVELOPER_AI_CLIENT.includes(file) || file === AI_PRIVACY || file === join(RUST, "baie_keychain.rs");
 
   it("the developer-AI prompt filter is compiled only with the developer-ai feature and has no network code", () => {
     const lib = readFileSync(join(RUST, "lib.rs"), "utf8").split("\n").map((line) => line.trim());
@@ -86,6 +86,17 @@ describe("data isolation", () => {
     }
     // Without the feature the gate files compile to refusals only: no network code in them.
     for (const gate of DEVELOPER_AI_NATIVE_GATES) expect(readFileSync(gate, "utf8"), gate).not.toMatch(/reqwest|https?:\/\/(?!127\.0\.0\.1|localhost)/);
+  });
+
+  it("the native BAIE vault is gated at compilation and command registration and exposes only presence", () => {
+    const lib = readFileSync(join(RUST, "lib.rs"), "utf8");
+    for (const target of ["mod baie_keychain;", ...["save", "remove", "status"].map(action => `baie_keychain::baie_layer_keychain_${action},`)]) {
+      expect(lib.split(target)[0].trimEnd().endsWith('#[cfg(all(feature = "developer-ai", target_os = "macos"))]')).toBe(true);
+    }
+    const vault = readFileSync(join(RUST, "baie_keychain.rs"), "utf8");
+    expect(vault).toContain("gate(identifier)?;");
+    expect(vault).toContain("developer_switch::enabled()");
+    expect(vault).not.toMatch(/reqwest|https?:\/\//);
   });
 
   it("developer AI modules are reached only through dynamic imports behind DEVELOPER_AI", () => {

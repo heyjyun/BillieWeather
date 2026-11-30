@@ -78,7 +78,7 @@ module Finance
 
     def insight
       return if @account || @period.filtered? || @currency != @profile.currency || @accounts.any? { |a| a.currency.present? && a.currency != @currency }
-      item = @user.finance_insights.general.where(source: "openai").latest_first.first
+      item = @user.finance_insights.general.managed.latest_first.first
       return unless item && item.content["summary"].present?
       return if @user.finance_statements.where.not(currency: @currency).exists?
       {text: item.content["summary"].truncate(450), date: item.generated_at.in_time_zone(@user.time_zone).to_date}

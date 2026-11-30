@@ -29,29 +29,15 @@ module Ai
 
     def paid? = price_cents.to_i.positive?
 
-    # Routing values and allowed models name a model of BillieWeather AI's OpenAI account ("gpt-x"), or
-    # of another managed provider ("anthropic:claude-x", "gemini:gemini-x"). Returns [provider, model].
+    # Accept fixed-family model IDs and explicit provider:model entries. Existing
+    # unqualified legacy names retain their original provider identity.
     def self.qualified(value)
-      prefix, rest = value.to_s.split(":", 2)
-      (rest.present? && Managed.provider?(prefix)) ? [prefix, rest] : ["openai", value.to_s]
-    end
-
-    # The model a managed provider uses for a task: the routing table first, then the plan's first
-    # allowed model for that provider, then the provider's server default.
-    def model_for(task, provider: "openai")
-      routed = routing.is_a?(Hash) ? routing[task.to_s].presence : nil
-      routed = self.class.qualified(routed) if routed
-      return routed.last if routed && routed.first == provider
-      allowed = Array(allowed_models).map { |entry| self.class.qualified(entry) }.find { |entry| entry.first == provider }
-      allowed&.last.presence || Managed.tier_model(provider, task) || Managed.model_for(provider)
-    end
-
-    # The provider an administrator routed a task to ("chat=anthropic:claude-x"), or nil.
-    def preferred_provider(task)
-      routed = routing.is_a?(Hash) ? routing[task.to_s].presence : nil
-      return nil unless routed
-      provider, = self.class.qualified(routed)
-      (provider == "openai" && !routed.start_with?("openai:")) ? nil : provider
+      model = value.to_s
+      prefix, rest = model.split(":", 2)
+      return [prefix, rest] if rest.present? && Managed.provider?(prefix)
+      return ["typesafe", model] if model.match?(/\Ajev(?:[-.]|\z)/)
+      return ["gemini", model] if model.start_with?("gemini-")
+      ["openai", model]
     end
 
     def allows_model?(model, provider: "openai")

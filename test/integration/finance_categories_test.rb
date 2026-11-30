@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../support/managed_ai_helpers"
 require "tempfile"
 require_relative "../support/billie_method_stub"
 
@@ -9,6 +10,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
   # Exercises optional modules (hidden by default since the Feature Library): sign people in with them on.
   include BillieModules::SignInWithFullSidebar
   include BillieMethodStub
+  include ManagedAiHelpers
 
   PASSWORD = "a-long-test-password-1"
   CSV_TEXT = <<~CSV
@@ -112,19 +114,16 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     sign_in @user
     Finance::Category.create_for!(@user, name: "Pets")
     sent = nil
-    with_openai_env do
+    with_managed do
       stub_method(Net::HTTP, :new, transport(->(body) {
-        sent = JSON.parse(body)
-        items = JSON.parse(sent.dig("input", 0, "content"))["items"]
-        answer = items.map do |item|
-          category = case item["text"]
+        sent = body
+        body.fetch("state").transform_values do |item|
+          case item.fetch("text")
           when /zorblax/i then "Pets"
-          when /qwerty/i then "Income" # wrong direction: must be ignored
-          when /mystery/i then "Uncategorized"
+          when /qwerty/i then "Income" # Wrong direction must be ignored.
+          else "Uncategorized"
           end
-          {key: item["key"], category: category}
         end
-        {assignments: answer}
       })) do
         get finance_categories_path
         assert_select "form[action='#{ai_categorize_finance_categories_path}'] input[type=checkbox][required]"
@@ -140,16 +139,14 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_select "form#ai-undo[action='#{finance_undo_activity_path(batch_id)}']"
     assert_select ".bw-flash", text: /#{batch_id}/, count: 0
 
-    payload = sent.dig("input", 0, "content")
-    refute_match(/\d/, JSON.parse(payload)["items"].map { |item| item["text"] }.join)
-    refute_match(/42\.10|2026|4111|categories@example/, payload)
-    assert_equal false, sent["store"]
-    offered = JSON.parse(payload)["categories"]
+    state = sent.fetch("state")
+    refute_match(/\d/, state.values.map { |item| item["text"] }.join)
+    state.each_value { |item| assert_equal %w[direction text], item.keys.sort }
+    refute_match(/42\.10|2026|4111|categories@example|starbucks/i, state.to_json)
+    offered = sent.fetch("questions").values.first.fetch("criteria").values
     assert_includes offered, "Pets"
     refute_includes offered, "Transfers"
-    # Two Zorblax rows are one merchant; Starbucks is already categorized and not sent.
-    assert_equal 3, JSON.parse(payload)["items"].length
-    refute_match(/starbucks/i, payload)
+    assert_equal 3, state.length
 
     assert_equal 2, @user.finance_transactions.where(category: "Pets").count
     assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "QWERTY STUDIO 555-123-4567").category
@@ -159,12 +156,12 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
 
   test "AI categorization needs consent and has a short cooldown" do
     sign_in @user
-    with_openai_env do
+    with_managed do
       post ai_categorize_finance_categories_path, params: {consent: "0"}
       assert_response :unprocessable_entity
       assert_select ".bw-flash", text: /Tick the box/
 
-      stub_method(Net::HTTP, :new, transport(->(_body) { {assignments: []} })) do
+      stub_method(Net::HTTP, :new, transport(->(_body) { {} })) do
         post ai_categorize_finance_categories_path, params: {consent: "1"}
         assert_redirected_to finance_categories_path
         post ai_categorize_finance_categories_path, params: {consent: "1"}
@@ -175,10 +172,9 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
 
   test "the apps' categorize endpoint answers with category names and stores nothing" do
     auth = sign_in_app
-    with_openai_env do
+    with_managed do
       stub_method(Net::HTTP, :new, transport(->(body) {
-        items = JSON.parse(JSON.parse(body).dig("input", 0, "content"))["items"]
-        {assignments: items.map { |item| {key: item["key"], category: item["text"].match?(/paws/i) ? "Pet care" : "Shopping"} }}
+        body.fetch("state").transform_values { |item| item.fetch("text").match?(/paws/i) ? "Pet care" : "Shopping" }
       })) do
         post "/api/client/v1/finance/categorize", headers: auth, as: :json,
           params: {consent: true, categories: ["Pet care"], items: [{key: "a", description: "PAWS PLACE 0042", direction: "out"}, {key: "b", description: "GADGET HUT", direction: "out"}]}
@@ -188,7 +184,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_equal [{"key" => "a", "category" => "Pet care"}, {"key" => "b", "category" => "Shopping"}], response.parsed_body["assignments"]
     refute Finance::Category.where(user_id: @user.id, name: "Pet care").exists?
 
-    with_openai_env do
+    with_managed do
       post "/api/client/v1/finance/categorize", headers: auth, as: :json, params: {consent: true, items: [{key: "a", description: "X SHOP", direction: "out"}]}
       assert_response :too_many_requests
       @user.update_column(:finance_ai_categorized_at, nil)
@@ -230,32 +226,14 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_empty Finance::Category.where(user_id: @user.id)
   end
 
-  test "AI proposals are never created automatically; approving creates the subcategory and files its groups as one undoable batch" do
+  test "pending proposals from historical structured providers require approval and form one undoable batch" do
     sign_in @user
-    sent = nil
-    with_openai_env do
-      stub_method(Net::HTTP, :new, transport(->(body) {
-        sent = JSON.parse(body)
-        items = JSON.parse(sent.dig("input", 0, "content"))["items"]
-        zorblax = items.select { |item| item["text"].match?(/zorblax/i) }.map { |item| item["key"] }
-        {assignments: items.map { |item| {key: item["key"], category: "Uncategorized"} },
-         proposals: [{parent: "Family & pets", name: "Pet shops", keys: zorblax},
-           {parent: "Food & dining", name: "groceries", keys: zorblax}, # already exists: dropped
-           {parent: "Nonexistent", name: "Nope", keys: zorblax}]}
-      })) do
-        post ai_categorize_finance_categories_path, params: {consent: "1"}
-      end
-    end
-    offered = JSON.parse(sent.dig("input", 0, "content"))["categories"]
-    assert_includes offered, "Food & dining › Groceries"
-    refute offered.any? { |path| path.start_with?("Transfers") }
-    assert_equal %w[assignments proposals], sent.dig("text", "format", "schema", "required")
-
+    matches = @user.finance_transactions.where("description ILIKE ?", "%zorblax%")
+    proposal = @user.finance_category_proposals.create!(parent_name: "Family & pets", name: "Pet shops",
+      payload: {"transaction_ids" => matches.pluck(:id), "texts" => ["Zorblax Pet"]})
     refute Finance::Category.where(user_id: @user.id, name: "Pet shops").exists?
-    proposal = @user.finance_category_proposals.pending.sole
-    assert_equal ["Family & pets", "Pet shops"], [proposal.parent_name, proposal.name]
     assert_equal 2, proposal.transaction_ids.length
-    follow_redirect!
+    get finance_categories_path
     assert_select "#category-proposals #proposal-#{proposal.id}"
 
     post approve_finance_category_proposal_path(proposal), params: {name: "Pet stores"}
@@ -321,13 +299,13 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_equal "Climbing", @user.finance_transactions.find_by!(description: "ROCK GYM").category
   end
 
-  test "the apps' categorize endpoint accepts paths and returns proposals without storing them" do
+  test "the apps' categorize endpoint accepts only offered paths and cannot invent categories" do
     auth = sign_in_app
-    with_openai_env do
+    with_managed do
       stub_method(Net::HTTP, :new, transport(->(body) {
-        content = JSON.parse(JSON.parse(body).dig("input", 0, "content"))
-        assert_includes content["categories"], "Food & dining › Groceries"
-        {assignments: [{key: "a", category: "Food & dining › Groceries"}], proposals: [{parent: "Food & dining › Groceries", name: "Bulk stores", keys: ["a"]}]}
+        offered = body.fetch("questions").values.sole.fetch("criteria").values
+        assert_includes offered, "Food & dining › Groceries"
+        body.fetch("state").transform_values { "Food & dining › Groceries" }
       })) do
         post "/api/client/v1/finance/categorize", headers: auth, as: :json,
           params: {consent: true, categories: ["Food & dining", "Food & dining › Groceries"], items: [{key: "a", description: "BULK BARN", direction: "out"}]}
@@ -335,7 +313,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
     assert_equal [{"key" => "a", "category" => "Groceries"}], response.parsed_body["assignments"]
-    assert_equal [{"parent" => "Groceries", "name" => "Bulk stores", "keys" => ["a"]}], response.parsed_body["proposals"]
+    assert_empty response.parsed_body["proposals"]
     assert_empty @user.finance_category_proposals
     refute Finance::Category.where(user_id: @user.id, name: "Bulk stores").exists?
   end
@@ -413,29 +391,24 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     {"Authorization" => "Bearer #{response.parsed_body["token"]}"}
   end
 
-  # A fake OpenAI: `answer` receives the request body and returns the structured output.
-  def transport(answer)
+  # The in-process fixture returns only choices actually offered by Jev.
+  def transport(select_categories)
     lambda do |_host, _port|
       http = Object.new
       http.define_singleton_method(:request) do |request|
-        ok = Net::HTTPOK.new("1.1", "200", "OK")
-        text = JSON.generate(answer.call(request.body))
-        ok.define_singleton_method(:body) { JSON.generate(status: "completed", output: [{type: "message", content: [{type: "output_text", text: text}]}]) }
-        ok
+        raise "unexpected processor" unless request.path == "/v1/systemone" && request["Authorization"] == "Bearer synthetic-credential-S1"
+        body = JSON.parse(request.body)
+        selections = select_categories.call(body)
+        answers = body.fetch("questions").to_h do |id, question|
+          choice = question.fetch("criteria").key(selections.fetch(id, "Uncategorized"))
+          [id, {type: "choice", choice: choice, confidence: 1.0}]
+        end
+        response = Net::HTTPOK.new("1.1", "200", "OK")
+        response.define_singleton_method(:body) { JSON.generate(answers: answers) }
+        response
       end
       %i[use_ssl= open_timeout= read_timeout= write_timeout= max_retries=].each { |name| http.define_singleton_method(name) { |_| } }
       http
     end
-  end
-
-  def with_openai_env
-    names = %w[OPENAI_API_KEY OPENAI_MODEL OPENAI_REASONING_EFFORT]
-    previous = ENV.values_at(*names)
-    ENV["OPENAI_API_KEY"] = "test-key"
-    ENV["OPENAI_MODEL"] = "test-model"
-    ENV.delete("OPENAI_REASONING_EFFORT")
-    stub_method(Rails.application, :credentials, {}) { yield }
-  ensure
-    names.zip(previous).each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
   end
 end

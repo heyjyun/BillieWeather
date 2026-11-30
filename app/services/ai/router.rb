@@ -1,12 +1,9 @@
 module Ai
-  # Decides which BillieWeather AI provider runs a request. Public surfaces use managed providers only
-  # (docs/architecture/ai-architecture-v2.md §3–§4): the order is the internal registry's (Ai::Managed),
-  # optionally led by the provider an administrator routed the task to in the person's plan. A
-  # person's own connections (legacy `ai_connections` rows) and the routing they once chose
-  # (`ai_preferences` default/task overrides/fallbacks/automatic selection) are never read here.
+  # Task capability selects one managed tier. Entitlements can narrow access.
+  # Personal device routing is separate from the managed runtime.
   module Router
-    Target = Data.define(:processor, :model, :tier) do
-      def initialize(processor:, model:, tier: nil) = super
+    Target = Data.define(:processor, :model, :tier, :revision) do
+      def initialize(processor:, model:, tier: nil, revision: nil) = super
       def kind = :managed
       def managed? = true
       def local? = false
@@ -18,12 +15,12 @@ module Ai
       def same_connection?(other) = other.is_a?(Target) && self == other
       # BillieWeather AI names its inference processor, so consent and error text say where data goes.
       def name = "#{Managed::NAME} (#{definition.name})"
-      def adapter = Managed.adapter(model: model, provider: processor, tier: tier)
+      def adapter = LayerConfig.adapter(self)
     end
 
     module_function
 
-    # Tier describes the capability a task requires. Model and provider remain plan-controlled.
+    # Tier describes the capability a task requires. Operators configure the tier model; plans constrain access.
     TIERS = {Tasks::CATEGORIZE => "S1", Tasks::INSIGHTS => "S2", Tasks::ADVANCED_INSIGHTS => "S3", Tasks::CHAT => "S3", Tasks::AGENT => "S3"}.freeze
     def tier(task) = TIERS.fetch(task, nil)
 
@@ -34,34 +31,13 @@ module Ai
       Classification.new(tier: category == Finance::Category::UNCATEGORIZED ? "S1" : "S0", category: category)
     end
 
-    # Every managed target for a task, primary first; empty when BillieWeather AI is not configured.
-    def candidates(user, task)
+    def candidates(_user, task)
       return [] unless CredentialRegistry.live_enabled?
-      plan = Subscription.for(user).effective_plan
-      order = Managed.configured_order(task)
-      preferred = plan.preferred_provider(task)
-      return [] if preferred && !order.include?(preferred)
-      order = [preferred] + (order - [preferred]) if preferred
-      fallback = Managed.fallback_authorized?
-      order = order.first(1) unless fallback
-      order.select { |key| Managed.provider_configured?(key, tier(task)) }.flat_map do |key|
-        model = plan.model_for(task, provider: key)
-        models = [model]
-        if fallback && key == "gemini" && task == Tasks::CATEGORIZE && model == "gemini-decision-1"
-          models << ENV["BILLIE_AI_GEMINI_S1_FALLBACK_MODEL"].presence
-        end
-        models.compact.uniq.map { |id| Target.new(processor: key, model: id, tier: tier(task)) }
-      end
+      [LayerConfig.target(tier(task))].compact
     end
 
-    # Only the explicit Dev verification controller may supply a personal target.
-    # Ordinary product traffic and background work always start with managed candidates.
     def execution_targets(user, task, target = nil)
-      choices = if target.is_a?(CredentialRegistry::DevelopmentTarget)
-        Array(CredentialRegistry.override(user, task))
-      else
-        candidates(user, task)
-      end
+      choices = candidates(user, task)
       target ? choices.select { |candidate| candidate.same_connection?(target) } : choices
     end
 
@@ -87,7 +63,7 @@ module Ai
     # reach in its fallback order. Without a person, only the processors are named (as before).
     def service_name(user, task)
       names = user ? allowed(user, task).map { |target| target.managed? ? target.definition.name : target.name } : Managed.order(task).map { |key| Managed.provider(key).name }
-      names = [Managed.provider("openai").name] if names.empty?
+      names = Managed.configured_order(task).map { |key| Managed.provider(key).name } if names.empty?
       user ? "#{Managed::NAME} (#{names.uniq.join(", ")})" : names.uniq.join(", ")
     end
   end

@@ -9,9 +9,8 @@ class ClientApi::V1::CredentialRegistryControllerTest < ActionController::TestCa
   setup do
     @routes = ActionDispatch::Routing::RouteSet.new
     @routes.draw do
-      post "/registry" => "client_api/v1/credential_registry#save"
+      put "/registry/:tier" => "client_api/v1/credential_registry#assign"
       get "/registry" => "client_api/v1/credential_registry#show"
-      post "/registry/verify" => "client_api/v1/credential_registry#verify"
     end
     @developer = create(:onboarded_user)
     request.headers["Authorization"] = "Bearer #{ClientApi::SessionToken.issue(@developer).first}"
@@ -32,23 +31,22 @@ class ClientApi::V1::CredentialRegistryControllerTest < ActionController::TestCa
 
   test "saving a key returns masked metadata and never dispatches a test" do
     secret = "synthetic-backend-password"
-    settings = Rails.application.config.x
-    previous = settings.baie_durable_encryption
-    settings.baie_durable_encryption = true
-    with_managed_env("BILLIE_ADMIN_OWNER_IDS" => @developer.finance_owner_uid, "BILLIE_DEV_AI_LIVE" => "0") do
-      stub_method(Rails.env, :development?, true) do
-        stub_method(Ai::Gateway, :complete, ->(**) { flunk "unexpected inference" }) do
-          post :save, params: {provider: "gemini", secret: secret, monthly_requests: 1}, as: :json
-          assert_response :success
-          assert_equal true, response.parsed_body.fetch("records").sole.fetch("has_secret")
-          refute_includes response.body, secret
-          assert_equal "no-store", response.headers["Cache-Control"]
-          post :verify, params: {tier: "S1", consent: false}, as: :json
-          assert_response :unprocessable_entity
+    Dir.mktmpdir do |dir|
+      vault = Ai::LayerVault.new(root: File.join(dir, "data"), key_path: File.join(dir, "keys/master"))
+      with_managed_env("BILLIE_ADMIN_OWNER_IDS" => @developer.finance_owner_uid, "BILLIE_DEV_AI_LIVE" => "0") do
+        stub_method(Rails.env, :development?, true) do
+          stub_method(Ai::LayerVault, :new, vault) do
+            stub_method(Ai::Gateway, :complete, ->(**) { flunk "saving a key attempted inference" }) do
+              put :assign, params: {tier: "S2", secret: secret, model: "gemini-fixture-flash-lite", enabled: false}, as: :json
+              assert_response :success
+              systems = response.parsed_body.fetch("systems")
+              assert_equal ["S2"], systems.select { |row| row["configured"] }.pluck("tier")
+              refute_includes response.body, secret
+              assert_equal "no-store", response.headers["Cache-Control"]
+            end
+          end
         end
       end
     end
-  ensure
-    settings.baie_durable_encryption = previous
   end
 end

@@ -127,9 +127,10 @@ zh-TW:
         monthly_request_allowance: 每週期包含的請求數
         monthly_cost_cap_micros: 每週期費用上限（微美元）
         requests_per_minute: 每分鐘請求數
-        allowed_models: 允許的模型（以逗號分隔；第一個為預設模型）
+        allowed_models: 允許的模型識別碼（以逗號分隔）
         routing: 各任務使用的模型（task=model，每行一個）
         prices: 模型價格
+        decision_price: "TypeSafe 每次決策價格（微美元）"
         input_price: 輸入（每百萬權杖的微美元）
         output_price: 輸出（每百萬權杖的微美元）
         managed: 由 BillieWeather AI 使用

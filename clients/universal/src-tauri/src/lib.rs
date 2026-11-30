@@ -3,6 +3,8 @@
 pub(crate) mod ai_privacy;
 #[cfg(all(feature = "developer-ai", target_os = "macos"))]
 mod developer_switch;
+#[cfg(all(feature = "developer-ai", target_os = "macos"))]
+mod baie_keychain;
 #[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
 mod chatgpt;
 #[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
@@ -115,6 +117,12 @@ pub fn run() {
             chatgpt::chatgpt_status,
             #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             developer_switch::developer_ai_set_enabled,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
+            baie_keychain::baie_layer_keychain_status,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
+            baie_keychain::baie_layer_keychain_save,
+            #[cfg(all(feature = "developer-ai", target_os = "macos"))]
+            baie_keychain::baie_layer_keychain_remove,
             #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             chatgpt::chatgpt_begin_login,
             #[cfg(all(feature = "developer-ai", target_os = "macos"))]

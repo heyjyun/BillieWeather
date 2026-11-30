@@ -16,9 +16,8 @@ module Finance
     # credential and these exact aggregate fields. Rotation invalidates the receipt.
     def authorization(user, route)
       return unless route&.managed?
-      key = Ai::CredentialRegistry.managed_key(route.processor, route.tier)
-      return if key.blank?
-      data = ["monthly-observations-v1", user.id, route.processor, route.definition.base_url, route.model, key]
+      return if route.revision.blank? || !route.same_connection?(Ai::LayerConfig.target(route.tier))
+      data = ["monthly-observations-v2", user.id, route.processor, route.definition.base_url, route.model, route.revision]
       OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, JSON.generate(data))
     end
 
@@ -73,14 +72,15 @@ module Finance
       request = Ai::Request.new(task: TASK, instructions: "Nominate one matching monthly observation or none.",
         messages: [{role: "user", content: input.to_json}], schema: SCHEMA, max_output_tokens: 48, timeout: 10)
       still_allowed = -> { authorized?(user, LearningQueue.find_by(user_id: id), route) }
-      result = Ai::Gateway.complete(user: user, request: request, target: route, authorize: still_allowed).response
-      answer = result.json
-      return false unless result.completed? && answer.is_a?(Hash) && answer.keys == ["pattern"] && PATTERNS.include?(answer["pattern"])
+      result = Ai::Gateway.complete(user: user, request: request, target: route, authorize: still_allowed)
+      response = result.response
+      answer = response.json
+      return false unless response.completed? && answer.is_a?(Hash) && answer.keys == ["pattern"] && PATTERNS.include?(answer["pattern"])
       user.with_lock do
         next false unless still_allowed.call
         # Re-read financial facts after transport, then evaluate the nomination.
         fresh = Snapshot.new(user: user, start_date: first - 2.months, end_date: first.yesterday).to_h
-        InsightPatterns.observe(user, fresh, proposal: answer["pattern"], tier: route.tier)
+        InsightPatterns.observe(user, fresh, proposal: answer["pattern"], tier: route.tier, usage_event_id: Array(result.usage_event_ids).last)
         true
       end
     rescue Ai::Error, ActiveRecord::RecordNotFound

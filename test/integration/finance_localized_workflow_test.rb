@@ -1,11 +1,12 @@
 require "test_helper"
 require "tempfile"
 require_relative "../support/finance_pdf_fixture"
-require_relative "../support/billie_method_stub"
+require_relative "../support/managed_ai_helpers"
 
 class FinanceLocalizedWorkflowTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
   include FinancePdfFixture
+  include ManagedAiHelpers
   include BillieMethodStub
 
   setup do
@@ -129,30 +130,28 @@ class FinanceLocalizedWorkflowTest < ActionDispatch::IntegrationTest
       "tax_preparation" => [{"title" => "整理凭证", "body" => "保留原始文件供复核。"}],
       "limitations" => ["仅基于提供的汇总数据。"]
     }
-    response_body = JSON.generate(status: "completed", output: [{type: "message", content: [{type: "output_text", text: JSON.generate(content)}]}])
+    response_body = JSON.generate(choices: [{message: {content: JSON.generate(content)}, finish_reason: "stop"}])
     successful_response = Net::HTTPOK.new("1.1", "200", "OK")
     successful_response.define_singleton_method(:body) { response_body }
     payloads = []
     generator = Finance::InsightGenerator.new(user: @user, provider: "openai", consent: true)
-    # Requests leave through Ai::Gateway (BillieWeather AI → OpenAI Responses); capture them at HTTP.
+    # Capture the managed Gemini request at its offline HTTP transport.
     http = Object.new
     %i[use_ssl= open_timeout= read_timeout= write_timeout= max_retries=].each { |name| http.define_singleton_method(name) { |_value| } }
     http.define_singleton_method(:request) do |request|
       payloads << JSON.parse(request.body, symbolize_names: true)
       successful_response
     end
-    stub_method(Ai::Managed, :api_key, "test-key") do
-      stub_method(Ai::Managed, :model, "test-model") do
-        stub_method(Net::HTTP, :new, http) do
-          %w[en zh-CN zh-TW ja ko es].each { |locale| I18n.with_locale(locale) { generator.call } }
-        end
+    with_managed do
+      stub_method(Net::HTTP, :new, http) do
+        %w[en zh-CN zh-TW ja ko es].each { |locale| I18n.with_locale(locale) { generator.call } }
       end
     end
     assert_equal 6, payloads.length
     ["English", "Simplified Chinese", "Traditional Chinese", "Japanese", "Korean", "Spanish"].each_with_index do |language, index|
-      assert_includes payloads[index].fetch(:instructions), language
-      assert_includes payloads[index].fetch(:instructions), "Keep the schema keys unchanged"
-      assert_equal Finance::InsightPatterns.schema(Finance::InsightGenerator::OUTPUT_SCHEMA), payloads[index].dig(:text, :format, :schema)
+      assert_includes payloads[index].fetch(:messages).first.fetch(:content), language
+      assert_includes payloads[index].fetch(:messages).first.fetch(:content), "Keep the schema keys unchanged"
+      assert_equal Finance::InsightPatterns.schema(Finance::InsightGenerator::OUTPUT_SCHEMA), payloads[index].dig(:response_format, :json_schema, :schema)
     end
     assert_equal content, @user.finance_insights.last.content
   end

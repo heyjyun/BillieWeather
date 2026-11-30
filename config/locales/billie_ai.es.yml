@@ -127,9 +127,10 @@ es:
         monthly_request_allowance: Solicitudes incluidas por periodo
         monthly_cost_cap_micros: Límite de costo por periodo (microdólares)
         requests_per_minute: Solicitudes por minuto
-        allowed_models: Modelos permitidos (separados por comas; el primero es el predeterminado)
+        allowed_models: Identificadores de modelo permitidos, separados por comas
         routing: Modelo por tarea (task=model, uno por línea)
         prices: Precios de modelos
+        decision_price: "Precio por decisión de TypeSafe (microdólares)"
         input_price: Entrada (microdólares por millón de tokens)
         output_price: Salida (microdólares por millón de tokens)
         managed: Usado por BillieWeather AI

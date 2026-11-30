@@ -127,9 +127,10 @@ zh-CN:
         monthly_request_allowance: 每周期包含的请求数
         monthly_cost_cap_micros: 每周期费用上限（微美元）
         requests_per_minute: 每分钟请求数
-        allowed_models: 允许的模型（以逗号分隔；第一个为默认模型）
+        allowed_models: 允许的模型标识符（用逗号分隔）
         routing: 各任务使用的模型（task=model，每行一个）
         prices: 模型价格
+        decision_price: "TypeSafe 每次决策价格（微美元）"
         input_price: 输入（每百万令牌的微美元）
         output_price: 输出（每百万令牌的微美元）
         managed: 由 BillieWeather AI 使用

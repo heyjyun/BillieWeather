@@ -14,20 +14,19 @@ module Ai
     module_function
 
     def complete(user:, request:, cancel: nil, target: nil, require_tools: false, authorize: nil, &on_delta)
-      raise Error, :sensitive_content if request.texts.any? { |text| Finance::ProviderPrivacy.sensitive?(text.to_s) }
+      raise Error, :sensitive_content if request.texts.any? { |text| Finance::ProviderPrivacy.sensitive?(text.to_s) } || LayerConfig.credential_in?(request.texts)
       targets = Router.execution_targets(user, request.task, target)
       raise Error, :not_configured if targets.empty?
       last_error = nil
       usage_event_ids = []
       targets.each_with_index do |target, index|
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
           raise Error, :unavailable if Rails.cache.read(circuit_key(target))
           definition = target.definition
           raise Error, :unsupported if (require_tools || request.tools.present?) && !definition.tools
           raise Error, :unsupported if request.schema && !definition.structured
           raise Error, :unsupported if on_delta && !definition.streaming
-          effort = (target.processor == "openai") ? (request.reasoning_effort.presence || Managed.reasoning_effort.presence) : nil
+          effort = (target.processor == "openai") ? request.reasoning_effort.presence : nil
           routed = request.with(model: target.model, reasoning_effort: effort)
           adapter = target.adapter
           reservation = UsageMeter.reserve!(user: user, target: target, request: routed, adapter: adapter, stream: !!on_delta, authorize: authorize)
@@ -44,6 +43,7 @@ module Ai
           stream = if on_delta
             ->(delta) { emitted = true; on_delta.call(delta) }
           end
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           response = adapter.complete(routed, cancel: cancel, &stream)
           UsageMeter.finish!(user: user, reservation: reservation, target: target, response: response, duration_ms: elapsed(started), attempts: adapter.attempts)
           return Result.new(response: response, target: target, usage_event_ids: usage_event_ids)
@@ -60,7 +60,8 @@ module Ai
 
     def circuit_key(target)
       scope = target.connection ? "credential/#{target.connection.id}" : "managed"
-      "ai/circuit/v1/#{scope}/#{target.processor}/#{target.model}"
+      revision = target.respond_to?(:revision) ? target.revision : nil
+      "ai/circuit/v2/#{scope}/#{target.tier}/#{target.processor}/#{target.model}/#{revision}"
     end
 
     def elapsed(started) = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round

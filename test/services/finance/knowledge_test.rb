@@ -24,17 +24,15 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
   end
 
   def predict
-    with_providers(gemini: "gemini-decision-1", order: "gemini") do
-      http = Net::HTTP.new("example.invalid")
+    with_managed do
+      http = Struct.new(:use_ssl, :open_timeout, :read_timeout, :write_timeout, :max_retries, :ipaddr).new
       requests = 0
       http.define_singleton_method(:request) do |request, &reader|
-        raise "unexpected endpoint" unless request.path == "/v1beta/decisions" && request["x-goog-api-key"].present?
+        raise "unexpected endpoint" unless request.path == "/v1/systemone" && request["Authorization"] == "Bearer synthetic-credential-S1"
         requests += 1
         body = JSON.parse(request.body)
-        inputs = JSON.parse(body.fetch("input"))
-        choice = inputs.fetch("categories").key("Shopping")
-        answers = body.fetch("questions").transform_values { {type: "choice", choice: choice, confidence: 0.98} }
-        raw = JSON.generate(answers: answers, usage: {total_input_tokens: 321, total_output_tokens: 0})
+        answers = body.fetch("questions").transform_values { |q| {type: "choice", choice: q.fetch("criteria").key("Shopping"), confidence: 0.98} }
+        raw = JSON.generate(answers: answers, usage: {input_tokens: 321, output_tokens: 0})
         response = Net::HTTPOK.new("1.1", "200", "OK")
         response.instance_variable_set(:@read, true)
         response.define_singleton_method(:read_body) { |&chunk| chunk ? chunk.call(raw) : raw }
@@ -43,7 +41,7 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
       end
       result = stub_method(Net::HTTP, :new, http) { Finance::AiCategorizer.new(user: @user, consent: true).call }
       assert_equal 1, requests
-      assert_equal 321, @user.ai_usage_events.where(provider: "gemini", status: "ok").sole.input_tokens
+      assert_equal 321, @user.ai_usage_events.where(provider: "typesafe", status: "ok").sole.input_tokens
       result
     end
   end
@@ -87,9 +85,9 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
       future.update_columns(category: "Uncategorized", category_source: "auto")
       result = Finance::AiCategorizer.new(user: @user, consent: true).call
       assert_equal [1, 0], [result.updated, result.sent]
-      assert_equal 1, @user.ai_usage_events.where(route: "local", provider_attempts: 0).count
+      assert_equal 2, @user.ai_usage_events.where(route: "local", provider_attempts: 0).count
       metrics = Finance::IntelligenceMetrics.report(@user)
-      assert_equal 1, metrics[:usage]["Classification batches completed locally this month"]
+      assert_equal 2, metrics[:usage]["Classification batches completed locally this month"]
       assert_equal 1, metrics[:simulations]["S1 / categorize attempts"]
       assert_equal 0, metrics[:usage]["Live attempts this month"]
       assert_nil metrics[:performance]["Provider latency P50 (ms)"]

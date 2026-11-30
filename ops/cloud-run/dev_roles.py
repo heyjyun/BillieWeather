@@ -55,7 +55,7 @@ def rails_tables():
         finance_bank_accounts finance_books finance_budgets finance_capture_tokens finance_categories
         finance_category_proposals finance_category_settings finance_command_executions
         finance_currency_balances finance_custom_categories finance_fx_snapshots finance_fx_sync_states
-        finance_insights finance_knowledge_revisions finance_learning_queues finance_local_database_audits finance_local_database_reports
+        finance_classification_outcomes finance_insights finance_knowledge_revisions finance_learning_queues finance_local_database_audits finance_local_database_reports
         finance_local_devices finance_merchant_rules finance_merchants
         finance_module_preference_mutations finance_module_preferences finance_organize_runs
         finance_profiles finance_projects finance_receipt_matches finance_receipts

@@ -1,6 +1,6 @@
 require "test_helper"
 require "stringio"
-require_relative "../../support/billie_method_stub"
+require_relative "../../support/managed_ai_helpers"
 
 class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   test "aggregate decimal formatting preserves cents beyond float precision" do
@@ -8,6 +8,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
     assert_equal "12345678901234567.89", generator.send(:decimal_string, BigDecimal("12345678901234567.89"))
   end
   include BillieMethodStub
+  include ManagedAiHelpers
 
   class SnapshotDouble
     def initialize(data)
@@ -114,7 +115,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   end
 
   test "AI analysis requires explicit consent before any HTTP request" do
-    with_ai_configuration do
+    with_managed do
       stub_method(Net::HTTP, :new, ->(*) { flunk "No consent must mean no external request" }) do
         assert_no_difference("Finance::Insight.count") do
           error = assert_raises(Finance::InsightGenerator::Error) do
@@ -126,34 +127,34 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
     end
   end
 
-  test "AI analysis sends only aggregate data with no response storage and saves validated content" do
+  test "AI analysis sends only aggregate data to the configured S2 model and saves validated content" do
     http = HttpDouble.new(response: success_response(valid_content))
     connections = []
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Net::HTTP, :new, ->(host, port) {
           connections << [host, port]
           http
         }) do
           insight = Finance::InsightGenerator.new(user: @user, provider: "openai", consent: true).call
-          assert_equal "openai", insight.source
+          assert_equal "gemini", insight.source
           assert_equal valid_content, insight.content
         end
       end
     end
 
     assert_equal 1, http.requests.length
-    assert_equal [["api.openai.com", 443]], connections
+    assert_equal [["generativelanguage.googleapis.com", 443]], connections
     request = http.requests.first
-    assert_equal "/v1/responses", request.path
-    assert_equal "Bearer test-secret-never-log", request["Authorization"]
+    assert_equal "/v1beta/openai/chat/completions", request.path
+    assert_equal "Bearer synthetic-credential-S2", request["Authorization"]
     payload = JSON.parse(request.body)
-    assert_equal "test-configured-model", payload.fetch("model")
+    assert_equal MODELS["S2"], payload.fetch("model")
     refute payload.key?("reasoning")
-    assert_equal false, payload.fetch("store")
-    assert_equal true, payload.dig("text", "format", "strict")
-    assert_equal "json_schema", payload.dig("text", "format", "type")
-    data = JSON.parse(payload.fetch("input").first.fetch("content"))
+    refute payload.key?("store")
+    assert_equal true, payload.dig("response_format", "json_schema", "strict")
+    assert_equal "json_schema", payload.dig("response_format", "type")
+    data = JSON.parse(payload.fetch("messages").last.fetch("content"))
     assert_equal "650.15", data.fetch("net")
     assert_equal 8, data.fetch("transaction_count")
     assert_equal "2026-10-01", data.fetch("period_start")
@@ -164,42 +165,23 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
     assert_equal 0, http.max_retries
   end
 
-  test "encrypted AI credentials take precedence over environment settings" do
-    credentials = {openai: {api_key: " credential-secret-never-log ", model: " credential-model ", reasoning_effort: " high "}}
-
-    with_ai_configuration(key: "environment-secret-never-log", model: "environment-model",
-      reasoning_effort: "low", credentials: credentials) do
-      assert_equal "credential-secret-never-log", Finance::InsightGenerator.api_key
-      assert_equal "credential-model", Finance::InsightGenerator.model
-      assert_equal "high", Finance::InsightGenerator.reasoning_effort
+  test "manually configured S2 names its processor without reading legacy OpenAI credentials" do
+    with_managed do
+      with_managed_env("OPENAI_API_KEY" => "unrelated-synthetic-value", "OPENAI_MODEL" => "legacy-model") do
+        assert_equal "Google Gemini", Finance::InsightGenerator.ai_service_name
+        assert_equal MODELS["S2"], Ai::Router.candidates(@user, Ai::Tasks::INSIGHTS).sole.model
+      end
     end
   end
 
-  test "missing encrypted AI settings fall back to environment settings" do
-    credentials = {openai: {api_key: " ", model: nil, reasoning_effort: ""}}
-
-    with_ai_configuration(reasoning_effort: "medium", credentials: credentials) do
-      assert_equal "test-secret-never-log", Finance::InsightGenerator.api_key
-      assert_equal "test-configured-model", Finance::InsightGenerator.model
-      assert_equal "medium", Finance::InsightGenerator.reasoning_effort
-    end
-  end
-
-  test "AI requests always go directly to the official OpenAI API" do
-    with_ai_configuration do
-      assert_equal URI("https://api.openai.com/v1/responses"), Finance::InsightGenerator.endpoint
-      assert_equal "OpenAI", Finance::InsightGenerator.ai_service_name
-    end
-  end
-
-  test "a failed OpenAI request does not retry" do
+  test "a failed Gemini request does not retry" do
     response = http_response(Net::HTTPServiceUnavailable, "503", "Service Unavailable",
       '{"error":{"message":"private provider diagnostic test-secret-never-log"}}')
     http = HttpDouble.new(response: response)
     connections = []
     log = StringIO.new
 
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Rails, :logger, ActiveSupport::Logger.new(log)) do
           stub_method(Net::HTTP, :new, ->(host, port) {
@@ -218,24 +200,24 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
       end
     end
 
-    assert_equal [["api.openai.com", 443]], connections
+    assert_equal [["generativelanguage.googleapis.com", 443]], connections
     assert_equal 1, http.requests.length
     assert_equal 0, http.max_retries
     refute_includes log.string, "test-secret-never-log"
     refute_includes log.string, "private provider diagnostic"
   end
 
-  test "quota exhaustion fails with a clear OpenAI message and saves nothing" do
+  test "quota exhaustion fails with a clear Gemini message and saves nothing" do
     response = http_response(Net::HTTPTooManyRequests, "429", "Too Many Requests", JSON.generate(error: {code: "insufficient_quota"}))
     http = HttpDouble.new(response: response)
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Net::HTTP, :new, http) do
           assert_no_difference("Finance::Insight.count") do
             error = assert_raises(Finance::InsightGenerator::Error) do
               Finance::InsightGenerator.new(user: @user, provider: "openai", consent: true).call
             end
-            assert_includes error.message, "OpenAI"
+            assert_includes error.message, "Google Gemini"
           end
         end
       end
@@ -246,7 +228,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   test "HTTP errors produce a safe message without persisting fake AI output" do
     response = http_response(Net::HTTPUnauthorized, "401", "Unauthorized", '{"error":{"message":"private provider diagnostic test-secret-never-log"}}')
     http = HttpDouble.new(response: response)
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Net::HTTP, :new, http) do
           assert_no_difference("Finance::Insight.count") do
@@ -264,7 +246,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
 
   test "network timeout is safe and does not retry or save an insight" do
     http = HttpDouble.new(error: Net::ReadTimeout.new("private network details"))
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Net::HTTP, :new, http) do
           assert_no_difference("Finance::Insight.count") do
@@ -282,7 +264,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
 
   test "invalid structured output is rejected rather than shown as AI analysis" do
     http = HttpDouble.new(response: success_response(valid_content.merge("actions" => [{"title" => "Missing body"}])))
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Net::HTTP, :new, http) do
           assert_no_difference("Finance::Insight.count") do
@@ -296,9 +278,9 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   end
 
   test "incomplete or refused output is not persisted" do
-    response = http_response(Net::HTTPOK, "200", "OK", JSON.generate(status: "incomplete", output: []))
+    response = http_response(Net::HTTPOK, "200", "OK", JSON.generate(choices: [{finish_reason: "length", message: {content: "partial"}}]))
     http = HttpDouble.new(response: response)
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Net::HTTP, :new, http) do
           assert_no_difference("Finance::Insight.count") do
@@ -312,9 +294,9 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   end
 
   test "AI availability requires both a key and an explicitly configured model" do
-    with_ai_configuration(model: "") { refute Finance::InsightGenerator.ai_available? }
-    with_ai_configuration(key: "") { refute Finance::InsightGenerator.ai_available? }
-    with_ai_configuration { assert Finance::InsightGenerator.ai_available? }
+    with_managed(s2: "") { refute Finance::InsightGenerator.ai_available? }
+    with_managed(s2: nil) { refute Finance::InsightGenerator.ai_available? }
+    with_managed { assert Finance::InsightGenerator.ai_available? }
   end
 
   private
@@ -331,7 +313,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   end
 
   test "Billie tax preparation insights require explicit consent before any HTTP request" do
-    with_ai_configuration do
+    with_managed do
       stub_method(Net::HTTP, :new, ->(*) { flunk "No consent must mean no external request" }) do
         assert_no_difference("Finance::Insight.count") do
           error = assert_raises(Finance::InsightGenerator::Error) do
@@ -345,22 +327,22 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
 
   test "Billie tax preparation insights use the tax schema, stay aggregate-only, and save as kind tax" do
     http = HttpDouble.new(response: success_response(valid_tax_content))
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Net::HTTP, :new, http) do
           insight = Finance::InsightGenerator.new(user: @user, provider: "openai", consent: true, kind: "tax").call
           assert_equal "tax", insight.kind
-          assert_equal "openai", insight.source
+          assert_equal "gemini", insight.source
           assert_equal valid_tax_content, insight.content
         end
       end
     end
 
     payload = JSON.parse(http.requests.first.body)
-    assert_equal "billie_tax_preparation", payload.dig("text", "format", "name")
-    assert_equal %w[limitations pattern questions summary tax_preparation], payload.dig("text", "format", "schema", "required").sort
-    assert_includes payload.fetch("instructions"), "You are Billie"
-    assert_equal false, payload.fetch("store")
+    assert_equal "billie_tax_preparation", payload.dig("response_format", "json_schema", "name")
+    assert_equal %w[limitations pattern questions summary tax_preparation], payload.dig("response_format", "json_schema", "schema", "required").sort
+    assert_includes payload.fetch("messages").first.fetch("content"), "You are Billie"
+    refute payload.key?("store")
     refute_includes http.requests.first.body, @user.email
     assert_equal 0, Finance::Insight.general.count
     assert_equal 1, Finance::Insight.tax.count
@@ -368,7 +350,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
 
   test "Billie tax preparation output with general sections is rejected" do
     http = HttpDouble.new(response: success_response(valid_content))
-    with_ai_configuration do
+    with_managed do
       with_snapshot do
         stub_method(Net::HTTP, :new, http) do
           assert_no_difference("Finance::Insight.count") do
@@ -400,15 +382,6 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
     stub_method(Finance::Snapshot, :new, SnapshotDouble.new(@snapshot), &block)
   end
 
-  def with_ai_configuration(key: "test-secret-never-log", model: "test-configured-model", reasoning_effort: nil, credentials: {})
-    settings = {"OPENAI_API_KEY" => key, "OPENAI_MODEL" => model, "OPENAI_REASONING_EFFORT" => reasoning_effort}
-    previous = settings.keys.to_h { |name| [name, ENV[name]] }
-    settings.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value.to_s }
-    stub_method(Ai::Managed, :server_credentials, credentials) { yield }
-  ensure
-    previous.each { |name, value| value.nil? ? ENV.delete(name) : ENV[name] = value }
-  end
-
   def valid_content
     {
       "summary" => "Imported income exceeds spending within this sample.",
@@ -420,7 +393,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   end
 
   def success_response(content)
-    body = JSON.generate(status: "completed", output: [{type: "message", content: [{type: "output_text", text: JSON.generate(content)}]}])
+    body = JSON.generate(choices: [{finish_reason: "stop", message: {content: JSON.generate(content)}}])
     http_response(Net::HTTPOK, "200", "OK", body)
   end
 

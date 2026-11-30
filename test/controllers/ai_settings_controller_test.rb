@@ -148,7 +148,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
   test "the apps get BillieWeather AI status without providers, connections, switches or credentials" do
     legacy_connection
     auth = app_auth
-    with_providers(openai: "managed-model", anthropic: "claude-model", order: "openai,anthropic") do
+    with_managed do
       get "/api/client/v1/ai", headers: auth
     end
     assert_response :success
@@ -157,7 +157,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [[], []], body.values_at("providers", "connections"), "kept empty for older app builds"
     refute body.key?("features")
     assert_equal ["BillieWeather AI", true, "free", false], body["managed"].values_at("name", "configured", "plan", "billing_enabled")
-    assert_equal "BillieWeather AI (OpenAI)", body.dig("conversation", "provider")
+    assert_equal "BillieWeather AI (Google Gemini)", body.dig("conversation", "provider")
     assert_match(/\A[a-f0-9]{64}\z/, body.dig("conversation", "route_key"))
     assert_equal({"managed_ai_enabled" => true, "agent_read_only" => false, "monthly_token_limit" => nil, "monthly_spend_limit_micros" => nil,
       "response_locale" => nil, "local_only" => false, "allow_cloud" => true}, body["preferences"])
@@ -194,7 +194,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
   test "native Ask Billie pins consent and the managed route, ignores an own connection, and uses only the current user's read tools" do
     connection = legacy_connection
     auth = app_auth
-    with_gemini do
+    with_managed do
       get "/api/client/v1/ai", headers: auth
       assert_equal "BillieWeather AI (Google Gemini)", response.parsed_body.dig("conversation", "provider")
       route_key = response.parsed_body.fetch("conversation").fetch("route_key")
@@ -214,7 +214,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_equal ["No pending reviews.", [], "BillieWeather AI (Google Gemini)"], response.parsed_body.values_at("answer", "proposals", "provider")
       assert_equal 12, response.parsed_body.dig("usage", "tokens")
-      assert http.requests.all? { |sent| sent.uri.host == "generativelanguage.googleapis.com" && sent["Authorization"] == "Bearer gemini-managed-secret" }
+      assert http.requests.all? { |sent| sent.uri.host == "generativelanguage.googleapis.com" && sent["Authorization"] == "Bearer synthetic-credential-S3" }
       refute http.requests.any? { |sent| sent.body.include?(connection.api_key) }
       tools = JSON.parse(http.requests.first.body).fetch("tools").map { |tool| tool.dig("function", "name") }
       assert_includes tools, "billie_inbox"
@@ -224,26 +224,37 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
       assert_equal 0, @other.ai_usage_events.count
       assert_equal [%w[managed gemini], %w[managed gemini]], @user.ai_usage_events.order(:id).pluck(:route, :provider)
     end
-    # A change of managed provider needs fresh consent.
-    with_providers(anthropic: "claude-test", order: "anthropic") do
-      post "/api/client/v1/ai/ask", params: {consent: true, route_key: Finance::AskBillie.routing_key(Ai::Router::Target.new(processor: "gemini", model: "gemini-test")),
-        messages: [{role: "user", content: "Check pending drafts"}]}, headers: auth, as: :json
-      assert_response :conflict
+    # A rotated S3 credential invalidates the previously displayed route even when its model is unchanged.
+    with_managed do
+      original = Finance::AskBillie.routing_key(Ai::Router.candidates(@user, "agent").sole)
+      with_managed_env("BILLIE_TEST_BAIE_S3_GEMINI_API_KEY" => "synthetic-rotated-agent") do
+        post "/api/client/v1/ai/ask", params: {consent: true, route_key: original,
+          messages: [{role: "user", content: "Check pending drafts"}]}, headers: auth, as: :json
+        assert_response :conflict
+      end
     end
   end
 
   test "Categorize with AI from the apps works with no AI setup by the person" do
     auth = app_auth
-    with_gemini do
-      http = Http.new(chat_answer(JSON.generate(assignments: [{key: "k1", category: "Food & dining"}], proposals: [])))
+    with_managed do
+      http = Http.new(nil)
+      http.define_singleton_method(:request) do |req|
+        @requests << req
+        questions = JSON.parse(req.body).fetch("questions")
+        answers = questions.transform_values { |q| {type: "choice", choice: q.fetch("criteria").key("Food & dining"), confidence: 0.99} }
+        reply = Net::HTTPOK.new("1.1", "200", "OK")
+        reply.define_singleton_method(:body) { JSON.generate(answers: answers) }
+        reply
+      end
       stub_method(Net::HTTP, :new, http) do
         post "/api/client/v1/finance/categorize", params: {consent: true, items: [{key: "k1", description: "SYNTHETIC CAFE", direction: "out"}]}, headers: auth, as: :json
       end
       assert_response :success
       assert_equal [{"key" => "k1", "category" => "Food & dining"}], response.parsed_body["assignments"]
-      assert_equal "Bearer gemini-managed-secret", http.requests.sole["Authorization"]
+      assert_equal "Bearer synthetic-credential-S1", http.requests.sole["Authorization"]
     end
-    assert_equal [%w[managed gemini categorize]], @user.ai_usage_events.pluck(:route, :provider, :task)
+    assert_equal [%w[managed typesafe categorize]], @user.ai_usage_events.pluck(:route, :provider, :task)
   end
 
   test "only operators reach the AI admin, and plan changes apply without a client update" do
@@ -257,9 +268,9 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       patch admin_ai_plan_path("free"), params: {plan: {monthly_token_allowance: "1000", allowed_models: "small, big, anthropic:claude-small", routing: "categorize=small\nchat=anthropic:claude-small\nbogus=x"}}
       plan = Ai::Plan.free
-      assert_equal [1000, %w[small big anthropic:claude-small], {"categorize" => "small", "chat" => "anthropic:claude-small"}], [plan.monthly_token_allowance, plan.allowed_models, plan.routing]
-      with_providers(openai: "small", anthropic: "claude-default", order: "openai,anthropic") do
-        assert_equal [%w[anthropic claude-small], %w[openai small]], Ai::Router.candidates(@user, "chat").map { |target| [target.processor, target.model] }
+      assert_equal [1000, %w[small big anthropic:claude-small], {}], [plan.monthly_token_allowance, plan.allowed_models, plan.routing]
+      with_managed do
+        assert_equal [["gemini", MODELS["S3"]]], Ai::Router.candidates(@user, "chat").map { |target| [target.processor, target.model] }
       end
       post admin_ai_prices_path, params: {price: {provider: "openai", model: "small", input_micros_per_mtok: "150000", output_micros_per_mtok: "600000", managed: "1"}}
       assert Ai::ModelPrice.find_by!(provider: "openai", model: "small").managed
@@ -279,7 +290,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
     http = Http.new(nil)
     http.define_singleton_method(:request) { |request| (@requests << request) && answers.shift }
     sign_in @user
-    with_gemini do
+    with_managed do
       get finance_insights_path
       assert_includes response.body, "BillieWeather AI (Google Gemini)"
       post agent_finance_insights_path, params: {messages: [{role: "user", content: "Tidy my cafe purchase"}]}, as: :json

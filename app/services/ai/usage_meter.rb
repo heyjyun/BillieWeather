@@ -6,17 +6,25 @@ module Ai
     def reserve!(user:, target:, request:, adapter:, stream:, authorize: nil)
       input, output = adapter.estimated_tokens(request, stream: stream)
       attempts = adapter.maximum_attempts(stream: stream)
-      cost = estimated_cost(target, target.model, input, output)
+      units = adapter.estimated_billing_units(request) if adapter.respond_to?(:estimated_billing_units)
+      cost = if units
+        ModelPrice.unit_cost(target.processor, target.model, *units)
+      else
+        estimated_cost(target, target.model, input, output)
+      end
       proposed = {tokens: (input + output) * attempts, cost_micros: cost && cost * attempts}
       user.with_lock do
         now = Time.current
         user.ai_usage_events.where(status: "reserved", reserved_until: ..now).update_all(status: "error", error_code: "timeout", reserved_until: nil)
         current_target = Router.execution_targets(user, request.task, target).first
         raise Error, :not_configured unless current_target
+        CredentialRegistry.lock_tier!(current_target)
         raise Error, :consent_required if authorize && !authorize.call
         Policy.check!(user, Preference.for(user), current_target, proposed: proposed, now: now)
         user.ai_usage_events.create!(event_attributes(target, request.task).merge(status: "reserved", created_at: now,
           reserved_until: now + ((request.timeout + 6) * attempts + 15).seconds, accounted_tokens: proposed[:tokens],
+          estimated_tokens: proposed[:tokens], estimated_cost_micros: proposed[:cost_micros],
+          estimated_billing_unit: units&.first, estimated_billing_quantity: units && units.last * attempts,
           accounted_cost_micros: proposed[:cost_micros]))
       end
     end
@@ -31,10 +39,22 @@ module Ai
       else
         target.model
       end
-      cost = estimated_cost(target, model, input, output) if reported
-      if reported && cost.nil? && model != target.model
-        cost = estimated_cost(target, target.model, input, output)
+      if reported && target.processor != "typesafe"
+        cost = estimated_cost(target, model, input, output)
+        cost ||= estimated_cost(target, target.model, input, output) if model != target.model
       end
+      unit = response&.billing_unit
+      quantity = nonnegative_count(response&.billing_quantity)
+      unit = nil unless unit == "decisions" && quantity && quantity <= 2_147_483_647
+      quantity = nil unless unit
+      actual = nonnegative_count(response&.actual_cost_micros)
+      # A typed-decision quote is denominated in decisions. Token counters cannot price it.
+      if target.processor == "typesafe"
+        cost = ModelPrice.unit_cost(target.processor, target.model, unit, quantity) if unit
+        cost = nil unless unit
+      end
+      confidence = response&.decision_confidence
+      confidence = nil unless confidence.is_a?(Numeric) && confidence.finite? && confidence.between?(0, 1)
       account_exact_usage = reported && attempts == 1
       unused = attempts.zero?
       user.with_lock do
@@ -42,8 +62,10 @@ module Ai
           status: error ? "error" : "ok", error_code: error&.code&.to_s, model: model, reserved_until: nil,
           input_tokens: reported ? input : 0, output_tokens: reported ? output : 0, cost_micros: cost || 0,
           usage_reported: reported, provider_attempts: attempts, duration_ms: duration_ms,
+          estimated_cost_micros: unused ? nil : (attempts == 1 && cost ? cost : reservation.estimated_cost_micros),
+          actual_cost_micros: actual, billing_unit: unit, billing_quantity: quantity, decision_confidence: confidence,
           accounted_tokens: unused ? 0 : (account_exact_usage ? input + output : reservation.accounted_tokens),
-          accounted_cost_micros: unused ? 0 : (account_exact_usage && cost ? cost : reservation.accounted_cost_micros),
+          accounted_cost_micros: unused ? 0 : (attempts == 1 ? actual || cost || reservation.accounted_cost_micros : reservation.accounted_cost_micros),
           tool_calls: Array(response&.tool_calls).first(20).map { |call| {name: call[:name].to_s.first(120)} }
         )
       end
@@ -59,8 +81,27 @@ module Ai
       ModelPrice.cost_micros(provider: target.processor, model: model, input_tokens: input, output_tokens: output)
     end
 
+    def nonnegative_count(value)
+      value if value.is_a?(Integer) && value.between?(0, 2**63 - 1)
+    end
+
+    def record_s0!(user, decisions:, learned:)
+      return if decisions.zero?
+      user.ai_usage_events.create!(route: "local", provider: "baie", model: Finance::Knowledge::ENGINE_VERSION,
+        intelligence_layer: "S0", runtime_environment: LayerConfig.environment, task: Tasks::CATEGORIZE,
+        status: "ok", s0_decisions: decisions, learned_decisions: learned, simulated: Rails.env.test?,
+        provider_attempts: 0, billable_to_billieweather: false, created_at: Time.current)
+    end
+
     def event_attributes(target, task)
-      {connection_id: target.connection&.id, simulated: Rails.env.test?, route: target.route, provider: target.processor, model: target.model,
+      tier = target.tier || Router.tier(task)
+      ref = if target.connection
+        "connection/#{target.connection.id}"
+      elsif LayerConfig::SYSTEMS.key?(tier) && LayerConfig.provider(tier) == target.processor
+        LayerConfig.reference(tier)
+      end
+      {intelligence_layer: tier, runtime_environment: LayerConfig.environment, credential_reference: ref, requested_model: target.model,
+       connection_id: target.connection&.id, simulated: Rails.env.test?, route: target.route, provider: target.processor, model: target.model,
        task: task.to_s.first(40), billable_to_billieweather: target.managed?}
     end
   end

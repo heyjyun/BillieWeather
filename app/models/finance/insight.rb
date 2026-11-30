@@ -4,12 +4,17 @@ module Finance
 
     KINDS = %w[general tax].freeze
 
+    MANAGED_SOURCES = %w[openai gemini].freeze
+
     belongs_to :user
 
-    validates :source, inclusion: {in: %w[rules openai]}
+    validates :source, inclusion: {in: ["rules", *MANAGED_SOURCES]}
     validates :kind, inclusion: {in: KINDS}
     validates :generated_at, presence: true
     validate :content_is_an_object
+
+    scope :managed, -> { where(source: MANAGED_SOURCES) }
+    def managed? = MANAGED_SOURCES.include?(source)
 
     scope :latest_first, -> { order(generated_at: :desc, id: :desc) }
     scope :general, -> { where(kind: "general") }

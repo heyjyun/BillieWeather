@@ -21,6 +21,8 @@ module Finance
       account_type = bank_account&.account_type
       tree = CategoryTree.new(user)
       verdicts = dedupe ? DuplicateDetector.call(stored_rows, rows.map { |row| detector_row(row) }) : rows.map { nil }
+      @s0_decisions = 0
+      @learned_decisions = 0
       @rows = []
       @skipped = 0
       @flagged = []
@@ -33,6 +35,8 @@ module Finance
         row = row.except(:file_category)
         if categorizer && !from_file
           category = Ai::Router.classification(categorizer, description: row[:description], amount: row[:amount], account_type: account_type).category
+          @s0_decisions += 1 unless category == Transaction::UNCATEGORIZED
+          @learned_decisions += 1 if categorizer.knowledge_hit
           row = row.merge(category: category)
           row = row.merge(category_model: "baie-s0", category_source: "rule") if categorizer.knowledge_hit
         end
@@ -64,6 +68,7 @@ module Finance
         end, returning: [:id])
         ids.concat(result.rows.flatten)
       end
+      Ai::UsageMeter.record_s0!(@user, decisions: @s0_decisions, learned: @learned_decisions)
       @flagged.each do |index, existing_id|
         TransactionLink.create!(user: @user, link_type: "duplicate_of", from_transaction_id: ids[index], to_transaction_id: existing_id,
           status: "suggested", decided_by: "auto")

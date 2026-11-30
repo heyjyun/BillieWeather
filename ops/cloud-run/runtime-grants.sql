@@ -5,9 +5,12 @@ REVOKE UPDATE ON public.finance_knowledge_revisions FROM billie_rails_runtime;
 REVOKE UPDATE ON public.finance_audit_events, public.finance_local_database_audits FROM billie_rails_runtime;
 REVOKE UPDATE, DELETE ON public.finance_fx_snapshots FROM billie_rails_runtime;
 REVOKE DELETE ON public.finance_fx_sync_states FROM billie_rails_runtime;
+REVOKE UPDATE ON public.finance_classification_outcomes FROM billie_rails_runtime;
+GRANT UPDATE (correct, reviewed_at, current_prediction) ON public.finance_classification_outcomes TO billie_rails_runtime;
 REVOKE UPDATE ON public.ai_usage_events FROM billie_rails_runtime;
 GRANT UPDATE (status, error_code, model, reserved_until, input_tokens, output_tokens, cost_micros,
-              usage_reported, provider_attempts, duration_ms, accounted_tokens, accounted_cost_micros, tool_calls)
+              usage_reported, provider_attempts, duration_ms, accounted_tokens, accounted_cost_micros, tool_calls, estimated_cost_micros, actual_cost_micros,
+              billing_quantity, billing_unit, decision_confidence)
 ON public.ai_usage_events TO billie_rails_runtime;
 GRANT USAGE ON SCHEMA public, billie_release TO billie_rails_runtime, billie_identity_runtime;
 GRANT SELECT ON billie_release.target TO billie_rails_runtime, billie_identity_runtime;

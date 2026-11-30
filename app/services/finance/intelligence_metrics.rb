@@ -13,9 +13,7 @@ module Finance
       heads = Knowledge.heads(user)
       queue = LearningQueue.find_by(user_id: user.id)
       states = heads.group(:state).count
-      distribution = attempts.group(:task).sum(:provider_attempts).each_with_object(Hash.new(0)) do |(task, calls), counts|
-        counts[Ai::Router.tier(task) || "Unassigned"] += calls
-      end
+      distribution = attempts.group(:intelligence_layer).sum(:provider_attempts).transform_keys { |tier| tier || "Unattributed" }
       hits = user.finance_transactions.live.where(category_model: "baie-s0").count
       latency = attempts.where.not(duration_ms: nil).pick(*[0.50, 0.95, 0.99].map do |fraction|
         Arel.sql("percentile_disc(#{fraction}) WITHIN GROUP (ORDER BY duration_ms)")
@@ -23,8 +21,8 @@ module Finance
       estimates = attempts.where(status: "ok")
       today = attempts.where(created_at: now.beginning_of_day..now)
       total = attempts.sum(:provider_attempts)
-      simulated_metrics = simulations.group(:task).sum(:provider_attempts).to_h do |task, count|
-        ["#{Ai::Router.tier(task)} / #{task} attempts", count]
+      simulated_metrics = simulations.group(:intelligence_layer, :task).sum(:provider_attempts).to_h do |(tier, task), count|
+        ["#{tier || "Unattributed"} / #{task} attempts", count]
       end
       simulated_metrics.merge!("Fixture input tokens" => reported_sum(simulations, :input_tokens),
         "Fixture output tokens" => reported_sum(simulations, :output_tokens),
@@ -53,8 +51,8 @@ module Finance
     end
 
     def estimated_cost(scope)
-      return unless scope.exists? && !scope.where(accounted_cost_micros: nil).exists? && !scope.where(usage_reported: [nil, false]).exists?
-      scope.sum(:cost_micros)
+      return unless scope.exists? && !scope.where(estimated_cost_micros: nil).exists?
+      scope.sum(:estimated_cost_micros)
     end
 
     def reported_sum(scope, column)
