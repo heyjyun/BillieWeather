@@ -95,7 +95,7 @@ Run the existing `preflight`, `backup`, `rehearse` and `migrate` stages for the 
 {
   "rails": {"secret_versions": {
     "DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1,
-    "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1,
+    "REDIS_URL": 1, "POSTMARK_API_TOKEN": 1, "MAIL_FROM": 1,
     "AI_CREDENTIALS_PRIMARY_KEY": 1, "AI_CREDENTIALS_DETERMINISTIC_KEY": 1,
     "AI_CREDENTIALS_KEY_DERIVATION_SALT": 1, "OPENAI_API_KEY": 1, "OPENAI_MODEL": 1
   }},
@@ -105,7 +105,7 @@ Run the existing `preflight`, `backup`, `rehearse` and `migrate` stages for the 
 }
 ```
 
-`service.py` defines the exact Production secret names. Give each runtime account accessor access to its selected secrets. Use TLS-verified pooled URLs for the two restricted Production roles. The optional `REDIS_URL` lets Rails scale to three instances. With the Redis binding absent, Rails uses process-local cache and Action Cable and is limited to one instance. Production starts with one request-billed minimum instance per service, and Development remains at zero.
+`service.py` defines the exact Production secret names. Give each runtime account accessor access to its selected secrets. Use TLS-verified pooled URLs for the two restricted Production roles. The Production Rails startup check requires a reachable certificate-verified `rediss://` endpoint, including for an IAM-private revision. Development may use process-local cache and Action Cable with a one-instance limit when its Redis binding is absent. Production starts with one request-billed minimum instance per service, and Development remains at zero.
 
 ```sh
 BILLIE_RELEASE_APPROVAL="$approval_reference" \
