@@ -6,7 +6,7 @@ module Finance
       -----BEGIN\s[A-Z\s]*PRIVATE\sKEY----- |
       \bsecret\s*(?:is\b|[=:：])\s*\S+ |
       \bBearer\s+[\w.\-]+ |
-      \b(?:sk-[a-z0-9_-]{12,}|gh[pousr]_[a-z0-9]{16,}|AKIA[A-Z0-9]{16})\b |
+      \b(?:sk-[a-z0-9_-]{12,}|gh[pousr]_[a-z0-9]{16,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,})\b |
       \beyJ[\w-]+\.[\w-]+\.[\w-]+\b |
       \b[\w.+-]+://[^\s/]+:[^\s/]+@ |
       (?:password|passcode|api[_\s-]?key|access[_\s-]?token|client[_\s-]?secret|cvv|cvc|one.time.code|密码|密碼|パスワード|비밀번호|contraseña)

@@ -1,0 +1,54 @@
+module Finance
+  # Model output can nominate a named observation. Only complete, consecutive
+  # calendar months valued by Snapshot can confirm it. Each nomination remains private.
+  module InsightPatterns
+    KEYS = %w[pattern/net_outflow pattern/spending_growth].freeze
+    module_function
+
+    def schema(base)
+      base.merge(properties: base.fetch(:properties).merge(pattern: {type: "string", enum: ["none"] + KEYS}),
+        required: base.fetch(:required) + ["pattern"])
+    end
+
+    def label(key)
+      key == KEYS.first ? I18n.t("billie.knowledge.net_outflow", default: "Spending exceeded income in both months.") :
+        I18n.t("billie.knowledge.spending_growth", default: "Spending increased between the two months.")
+    end
+
+    def observe(user, snapshot, proposal:, tier:)
+      return [] unless snapshot[:missing_valuations].to_i.zero?
+      latest = Date.current.beginning_of_month.prev_month
+      # Future-dated imports must not enter the discovery or evaluation sample.
+      left, right = [latest.prev_month, latest].map do |date|
+        snapshot.fetch(:monthly).find { |row| row.fetch(:month).to_date == date }
+      end
+      return [] unless left && right
+      period = latest.year * 100 + latest.month
+      KEYS.select do |key|
+        row = Knowledge.head(user, key)
+        match = key == KEYS.first ? [left, right].all? { |month| month.fetch(:net).negative? } :
+          left.fetch(:expenses).positive? && right.fetch(:expenses) > left.fetch(:expenses)
+        if (!row || row.state == "expired" || row.expires_at.past?) && key == proposal && %w[S2 S3].include?(tier)
+          source = tier == "S2" ? "managed_summary" : "managed_reasoning"
+          last_input = snapshot.fetch(:monthly).map { |month| month.fetch(:month).to_date }.max
+          seen_through = [period, last_input.year * 100 + last_input.month].max
+          Knowledge.record_pattern(user, key, "candidate", source, [seen_through])
+          Knowledge.record_pattern(user, key, match ? "shadow" : "revoked", "evaluation", [seen_through])
+          next false
+        end
+        next false unless row && row.schema_version == Knowledge::SCHEMA_VERSION && row.expires_at.future?
+        if row.state == "shadow" && period > row.evidence.last
+          original = Date.new(row.evidence.first / 100, row.evidence.first % 100, 1)
+          # Both shadow months must postdate discovery, including input the model saw.
+          next false unless latest.prev_month > [original, row.created_at.to_date.beginning_of_month].max
+          Knowledge.record_pattern(user, key, match ? "active" : "revoked", "evaluation", [row.evidence.first, period])
+          next match
+        end
+        if row.state == "active" && !match
+          Knowledge.record_pattern(user, key, "revoked", "evaluation", row.evidence)
+        end
+        row.state == "active" && match
+      end
+    end
+  end
+end

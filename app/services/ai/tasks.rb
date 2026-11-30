@@ -5,7 +5,8 @@ module Ai
     INSIGHTS = "insights"
     CATEGORIZE = "categorize"
     AGENT = "agent"
+    ADVANCED_INSIGHTS = "advanced_insights"
     VERIFY = "verify"
-    ALL = [CHAT, INSIGHTS, CATEGORIZE, AGENT].freeze
+    ALL = [CHAT, INSIGHTS, CATEGORIZE, AGENT, ADVANCED_INSIGHTS].freeze
   end
 end

@@ -9,7 +9,7 @@ module Finance
   # syncing take, inside one database transaction: it either removes everything or nothing.
   class DataDeletion
     # Order matters: children before the rows their foreign keys point at.
-    MODELS = [CommandExecution, AuditEvent, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink, Transaction, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
+    MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink, Transaction, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
       StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, Book, Profile].freeze
 
     def self.call(user:)
@@ -32,9 +32,10 @@ module Finance
     def delete_records!
       ActiveStorage::Attachment.where(record_type: Receipt.name, record_id: Receipt.where(user_id: @user.id).select(:id)).includes(:blob).find_each(&:purge)
       Ai::Preference.where(user_id: @user.id).update_all(review_cadence: nil, last_review: nil)
+      Ai::UsageEvent.where(user_id: @user.id, provider: "baie", route: "local").delete_all
       counts = MODELS.to_h { |model| [model.table_name, model.where(user_id: @user.id).delete_all] }
       # Starting over: the next read creates the default categories again (Finance::Category.ensure_seeded!).
-      User.where(id: @user.id).update_all(finance_categories_seeded_at: nil)
+      User.where(id: @user.id).update_all("finance_categories_seeded_at = NULL, finance_knowledge_version = finance_knowledge_version + 1")
       Category.remember_seeded(@user, nil)
       counts
     end

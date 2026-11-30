@@ -77,6 +77,7 @@ async function request<T>(path: string, init: { method: string; token?: string; 
           ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
         },
         body: init.body ? JSON.stringify(init.body) : undefined,
+        redirect: "error",
         credentials: "omit",
         cache: "no-store",
       });
@@ -98,6 +99,15 @@ async function request<T>(path: string, init: { method: string; token?: string; 
     throw new AccountError(code, typeof json.message === "string" ? json.message : code);
   }
   return json as T;
+}
+
+/** Restricted transport for modules compiled into the Mac Development app. */
+export function developmentRequest<T>(path: string, init: { method: string; token: string; body?: unknown }) {
+  const origin = new URL(API_ORIGIN);
+  if (import.meta.env.VITE_BILLIE_DEVELOPER_AI !== "1" ||
+      (origin.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)) ||
+      !/^\/(intelligence|credential_registry(?:\/(?:verify|\d+|layers\/S[123]))?)$/.test(path)) throw new AccountError("unauthorized");
+  return request<T>(path, init);
 }
 
 export async function signIn(email: string, password: string, otpAttempt?: string): Promise<{ token: string; expiresAt: string; account: Account }> {

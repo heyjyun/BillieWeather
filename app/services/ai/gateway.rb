@@ -23,6 +23,7 @@ module Ai
       targets.each_with_index do |target, index|
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
+          raise Error, :unavailable if Rails.cache.read(circuit_key(target))
           definition = target.definition
           raise Error, :unsupported if (require_tools || request.tools.present?) && !definition.tools
           raise Error, :unsupported if request.schema && !definition.structured
@@ -48,6 +49,7 @@ module Ai
           UsageMeter.finish!(user: user, reservation: reservation, target: target, response: response, duration_ms: elapsed(started), attempts: adapter.attempts)
           return Result.new(response: response, target: target, usage_event_ids: usage_event_ids)
         rescue Error => error
+          Rails.cache.write(circuit_key(target), true, expires_in: 15.seconds) if %i[unavailable timeout].include?(error.code)
           error.provider_name = target.name
           UsageMeter.finish!(user: user, reservation: reservation, target: target, error: error, duration_ms: elapsed(started), attempts: adapter.attempts)
           last_error = error
@@ -55,6 +57,11 @@ module Ai
         end
       end
       raise last_error || Error.new(:not_configured)
+    end
+
+    def circuit_key(target)
+      scope = target.connection ? "credential/#{target.connection.id}" : "managed"
+      "ai/circuit/v1/#{scope}/#{target.processor}/#{target.model}"
     end
 
     def elapsed(started) = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round

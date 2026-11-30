@@ -37,6 +37,9 @@ module Ai
       # Returns Ai::Response. With a block, streams: yields each text delta as it arrives.
       def complete(request, cancel: nil, &on_delta)
         raise Error, :not_configured if @model.blank?
+        if @api_key.to_s.bytesize >= 8 && request.texts.any? { |text| text.include?(@api_key) }
+          raise Error, :sensitive_content
+        end
         raise Error, :unsupported if on_delta && (request.schema || request.tools.present?) && !is_a?(OpenaiResponses)
         path, body = build(request.with(model: request.model.presence || @model), stream: block_given?)
         response = post(path, body, timeout: request.timeout, cancel: cancel, stream: block_given? ? on_delta : nil)
@@ -106,6 +109,11 @@ module Ai
         http.open_timeout = 5
         http.read_timeout = timeout
         http.write_timeout = 5
+        # Test transports can supply HTTP fixtures. Even a configured real key cannot
+        # open an inference socket through any adapter in an automated Rails test.
+        if Rails.env.test? && http.is_a?(Net::HTTP)
+          http.define_singleton_method(:connect) { raise Ai::Error, :blocked_by_policy }
+        end
         http.max_retries = 0
         http
       end

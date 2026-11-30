@@ -17,7 +17,7 @@ const CREDENTIAL: &str = r"(?ix)
     -----BEGIN %S [A-Z%S]* PRIVATE %S KEY----- |
     %B secret %S* (?: is %B | [=:：] ) %S* %N+ |
     %B Bearer %S+ [%W.\-]+ |
-    %B (?: sk-[a-z0-9_-]{12,} | gh[pousr]_[a-z0-9]{16,} | AKIA[A-Z0-9]{16} ) %B |
+    %B (?: sk-[a-z0-9_-]{12,} | gh[pousr]_[a-z0-9]{16,} | AKIA[A-Z0-9]{16} | AIza[A-Za-z0-9_-]{30,} ) %B |
     %B eyJ [%W-]+ \. [%W-]+ \. [%W-]+ %B |
     %B [%W.+-]+ :// [^%S/]+ : [^%S/]+ @ |
     (?: password | passcode | api[_%S-]?key | access[_%S-]?token | client[_%S-]?secret | cvv | cvc | one.time.code

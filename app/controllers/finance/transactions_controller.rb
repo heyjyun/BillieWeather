@@ -81,7 +81,7 @@ module Finance
         return render :edit, status: :unprocessable_entity
       end
       category_before = @transaction.category
-      ledger.update(@transaction, attributes)
+      ledger.update(@transaction, attributes, verify_category: params[:verify_category] == "1")
       @transaction.reload
       redirect_to finance_transactions_path, notice: update_notice(category_before)
     rescue Ledger::Invalid => error

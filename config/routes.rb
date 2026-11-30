@@ -241,6 +241,14 @@ Rails.application.routes.draw do
     resource :module_preferences, only: [:show, :update], controller: :module_preferences
     # BillieWeather AI status, the person's AI settings, plan and usage, for the apps (no providers,
     # connections or credentials), and Settings › Language › AI responses.
+    if Rails.env.development?
+      get "intelligence", to: "intelligence#show"
+      get "credential_registry", to: "credential_registry#show"
+      post "credential_registry", to: "credential_registry#save"
+      delete "credential_registry/:id", to: "credential_registry#destroy"
+      put "credential_registry/layers/:tier", to: "credential_registry#assign"
+      post "credential_registry/verify", to: "credential_registry#verify"
+    end
     get "ai", to: "ai#show", as: :ai
     patch "ai/language", to: "ai#update_language", as: :ai_language
     # Read-only copy of the person's web financial data for the app's local database.

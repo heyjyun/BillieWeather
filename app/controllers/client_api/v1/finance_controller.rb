@@ -31,7 +31,7 @@ module ClientApi
         render json: {
           currency: profile&.currency,
           name: current_user.cloud_database_name,
-          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1"]).to_json),
+          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", current_user.finance_knowledge_version]).to_json),
           statement_count: parts[0], transaction_count: parts[2], rule_count: parts[4],
           bank_account_count: overview.bank_account_count,
           pending_import_count: overview.pending_import_count,
@@ -195,7 +195,7 @@ module ClientApi
       end
 
       def rules
-        render json: {rules: Finance::MerchantRule.where(user_id: current_user.id).order(:merchant_key, :income)
+        render json: {knowledge: Finance::Knowledge.snapshot(current_user, since: Integer(params[:knowledge_version].to_s, exception: false), digest: params[:knowledge_digest]), rules: Finance::MerchantRule.where(user_id: current_user.id).order(:merchant_key, :income)
           .map { |rule| {merchant_key: rule.merchant_key, income: rule.income, category: rule.category} }}
       end
 

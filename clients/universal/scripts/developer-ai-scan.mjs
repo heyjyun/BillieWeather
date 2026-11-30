@@ -15,7 +15,7 @@ export const DEVELOPER_AI_MARKERS = Object.freeze([
   "dynamic_agent_client",
   "billie.devAiConnections",
   "local_ai_stream",
-  "cloud_api_save_key",
+  "cloud_api_save_key", "Intelligence dashboard", "Development credentials and intelligence layers",
   "developer-ai",
 ]);
 

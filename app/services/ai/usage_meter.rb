@@ -25,7 +25,11 @@ module Ai
       output = response&.output_tokens
       reported = [input, output].all? { |tokens| tokens.is_a?(Integer) && tokens.between?(0, 2_147_483_647) }
       returned_model = response&.model
-      model = (returned_model.first(120) if returned_model.is_a?(String) && returned_model.present?) || target.model
+      model = if returned_model.is_a?(String) && CredentialRegistry::MODEL.match?(returned_model) && !Finance::ProviderPrivacy.sensitive?(returned_model)
+        returned_model
+      else
+        target.model
+      end
       cost = estimated_cost(target, model, input, output) if reported
       if reported && cost.nil? && model != target.model
         cost = estimated_cost(target, target.model, input, output)
@@ -50,12 +54,13 @@ module Ai
     end
 
     def estimated_cost(target, model, input, output)
+      return 0 if target.local?
       ModelPrice.cost_micros(provider: target.processor, model: model, input_tokens: input, output_tokens: output)
     end
 
     def event_attributes(target, task)
-      {connection_id: nil, route: target.route, provider: target.processor, model: target.model,
-       task: task.to_s.first(40), billable_to_billieweather: true}
+      {connection_id: target.connection&.id, simulated: Rails.env.test?, route: target.route, provider: target.processor, model: target.model,
+       task: task.to_s.first(40), billable_to_billieweather: target.managed?}
     end
   end
 end

@@ -63,7 +63,7 @@ const LEGACY_CATEGORY_STATEMENTS: readonly SqlStatement[] = [
 ];
 
 /** Settings that describe the device copy, not the book: never restored (a restored copy gets its own). */
-const DEVICE_SETTINGS = new Set(["report_id", "owner_account_id", "web_sync_version", "web_sync_checked_at", "last_synced_at", "audit_purge", "web_sync_skip"]);
+const DEVICE_SETTINGS = new Set(["baie_knowledge", "report_id", "owner_account_id", "web_sync_version", "web_sync_checked_at", "last_synced_at", "audit_purge", "web_sync_skip"]);
 
 export interface BackupManifest {
   rows: Record<string, number>;
