@@ -21,6 +21,9 @@ authority. Functional owners keep their behavior. Only appearance is normalized,
 | `86003f8` | Tokens, brand mark and platform icons, public website and Rails public pages, Financial Overview and Accounts tiles, command bar primary, Rails and Identity transactional email (after `claude-b9a93405` released `identity_api` in `75b0cf2`) |
 | `ddef638` | WebApp stylesheet brand layer (after `claude-9c28c228` released `public/billie.css` in `b6d7f2a`), including the Fixed Assets and Feature Management sections |
 | this commit | Universal client shell and the Ask Billie widgets (after `claude-askbillie-unify` released them in `361a393`), neutral disabled primary buttons, regenerated `public/billie-command.js` from committed sources |
+| `9f71670` | Chart CVD pair (`viz3`/`viz4`), email brand-mark PNG, token-driven icon pipeline, overview tooltip shadow and Register dev notice on tokens |
+| `3c44fc9` | Universal client mode switch fits phone width in every language |
+| `8f613a7` | WebApp Explore Demo banner wraps as text on phones |
 
 ### Consolidated duplicates
 
@@ -39,6 +42,5 @@ now expects the token surface (`#2D3035`) instead of the retired plum (`#211B28`
 
 ## Pending
 
-- Production publication of the redesign (website, Rails WebApp, Stable app) needs the owner's release approval.
-- Signed-in screens of the universal client were not driven in a browser (they need a running identity service and a seeded
-  local book). They share the same tokens and the Vitest suite passes. The native shells were not launched, per AGENTS.md.
+None for the brand system. Production runs `05c1475` (includes the redesign, `9f71670` and `3c44fc9`); `8f613a7`
+ships with the next Production release. Final acceptance and limitations: [BRAND_ACCEPTANCE_2026-12-01.md](BRAND_ACCEPTANCE_2026-12-01.md).
