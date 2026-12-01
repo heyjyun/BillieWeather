@@ -1,6 +1,8 @@
 # Informational security notices (docs/design/TRANSACTIONAL_EMAIL.md), sent by AccountSecurityNotice. Each names
 # what changed and when, and carries the security-notice block. Never includes codes, secrets, IPs or financial data.
 class AccountSecurityMailer < ApplicationMailer
+  self.delivery_job = AccountSecurityDeliveryJob
+
   AccountSecurityNotice::KINDS.each do |kind|
     define_method(kind) { notice(kind) }
   end
