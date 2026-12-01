@@ -47,7 +47,7 @@ function fakeServers() {
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
     if (url.origin === IDENTITY_ORIGIN) {
       identityBodies.push(String(init?.body ?? ""));
-      if (url.pathname === "/v1/config") return json(200, { registration_open: true, google_available: false, password: { min: 6, max: 128 } });
+      if (url.pathname === "/v1/config") return json(200, { registration_open: true, google_available: false, password: { min: 8, max: 128 } });
       if (url.pathname === "/v1/registrations") return json(202, { registration_id: "11111111-1111-4111-8111-111111111111", registration_secret: "sec", email: "bob@example.org", code_length: 8, code_expires_at: "x", resend_available_at: "y" });
       if (url.pathname.endsWith("/confirmation")) return json(201, { status: "confirmed", email: "bob@example.org" });
       return json(404, { error: "not_found" });

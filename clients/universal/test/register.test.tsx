@@ -26,7 +26,7 @@ const requests: Array<{ path: string; body: Record<string, unknown> }> = [];
 
 function fakeIdentity(extra: Record<string, Handler> = {}) {
   routes = {
-    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 6, max: 128 }, code_length: 8 } }),
+    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 8, max: 128 }, code_length: 8 } }),
     "POST /v1/registrations": (_p, body) => ({ status: 202, body: { registration_id: "11111111-1111-4111-8111-111111111111", registration_secret: "s3cret", email: String(body.email).toLowerCase(), code_length: 8, code_expires_at: "2026-11-17T12:30:00Z", resend_available_at: "2026-11-17T12:01:00Z", expires_at: "2026-11-18T12:00:00Z" } }),
     "POST /v1/registrations/11111111-1111-4111-8111-111111111111/confirmation": (_p, body) => body.code === "12345678" ? { status: 201, body: { status: "confirmed", email: "new@example.org" } } : { status: 422, body: { error: "invalid_code", attempts_remaining: 4 } },
     "POST /v1/registrations/11111111-1111-4111-8111-111111111111/resend": () => ({ status: 202, body: { code_expires_at: "x", resend_available_at: "y", resends_remaining: 3 } }),
@@ -105,7 +105,7 @@ describe("validation", () => {
 
   it.each([
     [{ email: "no-at-sign" }, en.fields.email_invalid],
-    [{ password: "short", confirmation: "short" }, en.fields.password_too_short.replace("{min}", "6")],
+    [{ password: "abcdefg", confirmation: "abcdefg" }, en.fields.password_too_short.replace("{min}", "8")],
     [{ confirmation: "different" }, en.fields.password_confirmation_mismatch],
   ])("rejects %o", (values, message) => {
     show();
@@ -115,7 +115,7 @@ describe("validation", () => {
   });
 
   it("mirrors the server rules", () => {
-    const base = { nickname: "Billie", region: "JP", email: "a@b.c", password: "123456", confirmation: "123456" };
+    const base = { nickname: "Billie", region: "JP", email: "a@b.c", password: "abcdefgh", confirmation: "abcdefgh" };
     expect(validateSignUp(base)).toEqual({});
     // Required, trimmed, any script, at most 40 characters (code points, like the server).
     expect(validateSignUp({ ...base, nickname: "" })).toEqual({ nickname: ["blank"] });
@@ -199,7 +199,7 @@ describe("validation", () => {
 
 describe("email registration", () => {
   it("says plainly that the code was not emailed when the identity service writes to a local outbox", async () => {
-    fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 6, max: 128 }, code_length: 8, mail_delivery: "outbox" } }) });
+    fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 8, max: 128 }, code_length: 8, mail_delivery: "outbox" } }) });
     show("en");
     await waitFor(() => expect(requests.some((r) => r.path === "GET /v1/config")).toBe(true));
     fireEvent.change(screen.getByLabelText(en.region), { target: { value: "JP" } });
@@ -334,7 +334,7 @@ describe("email registration", () => {
 
 describe("email verification switched off on the identity service", () => {
   const created = () => fakeIdentity({
-    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: false, password: { min: 6, max: 128 }, code_length: 8, email_verification: "disabled" } }),
+    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: false, password: { min: 8, max: 128 }, code_length: 8, email_verification: "disabled" } }),
     "POST /v1/registrations": (_p, body) => ({ status: 201, body: { status: "created", email: String(body.email).trim().toLowerCase(), nickname: body.nickname, email_verified: false } }),
   });
 
@@ -507,7 +507,7 @@ describe("Google", () => {
   });
 
   it("the Google button is hidden when the service has no Google client", async () => {
-    fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: false, password: { min: 6, max: 128 } } }) });
+    fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: false, password: { min: 8, max: 128 } } }) });
     show();
     await waitFor(() => expect(requests.some((r) => r.path === "GET /v1/config")).toBe(true));
     expect(screen.queryByRole("button", { name: en.googleButton })).toBeNull();
@@ -546,7 +546,7 @@ describe("localization and accessibility", () => {
     show();
     const password = screen.getByLabelText(en.password);
     const describedBy = password.getAttribute("aria-describedby")!.split(" ");
-    expect(describedBy.map((id) => document.getElementById(id)?.textContent)).toContain(en.passwordHelp.replace("{min}", "6"));
+    expect(describedBy.map((id) => document.getElementById(id)?.textContent)).toContain(en.passwordHelp.replace("{min}", "8"));
     expect(screen.getByLabelText(en.email).getAttribute("autocomplete")).toBe("email");
     expect(password.getAttribute("autocomplete")).toBe("new-password");
   });

@@ -4,8 +4,22 @@ class FinanceBrowserOcrTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
+    @previous_ocr = ENV["BILLIE_OCR_ENABLED"]
+    ENV["BILLIE_OCR_ENABLED"] = "1"
     @user = create(:onboarded_user, usage_region: "US")
     sign_in @user
+  end
+
+  teardown { ENV["BILLIE_OCR_ENABLED"] = @previous_ocr }
+
+  test "receipt reading is disabled by default and manual entry remains available" do
+    ENV.delete("BILLIE_OCR_ENABLED")
+    get finance_receipts_path
+    assert_response :success
+    assert_select "form[data-browser-ocr], #scan-receipt", count: 0
+    assert_select "#manual-receipt"
+    post finance_receipts_path, params: {browser_document: {text: "test"}}
+    assert_response :service_unavailable
   end
 
   test "local readers submit only reviewed text and preserve separate original-file imports" do

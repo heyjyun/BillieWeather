@@ -19,7 +19,7 @@ module Finance
     def command = ENV["BILLIE_LOCAL_OCR_COMMAND"].presence
 
     def enabled?
-      ENV.fetch("BILLIE_OCR_ENABLED") { (Rails.env.production? && ENV["BILLIE_DB_ENV"] != "development") ? "0" : "1" } == "1"
+      ENV["BILLIE_OCR_ENABLED"] == "1"
     end
 
     def available? = enabled? && command.present? && File.executable?(command)

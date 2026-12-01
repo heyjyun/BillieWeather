@@ -108,7 +108,7 @@ def test_account_created_elsewhere_while_pending_is_reported_after_the_code(clie
     ({"email": "two@@example.org"}, {"email": ["invalid"]}),
     ({"email": "space in@example.org"}, {"email": ["invalid"]}),
     ({"email": "a" * 250 + "@x.org"}, {"email": ["invalid"]}),
-    ({"password": "short", "password_confirmation": "short"}, {"password": ["too_short"]}),
+    ({"password": "abcdefg", "password_confirmation": "abcdefg"}, {"password": ["too_short"]}),
     ({"password": "x" * 129, "password_confirmation": "x" * 129}, {"password": ["too_long"]}),
     ({"password_confirmation": "different"}, {"password_confirmation": ["mismatch"]}),
     ({"usage_region": None}, {"usage_region": ["blank"]}),
@@ -323,7 +323,7 @@ def test_security_headers_and_cors(client):
     assert "access-control-allow-origin" not in evil.headers
     response = client.get("/v1/config")
     assert response.headers["cache-control"] == "no-store" and response.headers["x-content-type-options"] == "nosniff"
-    assert response.json() == {"registration_open": True, "email_registration_open": True, "google_available": True, "google_sign_in": False, "password": {"min": 6, "max": 128}, "code_length": 8, "mail_delivery": "memory", "email_verification": "required"}
+    assert response.json() == {"registration_open": True, "email_registration_open": True, "google_available": True, "google_sign_in": False, "password": {"min": 8, "max": 128}, "code_length": 8, "mail_delivery": "memory", "email_verification": "required"}
 
 
 def test_oversized_bodies_are_refused(client):

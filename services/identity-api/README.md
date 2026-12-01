@@ -39,7 +39,7 @@ What the Rails sign-up does, and what this service reproduces in **one transacti
 | Rails / Devise behavior | Here |
 | --- | --- |
 | `database_authenticatable`: `BCrypt::Password.create(pw, cost: 11)`, no pepper, `$2a$` | `bcrypt` with `prefix=2a`, cost 11, explicit 72-byte truncation (same as Ruby's bcrypt) |
-| `validatable`: email stripped + downcased, `/\A[^@\s]+@[^@\s]+\z/` (ASCII `\s`), unique; password 6..128 | Same rules (emails also limited to 254 chars, no control chars: stricter, never looser) |
+| `validatable`: email stripped + downcased, `/\A[^@\s]+@[^@\s]+\z/` (ASCII `\s`), unique; password 8..128 | Same rules (emails also limited to 254 chars, no control chars: stricter, never looser) |
 | `pwned_password` (on outside development): reject if seen ≥1 time; fail open | Same, k-anonymity range API |
 | `User`: nickname squished, required (≥ 1 visible character, no control characters) ≤ 40; `usage_region` required, in `UsageRegion::CODES` (incl. `XG` Global Citizen) | Same; region list tested against `app/models/usage_region.rb` and the DB check constraint |
 | `create_default_team`: team "Your Team", membership `role_ids ["admin"]` + `user_email`, `current_team_id` | Same rows; `ability_cache = {}`; timestamps UTC without zone |

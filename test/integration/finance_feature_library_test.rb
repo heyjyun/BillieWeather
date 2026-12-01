@@ -217,7 +217,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_select "#capability-connect .bw-badge-soon", text: "Coming soon"
     assert_select "#capability-connect a, #capability-connect form, #capability-connect button", {count: 0}, "no fake connection flow"
     assert_select "#capability-import a[href='#{finance_statements_path}']"
-    assert_select "#capability-scan a[href='#{finance_receipts_path}']"
+    assert_select "#add-sync a[href='#{finance_receipts_path}']"
     assert_select "#capability-quick-add a[href='#{new_finance_entry_path}']"
     assert_select "#capability-quick-add form[action=?]", preview_quick_finance_entries_path
     get finance_statements_path

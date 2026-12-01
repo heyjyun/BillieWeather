@@ -27,7 +27,7 @@ const requests: Array<{ url: string; body: Record<string, unknown> }> = [];
 
 function fake(status: Record<string, unknown>, extra: Record<string, Handler> = {}, config: Record<string, unknown> = {}) {
   routes = {
-    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, email_registration_open: true, google_available: true, google_sign_in: true, password: { min: 6, max: 128 }, code_length: 8, ...config } }),
+    "GET /v1/config": () => ({ status: 200, body: { registration_open: true, email_registration_open: true, google_available: true, google_sign_in: true, password: { min: 8, max: 128 }, code_length: 8, ...config } }),
     "POST /v1/google/flows": () => ({ status: 201, body: { flow_id: FLOW, authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?state=x", expires_at: "z" } }),
     [`POST /v1/google/flows/${FLOW}/status`]: () => ({ status: 200, body: status }),
     [`POST /v1/google/flows/${FLOW}/assertion`]: () => ({ status: 200, body: { status: "signed_in", email: "g@example.org", assertion: "linked.assertion.sig", assertion_expires_at: 1 } }),
