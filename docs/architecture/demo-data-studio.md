@@ -39,12 +39,39 @@ its random password is discarded). The operator's records, other accounts and sh
 catalogs) are never written. Generation fingerprints the operator's financial tables before and after
 (`DemoStudio::Isolation`) and shows the result; tests fingerprint every non-workspace account.
 
-Switching: **Open in BillieWeather** signs this browser in to the workspace user, so every product page
-(Overview, AI Insight, Ask Billie, Accounts, Transactions, Fixed Assets, Budgets, Recurring, Reports, Forecast,
-Receivables, Statements, Receipts) runs unchanged on synthetic data. The sidebar then shows **Return to Demo Data
-Studio**, which signs the operator back in only with the server-side session ticket issued by Open (12 hours,
-bound to that workspace user and that operator, operator still authorized). Reset and Delete remove the synthetic
-user with all its records through the same steps as Explore Demo cleanup (`Finance::DataDeletion`).
+Reset and Delete remove the synthetic user with all its records through the same steps as Explore Demo cleanup
+(`Finance::DataDeletion`).
+
+## Workspace switcher (data context)
+
+Owner decision 2026-12-01: the operator never signs in as a synthetic user. `admin@billieweather.com` stays the
+authenticated account the whole time; the sidebar's workspace card becomes a switcher
+(`demo_studio/_workspace_switcher`, only for the authorized operator) listing **Personal Workspace** and every
+ready workspace of the operator (library D1–D7 first; profiles not imported yet link to the Studio's library).
+**Open in BillieWeather** on a workspace selects it the same way. Switching never signs anyone in or out.
+
+| Piece | Role |
+| --- | --- |
+| `DemoStudio::Context` (app/services/demo_studio/context.rb) | The selection stored in the server-side session (`demo_studio_context`: operator id, operator `finance_owner_uid`, workspace id). Re-validated on **every** request: same signed-in operator (id and immutable uid), still `Access.authorized?`, workspace `owned_by` that operator, `ready`, backed by a synthetic user. Anything else resolves to the Personal Workspace and the stale selection is dropped. |
+| `DemoStudio::DataContext` (app/controllers/concerns/demo_studio/data_context.rb, included in `ApplicationController`) | `authenticated_user` = the Warden/Devise user, unchanged. For controller paths `finance/*` (every module, AI Insight, Ask Billie, the command bar, Billie Command and its preferences, imports, exports) `current_user` returns the selected workspace's synthetic user, so every existing query, write, calculation, cache key, AI call and audit event runs unchanged on that workspace. Everything else (Demo Data Studio, Support Admin, Devise, the apps' client API) sees the signed-in account. |
+| `DemoStudio::ContextsController` | `POST /demo-studio/context {workspace_id}` (operator only, otherwise 404) and `DELETE /demo-studio/context` (back to Personal). Returns to the same product page (same-site `finance/*` or `demo_studio/*` paths only). |
+
+Account-level actions inside the finance product always act on the signed-in account even while a Demo
+workspace is shown: Settings › Account and Language tabs, region, nickname, password, sessions, password reset,
+supporter recognition, AI response language and subscription. Refused while a Demo workspace is shown (they would
+attach a device, capture link or credential to a synthetic user): local devices, capture tokens, account capture,
+cloud database name. Account deletion (`RegistrationsController#destroy`) is refused and its form is hidden. The
+interface language, greeting, sidebar account footer and community dialog always use the signed-in person.
+
+Isolation is unchanged and enforced by ownership: every financial row is keyed by `user_id`, and the workspace's
+rows belong to its synthetic user only; the operator's own rows and other accounts' rows are never read or
+written while a Demo workspace is selected (`test/integration/demo_studio_context_test.rb` fingerprints them).
+Browser-side preferences that the pages key by `finance_owner_uid` (the Overview period, the accounts table
+layout) are therefore kept per workspace. BillieWeather AI policy, consent, plan limits and metering are those of
+the data owner: a Demo workspace has its own AI consent and usage, separate from the operator's.
+
+The retired flow that signed the browser in to the synthetic user (`sessions#return_to_studio`, the return ticket)
+remains only so a browser still signed in that way can get back; nothing issues new tickets.
 
 Production and Development stay isolated by environment: each runs its own database (Neon production vs the
 synthetic Neon `development` branch); workspaces are created in whichever environment the browser uses.

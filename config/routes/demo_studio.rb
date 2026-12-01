@@ -7,6 +7,9 @@ Rails.application.routes.draw do
     get "verification", to: "verifications#show", as: :verification_link
     post "verification/confirm", to: "verifications#confirm", as: :confirm_verification
     post "return", to: "sessions#return_to_studio", as: :return
+    # Workspace switcher (DemoStudio::Context): choose the dataset the product shows; never changes the sign-in.
+    post "context", to: "contexts#create", as: :context
+    delete "context", to: "contexts#personal"
     resources :workspaces, only: [:create, :show, :destroy] do
       member do
         post :reset

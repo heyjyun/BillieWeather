@@ -46,7 +46,10 @@
       <p class="bw-caption"><%= t("billie.privacy.backups_note") %></p>
       <div class="bw-modal-note"><%= t("billie.privacy.export_first") %> <%= render "finance/shared/export_link", css: "bw-text-link" %></div>
       <% blockers = @account_deletion.blockers %>
-      <% if blockers.any? %>
+      <% if demo_data_context %>
+        <%# Account deletion acts on the signed-in account, never on a Demo workspace (DemoStudio::DataContext). %>
+        <div class="bw-flash bw-flash-error" role="alert" id="privacy-account-demo-context"><%= t("billie.demo_studio.context.account_deletion") %></div>
+      <% elsif blockers.any? %>
         <div class="bw-flash bw-flash-error" role="alert" id="privacy-account-blocked">
           <%= t("billie.privacy.account.blocked") %> <%= blockers.to_sentence %>
         </div>

@@ -1,7 +1,8 @@
 require "test_helper"
 
 # The whole Demo Data Studio workflow from the browser: generate, preview, evaluate, open the workspace in the
-# real product, return, reset, download the ground truth, delete.
+# real product (workspace data context, the operator stays signed in), back to Personal, reset, download the
+# ground truth, delete.
 class DemoStudioWorkflowTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
@@ -43,17 +44,20 @@ class DemoStudioWorkflowTest < ActionDispatch::IntegrationTest
     assert_redirected_to finance_dashboard_path
     follow_redirect!
     assert_response :success
-    assert_select "form[action='#{demo_studio_return_path}']"
-    assert_select "#demo-studio-nav", 0
+    assert_select "#demo-workspace-banner"
+    assert_select "#workspace-switcher-name", text: workspace.name
+    assert_select ".bw-user small", text: @admin.email
+    assert_select "#demo-studio-nav", 1, "Demo Data Studio stays in the sidebar"
     get finance_transactions_path
     assert_response :success
     get demo_studio_root_path
-    assert_response :not_found, "the synthetic user is never authorized"
+    assert_response :success, "the operator is still signed in as themself"
 
-    post demo_studio_return_path
-    assert_redirected_to demo_studio_workspace_path(workspace)
-    get demo_studio_root_path
-    assert_response :success
+    delete demo_studio_context_path
+    assert_redirected_to finance_dashboard_path
+    follow_redirect!
+    assert_select "#demo-workspace-banner", 0
+    assert User.exists?(synthetic.id)
 
     post reset_demo_studio_workspace_path(workspace), params: {seed: 5}
     workspace.reload
@@ -69,11 +73,8 @@ class DemoStudioWorkflowTest < ActionDispatch::IntegrationTest
     assert User.exists?(@person.id)
   end
 
-  test "a return ticket only works for the workspace it was issued for" do
+  test "the retired return path never signs a synthetic user into the operator without a ticket" do
     post demo_studio_workspaces_path, params: {workspace: {profile_key: "overextended", months: 2, seed: 1}}
-    workspace = DemoStudio::Workspace.owned_by(@admin).last
-    post open_demo_studio_workspace_path(workspace)
-    # Another synthetic user (not this workspace's) cannot use the ticket.
     other = create(:onboarded_user, email: "ws-other@#{DemoStudio::Workspaces::DOMAIN}", usage_region: "US")
     sign_in other
     post demo_studio_return_path

@@ -1,0 +1,30 @@
+<%# Workspace switcher (DemoStudio::Context). Rendered in the sidebar only for Demo Data Studio's authorized
+    operator; switching changes which dataset the product shows, never who is signed in. %>
+<% switcher = demo_workspace_switcher %>
+<% selected = switcher[:selected] %>
+<% return_to = request.get? ? request.fullpath : finance_dashboard_path %>
+<details class="bw-ws-switcher" id="workspace-switcher" data-context="<%= selected ? "demo" : "personal" %>">
+  <summary class="bw-workspace <%= "is-demo" if selected %>" title="<%= t("billie.demo_studio.context.switch") %>">
+    <span class="bw-workspace-avatar" aria-hidden="true"><%= selected ? DemoStudio::Context.badge(selected) : billie_person.email.to_s.first.upcase %></span>
+    <div>
+      <strong id="workspace-switcher-name"><%= selected ? selected.name : t("billie.demo_studio.context.personal_name") %></strong>
+      <small><%= selected ? t("billie.demo_studio.context.demo_caption") : t("billie.layout.personal_finances") %></small>
+    </div>
+    <span class="bw-ws-caret" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="bw-ws-menu">
+    <p class="bw-ws-heading"><%= t("billie.demo_studio.context.switch") %></p>
+    <%= button_to demo_studio_context_path, method: :delete, params: {return_to: return_to}, class: "bw-ws-option #{"is-selected" unless selected}", form: {data: {turbo: false}}, id: "workspace-option-personal", "aria-current": ("true" unless selected) do %>
+      <span class="bw-ws-badge"><%= billie_person.email.to_s.first.upcase %></span><span><%= t("billie.demo_studio.context.personal_name") %></span>
+    <% end %>
+    <% switcher[:choices].each do |workspace| %>
+      <%= button_to demo_studio_context_path, method: :post, params: {workspace_id: workspace.to_param, return_to: return_to}, class: "bw-ws-option #{"is-selected" if selected&.id == workspace.id}", form: {data: {turbo: false}}, id: "workspace-option-#{workspace.id}", "aria-current": ("true" if selected&.id == workspace.id) do %>
+        <span class="bw-ws-badge is-demo"><%= DemoStudio::Context.badge(workspace) %></span><span><%= workspace.name %></span>
+      <% end %>
+    <% end %>
+    <% if switcher[:missing].any? %>
+      <p class="bw-ws-note"><%= t("billie.demo_studio.context.not_imported", list: switcher[:missing].map(&:id).join(", ")) %>
+        <%= link_to t("billie.demo_studio.context.import"), demo_studio_root_path(anchor: "demo-studio-library-panel"), class: "bw-text-link" %></p>
+    <% end %>
+  </div>
+</details>

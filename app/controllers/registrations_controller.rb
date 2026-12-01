@@ -7,6 +7,11 @@ class RegistrationsController < Devise::RegistrationsController
   # service, which emails a single-use verification link (IdentitySignUp). An addressed team
   # invitation keeps the existing Devise flow.
   before_action :refuse_unverified_sign_up, only: [:new, :create]
+  # While Demo Data Studio shows a Demo workspace (DemoStudio::DataContext), the privacy page describes that workspace;
+  # deleting the signed-in account from there is refused until the person is back in their Personal Workspace.
+  before_action only: :destroy do
+    redirect_to settings_anchor_path("settings-privacy"), status: :see_other, alert: t("billie.demo_studio.context.account_deletion") if demo_data_context
+  end
 
   def self.web_sign_up_open?(rails_env = Rails.env)
     !rails_env.to_s.casecmp?("production")

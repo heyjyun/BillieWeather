@@ -69,15 +69,14 @@ module DemoStudio
       redirect_to demo_studio_workspace_path(workspace, anchor: "evaluation"), notice: t("billie.demo_studio.workspace.evaluated")
     end
 
-    # Switch this browser into the workspace: every product page then shows only its synthetic data.
+    # Shows the workspace in the real product: selects it as this browser's data context (DemoStudio::Context).
+    # The operator stays signed in as themself; every finance page then shows only the workspace's synthetic data.
     def open
       user = workspace.workspace_user
       return redirect_to(demo_studio_workspace_path(workspace), alert: t("billie.demo_studio.workspace.not_ready")) unless workspace.ready? && user && Workspaces.synthetic?(user)
       Workspaces.activate!(workspace)
-      ticket = SessionsController.ticket_for(current_user, workspace)
-      sign_in(:user, user)
-      session[:demo_studio_return] = ticket
-      redirect_to finance_dashboard_path, notice: t("billie.demo_studio.workspace.opened", name: workspace.name)
+      session[Context::SESSION_KEY] = Context.payload(current_user, workspace)
+      redirect_to finance_dashboard_path, notice: t("billie.demo_studio.context.switched", name: workspace.name)
     end
 
     def ground_truth
