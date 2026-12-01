@@ -9,7 +9,7 @@ module BillieCommand
       Result = Data.define(:plan, :provider, :model, :prompt_version, :input_tokens, :output_tokens, :cost_micros, :cost_kind, :usage_event_ids, :repaired, :cached)
 
       MAX_OUTPUT_TOKENS = 900
-      TIMEOUT = 20
+      TIMEOUT = 45
       CACHE_TTL = 2.minutes
 
       def initialize(user:, context:)
