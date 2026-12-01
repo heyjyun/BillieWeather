@@ -167,7 +167,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const stableBuild = variant === "stable" && process.argv[2] === "build" ? { build: { devUrl: null } } : {};
   writeFileSync(overridePath, JSON.stringify({ ...developmentIdentity(process.argv[2], variant), ...stableBuild, ...(process.argv[2] === "build" ? { bundle: bundleVersion(commitCount(root)) } : {}), app: { ...(developmentIdentity(process.argv[2], variant).identifier ? { windows: base.app.windows.map((window) => ({ ...window, title: "BillieWeather Dev" })) } : {}), security: { ...capabilities, csp: cspWithOrigin(base.app.security.csp, origin, identity) } } }, null, 2) + "\n");
   const developer = developerAi(variant);
-  const result = spawnSync("npx", ["tauri", ...process.argv.slice(2), ...developer.args, "--config", overridePath], {
+  // The CLI's own entry point under this Node: `npx` is npx.cmd on Windows, which spawnSync cannot start without a shell.
+  const tauriCli = join(root, "node_modules/@tauri-apps/cli/tauri.js");
+  const result = spawnSync(process.execPath, [tauriCli, ...process.argv.slice(2), ...developer.args, "--config", overridePath], {
     cwd: root,
     stdio: "inherit",
     env: { ...process.env, ...developer.env, BILLIE_SOURCE_REVISION: revision, BILLIE_BUILD_NUMBER: process.argv[2] === "build" ? String(commitCount(root)) : "", VITE_BILLIE_API_URL: origin, VITE_BILLIE_IDENTITY_URL: identity },
