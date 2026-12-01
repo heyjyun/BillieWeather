@@ -209,7 +209,7 @@ def test_without_postmark_google_signs_up_and_in_and_email_registration_is_unava
     assert config["registration_open"] is True and config["email_registration_open"] is False and config["email_verification"] == "unavailable"
     assert config["google_sign_in"] is True and config["mail_delivery"] == "unavailable"
     from conftest import VALID
-    for path, body in (("/v1/registrations", VALID), ("/v1/registrations/00000000-0000-0000-0000-000000000000/confirmation", {"registration_secret": "x", "code": "1"}),
+    for path, body in (("/v1/registrations", VALID), ("/v1/registrations/verify", {"token": "A" * 43}),
                        ("/v1/registrations/00000000-0000-0000-0000-000000000000/resend", {"registration_secret": "x"})):
         response = mailless.post(path, json=body)
         assert response.status_code == 503 and response.json() == {"error": "email_unavailable"}, path

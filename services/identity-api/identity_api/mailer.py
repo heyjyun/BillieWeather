@@ -1,10 +1,10 @@
-"""Transactional email: the sign-up code and the "you already have an account" notice.
+"""Transactional email: the one-click sign-up verification link and the "you already have an account" notice.
 
 Every message has a plain-text and an HTML body (identity_api/email_templates.py, design in
-docs/design/TRANSACTIONAL_EMAIL.md). Subjects never contain the code.
+docs/design/TRANSACTIONAL_EMAIL.md). Subjects never contain the link token.
 
 Deliveries: postmark (production; same POSTMARK_API_TOKEN / MAIL_FROM names as the Rails app),
-outbox (development: one JSON file per message under MAIL_OUTBOX_DIR, never in logs) and memory
+outbox (development: one JSON file per message under MAIL_OUTBOX_DIR; bodies never in logs) and memory
 (tests). Message bodies are never logged.
 """
 from __future__ import annotations
@@ -108,7 +108,7 @@ class OutboxMailer:
         self.directory.mkdir(parents=True, exist_ok=True)
         path = self.directory / f"{int(time.time() * 1000)}-{message.kind}-{uuid.uuid4().hex[:8]}.json"
         path.write_text(json.dumps(message.__dict__, ensure_ascii=False, indent=2))
-        # Development only: nothing is emailed. The path (never the code) is logged so the developer can find it.
+        # Development only: nothing is emailed. The path (never the link) is logged so the developer can find it.
         log.warning("mail_not_sent_written_to_outbox kind=%s path=%s", message.kind, path.resolve())
 
 
@@ -128,12 +128,9 @@ class MemoryMailer:
 
 # --- messages -------------------------------------------------------------------------------
 
-format_code = email_templates.format_code
-
-
-def code_message(to: str, code: str, minutes: int, locale: str | None) -> Message:
-    rendered = email_templates.signup_code(code, minutes, locale)
-    return Message(to=to, subject=rendered.subject, text=rendered.text, html=rendered.html, kind="signup_code")
+def verification_message(to: str, url: str, hours: int, locale: str | None) -> Message:
+    rendered = email_templates.signup_link(url, hours, locale)
+    return Message(to=to, subject=rendered.subject, text=rendered.text, html=rendered.html, kind="signup_link")
 
 
 def existing_account_message(to: str, locale: str | None) -> Message:

@@ -62,20 +62,24 @@ def create_account(
     *,
     email: str,
     encrypted_password: str,
-    usage_region: str,
+    usage_region: str | None,
     nickname: str | None,
     locale: str | None,
     google_uid: str | None = None,
 ) -> CreatedAccount:
-    """Must run inside a transaction; raises EmailTaken / GoogleIdentityTaken on a unique conflict."""
+    """Must run inside a transaction; raises EmailTaken / GoogleIdentityTaken on a unique conflict.
+
+    A blank usage_region creates the account with its region still to choose (NULL +
+    usage_region_pending): Rails sends it to the region step right after the first sign-in."""
+    region = usage_region or None
     try:
         with conn.transaction():  # savepoint: a unique violation leaves the outer transaction usable
             user = conn.execute(
                 "INSERT INTO public.users (email, encrypted_password, nickname, usage_region, usage_region_pending, locale, "
                 "google_uid, ability_cache, created_at, updated_at) "
-                f"VALUES (%s, %s, %s, %s, false, %s, %s, '{{}}'::jsonb, {UTC_NOW}, {UTC_NOW}) "
+                f"VALUES (%s, %s, %s, %s, %s, %s, %s, '{{}}'::jsonb, {UTC_NOW}, {UTC_NOW}) "
                 "RETURNING id, finance_owner_uid",
-                (email, encrypted_password, nickname, usage_region, locale, google_uid),
+                (email, encrypted_password, nickname, region, region is None, locale, google_uid),
             ).fetchone()
     except psycopg.errors.UniqueViolation as error:
         constraint = getattr(error.diag, "constraint_name", "") or ""

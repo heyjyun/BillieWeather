@@ -2,16 +2,18 @@
 
 Implements docs/design/TRANSACTIONAL_EMAIL.md (colors: docs/design/transactional-email-tokens.json, which a test
 compares with TOKENS below). Plain string templates; every interpolated value goes through html.escape. No remote
-images, no tracking, no codes in subjects or preheaders.
+images, no tracking, no tokens in subjects or preheaders.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from html import escape
 
 SENDER_NAME = "BillieWeather"
 SUPPORT_EMAIL = "support@billieweather.com"
 SITE = "billieweather.com"
+SITE_URL = "https://billieweather.com"  # legal pages always link to the published Production site
 
 TOKENS: dict[str, dict[str, str]] = {
     "light": {
@@ -35,104 +37,136 @@ MONO_STACK = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace'
 
 COPY: dict[str, dict[str, str]] = {
     "en": {
-        "code_subject": "Verify your BillieWeather email",
-        "code_heading": "Verify your email",
-        "code_preheader": "Finish creating your BillieWeather account. The code expires in {minutes} minutes.",
-        "code_intro": "Enter this code in the BillieWeather app to finish creating your account:",
-        "code_expiry": "The code expires in {minutes} minutes.",
-        "code_ignore": "If you did not try to create a BillieWeather account, you can ignore this email; no account is created without the code.",
+        "link_subject": "Verify your email · BillieWeather",
+        "link_preheader": "Activate your BillieWeather account with one click.",
+        "link_heading": "Welcome to BillieWeather.",
+        "link_tagline": "Your financial future starts here.",
+        "link_intro": "Confirm your email address to activate your account and start managing your finances with BillieWeather.",
+        "link_button": "Verify email & get started",
+        "link_expiry": "For your security, this link expires in {hours} hours and can only be used once.",
+        "link_fallback": "If the button doesn't work, copy and paste this link into your browser:",
+        "link_ignore": "If you didn't create a BillieWeather account, you can safely ignore this email.",
+        "footer_tagline": "BillieWeather · Your finances, made clearer.",
+        "footer_privacy": "Privacy Policy",
+        "footer_terms": "Terms of Service",
+        "footer_support": "Support",
         "exists_subject": "You already have a BillieWeather account",
         "exists_heading": "You already have an account",
         "exists_preheader": "Sign in with your password, or reset it if you forgot it.",
         "exists_intro": "Someone (hopefully you) tried to create a BillieWeather account with this email address, but an account already exists.",
         "exists_signin": "Sign in with your password in the app. If you forgot it, use \"Forgot your password?\" on the sign-in screen.",
         "exists_ignore": "If this wasn't you, you can ignore this email. Nothing about your account has changed.",
-        "footer_reason": "You're receiving this because of activity on your BillieWeather account.",
     },
     "zh-CN": {
-        "code_subject": "验证你的 BillieWeather 邮箱",
-        "code_heading": "验证你的邮箱",
-        "code_preheader": "完成 BillieWeather 账户注册。验证码将在 {minutes} 分钟后失效。",
-        "code_intro": "请在 BillieWeather 应用中输入以下验证码以完成注册：",
-        "code_expiry": "验证码将在 {minutes} 分钟后失效。",
-        "code_ignore": "如果这不是你本人的操作，请忽略此邮件；没有验证码就不会创建账户。",
+        "link_subject": "验证你的邮箱 · BillieWeather",
+        "link_preheader": "一键激活你的 BillieWeather 账户。",
+        "link_heading": "欢迎来到 BillieWeather。",
+        "link_tagline": "你的财务未来，从这里开始。",
+        "link_intro": "请确认你的邮箱地址，激活账户，开始用 BillieWeather 管理你的财务。",
+        "link_button": "验证邮箱并开始使用",
+        "link_expiry": "为了你的安全，此链接将在 {hours} 小时后失效，且只能使用一次。",
+        "link_fallback": "如果按钮无法使用，请将以下链接复制到浏览器中打开：",
+        "link_ignore": "如果你没有注册 BillieWeather 账户，可以放心忽略这封邮件。",
+        "footer_tagline": "BillieWeather · 让你的财务更清晰。",
+        "footer_privacy": "隐私政策",
+        "footer_terms": "服务条款",
+        "footer_support": "支持",
         "exists_subject": "你已经有 BillieWeather 账户了",
         "exists_heading": "你已经有账户了",
         "exists_preheader": "请用密码登录；如果忘记密码，可以重设。",
         "exists_intro": "有人（希望是你）尝试用此邮箱注册 BillieWeather，但这个邮箱已经有账户。",
         "exists_signin": "请在应用中用密码登录。如果忘记密码，请在登录页点击“忘记密码？”。",
         "exists_ignore": "如果这不是你本人的操作，请忽略此邮件，你的账户没有任何变化。",
-        "footer_reason": "你收到这封邮件，是因为你的 BillieWeather 账户有相关活动。",
     },
     "zh-TW": {
-        "code_subject": "驗證你的 BillieWeather 信箱",
-        "code_heading": "驗證你的信箱",
-        "code_preheader": "完成 BillieWeather 帳戶註冊。驗證碼將在 {minutes} 分鐘後失效。",
-        "code_intro": "請在 BillieWeather 應用程式中輸入以下驗證碼以完成註冊：",
-        "code_expiry": "驗證碼將在 {minutes} 分鐘後失效。",
-        "code_ignore": "如果這不是你本人的操作，請忽略此郵件；沒有驗證碼就不會建立帳戶。",
+        "link_subject": "驗證你的信箱 · BillieWeather",
+        "link_preheader": "一鍵啟用你的 BillieWeather 帳戶。",
+        "link_heading": "歡迎來到 BillieWeather。",
+        "link_tagline": "你的財務未來，從這裡開始。",
+        "link_intro": "請確認你的電子郵件地址，啟用帳戶，開始用 BillieWeather 管理你的財務。",
+        "link_button": "驗證信箱並開始使用",
+        "link_expiry": "為了你的安全，此連結將在 {hours} 小時後失效，且只能使用一次。",
+        "link_fallback": "如果按鈕無法使用，請將以下連結複製到瀏覽器中開啟：",
+        "link_ignore": "如果你沒有註冊 BillieWeather 帳戶，可以放心忽略這封郵件。",
+        "footer_tagline": "BillieWeather · 讓你的財務更清晰。",
+        "footer_privacy": "隱私權政策",
+        "footer_terms": "服務條款",
+        "footer_support": "支援",
         "exists_subject": "你已經有 BillieWeather 帳戶了",
         "exists_heading": "你已經有帳戶了",
         "exists_preheader": "請用密碼登入；如果忘記密碼，可以重設。",
         "exists_intro": "有人（希望是你）嘗試用此信箱註冊 BillieWeather，但這個信箱已經有帳戶。",
         "exists_signin": "請在應用程式中用密碼登入。如果忘記密碼，請在登入頁點選「忘記密碼？」。",
         "exists_ignore": "如果這不是你本人的操作，請忽略此郵件，你的帳戶沒有任何變化。",
-        "footer_reason": "你收到這封郵件，是因為你的 BillieWeather 帳戶有相關活動。",
     },
     "ja": {
-        "code_subject": "BillieWeather のメールアドレスを確認してください",
-        "code_heading": "メールアドレスの確認",
-        "code_preheader": "BillieWeather アカウントの作成を完了してください。コードの有効期限は {minutes} 分です。",
-        "code_intro": "BillieWeather アプリに次のコードを入力して、アカウント作成を完了してください。",
-        "code_expiry": "このコードの有効期限は {minutes} 分です。",
-        "code_ignore": "お心当たりがない場合はこのメールを無視してください。コードがなければアカウントは作成されません。",
+        "link_subject": "メールアドレスの確認 · BillieWeather",
+        "link_preheader": "ワンクリックで BillieWeather アカウントを有効にできます。",
+        "link_heading": "BillieWeather へようこそ。",
+        "link_tagline": "あなたの財務の未来は、ここから始まります。",
+        "link_intro": "メールアドレスを確認してアカウントを有効にし、BillieWeather でお金の管理を始めましょう。",
+        "link_button": "メールを確認して始める",
+        "link_expiry": "セキュリティのため、このリンクの有効期限は {hours} 時間で、一度しか使用できません。",
+        "link_fallback": "ボタンが機能しない場合は、次のリンクをコピーしてブラウザに貼り付けてください：",
+        "link_ignore": "BillieWeather アカウントを作成した覚えがない場合は、このメールを無視してください。",
+        "footer_tagline": "BillieWeather · お金のことを、もっと明快に。",
+        "footer_privacy": "プライバシーポリシー",
+        "footer_terms": "利用規約",
+        "footer_support": "サポート",
         "exists_subject": "BillieWeather アカウントはすでに登録されています",
         "exists_heading": "アカウントはすでに登録されています",
         "exists_preheader": "パスワードでログインしてください。お忘れの場合は再設定できます。",
         "exists_intro": "このメールアドレスで BillieWeather アカウントの作成が試みられましたが、すでにアカウントが存在します。",
         "exists_signin": "アプリでパスワードを使ってログインしてください。パスワードをお忘れの場合は、ログイン画面の「パスワードをお忘れですか？」をご利用ください。",
         "exists_ignore": "お心当たりがない場合はこのメールを無視してください。アカウントには何も変更されていません。",
-        "footer_reason": "BillieWeather アカウントでの操作があったため、このメールをお送りしています。",
     },
     "ko": {
-        "code_subject": "BillieWeather 이메일을 인증하세요",
-        "code_heading": "이메일 인증",
-        "code_preheader": "BillieWeather 계정 만들기를 완료하세요. 코드는 {minutes}분 후에 만료됩니다.",
-        "code_intro": "BillieWeather 앱에 다음 코드를 입력해 계정 만들기를 완료하세요.",
-        "code_expiry": "코드는 {minutes}분 후에 만료됩니다.",
-        "code_ignore": "본인이 요청하지 않았다면 이 이메일을 무시하세요. 코드 없이는 계정이 만들어지지 않습니다.",
+        "link_subject": "이메일 인증 · BillieWeather",
+        "link_preheader": "클릭 한 번으로 BillieWeather 계정을 활성화하세요.",
+        "link_heading": "BillieWeather에 오신 것을 환영합니다.",
+        "link_tagline": "당신의 재정적 미래가 여기서 시작됩니다.",
+        "link_intro": "이메일 주소를 확인해 계정을 활성화하고 BillieWeather로 재정 관리를 시작하세요.",
+        "link_button": "이메일 인증하고 시작하기",
+        "link_expiry": "보안을 위해 이 링크는 {hours}시간 후에 만료되며 한 번만 사용할 수 있습니다.",
+        "link_fallback": "버튼이 작동하지 않으면 아래 링크를 복사해 브라우저에 붙여 넣으세요:",
+        "link_ignore": "BillieWeather 계정을 만들지 않았다면 이 이메일은 무시하셔도 됩니다.",
+        "footer_tagline": "BillieWeather · 더 명확한 재정 관리.",
+        "footer_privacy": "개인정보 처리방침",
+        "footer_terms": "서비스 약관",
+        "footer_support": "지원",
         "exists_subject": "이미 BillieWeather 계정이 있습니다",
         "exists_heading": "이미 계정이 있습니다",
         "exists_preheader": "비밀번호로 로그인하세요. 잊으셨다면 재설정할 수 있습니다.",
         "exists_intro": "누군가(본인이길 바랍니다) 이 이메일 주소로 BillieWeather 계정을 만들려고 했지만, 이미 계정이 있습니다.",
         "exists_signin": "앱에서 비밀번호로 로그인하세요. 비밀번호를 잊으셨다면 로그인 화면의 \"비밀번호를 잊으셨나요?\"를 사용하세요.",
         "exists_ignore": "본인이 아니라면 이 이메일을 무시하세요. 계정에는 아무 변화도 없습니다.",
-        "footer_reason": "BillieWeather 계정에서 활동이 있어 이 이메일을 보내 드립니다.",
     },
     "es": {
-        "code_subject": "Verifica tu correo de BillieWeather",
-        "code_heading": "Verifica tu correo",
-        "code_preheader": "Termina de crear tu cuenta de BillieWeather. El código caduca en {minutes} minutos.",
-        "code_intro": "Introduce este código en la aplicación BillieWeather para terminar de crear tu cuenta:",
-        "code_expiry": "El código caduca en {minutes} minutos.",
-        "code_ignore": "Si no intentaste crear una cuenta de BillieWeather, ignora este correo; sin el código no se crea ninguna cuenta.",
+        "link_subject": "Verifica tu correo · BillieWeather",
+        "link_preheader": "Activa tu cuenta de BillieWeather con un solo clic.",
+        "link_heading": "Te damos la bienvenida a BillieWeather.",
+        "link_tagline": "Tu futuro financiero empieza aquí.",
+        "link_intro": "Confirma tu dirección de correo para activar tu cuenta y empezar a gestionar tus finanzas con BillieWeather.",
+        "link_button": "Verificar correo y empezar",
+        "link_expiry": "Por tu seguridad, este enlace caduca en {hours} horas y solo puede usarse una vez.",
+        "link_fallback": "Si el botón no funciona, copia y pega este enlace en tu navegador:",
+        "link_ignore": "Si no creaste una cuenta de BillieWeather, puedes ignorar este correo.",
+        "footer_tagline": "BillieWeather · Tus finanzas, más claras.",
+        "footer_privacy": "Política de privacidad",
+        "footer_terms": "Términos del servicio",
+        "footer_support": "Soporte",
         "exists_subject": "Ya tienes una cuenta de BillieWeather",
         "exists_heading": "Ya tienes una cuenta",
         "exists_preheader": "Inicia sesión con tu contraseña o restablécela si la olvidaste.",
         "exists_intro": "Alguien (esperamos que tú) intentó crear una cuenta de BillieWeather con este correo, pero ya existe una cuenta.",
         "exists_signin": "Inicia sesión con tu contraseña en la aplicación. Si la olvidaste, usa \"¿Olvidaste tu contraseña?\" en la pantalla de inicio de sesión.",
         "exists_ignore": "Si no fuiste tú, ignora este correo. Tu cuenta no ha cambiado.",
-        "footer_reason": "Recibes este correo por actividad en tu cuenta de BillieWeather.",
     },
 }
 
 
 def resolve_locale(locale: str | None) -> str:
     return locale if locale in COPY else "en"
-
-
-def format_code(code: str) -> str:
-    return f"{code[:4]}-{code[4:]}"
 
 
 @dataclass(frozen=True)
@@ -142,32 +176,39 @@ class Rendered:
     html: str
 
 
-def signup_code(code: str, minutes: int, locale: str | None) -> Rendered:
+def signup_link(url: str, hours: int, locale: str | None, year: int | None = None) -> Rendered:
+    """One-click verification email. `url` carries the single-use token in its fragment."""
     lang = resolve_locale(locale)
     copy = COPY[lang]
-    shown = format_code(code)
-    expiry = copy["code_expiry"].format(minutes=minutes)
-    text = _text([copy["code_intro"], f"    {shown}", expiry, copy["code_ignore"]])
-    blocks = [_paragraph(copy["code_intro"]), _code_box(shown), _paragraph(expiry), _muted(copy["code_ignore"])]
-    html = _layout(lang, copy["code_subject"], copy["code_preheader"].format(minutes=minutes), copy["code_heading"],
-                   blocks, copy["footer_reason"])
-    return Rendered(subject=copy["code_subject"], text=text, html=html)
+    expiry = copy["link_expiry"].format(hours=hours)
+    text = _text(lang, [copy["link_heading"], copy["link_tagline"], copy["link_intro"],
+                        f"{copy['link_button']}:\n{url}", expiry, copy["link_ignore"]], year)
+    blocks = [_lead(copy["link_tagline"]), _paragraph(copy["link_intro"]), _button(copy["link_button"], url),
+              _paragraph(expiry), _muted(copy["link_fallback"]), _url_box(url), _muted(copy["link_ignore"])]
+    html = _layout(lang, copy["link_subject"], copy["link_preheader"], copy["link_heading"], blocks, year)
+    return Rendered(subject=copy["link_subject"], text=text, html=html)
 
 
-def existing_account(locale: str | None) -> Rendered:
+def existing_account(locale: str | None, year: int | None = None) -> Rendered:
     lang = resolve_locale(locale)
     copy = COPY[lang]
-    text = _text([copy["exists_intro"], copy["exists_signin"], copy["exists_ignore"]])
+    text = _text(lang, [copy["exists_intro"], copy["exists_signin"], copy["exists_ignore"]], year)
     blocks = [_paragraph(copy["exists_intro"]), _paragraph(copy["exists_signin"]), _muted(copy["exists_ignore"])]
-    html = _layout(lang, copy["exists_subject"], copy["exists_preheader"], copy["exists_heading"], blocks,
-                   copy["footer_reason"])
+    html = _layout(lang, copy["exists_subject"], copy["exists_preheader"], copy["exists_heading"], blocks, year)
     return Rendered(subject=copy["exists_subject"], text=text, html=html)
 
 
 # --- rendering ------------------------------------------------------------------------------
 
-def _text(paragraphs: list[str]) -> str:
-    return "\n\n".join(paragraphs) + f"\n\n-- \n{SENDER_NAME}\n{SUPPORT_EMAIL}\n"
+def _year(year: int | None) -> int:
+    return year or datetime.now(UTC).year
+
+
+def _text(lang: str, paragraphs: list[str], year: int | None) -> str:
+    copy = COPY[lang]
+    footer = (f"{copy['footer_tagline']}\n{copy['footer_privacy']}: {SITE_URL}/privacy\n{copy['footer_terms']}: {SITE_URL}/terms\n"
+              f"{copy['footer_support']}: {SUPPORT_EMAIL}\n\u00a9 {_year(year)} {SENDER_NAME}")
+    return "\n\n".join(paragraphs) + f"\n\n-- \n{footer}\n"
 
 
 _L, _D = TOKENS["light"], TOKENS["dark"]
@@ -183,12 +224,29 @@ def _muted(value: str) -> str:
             f'{escape(value)}</p>')
 
 
-def _code_box(code: str) -> str:
+def _lead(value: str) -> str:
+    return (f'<p class="bw-muted" style="margin:-8px 0 20px 0;font-size:16px;line-height:24px;color:{_L["text_muted"]};">'
+            f'{escape(value)}</p>')
+
+
+def _button(label: str, url: str) -> str:
+    # Bulletproof button: a padded table cell with a link, rendered by every major client (Outlook included).
     return (
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;">'
-        f'<tr><td class="bw-code" align="center" style="background-color:{_L["muted_surface"]};border-radius:8px;'
-        f'padding:16px 12px;font-family:{escape(MONO_STACK)};font-size:28px;line-height:36px;font-weight:700;'
-        f'letter-spacing:6px;color:{_L["text"]};">{escape(code)}</td></tr></table>'
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;">'
+        f'<tr><td class="bw-btn" align="center" bgcolor="{_L["button_bg"]}" style="border-radius:8px;background-color:{_L["button_bg"]};">'
+        f'<a class="bw-btn" href="{escape(url)}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;'
+        f'font-size:16px;line-height:20px;font-weight:600;color:{_L["button_text"]};text-decoration:none;border-radius:8px;'
+        f'background-color:{_L["button_bg"]};">{escape(label)}</a></td></tr></table>'
+    )
+
+
+def _url_box(url: str) -> str:
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;table-layout:fixed;">'
+        f'<tr><td class="bw-code" style="background-color:{_L["muted_surface"]};border-radius:8px;padding:12px;'
+        f'font-family:{escape(MONO_STACK)};font-size:12px;line-height:18px;word-break:break-all;color:{_L["text"]};">'
+        f'<a class="bw-link" href="{escape(url)}" target="_blank" rel="noopener" style="color:{_L["link"]};text-decoration:underline;">'
+        f'{escape(url)}</a></td></tr></table>'
     )
 
 
@@ -217,8 +275,10 @@ def _style() -> str:
     )
 
 
-def _layout(lang: str, title: str, preheader: str, heading: str, blocks: list[str], footer_reason: str) -> str:
+def _layout(lang: str, title: str, preheader: str, heading: str, blocks: list[str], year: int | None) -> str:
     font = escape(FONT_STACK)
+    copy = COPY[lang]
+    link = f"color:{_L['link']};text-decoration:none;"
     return f"""<!DOCTYPE html>
 <html lang="{escape(lang)}" xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -243,8 +303,9 @@ def _layout(lang: str, title: str, preheader: str, heading: str, blocks: list[st
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
 <tr><td class="bw-muted" align="center" style="padding:16px 28px;font-family:{font};font-size:12px;line-height:18px;color:{_L['text_muted']};">
-{escape(SENDER_NAME)} &middot; <a class="bw-link" href="https://{escape(SITE)}" style="color:{_L['link']};text-decoration:none;">{escape(SITE)}</a> &middot; <a class="bw-link" href="mailto:{escape(SUPPORT_EMAIL)}" style="color:{_L['link']};text-decoration:none;">{escape(SUPPORT_EMAIL)}</a><br>
-{escape(footer_reason)}
+{escape(copy['footer_tagline'])}<br>
+<a class="bw-link" href="{SITE_URL}/privacy" style="{link}">{escape(copy['footer_privacy'])}</a> &middot; <a class="bw-link" href="{SITE_URL}/terms" style="{link}">{escape(copy['footer_terms'])}</a> &middot; <a class="bw-link" href="mailto:{escape(SUPPORT_EMAIL)}" style="{link}">{escape(copy['footer_support'])}</a><br>
+&copy; {_year(year)} {escape(SENDER_NAME)}
 </td></tr>
 </table>
 </td></tr>

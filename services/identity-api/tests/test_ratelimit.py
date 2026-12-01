@@ -51,7 +51,7 @@ def test_exactly_count_per_window_and_refusals_do_not_count(limiter):
     # The full window carries into the next one: 10 * (1 - f) <= 9 needs f >= 0.1, so 570 s + 60 s.
     assert refused.value.retry_after == 630
     assert accepted(limiter, "register_ip", "203.0.113.2", 1) == 1  # other keys are independent
-    assert accepted(limiter, "confirm_ip", "203.0.113.1", 1) == 1   # and other limits
+    assert accepted(limiter, "verify_ip", "203.0.113.1", 1) == 1   # and other limits
 
 
 def test_sliding_estimate_carries_the_previous_window(limiter):

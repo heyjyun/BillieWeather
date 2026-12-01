@@ -1,4 +1,4 @@
-"""Identity API email design: shared tokens, both bodies, all six languages, no code in subjects, escaping."""
+"""Identity API email design: shared tokens, both bodies, all six languages, the one-click link, escaping."""
 import json
 import re
 from html import escape
@@ -8,16 +8,17 @@ from pathlib import Path
 import pytest
 
 from identity_api import email_templates
-from identity_api.email_templates import COPY, TOKENS, existing_account, signup_code
+from identity_api.email_templates import COPY, TOKENS, existing_account, signup_link
 from identity_api.validation import LOCALES
 
 TOKENS_JSON = Path(__file__).resolve().parents[3] / "docs" / "design" / "transactional-email-tokens.json"
+URL = "https://billieweather.com/users/verify-email#token=AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
 HEX = re.compile(r"#[0-9A-Fa-f]{6}\b")
 
 
 def rendered_all():
     for locale in LOCALES:
-        yield locale, signup_code("12345678", 15, locale)
+        yield locale, signup_link(URL, 24, locale, 2026)
         yield locale, existing_account(locale)
 
 
@@ -48,18 +49,40 @@ def test_html_uses_only_shared_palette_colors(locale, message):
 
 
 @pytest.mark.parametrize("locale", LOCALES)
-def test_signup_code_subject_has_no_code_and_bodies_do(locale):
-    message = signup_code("12345678", 15, locale)
-    assert not any(ch.isdigit() for ch in message.subject)
-    assert "BillieWeather" in message.subject
-    assert "    1234-5678\n" in message.text and "1234-5678" in message.html
-    assert "15" in message.text
-    assert message.text.endswith("-- \nBillieWeather\nsupport@billieweather.com\n")
+def test_signup_link_has_a_button_a_fallback_url_and_expiry(locale):
+    message = signup_link(URL, 24, locale, 2026)
+    copy = COPY[locale]
+    assert "token" not in message.subject and "BillieWeather" in message.subject
+    assert message.html.count(f'href="{URL}"') == 2  # the button and the visible fallback link
+    assert escape(copy["link_button"]) in message.html and escape(copy["link_fallback"]) in message.html
+    assert f"{copy['link_button']}:\n{URL}" in message.text  # plain text: the full URL on its own line
+    assert "24" in message.text and "24" in message.html
+    for key in ("link_heading", "link_tagline", "link_intro", "link_ignore"):
+        assert copy[key] in message.text and escape(copy[key]) in message.html, key
+    footer = f"{copy['footer_tagline']}\n{copy['footer_privacy']}: https://billieweather.com/privacy\n{copy['footer_terms']}: https://billieweather.com/terms\n"
+    assert footer in message.text and message.text.endswith("\u00a9 2026 BillieWeather\n")
+    assert 'href="https://billieweather.com/privacy"' in message.html and 'href="https://billieweather.com/terms"' in message.html
+    assert "&copy; 2026 BillieWeather" in message.html
+    assert "<script" not in message.html.lower() and "javascript:" not in message.html.lower()
 
 
-def test_english_subjects():
-    assert signup_code("12345678", 15, "en").subject == "Verify your BillieWeather email"
+def test_english_copy_matches_the_design():
+    message = signup_link(URL, 24, "en", 2026)
+    assert message.subject == "Verify your email · BillieWeather"
+    assert "Activate your BillieWeather account with one click." in message.html
+    assert "Welcome to BillieWeather." in message.text and "Your financial future starts here." in message.text
+    assert "Verify email &amp; get started" in message.html
+    assert "For your security, this link expires in 24 hours and can only be used once." in message.text
+    assert "If you didn't create a BillieWeather account, you can safely ignore this email." in message.text
+    assert "BillieWeather · Your finances, made clearer." in message.text
     assert existing_account("en").subject == "You already have a BillieWeather account"
+
+
+def test_the_button_is_bulletproof_and_accessible():
+    html = signup_link(URL, 24, "en", 2026).html
+    shared = json.loads(TOKENS_JSON.read_text())["light"]
+    assert f'bgcolor="{shared["button_bg"]}"' in html and f'color:{shared["button_text"]}' in html
+    assert "padding:14px 28px" in html  # 48 px tall touch target
 
 
 @pytest.mark.parametrize(("locale", "message"), list(rendered_all()))
@@ -75,29 +98,29 @@ def test_html_document_structure(locale, message):
     assert "max-width:560px" in html
     assert f"<title>{escape(message.subject)}</title>" in html
     assert "<img" not in html and "src=" not in html and "url(" not in html  # no remote images or tracking
-    assert "support@billieweather.com" in html and escape(COPY[locale]["footer_reason"]) in html
+    assert "mailto:support@billieweather.com" in html and escape(COPY[locale]["footer_tagline"]) in html
     # preheader is hidden and never carries the code
     preheader = re.search(r'<div style="display:none;[^"]*">([^<]*)</div>', html).group(1)
-    assert preheader and "1234" not in preheader
+    assert preheader and "token" not in preheader
     _Checker().feed(html)  # well-formed enough to parse with balanced tables
 
 
 @pytest.mark.parametrize("locale", LOCALES)
-def test_existing_account_has_no_code_or_digits_in_text(locale):
-    message = existing_account(locale)
-    assert not any(ch.isdigit() for ch in message.text + message.subject)
+def test_existing_account_has_nothing_to_click_or_type(locale):
+    message = existing_account(locale, 2026)
+    assert "verify-email" not in message.text + message.html and not any(ch.isdigit() for ch in message.subject)
     assert COPY[locale]["exists_intro"] in message.text
 
 
 def test_unknown_locale_falls_back_to_english():
-    message = signup_code("12345678", 15, "fr")
-    assert 'lang="en"' in message.html and message.subject == COPY["en"]["code_subject"]
+    message = signup_link(URL, 24, "fr")
+    assert 'lang="en"' in message.html and message.subject == COPY["en"]["link_subject"]
 
 
 def test_interpolated_values_are_escaped(monkeypatch):
-    hostile = dict(COPY["en"], code_heading="<script>x</script>", code_intro='Tom & "Jerry"')
+    hostile = dict(COPY["en"], link_heading="<script>x</script>", link_intro='Tom & "Jerry"')
     monkeypatch.setitem(COPY, "en", hostile)
-    html = signup_code("<b>1234</b>", 15, "en").html
+    html = signup_link('https://billieweather.com/users/verify-email#token="><b>1234</b>', 24, "en").html
     assert "<script>" not in html and "&lt;script&gt;" in html
     assert "Tom &amp; &quot;Jerry&quot;" in html and "<b>" not in html and "&lt;b&gt;" in html
 

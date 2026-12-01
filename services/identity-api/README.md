@@ -14,7 +14,7 @@ Sessions (including the Google one), password reset and everything else stay in 
 ```
 Universal Client (React/Tauri) ──► identity-api (FastAPI)  ──► Neon Postgres: public.users / teams / memberships (insert only)
         │                               │                                      identity.* (its own schema)
-        │                               └──► Postmark (code email), Google OAuth, HIBP range API
+        │                               └──► Postmark (verification link email), Google OAuth, HIBP range API
         └────────────────────────────────► Rails /api/client/v1/session (sign-in, unchanged)
 Local SQLite (financial data) never leaves the device during registration.
 ```
@@ -24,7 +24,7 @@ Local SQLite (financial data) never leaves the device during registration.
 | `config.py` | Environment settings; production refuses unsafe values |
 | `schema.py` + `migrations/` | Additive `identity` schema migrations; Rails schema compatibility check |
 | `accounts.py` | The only code that touches Rails tables: account creation (user + team + admin membership), Google linking, failed-attempt counting |
-| `registration.py` | Email/password sign-up, emailed code, resend |
+| `registration.py` | Email/password sign-up, one-click emailed link, status, resend, cancel |
 | `google.py` | Google OAuth (code + PKCE + nonce), ID-token verification, app polling, linking |
 | `assertions.py` | Ed25519 single-use sign-in assertions for Rails `POST /api/client/v1/session/google` |
 | `passwords.py` | Devise-compatible bcrypt, Have I Been Pwned check |
@@ -61,30 +61,32 @@ and their Devise passwords link Google.
 ## Email verification design
 
 Rails has no `:confirmable`, so a `users` row can sign in as soon as it exists. Therefore the
-Rails row is created **only after** the emailed code is confirmed. Until then the sign-up lives in
-`identity.pending_registrations`.
+Rails row is created **only after** the emailed one-click link is used. Until then the sign-up lives in
+`identity.pending_registrations`. Full design, including the scanner-safe link page:
+[docs/architecture/email-verification.md](../../docs/architecture/email-verification.md).
 
-- Confirming needs the 8-digit code **and** a registration secret that only the registering app
-  holds. Someone who starts a sign-up for another person's address cannot get it confirmed by that
-  person (no clickable link exists), so they cannot plant their own password on someone else's email.
-- Code: 30 minutes; 5 wrong tries per registration, 20 per address per day; registration: 24 hours.
-- Resend: 60 s apart, 5 emails in total. Per-IP and per-address windows on top.
+- The link token (256 bits) is stored only as an HMAC digest, is single use, and expires 24 hours after
+  it was sent. Using it creates the account atomically; a replay answers `409 link_used`.
+- Using a link never signs anyone in. The registering client polls `/status` with its secret and signs in
+  through Rails with the password it holds, so someone who starts a sign-up for another person's address
+  never gets a session from that person's click.
+- Resend: 60 s apart, 5 emails in total, only the newest link works. Per-IP and per-address windows on top.
 - No enumeration: an address that already has an account gets the same 202 response; the owner
-  receives a "you already have an account" email instead of a code.
-- Only HMAC-SHA256 digests of secrets and codes are stored; the password hash is erased when the
+  receives a "you already have an account" email with no link.
+- Only HMAC-SHA256 digests of secrets and tokens are stored; the password hash is erased when the
   registration ends; `purge()` deletes old rows.
 
 ### Verification by environment
 
 Development creates email/password accounts immediately and returns `201 created` with
 `email_verified: false`. The account can sign in through Rails. Identity records the address as
-`unverified` in `identity.email_verifications` without generating or sending a verification code.
-The automated test environment defaults to the code flow.
+`unverified` in `identity.email_verifications` without generating or sending a verification link.
+The automated test environment defaults to the link flow.
 
-- To test the code flow in Dev, set `EMAIL_VERIFICATION_REQUIRED=true` and use `MAIL_DELIVERY=outbox`
+- To test the link flow in Dev, set `EMAIL_VERIFICATION_REQUIRED=true` and use `MAIL_DELIVERY=outbox`
   (see the configured outbox directory). Tests may use the in-memory mailer. Both modes are
-  local and the app reports that no email was sent. With the real provider, the app prompts
-  for a code without claiming inbox delivery.
+  local and the app reports that no email was sent. With the real provider, the app shows
+  Check your email.
 - To limit non-production immediate signup, set `EMAIL_VERIFICATION_REQUIRED=false` and specify
   `EMAIL_VERIFICATION_BYPASS_EMAILS` as addresses or whole domains prefixed with `@`.
 - Production requires email verification for email/password signup. It refuses to start with
@@ -93,14 +95,14 @@ The automated test environment defaults to the code flow.
   Without a mail provider set `MAIL_DELIVERY=unavailable` (production only): the service starts, Google
   sign-up and sign-in keep working, `/v1/config` reports `email_verification: "unavailable"`,
   `email_registration_open: false` and `mail_delivery: "unavailable"`, and `/v1/registrations`, its
-  `/confirmation` and `/resend` answer `503 {"error": "email_unavailable"}`. Nothing falls back to
+  `/verify` and `/resend` answer `503 {"error": "email_unavailable"}`. Nothing falls back to
   outbox/memory or to unverified email sign-ups. A partial Postmark configuration, or outbox/memory, is
   refused in production. Google is optional and the China mainland (`CN`) region accepts ordinary
   email/password registration. Delivery and network reachability from mainland China still require
   end-to-end acceptance with the live service.
 - An authenticated account and a verified address are separate. The state is attached to the user and
-  normalized address. The code flow or verified Google linking can establish proof of mailbox ownership.
-  A pending code signup for an address created immediately in Dev is superseded.
+  normalized address. The link flow or verified Google linking can establish proof of mailbox ownership.
+  A pending link signup for an address created immediately in Dev is superseded.
 - Rails operator privileges require `BILLIE_ADMIN_OWNER_IDS`, a comma-separated list of existing
   account owner UUIDs administered outside registration. Both login credentials and this explicit grant
   are required. Before deploying this code, confirm which existing administrators should receive grants.
@@ -168,10 +170,13 @@ Google identity for an account, it signs a **sign-in assertion** that the app ex
 
 | Method & path | Body | Success |
 | --- | --- | --- |
-| `GET /v1/config` | – | `registration_open`, `email_registration_open`, `google_available`, `google_sign_in`, password limits, `mail_delivery` |
-| `POST /v1/registrations` | `email, password, password_confirmation, usage_region, nickname, locale?` | 202 `registration_id, registration_secret, code_expires_at, resend_available_at`; with the bypass: 201 `status: created, email, nickname, email_verified: false` |
-| `POST /v1/registrations/{id}/confirmation` | `registration_secret, code` | 201 `{status: confirmed, email}` (idempotent) |
-| `POST /v1/registrations/{id}/resend` | `registration_secret` | 202 |
+| `GET /v1/config` | – | `registration_open`, `email_registration_open`, `google_available`, `google_sign_in`, password limits, `verification: link`, `resend_interval`, `mail_delivery` |
+| `POST /v1/registrations` | `email, password, locale?` (older clients may add `password_confirmation, usage_region, nickname`; still validated) | 202 `registration_id, registration_secret, verification: link, resend_available_at, resends_remaining, expires_at`; with the bypass: 201 `status: created, email, nickname, email_verified: false` |
+| `POST /v1/registrations/verify` | `token` (from the link fragment) | 201 `{status: verified, email}`; 404 `invalid_link`, 409 `link_used`/`email_taken`, 410 `link_expired`/`link_replaced` |
+| `POST /v1/registrations/{id}/status` | `registration_secret` | `status: pending/verified/expired` |
+| `POST /v1/registrations/{id}/resend` | `registration_secret` | 202 (new link) |
+| `POST /v1/registrations/{id}/cancel` | `registration_secret` | 204 ("Change email") |
+| `POST /v1/registrations/{id}/confirmation` | – | 410 `verification_method_changed` (typed codes retired) |
 | `POST /v1/google/flows` | `code_challenge, code_challenge_method: S256, locale?` | 201 `flow_id, authorization_url` |
 | `GET /v1/google/callback` | (from Google) | HTML page |
 | `POST /v1/google/flows/{id}/status` | `code_verifier` | `status, outcome?, email?, failure?`; for `already_linked`: `sign_in_available` |
@@ -254,6 +259,9 @@ The harness refuses any database that is not local and named `*_test` / `*_compa
    `POSTMARK_API_TOKEN`, `MAIL_FROM` (optional: without them only email signup is off), optional
    `GOOGLE_CLIENT_ID/SECRET` (add the redirect URI `{PUBLIC_URL}/v1/google/callback` to the Google client)
    together with `GOOGLE_ASSERTION_PRIVATE_KEY`, and the matching `BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY` on Rails.
+   `WEB_ORIGIN` (the website that verification links open and that may call this service through CORS)
+   defaults to `https://billieweather.com` in production, which is also the only value production accepts;
+   development defaults to `http://localhost:3000`.
 
 ### Assertion keys (one pair per environment)
 

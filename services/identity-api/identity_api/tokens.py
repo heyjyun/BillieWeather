@@ -48,5 +48,10 @@ def valid_challenge(value: object) -> bool:
     return isinstance(value, str) and bool(re.fullmatch(r"[A-Za-z0-9\-_]{43}", value))
 
 
+def valid_link_token(value: object) -> bool:
+    """Shape of new_secret(): 32 random bytes, URL-safe base64 without padding."""
+    return isinstance(value, str) and bool(re.fullmatch(r"[A-Za-z0-9\-_]{43}", value))
+
+
 def new_verifier() -> str:
     return secrets.token_urlsafe(48)

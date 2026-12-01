@@ -13,6 +13,7 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_ORIGINS = "http://localhost:1420,tauri://localhost,http://tauri.localhost,https://tauri.localhost"
+PRODUCTION_WEB_ORIGIN = "https://billieweather.com"
 
 
 class Settings(BaseSettings):
@@ -40,6 +41,13 @@ class Settings(BaseSettings):
 
     # Comma-separated origins of the Universal Client (Tauri WebViews and the dev server).
     cors_allowed_origins: str = DEV_ORIGINS
+
+    # The BillieWeather website of THIS environment. Verification emails link to
+    # {WEB_ORIGIN}/users/verify-email, and the website's sign-up pages call this service from it, so it
+    # is always an allowed CORS origin. Production requires https://billieweather.com; a Development
+    # link can therefore never open the Production website (and its token exists only in this
+    # environment's database, under this environment's HMAC key).
+    web_origin: str = ""
 
     # HMAC key for verification codes, registration secrets and OAuth state digests (>= 32 bytes).
     token_hmac_key: str = Field("", repr=False)
@@ -100,7 +108,20 @@ class Settings(BaseSettings):
 
     @property
     def origins(self) -> list[str]:
-        return [origin.strip().rstrip("/") for origin in self.cors_allowed_origins.split(",") if origin.strip()]
+        listed = [origin.strip().rstrip("/") for origin in self.cors_allowed_origins.split(",") if origin.strip()]
+        return listed if self.website_origin in listed else [*listed, self.website_origin]
+
+    @property
+    def website_origin(self) -> str:
+        if self.web_origin.strip():
+            return self.web_origin.strip().rstrip("/")
+        return PRODUCTION_WEB_ORIGIN if self.production else "http://localhost:3000"
+
+    @property
+    def verification_url(self) -> str:
+        """Base of the one-click link; the token follows in the fragment (#token=...), which browsers never
+        send to a server, so it stays out of access logs, proxies and Referer headers."""
+        return f"{self.website_origin}/users/verify-email"
 
     @property
     def public_origin(self) -> str:
@@ -184,6 +205,8 @@ class Settings(BaseSettings):
                 problems.append("CORS_ALLOWED_ORIGINS must list origins explicitly")
             if any("localhost:" in origin and origin.startswith("http://localhost") for origin in self.origins):
                 problems.append("CORS_ALLOWED_ORIGINS must not include the localhost dev server in production")
+            if self.website_origin != PRODUCTION_WEB_ORIGIN:
+                problems.append(f"WEB_ORIGIN must be {PRODUCTION_WEB_ORIGIN} in production (verification links)")
             if self.mail_delivery != "unavailable" and (self.mail_delivery != "postmark" or not self.postmark_api_token or not self.mail_from):
                 # A complete Postmark configuration, or explicitly none (email sign-up off, Google on).
                 problems.append("production needs MAIL_DELIVERY=postmark with POSTMARK_API_TOKEN and MAIL_FROM, or MAIL_DELIVERY=unavailable")

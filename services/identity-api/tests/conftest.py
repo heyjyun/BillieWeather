@@ -175,8 +175,13 @@ VALID = {"email": "New.Person@Example.org ", "password": "a unique passphrase", 
          "usage_region": "jp", "nickname": "  Billie   Fan ", "locale": "ja"}
 
 
-def code_from(mail: MemoryMailer) -> str:
+def token_from(mail: MemoryMailer) -> str:
+    """The single-use token in the newest verification email (the link's #token= fragment)."""
     import re
 
     message = mail.sent[-1]
-    return re.search(r"(\d{4})-(\d{4})", message.text).group(0).replace("-", "")
+    return re.search(r"/users/verify-email#token=([A-Za-z0-9_-]{43})", message.text).group(1)
+
+
+def verify(client, token: str):
+    return client.post("/v1/registrations/verify", json={"token": token})

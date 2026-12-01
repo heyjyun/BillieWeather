@@ -1,3 +1,5 @@
+# Website sign-up with one-click email verification (app/views/devise/registrations/verified.html.erb,
+# app/views/email_verifications/show.html.erb). Keep all six languages in sync (test/i18n/web_registration_locales_test.rb).
 ---
 en:
   billie:
@@ -6,18 +8,86 @@ en:
       privacy: Privacy Policy
       terms: Terms of Service
       accept_html: I have read the %{privacy} and agree to the %{terms}.
-      code: Email verification code
-      verify: Verify email
-      resend: Resend code
-      scripts: Enable JavaScript to verify your email.
-      unavailable: Email registration is unavailable. Please try again later.
-      sent: Check your email for an eight-digit code. Keep this page open.
-      invalid: Check your email, nickname, region and password. Use a unique password
-        and enter it twice.
-      invalid_code: The code is incorrect. Try again.
-      expired: The code expired. Request a new one.
-      limited: Please wait before trying again.
-      restart: Please start registration again.
+      signup:
+        title: Create your account
+        subtitle: A clearer picture of your financial future.
+        email: Email address
+        email_placeholder: you@example.com
+        password: Password
+        password_placeholder: Create a password
+        password_hint: At least %{count} characters.
+        show_password: Show password
+        hide_password: Hide password
+        submit: Create account
+        submitting: Creating your account…
+        legal_html: By creating an account, you agree to our %{terms} and %{privacy}.
+        have_account: Already have an account?
+        sign_in: Sign in
+        scripts: Turn on JavaScript to create your account.
+      errors:
+        email_blank: Enter your email address.
+        email_invalid: Enter a valid email address, like you@example.com.
+        password_blank: Create a password.
+        password_too_short: Use at least %{count} characters.
+        password_too_long: Use at most %{count} characters.
+        password_pwned: This password has appeared in a data breach. Choose a different one.
+        rate_limited: Too many attempts. Wait a few minutes, then try again.
+        mail_unavailable: We couldn't send the verification email right now. Try again in a few minutes.
+        mail_rejected: We couldn't deliver email to this address. Check it and try again.
+        unavailable: Sign-up is temporarily unavailable. Try again in a few minutes.
+        offline: You seem to be offline. Check your connection and try again.
+        policy: Our policies were updated. Reload this page to review them, then try again.
+        email_taken: An account with this email already exists. Sign in instead.
+      check:
+        title: Check your email
+        sent_to: We've sent a verification link to
+        instructions: Click the link in your email to activate your account and get started.
+        resend: Resend email
+        resend_in: Resend email (%{seconds}s)
+        resending: Sending…
+        resent: We sent a new link. Only the newest link works.
+        resend_limit: You've reached the limit for new emails. Start again, or try again later.
+        change_email: Change email
+        back: Back to sign in
+        spam: Can't find the email? Check your spam or junk folder.
+        expired: This sign-up has expired. Create your account again to get a new link.
+        start_again: Start again
+        icon: Email sent
+      done:
+        title: You're all set!
+        body: Your email has been verified.
+        welcome: Welcome to a clearer financial future.
+        cta: Get started
+        other_device: Verified on another device.
+        signing_in: Signing you in…
+        icon: Verified
+      verify:
+        checking: Verifying your email…
+        confirm_title: Confirm your email
+        confirm_body: Press the button to activate your BillieWeather account.
+        confirm_cta: Verify email & get started
+        confirm_note: This step keeps automated email scanners from activating accounts.
+        expired_title: This link has expired
+        expired_body: Verification links work for 24 hours. Create your account again to get a new one.
+        invalid_title: This link isn't valid
+        invalid_body: The link may be incomplete. Open it again from the email, or start again.
+        replaced_title: This link is no longer valid
+        replaced_body: A newer email was sent, or the sign-up was changed. Use the link in the newest email.
+        used_title: This link was already used
+        used_body: Your email is already verified. Sign in to continue.
+        taken_title: This email already has an account
+        taken_body: Sign in with your password, or reset it if you've forgotten it.
+        limited_title: Too many attempts
+        limited_body: Wait a minute, then try again.
+        unavailable_title: Something went wrong
+        unavailable_body: We couldn't verify your email right now. Try again in a moment.
+        retry: Try again
+        sign_up: Create an account
+        sign_in: Sign in
+        reset_password: Reset password
+        new_link: Send a new link
+        scripts: Turn on JavaScript to verify your email.
+        icon: Problem
 es:
   billie:
     web_registration:
@@ -25,18 +95,86 @@ es:
       privacy: Política de privacidad
       terms: Términos del servicio
       accept_html: He leído la %{privacy} y acepto los %{terms}.
-      code: Código de verificación
-      verify: Verificar correo
-      resend: Reenviar código
-      scripts: Activa JavaScript para verificar tu correo.
-      unavailable: El registro no está disponible. Inténtalo más tarde.
-      sent: Busca el código de ocho dígitos en tu correo. Mantén abierta esta página.
-      invalid: Revisa tu correo, apodo, región y contraseña. Introduce la misma contraseña
-        única dos veces.
-      invalid_code: El código es incorrecto.
-      expired: El código ha caducado. Solicita otro.
-      limited: Espera antes de volver a intentarlo.
-      restart: Vuelve a iniciar el registro.
+      signup:
+        title: Crea tu cuenta
+        subtitle: Una imagen más clara de tu futuro financiero.
+        email: Correo electrónico
+        email_placeholder: tu@ejemplo.com
+        password: Contraseña
+        password_placeholder: Crea una contraseña
+        password_hint: Al menos %{count} caracteres.
+        show_password: Mostrar contraseña
+        hide_password: Ocultar contraseña
+        submit: Crear cuenta
+        submitting: Creando tu cuenta…
+        legal_html: Al crear una cuenta, aceptas nuestros %{terms} y nuestra %{privacy}.
+        have_account: "¿Ya tienes una cuenta?"
+        sign_in: Inicia sesión
+        scripts: Activa JavaScript para crear tu cuenta.
+      errors:
+        email_blank: Introduce tu correo electrónico.
+        email_invalid: Introduce un correo válido, como tu@ejemplo.com.
+        password_blank: Crea una contraseña.
+        password_too_short: Usa al menos %{count} caracteres.
+        password_too_long: Usa como máximo %{count} caracteres.
+        password_pwned: Esta contraseña apareció en una filtración de datos. Elige otra.
+        rate_limited: Demasiados intentos. Espera unos minutos y vuelve a intentarlo.
+        mail_unavailable: No pudimos enviar el correo de verificación. Inténtalo de nuevo en unos minutos.
+        mail_rejected: No pudimos entregar correo a esta dirección. Revísala e inténtalo de nuevo.
+        unavailable: El registro no está disponible temporalmente. Inténtalo de nuevo en unos minutos.
+        offline: Parece que no tienes conexión. Revísala e inténtalo de nuevo.
+        policy: Actualizamos nuestras políticas. Recarga la página para revisarlas e inténtalo de nuevo.
+        email_taken: Ya existe una cuenta con este correo. Inicia sesión.
+      check:
+        title: Revisa tu correo
+        sent_to: Enviamos un enlace de verificación a
+        instructions: Haz clic en el enlace del correo para activar tu cuenta y empezar.
+        resend: Reenviar correo
+        resend_in: Reenviar correo (%{seconds} s)
+        resending: Enviando…
+        resent: Enviamos un enlace nuevo. Solo funciona el más reciente.
+        resend_limit: Alcanzaste el límite de correos nuevos. Empieza de nuevo o inténtalo más tarde.
+        change_email: Cambiar correo
+        back: Volver a iniciar sesión
+        spam: "¿No encuentras el correo? Revisa la carpeta de spam o correo no deseado."
+        expired: Este registro caducó. Vuelve a crear tu cuenta para recibir un enlace nuevo.
+        start_again: Empezar de nuevo
+        icon: Correo enviado
+      done:
+        title: "¡Todo listo!"
+        body: Verificamos tu correo.
+        welcome: Te damos la bienvenida a un futuro financiero más claro.
+        cta: Empezar
+        other_device: Verificado en otro dispositivo.
+        signing_in: Iniciando sesión…
+        icon: Verificado
+      verify:
+        checking: Verificando tu correo…
+        confirm_title: Confirma tu correo
+        confirm_body: Pulsa el botón para activar tu cuenta de BillieWeather.
+        confirm_cta: Verificar correo y empezar
+        confirm_note: Este paso evita que los analizadores automáticos de correo activen cuentas.
+        expired_title: Este enlace caducó
+        expired_body: Los enlaces de verificación funcionan durante 24 horas. Vuelve a crear tu cuenta para recibir uno nuevo.
+        invalid_title: Este enlace no es válido
+        invalid_body: Puede que el enlace esté incompleto. Ábrelo de nuevo desde el correo o empieza de nuevo.
+        replaced_title: Este enlace ya no es válido
+        replaced_body: Se envió un correo más reciente o el registro cambió. Usa el enlace del correo más reciente.
+        used_title: Este enlace ya se usó
+        used_body: Tu correo ya está verificado. Inicia sesión para continuar.
+        taken_title: Este correo ya tiene una cuenta
+        taken_body: Inicia sesión con tu contraseña o restablécela si la olvidaste.
+        limited_title: Demasiados intentos
+        limited_body: Espera un minuto y vuelve a intentarlo.
+        unavailable_title: Algo salió mal
+        unavailable_body: No pudimos verificar tu correo ahora. Inténtalo de nuevo en un momento.
+        retry: Reintentar
+        sign_up: Crear una cuenta
+        sign_in: Iniciar sesión
+        reset_password: Restablecer contraseña
+        new_link: Enviar un enlace nuevo
+        scripts: Activa JavaScript para verificar tu correo.
+        icon: Problema
 zh-CN:
   billie:
     web_registration:
@@ -44,17 +182,86 @@ zh-CN:
       privacy: 隐私政策
       terms: 服务条款
       accept_html: 我已阅读《%{privacy}》并同意《%{terms}》。
-      code: 邮箱验证码
-      verify: 验证邮箱
-      resend: 重新发送验证码
-      scripts: 请启用 JavaScript 以验证邮箱。
-      unavailable: 暂时无法使用邮箱注册，请稍后再试。
-      sent: 请在邮箱中查收八位验证码，并保持此页面打开。
-      invalid: 请检查邮箱、昵称、地区和密码，并两次输入相同的独立密码。
-      invalid_code: 验证码有误，请重试。
-      expired: 验证码已过期，请获取新验证码。
-      limited: 请稍后再试。
-      restart: 请重新开始注册。
+      signup:
+        title: 创建你的账户
+        subtitle: 更清晰地看见你的财务未来。
+        email: 邮箱地址
+        email_placeholder: you@example.com
+        password: 密码
+        password_placeholder: 设置密码
+        password_hint: 至少 %{count} 个字符。
+        show_password: 显示密码
+        hide_password: 隐藏密码
+        submit: 创建账户
+        submitting: 正在创建账户…
+        legal_html: 创建账户即表示你同意我们的%{terms}和%{privacy}。
+        have_account: 已有账户？
+        sign_in: 登录
+        scripts: 请开启 JavaScript 以创建账户。
+      errors:
+        email_blank: 请输入邮箱地址。
+        email_invalid: 请输入有效的邮箱地址，例如 you@example.com。
+        password_blank: 请设置密码。
+        password_too_short: 请至少使用 %{count} 个字符。
+        password_too_long: 最多使用 %{count} 个字符。
+        password_pwned: 这个密码曾出现在数据泄露中，请换一个。
+        rate_limited: 尝试次数过多，请几分钟后再试。
+        mail_unavailable: 暂时无法发送验证邮件，请几分钟后再试。
+        mail_rejected: 无法向这个地址发送邮件，请检查后重试。
+        unavailable: 注册暂时不可用，请几分钟后再试。
+        offline: 你似乎已离线，请检查网络后重试。
+        policy: 我们的政策已更新。请刷新页面查看后再试。
+        email_taken: 这个邮箱已有账户，请直接登录。
+      check:
+        title: 查收你的邮箱
+        sent_to: 我们已将验证链接发送至
+        instructions: 点击邮件中的链接即可激活账户并开始使用。
+        resend: 重新发送邮件
+        resend_in: 重新发送邮件（%{seconds} 秒）
+        resending: 正在发送…
+        resent: 新链接已发送。只有最新的链接有效。
+        resend_limit: 重新发送次数已达上限。请重新开始，或稍后再试。
+        change_email: 更换邮箱
+        back: 返回登录
+        spam: 找不到邮件？请查看垃圾邮件文件夹。
+        expired: 本次注册已过期。请重新创建账户以获取新链接。
+        start_again: 重新开始
+        icon: 邮件已发送
+      done:
+        title: 一切就绪！
+        body: 你的邮箱已通过验证。
+        welcome: 欢迎迈向更清晰的财务未来。
+        cta: 开始使用
+        other_device: 已在另一台设备上完成验证。
+        signing_in: 正在登录…
+        icon: 已验证
+      verify:
+        checking: 正在验证你的邮箱…
+        confirm_title: 确认你的邮箱
+        confirm_body: 点击下方按钮，激活你的 BillieWeather 账户。
+        confirm_cta: 验证邮箱并开始使用
+        confirm_note: 这一步可防止邮件安全扫描程序自动激活账户。
+        expired_title: 链接已过期
+        expired_body: 验证链接的有效期为 24 小时。请重新创建账户以获取新链接。
+        invalid_title: 链接无效
+        invalid_body: 链接可能不完整。请从邮件中重新打开，或重新开始。
+        replaced_title: 链接已失效
+        replaced_body: 已发送了更新的邮件，或注册信息已更改。请使用最新邮件中的链接。
+        used_title: 链接已被使用
+        used_body: 你的邮箱已验证，请登录继续。
+        taken_title: 这个邮箱已有账户
+        taken_body: 请用密码登录；如果忘记了，可以重设密码。
+        limited_title: 尝试次数过多
+        limited_body: 请稍等一分钟后再试。
+        unavailable_title: 出了点问题
+        unavailable_body: 暂时无法验证你的邮箱，请稍后再试。
+        retry: 重试
+        sign_up: 创建账户
+        sign_in: 登录
+        reset_password: 重设密码
+        new_link: 发送新链接
+        scripts: 请开启 JavaScript 以验证邮箱。
+        icon: 问题
 zh-TW:
   billie:
     web_registration:
@@ -62,17 +269,86 @@ zh-TW:
       privacy: 隱私權政策
       terms: 服務條款
       accept_html: 我已閱讀《%{privacy}》並同意《%{terms}》。
-      code: 電子郵件驗證碼
-      verify: 驗證電子郵件
-      resend: 重新傳送驗證碼
-      scripts: 請啟用 JavaScript 以驗證電子郵件。
-      unavailable: 暫時無法使用電子郵件註冊，請稍後再試。
-      sent: 請至信箱查看八位數驗證碼，並保持此頁面開啟。
-      invalid: 請檢查電子郵件、暱稱、地區及密碼，並兩次輸入相同的專用密碼。
-      invalid_code: 驗證碼有誤，請重試。
-      expired: 驗證碼已過期，請取得新驗證碼。
-      limited: 請稍後再試。
-      restart: 請重新開始註冊。
+      signup:
+        title: 建立你的帳戶
+        subtitle: 更清楚地看見你的財務未來。
+        email: 電子郵件地址
+        email_placeholder: you@example.com
+        password: 密碼
+        password_placeholder: 設定密碼
+        password_hint: 至少 %{count} 個字元。
+        show_password: 顯示密碼
+        hide_password: 隱藏密碼
+        submit: 建立帳戶
+        submitting: 正在建立帳戶…
+        legal_html: 建立帳戶即表示你同意我們的%{terms}及%{privacy}。
+        have_account: 已經有帳戶？
+        sign_in: 登入
+        scripts: 請開啟 JavaScript 以建立帳戶。
+      errors:
+        email_blank: 請輸入電子郵件地址。
+        email_invalid: 請輸入有效的電子郵件地址，例如 you@example.com。
+        password_blank: 請設定密碼。
+        password_too_short: 請至少使用 %{count} 個字元。
+        password_too_long: 最多使用 %{count} 個字元。
+        password_pwned: 這組密碼曾出現在資料外洩事件中，請換一組。
+        rate_limited: 嘗試次數過多，請幾分鐘後再試。
+        mail_unavailable: 暫時無法寄出驗證郵件，請幾分鐘後再試。
+        mail_rejected: 無法寄送郵件到這個地址，請確認後重試。
+        unavailable: 註冊暫時無法使用，請幾分鐘後再試。
+        offline: 你似乎已離線，請檢查網路後重試。
+        policy: 我們的政策已更新。請重新整理頁面查看後再試。
+        email_taken: 這個信箱已有帳戶，請直接登入。
+      check:
+        title: 查看你的信箱
+        sent_to: 我們已將驗證連結寄到
+        instructions: 點選郵件中的連結即可啟用帳戶並開始使用。
+        resend: 重新寄送郵件
+        resend_in: 重新寄送郵件（%{seconds} 秒）
+        resending: 正在寄送…
+        resent: 新連結已寄出。只有最新的連結有效。
+        resend_limit: 重新寄送次數已達上限。請重新開始，或稍後再試。
+        change_email: 更換信箱
+        back: 返回登入
+        spam: 找不到郵件？請查看垃圾郵件資料夾。
+        expired: 本次註冊已過期。請重新建立帳戶以取得新連結。
+        start_again: 重新開始
+        icon: 郵件已寄出
+      done:
+        title: 一切就緒！
+        body: 你的信箱已通過驗證。
+        welcome: 歡迎邁向更清楚的財務未來。
+        cta: 開始使用
+        other_device: 已在另一台裝置上完成驗證。
+        signing_in: 正在登入…
+        icon: 已驗證
+      verify:
+        checking: 正在驗證你的信箱…
+        confirm_title: 確認你的信箱
+        confirm_body: 點選下方按鈕，啟用你的 BillieWeather 帳戶。
+        confirm_cta: 驗證信箱並開始使用
+        confirm_note: 這個步驟可防止郵件安全掃描程式自動啟用帳戶。
+        expired_title: 連結已過期
+        expired_body: 驗證連結的有效期為 24 小時。請重新建立帳戶以取得新連結。
+        invalid_title: 連結無效
+        invalid_body: 連結可能不完整。請從郵件中重新開啟，或重新開始。
+        replaced_title: 連結已失效
+        replaced_body: 已寄出更新的郵件，或註冊資料已變更。請使用最新郵件中的連結。
+        used_title: 連結已被使用
+        used_body: 你的信箱已驗證，請登入繼續。
+        taken_title: 這個信箱已有帳戶
+        taken_body: 請用密碼登入；如果忘記了，可以重設密碼。
+        limited_title: 嘗試次數過多
+        limited_body: 請稍候一分鐘再試。
+        unavailable_title: 發生了一點問題
+        unavailable_body: 暫時無法驗證你的信箱，請稍後再試。
+        retry: 重試
+        sign_up: 建立帳戶
+        sign_in: 登入
+        reset_password: 重設密碼
+        new_link: 寄送新連結
+        scripts: 請開啟 JavaScript 以驗證信箱。
+        icon: 問題
 ja:
   billie:
     web_registration:
@@ -80,17 +356,86 @@ ja:
       privacy: プライバシーポリシー
       terms: 利用規約
       accept_html: "%{privacy}を読み、%{terms}に同意します。"
-      code: メール認証コード
-      verify: メールを確認
-      resend: コードを再送
-      scripts: メールを確認するには JavaScript を有効にしてください。
-      unavailable: 現在メール登録を利用できません。後ほどお試しください。
-      sent: このページを開いたまま、メールの8桁のコードを確認してください。
-      invalid: メール、ニックネーム、地域、パスワードを確認し、専用のパスワードを2回入力してください。
-      invalid_code: コードが違います。もう一度入力してください。
-      expired: 有効期限が切れました。コードを再送してください。
-      limited: しばらく待ってからお試しください。
-      restart: 最初から登録してください。
+      signup:
+        title: アカウントを作成
+        subtitle: あなたのお金の未来を、もっとはっきりと。
+        email: メールアドレス
+        email_placeholder: you@example.com
+        password: パスワード
+        password_placeholder: パスワードを作成
+        password_hint: "%{count} 文字以上。"
+        show_password: パスワードを表示
+        hide_password: パスワードを隠す
+        submit: アカウントを作成
+        submitting: アカウントを作成しています…
+        legal_html: アカウントを作成すると、%{terms}と%{privacy}に同意したものとみなされます。
+        have_account: すでにアカウントをお持ちですか？
+        sign_in: ログイン
+        scripts: アカウントを作成するには JavaScript を有効にしてください。
+      errors:
+        email_blank: メールアドレスを入力してください。
+        email_invalid: 有効なメールアドレス（例：you@example.com）を入力してください。
+        password_blank: パスワードを作成してください。
+        password_too_short: "%{count} 文字以上にしてください。"
+        password_too_long: "%{count} 文字以内にしてください。"
+        password_pwned: このパスワードは過去のデータ漏えいで見つかっています。別のパスワードを選んでください。
+        rate_limited: 試行回数が多すぎます。数分待ってからもう一度お試しください。
+        mail_unavailable: 確認メールを送信できませんでした。数分後にもう一度お試しください。
+        mail_rejected: このアドレスにはメールを配信できませんでした。確認してもう一度お試しください。
+        unavailable: 現在、新規登録を一時的にご利用いただけません。数分後にもう一度お試しください。
+        offline: オフラインのようです。接続を確認してもう一度お試しください。
+        policy: ポリシーが更新されました。ページを再読み込みして内容を確認してから、もう一度お試しください。
+        email_taken: このメールアドレスのアカウントはすでに存在します。ログインしてください。
+      check:
+        title: メールを確認してください
+        sent_to: 確認用リンクを次のアドレスに送信しました
+        instructions: メール内のリンクをクリックすると、アカウントが有効になり、すぐに始められます。
+        resend: メールを再送信
+        resend_in: メールを再送信（%{seconds} 秒）
+        resending: 送信しています…
+        resent: 新しいリンクを送信しました。有効なのは最新のリンクだけです。
+        resend_limit: 再送信の上限に達しました。最初からやり直すか、しばらくしてからお試しください。
+        change_email: メールアドレスを変更
+        back: ログインに戻る
+        spam: メールが見つからない場合は、迷惑メールフォルダをご確認ください。
+        expired: この登録は期限切れです。もう一度アカウントを作成して、新しいリンクを受け取ってください。
+        start_again: 最初からやり直す
+        icon: メール送信済み
+      done:
+        title: 準備が整いました！
+        body: メールアドレスが確認されました。
+        welcome: もっと明快なお金の未来へ、ようこそ。
+        cta: 始める
+        other_device: 別のデバイスで確認されました。
+        signing_in: ログインしています…
+        icon: 確認済み
+      verify:
+        checking: メールアドレスを確認しています…
+        confirm_title: メールアドレスの確認
+        confirm_body: ボタンを押して、BillieWeather アカウントを有効にしてください。
+        confirm_cta: メールを確認して始める
+        confirm_note: この手順により、メールの自動スキャンでアカウントが有効になるのを防ぎます。
+        expired_title: リンクの有効期限が切れています
+        expired_body: 確認用リンクの有効期限は 24 時間です。もう一度アカウントを作成して、新しいリンクを受け取ってください。
+        invalid_title: このリンクは無効です
+        invalid_body: リンクが途中で切れている可能性があります。メールからもう一度開くか、最初からやり直してください。
+        replaced_title: このリンクはもう使えません
+        replaced_body: 新しいメールが送信されたか、登録内容が変更されました。最新のメールのリンクを使ってください。
+        used_title: このリンクはすでに使用されています
+        used_body: メールアドレスは確認済みです。ログインして続けてください。
+        taken_title: このメールアドレスにはアカウントがあります
+        taken_body: パスワードでログインするか、お忘れの場合は再設定してください。
+        limited_title: 試行回数が多すぎます
+        limited_body: 1 分ほど待ってから、もう一度お試しください。
+        unavailable_title: 問題が発生しました
+        unavailable_body: 現在メールアドレスを確認できません。しばらくしてからもう一度お試しください。
+        retry: もう一度試す
+        sign_up: アカウントを作成
+        sign_in: ログイン
+        reset_password: パスワードを再設定
+        new_link: 新しいリンクを送信
+        scripts: メールアドレスを確認するには JavaScript を有効にしてください。
+        icon: 問題
 ko:
   billie:
     web_registration:
@@ -98,14 +443,83 @@ ko:
       privacy: 개인정보 처리방침
       terms: 이용약관
       accept_html: "%{privacy}을 읽었으며 %{terms}에 동의합니다."
-      code: 이메일 인증 코드
-      verify: 이메일 인증
-      resend: 코드 다시 보내기
-      scripts: 이메일 인증을 위해 JavaScript를 활성화하세요.
-      unavailable: 현재 이메일 가입을 이용할 수 없습니다. 나중에 다시 시도하세요.
-      sent: 페이지를 열어 둔 채 이메일에서 8자리 코드를 확인하세요.
-      invalid: 이메일, 닉네임, 지역, 비밀번호를 확인하고 전용 비밀번호를 두 번 입력하세요.
-      invalid_code: 코드가 올바르지 않습니다. 다시 시도하세요.
-      expired: 코드가 만료되었습니다. 새 코드를 요청하세요.
-      limited: 잠시 후 다시 시도하세요.
-      restart: 가입을 처음부터 다시 시작하세요.
+      signup:
+        title: 계정 만들기
+        subtitle: 나의 재정적 미래를 더 선명하게.
+        email: 이메일 주소
+        email_placeholder: you@example.com
+        password: 비밀번호
+        password_placeholder: 비밀번호 만들기
+        password_hint: "%{count}자 이상."
+        show_password: 비밀번호 표시
+        hide_password: 비밀번호 숨기기
+        submit: 계정 만들기
+        submitting: 계정을 만드는 중…
+        legal_html: 계정을 만들면 %{terms} 및 %{privacy}에 동의하게 됩니다.
+        have_account: 이미 계정이 있으신가요?
+        sign_in: 로그인
+        scripts: 계정을 만들려면 JavaScript를 켜 주세요.
+      errors:
+        email_blank: 이메일 주소를 입력하세요.
+        email_invalid: you@example.com과 같은 올바른 이메일 주소를 입력하세요.
+        password_blank: 비밀번호를 만들어 주세요.
+        password_too_short: "%{count}자 이상 입력하세요."
+        password_too_long: "%{count}자 이하로 입력하세요."
+        password_pwned: 이 비밀번호는 데이터 유출에서 발견되었습니다. 다른 비밀번호를 선택하세요.
+        rate_limited: 시도 횟수가 너무 많습니다. 몇 분 후에 다시 시도하세요.
+        mail_unavailable: 지금은 인증 이메일을 보낼 수 없습니다. 몇 분 후에 다시 시도하세요.
+        mail_rejected: 이 주소로 이메일을 보낼 수 없습니다. 주소를 확인하고 다시 시도하세요.
+        unavailable: 회원가입을 일시적으로 사용할 수 없습니다. 몇 분 후에 다시 시도하세요.
+        offline: 오프라인 상태인 것 같습니다. 연결을 확인하고 다시 시도하세요.
+        policy: 정책이 업데이트되었습니다. 페이지를 새로 고쳐 확인한 후 다시 시도하세요.
+        email_taken: 이 이메일로 된 계정이 이미 있습니다. 로그인하세요.
+      check:
+        title: 이메일을 확인하세요
+        sent_to: 다음 주소로 인증 링크를 보냈습니다
+        instructions: 이메일의 링크를 클릭하면 계정이 활성화되고 바로 시작할 수 있습니다.
+        resend: 이메일 다시 보내기
+        resend_in: 이메일 다시 보내기 (%{seconds}초)
+        resending: 보내는 중…
+        resent: 새 링크를 보냈습니다. 가장 최근 링크만 사용할 수 있습니다.
+        resend_limit: 다시 보내기 한도에 도달했습니다. 처음부터 다시 시작하거나 나중에 시도하세요.
+        change_email: 이메일 변경
+        back: 로그인으로 돌아가기
+        spam: 이메일이 보이지 않나요? 스팸 또는 정크 메일함을 확인하세요.
+        expired: 이 가입 요청이 만료되었습니다. 계정을 다시 만들어 새 링크를 받으세요.
+        start_again: 다시 시작
+        icon: 이메일 발송됨
+      done:
+        title: 모든 준비가 끝났습니다!
+        body: 이메일 인증이 완료되었습니다.
+        welcome: 더 선명한 재정적 미래에 오신 것을 환영합니다.
+        cta: 시작하기
+        other_device: 다른 기기에서 인증되었습니다.
+        signing_in: 로그인하는 중…
+        icon: 인증됨
+      verify:
+        checking: 이메일을 인증하는 중…
+        confirm_title: 이메일 확인
+        confirm_body: 버튼을 눌러 BillieWeather 계정을 활성화하세요.
+        confirm_cta: 이메일 인증하고 시작하기
+        confirm_note: 이 단계는 자동 이메일 검사기가 계정을 활성화하는 것을 막아 줍니다.
+        expired_title: 링크가 만료되었습니다
+        expired_body: 인증 링크는 24시간 동안 유효합니다. 계정을 다시 만들어 새 링크를 받으세요.
+        invalid_title: 유효하지 않은 링크입니다
+        invalid_body: 링크가 잘렸을 수 있습니다. 이메일에서 다시 열거나 처음부터 다시 시작하세요.
+        replaced_title: 더 이상 유효하지 않은 링크입니다
+        replaced_body: 새 이메일이 발송되었거나 가입 정보가 변경되었습니다. 가장 최근 이메일의 링크를 사용하세요.
+        used_title: 이미 사용된 링크입니다
+        used_body: 이메일은 이미 인증되었습니다. 로그인해 계속하세요.
+        taken_title: 이 이메일로 된 계정이 이미 있습니다
+        taken_body: 비밀번호로 로그인하거나, 잊으셨다면 재설정하세요.
+        limited_title: 시도 횟수가 너무 많습니다
+        limited_body: 1분 정도 기다린 후 다시 시도하세요.
+        unavailable_title: 문제가 발생했습니다
+        unavailable_body: 지금은 이메일을 인증할 수 없습니다. 잠시 후 다시 시도하세요.
+        retry: 다시 시도
+        sign_up: 계정 만들기
+        sign_in: 로그인
+        reset_password: 비밀번호 재설정
+        new_link: 새 링크 보내기
+        scripts: 이메일을 인증하려면 JavaScript를 켜 주세요.
+        icon: 문제

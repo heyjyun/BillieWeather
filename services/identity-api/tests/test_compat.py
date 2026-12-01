@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import VALID, code_from
+from conftest import VALID, token_from, verify
 from identity_api import regions
 from identity_api.passwords import hash_password, verify_password
 from identity_api.schema import compatibility_problems
@@ -63,8 +63,8 @@ def test_devise_password_format():
 def test_python_rows_match_the_shape_rails_writes(client, mail, sql):
     """Column-by-column comparison with a row created by `User.create!` + `create_default_team`
     (captured from Rails 8 / Bullet Train 1.45 on this schema)."""
-    started = client.post("/v1/registrations", json={**VALID, "nickname": "Ref", "usage_region": "XG", "locale": None}).json()
-    client.post(f"/v1/registrations/{started['registration_id']}/confirmation", json={"registration_secret": started["registration_secret"], "code": code_from(mail)})
+    client.post("/v1/registrations", json={**VALID, "nickname": "Ref", "usage_region": "XG", "locale": None})
+    verify(client, token_from(mail))
     user = sql.execute("SELECT * FROM public.users").fetchone()
     rails_defaults = {
         "reset_password_token": None, "reset_password_sent_at": None, "remember_created_at": None, "sign_in_count": 0,
@@ -101,9 +101,8 @@ def test_rails_accepts_and_signs_in_python_created_accounts(client, make_client,
     # 1. Email/password account, 2. Unicode password + nickname + region.
     accounts = []
     for email, password, region in (("compat-one@example.org", "a unique passphrase", "JP"), ("compat-two@example.org", "密码 pässwörd 🙂 long", "XG")):
-        started = client.post("/v1/registrations", json={**VALID, "email": email, "password": password, "password_confirmation": password, "usage_region": region}).json()
-        assert client.post(f"/v1/registrations/{started['registration_id']}/confirmation",
-                           json={"registration_secret": started["registration_secret"], "code": code_from(mail)}).status_code == 201
+        client.post("/v1/registrations", json={**VALID, "email": email, "password": password, "password_confirmation": password, "usage_region": region})
+        assert verify(client, token_from(mail)).status_code == 201
         accounts.append({"email": email, "password": password})
     # 3. Google account (with its app password).
     google = FakeGoogle()
