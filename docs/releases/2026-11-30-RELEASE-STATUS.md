@@ -6,11 +6,11 @@ values appear here.
 
 Last verified: 2026-11-30 ~20:45 local, from read-only checks (curl, gcloud list, gh run list, git).
 
-> **RELEASE FREEZE (since ~03:30Z 2026-12-01, requested by release driver billieweather-ea, broadcast by the
-> commander).** Until Production is live, do not commit migrations, features or anything on the release path
-> (`config/`, `app/`, `db/`, `ops/cloud-run/`, `ops/release*`). Each such commit moves the release candidate and
-> resets every gate. Docs-only commits are fine. Codex and any session not reachable by message: this line is
-> your notice.
+> **No development freeze (owner decision, ~03:35Z 2026-12-01, relayed by billieweather-ea; the earlier freeze
+> notice is withdrawn).** All sessions keep working. Commit only completed, tested work. Claim `db/schema.rb`
+> before adding a migration. Only Production migrate/deploy is on hold until the owner says "Release now". ea
+> then releases the latest completed `main` after re-running every gate. QA agent `claude-3923152c-qa` reviews
+> `main` continuously in its own claimed paths.
 
 ## P0: the public web app
 
@@ -150,4 +150,4 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
 - **~03:30Z, ea.** Pushed `9dc7a28`, which fixes Main CI at 8a7a012 (Ruby 4.0.10 + bootsnap under coverage,
   `config/boot.rb`). CI is running. After 8a7a012, `b3335c0` (finance_assistant_messages, session
   claude-efa64cb0-ask) and `b44ab35` (finance_receivables, claude-efa64cb0-ar) landed, each adding a new
-  Production migration. ea is asking the owner whether they go into this release. Freeze declared (see top).
+  Production migration. Owner decision: no freeze. Release takes the latest completed main at "Release now" (see top).
