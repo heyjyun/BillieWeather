@@ -163,6 +163,10 @@ def deploy(settings, images, private_service=None):
             # The origin guard refuses everything but the health path without the Worker's header.
             smoke(live["uri"], "/api/client/v1/account" if name.endswith("rails") else "/v1/config", {403}, auth)
             auth = dict(auth, **{"x-billie-origin-auth": secret_value(origin_ref, headers)})
+            public_hosts = next((entry["value"] for entry in live["template"]["containers"][0]["env"]
+                                 if entry["name"] == "BILLIE_PUBLIC_HOSTS"), None)
+            if public_hosts:
+                auth["X-Forwarded-Host"] = public_hosts.split(",")[0].strip()
         smoke(live["uri"], path, {200}, auth)
         if name.endswith("rails"):
             smoke(live["uri"], "/api/client/v1/account", {401}, auth)
