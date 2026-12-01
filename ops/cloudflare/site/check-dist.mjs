@@ -2,7 +2,7 @@
 // The site build (site/build.mjs) writes dist/_headers; this refuses a build whose _headers misses the
 // security policy below, that lacks a required page or the 404 page, or whose HTML would break under its
 // CSP (scripts, inline handlers, inline styles, third-party resources).
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync, realpathSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -121,7 +121,8 @@ export function checkDist(dist) {
   return problems;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+// realpath: on macOS $TMPDIR is /var/... while the module URL resolves to /private/var/...
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dist = process.argv[2];
   if (!dist) {
     console.error("usage: node check-dist.mjs <dist-dir>");
