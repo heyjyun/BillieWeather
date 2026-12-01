@@ -67,6 +67,15 @@ ja:
         recommendations: "AI Insight のレコメンデーション"
         gaps: "機能のギャップ"
         truth: "正解データ（将来分。台帳には書き込まれません）"
+        classification: "カテゴリ分類とライブラリのラベルの比較"
+      library:
+        title: "合成ライブラリからインポート"
+        intro: "BillieWeather Synthetic Financial Dataset（ジェネレーター 1.2.0）の生成済みプロファイルで、アプリに同梱されています。インポートごとに独立した合成ワークスペースが作成され、あなたのアカウントには何も書き込まれません。プロファイルの正解データは別に保管され、評価にのみ使われます。"
+        counts: "口座 %{accounts} · 銀行明細 %{rows} 行 · 請求書 %{invoices} 件 · %{as_of} までのデータ"
+        months: "月数"
+        submit: "インポート"
+        holdouts: "テストプロファイル T1–T6（ホールドアウトの T1 と T4 を含む）は同梱されず、インポートできません。"
+        unavailable: "このビルドでは合成ライブラリを利用できません。"
       mail:
         subject: "Demo Data Studio へのアクセスを確認してください"
         preview: "Demo Data Studio をあなたのアカウントに紐付けるためのリンクです。"

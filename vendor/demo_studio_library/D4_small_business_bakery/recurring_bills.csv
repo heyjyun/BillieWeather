@@ -1,0 +1,20 @@
+rule_id,name,account_key,amount,currency,cadence,day_rule,next_date,category,kind
+D4-RS-rent,Rent (CPI escalator each January),op,8390.63,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Rent,expense
+D4-RS-gas,Natural gas,op,1107.42,USD,monthly,monthly day=16 rule=next,2026-12-17,Utilities > Gas & heating,expense
+D4-RS-electric,Electricity,op,1845.70,USD,monthly,monthly day=19 rule=next,2026-12-22,Utilities > Electricity,expense
+D4-RS-water,Water,op,553.71,USD,monthly,monthly day=25 rule=next,2026-12-28,Utilities > Water,expense
+D4-RS-trash,Waste hauling,op,473.73,USD,monthly,monthly day=7 rule=next,2026-12-07,Utilities > Trash & recycling,expense
+D4-RS-pest,Pest control,op,175.00,USD,monthly,monthly day=13 rule=next,2026-12-14,Housing > Home maintenance,expense
+D4-RS-linen,Linen and uniforms,op,565.00,USD,monthly,monthly day=20 rule=next,2026-12-21,Business > Professional services,expense
+D4-RS-permits,Food service license,op,1380.00,USD,annual,annual day=1 rule=next,2027-02-10,Business > Professional services,expense
+D4-RS-equip_lease,Espresso machine and dishwasher lease,op,1150.00,USD,monthly,monthly day=5 rule=next,2026-12-07,Business > Professional services,expense
+D4-RS-internet,Internet,op,129.00,USD,monthly,monthly day=11 rule=next,2026-12-11,Utilities > Internet & TV,expense
+D4-RS-pos_software,POS software,bcard,165.00,USD,monthly,monthly day=4 rule=none,2026-12-04,Business > Software & services,expense
+D4-RS-insurance,Business insurance,op,4700.00,USD,quarterly,quarterly day=1 rule=next,2027-01-05,Financial > Insurance,expense
+D4-RS-van_lease,Delivery van lease,op,780.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Business > Professional services,expense
+D4-RS-accounting,Bookkeeper,op,1350.00,USD,monthly,monthly day=10 rule=next,2026-12-10,Business > Professional services,expense
+D4-RS-loan-eqloan,SBA LOAN PAYMENT WILLAMETTE COMMERCE 3008,op,1458.75,USD,monthly,monthly day=15 rule=next,2026-12-15,Financial > Loan payments,expense
+D4-RS-owner_mortgage,Owner mortgage,pchk,2460.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Mortgage,expense
+D4-RS-owner_electric,Home electricity,pchk,128.00,USD,monthly,monthly day=17 rule=next,2026-12-17,Utilities > Electricity,expense
+D4-RS-owner_phone,Phone,pchk,96.00,USD,monthly,monthly day=6 rule=next,2026-12-07,Utilities > Mobile phone,expense
+D4-RS-owner_autoins,Auto insurance,pchk,171.00,USD,monthly,monthly day=9 rule=next,2026-12-09,Financial > Insurance,expense

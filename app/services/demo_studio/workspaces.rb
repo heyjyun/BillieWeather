@@ -21,6 +21,7 @@ module DemoStudio
     def build(owner:, params:)
       raise LimitReached if Workspace.owned_by(owner).count >= MAX_PER_OWNER
       profile_key = params[:profile_key].to_s
+      return build_library(owner, profile_key, params) if Library.key?(profile_key)
       profile = Profiles::ALL[profile_key]
       base = params[:base_currency].presence || profile&.dig(:base_currency) || "USD"
       Workspace.new(owner_user_id: owner.id, owner_finance_uid: owner.finance_owner_uid, profile_key: profile_key,
@@ -30,6 +31,16 @@ module DemoStudio
         currencies: Array(params[:currencies]).compact_blank.map(&:to_s).uniq - [base], status: "pending")
     rescue ArgumentError
       Workspace.new(owner_user_id: owner.id, owner_finance_uid: owner.finance_owner_uid, status: "pending").tap { |workspace| workspace.errors.add(:base, :invalid) }
+    end
+
+    # A workspace that loads a synthetic-library profile: currencies and seed come from its manifest;
+    # only the history window (1-24 months up to the library's as_of) is chosen.
+    def build_library(owner, profile_key, params)
+      library = Library.fetch(profile_key)
+      Workspace.new(owner_user_id: owner.id, owner_finance_uid: owner.finance_owner_uid, profile_key: profile_key,
+        name: params[:name].to_s.squish.first(60).presence || "#{library.id} library ##{SecureRandom.random_number(900) + 100}",
+        seed: library.seed, months: Integer((params[:months].presence || 24).to_s, 10), base_currency: library.currency,
+        currencies: library.foreign_currencies, status: "pending")
     end
 
     # A fresh synthetic user for the workspace (replacing any previous one).

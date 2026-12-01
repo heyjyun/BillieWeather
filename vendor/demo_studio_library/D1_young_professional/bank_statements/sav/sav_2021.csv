@@ -1,0 +1,4 @@
+Date,Description,Amount,Currency,Balance,Bank,Account Type,Account Mask,Transaction ID
+2021-12-03,ONLINE TRANSFER FROM CHK xxxx4821,300.00,USD,4500.00,Lakeshore Federal,Savings,7730,D1-sav-000001
+2021-12-27,BRIGHTPATH BROKERAGE TRANSFER ACH,-2000.00,USD,2500.00,Lakeshore Federal,Savings,7730,D1-sav-000002
+2021-12-31,INTEREST PAYMENT,1.04,USD,2501.04,Lakeshore Federal,Savings,7730,D1-sav-000003

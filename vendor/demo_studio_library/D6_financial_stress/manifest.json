@@ -1,0 +1,363 @@
+{
+  "dataset_name": "BillieWeather Synthetic Financial Dataset",
+  "dataset_kind": "demo",
+  "holdout": false,
+  "profile_id": "D6",
+  "display_name": "D6 Financial Stress - Tanya Brooks (Columbus, OH)",
+  "generator_version": "1.2.0",
+  "spec_version": "1",
+  "base_seed": 20261201,
+  "derived_seeds": {
+    "persona": 13847451295826422553,
+    "recurring:ui": 1187631922910792610,
+    "recurring:gig": 8968606868944924561,
+    "recurring:rent": 201099518821845793,
+    "recurring:electric": 9544905290244303463,
+    "recurring:gas": 14735673798877943630,
+    "recurring:water": 239373624603631720,
+    "recurring:internet": 8968695519094831270,
+    "recurring:phone": 7438268748210214838,
+    "recurring:car_ins": 12588482180091854006,
+    "recurring:afterschool": 3637941909278372122,
+    "recurring:afterschool2": 10695424342164724535,
+    "recurring:registration": 14590622652809632386,
+    "pool:groceries": 5984828639643519121,
+    "stream:groceries": 10824153073480155413,
+    "pool:restaurants": 7604450723984996127,
+    "stream:restaurants": 12080246994911625387,
+    "pool:coffee": 17655896104989437393,
+    "stream:coffee": 3154284909231382842,
+    "pool:pharmacy": 836226653766812305,
+    "stream:pharmacy": 16058368149792333928,
+    "pool:clothing": 7766973998081854412,
+    "stream:clothing": 13206596880694992465,
+    "pool:household": 7962174778091523759,
+    "stream:household": 3112733638472157477,
+    "pool:fuel": 15655315258130315560,
+    "stream:fuel": 16481617441829898939,
+    "pool:amazon": 10932543285803178749,
+    "stream:amazon": 440961606919928080,
+    "pool:entertainment": 10273883022509204965,
+    "stream:entertainment": 14713251452686163886,
+    "pool:medical": 2486248055192152011,
+    "stream:medical": 16973726183288793877,
+    "pool:personal_care": 4200814481222142833,
+    "stream:personal_care": 12764226983292968930,
+    "stream:kids": 1040894561530026574,
+    "holiday_2026": 13488559132730226811,
+    "stream:holiday": 7074203236936657287,
+    "card:card1": 1761164763465611156,
+    "card:card2": 15332124146375951706
+  },
+  "as_of": "2026-11-30",
+  "history_start": "2021-12-01",
+  "history_end": "2026-11-30",
+  "future_start": "2026-12-01",
+  "future_end": "2027-02-28",
+  "profile_currency": "USD",
+  "currencies": [
+    "USD"
+  ],
+  "empty": false,
+  "files": [
+    {
+      "path": "accounts.csv",
+      "role": "import_supporting",
+      "rows": 7,
+      "sha256": "1a22bc4158c0a8686f8245708304d516230f767d7e70ee31eafefb65a3ca191f",
+      "date_min": "2021-12-01",
+      "date_max": "2026-01-15"
+    },
+    {
+      "path": "bank_statements/chk/chk_2021.csv",
+      "role": "import_bank_csv",
+      "rows": 40,
+      "sha256": "2506c41ade0bcbb99e41ce11e7c6b3e92fbf3cf42b110e9b676da243f9b3b186",
+      "date_min": "2021-12-01",
+      "date_max": "2021-12-31"
+    },
+    {
+      "path": "bank_statements/chk/chk_2022.csv",
+      "role": "import_bank_csv",
+      "rows": 436,
+      "sha256": "b54af88f0e9adfb95e26902755341e053c6dc9dfe67411a2ce1eee157bf0e10c",
+      "date_min": "2022-01-03",
+      "date_max": "2022-12-30"
+    },
+    {
+      "path": "bank_statements/chk/chk_2023.csv",
+      "role": "import_bank_csv",
+      "rows": 399,
+      "sha256": "9d68c7f6d4a53acdae2a97316fe965388076139bcb4147b9351269392a248c8f",
+      "date_min": "2023-01-01",
+      "date_max": "2023-12-29"
+    },
+    {
+      "path": "bank_statements/chk/chk_2024.csv",
+      "role": "import_bank_csv",
+      "rows": 413,
+      "sha256": "bc2a3373dd08350f434aee443f8c8a527aab9f88004e00630a683de6e06fe082",
+      "date_min": "2024-01-01",
+      "date_max": "2024-12-29"
+    },
+    {
+      "path": "bank_statements/chk/chk_2025.csv",
+      "role": "import_bank_csv",
+      "rows": 395,
+      "sha256": "bb7d9b91ca6ae7b3e5323075e4650892946e8c997e76969a892fce92505b05e0",
+      "date_min": "2025-01-01",
+      "date_max": "2025-12-30"
+    },
+    {
+      "path": "bank_statements/chk/chk_2026.csv",
+      "role": "import_bank_csv",
+      "rows": 343,
+      "sha256": "80a534d909fd3b90cb09eace54b07e926ea9068c92822c577c1666c2b86a402c",
+      "date_min": "2026-01-01",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "bank_statements/sav/sav_2021.csv",
+      "role": "import_bank_csv",
+      "rows": 2,
+      "sha256": "ceecb67caefe1a4a8bb26cfa9603ab162556ab6b00bde663f5eba56e691eaac9",
+      "date_min": "2021-12-01",
+      "date_max": "2021-12-16"
+    },
+    {
+      "path": "bank_statements/sav/sav_2024.csv",
+      "role": "import_bank_csv",
+      "rows": 1,
+      "sha256": "549be554385f16b3c7f1ca0cf59c2953df0507ec3330e3ac0491afec14e2063c",
+      "date_min": "2024-02-06",
+      "date_max": "2024-02-06"
+    },
+    {
+      "path": "bank_statements/card1/card1_2021.csv",
+      "role": "import_bank_csv",
+      "rows": 8,
+      "sha256": "73c1e584eac1957af5291062cf1c734eac109be256fe5159f422c3f24a635e08",
+      "date_min": "2021-12-03",
+      "date_max": "2021-12-24"
+    },
+    {
+      "path": "bank_statements/card1/card1_2022.csv",
+      "role": "import_bank_csv",
+      "rows": 91,
+      "sha256": "44291ea32ef775270fd5b38999b8b7d0cba38f8549b0d73e307dae8455e84e98",
+      "date_min": "2022-01-03",
+      "date_max": "2022-12-28"
+    },
+    {
+      "path": "bank_statements/card1/card1_2023.csv",
+      "role": "import_bank_csv",
+      "rows": 88,
+      "sha256": "779ba900e8738afd5327d18216b3ccaea3e5d491b8473ae5e02ef5de781ad2d8",
+      "date_min": "2023-01-04",
+      "date_max": "2023-12-23"
+    },
+    {
+      "path": "bank_statements/card1/card1_2024.csv",
+      "role": "import_bank_csv",
+      "rows": 99,
+      "sha256": "ea5e975293e7668c0f7138a0fe342a0091d622d102a019da2228eec258dca482",
+      "date_min": "2024-01-04",
+      "date_max": "2024-12-28"
+    },
+    {
+      "path": "bank_statements/card1/card1_2025.csv",
+      "role": "import_bank_csv",
+      "rows": 61,
+      "sha256": "6f4cfedb41c97f6a54c79946a7f36d6eec67f31785f7a76abe10b3f831b1ec86",
+      "date_min": "2025-01-03",
+      "date_max": "2025-12-28"
+    },
+    {
+      "path": "bank_statements/card1/card1_2026.csv",
+      "role": "import_bank_csv",
+      "rows": 14,
+      "sha256": "7ab56b715f38eaf245a934f649d2a1a4b37c1176e9949682ab0b9b6d4bef12b3",
+      "date_min": "2026-01-02",
+      "date_max": "2026-11-07"
+    },
+    {
+      "path": "bank_statements/card2/card2_2021.csv",
+      "role": "import_bank_csv",
+      "rows": 1,
+      "sha256": "8e8f76aa8e5ee360399b3fa877b061fe975cbe239534fd6bdd449c5e32ad2a4c",
+      "date_min": "2021-12-28",
+      "date_max": "2021-12-28"
+    },
+    {
+      "path": "bank_statements/card2/card2_2022.csv",
+      "role": "import_bank_csv",
+      "rows": 31,
+      "sha256": "1fa01e74dd7b4c63a3dd2a89a105216cf91aeeb4ed5aaf8b82bd489936646d8e",
+      "date_min": "2022-01-12",
+      "date_max": "2022-12-25"
+    },
+    {
+      "path": "bank_statements/card2/card2_2023.csv",
+      "role": "import_bank_csv",
+      "rows": 36,
+      "sha256": "7dd6b56d58cfcdb8b1a4eafeb847da90cedea5061cf5f426d65b7a4bb1f0bbd3",
+      "date_min": "2023-01-13",
+      "date_max": "2023-12-25"
+    },
+    {
+      "path": "bank_statements/card2/card2_2024.csv",
+      "role": "import_bank_csv",
+      "rows": 39,
+      "sha256": "83d7344b7ce027a3c22165e095716eec366c64cb6cd8ace5f7ac53cb15bb71bc",
+      "date_min": "2024-01-08",
+      "date_max": "2024-12-25"
+    },
+    {
+      "path": "bank_statements/card2/card2_2025.csv",
+      "role": "import_bank_csv",
+      "rows": 29,
+      "sha256": "0b9ff4c5c2e4fdb392bde0cd35d89662be827581c7d1dbac4203e1d72a2ed58e",
+      "date_min": "2025-01-10",
+      "date_max": "2025-12-25"
+    },
+    {
+      "path": "bank_statements/card2/card2_2026.csv",
+      "role": "import_bank_csv",
+      "rows": 5,
+      "sha256": "d275faf78629001c5c95c21704cab9ed69c5ec4cc34778845680d58b04ac866f",
+      "date_min": "2026-01-08",
+      "date_max": "2026-02-13"
+    },
+    {
+      "path": "recurring_bills.csv",
+      "role": "import_supporting",
+      "rows": 11,
+      "sha256": "2557d57c5dfae3be3ca6eed5d06a4b09ff2ebaceb79f0a40780d0418fd2c02d8",
+      "date_min": "2026-12-01",
+      "date_max": "2026-12-24"
+    },
+    {
+      "path": "budgets.csv",
+      "role": "import_supporting",
+      "rows": 3,
+      "sha256": "20093a85aa1691d540b169cc48e5bb5890db0d73b197c1dae476f444c2202d56",
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "path": "assets_and_liabilities.csv",
+      "role": "reporting",
+      "rows": 391,
+      "sha256": "d17c5605d0ff6c53dc9b5e1225704c2b288789c336fc4e3291ab5798a1b67536",
+      "date_min": "2021-12-31",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "evaluation/expected_results.csv",
+      "role": "evaluation",
+      "rows": 2531,
+      "sha256": "a6c464d9c8ce15a6e9136961a4ebd6ad269b405014128dc954be95130f76550f",
+      "date_min": "2021-12-01",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "evaluation/future_90_days.csv",
+      "role": "evaluation",
+      "rows": 131,
+      "sha256": "7772809da34a8f6a93a08f82ece2113090ccd89e3db29bfa340f2d25618f7211",
+      "date_min": "2026-12-01",
+      "date_max": "2027-02-28"
+    },
+    {
+      "path": "evaluation/future_daily_balances.csv",
+      "role": "evaluation",
+      "rows": 273,
+      "sha256": "980c4bfc30f11c80f6f93dfcf3e0360c5bb63640419340997c31ede70a9d2015",
+      "date_min": "2026-11-30",
+      "date_max": "2027-02-28"
+    },
+    {
+      "path": "evaluation/future_cash_summary.csv",
+      "role": "evaluation",
+      "rows": 3,
+      "sha256": "7e40d14f68372814e70ca654bb315c9190f096b28fd28c94a1e2177c6595cba1",
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "path": "evaluation/events.csv",
+      "role": "evaluation",
+      "rows": 15,
+      "sha256": "cfa3c2371bac00fde9ae8268c5fad4e9f964889950d4ddfd3f01c74e535681c9",
+      "date_min": "2023-07-01",
+      "date_max": "2026-12-01"
+    },
+    {
+      "path": "evaluation/anomalies.csv",
+      "role": "evaluation",
+      "rows": 3,
+      "sha256": "18e91eeec0657e16443b2c7519a2cd081ae5aace5e399765ee67b159091bb3e8",
+      "date_min": "2024-03-22",
+      "date_max": "2027-02-01"
+    },
+    {
+      "path": "evaluation/loan_schedule.csv",
+      "role": "evaluation",
+      "rows": 61,
+      "sha256": "679aa52ba329c47671579ba6310079994be20e741411f526f7524c2fae3d995e",
+      "date_min": "2021-12-13",
+      "date_max": "2027-02-18"
+    },
+    {
+      "path": "evaluation/ground_truth_v1.json",
+      "role": "evaluation",
+      "rows": null,
+      "sha256": "4f203a53e67b555d9f916214c845a254deb5d02eb4ad990b1acee1bb70c994b4",
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "path": "evaluation/simulation_parameters.json",
+      "role": "evaluation",
+      "rows": null,
+      "sha256": "7d3a3fc96b9f08f77f36a45e5aac60bba76f8568f938195e83d57396c03cc217",
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "path": "profile.md",
+      "role": "documentation",
+      "rows": null,
+      "sha256": "be8cc28014c5edbe6c46c68504b29e12caec25425e1acc9321e5a5961dd5ae5b",
+      "date_min": null,
+      "date_max": null
+    }
+  ],
+  "counts": {
+    "transactions_history": 2531,
+    "transactions_future": 131,
+    "ledger_entries_history": 0,
+    "ledger_entries_future": 0,
+    "invoices": 0,
+    "accounts": 7
+  },
+  "synthetic": true,
+  "import_order": [
+    "accounts.csv",
+    "bank_statements/",
+    "recurring_bills.csv",
+    "budgets.csv"
+  ],
+  "generation_inputs": {
+    "generator_version": "1.2.0",
+    "spec_version": "1",
+    "spec_sha256": "cdc992f0dd09b1e17838820996d713d416b44525ad0562401ae96b53230ecae3",
+    "calibration_household_sha256": "b9be5c8b136b5d2e8313722d12cb58e7060628ad02e5d5a6e6ca3980eb6adb94",
+    "calibration_business_sha256": "7982d7e40cc5312f85cc33a06a399842b91892e06c0f06e750f4c71c13590767",
+    "base_seed": 20261201,
+    "as_of": "2026-11-30",
+    "engine_sha256": "9b2f8108c4ef163408317b89d6d3c4514bc6c4546cef761a4cdeadd25d7a3893",
+    "profile_source_sha256": "1574918c7127bafc606809ce1fd708af09480911a4fcefc981d55c3265b75374"
+  },
+  "notes": "Synthetic data for testing. Files under evaluation/ are never imported. Regenerate with --as-of <load date> before loading."
+}

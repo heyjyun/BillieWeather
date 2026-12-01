@@ -52,3 +52,14 @@ receivables engine either way).
 - Schema: leave the tables in place (additive; harmless to older code). Dropping them is a destructive change and
   needs its own owner instruction and backup. The migrate gate's Neon restore point covers a full database
   rollback.
+
+## Follow-up: synthetic library import (application release)
+
+Demo Data Studio itself went live in Production on 2026-12-01 with 05c1475 (Rails `billie-prod-rails-00011-dwb`,
+migration 20261201130500 applied). The library import (D1–D7, `vendor/demo_studio_library`) adds no migration.
+It is an **application** release: `ops/release.sh classify` should say so. The data ships inside the image, so
+nothing is uploaded. After rollout, while signed in as `admin@billieweather.com` and with the binding confirmed:
+Demo Data Studio → **Import from the synthetic library** → **Import** for each profile. Each import creates its
+own `ws-…@studio.billieweather.invalid` workspace, and its consistency panel must show every check passed.
+Rollback: switch traffic back to the previous revision. Library workspaces are ordinary Studio workspaces;
+delete them from the Studio page or with the data-cleanup commands above.

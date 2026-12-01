@@ -1,0 +1,10 @@
+rule_id,name,account_key,amount,currency,cadence,day_rule,next_date,category,kind
+D2-RS-us_payroll,us_payroll,usdchk,4842.89,USD,semimonthly,semimonthly payroll,2026-12-15,Income > Salary,income
+D2-RS-rent,NY rent,usdchk,4543.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Rent,expense
+D2-RS-coned,ConEd,usdchk,138.00,USD,monthly,monthly day=15 rule=next,2026-12-15,Utilities > Electricity,expense
+D2-RS-us_mobile,us_mobile,card,75.00,USD,monthly,monthly day=7 rule=none,2026-12-07,Utilities > Mobile phone,expense
+D2-RS-us_internet,Internet,card,70.00,USD,monthly,monthly day=12 rule=none,2026-12-12,Utilities > Internet & TV,expense
+D2-RS-gym,Gym,card,95.00,USD,monthly,monthly day=5 rule=none,2026-12-05,Health > Fitness,expense
+D2-RS-spotify,Spotify,card,11.99,USD,monthly,monthly day=9 rule=none,2026-12-09,Entertainment > Streaming & subscriptions,expense
+D2-RS-apple,Apple,card,9.99,USD,monthly,monthly day=21 rule=none,2026-12-21,Entertainment > Streaming & subscriptions,expense
+D2-RS-mta,mta,card,132.00,USD,monthly,monthly day=2 rule=none,2026-12-02,Transport > Public transit,expense

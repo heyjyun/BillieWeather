@@ -67,6 +67,15 @@ es:
         recommendations: "Recomendaciones de AI Insight"
         gaps: "Carencias de capacidad"
         truth: "Verdad de referencia (futura, nunca se escribe en el libro contable)"
+        classification: "Clasificación de categorías frente a las etiquetas de la biblioteca"
+      library:
+        title: "Importar desde la biblioteca sintética"
+        intro: "Perfiles pregenerados del BillieWeather Synthetic Financial Dataset (generador 1.2.0), incluidos en la aplicación. Cada importación crea su propio espacio sintético aislado; nada se escribe en tu cuenta. La verdad de referencia del perfil se guarda aparte y solo se usa para la evaluación."
+        counts: "%{accounts} cuentas · %{rows} filas bancarias · %{invoices} facturas · datos hasta %{as_of}"
+        months: "Meses"
+        submit: "Importar"
+        holdouts: "Los perfiles de prueba T1–T6 (incluidos los de reserva T1 y T4) no se incluyen y nunca pueden importarse."
+        unavailable: "La biblioteca sintética no está disponible en esta versión."
       mail:
         subject: "Confirma el acceso a Demo Data Studio"
         preview: "Un enlace para vincular Demo Data Studio a tu cuenta."

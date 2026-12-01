@@ -67,6 +67,15 @@ ko:
         recommendations: "AI Insight 추천"
         gaps: "기능 격차"
         truth: "정답 데이터(미래 데이터, 원장에는 기록되지 않음)"
+        classification: "카테고리 분류와 라이브러리 라벨 비교"
+      library:
+        title: "합성 라이브러리에서 가져오기"
+        intro: "BillieWeather Synthetic Financial Dataset(생성기 1.2.0)의 미리 생성된 프로필로, 앱에 포함되어 있습니다. 가져올 때마다 격리된 합성 워크스페이스가 새로 만들어지며 내 계정에는 아무것도 기록되지 않습니다. 프로필의 정답 데이터는 별도로 보관되어 평가에만 사용됩니다."
+        counts: "계좌 %{accounts}개 · 은행 내역 %{rows}행 · 청구서 %{invoices}건 · %{as_of}까지의 데이터"
+        months: "개월"
+        submit: "가져오기"
+        holdouts: "테스트 프로필 T1–T6(홀드아웃 T1, T4 포함)은 포함되지 않으며 가져올 수 없습니다."
+        unavailable: "이 빌드에서는 합성 라이브러리를 사용할 수 없습니다."
       mail:
         subject: "Demo Data Studio 액세스 확인"
         preview: "Demo Data Studio를 계정에 연결하는 링크입니다."

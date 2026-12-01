@@ -26,6 +26,35 @@
     <% end %>
   </section>
 
+  <section class="bw-panel" aria-labelledby="demo-studio-library" id="demo-studio-library-panel">
+    <h2 id="demo-studio-library"><%= t("billie.demo_studio.library.title") %></h2>
+    <p class="bw-caption"><%= t("billie.demo_studio.library.intro") %></p>
+    <% if @library.blank? %>
+      <p class="bw-muted"><%= t("billie.demo_studio.library.unavailable") %></p>
+    <% else %>
+      <ul class="bw-demo-studio-list">
+        <% @library.each do |profile| %>
+          <li data-library="<%= profile.id %>">
+            <div>
+              <strong><%= profile.name %></strong>
+              <span class="bw-badge"><%= profile.currencies.join(" + ") %></span>
+              <br><span class="bw-caption"><%= t("billie.demo_studio.library.counts", accounts: profile.counts["accounts"], rows: profile.counts["transactions_history"], invoices: profile.counts["invoices"], as_of: profile.as_of) %></span>
+            </div>
+            <%= form_with scope: :workspace, url: demo_studio_workspaces_path, method: :post, data: {turbo: false}, class: "bw-demo-studio-inline" do |form| %>
+              <%= form.hidden_field :profile_key, value: profile.key, id: nil %>
+              <% unless profile.empty? %>
+                <%= form.label :months, t("billie.demo_studio.library.months"), for: "library-months-#{profile.id}", class: "bw-caption" %>
+                <%= form.number_field :months, min: 1, max: 24, step: 1, value: 24, required: true, id: "library-months-#{profile.id}", class: "bw-demo-studio-seed" %>
+              <% end %>
+              <%= form.submit t("billie.demo_studio.library.submit"), class: "bw-button bw-button-small bw-button-dark", data: {disable_with: "…"} %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <p class="bw-caption"><%= t("billie.demo_studio.library.holdouts") %></p>
+    <% end %>
+  </section>
+
   <section class="bw-panel" aria-labelledby="demo-studio-list" id="demo-studio-workspaces">
     <h2 id="demo-studio-list"><%= t("billie.demo_studio.list.title") %></h2>
     <% if @workspaces.empty? %>
@@ -38,7 +67,7 @@
               <strong><%= link_to workspace.name, demo_studio_workspace_path(workspace) %></strong>
               <% if workspace.active? %><span class="bw-badge"><%= t("billie.demo_studio.list.active") %></span><% end %>
               <span class="bw-badge <%= "bw-badge-review" unless workspace.ready? %>"><%= workspace.status %></span>
-              <br><span class="bw-caption"><%= DemoStudio::Profiles::ALL.dig(workspace.profile_key, :label) %> · <%= workspace.months %> mo · seed <%= workspace.seed %> · <%= ([workspace.base_currency] + Array(workspace.currencies)).join(" + ") %><%= " · as of #{workspace.as_of}" if workspace.as_of %></span>
+              <br><span class="bw-caption"><%= workspace.profile_label %> · <%= workspace.months %> mo · seed <%= workspace.seed %> · <%= ([workspace.base_currency] + Array(workspace.currencies)).join(" + ") %><%= " · as of #{workspace.as_of}" if workspace.as_of %></span>
             </div>
             <div class="bw-demo-studio-actions">
               <%= link_to t("billie.demo_studio.list.preview"), demo_studio_workspace_path(workspace), class: "bw-button bw-button-small" %>

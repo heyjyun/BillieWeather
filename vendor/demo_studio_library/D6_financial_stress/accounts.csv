@@ -1,0 +1,8 @@
+account_key,name,institution,account_type,currency,mask,opened_on,closed_on,import_path,opening_balance,opening_balance_on,credit_limit,apr_pct,interest_rate_pct,term_months,linked_asset_id,notes
+chk,Buckeye Community Checking,Buckeye Community Credit Union,checking,USD,2064,2021-12-01,,bank_csv,620.00,2021-12-01,,,,,,overdraft enabled
+sav,Buckeye Community Savings,Buckeye Community Credit Union,savings,USD,2065,2021-12-01,,bank_csv,1100.00,2021-12-01,,,,,,
+card1,Arcway Platinum Visa,Arcway Bank,credit_card,USD,7310,2021-12-01,,bank_csv,1950.00,2021-12-01,13000.00,24.9,,,,
+card2,StoreLine Retail Card,StoreLine Financial,credit_card,USD,4488,2021-12-01,,bank_csv,740.00,2021-12-01,4500.00,29.99,,,,
+auto,Auto Loan (2016 sedan),Buckeye Community Credit Union,loan,USD,9120,2021-12-01,,snapshot_only,14500.00,2021-12-01,,,7.9,48,,auto loan; term_months = remaining at window start
+payday,Payday cash advance,Scioto Quick Cash,loan,USD,0551,2025-04-03,,snapshot_only,500.00,2025-04-03,,,,,,"short-term cash advance, repaid in one payment"
+consol,Debt consolidation loan,Buckeye Community Credit Union,loan,USD,9188,2026-01-15,,snapshot_only,17800.00,2026-01-15,,,14.9,60,,personal loan that pays off both credit cards

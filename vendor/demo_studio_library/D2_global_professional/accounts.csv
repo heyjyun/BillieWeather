@@ -1,0 +1,9 @@
+account_key,name,institution,account_type,currency,mask,opened_on,closed_on,import_path,opening_balance,opening_balance_on,credit_limit,apr_pct,interest_rate_pct,term_months,linked_asset_id,notes
+gcur,Thameslink Current Account,Thameslink Bank,checking,GBP,3340,2021-12-01,,ledger,6200.00,2021-12-01,,,,,,
+gsav,Thameslink Savings ISA,Thameslink Bank,savings,GBP,3391,2021-12-01,,ledger,52000.00,2021-12-01,,,4.2,,,
+wise,Multi-currency transfer wallet,Wisely Transfer,payment_app,GBP,0077,2021-12-01,,ledger,0.00,2021-12-01,,,,,,WISE TRANSFER conversions hub
+eur,Banca Lumen Conto EUR,Banca Lumen,checking,EUR,8820,2021-12-01,,ledger,4500.00,2021-12-01,,,,,,
+usdchk,Hudson Crest Checking,Hudson Crest Bank,checking,USD,6105,2024-01-08,,bank_csv,0.00,2024-01-08,,,,,,
+usdsav,Hudson Crest Savings,Hudson Crest Bank,savings,USD,6188,2024-01-08,,bank_csv,0.00,2024-01-08,,,4.0,,,
+card,Hudson Crest Sapphire Travel Card,Hudson Crest Bank,credit_card,USD,9921,2024-01-08,,bank_csv,0.00,2024-01-08,25000.00,21.58,,,,
+broker,Meridian Global Brokerage,Meridian,investment,USD,4410,2021-12-01,,snapshot_only,85000.00,2021-12-01,,,,,,

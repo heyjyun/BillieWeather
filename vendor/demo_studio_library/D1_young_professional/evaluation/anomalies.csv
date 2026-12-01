@@ -1,0 +1,4 @@
+transaction_id,date,account_key,kind,description,amount,period
+D1-card-000712,2024-04-18,card,duplicate_charge,same coffee purchase posted twice on the card on the same day,6.75,history
+D1-card-001288,2025-10-11,card,spending_spike,one restaurant charge ~15x the usual dining ticket (family visit dinner),412.00,history
+D1-card-001489,2026-05-23,card,new_large_merchant,"first-ever purchase at a new merchant, far above typical ticket",1640.00,history

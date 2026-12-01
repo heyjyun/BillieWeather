@@ -1,0 +1,4 @@
+transaction_id,date,account_key,kind,description,amount,period
+D5-chk-000543,2024-11-14,chk,new_large_merchant,"art auction purchase, an order of magnitude above any other discretionary charge",185000.00,history
+D5-card-001231,2025-02-06,card,duplicate_charge,identical grocery charge posted twice,312.40,history
+D5-card-001687,2026-04-18,card,spending_spike,single apparel charge far above usual card activity,14500.00,history

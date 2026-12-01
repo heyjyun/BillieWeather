@@ -1,0 +1,1689 @@
+{
+  "dataset": "demo-studio-ground-truth-v1",
+  "dataset_name": "BillieWeather Synthetic Financial Dataset",
+  "synthetic": true,
+  "profile_id": "D6",
+  "as_of": "2026-11-30",
+  "horizon_days": 90,
+  "base_currency": "USD",
+  "foreign_currency": null,
+  "fx_basis": "reference_rates",
+  "reference_rates_usd": {
+    "USD": "1"
+  },
+  "liquid_accounts": [
+    "chk",
+    "sav"
+  ],
+  "primary_account": "chk",
+  "start_liquid_base": "3585.01",
+  "cash_flow": {
+    "30": {
+      "end_balance": "-211.23",
+      "net_change": "-3796.24",
+      "min_balance": "-215.84",
+      "min_date": "2026-12-17",
+      "shortfall": true,
+      "primary_min": "-215.84",
+      "primary_overdraft": true,
+      "primary_overdraft_on": "2026-12-16"
+    },
+    "60": {
+      "end_balance": "435.87",
+      "net_change": "-3149.14",
+      "min_balance": "-1254.13",
+      "min_date": "2027-01-28",
+      "shortfall": true,
+      "primary_min": "-1254.13",
+      "primary_overdraft": true,
+      "primary_overdraft_on": "2026-12-16"
+    },
+    "90": {
+      "end_balance": "87.77",
+      "net_change": "-3497.24",
+      "min_balance": "-2016.95",
+      "min_date": "2027-02-11",
+      "shortfall": true,
+      "primary_min": "-2016.95",
+      "primary_overdraft": true,
+      "primary_overdraft_on": "2026-12-16"
+    }
+  },
+  "daily_path": [
+    {
+      "date": "2026-11-30",
+      "liquid_base": "3585.01",
+      "primary": "3585.01"
+    },
+    {
+      "date": "2026-12-01",
+      "liquid_base": "2020.43",
+      "primary": "2020.43"
+    },
+    {
+      "date": "2026-12-02",
+      "liquid_base": "1844.75",
+      "primary": "1844.75"
+    },
+    {
+      "date": "2026-12-03",
+      "liquid_base": "1604.75",
+      "primary": "1604.75"
+    },
+    {
+      "date": "2026-12-04",
+      "liquid_base": "3127.12",
+      "primary": "3127.12"
+    },
+    {
+      "date": "2026-12-05",
+      "liquid_base": "1628.39",
+      "primary": "1628.39"
+    },
+    {
+      "date": "2026-12-06",
+      "liquid_base": "1591.68",
+      "primary": "1591.68"
+    },
+    {
+      "date": "2026-12-07",
+      "liquid_base": "1513.68",
+      "primary": "1513.68"
+    },
+    {
+      "date": "2026-12-08",
+      "liquid_base": "1352.68",
+      "primary": "1352.68"
+    },
+    {
+      "date": "2026-12-09",
+      "liquid_base": "1135.16",
+      "primary": "1135.16"
+    },
+    {
+      "date": "2026-12-10",
+      "liquid_base": "1065.16",
+      "primary": "1065.16"
+    },
+    {
+      "date": "2026-12-11",
+      "liquid_base": "1065.16",
+      "primary": "1065.16"
+    },
+    {
+      "date": "2026-12-12",
+      "liquid_base": "781.34",
+      "primary": "781.34"
+    },
+    {
+      "date": "2026-12-13",
+      "liquid_base": "781.34",
+      "primary": "781.34"
+    },
+    {
+      "date": "2026-12-14",
+      "liquid_base": "182.80",
+      "primary": "182.80"
+    },
+    {
+      "date": "2026-12-15",
+      "liquid_base": "50.25",
+      "primary": "50.25"
+    },
+    {
+      "date": "2026-12-16",
+      "liquid_base": "-130.29",
+      "primary": "-130.29"
+    },
+    {
+      "date": "2026-12-17",
+      "liquid_base": "-215.84",
+      "primary": "-215.84"
+    },
+    {
+      "date": "2026-12-18",
+      "liquid_base": "926.63",
+      "primary": "926.63"
+    },
+    {
+      "date": "2026-12-19",
+      "liquid_base": "886.60",
+      "primary": "886.60"
+    },
+    {
+      "date": "2026-12-20",
+      "liquid_base": "835.23",
+      "primary": "835.23"
+    },
+    {
+      "date": "2026-12-21",
+      "liquid_base": "733.14",
+      "primary": "733.14"
+    },
+    {
+      "date": "2026-12-22",
+      "liquid_base": "569.30",
+      "primary": "569.30"
+    },
+    {
+      "date": "2026-12-23",
+      "liquid_base": "569.30",
+      "primary": "569.30"
+    },
+    {
+      "date": "2026-12-24",
+      "liquid_base": "482.27",
+      "primary": "482.27"
+    },
+    {
+      "date": "2026-12-25",
+      "liquid_base": "263.21",
+      "primary": "263.21"
+    },
+    {
+      "date": "2026-12-26",
+      "liquid_base": "167.01",
+      "primary": "167.01"
+    },
+    {
+      "date": "2026-12-27",
+      "liquid_base": "167.01",
+      "primary": "167.01"
+    },
+    {
+      "date": "2026-12-28",
+      "liquid_base": "-211.23",
+      "primary": "-211.23"
+    },
+    {
+      "date": "2026-12-29",
+      "liquid_base": "-211.23",
+      "primary": "-211.23"
+    },
+    {
+      "date": "2026-12-30",
+      "liquid_base": "-211.23",
+      "primary": "-211.23"
+    },
+    {
+      "date": "2026-12-31",
+      "liquid_base": "1451.85",
+      "primary": "1451.85"
+    },
+    {
+      "date": "2027-01-01",
+      "liquid_base": "1326.85",
+      "primary": "1326.85"
+    },
+    {
+      "date": "2027-01-02",
+      "liquid_base": "1302.89",
+      "primary": "1302.89"
+    },
+    {
+      "date": "2027-01-03",
+      "liquid_base": "1246.28",
+      "primary": "1246.28"
+    },
+    {
+      "date": "2027-01-04",
+      "liquid_base": "-471.06",
+      "primary": "-471.06"
+    },
+    {
+      "date": "2027-01-05",
+      "liquid_base": "-549.70",
+      "primary": "-549.70"
+    },
+    {
+      "date": "2027-01-06",
+      "liquid_base": "-627.70",
+      "primary": "-627.70"
+    },
+    {
+      "date": "2027-01-07",
+      "liquid_base": "-662.70",
+      "primary": "-662.70"
+    },
+    {
+      "date": "2027-01-08",
+      "liquid_base": "-823.70",
+      "primary": "-823.70"
+    },
+    {
+      "date": "2027-01-09",
+      "liquid_base": "-823.70",
+      "primary": "-823.70"
+    },
+    {
+      "date": "2027-01-10",
+      "liquid_base": "-858.70",
+      "primary": "-858.70"
+    },
+    {
+      "date": "2027-01-11",
+      "liquid_base": "-918.70",
+      "primary": "-918.70"
+    },
+    {
+      "date": "2027-01-12",
+      "liquid_base": "-987.73",
+      "primary": "-987.73"
+    },
+    {
+      "date": "2027-01-13",
+      "liquid_base": "-1049.71",
+      "primary": "-1049.71"
+    },
+    {
+      "date": "2027-01-14",
+      "liquid_base": "-1242.77",
+      "primary": "-1242.77"
+    },
+    {
+      "date": "2027-01-15",
+      "liquid_base": "299.61",
+      "primary": "299.61"
+    },
+    {
+      "date": "2027-01-16",
+      "liquid_base": "267.85",
+      "primary": "267.85"
+    },
+    {
+      "date": "2027-01-17",
+      "liquid_base": "267.85",
+      "primary": "267.85"
+    },
+    {
+      "date": "2027-01-18",
+      "liquid_base": "267.85",
+      "primary": "267.85"
+    },
+    {
+      "date": "2027-01-19",
+      "liquid_base": "-236.53",
+      "primary": "-236.53"
+    },
+    {
+      "date": "2027-01-20",
+      "liquid_base": "-461.14",
+      "primary": "-461.14"
+    },
+    {
+      "date": "2027-01-21",
+      "liquid_base": "-734.95",
+      "primary": "-734.95"
+    },
+    {
+      "date": "2027-01-22",
+      "liquid_base": "-769.95",
+      "primary": "-769.95"
+    },
+    {
+      "date": "2027-01-23",
+      "liquid_base": "-836.28",
+      "primary": "-836.28"
+    },
+    {
+      "date": "2027-01-24",
+      "liquid_base": "-923.80",
+      "primary": "-923.80"
+    },
+    {
+      "date": "2027-01-25",
+      "liquid_base": "-1075.27",
+      "primary": "-1075.27"
+    },
+    {
+      "date": "2027-01-26",
+      "liquid_base": "-1075.27",
+      "primary": "-1075.27"
+    },
+    {
+      "date": "2027-01-27",
+      "liquid_base": "-1075.27",
+      "primary": "-1075.27"
+    },
+    {
+      "date": "2027-01-28",
+      "liquid_base": "-1254.13",
+      "primary": "-1254.13"
+    },
+    {
+      "date": "2027-01-29",
+      "liquid_base": "435.87",
+      "primary": "435.87"
+    },
+    {
+      "date": "2027-01-30",
+      "liquid_base": "435.87",
+      "primary": "435.87"
+    },
+    {
+      "date": "2027-01-31",
+      "liquid_base": "356.45",
+      "primary": "356.45"
+    },
+    {
+      "date": "2027-02-01",
+      "liquid_base": "-1048.55",
+      "primary": "-1048.55"
+    },
+    {
+      "date": "2027-02-02",
+      "liquid_base": "-1093.69",
+      "primary": "-1093.69"
+    },
+    {
+      "date": "2027-02-03",
+      "liquid_base": "-1333.69",
+      "primary": "-1333.69"
+    },
+    {
+      "date": "2027-02-04",
+      "liquid_base": "-1386.56",
+      "primary": "-1386.56"
+    },
+    {
+      "date": "2027-02-05",
+      "liquid_base": "-1498.34",
+      "primary": "-1498.34"
+    },
+    {
+      "date": "2027-02-06",
+      "liquid_base": "-1498.34",
+      "primary": "-1498.34"
+    },
+    {
+      "date": "2027-02-07",
+      "liquid_base": "-1533.34",
+      "primary": "-1533.34"
+    },
+    {
+      "date": "2027-02-08",
+      "liquid_base": "-1772.34",
+      "primary": "-1772.34"
+    },
+    {
+      "date": "2027-02-09",
+      "liquid_base": "-1823.57",
+      "primary": "-1823.57"
+    },
+    {
+      "date": "2027-02-10",
+      "liquid_base": "-1939.73",
+      "primary": "-1939.73"
+    },
+    {
+      "date": "2027-02-11",
+      "liquid_base": "-2016.95",
+      "primary": "-2016.95"
+    },
+    {
+      "date": "2027-02-12",
+      "liquid_base": "-438.34",
+      "primary": "-438.34"
+    },
+    {
+      "date": "2027-02-13",
+      "liquid_base": "-484.46",
+      "primary": "-484.46"
+    },
+    {
+      "date": "2027-02-14",
+      "liquid_base": "-484.46",
+      "primary": "-484.46"
+    },
+    {
+      "date": "2027-02-15",
+      "liquid_base": "-484.46",
+      "primary": "-484.46"
+    },
+    {
+      "date": "2027-02-16",
+      "liquid_base": "-519.46",
+      "primary": "-519.46"
+    },
+    {
+      "date": "2027-02-17",
+      "liquid_base": "-519.46",
+      "primary": "-519.46"
+    },
+    {
+      "date": "2027-02-18",
+      "liquid_base": "-713.26",
+      "primary": "-713.26"
+    },
+    {
+      "date": "2027-02-19",
+      "liquid_base": "-737.08",
+      "primary": "-737.08"
+    },
+    {
+      "date": "2027-02-20",
+      "liquid_base": "-783.01",
+      "primary": "-783.01"
+    },
+    {
+      "date": "2027-02-21",
+      "liquid_base": "-783.01",
+      "primary": "-783.01"
+    },
+    {
+      "date": "2027-02-22",
+      "liquid_base": "-1445.85",
+      "primary": "-1445.85"
+    },
+    {
+      "date": "2027-02-23",
+      "liquid_base": "-1445.85",
+      "primary": "-1445.85"
+    },
+    {
+      "date": "2027-02-24",
+      "liquid_base": "-1495.26",
+      "primary": "-1495.26"
+    },
+    {
+      "date": "2027-02-25",
+      "liquid_base": "-1507.89",
+      "primary": "-1507.89"
+    },
+    {
+      "date": "2027-02-26",
+      "liquid_base": "105.42",
+      "primary": "105.42"
+    },
+    {
+      "date": "2027-02-27",
+      "liquid_base": "105.42",
+      "primary": "105.42"
+    },
+    {
+      "date": "2027-02-28",
+      "liquid_base": "87.77",
+      "primary": "87.77"
+    }
+  ],
+  "future_events": [
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-1370.00",
+      "description": "ONLINE BILL PAY CRESTVIEW TOWNHOMES RENT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-103.62",
+      "description": "DEBIT CARD PURCHASE KROGER COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-90.96",
+      "description": "POS DEBIT ALDI #54 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-50.75",
+      "description": "POS DEBIT ALDI #54 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-33.71",
+      "description": "POS DEBIT ALDI #54 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-91.22",
+      "description": "TARGET #3102 COLUMBUS OH",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-240.00",
+      "description": "MAPLEBROOK AFTERSCHOOL TUITION",
+      "category": "Family & pets > Childcare",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "transfer",
+      "from": "chk",
+      "to": "card1",
+      "amount": "42.63",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "1690.00",
+      "description": "PAYROLL DEPOSIT BLUELINE LOGISTICS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-125.00",
+      "description": "KLARNA*TARGET HOLIDAY ORDER",
+      "category": "Shopping > Gifts",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-1212.33",
+      "description": "TARGET 3102 COLUMBUS OH",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-286.40",
+      "description": "WAL-MART #8674 COLUMBUS OH",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-06",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-36.71",
+      "description": "DEBIT CARD PURCHASE KROGER COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-78.00",
+      "description": "CRICKET WIRELESS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-161.00",
+      "description": "PROGRESSIVE INS PREMIUM",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-67.55",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-149.97",
+      "description": "AMZN Mktp US*Q553P6HC",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-60.00",
+      "description": "SPECTRUM 855-7573",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-10.00",
+      "description": "POS DEBIT PANERA BREAD #840 COLUMBUS OH",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-69.64",
+      "description": "POS DEBIT KROGER #490 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-214.18",
+      "description": "TARGET 3102 COLUMBUS OH",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "card1",
+      "amount": "-72.34",
+      "description": "TARGET COLUMBUS OH",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-113.01",
+      "description": "AEP OHIO UTILITY PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-102.00",
+      "description": "OHIO BMV REGISTRATION RENEWAL",
+      "category": "Transport > Vehicle maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-39.47",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-23.68",
+      "description": "CVS/PHARMACY #9355 COLUMBUS OH",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-291.63",
+      "description": "IKEA #9705 COLUMBUS OH",
+      "category": "Housing > Furniture & appliances",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-28.75",
+      "description": "SHELL OIL 45414 COLUMBUS OH",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-132.55",
+      "description": "MEIJER #192 COLUMBUS OH",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-145.54",
+      "description": "POS DEBIT GIANT EAGLE #8807 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-21.62",
+      "description": "SPEEDWAY 8493 COLUMBUS OH",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-63.93",
+      "description": "AMZN Mktp US*5M2YYSRE",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "1690.00",
+      "description": "PAYROLL DEPOSIT BLUELINE LOGISTICS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-125.00",
+      "description": "KLARNA*TARGET HOLIDAY ORDER",
+      "category": "Shopping > Gifts",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-422.53",
+      "description": "BUCKEYE COMMUNITY CU LOAN PMT 9188",
+      "category": "Financial > Loan payments",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-19",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-40.03",
+      "description": "Amazon.com*Z7KVEHAS Amzn.com/bill WA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-20",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-51.37",
+      "description": "SUPERCUTS 8052 COLUMBUS OH",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-102.09",
+      "description": "COLUMBIA GAS OF OHIO PMT",
+      "category": "Utilities > Gas & heating",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-163.84",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-44.22",
+      "description": "CITY OF COLUMBUS WATER",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-42.81",
+      "description": "AMZN Mktp US*2GMRY8QD",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-25.67",
+      "description": "POS DEBIT MEIJER #192 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-145.71",
+      "description": "POS DEBIT KROGER #490 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-47.68",
+      "description": "AMZN Mktp US*ZCW27GS9",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-96.20",
+      "description": "TARGET 3102 COLUMBUS OH",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-30.51",
+      "description": "DEBIT CARD PURCHASE MEIJER COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-55.99",
+      "description": "OLIVE GARDEN #2019 COLUMBUS OH",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-242.03",
+      "description": "TARGET 3102 COLUMBUS OH",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-14.71",
+      "description": "QUEST DIAGNOSTICS JPNY29AE",
+      "category": "Health > Medical",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "1690.00",
+      "description": "PAYROLL DEPOSIT BLUELINE LOGISTICS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-26.92",
+      "description": "POS DEBIT CHIPOTLE #4793 COLUMBUS OH",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-125.00",
+      "description": "KLARNA*TARGET HOLIDAY ORDER",
+      "category": "Shopping > Gifts",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-23.96",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-56.61",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "transfer",
+      "from": "chk",
+      "to": "card1",
+      "amount": "72.34",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-1370.00",
+      "description": "ONLINE BILL PAY CRESTVIEW TOWNHOMES RENT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-240.00",
+      "description": "MAPLEBROOK AFTERSCHOOL TUITION",
+      "category": "Family & pets > Childcare",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-78.64",
+      "description": "BP#7533 COLUMBUS OH",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-78.00",
+      "description": "CRICKET WIRELESS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-161.00",
+      "description": "PROGRESSIVE INS PREMIUM",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-60.00",
+      "description": "SPECTRUM 855-7573",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-69.03",
+      "description": "POS DEBIT GIANT EAGLE #8807 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-13",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-26.98",
+      "description": "AMZN Mktp US*KM8D4S3G",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-13",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-89.02",
+      "description": "BP#7533 COLUMBUS OH",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-104.04",
+      "description": "Amazon.com*EFXR5W7R Amzn.com/bill WA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "1690.00",
+      "description": "PAYROLL DEPOSIT BLUELINE LOGISTICS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-147.62",
+      "description": "AEP OHIO UTILITY PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-16",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-31.76",
+      "description": "POS DEBIT MEIJER #192 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-46.85",
+      "description": "SPEEDWAY 8493 COLUMBUS OH",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-422.53",
+      "description": "BUCKEYE COMMUNITY CU LOAN PMT 9188",
+      "category": "Financial > Loan payments",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-168.85",
+      "description": "COLUMBIA GAS OF OHIO PMT",
+      "category": "Utilities > Gas & heating",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-55.76",
+      "description": "POS DEBIT BARNES & NOBLE #2109 COLUMBUS OH",
+      "category": "Entertainment > Books & music",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-158.74",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-115.07",
+      "description": "TICKETMASTER XTGBEYCA",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-23",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-48.30",
+      "description": "DEBIT CARD PURCHASE OLIVE GARDEN COLUMBUS OH",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-23",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-18.03",
+      "description": "AMZN Mktp US*8CN0QBW0",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-24",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-64.40",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-24",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-23.12",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-44.63",
+      "description": "CITY OF COLUMBUS WATER",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-106.84",
+      "description": "IKEA COLUMBUS OH",
+      "category": "Housing > Furniture & appliances",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-28",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-178.86",
+      "description": "QUEST DIAGNOSTICS 1CMBQG4H",
+      "category": "Health > Medical",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "entry",
+      "account": "card1",
+      "amount": "-89.00",
+      "description": "TARGET #3102 COLUMBUS OH",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "1690.00",
+      "description": "PAYROLL DEPOSIT BLUELINE LOGISTICS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-40.42",
+      "description": "DEBIT CARD PURCHASE KROGER COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-39.00",
+      "description": "POS DEBIT CHIPOTLE #4793 COLUMBUS OH",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-1370.00",
+      "description": "ONLINE BILL PAY CRESTVIEW TOWNHOMES RENT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-45.14",
+      "description": "POS DEBIT AMC THEATRES #9651 COLUMBUS OH",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-240.00",
+      "description": "MAPLEBROOK AFTERSCHOOL TUITION",
+      "category": "Family & pets > Childcare",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-17.87",
+      "description": "AMZN Mktp US*N7AC7UQL",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-68.12",
+      "description": "TARGET 3102 COLUMBUS OH",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-43.66",
+      "description": "BP#7533 COLUMBUS OH",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-07",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-78.00",
+      "description": "CRICKET WIRELESS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-161.00",
+      "description": "PROGRESSIVE INS PREMIUM",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-51.23",
+      "description": "POS DEBIT MEIJER #192 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-60.00",
+      "description": "SPECTRUM 855-7573",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-21.16",
+      "description": "OLIVE GARDEN #2019 COLUMBUS OH",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-77.22",
+      "description": "SPEEDWAY 8493 COLUMBUS OH",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "1690.00",
+      "description": "PAYROLL DEPOSIT BLUELINE LOGISTICS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-30.60",
+      "description": "SHELL OIL 45414 COLUMBUS OH",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-80.79",
+      "description": "AMZN Mktp US*9LRD4GU4",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-11.12",
+      "description": "TARGET.COM DSMCW4K4",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-35.00",
+      "description": "OVERDRAFT FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "380.00",
+      "description": "IRS TREAS 310 TAX REF",
+      "category": "Financial > Taxes",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-151.27",
+      "description": "AEP OHIO UTILITY PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-422.53",
+      "description": "BUCKEYE COMMUNITY CU LOAN PMT 9188",
+      "category": "Financial > Loan payments",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-23.82",
+      "description": "AMZN Mktp US*C8S5CYBL",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-20",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-45.93",
+      "description": "POS DEBIT KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-116.33",
+      "description": "COLUMBIA GAS OF OHIO PMT",
+      "category": "Utilities > Gas & heating",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-99.09",
+      "description": "POS DEBIT ALDI #54 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-277.55",
+      "description": "KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-169.87",
+      "description": "TARGET 3102 COLUMBUS OH",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-24",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-49.41",
+      "description": "CITY OF COLUMBUS WATER",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-25",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-12.63",
+      "description": "POS DEBIT PANERA BREAD #840 COLUMBUS OH",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "1690.00",
+      "description": "PAYROLL DEPOSIT BLUELINE LOGISTICS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-76.69",
+      "description": "TARGET 3102 COLUMBUS OH",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-17.65",
+      "description": "KROGER #884 COLUMBUS OH",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    }
+  ],
+  "invoices": [],
+  "anomalies": [],
+  "signals": {
+    "net_flow_next_90": "-3497.24",
+    "net_flow_last_90": "-812.50",
+    "card_utilisation": "0.0024",
+    "spending_growth_monthly": -0.0026,
+    "shortfall_within_90": true,
+    "primary_overdraft_within_90": true
+  },
+  "accounts_at_as_of": {
+    "chk": "3585.01",
+    "sav": "0.00",
+    "card1": "42.63",
+    "card2": "0.00",
+    "auto": "0.00",
+    "payday": "0.00",
+    "consol": "15668.47"
+  }
+}

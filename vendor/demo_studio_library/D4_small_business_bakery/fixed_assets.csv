@@ -1,0 +1,2 @@
+asset_id,name,category,usage,currency,purchase_price,acquisition_costs,acquired_on,depreciation_method,useful_life_months,residual_value,ownership_percent,linked_loan_account_key,disposed_on,disposal_price
+D4-FA-OVEN,Deck oven and mixer (Bakers Pride),equipment,income_producing,USD,88500.00,0.00,2022-03-17,straight_line,120,8850.00,100,eqloan,,

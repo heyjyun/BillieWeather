@@ -67,6 +67,15 @@ zh-CN:
         recommendations: "AI Insight 建议"
         gaps: "能力缺口"
         truth: "基准数据（未来数据，从不写入账本）"
+        classification: "类别分类与资料库标签对比"
+      library:
+        title: "从合成资料库导入"
+        intro: "来自 BillieWeather Synthetic Financial Dataset（生成器 1.2.0）的预生成档案，随应用一起提供。每次导入都会创建独立的合成工作区，不会写入你的账户。档案的真实结果单独保存，仅用于评估。"
+        counts: "%{accounts} 个账户 · %{rows} 条银行流水 · %{invoices} 张发票 · 数据截至 %{as_of}"
+        months: "月数"
+        submit: "导入"
+        holdouts: "测试档案 T1–T6（包括保留集 T1 和 T4）未随应用提供，永远无法导入。"
+        unavailable: "此版本未包含合成资料库。"
       mail:
         subject: "确认 Demo Data Studio 访问权限"
         preview: "一个用于将 Demo Data Studio 绑定到你账户的链接。"

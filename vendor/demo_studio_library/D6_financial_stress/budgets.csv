@@ -1,0 +1,4 @@
+category,period,amount,currency,alert_percent,start_month
+Food & dining > Groceries,month,520.00,USD,90,2021-12-01
+Food & dining > Restaurants,month,90.00,USD,90,2021-12-01
+Utilities > Electricity,month,125.00,USD,90,2021-12-01

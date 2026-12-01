@@ -1,0 +1,3724 @@
+{
+  "dataset": "demo-studio-ground-truth-v1",
+  "dataset_name": "BillieWeather Synthetic Financial Dataset",
+  "synthetic": true,
+  "profile_id": "D4",
+  "as_of": "2026-11-30",
+  "horizon_days": 90,
+  "base_currency": "USD",
+  "foreign_currency": null,
+  "fx_basis": "reference_rates",
+  "reference_rates_usd": {
+    "USD": "1"
+  },
+  "liquid_accounts": [
+    "op",
+    "bsav",
+    "pchk"
+  ],
+  "primary_account": "op",
+  "start_liquid_base": "52679.93",
+  "cash_flow": {
+    "30": {
+      "end_balance": "42000.85",
+      "net_change": "-10679.08",
+      "min_balance": "34463.65",
+      "min_date": "2026-12-28",
+      "shortfall": false,
+      "primary_min": "11545.83",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    },
+    "60": {
+      "end_balance": "16891.87",
+      "net_change": "-35788.06",
+      "min_balance": "10252.12",
+      "min_date": "2027-01-15",
+      "shortfall": false,
+      "primary_min": "1855.69",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    },
+    "90": {
+      "end_balance": "-1050.87",
+      "net_change": "-53730.80",
+      "min_balance": "-14801.14",
+      "min_date": "2027-02-07",
+      "shortfall": true,
+      "primary_min": "-21086.50",
+      "primary_overdraft": true,
+      "primary_overdraft_on": "2027-02-01"
+    }
+  },
+  "daily_path": [
+    {
+      "date": "2026-11-30",
+      "liquid_base": "52679.93",
+      "primary": "29359.39"
+    },
+    {
+      "date": "2026-12-01",
+      "liquid_base": "44332.74",
+      "primary": "23519.45"
+    },
+    {
+      "date": "2026-12-02",
+      "liquid_base": "46764.01",
+      "primary": "24100.72"
+    },
+    {
+      "date": "2026-12-03",
+      "liquid_base": "49124.85",
+      "primary": "26592.54"
+    },
+    {
+      "date": "2026-12-04",
+      "liquid_base": "46707.82",
+      "primary": "24259.29"
+    },
+    {
+      "date": "2026-12-05",
+      "liquid_base": "46707.82",
+      "primary": "24259.29"
+    },
+    {
+      "date": "2026-12-06",
+      "liquid_base": "46716.21",
+      "primary": "24259.29"
+    },
+    {
+      "date": "2026-12-07",
+      "liquid_base": "56861.05",
+      "primary": "34500.13"
+    },
+    {
+      "date": "2026-12-08",
+      "liquid_base": "59504.63",
+      "primary": "37143.71"
+    },
+    {
+      "date": "2026-12-09",
+      "liquid_base": "62250.97",
+      "primary": "40254.00"
+    },
+    {
+      "date": "2026-12-10",
+      "liquid_base": "60914.94",
+      "primary": "38917.97"
+    },
+    {
+      "date": "2026-12-11",
+      "liquid_base": "50054.69",
+      "primary": "28057.72"
+    },
+    {
+      "date": "2026-12-12",
+      "liquid_base": "49866.39",
+      "primary": "28057.72"
+    },
+    {
+      "date": "2026-12-13",
+      "liquid_base": "49866.39",
+      "primary": "28057.72"
+    },
+    {
+      "date": "2026-12-14",
+      "liquid_base": "60367.41",
+      "primary": "36208.74"
+    },
+    {
+      "date": "2026-12-15",
+      "liquid_base": "61383.85",
+      "primary": "37225.18"
+    },
+    {
+      "date": "2026-12-16",
+      "liquid_base": "54337.46",
+      "primary": "30178.79"
+    },
+    {
+      "date": "2026-12-17",
+      "liquid_base": "52258.58",
+      "primary": "28489.30"
+    },
+    {
+      "date": "2026-12-18",
+      "liquid_base": "47022.15",
+      "primary": "23252.87"
+    },
+    {
+      "date": "2026-12-19",
+      "liquid_base": "46418.15",
+      "primary": "22648.87"
+    },
+    {
+      "date": "2026-12-20",
+      "liquid_base": "46418.15",
+      "primary": "22648.87"
+    },
+    {
+      "date": "2026-12-21",
+      "liquid_base": "57264.05",
+      "primary": "33528.88"
+    },
+    {
+      "date": "2026-12-22",
+      "liquid_base": "56449.30",
+      "primary": "22783.43"
+    },
+    {
+      "date": "2026-12-23",
+      "liquid_base": "60494.62",
+      "primary": "26870.36"
+    },
+    {
+      "date": "2026-12-24",
+      "liquid_base": "45271.81",
+      "primary": "11647.55"
+    },
+    {
+      "date": "2026-12-25",
+      "liquid_base": "45271.81",
+      "primary": "11647.55"
+    },
+    {
+      "date": "2026-12-26",
+      "liquid_base": "45262.55",
+      "primary": "11647.55"
+    },
+    {
+      "date": "2026-12-27",
+      "liquid_base": "45262.55",
+      "primary": "11647.55"
+    },
+    {
+      "date": "2026-12-28",
+      "liquid_base": "34463.65",
+      "primary": "11545.83"
+    },
+    {
+      "date": "2026-12-29",
+      "liquid_base": "37204.53",
+      "primary": "14286.71"
+    },
+    {
+      "date": "2026-12-30",
+      "liquid_base": "42000.85",
+      "primary": "19083.03"
+    },
+    {
+      "date": "2026-12-31",
+      "liquid_base": "44366.90",
+      "primary": "21464.19"
+    },
+    {
+      "date": "2027-01-01",
+      "liquid_base": "44331.81",
+      "primary": "21464.19"
+    },
+    {
+      "date": "2027-01-02",
+      "liquid_base": "44319.23",
+      "primary": "21464.19"
+    },
+    {
+      "date": "2027-01-03",
+      "liquid_base": "44319.23",
+      "primary": "21464.19"
+    },
+    {
+      "date": "2027-01-04",
+      "liquid_base": "37022.19",
+      "primary": "16627.15"
+    },
+    {
+      "date": "2027-01-05",
+      "liquid_base": "32738.44",
+      "primary": "12343.40"
+    },
+    {
+      "date": "2027-01-06",
+      "liquid_base": "36622.05",
+      "primary": "16323.01"
+    },
+    {
+      "date": "2027-01-07",
+      "liquid_base": "36261.61",
+      "primary": "15962.57"
+    },
+    {
+      "date": "2027-01-08",
+      "liquid_base": "25168.18",
+      "primary": "4872.56"
+    },
+    {
+      "date": "2027-01-09",
+      "liquid_base": "25168.18",
+      "primary": "4872.56"
+    },
+    {
+      "date": "2027-01-10",
+      "liquid_base": "25168.18",
+      "primary": "4872.56"
+    },
+    {
+      "date": "2027-01-11",
+      "liquid_base": "29758.37",
+      "primary": "7351.65"
+    },
+    {
+      "date": "2027-01-12",
+      "liquid_base": "19699.89",
+      "primary": "8043.17"
+    },
+    {
+      "date": "2027-01-13",
+      "liquid_base": "21286.99",
+      "primary": "9630.27"
+    },
+    {
+      "date": "2027-01-14",
+      "liquid_base": "21391.59",
+      "primary": "9734.87"
+    },
+    {
+      "date": "2027-01-15",
+      "liquid_base": "10252.12",
+      "primary": "1855.69"
+    },
+    {
+      "date": "2027-01-16",
+      "liquid_base": "10252.12",
+      "primary": "1855.69"
+    },
+    {
+      "date": "2027-01-17",
+      "liquid_base": "10252.12",
+      "primary": "1855.69"
+    },
+    {
+      "date": "2027-01-18",
+      "liquid_base": "10252.12",
+      "primary": "1855.69"
+    },
+    {
+      "date": "2027-01-19",
+      "liquid_base": "15823.79",
+      "primary": "7557.24"
+    },
+    {
+      "date": "2027-01-20",
+      "liquid_base": "16328.30",
+      "primary": "8258.34"
+    },
+    {
+      "date": "2027-01-21",
+      "liquid_base": "17404.49",
+      "primary": "9334.53"
+    },
+    {
+      "date": "2027-01-22",
+      "liquid_base": "10691.44",
+      "primary": "2621.48"
+    },
+    {
+      "date": "2027-01-23",
+      "liquid_base": "10677.98",
+      "primary": "2621.48"
+    },
+    {
+      "date": "2027-01-24",
+      "liquid_base": "10525.57",
+      "primary": "2621.48"
+    },
+    {
+      "date": "2027-01-25",
+      "liquid_base": "13077.43",
+      "primary": "3998.34"
+    },
+    {
+      "date": "2027-01-26",
+      "liquid_base": "14525.46",
+      "primary": "5446.37"
+    },
+    {
+      "date": "2027-01-27",
+      "liquid_base": "18469.81",
+      "primary": "9489.46"
+    },
+    {
+      "date": "2027-01-28",
+      "liquid_base": "18127.64",
+      "primary": "9196.45"
+    },
+    {
+      "date": "2027-01-29",
+      "liquid_base": "16891.87",
+      "primary": "7960.68"
+    },
+    {
+      "date": "2027-01-30",
+      "liquid_base": "16891.87",
+      "primary": "7960.68"
+    },
+    {
+      "date": "2027-01-31",
+      "liquid_base": "16817.37",
+      "primary": "7960.68"
+    },
+    {
+      "date": "2027-02-01",
+      "liquid_base": "-10476.58",
+      "primary": "-16873.27"
+    },
+    {
+      "date": "2027-02-02",
+      "liquid_base": "-8627.76",
+      "primary": "-15024.45"
+    },
+    {
+      "date": "2027-02-03",
+      "liquid_base": "-6709.85",
+      "primary": "-13085.34"
+    },
+    {
+      "date": "2027-02-04",
+      "liquid_base": "-6742.31",
+      "primary": "-13117.80"
+    },
+    {
+      "date": "2027-02-05",
+      "liquid_base": "-14757.17",
+      "primary": "-21086.50"
+    },
+    {
+      "date": "2027-02-06",
+      "liquid_base": "-14785.03",
+      "primary": "-21086.50"
+    },
+    {
+      "date": "2027-02-07",
+      "liquid_base": "-14801.14",
+      "primary": "-21086.50"
+    },
+    {
+      "date": "2027-02-08",
+      "liquid_base": "-10769.21",
+      "primary": "-16958.57"
+    },
+    {
+      "date": "2027-02-09",
+      "liquid_base": "-6581.17",
+      "primary": "-12540.07"
+    },
+    {
+      "date": "2027-02-10",
+      "liquid_base": "-5061.82",
+      "primary": "-11020.72"
+    },
+    {
+      "date": "2027-02-11",
+      "liquid_base": "-1807.80",
+      "primary": "-7766.70"
+    },
+    {
+      "date": "2027-02-12",
+      "liquid_base": "102.53",
+      "primary": "-5856.37"
+    },
+    {
+      "date": "2027-02-13",
+      "liquid_base": "102.53",
+      "primary": "-5856.37"
+    },
+    {
+      "date": "2027-02-14",
+      "liquid_base": "102.53",
+      "primary": "-5856.37"
+    },
+    {
+      "date": "2027-02-15",
+      "liquid_base": "-1030.90",
+      "primary": "-6957.43"
+    },
+    {
+      "date": "2027-02-16",
+      "liquid_base": "5064.03",
+      "primary": "-758.59"
+    },
+    {
+      "date": "2027-02-17",
+      "liquid_base": "-2164.15",
+      "primary": "-7851.56"
+    },
+    {
+      "date": "2027-02-18",
+      "liquid_base": "-2189.15",
+      "primary": "-7876.56"
+    },
+    {
+      "date": "2027-02-19",
+      "liquid_base": "-9220.72",
+      "primary": "-14902.72"
+    },
+    {
+      "date": "2027-02-20",
+      "liquid_base": "-9220.72",
+      "primary": "-14902.72"
+    },
+    {
+      "date": "2027-02-21",
+      "liquid_base": "-9362.69",
+      "primary": "-14902.72"
+    },
+    {
+      "date": "2027-02-22",
+      "liquid_base": "-7366.35",
+      "primary": "-12903.32"
+    },
+    {
+      "date": "2027-02-23",
+      "liquid_base": "-5905.85",
+      "primary": "-11442.82"
+    },
+    {
+      "date": "2027-02-24",
+      "liquid_base": "-4467.91",
+      "primary": "-10004.88"
+    },
+    {
+      "date": "2027-02-25",
+      "liquid_base": "-3088.50",
+      "primary": "-8625.47"
+    },
+    {
+      "date": "2027-02-26",
+      "liquid_base": "-1040.85",
+      "primary": "-6577.82"
+    },
+    {
+      "date": "2027-02-27",
+      "liquid_base": "-1040.85",
+      "primary": "-6577.82"
+    },
+    {
+      "date": "2027-02-28",
+      "liquid_base": "-1050.87",
+      "primary": "-6577.82"
+    }
+  ],
+  "future_events": [
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2575.69",
+      "description": "SQUARE INC 261201 DEPOSIT 673100",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "755.00",
+      "description": "ACH CREDIT HARBOR AND VINE EATERY INV HGW-0842",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-8390.63",
+      "description": "ACH DEBIT RIVERSIDE PROPERTIES LLC RENT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-780.00",
+      "description": "ALLY COMMERCIAL VEHICLE LEASE",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2460.00",
+      "description": "WILLAMETTE COMMERCE HOME LOAN PMT",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-30.47",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-16.78",
+      "description": "AMZN Mktp US*D0QH1NC6",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "transfer",
+      "from": "op",
+      "to": "bsav",
+      "amount": "1850.00",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2431.27",
+      "description": "SQUARE INC 261202 DEPOSIT 448277",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-430.00",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2606.53",
+      "description": "SQUARE INC 261203 DEPOSIT 173694",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1980.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0872",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2094.71",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV61406",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-130.98",
+      "description": "PANERA BREAD #761 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-165.00",
+      "description": "SQUARE *SQUARE POS SOFTWARE SAN FRANCISCO CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-92.10",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3122.83",
+      "description": "SQUARE INC 261204 DEPOSIT 137694",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "946.00",
+      "description": "ACH CREDIT ALDER HOTEL GROUP INV HGW-0866",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-4708.21",
+      "description": "ACH DEBIT NORTHWEST PACKAGING SUPPLY INV13410",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1693.87",
+      "description": "ACH DEBIT HOBART SERVICE PORTLAND",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-34.78",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-49.00",
+      "description": "AMZN Mktp US*6WS9TFPL",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-06",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "8.39",
+      "description": "MERCHANT REFUND AMZN Mktp US*",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-334.15",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "op",
+      "amount": "10068.91",
+      "description": "SQUARE INC 261207 DEPOSIT 433745",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1811.00",
+      "description": "ACH CREDIT FERNWAY CAFES LLC INV HGW-0873",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-489.07",
+      "description": "REPUBLIC SERVICES TRASH PICKUP",
+      "category": "Utilities > Trash & recycling",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1150.00",
+      "description": "ACH DEBIT TIMBERLINE EQUIPMENT LEASING",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-96.00",
+      "description": "VERIZON WRLS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-666.79",
+      "description": "FACEBK *ADS BCQZJPHN",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2643.58",
+      "description": "SQUARE INC 261208 DEPOSIT 275718",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2471.93",
+      "description": "SQUARE INC 261209 DEPOSIT 167773",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2465.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0874",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1826.64",
+      "description": "ACH DEBIT ROSE CITY KITCHEN REPAIR",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-171.00",
+      "description": "STATE FARM INS PREMIUM",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-143.96",
+      "description": "POS DEBIT WINCO FOODS #97 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-48.99",
+      "description": "POS DEBIT OLIVE GARDEN #9406 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2509.42",
+      "description": "SQUARE INC 261210 DEPOSIT 911993",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2495.45",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV81857",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1350.00",
+      "description": "ACH DEBIT BOOKKEEPING PLUS LLC",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3235.70",
+      "description": "SQUARE INC 261211 DEPOSIT 548101",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-13966.95",
+      "description": "GUSTO PAYROLL NET PAY 1211",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-129.00",
+      "description": "COMCAST BUSINESS INTERNET",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-497.93",
+      "description": "WEBSTAURANTSTORE.COM PZSYS7WF",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-188.30",
+      "description": "POS DEBIT OLIVE GARDEN #9406 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-13",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-180.11",
+      "description": "COSTCO BUSINESS CTR #275 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "11060.47",
+      "description": "SQUARE INC 261214 DEPOSIT 552636",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3569.00",
+      "description": "ACH CREDIT RIVERBEND SCHOOL DIST INV HGW-0867",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1300.00",
+      "description": "ACH CREDIT ALDER HOTEL GROUP INV HGW-0871",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2364.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0877",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1413.00",
+      "description": "ACH CREDIT FERNWAY CAFES LLC INV HGW-0878",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-6433.12",
+      "description": "ACH DEBIT CASCADE MILLING CO INV16181",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2597.33",
+      "description": "ACH DEBIT STUMPTOWN-STYLE COFFEE ROASTERS INV93162",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "transfer",
+      "from": "op",
+      "to": "pchk",
+      "amount": "2350.00",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-175.00",
+      "description": "ACH DEBIT ECOLAB PEST ELIMINATION",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2475.19",
+      "description": "SQUARE INC 261215 DEPOSIT 630291",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1458.75",
+      "description": "SBA LOAN PAYMENT WILLAMETTE COMMERCE 3008",
+      "category": "Financial > Loan payments",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-1071.62",
+      "description": "WEBSTAURANTSTORE.COM U4NENMRU",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-1348.91",
+      "description": "COSTCO BUSINESS CTR #275 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "transfer",
+      "from": "op",
+      "to": "bcard",
+      "amount": "9781.77",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2735.38",
+      "description": "SQUARE INC 261216 DEPOSIT 520250",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2865.86",
+      "description": "SQUARE INC 261217 DEPOSIT 591538",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2877.27",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV49939",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1678.08",
+      "description": "NW NATURAL GAS BILL PAYMENT",
+      "category": "Utilities > Gas & heating",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-158.44",
+      "description": "PORTLAND GENERAL ELECTRIC HOME",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-33.12",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-193.58",
+      "description": "POS DEBIT OLIVE GARDEN #9406 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-4.25",
+      "description": "STARBUCKS #65267 PORTLAND OR",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-258.34",
+      "description": "FACEBK *ADS 4GRJ47JB",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3763.57",
+      "description": "SQUARE INC 261218 DEPOSIT 411207",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-9000.00",
+      "description": "GUSTO PAYROLL HOLIDAY BONUS 2026",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-19",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-148.87",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-19",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-447.43",
+      "description": "ACH DEBIT HOBART SERVICE PORTLAND",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-19",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-156.57",
+      "description": "ACH DEBIT HOBART SERVICE PORTLAND",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-20",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-101.01",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "op",
+      "amount": "11445.01",
+      "description": "SQUARE INC 261221 DEPOSIT 809555",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-565.00",
+      "description": "ACH DEBIT CINTAS UNIFORM AND LINEN",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-34.11",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2514.72",
+      "description": "SQUARE INC 261222 DEPOSIT 967873",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "transfer",
+      "from": "op",
+      "to": "pchk",
+      "amount": "10000.00",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2092.22",
+      "description": "PORTLAND GENERAL ELECTRIC PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1167.95",
+      "description": "ACH DEBIT HOBART SERVICE PORTLAND",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-69.30",
+      "description": "POS DEBIT OLIVE GARDEN #9406 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-82.01",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2921.08",
+      "description": "SQUARE INC 261223 DEPOSIT 476745",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2223.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0879",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1057.15",
+      "description": "ACH DEBIT HOBART SERVICE PORTLAND",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-37.51",
+      "description": "POS DEBIT OLIVE GARDEN #9406 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-4.10",
+      "description": "POS DEBIT DUNKIN #466329 PORTLAND OR",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2874.29",
+      "description": "SQUARE INC 261224 DEPOSIT 421707",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-15227.50",
+      "description": "GUSTO PAYROLL NET PAY 1224",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2869.60",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV44243",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-62.69",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-360.23",
+      "description": "WEBSTAURANTSTORE.COM 5XZAL6S4",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-9.26",
+      "description": "POS DEBIT CHIPOTLE #5786 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-27",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-528.69",
+      "description": "COSTCO BUSINESS CTR #275 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "op",
+      "amount": "10319.55",
+      "description": "SQUARE INC 261228 DEPOSIT 551065",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2211.00",
+      "description": "ACH CREDIT FERNWAY CAFES LLC INV HGW-0882",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-7171.38",
+      "description": "ACH DEBIT CASCADE MILLING CO INV78357",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2557.82",
+      "description": "ACH DEBIT STUMPTOWN-STYLE COFFEE ROASTERS INV42608",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "transfer",
+      "from": "op",
+      "to": "pchk",
+      "amount": "2350.00",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-553.07",
+      "description": "CITY OF PORTLAND WATER BUREAU",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-47.18",
+      "description": "DEBIT CARD PURCHASE WINCO FOODS PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-13000.00",
+      "description": "BRIGHTPATH BROKERAGE TRANSFER ACH",
+      "category": "Transfers > Investment transfer",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-674.64",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2740.88",
+      "description": "SQUARE INC 261229 DEPOSIT 396299",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-313.97",
+      "description": "COSTCO BUSINESS CTR #275 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-84.88",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2543.32",
+      "description": "SQUARE INC 261230 DEPOSIT 242195",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2253.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0881",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-714.28",
+      "description": "GOOGLE *ADSQ1X1M664",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2459.81",
+      "description": "SQUARE INC 261231 DEPOSIT 350130",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2296.00",
+      "description": "ACH CREDIT ALDER HOTEL GROUP INV HGW-0866/HGW-0880",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2374.65",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV83436",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-15.11",
+      "description": "POS DEBIT CHIPOTLE #5786 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-35.09",
+      "description": "POS DEBIT WINCO FOODS #97 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-553.83",
+      "description": "FACEBK *ADS SQTLX4KJ",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-5.74",
+      "description": "STARBUCKS STORE 65267",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-6.84",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-662.61",
+      "description": "GOOGLE *ADS1UQMY4FD",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-165.00",
+      "description": "SQUARE *SQUARE POS SOFTWARE SAN FRANCISCO CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "6532.05",
+      "description": "SQUARE INC 270104 DEPOSIT 242868",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3470.00",
+      "description": "ACH CREDIT ALDER HOTEL GROUP INV HGW-0875/HGW-0884",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-5668.46",
+      "description": "ACH DEBIT NORTHWEST PACKAGING SUPPLY INV34845",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-8390.63",
+      "description": "ACH DEBIT RIVERSIDE PROPERTIES LLC RENT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-780.00",
+      "description": "ALLY COMMERCIAL VEHICLE LEASE",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2460.00",
+      "description": "WILLAMETTE COMMERCE HOME LOAN PMT",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1566.25",
+      "description": "SQUARE INC 270105 DEPOSIT 807485",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1150.00",
+      "description": "ACH DEBIT TIMBERLINE EQUIPMENT LEASING",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-4700.00",
+      "description": "ACH DEBIT PACIFIC MUTUAL BUSINESS INS",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1485.61",
+      "description": "SQUARE INC 270106 DEPOSIT 609198",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2494.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0883",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-96.00",
+      "description": "VERIZON WRLS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-476.95",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1763.24",
+      "description": "SQUARE INC 270107 DEPOSIT 269884",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1625.47",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV16349",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-498.21",
+      "description": "REPUBLIC SERVICES TRASH PICKUP",
+      "category": "Utilities > Trash & recycling",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-83.01",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1863.38",
+      "description": "SQUARE INC 270108 DEPOSIT 710778",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-9751.37",
+      "description": "GUSTO PAYROLL NET PAY 0108",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-3202.02",
+      "description": "ACH DEBIT ROSE CITY KITCHEN REPAIR",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-3.42",
+      "description": "STARBUCKS STORE 65267",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-10",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-148.19",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "6064.18",
+      "description": "SQUARE INC 270111 DEPOSIT 975634",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3751.00",
+      "description": "ACH CREDIT RIVERBEND SCHOOL DIST INV HGW-0876",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2699.00",
+      "description": "ACH CREDIT FERNWAY CAFES LLC INV HGW-0887",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-4531.20",
+      "description": "ACH DEBIT CASCADE MILLING CO INV13515",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1674.89",
+      "description": "ACH DEBIT STUMPTOWN-STYLE COFFEE ROASTERS INV23856",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "transfer",
+      "from": "op",
+      "to": "pchk",
+      "amount": "2350.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-129.00",
+      "description": "COMCAST BUSINESS INTERNET",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1350.00",
+      "description": "ACH DEBIT BOOKKEEPING PLUS LLC",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-171.00",
+      "description": "STATE FARM INS PREMIUM",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-43.31",
+      "description": "POS DEBIT OLIVE GARDEN #9406 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-24.59",
+      "description": "AMZN Mktp US*7WRB8ZKQ",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "transfer",
+      "from": "bsav",
+      "to": "op",
+      "amount": "10750.00",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1341.52",
+      "description": "SQUARE INC 270112 DEPOSIT 773667",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-11400.00",
+      "description": "ACH DEBIT ARCTIC AIR COMMERCIAL REFRIGERATION",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-13",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-122.27",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-13",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1762.10",
+      "description": "SQUARE INC 270113 DEPOSIT 793131",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-13",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-175.00",
+      "description": "ACH DEBIT ECOLAB PEST ELIMINATION",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-1443.67",
+      "description": "FACEBK *ADS KXEUU4P2",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1682.84",
+      "description": "SQUARE INC 270114 DEPOSIT 100737",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1578.24",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV27132",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-701.96",
+      "description": "FACEBK *ADS WYBVLU2E",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "transfer",
+      "from": "op",
+      "to": "bcard",
+      "amount": "5983.22",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "transfer",
+      "from": "bsav",
+      "to": "op",
+      "amount": "3150.00",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1812.79",
+      "description": "SQUARE INC 270115 DEPOSIT 779166",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "transfer",
+      "from": "op",
+      "to": "pchk",
+      "amount": "5400.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1458.75",
+      "description": "SBA LOAN PAYMENT WILLAMETTE COMMERCE 3008",
+      "category": "Financial > Loan payments",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-4443.00",
+      "description": "IRS USATAXPYMT",
+      "category": "Financial > Taxes",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-977.00",
+      "description": "OREGON DEPT OF REVENUE ESTIMATED TAX",
+      "category": "Financial > Taxes",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-90.29",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-16",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-549.95",
+      "description": "WEBSTAURANTSTORE.COM R60GLD8W",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-17",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-91.12",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "op",
+      "amount": "7859.28",
+      "description": "SQUARE INC 270119 DEPOSIT 116809",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2157.73",
+      "description": "PORTLAND GENERAL ELECTRIC PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-129.88",
+      "description": "PORTLAND GENERAL ELECTRIC HOME",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-424.46",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1461.37",
+      "description": "SQUARE INC 270120 DEPOSIT 898918",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1925.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0888",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2120.27",
+      "description": "NW NATURAL GAS BILL PAYMENT",
+      "category": "Utilities > Gas & heating",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-565.00",
+      "description": "ACH DEBIT CINTAS UNIFORM AND LINEN",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-196.59",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-150.65",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-77.82",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-222.55",
+      "description": "GOOGLE *ADSAP4WD8GA",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1743.65",
+      "description": "SQUARE INC 270121 DEPOSIT 203555",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2338.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0886",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1493.07",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV90199",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1512.39",
+      "description": "ACH DEBIT HOBART SERVICE PORTLAND",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-386.67",
+      "description": "FACEBK *ADS 3PFH9E4Q",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1920.57",
+      "description": "SQUARE INC 270122 DEPOSIT 700488",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-8633.62",
+      "description": "GUSTO PAYROLL NET PAY 0122",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-23",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-67.28",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-23",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-13.46",
+      "description": "WALGREENS #9639 PORTLAND OR",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-24",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-152.41",
+      "description": "DEBIT CARD PURCHASE NEW SEASONS MARKET PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "5610.92",
+      "description": "SQUARE INC 270125 DEPOSIT 501216",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3099.00",
+      "description": "ACH CREDIT FERNWAY CAFES LLC INV HGW-0891",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-4084.17",
+      "description": "ACH DEBIT CASCADE MILLING CO INV85832",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1528.45",
+      "description": "ACH DEBIT STUMPTOWN-STYLE COFFEE ROASTERS INV71289",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "transfer",
+      "from": "op",
+      "to": "pchk",
+      "amount": "1175.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-545.44",
+      "description": "CITY OF PORTLAND WATER BUREAU",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-26",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-562.09",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-26",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-460.18",
+      "description": "COSTCO BUSINESS CTR #275 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-26",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1448.03",
+      "description": "SQUARE INC 270126 DEPOSIT 494852",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-27",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1639.09",
+      "description": "SQUARE INC 270127 DEPOSIT 397506",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-27",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2404.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0890",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-27",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-98.74",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-28",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-429.29",
+      "description": "FACEBK *ADS EEULXJCV",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-28",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1686.56",
+      "description": "SQUARE INC 270128 DEPOSIT 758195",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-28",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1632.31",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV44052",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-28",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-347.26",
+      "description": "BRIDGETOWN PLUMBING AND DRAIN",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-28",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-49.16",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2199.55",
+      "description": "SQUARE INC 270129 DEPOSIT 266990",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-3435.32",
+      "description": "ACH DEBIT NORTHWEST PACKAGING SUPPLY INV40986",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-692.77",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-51.09",
+      "description": "POS DEBIT OLIVE GARDEN #9406 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-23.41",
+      "description": "AMZN Mktp US*MUDV89TR",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "6517.39",
+      "description": "SQUARE INC 270201 DEPOSIT 319792",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2045.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0892",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-19865.08",
+      "description": "IRS EFTPS PAYROLL TAX 941 DEPOSIT",
+      "category": "Financial > Taxes",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-4360.63",
+      "description": "OREGON DEPT OF REVENUE PAYROLL TAX",
+      "category": "Financial > Taxes",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-8390.63",
+      "description": "ACH DEBIT RIVERSIDE PROPERTIES LLC RENT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-780.00",
+      "description": "ALLY COMMERCIAL VEHICLE LEASE",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2460.00",
+      "description": "WILLAMETTE COMMERCE HOME LOAN PMT",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-189.52",
+      "description": "WEBSTAURANTSTORE.COM 42WA05EU",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1848.82",
+      "description": "SQUARE INC 270202 DEPOSIT 756339",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1939.11",
+      "description": "SQUARE INC 270203 DEPOSIT 203861",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-21.20",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-165.00",
+      "description": "SQUARE *SQUARE POS SOFTWARE SAN FRANCISCO CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-487.45",
+      "description": "FACEBK *ADS FR53NBTW",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1751.68",
+      "description": "SQUARE INC 270204 DEPOSIT 893320",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1784.14",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV70036",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-1286.16",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1998.55",
+      "description": "SQUARE INC 270205 DEPOSIT 945608",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-8817.25",
+      "description": "GUSTO PAYROLL NET PAY 0205",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1150.00",
+      "description": "ACH DEBIT TIMBERLINE EQUIPMENT LEASING",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-46.16",
+      "description": "AMAZON MARKETPLACE NA PA*2QDLEEJF",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-06",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-27.86",
+      "description": "CVS/PHARMACY #3507 PORTLAND OR",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-07",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-76.75",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-07",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-205.14",
+      "description": "GOOGLE *ADSY4XHUA7H",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-07",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-16.11",
+      "description": "CVS/PHARMACY #3507 PORTLAND OR",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "6599.78",
+      "description": "SQUARE INC 270208 DEPOSIT 446643",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "597.00",
+      "description": "ACH CREDIT ALDER HOTEL GROUP INV HGW-0884",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "4791.00",
+      "description": "ACH CREDIT RIVERBEND SCHOOL DIST INV HGW-0885",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-4197.46",
+      "description": "ACH DEBIT CASCADE MILLING CO INV32136",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1875.21",
+      "description": "ACH DEBIT STUMPTOWN-STYLE COFFEE ROASTERS INV61185",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-478.37",
+      "description": "REPUBLIC SERVICES TRASH PICKUP",
+      "category": "Utilities > Trash & recycling",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1308.81",
+      "description": "ACH DEBIT HOBART SERVICE PORTLAND",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-96.00",
+      "description": "VERIZON WRLS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-266.91",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-662.70",
+      "description": "FACEBK *ADS 6FKZ26Q5",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1601.50",
+      "description": "SQUARE INC 270209 DEPOSIT 146910",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2817.00",
+      "description": "ACH CREDIT FERNWAY CAFES LLC INV HGW-0896",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-171.00",
+      "description": "STATE FARM INS PREMIUM",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-55.65",
+      "description": "OLIVE GARDEN #9406 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-3.81",
+      "description": "STARBUCKS STORE 65267",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1672.35",
+      "description": "SQUARE INC 270210 DEPOSIT 520832",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2577.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0895",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1380.00",
+      "description": "MULTNOMAH COUNTY ENV HEALTH LICENSE",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1350.00",
+      "description": "ACH DEBIT BOOKKEEPING PLUS LLC",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1734.80",
+      "description": "SQUARE INC 270211 DEPOSIT 980166",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3546.00",
+      "description": "ACH CREDIT ALDER HOTEL GROUP INV HGW-0889/HGW-0898",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1897.78",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV10407",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-129.00",
+      "description": "COMCAST BUSINESS INTERNET",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-316.94",
+      "description": "FACEBK *ADS R7G3H05H",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1910.33",
+      "description": "SQUARE INC 270212 DEPOSIT 735076",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-14",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-93.70",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-15",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-167.55",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-15",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1101.06",
+      "description": "ACH DEBIT HOBART SERVICE PORTLAND",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-15",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-26.17",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-15",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-6.20",
+      "description": "DEBIT CARD PURCHASE CHICK-FIL-A PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "op",
+      "amount": "7832.59",
+      "description": "SQUARE INC 270216 DEPOSIT 575653",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-175.00",
+      "description": "ACH DEBIT ECOLAB PEST ELIMINATION",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1458.75",
+      "description": "SBA LOAN PAYMENT WILLAMETTE COMMERCE 3008",
+      "category": "Financial > Loan payments",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-86.04",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-17.87",
+      "description": "POS DEBIT CHICK-FIL-A #4569 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-17",
+      "kind": "transfer",
+      "from": "op",
+      "to": "bcard",
+      "amount": "9666.72",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-17",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1716.89",
+      "description": "SQUARE INC 270217 DEPOSIT 445842",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-17",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2220.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0897",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-17",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1363.14",
+      "description": "NW NATURAL GAS BILL PAYMENT",
+      "category": "Utilities > Gas & heating",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-17",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-135.21",
+      "description": "PORTLAND GENERAL ELECTRIC HOME",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1822.32",
+      "description": "SQUARE INC 270218 DEPOSIT 926444",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1847.32",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV72690",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-85.42",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-115.54",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2138.00",
+      "description": "SQUARE INC 270219 DEPOSIT 584861",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-9164.16",
+      "description": "GUSTO PAYROLL NET PAY 0219",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-5.41",
+      "description": "INTELLIGENTSIA #2972 PORTLAND OR",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-20",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-70.37",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-20",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-836.27",
+      "description": "FACEBK *ADS RQTGBMS0",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-21",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-478.35",
+      "description": "WEBSTAURANTSTORE.COM 0B5BJM53",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-21",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-141.97",
+      "description": "POS DEBIT FRED MEYER #809 PORTLAND OR",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "6419.40",
+      "description": "SQUARE INC 270222 DEPOSIT 775972",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2356.00",
+      "description": "ACH CREDIT ALDER HOTEL GROUP INV HGW-0893",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1943.00",
+      "description": "ACH CREDIT GREENLEAF GROCERY COOP INV HGW-0899",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-4327.58",
+      "description": "ACH DEBIT CASCADE MILLING CO INV97386",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1668.31",
+      "description": "ACH DEBIT STUMPTOWN-STYLE COFFEE ROASTERS INV38338",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-2158.11",
+      "description": "PORTLAND GENERAL ELECTRIC PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-565.00",
+      "description": "ACH DEBIT CINTAS UNIFORM AND LINEN",
+      "category": "Business > Professional services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-3.06",
+      "description": "POS DEBIT DUNKIN #466329 PORTLAND OR",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-23",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-444.69",
+      "description": "COSTCO BUSINESS CTR #275 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-23",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-62.81",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-23",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1460.50",
+      "description": "SQUARE INC 270223 DEPOSIT 899628",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-24",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-97.49",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-24",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1437.94",
+      "description": "SQUARE INC 270224 DEPOSIT 851204",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-25",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-596.10",
+      "description": "WEBSTAURANTSTORE.COM QA93RE3R",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1612.51",
+      "description": "SQUARE INC 270225 DEPOSIT 400643",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "1914.00",
+      "description": "ACH CREDIT FERNWAY CAFES LLC INV HGW-0900",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-1599.30",
+      "description": "ACH DEBIT VALLEY DAIRY CO-OP INV43202",
+      "category": "Business > Professional services",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-25",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-547.80",
+      "description": "CITY OF PORTLAND WATER BUREAU",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-663.18",
+      "description": "RESTAURANT DEPOT #3647 PORTLAND OR",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-83.15",
+      "description": "SHELL OIL 34048 PORTLAND OR",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-771.22",
+      "description": "FACEBK *ADS 0A8H7RQS",
+      "category": "Business > Advertising",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "op",
+      "amount": "2041.58",
+      "description": "SQUARE INC 270226 DEPOSIT 285923",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "op",
+      "amount": "3970.00",
+      "description": "ACH CREDIT RIVERBEND SCHOOL DIST INV HGW-0894",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "op",
+      "amount": "-3963.93",
+      "description": "ACH DEBIT NORTHWEST PACKAGING SUPPLY INV82401",
+      "category": "Business > Office supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-10.02",
+      "description": "POS DEBIT CHIPOTLE #5786 PORTLAND OR",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    }
+  ],
+  "invoices": [
+    {
+      "number": "HGW-0842",
+      "customer": "Harbor & Vine Eatery Group",
+      "behaviour": "deteriorating",
+      "currency": "USD",
+      "amount": "1709.00",
+      "outstanding_at_as_of": "1709.00",
+      "issued_on": "2026-08-25",
+      "due_on": "2026-09-24",
+      "actual_settled_on": null,
+      "never_paid": false,
+      "paid_late": false,
+      "collected_within": {
+        "30": false,
+        "60": false,
+        "90": false
+      }
+    },
+    {
+      "number": "HGW-0848",
+      "customer": "Harbor & Vine Eatery Group",
+      "behaviour": "deteriorating",
+      "currency": "USD",
+      "amount": "1703.00",
+      "outstanding_at_as_of": "680.00",
+      "issued_on": "2026-09-08",
+      "due_on": "2026-10-08",
+      "actual_settled_on": null,
+      "never_paid": false,
+      "paid_late": false,
+      "collected_within": {
+        "30": false,
+        "60": false,
+        "90": false
+      }
+    },
+    {
+      "number": "HGW-0856",
+      "customer": "Harbor & Vine Eatery Group",
+      "behaviour": "deteriorating",
+      "currency": "USD",
+      "amount": "1607.00",
+      "outstanding_at_as_of": "1607.00",
+      "issued_on": "2026-09-22",
+      "due_on": "2026-10-22",
+      "actual_settled_on": null,
+      "never_paid": true,
+      "paid_late": false,
+      "collected_within": {
+        "30": false,
+        "60": false,
+        "90": false
+      }
+    },
+    {
+      "number": "HGW-0858",
+      "customer": "Harbor & Vine Eatery Group",
+      "behaviour": "deteriorating",
+      "currency": "USD",
+      "amount": "1466.00",
+      "outstanding_at_as_of": "1466.00",
+      "issued_on": "2026-09-29",
+      "due_on": "2026-10-29",
+      "actual_settled_on": null,
+      "never_paid": true,
+      "paid_late": false,
+      "collected_within": {
+        "30": false,
+        "60": false,
+        "90": false
+      }
+    },
+    {
+      "number": "HGW-0862",
+      "customer": "Harbor & Vine Eatery Group",
+      "behaviour": "deteriorating",
+      "currency": "USD",
+      "amount": "1650.00",
+      "outstanding_at_as_of": "1650.00",
+      "issued_on": "2026-10-06",
+      "due_on": "2026-11-05",
+      "actual_settled_on": null,
+      "never_paid": true,
+      "paid_late": false,
+      "collected_within": {
+        "30": false,
+        "60": false,
+        "90": false
+      }
+    },
+    {
+      "number": "HGW-0865",
+      "customer": "Harbor & Vine Eatery Group",
+      "behaviour": "deteriorating",
+      "currency": "USD",
+      "amount": "1471.00",
+      "outstanding_at_as_of": "1471.00",
+      "issued_on": "2026-10-13",
+      "due_on": "2026-11-12",
+      "actual_settled_on": null,
+      "never_paid": true,
+      "paid_late": false,
+      "collected_within": {
+        "30": false,
+        "60": false,
+        "90": false
+      }
+    },
+    {
+      "number": "HGW-0866",
+      "customer": "Alder Hotel Group",
+      "behaviour": "chronic_late",
+      "currency": "USD",
+      "amount": "1556.00",
+      "outstanding_at_as_of": "1556.00",
+      "issued_on": "2026-10-14",
+      "due_on": "2026-11-13",
+      "actual_settled_on": "2026-12-31",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": false,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0867",
+      "customer": "Riverbend School District",
+      "behaviour": "public_slow",
+      "currency": "USD",
+      "amount": "3569.00",
+      "outstanding_at_as_of": "3569.00",
+      "issued_on": "2026-10-16",
+      "due_on": "2026-11-15",
+      "actual_settled_on": "2026-12-14",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0871",
+      "customer": "Alder Hotel Group",
+      "behaviour": "chronic_late",
+      "currency": "USD",
+      "amount": "1300.00",
+      "outstanding_at_as_of": "1300.00",
+      "issued_on": "2026-10-28",
+      "due_on": "2026-11-27",
+      "actual_settled_on": "2026-12-14",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0872",
+      "customer": "Greenleaf Grocery Co-op",
+      "behaviour": "reliable",
+      "currency": "USD",
+      "amount": "1980.00",
+      "outstanding_at_as_of": "1980.00",
+      "issued_on": "2026-11-02",
+      "due_on": "2026-12-02",
+      "actual_settled_on": "2026-12-03",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0873",
+      "customer": "Fernway Cafes",
+      "behaviour": "occasional_late",
+      "currency": "USD",
+      "amount": "1811.00",
+      "outstanding_at_as_of": "1811.00",
+      "issued_on": "2026-11-03",
+      "due_on": "2026-12-03",
+      "actual_settled_on": "2026-12-07",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0874",
+      "customer": "Greenleaf Grocery Co-op",
+      "behaviour": "reliable",
+      "currency": "USD",
+      "amount": "2465.00",
+      "outstanding_at_as_of": "2465.00",
+      "issued_on": "2026-11-09",
+      "due_on": "2026-12-09",
+      "actual_settled_on": "2026-12-09",
+      "never_paid": false,
+      "paid_late": false,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0875",
+      "customer": "Alder Hotel Group",
+      "behaviour": "chronic_late",
+      "currency": "USD",
+      "amount": "2115.00",
+      "outstanding_at_as_of": "2115.00",
+      "issued_on": "2026-11-11",
+      "due_on": "2026-12-11",
+      "actual_settled_on": "2027-01-04",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": false,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0876",
+      "customer": "Riverbend School District",
+      "behaviour": "public_slow",
+      "currency": "USD",
+      "amount": "3751.00",
+      "outstanding_at_as_of": "3751.00",
+      "issued_on": "2026-11-13",
+      "due_on": "2026-12-13",
+      "actual_settled_on": "2027-01-11",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": false,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0877",
+      "customer": "Greenleaf Grocery Co-op",
+      "behaviour": "reliable",
+      "currency": "USD",
+      "amount": "2364.00",
+      "outstanding_at_as_of": "2364.00",
+      "issued_on": "2026-11-16",
+      "due_on": "2026-12-16",
+      "actual_settled_on": "2026-12-14",
+      "never_paid": false,
+      "paid_late": false,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0878",
+      "customer": "Fernway Cafes",
+      "behaviour": "occasional_late",
+      "currency": "USD",
+      "amount": "1413.00",
+      "outstanding_at_as_of": "1413.00",
+      "issued_on": "2026-11-17",
+      "due_on": "2026-12-17",
+      "actual_settled_on": "2026-12-14",
+      "never_paid": false,
+      "paid_late": false,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0879",
+      "customer": "Greenleaf Grocery Co-op",
+      "behaviour": "reliable",
+      "currency": "USD",
+      "amount": "2223.00",
+      "outstanding_at_as_of": "2223.00",
+      "issued_on": "2026-11-23",
+      "due_on": "2026-12-23",
+      "actual_settled_on": "2026-12-23",
+      "never_paid": false,
+      "paid_late": false,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0880",
+      "customer": "Alder Hotel Group",
+      "behaviour": "chronic_late",
+      "currency": "USD",
+      "amount": "1686.00",
+      "outstanding_at_as_of": "1686.00",
+      "issued_on": "2026-11-25",
+      "due_on": "2026-12-25",
+      "actual_settled_on": "2026-12-31",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": false,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "HGW-0881",
+      "customer": "Greenleaf Grocery Co-op",
+      "behaviour": "reliable",
+      "currency": "USD",
+      "amount": "2253.00",
+      "outstanding_at_as_of": "2253.00",
+      "issued_on": "2026-11-30",
+      "due_on": "2026-12-30",
+      "actual_settled_on": "2026-12-30",
+      "never_paid": false,
+      "paid_late": false,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    }
+  ],
+  "anomalies": [],
+  "signals": {
+    "net_flow_next_90": "-53730.80",
+    "net_flow_last_90": "-2469.45",
+    "card_utilisation": "0.4983",
+    "spending_growth_monthly": 0.0033,
+    "shortfall_within_90": true,
+    "primary_overdraft_within_90": true
+  },
+  "accounts_at_as_of": {
+    "op": "29359.39",
+    "bsav": "12050.00",
+    "pchk": "11270.54",
+    "obrk": "412588.23",
+    "bcard": "9965.23",
+    "eqloan": "36718.00",
+    "loc": "0.00"
+  }
+}

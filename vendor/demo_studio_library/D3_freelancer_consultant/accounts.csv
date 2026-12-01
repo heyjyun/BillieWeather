@@ -1,0 +1,8 @@
+account_key,name,institution,account_type,currency,mask,opened_on,closed_on,import_path,opening_balance,opening_balance_on,credit_limit,apr_pct,interest_rate_pct,term_months,linked_asset_id,notes
+bchk,Pecan Street Business Checking,Pecan Street Bank,checking,USD,2108,2021-12-01,,bank_csv,21000.00,2021-12-01,,,,,,Ramirez Data Studio LLC operating account
+pchk,Pecan Street Personal Checking,Pecan Street Bank,checking,USD,6620,2021-12-01,,bank_csv,4800.00,2021-12-01,,,,,,
+tsav,Pecan Street Tax Reserve Savings,Pecan Street Bank,savings,USD,9144,2021-12-01,,bank_csv,14000.00,2021-12-01,,,,,,
+sep,Pecan Street SEP-IRA,Barton Creek Retirement Trust,investment,USD,4471,2021-12-01,,snapshot_only,34000.00,2021-12-01,,,,,,self-employed retirement account; contributions from business surplus
+brk,Brightpath Taxable Brokerage,Brightpath Brokerage,investment,USD,5120,2021-12-01,,snapshot_only,9000.00,2021-12-01,,,,,,personal surplus cash
+bcard,Cobalt Business Card,Cobalt Bank,credit_card,USD,3377,2021-12-01,,bank_csv,0.00,2021-12-01,15000.00,21.58,,,,
+pcard,Pecan Street Rewards Card,Pecan Street Bank,credit_card,USD,8812,2021-12-01,,bank_csv,650.00,2021-12-01,8000.00,21.58,,,,

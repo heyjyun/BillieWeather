@@ -11,6 +11,8 @@ module DemoStudio
   #                   and Finance::Receivables::Backtest
   #   anomalies       labelled injected anomalies vs what the product flags
   #   recommendations Finance::InsightGenerator (rules; BillieWeather AI only when asked and available)
+  #   classification  library workspaces only: the categories the product's importer and classifier gave the
+  #                   imported bank rows vs the library's labels (evaluation/expected_results.csv)
   class Evaluator
     def initialize(workspace, ai: false)
       @workspace = workspace
@@ -23,6 +25,12 @@ module DemoStudio
       raise Generator::Failed, "workspace is not ready" unless @workspace.ready? && @user
       as_of = Date.iso8601(@truth.fetch("as_of"))
       today = @user.finance_today
+      if @truth["empty"]
+        result = {"as_of" => as_of.iso8601, "evaluated_on" => today.iso8601, "stale" => today != as_of, "status" => "empty_profile",
+                  "detail" => "This library profile is an empty new user: there is nothing to forecast or score.", "gaps" => gaps}
+        @workspace.update!(evaluation: result, evaluated_at: Time.current)
+        return result
+      end
       result = {
         "as_of" => as_of.iso8601, "evaluated_on" => today.iso8601,
         "stale" => today != as_of,
@@ -32,6 +40,7 @@ module DemoStudio
         "recommendations" => recommendations,
         "gaps" => gaps
       }
+      result["classification"] = classification if @workspace.library?
       result["shortfall"] = shortfall(result["cash_flow"])
       @workspace.update!(evaluation: result, evaluated_at: Time.current)
       result
@@ -175,6 +184,46 @@ module DemoStudio
       {"status" => "ok", "insight_id" => insight.id, "actions" => Array(insight.content["actions"]).map { |item| item["title"] }}
     rescue Finance::InsightGenerator::Error => error
       {"status" => "error", "detail" => error.message}
+    end
+
+    # Every imported bank row is matched to its labelled library row (account, date, amount, description)
+    # and the product's category and kind are compared with the label. Rows the library marks ambiguous
+    # (more than one defensible label) are reported but not scored.
+    def classification
+      library = Library.fetch(@workspace.profile_key)
+      return {"status" => "no_rows"} if library.empty?
+      start = Date.iso8601(@truth.dig("library", "window_start") || @truth.fetch("as_of"))
+      as_of = Date.iso8601(@truth.fetch("as_of"))
+      keys = Finance::BankAccount.where(user_id: @user.id).to_h { |account| [account.id, account.note.to_s[/\(([^)]+)\)/, 1]] }
+      pool = library.csv("evaluation/expected_results.csv").select { |row| (start..as_of).cover?(Date.iso8601(row["date"])) }
+        .group_by { |row| [row["account_key"], row["date"], BigDecimal(row["amount"]), row["description"].to_s.squish] }
+      tree = Finance::CategoryTree.new(@user)
+      tally = Hash.new(0)
+      mistakes = Hash.new(0)
+      sources = Hash.new(0)
+      Finance::Transaction.live.where(user_id: @user.id).where.not(statement_id: nil)
+        .pluck(:bank_account_id, :booked_on, :amount, :original_description, :category, :kind, :category_source).each do |account_id, on, amount, description, category, kind, source|
+        expected = pool[[keys[account_id], on.iso8601, amount.to_d, description.to_s.squish]]&.shift
+        next tally["unmatched"] += 1 unless expected
+        tally["matched"] += 1
+        sources[source] += 1
+        next tally["ambiguous"] += 1 unless expected["ambiguity"].to_s.in?(["", "none"])
+        tally["scored"] += 1
+        want = expected["expected_category"].to_s.split(" > ").map(&:strip)
+        path = tree.path(category).split(Finance::Category::PATH_SEPARATOR)
+        tally["uncategorized"] += 1 if category == Finance::CategoryTree::UNCATEGORIZED
+        tally["leaf"] += 1 if path.last.to_s.casecmp?(want.last.to_s)
+        tally["top"] += 1 if path.first.to_s.casecmp?(want.first.to_s)
+        tally["kind"] += 1 if kind == expected["expected_kind"] || (expected["expected_kind"] == "transfer" && kind == "card_payment")
+        mistakes["#{expected["expected_category"]} → #{tree.path(category)}"] += 1 unless path.last.to_s.casecmp?(want.last.to_s)
+      end
+      scored = tally["scored"]
+      rate = ->(key) { scored.positive? ? (tally[key].to_f / scored).round(3) : nil }
+      {"status" => "ok", "labelled_rows" => tally["matched"] + pool.values.sum(&:size), "matched" => tally["matched"], "unmatched_imported" => tally["unmatched"],
+       "ambiguous_not_scored" => tally["ambiguous"], "scored" => scored, "category_accuracy" => rate.call("leaf"), "top_level_accuracy" => rate.call("top"),
+       "kind_accuracy" => rate.call("kind"), "uncategorized_share" => rate.call("uncategorized"), "category_sources" => sources,
+       "top_mistakes" => mistakes.sort_by { |_, count| -count }.first(12).to_h,
+       "note" => "Labels use the library's category names; a different but reasonable product category counts as a miss at leaf level."}
     end
 
     def gaps

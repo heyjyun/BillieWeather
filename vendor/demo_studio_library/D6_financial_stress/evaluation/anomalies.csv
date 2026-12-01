@@ -1,0 +1,4 @@
+transaction_id,date,account_key,kind,description,amount,period
+D6-chk-000970,2024-03-22,chk,duplicate_charge,identical grocery debit posted twice,63.18,history
+D6-card2-000105,2024-12-14,card2,spending_spike,holiday purchase far above the usual card ticket while already revolving,640.00,history
+D6-chk-002119,2027-02-01,chk,fee_spike,cluster of overdraft fees within two weeks,35.00,future

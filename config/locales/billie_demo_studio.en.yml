@@ -68,6 +68,15 @@ en:
         recommendations: "AI Insight recommendations"
         gaps: "Capability gaps"
         truth: "Ground truth (future, never written to the ledger)"
+        classification: "Category classification vs library labels"
+      library:
+        title: "Import from the synthetic library"
+        intro: "Pre-generated profiles from the BillieWeather Synthetic Financial Dataset (generator 1.2.0), shipped with the app. Each import creates its own isolated synthetic workspace; nothing is written to your account. The profile's ground truth stays separate and is used only for evaluation."
+        counts: "%{accounts} accounts · %{rows} bank rows · %{invoices} invoices · data through %{as_of}"
+        months: "Months"
+        submit: "Import"
+        holdouts: "Test profiles T1–T6 (including holdouts T1 and T4) are not shipped and can never be imported."
+        unavailable: "The synthetic library is not available in this build."
       mail:
         subject: "Confirm Demo Data Studio access"
         preview: "One link to bind Demo Data Studio to your account."

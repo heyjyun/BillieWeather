@@ -33,3 +33,4 @@
   .bw-demo-studio-grid, .bw-demo-studio-row { grid-template-columns: 1fr; }
 }
 .bw-settings-stack.bw-demo-studio { max-width: none; }
+#demo-studio-library-panel { grid-column: 1 / -1; order: 3; }

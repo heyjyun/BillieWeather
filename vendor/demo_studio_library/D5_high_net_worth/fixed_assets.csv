@@ -1,0 +1,6 @@
+asset_id,name,category,usage,currency,purchase_price,acquisition_costs,acquired_on,depreciation_method,useful_life_months,residual_value,ownership_percent,linked_loan_account_key,disposed_on,disposal_price
+D5-FA-SFHOME,San Francisco primary residence,real_estate,personal,USD,2550000.00,45000.00,2012-06-01,none,,0.00,100,mort1,,
+D5-FA-OAKLAND,Oakland rental condo,real_estate,income_producing,USD,640000.00,0.00,2016-05-01,none,,0.00,100,mort2,,
+D5-FA-AMS,Amsterdam apartment,real_estate,income_producing,EUR,1150000.00,26000.00,2023-06-15,none,,0.00,100,mortnl,,
+D5-FA-CAR1,Electric sedan (2020),vehicle,personal,USD,78000.00,0.00,2020-09-01,straight_line,96,12000.00,100,,,
+D5-FA-CAR2,SUV (2023),vehicle,personal,USD,64000.00,0.00,2023-11-09,straight_line,96,10000.00,100,,,

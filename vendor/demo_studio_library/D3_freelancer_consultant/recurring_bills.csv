@@ -1,0 +1,15 @@
+rule_id,name,account_key,amount,currency,cadence,day_rule,next_date,category,kind
+D3-RS-coworking,Coworking membership,bchk,349.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Business > Office supplies,expense
+D3-RS-adobe,Adobe CC,bcard,89.99,USD,monthly,monthly day=9 rule=none,2026-12-09,Business > Software & services,expense
+D3-RS-figma,Figma,bcard,60.00,USD,monthly,monthly day=14 rule=none,2026-12-14,Business > Software & services,expense
+D3-RS-aws,AWS,bcard,34.00,USD,monthly,monthly day=3 rule=none,2026-12-03,Business > Software & services,expense
+D3-RS-gsuite,Google Workspace,bcard,14.40,USD,monthly,monthly day=21 rule=none,2026-12-21,Business > Software & services,expense
+D3-RS-health_ins,Health insurance,pchk,668.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Financial > Insurance,expense
+D3-RS-rent,Rent,pchk,2180.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Rent,expense
+D3-RS-electric,Austin Energy,pchk,96.00,USD,monthly,monthly day=17 rule=next,2026-12-21,Utilities > Electricity,expense
+D3-RS-water,Water,pchk,41.00,USD,monthly,monthly day=24 rule=next,2026-12-24,Utilities > Water,expense
+D3-RS-internet,Internet,pchk,75.00,USD,monthly,monthly day=9 rule=next,2026-12-09,Utilities > Internet & TV,expense
+D3-RS-phone,Phone,pcard,58.00,USD,monthly,monthly day=5 rule=none,2026-12-05,Utilities > Mobile phone,expense
+D3-RS-spotify,Spotify,pcard,11.99,USD,monthly,monthly day=12 rule=none,2026-12-12,Entertainment > Streaming & subscriptions,expense
+D3-RS-apple,Apple services,pcard,9.99,USD,monthly,monthly day=20 rule=none,2026-12-20,Entertainment > Streaming & subscriptions,expense
+D3-RS-esttax,Quarterly estimated tax,bchk,9315.00,USD,quarterly,Apr 15 / Jun 15 / Sep 15 / Jan 15 (next business day),2027-01-15,Financial > Taxes,expense
