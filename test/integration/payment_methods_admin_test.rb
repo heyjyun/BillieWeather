@@ -9,7 +9,7 @@ class PaymentMethodsAdminTest < ActionDispatch::IntegrationTest
   JPEG_BYTES = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9".b
 
   setup do
-    @admin = create(:user, nickname: "admin", email: "admin-#{SecureRandom.hex(4)}@example.com")
+    @admin = create(:two_factor_user, nickname: "admin", email: "admin-#{SecureRandom.hex(4)}@example.com") # developers need two-factor
     @friend = create(:user, nickname: "jyun")
     invite(@friend, by: @admin)
   end

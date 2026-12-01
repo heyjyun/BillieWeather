@@ -260,7 +260,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "only operators reach the AI admin, and plan changes apply without a client update" do
-    admin = create(:onboarded_user, usage_region: "US")
+    admin = create(:onboarded_user, usage_region: "US", otp_secret: User.generate_otp_secret, otp_required_for_login: true) # developers need two-factor
     sign_in @user
     get admin_ai_catalog_path
     assert_response :not_found
