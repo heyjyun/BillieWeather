@@ -233,6 +233,8 @@ Rails.application.routes.draw do
   # transfers, delete one statement or the whole cloud database after a typed confirmation).
   scope "api/client/v1", module: "client_api/v1", as: "client_api_v1", defaults: {format: :json} do
     resource :session, only: [:create, :destroy]
+    # Passwordless "Sign in with Google" in the apps: a single-use assertion from services/identity-api.
+    post "session/google", to: "sessions#google", as: :google_session
     post "session/revocations", to: "sessions#revoke_by_digest", as: :session_revocations
     delete "sessions", to: "sessions#destroy_others", as: :other_sessions
     resource :account, only: [:show, :update]

@@ -78,7 +78,8 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
   end
 
   test "every client API route is covered by the revocation check" do
-    public_routes = [["POST", "/api/client/v1/session"], ["DELETE", "/api/client/v1/session"], ["POST", "/api/client/v1/session/revocations"]]
+    public_routes = [["POST", "/api/client/v1/session"], ["DELETE", "/api/client/v1/session"], ["POST", "/api/client/v1/session/revocations"],
+      ["POST", "/api/client/v1/session/google"]]
     routes = Rails.application.routes.routes.filter_map do |route|
       path = route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:\w+/, "1")
       [route.verb, path] if path.start_with?("/api/client/v1")

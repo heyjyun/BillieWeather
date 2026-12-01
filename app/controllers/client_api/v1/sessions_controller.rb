@@ -3,8 +3,13 @@ module ClientApi
     # Sign in with an existing BillieWeather account (email + password, plus a
     # two-factor code when the account requires one). Uses Devise's own checks, so
     # failed attempts count toward the usual account lockout.
+    #
+    # `google` signs in with a single-use assertion from the identity service instead of a password
+    # (passwordless "Sign in with Google" in the apps; ClientApi::GoogleAssertion). Same rate limit
+    # (one shared counter), same account rules, same session token. Two-factor accounts are refused, as
+    # GoogleSignIn#verify_login_allowed! does on the website: they sign in with email, password and code.
     class SessionsController < BaseController
-      rate_limit to: 10, within: 1.minute, by: -> { request.remote_ip }, only: :create,
+      rate_limit to: 10, within: 1.minute, by: -> { request.remote_ip }, only: [:create, :google],
         with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
       rate_limit to: 30, within: 1.minute, by: -> { request.remote_ip }, only: :revoke_by_digest, name: "revoke",
         with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
@@ -18,19 +23,59 @@ module ClientApi
         unless user&.valid_for_authentication? { user.valid_password?(password) }
           return render json: {error: user&.access_locked? ? "locked" : "invalid_credentials"}, status: :unauthorized
         end
-        # Same rule as the website: an account Devise considers inactive (locked, or an unconfirmed
-        # email if confirmation is ever required) gets no app token. SessionToken.authenticate
-        # enforces this on every later request too; this keeps the first response consistent.
-        unless user.active_for_authentication?
-          return render json: {error: (user.inactive_message == :unconfirmed) ? "unconfirmed" : "locked"}, status: :unauthorized
-        end
-        if user.respond_to?(:otp_required_for_login) && user.otp_required_for_login
-          code = params[:otp_attempt].to_s.strip
-          return render json: {error: "otp_required"}, status: :unauthorized if code.empty?
-          valid = user.validate_and_consume_otp!(code) || (user.respond_to?(:invalidate_otp_backup_code!) && user.invalidate_otp_backup_code!(code))
-          return render json: {error: record_failed_otp(user) ? "locked" : "invalid_otp"}, status: :unauthorized unless valid
-        end
+        return if refuse_inactive(user) || refuse_without_otp(user)
 
+        issue_session(user)
+      end
+
+      def google
+        claims = ClientApi::GoogleAssertion.verify!(params.require(:assertion))
+        user = User.find_by(id: claims.user_id, platform_agent_of_id: nil)
+        # The identity behind the assertion must still be this account's Google identity and address.
+        unless user && user.google_uid.present? && ActiveSupport::SecurityUtils.secure_compare(user.google_uid, claims.google_uid) &&
+            user.email.to_s.strip.downcase == claims.email
+          return render json: {error: "invalid_assertion"}, status: :unauthorized
+        end
+        return render json: {error: "locked"}, status: :unauthorized if user.access_locked?
+        return if refuse_inactive(user)
+        if user.respond_to?(:otp_required_for_login) && user.otp_required_for_login
+          return render json: {error: "authentication_code_required"}, status: :forbidden
+        end
+        return render json: {error: "invalid_assertion"}, status: :unauthorized unless ClientApi::GoogleAssertion.consume!(claims)
+
+        issue_session(user)
+      rescue ClientApi::GoogleAssertion::Invalid => error
+        if error.code == "google_unavailable"
+          render json: {error: "google_unavailable"}, status: :service_unavailable
+        else
+          render json: {error: error.code}, status: :unauthorized
+        end
+      end
+
+      # Same rule as the website: an account Devise considers inactive (locked, or an unconfirmed
+      # email if confirmation is ever required) gets no app token. SessionToken.authenticate
+      # enforces this on every later request too; this keeps the first response consistent.
+      private def refuse_inactive(user)
+        return false if user.active_for_authentication?
+        render json: {error: (user.inactive_message == :unconfirmed) ? "unconfirmed" : "locked"}, status: :unauthorized
+        true
+      end
+
+      # Renders the refusal and returns true when the account needs a two-factor code that is missing or wrong.
+      private def refuse_without_otp(user)
+        return false unless user.respond_to?(:otp_required_for_login) && user.otp_required_for_login
+        code = params[:otp_attempt].to_s.strip
+        if code.empty?
+          render json: {error: "otp_required"}, status: :unauthorized
+          return true
+        end
+        valid = user.validate_and_consume_otp!(code) || (user.respond_to?(:invalidate_otp_backup_code!) && user.invalidate_otp_backup_code!(code))
+        return false if valid
+        render json: {error: record_failed_otp(user) ? "locked" : "invalid_otp"}, status: :unauthorized
+        true
+      end
+
+      private def issue_session(user)
         user.reset_failed_attempts! # a complete sign-in, as on the website
         token, expires_at = ClientApi::SessionToken.issue(user)
         user.update_columns(last_seen_at: Time.current)
