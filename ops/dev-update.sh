@@ -227,10 +227,10 @@ stop_port() {
 }
 service_port() { case "$1" in rails) echo 3000 ;; identity) echo 8100 ;; esac; }
 service_session() { case "$1" in rails) echo billie-rails ;; identity) echo billie-id ;; esac; }
-service_command() {  # $1 name, $2 snapshot — the foreground server command
+service_command() {  # $1 name, $2 snapshot — the foreground server command (Google sign-in secrets: ops/lib/dev-google-env.sh)
   case "$1" in
-    rails) printf '%s' "cd '$2' && eval \"\$(mise activate bash 2>/dev/null)\"; export PATH=\"\$HOME/.local/share/mise/installs/ruby/4.0.3/bin:\$PATH\"; exec bin/rails server -b 127.0.0.1 -p 3000 >>'$LOGS/rails.log' 2>&1" ;;
-    identity) printf '%s' "cd '$2/services/identity-api' && UV_PROJECT_ENVIRONMENT='$CACHE/identity-venv' exec uv run --frozen uvicorn identity_api.main:app --host 127.0.0.1 --port 8100 --no-access-log >>'$LOGS/identity.log' 2>&1" ;;
+    rails) printf '%s' "cd '$2' && eval \"\$(mise activate bash 2>/dev/null)\"; export PATH=\"\$HOME/.local/share/mise/installs/ruby/4.0.3/bin:\$PATH\"; [ -f ops/lib/dev-google-env.sh ] && . ops/lib/dev-google-env.sh rails 2>>'$LOGS/rails.log'; exec bin/rails server -b 127.0.0.1 -p 3000 >>'$LOGS/rails.log' 2>&1" ;;
+    identity) printf '%s' "cd '$2/services/identity-api' && { [ -f ../../ops/lib/dev-google-env.sh ] && . ../../ops/lib/dev-google-env.sh identity 2>>'$LOGS/identity.log'; true; } && UV_PROJECT_ENVIRONMENT='$CACHE/identity-venv' exec uv run --frozen uvicorn identity_api.main:app --host 127.0.0.1 --port 8100 --no-access-log >>'$LOGS/identity.log' 2>&1" ;;
   esac
 }
 supervise() {  # $1 name, $2 snapshot — runs in the service's tmux session until the session is killed
