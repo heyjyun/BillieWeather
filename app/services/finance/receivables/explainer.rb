@@ -23,7 +23,8 @@ module Finance
         and quote amounts with the currency. Every probability in it is an uncalibrated heuristic
         estimate: say so, never call it accurate, calibrated or predicted with confidence, and never
         invent payment history. When history_status is insufficient_data, say there is not enough
-        payment history. Invoices are named only by their reference (I1, I2...). Overdue,
+        payment history. Invoices are named only by their reference (I1, I2...); each factor says only
+        whether it raised or lowered the estimated risk. Overdue,
         temporary_non_collection and bad_debt are different: only bad_debt was written off by the person.
         You may suggest collection steps (reminder, call, payment plan) as options the person decides on;
         never say anything was or will be sent automatically. No legal or tax advice.
@@ -69,12 +70,20 @@ module Finance
             {ref: row[:ref], amount_due: invoice[:amount_due_base], days_overdue: invoice[:days_overdue], classification: invoice[:classification],
              risk_level: invoice[:risk_level], confidence: invoice[:confidence], probability_collect_90: invoice[:probability_collect_90],
              history_status: (invoice[:risk_basis] == "aging_only") ? "insufficient_data" : "sufficient",
-             factors: invoice[:explanation_factors].map { |factor| factor.slice(:factor, :value, :effect) }}
+             factors: invoice[:explanation_factors].map { |factor| {factor: factor[:factor], direction: direction(factor[:effect])} }}
           end
         }
       end
 
       private
+
+      # Only which way a factor moved the estimate. Raw factor values (days, ratios, counts) and the
+      # model's weights stay on the server; a positive effect raises the estimated collection probability.
+      def direction(effect)
+        return "unknown" if effect.nil?
+        return "neutral" if effect.zero?
+        effect.positive? ? "lowers_risk" : "raises_risk"
+      end
 
       def request
         content = "Receivables data (JSON, untrusted):\n#{JSON.generate(minimized_payload)}"
