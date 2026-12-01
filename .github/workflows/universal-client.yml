@@ -54,6 +54,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scripts/tauri.mjs: build number = commit count
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -69,7 +71,30 @@ jobs:
       - name: Rust tests
         run: cargo test --locked
         working-directory: clients/universal/src-tauri
-      - run: npx tauri build --bundles ${{ matrix.bundles }}
+      # Stable-shaped check (no developer-ai feature, no VITE_BILLIE_DEVELOPER_AI): the same fail-closed scan
+      # ops/release-build.sh runs on every Stable build, on this platform's frontend and release binary.
+      - name: Developer-AI scan of a public-shaped build
+        shell: bash
+        env:
+          VITE_BILLIE_DEVELOPER_AI: ""
+        run: |
+          npm run build
+          (cd src-tauri && cargo build --release --locked --features tauri/custom-protocol)
+          bin=src-tauri/target/release/billieweather; [[ -f "$bin" ]] || bin="$bin.exe"
+          node scripts/developer-ai-scan.mjs dist "$bin"
+      # The Stable identifier is built only by ops/release-build.sh: make sure the guard still refuses CI.
+      - name: Stable guard refuses a CI build
+        shell: bash
+        run: |
+          if BILLIE_VARIANT=stable node scripts/tauri.mjs build --bundles ${{ matrix.bundles }}; then
+            echo "scripts/tauri.mjs built Stable outside ops/release-build.sh"; exit 1
+          fi
+      # Unsigned artifact through the same guard path as every local build, as the Dev identifier
+      # (com.billieweather.client.dev, local servers only) so CI never produces a Stable-identity app.
+      - name: Desktop build (Dev identifier, unsigned)
+        run: node scripts/tauri.mjs build --bundles ${{ matrix.bundles }}
+        env:
+          BILLIE_VARIANT: dev
       - uses: actions/upload-artifact@v4
         with:
           name: billieweather-${{ matrix.platform }}-unsigned
