@@ -159,3 +159,18 @@ incident runbook, CAA, and DMARC beyond `p=none`.
 2. Report the green REL to the owner and wait for "Release now".
 3. Run §3's sequence; get the owner's Cloudflare secret step.
 4. Have `billieweather-90` run the journey checks; record LIVE VERIFIED only after end-to-end checks.
+
+## 9. Late update (fix agent finished)
+
+- `735a03f`: the Sentry initializer is now boot-safe without the gem, with a test. `b20822d`: `ops/cloud-run/monitoring.py`
+  (dry-run default, `--apply` not run, docs in `docs/infrastructure/MONITORING.md`). Owner action:
+  `python3 -I ops/cloud-run/monitoring.py --email <alerts address>` then `--apply`.
+- Account deletion and Identity rows: **not fixed, needs an owner-approved Production grant.** `ops/cloud-run/runtime-grants.sql:21`
+  gives `billie_identity_runtime` no DELETE on `identity.email_verifications`, while `ops/neon-release-provision.sql:74-75` does,
+  so the two files are inconsistent. The proposed fix:
+  1. Grant DELETE.
+  2. Sweep orphaned `email_verifications`, `oauth_flows` and `pending_registrations` rows in `Registrations.purge()`
+     (`services/identity-api/identity_api/registration.py:281`, which nothing calls today).
+  3. Schedule `purge()`.
+  4. Update PRIVACY_POLICY.md §9 (claimed by `cloud-ask-billie-disclosure`).
+- All `claude-3923152c-*` claims are released. The QA subagent was told to commit verified work and stop.
