@@ -76,7 +76,12 @@ module BillieOfficialAccounts
     true
   end
 
-  def enroll_two_factor(user)
+  def enroll_two_factor(user, replace_unreadable: false)
+    if replace_unreadable
+      # Assigning over a secret this environment cannot decrypt makes dirty tracking decrypt it first.
+      User.where(id: user.id).update_all(otp_secret: nil, otp_backup_codes: nil)
+      user.reload
+    end
     user.otp_secret = User.generate_otp_secret
     codes = user.generate_otp_backup_codes!
     user.otp_required_for_login = true
@@ -96,6 +101,17 @@ module BillieOfficialAccounts
     user
   end
 
+  # true: a secret this environment can decrypt; false: none; nil: one it cannot decrypt. That happens in
+  # Development when the encryption keys changed (each Dev snapshot used to derive its own). Nobody can pass
+  # that second factor, so Development re-enrolls the official account. In Production an unreadable secret
+  # means the keys are misconfigured, and re-enrolling would only bury the problem, so it refuses.
+  def second_factor_readable?(user, target)
+    user.otp_secret.present?
+  rescue ActiveRecord::Encryption::Errors::Decryption
+    raise Refused, "#{user.email}'s two-factor secret cannot be decrypted with this environment's keys; check the encryption keys" unless target == "development"
+    nil
+  end
+
   # Returns [[email, status], ...] and the path of the secrets file (nil when nothing was enrolled). Each
   # enrollment is written and flushed to the file inside that account's transaction, so a failed write rolls
   # the enrollment back instead of leaving an account whose second factor nobody holds.
@@ -108,10 +124,11 @@ module BillieOfficialAccounts
         created = user.nil?
         user ||= create_account(email, nickname, ask_password(email, prompt))
         record_unverified(user)
-        if user.otp_required_for_login && user.otp_secret.present?
+        readable = second_factor_readable?(user, target)
+        if user.otp_required_for_login && readable
           created ? "created" : "exists, two-factor already required (unchanged)"
         else
-          enrollment = enroll_two_factor(user)
+          enrollment = enroll_two_factor(user, replace_unreadable: readable.nil?)
           unless file
             path = secrets_path(target, home: home)
             file = File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600)
@@ -120,7 +137,10 @@ module BillieOfficialAccounts
           file.puts "", email, enrollment[:uri], "backup codes: #{enrollment[:backup_codes].join(" ")}"
           file.flush
           file.fsync
-          created ? "created, two-factor required" : "exists, two-factor now required (password and data unchanged)"
+          if created then "created, two-factor required"
+          elsif readable.nil? then "exists, unreadable two-factor secret replaced (password and data unchanged)"
+          else "exists, two-factor now required (password and data unchanged)"
+          end
         end
       end
       out.puts "#{email}: #{status}"

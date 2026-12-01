@@ -126,4 +126,27 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
     end
     assert_not User.exists?(email: "admin@billieweather.com")
   end
+
+  test "an unreadable two-factor secret is re-enrolled in Development and refused in Production" do
+    user = FactoryBot.create(:two_factor_user, email: "hello@billieweather.com")
+    digest = user.encrypted_password
+    foreign = ActiveRecord::Encryption::Encryptor.new.encrypt("JBSWY3DPEHPK3PXP", key_provider: ActiveRecord::Encryption::DerivedSecretKeyProvider.new("other-keys"))
+    # Raw SQL: update_all would pass the value through the encrypted type and encrypt it again.
+    ActiveRecord::Base.connection.exec_update("UPDATE users SET otp_secret = $1 WHERE id = $2", "foreign secret", [foreign, user.id])
+    assert_raises(ActiveRecord::Encryption::Errors::Decryption) { User.find(user.id).otp_secret }
+
+    with_target("production") do
+      assert_match "cannot be decrypted", assert_raises(BillieOfficialAccounts::Refused) {
+        BillieOfficialAccounts.provision("production", prompt: @prompt, out: @out, home: @home)
+      }.message
+    end
+
+    report, path = provision
+    assert_equal "exists, unreadable two-factor secret replaced (password and data unchanged)", report.to_h["hello@billieweather.com"]
+    user.reload
+    assert user.otp_secret.present?
+    assert user.otp_required_for_login
+    assert_equal digest, user.encrypted_password
+    assert_match "hello@billieweather.com", File.read(path)
+  end
 end
