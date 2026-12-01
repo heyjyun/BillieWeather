@@ -12,7 +12,7 @@ The feature is behind `Finance::AskBillieGlobal.enabled?`: on in development/tes
 | 1b0800a | Widget, JSON + SSE endpoints, page context, receivables tool, translations, docs, tests |
 | 01684e2 | Routes; receivables tool kept out of the distributed billie-query skill |
 | 2083a0f | (owner/Codex, not this session) merged the floating overlay, read-only financial mode, product guide |
-| (checkpoint 2, below) | CI fixes + desktop parity server side |
+| e076e64 | Checkpoint 2: CI fixes + desktop parity server side |
 
 ## Checkpoint 2 (2026-11-30)
 
@@ -34,6 +34,16 @@ Verification (disposable cluster via `bin/billie-local`, copy of HEAD plus this 
 
 - `test/integration/session_revocation_test.rb` "every client API route is covered" fails at HEAD for
   `GET /api/client/v1/finance/receivables` (receivables workstream); an uncommitted edit to that test exists in the tree.
+
+## Uncommitted leftovers (claude-efa64cb0-ask, verification pending)
+
+- `clients/universal/src/services/aiStatus.ts`: decodes optional `suggestions` (strings, max 8).
+- `clients/universal/src/services/aiConversation.ts`: `ChatAnswer.notices` (from `notice_texts`) and `disclaimer`.
+- `clients/universal/src/components/AskBilliePanel.tsx`: suggestion buttons fill the question box; notices and
+  disclaimer shown under each answer.
+- `clients/universal/test/askBillie.test.tsx`: new test for the above.
+- Verified: `npx tsc --noEmit` clean; `npx vitest run test/askBillie.test.tsx test/aiStatusContract.test.ts test/aiStatus.test.tsx test/privacy.test.ts test/aiDeviceAsk.test.tsx` → 5 files, 53 tests passed; `npx vite build` OK.
+  A full `npx vitest run` showed 1 failed / 1546 passed; which test failed is being checked (may be unrelated).
 
 ## Open
 
