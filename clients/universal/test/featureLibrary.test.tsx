@@ -170,7 +170,9 @@ it("keeps Settings open in both modes and restores the sidebar without changing 
   await screen.findByRole("tab", { name: "Features & Sidebar", selected: true }, { timeout: 5000 });
   const sectionIds = () => [...document.querySelectorAll("#settings-tabs [role=tab]")].map((item) => item.textContent);
   const initial = sectionIds();
-  expect(document.getElementById("settings-automation")).toBeTruthy();
+  // Settings holds settings, not shortcuts: the sidebar and the Feature Library already open these pages.
+  expect(document.getElementById("settings-automation")).toBeNull();
+  expect(document.getElementById("settings-module-settings")).toBeNull();
   await click(screen.getByRole("button", { name: "Manual Accounting" }));
   expect(sectionIds()).toEqual(initial);
   const preview = within(screen.getByRole("region", { name: "Live sidebar preview" }));
@@ -234,9 +236,6 @@ it("Settings has the seven registry tabs, one tab's sections at a time, with dat
   // Backup & restore opens the database manager at the backup panel.
   await click(within(database.querySelector<HTMLElement>('[data-capability="backup"]')!).getByRole("button", { name: "Open" }));
   expect(await screen.findByRole("heading", { name: "Data", level: 1 })).toBeTruthy();
-  // Feature settings are listed for usable modules even though they are not in the sidebar.
-  await click((await sidebar()).getByRole("button", { name: "Settings" }));
-  expect([...document.querySelectorAll<HTMLElement>("[data-settings-module]")].map((item) => item.dataset.settingsModule)).toEqual(["accounts", "categories", "budgets", "recurring"]);
 });
 
 it("Add & Sync lists four capabilities, marks bank connections as Coming soon and opens the existing tools", async () => {

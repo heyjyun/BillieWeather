@@ -13,10 +13,10 @@ import type { Page, TransactionIntent } from "../App";
 import { DEVELOPER_AI } from "../services/ai/contract";
 import { AboutSection } from "./AboutSection";
 import { AccountSection, AppearanceSection, RulesSection, SessionsSection } from "./accountSections";
-import { AiLanguageSection, AiPrivacySection, DataDeletionSection, InterfaceLanguageSection, ModuleSettingsGroup, OfficialAiSection, ReportLanguageSection } from "./centerSections";
+import { AiLanguageSection, AiPrivacySection, DataDeletionSection, InterfaceLanguageSection, OfficialAiSection, ReportLanguageSection } from "./centerSections";
 import { CurrencySection } from "./CurrencySection";
 import { DataSection, DatabaseSection, SyncSection } from "./dataSections";
-import { AutomationSection, DeveloperAiSettings, FeatureLibrarySection } from "./featureSections";
+import { DeveloperAiSettings, FeatureLibrarySection } from "./featureSections";
 import { SidebarCustomizationSection } from "./SidebarCustomization";
 
 export type Go = (page: Page, part?: string | null, filter?: undefined, intent?: TransactionIntent) => void;
@@ -41,8 +41,6 @@ export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
   feature_library: { render: (props) => <FeatureLibrarySection {...props} /> },
   official_ai: { render: () => <OfficialAiSection /> },
   sidebar: { render: (props) => <SidebarCustomizationSection {...props} /> },
-  automation: { needsShell: true, render: (props) => <AutomationSection {...props} /> },
-  module_settings: { needsShell: true, render: (props) => <ModuleSettingsGroup {...props} /> },
   rules: { render: (props) => <RulesSection {...props} /> },
   currency: { needsShell: true, render: () => <CurrencySection /> },
   appearance: { render: () => <AppearanceSection /> },

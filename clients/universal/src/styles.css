@@ -744,9 +744,6 @@ button.bw-subtab.is-active { color: var(--accent-soft-text); border-color: var(-
 .bw-settings-capabilities > li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bw-border, rgba(127, 127, 127, 0.2)); }
 .bw-settings-capabilities > li strong { margin-right: 8px; }
 .bw-settings-capabilities > li .bw-caption { margin: 4px 0 0; }
-.bw-settings-module-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-top: 12px; }
-.bw-settings-module { margin: 0; }
-.bw-settings-module h3 { margin: 0 0 4px; }
 .bw-inline-links { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0 0 12px; padding: 0; }
 .bw-module-disabled h1 { font-size: var(--bw-font-size-xl); margin: 0; }
 .bw-module-disabled p { max-width: 460px; }

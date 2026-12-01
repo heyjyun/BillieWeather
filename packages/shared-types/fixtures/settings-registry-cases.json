@@ -10,7 +10,7 @@
   "default_category": "features",
   "sections": {
     "web": {
-      "features": ["feature_library", "official_ai", "sidebar", "automation", "module_settings"],
+      "features": ["feature_library", "official_ai", "sidebar"],
       "transactions": ["rules", "currency"],
       "appearance": ["appearance"],
       "account": ["profile", "region", "community", "password", "sessions", "about"],
@@ -19,7 +19,7 @@
       "language": ["interface_language", "ai_language", "report_language"]
     },
     "app": {
-      "features": ["feature_library", "official_ai", "sidebar", "automation", "module_settings"],
+      "features": ["feature_library", "official_ai", "sidebar"],
       "transactions": ["rules", "currency"],
       "appearance": ["appearance"],
       "account": ["profile", "sessions", "about"],
@@ -33,6 +33,8 @@
   "legacy": {
     "settings-currency": { "category": "transactions" },
     "settings-ai-accounts": { "category": "features" },
+    "settings-automation": { "category": "features" },
+    "settings-module-settings": { "category": "features" },
     "settings-ai-privacy": { "category": "privacy" },
     "settings-appearance": { "category": "appearance" },
     "settings-language": { "category": "language" },
