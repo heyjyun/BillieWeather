@@ -17,7 +17,8 @@ import {createRequire} from "node:module";
 const SITE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(SITE, "dist");
 const LOCALES = ["es", "ja", "ko", "zh-CN", "zh-TW"];
-const PAGES = ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms",
+const publicOnly = process.argv.includes("--public-only");
+const PAGES = publicOnly ? ["", ...LOCALES.map(lang => "/" + lang)].flatMap(prefix => ["/", "/about", "/features", "/download", "/support"].map(path => prefix + path)) : ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms",
   ...LOCALES.flatMap(lang => [`/${lang}/`, `/${lang}/features`, `/${lang}/about`])];
 const ALLOWED_EXTERNAL = [/^https:\/\/api\.billieweather\.com\/users\/sign_(in|up)(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?$/, /^mailto:support@billieweather\.com$/, /^https:\/\/billieweather\.com\//,
   /^https:\/\/api\.billieweather\.com\/(?:features(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#(?:membership|support)|(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#explore-demo|download\?locale=(?:es|ja|ko|zh-CN|zh-TW))$/,
@@ -108,7 +109,7 @@ async function main() {
       }
     }
     // Clean URL behavior the Cloudflare config must reproduce.
-    for (const [path, status, location] of [["/privacy.html", 307, "/privacy"], ["/missing-page", 404], ["/_headers", 404], ["/robots.txt", 200], ["/sitemap.xml", 200], ["/favicon.ico", 200]]) {
+    for (const [path, status, location] of [["/features.html", 307, "/features"], ["/missing-page", 404], ["/_headers", 404], ["/robots.txt", 200], ["/sitemap.xml", 200], ["/favicon.ico", 200]]) {
       const r = await fetch(base + path, {redirect: "manual"});
       if (r.status !== status || (location && r.headers.get("location") !== location)) fail(`${path}: got ${r.status} ${r.headers.get("location") || ""}`);
     }
@@ -148,7 +149,7 @@ async function screenshots(base, dir) {
         const page = await context.newPage();
         const errors = [];
         page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
-        const pages = scheme === "light" ? ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms"] : ["/", "/features", "/about"];
+        const pages = scheme === "light" && !publicOnly ? ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms"] : ["/", "/features", "/about"];
         for (const path of pages) {
           await page.goto(base + path, {waitUntil: "load"});
           const name = `${label}-${scheme}-${path === "/" ? "home" : path.slice(1)}.png`;
