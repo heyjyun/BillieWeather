@@ -5,6 +5,12 @@ Every `[OWNER: ...]` placeholder in [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and
 owner decision or fact. Evidence for the surrounding text is in
 [DATA_PROCESSING_AUDIT.md](DATA_PROCESSING_AUDIT.md).
 
+## Consolidated review request
+
+Review both linked drafts together. Reply with the operator name and address, effective date, markets and eligibility, applicable legal and transfer terms, retention and contact commitments, fees and support-payment policy, and the risk-allocation choices below. Confirm the enabled services, providers and cleanup schedules for the intended release. The current drafts contain unresolved fields. Once those answers are incorporated, approve the exact final pair by revision before publication.
+
+For a release with managed AI, verify age eligibility, permitted regions, active billing and treatment of submitted content. Google restricts use in applications likely to be accessed by minors and requires paid services for API clients offered in the EEA, Switzerland and UK. [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms)
+
 ## A. Legal identity and law (both documents)
 
 1. **Legal entity name** that operates BillieWeather (company or individual).
@@ -20,7 +26,7 @@ owner decision or fact. Evidence for the surrounding text is in
 
 ## B. Facts to confirm before publishing (Privacy Policy)
 
-11. **Hosting on the effective date**: Render (Oregon) today, or Google Cloud Run (us-east5) with the Cloudflare proxy. Update policy section 4.2 and the provider table.
+11. **Hosting on the effective date**: Confirm the effective dynamic origin and continuing Render processing, if any, alongside Cloudflare public delivery. Update policy section 4.2 and the provider table.
 12. **Gemini API tier and data use**: are the Production BAIE keys on a paid Gemini API tier, and does Google's applicable term allow it to use API content to improve its products? Replace the placeholder in policy section 2.3. If content could be used for training, consider moving to a paid tier or Vertex AI before launch.
 13. **Two-factor authentication in Production**: the encryption keys it needs (`AI_CREDENTIALS_*`) are not in the Render env list. Confirm it works, or remove the 2FA bullet from policy section 10.
 14. **Postmark and Google Sign-In on the live host**: the Render env audit lists neither `POSTMARK_API_TOKEN` nor `GOOGLE_CLIENT_ID`. Confirm both work in Production before publishing the sections that describe them.
@@ -35,7 +41,7 @@ owner decision or fact. Evidence for the surrounding text is in
 20. **Server log retention** (Render today, Cloud Logging later). No period is configured or documented.
 21. **Support email retention.**
 22. **AI usage records**: currently kept until account deletion and *not* removed by "Delete my financial data". Decide whether to keep that, add a time limit, or delete them with financial data.
-23. **Backups**: confirm the stated 7-day Neon point-in-time window and 30-day daily dumps are what you want to promise.
+23. **Verification and demo cleanup**: confirm the deployed schedule for expired registration, verification and demo records. Demo accounts become eligible after 24 hours. **Backups**: confirm the stated 7-day Neon point-in-time window and 30-day daily dumps are what you want to promise.
 24. **Sign-in IP addresses** (`current_sign_in_ip`, `last_sign_in_ip`): kept for the life of the account today. Decide whether that is acceptable.
 
 ## D. Operational issues that conflict with the drafts (fix before publishing)
@@ -55,4 +61,4 @@ owner decision or fact. Evidence for the surrounding text is in
 34. **Open-source licensing**: is any part of BillieWeather published under an open-source license (the repository contains an `MIT-LICENSE` file inherited from the template)? State it in Terms section 9 if so.
 35. **Responsible disclosure**: is support@billieweather.com the right address for security reports, or should the Terms point to `SECURITY.md` or a separate address?
 36. **Team sharing**: confirm that team invitations are a supported public feature; if not, remove the shared-team sentence from Terms section 4.
-37. **Where the documents live**: confirm the published URLs so the policy's link from the Terms (`PRIVACY_POLICY.md`) can be rewritten by the site renderer, and so the sign-up page can link to both.
+37. **Published addresses**: the application and site use `/privacy` and `/terms`. Verify those endpoints serve the approved pair at cutover.

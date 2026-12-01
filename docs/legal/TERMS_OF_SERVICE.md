@@ -4,19 +4,23 @@ _Draft for owner review — not yet published. Last updated: [OWNER: effective d
 
 These Terms of Service ("Terms") are an agreement between you and [OWNER: legal entity name], [OWNER: registered address] ("we", "us", "our"), the operator of BillieWeather. They cover your use of the BillieWeather website, the BillieWeather apps for desktop and mobile, and related services (together, the "Service").
 
-By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](PRIVACY_POLICY.md). If you do not agree, please do not use the Service.
+By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](/privacy). If you do not agree, please do not use the Service.
 
 You can browse the public information pages without an account. Account creation, Google sign-in and financial tools are available only when offered on the live service. The provisions about those features apply when you use them.
 
+Explore Demo opens a temporary workspace with invented financial records. Use invented information when trying the demo. Demo changes may be erased during cleanup.
+
 ## 1. What BillieWeather is
 
-BillieWeather is a personal finance tool. It helps you record, import, organize, categorize and review your own financial information, scan receipts, set budgets, see reports and forecasts, and, if you choose, use AI features that summarize and answer questions about your finances.
+BillieWeather is a financial workspace for small businesses, freelancers, independent professionals and individuals. It helps you record, import, organize, categorize and review your own financial information, scan receipts, set budgets, see reports and forecasts, and, if you choose, use AI features that summarize and answer questions about your finances.
 
 BillieWeather does not connect to your bank, does not move money, does not hold funds, and does not process payments.
 
 ## 2. Not financial, tax or legal advice
 
 BillieWeather gives you information and tools, not professional advice. Insights, forecasts, categorizations, tax-preparation notes and AI answers are produced automatically and **may be incomplete or wrong**. Forecasts are estimates based on past data, not predictions you should rely on.
+
+Where Receivables Risk is available, you can record invoices, payments, collection holds and write-offs. The tool estimates collections from your records using an uncalibrated scoring method. It cannot establish a customer’s creditworthiness or guarantee payment. You decide whether to record a hold or write-off.
 
 You are responsible for checking your figures against your original statements and records, and for your own financial, tax and legal decisions. Consult a qualified professional where appropriate.
 
@@ -61,11 +65,11 @@ You agree not to:
 
 [OWNER: confirm the fees, if any, for the features offered on the effective date. Include billing, cancellation and refund terms before offering a paid plan.]
 
-You may choose to support BillieWeather voluntarily through third-party payment services shown in the app. Such support is a gift: it does not buy any product, feature, service level or right, and it is not refundable through BillieWeather. [OWNER: confirm the legal and tax treatment of voluntary support before enabling it.] Any honorary badge is granted at our discretion and can be removed.
+Where voluntary support is enabled, you can contribute through the payment service you choose. Core features remain available without a contribution. Direct payment questions to the payment service or contact support@billieweather.com. [OWNER: confirm the terms of contributions, including applicable refund rights, before enabling support payments.]
 
 ## 9. Our intellectual property
 
-The Service, including its software, design, text and logos, belongs to us or our licensors and is protected by law. We give you a personal, non-exclusive, non-transferable, revocable permission to use the Service for your own personal finance purposes under these Terms. [OWNER: if any part of BillieWeather is published under an open-source license, say which parts and note that the license governs that code.]
+The Service, including its software, design, text and logos, belongs to us or our licensors and is protected by law. We give you a personal, non-exclusive, non-transferable, revocable permission to use the Service to manage your finances or those of a business you are authorized to represent under these Terms. [OWNER: if any part of BillieWeather is published under an open-source license, say which parts and note that the license governs that code.]
 
 If you send us feedback or suggestions, we may use them without any obligation to you.
 

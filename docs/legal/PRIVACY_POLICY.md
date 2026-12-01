@@ -31,6 +31,10 @@ When you create an account we collect:
 
 When you sign up or change your password, we check whether the password has appeared in a known data breach using the "Have I Been Pwned" service. Only the first five characters of a one-way hash of your password are sent. Your password itself and your email address are never sent.
 
+For verified website registrations, the identity service records the version of the Privacy Policy and Terms you accepted and the time you submitted the registration. It uses temporary verification records to confirm control of your email address.
+
+If you choose **Explore Demo**, we create a temporary account for your browser, prefilled with invented accounts and transactions. Demo edits are stored in that account. Use invented information. Demo accounts become eligible for cleanup after 24 hours.
+
 ### 1.2 Sign in with Google
 
 If you choose "Sign in with Google", Google asks you to share basic profile information with us. The website requests the Google scopes `openid`, `email` and `profile`. The apps request only `openid` and `email`. Google One Tap on the website returns a signed Google ID token.
@@ -44,12 +48,13 @@ We do **not** store your Google name or profile picture, even though the `profil
 
 ### 1.3 Financial information you provide
 
-BillieWeather is a personal finance tool, so it handles the financial information you choose to add:
+BillieWeather handles the personal or business financial information you choose to add:
 
 - **Transactions**: dates, amounts, descriptions, merchants, categories, tags, projects, notes and your corrections.
 - **Bank statements** you import (CSV, Excel or PDF). We read the statement, extract the transaction rows, and save those rows. **We do not keep the uploaded statement file itself.**
 - **Bank accounts** detected in your statements, including names you give them and, where shown on a statement, the last digits of the account number.
 - **Balances, cash on hand, budgets, recurring payments, currency positions**, and your tax context (tax country and taxpayer type) if you provide it.
+- **Receivables**, where available: customer names and notes, invoice numbers, currencies, amounts, due dates, payments, linked transactions, and reasons you record for collection holds or write-offs. We use these records to show aging, collection estimates and cash-flow scenarios. The workspace records changes to invoices and payments in its audit history.
 - **Category rules and learning** (see section 3).
 - **Insights** generated for you, and tax-preparation notes.
 
@@ -165,7 +170,7 @@ If you are signed in, the app may also **download** a copy of the financial data
 Your account information and any data you add on the website, or upload from an app, is stored in our cloud database:
 
 - **Database**: Neon (managed PostgreSQL), hosted in the United States (AWS us-east-2, Ohio).
-- **Application servers**: currently Render, in the United States (Oregon). We are preparing to move to Google Cloud Run in the United States (us-east5, Ohio), with Cloudflare in front of it. [OWNER: update this paragraph to the hosting actually in use on the effective date.]
+- **Website delivery**: Cloudflare serves public pages. The release configuration places the dynamic application on Google Cloud Run in the United States (us-east5, Ohio). [OWNER: confirm the live application host and any continuing Render processing at the effective date.]
 - **Receipt files** are stored inside the database, not on a public file server, and are shown only to you after you sign in.
 - **Secrets** such as API keys and encryption keys are kept in Google Secret Manager (for Google Cloud) or the hosting provider's protected settings, not in our code.
 
@@ -178,9 +183,9 @@ We share information only with the service providers we need to run BillieWeathe
 | Provider | What it does for us | Information involved |
 | --- | --- | --- |
 | **Neon** | Cloud database | All cloud-stored account and financial data |
-| **Render** | Application hosting (current) | All data passing through the website and app servers, server logs |
-| **Google Cloud** (Cloud Run, Secret Manager, Cloud Storage) | Application hosting and secret storage (being prepared) | Data passing through the servers, uploaded files, server logs |
-| **Cloudflare** | Domain name service; forwarding of email sent to our addresses; [OWNER: once active] network proxy in front of our servers | Your IP address and requests (when the proxy is active); emails you send us |
+| **Render** | Legacy application hosting, while in use | All data passing through the website and app servers, server logs |
+| **Google Cloud** (Cloud Run, Secret Manager, Cloud Storage) | Application hosting and secret storage, when enabled | Data passing through the servers, uploaded files, server logs |
+| **Cloudflare** | Public website delivery, domain name service, network proxy and email forwarding | Your IP address and requests (when the proxy is active); emails you send us |
 | **Google** (Sign in with Google) | Signing you in, if you choose to | Google account ID and verified email |
 | **Google** (Gemini API) | Optional AI features | Only the data described in section 2 |
 | **Postmark** | Sending account emails (verification codes, password resets, security notices, welcome email) | Your email address, nickname and the email content. Open and link tracking are turned off. |
