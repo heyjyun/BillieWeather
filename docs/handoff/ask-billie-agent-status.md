@@ -46,6 +46,12 @@ Verification (disposable cluster via `bin/billie-local`, copy of HEAD plus this 
   2 skipped; 1547 tests passed, 16 skipped, 0 failed (includes `test/privacy.test.ts` and the new test in
   `test/askBillie.test.tsx`). One earlier full run showed 1 failure that did not repeat (not identified; likely flaky).
 
+- `test/integration/user_usage_region_test.rb` "account profile editing uses the same required region list" errors with
+  "The asset 'application.js' was not found" on a `git archive` export of 9dc7a28 (before this work) as well:
+  `bin/billie-local test test/integration/user_usage_region_test.rb` → 11 tests, 0 failures, 1 error. It renders the Bullet
+  Train account layout, and `bin/billie-local test` sets SKIP_JS_BUILD=1, so the JS bundle is missing. Not caused by
+  Ask Billie; left unchanged.
+
 ## Open
 
-- user_usage_region_test "asset application.js not found": check against 9dc7a28 pending.
+- None from the follow-up list. A floating launcher in the universal client was optional and was not built.
