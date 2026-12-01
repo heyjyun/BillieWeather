@@ -36,7 +36,10 @@ export function escapeHtml(text) {
 }
 
 function safeHref(url) {
-  const trimmed = url.trim();
+  let trimmed = url.trim();
+  // The legal Markdown links to its sibling documents by file name; map them to the published pages.
+  const SIBLINGS = { "PRIVACY_POLICY.md": "/privacy", "TERMS_OF_SERVICE.md": "/terms" };
+  trimmed = trimmed.replace(/^(?:\.\/)?(PRIVACY_POLICY|TERMS_OF_SERVICE)\.md(?=$|#)/, (m) => SIBLINGS[m.replace(/^\.\//, "")]);
   // Allow http(s), mailto and scheme-less (relative) links; drop javascript:, data: and the rest.
   if (/^(https?:|mailto:)/i.test(trimmed)) return trimmed;
   if (!/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !trimmed.startsWith("//")) return trimmed;

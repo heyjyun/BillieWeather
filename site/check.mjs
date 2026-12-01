@@ -17,7 +17,9 @@ import {createRequire} from "node:module";
 const SITE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(SITE, "dist");
 const PAGES = ["/", "/download", "/support", "/privacy", "/terms"];
-const ALLOWED_EXTERNAL = [/^https:\/\/api\.billieweather\.com\/users\/sign_(in|up)$/, /^mailto:support@billieweather\.com$/, /^https:\/\/billieweather\.com\//];
+const ALLOWED_EXTERNAL = [/^https:\/\/api\.billieweather\.com\/users\/sign_(in|up)$/, /^mailto:support@billieweather\.com$/, /^https:\/\/billieweather\.com\//,
+  // Cited by the Privacy Policy as the Google Sign-In provider's own policy.
+  /^https:\/\/policies\.google\.com\/privacy$/];
 const TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml"};
 
 function resolveAsset(pathname) {
