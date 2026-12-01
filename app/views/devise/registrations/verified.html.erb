@@ -22,7 +22,7 @@
         <button class="bw-button bw-button-dark" type="submit"><%= t("billie.auth.create_account") %></button>
       </fieldset>
     <% end %>
-    <form method="post" action="<%= user_registration_path %>" data-confirm hidden data-turbo="false">
+    <form method="post" action="<%= user_registration_path %>" data-verify-code-form hidden data-turbo="false">
       <label for="verification-code"><%= t("billie.web_registration.code") %></label>
       <input id="verification-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
       <button class="bw-button bw-button-dark" type="submit"><%= t("billie.web_registration.verify") %></button>

@@ -37,7 +37,7 @@ class WebSignUpVerificationTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "#verified-registration[data-policy-version=?]", "a" * 64
         assert_select "input[name='accepted_policy_version'][required]"
-        assert_select "form[data-confirm] input[autocomplete='one-time-code']"
+        assert_select "form[data-verify-code-form] input[autocomplete='one-time-code']"
         assert_no_difference "User.count" do
           post user_registration_path, params: {user: {email: "pending@example.com", password: PASSWORD}}
         end
