@@ -42,6 +42,46 @@ python3 ops/cloud-run/baie_key_fingerprints.py development /private/operator/pat
 
 The tool prompts without echo and contacts no provider. Publish the output as the registry secret's next version through your authorized deployment process. On rotation, pass `--previous /private/operator/path/current-registry.json` and include all enabled tiers. Unchanged bindings retain their generation. Use `--renew S2`, for example, when restoring the identical S2 key and deliberately invalidating older receipts. Publish both the affected slot's new secret version and the new registry version. During the transition a mismatch disables only that slot. The Mac Dev encrypted vault performs the uniqueness check internally.
 
+## Credential inventory and verification
+
+Six independent keys exist, one per layer and environment. S0 needs none.
+
+| Layer | Production secret | Development secret | Local Mac Development |
+| --- | --- | --- | --- |
+| S1 TypeSafe Jev | `billie-prod-baie-s1-jev-api-key` | `billie-dev-baie-s1-jev-api-key` | encrypted vault (S1 section) |
+| S2 Gemini Flash-Lite | `billie-prod-baie-s2-gemini-api-key` | `billie-dev-baie-s2-gemini-api-key` | encrypted vault (S2 section) |
+| S3 Gemini Flash/Pro | `billie-prod-baie-s3-gemini-api-key` | `billie-dev-baie-s3-gemini-api-key` | encrypted vault (S3 section) |
+
+Each environment also has a key registry: `billie-prod-baie-key-registry` and `billie-dev-baie-key-registry`.
+Only that environment's Rails runtime account can read its secrets: `billie-prod-rails` or `billie-dev-rails`. The Mac
+Development vault and the `billie-dev-*` secrets both hold the Development keys. A Production key never goes into
+either of them. S1 has no fallback: if S1 is missing, categorization stays on S0, and Gemini never takes its place.
+
+Owner-run checks. Each reads keys into memory only and prints no secret values:
+
+- `ops/cloud-run/verify_jev.py --secret billie-prod-baie-s1-jev-api-key --version N [--registry ...:N] [--decide]`.
+  By default it calls only `GET https://api.typesafe.ai/v1/models`, which runs no inference. `--decide` sends one
+  synthetic choice question in the exact shape the adapter uses. That call is billable, but only for a few hundred
+  input tokens.
+- `ops/cloud-run/verify_gemini.py` does the same for S2 and S3 (`--generate` is the billable step).
+- `ops/cloud-run/baie_distinct.py` compares all six keys by SHA-256 in memory and fails if any two match. The
+  registry fingerprints are salted per environment, so the registry alone cannot detect a key reused across
+  environments.
+
+**Prices are required before a tier can serve requests.** A tier can only be enabled with a positive monthly cost
+ceiling. When a reservation's cost can't be priced, the request is refused (`blocked_by_policy`) and S0 continues.
+In each environment's database, add a row under **Support admin → BillieWeather AI → Model prices** for each exact
+model ID that is deployed:
+
+- Gemini S2/S3 rows take input and output micro-USD per million tokens.
+- The TypeSafe row takes **micro-USD per decision**. The backend fallback `BILLIE_AI_S1_DECISION_PRICE_MICROS` works
+  only for local Development, because the Cloud Run renderer does not set it.
+
+TypeSafe bills input tokens only: Jev 1.14 is listed at USD 0.042 per million tokens, and output is free. Each
+decision repeats the full category list as its criteria, so set the per-decision price as a ceiling. For example,
+100 micro-USD covers roughly 2,400 input tokens per decision. The ledger records the actual input tokens TypeSafe
+reports for later comparison. Every limit in `--baie-layer` must be positive; `0` is refused.
+
 ## Measurement and learning
 
 Layer statistics cover the signed-in account and environment over the last 90 calendar days. The managed credential's admission ceilings apply across users. Reservations are serialized per tier before transmission. The ledger stores the requested and reported model, environment, tier and symbolic credential reference. Reports separate simulated events, reported tokens and billing units, estimated reservations, and actual charges when a provider supplies them. A missing charge remains unknown. Partial reports include their coverage. Latency percentiles measure transport attempts. A Jev choice's confidence is a model signal. Classification accuracy requires an independent ledger review linked to a recorded decision.

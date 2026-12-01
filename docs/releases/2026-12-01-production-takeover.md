@@ -92,11 +92,21 @@ re-check after new migrations (no Production migration was applied).
    was rewritten in the reversible `change` form. The applied effect is the same: the table, the partial index
    and the conditional grant. It had not been applied to any persistent database. Up, down and up again were
    verified on a disposable PostgreSQL 18, and the schema is unchanged.
-2. **Credentials** (Secret Manager; read with `read -rs`, never echoed):
-   `billie-prod-postmark-token`, `billie-prod-mail-from` (a confirmed Postmark sender),
-   `billie-prod-baie-s3-gemini-api-key`, `billie-prod-baie-s2-gemini-api-key` (a different key), then
-   `baie_key_fingerprints.py` → `billie-prod-baie-key-registry`. Decide the S2 flash-lite model ID and the
-   per-tier limits. Optional: `billie-prod-baie-s1-jev-api-key`.
+2. **Credentials.** Add them in Secret Manager with a hidden prompt; never echo them. Six BAIE keys exist, one per
+   layer and environment. Status on 2026-11-30:
+   - Production S2 and S3 Gemini keys: present. **LIVE VERIFIED** with the free checks only (model lookup and
+     `countTokens`): S3 on `gemini-3.8-flash`, S2 on `gemini-3.1-flash-lite`. No generation was sent. They are
+     confirmed distinct by `baie_distinct.py`.
+   - `billie-prod-baie-s1-jev-api-key` and `billie-dev-baie-s1-jev-api-key`: empty. Waiting for the TypeSafe keys.
+     Verify each with `verify_jev.py` (a free `/v1/models` call; `--decide` is one billable synthetic decision).
+   - `billie-dev-baie-s2/s3-gemini-api-key`: empty. Local Mac Development keeps its keys in the encrypted vault.
+   - `billie-prod-postmark-token` and `billie-prod-mail-from`: empty.
+   - After the keys are added: `baie_key_fingerprints.py production … S1 S2 S3` → `billie-prod-baie-key-registry`
+     (and the same for Development), then `baie_distinct.py`.
+   - Choose the S2 model and the per-tier limits. Every limit must be positive.
+   - **Before any tier serves requests**, enter Production model prices in Support admin → Model prices. Gemini
+     S2/S3 prices are per million tokens. The TypeSafe `jev-latest` price is per decision. Without a price, a tier
+     with a cost ceiling refuses every request (`blocked_by_policy`) and only S0 runs.
 3. **Push** `main` (`ops/git-sync.sh push main`). Preflight requires the commit on `origin/main`.
 4. **Production migration approval** for 6 Rails migrations (`20261130170000` … `20261201000100`) and
    Identity `0003`, `0004`: `ops/release.sh preflight|backup|rehearse|migrate <commit>` with a new
