@@ -13,7 +13,7 @@ module ManagedAiHelpers
       values["BILLIE_TEST_#{ref}"] = model.present? ? "synthetic-credential-#{tier}" : nil
       values["BILLIE_TEST_#{ref}_FILE"] = nil
       settings = {"MODEL" => model, "ENABLED" => model.present? ? "1" : "0", "FAMILY" => families.first, "PROJECT" => nil,
-        "REQUESTS_PER_MINUTE" => "60", "MONTHLY_REQUESTS" => "1000", "MONTHLY_TOKENS" => "10000000", "MONTHLY_COST_MICROS" => "1000000"}
+                  "REQUESTS_PER_MINUTE" => "60", "MONTHLY_REQUESTS" => "1000", "MONTHLY_TOKENS" => "10000000", "MONTHLY_COST_MICROS" => "1000000"}
       settings.each { |name, value| values[prefix + name] = value }
       next unless model.present?
       Ai::ModelPrice.find_or_create_by!(provider: provider, model: model) do |price|

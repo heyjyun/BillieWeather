@@ -15,7 +15,7 @@ class FinanceReviewedIngestionTest < ActionDispatch::IntegrationTest
     book = Axlsx::Package.new
     book.workbook.add_worksheet(name: "Checking") do |sheet|
       sheet.add_row ["Date", "Description", "Amount", "Currency", "Institution", "Account mask", "Account type", "Closing balance"]
-      sheet.add_row ["2026-10-29", "Synthetic grocer", "-25.00","USD","Chase","4321","Checking","1500.00"]
+      sheet.add_row ["2026-10-29", "Synthetic grocer", "-25.00", "USD", "Chase", "4321", "Checking", "1500.00"]
     end
     book.serialize(@file.path)
     post preview_finance_statements_path(format: :json), params: {files: [upload]}

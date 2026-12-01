@@ -44,7 +44,7 @@ module Ai
     def resolve(host)
       begin
         IPAddr.new(host)
-        return [host]
+        [host]
       rescue IPAddr::InvalidAddressError
         Resolv.getaddresses(host).uniq
       end

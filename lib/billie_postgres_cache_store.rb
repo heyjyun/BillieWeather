@@ -222,7 +222,7 @@ class BilliePostgresCacheStore < ActiveSupport::Cache::Store
   end
 
   def unescape(value)
-    value.is_a?(String) && value.start_with?("\\x") ? model.connection_pool.with_connection { |c| c.unescape_bytea(value) } : value
+    (value.is_a?(String) && value.start_with?("\\x")) ? model.connection_pool.with_connection { |c| c.unescape_bytea(value) } : value
   end
 
   def escape_like(value) = value.gsub(/[\\%_]/) { |c| "\\#{c}" }

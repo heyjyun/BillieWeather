@@ -3,7 +3,8 @@ module Finance
   # IDs are stable. Labels and aliases come from separate, existing finance-core sources.
   module ReviewedKnowledge
     CATALOG = {1 => ["wholefds", "whole foods", "food"], 2 => ["sbux", "starbucks", "food"],
-      3 => ["wm supercenter", "walmart", "shopping"]}.freeze
+               3 => ["wm supercenter", "walmart", "shopping"]}.freeze
+
     module_function
 
     def catalog_digest

@@ -48,10 +48,10 @@ module Finance
       {
         currency: currency, missing_valuations: values.missing_ids.size,
         current_balance: (if profile && profile.currency != currency
-          Fx::History.new.convert(on: Date.current, amount: profile.current_balance, from: profile.currency, to: currency)[:converted_amount]&.to_d
-        else
-          profile&.current_balance || BigDecimal(0)
-        end),
+                            Fx::History.new.convert(on: Date.current, amount: profile.current_balance, from: profile.currency, to: currency)[:converted_amount]&.to_d
+                          else
+                            profile&.current_balance || BigDecimal(0)
+                          end),
         income: income,
         expenses: expenses,
         net: income - expenses,

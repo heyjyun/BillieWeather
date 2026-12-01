@@ -80,7 +80,7 @@ after_booted do
             deadline = store.health("latest")&.fetch("retry_after", nil)
             delay = (Time.iso8601(deadline) - Time.now).clamp(60, 3600) if deadline
           end
-        rescue StandardError => error
+        rescue => error
           Rails.logger.warn("FX synchronization failed (#{error.class})")
         end
         sleep delay

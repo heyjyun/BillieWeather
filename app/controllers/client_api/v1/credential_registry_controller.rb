@@ -5,7 +5,7 @@ module ClientApi
     class CredentialRegistryController < BaseController
       before_action :authenticate_client!
       before_action do
-        head :not_found unless Rails.env.development? && current_user.developer? && (request.ssl? || request.local?)
+        head :not_found if !Rails.env.development? || !current_user.developer? || !(request.ssl? || request.local?)
       end
       rate_limit to: 30, within: 1.minute, by: -> { current_user.id }
       rescue_from Ai::Error, ActiveRecord::RecordInvalid, ArgumentError do

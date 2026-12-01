@@ -14,8 +14,16 @@ module Finance
           begin
             _, status = Timeout.timeout(8) { Process.wait2(pid) }
           rescue Timeout::Error
-            Process.kill("KILL", pid) rescue nil
-            Process.wait(pid) rescue nil
+            begin
+              Process.kill("KILL", pid)
+            rescue
+              nil
+            end
+            begin
+              Process.wait(pid)
+            rescue
+              nil
+            end
             raise StatementImporter::ImportError, I18n.t("billie.backend.csv_unreadable")
           end
           raise StatementImporter::ImportError, I18n.t("billie.backend.csv_unreadable") unless status.success? && output.size <= StatementImporter::MAX_BYTES

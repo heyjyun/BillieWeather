@@ -13,7 +13,7 @@ class BillieOriginGuardTest < Minitest::Test
   def guard(env = {}) = BillieOriginGuard.new(APP, env: {"BILLIE_ORIGIN_AUTH_SECRET" => SECRET}.merge(env))
 
   def call(app, path = "/dashboard", method: "GET", headers: {})
-    env = Rack::MockRequest.env_for("https://billie-prod-rails-1.us-east5.run.app#{path}", method: method, "REMOTE_ADDR" => "169.254.1.1")
+    env = Rack::MockRequest.env_for("https://billie-prod-rails-1.us-east5.run.app#{path}", :method => method, "REMOTE_ADDR" => "169.254.1.1")
     headers.each { |name, value| env["HTTP_#{name.upcase.tr("-", "_")}"] = value }
     status, _headers, body = app.call(env)
     [status, body.join]

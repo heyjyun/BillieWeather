@@ -108,7 +108,10 @@ module Finance
     # type keeps a subtype that still fits it, so a refined classification is never silently dropped.
     def account_type=(value)
       value = value.to_s
-      return self.display_type = value if SUBTYPES.key?(value)
+      if SUBTYPES.key?(value)
+        self.display_type = value
+        return
+      end
       super
       self.account_subtype = nil if account_subtype && SUBTYPES[account_subtype] != value
     end
@@ -134,7 +137,7 @@ module Finance
       sums = Transaction.live.joins(:bank_account).where(user_id: user.id).where("NOT finance_bank_accounts.balance_snapshot OR booked_on > finance_bank_accounts.opening_balance_on")
       sums = sums.where("booked_on <= ?", as_of) if as_of
       totals = sums.group(:bank_account_id).sum(:amount)
-      where(user_id: user.id).to_h { |account| [account.id, (account.opening_balance + (totals[account.id] || 0) unless account.balance_pending? || (account.balance_snapshot? && as_of && account.opening_balance_on > as_of))] }
+      where(user_id: user.id).to_h { |account| [account.id, ((account.balance_pending? || (account.balance_snapshot? && as_of && account.opening_balance_on > as_of)) ? nil : account.opening_balance + (totals[account.id] || 0))] }
     end
 
     # Assets, liabilities (positive amount owed) and net worth over accounts included in net worth.

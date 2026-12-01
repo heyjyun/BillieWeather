@@ -4,6 +4,7 @@ module Finance
     LEASE = 5.minutes
     LIMIT = 32
     UUID = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/
+
     module_function
 
     def scope_for(user, kind)
@@ -39,7 +40,7 @@ module Finance
         Arel.sql("CASE state WHEN 'validated' THEN 0 WHEN 'shadow' THEN 1 ELSE 2 END, version DESC")
       ).limit(LIMIT).map do |r|
         {version: r.version, state: r.state, evidence_count: r.evidence.size, origin: r.source,
-          rule_kind: r.category_id ? "merchant classification" : "monthly observation"}
+         rule_kind: r.category_id ? "merchant classification" : "monthly observation"}
       end
     end
 
@@ -67,8 +68,9 @@ module Finance
         end
         raise Conflict if scope.active_learning_run_id || scope.evidence_cursor <= scope.last_processed_evidence_cursor
         if source == "cloud"
-          raise Conflict unless scope.cloud_fallback_enabled && scope.next_cloud_learning_due_at <= time &&
+          eligible = scope.cloud_fallback_enabled && scope.next_cloud_learning_due_at <= time &&
             (!scope.retry_at || scope.retry_at <= time) && (!user || user.active_for_authentication?)
+          raise Conflict unless eligible
         end
         run = scope.runs.create!(id: SecureRandom.uuid, source: source, actor_id: actor&.id, request_id: request_id,
           started_at: time, heartbeat_at: time, status: "running", from_cursor: scope.last_processed_evidence_cursor,
@@ -126,11 +128,12 @@ module Finance
     end
 
     def validate_proposal!(proposal, run)
-      raise ArgumentError unless proposal.is_a?(Hash) && (proposal.keys - %w[action versions pattern]).empty? &&
+      valid = proposal.is_a?(Hash) && (proposal.keys - %w[action versions pattern]).empty? &&
         proposal["action"] == "validate_candidates" && proposal["versions"].is_a?(Array) &&
         proposal["versions"].all? { |n| n.is_a?(Integer) && n.positive? } &&
         proposal["versions"].sort == run.candidates.pluck("version").sort &&
         (!proposal.key?("pattern") || InsightPatterns::KEYS.include?(proposal["pattern"]))
+      raise ArgumentError unless valid
     end
 
     def complete(scope, id, source:, actor:, proposal:, accounting: nil)
@@ -161,8 +164,8 @@ module Finance
         time = now
         active!(scope, run)
         unless partial
-          scope.update!(last_successful_learning_at: time, "last_successful_#{source}_learning_at" => time,
-            last_processed_evidence_cursor: run.to_cursor, next_cloud_learning_due_at: time + scope.learning_interval_seconds)
+          scope.update!(:last_successful_learning_at => time, "last_successful_#{source}_learning_at" => time,
+            :last_processed_evidence_cursor => run.to_cursor, :next_cloud_learning_due_at => time + scope.learning_interval_seconds)
         end
         run.update!(status: partial ? "partial" : "succeeded", completed_at: time,
           proposal_digest: digest, statistics: statistics(scope, run), knowledge_version: scope.knowledge_version, published_rules: scope.published_rules)
@@ -219,8 +222,10 @@ module Finance
       nomination = nil
       if !scope.global? && scope.learning_queue.authorization.present?
         user = scope.learning_queue.user
-        valid_lease = -> { LearningScope.exists?(id: scope.id, active_learning_run_id: run.id, cloud_fallback_enabled: true,
-          learning_lease_expires_at: now..) }
+        valid_lease = -> {
+          LearningScope.exists?(id: scope.id, active_learning_run_id: run.id, cloud_fallback_enabled: true,
+            learning_lease_expires_at: now..)
+        }
         LearningRun::Context.set(run: run) { nomination = CloudLearning.nominate(user, now, valid_lease) }
       end
       complete(scope, run.id, source: "cloud", actor: nil, proposal: proposal_for(run)) { nomination&.call }
@@ -228,7 +233,7 @@ module Finance
     rescue Conflict, ActiveRecord::RecordNotFound
       fail_run(scope, run) if run
       false
-    rescue StandardError => error
+    rescue => error
       fail_run(scope, run) if run
       Rails.logger.warn("BAIE fallback failed (#{error.class.name})")
       false
@@ -267,15 +272,16 @@ module Finance
         scope.slice(:last_successful_local_learning_at, :last_successful_cloud_learning_at, :last_successful_learning_at,
           :next_cloud_learning_due_at, :learning_interval_seconds, :active_learning_run_id, :active_learning_source,
           :learning_lease_expires_at, :last_processed_evidence_cursor, :cloud_fallback_enabled).merge(
-          scope: scope.global? ? "global" : "tenant", mode: scope.active_learning_source || "collecting",
-          knowledge_version: user ? user.finance_knowledge_version : scope.knowledge_version,
-          pending_evidence: scope.evidence_cursor - scope.last_processed_evidence_cursor, evidence: events.group(:kind).sum(:quantity),
-          candidates: active ? active.candidates : available(scope, user),
-          history: scope.runs.order(started_at: :desc).limit(50).map { |r|
-            r.slice(:id, :source, :status, :started_at, :completed_at, :knowledge_version, :cost_micros)
-              .merge(restored_through: r.statistics["restored_through"])
-          },
-          metrics: {"s0_coverage_delta" => nil, "external_inference_reduction" => nil}.merge(metrics))
+            scope: scope.global? ? "global" : "tenant", mode: scope.active_learning_source || "collecting",
+            knowledge_version: user ? user.finance_knowledge_version : scope.knowledge_version,
+            pending_evidence: scope.evidence_cursor - scope.last_processed_evidence_cursor, evidence: events.group(:kind).sum(:quantity),
+            candidates: active ? active.candidates : available(scope, user),
+            history: scope.runs.order(started_at: :desc).limit(50).map { |r|
+              r.slice(:id, :source, :status, :started_at, :completed_at, :knowledge_version, :cost_micros)
+                .merge(restored_through: r.statistics["restored_through"])
+            },
+            metrics: {"s0_coverage_delta" => nil, "external_inference_reduction" => nil}.merge(metrics)
+          )
       end
     end
 
@@ -284,7 +290,7 @@ module Finance
       attempted = signals.fetch("s0_classified", 0) + signals.fetch("s0_abstained", 0)
       return {} unless attempted.positive?
       {s0_coverage: signals.fetch("s0_classified", 0).fdiv(attempted),
-        external_rate: signals.fetch("external_classification", 0).fdiv(attempted)}
+       external_rate: signals.fetch("external_classification", 0).fdiv(attempted)}
     end
   end
 end

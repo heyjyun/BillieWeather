@@ -15,7 +15,7 @@ module Ai
       return unless unit == "decisions" && quantity.is_a?(Integer) && quantity >= 0
       price = find_by(provider: provider, model: model, active: true, billing_unit: unit)&.micros_per_unit
       price ||= Integer(ENV.fetch("BILLIE_AI_S1_DECISION_PRICE_MICROS", ""), exception: false) if provider == "typesafe"
-      price * quantity if price && price.between?(0, 2_147_483_647)
+      price * quantity if price&.between?(0, 2_147_483_647)
     end
 
     def self.cost_micros(provider:, model:, input_tokens:, output_tokens:)

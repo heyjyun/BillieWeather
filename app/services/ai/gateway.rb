@@ -41,7 +41,10 @@ module Ai
         emitted = false
         begin
           stream = if on_delta
-            ->(delta) { emitted = true; on_delta.call(delta) }
+            ->(delta) {
+              emitted = true
+              on_delta.call(delta)
+            }
           end
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           response = adapter.complete(routed, cancel: cancel, &stream)

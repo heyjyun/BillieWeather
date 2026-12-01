@@ -31,7 +31,7 @@ module Ai
             criteria: @categories}
         end
         ["/systemone", {model: model, state: state, questions: questions}]
-      rescue JSON::ParserError, KeyError, IndexError, TypeError, NoMethodError
+      rescue JSON::ParserError, IndexError, TypeError, NoMethodError # IndexError includes KeyError
         raise Error, :invalid_result
       end
 

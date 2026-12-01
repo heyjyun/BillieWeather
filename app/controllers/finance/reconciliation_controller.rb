@@ -11,7 +11,7 @@ module Finance
     end
 
     def decide
-      TransferReview.new(current_user).decide(params[:revision],params[:decision])
+      TransferReview.new(current_user).decide(params[:revision], params[:decision])
       redirect_to finance_reconciliation_path
     rescue Ledger::Invalid => error
       redirect_to finance_reconciliation_path, alert: ledger_errors(error.codes)

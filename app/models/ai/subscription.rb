@@ -46,7 +46,7 @@ module Ai
         # Older manual cancellations stored "canceled". A provider-ended subscription can
         # only be reactivated by its provider.
         return false if status == "canceled" && billing_provider != "manual"
-        update!(cancel_at_period_end: false, canceled_at: nil, status: status == "canceled" ? "active" : status)
+        update!(cancel_at_period_end: false, canceled_at: nil, status: (status == "canceled") ? "active" : status)
       end
     end
   end

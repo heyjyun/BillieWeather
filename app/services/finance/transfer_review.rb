@@ -16,23 +16,23 @@ module Finance
       links = @user.finance_transaction_links.where(link_type: RELATIONS + ["refund_of", "duplicate_of"])
         .where("from_transaction_id IN (:ids) OR to_transaction_id IN (:ids)", ids: ids)
         .pluck(:from_transaction_id, :to_transaction_id, :status)
-      taken = links.select { |_, _, status| status == "confirmed" }.flat_map { |a,b,_| [a,b] }.to_set
-      rejected = links.select { |_, _, status| status == "rejected" }.map { |a,b,_| [a,b] }.to_set
+      taken = links.select { |_, _, status| status == "confirmed" }.flat_map { |a, b, _| [a, b] }.to_set
+      rejected = links.select { |_, _, status| status == "rejected" }.map { |a, b, _| [a, b] }.to_set
       pool = entries.reject { |row| taken.include?(row.id) }.group_by { |row| row.amount }
       pairs = entries.select { |row| row.amount.negative? && !taken.include?(row.id) }.filter_map do |out|
         matches = Array(pool[-out.amount]).select do |incoming|
           out.bank_account_id != incoming.bank_account_id && out.bank_account.currency == incoming.bank_account.currency &&
-            (out.booked_on - incoming.booked_on).abs <= 3 && !rejected.include?([out.id,incoming.id]) &&
-            [out,incoming].any? { |r| RELATIONS.include?(r.kind) || HINT.match?(r.original_description) }
+            (out.booked_on - incoming.booked_on).abs <= 3 && !rejected.include?([out.id, incoming.id]) &&
+            [out, incoming].any? { |r| RELATIONS.include?(r.kind) || HINT.match?(r.original_description) }
         end
-        [out,matches.first] if matches.one?
+        [out, matches.first] if matches.one?
       end
-      frequencies = pairs.map { |_,row| row.id }.tally
-      pairs.select { |_,row| frequencies[row.id] == 1 }
+      frequencies = pairs.map { |_, row| row.id }.tally
+      pairs.select { |_, row| frequencies[row.id] == 1 }
     end
 
     def self.revision(pair)
-      Digest::SHA256.hexdigest(pair.map { |row| [row.id,row.updated_at.iso8601(6),row.bank_account_id,row.bank_account.account_type,row.amount.to_s("F"),row.kind] }.to_json)
+      Digest::SHA256.hexdigest(pair.map { |row| [row.id, row.updated_at.iso8601(6), row.bank_account_id, row.bank_account.account_type, row.amount.to_s("F"), row.kind] }.to_json)
     end
 
     def decide(revision, decision)
@@ -47,7 +47,7 @@ module Finance
           pair.each { |row| ledger.update(row, kind: kind) }
         end
         link = @user.finance_transaction_links.find_or_initialize_by(from_transaction: out, to_transaction: incoming, link_type: kind)
-        link.update!(status: decision == "confirm" ? "confirmed" : "rejected", decided_by: "user")
+        link.update!(status: (decision == "confirm") ? "confirmed" : "rejected", decided_by: "user")
         AuditEvent.record!(user: @user, action: "update", subject: link, changes: {decision: decision})
       end
     end

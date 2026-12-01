@@ -17,7 +17,7 @@ module Finance
       links = user.finance_transaction_links.suggested.joins(:from_transaction).merge(Transaction.live)
       overview = OverviewData.new(user: user, profile: profile, accounts: accounts, account: nil, currency: profile.currency, period: nil, today: today)
       observations = BalanceSync.reconciliation_evidence(user)
-      {accounts: accounts.map { |a| {id: a.id, name: a.display_name, institution: a.bank_name, pending: a.balance_pending?, observation: (observations[a.id]&.then { |row| [row[:as_of].iso8601, profile.currency, row[:balance].to_s("F")].join(" · ") }), archived: a.archived?} },
+      {accounts: accounts.map { |a| {id: a.id, name: a.display_name, institution: a.bank_name, pending: a.balance_pending?, observation: observations[a.id]&.then { |row| [row[:as_of].iso8601, profile.currency, row[:balance].to_s("F")].join(" · ") }, archived: a.archived?} },
        transactions: entries.count, latest: entries.where(booked_on: ..today).maximum(:booked_on)&.iso8601, statements: user.finance_statements.count, unclassified: entries.included.where(category: Transaction::UNCATEGORIZED, kind: %w[income expense refund]).count,
        duplicates: links.where(link_type: "duplicate_of").count, matches: TransferReview.new(user).candidates.size,
        budgets: user.finance_budgets.count, remaining: overview.budget, scheduled: user.finance_recurring_rules.pluck(:name),

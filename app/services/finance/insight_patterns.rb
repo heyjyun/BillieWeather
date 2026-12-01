@@ -3,6 +3,7 @@ module Finance
   # calendar months valued by Snapshot can confirm it. Each nomination remains private.
   module InsightPatterns
     KEYS = %w[pattern/net_outflow pattern/spending_growth].freeze
+
     module_function
 
     def schema(base)
@@ -11,7 +12,7 @@ module Finance
     end
 
     def label(key)
-      key == KEYS.first ? I18n.t("billie.knowledge.net_outflow", default: "Spending exceeded income in both months.") :
+      (key == KEYS.first) ? I18n.t("billie.knowledge.net_outflow", default: "Spending exceeded income in both months.") :
         I18n.t("billie.knowledge.spending_growth", default: "Spending increased between the two months.")
     end
 

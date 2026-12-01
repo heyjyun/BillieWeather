@@ -3,6 +3,7 @@ module Ai
     TIERS = LayerConfig::SYSTEMS.keys.freeze
     MARKER = "baie_registry_v1" # Retained to identify historical encrypted rows.
     MODEL = /\A[[:alnum:]][[:alnum:]._:\/@+-]{0,119}\z/
+
     module_function
 
     def live_enabled?

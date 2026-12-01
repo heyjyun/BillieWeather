@@ -73,7 +73,7 @@ module Finance
           cutoff = on || fetched.to_date
           dated = xml.xpath("//*[local-name()='Cube' and @time]").to_h { |node| [Date.iso8601(node["time"]), node] }
           raise Unavailable, "future_batch" if dated.keys.any? { |date| date > fetched.to_date }
-          day = dated.keys.select { |date| date <= cutoff && date >= cutoff - 7 }.max
+          day = dated.keys.select { |date| date.between?(cutoff - 7, cutoff) }.max
           raise Unavailable, "missing_day" unless day
           rates = {}
           dated.fetch(day).element_children.each do |node|

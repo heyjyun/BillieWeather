@@ -86,7 +86,7 @@ module Finance
           result = Fx::Portfolio.new(user: @user, on: today).value(to: currency)
           amount = result[:available_funds]
           return {summary: amount ? "#{currency} #{amount}" : I18n.t("billie.fx.known_only"),
-            data: {currency: currency, available_funds: amount, snapshot_id: result[:snapshot_id]}}
+                  data: {currency: currency, available_funds: amount, snapshot_id: result[:snapshot_id]}}
         end
         summary = BalanceSync.summary(user: @user)
         shown = profile&.displayed_balance(summary)

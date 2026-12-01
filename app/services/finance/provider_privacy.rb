@@ -5,7 +5,7 @@ module Finance
     CREDENTIAL = %r{
       -----BEGIN\s[A-Z\s]*PRIVATE\sKEY----- |
       \bsecret\s*(?:is\b|[=:：])\s*\S+ |
-      \bBearer\s+[\w.\-]+ |
+      \bBearer\s+[\w.-]+ |
       \b(?:sk-[a-z0-9_-]{12,}|gh[pousr]_[a-z0-9]{16,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,})\b |
       \beyJ[\w-]+\.[\w-]+\.[\w-]+\b |
       \b[\w.+-]+://[^\s/]+:[^\s/]+@ |

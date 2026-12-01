@@ -5,7 +5,9 @@ module Finance
     TASK = Ai::Tasks::INSIGHTS
     PATTERNS = ["none", *InsightPatterns::KEYS].freeze
     SCHEMA = {name: "monthly_observation", schema: {type: "object", properties: {
-      pattern: {type: "string", enum: PATTERNS}}, required: ["pattern"], additionalProperties: false}}.freeze
+      pattern: {type: "string", enum: PATTERNS}
+    }, required: ["pattern"], additionalProperties: false}}.freeze
+
     module_function
 
     def target(user)
@@ -57,7 +59,7 @@ module Finance
       months = snapshot[:monthly]
       return unless snapshot[:missing_valuations].zero? && months.length == 2
       input = {both_months_net_negative: months.all? { |m| m[:net].negative? },
-        spending_increased: months.first[:expenses].positive? && months.last[:expenses] > months.first[:expenses]}
+               spending_increased: months.first[:expenses].positive? && months.last[:expenses] > months.first[:expenses]}
       known = Knowledge.heads(user).where(category_id: nil).where("expires_at > ?", now).pluck(:match_key)
       return unless InsightPatterns::KEYS.zip(input.values).any? { |key, matches| matches && !known.include?(key) }
       # Commit the monthly slot before transport, even if the worker later dies.

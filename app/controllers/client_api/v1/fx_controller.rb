@@ -19,7 +19,6 @@ module ClientApi
         end
         render json: status
       end
-
     end
   end
 end

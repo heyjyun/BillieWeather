@@ -499,7 +499,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     refute followup.key?("tool_choice")
     assert_equal "read-1", followup.fetch("messages").last.fetch("tool_call_id")
 
-    [ ["openai", responses_answer("done"), "function"], ["anthropic", anthropic_answer("done"), "tool"] ].each do |provider, answer, type|
+    [["openai", responses_answer("done"), "function"], ["anthropic", anthropic_answer("done"), "tool"]].each do |provider, answer, type|
       http = Http.new(answer)
       spec = Ai::Managed.provider(provider)
       adapter = spec.adapter_class.new(provider: provider, base_url: spec.base_url, api_key: "synthetic-adapter-key", model: "fixture-model")

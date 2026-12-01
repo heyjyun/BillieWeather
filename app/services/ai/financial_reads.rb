@@ -21,7 +21,7 @@ module Ai
     LIMIT = 20
 
     FX_PAIR = {from: {type: "string"}, to: {type: "string"}, on: {type: "string", format: "date"},
-      snapshot_id: {type: "string", pattern: "^[0-9a-f]{64}$"}}.freeze
+               snapshot_id: {type: "string", pattern: "^[0-9a-f]{64}$"}}.freeze
     PARAMETERS = {
       "billie_fx_rate" => {properties: FX_PAIR, required: %w[from to]},
       "billie_fx_convert" => {properties: FX_PAIR.merge(amount: {type: "string", maxLength: 62}), required: %w[from to amount]},

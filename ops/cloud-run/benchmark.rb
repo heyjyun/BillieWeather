@@ -4,7 +4,7 @@ require "rack/test"
 abort "isolated fixture required" unless Rails.env.test? &&
   ENV.fetch("DATABASE_URL") == "postgresql://postgres@127.0.0.1:5432/billie_container_test"
 abort "expected an empty fixture" if User.exists?
-STDOUT.sync = true
+$stdout.sync = true
 
 def measure(name)
   samples = Array.new(7) do |i|
@@ -95,7 +95,7 @@ PG.connect(ENV.fetch("DATABASE_URL")) do |observer|
   end
 end
 latencies.sort!
-puts "BILLIE_BENCH http_dashboard_concurrency=10 n=30 median_ms=#{((latencies[14]+latencies[15])/2).round(2)} p95_ms=#{latencies[28].round(2)} peak_pg_clients=#{peak}"
+puts "BILLIE_BENCH http_dashboard_concurrency=10 n=30 median_ms=#{((latencies[14] + latencies[15]) / 2).round(2)} p95_ms=#{latencies[28].round(2)} peak_pg_clients=#{peak}"
 measure("insight_rules") do
   web.post(routes.generate_finance_insights_path, params: {provider: "rules"})
   expect_status(web, 302, 303)

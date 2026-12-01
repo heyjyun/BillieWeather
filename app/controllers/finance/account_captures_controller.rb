@@ -15,7 +15,7 @@ module Finance
     end
 
     def undo
-      AccountCapture.new(current_user,@profile.currency).undo(params[:key])
+      AccountCapture.new(current_user, @profile.currency).undo(params[:key])
       session.delete(:last_account_capture)
       redirect_to finance_accounts_path
     rescue AccountCapture::Invalid, ActiveRecord::InvalidForeignKey

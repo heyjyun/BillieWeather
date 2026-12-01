@@ -6,6 +6,7 @@ require_relative "../../support/managed_ai_helpers"
 class Finance::KnowledgeTest < ActiveSupport::TestCase
   include BillieMethodStub
   include ManagedAiHelpers
+
   setup do
     @user = create(:onboarded_user, usage_region: "US")
     @entries = 3.times.map { |i| import(i + 1) }
@@ -119,7 +120,7 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
     now = Time.current
     records = ("aaaa".."zzzz").first(2048).map.with_index(1) do |suffix, version|
       {user_id: @user.id, version: version, match_key: "synthetic #{suffix}", category_id: category.id,
-        state: "candidate", source: "managed_decision", created_at: now, expires_at: now + 90.days}
+       state: "candidate", source: "managed_decision", created_at: now, expires_at: now + 90.days}
     end
     Finance::KnowledgeRevision.insert_all!(records)
     @user.update!(finance_knowledge_version: records.length)

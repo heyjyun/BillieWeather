@@ -94,7 +94,7 @@ module Finance
 
       allowed = legacy ? offered_categories(categories) : Array(categories).uniq
       allowed |= [UNCATEGORIZED]
-      fields = allowed + items.flat_map { |item| item.values_at(:key,:text) }
+      fields = allowed + items.flat_map { |item| item.values_at(:key, :text) }
       raise Error, :unavailable if fields.compact.any? { |text| ProviderPrivacy.sensitive?(text.to_s) }
       by_reference = {}
       allowed.each do |ref|

@@ -10,8 +10,10 @@ module Finance
 
     def index
       accounts = current_user.finance_bank_accounts.ordered.to_a
-      @last_capture = current_user.finance_command_executions.where(action_id: AccountCapture::ACTION, idempotency_key: session[:last_account_capture], undone_at: nil)
-        .where("undo_expires_at > ?",Time.current).pick(:idempotency_key) if session[:last_account_capture]
+      if session[:last_account_capture]
+        @last_capture = current_user.finance_command_executions.where(action_id: AccountCapture::ACTION, idempotency_key: session[:last_account_capture], undone_at: nil)
+          .where("undo_expires_at > ?", Time.current).pick(:idempotency_key)
+      end
       @balances = BankAccount.balances_for(current_user)
       @active = accounts.reject(&:archived?)
       @archived = accounts.select(&:archived?)

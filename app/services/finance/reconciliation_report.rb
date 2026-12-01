@@ -29,10 +29,8 @@ module Finance
 
     # Receipts a person must decide on: incomplete or uncertain extraction, possible duplicates, suggestions.
     def awaiting_review
-      @awaiting_review ||= begin
-        Receipt.awaiting_review_for(user)
-          .includes(:entry, :bank_account, matches: {finance_transaction: [:bank_account, :statement]}).newest_first.limit(LIMIT).to_a
-      end
+      @awaiting_review ||= Receipt.awaiting_review_for(user)
+        .includes(:entry, :bank_account, matches: {finance_transaction: [:bank_account, :statement]}).newest_first.limit(LIMIT).to_a
     end
 
     def matched

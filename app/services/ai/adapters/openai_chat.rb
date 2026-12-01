@@ -46,7 +46,7 @@ module Ai
       end
 
       def parse(result)
-        choice = result.is_a?(Hash) && result["choices"].is_a?(Array) ? result["choices"].first : nil
+        choice = (result.is_a?(Hash) && result["choices"].is_a?(Array)) ? result["choices"].first : nil
         raise Error, :invalid_result unless choice.is_a?(Hash) && choice["message"].is_a?(Hash)
         message = choice["message"]
         calls = Array(message["tool_calls"]).filter_map do |call|

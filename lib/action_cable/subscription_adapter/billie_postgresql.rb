@@ -123,7 +123,10 @@ module ActionCable
           idle_since = nil
           loop do
             # LISTEN again to everything that still has subscribers (after a reconnect), then apply queued changes.
-            (channels - listening.keys).each { |channel| pg_conn.exec("LISTEN #{pg_conn.escape_identifier(channel)}"); listening[channel] = true }
+            (channels - listening.keys).each { |channel|
+              pg_conn.exec("LISTEN #{pg_conn.escape_identifier(channel)}")
+              listening[channel] = true
+            }
             handle(@pending.shift, pg_conn, listening) until @pending.empty?
             handle(@queue.pop(true), pg_conn, listening) until @queue.empty?
             pg_conn.wait_for_notify(1) { |channel, _pid, message| broadcast(channel, message) }
