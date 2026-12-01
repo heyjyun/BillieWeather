@@ -121,6 +121,23 @@ class BillieDatabaseTargetTest < ActiveSupport::TestCase
     end
   end
 
+  test "the Production privacy-retention job runs only as the Production runtime role" do
+    with_release_target do
+      runtime = POOLED.sub("release@", "billie_rails_runtime@")
+      with_database_env("BILLIE_DB_ENV" => "production", "CLOUD_RUN_JOB" => "billie-prod-privacy-retention", "K_SERVICE" => nil) do
+        assert_equal "billie_rails_runtime", BillieDatabaseTarget.release_url!(runtime, migration: false).fetch("user")
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(runtime, migration: true) }
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(POOLED, migration: false) }
+      end
+      with_database_env("BILLIE_DB_ENV" => "development", "CLOUD_RUN_JOB" => "billie-prod-privacy-retention", "K_SERVICE" => nil) do
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(runtime, migration: false) }
+      end
+      with_database_env("BILLIE_DB_ENV" => "production", "CLOUD_RUN_JOB" => "billie-dev-privacy-retention", "K_SERVICE" => nil) do
+        assert_raises(RuntimeError) { BillieDatabaseTarget.release_url!(runtime, migration: false) }
+      end
+    end
+  end
+
   test "release rejects a different branch, an unverified certificate or a connection override" do
     with_release_target do
       [DIRECT.sub("ep-synthetic", "ep-other"), DIRECT.sub("verify-full", "require"),
