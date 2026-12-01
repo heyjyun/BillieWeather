@@ -230,3 +230,17 @@ authorization boundaries:
 - The owner approved Production migrations `20261201010000` and `20261201100000` in this session.
 - `BILLIE_FEATURE_RECEIVABLES=1` for Production was requested by the owner in this session.
 - Ask Billie global stays off in Production unless the owner confirms directly.
+
+### 10a. Snapshot at the close of `billieweather-a6` (about 04:40Z, HEAD `2c9bf21`)
+
+- **Only one background agent is still running:** `claude-efa64cb0-ask` (`a1d830a96344d1f06`). The Receivables agent
+  (`claude-efa64cb0-ar`, `a1948881d14fcae77`) has **finished**: no claims, no running process.
+- **What `-ask` was doing at close:** it had **staged, not committed**, these files:
+  - `ai_controller.rb`, `ask_billie_global.rb`, `ask-billie-global.md`, `public/ask-billie-widget.css`
+  - `docs/handoff/ask-billie-agent-status.md`, `client_api_ask_billie_global_test.rb`
+
+  Its unstaged edits are `AskBilliePanel.tsx`, `aiConversation.ts`, `aiStatus.ts` and `askBillie.test.tsx`.
+  It holds claims on all 10 of these paths. If it died mid-commit, verify the staged files per §10 and commit them
+  with `ops/main-commit.sh commit claude-efa64cb0-ask …`, or leave them staged. Then release the claims.
+- **The Receivables leftovers are still unstaged and unclaimed** (list in `2026-12-01-receivables-risk-codex-handoff.md`).
+- **Not ours:** `docs/infrastructure/DOMAIN_AND_CLOUDFLARE.md` (modified).
