@@ -1,6 +1,16 @@
 # Only what cannot break a page: no plugins, no <base> redirection of links and scripts, no framing by other
 # sites. script-src and style-src need nonces in the Bullet Train layouts first; form-action would stop the
 # redirect to Google.
+#
+# Google Identity Services (One Tap / FedCM, public/billie-google-one-tap.js) needs nothing here today because
+# script-src, connect-src, frame-src and style-src are not restricted. When they are introduced, add exactly
+# Google's documented source to each of them, and nothing broader:
+#   script-src  https://accounts.google.com/gsi/client
+#   frame-src   https://accounts.google.com/gsi/
+#   connect-src https://accounts.google.com/gsi/
+#   style-src   https://accounts.google.com/gsi/style
+# FedCM uses the identity-credentials-get permission, whose default allowlist is 'self'; the sign-in pages are
+# top-level documents, so config/initializers/permissions_policy.rb must simply not disable it.
 Rails.application.configure do
   config.content_security_policy do |policy|
     policy.object_src :none

@@ -4,7 +4,7 @@
     <p class="bw-eyebrow"><%= t("billie.auth.signup_eyebrow") %></p>
     <h1><%= t("billie.auth.create_your_account") %></h1>
     <p class="bw-muted"><%= t("billie.auth.signup_description") %></p>
-    <%= render "devise/shared/google_sign_in" %>
+    <%= render "devise/shared/google_sign_in", context: "signup" %>
     <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: {data: {turbo: false}}) do |form| %>
       <% if resource.errors.any? %><div class="bw-flash bw-flash-error" role="alert"><%= resource.errors.full_messages.to_sentence %></div><% end %>
       <%= render "shared/nickname_field", form: form %>

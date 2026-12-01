@@ -11,3 +11,6 @@ devise_scope :user do
     post "pre_otp", to: "sessions#pre_otp"
   end
 end
+
+# Google Identity Services One Tap / FedCM: the browser posts the Google ID token here.
+post "users/auth/google_one_tap", to: "account/oauth/google_one_tap#create", as: :user_google_one_tap

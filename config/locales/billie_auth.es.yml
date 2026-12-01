@@ -72,6 +72,9 @@ es:
       confirm_new_password: Confirmar nueva contraseña
       update_password: Actualizar contraseña
       google_continue: Continuar con Google
+      google_sign_in: "Iniciar sesión con Google"
+      google_sign_up: "Registrarse con Google"
+      google_rate_limited: "Demasiados intentos de inicio de sesión con Google. Espera un minuto e inténtalo de nuevo."
       google_unavailable: El inicio de sesión con Google no está disponible en este momento. Usa tu correo electrónico para continuar.
       email_continue: o continúa con tu correo electrónico
       sign_in: Iniciar sesión

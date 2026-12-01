@@ -4,7 +4,7 @@
     <p class="bw-eyebrow"><%= t("billie.auth.welcome_back") %></p>
     <h1><%= t("billie.account_access.welcome") %></h1>
     <p class="bw-muted"><%= t("billie.auth.login_description") %></p>
-    <%= render "devise/shared/google_sign_in" %>
+    <%= render "devise/shared/google_sign_in", context: "signin" %>
     <%= form_for(resource, as: resource_name, url: session_path(resource_name), html: {data: {turbo: false, session_status: users_session_status_path, slow_ms: t("billie.interaction.slowMs"), timeout_ms: t("billie.interaction.timeoutMs"), slow_label: t("billie.interaction.slow"), connection_error: t("billie.interaction.connection")}}) do |form| %>
       <% invalid = flash[:alert] == t("billie.interaction.invalid") %>
       <% credential_aria = {describedby: (flash[:alert].present? ? "login-feedback" : nil), invalid: (invalid || nil)} %>

@@ -75,6 +75,9 @@ en:
       confirm_new_password: Confirm new password
       update_password: Update password
       google_continue: Continue with Google
+      google_sign_in: "Sign in with Google"
+      google_sign_up: "Sign up with Google"
+      google_rate_limited: "Too many Google sign-in attempts. Please wait a minute and try again."
       google_unavailable: Google sign-in is currently unavailable. Use email to continue.
       email_continue: or continue with email
       sign_in: Sign In
