@@ -67,6 +67,7 @@ module Finance
       locked.with_lock do
         next if locked.finance_categories_seeded_at
         add_defaults!(user_id) unless where(user_id: user_id).exists?
+        clear_lookup_cache
         locked.update_columns(finance_categories_seeded_at: seeded_at)
       end
       remember_seeded(user, seeded_at) if user.is_a?(User)
@@ -89,6 +90,7 @@ module Finance
     end
 
     def self.add_defaults!(user_id)
+      clear_lookup_cache
       now = Time.current
       rows = where(user_id: user_id).pluck(:id, :name, :system_key, :category_kind, :parent_id, :sort_order)
       next_sort = Hash.new(0)
@@ -146,8 +148,36 @@ module Finance
 
     def self.valid_for?(user, name)
       return true if name == UNCATEGORIZED
-      name.present? && for_user(user).where(name: name).exists?
+      return false if name.blank?
+      cached = cached_lookup(user)
+      return cached.key?(name.to_s) if cached
+      for_user(user).where(name: name).exists?
     end
+
+    # Within the block, valid_for? and kind_of answer from one read of the person's categories instead of
+    # one or two queries per call (Finance::ImportBatch: every validated row of a large import asks). Any
+    # category write in this process clears the cache, so a rename or a new category is seen at once.
+    def self.with_lookup_cache
+      state = ActiveSupport::IsolatedExecutionState
+      outer = state[:finance_category_lookup]
+      state[:finance_category_lookup] ||= {}
+      yield
+    ensure
+      state[:finance_category_lookup] = outer
+    end
+
+    def self.cached_lookup(user)
+      cache = ActiveSupport::IsolatedExecutionState[:finance_category_lookup] or return nil
+      user_id = user_id_of(user)
+      cache[user_id] ||= for_user(user).pluck(:name, :category_kind).to_h
+    end
+
+    def self.clear_lookup_cache
+      ActiveSupport::IsolatedExecutionState[:finance_category_lookup]&.clear
+    end
+
+    after_save { self.class.clear_lookup_cache }
+    after_destroy { self.class.clear_lookup_cache }
 
     # The stored name for a category typed in any letter case (CSV imports), or nil.
     def self.lookup(user, name)
@@ -176,6 +206,9 @@ module Finance
     # "income", "expense", "transfer", "any" for Uncategorized, nil for an unknown name.
     def self.kind_of(user, name)
       return "any" if name == UNCATEGORIZED
+      if (cached = cached_lookup(user))
+        return cached[name.to_s] || cached.find { |stored, _| stored.casecmp?(name.to_s) }&.last
+      end
       for_user(user).where("lower(name) = lower(?)", name.to_s).pick(:category_kind)
     end
 
@@ -253,6 +286,7 @@ module Finance
 
     # Deletes every category of one person (account data deletion): children before parents.
     def self.delete_all_for(user_id)
+      clear_lookup_cache
       where(user_id: user_id).update_all(parent_id: nil)
       where(user_id: user_id).delete_all
     end
@@ -435,6 +469,7 @@ module Finance
       return if old_kind == category_kind
       ids = descendant_ids
       self.class.where(id: ids).update_all(category_kind: category_kind, updated_at: Time.current) if ids.any?
+      self.class.clear_lookup_cache
       self.class.where(id: [id, *ids]).pluck(:name).each do |member|
         Transaction.sync_kinds_for_category!(Transaction.where(user_id: user_id, category: member), member, user_id)
       end

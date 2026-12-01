@@ -99,6 +99,29 @@ module Finance
       raise InvalidOperation, "invalid_date"
     end
 
+    # A recorded history (an import of past invoices, Demo Data Studio's library) replayed on new, unsaved
+    # invoices with the same rules as record_payment!, write_off! and a credit note (amount reduced by
+    # update!), then written in bulk: two INSERTs for any number of invoices and payments instead of about
+    # nine queries per invoice. Every invoice and payment passes its model validations first.
+    # `histories`: [[invoice attributes, [[event, attributes], ...]], ...] with events
+    # :payment (amount:, received_on:, note:), :write_off (on:, reason:), :credit_note (amount:, append_note:) and
+    # :hold (hold_reason:, collection_hold_until:). Raises InvalidOperation or RecordInvalid; nothing is
+    # written unless every history is valid. Returns the invoices.
+    def self.import_histories!(user:, histories:)
+      invoices = histories.map do |attributes, events|
+        invoice = new(attributes.merge(user: user))
+        invoice.validate!
+        events.each { |event, options| invoice.send(:replay, event, **options) }
+        invoice.validate!
+        invoice.payments.each(&:validate!)
+        invoice
+      end
+      Finance::BulkInsert.insert!(invoices)
+      payments = invoices.flat_map { |invoice| invoice.payments.each { |payment| payment.invoice_id = invoice.id }.to_a }
+      Finance::BulkInsert.insert!(payments)
+      invoices
+    end
+
     # Settles the status from the payment rows (open <-> paid). Never touches a write-off.
     def refresh_status!
       return if written_off?
@@ -110,6 +133,45 @@ module Finance
     end
 
     private
+
+    def replay(event, **options)
+      case event
+      when :payment
+        raise InvalidOperation, "not_open" unless open?
+        value = BigDecimal(options.fetch(:amount).to_s)
+        raise InvalidOperation, "invalid_amount" unless value.positive? && value <= outstanding
+        date = options[:received_on].is_a?(Date) ? options[:received_on] : Date.iso8601(options.fetch(:received_on).to_s)
+        raise InvalidOperation, "before_issue" if date < issued_on
+        payments.build(user: user, amount: value, received_on: date, note: options[:note].to_s.squish.first(200).presence)
+        # refresh_status!, in memory
+        if paid_amount >= amount.to_d
+          assign_attributes(status: "paid", paid_on: payments.map(&:received_on).max, collection_hold_until: nil, hold_reason: nil)
+        end
+      when :write_off
+        raise InvalidOperation, "not_open" unless open?
+        remaining = outstanding
+        raise InvalidOperation, "nothing_owed" unless remaining.positive?
+        date = options[:on].is_a?(Date) ? options[:on] : Date.iso8601(options.fetch(:on).to_s)
+        raise InvalidOperation, "before_issue" if date < issued_on
+        assign_attributes(status: "written_off", written_off_on: date, written_off_amount: remaining,
+          write_off_reason: options[:reason].to_s.squish.first(200).presence, collection_hold_until: nil, hold_reason: nil)
+      when :credit_note
+        self.amount = amount - BigDecimal(options.fetch(:amount).to_s)
+        # The credit note's text joins the invoice note, as the importer's update! did.
+        self.note = [note, options[:append_note]].compact.join(" · ").first(1000)
+        # amount_covers_payments, which update! runs on a saved invoice
+        errors.add(:amount, :invalid) if amount.to_d < paid_amount
+        raise ActiveRecord::RecordInvalid, self if errors.any?
+      when :hold
+        assign_attributes(options.slice(:hold_reason, :collection_hold_until))
+      else
+        raise ArgumentError, "unknown event #{event}"
+      end
+      validate!
+    rescue ArgumentError, TypeError => error
+      raise if error.message.start_with?("unknown event")
+      raise InvalidOperation, (event == :write_off) ? "invalid_date" : "invalid_amount"
+    end
 
     def due_after_issue
       errors.add(:due_on, :invalid) if issued_on && due_on && due_on < issued_on

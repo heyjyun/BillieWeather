@@ -32,6 +32,27 @@ module Finance
       @tree ||= CategoryTree.new(@user)
     end
 
+    # Many creates as one operation (a large import, Demo Data Studio's library ledger): the person's row
+    # lock once instead of once per entry, accounts and merchants read once, and the entries, transfer links
+    # and audit events written in a few bulk INSERTs when the block ends. Every entry is still checked as
+    # it is created, with the same rules and model validations as #create: a refused entry raises
+    # Ledger::Invalid at its own #create call and is not written; the others are. Expense, income, refund
+    # (without a refund target), transfer and adjustment entries are deferred; anything else (tags, refund
+    # targets, recurring rules) is saved immediately as usual. Returns the block's value.
+    def bulk
+      return yield if @bulk
+      locked do
+        @bulk = {entries: [], links: [], audits: [], accounts: {}, dimensions: {}, touch: false}
+        Category.with_lookup_cache do
+          result = yield
+          flush_bulk!
+          result
+        end
+      ensure
+        @bulk = nil
+      end
+    end
+
     # Creates one manual entry (two legs for a transfer). Returns the entry (the outflow leg for transfers).
     def create(params = {}, actor: "user", batch_id: nil, origin: "manual", recurring: nil, **attributes)
       p = normalize(params.to_h.merge(attributes))
@@ -274,7 +295,7 @@ module Finance
     private
 
     def locked(&block)
-      User.find(@user.id).with_lock(&block)
+      @bulk ? yield : User.find(@user.id).with_lock(&block)
     rescue ActiveRecord::RecordInvalid => error
       raise Invalid, error.record.errors.details.flat_map { |field, details| details.map { |d| "#{field}_#{d[:error]}" } }
     rescue ActiveRecord::RecordNotFound
@@ -289,7 +310,8 @@ module Finance
 
     def find_account(id)
       return nil if id.blank?
-      @user.finance_bank_accounts.find(id)
+      return @user.finance_bank_accounts.find(id) unless @bulk
+      @bulk[:accounts][id.to_s] ||= @user.finance_bank_accounts.find(id)
     end
 
     def normalize(params, partial: false)
@@ -344,6 +366,11 @@ module Finance
 
     def find_or_create_dimension(model, name)
       name = name.to_s.squish.first(60)
+      return @bulk[:dimensions][[model.name, name.downcase]] ||= find_or_create_dimension_now(model, name) if @bulk
+      find_or_create_dimension_now(model, name)
+    end
+
+    def find_or_create_dimension_now(model, name)
       model.where(user_id: @user.id).where("lower(name) = ?", name.downcase).first || model.create!(user: @user, name: name).tap do |record|
         audit("create", record, {}, {"name" => record.name})
       end
@@ -373,6 +400,10 @@ module Finance
       # A person typed these; a receipt entry's category may be an automatic suggestion (only a person's choice is locked).
       entry.user_locked_fields = (origin == "receipt" && entry.category_source != "user") ? [] : %w[category kind]
       entry.tags = dims[:tags]
+      if @bulk && !refund_target && dims[:tags].empty? && recurring.nil?
+        entry.validate!
+        return defer(entry, actor: actor, batch_id: batch_id)
+      end
       entry.save!
       if refund_target
         TransactionLink.create!(user: @user, link_type: "refund_of", from_transaction: entry, to_transaction: refund_target, amount: amount.abs, status: "confirmed", decided_by: "user")
@@ -389,11 +420,20 @@ module Finance
       dims = dimensions(p)
       date = date!(p[:booked_on])
       received, details = transfer_amounts(from, to, amount, p)
+      build = (@bulk && recurring.nil?) ? Transaction.method(:new) : Transaction.method(:create!)
       legs = [[from, -amount], [to, received]].map do |account, signed|
-        Transaction.create!(user: @user, bank_account: account, entry_origin: origin, kind: kind, amount: signed, booked_on: date,
+        build.call(user: @user, bank_account: account, entry_origin: origin, kind: kind, amount: signed, booked_on: date,
           occurred_at_time: p[:occurred_at_time].presence, category: tree.transfer_category(p[:category]), category_source: "user", note: p[:note].presence,
           description: p[:description].presence || transfer_description(from, to), project: dims[:project], user_locked_fields: %w[kind],
           recurring_rule: recurring&.first, recurring_on: recurring&.last)
+      end
+      if legs[0].new_record?
+        legs.each(&:validate!)
+        link = TransactionLink.new(user: @user, link_type: kind, from_transaction: legs[0], to_transaction: legs[1], status: "confirmed", decided_by: "user", fx_details: details)
+        link.validate!
+        @bulk[:links] << link
+        legs.each { |leg| defer(leg, actor: actor, batch_id: batch_id) }
+        return legs[0]
       end
       TransactionLink.create!(user: @user, link_type: kind, from_transaction: legs[0], to_transaction: legs[1], status: "confirmed", decided_by: "user", fx_details: details)
       legs.each { |leg| audit("create", leg, {}, snapshot(leg), actor: actor, batch_id: batch_id) }
@@ -421,9 +461,13 @@ module Finance
     def create_adjustment(p, account, actor, batch_id)
       validate!(p.merge(category: nil), account)
       amount = money!(p[:amount], allow_negative: true)
-      entry = Transaction.create!(user: @user, bank_account: account, entry_origin: "manual", kind: "adjustment", amount: amount,
+      entry = (@bulk ? Transaction.method(:new) : Transaction.method(:create!)).call(user: @user, bank_account: account, entry_origin: "manual", kind: "adjustment", amount: amount,
         booked_on: date!(p[:booked_on]), category: tree.transfer_category, category_source: "user", note: p[:note].presence,
         description: p[:description].presence || I18n.t("billie.ledger.kinds.adjustment"), user_locked_fields: %w[kind])
+      if entry.new_record?
+        entry.validate!
+        return defer(entry, actor: actor, batch_id: batch_id)
+      end
       audit("create", entry, {}, snapshot(entry), actor: actor, batch_id: batch_id)
       touch
       entry
@@ -589,7 +633,33 @@ module Finance
     end
 
     def touch
+      return @bulk[:touch] = true if @bulk
       Profile.where(user_id: @user.id).touch_all
+    end
+
+    # A validated, not yet written entry of #bulk, with the audit event #create would record for it.
+    def defer(entry, actor:, batch_id:)
+      @bulk[:entries] << entry
+      # The "after" values #audit records for a create (before is empty, so unset fields are left out).
+      @bulk[:audits] << [entry, snapshot(entry).reject { |_, value| value.nil? }, actor, batch_id]
+      @bulk[:touch] = true
+      entry
+    end
+
+    def flush_bulk!
+      BulkInsert.insert!(@bulk[:entries])
+      @bulk[:links].each do |link|
+        link.from_transaction_id = link.from_transaction.id
+        link.to_transaction_id = link.to_transaction&.id
+      end
+      BulkInsert.insert!(@bulk[:links])
+      now = Time.current
+      events = @bulk[:audits].map do |entry, after, actor, batch_id|
+        AuditEvent.new(user: @user, actor: actor, action: "create", subject_type: entry.class.name.demodulize, subject_id: entry.id.to_s,
+          changes_data: {"before" => {}, "after" => after}, summary: entry.description&.to_s&.first(300), batch_id: batch_id, created_at: now).tap(&:validate!)
+      end
+      BulkInsert.insert!(events)
+      Profile.where(user_id: @user.id).touch_all if @bulk[:touch]
     end
   end
 end

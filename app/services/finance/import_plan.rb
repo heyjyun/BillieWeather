@@ -13,13 +13,16 @@ module Finance
 
     # `categorizer`: re-decides the category of rows whose category did not come from the file once the
     # account type is known (money in on a credit card is a refund or a repayment, not Income).
-    def initialize(user:, rows:, bank_account: nil, origin: "import", category_source: "auto", dedupe: true, categorizer: nil)
+    # `batch` (Finance::ImportBatch): one statement of a larger import; the tree, stored rows, receipt check and
+    # usage counters come from the batch instead of being read again for every statement.
+    def initialize(user:, rows:, bank_account: nil, origin: "import", category_source: "auto", dedupe: true, categorizer: nil, batch: nil)
       @user = user
+      @batch = batch
       @bank_account = bank_account
       @origin = origin
       @dates = rows.map { |row| row[:booked_on] }.minmax.then { |first, last| first..last } unless rows.empty?
       account_type = bank_account&.account_type
-      tree = CategoryTree.new(user)
+      tree = batch ? batch.tree : CategoryTree.new(user)
       verdicts = dedupe ? DuplicateDetector.call(stored_rows, rows.map { |row| detector_row(row) }) : rows.map { nil }
       @s0_abstained = 0
       @s0_decisions = 0
@@ -70,20 +73,27 @@ module Finance
         end, returning: [:id])
         ids.concat(result.rows.flatten)
       end
-      Ai::UsageMeter.record_s0!(@user, decisions: @s0_decisions, learned: @learned_decisions, abstained: @s0_abstained)
+      if @batch
+        @batch.record_s0(decisions: @s0_decisions, learned: @learned_decisions, abstained: @s0_abstained)
+      else
+        Ai::UsageMeter.record_s0!(@user, decisions: @s0_decisions, learned: @learned_decisions, abstained: @s0_abstained)
+      end
       @flagged.each do |index, existing_id|
         TransactionLink.create!(user: @user, link_type: "duplicate_of", from_transaction_id: ids[index], to_transaction_id: existing_id,
           status: "suggested", decided_by: "auto")
       end
       # Deduplicate against receipts (one purchase, one entry): bank rows that arrive for purchases already
       # captured from a receipt are matched; exact matches set the receipt entry aside, others wait for a person.
-      ReceiptReconciler.new(@user, actor: "import").after_import(ids) if ids.any? && Receipt.where(user_id: @user.id, status: Receipt::OPEN_STATUSES).exists?
+      open_receipts = @batch ? @batch.open_receipts? : Receipt.where(user_id: @user.id, status: Receipt::OPEN_STATUSES).exists?
+      ReceiptReconciler.new(@user, actor: "import").after_import(ids) if ids.any? && open_receipts
+      @batch&.inserted!(statement, @rows, ids)
       ids
     end
 
     private
 
     def stored_rows
+      return @batch.stored_rows(@bank_account&.id, @dates) if @batch
       DuplicateDetector.stored_rows(@user, dates: @dates, account_id: @bank_account&.id)
     end
 
