@@ -11,6 +11,8 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
+from learning_role_plan import GRANTS as LEARNING_GRANTS
+
 ROOT = Path(__file__).resolve().parents[2]
 HOST = "ep-old-surf-be0dnct5.c-9.us-east-2.aws.neon.tech"
 DATABASE = "billieweather_development"
@@ -59,7 +61,8 @@ def rails_tables():
         finance_local_devices finance_merchant_rules finance_merchants
         finance_module_preference_mutations finance_module_preferences finance_organize_runs
         finance_profiles finance_projects finance_receipt_matches finance_receipts
-        finance_recurring_rules finance_sidebar_orders finance_statement_drafts finance_statements
+        finance_receivable_customers finance_receivable_invoices finance_receivable_payments
+        finance_assistant_messages finance_recurring_rules finance_sidebar_orders finance_statement_drafts finance_statements
         finance_tags finance_transaction_links finance_transaction_tags finance_transactions
         integrations_stripe_installations invitations memberships oauth_access_grants
         oauth_access_tokens oauth_applications oauth_stripe_accounts private_storage_files
@@ -99,8 +102,11 @@ def install_roles(conn, passwords):
             # the verified TLS session and stores SCRAM. Neon API roles would join neon_superuser, so SQL stays.
             conn.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}")
                          .format(sql.Identifier(role), sql.Literal(passwords[service])))
-        grant_rails(conn, rails_tables())
-        conn.execute((ROOT / "ops/cloud-run/runtime-grants.sql").read_text())
+    # Reconcile reviewed application objects after additive Development migrations.
+    # The restricted column grants are restored in the same transaction.
+    grant_rails(conn, rails_tables())
+    conn.execute((ROOT / "ops/cloud-run/runtime-grants.sql").read_text())
+    conn.execute(LEARNING_GRANTS)
     # Verify effective privileges, including PUBLIC and role membership, before committing.
     for role in roles:
         unsafe = conn.execute("""
