@@ -43,7 +43,8 @@ class CommunitySupportTest < ActionDispatch::IntegrationTest
       get billie_features_path, params: {locale: locale}
       assert_response :success
       assert_select "html[lang='#{locale}']"
-      assert_select "#feature-receivables .bw-feature-status", text: I18n.t("billie.community.features.receivables_status", locale: locale)
+      assert_select "#feature-receivables h3", text: I18n.t("billie.community.features.receivables_title", locale: locale)
+      assert_select "#feature-receivables .bw-feature-status", count: 0
       assert_no_match(/translation_missing|Translation missing/, response.body)
     end
   end
