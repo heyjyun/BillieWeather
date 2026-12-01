@@ -5,9 +5,10 @@ module Finance
     class InvalidScenario < StandardError; end
     ENGINES = %w[prophet chronos linear].freeze
 
-    def initialize(user:, days: 30, income_adjustment: 0, expense_adjustment: 0, engine: nil, fx_snapshot: nil)
+    def initialize(user:, days: 30, income_adjustment: 0, expense_adjustment: 0, engine: nil, fx_snapshot: nil, excluded_income_ids: [])
       @user = user
       @fx_assumption = fx_snapshot
+      @excluded_income_ids = excluded_income_ids
       default_engine = ENV["FORECAST_ENGINE"].presence_in(ENGINES) || "prophet"
       @engine = (engine.presence || default_engine).to_s
       raise InvalidScenario, I18n.t("billie.backend.choose_forecast_model") unless ENGINES.include?(@engine)
@@ -57,7 +58,7 @@ module Finance
       avg_scope = window_end ? known.where(booked_on: (window_end - 89)..window_end) : known.none
       avg_first = avg_scope.minimum(:booked_on)
       history_days = avg_first ? (window_end - avg_first).to_i + 1 : 0
-      income = @fx_values.sum(avg_scope.income_kind)
+      income = @fx_values.sum(forecast_income(avg_scope))
       expenses = -@fx_values.sum(avg_scope.expense_kind)
       income_factor = 1 + @income_adjustment / 100
       expense_factor = 1 + @expense_adjustment / 100
@@ -134,6 +135,11 @@ module Finance
 
     private
 
+    # Opening balances use the original ledger. Only the forecast income inputs are filtered.
+    def forecast_income(scope)
+      scope.income_kind.where.not(id: @excluded_income_ids)
+    end
+
     def localized_model_warning(warning)
       key = {
         "Fewer than 30 days of history; recurring monthly patterns may be missed." => "chronos_short_month",
@@ -145,7 +151,7 @@ module Finance
 
     def prophet_projection(today)
       scope = Transaction.where(user_id: @user.id).included.where(booked_on: ..today)
-      daily_income = @fx_values.grouped(scope.income_kind, :booked_on)
+      daily_income = @fx_values.grouped(forecast_income(scope), :booked_on)
       daily_expenses = @fx_values.grouped(scope.expense_kind, :booked_on).transform_values(&:-@)
       unless ProphetProjector.eligible?(daily_income, daily_expenses, today: today)
         @model_notice = I18n.t("billie.backend.prophet_short_history", history_days: ProphetProjector::MIN_HISTORY_DAYS, active_days: ProphetProjector::MIN_ACTIVE_DAYS)
@@ -154,6 +160,7 @@ module Finance
 
       stamp = scope.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)"))
       cache_key = ["finance/prophet/v2", @user.id, @fx_cache_key, today.iso8601, *stamp.map(&:to_s)]
+      cache_key += ["exclude-income", Digest::SHA256.hexdigest(@excluded_income_ids.join(","))] if @excluded_income_ids.any?
       rows = ProphetProjector.new(daily_income: daily_income, daily_expenses: daily_expenses, today: today, cache_key: cache_key).call
       {rows: rows, first_date: (daily_income.keys + daily_expenses.keys).min}
     rescue => e
@@ -180,7 +187,7 @@ module Finance
         return
       end
 
-      income = @fx_values.grouped(transactions.income_kind, :booked_on)
+      income = @fx_values.grouped(forecast_income(transactions), :booked_on)
       expenses = @fx_values.grouped(transactions.expense_kind, :booked_on).transform_values(&:-@)
       history = (first_date..today).map do |day|
         {date: day.iso8601, income: income.fetch(day, BigDecimal(0)).to_s("F"),

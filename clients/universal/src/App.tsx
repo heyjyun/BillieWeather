@@ -4,6 +4,8 @@ import { icons } from "@billie/design-tokens";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { emailOwnerKey, ownerKeyFor } from "./services/databases";
 import { AccountProvider, useAccount } from "./hooks/useAccount";
+import { useReceivablesAnalysis } from "./components/receivables/availability";
+import receivablesMessages from "./i18n/receivables.json";
 import { FinanceProvider, useFinance } from "./hooks/useFinance";
 import { I18nProvider, useI18n } from "./i18n";
 import { Dashboard } from "./pages/Dashboard";
@@ -43,12 +45,14 @@ const Receipt = lazy(() => import("./pages/Receipt").then((module) => ({ default
 const FeatureLibrary = lazy(() => import("./pages/FeatureLibrary").then((module) => ({ default: module.FeatureLibrary })));
 const AddSync = lazy(() => import("./pages/AddSync").then((module) => ({ default: module.AddSync })));
 const Assistant = lazy(() => import("./pages/Assistant").then((module) => ({ default: module.Assistant })));
+// Receivables Risk (read-only, docs/architecture/receivables-risk.md): a tab of Reports, shown only when the server has the feature on.
+const Receivables = lazy(() => import("./pages/Receivables").then((module) => ({ default: module.Receivables })));
 // AI Connections exists only in BillieWeather Mac Dev App (docs/architecture/ai-architecture-v2.md §2). DEVELOPER_AI is
 // replaced at build time, so public builds have neither the page nor its sidebar entry, not even as a chunk.
 const AiConnections = DEVELOPER_AI ? lazy(() => import("./pages/AiConnections").then((module) => ({ default: module.AiConnections }))) : null;
 const DevAiNavItem = DEVELOPER_AI ? lazy(() => import("./components/ai/DevNavItem")) : null;
 
-export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "planning" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections";
+export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "planning" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables";
 
 /**
  * Which Feature Library module each page belongs to (packages/shared-types/schema/module-catalog.json).
@@ -59,7 +63,7 @@ export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categ
 export const PAGE_MODULES: Record<Page, readonly ModuleId[]> = {
   dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["import"], receipt: ["receipts"], addSync: ["transactions"],
   assistant: ["ai_assistant"], accounts: ["accounts"], categories: ["categories"], lists: ["categories"], planning: ["budgets", "recurring"], reports: ["reports"],
-  data: ["data_management"], settings: [], features: [], "ai-connections": [],
+  data: ["data_management"], settings: [], features: [], "ai-connections": [], receivables: ["reports"],
 };
 
 /** Transactions › Overview / All Transactions / Add & Sync, and the pages under each. */
@@ -93,8 +97,8 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
 
 function Shell() {
   const initialPage = "dashboard";
-  const { m } = useI18n();
-  const { account, offline } = useAccount();
+  const { m, locale } = useI18n();
+  const { account, offline, getToken } = useAccount();
   const { mode, manual, setMode } = useMode();
   const modules = useModules();
   const [developerAi] = useDeveloperAiSwitch();
@@ -134,6 +138,8 @@ function Shell() {
   const pageOpen = (target: Page) => PAGE_MODULES[target].length === 0 || PAGE_MODULES[target].some((id) => modules.usable(id));
   // The module whose page this is, when none of its modules is built for the app (a guard: today every mapped module is).
   const blocked: ModuleDefinition | null = pageOpen(page) ? null : moduleById(PAGE_MODULES[page][0]) ?? null;
+  const inReports = !blocked && PAGE_MODULES[page][0] === "reports";
+  const receivables = useReceivablesAnalysis(inReports && !offline ? getToken() : null);
   const openModule = (module: ModuleDefinition) => {
     const target = module.destination.app as Page | null;
     if (target) go(target, module.id === "recurring" ? "schedules" : null);
@@ -275,6 +281,15 @@ function Shell() {
             </div>
           </div>
         )}
+        {inReports && (receivables || page === "receivables") && (
+          <div className="bw-section-tabs" id="module-tabs">
+            <div className="bw-tabs" role="group" aria-label={m.modules.names.reports}>
+              {(["reports", "receivables"] as const).map((target) => (
+                <button key={target} type="button" className={page === target ? "bw-tab is-active" : "bw-tab"} aria-current={page === target ? "page" : undefined} disabled={target === "receivables" && !receivables} onClick={() => go(target)}>{target === "reports" ? m.modules.names.reports : receivablesMessages[locale].title}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {offSidebar && (
           <p className="bw-page-context" id="page-context" data-module={offSidebar.id}>
             <button type="button" className="bw-link-button" onClick={() => go("settings")}>{m.modules.nav.settings}</button>
@@ -298,6 +313,7 @@ function Shell() {
         {page === "import" && <Import onReceipt={() => go("receipt")} />}
         {page === "receipt" && <Receipt />}
         {page === "reports" && <Reports />}
+        {page === "receivables" && <Receivables data={receivables} />}
         {page === "data" && <Data focus={focus} />}
         {page === "settings" && <Settings go={go} openModule={openModule} focus={focus} />}
         {page === "features" && <FeatureLibrary open={openModule} />}

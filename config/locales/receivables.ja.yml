@@ -1,0 +1,222 @@
+# Receivables Risk Analysis (ja). Keys mirror receivables.en.yml; see docs/architecture/receivables-risk.md.
+ja:
+  billie:
+    receivables:
+      title: 売掛金リスク
+      eyebrow: 受け取る予定のお金
+      intro: 支払いを待っている請求書、その延滞状況、そして入金が見込まれる額の推定です。
+      new_invoice: 請求書を追加
+      uncalibrated: 未較正の推定値
+      insufficient_data: データ不足
+      empty: 請求書はまだありません。顧客への請求書を追加すると、年齢分析と回収見込みが表示されます。
+      insufficient_notice: 支払履歴がまだ足りません。回収確率を推定するには、顧客ごとに支払済みの請求書が%{minimum}件以上必要です。それまでは延滞日数に基づいてリスクを示します。
+      missing_valuations:
+        one: 通貨の為替レートが不明なため、1件の請求書を除外しています。
+        other: 通貨の為替レートが不明なため、%{count}件の請求書を除外しています。
+      tabs:
+        forecast: キャッシュフロー予測
+        receivables: 売掛金リスク
+        scenarios: シナリオ分析
+      kpi:
+        total: 売掛金合計
+        open_count:
+          one: 未回収の請求書 1件
+          other: 未回収の請求書 %{count}件
+        overdue: 延滞
+        on_hold: 保留中：%{amount}
+        expected_90: 回収見込み（90日）
+        expected_30_60: 30日 %{d30} · 60日 %{d60}
+        estimated_loss: 推定損失
+        unscored: 推定なし：%{amount}
+        risk_levels: リスクレベル
+        confidence_note: モデルが未較正の間、信頼度は最大でも「中」です。
+        written_off: 貸倒処理（貸倒金）
+        written_off_note: ご自身で貸倒処理した請求書のみです。
+      aging:
+        title: 年齢分析
+        intro: 期日からの経過日数ごとの未回収額。
+        bucket: 期日経過日数
+        count: 請求書
+        amount: 金額
+      buckets:
+        current: 期日前
+        '1_30': 1〜30日
+        '31_60': 31〜60日
+        '61_90': 61〜90日
+        90_plus: 90日超
+      classifications:
+        current: 期日内
+        overdue: 延滞
+        temporary_non_collection: 一時保留中
+        bad_debt: 貸倒（処理済み）
+        paid: 支払済み
+      risk_levels:
+        low: 低
+        medium: 中
+        high: 高
+        realized: 貸倒処理済み
+        none: なし
+      confidence:
+        insufficient_data: データ不足
+        low: 低
+        medium: 中
+      bad_debt_levels:
+        high: 高
+        moderate: 中程度
+      hold_reasons:
+        dispute: 係争中
+        payment_plan: 分割払いの合意
+        other: その他
+      factors:
+        aging_bucket: 経過区分
+        days_overdue: 延滞日数
+        payment_history: 支払履歴
+        on_time_ratio: 期日内の支払い
+        average_days_late: 平均遅延日数
+        paid_invoice_count: 支払済みの請求書
+        write_off_history: 過去の貸倒処理
+        amount_vs_typical: 通常より高額
+        partial_payment: 一部入金
+        collection_hold: 回収保留
+      actions:
+        reminder_before_due: 期日前に丁寧なリマインダーを送る
+        send_reminder: 支払いのリマインダーを送る
+        call_customer: 顧客に電話する
+        offer_payment_plan: 分割払いを提案する
+        final_notice: 最終通知を送る
+        review_write_off: 貸倒処理するか検討する
+        follow_up_hold: 保留期間の終了時に確認する
+        confirm_payment_schedule: 残りの支払予定を確認する
+      explain:
+        title: 説明と次のステップ
+        intro: わかりやすい要約です。提案はあくまで提案で、顧客には何も送信されません。
+        from_ai: '%{provider} が集計値から作成しました（顧客名は含みません）。'
+        from_template: 標準の説明（AI は使用していません）。
+        consent: BillieWeather AI を使う
+        consent_help: 合計、年齢分析、リスク要因のみを匿名の参照で送信します。顧客名、請求書番号、メモは送信しません。
+        button: 説明する
+        no_invoices: 説明する請求書はまだありません。
+        overview: 未回収の請求書%{count}件で合計 %{total} の売掛金があり、そのうち %{overdue} が延滞しています。
+        hold: '%{amount} は一時保留中（係争中または分割払いの合意）で、貸倒としては扱いません。'
+        expected: 支払履歴が十分な請求書では、90日以内に約 %{amount} の回収が見込まれ、約 %{loss} が回収できない可能性があります。
+        unscored: '%{amount} は支払履歴が不十分な顧客の分のため、回収の推定はありません。'
+        written_off: '%{amount} を貸倒として処理しました。'
+        invoice_line: '%{customer}：%{amount}、%{days}日延滞、リスク %{risk}（主な要因：%{reason}）。'
+        no_history: 支払履歴が不十分
+        uncalibrated: これらの数値は単純なルールベースのモデルによる未較正の推定値で、保証ではありません。
+      invoices:
+        title: 請求書
+        intro: 確率は未較正の推定値で、支払履歴が十分な顧客にのみ表示されます。
+        invoice: 顧客 / 請求書
+        amount_due: 未回収額
+        due: 期日
+        status: 状態
+        collect: 回収の見込み（30 / 60 / 90日）
+        risk: リスク
+        why: 理由
+        actions: 操作
+        paid_of: '%{amount} のうち %{paid} 入金済み'
+        days_overdue:
+          one: 1日延滞
+          other: '%{count}日延滞'
+        hold_until: '%{date} まで（%{reason}）'
+        p_line: '%{p30} / %{p60} / %{p90}'
+        expected_on: '%{date} 頃の見込み'
+        no_date: 推定日なし
+        confidence: 信頼度：%{level}
+        aging_only: 延滞日数のみに基づく
+        long_term: 長期的な貸倒リスク：%{level}
+        suggested: 提案：%{actions}
+        record_payment: 入金を記録
+        save_payment: 入金を保存
+        write_off: 貸倒処理
+        write_off_help: 貸倒処理すると、残額が貸倒として記録されます。判断するのはあなたです。BillieWeather が自動で貸倒処理することはありません。
+        write_off_confirm: 残額を貸倒処理します
+        edit: 編集
+      customers:
+        title: 顧客
+        intro: 支払履歴は全額支払われた請求書を数えます。履歴を使うには%{minimum}件以上必要です。
+        name: 顧客
+        outstanding: 未回収
+        overdue: 延滞
+        history: 支払履歴
+        expected_loss: 推定損失
+        invoices:
+          one: 請求書 1件
+          other: 請求書 %{count}件
+        history_line: 支払済み %{settled}件 · 期日内 %{on_time} · 平均 %{late}日遅延
+        history_insufficient: データ不足（支払済みの請求書 %{settled}/%{minimum}件）
+      method:
+        title: 推定の仕組み
+        uncalibrated: モデル（baseline-heuristic-v1）は文書化された固定ルールを使います。実際の結果で学習・検証されていないため、数値は未較正の推定値です。
+        history: 回収確率、日付、損失は、支払済みの請求書が%{minimum}件以上ある顧客にのみ表示されます。それ以外は「データ不足」と、延滞日数に基づくリスクレベルが表示されます。
+        classes: 延滞は期日を過ぎていることです。一時保留中は、あなたが保留（係争または分割払いの合意）を設定したことを意味します。どちらも貸倒ではありません。
+        bad_debt: 貸倒はご自身で貸倒処理したものだけです。長期的な貸倒リスクは、90日を超えて延滞し支払履歴が十分な請求書についてのみ評価します。
+        actions: 提案された操作が自動で実行されることはありません。
+      form:
+        new_title: 請求書を追加
+        edit_title: 請求書を編集
+        customer: 顧客
+        number: 請求書番号
+        amount: 金額
+        currency: 通貨
+        issued_on: 発行日
+        due_on: 支払期日
+        hold_until: 保留期限
+        hold_help: 支払いを待つことに合意した場合（係争または分割払い）に設定します。その請求書は貸倒ではなく一時保留中として表示されます。
+        hold_reason: 保留の理由
+        note: メモ
+        cancel: キャンセル
+        save: 請求書を保存
+        delete: 請求書を削除
+        delete_confirm: この請求書と入金記録を削除しますか？元に戻せません。
+        payments: 受け取った入金
+        received_on: 入金日
+        ledger_transaction: "入金取引を紐付ける"
+        no_ledger_transaction: "紐付けずに入金を記録"
+        write_off_reason: 理由（任意）
+      flash:
+        saved: 請求書を保存しました。
+        payment_recorded: 入金を記録しました。
+        written_off: 請求書を貸倒処理しました。
+        deleted: 請求書を削除しました。
+      errors:
+        not_open: この請求書はすでに支払済みか貸倒処理済みです。
+        invalid_amount: 0より大きく、未回収額以下の金額を入力してください。
+        invalid_transaction: "金額と通貨が一致する未使用の入金取引を選択してください。"
+        before_issue: 日付は請求書の発行日より前にできません。
+        nothing_owed: 貸倒処理する残額はありません。
+        invalid_date: 有効な日付を入力してください。
+        confirm_write_off: 貸倒処理するには確認ボックスにチェックしてください。
+        generic: この変更を保存できませんでした。
+      layer:
+        title: 売掛金の回収見込み
+        intro: 上の予測に、未回収の請求書からの入金見込みを加えたものです。
+        base: 売掛金を含まない予測
+        risk_adjusted: 回収見込みを含む
+        excludes_unscored: 支払履歴が不十分な %{amount} は含みません。
+        scheduled: 期日内の請求書がすべて期日に支払われた場合
+        no_balance: 売掛金を含む予測を見るには開始残高を追加してください。
+        double_count: "%{model} の基準予測は、紐付け済みの入金を収入履歴から除いてから回収見込みを加えます。除外するには、入金と取引を紐付けてください。"
+      scenarios:
+        title: シナリオ分析
+        intro: 収入、支出、売掛金の回収方法を変えて、予測残高を比較します。
+        chart_scenario: グラフに表示するシナリオ
+        results: シナリオ別の予測残高
+        results_intro: 今後%{days}日間の終わり時点。
+        scenario: シナリオ
+        projected: 予測残高
+        difference: 回収なしとの差
+        footnote: "%{model} の基準予測では、紐付け済みの入金を収入履歴から除きます。回収見込みは未較正の推定値です。"
+        chart_label: 売掛金の回収なしの予測残高と、選択したシナリオの予測残高
+        top_risk: 最もリスクの高い請求書
+        top_risk_intro:
+          one: 「高リスクの請求書が回収されない」シナリオで回収されないと仮定する請求書です。
+          other: 「高リスクの請求書が回収されない」シナリオで回収されないと仮定する%{count}件の請求書です。
+        no_invoices: 未回収の請求書はありません。
+        keys:
+          no_collections: 売掛金の回収なし
+          expected: 回収見込み
+          top_risk_not_collected: 高リスクの請求書が回収されない
+          all_on_time: すべての請求書が期日に支払われる
+          delayed_30: 回収が30日遅れる

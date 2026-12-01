@@ -1,0 +1,222 @@
+# Receivables Risk Analysis (ko). Keys mirror receivables.en.yml; see docs/architecture/receivables-risk.md.
+ko:
+  billie:
+    receivables:
+      title: 매출채권 위험
+      eyebrow: 받아야 할 돈
+      intro: 결제를 기다리는 청구서, 연체 정도, 그리고 들어올 가능성이 있는 금액의 추정치입니다.
+      new_invoice: 청구서 추가
+      uncalibrated: 보정되지 않은 추정치
+      insufficient_data: 데이터 부족
+      empty: 아직 청구서가 없습니다. 고객에게 받을 청구서를 추가하면 연령 분석과 회수 추정치를 볼 수 있습니다.
+      insufficient_notice: 아직 결제 이력이 부족합니다. BillieWeather가 회수 확률을 추정하려면 고객마다 결제 완료된 청구서가 %{minimum}건 이상 필요합니다. 그 전까지는 연체 일수를 기준으로 위험을 표시합니다.
+      missing_valuations:
+        one: 통화의 환율을 알 수 없어 청구서 1건이 제외되었습니다.
+        other: 통화의 환율을 알 수 없어 청구서 %{count}건이 제외되었습니다.
+      tabs:
+        forecast: 현금 흐름 예측
+        receivables: 매출채권 위험
+        scenarios: 시나리오 분석
+      kpi:
+        total: 매출채권 합계
+        open_count:
+          one: 미결 청구서 1건
+          other: 미결 청구서 %{count}건
+        overdue: 연체
+        on_hold: '보류 중: %{amount}'
+        expected_90: 예상 회수액(90일)
+        expected_30_60: 30일 %{d30} · 60일 %{d60}
+        estimated_loss: 예상 손실
+        unscored: '추정 없음: %{amount}'
+        risk_levels: 위험 수준
+        confidence_note: 모델이 보정되지 않은 동안 신뢰도는 최대 '중간'입니다.
+        written_off: 대손 처리(부실채권)
+        written_off_note: 직접 대손 처리한 청구서만 포함됩니다.
+      aging:
+        title: 연령 분석
+        intro: 기한이 지난 일수별 미회수 금액입니다.
+        bucket: 기한 경과 일수
+        count: 청구서
+        amount: 금액
+      buckets:
+        current: 기한 전
+        '1_30': 1–30일
+        '31_60': 31–60일
+        '61_90': 61–90일
+        90_plus: 90일 초과
+      classifications:
+        current: 정상
+        overdue: 연체
+        temporary_non_collection: 일시 보류
+        bad_debt: 부실채권(대손 처리됨)
+        paid: 결제 완료
+      risk_levels:
+        low: 낮음
+        medium: 중간
+        high: 높음
+        realized: 대손 처리됨
+        none: 없음
+      confidence:
+        insufficient_data: 데이터 부족
+        low: 낮음
+        medium: 중간
+      bad_debt_levels:
+        high: 높음
+        moderate: 보통
+      hold_reasons:
+        dispute: 분쟁
+        payment_plan: 분할 결제 합의
+        other: 기타
+      factors:
+        aging_bucket: 연령 구간
+        days_overdue: 연체 일수
+        payment_history: 결제 이력
+        on_time_ratio: 기한 내 결제
+        average_days_late: 평균 지연 일수
+        paid_invoice_count: 결제 완료 청구서
+        write_off_history: 이전 대손 처리
+        amount_vs_typical: 평소보다 큰 금액
+        partial_payment: 일부 결제
+        collection_hold: 회수 보류
+      actions:
+        reminder_before_due: 기한 전에 정중한 알림 보내기
+        send_reminder: 결제 알림 보내기
+        call_customer: 고객에게 전화하기
+        offer_payment_plan: 분할 결제 제안하기
+        final_notice: 최종 통지 보내기
+        review_write_off: 대손 처리 여부 검토하기
+        follow_up_hold: 보류가 끝나면 확인하기
+        confirm_payment_schedule: 남은 결제 일정 확인하기
+      explain:
+        title: 설명 및 다음 단계
+        intro: 알기 쉬운 요약입니다. 제안은 제안일 뿐이며 고객에게 아무것도 보내지 않습니다.
+        from_ai: '%{provider}가 집계된 수치로 작성했습니다(고객 이름 미포함).'
+        from_template: 표준 설명(AI 미사용).
+        consent: BillieWeather AI 사용
+        consent_help: 합계, 연령 분석, 위험 요인만 익명 참조로 보냅니다. 고객 이름, 청구서 번호, 메모는 보내지 않습니다.
+        button: 설명하기
+        no_invoices: 아직 설명할 청구서가 없습니다.
+        overview: 미결 청구서 %{count}건에 걸쳐 %{total}을 받아야 하며, 그중 %{overdue}이 연체되었습니다.
+        hold: '%{amount}은 일시 보류 중(분쟁 또는 분할 결제 합의)이며 부실채권으로 보지 않습니다.'
+        expected: 결제 이력이 충분한 청구서의 경우 90일 이내에 약 %{amount}이 회수될 것으로 예상되며, 약 %{loss}은 회수되지 않을 수 있습니다.
+        unscored: '%{amount}은 결제 이력이 부족한 고객의 금액이라 회수 추정치를 제공하지 않습니다.'
+        written_off: '%{amount}을 부실채권으로 대손 처리했습니다.'
+        invoice_line: '%{customer}: %{amount}, %{days}일 연체, 위험 %{risk}(주요 요인: %{reason}).'
+        no_history: 결제 이력 부족
+        uncalibrated: 이 수치는 단순한 규칙 기반 모델의 보정되지 않은 추정치이며 보장이 아닙니다.
+      invoices:
+        title: 청구서
+        intro: 확률은 보정되지 않은 추정치이며 결제 이력이 충분한 고객에게만 표시됩니다.
+        invoice: 고객 / 청구서
+        amount_due: 미회수 금액
+        due: 기한
+        status: 상태
+        collect: 회수 가능성(30 / 60 / 90일)
+        risk: 위험
+        why: 이유
+        actions: 작업
+        paid_of: '%{amount} 중 %{paid} 결제됨'
+        days_overdue:
+          one: 1일 연체
+          other: '%{count}일 연체'
+        hold_until: '%{date}까지(%{reason})'
+        p_line: '%{p30} / %{p60} / %{p90}'
+        expected_on: '%{date}경 예상'
+        no_date: 예상 날짜 없음
+        confidence: '신뢰도: %{level}'
+        aging_only: 연체 일수만 기준
+        long_term: '장기 부실채권 위험: %{level}'
+        suggested: '제안: %{actions}'
+        record_payment: 결제 기록
+        save_payment: 결제 저장
+        write_off: 대손 처리
+        write_off_help: 대손 처리하면 남은 금액이 부실채권으로 기록됩니다. 결정은 사용자가 합니다. BillieWeather는 절대 자동으로 대손 처리하지 않습니다.
+        write_off_confirm: 남은 금액을 대손 처리하겠습니다
+        edit: 편집
+      customers:
+        title: 고객
+        intro: 결제 이력은 전액 결제된 청구서를 셉니다. 이력을 사용하려면 최소 %{minimum}건이 필요합니다.
+        name: 고객
+        outstanding: 미회수
+        overdue: 연체
+        history: 결제 이력
+        expected_loss: 예상 손실
+        invoices:
+          one: 청구서 1건
+          other: 청구서 %{count}건
+        history_line: 결제 %{settled}건 · 기한 내 %{on_time} · 평균 %{late}일 지연
+        history_insufficient: 데이터 부족(결제 완료 %{settled}/%{minimum}건)
+      method:
+        title: 추정 방식
+        uncalibrated: 모델(baseline-heuristic-v1)은 문서화된 고정 규칙을 사용합니다. 실제 결과로 학습하거나 검증하지 않았으므로 수치는 보정되지 않은 추정치입니다.
+        history: 회수 확률, 날짜, 손실은 결제 완료 청구서가 %{minimum}건 이상인 고객에게만 표시됩니다. 그 외에는 '데이터 부족'과 연체 일수 기준 위험 수준이 표시됩니다.
+        classes: 연체는 기한이 지났다는 뜻입니다. 일시 보류는 사용자가 보류(분쟁 또는 분할 결제 합의)를 설정했다는 뜻입니다. 둘 다 부실채권이 아닙니다.
+        bad_debt: 부실채권은 사용자가 직접 대손 처리한 금액뿐입니다. 장기 부실채권 위험은 90일 넘게 연체되고 결제 이력이 충분한 청구서에 대해서만 평가합니다.
+        actions: 제안된 작업은 절대 자동으로 실행되지 않습니다.
+      form:
+        new_title: 청구서 추가
+        edit_title: 청구서 편집
+        customer: 고객
+        number: 청구서 번호
+        amount: 금액
+        currency: 통화
+        issued_on: 발행일
+        due_on: 결제 기한
+        hold_until: 보류 기한
+        hold_help: 기다리기로 합의한 경우(분쟁 또는 분할 결제) 설정하세요. 해당 청구서는 부실채권이 아니라 일시 보류로 표시됩니다.
+        hold_reason: 보류 사유
+        note: 메모
+        cancel: 취소
+        save: 청구서 저장
+        delete: 청구서 삭제
+        delete_confirm: 이 청구서와 결제 기록을 삭제할까요? 되돌릴 수 없습니다.
+        payments: 받은 결제
+        received_on: 입금일
+        ledger_transaction: "수입 거래 연결"
+        no_ledger_transaction: "연결 없이 입금 기록"
+        write_off_reason: 사유(선택)
+      flash:
+        saved: 청구서를 저장했습니다.
+        payment_recorded: 결제를 기록했습니다.
+        written_off: 청구서를 부실채권으로 대손 처리했습니다.
+        deleted: 청구서를 삭제했습니다.
+      errors:
+        not_open: 이 청구서는 이미 결제 완료되었거나 대손 처리되었습니다.
+        invalid_amount: 0보다 크고 남은 금액 이하인 금액을 입력하세요.
+        invalid_transaction: "금액과 통화가 같은 미연결 수입 거래를 선택하세요."
+        before_issue: 날짜는 청구서 발행일보다 앞설 수 없습니다.
+        nothing_owed: 대손 처리할 남은 금액이 없습니다.
+        invalid_date: 올바른 날짜를 입력하세요.
+        confirm_write_off: 청구서를 대손 처리하려면 확인란을 선택하세요.
+        generic: 변경 사항을 저장할 수 없습니다.
+      layer:
+        title: 예상 매출채권 회수
+        intro: 위 예측에 미결 청구서의 예상 입금을 더한 것입니다.
+        base: 매출채권을 제외한 예측
+        risk_adjusted: 예상 회수 포함
+        excludes_unscored: 결제 이력이 부족한 %{amount}은 제외됩니다.
+        scheduled: 모든 정상 청구서가 기한에 결제될 경우
+        no_balance: 매출채권을 포함한 예측을 보려면 시작 잔액을 추가하세요.
+        double_count: "%{model} 기준 예측은 연결된 입금을 수입 내역에서 제외한 뒤 예상 회수액을 더합니다. 입금을 원장 거래에 연결하면 제외할 수 있습니다."
+      scenarios:
+        title: 시나리오 분석
+        intro: 수입, 지출, 매출채권 회수 방식을 바꿔 예상 잔액을 비교합니다.
+        chart_scenario: 차트에 표시할 시나리오
+        results: 시나리오별 예상 잔액
+        results_intro: 앞으로 %{days}일이 끝나는 시점.
+        scenario: 시나리오
+        projected: 예상 잔액
+        difference: 회수 없음 대비
+        footnote: "%{model} 기준 예측은 연결된 입금을 수입 내역에서 제외합니다. 회수액은 보정되지 않은 추정치입니다."
+        chart_label: 매출채권 회수가 없는 예상 잔액과 선택한 시나리오의 예상 잔액
+        top_risk: 위험이 가장 높은 청구서
+        top_risk_intro:
+          one: '''고위험 청구서 미회수'' 시나리오에서 회수되지 않는다고 가정하는 청구서입니다.'
+          other: '''고위험 청구서 미회수'' 시나리오에서 회수되지 않는다고 가정하는 청구서 %{count}건입니다.'
+        no_invoices: 미결 청구서가 없습니다.
+        keys:
+          no_collections: 매출채권 회수 없음
+          expected: 예상 회수
+          top_risk_not_collected: 고위험 청구서 미회수
+          all_on_time: 모든 청구서가 기한에 결제됨
+          delayed_30: 회수가 30일 지연됨

@@ -1,0 +1,200 @@
+{
+  "en": {
+    "title": "Receivables Risk",
+    "unavailable": "Receivables Risk is currently unavailable.",
+    "collect90": "Chance of collection within 90 days",
+    "empty": "No invoices yet. Add the invoices customers owe you to see aging and collection estimates.",
+    "uncalibrated": "Uncalibrated estimate",
+    "insufficientData": "Insufficient data",
+    "insufficientNotice": "Not enough payment history yet: a customer needs at least {minimum} paid invoices before BillieWeather estimates collection probabilities. Until then, risk is based on how overdue an invoice is.",
+    "total": "Total receivables",
+    "overdue": "Overdue",
+    "expected90": "Expected collections (90 days)",
+    "estimatedLoss": "Estimated losses",
+    "customer": "Customer",
+    "amountDue": "Amount due",
+    "risk": "Risk",
+    "status": "Status",
+    "oneDayOverdue": "1 day overdue",
+    "daysOverdue": "{count} days overdue",
+    "classifications": {
+      "current": "Current",
+      "overdue": "Overdue",
+      "temporary_non_collection": "Temporarily on hold",
+      "bad_debt": "Bad debt (written off)",
+      "paid": "Paid"
+    },
+    "riskLevels": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "realized": "Written off",
+      "none": "None"
+    }
+  },
+  "es": {
+    "title": "Riesgo de cuentas por cobrar",
+    "unavailable": "El riesgo de cuentas por cobrar no está disponible en este momento.",
+    "collect90": "Probabilidad de cobro en 90 días",
+    "empty": "Aún no hay facturas. Añade las facturas que te deben tus clientes para ver la antigüedad y las estimaciones de cobro.",
+    "uncalibrated": "Estimación sin calibrar",
+    "insufficientData": "Datos insuficientes",
+    "insufficientNotice": "Todavía no hay suficiente historial de pagos: cada cliente necesita al menos {minimum} facturas pagadas antes de que BillieWeather estime probabilidades de cobro. Mientras tanto, el riesgo se basa en el retraso de cada factura.",
+    "total": "Total por cobrar",
+    "overdue": "Vencido",
+    "expected90": "Cobros esperados (90 días)",
+    "estimatedLoss": "Pérdidas estimadas",
+    "customer": "Cliente",
+    "amountDue": "Importe pendiente",
+    "risk": "Riesgo",
+    "status": "Estado",
+    "oneDayOverdue": "1 día de retraso",
+    "daysOverdue": "{count} días de retraso",
+    "classifications": {
+      "current": "Al día",
+      "overdue": "Vencida",
+      "temporary_non_collection": "En espera temporal",
+      "bad_debt": "Incobrable (dada de baja)",
+      "paid": "Pagada"
+    },
+    "riskLevels": {
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto",
+      "realized": "Dada de baja",
+      "none": "Ninguno"
+    }
+  },
+  "ja": {
+    "title": "売掛金リスク",
+    "unavailable": "現在、売掛金リスクを表示できません。",
+    "collect90": "90日以内の回収確率",
+    "empty": "請求書はまだありません。顧客への請求書を追加すると、年齢分析と回収見込みが表示されます。",
+    "uncalibrated": "未較正の推定値",
+    "insufficientData": "データ不足",
+    "insufficientNotice": "支払履歴がまだ足りません。回収確率を推定するには、顧客ごとに支払済みの請求書が{minimum}件以上必要です。それまでは延滞日数に基づいてリスクを示します。",
+    "total": "売掛金合計",
+    "overdue": "延滞",
+    "expected90": "回収見込み（90日）",
+    "estimatedLoss": "推定損失",
+    "customer": "顧客",
+    "amountDue": "未回収額",
+    "risk": "リスク",
+    "status": "状態",
+    "oneDayOverdue": "1日延滞",
+    "daysOverdue": "{count}日延滞",
+    "classifications": {
+      "current": "期日内",
+      "overdue": "延滞",
+      "temporary_non_collection": "一時保留中",
+      "bad_debt": "貸倒（処理済み）",
+      "paid": "支払済み"
+    },
+    "riskLevels": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "realized": "貸倒処理済み",
+      "none": "なし"
+    }
+  },
+  "ko": {
+    "title": "매출채권 위험",
+    "unavailable": "현재 매출채권 위험을 표시할 수 없습니다.",
+    "collect90": "90일 이내 회수 가능성",
+    "empty": "아직 청구서가 없습니다. 고객에게 받을 청구서를 추가하면 연령 분석과 회수 추정치를 볼 수 있습니다.",
+    "uncalibrated": "보정되지 않은 추정치",
+    "insufficientData": "데이터 부족",
+    "insufficientNotice": "아직 결제 이력이 부족합니다. BillieWeather가 회수 확률을 추정하려면 고객마다 결제 완료된 청구서가 {minimum}건 이상 필요합니다. 그 전까지는 연체 일수를 기준으로 위험을 표시합니다.",
+    "total": "매출채권 합계",
+    "overdue": "연체",
+    "expected90": "예상 회수액(90일)",
+    "estimatedLoss": "예상 손실",
+    "customer": "고객",
+    "amountDue": "미회수 금액",
+    "risk": "위험",
+    "status": "상태",
+    "oneDayOverdue": "1일 연체",
+    "daysOverdue": "{count}일 연체",
+    "classifications": {
+      "current": "정상",
+      "overdue": "연체",
+      "temporary_non_collection": "일시 보류",
+      "bad_debt": "부실채권(대손 처리됨)",
+      "paid": "결제 완료"
+    },
+    "riskLevels": {
+      "low": "낮음",
+      "medium": "중간",
+      "high": "높음",
+      "realized": "대손 처리됨",
+      "none": "없음"
+    }
+  },
+  "zh-CN": {
+    "title": "应收账款风险",
+    "unavailable": "暂时无法查看应收账款风险。",
+    "collect90": "90 天内回款概率",
+    "empty": "还没有发票。添加客户欠你的发票，即可查看账龄和回款估计。",
+    "uncalibrated": "未校准的估计",
+    "insufficientData": "数据不足",
+    "insufficientNotice": "付款历史还不够：每位客户至少需要 {minimum} 张已付清的发票，BillieWeather 才会估计回款概率。在此之前，风险按逾期天数判断。",
+    "total": "应收账款总额",
+    "overdue": "逾期",
+    "expected90": "预计回款（90 天）",
+    "estimatedLoss": "预计损失",
+    "customer": "客户",
+    "amountDue": "应收金额",
+    "risk": "风险",
+    "status": "状态",
+    "oneDayOverdue": "逾期 1 天",
+    "daysOverdue": "逾期 {count} 天",
+    "classifications": {
+      "current": "未到期",
+      "overdue": "逾期",
+      "temporary_non_collection": "暂缓收款",
+      "bad_debt": "坏账（已核销）",
+      "paid": "已付清"
+    },
+    "riskLevels": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "realized": "已核销",
+      "none": "无"
+    }
+  },
+  "zh-TW": {
+    "title": "應收帳款風險",
+    "unavailable": "暫時無法查看應收帳款風險。",
+    "collect90": "90 天內收款機率",
+    "empty": "還沒有發票。新增客戶欠你的發票，即可查看帳齡和收款估計。",
+    "uncalibrated": "未校準的估計",
+    "insufficientData": "資料不足",
+    "insufficientNotice": "付款紀錄還不夠：每位客戶至少需要 {minimum} 張已付清的發票，BillieWeather 才會估計收款機率。在此之前，風險依逾期天數判斷。",
+    "total": "應收帳款總額",
+    "overdue": "逾期",
+    "expected90": "預計收款（90 天）",
+    "estimatedLoss": "預計損失",
+    "customer": "客戶",
+    "amountDue": "應收金額",
+    "risk": "風險",
+    "status": "狀態",
+    "oneDayOverdue": "逾期 1 天",
+    "daysOverdue": "逾期 {count} 天",
+    "classifications": {
+      "current": "未到期",
+      "overdue": "逾期",
+      "temporary_non_collection": "暫緩收款",
+      "bad_debt": "呆帳（已沖銷）",
+      "paid": "已付清"
+    },
+    "riskLevels": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "realized": "已沖銷",
+      "none": "無"
+    }
+  }
+}

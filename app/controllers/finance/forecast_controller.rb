@@ -19,7 +19,14 @@ module Finance
     def load_receivables_layer
       return unless Receivables.enabled? && ReceivableInvoice.for_user(current_user).where(status: "open").exists?
       analysis = Receivables::Analysis.new(user: current_user).to_h
-      @receivables_layer = Receivables::ForecastLayer.call(forecast: @forecast, analysis: analysis).merge(totals: analysis[:totals])
+      exclusions = ReceivablePayment.forecast_exclusions(current_user, as_of: finance_today)
+      baseline = @forecast
+      if @forecast[:balance_available] && exclusions.any?
+        baseline = CashFlowForecast.new(user: current_user, days: @forecast[:days], engine: @forecast[:requested_engine],
+          income_adjustment: @forecast[:income_adjustment], expense_adjustment: @forecast[:expense_adjustment],
+          excluded_income_ids: exclusions).to_h(sync_balance: false)
+      end
+      @receivables_layer = Receivables::ForecastLayer.call(forecast: baseline, analysis: analysis).merge(totals: analysis[:totals])
     rescue => error
       Rails.logger.error("Receivables forecast layer failed (#{error.class}).")
       @receivables_layer = nil

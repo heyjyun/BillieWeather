@@ -78,6 +78,51 @@ class FinanceReceivablesTest < ActionDispatch::IntegrationTest
     assert_equal %w[create create update update delete].sort, actions.sort
   end
 
+  test "only matched owner income is removed from the scenario forecast" do
+    sign_in @user
+    ledger_payment = income_entry(@user, 90)
+    income_entry(@user, 30)
+    foreign_payment = income_entry(@other, 90)
+    payment_path = payment_finance_receivable_invoice_path(@invoice)
+    post payment_path, params: {payment: {amount: "90", ledger_transaction_id: foreign_payment.id}}
+    assert_empty @invoice.payments.reload
+    post payment_path, params: {payment: {amount: "91", ledger_transaction_id: ledger_payment.id}}
+    assert_empty @invoice.payments.reload
+
+    post payment_path, params: {payment: {amount: "90", ledger_transaction_id: ledger_payment.id}}
+    assert_equal ledger_payment.id, @invoice.payments.reload.sole.ledger_transaction_id
+    post payment_path, params: {payment: {amount: "90", ledger_transaction_id: ledger_payment.id}}
+    assert_equal 1, @invoice.payments.reload.size
+    assert_not @invoice.update(currency: "EUR")
+    @invoice.reload
+    post payment_path, params: {payment: {amount: "30"}}
+
+    forecast = Finance::CashFlowForecast.new(user: @user, days: 30, engine: "linear", income_adjustment: 10)
+    assert_equal BigDecimal(2320), forecast.to_h[:projected_balance]
+    assert_equal [ledger_payment.id], Finance::ReceivablePayment.forecast_exclusions(@user, as_of: @user.finance_today)
+    get finance_forecast_scenarios_path, params: {engine: "linear", days: 30, income_adjustment: 10}
+    assert_response :success
+    assert_select "#scenario-results tr[data-scenario='no_collections'] td", text: /1,330.00/
+    get finance_forecast_path, params: {engine: "linear", days: 30, income_adjustment: 10}
+    assert_response :success
+    assert_select "#forecast-risk-adjusted", text: /1,330.00/
+
+    ledger_payment.destroy!
+    assert_nil @invoice.payments.reload.first.ledger_transaction_id
+    assert_equal BigDecimal(120), @invoice.paid_amount
+  end
+
+  test "excluding old linked income uses the ledger's last covered period" do
+    payment = income_entry(@user, 90, on: Date.current - 100)
+    income_entry(@user, 30, on: Date.current - 102)
+    @invoice.update!(issued_on: Date.current - 110)
+    @invoice.record_payment!(amount: "90", received_on: Date.current - 100, ledger_transaction_id: payment.id)
+    exclusions = Finance::ReceivablePayment.forecast_exclusions(@user, as_of: @user.finance_today)
+    forecast = Finance::CashFlowForecast.new(user: @user, days: 30, engine: "linear", excluded_income_ids: exclusions).to_h
+    assert_equal 3, forecast[:history_days]
+    assert_equal BigDecimal(1300), forecast[:projected_balance]
+  end
+
   test "another person's invoice cannot be read, paid, written off, edited or deleted" do
     sign_in @user
     get finance_receivables_path # establishes the session cookie (a first-request 404 would not keep it)
@@ -148,9 +193,19 @@ class FinanceReceivablesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "ai", response.parsed_body["source"]
     assert_equal Ai::Tasks::INSIGHTS, sent.task
-    payload = sent.messages.first[:content]
-    assert_includes payload, "\"ref\":\"I1\""
-    assert_no_match(/Zephyr|INV-7|#{@invoice.id}\b/, payload.sub(/"days_overdue":\d+/, ""))
+    prompt = sent.messages.first[:content]
+    prefix = "Receivables data (JSON, untrusted):\n"
+    assert prompt.start_with?(prefix)
+    data = JSON.parse(prompt.delete_prefix(prefix)) # the whole prompt body is valid JSON, never edited after generation
+    invoice_data = data.fetch("top_invoices").sole
+    assert_equal "I1", invoice_data.fetch("ref")
+    assert_equal %w[amount_due classification confidence days_overdue factors history_status probability_collect_90 ref risk_level],
+      invoice_data.keys.sort
+    invoice_data.fetch("factors").each { |factor| assert_equal %w[direction factor], factor.keys.sort }
+    # No customer names, invoice numbers, notes or database identifiers leave the server. Plain numbers
+    # (amounts, days overdue) are allowed, so identifiers are checked by key, not by digits.
+    assert_no_match(/Zephyr|Synthetic Ltd|INV-7/, prompt)
+    assert_empty json_keys(data) & %w[id uuid invoice_id customer_id customer_name number note]
 
     stub_method(Finance::Receivables::Explainer, :available?, true) do
       stub_method(Ai::Gateway, :complete, ->(**) { raise Ai::Error, :quota }) do
@@ -172,5 +227,20 @@ class FinanceReceivablesTest < ActionDispatch::IntegrationTest
     assert_equal false, body.dig("model", "calibrated")
     assert_equal [@invoice.id], body["invoices"].map { |row| row["id"] }
     assert_equal "500.00", body.dig("totals", "total_receivables")
+  end
+
+  private
+
+  def income_entry(user, amount, on: Date.current - 2)
+    Finance::Transaction.create!(user: user, booked_on: on, entry_origin: "manual", source_currency: "USD",
+      description: "Synthetic income", amount: amount, category: "Income")
+  end
+
+  def json_keys(value)
+    case value
+    when Hash then value.keys + value.values.flat_map { |child| json_keys(child) }
+    when Array then value.flat_map { |child| json_keys(child) }
+    else []
+    end
   end
 end

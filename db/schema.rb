@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -893,7 +893,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_100000) do
     t.string "note", limit: 200
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "ledger_transaction_id"
     t.index ["invoice_id", "user_id", "received_on"], name: "index_finance_receivable_payments_on_invoice_owner_date"
+    t.index ["ledger_transaction_id"], name: "index_finance_receivable_payments_on_ledger_transaction_id", unique: true
     t.index ["user_id", "received_on"], name: "index_finance_receivable_payments_on_owner_date"
     t.index ["uuid"], name: "index_finance_receivable_payments_on_uuid", unique: true
     t.check_constraint "amount > 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_receivable_payments_amount"
@@ -1436,6 +1438,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_100000) do
   add_foreign_key "finance_receipts", "users"
   add_foreign_key "finance_receivable_invoices", "finance_receivable_customers", column: ["customer_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_invoices_customer_id_owner", on_delete: :cascade
   add_foreign_key "finance_receivable_payments", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_payments_invoice_id_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_payments", "finance_transactions", column: "ledger_transaction_id", on_delete: :nullify
   add_foreign_key "finance_recurring_rules", "users"
   add_foreign_key "finance_sidebar_orders", "users", on_delete: :cascade
   add_foreign_key "finance_statement_drafts", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_statement_drafts_bank_account_owner"

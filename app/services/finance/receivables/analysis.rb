@@ -182,11 +182,11 @@ module Finance
       def collection_schedule(open_rows, scored)
         days = (0..FORECAST_HORIZON).map do |day|
           expected = scored.sum(BigDecimal(0)) { |row| row[:base_outstanding] * row[:score].probability(day).to_d }
-          scheduled = open_rows.sum(BigDecimal(0)) { |row| (row[:classification] == "current" && (row[:invoice].due_on - @as_of).to_i <= day) ? row[:base_outstanding] : 0 }
+          scheduled = open_rows.sum(BigDecimal(0)) { |row| (day.positive? && row[:classification] == "current" && (row[:invoice].due_on - @as_of).to_i <= day) ? row[:base_outstanding] : 0 }
           {date: (@as_of + day).iso8601, expected_cumulative: money(expected), scheduled_face_value_cumulative: money(scheduled)}
         end
         {horizon_days: FORECAST_HORIZON, label: "uncalibrated_estimate", excludes_unscored: money(open_rows.reject { |row| row[:score]&.scored }.sum(BigDecimal(0)) { |row| row[:base_outstanding] }),
-         note: "Collections may already be part of the income patterns the cash-flow forecast extrapolates; the layer is shown separately to make that visible.",
+         note: "The schedule shows projected collections on open invoices before combining them with other cash flows.",
          points: days}
       end
 

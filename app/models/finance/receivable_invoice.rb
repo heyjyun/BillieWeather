@@ -32,6 +32,7 @@ module Finance
     validate :due_after_issue
     validate :same_owner
     validate :amount_covers_payments, if: -> { persisted? && will_save_change_to_amount? }
+    validate :preserve_payment_currency, if: -> { persisted? && will_save_change_to_currency? }
 
     before_validation do
       self.currency = currency.to_s.upcase.presence
@@ -64,7 +65,7 @@ module Finance
     end
 
     # Records money received. Refuses more than is owed and payments on closed invoices.
-    def record_payment!(amount:, received_on:, note: nil)
+    def record_payment!(amount:, received_on:, note: nil, ledger_transaction_id: nil)
       transaction do
         lock!
         raise InvalidOperation, "not_open" unless open?
@@ -72,7 +73,8 @@ module Finance
         raise InvalidOperation, "invalid_amount" unless value.positive? && value <= outstanding
         date = received_on.is_a?(Date) ? received_on : Date.iso8601(received_on.to_s)
         raise InvalidOperation, "before_issue" if date < issued_on
-        payment = payments.create!(user: user, amount: value, received_on: date, note: note.to_s.squish.first(200).presence)
+        payment = payments.create!(user: user, amount: value, received_on: date, note: note.to_s.squish.first(200).presence,
+          ledger_transaction_id: ledger_transaction_id)
         payments.reset
         refresh_status!
         payment
@@ -115,6 +117,10 @@ module Finance
 
     def same_owner
       errors.add(:customer, :invalid) if customer && customer.user_id != user_id
+    end
+
+    def preserve_payment_currency
+      errors.add(:currency, :invalid) if payments.exists?
     end
 
     def amount_covers_payments

@@ -50,7 +50,7 @@
     <% else %>
       <p class="bw-muted"><%= t("billie.receivables.layer.no_balance") %></p>
     <% end %>
-    <p class="bw-table-footnote"><%= t("billie.receivables.scenarios.footnote") %></p>
+    <p class="bw-table-footnote"><%= t("billie.receivables.scenarios.footnote", model: finance_forecast_model_labels.fetch(@forecast[:method])) %></p>
   </section>
 </div>
 

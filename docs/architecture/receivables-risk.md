@@ -122,12 +122,19 @@ Every probability is labeled "Uncalibrated estimate" in the UI and `calibrated: 
 
 `risk_adjusted_forecast.points` gives cumulative expected collections per day (scored invoices only) and,
 for comparison, the face value of current invoices falling due. `Finance::Receivables::ForecastLayer`
-adds those onto `Finance::CashFlowForecast#to_h` points without changing the forecast itself.
-Collections may already be in the historical income the forecast extrapolates, so the layer is drawn as a
-separate line, never merged silently.
+adds those to a baseline that excludes historical income explicitly linked to receivable payments. The
+standalone cash-flow forecast and opening balances still use the original ledger. The same exclusion
+applies before fitting Prophet or Chronos-2 and before calculating the historical average; normal
+fallback rules apply if the remaining history is too sparse. The scenario results identify the model used.
+
+The optional ledger reference (migration `20261201100100_link_receivable_payments_to_transactions`)
+can be selected while recording a payment on the Web. It must be an included, positive income entry
+owned by the same person with matching amount and currency. One transaction can be linked once. The
+forecast rechecks the match, and deleting the ledger entry clears the reference while retaining the payment.
+Previously unlinked payments are left as recorded and the forecast cannot infer their ledger links.
 
 Scenario Analysis (`Finance::Receivables::Scenarios`) compares the projected balance at the horizon for:
-base forecast (with the income/expense adjustments), expected collections, top-risk invoices not
+base forecast (with the income/expense adjustments and linked income excluded), expected collections, top-risk invoices not
 collected (the 3 open invoices with the highest expected loss or, unscored, the oldest), everything paid on
 the due date, and collections 30 days late.
 
@@ -156,28 +163,25 @@ otherwise it reports `insufficient_data` with the count. A trained scorer must b
 `Finance::Receivables.enabled?` is true in development and test, and in production only when
 `BILLIE_FEATURE_RECEIVABLES=1`. Off: no tabs, the receivables and scenario routes do not exist (404), the
 client API answers 404, and the Cash-flow Forecast page is unchanged. Enabling it in Production also
-needs the owner-approved Production migration.
+needs both receivables migrations to pass the Production migration gate.
 
 ## Client API
 
 `GET /api/client/v1/finance/receivables` (bearer session) returns the same contract, read-only (404 while
 the flag is off). `clients/universal/src/pages/Receivables.tsx` and `src/components/receivables/api.ts`
-render it, but the page is not yet wired into the app's navigation (`App.tsx`, module catalog
-`forecast.availability.app` is still `unsupported`).
+display it as a read-only tab in Reports on macOS and Windows when the active online session can
+read the endpoint. Invoice and scenario changes are available on the Web. All six supported interface
+locales cover the Web and desktop receivables views.
 
 ## Known issues for QA
 
-- Universal client: the Receivables page exists and is tested, but it is not in the app's navigation. It has
-  English strings only and is read-only.
-- Locales: only `config/locales/receivables.en.yml` exists. Other locales fall back to English.
 - The tabs are computed at boot from the flag. Changing `BILLIE_FEATURE_RECEIVABLES` needs a restart. A
   runtime stub of `enabled?` (as tests do) hides routes but not the tab bar.
 - Paying in a currency other than the invoice currency is not modelled. Converting to the base currency
   uses the latest stored rate sheet, not the rate on the invoice or payment date.
-- Recording a payment does not link or create a ledger transaction, and no automatic matching to bank
-  income exists.
-- The risk-adjusted forecast can double-count collections that are already in historical income. It is
-  shown as a separate line, but no de-duplication is attempted.
+- Recording a payment never creates a ledger transaction. Linking applies to one whole income
+  entry of the same currency and amount. Split deposits, batch deposits and unlinked historical
+  payments remain in the forecast's ordinary income history.
 - No undo for a write-off (it is audited; the person can delete the invoice and re-enter it).
 - Scenario chart: a simple two-line SVG without axis labels.
 - The backtest harness is a skeleton. It has never produced metrics (no labeled data exists).

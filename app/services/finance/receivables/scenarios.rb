@@ -33,7 +33,7 @@ module Finance
           ->(day) {
             @rows.sum(BigDecimal(0)) do |row|
               invoice = row[:invoice]
-              collect_on = [invoice.due_on, @as_of, (invoice.collection_hold_until if invoice.on_hold?(@as_of))].compact.max
+              collect_on = [invoice.due_on, @as_of + 1, (invoice.collection_hold_until + 1 if invoice.on_hold?(@as_of))].compact.max
               ((collect_on - @as_of).to_i <= day) ? row[:base_outstanding] : BigDecimal(0)
             end
           }

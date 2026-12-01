@@ -91,6 +91,13 @@
                   <%= form_with url: payment_finance_receivable_invoice_path(inv[:id]), scope: :payment, method: :post, data: {turbo: false}, class: "bw-form" do |form| %>
                     <div class="bw-field"><%= form.label :amount, t("billie.receivables.form.amount") %><%= form.text_field :amount, value: inv[:amount_due], inputmode: "decimal", required: true %></div>
                     <div class="bw-field"><%= form.label :received_on, t("billie.receivables.form.received_on") %><%= form.date_field :received_on, value: finance_today %></div>
+                    <% if (entries = @ledger_entries.fetch(inv[:currency], [])).any? %>
+                      <div class="bw-field">
+                        <%= form.label :ledger_transaction_id, t("billie.receivables.form.ledger_transaction"), for: "ledger-transaction-#{inv[:id]}" %>
+                        <%= form.select :ledger_transaction_id, entries.map { |entry| ["#{finance_date(entry.booked_on)} · #{finance_money(entry.amount, inv[:currency])} · #{entry.description}", entry.id] },
+                          {include_blank: t("billie.receivables.form.no_ledger_transaction")}, id: "ledger-transaction-#{inv[:id]}" %>
+                      </div>
+                    <% end %>
                     <%= form.submit t("billie.receivables.invoices.save_payment"), class: "bw-button bw-button-small bw-button-dark" %>
                   <% end %>
                 </details>
