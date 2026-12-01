@@ -88,3 +88,21 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
 - **E, release-commander, ~21:10.** `c7864c3` fixed the Standardrb offense in `client_api/google_assertion.rb`
   (an equivalent raise-if; 8/8 Google session tests pass). bundler-audit isn't installed locally, so the
   lockfile was checked by version only (websocket-driver 0.9.1 = patched).
+- **C/A, claude-7ad3f7ff (billieweather-1c), ~21:20.** Google Console: External, **Testing**, scopes
+  openid/email/profile. The Prod client now also registers `https://web-68wd.onrender.com` (JS origin) and
+  `/users/auth/google_oauth2/callback`. Search Console verified billieweather.com. LIVE VERIFIED on Dev with
+  the owner's real Google account (sign-up, sign-out, sign-in). Static site `c78001e` committed, not deployed.
+- **Commander check of the conflicting reports (f4 vs 1c).** The Render release `34a5f6d` does support Google
+  sign-up: `config.omniauth :google_oauth2` reads `GOOGLE_CLIENT_ID/SECRET` from ENV, and
+  `GoogleSignIn` requires `email_verified`. Sign-up is allowed unless Render sets `INVITATION_KEYS`. Live
+  page: the Google button is rendered **disabled** ("currently unavailable"), which fits the missing ENV.
+  So 1c is right: setting two Render env vars enables it, with no code deploy. After saving, confirm in
+  Render that the live deploy is still `34a5f6d`.
+
+### P0 routes, recommended order (all OWNER)
+
+1. Render env `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (values from Secret Manager, never pasted into
+   chat or the repo). Then either add the professor's Google address as a test user, or publish the consent
+   screen to "In production".
+2. Fallback in parallel: one reviewer email/password account on Render Production.
+3. Commander verifies on the real URL: warm `/up`, Google button enabled, sign-in, dashboard, sign-out.
