@@ -33,7 +33,9 @@ def test_register_then_confirm_creates_a_complete_rails_account(client, mail, sq
     assert users(sql) == []  # nothing can sign in before the code is confirmed
 
     assert len(mail.sent) == 1 and mail.sent[0].to == "new.person@example.org" and mail.sent[0].kind == "signup_code"
-    assert "確認コード" in mail.sent[0].subject  # the registrant's language (ja)
+    assert "メールアドレスを確認" in mail.sent[0].subject  # the registrant's language (ja)
+    assert code_from(mail) not in mail.sent[0].subject and code_from(mail)[:4] not in mail.sent[0].subject
+    assert mail.sent[0].html.startswith("<!DOCTYPE html>") and 'lang="ja"' in mail.sent[0].html
     pending = sql.execute("SELECT * FROM identity.pending_registrations").fetchone()
     assert started["registration_secret"] not in str(pending.values()) and code_from(mail) not in str(pending.values())
 
@@ -158,7 +160,7 @@ def test_nicknames_need_not_be_unique(client, mail, sql):
 
 def test_unknown_locale_falls_back_to_english_mail_and_no_saved_locale(client, mail, sql):
     started = register(client, locale="fr").json()
-    assert "verification code" in mail.sent[0].subject
+    assert mail.sent[0].subject == "Verify your BillieWeather email" and 'lang="en"' in mail.sent[0].html
     confirm(client, started, code_from(mail))
     assert users(sql)[0]["locale"] is None
 

@@ -1,10 +1,14 @@
 """Postmark delivery: success needs Postmark's own confirmation; transient failures retry; permanent ones don't."""
+import json
+import logging
+
 import httpx
 import pytest
 
-from identity_api.mailer import MailError, MailRejected, Message, PostmarkMailer
+from identity_api.mailer import (MailError, MailRejected, Message, PostmarkMailer, code_message, existing_account_message,
+                                 format_sender)
 
-MESSAGE = Message(to="person@example.org", subject="Your code", text="1234-5678", kind="signup_code")
+MESSAGE = Message(to="person@example.org", subject="Your code", text="1234-5678", html="<p>1234-5678</p>", kind="signup_code")
 
 
 def mailer_with(responses: list):
@@ -63,3 +67,44 @@ def test_configuration_errors_and_unconfirmed_results_fail_without_retry(respons
     with pytest.raises(MailError) as error:
         mailer.send(MESSAGE)
     assert not isinstance(error.value, MailRejected) and len(calls) == 1
+
+
+def test_payload_has_text_and_html_bodies_on_the_transactional_stream_without_tracking():
+    mailer, calls = mailer_with([ok()])
+    mailer.send(code_message("person@example.org", "12345678", 15, "es"))
+    payload = json.loads(calls[0].content)
+    assert payload["From"] == "BillieWeather <hi@example.com>" and payload["To"] == "person@example.org"
+    assert payload["Subject"] == "Verifica tu correo de BillieWeather"
+    assert "1234-5678" in payload["TextBody"] and "1234-5678" in payload["HtmlBody"]
+    assert payload["HtmlBody"].startswith("<!DOCTYPE html>") and 'lang="es"' in payload["HtmlBody"]
+    assert payload["MessageStream"] == "outbound" and payload["TrackOpens"] is False and payload["TrackLinks"] == "None"
+    assert payload["Tag"] == "identity-signup_code"
+
+
+def test_existing_account_payload_is_tagged_and_has_both_bodies():
+    mailer, calls = mailer_with([ok()])
+    mailer.send(existing_account_message("person@example.org", "ko"))
+    payload = json.loads(calls[0].content)
+    assert payload["Tag"] == "identity-existing_account" and payload["TextBody"] and 'lang="ko"' in payload["HtmlBody"]
+
+
+@pytest.mark.parametrize(("configured", "sent"), [
+    ("noreply@billieweather.com", "BillieWeather <noreply@billieweather.com>"),
+    ("  noreply@billieweather.com ", "BillieWeather <noreply@billieweather.com>"),
+    ("<noreply@billieweather.com>", "BillieWeather <noreply@billieweather.com>"),
+    ("Billie Support <help@billieweather.com>", "Billie Support <help@billieweather.com>"),
+])
+def test_bare_sender_gets_the_billieweather_display_name_and_a_named_one_is_kept(configured, sent):
+    assert format_sender(configured) == sent
+    assert PostmarkMailer("t", configured, client=httpx.Client(transport=httpx.MockTransport(lambda r: ok()))).sender == sent
+
+
+def test_nothing_secret_or_personal_is_logged(caplog):
+    caplog.set_level(logging.DEBUG)
+    mailer, _ = mailer_with([httpx.Response(500), ok()])
+    mailer.send(code_message("person@example.org", "12345678", 15, "en"))
+    mailer, _ = mailer_with([httpx.Response(422, json={"ErrorCode": 406, "Message": "inactive"})])
+    with pytest.raises(MailRejected):
+        mailer.send(existing_account_message("person@example.org", "en"))
+    for secret in ("12345678", "1234-5678", "person@example.org", "server-token", "Verify your", "<html"):
+        assert secret not in caplog.text
