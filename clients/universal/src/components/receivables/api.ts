@@ -1,7 +1,9 @@
-// Read-only Receivables Risk Analysis from the website (GET /api/client/v1/finance/receivables).
+// Read-only Receivables Risk Analysis from the website (the finance receivables endpoint).
 // Contract: docs/architecture/receivables-risk.md. Probabilities are uncalibrated estimates or null
 // (insufficient payment history); the app never fills them in itself.
-import { AccountError, API_ORIGIN, networkFailure } from "../../services/account";
+// The request goes through the reviewed read-only website download (src/services/webSync.ts).
+import { AccountError } from "../../services/account";
+import { fetchReceivablesData } from "../../services/webSync";
 
 export type Classification = "current" | "overdue" | "temporary_non_collection" | "bad_debt" | "paid";
 
@@ -37,18 +39,8 @@ export interface ReceivablesAnalysis {
 
 /** null when the feature is off on this server (404). */
 export async function fetchReceivables(token: string, signal?: AbortSignal): Promise<ReceivablesAnalysis | null> {
-  let response: Response;
-  try {
-    response = await fetch(API_ORIGIN + "/api/client/v1/finance/receivables", {
-      signal, cache: "no-store", credentials: "omit",
-      headers: { Accept: "application/json", Authorization: "Bearer " + token },
-    });
-  } catch {
-    throw new AccountError(networkFailure());
-  }
-  if (response.status === 404) return null;
-  if (!response.ok) throw new AccountError(response.status === 401 ? "unauthorized" : "unknown");
-  const body = await response.json() as Partial<ReceivablesAnalysis> | null;
+  const body = await fetchReceivablesData(token, signal) as Partial<ReceivablesAnalysis> | null;
+  if (body === null) return null;
   if (!body || !Array.isArray(body.invoices) || !body.totals || !body.model) throw new AccountError("unknown");
   return body as ReceivablesAnalysis;
 }

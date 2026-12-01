@@ -9,7 +9,8 @@ import type { FinanceStore, WebCategory, WebData, WebSyncResult } from "./store"
 
 const FINANCE = `${API_ORIGIN}/api/client/v1/finance`;
 
-async function get<T>(path: string, token: string): Promise<T> {
+// `missing`: the value for a 404 (an endpoint this server does not offer); without it a 404 is "unknown".
+async function get<T>(path: string, token: string, options: { missing?: () => T; signal?: AbortSignal } = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${FINANCE}${path}`, {
@@ -17,15 +18,22 @@ async function get<T>(path: string, token: string): Promise<T> {
       headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       credentials: "omit",
       cache: "no-store",
+      signal: options.signal,
     });
   } catch {
     throw new AccountError("offline");
   }
+  if (response.status === 404 && options.missing) return options.missing();
   if (response.status === 401) throw new AccountError("unauthorized");
   if (response.status === 429) throw new AccountError("rate_limited");
   if (!response.ok) throw new AccountError("unknown");
   return (await response.json()) as T;
 }
+
+// Receivables Risk Analysis (read-only, docs/architecture/receivables-risk.md), checked by
+// src/components/receivables/api.ts. null when this server has the feature off (404).
+export const fetchReceivablesData = (token: string, signal?: AbortSignal): Promise<unknown> =>
+  get<unknown>("/receivables", token, { missing: () => null, signal });
 
 interface Summary { currency: Currency | null; version: string; statement_count: number; transaction_count: number }
 
