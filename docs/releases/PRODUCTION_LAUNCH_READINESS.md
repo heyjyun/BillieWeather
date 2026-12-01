@@ -1,8 +1,15 @@
 # BillieWeather Production launch readiness
 
-**Decision: NO-GO for official public Web launch.** Initial takeover checkpoint, 2026-12-01 UTC. The Web App is the launch priority. Desktop distribution has its own release checklist. This file supersedes the handoff for current status. The [owner-run release runbook](2026-12-01-release-runbook.md) remains the procedure.
+**Restricted official website live. Production Rails and Identity deployed privately. Public account-based financial Web App remains on hold for legal approval and acceptance.** Updated 2026-12-01 UTC. The Web App is the launch priority. Desktop distribution has its own release checklist. This file supersedes the handoff for current status. The [owner-run release runbook](2026-12-01-release-runbook.md) remains the procedure.
 
-## Current release checkpoint
+## Live verification
+
+- **Official static site:** HTTPS apex returned 200 with document SHA-256 `b4c846a0121d661536742789bd2a8c3f5e5726ed918c1f662fb975f460c59c61`. HTTPS www returned 301 to the apex preserving the query. Restricted site source `c2ce11c` adds the independently observed `Cache-Control: public, no-transform`. CSP blocks scripts and form submission. Browser-user-agent GETs returned no cookie, script, form or input on the homepage. Sign-in, signup, privacy and terms returned the restricted 404. The static reviewer package contains synthetic examples.
+- **Production backend:** Release gate `deploy` passed at 04:35:03 UTC for `49d1848056b7970b1b27f3c07843cfc80f3e63c8`. Cloud Run lists Rails `billie-prod-rails-00003-4k7` and Identity `billie-prod-identity-00001-7x9` ready. Operator verified private IAM, Rails form 200, unauthenticated account 401, and Identity configuration 200. Public api/id still redirect to the historical forwarding service. Public Google, account creation, finance data entry and paid inference are outside the active restricted scope.
+- **Remaining owner action:** Review [Privacy Policy](../legal/PRIVACY_POLICY.md) and [Terms of Service](../legal/TERMS_OF_SERVICE.md) together. Supply actual operator details and retention, jurisdiction and other unresolved decisions listed in [Open questions](../legal/OPEN_QUESTIONS.md). Both remain unpublished. Cloudflare consent has been completed. Before opening accounts, reconcile actual configuration and test synthetic public journeys, including recovery, tenant isolation, finance CRUD/import and deletion.
+- Render remains healthy on its existing manual release as a recovery option. Rollback evidence includes the verified database restore point and saved pre-cutover edge routes, records and rules. No Stable install or spending-limit increase was required.
+
+## Earlier release checkpoint
 
 **Backend candidate** `49d1848056b7970b1b27f3c07843cfc80f3e63c8` closes the Web invitation/email-proof issue. [Main CI](https://github.com/heyjyun/BillieWeather/actions/runs/46575637295), [Identity/security](https://github.com/heyjyun/BillieWeather/actions/runs/46575637367) and [Secret scan](https://github.com/heyjyun/BillieWeather/actions/runs/46575637274) all passed. Preflight, backup, restore rehearsal and migration passed for this exact SHA. Both application images are required. The Production executor owns private rollout and smoke. Desktop follow-ups are with the dedicated Bug Fix Agent.
 
