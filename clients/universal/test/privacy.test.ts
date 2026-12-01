@@ -44,7 +44,9 @@ describe("data isolation", () => {
   const DEV_STATUS = join(ROOT, "src/services/devServerStatus.ts");
   const AI_STATUS = join(ROOT, "src/services/aiStatus.ts");
   const AI_CONVERSATION = join(ROOT, "src/services/aiConversation.ts");
-  const NETWORK_FILES = [ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
+  // about.ts: About BillieWeather asks which release and API contract the server runs. GET, no body, no data.
+  const ABOUT = join(ROOT, "src/services/about.ts");
+  const NETWORK_FILES = [ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
@@ -165,6 +167,13 @@ describe("data isolation", () => {
     expect(source).not.toMatch(/\b(POST|PATCH|PUT|DELETE)\b/);
     expect(source).toMatch(/const FINANCE = `\$\{API_ORIGIN\}\/api\/client\/v1\/finance`/);
     expect(source.match(/fetch\(/g)?.length).toBe(1);
+  });
+
+  it("About BillieWeather only reads the server's release: one GET, no body, one endpoint", () => {
+    const source = readFileSync(ABOUT, "utf8");
+    expect(source.match(/fetch\(/g)?.length).toBe(1);
+    expect(source).not.toMatch(/\bbody\s*:|\bmethod\s*:/);
+    expect([...new Set([...source.matchAll(/api\/client\/v1\/[a-z_/]+/g)].map((match) => match[0]))]).toEqual(["api/client/v1/about"]);
   });
 
   it("the authentication deadline depends only on static interaction tokens", () => {

@@ -63,6 +63,7 @@
       "compatible": { "en": "Compatible", "zh-CN": "兼容", "zh-TW": "相容", "ja": "互換", "ko": "호환", "es": "Compatible" },
       "incompatible": { "en": "Update required", "zh-CN": "需要更新", "zh-TW": "需要更新", "ja": "更新が必要", "ko": "업데이트 필요", "es": "Actualización necesaria" },
       "unavailable": { "en": "Not available", "zh-CN": "不可用", "zh-TW": "無法取得", "ja": "利用できません", "ko": "사용할 수 없음", "es": "No disponible" },
+      "check": { "en": "Check server", "zh-CN": "检查服务器", "zh-TW": "檢查伺服器", "ja": "サーバーを確認", "ko": "서버 확인", "es": "Comprobar servidor" },
       "diagnostics": { "en": "Developer diagnostics", "zh-CN": "开发者诊断", "zh-TW": "開發者診斷", "ja": "開発者向け診断", "ko": "개발자 진단", "es": "Diagnóstico para desarrolladores" }
     },
     "environments": {

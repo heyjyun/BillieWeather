@@ -80,7 +80,7 @@ export function localized(text: Localized, locale: string): string {
 /** Labels of Account Settings › About BillieWeather. The values shown come from build and runtime metadata. */
 export interface AboutLabels {
   title: Localized;
-  fields: Record<"version" | "build" | "platform" | "environment" | "commit" | "api_contract" | "backend" | "feature_catalog" | "last_sync" | "compatible" | "incompatible" | "unavailable" | "diagnostics", Localized>;
+  fields: Record<"version" | "build" | "platform" | "environment" | "commit" | "api_contract" | "backend" | "feature_catalog" | "last_sync" | "compatible" | "incompatible" | "unavailable" | "diagnostics" | "check", Localized>;
   environments: Record<"development" | "production" | "test", Localized>;
 }
 export const ABOUT_LABELS = registry.about as unknown as AboutLabels;
