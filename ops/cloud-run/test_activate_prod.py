@@ -28,6 +28,17 @@ ALL = set(activate_prod.RAILS_VERSIONS.values()) | set(activate_prod.IDENTITY_VE
 
 
 class SettingsTest(unittest.TestCase):
+    def test_google_sign_in_secrets_are_audited_and_bound_per_service(self):
+        rails, identity = activate_prod.RAILS_SA, activate_prod.IDENTITY_SA
+        self.assertEqual(activate_prod.SECRETS["billie-prod-google-oauth-client-id"], ({rails, identity}, True))
+        self.assertEqual(activate_prod.SECRETS["billie-prod-identity-google-assertion-key"], ({identity}, False))
+        self.assertEqual(activate_prod.SECRETS["billie-prod-rails-identity-assertion-public-key"], ({rails}, False))
+        self.assertNotIn("GOOGLE_ASSERTION_PRIVATE_KEY", activate_prod.RAILS_VERSIONS)
+        self.assertNotIn("BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY", activate_prod.IDENTITY_VERSIONS)
+        bound = set(activate_prod.RAILS_VERSIONS.values()) | set(activate_prod.IDENTITY_VERSIONS.values())
+        self.assertTrue({s for s in activate_prod.SECRETS if "google" in s} <= bound)
+        self.assertFalse(any(s.startswith("billie-dev-") for s in bound))
+
     def test_s1_is_a_required_reviewed_gemini_secret_for_rails_only(self):
         self.assertEqual(activate_prod.SECRETS["billie-prod-baie-s1-gemini-api-key"], ({activate_prod.RAILS_SA}, True))
         self.assertFalse(any("jev" in name or "typesafe" in name for name in activate_prod.SECRETS))
