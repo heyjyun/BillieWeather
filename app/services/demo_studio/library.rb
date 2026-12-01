@@ -40,6 +40,9 @@ module DemoStudio
       def seed = manifest.fetch("base_seed")
       def generator_version = manifest.fetch("generator_version")
 
+      # Whole months of history the profile holds (60 for generator 1.2.0).
+      def history_months = (as_of.year * 12 + as_of.month) - (history_start.year * 12 + history_start.month) + 1
+
       # One line from profile.md: the persona summary (the first paragraph after the title).
       def summary
         @summary ||= read("profile.md").lines.map(&:strip).reject { |line| line.empty? || line.start_with?("#", "|", "-", "*") }.first.to_s.first(400)

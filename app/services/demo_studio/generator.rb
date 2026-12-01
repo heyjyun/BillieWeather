@@ -24,6 +24,7 @@ module DemoStudio
     def call
       user = @workspace.workspace_user or raise Failed, "workspace has no synthetic user"
       raise Failed, "not a synthetic workspace user" unless Workspaces.synthetic?(user)
+      raise Failed, "workspace already holds generated data; use Reset to generate again" if Workspaces.populated?(user)
       owner = @workspace.owner
       before = owner ? Isolation.fingerprint(owner) : nil
       as_of = user.finance_today

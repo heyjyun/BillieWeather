@@ -77,6 +77,7 @@ en:
         submit: "Import"
         holdouts: "Test profiles T1–T6 (including holdouts T1 and T4) are not shipped and can never be imported."
         unavailable: "The synthetic library is not available in this build."
+        exists: "%{name} is already imported. Use Reset to import it again."
       mail:
         subject: "Confirm Demo Data Studio access"
         preview: "One link to bind Demo Data Studio to your account."

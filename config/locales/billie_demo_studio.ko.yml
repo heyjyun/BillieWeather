@@ -76,6 +76,7 @@ ko:
         submit: "가져오기"
         holdouts: "테스트 프로필 T1–T6(홀드아웃 T1, T4 포함)은 포함되지 않으며 가져올 수 없습니다."
         unavailable: "이 빌드에서는 합성 라이브러리를 사용할 수 없습니다."
+        exists: "%{name}은(는) 이미 가져왔습니다. 다시 가져오려면 재설정을 사용하세요."
       mail:
         subject: "Demo Data Studio 액세스 확인"
         preview: "Demo Data Studio를 계정에 연결하는 링크입니다."
