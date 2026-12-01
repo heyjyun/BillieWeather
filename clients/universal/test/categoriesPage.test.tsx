@@ -91,8 +91,9 @@ it("adds a category, categorizes with AI after consent, and manages the category
   fireEvent.change(await screen.findByLabelText("Date range"), { target: { value: "all_time" } });
   const mix = within(await screen.findByRole("region", { name: "Spending breakdown" }));
   expect(await mix.findByText("$1,650.00")).toBeTruthy();
-  const housing = await mix.findByRole("button", { name: "Housing" });
-  await act(async () => fireEvent.click(housing));
+  // The rent row is filed under Housing › Rent (a built-in subcategory rule): Housing drills down to it.
+  await act(async () => fireEvent.click(await mix.findByRole("button", { name: "Housing ›" })));
+  await act(async () => fireEvent.click(await mix.findByRole("button", { name: "Rent" })));
   expect(await screen.findByRole("heading", { name: "Transactions", level: 1 })).toBeTruthy();
   expect(await screen.findByText(/Monthly rent - Oak Street Apartments/i)).toBeTruthy();
 

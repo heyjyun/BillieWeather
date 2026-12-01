@@ -251,7 +251,8 @@ describe("keys", () => {
   it("resolve to the current name after a rename, and to the parent key's name after a delete", async () => {
     const { store } = await newStore();
     await store.renameCategory("Food & dining", "Food");
-    expect((await store.categorizer()).categorize("WHOLE FOODS MARKET", -1000)).toBe("Food");
+    expect((await store.categorizer()).categorize("STARBUCKS COFFEE", -1000)).toBe("Food");
+    expect((await store.categorizer()).categorize("WHOLE FOODS MARKET", -1000)).toBe("Groceries");
     await store.renameCategory("Groceries", "Supermarket");
     expect((await store.categoryTree()).resolveKey("food.groceries")).toBe("Supermarket");
     await store.deleteCategory("Supermarket");

@@ -11,7 +11,7 @@
   "periodEnd": "2026-03-05",
   "categories": [
     {
-      "name": "Housing",
+      "name": "Rent",
       "amountCents": 165000
     },
     {
@@ -27,12 +27,16 @@
       "amountCents": 3748
     },
     {
-      "name": "Food & dining",
-      "amountCents": 2915
-    },
-    {
       "name": "Shopping",
       "amountCents": 2500
+    },
+    {
+      "name": "Takeout & delivery",
+      "amountCents": 2340
+    },
+    {
+      "name": "Food & dining",
+      "amountCents": 575
     }
   ],
   "monthly": [

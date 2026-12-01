@@ -12,17 +12,42 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
   end
 
   test "built-in merchants and keywords" do
-    assert_equal "Food & dining", categorize("UBER EATS ORDER 8841", -22)
-    assert_equal "Transport", categorize("UBER TRIP HELP.UBER.COM", -18)
+    assert_equal "Takeout & delivery", categorize("UBER EATS ORDER 8841", -22)
+    assert_equal "Taxi & rideshare", categorize("UBER TRIP HELP.UBER.COM", -18)
     # Card statements print the Uber Eats merchant with an asterisk and padding (Demo Data Studio A-4b).
-    assert_equal "Food & dining", categorize("UBER   *EATS HELP.UBER.COM", -24)
-    assert_equal "Food & dining", categorize("UBER *EATS 2QTM8R3P", -31)
-    assert_equal "Transport", categorize("UBER   *TRIP HELP.UBER.COM", -17)
+    assert_equal "Takeout & delivery", categorize("UBER   *EATS HELP.UBER.COM", -24)
+    assert_equal "Takeout & delivery", categorize("UBER *EATS 2QTM8R3P", -31)
+    assert_equal "Taxi & rideshare", categorize("UBER   *TRIP HELP.UBER.COM", -17)
     assert_equal "Uncategorized", categorize("AMAZON WEB SERVICES AWS.AMAZON", -41)
     assert_equal "Shopping", categorize("AMAZON MKTPLACE PMTS", -19)
     assert_equal "Utilities", categorize("COMCAST CABLE", -80)
     assert_equal "Health", categorize("CVS/PHARMACY #1234", -12)
-    assert_equal "Housing", categorize("Rent payment", -1400)
+    assert_equal "Rent", categorize("Rent payment", -1400)
+    assert_equal "Food & dining", categorize("STARBUCKS STORE 1234", -6)
+  end
+
+  # Subcategories where the description says precisely what the spending is (Demo Data Studio A-4: budgets are
+  # set on subcategories, and a budget counts its category with its children).
+  test "subcategories, each rolling up to its parent" do
+    {"LOGAN SQ APARTMENTS RENT ACH" => "Rent", "WICKER PARK LOFTS RESIDENT PMT" => "Rent",
+     "TRADER JOE S 552 CHICAGO IL" => "Groceries", "POS DEBIT H-E-B 0412 AUSTIN TX" => "Groceries", "WHOLE FOODS MKT 10234 AUSTIN TX" => "Groceries",
+     "COSTCO WHSE 0679 AUSTIN TX" => "Groceries",
+     "TST* BELLA TRATTORIA" => "Restaurants", "OLIVE GARDEN 1187 AUSTIN TX" => "Restaurants", "DOORDASH*SWEETGREEN" => "Takeout & delivery",
+     "LYFT *RIDE 8812" => "Taxi & rideshare", "COMED ELECTRIC BILL PMT" => "Electricity", "CON ED OF NY BILL PMT" => "Electricity",
+     "NETFLIX.COM" => "Streaming & subscriptions", "APPLE.COM/BILL ONE APPLE PARK WAY CA" => "Streaming & subscriptions",
+     "AMAZON PRIME*2K4 AMZN.COM/BILL WA" => "Streaming & subscriptions", "UNIQLO 0021 NEW YORK NY" => "Clothing & shoes",
+     "ADOBE *CREATIVE CLOUD 408-536 CA" => "Software & services", "FACEBK *ADS 4KQ2" => "Advertising", "GOOGLE *ADS8812345" => "Advertising",
+     "RESTAURANT DEPOT 0042 PORTLAND OR" => "Office supplies", "WEBSTAURANTSTORE.COM 77" => "Office supplies"}.each do |description, leaf|
+      assert_equal leaf, categorize(description, -10), description
+    end
+    tree = @categorizer.tree
+    {"Rent" => "Housing", "Groceries" => "Food & dining", "Taxi & rideshare" => "Transport", "Electricity" => "Utilities",
+     "Streaming & subscriptions" => "Entertainment", "Clothing & shoes" => "Shopping", "Advertising" => "Business"}.each do |leaf, parent|
+      assert_includes tree.with_children(parent), leaf
+    end
+    # A subcategory the person deleted falls back to its parent.
+    Finance::Category.find_by!(user_id: @user.id, name: "Groceries").destroy!
+    assert_equal "Food & dining", categorize("TRADER JOE S 552 CHICAGO IL", -10, Finance::Categorizer.new(user: @user))
   end
 
   test "positive amounts are income, transfers are detected, unknown merchants stay uncategorized" do
@@ -62,7 +87,7 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
     assert_equal "Uncategorized", categorize("ZXQ WIDGETS REFUND", 5, fresh)
     other = Finance::Categorizer.new(user: @other)
     assert_equal "Uncategorized", categorize("ZXQ WIDGETS 998", -5, other)
-    assert_equal "Transport", categorize("UBER TRIP HELP.UBER.COM", -18, other)
+    assert_equal "Taxi & rideshare", categorize("UBER TRIP HELP.UBER.COM", -18, other)
   end
 
   test "remember! updates only this account's Uncategorized rows from the same merchant and direction" do
@@ -102,7 +127,7 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
     chosen = transaction_for(@user, statement, "UBER TRIP 2", -9, "Shopping")
 
     assert_equal 1, Finance::Categorizer.recategorize_uncategorized!(user: @user)
-    assert_equal "Transport", now_known.reload.category
+    assert_equal "Taxi & rideshare", now_known.reload.category
     assert_equal "Uncategorized", still_unknown.reload.category
     assert_equal "Shopping", chosen.reload.category
   end

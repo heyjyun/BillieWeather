@@ -38,7 +38,7 @@ export const TRANSFERS = phrases("transfer", "payment thank you", "credit card p
  * person's own names (CategoryTree.resolveKey), so a renamed or moved default keeps receiving matches.
  * Null means "decided: Uncategorized".
  */
-export const KEYWORD_RULES: ReadonlyArray<readonly [string | null, RegExp]> = [
+const PARENT_RULES: ReadonlyArray<readonly [string | null, RegExp]> = [
   ["housing", words("rent", "mortgage", "property management", "hoa", "landlord", "apartment", "lease", "home insurance", "renters insurance", "homeowners")],
   // "uber eats" as a phrase: card statements print "UBER *EATS" / "UBER   *EATS" (same as categorizer.rb).
   ["food", anyOf(phrases("uber eats"), words("grocery", "groceries", "supermarket", "restaurant", "coffee", "cafe", "dining", "whole foods", "trader joe", "starbucks",
@@ -56,6 +56,52 @@ export const KEYWORD_RULES: ReadonlyArray<readonly [string | null, RegExp]> = [
   [null, words("aws", "amazon web services")],
   ["shopping", words("amazon", "target", "walmart", "shopping", "clothing", "apparel", "ebay", "etsy", "best buy", "home depot", "lowe's", "ikea", "nike",
     "adidas", "zara", "h&m", "uniqlo", "macy", "nordstrom", "costco", "apple store", "apple.com", "store", "mart", "outlet", "boutique")],
+];
+
+/** A word-start pattern (`\b` before it in Ruby). */
+const startsWord = (source: string) => new RegExp(`(?<!${WORD_CHAR})${source}`, "iu");
+
+/**
+ * Subcategory rules (default-category child keys), as LEAF_RULES in categorizer.rb: each list is checked just
+ * before its parent's list, so the order between parents is unchanged; a subcategory rolls up to its parent.
+ */
+export const LEAF_RULES: ReadonlyArray<readonly [string, RegExp]> = [
+  // Wholesalers that sell only to businesses (their names would otherwise read as food or shopping).
+  ["business.office", words("office supplies", "office depot", "officemax", "staples", "restaurant depot", "webstaurantstore",
+    "costco business", "coworking", "packaging supply")],
+  ["housing.rent", anyOf(words("rent", "landlord", "apartments"), phrases("resident pmt", "resident payment", "rent payment"))],
+  ["food.takeout", anyOf(phrases("uber eats"), words("ubereats", "doordash", "grubhub", "postmates", "seamless", "deliveroo", "just eat"))],
+  ["food.groceries", words("grocery", "groceries", "supermarket", "whole foods", "trader joe", "kroger", "safeway", "aldi", "publix", "wegmans",
+    "instacart", "costco wholesale", "costco whse", "fred meyer", "h-e-b", "jewel-osco", "winco foods", "new seasons market", "key food", "d agostino",
+    "sprouts farmers", "food lion", "meijer", "albertsons", "familymart", "ファミリーマート")],
+  // "TST*" is Toast, a point-of-sale system restaurants use.
+  ["food.restaurants", anyOf(startsWord("tst\\s*\\*"), words("restaurant", "bistro", "diner", "sushi", "pizza", "pizzeria", "trattoria", "steakhouse",
+    "taqueria", "taco", "ramen", "mcdonald", "burger king", "wendy", "taco bell", "chipotle", "panera", "olive garden", "chick-fil-a",
+    "potbelly", "kfc", "bar & grill"))],
+  ["transport.rideshare", words("uber", "lyft", "taxi", "rideshare")],
+  ["utilities.electricity", anyOf(words("electric", "electricity", "comed", "coned", "pg&e", "edison", "power & light", "power company",
+    "austin energy", "duke energy", "xcel energy", "dominion energy"), phrases("con ed"))],
+  ["business.software", words("software", "adobe", "notion", "github", "hosting")],
+  // Ad platforms bill as "FACEBK *<code>" and "GOOGLE *ADS<code>".
+  ["business.advertising", anyOf(words("advertising", "facebk", "facebook ads", "meta ads", "linkedin ads", "bing ads"), startsWord("google[\\s*]+ads"))],
+  ["entertainment.streaming", words("netflix", "spotify", "hulu", "disney plus", "disneyplus", "hbo max", "youtube premium", "youtube tv",
+    "apple.com/bill", "amazon prime", "prime video", "peacock", "paramount plus", "siriusxm")],
+  ["shopping.clothing", words("clothing", "apparel", "shoes", "nike", "adidas", "zara", "h&m", "uniqlo", "nordstrom", "macy", "old navy", "foot locker")],
+];
+
+const leaf = (key: string) => LEAF_RULES.find(([leafKey]) => leafKey === key)!;
+
+/**
+ * Every keyword rule in the order it is checked (ORDERED_RULES in categorizer.rb): a parent's subcategories, then
+ * the parent. Entertainment has only subcategory rules and is checked before Shopping.
+ */
+export const KEYWORD_RULES: ReadonlyArray<readonly [string | null, RegExp]> = [
+  leaf("business.office"),
+  ...PARENT_RULES.flatMap(([key, pattern]) => {
+    const leaves: Array<readonly [string | null, RegExp]> = LEAF_RULES.filter(([leafKey]) => leafKey !== "business.office" && key !== null && leafKey.startsWith(`${key}.`));
+    if (key === "shopping") leaves.unshift(leaf("entertainment.streaming"));
+    return [...leaves, [key, pattern] as const];
+  }),
 ];
 
 /** The keyword lists with the default names (older callers and the Ruby fixtures). */

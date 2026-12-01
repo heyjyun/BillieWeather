@@ -32,11 +32,15 @@ module Finance
       ids.map do |id|
         merchant, canonical, key = CATALOG.fetch(id)
         raise ArgumentError unless aliases.fetch(canonical).include?(merchant) && Knowledge.merchant(merchant) == merchant &&
-          engine.category_key(canonical, -1) == key && !engine.category_key(merchant, -1) &&
+          within_key?(engine.category_key(canonical, -1), key) && !engine.category_key(merchant, -1) &&
           DefaultCategories.entry(key)&.kind == "expense"
         {"merchant" => merchant, "key" => key}
       end
     end
+
+    # The built-in rules file the canonical name under the catalog key or one of its subcategories
+    # ("whole foods" -> food.groceries for the catalog's "food").
+    def within_key?(found, key) = found.present? && (found == key || found.start_with?("#{key}."))
 
     def wire(scope)
       return [] unless scope&.published_until&.future?

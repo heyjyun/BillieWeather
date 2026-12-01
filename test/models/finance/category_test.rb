@@ -269,7 +269,8 @@ class Finance::CategoryTest < ActiveSupport::TestCase
     assert_equal "Eating", Finance::Categorizer.new(user: @user).categorize("STARBUCKS STORE 1", BigDecimal("-4"))
     category("Transfers").rename!("Moves")
     assert_equal "Moves", Finance::Categorizer.new(user: @user).categorize("ONLINE TRANSFER TO SAVINGS", BigDecimal("-50"))
-    assert_equal "Business", Finance::Categorizer.new(user: @user).categorize("ADOBE CREATIVE", BigDecimal("-20"))
+    assert_equal "Business", Finance::Categorizer.new(user: @user).categorize("BUSINESS INSURANCE CO", BigDecimal("-20"))
+    assert_equal "Software & services", Finance::Categorizer.new(user: @user).categorize("ADOBE CREATIVE", BigDecimal("-20"))
   end
 
   test "deleting financial data removes the tree and the next read starts from the defaults" do

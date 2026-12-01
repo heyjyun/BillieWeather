@@ -20,7 +20,7 @@
       "bookedOn": "2026-01-05",
       "description": "Monthly rent - Oak Street Apartments",
       "amountCents": -165000,
-      "category": "Housing",
+      "category": "Rent",
       "taxReview": false,
       "excluded": false
     },
@@ -52,7 +52,7 @@
       "bookedOn": "2026-02-03",
       "description": "UBER EATS ORDER 8812, late",
       "amountCents": -2340,
-      "category": "Food & dining",
+      "category": "Takeout & delivery",
       "taxReview": false,
       "excluded": false
     },
