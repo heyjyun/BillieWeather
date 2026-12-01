@@ -30,6 +30,7 @@ module DemoStudio
     included do
       helper_method :authenticated_user, :demo_data_context, :demo_data_identity_request?
       before_action :refuse_in_demo_data_context
+      after_action :keep_concurrent_workspace_switch, if: :demo_data_read_request?
     end
 
     # Devise's current_user is the signed-in person; inside the finance product it becomes the data owner.
@@ -71,6 +72,22 @@ module DemoStudio
     def demo_data_refused_request?
       refused = REFUSED_ACTIONS[controller_path]
       refused == :all || Array(refused).include?(action_name)
+    end
+
+    # The selection lives in the cookie session, and Rack writes the session cookie back after every request
+    # that read it. A read (e.g. the Overview's async /app.json sections) that started before a switch and
+    # finished after it would write the old selection back and silently undo the switch (or a return to the
+    # Personal Workspace). So for the operator, a GET/HEAD whose session is exactly what the browser sent (compared
+    # with the decoded session cookie, so a sign-in or any other change made anywhere in the request is still
+    # saved; no flash either) skips the cookie write: it has nothing to save, and the browser keeps the newest
+    # selection.
+    def demo_data_read_request? = request.get? || request.head?
+
+    def keep_concurrent_workspace_switch
+      return unless authenticated_user && Access.authorized?(authenticated_user)
+      return if session.key?("flash") || !flash.empty?
+      sent = request.cookie_jar.signed_or_encrypted[request.session_options[:key] || Rails.application.config.session_options[:key]]
+      request.session_options[:skip] = true if sent.is_a?(Hash) && sent == session.to_hash
     end
 
     def refuse_in_demo_data_context
