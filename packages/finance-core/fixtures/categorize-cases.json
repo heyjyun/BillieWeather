@@ -122,5 +122,81 @@
   {
     "description": "UBER   *TRIP HELP.UBER.COM",
     "amount": "-17.00"
+  },
+  {
+    "description": "LOGAN SQ APARTMENTS RENT ACH",
+    "amount": "-1425.00"
+  },
+  {
+    "description": "WICKER PARK LOFTS RESIDENT PMT",
+    "amount": "-1980.00"
+  },
+  {
+    "description": "TRADER JOE S 552 CHICAGO IL",
+    "amount": "-57.15"
+  },
+  {
+    "description": "POS DEBIT H-E-B 0412 AUSTIN TX",
+    "amount": "-88.20"
+  },
+  {
+    "description": "TST* BELLA TRATTORIA",
+    "amount": "-64.00"
+  },
+  {
+    "description": "OLIVE GARDEN 1187 AUSTIN TX",
+    "amount": "-42.10"
+  },
+  {
+    "description": "DOORDASH*SWEETGREEN",
+    "amount": "-23.75"
+  },
+  {
+    "description": "LYFT *RIDE 8812",
+    "amount": "-14.30"
+  },
+  {
+    "description": "COMED ELECTRIC BILL PMT",
+    "amount": "-96.40"
+  },
+  {
+    "description": "CON ED OF NY BILL PMT",
+    "amount": "-120.00"
+  },
+  {
+    "description": "NETFLIX.COM",
+    "amount": "-15.49"
+  },
+  {
+    "description": "APPLE.COM/BILL ONE APPLE PARK WAY CA",
+    "amount": "-2.99"
+  },
+  {
+    "description": "UNIQLO 0021 NEW YORK NY",
+    "amount": "-49.90"
+  },
+  {
+    "description": "ADOBE *CREATIVE CLOUD 408-536 CA",
+    "amount": "-59.99"
+  },
+  {
+    "description": "FACEBK *ADS 4KQ2",
+    "amount": "-150.00"
+  },
+  {
+    "description": "GOOGLE *ADS8812345",
+    "amount": "-75.00"
+  },
+  {
+    "description": "RESTAURANT DEPOT 0042 PORTLAND OR",
+    "amount": "-412.00"
+  },
+  {
+    "description": "COSTCO WHSE 0679 AUSTIN TX",
+    "amount": "-160.00"
+  },
+  {
+    "description": "SPOTIFY USA",
+    "amount": "-11.99"
   }
 ]

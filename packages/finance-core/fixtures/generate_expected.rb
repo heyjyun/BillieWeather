@@ -23,8 +23,17 @@ module I18n
   end
 end
 
+# Category names come from a person's category tree (Finance::CategoryTree), so the expected output is what a new
+# person with the default taxonomy gets. That person exists only inside a transaction this script rolls back:
+# nothing is kept in the database.
+ActiveRecord::Base.connection.begin_transaction(joinable: false)
+at_exit { ActiveRecord::Base.connection.rollback_transaction }
+password = SecureRandom.base58(32)
+FIXTURE_PERSON = User.create!(email: "finance-core-fixtures-#{SecureRandom.hex(6)}@example.invalid", password: password, password_confirmation: password, nickname: "Fixtures", usage_region: "US")
+Finance::CategoryTree.new(FIXTURE_PERSON) # seeds the default taxonomy
+
 def categorizer_without_rules
-  categorizer = Finance::Categorizer.new(user: OpenStruct.new(id: 0))
+  categorizer = Finance::Categorizer.new(user: FIXTURE_PERSON)
   categorizer.instance_variable_set(:@learned_rules, {}) # never touch the database
   categorizer
 end
@@ -40,7 +49,7 @@ end
 File.write(File.join(out, "categorize.json"), JSON.pretty_generate(cases) + "\n")
 
 def importer
-  importer = Finance::StatementImporter.new(user: OpenStruct.new(id: 0), file: nil, currency: "USD")
+  importer = Finance::StatementImporter.new(user: FIXTURE_PERSON, file: nil, currency: "USD")
   importer.instance_variable_set(:@categorizer, categorizer_without_rules)
   importer
 end
@@ -79,7 +88,7 @@ File.write(File.join(out, "errors.json"), JSON.pretty_generate(errors) + "\n")
 I18n.keep_variables = true
 
 def pdf_extract(pages)
-  extractor = Finance::PdfStatementExtractor.new(user: OpenStruct.new(id: 0), file: nil, currency: "USD")
+  extractor = Finance::PdfStatementExtractor.new(user: FIXTURE_PERSON, file: nil, currency: "USD")
   raise Finance::StatementImporter::ImportError, I18n.t("billie.backend.pdf_no_text") if pages.all?(&:blank?)
   rows, warnings = extractor.send(:extract_rows, pages.join("\n"))
   raise Finance::StatementImporter::ImportError, I18n.t("billie.backend.pdf_no_rows") if rows.empty?

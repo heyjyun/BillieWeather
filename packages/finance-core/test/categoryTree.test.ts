@@ -89,12 +89,18 @@ describe("names", () => {
 
 describe("keys in the rule-based categorizer", () => {
   it("emits the person's names for the default keys, and the default names without a tree (Ruby parity)", () => {
-    expect(new Categorizer().categorize("WHOLE FOODS MARKET", -100)).toBe("Food & dining");
+    expect(new Categorizer().categorize("WHOLE FOODS MARKET", -100)).toBe("Groceries");
+    expect(new Categorizer().categorize("STARBUCKS COFFEE", -100)).toBe("Food & dining");
     const renamed = new CategoryTree(defaults().map((row) => (row.key === "food" ? { ...row, name: "Food" } : row.key === "income" ? { ...row, name: "Money in" } : row)));
     const categorizer = new Categorizer([], { tree: renamed });
-    expect(categorizer.categorize("WHOLE FOODS MARKET", -100)).toBe("Food");
+    expect(categorizer.categorize("STARBUCKS COFFEE", -100)).toBe("Food");
+    expect(categorizer.categorize("WHOLE FOODS MARKET", -100)).toBe("Groceries");
     expect(categorizer.categorize("PAYROLL ACME", 250000)).toBe("Money in");
-    expect(categorizer.explain("WHOLE FOODS MARKET", -100)).toMatchObject({ key: "food", reason: "rule" });
+    expect(categorizer.explain("STARBUCKS COFFEE", -100)).toMatchObject({ key: "food", reason: "rule" });
+    expect(categorizer.explain("WHOLE FOODS MARKET", -100)).toMatchObject({ key: "food.groceries", reason: "rule" });
+    // A subcategory the person removed resolves to its parent's name.
+    const withoutGroceries = new CategoryTree(defaults().filter((row) => row.key !== "food.groceries").map((row) => (row.key === "food" ? { ...row, name: "Food" } : row)));
+    expect(new Categorizer([], { tree: withoutGroceries }).categorize("WHOLE FOODS MARKET", -100)).toBe("Food");
     expect(regionalCategory("US", "ZELLE TO J SMITH", (key) => renamed.resolveKey(key))).toBe("Transfers");
   });
 

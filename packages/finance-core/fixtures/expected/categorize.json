@@ -18,14 +18,14 @@
     "amount": "-23.40",
     "merchant_key": "uber eats",
     "merchant_title": "Uber Eats",
-    "category": "Food & dining"
+    "category": "Takeout & delivery"
   },
   {
     "description": "UBER TRIP HELP.UBER.COM",
     "amount": "-18.00",
     "merchant_key": "uber trip",
     "merchant_title": "Uber Trip",
-    "category": "Transport"
+    "category": "Taxi & rideshare"
   },
   {
     "description": "AMAZON WEB SERVICES AWS.AMAZON.CO",
@@ -74,7 +74,7 @@
     "amount": "-1650.00",
     "merchant_key": "monthly rent",
     "merchant_title": "Monthly Rent",
-    "category": "Housing"
+    "category": "Rent"
   },
   {
     "description": "COMCAST XFINITY INTERNET",
@@ -95,7 +95,7 @@
     "amount": "-4.00",
     "merchant_key": "github sponsors",
     "merchant_title": "Github Sponsors",
-    "category": "Business"
+    "category": "Software & services"
   },
   {
     "description": "AT&T WIRELESS BILL",
@@ -200,20 +200,153 @@
     "amount": "-30.00",
     "merchant_key": "bäckerei rent",
     "merchant_title": "Bäckerei Rent",
-    "category": "Housing"
+    "category": "Rent"
   },
   {
     "description": "UBER   *EATS HELP.UBER.COM",
     "amount": "-24.00",
     "merchant_key": "uber eats",
     "merchant_title": "Uber Eats",
-    "category": "Food & dining"
+    "category": "Takeout & delivery"
   },
   {
     "description": "UBER   *TRIP HELP.UBER.COM",
     "amount": "-17.00",
     "merchant_key": "uber trip",
     "merchant_title": "Uber Trip",
-    "category": "Transport"
+    "category": "Taxi & rideshare"
+  },
+  {
+    "description": "LOGAN SQ APARTMENTS RENT ACH",
+    "amount": "-1425.00",
+    "merchant_key": "logan apartments",
+    "merchant_title": "Logan Apartments",
+    "category": "Rent"
+  },
+  {
+    "description": "WICKER PARK LOFTS RESIDENT PMT",
+    "amount": "-1980.00",
+    "merchant_key": "wicker park",
+    "merchant_title": "Wicker Park",
+    "category": "Rent"
+  },
+  {
+    "description": "TRADER JOE S 552 CHICAGO IL",
+    "amount": "-57.15",
+    "merchant_key": "trader joe",
+    "merchant_title": "Trader Joe",
+    "category": "Groceries"
+  },
+  {
+    "description": "POS DEBIT H-E-B 0412 AUSTIN TX",
+    "amount": "-88.20",
+    "merchant_key": "austin tx",
+    "merchant_title": "Austin Tx",
+    "category": "Groceries"
+  },
+  {
+    "description": "TST* BELLA TRATTORIA",
+    "amount": "-64.00",
+    "merchant_key": "bella trattoria",
+    "merchant_title": "Bella Trattoria",
+    "category": "Restaurants"
+  },
+  {
+    "description": "OLIVE GARDEN 1187 AUSTIN TX",
+    "amount": "-42.10",
+    "merchant_key": "olive garden",
+    "merchant_title": "Olive Garden",
+    "category": "Restaurants"
+  },
+  {
+    "description": "DOORDASH*SWEETGREEN",
+    "amount": "-23.75",
+    "merchant_key": "doordash sweetgreen",
+    "merchant_title": "Doordash Sweetgreen",
+    "category": "Takeout & delivery"
+  },
+  {
+    "description": "LYFT *RIDE 8812",
+    "amount": "-14.30",
+    "merchant_key": "lyft ride",
+    "merchant_title": "Lyft Ride",
+    "category": "Taxi & rideshare"
+  },
+  {
+    "description": "COMED ELECTRIC BILL PMT",
+    "amount": "-96.40",
+    "merchant_key": "comed electric",
+    "merchant_title": "Comed Electric",
+    "category": "Electricity"
+  },
+  {
+    "description": "CON ED OF NY BILL PMT",
+    "amount": "-120.00",
+    "merchant_key": "con ed",
+    "merchant_title": "Con Ed",
+    "category": "Electricity"
+  },
+  {
+    "description": "NETFLIX.COM",
+    "amount": "-15.49",
+    "merchant_key": "netflix",
+    "merchant_title": "Netflix",
+    "category": "Streaming & subscriptions"
+  },
+  {
+    "description": "APPLE.COM/BILL ONE APPLE PARK WAY CA",
+    "amount": "-2.99",
+    "merchant_key": "apple bill",
+    "merchant_title": "Apple Bill",
+    "category": "Streaming & subscriptions"
+  },
+  {
+    "description": "UNIQLO 0021 NEW YORK NY",
+    "amount": "-49.90",
+    "merchant_key": "uniqlo new",
+    "merchant_title": "Uniqlo New",
+    "category": "Clothing & shoes"
+  },
+  {
+    "description": "ADOBE *CREATIVE CLOUD 408-536 CA",
+    "amount": "-59.99",
+    "merchant_key": "adobe creative",
+    "merchant_title": "Adobe Creative",
+    "category": "Software & services"
+  },
+  {
+    "description": "FACEBK *ADS 4KQ2",
+    "amount": "-150.00",
+    "merchant_key": "facebk ads",
+    "merchant_title": "Facebk Ads",
+    "category": "Advertising"
+  },
+  {
+    "description": "GOOGLE *ADS8812345",
+    "amount": "-75.00",
+    "merchant_key": "google ads",
+    "merchant_title": "Google Ads",
+    "category": "Advertising"
+  },
+  {
+    "description": "RESTAURANT DEPOT 0042 PORTLAND OR",
+    "amount": "-412.00",
+    "merchant_key": "restaurant depot",
+    "merchant_title": "Restaurant Depot",
+    "category": "Office supplies"
+  },
+  {
+    "description": "COSTCO WHSE 0679 AUSTIN TX",
+    "amount": "-160.00",
+    "merchant_key": "costco whse",
+    "merchant_title": "Costco Whse",
+    "category": "Groceries"
+  },
+  {
+    "description": "SPOTIFY USA",
+    "amount": "-11.99",
+    "merchant_key": "spotify usa",
+    "merchant_title": "Spotify Usa",
+    "category": "Streaming & subscriptions"
   }
 ]

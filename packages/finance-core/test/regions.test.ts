@@ -40,9 +40,9 @@ describe("categorizer with a region", () => {
     ["US", "ZELLE PAYMENT TO J SMITH 8812", "Transfers"],
     ["US", "VENMO *PAYMENT 1023", "Transfers"],
     ["US", "CHASE CREDIT CRD AUTOPAY", "Transfers"],
-    ["US", "CHICK-FIL-A #01234 ATLANTA GA", "Food & dining"],
+    ["US", "FIVE GUYS 0412 ATLANTA GA", "Food & dining"], // Chick-fil-A is now a built-in Restaurants rule
     ["US", "SUNOCO 0812345 PHILADELPHIA PA", "Transport"],
-    ["US", "DUKE ENERGY BILL PAY", "Utilities"],
+    ["US", "NATIONAL GRID BILL PAY", "Utilities"], // Duke Energy is now a built-in Electricity rule
     ["CN", "支付宝-美团外卖订单", "Food & dining"],
     ["CN", "财付通-滴滴出行", "Transport"],
     ["CN", "微信支付 瑞幸咖啡", "Food & dining"],
