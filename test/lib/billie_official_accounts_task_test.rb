@@ -2,14 +2,23 @@ require "test_helper"
 require "rake"
 require_relative "../support/billie_method_stub"
 
+# Official accounts are single-factor with strong, distinct passwords (owner policy 2026-11-30). Passwords here are
+# synthetic test values.
 class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
   include BillieMethodStub
 
-  Rails.application.load_tasks unless defined?(BillieOfficialAccounts)
+  Rails.application.load_tasks unless Rake::Task.task_defined?("billie:official_accounts:single_factor")
 
   FakeIO = Struct.new(:tty) do
     def tty? = tty
   end
+
+  STRONG = {
+    "admin@billieweather.com" => "Granite-Lake-74-Orbit",
+    "support@billieweather.com" => "Copper-Field-31-Meadow",
+    "hello@billieweather.com" => "Silver-Brook-58-Lantern",
+    "noreply@billieweather.com" => "Amber-Ridge-26-Harbor"
+  }.freeze
 
   setup do
     @home = Dir.mktmpdir("official-accounts")
@@ -17,7 +26,7 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
     @asked = []
     @prompt = ->(label) {
       @asked << label
-      "Test-#{label[/for (\S+?):/, 1]}-x9Q!"
+      STRONG.fetch(label[/for (\S+?):/, 1])
     }
   end
 
@@ -28,125 +37,94 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
   end
 
   def provision
-    with_target("development") { BillieOfficialAccounts.provision("development", prompt: @prompt, out: @out, home: @home) }
+    with_target("development") { BillieOfficialAccounts.provision("development", prompt: @prompt, out: @out) }
   end
 
-  test "refuses when the database marker names another environment or none" do
+  test "refuses when the database marker names another environment or none, and Production needs a terminal and approval" do
     with_target("development") do
       error = assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("production", io: FakeIO.new(true), approval: "ref") }
       assert_match "not \"production\"", error.message
     end
-    with_target(nil) do
-      assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("development") }
-    end
-    assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("staging") }
-  end
-
-  test "production needs an owner terminal and an approval reference" do
+    with_target(nil) { assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("development") } }
     with_target("production") do
-      assert_match "terminal", assert_raises(BillieOfficialAccounts::Refused) {
-        BillieOfficialAccounts.check!("production", io: FakeIO.new(false), approval: "ref")
-      }.message
-      assert_match "BILLIE_RELEASE_APPROVAL", assert_raises(BillieOfficialAccounts::Refused) {
-        BillieOfficialAccounts.check!("production", io: FakeIO.new(true), approval: " ")
-      }.message
-      assert_nil BillieOfficialAccounts.check!("production", io: FakeIO.new(true), approval: "owner ref")
+      assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("production", io: FakeIO.new(false), approval: "ref") }
+      assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("production", io: FakeIO.new(true), approval: " ") }
+      assert_nil BillieOfficialAccounts.check!("production", io: FakeIO.new(true), approval: "owner-ref")
     end
   end
 
-  test "refuses when two-factor sign-in is unavailable" do
-    with_target("development") do
-      stub_method(BillieOfficialAccounts, :two_factor_authentication_enabled?, false) do
-        assert_match "two-factor", assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("development") }.message
-      end
-    end
-  end
-
-  test "creates the four accounts like sign-up, requires two-factor, and keeps secrets out of the output" do
-    report, path = provision
-
+  test "creates the four accounts single-factor with their own passwords, admin of their own team" do
+    report = provision
     assert_equal BillieOfficialAccounts::ACCOUNTS.keys, report.map(&:first)
-    assert report.all? { |_, status| status == "created, two-factor required" }
+    assert report.all? { |_, status| status == "created (single-factor)" }
     BillieOfficialAccounts::ACCOUNTS.each do |email, nickname|
       user = User.find_by!(email: email)
-      assert user.valid_password?("Test-#{email}-x9Q!")
       assert_equal nickname, user.nickname
-      assert user.otp_required_for_login
-      assert user.otp_secret.present?
-      assert_not user.developer?, "provisioning grants no Developer Access"
-      assert_equal 1, user.teams.count
-      assert_equal [Role.admin.id], user.memberships.sole.role_ids
-      assert_equal user.teams.sole, user.current_team
+      assert user.valid_password?(STRONG.fetch(email))
+      refute user.otp_required_for_login
+      assert user.memberships.sole.admin?
+      refute user.developer?, "no Developer Access by name"
     end
-    assert_equal 8, @asked.size, "each password is asked twice"
-
-    assert_equal "600", format("%o", File.stat(path).mode & 0o777)
-    assert_equal "700", format("%o", File.stat(File.dirname(path)).mode & 0o777)
-    secrets = File.read(path)
-    assert_equal 4, secrets.scan(/^otpauth:\/\/totp\//).size
-    assert_no_match(/otpauth|backup codes|Test-/, @out.string)
-    assert_no_match(/Test-/, secrets, "passwords are never written")
+    refute_match(/Granite|Copper|Silver|Amber/, @out.string, "passwords are never printed")
   end
 
-  test "never re-creates or changes an existing account, and leaves an enrolled one alone" do
-    existing = FactoryBot.create(:user, email: "admin@billieweather.com", password: "Existing-pass-71!", password_confirmation: "Existing-pass-71!")
-    digest = existing.encrypted_password
-    enrolled = FactoryBot.create(:two_factor_user, email: "support@billieweather.com")
-    secret = enrolled.otp_secret
-    token, _expires_at = ClientApi::SessionToken.issue(existing)
-    assert_equal existing, ClientApi::SessionToken.authenticate(token)
-
-    report, path = provision
-
-    assert_equal "exists, two-factor now required (password and data unchanged)", report.to_h["admin@billieweather.com"]
-    assert_equal "exists, two-factor already required (unchanged)", report.to_h["support@billieweather.com"]
-    assert_equal digest, existing.reload.encrypted_password
-    assert existing.otp_required_for_login
-    assert_equal secret, enrolled.reload.otp_secret
-    assert_equal 1, User.where(email: "admin@billieweather.com").count
-    assert_equal 4, @asked.size, "only the two missing accounts are asked for a password"
-    assert_no_match(/support@billieweather\.com/, File.read(path))
-    assert_nil ClientApi::SessionToken.authenticate(token), "enrolling revokes the sessions a password alone opened"
+  test "existing accounts are left unchanged by provision" do
+    user = create(:onboarded_user, email: "admin@billieweather.com", password: "Previous-Strong-91-Pass", password_confirmation: "Previous-Strong-91-Pass")
+    status = provision.to_h.fetch("admin@billieweather.com")
+    assert_equal "exists (unchanged)", status
+    assert user.reload.valid_password?("Previous-Strong-91-Pass")
+    refute_includes @asked, "Password for admin@billieweather.com: "
   end
 
-  test "mismatched passwords create nothing for that address" do
-    calls = 0
-    prompt = ->(_label) { (calls += 1).odd? ? "First-pass-28!" : "Other-pass-28!" }
-    error = with_target("development") do
-      assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.provision("development", prompt: prompt, out: @out, home: @home) }
+  test "weak, address-like, common or reused passwords are refused" do
+    {"short-1A" => "16", "alllowercaseletters" => "three", "Admin-Is-Not-Ok-2026" => "address", "BillieWeather-2026-ok!" => "brand",
+     "admin@billieweather.com" => "three|address", "Admin@billieweather.com1" => "address"}.each do |password, reason|
+      error = assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.strong_password!("admin@billieweather.com", password) }
+      assert_match(/#{reason}/i, error.message)
+      refute_includes error.message, password, "the refused password is not echoed" unless password.include?("@")
     end
-    assert_match "differ", error.message
-    assert_not User.exists?(email: "admin@billieweather.com")
+    assert_raises(BillieOfficialAccounts::Refused) do
+      BillieOfficialAccounts.strong_password!("hello@billieweather.com", STRONG["admin@billieweather.com"], others: [STRONG["admin@billieweather.com"]])
+    end
+    assert_equal STRONG["hello@billieweather.com"], BillieOfficialAccounts.strong_password!("hello@billieweather.com", STRONG["hello@billieweather.com"])
   end
 
-  test "the password policy still applies" do
-    prompt = ->(_label) { "short" }
+  test "single_factor removes imposed two-factor, sets generated strong passwords once in a private file and revokes sessions" do
+    users = BillieOfficialAccounts::ACCOUNTS.keys.map do |email|
+      create(:two_factor_user, email: email, password: email, password_confirmation: email)
+    end
+    report, path = with_target("development") do
+      BillieOfficialAccounts.single_factor("development", prompt: ->(_) { flunk "no prompt with GENERATE" }, generate: true, out: @out, home: @home)
+    end
+    assert report.all? { |_, status| status.start_with?("single-factor") }
+    assert_equal 0o600, File.stat(path).mode & 0o777
+    lines = File.readlines(path).grep(/@billieweather\.com /).to_h { |line| line.split(" ", 2).map(&:strip) }
+    assert_equal BillieOfficialAccounts::ACCOUNTS.keys.sort, lines.keys.sort
+    assert_equal lines.values.uniq.size, 4
+    users.each do |user|
+      user.reload
+      refute user.otp_required_for_login
+      assert_nil user.otp_secret
+      refute user.valid_password?(user.email), "the password equal to the address is gone"
+      assert user.valid_password?(lines.fetch(user.email))
+      BillieOfficialAccounts.strong_password!(user.email, lines.fetch(user.email))
+    end
+    lines.each_value { |password| refute_includes @out.string, password }
+  end
+
+  test "single_factor with typed passwords refuses a weak one and leaves that account unchanged" do
+    user = create(:two_factor_user, email: "support@billieweather.com", password: "Old-Strong-Value-55-x", password_confirmation: "Old-Strong-Value-55-x")
+    weak = ->(_) { "support-password" }
     with_target("development") do
-      assert_raises(ActiveRecord::RecordInvalid) { BillieOfficialAccounts.provision("development", prompt: prompt, out: @out, home: @home) }
+      assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.single_factor("development", prompt: weak, out: @out, home: @home) }
     end
-    assert_not User.exists?(email: "admin@billieweather.com")
+    user.reload
+    assert user.otp_required_for_login, "nothing changed for the refused account"
+    assert user.valid_password?("Old-Strong-Value-55-x")
   end
 
-  test "an unreadable two-factor secret is re-enrolled in Development and refused in Production" do
-    user = FactoryBot.create(:two_factor_user, email: "hello@billieweather.com")
-    digest = user.encrypted_password
-    foreign = ActiveRecord::Encryption::Encryptor.new.encrypt("JBSWY3DPEHPK3PXP", key_provider: ActiveRecord::Encryption::DerivedSecretKeyProvider.new("other-keys"))
-    # Raw SQL: update_all would pass the value through the encrypted type and encrypt it again.
-    ActiveRecord::Base.connection.exec_update("UPDATE users SET otp_secret = $1 WHERE id = $2", "foreign secret", [foreign, user.id])
-    assert_raises(ActiveRecord::Encryption::Errors::Decryption) { User.find(user.id).otp_secret }
-
-    with_target("production") do
-      assert_match "cannot be decrypted", assert_raises(BillieOfficialAccounts::Refused) {
-        BillieOfficialAccounts.provision("production", prompt: @prompt, out: @out, home: @home)
-      }.message
-    end
-
-    report, path = provision
-    assert_equal "exists, unreadable two-factor secret replaced (password and data unchanged)", report.to_h["hello@billieweather.com"]
-    user.reload
-    assert user.otp_secret.present?
-    assert user.otp_required_for_login
-    assert_equal digest, user.encrypted_password
-    assert_match "hello@billieweather.com", File.read(path)
+  test "both tasks are defined" do
+    assert Rake::Task.task_defined?("billie:official_accounts:provision")
+    assert Rake::Task.task_defined?("billie:official_accounts:single_factor")
   end
 end
