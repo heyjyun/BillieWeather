@@ -2,7 +2,8 @@
 
 Session label: `claude-efa64cb0-ask`. Updated at each checkpoint. Design: docs/architecture/ask-billie-global.md.
 The feature is behind `Finance::AskBillieGlobal.enabled?`: on in development/test, in Production only with
-`BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1` (not authorized; leave unset).
+`BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1`. The owner approved inclusion in the coordinated release.
+The flag stays unset during the release hold. See the [launch gates](../releases/PRODUCTION_LAUNCH_READINESS.md).
 
 ## Commits on main
 

@@ -1,6 +1,6 @@
 # Ask Billie: the global floating assistant
 
-Status: Development only. The feature flag is off in Production (see [Feature flag](#feature-flag)).
+Status: Available in Development. Production activation is part of the [coordinated release](#feature-flag).
 
 The floating "Ask Billie" button sits at the bottom right of every signed-in finance page on the Web App.
 It opens a floating chat for product walkthroughs, general questions, bookkeeping, receivables, cash flow and tax preparation. It adds no AI infrastructure.
@@ -114,8 +114,11 @@ Prompt and answer text are never logged. `question` is filtered from request log
 
 `Finance::AskBillieGlobal.enabled?` is true in Rails `development` and `test`. In every other environment it is
 true only when `BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1`. While it is off, the layout renders no widget and every
-`/app/assistant*` endpoint answers 404 before authentication. Production is not authorized for this feature. Leave the
-variable unset there.
+`/app/assistant*` endpoint answers 404 before authentication. Leave the Production flag unset during the release hold.
+The owner approved enabling Ask Billie in the coordinated release. Use `--enable-ask-billie-global` on the Production
+Rails candidate after the release commander confirms the [launch gates](../releases/PRODUCTION_LAUNCH_READINESS.md).
+Before public exposure, publish the corrected privacy policy and verify the history migration, runtime grants,
+S3 routing, model price and budgets, and the signed-in synthetic JSON/SSE and history checks.
 
 ## Floating window
 
