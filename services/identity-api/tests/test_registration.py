@@ -6,6 +6,8 @@ import logging
 import pytest
 
 from conftest import VALID, code_from
+from identity_api import maintenance
+from identity_api.config import Settings
 from identity_api.passwords import verify_password
 
 
@@ -351,3 +353,45 @@ def test_purge_erases_expired_password_hashes(client, mail, clock, sql):
     clock.advance(days=8)
     client.app.state.services.registrations.purge()
     assert sql.execute("SELECT count(*) AS n FROM identity.pending_registrations").fetchone()["n"] == 0
+
+
+def test_purge_removes_deleted_user_records_and_keeps_live_and_unlinked_records(client, mail, clock, sql):
+    for address in ("removed@example.org", "active@example.org"):
+        started = register(client, email=address).json()
+        assert confirm(client, started, code_from(mail)).status_code == 201
+    assert register(client, email="unlinked@example.org").status_code == 202
+    removed, active = (user["id"] for user in users(sql))
+    for digest, user_id in (("a" * 64, removed), ("b" * 64, active), ("c" * 64, None)):
+        sql.execute(
+            "INSERT INTO identity.oauth_flows (state_digest, nonce, client_challenge, user_id, expires_at) "
+            "VALUES (%s, 'nonce', 'challenge', %s, %s + interval '1 hour')",
+            (digest, user_id, clock()),
+        )
+    sql.execute("DELETE FROM public.memberships WHERE user_id = %s", (removed,))
+    sql.execute("DELETE FROM public.users WHERE id = %s", (removed,))
+
+    purge = client.app.state.services.registrations.purge
+    assert purge() == 3
+    assert purge() == 0
+    for table in ("pending_registrations", "oauth_flows"):
+        rows = sql.execute(f"SELECT user_id FROM identity.{table} ORDER BY user_id NULLS LAST").fetchall()
+        assert [row["user_id"] for row in rows] == [active, None]
+    assert sql.execute("SELECT user_id FROM identity.email_verifications").fetchall() == [{"user_id": active}]
+
+
+def test_retention_command_requires_apply_before_loading_settings(monkeypatch):
+    monkeypatch.setattr(maintenance, "get_settings", lambda: pytest.fail("settings loaded without --apply"))
+    with pytest.raises(SystemExit, match="2"):
+        maintenance.main([])
+
+
+def test_production_retention_requires_approval_and_restricted_runtime(monkeypatch):
+    settings = Settings(identity_env="production", database_url="postgresql://owner@localhost/identity_test")
+    monkeypatch.setattr(maintenance, "get_settings", lambda: settings)
+    monkeypatch.setenv("BILLIE_DB_ENV", "production")
+    monkeypatch.delenv("BILLIE_RELEASE_APPROVAL", raising=False)
+    with pytest.raises(RuntimeError, match="BILLIE_RELEASE_APPROVAL"):
+        maintenance.main(["--apply"])
+    monkeypatch.setenv("BILLIE_RELEASE_APPROVAL", "synthetic-test-reference")
+    with pytest.raises(RuntimeError, match="restricted Identity runtime role"):
+        maintenance.main(["--apply"])
