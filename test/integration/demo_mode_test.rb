@@ -12,8 +12,9 @@ class DemoModeTest < ActionDispatch::IntegrationTest
   end
 
   test "a visitor explores without signing up and gets their own synthetic data" do
+    # The public home page no longer links the demo (incomplete, 2026-12-01); the POST endpoint itself remains.
     get billie_home_path
-    assert_select "form[action='#{demo_path}'][method=post] button#explore-demo, form[action='#{demo_path}'][method=post] input#explore-demo"
+    assert_select "form[action='#{demo_path}'], #explore-demo", count: 0
     demo = explore
     assert demo.demo?
     assert demo.email.end_with?("@demo.billieweather.invalid")

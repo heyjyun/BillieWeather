@@ -349,9 +349,8 @@ function homePage(locale = "en", publicOnly = false) {
           <h1 id="business-headline">${home.headline} <span>${home.headline_accent}</span></h1>
           <p class="bw-business-intro">${home.intro}</p>
           <div class="bw-business-actions">
-            ${publicOnly ? `<a class="button bw-button bw-business-primary" href="#workspace-preview-title">${labels.demo} ${icon("arrow", 16)}</a><span class="bw-business-welcome">${labels.access_closed}</span>` : `
+            ${publicOnly ? `<span class="bw-business-welcome">${labels.access_closed}</span>` : `
             <a class="button bw-button bw-business-primary" href="${appLink("/users/sign_up", locale)}">${ui.sign_up} ${icon("arrow", 16)}</a>
-            <a class="button bw-button bw-business-demo" href="${appLink("/", locale, "#explore-demo")}">${labels.demo}</a>
             <a class="bw-business-login" href="${appLink("/users/sign_in", locale)}">${ui.log_in}</a>`}
           </div>
           <p class="bw-business-welcome">${home.welcome}</p>
@@ -614,12 +613,9 @@ function publicInfoPage(path, locale) {
   const download = path === "/download";
   const title = download ? labels.download : labels.help;
   const description = download ? labels.downloads_pending : labels.access_closed;
-  const home = sitePath("/", locale);
   return layout({path, current: path, locale, publicOnly: true, title, description, body: `
     <section class="page-hero" id="account-access"><div class="container narrow">
       <h1>${title}</h1><p class="page-intro">${description}</p>
-      <p>${labels.sample_description}</p>
-      <a class="button button-primary" href="${home}#workspace-preview-title">${labels.demo} ${icon("arrow", 16)}</a>
     </div></section>`});
 }
 

@@ -24,7 +24,7 @@ const PUBLIC_LEGAL = publicOnly && legalApproved ? ["/privacy", "/terms"] : [];
 const PAGES = publicOnly ? [...["", ...LOCALES.map(lang => "/" + lang)].flatMap(prefix => ["/", "/about", "/features", "/download", "/support"].map(path => prefix + path)), ...PUBLIC_LEGAL] : ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms",
   ...LOCALES.flatMap(lang => [`/${lang}/`, `/${lang}/features`, `/${lang}/about`])];
 const ALLOWED_EXTERNAL = [/^https:\/\/api\.billieweather\.com\/users\/sign_(in|up)(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?$/, /^mailto:support@billieweather\.com$/, /^https:\/\/billieweather\.com\//,
-  /^https:\/\/api\.billieweather\.com\/(?:features(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#(?:membership|support)|(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#explore-demo|download\?locale=(?:es|ja|ko|zh-CN|zh-TW))$/,
+  /^https:\/\/api\.billieweather\.com\/(?:features(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#(?:membership|support)|download\?locale=(?:es|ja|ko|zh-CN|zh-TW))$/,
   // Cited by the Privacy Policy as the Google Sign-In provider's own policy, and Google's API data policy.
   /^https:\/\/policies\.google\.com\/privacy$/, /^https:\/\/developers\.google\.com\/terms\/api-services-user-data-policy$/];
 const TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml"};

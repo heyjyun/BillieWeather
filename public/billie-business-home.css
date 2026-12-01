@@ -65,7 +65,6 @@
   margin: 22px 0 28px;
 }
 .bw-business-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.bw-business-actions .bw-inline-form { margin: 0; }
 .bw-business-actions .bw-button {
   min-height: 46px;
   border-radius: var(--bw-radius-md);
@@ -76,8 +75,6 @@
 .bw-business-actions .bw-business-primary { color: var(--bw-color-text-on-primary); border-color: var(--bw-color-primary); background: var(--bw-color-primary); }
 .bw-business-actions .bw-business-primary:hover { color: var(--bw-color-text-on-primary); background: var(--bw-color-primary-hover); border-color: var(--bw-color-primary-hover); }
 .bw-business-actions .bw-business-primary:active { background: var(--bw-color-primary-pressed); border-color: var(--bw-color-primary-pressed); }
-.bw-business-actions .bw-business-demo { color: var(--bw-color-text); border: 1px solid var(--bw-color-border-strong); background: var(--bw-color-surface); }
-.bw-business-actions .bw-business-demo:hover { background: var(--bw-color-surface-muted); color: var(--bw-color-text); }
 .bw-business-login {
   display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px;
   font-size: .94rem; font-weight: 600; color: var(--bw-color-text);

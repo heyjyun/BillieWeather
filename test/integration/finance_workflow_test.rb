@@ -36,7 +36,8 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     assert_select ".bw-header-actions > a.bw-text-link[href='#{new_user_registration_path}']", text: "Sign up"
     assert_select ".bw-header-actions > a.bw-button[href='#{new_user_session_path}']", text: "Log in"
     assert_select ".bw-business-actions > a.bw-business-primary[href='#{new_user_session_path}']", text: "Log in"
-    assert_select ".bw-business-actions > form[action='#{demo_path}'][method='post'] #explore-demo", text: "Explore Demo"
+    assert_select ".bw-business-actions > *", count: 2
+    assert_select "#explore-demo, form[action='#{demo_path}'], .bw-business-demo", count: 0
     assert_select ".bw-business-actions > a.bw-business-login[href='#{new_user_registration_path}']", text: "Sign up"
     assert_select ".bw-business-feature-list > li", count: 6
     assert_select ".bw-business-feature-list a, .bw-business-feature-list button, .bw-business-feature-list [onclick], .bw-business-feature-list [tabindex]", count: 0

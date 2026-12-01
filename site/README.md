@@ -59,8 +59,8 @@ web fonts, external assets, analytics or trackers; `check.mjs` fails if a script
 
 Sign-in and registration go to the Production web app: `https://api.billieweather.com/users/sign_in` and
 `https://api.billieweather.com/users/sign_up` (Devise routes in `config/routes/devise.rb`). That host serves
-only after the Cloudflare cutover. The three marketing pages are built in English, Spanish, Japanese, Korean, Simplified Chinese and Traditional Chinese. The language menu switches pages on the static site. A localized download link opens the Rails download page. Membership benefits and voluntary support link to their existing Rails sections. Explore
-Demo opens the Rails demo button, which starts a guest session via its existing CSRF-protected POST. Support: `support@billieweather.com`.
+only after the Cloudflare cutover. The three marketing pages are built in English, Spanish, Japanese, Korean, Simplified Chinese and Traditional Chinese. The language menu switches pages on the static site. A localized download link opens the Rails download page. Membership benefits and voluntary support link to their existing Rails sections. The
+site has no Explore Demo entry point (removed 2026-12-01 while the demo experience is incomplete). Support: `support@billieweather.com`.
 
 ## Downloads
 
