@@ -139,6 +139,7 @@ class WebTwoFactorSignInTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_entity
       assert_includes response.body, I18n.t("billie.auth.two_factor_unavailable")
       assert_nil session[:pending_two_factor]
+      assert_nil session["warden.user.user.key"], "the refused request must not leave a signed-in session"
       get finance_dashboard_path
       assert_redirected_to new_user_session_path
 
