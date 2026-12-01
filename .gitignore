@@ -104,3 +104,12 @@ CLAUDE.md
 
 # Ignore key files for decrypting credentials and more.
 /config/*.key
+
+# The repository is public: no credential file is tracked, encrypted or not (ops/lib/secret-guard.sh enforces it).
+# Rails credentials are unused by every deployment (Production reads Google Secret Manager); local copies stay local.
+/config/credentials.yml.enc
+/config/credentials/*.yml.enc
+/config/secrets.yml
+*.enc
+*.gpg
+*.age

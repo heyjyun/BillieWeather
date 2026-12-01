@@ -2,6 +2,9 @@
 # BillieWeather is main-only: commits go on `main`, never on detached HEAD or another branch.
 # Owner-authorized exceptions: one branch name per line in
 #   $(git rev-parse --git-common-dir)/billie-coordination/allowed-branches
+# The repository is public: every commit, on any branch, passes the shared secret and private-data guard first.
+guard="$(git rev-parse --show-toplevel)/ops/lib/secret-guard.sh"
+if [[ -x "$guard" ]]; then "$guard" staged || exit 1; fi
 branch="$(git symbolic-ref --quiet --short HEAD || true)"
 [[ "$branch" == main ]] && exit 0
 allowed="$(git rev-parse --git-common-dir)/billie-coordination/allowed-branches"

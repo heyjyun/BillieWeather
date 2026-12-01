@@ -9,20 +9,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 die() { printf 'git-sync: %s\n' "$*" >&2; exit 1; }
 
-# Paths that never belong on GitHub, whatever .gitignore says.
-FORBIDDEN='(\.(db|sqlite3?|db-wal|db-shm|bak|dmg|p12|pem|key|keychain|mobileprovision)$)|(^|/)\.env(\..+)?$|(^|/)(master\.key|credentials\.json|device-identity\.json)$|(^|/)(target|node_modules|dist|coverage|log|tmp)/|(^|/)Statements?/|\.app/'
-# Content that looks like a credential or real connection string.
-SECRETS='(sk-(proj-)?[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|npg_[A-Za-z0-9]{10,}|postgres(ql)?://[^ "'"'"'@/]+:[^ "'"'"'@/]+@|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|POSTMARK_API_TOKEN=[^ ]{8,}|OPENAI_API_KEY=[^ ]{8,})'
-
-ALLOW="$(grep -vE '^(#|$)' ops/git-sync.allow 2>/dev/null || true)"
-allow() { if [[ -n "$ALLOW" ]]; then grep -vE -f <(echo "$ALLOW") || true; else cat; fi; }
+# Secret and private-data rules are shared with the pre-commit hook and CI: ops/lib/secret-guard.sh.
 check() {
-  local range="$1" bad=0 files hits
+  local range="$1" bad=0 files
   files="$(git diff --name-only --diff-filter=AM "$range" 2>/dev/null || true)"
   [[ -n "$files" ]] || { echo "nothing new in $range"; return 0; }
-  if echo "$files" | grep -E "$FORBIDDEN" | grep -v '\.env\.example$' | allow | grep .; then echo "^ data, keys or build output — not pushed"; bad=1; fi
-  hits="$(git diff "$range" -U0 | grep -E '^\+' | grep -v '^+++' | grep -nE "$SECRETS" | allow || true)"
-  [[ -z "$hits" ]] || { echo "$hits" | head -5 | cut -c1-120; echo "^ looks like a credential — not pushed"; bad=1; }
+  ops/lib/secret-guard.sh range "$range" || bad=1
   while read -r f; do
     [[ -f "$f" ]] || continue
     s=$(stat -f %z "$f"); (( s > 5*1024*1024 )) && { echo "large file ($((s/1024/1024)) MB): $f"; bad=1; }
