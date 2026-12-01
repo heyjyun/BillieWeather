@@ -33,29 +33,39 @@ A failed history write is logged (class name only) and never blocks a sign-in. I
 header (only requests carrying the origin secret are served). Without the guard, Rails' default trusted-proxy rules apply.
 A link-local address (169.254.0.0/16, fe80::/10) is the hosting front end, not a client, and is stored as no IP.
 
-**Platform**: requests to `/api/client/...` are the app; its web view reports the operating system (`macos`, `windows`,
-...). Everything else is `web`. Device/OS/browser come from `LoginEvents::UserAgent` (coarse labels only).
+**Platform**: requests to `/api/client/...` are the app; everything else is `web`. Device/OS/browser come from
+`LoginEvents::UserAgent` (coarse labels only). Some app requests reach the server with no User-Agent (the 06:09Z
+2026-12-01 desktop sign-in did), so the app also sends `X-Billie-Client-Platform` (`macos`, `windows`, `linux`, `ios`,
+`android` or `unknown`, from its web view: `clientPlatform()` in `clients/universal/src/services/account.ts`).
+Only those values are accepted, only on app paths (the website ignores the header), and an operating system named in
+the User-Agent wins. Like the User-Agent it is self-reported: a coarse label for the history, never an access
+decision. The Stable app sends it once it is rebuilt from a commit that includes the header; until then its sign-ins
+still fall back to the User-Agent and can show `unknown`.
 
-## Administrator page
+## Administrator pages
 
-`/supportadmin/login-history` (export: `/supportadmin/login-history/export`). `Admin::BaseController` rules: signed
-in, two-factor on, `finance_owner_uid` listed in `BILLIE_ADMIN_OWNER_IDS`; everyone else gets 404. Chicago time by
-default (DST from the tz database), UTC switch, filters (user email or id, date range in the chosen zone, IP or
-CIDR, platform, status, source), 50 per page, CSV export (formula cells neutralized, `no-store`), and a per-account
-summary that shows Devise's cumulative website counter next to the events on record. Every view and export writes a
-`login_history_access_events` row.
+Access: an ordinary signed-in session of an account whose `finance_owner_uid` is listed in `BILLIE_ADMIN_OWNER_IDS`
+(owner policy 2026-12-01, final: no two-factor or other extra step; the same `User#developer?` gate as Support Admin,
+Demo Data Studio, Avo and Sidekiq). Signed-out visitors are sent to sign in; every other account gets 404.
+Production lists admin@billieweather.com (user 9) by its `finance_owner_uid`. Every page answers `no-store`, and every
+view and export writes a `login_history_access_events` row.
 
-**Default view and "View More"** (owner requirement, 2026-12-01). The page opens with *Latest successful sign-in*:
-one row per account (its newest successful event: Chicago date and time, UTC, platform), up to 200 accounts, narrowed
-by the user filter. Each row has **View More**, a `<details>` toggle. Opening it loads a lazy Turbo frame from
-`/supportadmin/login-history/users/:user_id/recent`, which shows the account's five most recent successful sign-ins
-with Chicago and UTC time, IP address, platform and User-Agent details. Closing it (**Show Less**) collapses the row.
-Records past the latest one are read only when an administrator opens a row. Each opened row is audited as a `view`
-with `{"view": "recent", "user": "<id>"}` in its filters (the access table's CHECK allows only `view`/`export`).
-The five-row limit applies only to the display: nothing is deleted because it is not shown, and retention below
-still decides deletion. The User-Agent column holds the coarse labels recorded at sign-in (device type, operating
-system, browser). Privacy Policy v1.1 §1.7 promises that the raw User-Agent string is never stored, so it is not
-stored or shown.
+| Page | Path | Reads |
+| --- | --- | --- |
+| **Latest sign-ins** (default) | `/supportadmin/login-history` | one row per account: its newest successful sign-in (Chicago date and time, UTC, platform), newest first, 50 accounts per page with server-side pagination and no cap on accounts. Exactly two `login_events` queries: `COUNT(DISTINCT user_id)` and one page of `DISTINCT ON (user_id)` rows. Audited as `view` with `{"view": "latest", "page": "<n>"}` |
+| **View More** | `/supportadmin/login-history/users/:user_id/recent` | exactly the account's five most recent successful sign-ins, the latest included: Chicago and UTC time, IP address, platform, User-Agent details. One query (`LIMIT 5`). Audited as `view` with `{"view": "recent", "user": "<id>"}` |
+| **Search and export** (explicitly requested) | `/supportadmin/login-history/search` | every recorded attempt, newest first: Chicago time by default (DST from the tz database) with a UTC switch, filters (user email or id, date range in the chosen zone, IP or CIDR, platform, status, source), 50 per page, the per-account summary (Devise's cumulative website counter next to the events on record), and the CSV link. Audited as `view` with its filters plus `"view": "search"` |
+| CSV export | `/supportadmin/login-history/export` | the Search filters, formula cells neutralized. Audited as `export` |
+
+**View More** is a native `<details>` toggle. The billie layout has no Turbo, so `public/billie-login-history.js`
+requests the fragment the first time a row is opened and only then. It shows it in the row below, and **Show Less**
+hides it again. Reopening reuses what was loaded. `test/system/admin_login_history_lazy_test.rb` measures this in a
+real browser: no View More request on page load, one request and one `LIMIT 5` query on opening, none on reopening.
+Before 2026-12-01 ~22Z the page used a lazy Turbo frame, which never loaded in this layout. The access table's CHECK
+allows only `view`/`export`, so the page kind goes in `filters`. The five-row limit applies only to the display:
+nothing is deleted because it is not shown, and retention below still decides deletion. The User-Agent column holds
+the coarse labels recorded at sign-in (device type, operating system, browser). Privacy Policy v1.1 §1.7 promises that
+the raw User-Agent string is never stored, so it is neither stored nor shown.
 
 ## Retention (`app/services/login_events/retention.rb`, run by `PrivacyRetention` / `rake billie:privacy:cleanup`)
 
@@ -64,9 +74,12 @@ stored or shown.
 | `BILLIE_LOGIN_HISTORY_RETENTION_YEARS` (1..10) | 5 | deletes login events and access-audit rows older than this |
 | `BILLIE_LOGIN_IP_RETENTION_YEARS` (1..10, never above the history period) | 5 | clears IPs in login events and `users.current/last_sign_in_ip` older than this; the time stays |
 
-The former 30-day clearing of `users.current/last_sign_in_ip` was removed. As of 2026-12-01 `billie:privacy:cleanup`
-is **not scheduled** in Production (`ops/cloud-run/scheduled_jobs.py` has only `fx` and `identity-retention`); with a
-five-year period nothing would expire before 2031, but adding a `privacy-retention` job is the remaining step.
+The former 30-day clearing of `users.current/last_sign_in_ip` was removed. In Production `billie:privacy:cleanup`
+runs daily as the Cloud Run job `billie-prod-privacy-retention`, started by Cloud Scheduler
+(docs/operations/SCHEDULED_JOBS.md). With the five-year period the first sign-in record expires in December 2031.
+The same task also removes per-request AI metadata after 90 days. It never deletes accounts, sessions, transactions
+or other financial records. Sign-in retention runs first and independently, so a problem in the AI step cannot hold
+back the five-year rule.
 
 Encryption: TLS for every connection (HSTS on the website, `verify-full` to Neon); Neon encrypts data at rest (AES-256).
 

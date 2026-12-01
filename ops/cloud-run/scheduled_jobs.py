@@ -6,10 +6,12 @@
 Tasks (docs/operations/SCHEDULED_JOBS.md):
   fx                  billie:release:check, then finance:fx_sync_batch (exchange-rate sync and history backfill)
   identity-retention  identity_api.maintenance --apply (expired registrations, records of deleted accounts)
+  privacy-retention   billie:release:check, then billie:privacy:cleanup (sign-in records and IPs after five years,
+                      per-request AI metadata after 90 days; never accounts or financial records)
 
 Deriving the job from the running service keeps it on the same environment variables, numbered secret versions,
 secret volumes and service account, so a job can never point at another database or carry stale settings. The
-uploads bucket mount is left out: neither task reads or writes user files. Nothing secret is read or printed;
+uploads bucket mount is left out: no task reads or writes user files. Nothing secret is read or printed;
 the output contains secret names and versions only.
 """
 from __future__ import annotations
@@ -24,6 +26,12 @@ TASKS = {
         "service": "rails",
         "command": ["bundle"],
         "args": ["exec", "rake", "billie:release:check", "finance:fx_sync_batch"],
+        "env": {},
+    },
+    "privacy-retention": {
+        "service": "rails",
+        "command": ["bundle"],
+        "args": ["exec", "rake", "billie:release:check", "billie:privacy:cleanup"],
         "env": {},
     },
     "identity-retention": {

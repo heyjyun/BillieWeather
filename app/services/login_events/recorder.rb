@@ -69,7 +69,7 @@ module LoginEvents
     end
 
     def record(request:, user:, status:, method:, email: nil, failure_reason: nil, session_id: nil)
-      agent = UserAgent.parse(request.user_agent, path: request.path)
+      agent = UserAgent.from_request(request)
       attributes = {
         user_id: user&.id, email: normalize(email || user&.email), occurred_at: Time.current,
         ip_address: ip(request.remote_ip), authentication_method: method, status: status,

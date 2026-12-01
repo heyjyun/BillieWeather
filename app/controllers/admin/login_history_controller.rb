@@ -1,39 +1,52 @@
 require "csv"
 
 module Admin
-  # `/supportadmin/login-history` (docs/operations/LOGIN_HISTORY.md): every recorded sign-in, newest first, with
-  # filters, pagination and CSV export. Administrators only (BaseController answers 404 to everyone else), and
-  # every view and export is itself recorded in login_history_access_events.
+  # `/supportadmin/login-history` (docs/operations/LOGIN_HISTORY.md). The default page shows each account's latest
+  # successful sign-in; "View More" loads that account's five most recent on request; the full history with filters,
+  # summary and CSV export is a separate page (`/search`). Administrators only (BaseController answers 404 to
+  # everyone else), and every view and export is itself recorded in login_history_access_events.
   class LoginHistoryController < BaseController
     PER_PAGE = 50
     SUMMARY_LIMIT = 200
-    LATEST_LIMIT = 200
     RECENT_LIMIT = 5
     EXPORT_LIMIT = 100_000
     CSV_HEADERS = ["Event ID", "User Email", "User ID", "Login Date", "Login Time", "Time Zone", "UTC Timestamp",
       "IP Address", "Authentication Method", "Device Type", "Operating System", "Browser", "Platform", "Status",
       "Failure Reason", "Session ID", "Source", "Source Detail"].freeze
 
+    # Default view: one row per account, its most recent successful sign-in, paginated on the server (PER_PAGE
+    # accounts per page, no cap on the number of accounts). Two login_events queries: the account count and one page
+    # of latest rows (DISTINCT ON over the (user_id, occurred_at) index). Nothing older is read here.
     def index
+      latest = LoginEvent.successful.where.not(user_id: nil)
+      @accounts = latest.distinct.count(:user_id)
+      @pages = [(@accounts + PER_PAGE - 1) / PER_PAGE, 1].max
+      @page = params[:page].to_i.clamp(1, @pages)
+      newest = latest.select("DISTINCT ON (login_events.user_id) login_events.id").order(:user_id, occurred_at: :desc, id: :desc)
+      @latest = LoginEvent.where(id: newest).newest_first.offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
+      audit("view", @latest.size, filters: {"view" => "latest", "page" => @page.to_s})
+    end
+
+    # "Search and export" (explicitly requested): every recorded attempt with filters, the per-account summary,
+    # pagination and the CSV export link.
+    def search
       @search = LoginEvents::Search.new(params)
       scope = @search.scope
       @total = scope.count
       @pages = [(@total + PER_PAGE - 1) / PER_PAGE, 1].max
       @page = params[:page].to_i.clamp(1, @pages)
       @events = scope.offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
-      @latest = latest_per_user
       @summary = summary
       @oldest_live = LoginEvent.where(source: "live").minimum(:occurred_at)
-      audit("view", @total)
+      audit("view", @total, filters: @search.narrowing.merge("view" => "search"))
     end
 
-    # "View More" on one account's latest sign-in: its five most recent successful sign-ins, loaded only when an
-    # administrator opens the row (a lazy Turbo frame), so the default page reads one row per account. The limit is a
-    # display limit only; nothing is deleted. Audited as a "view" with the account in its filters.
+    # "View More" on one account's latest sign-in: exactly its five most recent successful sign-ins (the latest
+    # included), loaded only when an administrator opens the row (a lazy Turbo frame). The limit is a display limit
+    # only; nothing is deleted. Audited as a "view" with the account in its filters.
     def recent
       @member = User.find_by(id: params[:user_id].to_s[/\A\d+\z/])
       @recent = @member ? LoginEvent.successful.where(user_id: @member.id).newest_first.limit(RECENT_LIMIT).to_a : []
-      @search = LoginEvents::Search.new(params)
       audit("view", @recent.size, filters: {"view" => "recent", "user" => params[:user_id].to_s[0, 20]})
       render layout: false
     end
@@ -43,7 +56,7 @@ module Admin
       zone = search.zone
       events = search.scope.limit(EXPORT_LIMIT)
       count = events.count
-      audit("export", count)
+      audit("export", count, filters: search.narrowing)
       body = CSV.generate do |csv|
         csv << CSV_HEADERS
         events.each do |event|
@@ -60,18 +73,6 @@ module Admin
     end
 
     private
-
-    # Default view: one row per account, its most recent successful sign-in (DISTINCT ON user_id over the
-    # (user_id, occurred_at) index), narrowed by the same user filter as the summary.
-    def latest_per_user
-      newest = LoginEvent.successful.where.not(user_id: nil).select("DISTINCT ON (login_events.user_id) login_events.id")
-        .order(:user_id, occurred_at: :desc, id: :desc)
-      if (filter = @search.filters["user"])
-        newest = filter.match?(/\A\d+\z/) ? newest.where(user_id: filter.to_i) :
-          newest.where("login_events.email ILIKE ?", "%#{LoginEvent.sanitize_sql_like(filter.downcase)}%")
-      end
-      LoginEvent.where(id: newest).newest_first.limit(LATEST_LIMIT).to_a
-    end
 
     # Per account: Devise's cumulative website sign-in counter next to the events actually on record, so the gap
     # (sign-ins that happened before any history was kept and could not be recovered) is visible.
@@ -96,7 +97,7 @@ module Admin
         end
     end
 
-    def audit(action, count, filters: @search.narrowing)
+    def audit(action, count, filters:)
       LoginHistoryAccessEvent.create!(actor: current_user, actor_email: current_user.email, action: action,
         filters: filters, result_count: count,
         ip_address: request.remote_ip, request_id: request.request_id.to_s[0, 64])

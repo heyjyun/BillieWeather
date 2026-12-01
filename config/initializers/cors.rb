@@ -31,7 +31,7 @@ end
 Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
     origins(*BillieCors.app_origins)
-    resource "/api/client/v1/*", headers: ["Authorization", "Content-Type", "Accept"], methods: [:get, :post, :put, :patch, :delete, :options], max_age: 600
+    resource "/api/client/v1/*", headers: ["Authorization", "Content-Type", "Accept", "X-Billie-Client-Platform"], methods: [:get, :post, :put, :patch, :delete, :options], max_age: 600
   end
 
   # The Bullet Train REST API (/api/v1, OAuth bearer tokens) stays open to any origin, as before.

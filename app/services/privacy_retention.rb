@@ -1,8 +1,11 @@
 # Removes per-request AI metadata after 90 days, and sign-in records (login history, its IP addresses and the
 # account's current/previous sign-in IP) after the five-year period in LoginEvents::Retention. A user's
 # transaction records, learned rules, learning-run costs and sign-in timestamps remain available.
+# Scheduled daily in Production as the `billie-prod-privacy-retention` Cloud Run job (docs/operations/SCHEDULED_JOBS.md).
+# Sign-in retention runs first and on its own, so a problem in the AI step can never hold back the five-year rule.
 class PrivacyRetention
   def self.call(now: Time.current, env: ENV)
+    login = LoginEvents::Retention.call(now: now, env: env)
     usage_cutoff = now - 90.days
     deleted = 0
 
@@ -21,6 +24,6 @@ class PrivacyRetention
       end
     end
 
-    {ai_usage_events_removed: deleted}.merge(LoginEvents::Retention.call(now: now, env: env))
+    {ai_usage_events_removed: deleted}.merge(login)
   end
 end

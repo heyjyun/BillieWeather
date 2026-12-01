@@ -104,6 +104,20 @@ class LoginEventsRecordingTest < ActionDispatch::IntegrationTest
     secrets_absent!(token, "Wrong-App-Guess-3", UserSession.digest(token))
   end
 
+  test "app sign-ins without a User-Agent use the app's platform label (Windows and macOS)" do
+    post "/api/client/v1/session", params: {email: @user.email, password: PASSWORD}, as: :json,
+      headers: {"User-Agent" => "", "X-Billie-Client-Platform" => "windows", "REMOTE_ADDR" => "198.51.100.8"}
+    assert_response :created
+    post "/api/client/v1/session", params: {email: @user.email, password: PASSWORD}, as: :json,
+      headers: {"User-Agent" => "", "X-Billie-Client-Platform" => "macos", "REMOTE_ADDR" => "198.51.100.8"}
+    assert_response :created
+    assert_equal [["windows", "Windows", "desktop"], ["macos", "macOS", "desktop"]],
+      LoginEvent.order(:occurred_at, :id).pluck(:client_platform, :operating_system, :device_type)
+    post "/users/sign_in", params: {user: {email: @user.email, password: PASSWORD}},
+      headers: {"User-Agent" => "", "X-Billie-Client-Platform" => "macos"}
+    assert_equal "web", LoginEvent.newest_first.first.client_platform, "the website never trusts the app's label"
+  end
+
   test "a history write failure never blocks the sign-in" do
     stub_method(LoginEvent, :upsert, ->(*, **) { raise ActiveRecord::StatementInvalid, "synthetic outage" }) do
       web_sign_in

@@ -67,6 +67,18 @@ const toAccount = (json: AccountJson): Account => ({
   ownerId: typeof json.owner_id === "string" && /^[0-9a-f-]{36}$/i.test(json.owner_id) ? json.owner_id.toLowerCase() : null,
 });
 
+/** Desktop operating system for the sign-in history (docs/operations/LOGIN_HISTORY.md). Taken from the web view, which
+ * always knows it, because some app requests reach the server without a User-Agent. Coarse label only, never the string. */
+export function clientPlatform(nav: { userAgent?: string; platform?: string } = globalThis.navigator ?? {}): string {
+  const text = `${nav.platform ?? ""} ${nav.userAgent ?? ""}`;
+  if (/iPhone|iPad|iPod/i.test(text)) return "ios";
+  if (/Android/i.test(text)) return "android";
+  if (/Win/i.test(text)) return "windows";
+  if (/Mac/i.test(text)) return "macos";
+  if (/Linux|X11/i.test(text)) return "linux";
+  return "unknown";
+}
+
 async function request<T>(path: string, init: { method: string; token?: string; body?: unknown }): Promise<T> {
   let result;
   try {
@@ -76,6 +88,7 @@ async function request<T>(path: string, init: { method: string; token?: string; 
         method: init.method,
         headers: {
           Accept: "application/json",
+          "X-Billie-Client-Platform": clientPlatform(),
           ...(init.body ? { "Content-Type": "application/json" } : {}),
           ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
         },

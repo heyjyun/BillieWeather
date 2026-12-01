@@ -1,0 +1,165 @@
+<%# Support Admin › Login History › Search and export (docs/operations/LOGIN_HISTORY.md). English only, administrators only. %>
+<% content_for :title, "Login History: Search and export" %>
+<% zone = @search.zone %>
+<% zone_label = (@search.zone_key == "utc") ? "UTC" : "Chicago time (America/Chicago, daylight saving applied)" %>
+<% na = ->(reason) { tag.span("Not available", class: "bw-muted", title: reason, data: {login_unavailable: true}) } %>
+<% filter_params = @search.filters %>
+<div class="bw-page-heading">
+  <div>
+    <span class="bw-eyebrow">Support Admin</span>
+    <h1>Login History: Search and export</h1>
+    <p><%= link_to "← Latest sign-in per account", admin_login_history_path %></p>
+    <p>Every recorded sign-in attempt, newest first. Times are shown in <strong data-login-zone="<%= @search.zone_key %>"><%= zone_label %></strong>.</p>
+  </div>
+</div>
+<div class="bw-settings-stack bw-admin-stack">
+  <section class="bw-panel" aria-labelledby="login-history-notes">
+    <h2 id="login-history-notes">About this history</h2>
+    <ul class="bw-caption">
+      <li><strong>Live</strong> events are recorded at sign-in<% if @oldest_live %> (the first one on <%= @oldest_live.in_time_zone(zone).strftime("%Y-%m-%d %H:%M %Z") %>)<% end %>. A later sign-in never overwrites an earlier one.</li>
+      <li><strong>Recovered</strong> events were rebuilt from the session table, Production request logs and the account's last two sign-ins. A field the evidence did not contain is shown as <em>Not available</em>; nothing was estimated.</li>
+      <li>Sign-ins from before any of that evidence existed cannot be recovered. They appear only in the cumulative counter (see the per-account summary).</li>
+      <li>Sign-in records, including IP addresses, are kept for <%= LoginEvents::Retention.history_period.inspect %> (IP addresses: <%= LoginEvents::Retention.ip_period.inspect %>), then removed. Deleting an account removes its history.</li>
+      <li>Each view and CSV export of this page is recorded in the access audit.</li>
+    </ul>
+  </section>
+
+  <section class="bw-panel" aria-labelledby="login-history-filters">
+    <h2 id="login-history-filters">Filters</h2>
+    <%= form_with url: admin_login_history_search_path, method: :get, local: true, class: "bw-inline-form", data: {login_history_filters: true} do %>
+      <div class="bw-field">
+        <label for="lh-user">User (email or user ID)</label>
+        <input id="lh-user" name="user" type="search" value="<%= filter_params["user"] %>" maxlength="100" autocomplete="off">
+      </div>
+      <div class="bw-field">
+        <label for="lh-from">From date</label>
+        <input id="lh-from" name="from" type="date" value="<%= filter_params["from"] %>">
+      </div>
+      <div class="bw-field">
+        <label for="lh-to">To date</label>
+        <input id="lh-to" name="to" type="date" value="<%= filter_params["to"] %>">
+      </div>
+      <div class="bw-field">
+        <label for="lh-ip">IP address or range</label>
+        <input id="lh-ip" name="ip" type="search" value="<%= filter_params["ip"] %>" maxlength="100" autocomplete="off" placeholder="203.0.113.7 or 2601:240::/32">
+      </div>
+      <div class="bw-field">
+        <label for="lh-platform">Platform</label>
+        <select id="lh-platform" name="platform">
+          <option value="">All platforms</option>
+          <% LoginEvent::PLATFORM_LABELS.each do |value, label| %>
+            <option value="<%= value %>" <%= "selected" if filter_params["platform"] == value %>><%= label %></option>
+          <% end %>
+        </select>
+      </div>
+      <div class="bw-field">
+        <label for="lh-status">Status</label>
+        <select id="lh-status" name="status">
+          <option value="">All</option>
+          <option value="success" <%= "selected" if filter_params["status"] == "success" %>>Successful</option>
+          <option value="failure" <%= "selected" if filter_params["status"] == "failure" %>>Failed</option>
+        </select>
+      </div>
+      <div class="bw-field">
+        <label for="lh-source">Record source</label>
+        <select id="lh-source" name="source">
+          <option value="">Live and recovered</option>
+          <option value="live" <%= "selected" if filter_params["source"] == "live" %>>Live</option>
+          <option value="recovered" <%= "selected" if filter_params["source"] == "recovered" %>>Recovered</option>
+        </select>
+      </div>
+      <div class="bw-field">
+        <label for="lh-tz">Time zone</label>
+        <select id="lh-tz" name="tz">
+          <option value="chicago" <%= "selected" if @search.zone_key == "chicago" %>>Chicago (America/Chicago)</option>
+          <option value="utc" <%= "selected" if @search.zone_key == "utc" %>>UTC</option>
+        </select>
+      </div>
+      <button type="submit" class="bw-button bw-button-dark"><span>Apply filters</span></button>
+      <%= link_to "Clear", admin_login_history_search_path, class: "bw-button bw-button-outline" %>
+      <%= link_to "Export CSV", admin_login_history_export_path(filter_params), class: "bw-button bw-button-outline", data: {login_history_export: true} %>
+    <% end %>
+    <% @search.errors.each do |error| %>
+      <p class="bw-badge bw-badge-review" role="alert"><%= error %></p>
+    <% end %>
+  </section>
+
+  <section class="bw-panel" aria-labelledby="login-history-summary">
+    <h2 id="login-history-summary">Per-account summary</h2>
+    <p class="bw-caption"><em>Cumulative website sign-ins</em> is the account's own counter (it counts every website sign-in since the account was created, but keeps no details). <em>History records</em> are the individual events on this page. The difference is history that is unavailable.</p>
+    <div class="bw-table-scroll"><table class="bw-table" data-login-summary>
+      <thead><tr><th>User Email</th><th>Cumulative website sign-ins</th><th>History records: website</th><th>History records: app</th><th>Failed attempts</th><th>Of which recovered</th><th>Unavailable history</th><th>Earliest record</th><th>Latest record</th></tr></thead>
+      <tbody>
+        <% if @summary.empty? %>
+          <tr><td colspan="9">No accounts match.</td></tr>
+        <% end %>
+        <% @summary.each do |row| %>
+          <tr data-login-summary-user="<%= row[:id] %>">
+            <th scope="row"><%= link_to row[:email], admin_login_history_search_path(filter_params.merge("user" => row[:id].to_s)) %></th>
+            <td><%= row[:sign_in_count] %></td>
+            <td><%= row[:web] %></td>
+            <td><%= row[:app] %></td>
+            <td><%= row[:failed] %></td>
+            <td><%= row[:recovered] %></td>
+            <td data-login-unavailable-count="<%= row[:unavailable] %>">
+              <% if row[:unavailable].positive? %>
+                <span class="bw-badge bw-badge-review" title="Website sign-ins counted by the account but with no recoverable details"><%= row[:unavailable] %> not recoverable</span>
+              <% else %>
+                None
+              <% end %>
+            </td>
+            <td><%= row[:first] ? row[:first].in_time_zone(zone).strftime("%Y-%m-%d %H:%M %Z") : na.("No sign-in on record") %></td>
+            <td><%= row[:last] ? row[:last].in_time_zone(zone).strftime("%Y-%m-%d %H:%M %Z") : na.("No sign-in on record") %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+    <% if @summary.size >= Admin::LoginHistoryController::SUMMARY_LIMIT %>
+      <p class="bw-caption">Showing the <%= Admin::LoginHistoryController::SUMMARY_LIMIT %> most recently active accounts. Filter by user to see others.</p>
+    <% end %>
+  </section>
+
+  <section class="bw-panel" aria-labelledby="login-history-events">
+    <h2 id="login-history-events">Sign-in events</h2>
+    <p class="bw-caption" data-login-total="<%= @total %>"><%= pluralize(@total, "event") %><%= " match the filters" if @search.narrowing.any? %>. Page <%= @page %> of <%= @pages %>.</p>
+    <div class="bw-table-scroll"><table class="bw-table" data-login-events>
+      <thead><tr><th>User Email</th><th>Login Date</th><th>Login Time</th><th>IP Address</th><th>Authentication Method</th><th>Device / Browser</th><th>Platform</th><th>Status</th><th>Source</th></tr></thead>
+      <tbody>
+        <% if @events.empty? %>
+          <tr><td colspan="9">No sign-in events match.</td></tr>
+        <% end %>
+        <% @events.each do |event| %>
+          <% local = event.occurred_at.in_time_zone(zone) %>
+          <% missing = event.recovered? ? "Not contained in the recovered evidence" : "Not provided by the client" %>
+          <tr data-login-event="<%= event.event_uuid %>">
+            <td><%= event.email.presence || na.("No address was submitted") %></td>
+            <td><%= local.strftime("%Y-%m-%d") %></td>
+            <td><time datetime="<%= event.occurred_at.utc.iso8601 %>"><%= local.strftime("%H:%M:%S %Z") %></time></td>
+            <td><%= event.ip_address ? tag.code(event.ip_address.to_s) : na.(event.recovered? ? missing : "Not recorded, or removed after the retention period") %></td>
+            <td><%= event.method_label %></td>
+            <td>
+              <% device = [event.device_type&.capitalize, event.operating_system, event.browser].compact %>
+              <%= device.any? ? device.join(" · ") : na.(missing) %>
+            </td>
+            <td><%= event.platform_label %></td>
+            <td>
+              <% if event.status == "success" %>
+                <span class="bw-badge bw-badge-available">Successful</span>
+              <% else %>
+                <span class="bw-badge bw-badge-review" title="<%= event.failure_reason.to_s.humanize %>">Failed<%= ": #{event.failure_reason.to_s.humanize.downcase}" if event.failure_reason %></span>
+              <% end %>
+            </td>
+            <td title="<%= event.source_detail %>"><%= event.recovered? ? "Recovered" : "Live" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+    <% if @pages > 1 %>
+      <nav class="bw-inline-form" aria-label="Login history pages" data-login-pagination>
+        <% if @page > 1 %><%= link_to "← Newer", admin_login_history_search_path(filter_params.merge("page" => @page - 1)), class: "bw-button bw-button-outline" %><% end %>
+        <span class="bw-caption">Page <%= @page %> of <%= @pages %></span>
+        <% if @page < @pages %><%= link_to "Older →", admin_login_history_search_path(filter_params.merge("page" => @page + 1)), class: "bw-button bw-button-outline" %><% end %>
+      </nav>
+    <% end %>
+  </section>
+</div>

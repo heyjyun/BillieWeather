@@ -9,11 +9,12 @@ Cloud Run Jobs, started by Cloud Scheduler.
 | --- | --- | --- | --- |
 | `billie-prod-fx` | `billie-prod-fx` | `7 * * * *` | `rake billie:release:check finance:fx_sync_batch` on the Rails image |
 | `billie-prod-identity-retention` | `billie-prod-identity-retention` | `23 * * * *` | `python -m identity_api.maintenance --apply` on the Identity image |
+| `billie-prod-privacy-retention` | `billie-prod-privacy-retention` | `41 9 * * *` (daily) | `rake billie:release:check billie:privacy:cleanup` on the Rails image |
 
 - Cloud Scheduler is not offered in us-east5. The trigger lives in us-east4 and calls the us-east5 Run API
   (`POST https://run.googleapis.com/v2/projects/billieweather/locations/us-east5/jobs/<job>:run`) with an OAuth
   token for `billie-prod-scheduler@billieweather.iam.gserviceaccount.com`. That account has no project role, only
-  `roles/run.invoker` on these two jobs.
+  `roles/run.invoker` on these three jobs.
 - Retries: the trigger retries a failed start twice (60 s backoff); the task retries once. Each job is idempotent.
 - Cost: Cloud Scheduler's free tier covers three jobs per billing account; each execution is under a minute of
   1 vCPU. Inside the project budget (USD 50 alert).
@@ -56,6 +57,17 @@ Account deletion lifecycle, end to end:
 2. It logs `account_deletion completed user_id=<id>` (no email) to Cloud Logging, the audit trail.
 3. Within the hour, Identity retention deletes that id's Identity records and prints the number of rows deleted.
 
+## Privacy retention (`billie-prod-privacy-retention`)
+
+Added 2026-12-01 by session `claude-594f9375` (owner instruction: enforce the five-year sign-in retention).
+`PrivacyRetention` (`app/services/privacy_retention.rb`) runs `LoginEvents::Retention` first: it deletes login
+events and Login History access-audit rows older than `BILLIE_LOGIN_HISTORY_RETENTION_YEARS` (default 5), and clears
+sign-in IPs older than `BILLIE_LOGIN_IP_RETENTION_YEARS` (default 5) in login events and `users.current/last_sign_in_ip`.
+Then it removes per-request AI metadata (`ai_usage_events`) older than 90 days. It never deletes accounts, sessions,
+transactions or other financial records, and running it twice removes nothing the second time. It prints only counts.
+It runs as `billie_rails_runtime` (the service's own role and secret), after `billie:release:check` confirms the
+Production database identity. Daily is enough for a period counted in years.
+
 ## Re-pointing after a release
 
 Jobs run a pinned image digest. After a Rails or Identity rollout, re-render from the live service and update:
@@ -65,7 +77,7 @@ gcloud run services describe billie-prod-rails --project billieweather --region 
 python3 ops/cloud-run/scheduled_jobs.py rails.json fx > fx-job.json
 curl -X PATCH -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
   --data @fx-job.json https://run.googleapis.com/v2/projects/billieweather/locations/us-east5/jobs/billie-prod-fx
-# same with billie-prod-identity and identity-retention
+# same with privacy-retention (billie-prod-privacy-retention), and billie-prod-identity with identity-retention
 ```
 
 The body copies the service's environment, numbered secret versions, secret volumes and service account, and leaves

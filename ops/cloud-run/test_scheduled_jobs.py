@@ -96,3 +96,15 @@ def test_tasks_refuse_the_wrong_service_or_environment():
     dev["metadata"]["name"] = "billie-dev-rails"
     with pytest.raises(ValueError):
         scheduled_jobs.render(dev, "fx")
+
+
+def test_privacy_retention_runs_the_cleanup_on_the_rails_image_after_the_database_check():
+    body = scheduled_jobs.render(RAILS, "privacy-retention")
+    task = body["template"]["template"]
+    container = task["containers"][0]
+    assert container["args"] == ["exec", "rake", "billie:release:check", "billie:privacy:cleanup"]
+    assert body["labels"] == {"billie-task": "privacy-retention", "billie-environment": "production"}
+    assert env(body)["DATABASE_URL"]["valueSource"]["secretKeyRef"]["secret"] == "billie-prod-rails-database-url"
+    assert all(v["name"] != "uploads" for v in task.get("volumes", []))
+    with pytest.raises(ValueError):
+        scheduled_jobs.render(IDENTITY, "privacy-retention")
