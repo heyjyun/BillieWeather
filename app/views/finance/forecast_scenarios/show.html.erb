@@ -16,7 +16,7 @@
     <%= form_with url: finance_forecast_scenarios_path, method: :get, data: {turbo: false}, class: "bw-form", id: "scenario-form" do |form| %>
       <div class="bw-field">
         <%= form.label :engine, t("billie.finance.ui.forecast_model") %>
-        <%= form.select :engine, options_for_select([["Prophet", "prophet"], ["Chronos-2", "chronos"], [t("billie.finance.ui.historical_average"), "linear"]], @forecast[:requested_engine].to_s) %>
+        <%= form.select :engine, finance_forecast_model_options(@forecast) %>
       </div>
       <div class="bw-field">
         <%= form.label :days, t("billie.finance.ui.forecast_horizon") %>

@@ -67,6 +67,23 @@ class FinanceForecastEnginesTest < ActionDispatch::IntegrationTest
     assert_select "#forecast-projected-balance strong", text: "$1,900.00"
   end
 
+  test "unconfigured chronos is hidden and legacy requests use the historical average on both pages" do
+    stub_method(Finance::BillieForecastClient, :configured?, false) do
+      stub_method(Finance::BillieForecastClient, :new, -> { flunk "Unconfigured Chronos must not be contacted" }) do
+        get finance_forecast_path, params: {engine: "chronos"}
+        assert_response :success
+        assert_select "select#engine option[value='chronos']", count: 0
+        assert_select "select#engine option[value='linear'][selected]"
+        assert_select "#forecast-model-notice", text: I18n.t("billie.backend.chronos_unavailable")
+
+        get finance_forecast_scenarios_path, params: {engine: "chronos"}
+        assert_response :success
+        assert_select "select#engine option[value='chronos']", count: 0
+        assert_select "select#engine option[value='linear'][selected]"
+      end
+    end
+  end
+
   test "prophet short-history fallback remains visible with prophet selected" do
     get finance_forecast_path, params: {engine: "prophet"}
 

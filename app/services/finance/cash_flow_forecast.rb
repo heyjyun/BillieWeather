@@ -163,6 +163,10 @@ module Finance
     end
 
     def chronos_projection(transactions, first_date, today, current_balance, balance_available, currency)
+      unless BillieForecastClient.configured?
+        @model_notice = I18n.t("billie.backend.chronos_unavailable")
+        return
+      end
       unless balance_available
         @model_notice = I18n.t("billie.backend.chronos_no_balance")
         return
