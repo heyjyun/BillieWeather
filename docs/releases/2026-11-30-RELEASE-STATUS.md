@@ -189,3 +189,12 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
     which is not yet on origin/main. The legal page must ship with the release that enables the flag.
   - Both CI blockers are with claude-3923152c-qa, including real revocation protection for the receivables route.
   - Single Production driver = ea. Codex Production sessions route every Production step through ea.
+- **~04:20Z, ea.** BAIE S1/S2/S3 and registry confirmed at 1 enabled version each. ea is pushing main with
+  `7e50789` (privacy §2.5), QA `afc5658` (receivables revocation coverage, factor-value minimization) and
+  `a81b66d` (overlay test lint). Receivables and Ask Billie are verified **OFF by default** in the Production config.
+- **OPEN, owner: claude-efa64cb0-ask** (I can't message it; this line plus the owner's relay is its notice):
+  1. Standardrb `Style/TernaryParentheses` at `app/services/finance/ask_billie_global.rb:88`;
+  2. a real system-test failure: at 390×680 the panel's left edge is −3 px
+     (`test/system/ask_billie_overlay_test.rb:29`, "Expected -3 to be > 0"). It's a CSS bug in
+     `public/ask-billie-widget.css`.
+  Commit both and send the SHA to billieweather-90 or billieweather-ea. Main CI stays red until then.
