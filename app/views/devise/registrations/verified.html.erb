@@ -28,6 +28,7 @@
       <p class="bw-auth-brand"><%= render "shared/billie_brand_mark" %><span>BillieWeather</span></p>
       <h1 id="signup-title"><%= t("#{w}.signup.title") %></h1>
       <p class="bw-auth-subtitle"><%= t("#{w}.signup.subtitle") %></p>
+      <%= render "devise/shared/google_sign_in", context: "signup" %>
       <noscript><p class="bw-flash bw-flash-error"><%= t("#{w}.signup.scripts") %></p></noscript>
       <p class="bw-flash bw-flash-error" role="alert" data-form-error hidden></p>
       <form data-register novalidate aria-labelledby="signup-title">

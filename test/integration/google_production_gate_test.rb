@@ -90,6 +90,17 @@ class GoogleProductionGateTest < ActionDispatch::IntegrationTest
     assert_equal 1, User.where(google_uid: "gate-google-subject").count
   end
 
+  test "the verified email sign-up page also offers Google registration" do
+    previous = ENV["BILLIE_WEB_SIGN_UP"]
+    ENV["BILLIE_WEB_SIGN_UP"] = "identity"
+    get new_user_registration_path
+    assert_response :success
+    assert_select "#verified-registration form.bw-google-form[action=?][method=post]", user_google_oauth2_omniauth_authorize_path
+    assert_select "#verified-registration form[data-register]"
+  ensure
+    previous.nil? ? ENV.delete("BILLIE_WEB_SIGN_UP") : ENV["BILLIE_WEB_SIGN_UP"] = previous
+  end
+
   test "Production completion is refused when the approved policies are not published" do
     as_production(verified: true, policy: nil) do
       get user_google_oauth2_omniauth_callback_path
