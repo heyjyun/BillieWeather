@@ -1,0 +1,11 @@
+zh-TW:
+  billie:
+    demo:
+      explore: "體驗示範"
+      welcome: "你正在用虛構資料體驗 BillieWeather。隨意瀏覽：這裡沒有真實資料，你的修改也不會影響任何人。"
+      banner_title: "示範"
+      banner_body: "僅供此瀏覽器使用的虛構資料，一天內刪除。上傳真實帳單、同步和 BillieWeather AI 需要註冊帳戶。"
+      sign_up_required: "此功能需要你自己的帳戶：示範只使用虛構資料。"
+      rate_limited: "此網路發起的示範過多，請稍後再試。"
+      unavailable: "示範目前忙碌，請幾分鐘後再試。"
+      already_signed_in: "你已登入自己的帳戶。"

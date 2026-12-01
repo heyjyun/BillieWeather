@@ -1,0 +1,11 @@
+zh-CN:
+  billie:
+    demo:
+      explore: "体验演示"
+      welcome: "你正在用虚构数据体验 BillieWeather。随意浏览：这里没有真实数据，你的修改也不会影响任何人。"
+      banner_title: "演示"
+      banner_body: "仅供此浏览器使用的虚构数据，一天内删除。上传真实账单、同步和 BillieWeather AI 需要注册账户。"
+      sign_up_required: "此功能需要你自己的账户：演示只使用虚构数据。"
+      rate_limited: "此网络发起的演示过多，请稍后再试。"
+      unavailable: "演示当前繁忙，请几分钟后再试。"
+      already_signed_in: "你已登录自己的账户。"

@@ -1,0 +1,5 @@
+<%# Shown on every page while the browser is in an Explore Demo account (Finance::DemoAccount). %>
+<div class="bw-flash bw-inline-feedback bw-demo-banner" role="status" id="demo-banner">
+  <strong><%= t("billie.demo.banner_title") %></strong> <%= t("billie.demo.banner_body") %>
+  <%= link_to t("billie.auth.create_an_account"), new_user_registration_path, class: "bw-text-link" %>
+</div>

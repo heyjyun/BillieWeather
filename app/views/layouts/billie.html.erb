@@ -81,6 +81,7 @@
         <div class="bw-login-toast" role="status" data-turbo-temporary><%= flash[:login_toast] %></div>
       <% end %>
       <main id="main-content" class="<%= 'bw-main' unless public_page %>">
+        <%= render "finance/demo_banner" if user_signed_in? && current_user.demo? %>
         <%# Only messages are shown; other flash keys (e.g. ai_batch_id) carry data for the page. %><% flash.to_hash.slice("notice", "alert").each do |type, message| %><% next if type == "alert" && controller_name == "sessions" && action_name == "new" %><div class="<%= type == 'alert' ? 'bw-flash bw-flash-error' : 'bw-flash bw-inline-feedback' %>" data-tone="<%= 'success' if type == 'notice' %>" role="<%= type.to_s == 'alert' ? 'alert' : 'status' %>"><%= message %></div><% end %>
         <% if controller.is_a?(Finance::BaseController) %><% module_id = controller.send(:current_module_id) %><% if module_id != "overview" && Finance::ModuleCatalog::TRANSACTION_MODULES.include?(module_id) %><%= render "finance/shared/transactions_tabs" %><% elsif Finance::ModuleCatalog::WEB_TABS.key?(module_id) %><%= render "finance/shared/module_tabs" %><% end %><% end %>
         <%= yield %>
