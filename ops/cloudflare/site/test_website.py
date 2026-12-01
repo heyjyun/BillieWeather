@@ -138,6 +138,29 @@ class SiteTest(unittest.TestCase):
         with mock.patch.object(site, "fetch", side_effect=lambda u: (200, "", {})), self.assertRaises(site.Failure):
             site.verify(None)  # pages without the security headers fail
 
+    def test_public_only_verify_expects_policies_only_when_published(self):
+        headers = {h: "x" for h in site.REQUIRED_HEADERS}
+
+        def fake(policies):
+            def fetch(url):
+                if url.startswith("https://www."):
+                    return 301, url.replace("www.", "", 1), {}
+                if url.startswith("http://"):
+                    return 301, url.replace("http://", "https://", 1), {}
+                if "no-such-page" in url or "/users/" in url or (not policies and url.endswith(("/privacy", "/terms"))):
+                    return 404, "", headers
+                return 200, "", headers
+            return fetch
+
+        with mock.patch.object(site, "fetch", side_effect=fake(True)):
+            site.verify({"public_only": True, "public_legal": True})
+        with mock.patch.object(site, "fetch", side_effect=fake(False)), self.assertRaises(site.Failure):
+            site.verify({"public_only": True, "public_legal": True})
+        with mock.patch.object(site, "fetch", side_effect=fake(False)):
+            site.verify({"public_only": True})
+        with mock.patch.object(site, "fetch", side_effect=fake(True)), self.assertRaises(site.Failure):
+            site.verify({"public_only": True})
+
 
 if __name__ == "__main__":
     unittest.main()

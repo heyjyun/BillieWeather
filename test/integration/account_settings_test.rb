@@ -60,6 +60,17 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
     assert_select "select#user_usage_region option[value='US'][selected]"
   end
 
+  test "Settings About links the published policies on the public website in every language" do
+    sign_in @user
+    {"en" => "Privacy Policy", "es" => "Política de privacidad", "ja" => "プライバシーポリシー", "ko" => "개인정보 처리방침",
+     "zh-CN" => "隐私政策", "zh-TW" => "隱私權政策"}.each do |locale, privacy|
+      get finance_settings_category_path("account"), params: {locale: locale}
+      assert_response :success
+      assert_select "#settings-about a[href='https://billieweather.com/privacy'][rel='noopener']", text: privacy
+      assert_select "#settings-about a[href='https://billieweather.com/terms'][rel='noopener']", count: 1
+    end
+  end
+
   test "region search terms include the English name in every language" do
     sign_in @user
     get finance_settings_category_path("account"), params: {locale: "zh-CN"}

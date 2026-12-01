@@ -12,6 +12,13 @@ export const PUBLIC_PATHS = ["", "/es", "/ja", "/ko", "/zh-CN", "/zh-TW"].flatMa
   ["/", "/features", "/about", "/download", "/support"].map(path => prefix + path));
 const publicFiles = new Set(["404.html", ...PUBLIC_PATHS.map(path =>
   (path.endsWith("/") ? path + "index" : path).slice(1) + ".html")]);
+// A public-only build may also carry the approved policies (site/build.mjs adds them only when
+// site/legal-approved.json is approved): both or neither, never with the draft banner.
+export const LEGAL_PATHS = ["/privacy", "/terms"];
+const LEGAL_FILES = new Set(["privacy.html", "terms.html"]);
+// Links the published policies may contain besides site pages.
+const LEGAL_EXTERNAL = new Set(["mailto:support@billieweather.com", "https://policies.google.com/privacy",
+  "https://developers.google.com/terms/api-services-user-data-policy"]);
 
 export function parseHeaders(text) {
   const rules = [];
@@ -120,16 +127,22 @@ export function checkDist(dist, publicOnly = false) {
   const csp = parseCsp(parseHeaders(headersText).find((r) => r.pattern === "/*").headers["content-security-policy"]);
   for (const page of (publicOnly ? PUBLIC_PATHS : REQUIRED_PAGES)) if (!pageFile(dist, page)) problems.push(`missing page ${page}`);
   if (!existsSync(join(dist, "404.html"))) problems.push("missing 404.html (not_found_handling = 404-page)");
+  const legal = publicOnly && LEGAL_PATHS.some(page => pageFile(dist, page));
+  if (legal) for (const page of LEGAL_PATHS) if (!pageFile(dist, page)) problems.push(`public policies are incomplete: missing ${page}`);
+  const allowedPaths = legal ? [...PUBLIC_PATHS, ...LEGAL_PATHS] : PUBLIC_PATHS;
   for (const file of htmlFiles(dist)) {
     const html = readFileSync(file, "utf8");
     if (publicOnly) {
-      if (!publicFiles.has(relative(dist, file))) problems.push(`unexpected public page ${file}`);
+      const policy = legal && LEGAL_FILES.has(relative(dist, file));
+      if (!publicFiles.has(relative(dist, file)) && !policy) problems.push(`unexpected public page ${file}`);
+      if (policy && /Draft — pending review|\[OWNER:/.test(html)) problems.push(`public policy ${file} is still a draft`);
       if (/<(?:form|input|textarea|button)\b/i.test(html)) problems.push("public preview contains an input control");
       for (const anchor of html.matchAll(/<a\b[^>]*>/gi)) {
         const href = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(anchor[0]);
         const target = href?.slice(1).find(value => value !== undefined);
         const [path, fragment, extra] = (target || "").split("#");
-        if ((!path && !fragment) || (path && !PUBLIC_PATHS.includes(path)) || (fragment && !/^[\w-]+$/.test(fragment)) || extra !== undefined) problems.push(`unexpected public link ${target}`);
+        if (policy && LEGAL_EXTERNAL.has(target)) continue;
+        if ((!path && !fragment) || (path && !allowedPaths.includes(path)) || (fragment && !/^[\w-]+$/.test(fragment)) || extra !== undefined) problems.push(`unexpected public link ${target}`);
       }
     }
     for (const problem of scanHtml(html, csp)) problems.push(`${relative(dist, file)}: ${problem}`);

@@ -132,10 +132,37 @@ test("public-only builds allow localized informational pages and exclude account
     assert.deepEqual(checkDist(dir, true), []);
     writeFileSync(join(dir, "privacy.html"), "Draft policy");
     writeFileSync(join(dir, "index.html"), "<form></form><a href='/users/sign_up'>Join</a>");
+    writeFileSync(join(dir, "account.html"), "Account");
     const errors = checkDist(dir, true).join("\n");
-    assert.match(errors, /unexpected public page/);
+    assert.match(errors, /unexpected public page .*account\.html/);
+    assert.match(errors, /public policies are incomplete: missing \/terms/);
     assert.match(errors, /unexpected public link/);
     assert.match(errors, /input control/);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test("public-only builds may carry the approved policy pair, never a draft", () => {
+  const dir = mkdtempSync(join(tmpdir(), "billie-public-legal-"));
+  try {
+    writeFileSync(join(dir, "_headers"), GOOD);
+    writeFileSync(join(dir, "404.html"), '<a href="/">Home</a>');
+    for (const path of PUBLIC_PATHS) {
+      const file = join(dir, (path.endsWith("/") ? path + "index" : path) + ".html");
+      mkdirSync(dirname(file), {recursive: true});
+      writeFileSync(file, '<a href="/privacy" hreflang="en">Privacy</a><a href="/terms">Terms</a>');
+    }
+    const policy = '<a href="/terms">Terms</a><a href="mailto:support@billieweather.com">Mail</a>'
+      + '<a href="https://policies.google.com/privacy">Google</a><a href="https://developers.google.com/terms/api-services-user-data-policy">API</a>';
+    writeFileSync(join(dir, "privacy.html"), policy);
+    writeFileSync(join(dir, "terms.html"), '<a href="/privacy">Privacy</a>');
+    assert.deepEqual(checkDist(dir, true), []);
+    writeFileSync(join(dir, "terms.html"), "Draft — pending review [OWNER: name]");
+    writeFileSync(join(dir, "about.html"), '<a href="https://policies.google.com/privacy">Google</a>');
+    const errors = checkDist(dir, true).join("\n");
+    assert.match(errors, /terms\.html is still a draft/);
+    assert.match(errors, /unexpected public link https:\/\/policies/);  // only the policies may link out
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }

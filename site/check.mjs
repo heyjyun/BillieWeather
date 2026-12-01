@@ -18,12 +18,15 @@ const SITE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(SITE, "dist");
 const LOCALES = ["es", "ja", "ko", "zh-CN", "zh-TW"];
 const publicOnly = process.argv.includes("--public-only");
-const PAGES = publicOnly ? ["", ...LOCALES.map(lang => "/" + lang)].flatMap(prefix => ["/", "/about", "/features", "/download", "/support"].map(path => prefix + path)) : ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms",
+const legalApproved = (() => { try { return JSON.parse(readFileSync(join(SITE, "legal-approved.json"), "utf8")).approved === true; } catch { return false; } })();
+// The public-only build publishes the policies once they are approved (site/build.mjs).
+const PUBLIC_LEGAL = publicOnly && legalApproved ? ["/privacy", "/terms"] : [];
+const PAGES = publicOnly ? [...["", ...LOCALES.map(lang => "/" + lang)].flatMap(prefix => ["/", "/about", "/features", "/download", "/support"].map(path => prefix + path)), ...PUBLIC_LEGAL] : ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms",
   ...LOCALES.flatMap(lang => [`/${lang}/`, `/${lang}/features`, `/${lang}/about`])];
 const ALLOWED_EXTERNAL = [/^https:\/\/api\.billieweather\.com\/users\/sign_(in|up)(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?$/, /^mailto:support@billieweather\.com$/, /^https:\/\/billieweather\.com\//,
   /^https:\/\/api\.billieweather\.com\/(?:features(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#(?:membership|support)|(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#explore-demo|download\?locale=(?:es|ja|ko|zh-CN|zh-TW))$/,
-  // Cited by the Privacy Policy as the Google Sign-In provider's own policy.
-  /^https:\/\/policies\.google\.com\/privacy$/];
+  // Cited by the Privacy Policy as the Google Sign-In provider's own policy, and Google's API data policy.
+  /^https:\/\/policies\.google\.com\/privacy$/, /^https:\/\/developers\.google\.com\/terms\/api-services-user-data-policy$/];
 const TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml"};
 
 function resolveAsset(pathname) {
@@ -83,8 +86,8 @@ async function main() {
       if (!html.includes(`<html lang="${lang}">`) || !/<main id="main"/.test(html)) fail(`${page}: missing lang or main landmark`);
       for (const img of html.matchAll(/<img\b[^>]*>/g)) if (!/\balt="/.test(img[0])) fail(`${page}: <img> without alt`);
       if (["/privacy", "/terms"].includes(page)) {
-        const approved = (() => { try { return JSON.parse(readFileSync(join(SITE, "legal-approved.json"), "utf8")).approved === true; } catch { return false; } })();
-        if (!approved && !html.includes("Draft — pending review")) fail(`${page}: draft banner missing`);
+        if (!legalApproved && !html.includes("Draft — pending review")) fail(`${page}: draft banner missing`);
+        if (legalApproved && /Draft — pending review|\[OWNER:|Draft for owner review/.test(html)) fail(`${page}: approved policy still shows draft text`);
       }
       for (const [, href] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
         const url = href.replace(/&amp;/g, "&");
@@ -149,7 +152,7 @@ async function screenshots(base, dir) {
         const page = await context.newPage();
         const errors = [];
         page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
-        const pages = scheme === "light" && !publicOnly ? ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms"] : ["/", "/features", "/about"];
+        const pages = scheme === "light" && !publicOnly ? ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms"] : ["/", "/features", "/about", ...PUBLIC_LEGAL];
         for (const path of pages) {
           await page.goto(base + path, {waitUntil: "load"});
           const name = `${label}-${scheme}-${path === "/" ? "home" : path.slice(1)}.png`;
