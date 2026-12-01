@@ -14,7 +14,9 @@ FROM ruby:4.0.10-slim-bookworm AS base
 WORKDIR /app
 ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_WITHOUT=development:test \
     RAILS_SERVE_STATIC_FILES=1
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libpq5 libvips42 \
+# curl: Finance::Fx::Providers::Http fetches exchange rates through it (verified OS trust store, bounded
+# time and size). Without it every FX sync fails with transport_unavailable (test_rails_image.py).
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libpq5 libvips42 \
     && rm -rf /var/lib/apt/lists/*
 
 FROM base AS build
