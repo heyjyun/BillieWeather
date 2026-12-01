@@ -201,5 +201,19 @@
     "merchant_key": "bäckerei rent",
     "merchant_title": "Bäckerei Rent",
     "category": "Housing"
+  },
+  {
+    "description": "UBER   *EATS HELP.UBER.COM",
+    "amount": "-24.00",
+    "merchant_key": "uber eats",
+    "merchant_title": "Uber Eats",
+    "category": "Food & dining"
+  },
+  {
+    "description": "UBER   *TRIP HELP.UBER.COM",
+    "amount": "-17.00",
+    "merchant_key": "uber trip",
+    "merchant_title": "Uber Trip",
+    "category": "Transport"
   }
 ]

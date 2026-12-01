@@ -114,5 +114,13 @@
   {
     "description": "Bäckerei Rent-a-Car",
     "amount": "-30.00"
+  },
+  {
+    "description": "UBER   *EATS HELP.UBER.COM",
+    "amount": "-24.00"
+  },
+  {
+    "description": "UBER   *TRIP HELP.UBER.COM",
+    "amount": "-17.00"
   }
 ]

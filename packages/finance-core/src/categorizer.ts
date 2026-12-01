@@ -25,6 +25,11 @@ function phrases(...list: string[]): RegExp {
   return new RegExp(`(?<!${WORD_CHAR})(?:${joined.join("|")})(?!${WORD_CHAR})`, "iu");
 }
 
+/** Matches when any of the patterns matches (Ruby's Regexp.union). */
+function anyOf(...patterns: RegExp[]): RegExp {
+  return new RegExp(patterns.map((pattern) => `(?:${pattern.source})`).join("|"), "iu");
+}
+
 /** Left out of income/spending totals; kept narrow on purpose. */
 export const TRANSFERS = phrases("transfer", "payment thank you", "credit card payment", "opening balance", "balance forward");
 
@@ -35,10 +40,11 @@ export const TRANSFERS = phrases("transfer", "payment thank you", "credit card p
  */
 export const KEYWORD_RULES: ReadonlyArray<readonly [string | null, RegExp]> = [
   ["housing", words("rent", "mortgage", "property management", "hoa", "landlord", "apartment", "lease", "home insurance", "renters insurance", "homeowners")],
-  ["food", words("grocery", "groceries", "supermarket", "restaurant", "coffee", "cafe", "dining", "whole foods", "trader joe", "starbucks",
+  // "uber eats" as a phrase: card statements print "UBER *EATS" / "UBER   *EATS" (same as categorizer.rb).
+  ["food", anyOf(phrases("uber eats"), words("grocery", "groceries", "supermarket", "restaurant", "coffee", "cafe", "dining", "whole foods", "trader joe", "starbucks",
     "kroger", "safeway", "aldi", "publix", "wegmans", "costco wholesale", "mcdonald", "burger king", "wendy", "taco bell", "chipotle", "domino", "pizza",
-    "kfc", "dunkin", "panera", "doordash", "grubhub", "uber eats", "ubereats", "instacart", "bakery", "bistro", "diner", "sushi", "deli", "boba", "bar & grill",
-    "7-eleven", "food", "kitchen", "tea house", "noodle", "ramen", "taqueria")],
+    "kfc", "dunkin", "panera", "doordash", "grubhub", "ubereats", "instacart", "bakery", "bistro", "diner", "sushi", "deli", "boba", "bar & grill",
+    "7-eleven", "food", "kitchen", "tea house", "noodle", "ramen", "taqueria"))],
   ["transport", words("uber", "lyft", "transit", "metro", "parking", "fuel", "gas station", "shell", "exxon", "chevron", "bp", "mobil", "ventra", "cta", "mta",
     "amtrak", "airlines", "airways", "airline", "southwest", "jetblue", "toll", "ezpass", "e-zpass", "zipcar", "car wash", "auto repair", "dmv", "greyhound", "bus")],
   ["utilities", words("electric", "electricity", "water bill", "internet", "utility", "utilities", "comcast", "verizon", "at&t", "phone bill",
