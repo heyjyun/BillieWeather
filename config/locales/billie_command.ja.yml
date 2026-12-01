@@ -46,7 +46,7 @@ ja:
       completed: 完了
       undone: 取り消し済み
       rules: ルール
-      rules_status: 現在の System 1 はブラウザー内の決定的パーサー（%{version}）です。候補ルール、評価、ルールのバージョンはフェーズ 6〜8 で追加されます。
+      rules_status: System 1 は BillieWeather のサーバー（バージョン管理されたルール）とブラウザー（%{version}）で動作し、どちらも理解できないコマンドにだけ System 2 を使います。
       registry:
         one: レジストリ：%{count} 件のコマンド
         other: レジストリ：%{count} 件のコマンド
@@ -55,6 +55,69 @@ ja:
       confirmation: 承認
       undo: 取り消し
       privacy: コマンドのテキストは %{days} 日間保持されます（0 = 保存しない）。リクエストのメタデータは 180 日、プランは 30 日保持されます。
+      lifecycle:
+        heading: System 1 ルール
+        learn_now: 今すぐ学習を実行
+        intro: AI プロバイダーを使わずに BillieWeather 自身のサーバーでコマンドを理解する、バージョン管理された宣言的ルールです。学習したルールは、候補からシャドー（影響なしの比較）を経てからでないと利用者に適用されません。
+        none: ルールはまだ同期されていません（バージョン管理されたシードルールを使用中）。
+        key: ルール
+        version: バージョン
+        status: 状態
+        intent: インテント
+        provenance: 出所
+        last_eval: 最新の評価
+        shadow: シャドー比較
+        shadow_counts: 一致 %{agree} · 相違 %{differ} · 不一致なし %{abstain}
+        saved: ルールを更新しました。
+        rolled_back: ルールをロールバックしました。
+        learned: 学習の実行が完了しました。
+        back: コマンドインテリジェンスに戻る
+        actions: 操作
+        transition_to: 移行先
+        reason: 理由
+        reason_placeholder: 理由（ルールの履歴に記録されます）
+        submit: 適用
+        rollback: ロールバック
+        rollback_help: このバージョンを無効にし、検証済みの前のバージョンを復元します。財務記録や過去のコマンドには影響しません。
+        definition: 定義（データのみ）
+        versions: バージョン
+        history: 履歴
+        action: 操作
+        from_to: 状態の変化
+        actor: 管理者
+        evidence: 根拠
+      evals:
+        heading: 評価
+        run_now: 有効なルールを評価
+        label: バージョン管理された、開発者作成の合成コーパスで測定しています（利用者のコマンドではありません）。テスト結果であり、本番の精度ではありません。
+        none: 評価はまだ実行されていません。
+        when: 日時
+        subject: 対象
+        corpus: コーパス
+        cases: 件数
+        status_accuracy: ステータス正解率
+        intent_precision: インテント適合率
+        intent_accuracy: インテント正解率
+        false_mutations: 誤った変更
+        gate: 回帰ゲート
+        passed: 合格
+        failed: 不合格
+        by_family: 最新の評価（コマンド種別ごと）
+        by_locale: 最新の評価（言語ごと）
+        group: グループ
+        done: 評価が完了しました。
+      monitoring:
+        learning_heading: 学習
+        cross_user_on: ユーザー横断の学習がオンです：確定したコマンドの匿名化テンプレートが共有ルールに使われることがあります。
+        cross_user_off: ユーザー横断の学習はオフです（未承認）：共有ルールは合成例と人がレビューした例からのみ学習し、個人の学習は各利用者にとどまります。
+        scope: 範囲
+        source: 出所
+        preferences: 個人のショートカット（件数のみ）
+        kind: 種類
+        retention_heading: 保持期間の処理
+        retention_none: 保持期間の処理の記録はまだありません。
+        counts: 件数
+        failures: 失敗
     defaults:
       expense: 支出
       income: 収入

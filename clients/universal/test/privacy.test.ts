@@ -46,7 +46,12 @@ describe("data isolation", () => {
   const AI_CONVERSATION = join(ROOT, "src/services/aiConversation.ts");
   // about.ts: About BillieWeather asks which release and API contract the server runs. GET, no body, no data.
   const ABOUT = join(ROOT, "src/services/about.ts");
-  const NETWORK_FILES = [ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, join(ROOT, "src/services/assistantPreferences.ts")];
+  // commandApi.ts: Billie Command interpretation (POST /api/client/v1/commands/interpret), used only for a command
+  // the device cannot read itself, while signed in and online. Sends the typed text, the language and the person's
+  // own account/category names as prompt context; never transactions, amounts on record or balances. Nothing runs
+  // on the server: the returned plan is executed (or asked about) on the device.
+  const COMMAND_API = join(ROOT, "src/services/commandApi.ts");
+  const NETWORK_FILES = [ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,

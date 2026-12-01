@@ -130,6 +130,17 @@ export class DialogueSession {
     this.pending = null;
   }
 
+  /**
+   * Takes over a plan a host built with `engine.interpret(input, ctx, { actionId, answers })` (for example from its
+   * own quick-entry reader or a server's interpretation), so that answering its open question keeps those answers.
+   */
+  adopt(plan: ActionPlan, answers: Record<string, PlanArgument> = {}): ActionPlan {
+    this.pending = plan.status === "needs_clarification" && plan.clarification
+      ? { plan, answers, actionId: plan.intent?.actionId, intentConfirmed: true }
+      : null;
+    return plan;
+  }
+
   private settle(plan: ActionPlan): ActionPlan {
     if (plan.status === "needs_clarification" && plan.clarification) {
       const previous = this.pending?.plan.input === plan.input ? this.pending : null;

@@ -70,7 +70,7 @@ rules:
     require: [single_amount]
     forbid: [negation, question, hypothetical, correction, quoted_only, period, transfer_accounts]
     none_verbs: [income, transfer, recategorize, delete, update, navigate, query]
-    none_keywords: ["预算", "預算", "budget", "余额", "balance", "净资产", "net worth", "超过", "以上", "over", "above", "房产", "房產", "房子", "一套", "资产", "資產", "价值", "價值", "汽车", "买车", "property", "house", "apartment", "asset", "worth", "vehicle"]
+    none_keywords: ["预算", "預算", "budget", "余额", "balance", "净资产", "net worth", "超过", "以上", "over", "above", "房产", "房產", "房子", "一套", "资产", "資產", "价值", "價值", "汽车", "买车", "值", "drop table", "delete from", "insert into", "--", "property", "house", "apartment", "asset", "worth", "vehicle"]
     max_remainder: 30
     emit: {transaction_type: "=expense", amount: "$amount", currency: "$currency", date: "$date", merchant: "$merchant", description: "$description", category_hint: "$category_hint", account: "$account"}
     examples: ["午饭25刀", "星巴克6.5", "昨天Uber 20美元", "Lunch $25", "Coffee 7.50", "今天星巴克花了6.5美元，用Chase信用卡", "Add a $25 lunch expense"]

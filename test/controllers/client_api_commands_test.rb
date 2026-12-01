@@ -1,0 +1,119 @@
+require "test_helper"
+require "support/billie_method_stub"
+require "support/managed_ai_helpers"
+
+# Billie Command for local-first apps (ClientApi::V1::CommandsController): interpretation only. System 2 is
+# MOCKED (Ai::Gateway.complete stubbed); no provider is ever called and no financial record is touched.
+class ClientApiCommandsTest < ActionDispatch::IntegrationTest
+  include BillieMethodStub
+  include ManagedAiHelpers
+
+  setup do
+    travel_to Time.zone.local(2026, 12, 2, 12)
+    @user = create(:onboarded_user, usage_region: "US", time_zone: "Central Time (US & Canada)")
+  end
+
+  teardown { travel_back }
+
+  def auth(user = @user)
+    token, = ClientApi::SessionToken.issue(user)
+    {"Authorization" => "Bearer #{token}", "Content-Type" => "application/json", "Accept" => "application/json"}
+  end
+
+  def body(input, **extra)
+    {request_id: SecureRandom.uuid, schema_version: "1.0", input: input, locale: "zh-CN", client: "desktop",
+     entities: {accounts: [{ref: "dev-acct-7", name: "Chase Sapphire", type: "credit_card", currency: "USD"}], categories: ["Food & dining", "Restaurants"]}}.merge(extra)
+  end
+
+  def no_provider
+    stub_method(Ai::Gateway, :complete, ->(**) { raise "provider must not be called" }) { yield }
+  end
+
+  test "a bearer token is required" do
+    post client_api_v1_commands_interpret_path, params: body("午饭25刀").to_json, headers: {"Content-Type" => "application/json"}
+    assert_response :unauthorized
+    get client_api_v1_commands_registry_path
+    assert_response :unauthorized
+  end
+
+  test "the registry lists the person's available commands" do
+    get client_api_v1_commands_registry_path, headers: auth
+    assert_response :success
+    assert_equal "billie-command/1.0", response.parsed_body["protocol"]
+    assert response.parsed_body["commands"].any? { |c| c["id"] == "transaction.create" }
+  end
+
+  test "System 1 interprets locally known commands without any provider call and executes nothing" do
+    no_provider do
+      post client_api_v1_commands_interpret_path, params: body("今天星巴克花了6.5美元，用Chase信用卡").to_json, headers: auth
+    end
+    assert_response :success
+    json = response.parsed_body
+    assert_equal "system1_server", json["route"]
+    step = json.dig("plan", "steps", 0)
+    assert_equal "transaction.create", step["intent"]
+    assert_equal ["6.50", "USD", "dev-acct-7"], step["parameters"].values_at("amount", "currency", "account"), "the account is the app's own ref"
+    assert_equal "intent.resolved", json["events"].last["event"]
+    assert_equal 0, Finance::Transaction.count
+    record = BillieCommand::CommandRequest.find_by!(user_id: @user.id)
+    assert_equal ["desktop", "system1_server", "interpreted"], record.values_at(:client, :route, :status)
+    assert_equal 0, BillieCommand::CommandExecution.count
+  end
+
+  test "a negated action is answered locally as unsupported" do
+    no_provider do
+      post client_api_v1_commands_interpret_path, params: body("不要记录这笔25美元的午饭").to_json, headers: auth
+    end
+    assert_equal ["unsupported", "negated"], response.parsed_body["plan"].values_at("kind", "reason")
+  end
+
+  test "System 2 is used only when System 1 abstains (provider MOCKED)" do
+    @user.update!(managed_ai_consented_at: Time.current)
+    plan = {kind: "plan", question: "", reason: "", steps: [{intent: "spending.query", parameters: [{name: "period", value: "last_month"}], items: [], missing_fields: [], ambiguities: []}]}.to_json
+    target = Ai::Router::Target.new(processor: "gemini", model: "mock", tier: "S3")
+    seen = nil
+    fake = ->(user:, request:, **) {
+      seen = request
+      Ai::Gateway::Result.new(response: Ai::Response.new(text: plan, model: "mock"), target: target, usage_event_ids: [])
+    }
+    stub_method(Ai::Gateway, :complete, fake) do
+      post client_api_v1_commands_interpret_path, params: body("zzz 这个东西上回大概怎么样了").to_json, headers: auth
+    end
+    assert_response :success
+    assert_equal "system2", response.parsed_body["route"]
+    assert_equal "spending.query", response.parsed_body.dig("plan", "steps", 0, "intent")
+    assert_includes seen.instructions, "Chase Sapphire", "the app's own account names are prompt context"
+    refute_includes seen.instructions, "dev-acct-7x"
+  end
+
+  test "without the BillieWeather AI permission System 2 is refused as ai_not_allowed; without AI, ai_unavailable" do
+    post client_api_v1_commands_interpret_path, params: body("zzz 这个东西上回大概怎么样了").to_json, headers: auth
+    assert_equal "ai_unavailable", response.parsed_body["events"].last.dig("params", "code"), "no managed AI is configured in this environment"
+    with_managed do
+      stub_method(Ai::Gateway, :complete, ->(**) { raise Ai::Error, :blocked_by_policy }) do
+        post client_api_v1_commands_interpret_path, params: body("zzz 这个东西上回大概怎么样了").to_json, headers: auth
+      end
+    end
+    assert_response :success
+    assert_nil response.parsed_body["plan"]
+    assert_equal "ai_not_allowed", response.parsed_body["events"].last.dig("params", "code")
+  end
+
+  test "client entities are bounded and never become identities" do
+    accounts = Array.new(150) { |i| {ref: "a#{i}", name: "Acct #{i}", type: "bogus", currency: "ZZZ"} } + [{ref: "bad ref!", name: "X"}, {ref: "a999", name: "x" * 500}]
+    no_provider do
+      post client_api_v1_commands_interpret_path, params: body("打开预算", entities: {accounts: accounts, categories: Array.new(500) { |i| "C#{i}" }}).to_json, headers: auth
+    end
+    assert_response :success
+    assert_equal "navigation.open", response.parsed_body.dig("plan", "steps", 0, "intent")
+    post client_api_v1_commands_interpret_path, params: "x" * 40_000, headers: auth
+    assert_response :content_too_large
+  end
+
+  test "a repeated request id is not interpreted again" do
+    payload = body("打开预算")
+    no_provider { 2.times { post client_api_v1_commands_interpret_path, params: payload.to_json, headers: auth } }
+    assert_equal "duplicate_request", response.parsed_body["events"].last.dig("params", "code")
+    assert_equal 1, BillieCommand::CommandRequest.where(user_id: @user.id).count
+  end
+end

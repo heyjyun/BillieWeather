@@ -49,6 +49,7 @@ module BillieCommand
       @context = ContextBuilder.new(@user).build(locale: request.locale, current_page: request.current_page, now: @now)
       @shadow_text = request.normalized
       plan = route(request, cancel)
+      @learning = Learning::SampleCollector.sanitize(@user, request.normalized) if plan && plan["kind"] == "plan"
       return finish_request(started) unless plan
       intents = plan["steps"].map { |step| step["intent"] }
       @record.update!(intent: intents.first, intents: intents, command_type: plan_type(plan), parse_ms: elapsed(started), status: "interpreted")
@@ -81,6 +82,7 @@ module BillieCommand
       steps = execution.plan["steps"].deep_dup
       answers.each { |field, value| apply_answer(steps, execution.plan["focus"].to_i, field.to_s, value) }
       learn_from_answers(steps[execution.plan["focus"].to_i], answers)
+      Learning::SampleCollector.record_stashed(request: @record, execution: execution, outcome: :correction)
       @record.update!(corrected: true)
       process(steps, execution: execution)
       finish_request(started)
@@ -140,6 +142,7 @@ module BillieCommand
       execution.update!(status: "completed", result: execution.result.merge("cards" => cards))
       @record.update!(status: "completed", execution_outcome: "committed", execution_ms: elapsed(started))
       @events.emit("command.completed", status: "completed", execution_id: execution.id, payload: {cards: cards, undo: @undo, committed: true})
+      Learning::SampleCollector.record_stashed(request: @record, execution: execution, outcome: :confirmed)
       finish_request(started)
     rescue Stop => stop
       fail!(stop.message, execution: execution, committed: false)
@@ -192,6 +195,7 @@ module BillieCommand
         end
         execution.update!(status: "undone", undone_at: @now, undo_payload: nil)
         @record.update!(undone: true)
+        Learning::SampleCollector.forget_execution(@user.id, execution.id)
       end
       @events.emit("command.undone", status: "undone", execution_id: execution.id, payload: {committed: true})
     rescue Handlers::Base::Conflict, Finance::SmartCommand::Rejection, Finance::Ledger::Invalid
@@ -235,6 +239,7 @@ module BillieCommand
       # Defense in depth: whatever the interpreter returns is sanitized again here.
       plan = Protocol.sanitize_plan(result.plan)
       shadow(plan, "system2")
+      Learning::SampleCollector.record(request: @record, text: request.normalized, plan: plan, outcome: :system2) if plan["kind"] == "plan"
       plan
     rescue Protocol::Invalid
       fail!("ai_invalid_result", status: "failed", committed: false)
@@ -328,7 +333,7 @@ module BillieCommand
       level = Execution::RiskPolicy.plan_confirmation(commands)
       token = SecureRandom.urlsafe_base64(32)
       execution ||= CommandExecution.new(user: @user, command_request: @record, idempotency_key: "req:#{@record.request_id}")
-      execution.assign_attributes(status: "awaiting_confirmation", risk: risk, plan: {"steps" => raw_steps}, expires_at: @now + CONFIRMATION_TTL,
+      execution.assign_attributes(status: "awaiting_confirmation", risk: risk, plan: with_learning(execution, {"steps" => raw_steps}), expires_at: @now + CONFIRMATION_TTL,
         preview: preview_for(prepared, risk, level), record_versions: prepared.map { |_step, outcome| outcome.versions }.reduce({}, :merge),
         confirmation_digest: digest(token), plan_digest: "pending")
       execution.save!
@@ -364,12 +369,18 @@ module BillieCommand
       execution ||= CommandExecution.new(user: @user, command_request: @record, idempotency_key: "req:#{@record.request_id}")
       risk = Execution::RiskPolicy.plan_risk(steps.map(&:command))
       fields = questions.map { |q| q.deep_stringify_keys }
-      execution.assign_attributes(status: "awaiting_clarification", risk: risk, plan: {"steps" => raw_steps, "focus" => index}, plan_digest: "clarification",
+      execution.assign_attributes(status: "awaiting_clarification", risk: risk, plan: with_learning(execution, {"steps" => raw_steps, "focus" => index}), plan_digest: "clarification",
         preview: {"clarifications" => fields, "intent" => steps[index]&.command&.id}, expires_at: @now + CONFIRMATION_TTL)
       execution.save!
       @record.update!(status: "clarification", validation_outcome: "clarification")
       @events.emit("command.clarification_required", status: "clarification", execution_id: execution.id,
         params: {intent: steps[index]&.command&.id}, payload: {fields: fields})
+    end
+
+    # The sanitized form of the command (never the text) rides along on the execution for learning.
+    def with_learning(execution, plan)
+      stash = @learning || (execution.plan.is_a?(Hash) && execution.plan["learning"])
+      stash ? plan.merge("learning" => stash) : plan
     end
 
     def question_for(step, issue)

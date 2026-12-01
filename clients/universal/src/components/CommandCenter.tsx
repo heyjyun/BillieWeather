@@ -2,6 +2,10 @@
 // device (offline); data changes go through the same FinanceStore methods the pages use and are
 // always previewed and confirmed first. One session per signed-in account and database: switching
 // either starts over, so no plan, history or undo crosses databases.
+//
+// Commands this device cannot read on its own are interpreted by the BillieWeather server when the person
+// is signed in and online (commands/desktopController.ts, services/commandApi.ts) — interpretation only: the
+// plan still runs here, through the same preview, confirmation and undo.
 
 import { ActionExecutor, DialogueSession, NaturalLanguageEngine } from "@nlae/core";
 import { translateCommandMessage } from "@billie/commands";
@@ -10,11 +14,17 @@ import "@nlae/react/commandBar.css";
 import { useMemo, useRef } from "react";
 import type { Page } from "../App";
 import { billieRegistry, PRODUCT } from "../commands/actions";
-import { createAuthorizer, createEntities, createHandlers, type TransactionFilter } from "../commands/handlers";
+import { createAuthorizer, createEntities, createHandlers, entryAccounts, type TransactionFilter } from "../commands/handlers";
+import { createDesktopController } from "../commands/desktopController";
+import { interpretCommand } from "../services/commandApi";
+import { loadToken } from "../services/session";
 import { useAccount } from "../hooks/useAccount";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, isLocale, MESSAGES, useI18n } from "../i18n";
 import { setTheme } from "../services/theme";
+
+/** The device's local date (YYYY-MM-DD). */
+const localToday = () => new Date().toLocaleDateString("en-CA");
 
 /** Translates an engine or host message by code (shared with the website). */
 export { translateCommandMessage };
@@ -24,8 +34,8 @@ export function CommandCenter({ go }: { go: (page: Page, part?: string | null, f
   const { account } = useAccount();
   const finance = useFinance();
   // Handlers read the latest data and callbacks through refs: the engine is built once per database.
-  const latest = useRef({ finance, m, go, setLocale });
-  latest.current = { finance, m, go, setLocale };
+  const latest = useRef({ finance, m, go, setLocale, locale });
+  latest.current = { finance, m, go, setLocale, locale };
   const principal = account?.email ?? null;
   const tenant = `${principal ?? ""}#${finance.activeDatabaseId}`;
   const store = finance.store;
@@ -39,18 +49,36 @@ export function CommandCenter({ go }: { go: (page: Page, part?: string | null, f
       setLanguage: (next: string) => { if (isLocale(next)) latest.current.setLocale(next); },
       setTheme,
       categoryLabel: (name: string) => categoryLabel(latest.current.m, name),
+      today: localToday,
     };
     const registry = billieRegistry();
     const entities = createEntities(deps);
     const engine = new NaturalLanguageEngine(registry, entities);
     const executor = new ActionExecutor({ registry, entities, authorizer: createAuthorizer(), handlers: createHandlers(deps) });
-    return createLocalController({
-      session: new DialogueSession(engine),
+    const session = new DialogueSession(engine);
+    const parseContext = () => ({ product: PRODUCT, tenant, now: new Date(), defaultCurrency: latest.current.finance.currency });
+    const base = createLocalController({
+      session,
       executor,
       entities,
-      parseContext: () => ({ product: PRODUCT, tenant, now: new Date(), defaultCurrency: latest.current.finance.currency }),
+      parseContext,
       executionContext: () => ({ product: PRODUCT, tenant, principal, now: new Date() }),
       preferHan: () => locale === "zh-CN" || locale === "zh-TW",
+    });
+    return createDesktopController({
+      base, session, entities, parseContext, today: localToday,
+      accounts: () => latest.current.finance.accounts,
+      // Server interpretation only while signed in and online; otherwise the bar says the AI fallback is unavailable.
+      async remote(text) {
+        if (!principal || (typeof navigator !== "undefined" && navigator.onLine === false)) return null;
+        const token = await loadToken();
+        if (!token) return null;
+        const { accounts, customCategories } = latest.current.finance;
+        return interpretCommand(token, {
+          requestId: crypto.randomUUID(), text, locale: latest.current.locale, page: null,
+          entities: { accounts: entryAccounts(accounts).map((a) => ({ ref: String(a.id), name: a.name, type: a.type, currency: a.currency })), categories: [...customCategories] },
+        });
+      },
     });
     // A new account or database gets a new session, executor, idempotency and undo store.
     // eslint-disable-next-line react-hooks/exhaustive-deps

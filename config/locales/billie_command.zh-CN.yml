@@ -46,7 +46,7 @@ zh-CN:
       completed: 已完成
       undone: 已撤销
       rules: 规则
-      rules_status: 目前的 System 1 是浏览器中的确定性解析器（%{version}）。候选规则、评估和规则版本将在第 6–8 阶段提供。
+      rules_status: System 1 在 BillieWeather 服务器（版本化规则）和浏览器（%{version}）中运行；只有两者都无法理解命令时才使用 System 2。
       registry:
         one: 命令注册表：%{count} 个命令
         other: 命令注册表：%{count} 个命令
@@ -55,6 +55,69 @@ zh-CN:
       confirmation: 确认
       undo: 撤销
       privacy: 命令文字保留 %{days} 天（0 = 不保存）。请求元数据保留 180 天，命令计划保留 30 天。
+      lifecycle:
+        heading: System 1 规则
+        learn_now: 立即运行学习
+        intro: 在 BillieWeather 自有服务器上理解命令的版本化声明式规则，无需 AI 服务商。学习得到的规则须先从候选进入影子模式（只比对、无任何效果），才能对用户生效。
+        none: 尚未同步规则（使用版本库中的种子规则）。
+        key: 规则
+        version: 版本
+        status: 状态
+        intent: 意图
+        provenance: 来源
+        last_eval: 最近评估
+        shadow: 影子比对
+        shadow_counts: '%{agree} 一致 · %{differ} 不同 · %{abstain} 未匹配'
+        saved: 规则已更新。
+        rolled_back: 规则已回滚。
+        learned: 学习运行已完成。
+        back: 返回命令智能
+        actions: 操作
+        transition_to: 转为
+        reason: 原因
+        reason_placeholder: 原因（会记录在规则历史中）
+        submit: 应用
+        rollback: 回滚
+        rollback_help: 停用此版本并恢复上一个经过验证的版本。不会改动财务记录或过去的命令。
+        definition: 定义（仅数据）
+        versions: 版本
+        history: 历史
+        action: 操作
+        from_to: 状态变化
+        actor: 管理员
+        evidence: 依据
+      evals:
+        heading: 评估
+        run_now: 评估当前规则
+        label: 基于版本化、由开发者编写的合成语料测得（不是用户的命令）。这是测试结果，不是生产环境准确率。
+        none: 尚未运行过评估。
+        when: 时间
+        subject: 对象
+        corpus: 语料
+        cases: 数量
+        status_accuracy: 状态准确率
+        intent_precision: 意图精确率
+        intent_accuracy: 意图准确率
+        false_mutations: 误改数据
+        gate: 回归闸门
+        passed: 通过
+        failed: 未通过
+        by_family: 最近一次评估（按命令类别）
+        by_locale: 最近一次评估（按语言）
+        group: 分组
+        done: 评估已完成。
+      monitoring:
+        learning_heading: 学习
+        cross_user_on: 跨用户学习已开启：已确认命令的脱敏模板可用于共享规则。
+        cross_user_off: 跨用户学习已关闭（未获授权）：共享规则只从合成和人工审核的示例学习；个人学习只属于各自用户。
+        scope: 范围
+        source: 来源
+        preferences: 个人快捷方式（仅数量）
+        kind: 类型
+        retention_heading: 保留期清理
+        retention_none: 尚无保留期清理记录。
+        counts: 数量
+        failures: 失败
     defaults:
       expense: 支出
       income: 收入
