@@ -1,0 +1,34 @@
+ja:
+  billie:
+    account_mail:
+      greeting: {named: "%{name}さん", plain: "こんにちは。"}
+      signoff: "BillieWeather チームより"
+      not_you: "お心当たりがない場合は、アカウントを守るためにすぐにパスワードを再設定してください。"
+      reset_password_instructions:
+        subject: "BillieWeather のパスワード再設定"
+        preview: "このリンクから新しいパスワードを設定できます。"
+        heading: "パスワードの再設定"
+        body: "BillieWeather アカウントのパスワード再設定のリクエストを受け付けました。下のボタンから新しいパスワードを設定してください。"
+        cta: "新しいパスワードを設定する"
+        expiry: "安全のため、このリンクは一度だけ使用でき、%{hours}時間で無効になります。"
+        ignore: "お心当たりがない場合は、このメールを無視してください。パスワードは変更されません。"
+      password_change:
+        subject: "BillieWeather のパスワードが変更されました"
+        preview: "アカウントのセキュリティに関するお知らせです。"
+        heading: "パスワードが変更されました"
+        body: "BillieWeather アカウントのパスワードが変更されました。ご本人による変更であれば、これ以上の操作は不要です。"
+        cta: "パスワードを再設定する"
+      email_changed:
+        subject: "BillieWeather のメールアドレスが変更されました"
+        preview: "アカウントのセキュリティに関するお知らせです。"
+        heading: "メールアドレスが変更されました"
+        body: "BillieWeather アカウントのメールアドレスが %{email} に変更されました。ご本人による変更であれば、これ以上の操作は不要です。"
+        cta: "パスワードを再設定する"
+      unlock_instructions:
+        subject: "BillieWeather アカウントのロック解除"
+        preview: "ログインの試行回数が多すぎたため、アカウントがロックされました。"
+        heading: "アカウントがロックされています"
+        body: "ログインの失敗が続いたため、BillieWeather アカウントをロックしました。下のボタンからロックを解除できます。"
+        cta: "アカウントのロックを解除する"
+        wait: "しばらく待つこともできます。1時間後に自動的にロックが解除されます。"
+        not_you: "お心当たりがない場合、第三者がパスワードを推測しようとしている可能性があります。ロック解除後に新しいパスワードを設定することをおすすめします。"

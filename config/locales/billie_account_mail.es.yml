@@ -1,0 +1,34 @@
+es:
+  billie:
+    account_mail:
+      greeting: {named: "Hola, %{name}:", plain: "Hola:"}
+      signoff: "— El equipo de BillieWeather"
+      not_you: "Si no hiciste este cambio, restablece tu contraseña de inmediato para mantener tu cuenta segura."
+      reset_password_instructions:
+        subject: "Restablece tu contraseña de BillieWeather"
+        preview: "Usa este enlace para elegir una contraseña nueva."
+        heading: "Restablece tu contraseña"
+        body: "Recibimos una solicitud para restablecer la contraseña de tu cuenta de BillieWeather. Usa el botón de abajo para elegir una nueva."
+        cta: "Elegir una contraseña nueva"
+        expiry: "Por tu seguridad, este enlace solo funciona una vez y caduca en %{hours} horas."
+        ignore: "Si no lo solicitaste, puedes ignorar este correo. Tu contraseña no cambiará."
+      password_change:
+        subject: "Se cambió tu contraseña de BillieWeather"
+        preview: "Un aviso de seguridad sobre tu cuenta."
+        heading: "Se cambió tu contraseña"
+        body: "Se acaba de cambiar la contraseña de tu cuenta de BillieWeather. Si fuiste tú, no necesitas hacer nada más."
+        cta: "Restablecer tu contraseña"
+      email_changed:
+        subject: "Se cambió tu correo electrónico de BillieWeather"
+        preview: "Un aviso de seguridad sobre tu cuenta."
+        heading: "Se cambió tu correo electrónico"
+        body: "El correo electrónico de tu cuenta de BillieWeather se cambió a %{email}. Si fuiste tú, no necesitas hacer nada más."
+        cta: "Restablecer tu contraseña"
+      unlock_instructions:
+        subject: "Desbloquea tu cuenta de BillieWeather"
+        preview: "Tu cuenta se bloqueó tras demasiados intentos de inicio de sesión."
+        heading: "Tu cuenta está bloqueada"
+        body: "Bloqueamos tu cuenta de BillieWeather tras demasiados intentos fallidos de inicio de sesión. Usa el botón de abajo para desbloquearla."
+        cta: "Desbloquear mi cuenta"
+        wait: "También puedes esperar un poco. Tu cuenta se desbloquea sola después de una hora."
+        not_you: "Si no fuiste tú, alguien podría estar intentando adivinar tu contraseña. Te recomendamos elegir una nueva después de desbloquear tu cuenta."

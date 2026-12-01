@@ -76,6 +76,34 @@ class BilliePostmarkDeliveryTest < ActiveSupport::TestCase
     assert_equal "example attachment", Base64.strict_decode64(attachment.fetch("Content"))
   end
 
+  test "a bare sender address gets the BillieWeather display name; a named sender is kept" do
+    {
+      "noreply@billieweather.com" => "BillieWeather <noreply@billieweather.com>",
+      " <noreply@billieweather.com> " => "BillieWeather <noreply@billieweather.com>",
+      "BillieWeather <noreply@billieweather.com>" => "BillieWeather <noreply@billieweather.com>",
+      "Billie Support <help@billieweather.com>" => "Billie Support <help@billieweather.com>"
+    }.each do |configured, expected|
+      http = HttpDouble.new(response: response_for(Net::HTTPOK, "200", {"ErrorCode" => 0, "MessageID" => "accepted-message"}))
+      stub_method(Net::HTTP, :new, http) do
+        BilliePostmarkDelivery.new(api_token: "test-postmark-token", from: configured).deliver!(simple_mail)
+      end
+      payload = JSON.parse(http.requests.first.body)
+      assert_equal expected, payload.fetch("From"), configured
+      assert_equal "outbound", payload.fetch("MessageStream")
+    end
+  end
+
+  test "an unusable sender counts as not configured" do
+    ["not an address", "one@example.com, two@example.com", "<>"].each do |configured|
+      stub_method(Net::HTTP, :new, ->(*) { flunk "An invalid sender must not reach the provider" }) do
+        error = assert_raises(BilliePostmarkDelivery::Error) do
+          BilliePostmarkDelivery.new(api_token: "test-postmark-token", from: configured).deliver!(simple_mail)
+        end
+        assert_includes error.message, "not configured"
+      end
+    end
+  end
+
   test "missing credentials fail before sending any email" do
     mail = Mail.new(to: "reader@example.com", body: "Hello")
     stub_method(Net::HTTP, :new, ->(*) { flunk "Unconfigured email must not reach the provider" }) do

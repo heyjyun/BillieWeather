@@ -1,0 +1,36 @@
+# Account security email sent by DeviseMailer (app/views/devise/mailer). Calm, short and specific: say what
+# happened, what to do if it wasn't the person, and never include financial information.
+en:
+  billie:
+    account_mail:
+      greeting: {named: "Hi %{name},", plain: "Hi there,"}
+      signoff: "— The BillieWeather team"
+      not_you: "If you didn't make this change, reset your password right away to keep your account safe."
+      reset_password_instructions:
+        subject: "Reset your BillieWeather password"
+        preview: "Use this link to choose a new password."
+        heading: "Reset your password"
+        body: "We received a request to reset the password for your BillieWeather account. Use the button below to choose a new one."
+        cta: "Choose a new password"
+        expiry: "For your security, this link works once and expires in %{hours} hours."
+        ignore: "If you didn't ask for this, you can ignore this email. Your password won't change."
+      password_change:
+        subject: "Your BillieWeather password was changed"
+        preview: "A quick security notice about your account."
+        heading: "Your password was changed"
+        body: "The password for your BillieWeather account was just changed. If this was you, there's nothing else to do."
+        cta: "Reset your password"
+      email_changed:
+        subject: "Your BillieWeather email address was changed"
+        preview: "A quick security notice about your account."
+        heading: "Your email address was changed"
+        body: "The email address for your BillieWeather account was changed to %{email}. If this was you, there's nothing else to do."
+        cta: "Reset your password"
+      unlock_instructions:
+        subject: "Unlock your BillieWeather account"
+        preview: "Your account was locked after too many sign-in attempts."
+        heading: "Your account is locked"
+        body: "We locked your BillieWeather account after too many unsuccessful sign-in attempts. Use the button below to unlock it."
+        cta: "Unlock my account"
+        wait: "You can also wait a little while. Your account unlocks on its own after an hour."
+        not_you: "If these attempts weren't you, someone may be guessing your password. Consider choosing a new one after you unlock your account."

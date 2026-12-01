@@ -1,0 +1,34 @@
+zh-CN:
+  billie:
+    account_mail:
+      greeting: {named: "%{name}，你好：", plain: "你好："}
+      signoff: "—— BillieWeather 团队"
+      not_you: "如果这不是你本人的操作，请立即重置密码，以保护你的账户安全。"
+      reset_password_instructions:
+        subject: "重置你的 BillieWeather 密码"
+        preview: "使用此链接设置新密码。"
+        heading: "重置密码"
+        body: "我们收到了重置你 BillieWeather 账户密码的请求。请点击下方按钮设置新密码。"
+        cta: "设置新密码"
+        expiry: "为了你的安全，此链接只能使用一次，并将在 %{hours} 小时后失效。"
+        ignore: "如果这不是你发起的请求，请忽略此邮件，你的密码不会改变。"
+      password_change:
+        subject: "你的 BillieWeather 密码已更改"
+        preview: "关于你账户的安全提醒。"
+        heading: "密码已更改"
+        body: "你的 BillieWeather 账户密码刚刚被更改。如果是你本人操作，无需进行其他操作。"
+        cta: "重置密码"
+      email_changed:
+        subject: "你的 BillieWeather 邮箱地址已更改"
+        preview: "关于你账户的安全提醒。"
+        heading: "邮箱地址已更改"
+        body: "你的 BillieWeather 账户邮箱地址已更改为 %{email}。如果是你本人操作，无需进行其他操作。"
+        cta: "重置密码"
+      unlock_instructions:
+        subject: "解锁你的 BillieWeather 账户"
+        preview: "由于登录尝试次数过多，你的账户已被锁定。"
+        heading: "你的账户已被锁定"
+        body: "由于多次登录失败，我们已锁定你的 BillieWeather 账户。请点击下方按钮解锁。"
+        cta: "解锁我的账户"
+        wait: "你也可以稍等片刻，账户会在一小时后自动解锁。"
+        not_you: "如果这些尝试不是你本人操作，可能有人在猜测你的密码。建议你在解锁后设置一个新密码。"
