@@ -133,6 +133,20 @@ Rails.application.routes.draw do
     end
     resources :bank_accounts, only: :update
     resource :forecast, only: :show, controller: :forecast
+    # Receivables Risk and Scenario Analysis tabs (docs/architecture/receivables-risk.md). The routes do
+    # not exist (404) while Finance::Receivables is off.
+    constraints(->(_request) { Finance::Receivables.enabled? }) do
+      get "forecast/scenarios", to: "forecast_scenarios#show", as: :forecast_scenarios
+      resources :receivables, only: :index do
+        post :explain, on: :collection
+      end
+      resources :receivable_invoices, only: [:new, :create, :edit, :update, :destroy] do
+        member do
+          post :payment
+          post :write_off
+        end
+      end
+    end
     resource :report, only: :show, controller: :reports do
       get :download
     end
@@ -243,6 +257,8 @@ Rails.application.routes.draw do
     get "about", to: "about#show", as: :about
     resource :assistant_preferences, only: [:show, :update], controller: :assistant_preferences
     get "finance/fx", to: "fx#show", as: :fx
+    # Read-only Receivables Risk Analysis (404 while Finance::Receivables is off).
+    get "finance/receivables", to: "receivables#show", as: :finance_receivables, constraints: ->(_request) { Finance::Receivables.enabled? }
     resource :module_preferences, only: [:show, :update], controller: :module_preferences
     # BillieWeather AI status, the person's AI settings, plan and usage, for the apps (no providers,
     # connections or credentials), and Settings › Language › AI responses.

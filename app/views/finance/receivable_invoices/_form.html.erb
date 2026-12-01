@@ -1,0 +1,17 @@
+<%= form_with model: invoice, scope: :receivable_invoice, url: invoice.persisted? ? finance_receivable_invoice_path(invoice) : finance_receivable_invoices_path, data: {turbo: false}, class: "bw-form" do |form| %>
+  <% errors = invoice.errors.full_messages + Array(invoice.customer&.errors&.full_messages) %>
+  <% if errors.any? %><div class="bw-flash bw-flash-error" role="alert"><%= errors.uniq.to_sentence %></div><% end %>
+  <div class="bw-form-grid">
+    <div class="bw-field"><%= label_tag "receivable_invoice_customer_name", t("billie.receivables.form.customer") %><%= text_field_tag "receivable_invoice[customer_name]", params.dig(:receivable_invoice, :customer_name) || invoice.customer&.name, id: "receivable_invoice_customer_name", required: true, maxlength: 120, list: "receivable-customers" %>
+      <datalist id="receivable-customers"><% Finance::ReceivableCustomer.for_user(current_user).ordered.limit(200).each do |customer| %><option value="<%= customer.name %>"></option><% end %></datalist></div>
+    <div class="bw-field"><%= form.label :number, t("billie.receivables.form.number") %><%= form.text_field :number, maxlength: 60 %></div>
+    <div class="bw-field"><%= form.label :amount, t("billie.receivables.form.amount") %><%= form.text_field :amount, required: true, inputmode: "decimal" %></div>
+    <div class="bw-field"><%= form.label :currency, t("billie.receivables.form.currency") %><%= form.text_field :currency, required: true, maxlength: 3, pattern: "[A-Za-z]{3}" %></div>
+    <div class="bw-field"><%= form.label :issued_on, t("billie.receivables.form.issued_on") %><%= form.date_field :issued_on, required: true %></div>
+    <div class="bw-field"><%= form.label :due_on, t("billie.receivables.form.due_on") %><%= form.date_field :due_on, required: true %></div>
+    <div class="bw-field"><%= form.label :collection_hold_until, t("billie.receivables.form.hold_until") %><%= form.date_field :collection_hold_until %><small><%= t("billie.receivables.form.hold_help") %></small></div>
+    <div class="bw-field"><%= form.label :hold_reason, t("billie.receivables.form.hold_reason") %><%= form.select :hold_reason, Finance::ReceivableInvoice::HOLD_REASONS.map { |reason| [t("billie.receivables.hold_reasons.#{reason}"), reason] }, include_blank: true %></div>
+    <div class="bw-field"><%= form.label :note, t("billie.receivables.form.note") %><%= form.text_area :note, rows: 2 %></div>
+  </div>
+  <div class="bw-form-footer"><%= link_to t("billie.receivables.form.cancel"), finance_receivables_path, class: "bw-text-link" %><%= form.submit t("billie.receivables.form.save"), class: "bw-button bw-button-dark" %></div>
+<% end %>
