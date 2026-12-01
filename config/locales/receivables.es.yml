@@ -1,0 +1,222 @@
+# Receivables Risk Analysis (es). Keys mirror receivables.en.yml; see docs/architecture/receivables-risk.md.
+es:
+  billie:
+    receivables:
+      title: Riesgo de cuentas por cobrar
+      eyebrow: Dinero que te deben
+      intro: Facturas cuyo pago estás esperando, cuánto se han retrasado y una estimación de lo que probablemente vas a cobrar.
+      new_invoice: Añadir factura
+      uncalibrated: Estimación sin calibrar
+      insufficient_data: Datos insuficientes
+      empty: Aún no hay facturas. Añade las facturas que te deben tus clientes para ver la antigüedad y las estimaciones de cobro.
+      insufficient_notice: 'Todavía no hay suficiente historial de pagos: cada cliente necesita al menos %{minimum} facturas pagadas antes de que BillieWeather estime probabilidades de cobro. Mientras tanto, el riesgo se basa en el retraso de cada factura.'
+      missing_valuations:
+        one: 1 factura queda fuera porque no se conoce el tipo de cambio de su moneda.
+        other: '%{count} facturas quedan fuera porque no se conoce el tipo de cambio de su moneda.'
+      tabs:
+        forecast: Previsión de flujo de caja
+        receivables: Riesgo de cuentas por cobrar
+        scenarios: Análisis de escenarios
+      kpi:
+        total: Total por cobrar
+        open_count:
+          one: 1 factura pendiente
+          other: '%{count} facturas pendientes'
+        overdue: Vencido
+        on_hold: 'En espera: %{amount}'
+        expected_90: Cobros esperados (90 días)
+        expected_30_60: 30 días %{d30} · 60 días %{d60}
+        estimated_loss: Pérdidas estimadas
+        unscored: 'sin estimar: %{amount}'
+        risk_levels: Niveles de riesgo
+        confidence_note: La confianza es como máximo media mientras el modelo no esté calibrado.
+        written_off: Dado de baja (incobrable)
+        written_off_note: Solo las facturas que diste de baja tú.
+      aging:
+        title: Antigüedad
+        intro: Importes pendientes según los días transcurridos desde el vencimiento.
+        bucket: Días vencidos
+        count: Facturas
+        amount: Importe
+      buckets:
+        current: Aún no vencido
+        '1_30': 1–30 días
+        '31_60': 31–60 días
+        '61_90': 61–90 días
+        90_plus: Más de 90 días
+      classifications:
+        current: Al día
+        overdue: Vencida
+        temporary_non_collection: En espera temporal
+        bad_debt: Incobrable (dada de baja)
+        paid: Pagada
+      risk_levels:
+        low: Bajo
+        medium: Medio
+        high: Alto
+        realized: Dada de baja
+        none: Ninguno
+      confidence:
+        insufficient_data: Datos insuficientes
+        low: Baja
+        medium: Media
+      bad_debt_levels:
+        high: alto
+        moderate: moderado
+      hold_reasons:
+        dispute: Disputa
+        payment_plan: Plan de pagos
+        other: Otro
+      factors:
+        aging_bucket: Tramo de antigüedad
+        days_overdue: Días de retraso
+        payment_history: Historial de pagos
+        on_time_ratio: Pagos puntuales
+        average_days_late: Retraso medio en días
+        paid_invoice_count: Facturas pagadas
+        write_off_history: Bajas anteriores
+        amount_vs_typical: Mayor de lo habitual
+        partial_payment: Pagada en parte
+        collection_hold: Cobro en espera
+      actions:
+        reminder_before_due: Enviar un recordatorio amable antes del vencimiento
+        send_reminder: Enviar un recordatorio de pago
+        call_customer: Llamar al cliente
+        offer_payment_plan: Ofrecer un plan de pagos
+        final_notice: Enviar un último aviso
+        review_write_off: Valorar si darla de baja
+        follow_up_hold: Hacer seguimiento cuando termine la espera
+        confirm_payment_schedule: Confirmar el calendario de pagos restante
+      explain:
+        title: Explicación y próximos pasos
+        intro: Un resumen en lenguaje sencillo. Las sugerencias son solo sugerencias; no se envía nada a tus clientes.
+        from_ai: Redactado por %{provider} a partir de cifras agregadas (sin nombres de clientes).
+        from_template: Explicación estándar (sin IA).
+        consent: Usar BillieWeather AI
+        consent_help: Solo envía totales, antigüedad y factores de riesgo con referencias anónimas. Sin nombres de clientes, números de factura ni notas.
+        button: Explicar
+        no_invoices: Todavía no hay facturas que explicar.
+        overview: Te deben %{total} en %{count} facturas pendientes; %{overdue} está vencido.
+        hold: '%{amount} está en espera temporal (disputa o plan de pagos acordado) y no se trata como incobrable.'
+        expected: En las facturas con suficiente historial de pagos, se esperan unos %{amount} en 90 días y unos %{loss} podrían no cobrarse.
+        unscored: '%{amount} corresponde a clientes sin suficiente historial de pagos, así que no se estima su cobro.'
+        written_off: Has dado de baja %{amount} como incobrable.
+        invoice_line: '%{customer}: %{amount}, %{days} días de retraso, riesgo %{risk} (factor principal: %{reason}).'
+        no_history: historial de pagos insuficiente
+        uncalibrated: Estas cifras son estimaciones sin calibrar de un modelo sencillo basado en reglas, no una garantía.
+      invoices:
+        title: Facturas
+        intro: Las probabilidades son estimaciones sin calibrar y solo aparecen para clientes con suficiente historial de pagos.
+        invoice: Cliente / factura
+        amount_due: Importe pendiente
+        due: Vencimiento
+        status: Estado
+        collect: Probabilidad de cobro (30 / 60 / 90 días)
+        risk: Riesgo
+        why: Por qué
+        actions: Acciones
+        paid_of: '%{paid} pagado de %{amount}'
+        days_overdue:
+          one: 1 día de retraso
+          other: '%{count} días de retraso'
+        hold_until: hasta el %{date} (%{reason})
+        p_line: '%{p30} / %{p60} / %{p90}'
+        expected_on: previsto hacia el %{date}
+        no_date: sin fecha estimada
+        confidence: 'Confianza: %{level}'
+        aging_only: basado solo en la antigüedad
+        long_term: 'Riesgo de impago a largo plazo: %{level}'
+        suggested: 'Sugerencia: %{actions}'
+        record_payment: Registrar pago
+        save_payment: Guardar pago
+        write_off: Dar de baja
+        write_off_help: Dar de baja registra el importe restante como incobrable. La decisión es tuya; BillieWeather nunca da de baja nada por su cuenta.
+        write_off_confirm: Quiero dar de baja el importe restante
+        edit: Editar
+      customers:
+        title: Clientes
+        intro: El historial de pagos cuenta las facturas pagadas por completo. Se necesitan al menos %{minimum} para usarlo.
+        name: Cliente
+        outstanding: Pendiente
+        overdue: Vencido
+        history: Historial de pagos
+        expected_loss: Pérdida estimada
+        invoices:
+          one: 1 factura
+          other: '%{count} facturas'
+        history_line: '%{settled} pagadas · %{on_time} a tiempo · %{late} días de retraso de media'
+        history_insufficient: Datos insuficientes (%{settled} de %{minimum} facturas pagadas)
+      method:
+        title: Cómo se calculan estas estimaciones
+        uncalibrated: El modelo (baseline-heuristic-v1) usa reglas fijas y documentadas. No se ha entrenado ni contrastado con resultados reales, así que sus cifras son estimaciones sin calibrar.
+        history: Las probabilidades, fechas y pérdidas solo se muestran para clientes con al menos %{minimum} facturas pagadas. En otro caso verás Datos insuficientes y un nivel de riesgo basado en la antigüedad.
+        classes: Vencida significa que pasó la fecha de vencimiento. En espera temporal significa que estableciste una espera (disputa o plan de pagos acordado). Ninguna es incobrable.
+        bad_debt: Incobrable es solo lo que das de baja tú. El riesgo de impago a largo plazo solo se evalúa en facturas con más de 90 días de retraso y suficiente historial de pagos.
+        actions: Las acciones sugeridas nunca se ejecutan automáticamente.
+      form:
+        new_title: Añadir factura
+        edit_title: Editar factura
+        customer: Cliente
+        number: Número de factura
+        amount: Importe
+        currency: Moneda
+        issued_on: Fecha de emisión
+        due_on: Fecha de vencimiento
+        hold_until: En espera hasta
+        hold_help: Indícalo cuando hayas acordado esperar (disputa o plan de pagos). La factura se mostrará en espera temporal, no como incobrable.
+        hold_reason: Motivo de la espera
+        note: Nota
+        cancel: Cancelar
+        save: Guardar factura
+        delete: Eliminar factura
+        delete_confirm: ¿Eliminar esta factura y sus pagos? No se puede deshacer.
+        payments: Pagos recibidos
+        received_on: Fecha de cobro
+        ledger_transaction: "Vincular un ingreso"
+        no_ledger_transaction: "Dejar el cobro sin vincular"
+        write_off_reason: Motivo (opcional)
+      flash:
+        saved: Factura guardada.
+        payment_recorded: Pago registrado.
+        written_off: Factura dada de baja como incobrable.
+        deleted: Factura eliminada.
+      errors:
+        not_open: Esta factura ya está pagada o dada de baja.
+        invalid_amount: Introduce un importe mayor que cero y que no supere lo que aún se debe.
+        invalid_transaction: "Elige un ingreso sin vincular con el mismo importe y moneda."
+        before_issue: La fecha no puede ser anterior a la de la factura.
+        nothing_owed: No queda nada que dar de baja.
+        invalid_date: Introduce una fecha válida.
+        confirm_write_off: Marca la casilla de confirmación para dar de baja una factura.
+        generic: No se pudo guardar el cambio.
+      layer:
+        title: Cobros esperados de cuentas por cobrar
+        intro: Tu previsión de arriba, con los pagos esperados de las facturas pendientes añadidos.
+        base: Previsión sin cuentas por cobrar
+        risk_adjusted: Con cobros esperados
+        excludes_unscored: Deja fuera %{amount} sin suficiente historial de pagos.
+        scheduled: Si todas las facturas al día se pagan en su vencimiento
+        no_balance: Añade un saldo inicial para ver la proyección con cuentas por cobrar.
+        double_count: "La línea base de %{model} excluye los cobros vinculados del historial de ingresos antes de añadir los cobros previstos. Vincula un cobro con su asiento para excluirlo."
+      scenarios:
+        title: Análisis de escenarios
+        intro: Cambia los ingresos, los gastos y cómo se cobran tus cuentas por cobrar, y compara el saldo previsto.
+        chart_scenario: Escenario del gráfico
+        results: Saldo previsto por escenario
+        results_intro: Al final de los próximos %{days} días.
+        scenario: Escenario
+        projected: Saldo previsto
+        difference: Frente a sin cobros
+        footnote: "La línea base de %{model} excluye los cobros vinculados del historial de ingresos. Las estimaciones de cobro no están calibradas."
+        chart_label: Saldo previsto sin cobros de cuentas por cobrar y con el escenario elegido
+        top_risk: Facturas de mayor riesgo
+        top_risk_intro:
+          one: La factura que se supone no cobrada en el escenario "facturas de mayor riesgo no cobradas".
+          other: Las %{count} facturas que se suponen no cobradas en el escenario "facturas de mayor riesgo no cobradas".
+        no_invoices: No hay facturas pendientes.
+        keys:
+          no_collections: Sin cobros de cuentas por cobrar
+          expected: Cobros esperados
+          top_risk_not_collected: Facturas de mayor riesgo no cobradas
+          all_on_time: Todas las facturas pagadas a su vencimiento
+          delayed_30: Cobros con 30 días de retraso

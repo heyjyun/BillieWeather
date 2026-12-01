@@ -44,6 +44,3 @@ export async function fetchReceivables(token: string, signal?: AbortSignal): Pro
   if (!body || !Array.isArray(body.invoices) || !body.totals || !body.model) throw new AccountError("unknown");
   return body as ReceivablesAnalysis;
 }
-
-/** "42%" or "Insufficient data" (never a made-up number). */
-export const percent = (value: number | null) => (value === null ? "Insufficient data" : `${Math.round(value * 100)}%`);

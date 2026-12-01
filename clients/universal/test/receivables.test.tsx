@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 // Receivables Risk page and API client (src/pages/Receivables.tsx). The server is mocked; no network.
-import { cleanup, render, screen } from "@testing-library/react";
-import { fetchReceivables, percent } from "../src/components/receivables/api";
+import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { fetchReceivables, type ReceivablesAnalysis } from "../src/components/receivables/api";
+import { useReceivablesAnalysis } from "../src/components/receivables/availability";
+import { PAGE_MODULES } from "../src/App";
+import { I18nProvider } from "../src/i18n";
 import { Receivables } from "../src/pages/Receivables";
 
-const analysis = {
+const analysis: ReceivablesAnalysis = {
   status: "insufficient_data", as_of: "2026-11-30", currency: "USD",
   totals: { total_receivables: "500.00", overdue: "500.00", expected_collections_90: "0.00", estimated_loss: null },
   aging: [], customers: [],
@@ -16,11 +19,6 @@ const analysis = {
 
 const respond = (status: number, body: unknown) => vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status }));
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-
-it("never invents a probability: null reads as insufficient data", () => {
-  expect(percent(null)).toBe("Insufficient data");
-  expect(percent(0.426)).toBe("43%");
-});
 
 it("returns null when the server has the feature off and sends the bearer token", async () => {
   const spy = respond(404, { error: "not_found" });
@@ -34,11 +32,38 @@ it("rejects an unexpected response shape", async () => {
   await expect(fetchReceivables("synthetic-token")).rejects.toThrow();
 });
 
-it("shows the uncalibrated label, totals and insufficient-data probabilities", async () => {
-  respond(200, analysis);
-  render(<Receivables getToken={() => "synthetic-token"} />);
-  expect(await screen.findByText(/baseline-heuristic-v1 · Uncalibrated estimate/)).toBeTruthy();
+it("shows the uncalibrated label, totals and insufficient-data probabilities", () => {
+  render(<I18nProvider initial="en"><Receivables data={analysis} /></I18nProvider>);
+  expect(screen.getByText(/baseline-heuristic-v1 · Uncalibrated estimate/)).toBeTruthy();
   expect(screen.getByText(/Not enough payment history yet/)).toBeTruthy();
-  expect(screen.getAllByText("Insufficient data").length).toBeGreaterThanOrEqual(2);
-  expect(screen.getByText(/Overdue \(40 days\)/)).toBeTruthy();
+  expect(screen.getAllByText("Insufficient data")).toHaveLength(2);
+  expect(screen.getByText("Overdue (40 days overdue)")).toBeTruthy();
+});
+
+it("localizes the report in Simplified Chinese", () => {
+  render(<I18nProvider initial="zh-CN"><Receivables data={analysis} /></I18nProvider>);
+  expect(screen.getByRole("heading", { name: "应收账款风险" })).toBeTruthy();
+  expect(screen.getByText("Synthetic Client · INV-7")).toBeTruthy();
+});
+
+it("exposes the report only after a successful response for the active session", async () => {
+  expect(PAGE_MODULES.receivables).toEqual(["reports"]);
+  const spy = respond(200, analysis);
+  const initialProps: { token: string | null } = { token: null };
+  const { result, rerender } = renderHook(({ token }) => useReceivablesAnalysis(token), {
+    initialProps,
+  });
+  expect(result.current).toBeNull();
+  expect(spy).not.toHaveBeenCalled();
+
+  rerender({ token: "synthetic-token" });
+  await waitFor(() => expect(result.current).toEqual(analysis));
+  rerender({ token: null });
+  expect(result.current).toBeNull();
+
+  spy.mockResolvedValue(new Response("{}", { status: 404 }));
+  rerender({ token: "different-token" });
+  expect(result.current).toBeNull();
+  await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+  expect(result.current).toBeNull();
 });

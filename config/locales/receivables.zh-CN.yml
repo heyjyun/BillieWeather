@@ -1,0 +1,222 @@
+# Receivables Risk Analysis (zh-CN). Keys mirror receivables.en.yml; see docs/architecture/receivables-risk.md.
+zh-CN:
+  billie:
+    receivables:
+      title: 应收账款风险
+      eyebrow: 别人欠你的钱
+      intro: 你正在等待付款的发票、逾期情况，以及可能收回金额的估计。
+      new_invoice: 添加发票
+      uncalibrated: 未校准的估计
+      insufficient_data: 数据不足
+      empty: 还没有发票。添加客户欠你的发票，即可查看账龄和回款估计。
+      insufficient_notice: 付款历史还不够：每位客户至少需要 %{minimum} 张已付清的发票，BillieWeather 才会估计回款概率。在此之前，风险按逾期天数判断。
+      missing_valuations:
+        one: 有 1 张发票因其币种没有已知汇率而未计入。
+        other: 有 %{count} 张发票因其币种没有已知汇率而未计入。
+      tabs:
+        forecast: 现金流预测
+        receivables: 应收账款风险
+        scenarios: 情景分析
+      kpi:
+        total: 应收账款总额
+        open_count:
+          one: 1 张未结发票
+          other: '%{count} 张未结发票'
+        overdue: 逾期
+        on_hold: 暂缓：%{amount}
+        expected_90: 预计回款（90 天）
+        expected_30_60: 30 天 %{d30} · 60 天 %{d60}
+        estimated_loss: 预计损失
+        unscored: 未估计：%{amount}
+        risk_levels: 风险等级
+        confidence_note: 模型未校准期间，置信度最高为“中”。
+        written_off: 已核销（坏账）
+        written_off_note: 仅包括你亲自核销的发票。
+      aging:
+        title: 账龄
+        intro: 按逾期天数划分的未收金额。
+        bucket: 逾期天数
+        count: 发票
+        amount: 金额
+      buckets:
+        current: 未到期
+        '1_30': 1–30 天
+        '31_60': 31–60 天
+        '61_90': 61–90 天
+        90_plus: 超过 90 天
+      classifications:
+        current: 未到期
+        overdue: 逾期
+        temporary_non_collection: 暂缓收款
+        bad_debt: 坏账（已核销）
+        paid: 已付清
+      risk_levels:
+        low: 低
+        medium: 中
+        high: 高
+        realized: 已核销
+        none: 无
+      confidence:
+        insufficient_data: 数据不足
+        low: 低
+        medium: 中
+      bad_debt_levels:
+        high: 高
+        moderate: 中等
+      hold_reasons:
+        dispute: 存在争议
+        payment_plan: 已约定分期付款
+        other: 其他
+      factors:
+        aging_bucket: 账龄区间
+        days_overdue: 逾期天数
+        payment_history: 付款历史
+        on_time_ratio: 按时付款
+        average_days_late: 平均逾期天数
+        paid_invoice_count: 已付清发票
+        write_off_history: 以往核销
+        amount_vs_typical: 金额高于平常
+        partial_payment: 部分付款
+        collection_hold: 暂缓收款
+      actions:
+        reminder_before_due: 在到期前发送友好提醒
+        send_reminder: 发送付款提醒
+        call_customer: 致电客户
+        offer_payment_plan: 提出分期付款方案
+        final_notice: 发送最后通知
+        review_write_off: 评估是否核销
+        follow_up_hold: 暂缓结束时跟进
+        confirm_payment_schedule: 确认剩余付款计划
+      explain:
+        title: 说明与下一步
+        intro: 通俗易懂的摘要。建议仅供参考，不会向你的客户发送任何内容。
+        from_ai: 由 %{provider} 根据汇总数据撰写（不含客户名称）。
+        from_template: 标准说明（未使用 AI）。
+        consent: 使用 BillieWeather AI
+        consent_help: 只以匿名编号发送总额、账龄和风险因素。不发送客户名称、发票号码或备注。
+        button: 生成说明
+        no_invoices: 还没有可说明的发票。
+        overview: 你在 %{count} 张未结发票中共有 %{total} 应收，其中 %{overdue} 已逾期。
+        hold: '%{amount} 处于暂缓收款状态（存在争议或已约定分期付款），不视为坏账。'
+        expected: 对于付款历史充足的发票，预计 90 天内可收回约 %{amount}，约 %{loss} 可能无法收回。
+        unscored: '%{amount} 属于付款历史不足的客户，因此不提供回款估计。'
+        written_off: 你已将 %{amount} 核销为坏账。
+        invoice_line: '%{customer}：%{amount}，逾期 %{days} 天，风险 %{risk}（主要因素：%{reason}）。'
+        no_history: 付款历史不足
+        uncalibrated: 这些数字是基于简单规则模型的未校准估计，并非保证。
+      invoices:
+        title: 发票
+        intro: 概率为未校准的估计，仅对付款历史充足的客户显示。
+        invoice: 客户 / 发票
+        amount_due: 应收金额
+        due: 到期
+        status: 状态
+        collect: 回款可能性（30 / 60 / 90 天）
+        risk: 风险
+        why: 原因
+        actions: 操作
+        paid_of: 已付 %{paid}，共 %{amount}
+        days_overdue:
+          one: 逾期 1 天
+          other: 逾期 %{count} 天
+        hold_until: 至 %{date}（%{reason}）
+        p_line: '%{p30} / %{p60} / %{p90}'
+        expected_on: 预计约 %{date}
+        no_date: 无预计日期
+        confidence: 置信度：%{level}
+        aging_only: 仅依据账龄
+        long_term: 长期坏账风险：%{level}
+        suggested: 建议：%{actions}
+        record_payment: 记录收款
+        save_payment: 保存收款
+        write_off: 核销
+        write_off_help: 核销会将剩余金额记为坏账。这由你决定；BillieWeather 绝不会自动核销。
+        write_off_confirm: 我要核销剩余金额
+        edit: 编辑
+      customers:
+        title: 客户
+        intro: 付款历史统计已全额付清的发票。至少需要 %{minimum} 张才会使用历史。
+        name: 客户
+        outstanding: 未收
+        overdue: 逾期
+        history: 付款历史
+        expected_loss: 预计损失
+        invoices:
+          one: 1 张发票
+          other: '%{count} 张发票'
+        history_line: 已付 %{settled} 张 · 按时 %{on_time} · 平均逾期 %{late} 天
+        history_insufficient: 数据不足（已付清 %{settled}/%{minimum} 张）
+      method:
+        title: 这些估计如何得出
+        uncalibrated: 模型（baseline-heuristic-v1）使用固定且有文档说明的规则。它没有经过训练，也没有用实际结果检验，因此数字是未校准的估计。
+        history: 只有至少有 %{minimum} 张已付清发票的客户才会显示回款概率、日期和损失。否则显示“数据不足”和基于账龄的风险等级。
+        classes: 逾期表示已过到期日。暂缓收款表示你设置了暂缓（存在争议或已约定分期付款）。两者都不是坏账。
+        bad_debt: 坏账只包括你亲自核销的金额。长期坏账风险只对逾期超过 90 天且付款历史充足的发票进行评估。
+        actions: 建议的操作绝不会自动执行。
+      form:
+        new_title: 添加发票
+        edit_title: 编辑发票
+        customer: 客户
+        number: 发票号码
+        amount: 金额
+        currency: 币种
+        issued_on: 开票日期
+        due_on: 到期日
+        hold_until: 暂缓至
+        hold_help: 当你同意等待（存在争议或分期付款）时设置。该发票将显示为暂缓收款，而不是坏账。
+        hold_reason: 暂缓原因
+        note: 备注
+        cancel: 取消
+        save: 保存发票
+        delete: 删除发票
+        delete_confirm: 删除这张发票及其收款记录？此操作无法撤销。
+        payments: 已收款项
+        received_on: 收款日期
+        ledger_transaction: "关联一笔收入交易"
+        no_ledger_transaction: "记录为未关联收款"
+        write_off_reason: 原因（可选）
+      flash:
+        saved: 发票已保存。
+        payment_recorded: 收款已记录。
+        written_off: 发票已核销为坏账。
+        deleted: 发票已删除。
+      errors:
+        not_open: 这张发票已付清或已核销。
+        invalid_amount: 请输入大于零且不超过剩余应收的金额。
+        invalid_transaction: "请选择金额和币种相同、尚未关联的收入交易。"
+        before_issue: 日期不能早于开票日期。
+        nothing_owed: 没有可核销的剩余金额。
+        invalid_date: 请输入有效日期。
+        confirm_write_off: 核销发票前请勾选确认框。
+        generic: 无法保存此更改。
+      layer:
+        title: 预计应收回款
+        intro: 在上方预测的基础上，加上未结发票的预计收款。
+        base: 不含应收账款的预测
+        risk_adjusted: 含预计回款
+        excludes_unscored: 未计入付款历史不足的 %{amount}。
+        scheduled: 如果所有未到期发票都按期付款
+        no_balance: 添加起始余额后即可查看包含应收账款的预测。
+        double_count: "%{model} 基线先从历史收入中剔除已关联的收款，再加入预计回款。将收款关联到账本交易即可剔除。"
+      scenarios:
+        title: 情景分析
+        intro: 调整收入、支出和应收账款的回收方式，并比较预测余额。
+        chart_scenario: 图表显示的情景
+        results: 各情景的预测余额
+        results_intro: 未来 %{days} 天结束时。
+        scenario: 情景
+        projected: 预测余额
+        difference: 与无回款相比
+        footnote: "%{model} 基线从历史收入中剔除已关联的收款。回款估算尚未校准。"
+        chart_label: 不含应收回款的预测余额与所选情景的预测余额
+        top_risk: 风险最高的发票
+        top_risk_intro:
+          one: 在“高风险发票未收回”情景中假设无法收回的发票。
+          other: 在“高风险发票未收回”情景中假设无法收回的 %{count} 张发票。
+        no_invoices: 没有未结发票。
+        keys:
+          no_collections: 无应收回款
+          expected: 预计回款
+          top_risk_not_collected: 高风险发票未收回
+          all_on_time: 所有发票按期付款
+          delayed_30: 回款推迟 30 天

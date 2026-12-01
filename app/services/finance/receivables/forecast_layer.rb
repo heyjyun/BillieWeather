@@ -10,21 +10,23 @@ module Finance
     module ForecastLayer
       module_function
 
-      # adjust: optional ->(date_string, expected_cumulative BigDecimal) { BigDecimal } used by scenarios.
+      # The caller supplies a forecast built without linked receivable income. Scenarios can
+      # provide a different cumulative collection amount for each date.
       def call(forecast:, analysis:, collections: nil)
         points = Array(forecast[:points])
         return {available: false, reason: forecast[:balance_available] ? "no_points" : "no_balance", points: []} if points.empty?
         schedule = analysis.dig(:risk_adjusted_forecast, :points).to_h { |point| [point[:date], point] }
         last = analysis.dig(:risk_adjusted_forecast, :points)&.last
         series = points.map do |point|
-          date = point[:date].respond_to?(:iso8601) ? point[:date].iso8601 : point[:date].to_s
+          date = point[:date].to_s
           row = schedule[date] || last
           expected = collections ? collections.call(date) : BigDecimal(row[:expected_cumulative])
           base = BigDecimal(point[:balance].to_s)
-          {date: date, base: base, risk_adjusted: (base + expected).round(2), scheduled: (base + BigDecimal(row[:scheduled_face_value_cumulative])).round(2)}
+          {date: date, base: base, risk_adjusted: (base + expected).round(2),
+           scheduled: (base + BigDecimal(row[:scheduled_face_value_cumulative])).round(2)}
         end
         {available: true, points: series, projected_base: series.last[:base], projected_risk_adjusted: series.last[:risk_adjusted],
-         projected_scheduled: series.last[:scheduled], label: "uncalibrated_estimate"}
+         projected_scheduled: series.last[:scheduled], model: forecast[:method], label: "uncalibrated_estimate"}
       end
     end
   end

@@ -3,6 +3,8 @@ module Finance
   class ReceivablesController < BaseController
     before_action { head :not_found unless Receivables.enabled? }
 
+    before_action :load_ledger_entries, if: -> { request.format.html? }
+
     def index
       @analysis = Receivables::Analysis.new(user: current_user).to_h
       @ai_available = Receivables::Explainer.available?(current_user)
@@ -18,6 +20,14 @@ module Finance
         format.json { render json: @explanation.to_h }
         format.html { render :index }
       end
+    end
+
+    private
+
+    def load_ledger_entries
+      linked = ReceivablePayment.where(user: current_user).where.not(ledger_transaction_id: nil).select(:ledger_transaction_id)
+      @ledger_entries = ReceivablePayment.ledger_income(current_user).where.not(id: linked)
+        .where(booked_on: ..finance_today).recent_first.limit(100).includes(:bank_account, :statement).group_by(&:denominated_currency)
     end
   end
 end

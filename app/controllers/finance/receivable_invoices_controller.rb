@@ -42,11 +42,17 @@ module Finance
     end
 
     def payment
-      values = params.require(:payment).permit(:amount, :received_on, :note)
-      payment = @invoice.record_payment!(amount: values[:amount], received_on: values[:received_on].presence || finance_today, note: values[:note])
-      audit!("create", payment, {}, audit_values(payment, %w[invoice_id amount received_on]), summary: @invoice.display_name)
+      values = params.require(:payment).permit(:amount, :received_on, :note, :ledger_transaction_id)
+      payment = @invoice.record_payment!(amount: values[:amount], received_on: values[:received_on].presence || finance_today, note: values[:note],
+        ledger_transaction_id: values[:ledger_transaction_id].presence)
+      audit!("create", payment, {}, audit_values(payment, %w[invoice_id amount received_on ledger_transaction_id]), summary: @invoice.display_name)
       redirect_to finance_receivables_path, notice: t("billie.receivables.flash.payment_recorded")
-    rescue ReceivableInvoice::InvalidOperation, ActiveRecord::RecordInvalid => error
+    rescue ActiveRecord::RecordNotUnique, ActiveRecord::InvalidForeignKey
+      redirect_to finance_receivables_path, alert: t("billie.receivables.errors.invalid_transaction")
+    rescue ActiveRecord::RecordInvalid => error
+      key = (error.record.errors.include?(:ledger_transaction) || error.record.errors.include?(:ledger_transaction_id)) ? :invalid_transaction : :generic
+      redirect_to finance_receivables_path, alert: t("billie.receivables.errors.#{key}")
+    rescue ReceivableInvoice::InvalidOperation => error
       redirect_to finance_receivables_path, alert: t("billie.receivables.errors.#{error.message}", default: t("billie.receivables.errors.generic"))
     end
 

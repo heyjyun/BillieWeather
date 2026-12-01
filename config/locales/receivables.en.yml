@@ -41,9 +41,9 @@ en:
         amount: Amount
       buckets:
         current: Not yet due
-        1_30: 1–30 days
-        31_60: 31–60 days
-        61_90: 61–90 days
+        "1_30": 1–30 days
+        "31_60": 31–60 days
+        "61_90": 61–90 days
         90_plus: Over 90 days
       classifications:
         current: Current
@@ -173,6 +173,8 @@ en:
         delete_confirm: Delete this invoice and its payments? This cannot be undone.
         payments: Payments received
         received_on: Received on
+        ledger_transaction: "Link an income transaction"
+        no_ledger_transaction: "Leave the payment unlinked"
         write_off_reason: Reason (optional)
       flash:
         saved: Invoice saved.
@@ -182,6 +184,7 @@ en:
       errors:
         not_open: This invoice is already paid or written off.
         invalid_amount: Enter an amount greater than zero and no more than what is still owed.
+        invalid_transaction: "Choose an unused income transaction for the same amount and currency."
         before_issue: The date cannot be before the invoice date.
         nothing_owed: Nothing is left to write off.
         invalid_date: Enter a valid date.
@@ -195,7 +198,7 @@ en:
         excludes_unscored: "Leaves out %{amount} without enough payment history."
         scheduled: If every current invoice is paid on its due date
         no_balance: Add a starting balance to see the projection with receivables.
-        double_count: Payments from customers may already be part of the income patterns the forecast uses, so this is shown separately.
+        double_count: "The %{model} baseline excludes linked payments from historical income before adding projected collections. Link a payment to its ledger entry to exclude it."
       scenarios:
         title: Scenario Analysis
         intro: Change income, spending and how your receivables are collected, and compare the projected balance.
@@ -205,7 +208,7 @@ en:
         scenario: Scenario
         projected: Projected balance
         difference: Versus no collections
-        footnote: Receivables scenarios use uncalibrated estimates. Your actual transactions are not changed.
+        footnote: "The %{model} baseline excludes linked payments from historical income. Collection estimates are uncalibrated."
         chart_label: Projected balance without receivable collections and with the chosen scenario
         top_risk: Highest-risk invoices
         top_risk_intro:
