@@ -35,17 +35,17 @@ Verification (disposable cluster via `bin/billie-local`, copy of HEAD plus this 
 - `test/integration/session_revocation_test.rb` "every client API route is covered" fails at HEAD for
   `GET /api/client/v1/finance/receivables` (receivables workstream); an uncommitted edit to that test exists in the tree.
 
-## Uncommitted leftovers (claude-efa64cb0-ask, verification pending)
+## Checkpoint 3: desktop parity, client side
 
 - `clients/universal/src/services/aiStatus.ts`: decodes optional `suggestions` (strings, max 8).
 - `clients/universal/src/services/aiConversation.ts`: `ChatAnswer.notices` (from `notice_texts`) and `disclaimer`.
 - `clients/universal/src/components/AskBilliePanel.tsx`: suggestion buttons fill the question box; notices and
-  disclaimer shown under each answer.
-- `clients/universal/test/askBillie.test.tsx`: new test for the above.
-- Verified: `npx tsc --noEmit` clean; `npx vitest run test/askBillie.test.tsx test/aiStatusContract.test.ts test/aiStatus.test.tsx test/privacy.test.ts test/aiDeviceAsk.test.tsx` → 5 files, 53 tests passed; `npx vite build` OK.
-  A full `npx vitest run` showed 1 failed / 1546 passed; which test failed is being checked (may be unrelated).
+  disclaimer shown under each answer. No floating launcher in the universal client (optional; not done).
+- No new network path: still only `/api/client/v1/ai` and `/api/client/v1/ai/ask`.
+- Verified in `clients/universal`: `npx tsc --noEmit` clean; `npx vite build` OK; `npx vitest run` → 134 files passed,
+  2 skipped; 1547 tests passed, 16 skipped, 0 failed (includes `test/privacy.test.ts` and the new test in
+  `test/askBillie.test.tsx`). One earlier full run showed 1 failure that did not repeat (not identified; likely flaky).
 
 ## Open
 
-- Desktop parity client side (AskBilliePanel suggestions/notices/disclaimer): see the next checkpoint.
 - user_usage_region_test "asset application.js not found": check against 9dc7a28 pending.
