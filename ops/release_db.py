@@ -157,6 +157,8 @@ def tool_major(tool):
 
 
 def backup(directory, recipient):
+    if not recipient or not re.fullmatch(r"[0-9a-fA-F]{40}", recipient):
+        raise OperationError("Production backups require an owner-controlled GPG recipient fingerprint")
     env, facts, summary = identity_report()
     if tool_major("pg_dump") * 10000 < facts["server_version_num"] // 10000 * 10000:
         raise OperationError("pg_dump is older than the server")
@@ -164,25 +166,19 @@ def backup(directory, recipient):
     directory.mkdir(parents=True, exist_ok=True)
     os.chmod(directory, 0o700)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    encrypted = bool(recipient)
-    if encrypted and not re.fullmatch(r"[0-9A-F]{40}", recipient.upper()):
-        raise OperationError("Use a GPG recipient fingerprint (40 hex characters)")
-    target = directory / f"production-{stamp}.dump{'.gpg' if encrypted else ''}"
+    target = directory / f"production-{stamp}.dump.gpg"
     old = os.umask(0o077)
     try:
         with tempfile.NamedTemporaryFile(dir=directory, delete=False) as temporary:
             try:
                 dump = [pg("pg_dump"), "--no-password", "--format=custom", "--no-owner", "--no-acl",
                         "--exclude-schema=billie_release"]
-                if encrypted:
-                    with subprocess.Popen(["gpg", "--batch", "--trust-model", "always", "--recipient", recipient, "--encrypt"],
-                                          stdin=subprocess.PIPE, stdout=temporary, stderr=DEVNULL) as gpg:
-                        call(dump, env=env, stdout=gpg.stdin)
-                        gpg.stdin.close()
-                        if gpg.wait():
-                            raise OperationError("GPG encryption failed")
-                else:
-                    call(dump, env=env, stdout=temporary)
+                with subprocess.Popen(["gpg", "--batch", "--trust-model", "always", "--recipient", recipient, "--encrypt"],
+                                      stdin=subprocess.PIPE, stdout=temporary, stderr=DEVNULL) as gpg:
+                    call(dump, env=env, stdout=gpg.stdin)
+                    gpg.stdin.close()
+                    if gpg.wait():
+                        raise OperationError("GPG encryption failed")
                 temporary.flush()
                 os.fsync(temporary.fileno())
                 os.link(temporary.name, target)
@@ -192,8 +188,8 @@ def backup(directory, recipient):
         os.umask(old)
     os.chmod(target, 0o600)
     manifest = {"format": 2, "file": target.name, "sha256": sha256(target), "bytes": target.stat().st_size,
-                "encrypted": encrypted, "recipient": recipient or None,
-                "protection": "gpg" if encrypted else "access-controlled (owner-only file in an owner-only folder)",
+                "encrypted": True, "recipient": recipient,
+                "protection": "gpg",
                 "created_at": now(), "pg_dump_major": tool_major("pg_dump"), "source": summary, "inventory": facts}
     write_private(str(target) + ".manifest.json", manifest)
     log(f"Backup written: {target} ({manifest['bytes']} bytes, sha256 {manifest['sha256'][:16]}…, {manifest['protection']})")

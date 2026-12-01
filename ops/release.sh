@@ -89,7 +89,12 @@ for i in json.load(sys.stdin):
 }
 
 stage_backup() {
-  local file; file="$(python3 ops/release_db.py backup "$BACKUPS" ${BILLIE_BACKUP_RECIPIENT:+--recipient "$BILLIE_BACKUP_RECIPIENT"} | tail -1)"
+  local recipient="${BILLIE_BACKUP_RECIPIENT:-}"
+  if [[ -z "$recipient" && -f "$HOME/.billieweather-backup/config" ]]; then
+    source "$HOME/.billieweather-backup/config"
+    recipient="${BILLIE_BACKUP_GPG_RECIPIENT:-}"
+  fi
+  local file; file="$(python3 ops/release_db.py backup "$BACKUPS" --recipient "$recipient" | tail -1)"
   [[ -f "$file" ]] || { echo "no backup file"; return 1; }
   echo "$file"
 }
