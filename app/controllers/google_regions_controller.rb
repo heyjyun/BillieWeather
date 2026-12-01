@@ -1,4 +1,6 @@
 class GoogleRegionsController < ApplicationController
+  include GoogleSignInCompletion
+
   layout "billie"
   before_action :load_pending_signup
   after_action :prevent_caching
@@ -26,7 +28,7 @@ class GoogleRegionsController < ApplicationController
     sign_in(:user, user, event: :authentication)
     invitation_confirmation_path = accept_pending_invitation
     user.create_default_team unless user.teams.exists?
-    user.send_welcome_email if service.created
+    deliver_google_welcome_email(user) if service.created
     destination = after_sign_in_path_for(user)
     feedback = service.created ? {notice: helpers.personal_message("welcome.notice", user)} : {login_toast: t("billie.auth.google_signed_in")}
     redirect_to invitation_confirmation_path || destination, status: :see_other, flash: feedback

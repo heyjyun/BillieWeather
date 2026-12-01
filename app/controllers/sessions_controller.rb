@@ -6,6 +6,7 @@ class SessionsController < Devise::SessionsController
   # authenticate the password and rotate the CSRF token, so verify the form first.
   prepend_before_action :verify_authenticity_token, only: :create
   after_action :prevent_sign_in_caching, only: [:new, :create, :status]
+  after_action :remember_google_sign_out, only: :destroy
   rescue_from ActionController::InvalidAuthenticityToken, with: :restart_sign_in
 
   # A lost POST response may still have installed a valid session cookie.
@@ -49,6 +50,13 @@ class SessionsController < Devise::SessionsController
   # "Switch account" signs out and returns to the sign-in page.
   def after_sign_out_path_for(resource_or_scope)
     params[:switch_account].present? ? new_user_session_path : super
+  end
+
+  # Read once by GoogleOneTapHelper on the next sign-in page: One Tap must not sign the person straight back in.
+  def remember_google_sign_out
+    cookies[GoogleOneTapHelper::GOOGLE_SIGNED_OUT_COOKIE] = {
+      value: "1", expires: 1.day.from_now, httponly: true, same_site: :lax, secure: request.ssl?
+    }
   end
 
   def prevent_sign_in_caching
