@@ -35,7 +35,7 @@ runs Rails on :3000 and Identity on :8100 (`ops/dev-update.sh`); Production is `
 and `PUBLIC_URL=https://id.billieweather.com` (`DOMAIN_AND_CLOUDFLARE.md`). One Tap needs the page origin as a
 JavaScript origin (Google requires both `http://localhost` and `http://localhost:<port>` for local testing).
 The private `*.run.app` Development services need an IAM token, so a browser cannot complete Google there; they are not registered.
-Production Google sign-in therefore works from the Cloudflare cutover onward. The Render origin is not registered.
+Production Google sign-in therefore works from the Cloudflare cutover onward (plus the interim Render origin, see below).
 
 ## Secrets (Google Secret Manager, automatic replication)
 
@@ -92,5 +92,12 @@ Development services restart with Google enabled.
   - `POST /api/client/v1/session/google` refuses a forged assertion with 401.
 - `activate_prod.py check` audits the four Production Google secrets (accessors exactly as in the table above),
   and `activate_prod.py settings` binds them, so the owner-approved Production deploy turns Google on.
-- Not yet verified: a real Google account completing consent end to end, Branding/Audience/Data Access in the Console
-  (no public API reads them), and anything in Production (not deployed; the domains are not cut over).
+- Console (configured by session claude-7ad3f7ff at the owner's request; developer contact admin@billieweather.com).
+  - Audience is External, still **Testing**. It goes to In production once the privacy and terms pages are live.
+  - Branding is BillieWeather, with authorized domain `billieweather.com` (Search Console Domain property verified).
+  - Data Access is `openid`, `userinfo.email` and `userinfo.profile` only. JS origins are as in the client table.
+  - The Render origin `https://web-68wd.onrender.com` and its callback are being added to the Production client
+    for the interim Render site. That site also needs `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` set in Render.
+- LIVE VERIFIED on Development web with the owner's real Google account (Dev Rails log, 20:45–20:46 CST).
+  A first sign-in went callback → region step → `/app`. A later sign-in went callback → `/app`. Sign-out stayed signed out.
+- Not yet verified: the app (Dev.app) Google flow with a real account, and anything in Production (not deployed).
