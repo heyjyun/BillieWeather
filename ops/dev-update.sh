@@ -37,7 +37,12 @@ mkdir -p "$RUNTIMES" "$CACHE" "$LOGS" "$APPS" "$STAGED"; chmod 700 "$BASE"
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 eval "$(mise activate bash 2>/dev/null)" 2>/dev/null || true
 ruby_path() { printf '%s' "$HOME/.local/share/mise/installs/ruby/$(tr -d '[:space:]' <"$1/.ruby-version")/bin"; }   # $1 tree; the Ruby its Gemfile pins
-export PATH="$(ruby_path "$REPO"):$PATH"
+if [[ -f "$REPO/.ruby-version" ]]; then
+  export PATH="$(ruby_path "$REPO"):$PATH"
+elif [[ -f "$RUNTIMES/current/.ruby-version" ]]; then
+  # launchd runs the installed copy outside the checkout.
+  export PATH="$(ruby_path "$RUNTIMES/current"):$PATH"
+fi
 
 say() { printf '%s dev-update: %s\n' "$(date '+%F %T')" "$*"; }
 plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null || echo "-"; }
