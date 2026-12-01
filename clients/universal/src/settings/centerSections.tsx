@@ -1,17 +1,14 @@
 // Settings Center sections that are new with the seven tabs (packages/shared-types/schema/settings-registry.json):
-// Features & Sidebar › BillieWeather AI and Feature settings, Language (interface, AI responses,
+// Features & Sidebar › BillieWeather AI, Language (interface, AI responses,
 // reports) and Privacy & Permissions (AI data access, deleting data). What the app cannot change itself
 // is shown with its state and a link to the website page that changes it, never as a dead control.
-import { moduleById, type ModuleId } from "@billie/shared-types";
 import { useEffect, useMemo, useState } from "react";
 import { useAccount } from "../hooks/useAccount";
-import { useModules } from "../hooks/useModules";
 import { LanguageSelect, LOCALES, useI18n } from "../i18n";
 import { websiteUrl } from "../services/account";
 import { fetchAiStatus, writeAiResponseLocale, writeAskBilliePermission, type AiStatus, type AskBillieState } from "../services/aiStatus";
 import { useAskBillieCopy } from "../i18n/askBillie";
 import { openExternal } from "../services/session";
-import type { SectionProps } from "./registry";
 
 /** The account's AI status (null when signed out or offline, undefined while loading). */
 export function useAiStatus(load: typeof fetchAiStatus = fetchAiStatus): AiStatus | null | undefined {
@@ -45,35 +42,6 @@ export function OfficialAiSection({ load = fetchAiStatus }: { load?: typeof fetc
         <p className="bw-caption">{x.usage.replace("{requests}", String(status.usage.requests)).replace("{tokens}", String(status.usage.tokens))}</p>
       </>}
       <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/app/settings/features", locale) + "#settings-official-ai")}>{c.manage} <span aria-hidden="true">↗</span></button>
-    </section>
-  );
-}
-
-const MODULE_SETTINGS: ModuleId[] = ["accounts", "categories", "budgets", "recurring"];
-
-/** Features & Sidebar › Feature settings: where each feature is set up. Works whether or not it is in the sidebar. */
-export function ModuleSettingsGroup({ shell }: SectionProps) {
-  const { m } = useI18n();
-  const { usable } = useModules();
-  if (!shell) return null;
-  const modules = MODULE_SETTINGS.filter((id) => usable(id)).map((id) => moduleById(id)).filter((module) => module !== undefined);
-  if (modules.length === 0) return null;
-  return (
-    <section className="bw-panel" id="settings-module-settings" aria-labelledby="settings-module-settings-heading">
-      <h2 id="settings-module-settings-heading">{m.settingsHub.areas.modules}</h2>
-      <p className="bw-caption">{m.settingsHub.modules.intro}</p>
-      <div className="bw-settings-module-grid">
-        {modules.map((module) => {
-          const id = module.id as "accounts" | "categories" | "budgets" | "recurring";
-          return (
-            <div className="bw-settings-module" key={id} data-settings-module={id}>
-              <h3>{m.modules.names[id]}</h3>
-              <p className="bw-caption">{m.settingsHub.modules[id].body}</p>
-              <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => shell.openModule(module)}>{m.settingsHub.modules[id].action}</button>
-            </div>
-          );
-        })}
-      </div>
     </section>
   );
 }

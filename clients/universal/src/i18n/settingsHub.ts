@@ -9,7 +9,7 @@ export const settingsHubEn = {
   areas: {
     ai: "AI accounts",
     features: "Feature Library & sidebar", database: "Database", data: "Data", sync: "Sync",
-    account: "Account & security", appearance: "Appearance", rules: "Transaction & category rules", modules: "Feature settings",
+    account: "Account & security", appearance: "Appearance", rules: "Transaction & category rules",
   },
   available: "Available", notYet: "Not available yet", open: "Open",
   features: {
@@ -53,13 +53,6 @@ export const settingsHubEn = {
     previewOnly: "Not available in the browser preview.",
   },
   rules: { intro: "Rules are applied automatically to new imports and entries.", categories: "Manage categories" },
-  modules: {
-    intro: "Settings that belong to one feature. They appear here for every feature that can be used in the app, whether or not it is in your sidebar.",
-    accounts: { body: "Accounts, opening balances, assets and liabilities.", action: "Manage accounts" },
-    categories: { body: "Your category tree, merchants, projects and tags.", action: "Manage categories & tags" },
-    budgets: { body: "Monthly and yearly budget amounts.", action: "Manage budgets" },
-    recurring: { body: "Recurring entries post on schedule, even when Recurring & Bills is not in your sidebar.", action: "Manage schedules" },
-  },
   ai: { managed: "BillieWeather AI", plan: "Plan: {plan}", notConfigured: "Not set up on the server", ready: "Configured on the server", usage: "This month: {requests} AI requests, {tokens} tokens.", offline: "AI status is shown when you are signed in and online." },
 };
 
@@ -71,7 +64,7 @@ export const settingsHubZhCN: SettingsHubMessages = {
   areas: {
     ai: "AI 账户",
     features: "功能库与侧边栏", database: "数据库管理", data: "数据管理", sync: "同步管理",
-    account: "账户与安全", appearance: "外观与界面", rules: "交易与分类规则", modules: "其他功能设置",
+    account: "账户与安全", appearance: "外观与界面", rules: "交易与分类规则",
   },
   available: "可用", notYet: "暂未提供", open: "打开",
   features: {
@@ -115,13 +108,6 @@ export const settingsHubZhCN: SettingsHubMessages = {
     previewOnly: "浏览器预览中不可用。",
   },
   rules: { intro: "规则会自动应用于新导入和新录入的交易。", categories: "管理分类" },
-  modules: {
-    intro: "属于某个功能的设置。只要功能可在应用中使用，无论是否显示在侧边栏，都会出现在这里。",
-    accounts: { body: "账户、期初余额、资产与负债。", action: "管理账户" },
-    categories: { body: "你的分类树、商户、项目和标签。", action: "管理分类与标签" },
-    budgets: { body: "每月和每年的预算金额。", action: "管理预算" },
-    recurring: { body: "即使周期性交易未显示在侧边栏，周期记账也会按计划入账。", action: "管理计划" },
-  },
   ai: { managed: "BillieWeather AI", plan: "方案：{plan}", notConfigured: "服务器尚未设置", ready: "服务器已配置", usage: "本月：{requests} 次 AI 请求，{tokens} 个 token。", offline: "登录并联网后显示 AI 状态。" },
 };
 
@@ -131,7 +117,7 @@ export const settingsHubZhTW: SettingsHubMessages = {
   areas: {
     ai: "AI 帳戶",
     features: "功能庫與側邊欄", database: "資料庫管理", data: "資料管理", sync: "同步管理",
-    account: "帳號與安全", appearance: "外觀與介面", rules: "交易與分類規則", modules: "其他功能設定",
+    account: "帳號與安全", appearance: "外觀與介面", rules: "交易與分類規則",
   },
   available: "可用", notYet: "暫未提供", open: "開啟",
   features: {
@@ -175,13 +161,6 @@ export const settingsHubZhTW: SettingsHubMessages = {
     previewOnly: "瀏覽器預覽中無法使用。",
   },
   rules: { intro: "規則會自動套用於新匯入和新輸入的交易。", categories: "管理分類" },
-  modules: {
-    intro: "屬於某個功能的設定。只要功能可在應用程式中使用，無論是否顯示在側邊欄，都會出現在這裡。",
-    accounts: { body: "帳戶、期初餘額、資產與負債。", action: "管理帳戶" },
-    categories: { body: "你的分類樹、商家、專案和標籤。", action: "管理分類與標籤" },
-    budgets: { body: "每月和每年的預算金額。", action: "管理預算" },
-    recurring: { body: "即使週期性交易未顯示在側邊欄，週期記帳也會依排程入帳。", action: "管理排程" },
-  },
   ai: { managed: "BillieWeather AI", plan: "方案：{plan}", notConfigured: "伺服器尚未設定", ready: "伺服器已設定", usage: "本月：{requests} 次 AI 請求，{tokens} 個 token。", offline: "登入並連線後顯示 AI 狀態。" },
 };
 
@@ -191,7 +170,7 @@ export const settingsHubJa: SettingsHubMessages = {
   areas: {
     ai: "AI アカウント",
     features: "機能ライブラリとサイドバー", database: "データベース管理", data: "データ管理", sync: "同期",
-    account: "アカウントとセキュリティ", appearance: "外観と表示", rules: "取引と分類のルール", modules: "機能ごとの設定",
+    account: "アカウントとセキュリティ", appearance: "外観と表示", rules: "取引と分類のルール",
   },
   available: "利用可能", notYet: "未提供", open: "開く",
   features: {
@@ -235,13 +214,6 @@ export const settingsHubJa: SettingsHubMessages = {
     previewOnly: "ブラウザプレビューでは利用できません。",
   },
   rules: { intro: "ルールは新しく取り込んだ取引や入力した取引に自動で適用されます。", categories: "カテゴリを管理" },
-  modules: {
-    intro: "特定の機能に属する設定です。アプリで使える機能は、サイドバーに表示しているかどうかに関係なくここに表示されます。",
-    accounts: { body: "口座、期首残高、資産と負債。", action: "口座を管理" },
-    categories: { body: "カテゴリツリー、店舗、プロジェクト、タグ。", action: "カテゴリとタグを管理" },
-    budgets: { body: "月ごと・年ごとの予算額。", action: "予算を管理" },
-    recurring: { body: "定期・請求がサイドバーになくても、定期的な取引は予定どおり記録されます。", action: "予定を管理" },
-  },
   ai: { managed: "BillieWeather AI", plan: "プラン：{plan}", notConfigured: "サーバーで未設定", ready: "サーバーで設定済み", usage: "今月：AI リクエスト {requests} 件、{tokens} トークン。", offline: "サインインしてオンラインのときに AI の状態が表示されます。" },
 };
 
@@ -251,7 +223,7 @@ export const settingsHubKo: SettingsHubMessages = {
   areas: {
     ai: "AI 계정",
     features: "기능 라이브러리와 사이드바", database: "데이터베이스 관리", data: "데이터 관리", sync: "동기화",
-    account: "계정 및 보안", appearance: "모양 및 화면", rules: "거래 및 분류 규칙", modules: "기능별 설정",
+    account: "계정 및 보안", appearance: "모양 및 화면", rules: "거래 및 분류 규칙",
   },
   available: "사용 가능", notYet: "아직 제공되지 않음", open: "열기",
   features: {
@@ -295,13 +267,6 @@ export const settingsHubKo: SettingsHubMessages = {
     previewOnly: "브라우저 미리보기에서는 사용할 수 없습니다.",
   },
   rules: { intro: "규칙은 새로 가져오거나 입력한 거래에 자동으로 적용됩니다.", categories: "카테고리 관리" },
-  modules: {
-    intro: "특정 기능에 속한 설정입니다. 앱에서 사용할 수 있는 기능은 사이드바 표시 여부와 관계없이 여기에 나타납니다.",
-    accounts: { body: "계좌, 기초 잔액, 자산과 부채.", action: "계좌 관리" },
-    categories: { body: "카테고리 트리, 가맹점, 프로젝트, 태그.", action: "카테고리 및 태그 관리" },
-    budgets: { body: "월별 및 연별 예산 금액.", action: "예산 관리" },
-    recurring: { body: "반복 및 청구서가 사이드바에 없어도 반복 거래는 일정대로 기록됩니다.", action: "일정 관리" },
-  },
   ai: { managed: "BillieWeather AI", plan: "요금제: {plan}", notConfigured: "서버에 설정되지 않음", ready: "서버에 설정됨", usage: "이번 달: AI 요청 {requests}건, 토큰 {tokens}개.", offline: "로그인하고 온라인일 때 AI 상태가 표시됩니다." },
 };
 
@@ -311,7 +276,7 @@ export const settingsHubEs: SettingsHubMessages = {
   areas: {
     ai: "Cuentas de IA",
     features: "Biblioteca de funciones y barra lateral", database: "Base de datos", data: "Datos", sync: "Sincronización",
-    account: "Cuenta y seguridad", appearance: "Apariencia", rules: "Reglas de movimientos y categorías", modules: "Ajustes de funciones",
+    account: "Cuenta y seguridad", appearance: "Apariencia", rules: "Reglas de movimientos y categorías",
   },
   available: "Disponible", notYet: "Aún no disponible", open: "Abrir",
   features: {
@@ -355,12 +320,5 @@ export const settingsHubEs: SettingsHubMessages = {
     previewOnly: "No disponible en la vista previa del navegador.",
   },
   rules: { intro: "Las reglas se aplican automáticamente a las nuevas importaciones y entradas.", categories: "Gestionar categorías" },
-  modules: {
-    intro: "Ajustes que pertenecen a una función. Aparecen aquí para cada función que se puede usar en la aplicación, esté o no en tu barra lateral.",
-    accounts: { body: "Cuentas, saldos iniciales, activos y pasivos.", action: "Gestionar cuentas" },
-    categories: { body: "Tu árbol de categorías, comercios, proyectos y etiquetas.", action: "Gestionar categorías y etiquetas" },
-    budgets: { body: "Importes de presupuesto mensuales y anuales.", action: "Gestionar presupuestos" },
-    recurring: { body: "Los movimientos recurrentes se registran según lo previsto, aunque Recurrentes y facturas no esté en tu barra lateral.", action: "Gestionar calendarios" },
-  },
   ai: { managed: "BillieWeather AI", plan: "Plan: {plan}", notConfigured: "No configurado en el servidor", ready: "Configurado en el servidor", usage: "Este mes: {requests} solicitudes de IA, {tokens} tokens.", offline: "El estado de la IA se muestra cuando inicias sesión y estás en línea." },
 };

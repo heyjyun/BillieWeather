@@ -73,7 +73,6 @@ export const modulesEn = {
     scan: { title: "Scan & Capture", body: "Receipt photos, screenshots and PDFs, read on this device. Fields are recognized by rules, not by AI.", rules: "A receipt never creates a transaction until you check it and save it. A possible match to an existing transaction is shown for you to decide.", open: "Scan a receipt" },
     quickAdd: { title: "Quick Add", body: "Type in an expense, income, transfer or refund by hand.", open: "Add an entry", manual: "Manual bookkeeping", later: "Voice entry, natural-language entry and Siri Shortcuts are coming later." },
   },
-  automation: "AI & automation",
   assistant: {
     eyebrow: "BILLIEWEATHER", title: "AI Insight", intro: "Ask in plain words and let BillieWeather help keep your records tidy. You approve every change, and every change can be undone.",
     commandsTitle: "Ask in plain words",
@@ -174,7 +173,6 @@ export const modulesZhCN: ModulesMessages = {
     scan: { title: "扫描与采集", body: "在此设备上读取小票照片、截图和 PDF。字段由规则识别，而非 AI。", rules: "在你检查并保存之前，小票绝不会创建交易。可能与已有交易匹配时，会交给你决定。", open: "扫描小票" },
     quickAdd: { title: "快速记账", body: "手动输入一笔支出、收入、转账或退款。", open: "添加一笔", manual: "手动记账", later: "语音记账、自然语言记账和 Siri 快捷指令即将推出。" },
   },
-  automation: "AI 与自动化",
   assistant: {
     eyebrow: "AI 洞察", title: "AI Insight", intro: "用日常语言提问，让 BillieWeather 帮你整理记录。每项更改都由你确认，并且都可以撤销。",
     commandsTitle: "用日常语言提问",
@@ -273,7 +271,6 @@ export const modulesZhTW: ModulesMessages = {
     scan: { title: "掃描與擷取", body: "在此裝置上讀取收據照片、截圖和 PDF。欄位由規則辨識，而非 AI。", rules: "在你檢查並儲存之前，收據絕不會建立交易。可能與既有交易相符時，會交給你決定。", open: "掃描收據" },
     quickAdd: { title: "快速記帳", body: "手動輸入一筆支出、收入、轉帳或退款。", open: "新增一筆", manual: "手動記帳", later: "語音記帳、自然語言記帳和 Siri 捷徑即將推出。" },
   },
-  automation: "AI 與自動化",
   assistant: {
     eyebrow: "AI 洞察", title: "AI Insight", intro: "用日常語言提問，讓 BillieWeather 協助你整理紀錄。每項變更都由你確認，而且都可以復原。",
     commandsTitle: "用日常語言提問",
@@ -372,7 +369,6 @@ export const modulesJa: ModulesMessages = {
     scan: { title: "スキャンと取り込み", body: "レシートの写真、スクリーンショット、PDF をこの端末で読み取ります。項目は AI ではなくルールで認識します。", rules: "確認して保存するまで、レシートから取引が作られることはありません。既存の取引と一致しそうな場合は、判断をあなたに委ねます。", open: "レシートをスキャン" },
     quickAdd: { title: "クイック追加", body: "支出、収入、振替、返金を手で入力します。", open: "取引を追加", manual: "手動記帳", later: "音声入力、自然な文章での入力、Siri ショートカットは近日公開です。" },
   },
-  automation: "AI と自動化",
   assistant: {
     eyebrow: "AI インサイト", title: "AI インサイト", intro: "ふだんの言葉で尋ねると、BillieWeather が記録の整理を手伝います。変更はすべてあなたが承認し、取り消すこともできます。",
     commandsTitle: "ふだんの言葉で尋ねる",
@@ -471,7 +467,6 @@ export const modulesKo: ModulesMessages = {
     scan: { title: "스캔 및 캡처", body: "영수증 사진, 스크린샷, PDF를 이 기기에서 읽습니다. 항목은 AI가 아닌 규칙으로 인식합니다.", rules: "확인하고 저장하기 전에는 영수증으로 거래가 만들어지지 않습니다. 기존 거래와 일치할 수 있으면 결정은 사용자가 합니다.", open: "영수증 스캔" },
     quickAdd: { title: "빠른 추가", body: "지출, 수입, 이체, 환불을 직접 입력하세요.", open: "항목 추가", manual: "직접 기록", later: "음성 입력, 자연어 입력, Siri 단축어는 출시 예정입니다." },
   },
-  automation: "AI 및 자동화",
   assistant: {
     eyebrow: "AI 인사이트", title: "AI 인사이트", intro: "일상 언어로 물어보면 BillieWeather가 기록 정리를 돕습니다. 모든 변경은 직접 승인하며 되돌릴 수 있습니다.",
     commandsTitle: "일상 언어로 묻기",
@@ -570,7 +565,6 @@ export const modulesEs: ModulesMessages = {
     scan: { title: "Escanear y capturar", body: "Fotos de recibos, capturas de pantalla y PDF, leídos en este dispositivo. Los campos se reconocen con reglas, no con IA.", rules: "Un recibo nunca crea un movimiento hasta que lo revisas y lo guardas. Si puede coincidir con un movimiento existente, tú decides.", open: "Escanear un recibo" },
     quickAdd: { title: "Añadir rápido", body: "Escribe a mano un gasto, ingreso, transferencia o reembolso.", open: "Añadir un movimiento", manual: "Contabilidad manual", later: "La entrada por voz, en lenguaje natural y los Atajos de Siri llegarán más adelante." },
   },
-  automation: "IA y automatización",
   assistant: {
     eyebrow: "PERSPECTIVA DE IA", title: "Perspectiva de IA", intro: "Pregunta con tus propias palabras y deja que BillieWeather te ayude a ordenar tus registros. Tú apruebas cada cambio, y cada cambio se puede deshacer.",
     commandsTitle: "Pregunta con tus palabras",
