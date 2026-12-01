@@ -80,6 +80,14 @@ module Finance
       @user.clean_up_passwords
       @failed_section = :password
       render :show, status: :unprocessable_entity
+    rescue BilliePostmarkDelivery::Error
+      # Devise sends the password-change notice inside the update, so a delivery failure rolls the change back.
+      # Say so instead of returning a 500; the old password stays valid.
+      Rails.logger.warn("Password change notification could not be sent; the password was not changed.")
+      @user.reload
+      @user.errors.add(:base, t("billie.account.password_change_failed"))
+      @failed_section = :password
+      render :show, status: :unprocessable_entity
     end
 
     # Signs out every other browser and app of this account. This browser stays signed in.

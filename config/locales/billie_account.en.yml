@@ -14,6 +14,7 @@ en:
       password_intro: Enter your current password to choose a new one.
       current_password: Current password
       password_changed: Your password has been changed.
+      password_change_failed: "Your password could not be changed because the confirmation email could not be sent. Your current password still works. Please try again later."
       sessions_heading: "Signed-in devices"
       sessions_intro: "Sign out of every other browser and app that uses this account. This browser stays signed in, and data stored on your devices is kept."
       sessions_sign_out: "Sign out other devices"

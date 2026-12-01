@@ -14,6 +14,7 @@ zh-CN:
       password_intro: 输入当前密码后即可设置新密码。
       current_password: 当前密码
       password_changed: 密码已修改。
+      password_change_failed: "无法发送确认邮件，因此未能更改密码。当前密码仍然有效。请稍后再试。"
       sessions_heading: "已登录的设备"
       sessions_intro: "让使用此账户的其他所有浏览器和应用退出登录。当前浏览器保持登录，设备上保存的数据不受影响。"
       sessions_sign_out: "退出其他设备"

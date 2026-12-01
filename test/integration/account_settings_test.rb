@@ -1,7 +1,9 @@
 require "test_helper"
+require_relative "../support/billie_method_stub"
 
 class AccountSettingsTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include BillieMethodStub
 
   PASSWORD = "Gr33nCloud!Rain&2026"
   NEW_PASSWORD = "Bl8eSky!Snow&2027"
@@ -113,6 +115,16 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
     delete destroy_user_session_path
     post user_session_path, params: {user: {email: @user.email, password: NEW_PASSWORD}}
     assert_redirected_to finance_dashboard_path
+  end
+
+  test "a password change whose notification email fails keeps the old password and explains why" do
+    sign_in @user
+    stub_method(DeviseMailer, :password_change, ->(*) { raise BilliePostmarkDelivery::Error, "synthetic outage" }) do
+      patch password_finance_settings_path, params: {user: {current_password: PASSWORD, password: NEW_PASSWORD, password_confirmation: NEW_PASSWORD}}
+    end
+    assert_response :unprocessable_entity
+    assert_select "#settings-password [role='alert']", text: I18n.t("billie.account.password_change_failed")
+    assert @user.reload.valid_password?(PASSWORD)
   end
 
   test "Google accounts can request a link to choose their own password" do
