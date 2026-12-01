@@ -41,7 +41,7 @@ module DemoStudio
 
     def call
       @accounts = @profile[:accounts].map do |spec|
-        currency = (spec[:currency] == :foreign) ? @foreign : @base
+        currency = currency_for(spec[:currency])
         spec.merge(currency: currency, opening: round(spec[:opening], currency))
       end
       @by_key = @accounts.index_by { |account| account[:key] }
@@ -168,7 +168,7 @@ module DemoStudio
       number = 1000
       @profile[:customers].flat_map do |customer|
         account = customer[:account]
-        currency = (customer[:currency] == :foreign) ? @foreign : @base
+        currency = currency_for(customer[:currency])
         behaviour = BEHAVIOURS.fetch(customer[:behavior])
         list = []
         date = @start_on + @random.rand(0..12)
@@ -276,6 +276,15 @@ module DemoStudio
     # ---- helpers ----------------------------------------------------------------------------------
 
     def currency_of(key) = @by_key.fetch(key)[:currency]
+
+    # :base, :foreign (the first extra currency), or a literal ISO code (a second foreign currency).
+    def currency_for(value)
+      case value
+      when :foreign then @foreign
+      when :base, nil then @base
+      else value.to_s
+      end
+    end
 
     def to_base(amount, currency)
       return amount if currency == @base
