@@ -3,9 +3,9 @@ class RegistrationsController < Devise::RegistrationsController
 
   layout "billie"
 
-  # Devise cannot prove mailbox ownership. Ordinary Production sign-up uses Identity's
-  # email challenge when the release contains approved policies. An addressed team
-  # invitation keeps the existing flow.
+  # Devise cannot prove mailbox ownership. The public sign-up page registers through the Identity
+  # service, which emails a single-use verification link (IdentitySignUp). An addressed team
+  # invitation keeps the existing Devise flow.
   before_action :refuse_unverified_sign_up, only: [:new, :create]
 
   def self.web_sign_up_open?(rails_env = Rails.env)
@@ -24,20 +24,27 @@ class RegistrationsController < Devise::RegistrationsController
   prepend WelcomeByNickname
 
   private def refuse_unverified_sign_up
+    if action_name == "new" && IdentitySignUp.available? && !invitation_requested?
+      build_resource
+      return render "devise/registrations/verified"
+    end
     return if self.class.web_sign_up_open?
-    uuid = params[:invitation_uuid].presence || session[:invitation_uuid]
-    invitation = Invitation.find_by(uuid: uuid) if uuid.is_a?(String) && uuid.present?
+    invitation = current_invitation
     if invitation && (action_name == "new" || invitation_matches_registration?(invitation))
       session[:invitation_uuid] = invitation.uuid
       return
     end
-    if action_name == "new" && ENV["BILLIE_DB_ENV"] == "production" &&
-        ENV["BASE_URL"] == "https://billieweather.com" && ENV["BILLIE_WEB_POLICY_VERSION"].to_s.match?(/\A[0-9a-f]{64}\z/)
-      build_resource
-      return render "devise/registrations/verified"
-    end
     redirect_to new_user_session_path, status: :see_other,
       alert: t("billie.registration.web_closed", default: "Create your account in the BillieWeather app. It verifies your email address before the account exists.")
+  end
+
+  private def invitation_requested?
+    params[:invitation_uuid].present? || session[:invitation_uuid].present?
+  end
+
+  private def current_invitation
+    uuid = params[:invitation_uuid].presence || session[:invitation_uuid]
+    Invitation.find_by(uuid: uuid) if uuid.is_a?(String) && uuid.present?
   end
 
   private def invitation_matches_registration?(invitation)

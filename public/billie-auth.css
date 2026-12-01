@@ -1,0 +1,64 @@
+/* Sign-up and email verification pages (devise/registrations/verified, email_verifications/show).
+   Only shared design tokens (billie-tokens.css); each brand-yellow token falls back to the previous
+   accent so the page stays consistent while the token set changes. Light/dark follow the tokens. */
+.bw-signup { min-height: calc(100vh - 160px); }
+.bw-signup-card { max-width: 400px; padding: 36px 32px; }
+.bw-signup-card h1 { margin: 0; font-size: var(--bw-font-size-2xl); line-height: var(--bw-line-height-tight); text-align: center; }
+.bw-signup-card h1:focus { outline: none; }
+.bw-signup-card [data-state] { display: grid; gap: 14px; }
+.bw-signup-card [data-state][hidden] { display: none; }
+.bw-auth-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 6px; font-size: var(--bw-font-size-lg); font-weight: var(--bw-font-weight-semibold); color: var(--bw-color-text); }
+.bw-auth-subtitle { margin: -4px 0 4px; text-align: center; color: var(--bw-color-text-muted); font-size: var(--bw-font-size-md); }
+.bw-signup-card form { display: grid; gap: 16px; margin-top: 8px; }
+.bw-signup-card .bw-form-field { display: grid; gap: 6px; }
+.bw-signup-card input[type="email"], .bw-signup-card input[type="password"], .bw-signup-card input[type="text"] {
+  width: 100%; min-height: var(--bw-tap-target); padding: 0 12px; border-radius: var(--bw-radius-md);
+  border: 1px solid var(--bw-color-border-strong); background: var(--bw-color-surface); color: var(--bw-color-text); font-size: var(--bw-font-size-lg);
+}
+.bw-signup-card input::placeholder { color: var(--bw-color-text-muted); opacity: 1; }
+.bw-signup-card input:focus-visible { border-color: var(--bw-color-focus-ring); box-shadow: 0 0 0 3px var(--bw-color-focus-halo, transparent); outline: none; }
+.bw-signup-card input[aria-invalid="true"] { border-color: var(--bw-color-negative); }
+.bw-password { position: relative; }
+.bw-password input { padding-right: 48px; }
+.bw-password-toggle { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border: 0; border-radius: var(--bw-radius-md); background: transparent; color: var(--bw-color-text-muted); cursor: pointer; }
+.bw-password-toggle svg[hidden] { display: none; }
+.bw-password-toggle:hover { color: var(--bw-color-text); background: var(--bw-color-surface-muted); }
+.bw-field-hint { color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); }
+.bw-field-error { margin: 0; color: var(--bw-color-negative-text); font-size: var(--bw-font-size-sm); }
+.bw-signup-card .bw-button { width: 100%; min-height: var(--bw-tap-target); font-size: var(--bw-font-size-md); }
+.bw-signup-card .bw-button-dark { background: var(--bw-color-primary, var(--bw-color-accent-strong)); border-color: var(--bw-color-primary, var(--bw-color-accent-strong));
+  color: var(--bw-color-text-on-primary, var(--bw-color-text-on-accent)); }
+.bw-signup-card .bw-button-dark:hover:not(:disabled) { background: var(--bw-color-primary-hover, var(--bw-color-accent-hover)); border-color: var(--bw-color-primary-hover, var(--bw-color-accent-hover)); }
+.bw-signup-card .bw-button:disabled { opacity: 0.6; cursor: not-allowed; }
+.bw-signup-card .bw-button[aria-busy="true"] { cursor: progress; }
+.bw-auth-legal { margin: 0; text-align: center; color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); line-height: var(--bw-line-height-normal); }
+.bw-auth-legal a, .bw-signup-card .bw-auth-switch a { color: var(--bw-color-link, var(--bw-color-accent-strong)); font-weight: var(--bw-font-weight-semibold); text-decoration: underline; text-underline-offset: 2px; }
+.bw-signup-card .bw-auth-switch { margin: 8px 0 0; text-align: center; }
+.bw-auth-icon { width: 64px; height: 64px; margin: 4px auto 2px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.bw-auth-icon-accent { background: var(--bw-color-primary-subtle, var(--bw-color-accent-soft)); color: var(--bw-color-primary-subtle-text, var(--bw-color-accent-soft-text)); }
+.bw-auth-icon-positive { background: var(--bw-color-positive-soft); color: var(--bw-color-positive-text); }
+.bw-auth-icon-warning { background: var(--bw-color-warning-soft); color: var(--bw-color-warning-text); }
+.bw-auth-center { margin: 0; text-align: center; color: var(--bw-color-text-muted); font-size: var(--bw-font-size-md); line-height: var(--bw-line-height-normal); }
+.bw-auth-email { margin: -6px 0 0; text-align: center; font-size: var(--bw-font-size-lg); font-weight: var(--bw-font-weight-semibold); color: var(--bw-color-text); overflow-wrap: anywhere; }
+.bw-auth-status { margin: 0; min-height: 1.2em; text-align: center; font-size: var(--bw-font-size-sm); color: var(--bw-color-text-muted); }
+.bw-auth-status:empty { display: none; }
+.bw-auth-status[data-tone="error"] { color: var(--bw-color-negative-text); }
+.bw-auth-status[data-tone="success"] { color: var(--bw-color-positive-text); }
+.bw-auth-actions { display: grid; gap: 8px; margin-top: 4px; justify-items: center; }
+.bw-auth-actions > .bw-button { justify-self: stretch; }
+.bw-signup-card .bw-link-button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--bw-tap-target); padding: 0 12px;
+  border: 0; background: none; color: var(--bw-color-link, var(--bw-color-accent-strong)); font: inherit; font-size: var(--bw-font-size-sm);
+  font-weight: var(--bw-font-weight-semibold); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; border-radius: var(--bw-radius-md); }
+.bw-signup-card .bw-link-button:hover { text-decoration-thickness: 2px; }
+.bw-signup-card .bw-link-button:disabled { color: var(--bw-color-text-muted); cursor: not-allowed; text-decoration: none; }
+.bw-auth-hint { margin: 4px 0 0; padding-top: 14px; border-top: 1px solid var(--bw-color-border); text-align: center; color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); }
+.bw-auth-spinner { width: 36px; height: 36px; margin: 12px auto 0; border-radius: 50%; border: 3px solid var(--bw-color-border);
+  border-top-color: var(--bw-color-primary, var(--bw-color-accent-strong)); animation: bw-auth-spin 0.9s linear infinite; }
+@keyframes bw-auth-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bw-auth-spinner { animation-duration: 2.4s; } }
+@media (max-width: 480px) {
+  .bw-signup { min-height: auto; }
+  .bw-auth-wrap.bw-signup { padding: 20px 12px 40px; }
+  .bw-signup-card { padding: 26px 18px; }
+}

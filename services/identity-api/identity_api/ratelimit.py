@@ -48,7 +48,8 @@ class Limit:
 LIMITS = {
     "register_ip": Limit("register_ip", 10, 600),
     "register_email": Limit("register_email", 5, 3600),
-    "confirm_ip": Limit("confirm_ip", 30, 600),
+    "verify_ip": Limit("verify_ip", 30, 600),
+    "status_ip": Limit("status_ip", 600, 600),
     "resend_ip": Limit("resend_ip", 10, 600),
     "google_start_ip": Limit("google_start_ip", 20, 600),
     "google_poll_ip": Limit("google_poll_ip", 600, 600),

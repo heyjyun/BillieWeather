@@ -1,0 +1,70 @@
+<%# The page the verification email links to (EmailVerificationsController, public/billie-email-verification.js). %>
+<% w = "billie.web_registration" %>
+<% warn_icon = capture do %><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><% end %>
+<% problem = lambda do |state, actions|
+     content_tag(:div, data: {state: state}, hidden: true) do
+       safe_join([
+         content_tag(:div, warn_icon, class: "bw-auth-icon bw-auth-icon-warning", role: "img", "aria-label": t("#{w}.verify.icon")),
+         content_tag(:h1, t("#{w}.verify.#{state}_title"), tabindex: "-1", data: {focus: true}),
+         content_tag(:p, t("#{w}.verify.#{state}_body"), class: "bw-auth-center"),
+         content_tag(:div, safe_join(actions), class: "bw-auth-actions")
+       ])
+     end
+   end
+   sign_in = ->(css = "bw-link-button") { link_to(t("#{w}.verify.sign_in"), new_user_session_path, class: css) }
+   sign_up = ->(css = "bw-button bw-button-dark") { link_to(t("#{w}.verify.sign_up"), new_user_registration_path, class: css) }
+   retry_button = button_tag(t("#{w}.verify.retry"), type: "button", class: "bw-button bw-button-dark", data: {retry: true}) %>
+<% content_for :title, t("#{w}.verify.confirm_title") %>
+<link rel="stylesheet" href="/billie-auth.css">
+<section class="bw-auth-wrap bw-signup">
+  <div class="bw-panel bw-auth-card bw-signup-card" id="email-verification"
+       data-identity="<%= IdentitySignUp.public_url %>"
+       data-session-status="<%= users_session_status_path %>"
+       data-sign-in="<%= new_user_session_path %>"
+       data-messages="<%= {resent: t("#{w}.check.resent"), signing_in: t("#{w}.done.signing_in")}.to_json %>">
+    <p class="bw-auth-brand"><%= render "shared/billie_brand_mark" %><span>BillieWeather</span></p>
+
+    <div data-state="checking">
+      <div class="bw-auth-spinner" aria-hidden="true"></div>
+      <p class="bw-auth-center" role="status" aria-live="polite"><%= t("#{w}.verify.checking") %></p>
+      <noscript><p class="bw-flash bw-flash-error"><%= t("#{w}.verify.scripts") %></p></noscript>
+    </div>
+
+    <div data-state="confirm" hidden>
+      <div class="bw-auth-icon bw-auth-icon-accent" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+      </div>
+      <h1 tabindex="-1" data-focus><%= t("#{w}.verify.confirm_title") %></h1>
+      <p class="bw-auth-center"><%= t("#{w}.verify.confirm_body") %></p>
+      <div class="bw-auth-actions">
+        <button type="button" class="bw-button bw-button-dark" data-confirm><%= t("#{w}.verify.confirm_cta") %></button>
+      </div>
+      <p class="bw-auth-hint"><%= t("#{w}.verify.confirm_note") %></p>
+    </div>
+
+    <div data-state="done" hidden>
+      <div class="bw-auth-icon bw-auth-icon-positive" role="img" aria-label="<%= t("#{w}.done.icon") %>">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h1 tabindex="-1" data-focus><%= t("#{w}.done.title") %></h1>
+      <p class="bw-auth-center"><%= t("#{w}.done.body") %><br><%= t("#{w}.done.welcome") %></p>
+      <p class="bw-auth-status" role="status" aria-live="polite" data-done-status></p>
+      <div class="bw-auth-actions">
+        <button type="button" class="bw-button bw-button-dark" data-get-started><%= t("#{w}.done.cta") %></button>
+      </div>
+    </div>
+
+    <%= problem.call("expired", [
+          button_tag(t("#{w}.verify.new_link"), type: "button", class: "bw-button bw-button-dark", hidden: true, data: {new_link: true}),
+          sign_up.call, sign_in.call]) %>
+    <%= problem.call("invalid", [sign_up.call, sign_in.call]) %>
+    <%= problem.call("replaced", [sign_in.call("bw-button bw-button-dark"), sign_up.call("bw-link-button")]) %>
+    <%= problem.call("used", [sign_in.call("bw-button bw-button-dark")]) %>
+    <%= problem.call("taken", [sign_in.call("bw-button bw-button-dark"),
+          link_to(t("#{w}.verify.reset_password"), new_user_password_path, class: "bw-link-button")]) %>
+    <%= problem.call("limited", [retry_button]) %>
+    <%= problem.call("unavailable", [retry_button]) %>
+    <p class="bw-auth-status" role="status" aria-live="polite" data-problem-status></p>
+  </div>
+</section>
+<script type="module" src="/billie-email-verification.js"></script>

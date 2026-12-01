@@ -14,6 +14,14 @@ def test_safe_production_settings_pass():
     Settings(**SAFE).validate_for_runtime()
 
 
+def test_production_links_and_cors_use_the_production_website():
+    settings = Settings(**SAFE)
+    assert settings.verification_url == "https://billieweather.com/users/verify-email"
+    assert "https://billieweather.com" in settings.origins and not any("localhost:" in origin for origin in settings.origins)
+    development = Settings(identity_env="development", database_url="postgresql://x/y")
+    assert development.verification_url == "http://localhost:3000/users/verify-email"
+
+
 def test_assigned_public_origin_keeps_google_optional():
     values = {**SAFE, "public_url": "", "render_external_url": "https://assigned.example.com/"}
     settings = Settings(**values)
@@ -30,6 +38,8 @@ def test_assigned_public_origin_keeps_google_optional():
     {"cors_allowed_origins": "tauri://localhost,http://localhost:1420"},
     {"mail_delivery": "outbox"},
     {"bcrypt_cost": 10},
+    {"web_origin": "http://localhost:3000"},
+    {"web_origin": "https://billieweather-dev.example.com"},
 ])
 def test_unsafe_production_settings_are_refused(change):
     with pytest.raises(RuntimeError, match="Unsafe identity-api configuration"):

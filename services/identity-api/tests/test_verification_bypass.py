@@ -1,7 +1,7 @@
 """EMAIL_VERIFICATION_REQUIRED=false (temporary testing bypass) and switching it back on.
 
 The account is created immediately and signs in like any other, but its address is recorded as
-UNVERIFIED (identity.email_verifications). Only Google (email_verified) or the emailed code can
+UNVERIFIED (identity.email_verifications). Only Google (email_verified) or the emailed link can
 make it verified. Non-production environments can limit immediate signup to specific test addresses.
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ import logging
 import httpx
 import pytest
 
-from conftest import VALID, code_from
+from conftest import VALID, token_from, verify
 from identity_api import accounts
 from identity_api.config import Settings
 from identity_api.google import GoogleClient
@@ -63,11 +63,10 @@ def test_account_is_created_immediately_without_email_or_pending_state(bypass, m
     assert "signup_unverified_email" in caplog.text
 
 
-def test_nickname_is_still_required(bypass, sql):
-    for blank in ("", "   ", None):
-        response = register(bypass, nickname=blank)
-        assert response.status_code == 422 and response.json()["fields"] == {"nickname": ["blank"]}
-    assert users(sql) == []
+def test_nickname_is_optional_like_the_verified_sign_up(bypass, sql):
+    response = register(bypass, nickname="   ")
+    assert response.status_code == 201 and response.json()["nickname"] is None
+    assert users(sql)[0]["nickname"] is None
 
 
 def test_other_validation_and_breached_passwords_still_apply(bypass, pwned_list, sql):
@@ -110,13 +109,11 @@ def test_config_reports_the_mode(make_client):
 
 # Re-enabling email verification -------------------------------------------------------------
 
-def test_flag_on_restores_the_code_flow_and_records_a_verified_address(client, mail, sql):
+def test_flag_on_restores_the_link_flow_and_records_a_verified_address(client, mail, sql):
     started = register(client)
     assert started.status_code == 202 and "registration_secret" in started.json()
     assert users(sql) == [] and len(mail.sent) == 1
-    confirmed = client.post(f"/v1/registrations/{started.json()['registration_id']}/confirmation",
-                            json={"registration_secret": started.json()["registration_secret"], "code": code_from(mail)})
-    assert confirmed.status_code == 201
+    assert verify(client, token_from(mail)).status_code == 201
     [user] = users(sql)
     assert verification(sql, user["id"]) == {"status": "verified", "method": "email_code", "has_time": True}
 
@@ -124,12 +121,12 @@ def test_flag_on_restores_the_code_flow_and_records_a_verified_address(client, m
 def test_legacy_pending_sign_up_ends_when_the_bypass_creates_the_account(make_client, mail, sql):
     normal = make_client()
     started = register(normal).json()
-    code = code_from(mail)
+    token = token_from(mail)
     assert register(make_client(**BYPASS)).status_code == 201
     pending = sql.execute("SELECT status, encrypted_password FROM identity.pending_registrations").fetchone()
     assert pending == {"status": "superseded", "encrypted_password": ""}
-    late = normal.post(f"/v1/registrations/{started['registration_id']}/confirmation", json={"registration_secret": started["registration_secret"], "code": code})
-    assert late.status_code == 410 and late.json() == {"error": "registration_expired"}
+    late = verify(normal, token)
+    assert late.status_code == 410 and late.json() == {"error": "link_replaced"}
     assert normal.post(f"/v1/registrations/{started['registration_id']}/resend", json={"registration_secret": started["registration_secret"]}).status_code == 410
     assert len(users(sql)) == 1
 
@@ -138,9 +135,8 @@ def test_expired_legacy_session_does_not_block_a_fresh_registration(make_client,
     normal = make_client()
     started = register(normal).json()
     clock.advance(hours=25)
-    expired = normal.post(f"/v1/registrations/{started['registration_id']}/confirmation",
-                          json={"registration_secret": started["registration_secret"], "code": code_from(mail)})
-    assert expired.status_code == 410 and expired.json() == {"error": "registration_expired"}
+    expired = verify(normal, token_from(mail))
+    assert expired.status_code == 410 and expired.json() == {"error": "link_expired"}
     assert register(make_client(**BYPASS)).status_code == 201
     assert len(users(sql)) == 1
 

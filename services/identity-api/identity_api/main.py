@@ -98,8 +98,8 @@ class SecretBody(Body):
     registration_secret: str | None = None
 
 
-class ConfirmBody(SecretBody):
-    code: str | None = None
+class VerifyBody(Body):
+    token: str | None = None
 
 
 class FlowStartBody(Body):
@@ -239,7 +239,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 "google_available": svc().google.client is not None,
                 # Passwordless "Sign in with Google": this service can sign assertions for Rails.
                 "google_sign_in": svc().google.client is not None and svc().google.signer is not None,
-                "password": {"min": PASSWORD_MIN, "max": PASSWORD_MAX}, "code_length": 8,
+                "password": {"min": PASSWORD_MIN, "max": PASSWORD_MAX},
+                # Email sign-up is verified by a single-use emailed link (no typed codes).
+                "verification": "link", "resend_interval": 60,
                 # Lets a development client say "not emailed, see the outbox" instead of "we emailed".
                 "mail_delivery": settings.mail_delivery if settings.production and settings.mail_delivery == "unavailable" else
                                  "postmark" if settings.production else settings.mail_delivery,
@@ -265,12 +267,25 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             response.status_code = 201
         return result
 
-    @app.post("/v1/registrations/{registration_id}/confirmation", status_code=201)
-    def confirm(registration_id: str, body: ConfirmBody, request: Request):
+    @app.post("/v1/registrations/verify", status_code=201)
+    def verify(body: VerifyBody, request: Request):
+        """The emailed link. POST only (with a JSON body, so cross-site requests need CORS preflight): following
+        the link with GET only loads the website page, so link scanners cannot consume it."""
         require_ready()
         require_email_registration()
-        limit(request, "confirm_ip")
-        return svc().registrations.confirm(registration_id, body.registration_secret, body.code)
+        limit(request, "verify_ip")
+        return svc().registrations.verify(body.token)
+
+    @app.post("/v1/registrations/{registration_id}/status")
+    def status(registration_id: str, body: SecretBody, request: Request):
+        require_ready()
+        limit(request, "status_ip")
+        return svc().registrations.status(registration_id, body.registration_secret)
+
+    @app.post("/v1/registrations/{registration_id}/confirmation")
+    def confirm_retired(registration_id: str):
+        # Typed sign-up codes were replaced by the emailed link; older clients get a clear answer.
+        raise ApiError(410, "verification_method_changed")
 
     @app.post("/v1/registrations/{registration_id}/resend", status_code=202)
     def resend(registration_id: str, body: SecretBody, request: Request):
@@ -278,6 +293,13 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         require_email_registration()
         limit(request, "resend_ip")
         return svc().registrations.resend(registration_id, body.registration_secret)
+
+    @app.post("/v1/registrations/{registration_id}/cancel", status_code=204)
+    def cancel(registration_id: str, body: SecretBody, request: Request):
+        require_ready()
+        limit(request, "resend_ip")
+        svc().registrations.cancel(registration_id, body.registration_secret)
+        return Response(status_code=204)
 
     @app.post("/v1/google/flows", status_code=201)
     def google_start(body: FlowStartBody, request: Request):

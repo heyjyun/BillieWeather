@@ -111,3 +111,22 @@ def validate_profile(nickname: object, usage_region: object) -> tuple[str | None
     if problems := region_errors(region):
         errors["usage_region"] = problems
     return nick, region or "", errors
+
+
+def validate_signup_profile(nickname: object, usage_region: object) -> tuple[str | None, str, dict[str, list[str]]]:
+    """Email sign-up asks only for an email and a password. A nickname or region the client still sends is
+    validated like Rails; when absent, the nickname stays empty (the email is shown instead) and the region
+    is chosen after the first sign-in ('' = pending)."""
+    errors: dict[str, list[str]] = {}
+    nick = None
+    if nickname is not None:
+        if not isinstance(nickname, str):
+            errors["nickname"] = ["invalid"]
+        else:
+            nick = normalize_nickname(nickname)
+            if nick is not None and (problems := nickname_errors(nick)):
+                errors["nickname"] = problems
+    region = normalize_region(usage_region) if isinstance(usage_region, str) or usage_region is None else "?"
+    if region is not None and (problems := region_errors(region)):
+        errors["usage_region"] = problems
+    return nick, region or "", errors

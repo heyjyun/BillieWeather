@@ -5,6 +5,9 @@ devise_for :users, controllers: {
   omniauth_callbacks: "account/oauth/omniauth_callbacks"
 }
 
+# One-click email verification (the link in the sign-up email; the token stays in the URL fragment).
+get "users/verify-email", to: "email_verifications#show", as: :user_email_verification
+
 devise_scope :user do
   scope :users, as: :users do
     get "session_status", to: "sessions#status"
