@@ -136,7 +136,8 @@ describe("data isolation", () => {
     expect(source.match(/^import .*$/gm)).toEqual(['import { API_ORIGIN } from "./account";']);
     expect(source.match(/fetch\(.*$/gm)).toEqual(['fetch(`${API_ORIGIN}/api/client/v1/ai/ask`, {']);
     expect(source).toContain('method: "POST", credentials: "omit", redirect: "error"');
-    expect(source).toContain("consent: true, route_key: routeKey, messages: messages.slice(-12).map(({role, content}) => ({role, content}))");
+    // Only role and text, plus the server's own signature on a general-mode answer (turn_token), are sent.
+    expect(source).toContain("consent: true, route_key: routeKey, messages: messages.slice(-12).map(({role, content, turnToken}) => (turnToken ? {role, content, turn_token: turnToken} : {role, content}))");
     expect(source).not.toMatch(/FinanceStore|localStorage|sessionStorage|useFinance|statement_id|account_id/);
     const callers = all.filter(file => file !== AI_CONVERSATION && /\baskWebsiteLedger\b/.test(readFileSync(file, "utf8")));
     expect(callers).toEqual([join(ROOT, "src/components/AskBilliePanel.tsx")]);

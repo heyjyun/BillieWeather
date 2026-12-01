@@ -21,6 +21,7 @@
       <ul><% @unpriced.each do |row| %><li><%= t("billie.ai.admin.unpriced_row", provider: row[:provider], model: row[:model], count: row[:requests]) %></li><% end %></ul>
     </section>
   <% end %>
+  <%= render "admin/ai_catalog/usage", report: @usage %>
   <% @plans.each do |plan| %>
     <section class="bw-panel" id="ai-plan-<%= plan.key %>" aria-labelledby="ai-plan-<%= plan.key %>-heading">
       <h2 id="ai-plan-<%= plan.key %>-heading"><%= plan.name %> <small class="bw-muted"><%= plan.key %></small></h2>

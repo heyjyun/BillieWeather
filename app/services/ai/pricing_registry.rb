@@ -108,6 +108,7 @@ module Ai
 
     # Spending control for models with no known price. Off by default: an unpriced model still runs, its usage is
     # tracked (tokens and requests), and administrators see a warning. BILLIE_AI_BLOCK_UNPRICED=1 refuses instead.
-    def block_unpriced? = ENV["BILLIE_AI_BLOCK_UNPRICED"] == "1"
+    # Never during the owner's open-access window (Ai::AccessPolicy).
+    def block_unpriced? = ENV["BILLIE_AI_BLOCK_UNPRICED"] == "1" && !AccessPolicy.open?
   end
 end

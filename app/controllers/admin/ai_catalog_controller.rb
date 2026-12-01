@@ -11,6 +11,7 @@ module Admin
       @prices = Ai::ModelPrice.order(:provider, :model).to_a
       @billing = Ai::Billing.provider
       @managed_configured = Ai::Managed.configured?
+      @usage = Ai::UsageReport.new(environment: Ai::LayerConfig.environment)
     end
 
     def update_plan

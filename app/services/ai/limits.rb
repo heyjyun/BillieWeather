@@ -10,6 +10,8 @@ module Ai
     end
 
     def check!(user, preference, proposed: nil, now: Time.current)
+      # The owner's temporary open-access window sets aside personal limits (Ai::AccessPolicy).
+      return if AccessPolicy.open?(now)
       return if preference.monthly_token_limit.nil? && preference.monthly_spend_limit_micros.nil?
       usage = UsageEvent.allowance_usage(user.ai_usage_events.since(now.beginning_of_month).chargeable)
       check_limit!(preference.monthly_token_limit, usage[:tokens], proposed&.fetch(:tokens))

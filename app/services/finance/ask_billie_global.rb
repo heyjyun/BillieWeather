@@ -101,17 +101,35 @@ module Finance
 
     # General answer for the apps' conversation (ClientApi::V1::AiController#ask) when financial access is off.
     # The apps keep their own short history; only its text is used, and no financial tool or record is.
+    #
+    # The app's history is client data, so the server does not take its word that an earlier answer was general:
+    # an assistant turn is kept only with the turn_token this server signed for that exact answer in general mode
+    # (#general_turn_token). Answers produced with financial data never get one, so after the permission is denied
+    # or revoked they are dropped even if an app sends them back. The person's own questions are kept.
     def answer_general(messages)
       conversation = Array(messages).filter_map do |message|
         next unless message.respond_to?(:[])
         role, content = message["role"], message["content"]
-        {role: role, content: content.strip} if %w[user assistant].include?(role) && content.is_a?(String) && content.strip.present?
+        next unless %w[user assistant].include?(role) && content.is_a?(String) && content.strip.present?
+        next if role == "assistant" && !general_turn?(content, message["turn_token"])
+        {role: role, content: content.strip}
       end.last(InsightChat::MAX_TURNS).drop_while { |message| message[:role] != "user" }
       raise InvalidQuestion, I18n.t("billie.insight_chat.errors.invalid_question") unless conversation.last&.fetch(:role) == "user"
       validate!(conversation.last[:content])
       result = self.class.scope { general(conversation, AskBilliePageContext.new(user: @user, page: "other")) }
-      result.merge(sources: [], proposals: [], notices: [])
+      result.merge(sources: [], proposals: [], notices: [], turn_token: general_turn_token(result[:answer]))
     end
+
+    # Signs one general-mode answer for this person, so the app may send it back as context.
+    def general_turn_token(answer)
+      OpenSSL::HMAC.hexdigest("SHA256", self.class.turn_key, [@user.id, "general", answer.to_s.strip].to_json)
+    end
+
+    def general_turn?(content, token)
+      token.is_a?(String) && token.length == 64 && ActiveSupport::SecurityUtils.secure_compare(general_turn_token(content), token)
+    end
+
+    def self.turn_key = Rails.application.key_generator.generate_key("ask-billie/general-turn/v1", 32)
 
     private def ask_scoped(question:, page:, record_id:, &on_delta)
       financial_context = financial_access?

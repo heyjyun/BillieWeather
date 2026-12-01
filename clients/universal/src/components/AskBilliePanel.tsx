@@ -132,7 +132,7 @@ function Conversation({ token, active, t, openSettings }: { token: string; activ
     try {
       // Earlier answers that used financial data are never sent again once access is off.
       const history = turns.filter(({ result }) => ask?.financialAccess || !result.financial).slice(-5);
-      const messages: ChatMessage[] = history.flatMap(({ question, result }) => [{ role: "user", content: question }, { role: "assistant", content: result.answer }]);
+      const messages: ChatMessage[] = history.flatMap(({ question, result }) => [{ role: "user", content: question }, { role: "assistant", content: result.answer, turnToken: result.turnToken }]);
       messages.push({ role: "user", content: question });
       const result = await askWebsiteLedger(token, status.conversation.route_key, messages, request.signal);
       if (!request.signal.aborted) { setTurns((previous) => [...previous.slice(-11), { question, result }]); setDraft(""); }

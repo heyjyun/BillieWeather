@@ -13,6 +13,8 @@ module Ai
     end
 
     def check!(user, target, now: Time.current, proposed: nil)
+      # The owner's temporary open-access window: every registered person, no plan requirement (Ai::AccessPolicy).
+      return if AccessPolicy.open?(now)
       subscription = Subscription.for(user)
       plan = subscription.effective_plan(now: now)
       raise Error, :blocked_by_policy unless plan.active && plan.allows_model?(target.model, provider: target.processor)
