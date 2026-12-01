@@ -5,14 +5,14 @@ module BillieCommand
       def prepare(step, lock: false)
         params = step.params
         clarifications = []
-        from = resolve(params["from_account"], params["currency"], "from_account", clarifications)
-        to = resolve(params["to_account"], params["currency"], "to_account", clarifications)
-        clarifications << clarification("to_account", "same_account", options: account_options) if from && to && from.id == to.id
+        from = resolve(params["from_account"], params["currency"], "from_account", clarifications, :transfer_from)
+        to = resolve(params["to_account"], params["currency"], "to_account", clarifications, :transfer_to)
+        clarifications << clarification("to_account", "same_account", options: account_options(nil, :transfer_to)) if from && to && from.id == to.id
         if from && to && from.currency != to.currency
           raise Refused, "transfer_cross_currency"
         end
         if from && params["currency"] && from.currency && from.currency != params["currency"]
-          clarifications << clarification("from_account", "currency_mismatch", options: account_options(params["currency"]), value: params["currency"])
+          clarifications << clarification("from_account", "currency_mismatch", options: account_options(params["currency"], :transfer_from), value: params["currency"])
         end
         return Outcome.new(clarifications: clarifications) if clarifications.any?
         date = params["date"] || today
@@ -40,16 +40,13 @@ module BillieCommand
 
       private
 
-      def account_options(currency = nil)
-        list = resolver.accounts
-        list = list.select { |a| a.currency == currency } if currency
-        list.map { |a| resolver.account_option(a) }
-      end
+      def account_options(currency = nil, purpose = :any) = resolver.account_options(purpose, currency: currency)
 
-      def resolve(reference, currency, field, clarifications)
-        resolution = resolver.account(reference, currency: currency)
+      def resolve(reference, currency, field, clarifications, purpose)
+        resolution = resolver.account(reference, currency: currency, purpose: purpose)
         return resolution.value if resolution.found?
-        clarifications << clarification(field, (resolution.status == :ambiguous) ? "account_ambiguous" : "account_missing", options: resolution.options.presence || account_options)
+        code = {ambiguous: "account_ambiguous", incompatible: "account_incompatible"}.fetch(resolution.status, "account_missing")
+        clarifications << clarification(field, code, options: resolution.options.presence || account_options(nil, purpose))
         nil
       end
     end

@@ -15,6 +15,7 @@ module BillieCommand
   #   page      a navigation destination (PAGES)
   #   integer   whole number within min..max
   #   items     batch rows: an array of transaction.create parameter objects
+  #   record_id an id chosen by the person in a clarification; handlers look it up within their own records only
   #
   # Risk: read (runs directly), low, medium, high. Confirmation is derived from risk by RiskPolicy and can
   # only be raised by an entry (never lowered).
@@ -88,11 +89,13 @@ module BillieCommand
       Command.new(id: "transaction.update", type: "action", risk: "medium", undo: "reversible", handler: "TransactionUpdate", module_id: "transactions",
         description: "Change the amount, date, category or note of ONE existing transaction identified by merchant/description and date.",
         params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "date", type: "date"), P.new(name: "period", type: "period"),
+          P.new(name: "transaction_id", type: "record_id", description: "only from the person's answer to a question; never guess"),
           P.new(name: "new_amount", type: "decimal"), P.new(name: "new_date", type: "date"), P.new(name: "new_category", type: "category", max: 60), P.new(name: "new_note", type: "text", max: 200)],
         examples: ["把昨天星巴克那笔改成7美元"]),
       Command.new(id: "transaction.delete", type: "action", risk: "high", undo: "reversible", handler: "TransactionDelete", module_id: "transactions",
         description: "Delete ONE existing transaction (moves it to the trash).",
-        params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "date", type: "date"), P.new(name: "period", type: "period"), P.new(name: "amount", type: "decimal")],
+        params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "date", type: "date"), P.new(name: "period", type: "period"), P.new(name: "amount", type: "decimal"),
+          P.new(name: "transaction_id", type: "record_id", description: "only from the person's answer to a question; never guess")],
         examples: ["删除昨天的Uber那笔"]),
       # Transfers (internal records only: no money moves)
       Command.new(id: "transfer.create", type: "action", risk: "medium", undo: "reversible", handler: "TransferCreate", module_id: "transactions",

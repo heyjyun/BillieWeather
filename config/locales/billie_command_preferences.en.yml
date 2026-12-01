@@ -1,0 +1,36 @@
+# Billie Command: the person's command shortcuts page.
+en:
+  billie_command_preferences:
+    title: Command shortcuts
+    intro: Words you use in commands for your accounts and categories. Only you can see or use them.
+    confirmed: Your shortcuts
+    suggested: Suggestions
+    none_confirmed: No shortcuts yet.
+    none_suggested: No suggestions. BillieWeather suggests a shortcut when you answer the same question more than once; it is used only after you confirm it.
+    kind: Type
+    key: Word
+    value: Means
+    uses: Used
+    confirm: Confirm
+    delete: Delete
+    add: Add a shortcut
+    key_hint: e.g. 小蓝卡, lunch
+    accounts: Accounts
+    categories: Categories
+    save: Save
+    privacy: Shortcuts are stored for your account only and are never shared or used for anyone else.
+    reset: Delete all shortcuts
+    reset_confirm: Delete all your command shortcuts and suggestions?
+    saved: Saved.
+    deleted: Deleted.
+    reset_done: All shortcuts deleted.
+    invalid: That shortcut can't be saved. Check the word and what it means.
+    kinds:
+      account_alias: Account word
+      category_alias: Category word
+      merchant_category: Merchant category
+      default_account: Default account
+      default_currency: Default currency
+    types:
+      expense: Expenses
+      income: Income

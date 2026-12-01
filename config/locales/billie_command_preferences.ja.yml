@@ -1,0 +1,36 @@
+# Billie Command: the person's command shortcuts page.
+ja:
+  billie_command_preferences:
+    title: コマンドのショートカット
+    intro: コマンドで口座やカテゴリを指すときに使う言葉です。あなただけが表示・使用できます。
+    confirmed: あなたのショートカット
+    suggested: 提案
+    none_confirmed: ショートカットはまだありません。
+    none_suggested: 提案はありません。同じ質問に何度か答えると BillieWeather が提案します。確認するまで使われません。
+    kind: 種類
+    key: 言葉
+    value: 意味
+    uses: 使用回数
+    confirm: 確認
+    delete: 削除
+    add: ショートカットを追加
+    key_hint: 例：小蓝卡、ランチ
+    accounts: 口座
+    categories: カテゴリ
+    save: 保存
+    privacy: ショートカットはあなたのアカウントにのみ保存され、共有されたり他の人に使われたりすることはありません。
+    reset: すべてのショートカットを削除
+    reset_confirm: コマンドのショートカットと提案をすべて削除しますか？
+    saved: 保存しました。
+    deleted: 削除しました。
+    reset_done: すべてのショートカットを削除しました。
+    invalid: このショートカットは保存できません。言葉と意味を確認してください。
+    kinds:
+      account_alias: 口座の呼び名
+      category_alias: カテゴリの言葉
+      merchant_category: 店舗のカテゴリ
+      default_account: 既定の口座
+      default_currency: 既定の通貨
+    types:
+      expense: 支出
+      income: 収入

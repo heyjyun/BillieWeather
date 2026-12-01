@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -225,6 +225,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_200000) do
     t.index ["expires_at"], name: "index_billie_cache_entries_on_expires_at", where: "(expires_at IS NOT NULL)"
   end
 
+  create_table "billie_command_eval_runs", force: :cascade do |t|
+    t.string "corpus_version", limit: 32, null: false
+    t.string "split", limit: 16, null: false
+    t.string "subject", limit: 80, null: false
+    t.string "status", limit: 12, null: false
+    t.integer "cases", default: 0, null: false
+    t.jsonb "metrics", default: {}, null: false
+    t.jsonb "by_family", default: {}, null: false
+    t.jsonb "by_locale", default: {}, null: false
+    t.jsonb "failures", default: [], null: false
+    t.boolean "gate_passed"
+    t.bigint "actor_id"
+    t.datetime "started_at", null: false
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_billie_command_eval_runs_on_created_at"
+  end
+
   create_table "billie_command_executions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "command_request_id", null: false
     t.bigint "user_id", null: false
@@ -249,6 +268,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_200000) do
     t.index ["undo_token_digest"], name: "index_billie_command_executions_on_undo_token_digest", unique: true, where: "(undo_token_digest IS NOT NULL)"
     t.index ["user_id", "created_at"], name: "index_billie_command_executions_on_user_id_and_created_at"
     t.index ["user_id", "idempotency_key"], name: "index_billie_command_executions_on_user_id_and_idempotency_key", unique: true
+  end
+
+  create_table "billie_command_preferences", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "kind", limit: 24, null: false
+    t.string "key", limit: 80, null: false
+    t.string "value", limit: 120, null: false
+    t.string "status", limit: 12, null: false
+    t.string "provenance", limit: 24, null: false
+    t.integer "uses", default: 0, null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "kind", "key"], name: "index_billie_command_preferences_on_user_id_and_kind_and_key", unique: true
   end
 
   create_table "billie_command_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -293,6 +326,86 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_200000) do
     t.index ["raw_expires_at"], name: "index_billie_command_requests_on_raw_expires_at", where: "(raw_expires_at IS NOT NULL)"
     t.index ["user_id", "created_at"], name: "index_billie_command_requests_on_user_id_and_created_at"
     t.index ["user_id", "request_id"], name: "index_billie_command_requests_on_user_id_and_request_id", unique: true
+  end
+
+  create_table "billie_command_retention_runs", force: :cascade do |t|
+    t.string "status", limit: 12, null: false
+    t.jsonb "counts", default: {}, null: false
+    t.integer "failures", default: 0, null: false
+    t.string "error", limit: 300
+    t.datetime "started_at", null: false
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["started_at"], name: "index_billie_command_retention_runs_on_started_at"
+  end
+
+  create_table "billie_command_rule_events", force: :cascade do |t|
+    t.bigint "rule_id", null: false
+    t.string "action", limit: 24, null: false
+    t.string "from_status", limit: 16
+    t.string "to_status", limit: 16
+    t.string "reason", limit: 200
+    t.bigint "actor_id"
+    t.jsonb "data", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["rule_id", "created_at"], name: "index_billie_command_rule_events_on_rule_id_and_created_at"
+    t.index ["rule_id"], name: "index_billie_command_rule_events_on_rule_id"
+  end
+
+  create_table "billie_command_rules", force: :cascade do |t|
+    t.string "rule_key", limit: 80, null: false
+    t.integer "version", null: false
+    t.string "intent", limit: 48, null: false
+    t.string "locales", default: [], null: false, array: true
+    t.string "status", limit: 16, null: false
+    t.string "risk_class", limit: 8, default: "read", null: false
+    t.jsonb "definition", default: {}, null: false
+    t.jsonb "provenance", default: {}, null: false
+    t.jsonb "evaluation", default: {}, null: false
+    t.jsonb "coverage", default: {}, null: false
+    t.jsonb "conflicts", default: [], null: false
+    t.string "definition_digest", limit: 64, null: false
+    t.datetime "promoted_at"
+    t.datetime "disabled_at"
+    t.string "status_reason", limit: 200
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["definition_digest"], name: "index_billie_command_rules_on_definition_digest"
+    t.index ["intent", "status"], name: "index_billie_command_rules_on_intent_and_status"
+    t.index ["rule_key", "version"], name: "index_billie_command_rules_on_rule_key_and_version", unique: true
+    t.index ["status"], name: "index_billie_command_rules_on_status"
+  end
+
+  create_table "billie_command_samples", force: :cascade do |t|
+    t.bigint "user_id"
+    t.string "scope", limit: 12, null: false
+    t.string "source", limit: 24, null: false
+    t.string "locale", limit: 16
+    t.string "intent", limit: 48, null: false
+    t.text "template", null: false
+    t.string "template_digest", limit: 64, null: false
+    t.jsonb "slots", default: [], null: false
+    t.jsonb "label", default: {}, null: false
+    t.boolean "negative", default: false, null: false
+    t.datetime "expires_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_billie_command_samples_on_expires_at", where: "(expires_at IS NOT NULL)"
+    t.index ["scope", "intent", "locale"], name: "index_billie_command_samples_on_scope_and_intent_and_locale"
+    t.index ["template_digest"], name: "index_billie_command_samples_on_template_digest"
+    t.index ["user_id"], name: "index_billie_command_samples_on_user_id"
+  end
+
+  create_table "billie_command_shadow_results", force: :cascade do |t|
+    t.bigint "rule_id", null: false
+    t.uuid "command_request_id"
+    t.string "authoritative_route", limit: 24, null: false
+    t.string "outcome", limit: 16, null: false
+    t.jsonb "differences", default: [], null: false
+    t.datetime "created_at", null: false
+    t.index ["rule_id", "created_at"], name: "index_billie_command_shadow_results_on_rule_id_and_created_at"
+    t.index ["rule_id"], name: "index_billie_command_shadow_results_on_rule_id"
   end
 
   create_table "community_honors", force: :cascade do |t|
@@ -1670,7 +1783,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_200000) do
   add_foreign_key "ai_usage_events", "users"
   add_foreign_key "billie_command_executions", "billie_command_requests", column: "command_request_id", on_delete: :cascade
   add_foreign_key "billie_command_executions", "users", on_delete: :cascade
+  add_foreign_key "billie_command_preferences", "users", on_delete: :cascade
   add_foreign_key "billie_command_requests", "users", on_delete: :cascade
+  add_foreign_key "billie_command_rule_events", "billie_command_rules", column: "rule_id", on_delete: :cascade
+  add_foreign_key "billie_command_samples", "users", on_delete: :cascade
+  add_foreign_key "billie_command_shadow_results", "billie_command_requests", column: "command_request_id", on_delete: :nullify
+  add_foreign_key "billie_command_shadow_results", "billie_command_rules", column: "rule_id", on_delete: :cascade
   add_foreign_key "community_honors", "users", column: "granted_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", column: "revoked_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", on_delete: :cascade

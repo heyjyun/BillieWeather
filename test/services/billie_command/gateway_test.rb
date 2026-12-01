@@ -28,7 +28,8 @@ class BillieCommandGatewayTest < ActiveSupport::TestCase
 
   def gateway(plans, user: @user)
     @mock = MockInterpreter.new(plans, 0)
-    BillieCommand::Gateway.new(user: user, urls: URLS, interpreter: ->(_u, _c) { @mock })
+    # System 2 pipeline tests: the MOCKED interpreter is the only route (System 1 has its own tests).
+    BillieCommand::Gateway.new(user: user, urls: URLS, interpreter: ->(_u, _c) { @mock }, system_one: nil)
   end
 
   def body(input, client_plan: nil, request_id: SecureRandom.uuid)
@@ -268,6 +269,35 @@ class BillieCommandGatewayTest < ActiveSupport::TestCase
     assert_equal 0, BillieCommand::CommandExecution.count
   end
 
+  test "an ambiguous transaction is chosen by the person; another person's id never resolves" do
+    ledger = Finance::Ledger.new(@user)
+    first = ledger.create(kind: "expense", amount: "20", account_id: @chase.id, booked_on: "2026-11-30", description: "Uber trip")
+    ledger.create(kind: "expense", amount: "31", account_id: @chase.id, booked_on: "2026-11-30", description: "Uber eats")
+    theirs = Finance::Ledger.new(@other).create(kind: "expense", amount: "9", account_id: @foreign.id, booked_on: "2026-11-30", description: "Uber other")
+    g = gateway(plan("transaction.delete", {"query" => "Uber", "date" => "yesterday"}))
+    g.interpret(body("删除昨天的Uber"))
+    ask = last(g)
+    field = ask[:payload][:fields].first
+    assert_equal ["transaction_id", "transaction_ambiguous", 2], [field["field"], field["code"], field["options"].size]
+    other = BillieCommand::Gateway.new(user: @user, urls: URLS, system_one: nil)
+    other.clarify(ask[:execution_id], {"transaction_id" => theirs.id.to_s})
+    assert_equal "command.clarification_required", last(other)[:event]
+    assert_nil theirs.reload.deleted_at
+    pick = BillieCommand::Gateway.new(user: @user, urls: URLS, system_one: nil)
+    pick.clarify(last(other)[:execution_id], {"transaction_id" => first.id.to_s})
+    confirm = last(pick)
+    assert_equal "command.confirmation_required", confirm[:event]
+    BillieCommand::Gateway.new(user: @user, urls: URLS).confirm(confirm[:execution_id], confirm[:payload]["token"], acknowledged: true)
+    refute_nil first.reload.deleted_at
+  end
+
+  test "command text, answers and previews are filtered from logs" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    filtered = filter.filter("input" => "午饭25刀", "answers" => {"account" => "1"}, "token" => "t", "client_plan" => {"x" => 1}, "entities" => {"accounts" => []}, "request_id" => "keep")
+    assert_equal "keep", filtered["request_id"]
+    %w[input answers token client_plan entities].each { |key| assert_equal "[FILTERED]", filtered[key], key }
+  end
+
   test "a delete needs an explicit acknowledgement and is undone by restoring" do
     entry = Finance::Ledger.new(@user).create(kind: "expense", amount: "20", account_id: @chase.id, booked_on: "2026-11-30", description: "Uber trip")
     g = gateway(plan("transaction.delete", {"query" => "Uber", "date" => "yesterday"}))
@@ -330,7 +360,7 @@ class BillieCommandGatewayTest < ActiveSupport::TestCase
   end
 
   test "a provider failure is reported plainly and nothing is executed" do
-    g = BillieCommand::Gateway.new(user: @user, urls: URLS, interpreter: ->(_u, _c) { Object.new.tap { |o| o.define_singleton_method(:interpret) { |*_a, **_k| raise Ai::Error, :unavailable } } })
+    g = BillieCommand::Gateway.new(user: @user, urls: URLS, system_one: nil, interpreter: ->(_u, _c) { Object.new.tap { |o| o.define_singleton_method(:interpret) { |*_a, **_k| raise Ai::Error, :unavailable } } })
     g.interpret(body("午饭25刀"))
     assert_equal ["command.failed", "ai_failed", false], [last(g)[:event], last(g)[:params][:code], last(g)[:payload][:committed]]
     assert_equal 0, Finance::Transaction.count

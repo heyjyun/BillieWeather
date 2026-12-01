@@ -19,36 +19,66 @@ module BillieCommand
         @context = context
       end
 
-      def accounts
-        @accounts ||= @user.finance_bank_accounts.ordered.reject(&:archived?)
+      # Which accounts may take part in a command, by purpose, in the order they are offered.
+      # Loans (mortgage, auto, personal), investment and receivable accounts never pay for a purchase or
+      # receive income; credit cards never receive income. Transfers may pay a card or a loan.
+      PURPOSES = {
+        any: nil,
+        spending: %w[credit_card checking cash payment_app savings other],
+        income: %w[checking savings cash payment_app investment other],
+        transfer_from: %w[checking savings cash payment_app investment credit_card other],
+        transfer_to: %w[checking savings cash payment_app investment credit_card loan other]
+      }.freeze
+
+      def all_accounts
+        @all_accounts ||= @user.finance_bank_accounts.ordered.reject(&:archived?)
       end
+
+      # Eligible accounts for a purpose, most suitable first (then the person's own sort order).
+      def accounts(purpose = :any)
+        types = PURPOSES.fetch(purpose)
+        return all_accounts unless types
+        all_accounts.select { |a| types.include?(a.account_type) }.sort_by.with_index { |a, i| [types.index(a.account_type), i] }
+      end
+
+      def eligible?(account, purpose) = accounts(purpose).include?(account)
 
       def account_option(account)
         {value: account.id.to_s, label: account.display_name.to_s, currency: account.currency, type: account.account_type}
       end
 
-      # reference: opaque ref ("acct_2"), an own account id (clarification answers), or a name/alias.
-      def account(reference, currency: nil)
-        eligible = accounts
-        return Resolution.missing(eligible.map { |a| account_option(a) }) if reference.blank?
-        text = reference.to_s.strip
-        if (by_ref = @context.account_for_ref(text))
-          return Resolution.found(by_ref)
-        end
-        if text.match?(/\A\d{1,18}\z/)
-          by_id = eligible.find { |a| a.id.to_s == text }
-          return by_id ? Resolution.found(by_id) : Resolution.missing(eligible.map { |a| account_option(a) })
-        end
-        matches = match_accounts(text, eligible)
-        matches = matches.select { |a| a.currency == currency } if currency && matches.many? && matches.any? { |a| a.currency == currency }
-        return Resolution.found(matches.first) if matches.one?
-        return Resolution.ambiguous(matches.map { |a| account_option(a) }) if matches.many?
-        Resolution.missing(eligible.map { |a| account_option(a) })
+      def account_options(purpose = :any, currency: nil)
+        list = accounts(purpose)
+        list = list.select { |a| a.currency == currency } if currency
+        list.map { |a| account_option(a) }
       end
 
-      # The single eligible account, used only when the person has exactly one (shown in the preview).
-      def only_account
-        accounts.one? ? accounts.first : nil
+      # reference: opaque ref ("acct_2"), an own account id (clarification answers), or a name/alias.
+      # An account that exists but does not fit the purpose resolves to :incompatible (never used silently).
+      def account(reference, currency: nil, purpose: :any)
+        eligible = accounts(purpose)
+        options = -> { eligible.map { |a| account_option(a) } }
+        return Resolution.missing(options.call) if reference.blank?
+        text = reference.to_s.strip
+        found = if (by_ref = @context.account_for_ref(text))
+          [by_ref]
+        elsif text.match?(/\A\d{1,18}\z/)
+          all_accounts.select { |a| a.id.to_s == text }
+        else
+          match_accounts(text, all_accounts)
+        end
+        fitting = found.select { |a| eligible.include?(a) }
+        return Resolution.new(status: :incompatible, value: nil, options: options.call, note: nil) if found.any? && fitting.empty?
+        fitting = fitting.select { |a| a.currency == currency } if currency && fitting.many? && fitting.any? { |a| a.currency == currency }
+        return Resolution.found(fitting.first) if fitting.one?
+        return Resolution.ambiguous(fitting.map { |a| account_option(a) }) if fitting.many?
+        Resolution.missing(options.call)
+      end
+
+      # The single eligible account for a purpose, used only when there is exactly one (shown in the preview).
+      def only_account(purpose = :any)
+        list = accounts(purpose)
+        list.one? ? list.first : nil
       end
 
       # Exact (case-insensitive) name, localized label of a default category, or a category the

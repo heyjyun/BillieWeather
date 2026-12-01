@@ -1,0 +1,41 @@
+<%# Command shortcuts (Finance::BillieCommandPreferencesController). Only this person's own entries. %>
+<% k = "billie_command_preferences" %>
+<% content_for :title, t("#{k}.title") %>
+<div class="bw-page-heading"><div><h1><%= t("#{k}.title") %></h1><p><%= t("#{k}.intro") %></p></div></div>
+<% shown = ->(p) { %w[account_alias default_account].include?(p.kind) ? (@labels[p.value] || "—") : (%w[category_alias merchant_category].include?(p.kind) ? Finance::DefaultCategories.label(p.value) : p.value) } %>
+<% [["confirmed", "confirmed"], ["suggested", "suggested"]].each do |status, label| %>
+  <% rows = @preferences.select { |p| p.status == status } %>
+  <section class="bw-panel bw-section-gap" data-command-preferences="<%= status %>">
+    <h2><%= t("#{k}.#{label}") %></h2>
+    <% if rows.empty? %>
+      <p class="bw-caption"><%= t("#{k}.none_#{label}") %></p>
+    <% else %>
+      <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("#{k}.kind") %></th><th><%= t("#{k}.key") %></th><th><%= t("#{k}.value") %></th><th><%= t("#{k}.uses") %></th><th></th></tr></thead><tbody>
+        <% rows.each do |p| %>
+          <tr data-preference="<%= p.id %>">
+            <td><%= t("#{k}.kinds.#{p.kind}") %></td><td><%= (p.kind == "default_account") ? t("#{k}.types.#{p.key}") : p.key %></td><td><%= shown.(p) %></td><td><%= p.uses %></td>
+            <td class="bw-table-actions">
+              <% if status == "suggested" %><%= button_to t("#{k}.confirm"), finance_billie_command_preferences_confirm_path(p), method: :patch, class: "bw-button bw-button-small", form: {data: {turbo: false}} %><% end %>
+              <%= button_to t("#{k}.delete"), finance_billie_command_preferences_destroy_path(p), method: :delete, class: "bw-text-link", form: {data: {turbo: false}} %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody></table></div>
+    <% end %>
+  </section>
+<% end %>
+<section class="bw-panel bw-section-gap" data-command-preferences="add">
+  <h2><%= t("#{k}.add") %></h2>
+  <%= form_with url: finance_billie_command_preferences_path, scope: :preference, method: :post, data: {turbo: false}, class: "bw-form-grid" do |f| %>
+    <label><%= t("#{k}.kind") %> <%= f.select :kind, %w[account_alias category_alias merchant_category default_account].map { |kind| [t("#{k}.kinds.#{kind}"), kind] } %></label>
+    <label><%= t("#{k}.key") %> <%= f.text_field :key, maxlength: 80, required: true, placeholder: t("#{k}.key_hint") %></label>
+    <label><%= t("#{k}.value") %>
+      <%= f.select :value, grouped_options_for_select([[t("#{k}.accounts"), @accounts.map { |a| [a.display_name, a.id] }], [t("#{k}.categories"), @categories.map { |c| [Finance::DefaultCategories.label(c), c] }]]) %>
+    </label>
+    <%= f.submit t("#{k}.save"), class: "bw-button" %>
+  <% end %>
+  <p class="bw-caption"><%= t("#{k}.privacy") %></p>
+</section>
+<% if @preferences.any? %>
+  <%= button_to t("#{k}.reset"), finance_billie_command_preferences_reset_path, method: :delete, class: "bw-button bw-button-danger", form: {data: {turbo: false, turbo_confirm: t("#{k}.reset_confirm")}} %>
+<% end %>

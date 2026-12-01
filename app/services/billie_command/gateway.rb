@@ -26,12 +26,14 @@ module BillieCommand
 
     attr_reader :events
 
-    def initialize(user:, urls:, emit: nil, interpreter: nil, now: Time.current)
+    # system_one: a SystemOne::Parser factory (->(user, context) { parser }), :default, or nil to skip System 1.
+    def initialize(user:, urls:, emit: nil, interpreter: nil, system_one: :default, now: Time.current)
       @user = user
       @urls = urls
       @now = now
       @events = Observability::EventStream.new(&emit)
       @interpreter_factory = interpreter
+      @system_one_factory = system_one
     end
 
     # ---------------------------------------------------------------- interpret
@@ -45,6 +47,7 @@ module BillieCommand
       @record = record
       @events.emit("command.received", status: "received")
       @context = ContextBuilder.new(@user).build(locale: request.locale, current_page: request.current_page, now: @now)
+      @shadow_text = request.normalized
       plan = route(request, cancel)
       return finish_request(started) unless plan
       intents = plan["steps"].map { |step| step["intent"] }
@@ -77,6 +80,7 @@ module BillieCommand
       fail!("clarification_invalid", execution: execution) and return if answers.empty?
       steps = execution.plan["steps"].deep_dup
       answers.each { |field, value| apply_answer(steps, execution.plan["focus"].to_i, field.to_s, value) }
+      learn_from_answers(steps[execution.plan["focus"].to_i], answers)
       @record.update!(corrected: true)
       process(steps, execution: execution)
       finish_request(started)
@@ -206,12 +210,22 @@ module BillieCommand
 
     # ---------------------------------------------------------------- routing
 
+    # The Intelligent Router (Phase 6.7): the browser's own plan, then System 1 on the server, then System 2 only
+    # when the local layers cannot understand the command. A negated or hypothetical action is answered locally.
     def route(request, cancel)
       if request.client_plan && (mapped = ClientPlan.map(request.client_plan, today: @context.today))
         plan, rule = mapped
         @record.update!(route: "system1_client", rule_id: rule.first(80), rule_version: ClientPlan::RULE_VERSION)
         @events.emit("intent.resolving", status: "interpreting", params: {route: "system1_client"})
+        shadow(plan, "system1_client")
         return plan
+      end
+      local = system_one&.parse(request.normalized)
+      if local && (local.plan? || local.no_action?)
+        @record.update!(route: "system1_server", rule_id: (local.rule_key || "guard:#{local.reason}").first(80), rule_version: local.rule_version.to_s.first(16).presence)
+        @events.emit("intent.resolving", status: "interpreting", params: {route: "system1_server"})
+        shadow(local.plan, "system1_server")
+        return local.plan
       end
       @record.update!(route: "system2")
       @events.emit("intent.resolving", status: "interpreting", params: {route: "system2"})
@@ -219,7 +233,9 @@ module BillieCommand
       @record.update!(provider: result.provider, model: result.model.to_s.first(120), prompt_version: result.prompt_version, input_tokens: result.input_tokens,
         output_tokens: result.output_tokens, cost_micros: result.cost_micros, cost_kind: result.cost_kind, usage_event_ids: result.usage_event_ids, repair_attempted: result.repaired)
       # Defense in depth: whatever the interpreter returns is sanitized again here.
-      Protocol.sanitize_plan(result.plan)
+      plan = Protocol.sanitize_plan(result.plan)
+      shadow(plan, "system2")
+      plan
     rescue Protocol::Invalid
       fail!("ai_invalid_result", status: "failed", committed: false)
       nil
@@ -233,6 +249,20 @@ module BillieCommand
       end
       fail!(code, status: "failed", committed: false)
       nil
+    end
+
+    def system_one
+      return nil if @system_one_factory.nil?
+      @system_one ||= (@system_one_factory == :default) ? SystemOne::Parser.new(user: @user, context: @context) : @system_one_factory.call(@user, @context)
+    end
+
+    # Side-effect-free comparison of shadow rules with the authoritative plan (Phase 8.4). Never executes,
+    # never calls a provider, stores no text; a failure here never affects the command.
+    def shadow(plan, route)
+      return unless plan && plan["kind"] == "plan"
+      Learning::ShadowRunner.new(context: @context, user: @user).compare(@shadow_text, plan, route: route, request: @record)
+    rescue => error
+      Rails.logger.warn("[billie_command] shadow comparison failed: #{error.class}")
     end
 
     def interpreter
@@ -346,12 +376,31 @@ module BillieCommand
       field = issue[:field]
       spec = step.command.param(field)
       options = case spec&.type
-      when "account" then resolver.accounts.map { |a| resolver.account_option(a) }
+      when "account" then resolver.account_options(account_purpose(step, field))
       when "category" then resolver.category_options
       when "enum", "page" then spec.values.map { |value| {value: value, label: value} }
       else []
       end
       {field: field, code: issue[:code], type: spec&.type, options: options.first(50)}
+    end
+
+    def account_purpose(step, field)
+      case step.command.id
+      when "transaction.create", "transaction.batch_create" then (step.params["transaction_type"] == "income") ? :income : :spending
+      when "transfer.create" then (field == "to_account") ? :transfer_to : :transfer_from
+      else :any
+      end
+    end
+
+    # An answered account question for an entry is a hint, recorded as a SUGGESTION only (Phase 7.7): it is
+    # offered first next time, and becomes a trusted default only when the person confirms it explicitly.
+    def learn_from_answers(step, answers)
+      return unless step && %w[transaction.create transaction.batch_create].include?(step["intent"]) && answers["account"].to_s.match?(/\A\d+\z/)
+      return unless @user.finance_bank_accounts.exists?(id: answers["account"])
+      kind = (step.dig("parameters", "transaction_type") == "income") ? "income" : "expense"
+      SystemOne::Personalization.new(@user).suggest!("default_account", kind, answers["account"])
+    rescue ActiveRecord::ActiveRecordError => error
+      Rails.logger.warn("[billie_command] suggestion not recorded: #{error.class}")
     end
 
     # Only asked fields are written; values are strings (ids for entities) and are validated again.

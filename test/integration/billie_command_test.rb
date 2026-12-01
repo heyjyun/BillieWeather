@@ -66,7 +66,7 @@ class BillieCommandTest < ActionDispatch::IntegrationTest
       Ai::Gateway::Result.new(response: Ai::Response.new(text: plan, model: "mock"), target: target, usage_event_ids: [])
     }
     stub_method(Ai::Gateway, :complete, fake) do
-      post finance_billie_command_interpret_path, params: {request_id: SecureRandom.uuid, schema_version: "1.0", input: "what is my net worth", locale: "en"}.to_json,
+      post finance_billie_command_interpret_path, params: {request_id: SecureRandom.uuid, schema_version: "1.0", input: "tell me something about my money situation", locale: "en"}.to_json,
         headers: {"Content-Type" => "application/json", "Accept" => "text/event-stream"}
     end
     assert_response :success
@@ -119,6 +119,32 @@ class BillieCommandTest < ActionDispatch::IntegrationTest
     sign_out @user
     get root_path
     assert_select "[data-smart-command]", 0
+  end
+
+  test "command shortcuts: only my own, validated against my records, confirm/delete/reset" do
+    mine = @user.finance_bank_accounts.create!(manual: true, name: "Blue card", account_type: "credit_card", currency: "USD")
+    theirs = @other.finance_bank_accounts.create!(manual: true, name: "Their card", account_type: "credit_card", currency: "USD")
+    other_pref = BillieCommand::Preference.create!(user: @other, kind: "account_alias", key: "secret", value: theirs.id.to_s, status: "confirmed", provenance: "explicit")
+    suggestion = BillieCommand::Preference.create!(user: @user, kind: "default_account", key: "expense", value: mine.id.to_s, status: "suggested", provenance: "inferred")
+    get finance_billie_command_preferences_path
+    assert_response :redirect
+    sign_in @user
+    get finance_billie_command_preferences_path
+    assert_response :success
+    assert_select "[data-command-preferences='suggested'] [data-preference='#{suggestion.id}']"
+    refute_includes response.body, "secret"
+    post finance_billie_command_preferences_path, params: {preference: {kind: "account_alias", key: "小蓝卡", value: theirs.id}}
+    refute BillieCommand::Preference.exists?(user: @user, key: "小蓝卡"), "another person's account can't be a target"
+    post finance_billie_command_preferences_path, params: {preference: {kind: "account_alias", key: " 小蓝卡 ", value: mine.id}}
+    assert_equal ["confirmed", mine.id.to_s], BillieCommand::Preference.find_by!(user: @user, key: "小蓝卡").values_at(:status, :value)
+    patch finance_billie_command_preferences_confirm_path(suggestion)
+    assert_equal "confirmed", suggestion.reload.status
+    delete finance_billie_command_preferences_destroy_path(other_pref)
+    assert_response :not_found
+    assert BillieCommand::Preference.exists?(other_pref.id)
+    delete finance_billie_command_preferences_reset_path
+    assert_equal 0, BillieCommand::Preference.where(user: @user).count
+    assert BillieCommand::Preference.exists?(other_pref.id)
   end
 
   test "the registry lists commands, without any data" do

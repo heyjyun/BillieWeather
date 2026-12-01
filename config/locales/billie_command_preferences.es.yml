@@ -1,0 +1,36 @@
+# Billie Command: the person's command shortcuts page.
+es:
+  billie_command_preferences:
+    title: Atajos de comandos
+    intro: Palabras que usas en los comandos para tus cuentas y categorías. Solo tú puedes verlas y usarlas.
+    confirmed: Tus atajos
+    suggested: Sugerencias
+    none_confirmed: Todavía no hay atajos.
+    none_suggested: No hay sugerencias. BillieWeather sugiere un atajo cuando respondes la misma pregunta varias veces; solo se usa después de que lo confirmes.
+    kind: Tipo
+    key: Palabra
+    value: Significa
+    uses: Usos
+    confirm: Confirmar
+    delete: Eliminar
+    add: Añadir un atajo
+    key_hint: p. ej. 小蓝卡, almuerzo
+    accounts: Cuentas
+    categories: Categorías
+    save: Guardar
+    privacy: Los atajos se guardan solo para tu cuenta y nunca se comparten ni se usan para nadie más.
+    reset: Eliminar todos los atajos
+    reset_confirm: ¿Eliminar todos tus atajos y sugerencias de comandos?
+    saved: Guardado.
+    deleted: Eliminado.
+    reset_done: Se eliminaron todos los atajos.
+    invalid: No se puede guardar ese atajo. Revisa la palabra y su significado.
+    kinds:
+      account_alias: Palabra de cuenta
+      category_alias: Palabra de categoría
+      merchant_category: Categoría del comercio
+      default_account: Cuenta predeterminada
+      default_currency: Moneda predeterminada
+    types:
+      expense: Gastos
+      income: Ingresos

@@ -1,0 +1,36 @@
+# Billie Command: the person's command shortcuts page.
+zh-TW:
+  billie_command_preferences:
+    title: 指令快捷詞
+    intro: 你在指令中用來指稱帳戶和類別的詞。只有你能看到和使用。
+    confirmed: 你的快捷詞
+    suggested: 建議
+    none_confirmed: 還沒有快捷詞。
+    none_suggested: 暫無建議。當你多次回答同一個問題時，BillieWeather 會提出建議；只有你確認後才會使用。
+    kind: 類型
+    key: 詞語
+    value: 代表
+    uses: 使用次數
+    confirm: 確認
+    delete: 刪除
+    add: 新增快捷詞
+    key_hint: 例如：小藍卡、午餐
+    accounts: 帳戶
+    categories: 類別
+    save: 儲存
+    privacy: 快捷詞只為你的帳戶儲存，不會被分享，也不會用於其他任何人。
+    reset: 刪除所有快捷詞
+    reset_confirm: 要刪除你所有的指令快捷詞和建議嗎？
+    saved: 已儲存。
+    deleted: 已刪除。
+    reset_done: 已刪除所有快捷詞。
+    invalid: 無法儲存這個快捷詞，請檢查詞語及其意思。
+    kinds:
+      account_alias: 帳戶簡稱
+      category_alias: 類別詞
+      merchant_category: 商家類別
+      default_account: 預設帳戶
+      default_currency: 預設幣別
+    types:
+      expense: 支出
+      income: 收入
