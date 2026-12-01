@@ -48,7 +48,7 @@ html[lang="ko"] :is(h1, h2, h3, p) { word-break: keep-all; overflow-wrap: anywhe
 
 /* ---------- Brand ---------- */
 .bw-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: var(--bw-font-weight-bold); font-size: var(--bw-font-size-xl); letter-spacing: -.02em; white-space: nowrap; color: var(--bw-color-text); }
-.bw-brand-mark { display: flex; align-items: center; justify-content: center; height: 34px; width: 34px; border-radius: 10px; background: #D461A0; color: #fff; flex-shrink: 0; }
+.bw-brand-mark { display: flex; align-items: center; justify-content: center; height: 34px; width: 34px; border-radius: 10px; background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); flex-shrink: 0; }
 
 /* ---------- Buttons & links ---------- */
 .bw-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; min-height: 40px; border-radius: var(--bw-radius-md); border: 1px solid transparent; font-size: var(--bw-font-size-sm); line-height: 1.3; font-weight: var(--bw-font-weight-semibold); white-space: nowrap; text-align: center; transition: background var(--bw-motion-fast), border-color var(--bw-motion-fast), box-shadow var(--bw-motion-fast), color var(--bw-motion-fast); }
@@ -110,7 +110,7 @@ html[lang="ko"] :is(h1, h2, h3, p) { word-break: keep-all; overflow-wrap: anywhe
 .bw-category { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--bw-radius-pill); font-size: var(--bw-font-size-xs); font-weight: var(--bw-font-weight-medium); color: var(--bw-color-text); background: var(--bw-color-surface-muted); border: 1px solid var(--bw-color-border); white-space: nowrap; }
 .bw-review-label { color: var(--bw-color-warning-text) !important; }
 
-/* ---------- App shell: purple sidebar ---------- */
+/* ---------- App shell: neutral sidebar (colors in the brand system block at the end) ---------- */
 .bw-sidebar { position: fixed; inset: 0 auto 0 0; width: var(--bw-sidebar-width); padding: 16px 12px 16px; background: var(--bw-color-sidebar); color: var(--bw-color-sidebar-text); z-index: 30; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; transition: width var(--bw-motion-normal) var(--bw-motion-easing); }
 .bw-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 20px 6px; }
 .bw-sidebar .bw-brand { color: var(--bw-color-sidebar-text); font-size: var(--bw-font-size-lg); }
@@ -1447,3 +1447,107 @@ details.bw-asset-fieldset > summary { cursor: pointer; }
 }
 @media (forced-colors: active) { .bw-asset-bar-fill, .bw-asset-progress > span { background: Highlight; } .bw-asset-chart-line { stroke: CanvasText; } }
 .bw-asset-summary-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* ==========================================================================
+   Brand system 2026-12-01 ("Sunny Studio × Colorful Intelligence", docs/design/BRAND_SYSTEM.md).
+   Final visual layer for the WebApp. It sets only appearance, never layout or behavior.
+   ========================================================================== */
+/* Primary actions: Sunshine Yellow with near-black text. */
+.bw-button-dark { color: var(--bw-color-text-on-primary); background: var(--bw-color-primary); border-color: var(--bw-color-primary); box-shadow: none; }
+.bw-button-dark:hover:not(:disabled) { color: var(--bw-color-text-on-primary); background: var(--bw-color-primary-hover); border-color: var(--bw-color-primary-hover); }
+.bw-button-dark:active:not(:disabled) { background: var(--bw-color-primary-pressed); border-color: var(--bw-color-primary-pressed); }
+.bw-mode-option[value="manual"].is-active { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-text-link, .bw-table-link, .bw-metric-link, .bw-chart-details summary, .bw-account-assignment > summary, .bw-inline-edit summary, .bw-auth-switch a, .bw-auth-card p > a, .bw-nickname-prompt-later { color: var(--bw-color-link); }
+.bw-text-link:hover { color: var(--bw-color-link-hover); }
+.bw-eyebrow { color: var(--bw-color-primary-subtle-text); }
+::selection { background: var(--bw-color-primary-subtle); color: var(--bw-color-text); }
+.bw-skip-link { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+
+/* Logo tile. */
+.bw-brand-mark { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+
+/* Neutral sidebar: white (charcoal in dark), soft-yellow selection, module-tinted icons. */
+.bw-sidebar { border-right: 1px solid var(--bw-color-sidebar-border); }
+.bw-nav-link { color: var(--bw-color-sidebar-muted); }
+.bw-nav-link:hover { background: var(--bw-color-sidebar-hover); color: var(--bw-color-sidebar-text); }
+.bw-nav-link.is-active { background: var(--bw-color-sidebar-active); color: var(--bw-color-sidebar-active-text); font-weight: var(--bw-font-weight-semibold); }
+.bw-nav-link.is-active::before { display: none; }
+.bw-nav-link svg, .bw-nav-link.is-active svg { color: var(--bw-nav-icon, var(--bw-color-sidebar-muted)); }
+.bw-nav-link[data-module="overview"] { --bw-nav-icon: var(--bw-color-accent); }
+.bw-nav-link[data-module="ai_assistant"] { --bw-nav-icon: var(--bw-color-mod-ai-icon); }
+.bw-nav-link:is([data-module="transactions"], [data-module="categories"]) { --bw-nav-icon: var(--bw-color-mod-wellness-icon); }
+.bw-nav-link:is([data-module="accounts"], [data-module="multi_currency"]) { --bw-nav-icon: var(--bw-color-mod-accounts-icon); }
+.bw-nav-link:is([data-module="fixed_assets"], [data-module="household"]) { --bw-nav-icon: var(--bw-color-mod-assets-icon); }
+.bw-nav-link:is([data-module="budgets"], [data-module="recurring"], [data-module="goals"]) { --bw-nav-icon: var(--bw-color-mod-spending-icon); }
+.bw-nav-link:is([data-module="reports"], [data-module="forecast"]) { --bw-nav-icon: var(--bw-color-mod-reports-icon); }
+.bw-nav-link:is([data-module="import"], [data-module="receipts"], [data-module="data_management"], [data-module="ledgers"], [data-module="settings"]) { --bw-nav-icon: var(--bw-color-sidebar-muted); }
+.bw-workspace-avatar { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-sidebar-note svg { color: var(--bw-color-accent); }
+.bw-sidebar :focus-visible { outline-color: var(--bw-color-focus-ring); }
+
+/* Former plum panels become their module surfaces. */
+.bw-metric-mint { background: var(--bw-color-mod-accounts-surface); border-color: transparent; }
+.bw-metric-mint > span, .bw-metric-mint small { color: var(--bw-color-text-muted); }
+.bw-metric-mint > strong, .bw-metric-mint small strong { color: var(--bw-color-text); }
+.bw-metric-mint .bw-metric-symbol { background: var(--bw-color-surface); color: var(--bw-color-mod-accounts-text); }
+.bw-metric-mint .bw-metric-link { color: var(--bw-color-text); text-decoration-color: var(--bw-color-mod-accounts-icon); }
+.bw-metric-mint :focus-visible, .bw-welcome-card :focus-visible, .bw-insight-promo :focus-visible, .bw-insights-intro :focus-visible { outline-color: var(--bw-color-focus-ring); }
+.bw-welcome-card { background: var(--bw-color-primary-subtle); color: var(--bw-color-text); }
+.bw-welcome-icon { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-welcome-card .bw-eyebrow { color: var(--bw-color-primary-subtle-text); }
+.bw-welcome-card h2 { color: var(--bw-color-text); }
+.bw-welcome-card p { color: var(--bw-color-text-muted); }
+.bw-welcome-card .bw-text-link { color: var(--bw-color-text); text-decoration-color: var(--bw-color-primary-subtle-text); }
+/* AI Insight: restrained lavender intelligence surface; the assistant mark itself stays yellow. */
+.bw-insight-promo, .bw-insights-intro { background: var(--bw-color-mod-ai-surface); color: var(--bw-color-text); border: 1px solid transparent; }
+.bw-insight-promo .bw-feature-icon, .bw-insights-intro > div > .bw-feature-icon { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-insight-promo .bw-eyebrow, .bw-insights-intro .bw-eyebrow { color: var(--bw-color-mod-ai-text); }
+.bw-insight-promo h2, .bw-insights-intro h2 { color: var(--bw-color-text); }
+.bw-insight-promo p, .bw-insight-promo > small, .bw-insights-intro p, .bw-insights-intro .bw-caption, .bw-insights-intro small, .bw-insights-intro .bw-checkbox-inline { color: var(--bw-color-text-muted); }
+.bw-insights-intro .bw-button-outline { background: var(--bw-color-surface); color: var(--bw-color-text); border-color: var(--bw-color-border-strong); }
+.bw-insights-intro .bw-button-outline:hover { background: var(--bw-color-surface-muted); }
+.bw-insight-bullet, .bw-check-outline { background: var(--bw-color-mod-ai-surface); color: var(--bw-color-mod-ai-text); }
+.bw-feature-icon, .bw-empty-icon { background: var(--bw-color-primary-subtle); color: var(--bw-color-primary-subtle-text); }
+.bw-marketing-cta { background: var(--bw-color-primary-subtle); color: var(--bw-color-text); }
+.bw-marketing-cta h2 { color: var(--bw-color-text); }
+.bw-marketing-cta p { color: var(--bw-color-text-muted); }
+.bw-marketing-cta .bw-eyebrow { color: var(--bw-color-primary-subtle-text); }
+
+/* Forms: gold focus, yellow selection fills. */
+.bw-checkbox-card:has(input:checked), .bw-upload-box:hover, .bw-upload-box:focus-within, .bw-upload-box.is-dragover { background: var(--bw-color-primary-subtle); }
+.bw-table tr.is-selected td { background: var(--bw-color-primary-subtle); }
+.bw-subtab.is-active { color: var(--bw-color-sidebar-active-text); border-color: transparent; background: var(--bw-color-primary-subtle); }
+.bw-switch[aria-checked="true"] .bw-switch-track { background: var(--bw-color-accent); }
+
+/* Charts: actuals solid sky, projections dashed indigo with a soft band. */
+.bw-forecast-line { stroke: var(--bw-color-viz-forecast); stroke-dasharray: 6 4; }
+.bw-forecast-band { fill: var(--bw-color-viz-forecast-band); fill-opacity: 1; }
+.bw-forecast-stop { stop-color: var(--bw-color-viz-forecast); }
+.bw-legend-forecast { background: var(--bw-color-viz-forecast); }
+.bw-viz-solo, .bw-usage-cloud { background: var(--bw-color-viz-0); }
+
+/* Ask Billie chat bubbles: the user's own messages use the yellow identity. */
+.bw-chat-message-user .bw-chat-bubble { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-assist-icon { color: var(--bw-color-accent); }
+
+/* Public header (Rails). */
+.bw-public-links a[aria-current="page"] { color: var(--bw-color-text); box-shadow: inset 0 -2px 0 var(--bw-color-primary); }
+.bw-hero h1 span { color: var(--bw-color-text); text-decoration: underline; text-decoration-color: var(--bw-color-primary); text-decoration-thickness: .14em; text-underline-offset: .1em; }
+.bw-mini-brand, .bw-outlook-top svg, .bw-outlook-steps i, .bw-value-strip i { color: var(--bw-color-accent); }
+.bw-download-icon { background: var(--bw-color-mod-accounts-surface); color: var(--bw-color-mod-accounts-text); }
+
+/* Secondary text buttons (next-step "Later" / "Dismiss"), matching the universal client's .bw-link-button. */
+.bw-link-button { border: 0; background: none; color: var(--bw-color-link); cursor: pointer; font-size: var(--bw-font-size-sm); font-weight: var(--bw-font-weight-semibold); min-height: 40px; padding: 0 8px; border-radius: var(--bw-radius-sm); }
+.bw-link-button:hover:not(:disabled) { background: var(--bw-color-surface-muted); color: var(--bw-color-link-hover); }
+
+/* Command bar (Rails): see packages/billie-commands/src/web/commandBar.web.css. */
+
+/* Fixed Assets: warm-sand / earth accents; AI results on the lavender intelligence surface. */
+.bw-asset-bar-fill, .bw-asset-progress > span { background: var(--bw-color-mod-assets-icon); }
+.bw-asset-chart-line { stroke: var(--bw-color-mod-assets-icon); }
+.bw-asset-chart-dot { fill: var(--bw-color-mod-assets-icon); }
+.bw-asset-ai-result { border-inline-start-color: var(--bw-color-mod-ai-icon); background: var(--bw-color-mod-ai-surface); }
+.bw-feature-manager .bw-feature-row.is-on .bw-library-icon { background: var(--bw-color-surface-muted); color: var(--bw-color-text); }
+.bw-library-icon { background: var(--bw-color-surface-muted); color: var(--bw-color-text-muted); }
+.bw-sidebar .bw-nav { grid-template-columns: minmax(0, 1fr); }
+.bw-feature-state-on { color: var(--bw-color-text-muted); }
