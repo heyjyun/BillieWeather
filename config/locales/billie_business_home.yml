@@ -1,0 +1,158 @@
+{
+  "en": {
+    "billie": {
+      "business_home": {
+        "eyebrow": "AI-POWERED FINANCE FOR INDEPENDENT BUSINESSES",
+        "headline": "Know what’s coming in.",
+        "headline_accent": "Know what might not.",
+        "intro": "Your AI-powered financial workspace for smart bookkeeping, cash flow forecasting, receivables risk analysis, and tax guidance — built for small businesses, freelancers, and independent professionals.",
+        "welcome": "Built for independent businesses. Personal finances are welcome, too.",
+        "workspace": "Financial workspace",
+        "illustration": "Illustrative demo data",
+        "cash": "Cash balance",
+        "expected": "Expected income",
+        "outstanding": "Outstanding receivables",
+        "at_risk": "Receivables at risk",
+        "forecast": "90-day cash flow forecast",
+        "chart_summary": "In this example, cash rises from %{start} today to %{finish} on day 90.",
+        "today": "Today",
+        "day": "Day %{day}",
+        "current": "Current",
+        "past_due": "Past due",
+        "assistant_example": "AI Financial Assistant · Example insight",
+        "insight": "In this example, %{amount} is past due. What would your cash balance look like if that payment arrived a month late?",
+        "workspace_tools": "Inside your workspace"
+      }
+    }
+  },
+  "es": {
+    "billie": {
+      "business_home": {
+        "eyebrow": "FINANZAS CON IA PARA NEGOCIOS INDEPENDIENTES",
+        "headline": "Anticipa lo que vas a cobrar.",
+        "headline_accent": "Y lo que podría no llegar.",
+        "intro": "Tu espacio financiero con IA para llevar la contabilidad, prever el flujo de caja, analizar el riesgo de impago y orientarte en temas fiscales. Diseñado para pequeñas empresas, autónomos y profesionales independientes.",
+        "welcome": "Pensado para negocios independientes. Tus finanzas personales también tienen cabida.",
+        "workspace": "Espacio financiero",
+        "illustration": "Datos ficticios de ejemplo",
+        "cash": "Saldo disponible",
+        "expected": "Ingresos previstos",
+        "outstanding": "Cuentas por cobrar",
+        "at_risk": "Cobros en riesgo",
+        "forecast": "Previsión de flujo de caja a 90 días",
+        "chart_summary": "En este ejemplo, el saldo sube de %{start} hoy a %{finish} el día 90.",
+        "today": "Hoy",
+        "day": "Día %{day}",
+        "current": "Al corriente",
+        "past_due": "Vencido",
+        "assistant_example": "Asistente financiero con IA · Ejemplo",
+        "insight": "En este ejemplo hay %{amount} pendientes de cobro tras su vencimiento. ¿Cuál sería tu saldo si el pago llegara con un mes de retraso?",
+        "workspace_tools": "Herramientas de tu espacio financiero"
+      }
+    }
+  },
+  "ja": {
+    "billie": {
+      "business_home": {
+        "eyebrow": "小規模事業者のためのAI財務ワークスペース",
+        "headline": "これからの入金を見通す。",
+        "headline_accent": "入金の遅れにも備える。",
+        "intro": "小規模事業者、フリーランス、個人で働く専門家のためのAI財務ワークスペース。スマートな記帳、資金繰り予測、売掛金の回収リスク分析、税務準備のサポートをひとつにまとめます。",
+        "welcome": "個人で営む事業のために。家計の管理にもご利用いただけます。",
+        "workspace": "財務ワークスペース",
+        "illustration": "架空のデモデータ",
+        "cash": "現金残高",
+        "expected": "入金見込み",
+        "outstanding": "売掛金残高",
+        "at_risk": "回収リスクのある売掛金",
+        "forecast": "90日間の資金繰り予測",
+        "chart_summary": "この例では、現金残高が現在の%{start}から90日後には%{finish}に増えます。",
+        "today": "現在",
+        "day": "%{day}日後",
+        "current": "期日内",
+        "past_due": "期日超過",
+        "assistant_example": "AI財務アシスタントからのコメント例",
+        "insight": "この例では、%{amount}の売掛金が期日を過ぎています。入金が1か月遅れると、現金残高はどう変わるでしょうか。",
+        "workspace_tools": "ワークスペースの機能"
+      }
+    }
+  },
+  "ko": {
+    "billie": {
+      "business_home": {
+        "eyebrow": "소규모 사업자를 위한 AI 재무 관리",
+        "headline": "들어올 돈을 내다보고,",
+        "headline_accent": "늦어질 입금에 대비하세요.",
+        "intro": "소규모 사업자, 프리랜서, 독립 전문가를 위한 AI 재무 워크스페이스입니다. 스마트 장부 관리부터 현금 흐름 예측, 미수금 회수 위험 분석, 세금 준비 안내까지 한곳에서 살펴보세요.",
+        "welcome": "독립적으로 일하는 사업자를 위해 만들었습니다. 개인 자산 관리에도 이용하실 수 있습니다.",
+        "workspace": "재무 워크스페이스",
+        "illustration": "가상의 예시 데이터",
+        "cash": "현금 잔액",
+        "expected": "예상 수입",
+        "outstanding": "미수금 잔액",
+        "at_risk": "회수 위험 미수금",
+        "forecast": "90일 현금 흐름 예측",
+        "chart_summary": "이 예시에서 현금 잔액은 현재 %{start}에서 90일 후 %{finish}로 늘어납니다.",
+        "today": "오늘",
+        "day": "%{day}일 후",
+        "current": "기한 내",
+        "past_due": "기한 경과",
+        "assistant_example": "AI 재무 도우미 · 분석 예시",
+        "insight": "이 예시에는 기한이 지난 미수금 %{amount}이 있습니다. 입금이 한 달 늦어지면 현금 잔액은 어떻게 달라질까요?",
+        "workspace_tools": "워크스페이스 기능"
+      }
+    }
+  },
+  "zh-CN": {
+    "billie": {
+      "business_home": {
+        "eyebrow": "为独立经营者打造的 AI 财务工作空间",
+        "headline": "看清哪些款项即将到账。",
+        "headline_accent": "也为可能的欠款做准备。",
+        "intro": "面向小微企业、自由职业者和独立专业人士的 AI 财务工作空间，集智能记账、现金流预测、应收账款风险分析和税务指引于一处。",
+        "welcome": "为独立经营者打造，也欢迎用于个人财务管理。",
+        "workspace": "财务工作空间",
+        "illustration": "虚构演示数据",
+        "cash": "现金余额",
+        "expected": "预计收入",
+        "outstanding": "应收账款余额",
+        "at_risk": "有回收风险的应收款",
+        "forecast": "90 天现金流预测",
+        "chart_summary": "在此示例中，现金余额从今天的 %{start} 增长到第 90 天的 %{finish}。",
+        "today": "今天",
+        "day": "第 %{day} 天",
+        "current": "未到期",
+        "past_due": "已逾期",
+        "assistant_example": "AI 财务助手 · 解读示例",
+        "insight": "示例中有 %{amount} 的应收款已经逾期。如果晚一个月才收到这笔款项，现金余额会如何变化？",
+        "workspace_tools": "工作空间里的工具"
+      }
+    }
+  },
+  "zh-TW": {
+    "billie": {
+      "business_home": {
+        "eyebrow": "為獨立經營者打造的 AI 財務工作空間",
+        "headline": "掌握即將入帳的款項。",
+        "headline_accent": "也為可能的欠款預作準備。",
+        "intro": "專為小型企業、自由工作者和獨立專業人士設計的 AI 財務工作空間，整合智慧記帳、現金流量預測、應收帳款風險分析與稅務指引。",
+        "welcome": "為獨立經營者打造，也歡迎用於個人財務管理。",
+        "workspace": "財務工作空間",
+        "illustration": "虛構示範資料",
+        "cash": "現金餘額",
+        "expected": "預計收入",
+        "outstanding": "應收帳款餘額",
+        "at_risk": "有回收風險的應收款",
+        "forecast": "90 天現金流量預測",
+        "chart_summary": "在這個範例中，現金餘額從今天的 %{start} 增加到第 90 天的 %{finish}。",
+        "today": "今天",
+        "day": "第 %{day} 天",
+        "current": "未到期",
+        "past_due": "已逾期",
+        "assistant_example": "AI 財務助理 · 分析範例",
+        "insight": "範例中有 %{amount} 的應收款已逾期。如果晚一個月才收到這筆款項，現金餘額會如何變化？",
+        "workspace_tools": "工作空間提供的工具"
+      }
+    }
+  }
+}

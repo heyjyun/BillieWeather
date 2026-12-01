@@ -1,0 +1,69 @@
+{
+  "zh-TW": {
+    "billie": {
+      "about": {
+        "title": "關於我們",
+        "eyebrow": "關於我們",
+        "heading": "讓獨立經營者看清自己的財務狀況。",
+        "intro": "BillieWeather 為小型企業主、自由工作者及獨立執業的專業人士打造。即使沒有專責的財務部門，你也能掌握事業的收支。也歡迎個人使用者在這裡管理日常財務。",
+        "mission_eyebrow": "我們的使命",
+        "mission_heading": "少為帳務煩心，多留時間給本業。",
+        "mission_body": "我們相信，每個人都應該有機會看懂財務資訊，無論是否擁有專責的財務團隊。",
+        "mission_body_2": "我們的使命是協助獨立經營者整理財務紀錄、掌握現金流、預先評估收款風險，做出更有依據的財務決策。",
+        "believe_eyebrow": "我們的理念",
+        "believe_heading": "以你的信任為本",
+        "privacy_title": "隱私放在第一位",
+        "privacy_body": "你可以自行選擇分享哪些財務紀錄。匯入對帳單不必登入網路銀行。",
+        "control_title": "一切由你掌控",
+        "control_body": "你可以檢視、更正並管理財務紀錄。每個決定都由你自己做主。",
+        "honest_title": "坦誠說明限制",
+        "honest_body": "財務預測、應收帳款風險評估及 AI 提供的指引均為估算或參考資訊，不保證實際結果，也無法取代合格專業人士的建議。",
+        "name_eyebrow": "為什麼叫「天氣」",
+        "name_heading": "是預報，不是承諾。",
+        "name_body": "天氣預報幫你為可能發生的情況做好準備，而不承諾未來一定會如何。",
+        "name_body_2": "BillieWeather 將相同的觀念用在事業財務上，幫你了解資金流向、預估現金流、辨識潛在的收款風險，為不確定的情況做好準備。",
+        "name_body_3": "無論是客戶延遲付款、突如其來的支出，或即將到來的報稅季，BillieWeather 都能協助你提早準備。",
+        "cta_eyebrow": "立即開始",
+        "cta_heading": "在同一處整理事業帳務。"
+      },
+      "community": {
+        "page": {
+          "heading": "事業所需的財務工具，盡在一處。",
+          "intro": "從日常記帳到 AI 財務分析、現金流預測、收款風險分析及報稅準備，在同一個智慧工作區管理你的財務。",
+          "title": "功能與會員",
+          "eyebrow": "功能與會員"
+        },
+        "features": {
+          "heading": "工作區工具",
+          "dashboard_title": "財務儀表板",
+          "dashboard_body": "在同一個工作區查看收入、支出、餘額、帳戶、資產和近期資金往來。",
+          "categorization_title": "智慧記帳",
+          "categorization_body": "匯入對帳單、自動分類交易，有條理地記錄收入與支出。BillieWeather 會記住你對分類所做的修正。",
+          "forecasting_title": "現金流預測",
+          "forecasting_body": "查看未來 30 天、60 天及 90 天的預期現金流，測試不同情境，為可能出現的資金缺口提早準備。",
+          "receivables_title": "應收帳款風險分析",
+          "receivables_status": "即將推出",
+          "receivables_body": "辨識可能延遲收款或無法收回的應收帳款，評估潛在呆帳損失，並決定優先追蹤哪些款項。",
+          "insights_title": "AI 財務助理",
+          "insights_body": "你的專屬 AI 財務助理會根據財務紀錄，回答與營運狀況相關的問題，找出收支規律，並陪你思考接下來可以怎麼做。",
+          "tax_title": "報稅準備與指引",
+          "tax_body": "整理稅務紀錄，找出可能符合扣抵條件、值得進一步確認的營業支出，並參考 AI 提供的資訊為報稅季做準備。"
+        },
+        "membership": {
+          "heading": "與 BillieWeather 一起成長。",
+          "intro": "瞭解適合自己工作方式的會員選項，看看社群如何表揚每一位為 BillieWeather 成長出力的人。",
+          "eyebrow": "會員與權益",
+          "badge_note": "徽章是一份感謝，不是付費方案。每個帳戶都能使用完整的核心功能。",
+          "member_body": "所有註冊了 BillieWeather 帳戶的人，包含全部核心功能。",
+          "founding_member_body": "早期加入，並透過回饋和測試參與產品發展的使用者。",
+          "founding_patron_body": "自願為 BillieWeather 提供資金支持，並經開發者人工確認的使用者。"
+        },
+        "badges": {
+          "member": "Member",
+          "founding_member": "Founding Member",
+          "founding_patron": "Founding Patron"
+        }
+      }
+    }
+  }
+}

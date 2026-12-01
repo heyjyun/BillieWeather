@@ -16,8 +16,11 @@ import {createRequire} from "node:module";
 
 const SITE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(SITE, "dist");
-const PAGES = ["/", "/download", "/support", "/privacy", "/terms"];
-const ALLOWED_EXTERNAL = [/^https:\/\/api\.billieweather\.com\/users\/sign_(in|up)$/, /^mailto:support@billieweather\.com$/, /^https:\/\/billieweather\.com\//,
+const LOCALES = ["es", "ja", "ko", "zh-CN", "zh-TW"];
+const PAGES = ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms",
+  ...LOCALES.flatMap(lang => [`/${lang}/`, `/${lang}/features`, `/${lang}/about`])];
+const ALLOWED_EXTERNAL = [/^https:\/\/api\.billieweather\.com\/users\/sign_(in|up)(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?$/, /^mailto:support@billieweather\.com$/, /^https:\/\/billieweather\.com\//,
+  /^https:\/\/api\.billieweather\.com\/(?:features(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#(?:membership|support)|(?:\?locale=(?:es|ja|ko|zh-CN|zh-TW))?#explore-demo|download\?locale=(?:es|ja|ko|zh-CN|zh-TW))$/,
   // Cited by the Privacy Policy as the Google Sign-In provider's own policy.
   /^https:\/\/policies\.google\.com\/privacy$/];
 const TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml"};
@@ -70,11 +73,13 @@ async function main() {
       if (res.status !== expected) { fail(`${page}: status ${res.status}, expected ${expected}`); continue; }
       const html = await res.text();
       console.log(`${res.status} ${page}`);
+      if (/\bundefined\b|%\{\w+\}/.test(html)) fail(`${page}: unresolved page content`);
       if (/<script\b/i.test(html)) fail(`${page}: contains <script>`);
       if (/\sstyle\s*=/i.test(html)) fail(`${page}: contains an inline style attribute`);
       if (/<style\b/i.test(html)) fail(`${page}: contains a <style> block`);
       if (/\son[a-z]+\s*=/i.test(html)) fail(`${page}: contains an inline event handler`);
-      if (!/<html lang="en">/.test(html) || !/<main id="main"/.test(html)) fail(`${page}: missing lang or main landmark`);
+      const lang = LOCALES.find(locale => page.startsWith(`/${locale}/`)) || "en";
+      if (!html.includes(`<html lang="${lang}">`) || !/<main id="main"/.test(html)) fail(`${page}: missing lang or main landmark`);
       for (const img of html.matchAll(/<img\b[^>]*>/g)) if (!/\balt="/.test(img[0])) fail(`${page}: <img> without alt`);
       if (["/privacy", "/terms"].includes(page)) {
         const approved = (() => { try { return JSON.parse(readFileSync(join(SITE, "legal-approved.json"), "utf8")).approved === true; } catch { return false; } })();
@@ -92,15 +97,14 @@ async function main() {
         }
         const target = new URL(url, base + page);
         const key = target.pathname;
+        if (target.hash) {
+          const linked = await (await fetch(base + key)).text();
+          if (!linked.includes(`id="${target.hash.slice(1)}"`)) fail(`${page}: anchor ${url} not found`);
+        }
         if (seen.has(key)) continue;
         seen.add(key);
         const r = await fetch(base + key, {redirect: "manual"});
         if (r.status !== 200) fail(`${page}: link ${url} -> ${r.status}`);
-        if (target.hash && key === "/") {
-          const id = target.hash.slice(1);
-          const home = await (await fetch(base + "/")).text();
-          if (!home.includes(`id="${id}"`)) fail(`${page}: anchor ${url} not found`);
-        }
       }
     }
     // Clean URL behavior the Cloudflare config must reproduce.
@@ -144,7 +148,7 @@ async function screenshots(base, dir) {
         const page = await context.newPage();
         const errors = [];
         page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
-        const pages = scheme === "light" ? PAGES : ["/"];
+        const pages = scheme === "light" ? ["/", "/features", "/about", "/download", "/support", "/privacy", "/terms"] : ["/", "/features", "/about"];
         for (const path of pages) {
           await page.goto(base + path, {waitUntil: "load"});
           const name = `${label}-${scheme}-${path === "/" ? "home" : path.slice(1)}.png`;

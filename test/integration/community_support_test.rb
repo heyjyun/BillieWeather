@@ -26,10 +26,12 @@ class CommunitySupportTest < ActionDispatch::IntegrationTest
     get billie_features_path, params: {locale: "en"}
     assert_response :success
     assert_select ".bw-public-links a[href='#{billie_features_path}'][aria-current='page']", text: "Features & Membership"
-    %w[Financial\ Dashboard Smart\ Categorization Cash\ Flow\ Forecasting AI\ Financial\ Insights Tax\ Preparation\ Assistance].each do |feature|
-      assert_select ".bw-feature-card h3", text: feature
+    assert_select "#product-features h3", count: 6
+    ["Smart Bookkeeping", "AI Financial Assistant", "Cash Flow Forecasting", "Receivables Risk Analysis", "Tax Preparation & Guidance", "Financial Dashboard"].each do |feature|
+      assert_select "#product-features h3", text: feature
     end
-    assert_includes response.body, "BillieWeather is currently independently developed and funded out of pocket, including cloud hosting, database infrastructure, AI API token costs, and ongoing maintenance. Our goal is to keep personal finance tools accessible to everyone."
+    assert_select "#membership h2", text: "Grow with BillieWeather."
+    assert_select "#support p", text: I18n.t("billie.community.support.body", locale: "en")
     assert_select ".bw-benefits-table tbody tr", count: 6
     assert_select ".bw-benefits-table tbody tr:last-child td.bw-benefit-yes", count: 1
     assert_select ".bw-benefits-table tbody tr:first-child td.bw-benefit-yes", count: 3
@@ -41,6 +43,7 @@ class CommunitySupportTest < ActionDispatch::IntegrationTest
       get billie_features_path, params: {locale: locale}
       assert_response :success
       assert_select "html[lang='#{locale}']"
+      assert_select "#feature-receivables .bw-feature-status", text: I18n.t("billie.community.features.receivables_status", locale: locale)
       assert_no_match(/translation_missing|Translation missing/, response.body)
     end
   end

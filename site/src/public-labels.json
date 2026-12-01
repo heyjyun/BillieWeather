@@ -1,0 +1,92 @@
+{
+  "en": {
+    "name": "English",
+    "help": "Help",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "benefits": "View all membership benefits",
+    "support": "Support us",
+    "download": "Download",
+    "demo": "Explore Demo",
+    "assurances": [
+      "No bank login required",
+      "Free basic analysis",
+      "Billie protects your privacy — just a nickname, no legal name"
+    ]
+  },
+  "es": {
+    "name": "Español",
+    "help": "Ayuda",
+    "privacy": "Política de privacidad",
+    "terms": "Términos del servicio",
+    "benefits": "Ver todos los beneficios de la membresía",
+    "support": "Apóyanos",
+    "download": "Descargar",
+    "demo": "Explorar la demo",
+    "assurances": [
+      "No necesitas iniciar sesión en tu banco",
+      "Análisis básico gratuito",
+      "Billie protege tu privacidad: solo un apodo, sin tu nombre real"
+    ]
+  },
+  "ja": {
+    "name": "日本語",
+    "help": "ヘルプ",
+    "privacy": "プライバシーポリシー",
+    "terms": "利用規約",
+    "benefits": "会員特典をすべて見る",
+    "support": "応援する",
+    "download": "ダウンロード",
+    "demo": "デモを見る",
+    "assurances": [
+      "銀行へのログインは不要",
+      "無料の基本分析",
+      "Billie はプライバシーを守ります。本名は不要、ニックネームだけ"
+    ]
+  },
+  "ko": {
+    "name": "한국어",
+    "help": "도움말",
+    "privacy": "개인정보 처리방침",
+    "terms": "서비스 이용약관",
+    "benefits": "모든 회원 혜택 보기",
+    "support": "후원하기",
+    "download": "다운로드",
+    "demo": "데모 둘러보기",
+    "assurances": [
+      "은행 로그인 불필요",
+      "무료 기본 분석",
+      "Billie는 개인정보를 보호합니다. 실명 없이 닉네임만"
+    ]
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "help": "帮助",
+    "privacy": "隐私政策",
+    "terms": "服务条款",
+    "benefits": "查看全部会员权益",
+    "support": "支持我们",
+    "download": "下载",
+    "demo": "体验演示",
+    "assurances": [
+      "无需登录银行账户",
+      "免费基础分析",
+      "Billie保护个人信息，不用留真实姓名"
+    ]
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "help": "說明",
+    "privacy": "隱私權政策",
+    "terms": "服務條款",
+    "benefits": "查看所有會員權益",
+    "support": "支持我們",
+    "download": "下載",
+    "demo": "體驗示範",
+    "assurances": [
+      "無需登入銀行帳戶",
+      "免費基礎分析",
+      "Billie 保護個人資訊，不用留真實姓名"
+    ]
+  }
+}

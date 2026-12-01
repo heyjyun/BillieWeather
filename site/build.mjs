@@ -159,13 +159,20 @@ export function markdownToHtml(markdown, {shiftHeadings = 0} = {}) {
 // Page templates
 // ---------------------------------------------------------------------------
 
-const NAV = [
-  ["/#features", "Features"],
-  ["/download", "Download"],
-  ["/support", "Support"],
-];
+const publicLabels = JSON.parse(readFileSync(join(SITE, "src/public-labels.json"), "utf8"));
+export const locales = Object.keys(publicLabels);
+const marketingPaths = ["/", "/features", "/about"];
+
+function sitePath(path, locale) {
+  return locale === "en" ? path : `/${locale}${path}`;
+}
+
+function appLink(path, locale, anchor = "") {
+  return `${APP}${path}${locale === "en" ? "" : "?locale=" + locale}${anchor}`;
+}
 
 const ICONS = {
+  file: '<path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h5"/>',
   overview: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
   insights: '<path d="M12 3v2"/><path d="M5.6 5.6 7 7"/><path d="M18.4 5.6 17 7"/><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 7a5 5 0 0 0-3 9v2h6v-2a5 5 0 0 0-3-9Z"/>',
   transactions: '<path d="M7 7h13"/><path d="m16 3 4 4-4 4"/><path d="M17 17H4"/><path d="m8 13-4 4 4 4"/>',
@@ -182,20 +189,30 @@ function icon(name, size = 24) {
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 }
 
-function layout({path, title, description, body, current}) {
-  const fullTitle = title ? `${title} · BillieWeather` : "BillieWeather · Your finances, in focus";
-  const canonical = `${ORIGIN}${path === "/" ? "/" : path}`;
-  const nav = NAV.map(([href, label]) => `<li><a href="${href}"${current === href ? ' aria-current="page"' : ""}>${label}</a></li>`).join("");
+function layout({path, title, description, body, current, locale = "en"}) {
+  const labels = publicLabels[locale];
+  const ui = localeCatalog("billie_layout." + locale + ".yml", locale).layout;
+  const {community, about} = localeCatalog("billie_business_pages." + locale + ".yml", locale);
+  const fullTitle = title ? `${title} · BillieWeather` : "BillieWeather";
+  const canonical = ORIGIN + sitePath(path, locale);
+  const download = locale === "en" ? "/download" : appLink("/download", locale);
+  const links = [[sitePath("/features", locale), community.page.title], [sitePath("/about", locale), about.title],
+    [appLink("/features", locale, "#support"), labels.support], [download, labels.download], ["/support", labels.help]];
+  const languageMenu = marketingPaths.includes(path) ? `<details class="site-languages">
+    <summary aria-label="${ui.language}: ${labels.name}">${labels.name}</summary>
+    <nav aria-label="${ui.language}">${locales.map(lang => `<a lang="${lang}" hreflang="${lang}" href="${sitePath(path, lang)}"${lang === locale ? ' aria-current="true"' : ""}>${publicLabels[lang].name}</a>`).join("")}</nav>
+  </details>` : "";
+  const nav = links.map(([href, label]) => `<li><a href="${href}"${current && href === sitePath(current, locale) ? ' aria-current="page"' : ""}>${escapeHtml(label)}</a></li>`).join("");
   return `<!doctype html>
-<html lang="en">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(fullTitle)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F8F7FA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17131C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101b2b" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="${canonical}">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
@@ -207,21 +224,24 @@ function layout({path, title, description, body, current}) {
 <meta property="og:type" content="website">
 <link rel="stylesheet" href="/assets/billie-tokens.css">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/billie-business.css">
+${path === "/" ? '<link rel="stylesheet" href="/assets/billie-business-home.css">' : ""}
 </head>
-<body>
-<a class="skip-link" href="#main">Skip to main content</a>
+<body class="site-public">
+<a class="skip-link" href="#main">${ui.skip}</a>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/" aria-label="BillieWeather home">
+    <a class="brand" href="${sitePath("/", locale)}" aria-label="${ui.home}">
       <img src="/assets/icon.svg" width="32" height="32" alt="">
       <span class="brand-name">BillieWeather</span>
     </a>
-    <nav class="site-nav" aria-label="Main">
+    <nav class="site-nav" aria-label="${ui.main_navigation}">
       <ul>${nav}</ul>
     </nav>
     <div class="header-actions">
-      <a class="button button-ghost" href="${SIGN_IN}">Sign in</a>
-      <a class="button button-primary" href="${SIGN_UP}">Create account</a>
+      ${languageMenu}
+      <a class="button button-ghost" href="${appLink("/users/sign_in", locale)}">${ui.log_in}</a>
+      <a class="button button-primary" href="${appLink("/users/sign_up", locale)}">${ui.get_started}</a>
     </div>
   </div>
 </header>
@@ -231,18 +251,18 @@ ${body}
 <footer class="site-footer">
   <div class="container footer-inner">
     <div class="footer-brand">
-      <a class="brand" href="/"><img src="/assets/icon.svg" width="28" height="28" alt=""><span class="brand-name">BillieWeather</span></a>
-      <p>Personal finance clarity, from your own statements.</p>
+      <a class="brand" href="${sitePath("/", locale)}"><img src="/assets/icon.svg" width="28" height="28" alt=""><span class="brand-name">BillieWeather</span></a>
+      <p>${about.heading}</p>
     </div>
-    <nav aria-label="Footer">
+    <nav aria-label="${ui.main_navigation} · BillieWeather">
       <ul class="footer-links">
-        <li><a href="/privacy">Privacy Policy</a></li>
-        <li><a href="/terms">Terms of Service</a></li>
-        <li><a href="/support">Support</a></li>
-        <li><a href="/download">Download</a></li>
+        <li><a href="/privacy">${labels.privacy}</a></li>
+        <li><a href="/terms">${labels.terms}</a></li>
+        <li><a href="/support">${labels.help}</a></li>
+        <li><a href="${download}">${labels.download}</a></li>
       </ul>
     </nav>
-    <p class="footer-meta">Questions? <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a><br>© ${new Date().getUTCFullYear()} BillieWeather. All rights reserved.</p>
+    <p class="footer-meta"><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a><br>© ${new Date().getUTCFullYear()} BillieWeather</p>
   </div>
 </footer>
 </body>
@@ -250,135 +270,127 @@ ${body}
 `;
 }
 
-const FEATURES = [
-  {
-    id: "financial-overview",
-    icon: "overview",
-    title: "Financial Overview",
-    lead: "See your money at a glance.",
-    text: "One dashboard brings together income and spending, spending by category, monthly totals, account balances, recent transactions and upcoming bills. Pick a date preset or a custom period, and transfers between your own accounts stay out of the totals.",
-  },
-  {
-    id: "ai-insights",
-    icon: "insights",
-    title: "AI Insights",
-    lead: "Understand the patterns behind the numbers.",
-    text: "Billie Insights gives every account a free basic analysis. You can also choose an optional AI analysis, or ask Billie questions about your spending, budgeting and saving. AI features run only after you choose them, and they work from aggregate totals by category and month, not merchant names, transaction descriptions or account details.",
-  },
-  {
-    id: "transaction-management",
-    icon: "transactions",
-    title: "Transaction Management",
-    lead: "Bring in statements, keep them tidy.",
-    text: "Import CSV and Excel statements, review text-based PDF statements before they are saved, and let duplicate checks catch repeated rows. Search, filter, correct categories, add entries by hand and export to CSV. No bank login is required.",
-  },
-  {
-    id: "cash-flow-forecasting",
-    icon: "forecast",
-    title: "Cash Flow Forecasting",
-    lead: "Look ahead before you spend.",
-    text: "Project your balance up to 90 days ahead from your own history. Choose a forecasting model, including a simple historical average, and try what-if scenarios by adjusting income or spending by a percentage.",
-  },
-  {
-    id: "continuous-learning",
-    icon: "learning",
-    title: "Continuous Learning Engine",
-    lead: "Gets better as you use it.",
-    text: "When you correct a transaction's category, BillieWeather remembers the rule for that merchant and applies it to future imports. Automatic categorization runs inside BillieWeather using your rules plus built-in merchant and keyword lists, so the more you review, the less you have to fix.",
-  },
+// The static site and the signed-in Rails pages use the same localized product copy.
+function localeCatalog(filename, locale) {
+  return JSON.parse(readFileSync(join(ROOT, "config/locales", filename), "utf8"))[locale].billie;
+}
+
+const featureList = [
+  ["categorization", "learning", "transaction-management"],
+  ["insights", "insights", "ai-insights"],
+  ["forecasting", "forecast", "cash-flow-forecasting"],
+  ["receivables", "transactions", "receivables-risk"],
+  ["tax", "file", "tax-preparation"],
+  ["dashboard", "overview", "financial-overview"],
 ];
 
-function homePage() {
-  const cards = FEATURES.map((f) => `
-      <li class="feature-card" id="${f.id}">
-        <span class="feature-icon">${icon(f.icon, 26)}</span>
-        <h3>${f.title}</h3>
-        <p class="feature-lead">${f.lead}</p>
-        <p>${f.text}</p>
-      </li>`).join("");
-  return layout({
-    path: "/",
-    title: "",
-    description: "BillieWeather turns your bank statements into a clear view of your spending, AI-assisted insights and a cash flow forecast. No bank login required.",
-    body: `
-<section class="hero">
-  <div class="container hero-inner">
-    <div class="hero-copy">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Your finances, in focus</p>
-      <h1>A clear forecast for your money.</h1>
-      <p class="hero-intro">BillieWeather turns your bank statements into a clear view of your spending, practical insights and a simple cash flow forecast, all in one personal finance workspace.</p>
-      <div class="hero-actions">
-        <a class="button button-primary button-large" href="${SIGN_UP}">Create a free account</a>
-        <a class="button button-secondary button-large" href="${SIGN_IN}">Sign in</a>
-      </div>
-      <ul class="hero-points">
-        <li>No bank login required</li>
-        <li>Free basic analysis</li>
-        <li>Just a nickname, no legal name</li>
-      </ul>
-    </div>
-    <div class="hero-art" aria-hidden="true">
-      <div class="outlook-card">
-        <div class="outlook-top"><img src="/assets/icon.svg" width="36" height="36" alt=""><span>Your financial outlook</span></div>
-        <p class="outlook-title">A clear view of your money.</p>
-        <ol class="outlook-steps">
-          <li><span>01</span> Import your statements</li>
-          <li><span>02</span> Review your transactions</li>
-          <li><span>03</span> See your cash flow forecast</li>
-        </ol>
-        <svg class="outlook-chart" viewBox="0 0 300 90" preserveAspectRatio="none" focusable="false"><path class="area" d="M0 70 C40 60 60 64 90 52 S150 30 180 38 S240 20 300 14 V90 H0 Z"/><path class="line" d="M0 70 C40 60 60 64 90 52 S150 30 180 38 S240 20 300 14"/></svg>
+function preview(home, features, locale) {
+  const money = new Intl.NumberFormat(locale, {style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0});
+  const metric = amount => money.format(amount);
+  const metrics = [["cash", 24600], ["expected", 12800], ["outstanding", 6400], ["at_risk", 1600]];
+  const line = "M2 71 L22 64 42 66 61 60 83 62 103 51 124 55 145 47 164 49 184 43 205 46 223 36 244 39 266 31 286 33 307 26 324 29 343 20 362 22 380 15 398 11";
+  return `<figure class="bw-workspace-preview" aria-labelledby="workspace-preview-title">
+    <figcaption class="bw-workspace-caption"><h2 id="workspace-preview-title">${home.workspace}</h2><span>${home.illustration} · USD</span></figcaption>
+    <dl class="bw-preview-metrics">${metrics.map(([key, amount]) => `<div class="bw-preview-metric-${key}"><dt>${home[key]}</dt><dd>${metric(amount)}</dd></div>`).join("")}</dl>
+    <div class="bw-preview-chart">
+      <h3>${home.forecast}</h3>
+      <p class="bw-sr-only">${home.chart_summary.replace("%{start}", metric(24600)).replace("%{finish}", metric(31200))}</p>
+      <div class="bw-preview-plot" aria-hidden="true">
+        <div class="bw-preview-scale">${[32000, 28000, 24000].map(value => `<span>${value.toLocaleString(locale)}</span>`).join("")}</div>
+        <svg viewBox="0 0 400 80" preserveAspectRatio="none" focusable="false">
+          <path class="bw-preview-grid" d="M0 4H400 M0 40H400 M0 76H400"/>
+          <path class="bw-preview-fill" d="${line} V78 H2Z"/><path class="bw-preview-line" d="${line}"/>
+        </svg>
+        <div class="bw-preview-days"><span>${home.today}</span>${[30, 60, 90].map(day => `<span>${home.day.replace("%{day}", day)}</span>`).join("")}</div>
       </div>
     </div>
-  </div>
-</section>
-
-<section class="section" id="features" aria-labelledby="features-heading">
-  <div class="container">
-    <div class="section-heading">
-      <p class="eyebrow">From statements to clarity</p>
-      <h2 id="features-heading">Everything you need to understand your finances</h2>
-      <p>BillieWeather works from the statements you already have. Upload them, review what was found, and get a dashboard, insights and a forecast built around your real numbers.</p>
+    <div class="bw-preview-risk">
+      <div class="bw-preview-risk-heading"><h3>${features.receivables_title}</h3><span>${features.receivables_status}</span></div>
+      <div class="bw-preview-aging-bar" aria-hidden="true"></div>
+      <div class="bw-preview-aging-key"><span><i></i>${home.current} <b>${metric(4800)}</b></span><span><i></i>${home.past_due} <b>${metric(1600)}</b></span></div>
     </div>
-    <ul class="feature-grid">${cards}
-    </ul>
-  </div>
-</section>
+    <div class="bw-preview-assistant">${icon("insights", 22)}<div><h3>${home.assistant_example}</h3><p>${home.insight.replace("%{amount}", metric(1600))}</p></div></div>
+  </figure>`;
+}
 
-<section class="section section-muted" aria-labelledby="how-heading">
-  <div class="container">
-    <div class="section-heading">
-      <p class="eyebrow">One step at a time</p>
-      <h2 id="how-heading">How it works</h2>
-    </div>
-    <ol class="steps">
-      <li><span class="step-number">1</span><h3>Create an account</h3><p>Sign up with email or Google. A nickname is all we need to greet you.</p></li>
-      <li><span class="step-number">2</span><h3>Upload a statement</h3><p>Import a CSV, Excel or text-based PDF statement from your bank and review each transaction.</p></li>
-      <li><span class="step-number">3</span><h3>See the full picture</h3><p>Explore your overview, ask for insights and look ahead with a cash flow forecast.</p></li>
-    </ol>
-  </div>
-</section>
+function homePage(locale = "en") {
+  const labels = publicLabels[locale];
+  const ui = localeCatalog("billie_layout." + locale + ".yml", locale).layout;
+  const home = localeCatalog("billie_business_home.yml", locale).business_home;
+  const {page, features} = localeCatalog("billie_business_pages." + locale + ".yml", locale).community;
+  return layout({locale, path: "/", title: home.workspace, description: home.intro, body: `
+    <section class="bw-business-hero" aria-labelledby="business-headline">
+      <div class="bw-business-hero-inner">
+        <div class="bw-business-copy">
+          <p class="bw-business-eyebrow">${home.eyebrow}</p>
+          <h1 id="business-headline">${home.headline} <span>${home.headline_accent}</span></h1>
+          <p class="bw-business-intro">${home.intro}</p>
+          <div class="bw-business-actions">
+            <a class="button bw-button bw-business-primary" href="${appLink("/users/sign_up", locale)}">${ui.get_started} ${icon("arrow", 16)}</a>
+            <a class="button bw-button bw-business-demo" href="${appLink("/", locale, "#explore-demo")}">${labels.demo}</a>
+            <a class="bw-business-login" href="${appLink("/users/sign_in", locale)}">${ui.log_in}</a>
+          </div>
+          <p class="bw-business-welcome">${home.welcome}</p>
+          <ul class="bw-business-assurances">${labels.assurances.map(label => `<li>${escapeHtml(label)}</li>`).join("")}</ul>
+        </div>
+        ${preview(home, features, locale)}
+      </div>
+    </section>
+    <section class="bw-business-features" id="features" aria-labelledby="features-heading">
+      <div class="bw-business-feature-heading"><h2 id="features-heading">${home.workspace_tools}</h2><a class="bw-business-all-features" href="${sitePath("/features", locale)}">${escapeHtml(page.title)} ${icon("arrow", 17)}</a></div>
+      <ul class="bw-business-feature-list">${featureList.map(([key, symbol, id]) => `
+        <li id="${id}"><a class="bw-business-feature-link" href="${sitePath("/features", locale)}#feature-${key}"${key === "categorization" ? ' id="continuous-learning"' : ""}>
+          <i class="bw-business-feature-icon bw-business-icon-${key}">${icon(symbol, 20)}</i>
+          <span>${features[key + "_title"]}${key === "receivables" ? `<small>${features.receivables_status}</small>` : ""}</span>
+        </a></li>`).join("")}</ul>
+    </section>`});
+}
 
-<section class="section" aria-labelledby="privacy-heading">
-  <div class="container"><div class="privacy-band">
-    <span class="feature-icon">${icon("privacy", 28)}</span>
-    <div>
-      <h2 id="privacy-heading">Private by design</h2>
-      <p>You can only see your own records. AI features are optional and use aggregate totals. This website sets no cookies and loads no analytics or third-party trackers. Read the <a href="/privacy">Privacy Policy</a> for details.</p>
-    </div>
-  </div></div>
-</section>
+function businessHeading(eyebrow, heading, intro) {
+  return `<section class="bw-marketing-section bw-about-hero"><div class="bw-section-heading">
+    <span class="bw-eyebrow">${eyebrow}</span><h1>${heading}</h1><p>${intro}</p>
+  </div></section>`;
+}
 
-<section class="section cta" aria-labelledby="cta-heading">
-  <div class="container"><div class="cta-inner">
-    <h2 id="cta-heading">Ready for a clearer view?</h2>
-    <p>Create your account in the web app. Desktop apps are on the way.</p>
-    <div class="hero-actions">
-      <a class="button button-primary button-large" href="${SIGN_UP}">Create a free account</a>
-      <a class="button button-secondary button-large" href="/download">Get the apps</a>
-    </div>
-  </div></div>
-</section>`,
-  });
+function featuresPage(locale = "en") {
+  const {page, features, membership, badges} = localeCatalog("billie_business_pages." + locale + ".yml", locale).community;
+  const cards = featureList.map(([key, symbol]) => `<article id="feature-${key}" class="bw-feature-card">
+    <div class="bw-feature-card-top"><span class="bw-feature-icon">${icon(symbol)}</span>
+    ${key === "receivables" ? `<span class="bw-feature-status">${features.receivables_status}</span>` : ""}</div>
+    <h3>${features[key + "_title"]}</h3><p>${features[key + "_body"]}</p>
+  </article>`).join("");
+  return layout({locale, path: "/features", current: "/features", title: page.title, description: page.intro, body: `
+    <div class="bw-community-page">${businessHeading(page.eyebrow, page.heading, page.intro)}
+      <section class="bw-marketing-section" id="product-features"><h2>${features.heading}</h2><div class="bw-feature-grid">${cards}</div></section>
+      <section class="bw-marketing-section" id="membership"><div class="bw-section-heading">
+        <span class="bw-eyebrow">${membership.eyebrow}</span><h2>${membership.heading}</h2><p>${membership.intro}</p>
+      </div><p>${membership.badge_note}</p>
+        <div class="bw-feature-grid">${["member", "founding_member", "founding_patron"].map(tier => `<article class="bw-feature-card bw-tier-card"><h3>${badges[tier]}</h3><p>${membership[tier + "_body"]}</p></article>`).join("")}</div>
+        <a class="button button-primary" href="${appLink("/features", locale, "#membership")}">${publicLabels[locale].benefits} ${icon("arrow", 16)}</a></section>
+    </div>`});
+}
+
+function aboutPage(locale = "en") {
+  const {about, community: {features}} = localeCatalog("billie_business_pages." + locale + ".yml", locale);
+  const values = [["privacy", "privacy"], ["control", "learning"], ["honest", "file"]].map(([key, symbol]) =>
+    `<article class="bw-feature-card"><span class="bw-feature-icon">${icon(symbol)}</span><h3>${about[key + "_title"]}</h3><p>${about[key + "_body"]}</p></article>`
+  ).join("");
+  return layout({locale, path: "/about", current: "/about", title: about.title, description: about.intro, body: `
+    <div class="bw-about-page">${businessHeading(about.eyebrow, about.heading, about.intro)}
+      <section class="bw-marketing-section bw-marketing-split" id="mission">
+        <div><span class="bw-eyebrow">${about.mission_eyebrow}</span><h2>${about.mission_heading}</h2></div>
+        <div class="bw-about-story"><p>${about.mission_body}</p><p>${about.mission_body_2}</p></div>
+      </section>
+      <section class="bw-marketing-section" id="values"><div class="bw-section-heading"><span class="bw-eyebrow">${about.believe_eyebrow}</span><h2>${about.believe_heading}</h2></div>
+        <div class="bw-feature-grid">${values}</div>
+      </section>
+      <section class="bw-marketing-section bw-marketing-split" id="name">
+        <div><span class="bw-eyebrow">${about.name_eyebrow}</span><h2>${about.name_heading}</h2></div>
+        <div class="bw-about-story"><p>${about.name_body}</p><p>${about.name_body_2}</p><p>${about.name_body_3}</p>
+          <a href="${sitePath("/features", locale)}#feature-receivables">${features.receivables_title} · ${features.receivables_status}</a>
+        </div>
+      </section>
+    </div>`});
 }
 
 function pageHeader(eyebrow, title, intro) {
@@ -547,12 +559,20 @@ const HEADERS = `/*
 
 export const PAGES = {
   "index.html": homePage,
+  "features.html": featuresPage,
+  "about.html": aboutPage,
   "download.html": downloadPage,
   "support.html": supportPage,
   "privacy.html": () => legalPage({path: "/privacy", file: "PRIVACY_POLICY.md", title: "Privacy Policy", description: "How BillieWeather collects, uses and protects your information."}),
   "terms.html": () => legalPage({path: "/terms", file: "TERMS_OF_SERVICE.md", title: "Terms of Service", description: "The terms that apply when you use BillieWeather."}),
   "404.html": notFoundPage,
 };
+
+for (const locale of locales.filter(lang => lang !== "en")) {
+  PAGES[locale + "/index.html"] = () => homePage(locale);
+  PAGES[locale + "/features.html"] = () => featuresPage(locale);
+  PAGES[locale + "/about.html"] = () => aboutPage(locale);
+}
 
 function build() {
   rmSync(DIST, {recursive: true, force: true});
@@ -562,6 +582,8 @@ function build() {
     if (!existsSync(src)) throw new Error(`missing build input: ${from}`);
     copyFileSync(src, join(DIST, to));
   };
+  copy("public/billie-business.css", "assets/billie-business.css");
+  copy("public/billie-business-home.css", "assets/billie-business-home.css");
   copy("public/billie-tokens.css", "assets/billie-tokens.css");
   copy("clients/universal/public/icon.svg", "assets/icon.svg");
   copy("clients/universal/src-tauri/icons/128x128@2x.png", "assets/apple-touch-icon.png");
@@ -569,10 +591,13 @@ function build() {
   copy("clients/universal/public/icon.svg", "favicon.svg");
   copy("clients/universal/src-tauri/icons/icon.ico", "favicon.ico");
 
-  for (const [name, render] of Object.entries(PAGES)) writeFileSync(join(DIST, name), render());
+  for (const [name, render] of Object.entries(PAGES)) {
+    mkdirSync(dirname(join(DIST, name)), {recursive: true});
+    writeFileSync(join(DIST, name), render());
+  }
   writeFileSync(join(DIST, "_headers"), HEADERS);
   writeFileSync(join(DIST, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
-  const urls = ["/", "/download", "/support", "/privacy", "/terms"];
+  const urls = [...locales.flatMap(lang => marketingPaths.map(path => sitePath(path, lang))), "/download", "/support", "/privacy", "/terms"];
   writeFileSync(join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
   console.log(`built ${Object.keys(PAGES).length} pages into ${DIST} (legal approved: ${readLegalApproval()})`);
 }

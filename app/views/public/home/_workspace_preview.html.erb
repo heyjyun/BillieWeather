@@ -1,0 +1,42 @@
+<figure class="bw-workspace-preview" aria-labelledby="workspace-preview-title">
+  <figcaption class="bw-workspace-caption">
+    <h2 id="workspace-preview-title"><%= t("billie.business_home.workspace") %></h2>
+    <span><%= t("billie.business_home.illustration") %> · USD</span>
+  </figcaption>
+  <dl class="bw-preview-metrics">
+    <% [["cash", 24600], ["expected", 12800], ["outstanding", 6400], ["at_risk", 1600]].each do |key, amount| %>
+      <div class="bw-preview-metric-<%= key %>">
+        <dt><%= t("billie.business_home.#{key}") %></dt>
+        <dd><%= finance_money(amount, "USD", precision: 0) %></dd>
+      </div>
+    <% end %>
+  </dl>
+  <div class="bw-preview-chart">
+    <h3><%= t("billie.business_home.forecast") %></h3>
+    <p class="bw-sr-only"><%= t("billie.business_home.chart_summary", start: finance_money(24600, "USD", precision: 0), finish: finance_money(31200, "USD", precision: 0)) %></p>
+    <div class="bw-preview-plot" aria-hidden="true">
+      <div class="bw-preview-scale"><% [32000, 28000, 24000].each do |tick| %><span><%= number_with_delimiter(tick) %></span><% end %></div>
+      <svg viewBox="0 0 400 80" preserveAspectRatio="none" focusable="false">
+        <path class="bw-preview-grid" d="M0 4H400 M0 40H400 M0 76H400"/>
+        <path class="bw-preview-fill" d="M2 71 L22 64 42 66 61 60 83 62 103 51 124 55 145 47 164 49 184 43 205 46 223 36 244 39 266 31 286 33 307 26 324 29 343 20 362 22 380 15 398 11 V78 H2Z"/>
+        <path class="bw-preview-line" d="M2 71 L22 64 42 66 61 60 83 62 103 51 124 55 145 47 164 49 184 43 205 46 223 36 244 39 266 31 286 33 307 26 324 29 343 20 362 22 380 15 398 11"/>
+      </svg>
+      <div class="bw-preview-days"><span><%= t("billie.business_home.today") %></span><% [30, 60, 90].each do |day| %><span><%= t("billie.business_home.day", day: day) %></span><% end %></div>
+    </div>
+  </div>
+  <div class="bw-preview-risk">
+    <div class="bw-preview-risk-heading">
+      <h3><%= t("billie.community.features.receivables_title") %></h3>
+      <span><%= t("billie.community.features.receivables_status") %></span>
+    </div>
+    <div class="bw-preview-aging-bar" aria-hidden="true"></div>
+    <div class="bw-preview-aging-key">
+      <span><i></i><%= t("billie.business_home.current") %> <b><%= finance_money(4800, "USD", precision: 0) %></b></span>
+      <span><i></i><%= t("billie.business_home.past_due") %> <b><%= finance_money(1600, "USD", precision: 0) %></b></span>
+    </div>
+  </div>
+  <div class="bw-preview-assistant">
+    <%= finance_icon "insights", size: 22 %>
+    <div><h3><%= t("billie.business_home.assistant_example") %></h3><p><%= t("billie.business_home.insight", amount: finance_money(1600, "USD", precision: 0)) %></p></div>
+  </div>
+</figure>

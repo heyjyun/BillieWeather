@@ -11,44 +11,22 @@ ko:
         support_admin: 후원 관리
         overview: 개요
         back_to_app: 앱으로 돌아가기
-      page:
-        title: 기능 및 멤버십
-        eyebrow: 기능 및 멤버십
-        heading: BillieWeather가 하는 일, 그리고 함께 만드는 사람들
-        intro: BillieWeather의 도구와 작동 방식, 그리고 성장을 도와준 분들께 감사를 전하는 커뮤니티 배지를 솔직하게 소개합니다.
       features:
         eyebrow: 제품 기능
-        heading: 차분한 하나의 작업 공간에
-        dashboard_title: 재무 대시보드
-        dashboard_body: 업로드한 계좌의 수입, 지출, 잔액, 최근 거래를 한 페이지에서 확인하세요.
-        categorization_title: 스마트 분류
-        categorization_body: 거래는 자동으로 카테고리에 분류되고, 직접 수정한 규칙은 다음에도 기억됩니다.
-        forecasting_title: 현금 흐름 예측
-        forecasting_body: 앞으로 몇 주간 잔액이 어디로 향할지 추정하고, 수입이나 지출이 바뀌는 경우를 시험해 보세요.
-        insights_title: AI 재무 인사이트
-        insights_body: 소비 패턴을 쉬운 말로 설명받을 수 있습니다. AI 분석은 요청할 때만 실행됩니다.
-        tax_title: 세금 신고 준비 도우미
-        tax_body: 세금 신고 때 필요한 기록과 질문을 정리합니다. 체크리스트 도우미일 뿐, 세무 조언이나 신고 대행이 아닙니다.
       how:
         eyebrow: BILLIEWEATHER 작동 방식
         heading: 숫자는 코드가, 설명은 AI가
         intro: BillieWeather의 각 부분은 가장 잘하는 일만 맡기 때문에, 보이는 숫자는 모두 내 기록까지 거슬러 올라가 확인할 수 있습니다.
         ai_title: 자연어 설명
-        ai_body: BillieWeather는 현재 OpenAI GPT 모델로 자연어 대화와 재무 설명을 제공하며, AI 분석을 요청할 때만 작동합니다.
+        ai_body: 재무 기록에 대해 질문하거나 분석을 요청하세요. Billie는 사용자의 동의를 받아 AI로 재무 기록의 패턴을 설명합니다.
         forecast_title: 내 기록을 바탕으로 한 예측
         forecast_body: 현금 흐름 예측은 과거 거래, 수입과 지출 추세, 그리고 직접 설정한 시나리오를 바탕으로 합니다.
         models_title: 예측 모델
-        models_body: Prophet, Chronos-2, 또는 간단한 과거 평균 기준 중에서 고를 수 있습니다. 개인 현금 흐름 예측에 가장 적합한 모델을 계속 평가하고 있습니다.
+        models_body: Prophet, Chronos-2 또는 과거 평균을 사용한 예측을 비교할 수 있습니다. 모델을 사용할 수 없으면 BillieWeather가 과거 평균 예측을 표시하고 그 이유를 안내합니다.
         numbers_title: 계산과 설명의 분리
         numbers_body: 모든 숫자는 먼저 자체 코드로 계산합니다. 언어 모델은 이미 계산된 숫자를 설명할 뿐, 재무 숫자를 지어내도록 하지 않습니다.
       membership:
-        eyebrow: 멤버십 및 혜택
-        heading: 커뮤니티 배지
-        intro: 배지는 감사의 표시이지 유료 요금제가 아닙니다. 모든 계정에서 핵심 기능을 전부 사용할 수 있습니다.
         your_badges: '내 배지:'
-        member_body: BillieWeather 계정이 있는 모든 분. 핵심 기능이 모두 포함됩니다.
-        founding_member_body: 일찍 합류해 피드백과 테스트로 제품을 함께 만들어 온 분.
-        founding_patron_body: 자발적으로 BillieWeather를 재정적으로 후원하고, 개발자가 직접 확인한 분.
         table_caption: 배지별 포함 혜택
         benefit: 혜택
         planned: 예정
@@ -58,10 +36,6 @@ ko:
         lamp_title: 알라딘의 램프
         lamp_body: Founding Member와 Founding Patron은 추가되었으면 하는 기능을 제안할 수 있게 됩니다. 개발자가 실현 가능성을 검토하지만, 모든 요청의 구현을 약속하지는 않습니다.
         supporters_heading: Founding Patron 여러분께 감사드립니다
-      badges:
-        member: Member
-        founding_member: Founding Member
-        founding_patron: Founding Patron
       benefits:
         core_features: 핵심 기능
         community_badge: 커뮤니티 배지
@@ -72,7 +46,7 @@ ko:
       support:
         eyebrow: 개인의 후원으로 만들어집니다
         heading: 개인의 후원으로 만들어집니다
-        body: BillieWeather는 현재 개인이 독립적으로 개발하며, 클라우드 호스팅, 데이터베이스 인프라, AI API 토큰 비용, 지속적인 유지보수까지 자비로 운영하고 있습니다. 누구나 개인 재무 도구를 쓸 수 있도록 하는 것이 목표입니다.
+        body: BillieWeather는 개인이 독립적으로 개발하고 자비로 운영합니다. 커뮤니티 후원은 호스팅, 데이터베이스, AI 서비스, 유지보수 비용을 충당해 독립 사업자와 개인이 기본 도구를 계속 무료로 이용할 수 있도록 돕습니다.
         button: BillieWeather 후원하기 ❤️
       payment_methods:
         other: 기타

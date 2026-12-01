@@ -1,4 +1,5 @@
 <% content_for :title, t("billie.community.page.title") %>
+<%= stylesheet_link_tag '/billie-business.css' %>
 <div class="bw-community-page">
 <section class="bw-marketing-section bw-about-hero">
   <div class="bw-section-heading">
@@ -9,10 +10,17 @@
 </section>
 
 <section class="bw-marketing-section" id="product-features" aria-labelledby="product-features-heading">
-  <div class="bw-section-heading"><span class="bw-eyebrow"><%= t("billie.community.features.eyebrow") %></span><h2 id="product-features-heading"><%= t("billie.community.features.heading") %></h2></div>
+  <h2 id="product-features-heading"><%= t("billie.community.features.heading") %></h2>
   <div class="bw-feature-grid">
-    <% [["dashboard", "dashboard"], ["categorization", "tag"], ["forecasting", "forecast"], ["insights", "insights"], ["tax", "file"]].each do |key, icon| %>
-      <article class="bw-feature-card"><div class="bw-feature-icon"><%= finance_icon icon, size: 26 %></div><h3><%= t("billie.community.features.#{key}_title") %></h3><p><%= t("billie.community.features.#{key}_body") %></p></article>
+    <% [["categorization", "layers"], ["insights", "insights"], ["forecasting", "forecast"], ["receivables", "wallet"], ["tax", "file"], ["dashboard", "dashboard"]].each do |key, icon| %>
+      <article class="bw-feature-card" id="feature-<%= key %>">
+        <div class="bw-feature-card-top">
+          <div class="bw-feature-icon"><%= finance_icon icon, size: 24 %></div>
+          <% if key == "receivables" %><span class="bw-feature-status"><%= t("billie.community.features.receivables_status") %></span><% end %>
+        </div>
+        <h3><%= t("billie.community.features.#{key}_title") %></h3>
+        <p><%= t("billie.community.features.#{key}_body") %></p>
+      </article>
     <% end %>
   </div>
 </section>
@@ -28,6 +36,7 @@
 
 <section class="bw-marketing-section" id="membership" aria-labelledby="membership-heading">
   <div class="bw-section-heading"><span class="bw-eyebrow"><%= t("billie.community.membership.eyebrow") %></span><h2 id="membership-heading"><%= t("billie.community.membership.heading") %></h2><p><%= t("billie.community.membership.intro") %></p></div>
+  <p class="bw-membership-note"><%= t("billie.community.membership.badge_note") %></p>
   <% if user_signed_in? %>
     <p class="bw-your-badges"><span><%= t("billie.community.membership.your_badges") %></span> <%= community_badges(current_user) %></p>
   <% end %>
@@ -41,7 +50,7 @@
     <% end %>
   </div>
   <div class="bw-panel bw-panel-flush bw-benefits-panel">
-    <div class="bw-table-scroll">
+    <div class="bw-table-scroll" role="region" tabindex="0" aria-label="<%= t("billie.community.membership.table_caption") %>">
       <table class="bw-table bw-benefits-table">
         <caption class="bw-sr-only"><%= t("billie.community.membership.table_caption") %></caption>
         <thead>

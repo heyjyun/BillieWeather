@@ -21,7 +21,8 @@ files elsewhere in the repository, so it needs the full checkout (or a `git arch
 | `clients/universal/public/icon.svg`, `clients/universal/src-tauri/icons/` | official icon, favicon, touch icon |
 | `docs/legal/PRIVACY_POLICY.md`, `docs/legal/TERMS_OF_SERVICE.md` | rendered into /privacy and /terms; a placeholder page is used while a file is missing |
 | `site/legal-approved.json` | `{"approved": true}` removes the "Draft — pending review" banner from /privacy and /terms. Absent or anything else keeps the banner. Only the owner sets this |
-| `site/src/site.css` | site styles |
+| `public/billie-business*.css`, `site/src/site.css` | shared public-page design and static site layout |
+| `config/locales/billie_business_home.yml`, `config/locales/billie_business_pages.*.yml` | marketing copy shared with Rails, stored as JSON-compatible YAML for the dependency-free build |
 
 Page content is in `site/build.mjs`. Feature descriptions were checked against the Rails app and the
 universal client; keep them limited to what is implemented.
@@ -31,6 +32,8 @@ universal client; keep them limited to what is implemented.
 | URL | File |
 | --- | --- |
 | `/` | `index.html` |
+| `/features` | `features.html` |
+| `/about` | `about.html` |
 | `/download` | `download.html` |
 | `/support` | `support.html` |
 | `/privacy` | `privacy.html` |
@@ -39,7 +42,9 @@ universal client; keep them limited to what is implemented.
 
 Also: `assets/` (CSS, icon), `favicon.svg`, `favicon.ico`, `robots.txt`, `sitemap.xml`, and `_headers`.
 
-Pages are emitted as **`<name>.html`** at the root, not `<name>/index.html`. Configure the Worker assets with:
+Localized marketing pages use `/<locale>/`, `/<locale>/features` and `/<locale>/about`.
+
+English pages are emitted as **`<name>.html`** at the root, not `<name>/index.html`. Configure the Worker assets with:
 
 - `html_handling = "auto-trailing-slash"` (the default): `/privacy` serves `privacy.html`, and
   `/privacy.html` redirects to `/privacy`.
@@ -54,7 +59,8 @@ web fonts, external assets, analytics or trackers; `check.mjs` fails if a script
 
 Sign-in and registration go to the Production web app: `https://api.billieweather.com/users/sign_in` and
 `https://api.billieweather.com/users/sign_up` (Devise routes in `config/routes/devise.rb`). That host serves
-only after the Cloudflare cutover. Support: `support@billieweather.com`.
+only after the Cloudflare cutover. The three marketing pages are built in English, Spanish, Japanese, Korean, Simplified Chinese and Traditional Chinese. The language menu switches pages on the static site. A localized download link opens the Rails download page. Membership benefits and voluntary support link to their existing Rails sections. Explore
+Demo opens the Rails demo button, which starts a guest session via its existing CSRF-protected POST. Support: `support@billieweather.com`.
 
 ## Downloads
 

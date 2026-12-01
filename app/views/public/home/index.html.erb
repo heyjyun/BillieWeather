@@ -1,30 +1,51 @@
-<% content_for :title, "BillieWeather" %>
-<section class="bw-hero">
-  <div class="bw-hero-copy">
-    <span class="bw-eyebrow"><span class="bw-status-dot"></span> <%= t("billie.auth.home.eyebrow") %></span>
-    <h1 style="font-size: clamp(38px, 5.1vw, 71px);">BillieWeather</h1>
-    <p><%= t("billie.auth.home.intro") %></p>
-    <div class="bw-hero-actions">
-      <% if user_signed_in? %>
-        <%= link_to t("billie.auth.home.dashboard"), finance_dashboard_path, class: "bw-button bw-button-dark bw-button-large" %>
-      <% else %>
-        <%= link_to t("billie.auth.create_an_account"), new_user_registration_path, class: "bw-button bw-button-dark bw-button-large" %>
-        <%= link_to t("billie.auth.log_in"), new_user_session_path, class: "bw-text-link" %>
-        <%= button_to t("billie.demo.explore"), demo_path, method: :post, class: "bw-button bw-button-outline bw-button-large", form: {class: "bw-inline-form", data: {turbo: false}}, id: "explore-demo" %>
-      <% end %>
+<% content_for :title, t("billie.business_home.workspace") %>
+<%= stylesheet_link_tag "/billie-business.css", "/billie-business-home.css" %>
+
+<section class="bw-business-hero" aria-labelledby="business-headline">
+  <div class="bw-business-hero-inner">
+    <div class="bw-business-copy">
+      <p class="bw-business-eyebrow"><%= t("billie.business_home.eyebrow") %></p>
+      <h1 id="business-headline"><%= t("billie.business_home.headline") %> <span><%= t("billie.business_home.headline_accent") %></span></h1>
+      <p class="bw-business-intro"><%= t("billie.business_home.intro") %></p>
+      <div class="bw-business-actions">
+        <% if user_signed_in? %>
+          <%= link_to t("billie.auth.home.dashboard"), finance_dashboard_path, class: "bw-button bw-business-primary" %>
+        <% else %>
+          <%= link_to new_user_registration_path, class: "bw-button bw-business-primary" do %>
+            <%= t("billie.layout.get_started") %> <%= finance_icon "arrow", size: 16 %>
+          <% end %>
+          <%= button_to t("billie.demo.explore"), demo_path, method: :post, class: "bw-button bw-business-demo", form: {class: "bw-inline-form", data: {turbo: false}}, id: "explore-demo" %>
+          <%= link_to t("billie.auth.log_in"), new_user_session_path, class: "bw-business-login" %>
+        <% end %>
+      </div>
+      <p class="bw-business-welcome"><%= t("billie.business_home.welcome") %></p>
+      <div class="bw-hero-details bw-business-assurances">
+        <% %w[no_bank_login free_analysis privacy_nickname].each do |key| %>
+          <span><%= finance_icon "check", size: 14 %> <%= t("billie.auth.home.#{key}") %></span>
+        <% end %>
+      </div>
     </div>
-    <div class="bw-hero-details"><span><%= finance_icon "check", size: 16 %> <%= t("billie.auth.home.no_bank_login") %></span><span><%= finance_icon "check", size: 16 %> <%= t("billie.auth.home.free_analysis") %></span><span><%= finance_icon "check", size: 16 %> <%= t("billie.auth.home.privacy_nickname") %></span></div>
-    <p class="bw-caption bw-bank-sync-note"><%= t("billie.auth.home.future_bank_sync") %></p>
+    <%= render "public/home/workspace_preview" %>
   </div>
-  <div class="bw-hero-art" aria-label="<%= t("billie.auth.home.art_label") %>">
-    <span class="bw-art-orbit bw-orbit-one"></span><span class="bw-art-orbit bw-orbit-two"></span>
-    <div class="bw-outlook-card">
-      <div class="bw-outlook-top"><span class="bw-mini-brand">b·</span><span><%= t("billie.auth.home.outlook") %></span><%= finance_icon "sun", size: 28 %></div>
-      <h2><%= t("billie.auth.home.clear_view_html") %></h2>
-      <p><%= t("billie.auth.home.in_one_place_html") %></p>
-      <div class="bw-outlook-steps"><span><i>01</i> <%= t("billie.auth.home.step_import") %> <%= finance_icon "file", size: 17 %></span><span><i>02</i> <%= t("billie.auth.home.step_review") %> <%= finance_icon "transactions", size: 17 %></span><span><i>03</i> <%= t("billie.auth.home.step_forecast") %> <%= finance_icon "forecast", size: 17 %></span></div>
-      <div class="bw-outlook-footer"><span class="bw-status-dot"></span> <%= t("billie.auth.home.real_numbers") %></div>
-    </div>
-    <div class="bw-floating-note"><span class="bw-note-icon"><%= finance_icon "insights", size: 22 %></span><div><strong><%= t("billie.auth.home.less_guesswork") %></strong><small><%= t("billie.auth.home.more_room") %></small></div></div>
+</section>
+
+<section class="bw-business-features" aria-labelledby="business-features-heading">
+  <div class="bw-business-feature-heading">
+    <h2 id="business-features-heading"><%= t("billie.business_home.workspace_tools") %></h2>
+    <%= link_to billie_features_path, class: "bw-business-all-features" do %>
+      <%= t("billie.community.nav.features_membership") %> <%= finance_icon "arrow", size: 17 %>
+    <% end %>
   </div>
+  <ul class="bw-business-feature-list">
+    <% [["categorization", "library"], ["insights", "insights"], ["forecasting", "forecast"], ["receivables", "target"], ["tax", "file"], ["dashboard", "dashboard"]].each do |key, icon| %>
+      <li>
+        <%= link_to billie_features_path(anchor: "feature-#{key}"), class: "bw-business-feature-link" do %>
+          <i class="bw-business-feature-icon bw-business-icon-<%= key %>"><%= finance_icon icon, size: 20 %></i>
+          <span><%= t("billie.community.features.#{key}_title") %>
+            <% if key == "receivables" %><small><%= t("billie.community.features.receivables_status") %></small><% end %>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
 </section>
