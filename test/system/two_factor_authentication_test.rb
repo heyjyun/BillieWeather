@@ -30,7 +30,7 @@ class TwoFactorAuthentication < ApplicationSystemTestCase
 
       click_button "Log in"
 
-      assert_text("Invalid email address or password.")
+      assert_text("Incorrect email or password. Please try again.")
       assert_current_path new_user_session_path
     end
 

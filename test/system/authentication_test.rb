@@ -46,7 +46,7 @@ class AuthenticationSystemTest < ApplicationSystemTestCase
     check "Keep me signed in"
     click_button "Log in"
     assert_current_path new_user_session_path
-    assert_selector "[role='alert']", text: "Invalid email address or password."
+    assert_selector "[role='alert']", text: "Incorrect email or password. Please try again."
 
     fill_in "user_email", with: user.email
     fill_in "user_password", with: example_password

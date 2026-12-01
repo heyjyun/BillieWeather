@@ -61,9 +61,7 @@ class AccountTest < ApplicationSystemTestCase
     fill_in "Email", with: @jane.email
     fill_in "user_password", with: another_example_password
     click_button "Log in"
-    # TODO: At some point when devise is updated their translations should capitalize password.
-    # That will make this next line fail. At that point we should capitalize 'password' below and remove these comments.
-    # See: https://github.com/heartcombo/devise/pull/5454
-    assert_text("Invalid email address or password.")
+    # The shared sign-in copy (packages/design-tokens interaction.invalid): one generic message for any bad credential.
+    assert_text("Incorrect email or password. Please try again.")
   end
 end
