@@ -18,7 +18,11 @@ module Finance
 
     def command = ENV["BILLIE_LOCAL_OCR_COMMAND"].presence
 
-    def available? = command.present? && File.executable?(command)
+    def enabled?
+      ENV.fetch("BILLIE_OCR_ENABLED") { Rails.env.production? && ENV["BILLIE_DB_ENV"] != "development" ? "0" : "1" } == "1"
+    end
+
+    def available? = enabled? && command.present? && File.executable?(command)
 
     # Returns {engine:, lines: [{text:, confidence:}]} or nil.
     def recognize(bytes, content_type)

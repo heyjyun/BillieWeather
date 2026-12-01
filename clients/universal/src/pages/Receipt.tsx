@@ -1,3 +1,4 @@
+import { OCR_ENABLED } from "../services/ocrFeature";
 import { AsyncButton, StatusIndicator, useInteractionCopy, useOperation } from "../components/Interaction";
 // Receipt capture: Scan (camera) or Upload (photo, screenshot, PDF; drag-and-drop on desktop) ->
 // read on this device -> the person reviews every field (uncertain and missing ones are marked,
@@ -246,15 +247,15 @@ export function Receipt() {
       <PageHeading eyebrow={x.eyebrow} title={x.title} />
       {!capture && (
         <section className="bw-panel bw-import bw-receipt-capture">
-          <p>{x.intro}</p>
-          <div className="bw-actions">
+          {OCR_ENABLED && <p>{x.intro}</p>}
+          {OCR_ENABLED && <div className="bw-actions">
             <label className={`bw-button bw-button-dark bw-file-button${reading ? " is-busy" : ""}`}>
               {reading ? <StatusIndicator>{copy.scan}</StatusIndicator> : x.scan}
               <input type="file" accept="image/*" capture="environment" aria-label={x.scan} disabled={Boolean(reading)} onChange={(e) => { void onFile(webDocuments(e.target.files)); e.target.value = ""; }} />
             </label>
-          </div>
-          <DocumentPicker extensions={receiptExtensions} accept="image/*,.heic,.heif,.pdf,application/pdf"
-            label={reading ? x.reading : x.upload} help={x.drop} busy={Boolean(reading)} onChoose={onFile}
+          </div>}
+          <DocumentPicker extensions={OCR_ENABLED ? receiptExtensions : ["pdf"]} accept={OCR_ENABLED ? "image/*,.heic,.heif,.pdf,application/pdf" : ".pdf,application/pdf"}
+            label={reading ? x.reading : x.upload} help={OCR_ENABLED ? x.drop : "PDF"} busy={Boolean(reading)} onChoose={onFile}
             onError={() => setError(x.errors.ocr_failed)} />
           {reading && <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => reading.abort()}>{x.stop}</button>}
           <p className="bw-caption">{x.privacy}</p>

@@ -1,3 +1,4 @@
+import { OCR_ENABLED } from "./ocrFeature";
 // Universal import on the device: CSV, TSV, Excel (.xlsx), OFX/QFX and, where the platform
 // provides an on-device engine, photos/scans through OCR. Text PDFs keep their own reviewed
 // path (importFile.ts). Files are read here and stay in memory until the person confirms; only
@@ -25,7 +26,7 @@ export async function importContext(store: FinanceStore, region: string | null =
   const [categorizer, customCategories, tree, templates, existing, existingFileHashes, deviceCurrency] = await Promise.all([
     store.categorizer(region), store.customCategories(), store.categoryTree(), store.templates(), store.dedupeIndex(), store.importedFileHashes(), store.currency(),
   ]);
-  return { categorizer, customCategories, tree, templates, existing, existingFileHashes, deviceCurrency, storableCurrencies: CURRENCIES, today: localToday(), ocr: ocrEngine() ?? (await initOcrEngine()) };
+  return { categorizer, customCategories, tree, templates, existing, existingFileHashes, deviceCurrency, storableCurrencies: CURRENCIES, today: localToday(), ocr: OCR_ENABLED ? ocrEngine() : null };
 }
 
 /**
@@ -37,7 +38,8 @@ export async function importDraftFile(store: FinanceStore, bytes: Uint8Array, fi
   const ctx = { ...context, deviceCurrency: context.deviceCurrency ?? chosenCurrency };
   // Photos go to the on-device OCR engine (with cancellation); everything else is read directly.
   const image = detectImage(bytes);
-  if (image) return createOcrDraft({ bytes, filename, format: "image", images: [{ page: 1, bytes, kind: image }], signal }, ctx);
+  if (image && !OCR_ENABLED) throw new ImportPipelineError("ocr_unavailable");
+  if (image) return createOcrDraft({ bytes, filename, format: "image", images: [{ page: 1, bytes, kind: image }], signal }, { ...ctx, ocr: ctx.ocr ?? await initOcrEngine() });
   return createDraft(bytes, filename, ctx);
 }
 
@@ -48,6 +50,7 @@ export async function importDraftFile(store: FinanceStore, bytes: Uint8Array, fi
  * A partly scanned PDF gets its own hash for the OCR part so both parts can be stored.
  */
 export async function importScannedPdf(store: FinanceStore, bytes: Uint8Array, filename: string, chosenCurrency: Currency, signal?: AbortSignal, region: string | null = null): Promise<{ draft: ImportDraft; allPages: boolean } | null> {
+  if (!OCR_ENABLED) return null;
   const { findScannedPages, renderPages } = await import("./ocr/pdfRaster");
   let pages;
   try {
@@ -57,7 +60,8 @@ export async function importScannedPdf(store: FinanceStore, bytes: Uint8Array, f
   }
   if (pages.scanned.length === 0) return null;
   const context = await importContext(store, region);
-  if (!context.ocr) throw new ImportPipelineError("ocr_unavailable");
+  const ocr = context.ocr ?? await initOcrEngine();
+  if (!ocr) throw new ImportPipelineError("ocr_unavailable");
   const allPages = pages.scanned.length === pages.pageCount;
   const fileSha = await sha256Hex(bytes);
   const sha = allPages ? fileSha : await sha256Hex(new TextEncoder().encode(`${fileSha}:scanned:${pages.scanned.join(",")}`));
@@ -68,7 +72,7 @@ export async function importScannedPdf(store: FinanceStore, bytes: Uint8Array, f
     if ((error as { name?: string } | null)?.name === "AbortError") throw new ImportPipelineError("ocr_cancelled");
     throw new ImportPipelineError("ocr_failed");
   }
-  const draft = await createOcrDraft({ bytes, filename, format: "pdf_scanned", images, signal }, { ...context, deviceCurrency: context.deviceCurrency ?? chosenCurrency }, sha);
+  const draft = await createOcrDraft({ bytes, filename, format: "pdf_scanned", images, signal }, { ...context, ocr, deviceCurrency: context.deviceCurrency ?? chosenCurrency }, sha);
   return { draft, allPages };
 }
 
@@ -88,4 +92,4 @@ export async function commitDraft(store: FinanceStore, draft: ImportDraft, conte
 }
 
 /** Formats the universal pipeline reads directly (by content, not only by extension). */
-export const UNIVERSAL_ACCEPT = ".csv,.tsv,.tab,.txt,.xlsx,.ofx,.qfx,.png,.jpg,.jpeg,.heic,.heif,.webp,.tif,.tiff,image/*,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx";
+export const UNIVERSAL_ACCEPT = ".csv,.tsv,.tab,.txt,.xlsx,.ofx,.qfx," + (OCR_ENABLED ? ".png,.jpg,.jpeg,.heic,.heif,.webp,.tif,.tiff,image/*," : "") + "text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx";

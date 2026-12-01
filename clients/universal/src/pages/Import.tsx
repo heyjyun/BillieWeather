@@ -1,3 +1,4 @@
+import { OCR_ENABLED } from "../services/ocrFeature";
 import { ProgressIndicator, useOperation } from "../components/Interaction";
 import { CURRENCIES, type Currency } from "@billie/shared-types";
 import {
@@ -112,7 +113,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
           if (!mounted.current) break;
           const controller = new AbortController();
           reader.current = controller;
-          setRecognition(controller);
+          if (OCR_ENABLED) setRecognition(controller);
           try {
             if (isPdf(bytes, file.name)) {
               const scanned = await importScannedPdf(store, bytes, file.name, cur, controller.signal, chosenRegion);
@@ -337,7 +338,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
             label={recognition ? u.ocr.reading : busy ? x.importing : u.choose} help={u.requirements} onChoose={onFiles}
             onError={() => setMessage({ tone: "error", text: x.genericError })} />
           {recognition && <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => recognition.abort()}>{u.ocr.stop}</button>}
-          {onReceipt && (
+          {OCR_ENABLED && onReceipt && (
             <p className="bw-caption">{m.receipt.fromImport}{" "}<button type="button" className="bw-link-button" onClick={onReceipt}>{m.receipt.openFromImport}</button></p>
           )}
         </section>

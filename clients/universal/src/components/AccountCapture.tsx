@@ -1,3 +1,4 @@
+import { OCR_ENABLED } from "../services/ocrFeature";
 import { useInteractionCopy } from "./Interaction";
 import { useEffect, useRef } from "react";
 import { decimalToCents, isAccountType, isLiability } from "@billie/finance-core";
@@ -23,7 +24,7 @@ export function AccountCapture({ currency, manual, statement, suggestion }: { su
     return mountCapture(root.current, {
       adding, copy: copy[locale], types: m.ledger.accountTypes, add: copy[locale].ai, empty: !accounts.some(a => !a.archived && !a.unassigned),
       currency, region, accounts: accounts.map(a => ({ ...a, type: a.displayType })), suggestion, id: randomId, manual: () => callbacks.current.manual(), statement: () => callbacks.current.statement(),
-      recognize: async file => {
+      recognize: !OCR_ENABLED ? undefined : async file => {
         const { recognizeReceipt } = await import("../services/receipt");
         const result = await recognizeReceipt(new Uint8Array(await file.arrayBuffer()), file.name);
         return result.lines.filter(line => line.confidence == null || line.confidence >= 0.65).map(line => line.text).join("\n");

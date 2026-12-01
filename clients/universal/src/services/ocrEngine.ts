@@ -1,3 +1,4 @@
+import { OCR_ENABLED } from "./ocrFeature";
 // The on-device OCR engine for this platform, chosen once at start-up:
 // - macOS (Tauri): Apple Vision (native, src-tauri/src/ocr.rs).
 // - iOS (Tauri): Apple Vision via the billie-ocr mobile plugin.
@@ -11,7 +12,7 @@ import { isTauri } from "./platform";
 let engine: OcrEngine | null = null;
 
 export function ocrEngine(): OcrEngine | null {
-  return engine;
+  return OCR_ENABLED ? engine : null;
 }
 
 /** For platform adapters (and tests). Only on-device engines are accepted. */
@@ -71,7 +72,7 @@ export async function tesseractForThisApp(): Promise<OcrEngine> {
  * document does not have to wait for it. Best effort; recognition starts it too when needed.
  */
 export async function prepareOcr(): Promise<void> {
-  if (!isTauri()) return;
+  if (!OCR_ENABLED || !isTauri()) return;
   try {
     const current = engine ?? (await initOcrEngine());
     if (current?.info.id !== "apple-vision" || /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) return;
@@ -84,6 +85,7 @@ export async function prepareOcr(): Promise<void> {
 
 /** Picks and registers this platform's engine. Never throws: without an engine, OCR imports are refused clearly. */
 export async function initOcrEngine(): Promise<OcrEngine | null> {
+  if (!OCR_ENABLED) return null;
   try {
     if (isTauri()) {
       const userAgent = navigator.userAgent;
