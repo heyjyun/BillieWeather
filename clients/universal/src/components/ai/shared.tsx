@@ -1,6 +1,6 @@
 // Pieces shared by the Dev app's AI Connections page and the device route of AI Insight.
 // DEVELOPER ONLY: reached only through modules loaded dynamically behind DEVELOPER_AI.
-import { resolvePeriod } from "@billie/finance-core";
+import { localToday, resolvePeriod } from "@billie/finance-core";
 import { useEffect, useMemo, useState } from "react";
 import "./aiConnections.css";
 import type { AiConnectionState, AiErrorCode, AiModel, AiProviderId } from "../../services/ai/contract";
@@ -28,7 +28,7 @@ export function useDeviceRoute(accountId: string | null, feature: Feature = "ins
 }
 
 /** The minimized summary of the open book, as text: exactly what a device provider receives. */
-export function useFinancialSummary(scope: Scope = "insight", today = new Date().toISOString().slice(0, 10)): string {
+export function useFinancialSummary(scope: Scope = "insight", today = localToday()): string {
   const { m } = useI18n();
   const finance = useFinance();
   const { transactions, accounts, statements, currency, store } = finance;

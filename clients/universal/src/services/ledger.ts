@@ -1583,7 +1583,7 @@ export class LedgerStore {
 
   // ---------------------------------------------------------------------------------- budgets
 
-  async budgets(on = new Date().toISOString().slice(0, 10)): Promise<Budget[]> {
+  async budgets(on = localToday()): Promise<Budget[]> {
     const monthStart = await this.monthStartDay();
     const rows = await this.db.select<Row>("SELECT b.*, p.name AS project_name FROM budgets b LEFT JOIN projects p ON p.id = b.project_id ORDER BY b.period, b.category IS NOT NULL, b.category, b.id");
     const entries = await this.ledgerEntries();
@@ -1689,7 +1689,7 @@ export class LedgerStore {
   }
 
   /** Occurrences due up to `today` that have not been posted yet. */
-  async dueOccurrences(today = new Date().toISOString().slice(0, 10)): Promise<Array<{ rule: RecurringRule; on: string }>> {
+  async dueOccurrences(today = localToday()): Promise<Array<{ rule: RecurringRule; on: string }>> {
     const due: Array<{ rule: RecurringRule; on: string }> = [];
     for (const rule of await this.recurringRules()) {
       if (rule.paused || !rule.nextOn || rule.nextOn > today) continue;
@@ -1715,7 +1715,7 @@ export class LedgerStore {
    * (unique recurring_rule_id + recurring_on + account) is skipped. `onlyAuto` posts only schedules
    * the person set to post automatically. Returns how many entries were created.
    */
-  async postDue(today = new Date().toISOString().slice(0, 10), options: { onlyAuto?: boolean; ruleIds?: number[] } = {}): Promise<number> {
+  async postDue(today = localToday(), options: { onlyAuto?: boolean; ruleIds?: number[] } = {}): Promise<number> {
     let posted = 0;
     const due = await this.dueOccurrences(today);
     for (const { rule, on } of due) {

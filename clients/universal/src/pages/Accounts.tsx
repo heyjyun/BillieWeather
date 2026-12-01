@@ -28,7 +28,7 @@ import { LedgerError, type Account, type AccountInput } from "../services/ledger
 
 const bookCurrencies = currencyOptions(CURRENCIES);
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localToday();
 // Position does not depend on a period; the overview's source still takes one.
 const ALL_TIME: Period = { preset: "all_time", startDate: null, endDate: null };
 
