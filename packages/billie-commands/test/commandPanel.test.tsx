@@ -97,6 +97,8 @@ describe("Billie Command panel", () => {
     const stages = [...document.querySelectorAll("[data-stage]")].map((li) => [li.getAttribute("data-stage"), li.getAttribute("data-state")]);
     expect(stages).toEqual([["received", "done"], ["understanding", "done"], ["checking", "done"], ["executing", "done"], ["completed", "done"]]);
     expect(screen.getByText(/Understood: Spending · BillieWeather AI/)).toBeTruthy();
+    expect(document.querySelector("[data-stage='executing']")?.textContent).toContain("Looking it up");
+    expect(document.body.textContent).not.toContain("Saving");
     expect(screen.getByText(/2026-11-01 – 2026-11-30/)).toBeTruthy();
     expect(screen.queryByText(/on this device/)).toBeNull();
   });

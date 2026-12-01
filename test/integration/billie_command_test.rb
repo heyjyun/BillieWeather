@@ -1,11 +1,13 @@
 require "test_helper"
 require "support/community_support_helpers"
+require "support/billie_method_stub"
 
 # Billie Command HTTP endpoints (Finance::BillieCommandsController) and Support Admin › Command
 # Intelligence. System 2 is not called here: requests use browser (System 1) plans or fail before AI.
 class BillieCommandTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
   include CommunitySupportHelpers
+  include BillieMethodStub
 
   setup do
     travel_to Time.zone.local(2026, 12, 1, 12)
@@ -51,6 +53,26 @@ class BillieCommandTest < ActionDispatch::IntegrationTest
     assert_equal "text/event-stream", response.media_type
     assert_includes response.body, "event: command.received"
     assert_includes response.body, "event: command.completed"
+  end
+
+  test "a System 2 command streams through the real interpreter path (provider MOCKED)" do
+    @user.update!(managed_ai_consented_at: Time.current)
+    sign_in @user
+    seen = nil
+    plan = {kind: "plan", question: "", reason: "", steps: [{intent: "net_worth.query", parameters: [], items: [], missing_fields: [], ambiguities: []}]}.to_json
+    target = Ai::Router::Target.new(processor: "gemini", model: "mock", tier: "S3")
+    fake = ->(user:, request:, cancel: nil, **) {
+      seen = cancel
+      Ai::Gateway::Result.new(response: Ai::Response.new(text: plan, model: "mock"), target: target, usage_event_ids: [])
+    }
+    stub_method(Ai::Gateway, :complete, fake) do
+      post finance_billie_command_interpret_path, params: {request_id: SecureRandom.uuid, schema_version: "1.0", input: "what is my net worth", locale: "en"}.to_json,
+        headers: {"Content-Type" => "application/json", "Accept" => "text/event-stream"}
+    end
+    assert_response :success
+    assert_includes response.body, "event: command.completed"
+    assert_respond_to seen, :cancelled?, "adapters need an object answering #cancelled?"
+    refute seen.cancelled?
   end
 
   test "malformed and oversized bodies are refused" do

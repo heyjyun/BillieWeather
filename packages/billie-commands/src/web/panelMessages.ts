@@ -10,7 +10,7 @@ export const panelEn = {
   running: "Running your command…",
   stages: {
     received: "Received", understanding: "Understanding the request", understood: "Understood: {intent}", checking: "Checking details",
-    waiting: "Waiting for your answer", awaitingConfirmation: "Waiting for your confirmation", executing: "Saving", saved: "Saved", completed: "Done",
+    waiting: "Waiting for your answer", awaitingConfirmation: "Waiting for your confirmation", running: "Looking it up", executing: "Saving", saved: "Saved", completed: "Done",
   },
   routes: { system1_client: "on this device", system1_server: "BillieWeather rules", system2: "BillieWeather AI" },
   intents: {
@@ -86,7 +86,7 @@ export type PanelMessages = Widen<typeof panelEn>;
 
 export const panelZhCN: PanelMessages = {
   inputLabel: "命令或问题", placeholder: "输入问题或操作命令…", execute: "执行", close: "关闭", running: "正在执行你的命令…",
-  stages: { received: "已收到", understanding: "正在识别", understood: "已识别：{intent}", checking: "正在核对细节", waiting: "等待你的回答", awaitingConfirmation: "等待你确认", executing: "正在保存", saved: "已保存", completed: "完成" },
+  stages: { received: "已收到", understanding: "正在识别", understood: "已识别：{intent}", checking: "正在核对细节", waiting: "等待你的回答", awaitingConfirmation: "等待你确认", running: "正在查询", executing: "正在保存", saved: "已保存", completed: "完成" },
   routes: { system1_client: "本机识别", system1_server: "BillieWeather 规则", system2: "BillieWeather AI" },
   intents: {
     "transaction.create": "新增记录", "transaction.batch_create": "多笔记录", "transaction.query": "查找交易", "transaction.recategorize": "修改分类", "transaction.update": "修改交易",
@@ -141,7 +141,7 @@ export const panelZhCN: PanelMessages = {
 
 export const panelZhTW: PanelMessages = {
   inputLabel: "指令或問題", placeholder: "輸入問題或操作指令…", execute: "執行", close: "關閉", running: "正在執行你的指令…",
-  stages: { received: "已收到", understanding: "正在辨識", understood: "已辨識：{intent}", checking: "正在核對細節", waiting: "等待你的回答", awaitingConfirmation: "等待你確認", executing: "正在儲存", saved: "已儲存", completed: "完成" },
+  stages: { received: "已收到", understanding: "正在辨識", understood: "已辨識：{intent}", checking: "正在核對細節", waiting: "等待你的回答", awaitingConfirmation: "等待你確認", running: "正在查詢", executing: "正在儲存", saved: "已儲存", completed: "完成" },
   routes: { system1_client: "本機辨識", system1_server: "BillieWeather 規則", system2: "BillieWeather AI" },
   intents: {
     "transaction.create": "新增紀錄", "transaction.batch_create": "多筆紀錄", "transaction.query": "尋找交易", "transaction.recategorize": "修改分類", "transaction.update": "修改交易",
@@ -196,7 +196,7 @@ export const panelZhTW: PanelMessages = {
 
 export const panelJa: PanelMessages = {
   inputLabel: "コマンドまたは質問", placeholder: "質問やコマンドを入力…", execute: "実行", close: "閉じる", running: "コマンドを実行しています…",
-  stages: { received: "受け付けました", understanding: "内容を解析中", understood: "解析結果：{intent}", checking: "詳細を確認中", waiting: "回答を待っています", awaitingConfirmation: "承認を待っています", executing: "保存中", saved: "保存しました", completed: "完了" },
+  stages: { received: "受け付けました", understanding: "内容を解析中", understood: "解析結果：{intent}", checking: "詳細を確認中", waiting: "回答を待っています", awaitingConfirmation: "承認を待っています", running: "照会しています", executing: "保存中", saved: "保存しました", completed: "完了" },
   routes: { system1_client: "この端末で解析", system1_server: "BillieWeather のルール", system2: "BillieWeather AI" },
   intents: {
     "transaction.create": "新しい記録", "transaction.batch_create": "複数の記録", "transaction.query": "取引を検索", "transaction.recategorize": "カテゴリーを変更", "transaction.update": "取引を編集",
@@ -251,7 +251,7 @@ export const panelJa: PanelMessages = {
 
 export const panelKo: PanelMessages = {
   inputLabel: "명령 또는 질문", placeholder: "질문이나 명령을 입력하세요…", execute: "실행", close: "닫기", running: "명령을 실행하는 중…",
-  stages: { received: "받음", understanding: "요청 해석 중", understood: "해석 결과: {intent}", checking: "세부 정보 확인 중", waiting: "답변을 기다리는 중", awaitingConfirmation: "확인을 기다리는 중", executing: "저장 중", saved: "저장됨", completed: "완료" },
+  stages: { received: "받음", understanding: "요청 해석 중", understood: "해석 결과: {intent}", checking: "세부 정보 확인 중", waiting: "답변을 기다리는 중", awaitingConfirmation: "확인을 기다리는 중", running: "조회 중", executing: "저장 중", saved: "저장됨", completed: "완료" },
   routes: { system1_client: "이 기기에서 해석", system1_server: "BillieWeather 규칙", system2: "BillieWeather AI" },
   intents: {
     "transaction.create": "새 기록", "transaction.batch_create": "여러 기록", "transaction.query": "거래 찾기", "transaction.recategorize": "카테고리 변경", "transaction.update": "거래 수정",
@@ -306,7 +306,7 @@ export const panelKo: PanelMessages = {
 
 export const panelEs: PanelMessages = {
   inputLabel: "Comando o pregunta", placeholder: "Haz una pregunta o escribe un comando…", execute: "Ejecutar", close: "Cerrar", running: "Ejecutando tu comando…",
-  stages: { received: "Recibido", understanding: "Interpretando la solicitud", understood: "Entendido: {intent}", checking: "Comprobando detalles", waiting: "Esperando tu respuesta", awaitingConfirmation: "Esperando tu confirmación", executing: "Guardando", saved: "Guardado", completed: "Listo" },
+  stages: { received: "Recibido", understanding: "Interpretando la solicitud", understood: "Entendido: {intent}", checking: "Comprobando detalles", waiting: "Esperando tu respuesta", awaitingConfirmation: "Esperando tu confirmación", running: "Consultando", executing: "Guardando", saved: "Guardado", completed: "Listo" },
   routes: { system1_client: "en este dispositivo", system1_server: "reglas de BillieWeather", system2: "BillieWeather AI" },
   intents: {
     "transaction.create": "Nuevo movimiento", "transaction.batch_create": "Varios movimientos", "transaction.query": "Buscar transacciones", "transaction.recategorize": "Cambiar categoría", "transaction.update": "Editar una transacción",

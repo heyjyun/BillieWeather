@@ -80,7 +80,7 @@ module Finance
         rescue IOError, SystemCallError
           connected = false
         end
-        BillieCommand::Gateway.new(user: user, urls: urls, emit: writer).interpret(body, cancel: -> { !connected })
+        BillieCommand::Gateway.new(user: user, urls: urls, emit: writer).interpret(body, cancel: BillieCommand::Gateway::Cancellation.new(check: -> { !connected }))
       end
     end
 
