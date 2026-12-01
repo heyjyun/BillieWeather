@@ -31,7 +31,8 @@ class GoogleSignInTest < ActionDispatch::IntegrationTest
       get path
       assert_response :success
       assert_select "form[action='#{user_google_oauth2_omniauth_authorize_path}'][method='post']" do
-        assert_select "button", text: /Sign (in|up) with Google/
+        assert_select "button.bw-google-button .bw-google-content > svg.bw-google-logo + .bw-google-label",
+          text: /Sign (in|up) with Google/
         assert_select "input[name='user[email]'], input[name='user[password]']", count: 0
       end
       assert_select "input[name='user[email]']"
