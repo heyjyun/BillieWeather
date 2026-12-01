@@ -162,7 +162,7 @@ h1[tabindex]:focus, h2[tabindex]:focus, .bw-main:focus, .bw-message[tabindex]:fo
 
 /* Empty states */
 .bw-empty { background: var(--card); border: 1px dashed var(--line-strong); border-radius: var(--bw-radius-lg); padding: 48px 24px; text-align: center; display: grid; gap: 8px; justify-items: center; }
-.bw-empty::before { content: ""; width: 52px; height: 52px; margin-bottom: 6px; border-radius: var(--bw-radius-lg); background: var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C2357F' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3 M7 8l5-5 5 5 M3 15v5a1 1 0 001 1h16a1 1 0 001-1v-5'/%3E%3C/svg%3E") center / 24px no-repeat; }
+.bw-empty::before { content: ""; width: 52px; height: 52px; margin-bottom: 6px; border-radius: var(--bw-radius-lg); background: var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23765B08' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3 M7 8l5-5 5 5 M3 15v5a1 1 0 001 1h16a1 1 0 001-1v-5'/%3E%3C/svg%3E") center / 24px no-repeat; }
 .bw-empty p { color: var(--muted); max-width: 440px; }
 
 /* ---------- Dashboard: monthly bars ---------- */
@@ -205,7 +205,7 @@ h1[tabindex]:focus, h2[tabindex]:focus, .bw-main:focus, .bw-message[tabindex]:fo
 /* ---------- Import ---------- */
 .bw-import { display: grid; gap: 16px; max-width: 760px; }
 .bw-dropzone { position: relative; display: grid; gap: 6px; place-items: center; text-align: center; padding: 40px 20px; border: 2px dashed var(--line-strong); border-radius: var(--bw-radius-lg); background: var(--soft); cursor: pointer; transition: border-color var(--bw-motion-fast), background var(--bw-motion-fast); }
-.bw-dropzone::before { content: ""; width: 52px; height: 52px; margin-bottom: 6px; border-radius: var(--bw-radius-lg); background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C2357F' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3 M7 8l5-5 5 5 M3 15v5a1 1 0 001 1h16a1 1 0 001-1v-5'/%3E%3C/svg%3E") center / 24px no-repeat; border: 1px solid var(--line); box-shadow: var(--bw-shadow-sm); }
+.bw-dropzone::before { content: ""; width: 52px; height: 52px; margin-bottom: 6px; border-radius: var(--bw-radius-lg); background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23765B08' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3 M7 8l5-5 5 5 M3 15v5a1 1 0 001 1h16a1 1 0 001-1v-5'/%3E%3C/svg%3E") center / 24px no-repeat; border: 1px solid var(--line); box-shadow: var(--bw-shadow-sm); }
 .bw-dropzone:hover, .bw-dropzone:focus-within, .bw-dropzone.is-dragover { border-color: var(--accent); background: var(--accent-soft); }
 .bw-dropzone:focus-within { box-shadow: var(--focus); }
 .bw-dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -900,3 +900,11 @@ button.bw-subtab.is-active { color: var(--bw-color-sidebar-active-text); border-
 /* Disabled primary actions are neutral rather than a faded yellow (which reads as olive on charcoal). */
 .bw-button-dark:disabled, .bw-command .nlae-primary:disabled { opacity: 1; background: var(--bw-color-surface-sunken); border-color: transparent; color: var(--bw-color-text-subtle); box-shadow: none; }
 .abw :is(.abw-form button, .abw-consent-allow, .abw-send):disabled { opacity: 1; background: var(--bw-color-surface-sunken); border-color: transparent; color: var(--bw-color-text-subtle); }
+
+/* Empty-state glyphs are data-URI SVGs, so their gold (light) / yellow (dark) stroke is set per theme. */
+:root[data-theme="dark"] .bw-empty::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F7D34D' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3 M7 8l5-5 5 5 M3 15v5a1 1 0 001 1h16a1 1 0 001-1v-5'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .bw-dropzone::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F7D34D' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3 M7 8l5-5 5 5 M3 15v5a1 1 0 001 1h16a1 1 0 001-1v-5'/%3E%3C/svg%3E"); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bw-empty::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F7D34D' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3 M7 8l5-5 5 5 M3 15v5a1 1 0 001 1h16a1 1 0 001-1v-5'/%3E%3C/svg%3E"); }
+  :root:not([data-theme="light"]) .bw-dropzone::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F7D34D' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3 M7 8l5-5 5 5 M3 15v5a1 1 0 001 1h16a1 1 0 001-1v-5'/%3E%3C/svg%3E"); }
+}
