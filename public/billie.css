@@ -1143,7 +1143,13 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 .bw-section-tabs { margin-bottom: 18px; }
 .bw-draft-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; padding: 10px 12px; border-radius: var(--bw-radius-md); background: var(--bw-color-info-soft); color: var(--bw-color-info-text); font-size: var(--bw-font-size-sm); }
 .bw-draft-note button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--bw-font-weight-semibold); text-decoration: underline; cursor: pointer; }
-@media (max-width: 1100px) { .bw-topbar { flex-wrap: wrap; row-gap: 8px; padding-block: 8px; } }
+@media (max-width: 1100px) {
+  .bw-topbar { flex-wrap: wrap; row-gap: 8px; padding-block: 8px; }
+  /* Once the top bar wraps, long translated mode names ("Contabilidad automática con IA") must shrink, not overflow. */
+  .bw-topbar-actions { max-width: 100%; min-width: 0; flex-wrap: wrap; }
+  :is(.bw-mode-switch, .bw-mode-switch-group) { max-width: 100%; min-width: 0; }
+  .bw-mode-option { min-width: 0; white-space: normal; }
+}
 @media (max-width: 760px) {
   .bw-mode-badge { display: none; }
   .bw-nav-manual > .bw-nav-label { display: none !important; }

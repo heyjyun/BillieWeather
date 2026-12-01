@@ -112,7 +112,6 @@ zh-CN:
         allow_managed: 允许 BillieWeather AI
         capabilities_title: 智能体功能
         capabilities_body: AI 智能体使用 BillieWeather 自己的工具，绝不会直接更改你的记录。总额由 BillieWeather 计算，而不是由 AI 计算。更改会先以预览形式显示，需要你确认；更改可以撤销，并会保存在操作日志中。
-        automation_link: 自动化偏好
       admin:
         title: BillieWeather AI
         prices_registry: "价格会从维护中的价格注册表（版本 %{version}）自动填入。你的修改会被保留。"

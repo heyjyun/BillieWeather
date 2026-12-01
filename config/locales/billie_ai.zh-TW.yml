@@ -112,7 +112,6 @@ zh-TW:
         allow_managed: 允許 BillieWeather AI
         capabilities_title: 代理程式功能
         capabilities_body: AI 代理程式使用 BillieWeather 自己的工具，絕不會直接變更你的記錄。總額由 BillieWeather 計算，而不是由 AI 計算。變更會先以預覽形式顯示，需要你確認；變更可以復原，並會保存在操作記錄中。
-        automation_link: 自動化偏好設定
       admin:
         title: BillieWeather AI
         prices_registry: "價格會從維護中的價格登錄表（版本 %{version}）自動填入。你的修改會被保留。"

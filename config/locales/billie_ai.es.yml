@@ -112,7 +112,6 @@ es:
         allow_managed: Permitir BillieWeather AI
         capabilities_title: Capacidades de los agentes
         capabilities_body: Los agentes de IA usan las propias herramientas de BillieWeather y nunca cambian tus registros directamente. Los totales los calcula BillieWeather, no la IA. Los cambios se te muestran primero como vista previa y necesitan tu confirmación; se pueden deshacer y quedan en el registro de operaciones.
-        automation_link: Preferencias de automatización
       admin:
         title: BillieWeather AI
         prices_registry: "Los precios se completan automáticamente desde el registro de precios mantenido (versión %{version}). Tus cambios se conservan."

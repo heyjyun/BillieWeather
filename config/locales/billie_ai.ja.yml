@@ -112,7 +112,6 @@ ja:
         allow_managed: BillieWeather AI を許可
         capabilities_title: エージェントの機能
         capabilities_body: AI エージェントは BillieWeather 独自のツールを使い、記録を直接変更することはありません。合計は AI ではなく BillieWeather が計算します。変更はまずプレビューとして表示され、あなたの確認が必要です。変更は元に戻すことができ、操作ログに記録されます。
-        automation_link: 自動化の設定
       admin:
         title: BillieWeather AI
         prices_registry: "価格は管理された価格レジストリ（バージョン %{version}）から自動で入力されます。編集した内容は保持されます。"
