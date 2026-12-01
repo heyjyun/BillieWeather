@@ -82,7 +82,7 @@ module Finance
         profile = Profile.find_by(user_id: @user.id)
         currency = Fx::Preferences.new(@user).read[:base_currency]
         if currency != (profile&.currency || "USD") || @user.finance_bank_accounts.where.not(currency: currency).exists?
-          today = Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date
+          today = @user.finance_today
           result = Fx::Portfolio.new(user: @user, on: today).value(to: currency)
           amount = result[:available_funds]
           return {summary: amount ? "#{currency} #{amount}" : I18n.t("billie.fx.known_only"),

@@ -10,9 +10,9 @@ class FinanceReportExportTest < ActionDispatch::IntegrationTest
   setup do
     @user = create(:user)
     @statement = Finance::Statement.create!(user: @user, filename: "jan.csv", currency: "USD", sha256: "2" * 64, transaction_count: 3)
-    @salary = add(Date.current, "Payroll", "2500.00", "Income")
-    @coffee = add(Date.current, "ZXQ Beans, \"Downtown\"", "-12.40", "Uncategorized")
-    @rent = add(Date.current - 400, "Old rent", "-900.00", "Housing")
+    @salary = add(@user.finance_today, "Payroll", "2500.00", "Income")
+    @coffee = add(@user.finance_today, "ZXQ Beans, \"Downtown\"", "-12.40", "Uncategorized")
+    @rent = add(@user.finance_today - 400, "Old rent", "-900.00", "Housing")
   end
 
   def add(date, description, amount, category)
@@ -57,7 +57,7 @@ class FinanceReportExportTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Cache-Control"], "no-store"
 
     book = XlsxReader.new(response.body)
-    period = Finance::DashboardPeriod.new(preset: "this_month", today: Date.current)
+    period = Finance::DashboardPeriod.new(preset: "this_month", today: @user.finance_today)
     snapshot = Finance::Snapshot.new(user: @user, start_date: period.start_date, end_date: period.end_date).to_h
     assert_in_delta snapshot[:income].to_f, book.lookup("Overview", "Total income"), 0.001
     assert_in_delta 12.40, book.lookup("Overview", "Total expenses"), 0.001
@@ -91,8 +91,8 @@ class FinanceReportExportTest < ActionDispatch::IntegrationTest
   end
 
   test "CSV download has escaped, UTF-8, formula-safe rows with corrected categories" do
-    add(Date.current, "=HYPERLINK(\"http://evil.example\")", "-1.00", "Uncategorized")
-    add(Date.current, "東京 カフェ", "-3.00", "Uncategorized")
+    add(@user.finance_today, "=HYPERLINK(\"http://evil.example\")", "-1.00", "Uncategorized")
+    add(@user.finance_today, "東京 カフェ", "-3.00", "Uncategorized")
     sign_in @user
     patch finance_transaction_path(@coffee), params: {finance_transaction: {category: "Business"}}
 
@@ -112,7 +112,7 @@ class FinanceReportExportTest < ActionDispatch::IntegrationTest
   end
 
   test "the Transactions page CSV keeps its original columns and uses the stronger formula escaping" do
-    add(Date.current - 400, "  =cmd|' /C calc'!A0", "-2.00", "Housing")
+    add(@user.finance_today - 400, "  =cmd|' /C calc'!A0", "-2.00", "Housing")
     sign_in @user
     get finance_transactions_path(format: :csv, category: "Housing")
     assert_response :success
@@ -142,7 +142,7 @@ class FinanceReportExportTest < ActionDispatch::IntegrationTest
   test "exports never contain another person's data" do
     other = create(:user)
     statement = Finance::Statement.create!(user: other, filename: "other.csv", currency: "USD", sha256: "3" * 64, transaction_count: 1)
-    Finance::Transaction.create!(user: other, statement: statement, booked_on: Date.current, description: "Someone else's bonus", amount: "777", category: "Income")
+    Finance::Transaction.create!(user: other, statement: statement, booked_on: @user.finance_today, description: "Someone else's bonus", amount: "777", category: "Income")
     sign_in @user
     get download_finance_report_path(export_format: "csv", user_id: other.id)
     refute_includes response.body, "Someone else"

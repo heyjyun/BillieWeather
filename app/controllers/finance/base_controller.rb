@@ -95,7 +95,7 @@ module Finance
 
     # Today's date where the person lives, so "this month" means the same thing on every page.
     def finance_today
-      Time.current.in_time_zone(current_user.time_zone.presence || "America/Chicago").to_date
+      current_user.finance_today
     end
 
     def load_finance_profile

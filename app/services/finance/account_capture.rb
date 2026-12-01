@@ -81,7 +81,7 @@ module Finance
       raise Invalid unless amount.empty? || amount.match?(/\A-?\d{1,12}(?:\.\d{1,2})?\z/)
       raise Invalid if amount.present? && date.blank?
       day = Date.iso8601(date) if date.present?
-      today = Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date
+      today = @user.finance_today
       raise Invalid if day && day > today
       signed = amount.presence&.to_d
       base = BankAccount::SUBTYPES[type] || type

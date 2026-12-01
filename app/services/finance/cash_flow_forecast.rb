@@ -27,7 +27,7 @@ module Finance
     end
 
     def to_h(sync_balance: true)
-      today = Date.current
+      today = @user.finance_today
       balance_summary = sync_balance ? BalanceSync.call(user: @user) : BalanceSync.summary(user: @user)
       profile = Profile.find_by(user_id: @user.id)
       balance = sync_balance ? (profile.current_balance if profile&.balance_available?) : profile&.displayed_balance(balance_summary)

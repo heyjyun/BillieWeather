@@ -5,8 +5,8 @@ module Finance
 
       attributes = params.require(:finance_profile).permit(:currency, :current_balance, :cash_on_hand, :tax_country, :tax_profile)
       # Typing a balance makes it yours: automatic updates from statements stop until you ask for them back.
-      attributes = attributes.merge(balance_source: "manual", balance_as_of: Date.current) if attributes.key?(:current_balance)
-      attributes = attributes.merge(cash_on_hand_on: Date.current) if attributes.key?(:cash_on_hand)
+      attributes = attributes.merge(balance_source: "manual", balance_as_of: finance_today) if attributes.key?(:current_balance)
+      attributes = attributes.merge(cash_on_hand_on: finance_today) if attributes.key?(:cash_on_hand)
       saved = current_user.with_lock do
         @profile.reload
         @profile.update(attributes)

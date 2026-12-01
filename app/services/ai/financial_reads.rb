@@ -43,7 +43,7 @@ module Ai
 
     def initialize(user)
       @user = user
-      @today = Time.current.in_time_zone(user.time_zone.presence || "America/Chicago").to_date
+      @today = user.finance_today
     end
 
     def call(name, arguments)

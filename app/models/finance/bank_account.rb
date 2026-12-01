@@ -143,7 +143,7 @@ module Finance
     # Assets, liabilities (positive amount owed) and net worth over accounts included in net worth.
     def self.net_worth_for(user, as_of: nil)
       currency = Fx::Preferences.new(user).read[:base_currency]
-      day = as_of || Time.current.in_time_zone(user.time_zone.presence || "America/Chicago").to_date
+      day = as_of || user.finance_today
       result = Fx::Portfolio.new(user: user, on: day).value(to: currency)
       %i[assets liabilities net_worth].index_with { |key| result.dig(:totals, key)&.to_d }
         .merge(currency: currency, missing: result[:missing])

@@ -141,7 +141,7 @@ class Finance::BalanceSyncTest < ActiveSupport::TestCase
   end
 
   test "unknown accounts never produce a forecast from a fabricated zero starting balance" do
-    statement = import("Date,Description,Amount,Balance\n#{Date.current.iso8601},Salary,500.00,8500.00\n", identify: false)
+    statement = import("Date,Description,Amount,Balance\n#{@user.finance_today.iso8601},Salary,500.00,8500.00\n", identify: false)
 
     assert_nil statement.bank_account_id
     summary = Finance::BalanceSync.summary(user: @user)

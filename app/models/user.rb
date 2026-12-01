@@ -108,6 +108,15 @@ class User < ApplicationRecord
   end
 
   # Older accounts (created while the nickname was optional) are asked, gently, to add one.
+  # Today's date where the person lives. Rails runs in UTC, so Date.current turns over at 18:00 or
+  # 19:00 in Chicago; every person-facing "today" (this month, balance dates, file names) uses this.
+  FINANCE_DEFAULT_TIME_ZONE = "America/Chicago"
+
+  def finance_today(now = Time.current)
+    zone = ActiveSupport::TimeZone[time_zone.to_s] if time_zone.present?
+    now.in_time_zone(zone || FINANCE_DEFAULT_TIME_ZONE).to_date
+  end
+
   def needs_nickname?
     platform_agent_of_id.nil? && nickname.blank?
   end

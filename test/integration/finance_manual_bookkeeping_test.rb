@@ -16,8 +16,8 @@ class FinanceManualBookkeepingTest < ActionDispatch::IntegrationTest
     patch finance_mode_path, params: {mode: "manual"}
   end
 
-  # Match the controller's actual user time zone; the factory may use a different calendar date.
-  def today = Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date
+  # The person's calendar day; the server runs in UTC, so Date.current can already be tomorrow.
+  def today = @user.finance_today
 
   def create_account(name, type, opening = "0")
     post finance_accounts_path, params: {finance_bank_account: {custom_name: name, account_type: type, opening_balance: opening, include_in_net_worth: "1"}}
@@ -49,7 +49,7 @@ class FinanceManualBookkeepingTest < ActionDispatch::IntegrationTest
     assert_select "#net-worth", /Net worth/
     assert_select "#account-#{card.id}", /ZXQ Card/
 
-    post adjust_finance_account_path(wallet), params: {balance: "42.50", on: Date.current.iso8601}
+    post adjust_finance_account_path(wallet), params: {balance: "42.50", on: today.iso8601}
     assert_redirected_to finance_accounts_path
     adjustment = @user.finance_transactions.sole
     assert_equal ["adjustment", BigDecimal("32.5")], [adjustment.kind, adjustment.amount]
@@ -265,7 +265,7 @@ class FinanceManualBookkeepingTest < ActionDispatch::IntegrationTest
     assert_equal 3, @user.finance_transactions.where(recurring_rule: rule).count, "posting twice changes nothing"
     patch toggle_finance_recurring_rule_path(rule)
     assert rule.reload.paused
-    post finance_recurring_rules_path, params: {recurring_rule: {name: "Broken", frequency: "monthly", interval: "1", start_on: Date.current.iso8601, template: {kind: "expense", amount: "0", account_id: cash.id}}}
+    post finance_recurring_rules_path, params: {recurring_rule: {name: "Broken", frequency: "monthly", interval: "1", start_on: today.iso8601, template: {kind: "expense", amount: "0", account_id: cash.id}}}
     assert_response :unprocessable_entity
   end
 
@@ -295,8 +295,8 @@ class FinanceManualBookkeepingTest < ActionDispatch::IntegrationTest
   test "reports by kind and dimension, with net worth" do
     checking = create_account("Checking", "checking", "1000")
     card = create_account("Card", "credit_card")
-    add(kind: "expense", amount: "80", booked_on: Date.current.iso8601, account_id: card.id, category: "Shopping", merchant_name: "ZXQ Shop")
-    add(kind: "income", amount: "500", booked_on: Date.current.iso8601, account_id: checking.id, category: "Income")
+    add(kind: "expense", amount: "80", booked_on: today.iso8601, account_id: card.id, category: "Shopping", merchant_name: "ZXQ Shop")
+    add(kind: "income", amount: "500", booked_on: today.iso8601, account_id: checking.id, category: "Income")
     %w[category account merchant project tag].each do |dimension|
       get finance_ledger_report_path(dimension: dimension)
       assert_response :success
