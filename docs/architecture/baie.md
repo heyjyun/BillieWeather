@@ -33,7 +33,7 @@ The authenticated rules API adds a schema, owner UUID, version, digest and valid
 
 ## Credential registry and manual configuration
 
-S1 uses TypeSafe Jev, S2 uses Gemini Flash-Lite, and S3 uses configurable Gemini Flash or Pro. The application reserves an independent environment-scoped key for each external layer. The Developer interface, encryption, rotation, operator pricing and offline accounting procedures are in the [managed layer configuration guide](baie-layer-configuration.md).
+S1 uses Google Gemini Decision 1 (`gemini-decision-1`, the Decisions API), S2 uses Gemini Flash-Lite, and S3 uses configurable Gemini Flash or Pro. The application reserves an independent environment-scoped key for each external layer. The Developer interface, encryption, rotation, operator pricing and offline accounting procedures are in the [managed layer configuration guide](baie-layer-configuration.md).
 
 ## Isolated acceptance evidence
 

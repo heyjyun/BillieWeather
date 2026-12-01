@@ -12,7 +12,7 @@ beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 afterEach(() => { localStorage.clear(); });
 
 it("only sends reviewed fields to the tier-specific Development backend path", async () => {
-  const settings = { model: "fixture", family: "jev" as const, enabled: false, project: "", requests_per_minute: 60, monthly_requests: 0, monthly_tokens: 0, monthly_cost_micros: 0 };
+  const settings = { model: "fixture", family: "decision" as const, enabled: false, project: "", requests_per_minute: 60, monthly_requests: 0, monthly_tokens: 0, monthly_cost_micros: 0 };
   const responseShape = { ...settings, source: "backend", metrics: { ignored: 1 }, secret: "never-load-from-model-state" };
   await listDevelopmentLayers("session");
   await saveDevelopmentLayer("session", "S1", responseShape);

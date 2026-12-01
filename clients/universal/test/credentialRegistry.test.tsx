@@ -18,8 +18,8 @@ const stats: LayerStats = {
   validated_outcomes: 0, classification_accuracy: null, learning_promotions: 0,
 };
 const initial: DevelopmentRegistry = { live_enabled: false, systems: (["S1", "S2", "S3"] as const).map(tier => ({
-  tier, provider: tier === "S1" ? "typesafe" : "gemini", reference: "BAIE_" + tier + (tier === "S1" ? "_JEV" : "_GEMINI") + "_API_KEY",
-  family: tier === "S1" ? "jev" : tier === "S2" ? "flash-lite" : "flash", model: "", project: "", enabled: false,
+  tier, provider: tier === "S1" ? "gemini_decisions" : "gemini", reference: "BAIE_" + tier + "_GEMINI_API_KEY",
+  family: tier === "S1" ? "decision" : tier === "S2" ? "flash-lite" : "flash", model: "", project: "", enabled: false,
   requests_per_minute: 60, monthly_requests: 0, monthly_tokens: 0, monthly_cost_micros: 0, configured: tier === "S3", source: "backend",
   metrics: { days: 90, live: stats, simulated: { ...stats, requests: 8, successes: 8, estimated_billing_units: { decisions: 12 } },
     history: [{ date: "2026-11-01", simulated: true, requests: 8, s0_decisions: 9, learned_decisions: 2, external_decisions: 3,

@@ -41,7 +41,7 @@ module Ai
       else
         target.model
       end
-      if reported && target.processor != "typesafe"
+      if reported
         cost = estimated_cost(target, model, input, output)
         cost ||= estimated_cost(target, target.model, input, output) if model != target.model
       end
@@ -50,11 +50,8 @@ module Ai
       unit = nil unless unit == "decisions" && quantity && quantity <= 2_147_483_647
       quantity = nil unless unit
       actual = nonnegative_count(response&.actual_cost_micros)
-      # A typed-decision quote is denominated in decisions. Token counters cannot price it.
-      if target.processor == "typesafe"
-        cost = ModelPrice.unit_cost(target.processor, target.model, unit, quantity) if unit
-        cost = nil unless unit
-      end
+      # A provider that quotes per decision instead of per token (none of the current layers) is priced per unit.
+      cost = ModelPrice.unit_cost(target.processor, target.model, unit, quantity) if unit
       confidence = response&.decision_confidence
       confidence = nil unless confidence.is_a?(Numeric) && confidence.finite? && confidence.between?(0, 1)
       account_exact_usage = reported && attempts == 1

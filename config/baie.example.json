@@ -3,10 +3,10 @@
     "mode": "local_deterministic"
   },
   "S1": {
-    "provider": "typesafe",
-    "family": "jev",
-    "model": "jev-latest",
-    "reference": "BAIE_S1_JEV_API_KEY",
+    "provider": "gemini_decisions",
+    "family": "decision",
+    "model": "gemini-decision-1",
+    "reference": "BAIE_S1_GEMINI_API_KEY",
     "project": "",
     "enabled": false,
     "requests_per_minute": 60,

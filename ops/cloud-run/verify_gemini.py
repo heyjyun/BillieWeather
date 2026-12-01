@@ -41,7 +41,7 @@ SYNTHETIC_PROMPT = "Synthetic BillieWeather connectivity check. Reply with OK."
 SECRET_NAME = re.compile(r"billie-(prod|dev)-[a-z0-9-]{1,200}")
 VERSION = re.compile(r"[1-9][0-9]{0,8}|latest")
 MODEL = re.compile(r"gemini-[a-z0-9][a-z0-9._-]{0,110}")
-FAMILIES = {"S2": ("flash-lite",), "S3": ("flash", "pro")}
+FAMILIES = {"S1": ("decision",), "S2": ("flash-lite",), "S3": ("flash", "pro")}
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -92,6 +92,8 @@ def model_family_ok(tier, model):
     if not MODEL.fullmatch(model):
         return False
     tokens = model.split("-")
+    if tier == "S1":  # Gemini Decision models only (the Decisions API); never a generative model
+        return re.fullmatch(r"gemini-decision(?:-[a-z0-9.]+)*", model) is not None
     if tier == "S2":
         return "-flash-lite" in model and "lite" in tokens and "pro" not in tokens
     if tier == "S3":
@@ -181,7 +183,9 @@ class Verifier:
                                                   {"x-goog-api-key": key, "Accept": "application/json"})
         payload = payload if isinstance(payload, dict) else {}
         methods = payload.get("supportedGenerationMethods") or []
-        ok = status == 200 and payload.get("name") == f"models/{model}" and "generateContent" in methods
+        # S1 decision models are served by POST v1beta/decisions, not generateContent.
+        decision = self.args.tier == "S1"
+        ok = status == 200 and payload.get("name") == f"models/{model}" and (decision or "generateContent" in methods)
         details = {"model": model, "http_status": status, "latency_ms": latency}
         if status == 200:
             details.update(input_token_limit=payload.get("inputTokenLimit"),
@@ -243,7 +247,7 @@ class Verifier:
                 return self.summary(live=False)
             if args.registry:
                 self.registry_check(self._key)
-            if self.model_check(model, self._key):
+            if self.model_check(model, self._key) and args.tier != "S1":
                 self.tokens_check(model, self._key)
                 if args.generate:
                     self.generate_check(model, self._key)
@@ -281,6 +285,8 @@ def parse(argv=None):
         parser.error("versions must be positive numbers or 'latest'")
     if args.model and not MODEL.fullmatch(args.model):
         parser.error("--model must be a Gemini model identifier (gemini-...)")
+    if args.generate and args.tier == "S1":
+        parser.error("--generate is not available for S1: a decision request is a billable inference")
     if args.model and args.tier and not model_family_ok(args.tier, args.model):
         parser.error(f"--model is not in the {args.tier} family {FAMILIES[args.tier]}")
     if args.registry and not args.tier:

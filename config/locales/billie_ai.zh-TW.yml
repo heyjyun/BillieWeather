@@ -130,7 +130,7 @@ zh-TW:
         allowed_models: 允許的模型識別碼（以逗號分隔）
         routing: 各任務使用的模型（task=model，每行一個）
         prices: 模型價格
-        decision_price: "TypeSafe 每次決策價格（微美元）"
+        decision_price: "每次決策價格（提供方按次計價時，微美元）"
         input_price: 輸入（每百萬權杖的微美元）
         output_price: 輸出（每百萬權杖的微美元）
         managed: 由 BillieWeather AI 使用

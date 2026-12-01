@@ -1,6 +1,9 @@
 module Ai
   module Adapters
-    # Translate the categorizer's existing structured contract to Google's Decisions API.
+    # BAIE S1: Google's Gemini Decision 1 (gemini-decision-1) through the native Decisions API, POST /v1beta/decisions
+    # with the x-goog-api-key header (aistudio.google.com/docs/decisions-api). The categorizer's structured contract
+    # becomes one choice question per item over shared input. Answers carry calibrated probabilities and a confidence
+    # (the top probability); only answers at or above 0.95 are applied, and nothing here creates S0 rules.
     class GeminiDecision < Base
       def estimated_tokens(request, stream:)
         estimate = super.first
@@ -41,17 +44,20 @@ module Ai
       def parse(body)
         answers = body.fetch("answers")
         raise Error, :invalid_result unless answers.is_a?(Hash) && answers.keys.sort == @keys.keys.sort
+        confidence = []
         assignments = answers.filter_map do |id, answer|
           raise Error, :invalid_result unless answer.is_a?(Hash) && answer["type"] == "choice"
           category = @options.fetch(answer.fetch("choice"))
           probability = answer.fetch("confidence")
           raise Error, :invalid_result unless probability.is_a?(Numeric) && probability.between?(0, 1)
+          confidence << probability
           next if probability < 0.95
           {key: @keys.fetch(id), category: category}
         end
         usage = body.fetch("usage", {})
         Response.new(text: JSON.generate(assignments: assignments, proposals: []), provider: provider, model: model,
-          input_tokens: usage["total_input_tokens"], output_tokens: usage["total_output_tokens"])
+          input_tokens: usage["total_input_tokens"], output_tokens: usage["total_output_tokens"],
+          decision_confidence: confidence.sum.fdiv(confidence.size))
       rescue KeyError, TypeError, NoMethodError
         raise Error, :invalid_result
       end

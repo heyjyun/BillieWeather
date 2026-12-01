@@ -16,7 +16,7 @@ class Ai::LayerConfigTest < ActiveSupport::TestCase
   end
 
   def settings(tier, secret)
-    {"S1" => %w[jev jev-fixture], "S2" => %w[flash-lite gemini-fixture-flash-lite],
+    {"S1" => %w[decision gemini-decision-fixture], "S2" => %w[flash-lite gemini-fixture-flash-lite],
      "S3" => %w[pro gemini-fixture-pro]}.fetch(tier).then do |family, model|
       {"family" => family, "model" => model, "enabled" => true, "project" => "",
        "monthly_requests" => 100, "monthly_tokens" => 10000, "monthly_cost_micros" => 5000, "secret" => secret}
@@ -41,8 +41,8 @@ class Ai::LayerConfigTest < ActiveSupport::TestCase
       assert_equal 0o600, @dir.join("keys/master").stat.mode & 0o777
       old = Config.target("S2")
       s3 = Config.target("S3")
-      assert_equal "typesafe", Config.target("S1").processor
-      assert_instance_of Ai::Adapters::JevDecision, Config.target("S1").adapter
+      assert_equal "gemini_decisions", Config.target("S1").processor
+      assert_instance_of Ai::Adapters::GeminiDecision, Config.target("S1").adapter
       refute_includes Config.metadata("S2").to_json, "opaque-fixture"
       assert_raises(Ai::Error) { Config.update("S2", {"secret" => "opaque-fixture-S3"}) }
       assert_equal old, Config.target("S2")

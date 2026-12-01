@@ -1,0 +1,80 @@
+"""activate_prod.py settings: each BAIE layer is bound only with its own key, model and limits (no live calls)."""
+import json
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import activate_prod
+
+
+def run_settings(present, **extra):
+    args = types.SimpleNamespace(s3_limits="60,1000,100000,0", s2_model=None, s2_limits=None, s1_model="gemini-decision-1",
+                                 s1_limits=None, google_project="billie-ai-project")
+    for key, value in extra.items():
+        setattr(args, key, value)
+    out = Path(tempfile.mkdtemp()) / "settings.json"
+    args.out = str(out)
+    reports = []
+    with mock.patch.object(activate_prod, "latest_enabled", lambda secret: 1 if secret in present else None), \
+         mock.patch.object(activate_prod, "secret_value", lambda secret, version: "gemini-3.6-flash"), \
+         mock.patch.object(activate_prod, "report", lambda *a: reports.append(a)):
+        activate_prod.settings(args)
+    return json.loads(out.read_text())["rails"]["baie_layers"], reports
+
+
+ALL = set(activate_prod.RAILS_VERSIONS.values()) | set(activate_prod.IDENTITY_VERSIONS.values()) | {"billie-prod-gemini-model"}
+
+
+class SettingsTest(unittest.TestCase):
+    def test_s1_is_a_required_reviewed_gemini_secret_for_rails_only(self):
+        self.assertEqual(activate_prod.SECRETS["billie-prod-baie-s1-gemini-api-key"], ({activate_prod.RAILS_SA}, True))
+        self.assertFalse(any("jev" in name or "typesafe" in name for name in activate_prod.SECRETS))
+
+    def test_s1_binds_gemini_decision_with_its_own_limits(self):
+        layers, _ = run_settings(ALL | {"billie-prod-baie-s1-gemini-api-key"}, s1_limits="30,500,100000,0",
+                                 s2_model="gemini-3.1-flash-lite", s2_limits="60,800,80000,0")
+        self.assertIn("S1,decision,gemini-decision-1,billie-ai-project,30,500,100000,0", layers)
+        self.assertIn("S2,flash-lite,gemini-3.1-flash-lite,billie-ai-project,60,800,80000,0", layers)
+        self.assertTrue(any(layer.startswith("S3,flash,gemini-3.6-flash,") for layer in layers))
+
+    def test_s1_is_left_unbound_without_its_limits_rather_than_borrowing_another_layer(self):
+        layers, reports = run_settings(ALL | {"billie-prod-baie-s1-gemini-api-key"})
+        self.assertFalse(any(layer.startswith("S1,") for layer in layers))
+        self.assertIn(("PENDING", "Gemini S1 layer"), [r[:2] for r in reports])
+
+    def test_s1_limits_without_a_key_version_refuse_to_write_settings(self):
+        with self.assertRaises(SystemExit) as refused:
+            run_settings(ALL, s1_limits="30,500,0,250000")
+        self.assertIn("billie-prod-baie-s1-gemini-api-key", str(refused.exception))
+
+
+class S1BindingTest(unittest.TestCase):
+    def test_s1_mounts_its_own_gemini_secret_and_registry(self):
+        import baie_layers
+        template = {"containers": [{"env": []}]}
+        baie_layers.attach(template, "prod", ["S1,decision,gemini-decision-1,,30,500,100000,1"], allowed=("S1", "S2", "S3"))
+        secrets = [v["secret"]["secret"] for v in template["volumes"]]
+        self.assertEqual(["billie-prod-baie-s1-gemini-api-key", "billie-prod-baie-key-registry"], secrets)
+        names = {e["name"]: e["value"] for e in template["containers"][0]["env"]}
+        self.assertEqual("/secrets/baie-s1/key", names["BILLIE_PRODUCTION_BAIE_S1_GEMINI_API_KEY_FILE"])
+        self.assertEqual("gemini-decision-1", names["BILLIE_PRODUCTION_BAIE_S1_MODEL"])
+        with self.assertRaises(ValueError):
+            baie_layers.attach({"containers": [{"env": []}]}, "prod", ["S1,jev,jev-latest,,30,500,1,1"], allowed=("S1",))
+
+    def test_the_verifier_accepts_only_decision_models_for_s1(self):
+        import verify_gemini
+        self.assertTrue(verify_gemini.model_family_ok("S1", "gemini-decision-1"))
+        for model in ("gemini-3.1-flash-lite", "gemini-3.6-flash", "jev-latest"):
+            self.assertFalse(verify_gemini.model_family_ok("S1", model), model)
+        self.assertFalse(verify_gemini.model_family_ok("S2", "gemini-decision-1"))
+
+    def test_the_six_independent_key_slots(self):
+        import baie_distinct
+        self.assertEqual(6, len(set(baie_distinct.KEYS)))
+        self.assertTrue(all("gemini" in name and "jev" not in name for name in baie_distinct.KEYS))
+
+
+if __name__ == "__main__":
+    unittest.main()

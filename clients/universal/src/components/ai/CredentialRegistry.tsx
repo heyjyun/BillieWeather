@@ -7,12 +7,12 @@ import {
 
 const tiers = ["S1", "S2", "S3"] as const;
 const details = {
-  S1: { title: "Decision Intelligence", provider: "TypeSafe", families: ["jev"] },
+  S1: { title: "Decision Intelligence", provider: "Google Gemini Decisions", families: ["decision"] },
   S2: { title: "Lightweight Intelligence", provider: "Google Gemini", families: ["flash-lite"] },
   S3: { title: "Advanced Reasoning", provider: "Google Gemini", families: ["flash", "pro"] },
 } satisfies Record<Tier, { title: string; provider: string; families: Family[] }>;
-const families: Record<Family, string> = { jev: "Jev", "flash-lite": "Flash-Lite", flash: "Flash", pro: "Pro (Preview)" };
-const defaultModels: Record<Family, string> = { jev: "jev-latest", "flash-lite": "gemini-3.1-flash-lite", flash: "gemini-3.6-flash", pro: "gemini-3.1-pro-preview" };
+const families: Record<Family, string> = { decision: "Decision", "flash-lite": "Flash-Lite", flash: "Flash", pro: "Pro (Preview)" };
+const defaultModels: Record<Family, string> = { decision: "gemini-decision-1", "flash-lite": "gemini-3.1-flash-lite", flash: "gemini-3.6-flash", pro: "gemini-3.1-pro-preview" };
 const limits = { requests_per_minute: "Requests per minute across all users (0 blocks)", monthly_requests: "Monthly request limit", monthly_tokens: "Monthly token limit", monthly_cost_micros: "Monthly spend limit (USD micros)" } as const;
 const numbers = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
 const money = new Intl.NumberFormat("en", { style: "currency", currency: "USD", maximumFractionDigits: 6 });
@@ -111,7 +111,7 @@ function Layer({ system, busy, save, remove, showMacKeychain }: { system: LayerS
       {tier === "S3" && <label className="bw-field">Model family <select value={form.family} onChange={e => { const family = e.target.value as Family; setForm({ ...form, family, model: defaultModels[family] }); }}>
         {info.families.map(family => <option key={family} value={family}>{families[family]}</option>)}</select></label>}
       <label className="bw-field">Provider model identifier <input maxLength={120} required={form.enabled} value={form.model} onChange={e => setForm({ ...form, model: e.target.value })} /></label>
-      {tier !== "S1" && <label className="bw-field">Google Cloud project ID <input maxLength={128} value={form.project} onChange={e => setForm({ ...form, project: e.target.value })} /></label>}
+      <label className="bw-field">Google Cloud project ID <input maxLength={128} value={form.project} onChange={e => setForm({ ...form, project: e.target.value })} /></label>
       <label className="bw-field">Managed backend API key <input ref={password} type="password" autoComplete="new-password" maxLength={1024} spellCheck={false} /></label>
       <small>Leave blank to keep the current credential.</small>
       {(Object.keys(limits) as Array<keyof typeof limits>).map(key => <label key={key} className="bw-field">{limits[key]}

@@ -3,7 +3,7 @@ require_relative "billie_method_stub"
 # Configure the same independent tier bindings that the gateway reads in a deployment.
 # Prices, keys and identifiers here are synthetic. The test runtime rejects real Net::HTTP transports.
 module ManagedAiHelpers
-  MODELS = {"S1" => "jev-fixture", "S2" => "gemini-fixture-flash-lite", "S3" => "gemini-fixture-flash"}.freeze
+  MODELS = {"S1" => "gemini-decision-fixture", "S2" => "gemini-fixture-flash-lite", "S3" => "gemini-fixture-flash"}.freeze
 
   def with_managed(s1: MODELS["S1"], s2: MODELS["S2"], s3: MODELS["S3"], &block)
     values = {}
@@ -18,7 +18,6 @@ module ManagedAiHelpers
       next unless model.present?
       Ai::ModelPrice.find_or_create_by!(provider: provider, model: model) do |price|
         price.assign_attributes(active: true, input_micros_per_mtok: 1000, output_micros_per_mtok: 2000)
-        price.assign_attributes(billing_unit: "decisions", micros_per_unit: 2) if tier == "S1"
       end
     end
     with_managed_env(values, &block)
