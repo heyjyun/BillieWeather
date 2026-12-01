@@ -168,7 +168,10 @@ class AccountSecurityNotificationsTest < ActionDispatch::IntegrationTest
     assert_includes html, "@media (prefers-color-scheme: dark)"
     assert_includes html, 'class="bw-notice"'
     assert_match(/<div class="bw-preheader"[^>]*>[^<]+</, html)
-    refute_match(/<img\b/i, html)
+    # The only image is the shared brand mark (one URL for every recipient, no tracking).
+    images = html.scan(/<img\b[^>]*>/i)
+    assert_equal 1, images.size, "only the brand mark"
+    assert_includes images.first, %(src="#{BillieEmailHelper::BRAND_MARK_URL}")
     assert_includes text, "#{PRODUCTION_BASE_URL}/users/password/new"
     assert_includes text, "support@billieweather.com"
     (text.scan(%r{https?://[^\s"<]+}) + html.scan(/href="(https?:[^"]+)"/).flatten).each do |link|
