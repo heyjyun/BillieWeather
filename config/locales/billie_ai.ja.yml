@@ -130,7 +130,7 @@ ja:
         allowed_models: 許可するモデル ID（カンマ区切り）
         routing: タスクごとのモデル（task=model、1 行に 1 つ）
         prices: モデル価格
-        decision_price: "TypeSafe の判定単価（マイクロ米ドル）"
+        decision_price: "判定単価（プロバイダーが提示する場合、マイクロ米ドル）"
         input_price: 入力（100 万トークンあたりのマイクロドル）
         output_price: 出力（100 万トークンあたりのマイクロドル）
         managed: BillieWeather AI で使用

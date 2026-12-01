@@ -1,7 +1,7 @@
 """Attach independent, rotatable Secret Manager volumes to a Cloud Run v2 template."""
 import re
 
-LAYERS = {"S1": ("JEV", ("jev",)), "S2": ("GEMINI", ("flash-lite",)), "S3": ("GEMINI", ("flash", "pro"))}
+LAYERS = {"S1": ("GEMINI", ("decision",)), "S2": ("GEMINI", ("flash-lite",)), "S3": ("GEMINI", ("flash", "pro"))}
 
 
 def attach(template, environment, specifications, *, allowed):
@@ -16,7 +16,7 @@ def attach(template, environment, specifications, *, allowed):
             raise ValueError("BAIE tier or family is invalid or duplicated")
         if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,119}", model):
             raise ValueError("supply the provider-confirmed model identifier")
-        if project and (tier == "S1" or not re.fullmatch(r"[a-z][a-z0-9-]{3,61}[a-z0-9]", project)):
+        if project and not re.fullmatch(r"[a-z][a-z0-9-]{3,61}[a-z0-9]", project):
             raise ValueError("invalid Google project label")
         if not all(n.isascii() and n.isdecimal() and 0 < int(n) <= 2147483647 for n in limits) or int(limits[0]) > 1000000:
             raise ValueError("BAIE limits must be positive numbers within the supported range")

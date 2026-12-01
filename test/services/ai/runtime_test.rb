@@ -242,7 +242,7 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
           assert_equal "BillieWeather AI (Google Gemini)", result.provider_name
         end
       end
-      assert_equal [["typesafe", MODELS["S1"]]], Ai::Router.candidates(@user, "categorize").map { |target| [target.processor, target.model] }, "a legacy 'disabled' or own route is ignored"
+      assert_equal [["gemini_decisions", MODELS["S1"]]], Ai::Router.candidates(@user, "categorize").map { |target| [target.processor, target.model] }, "a legacy 'disabled' or own route is ignored"
       # A forged target naming the connection is refused, both by policy and by the gateway.
       forged = Struct.new(:connection) { def managed? = false }.new(connection)
       assert_equal :blocked_by_policy, assert_raises(Ai::Error) { Ai::Policy.check!(@user, Ai::Preference.for(@user), forged) }.code

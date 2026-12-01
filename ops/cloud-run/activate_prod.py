@@ -2,7 +2,7 @@
 """Owner-run Production activation for BillieWeather on Cloud Run. Read-only unless a step says otherwise.
 
   activate_prod.py check [--commit SHA]        secrets, IAM, release gates, services (read-only)
-  activate_prod.py credentials [--generate]    Postmark token + sender shape, Gemini S2/S3 live checks
+  activate_prod.py credentials [--generate]    Postmark token + sender shape, Gemini S1 model access, S2/S3 live checks
   activate_prod.py settings OUT --s2-model ID --s3-limits RPM,REQ,TOKENS,MICROS --s2-limits ...
                                                write the deploy settings JSON (0600) with pinned versions
   activate_prod.py deploy SHA SETTINGS --rails-image-commit C --identity-image-commit C
@@ -50,6 +50,7 @@ SECRETS = {
     "billie-prod-gemini-model": ({RAILS_SA}, False),
     "billie-prod-postmark-token": ({RAILS_SA, IDENTITY_SA}, True),
     "billie-prod-mail-from": ({RAILS_SA, IDENTITY_SA}, True),
+    "billie-prod-baie-s1-gemini-api-key": ({RAILS_SA}, True),
     "billie-prod-baie-s2-gemini-api-key": ({RAILS_SA}, True),
     "billie-prod-baie-s3-gemini-api-key": ({RAILS_SA}, True),
     "billie-prod-baie-key-registry": ({RAILS_SA}, True),
@@ -158,7 +159,8 @@ def credentials(args):
         report("PASS" if shaped else "FAIL", "MAIL_FROM shape", "the sender must also be a confirmed Postmark sender signature")
         del address
     model = latest_enabled("billie-prod-gemini-model")
-    for tier, secret in (("S3", "billie-prod-baie-s3-gemini-api-key"), ("S2", "billie-prod-baie-s2-gemini-api-key")):
+    for tier, secret in (("S3", "billie-prod-baie-s3-gemini-api-key"), ("S2", "billie-prod-baie-s2-gemini-api-key"),
+                         ("S1", "billie-prod-baie-s1-gemini-api-key")):
         version = latest_enabled(secret)
         if version is None:
             report("PENDING", f"Gemini {tier} key", f"add a version to {secret}")
@@ -166,6 +168,9 @@ def credentials(args):
         command = [sys.executable, str(HERE / "verify_gemini.py"), "--secret", secret, "--version", str(version), "--tier", tier]
         if tier == "S3":
             command += ["--model-secret", f"billie-prod-gemini-model:{model}"]
+        elif tier == "S1":
+            # Model metadata only (GET v1beta/models/{id}): a decision request would be billable inference.
+            command += ["--model", args.s1_model]
         elif args.s2_model:
             command += ["--model", args.s2_model]
         else:
@@ -174,7 +179,7 @@ def credentials(args):
         registry = latest_enabled("billie-prod-baie-key-registry")
         if registry:
             command += ["--registry", f"billie-prod-baie-key-registry:{registry}"]
-        if args.generate:
+        if args.generate and tier != "S1":
             command.append("--generate")
         result = subprocess.run(command, text=True, capture_output=True)
         verdict = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else result.stderr.strip()[-200:]
@@ -204,6 +209,13 @@ def settings(args):
     layers = [layer("S3", "pro" if "-pro" in model else "flash", model, args.s3_limits)]
     if args.s2_model:
         layers.append(layer("S2", "flash-lite", args.s2_model, args.s2_limits or args.s3_limits))
+    # S1 (Gemini Decisions) is bound only with its own limits and its own key; it never borrows S2/S3 limits or keys.
+    if args.s1_limits:
+        if latest_enabled("billie-prod-baie-s1-gemini-api-key") is None:
+            missing.append("billie-prod-baie-s1-gemini-api-key")
+        layers.append(layer("S1", "decision", args.s1_model, args.s1_limits))
+    else:
+        report("PENDING", "Gemini S1 layer", "not bound: pass --s1-limits once the S1 key and the gemini_decisions price are confirmed")
     body = {"rails": {"origin": PUBLIC["rails"], "secret_versions": versions(RAILS_VERSIONS), "baie_layers": layers},
             "identity": {"origin": PUBLIC["identity"], "secret_versions": versions(IDENTITY_VERSIONS)}}
     if missing:
@@ -279,12 +291,15 @@ def main():
     c.add_argument("--commit")
     k = sub.add_parser("credentials")
     k.add_argument("--s2-model")
+    k.add_argument("--s1-model", default="gemini-decision-1")
     k.add_argument("--generate", action="store_true", help="also send one 8-token synthetic generation per tier")
     s = sub.add_parser("settings")
     s.add_argument("out")
     s.add_argument("--s3-limits", required=True)
     s.add_argument("--s2-model")
     s.add_argument("--s2-limits")
+    s.add_argument("--s1-model", default="gemini-decision-1")
+    s.add_argument("--s1-limits")
     s.add_argument("--google-project")
     d = sub.add_parser("deploy")
     d.add_argument("commit")

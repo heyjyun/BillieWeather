@@ -4,7 +4,7 @@ import { DEVELOPER_AI } from "./contract";
 import { developerAiOn } from "./router";
 
 export type Tier = "S1" | "S2" | "S3";
-export type Family = "jev" | "flash-lite" | "flash" | "pro";
+export type Family = "decision" | "flash-lite" | "flash" | "pro";
 export interface LayerSettings {
   family: Family; model: string; enabled: boolean; project: string;
   requests_per_minute: number; monthly_requests: number; monthly_tokens: number; monthly_cost_micros: number;

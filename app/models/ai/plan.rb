@@ -35,7 +35,7 @@ module Ai
       model = value.to_s
       prefix, rest = model.split(":", 2)
       return [prefix, rest] if rest.present? && Managed.provider?(prefix)
-      return ["typesafe", model] if model.match?(/\Ajev(?:[-.]|\z)/)
+      return ["gemini_decisions", model] if model.start_with?("gemini-decision")
       return ["gemini", model] if model.start_with?("gemini-")
       ["openai", model]
     end

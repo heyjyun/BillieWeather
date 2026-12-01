@@ -18,7 +18,7 @@ Mac Dev → Settings → Features & Sidebar → AI Connections enables the local
 
 | Provider | Manual setup |
 | --- | --- |
-| Managed TypeSafe and Gemini | Configure the three independent managed slots in the Development registry. |
+| Managed Gemini (S1 Decisions, S2, S3) | Configure the three independent managed slots in the Development registry. |
 | ChatGPT | In the Mac Dev account card authorize plan usage. Select a provider-listed model, explicitly test it and assign eligible features. OAuth tokens stay in the Dev Keychain. |
 | Device API keys | Enter the key on the OpenAI, Gemini, Anthropic or compatible API card. For a custom service enter the approved HTTPS base URL. Select, test and assign its verified model. Keychain retains the key. |
 | Ollama, MLX, LM Studio | Start the supported local server. Detect it, select its loaded model, test and assign. |
@@ -30,7 +30,7 @@ CLI detection runs in a restricted subprocess. Codex uses scratch state with rea
 
 ## Manually configure managed inference
 
-The three managed slots are TypeSafe Jev (S1), Gemini Flash-Lite (S2), and Gemini Flash or Pro (S3). Each has an independent key and limits. Operator setup, storage, rotation and accounting are in the [managed layer configuration guide](baie-layer-configuration.md).
+The three managed slots are Gemini Decision 1 (S1), Gemini Flash-Lite (S2), and Gemini Flash or Pro (S3). Each has an independent key and limits. Operator setup, storage, rotation and accounting are in the [managed layer configuration guide](baie-layer-configuration.md).
 
 ## Cloud worker operation
 

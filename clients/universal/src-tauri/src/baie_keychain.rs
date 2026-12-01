@@ -9,7 +9,7 @@ static CHANGES: Mutex<()> = Mutex::new(());
 
 fn reference(tier: &str) -> AiResult<&'static str> {
     match tier {
-        "S1" => Ok("BAIE_S1_JEV_API_KEY"),
+        "S1" => Ok("BAIE_S1_GEMINI_API_KEY"),
         "S2" => Ok("BAIE_S2_GEMINI_API_KEY"),
         "S3" => Ok("BAIE_S3_GEMINI_API_KEY"),
         _ => Err(AiError::code("unsupported_capability")),

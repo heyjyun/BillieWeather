@@ -130,7 +130,7 @@ en:
         allowed_models: Allowed model identifiers, separated by commas
         routing: Model per task (task=model, one per line)
         prices: Model prices
-        decision_price: "TypeSafe price per decision (micro-USD)"
+        decision_price: "Price per decision, when a provider quotes one (micro-USD)"
         input_price: Input (micro-dollars per million tokens)
         output_price: Output (micro-dollars per million tokens)
         managed: Used by BillieWeather AI

@@ -29,11 +29,12 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
       http = Struct.new(:use_ssl, :open_timeout, :read_timeout, :write_timeout, :max_retries, :ipaddr).new
       requests = 0
       http.define_singleton_method(:request) do |request, &reader|
-        raise "unexpected endpoint" unless request.path == "/v1/systemone" && request["Authorization"] == "Bearer synthetic-credential-S1"
+        raise "unexpected endpoint" unless request.path == "/v1beta/decisions" && request["x-goog-api-key"] == "synthetic-credential-S1" && request["Authorization"].nil?
         requests += 1
         body = JSON.parse(request.body)
-        answers = body.fetch("questions").transform_values { |q| {type: "choice", choice: q.fetch("criteria").key("Shopping"), confidence: 0.98} }
-        raw = JSON.generate(answers: answers, usage: {input_tokens: 321, output_tokens: 0})
+        shopping = JSON.parse(body.fetch("input")).fetch("categories").key("Shopping")
+        answers = body.fetch("questions").transform_values { {type: "choice", choice: shopping, probabilities: {shopping => 0.98}, confidence: 0.98} }
+        raw = JSON.generate(answers: answers, usage: {total_input_tokens: 321, total_output_tokens: 0, total_tokens: 321})
         response = Net::HTTPOK.new("1.1", "200", "OK")
         response.instance_variable_set(:@read, true)
         response.define_singleton_method(:read_body) { |&chunk| chunk ? chunk.call(raw) : raw }
@@ -42,7 +43,7 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
       end
       result = stub_method(Net::HTTP, :new, http) { Finance::AiCategorizer.new(user: @user, consent: true).call }
       assert_equal 1, requests
-      assert_equal 321, @user.ai_usage_events.where(provider: "typesafe", status: "ok").sole.input_tokens
+      assert_equal 321, @user.ai_usage_events.where(provider: "gemini_decisions", status: "ok").sole.input_tokens
       result
     end
   end

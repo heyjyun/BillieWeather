@@ -1,13 +1,15 @@
 module Ai
   # Product intelligence runs only on the provider assigned to the requested tier.
-  # Other definitions remain available for historical price and usage records.
+  # Other definitions remain available for historical price and usage records. Events of the retired
+  # TypeSafe Jev S1 provider keep their stored provider and model and display without a provider name.
   module Managed
     Provider = Data.define(:key, :name, :adapter, :base_url, :structured, :tools, :streaming) do
       def adapter_class = "Ai::Adapters::#{adapter}".constantize
     end
 
     PROVIDERS = [
-      Provider.new(key: "typesafe", name: "TypeSafe Jev", adapter: "JevDecision", base_url: "https://api.typesafe.ai/v1", structured: :choice, tools: false, streaming: false),
+      # S1: Google's discriminative System One model through the native Decisions API (POST /v1beta/decisions).
+      Provider.new(key: "gemini_decisions", name: "Google Gemini Decisions", adapter: "GeminiDecision", base_url: "https://generativelanguage.googleapis.com/v1beta", structured: :choice, tools: false, streaming: false),
       Provider.new(key: "openai", name: "OpenAI", adapter: "OpenaiResponses", base_url: "https://api.openai.com/v1", structured: :json_schema, tools: true, streaming: true),
       Provider.new(key: "anthropic", name: "Anthropic", adapter: "AnthropicMessages", base_url: "https://api.anthropic.com", structured: :tool, tools: true, streaming: true),
       # Gemini through its OpenAI-compatible endpoint (Ai::Adapters::OpenaiChat).

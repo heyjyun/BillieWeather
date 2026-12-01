@@ -17,7 +17,7 @@ import sys
 
 from verify_gemini import SECRETS, Verifier, gcloud_token, http
 
-KEYS = [f"billie-{env}-baie-{slot}-api-key" for env in ("prod", "dev") for slot in ("s1-jev", "s2-gemini", "s3-gemini")]
+KEYS = [f"billie-{env}-baie-{slot}-api-key" for env in ("prod", "dev") for slot in ("s1-gemini", "s2-gemini", "s3-gemini")]
 
 
 def latest_enabled(verifier, name):

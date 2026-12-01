@@ -1,11 +1,11 @@
 module Ai
   module LayerConfig
     SYSTEMS = {
-      "S1" => ["typesafe", "BAIE_S1_JEV_API_KEY", %w[jev]],
+      "S1" => ["gemini_decisions", "BAIE_S1_GEMINI_API_KEY", %w[decision]],
       "S2" => ["gemini", "BAIE_S2_GEMINI_API_KEY", %w[flash-lite]],
       "S3" => ["gemini", "BAIE_S3_GEMINI_API_KEY", %w[flash pro]]
     }.freeze
-    MODELS = {"jev" => "jev-latest", "flash-lite" => "gemini-3.1-flash-lite",
+    MODELS = {"decision" => "gemini-decision-1", "flash-lite" => "gemini-3.1-flash-lite",
               "flash" => "gemini-3.6-flash", "pro" => "gemini-3.1-pro-preview"}.freeze
     LIMITS = %w[monthly_requests monthly_tokens monthly_cost_micros].freeze
 
@@ -105,8 +105,8 @@ module Ai
     def valid_model?(tier, family, model)
       return false unless definition(tier).last.include?(family) && model.is_a?(String) &&
         /\A[a-z0-9][a-z0-9._-]{0,119}\z/.match?(model) && !Finance::ProviderPrivacy.sensitive?(model)
-      return /\Ajev(?:[-.]|\z)/.match?(model) if tier == "S1"
       return false unless model.start_with?("gemini-")
+      return /\Agemini-decision(?:-[a-z0-9.]+)*\z/.match?(model) if tier == "S1"
       tokens = model.split("-")
       case family
       when "flash-lite" then model.include?("-flash-lite") && tokens.include?("lite") && !tokens.include?("pro")
@@ -131,7 +131,7 @@ module Ai
 
     def safe_project?(tier, value)
       value.is_a?(String) && /\A(?:[a-z][a-z0-9-]{3,61}[a-z0-9])?\z/.match?(value) &&
-        (tier != "S1" || value.empty?) && !Finance::ProviderPrivacy.sensitive?(value)
+        !Finance::ProviderPrivacy.sensitive?(value)
     end
 
     def contains_key?(value, rows)

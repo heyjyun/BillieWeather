@@ -13,10 +13,10 @@ class Ai::LayerMetricsTest < ActiveSupport::TestCase
                                   simulated: simulated, status: "ok", provider_attempts: 1, duration_ms: 5, created_at: Time.current}.merge(data))
   end
 
-  test "the meter reserves a decision-priced request and settles explicit provider charges separately" do
-    target = Ai::Router::Target.new(processor: "typesafe", tier: "S1", model: "fixture-decision")
+  test "an operator-configured per-decision price reserves and settles explicit provider charges separately" do
+    target = Ai::Router::Target.new(processor: "gemini_decisions", tier: "S1", model: "gemini-decision-fixture")
     request = Ai::Request.new(task: Ai::Tasks::CATEGORIZE, messages: [])
-    Ai::ModelPrice.create!(provider: "typesafe", model: target.model, billing_unit: "decisions", micros_per_unit: 7)
+    Ai::ModelPrice.create!(provider: "gemini_decisions", model: target.model, billing_unit: "decisions", micros_per_unit: 7)
     estimates = Object.new
     estimates.define_singleton_method(:estimated_tokens) { |_, stream:| [10, 0] }
     estimates.define_singleton_method(:estimated_billing_units) { |_| ["decisions", 3] }
@@ -26,7 +26,7 @@ class Ai::LayerMetricsTest < ActiveSupport::TestCase
         Ai::UsageMeter.reserve!(user: @user, target: target, request: request, adapter: estimates, stream: false)
       end
     end
-    assert_equal [21, 3, nil, "S1", "BAIE_S1_JEV_API_KEY"], reservation.values_at(:estimated_cost_micros,
+    assert_equal [21, 3, nil, "S1", "BAIE_S1_GEMINI_API_KEY"], reservation.values_at(:estimated_cost_micros,
       :estimated_billing_quantity, :actual_cost_micros, :intelligence_layer, :credential_reference)
     response = Ai::Response.new(input_tokens: 9, output_tokens: 0, model: target.model, decision_confidence: 0.98,
       billing_unit: "decisions", billing_quantity: 2, actual_cost_micros: 12)
@@ -94,7 +94,7 @@ class Ai::LayerMetricsTest < ActiveSupport::TestCase
       @user.finance_transactions.order(:id).last
     end
     ledger = Finance::Ledger.new(@user)
-    ledger.apply_ai_categories([{ids: rows.map(&:id), category: "Shopping"}], model: "typesafe", usage_event_id: origin.id)
+    ledger.apply_ai_categories([{ids: rows.map(&:id), category: "Shopping"}], model: "gemini_decisions", usage_event_id: origin.id)
     rows.each do |entry|
       ledger.update(entry.reload, {category: "Shopping"}, verify_category: true)
       checkpoint = Finance::Knowledge.head(@user, "zorblax atelier")

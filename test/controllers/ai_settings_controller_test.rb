@@ -241,8 +241,9 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
       http = Http.new(nil)
       http.define_singleton_method(:request) do |req|
         @requests << req
-        questions = JSON.parse(req.body).fetch("questions")
-        answers = questions.transform_values { |q| {type: "choice", choice: q.fetch("criteria").key("Food & dining"), confidence: 0.99} }
+        body = JSON.parse(req.body)
+        food = JSON.parse(body.fetch("input")).fetch("categories").key("Food & dining")
+        answers = body.fetch("questions").transform_values { {type: "choice", choice: food, probabilities: {food => 0.99}, confidence: 0.99} }
         reply = Net::HTTPOK.new("1.1", "200", "OK")
         reply.define_singleton_method(:body) { JSON.generate(answers: answers) }
         reply
@@ -252,9 +253,10 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
       end
       assert_response :success
       assert_equal [{"key" => "k1", "category" => "Food & dining"}], response.parsed_body["assignments"]
-      assert_equal "Bearer synthetic-credential-S1", http.requests.sole["Authorization"]
+      assert_equal "synthetic-credential-S1", http.requests.sole["x-goog-api-key"]
+      assert_nil http.requests.sole["Authorization"]
     end
-    assert_equal [%w[managed typesafe categorize]], @user.ai_usage_events.pluck(:route, :provider, :task)
+    assert_equal [%w[managed gemini_decisions categorize]], @user.ai_usage_events.pluck(:route, :provider, :task)
   end
 
   test "only operators reach the AI admin, and plan changes apply without a client update" do

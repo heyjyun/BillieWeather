@@ -31,7 +31,7 @@ module Admin
       price = Ai::ModelPrice.find_or_initialize_by(provider: attributes[:provider].to_s.strip, model: attributes[:model].to_s.strip)
       price.assign_attributes(input_micros_per_mtok: attributes[:input_micros_per_mtok].to_i, output_micros_per_mtok: attributes[:output_micros_per_mtok].to_i,
         managed: attributes[:managed] == "1", active: attributes[:active] != "0")
-      if price.provider == "typesafe" && attributes.key?(:micros_per_unit)
+      if attributes.key?(:micros_per_unit)
         rate = attributes[:micros_per_unit].presence
         if rate && (!/\A\d{1,10}\z/.match?(rate.to_s) || rate.to_i > 2_147_483_647)
           return back(alert: t("errors.messages.invalid"))

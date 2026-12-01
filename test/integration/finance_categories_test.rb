@@ -117,7 +117,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     with_managed do
       stub_method(Net::HTTP, :new, transport(->(body) {
         sent = body
-        body.fetch("state").transform_values do |item|
+        JSON.parse(body.fetch("input")).fetch("items").transform_values do |item|
           case item.fetch("text")
           when /zorblax/i then "Pets"
           when /qwerty/i then "Income" # Wrong direction must be ignored.
@@ -139,11 +139,14 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_select "form#ai-undo[action='#{finance_undo_activity_path(batch_id)}']"
     assert_select ".bw-flash", text: /#{batch_id}/, count: 0
 
-    state = sent.fetch("state")
+    input = JSON.parse(sent.fetch("input"))
+    state = input.fetch("items")
     refute_match(/\d/, state.values.map { |item| item["text"] }.join)
     state.each_value { |item| assert_equal %w[direction text], item.keys.sort }
-    refute_match(/42\.10|2026|4111|categories@example|starbucks/i, state.to_json)
-    offered = sent.fetch("questions").values.first.fetch("criteria").values
+    assert_equal %w[categories items], input.keys.sort
+    # Nothing else in the whole Decisions request (model, input, questions) carries personal data.
+    refute_match(/42\.10|2026|4111|categories@example|starbucks/i, sent.to_json)
+    offered = input.fetch("categories").values
     assert_includes offered, "Pets"
     refute_includes offered, "Transfers"
     assert_equal 3, state.length
@@ -174,7 +177,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     auth = sign_in_app
     with_managed do
       stub_method(Net::HTTP, :new, transport(->(body) {
-        body.fetch("state").transform_values { |item| item.fetch("text").match?(/paws/i) ? "Pet care" : "Shopping" }
+        JSON.parse(body.fetch("input")).fetch("items").transform_values { |item| item.fetch("text").match?(/paws/i) ? "Pet care" : "Shopping" }
       })) do
         post "/api/client/v1/finance/categorize", headers: auth, as: :json,
           params: {consent: true, categories: ["Pet care"], items: [{key: "a", description: "PAWS PLACE 0042", direction: "out"}, {key: "b", description: "GADGET HUT", direction: "out"}]}
@@ -303,9 +306,10 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     auth = sign_in_app
     with_managed do
       stub_method(Net::HTTP, :new, transport(->(body) {
-        offered = body.fetch("questions").values.sole.fetch("criteria").values
+        offered = JSON.parse(body.fetch("input")).fetch("categories").values
+        assert_equal body.fetch("questions").values.sole.fetch("criteria").keys.sort, JSON.parse(body.fetch("input")).fetch("categories").keys.sort
         assert_includes offered, "Food & dining › Groceries"
-        body.fetch("state").transform_values { "Food & dining › Groceries" }
+        JSON.parse(body.fetch("input")).fetch("items").transform_values { "Food & dining › Groceries" }
       })) do
         post "/api/client/v1/finance/categorize", headers: auth, as: :json,
           params: {consent: true, categories: ["Food & dining", "Food & dining › Groceries"], items: [{key: "a", description: "BULK BARN", direction: "out"}]}
@@ -391,17 +395,19 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     {"Authorization" => "Bearer #{response.parsed_body["token"]}"}
   end
 
-  # The in-process fixture returns only choices actually offered by Jev.
+  # The in-process Gemini Decisions fixture returns only choices actually offered in the request.
   def transport(select_categories)
     lambda do |_host, _port|
       http = Object.new
       http.define_singleton_method(:request) do |request|
-        raise "unexpected processor" unless request.path == "/v1/systemone" && request["Authorization"] == "Bearer synthetic-credential-S1"
+        raise "unexpected processor" unless request.path == "/v1beta/decisions" && request["x-goog-api-key"] == "synthetic-credential-S1" && request["Authorization"].nil?
         body = JSON.parse(request.body)
         selections = select_categories.call(body)
+        offered = JSON.parse(body.fetch("input")).fetch("categories")
         answers = body.fetch("questions").to_h do |id, question|
-          choice = question.fetch("criteria").key(selections.fetch(id, "Uncategorized"))
-          [id, {type: "choice", choice: choice, confidence: 1.0}]
+          choice = offered.key(selections.fetch(id, "Uncategorized"))
+          raise "choice not offered" unless question.fetch("criteria").key?(choice)
+          [id, {type: "choice", choice: choice, probabilities: {choice => 1.0}, confidence: 1.0}]
         end
         response = Net::HTTPOK.new("1.1", "200", "OK")
         response.define_singleton_method(:body) { JSON.generate(answers: answers) }

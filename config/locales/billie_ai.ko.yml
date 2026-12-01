@@ -130,7 +130,7 @@ ko:
         allowed_models: 허용된 모델 ID(쉼표로 구분)
         routing: 작업별 모델(task=model, 한 줄에 하나씩)
         prices: 모델 가격
-        decision_price: "TypeSafe 결정당 가격(마이크로달러)"
+        decision_price: "결정당 가격(제공자가 제시하는 경우, 마이크로달러)"
         input_price: 입력(토큰 100만 개당 마이크로달러)
         output_price: 출력(토큰 100만 개당 마이크로달러)
         managed: BillieWeather AI에서 사용

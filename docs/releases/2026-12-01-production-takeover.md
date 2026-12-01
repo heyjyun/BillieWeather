@@ -31,7 +31,7 @@ ACTION** waits for a credential or approval.
 | Release pipeline applies Identity migrations; rehearsal runs the Cloud Run start-up mode | `0d7b9c1` | IMPLEMENTED, rehearsed |
 | `websocket-driver` 0.8.2 → 0.9.1 (critical advisory on the public `/cable` endpoint) | see git log | IMPLEMENTED, TESTED |
 | Secret `billie-prod-origin-auth-secret` v1 (random, generated in Google) with accessor for both runtime accounts | — | DEPLOYED |
-| Empty secrets `billie-prod-baie-{s1-jev,s2-gemini,s3-gemini}-api-key`, `billie-prod-baie-key-registry`, accessor for Rails only | — | DEPLOYED (no versions) |
+| Secrets `billie-{prod,dev}-baie-{s1,s2,s3}-gemini-api-key` and `billie-{prod,dev}-baie-key-registry`, each readable only by its environment's Rails runtime | — | DEPLOYED (S2/S3 have versions; S1 and the registries are empty) |
 
 ### Redis replacement: decisions and trade-offs
 
@@ -97,15 +97,21 @@ re-check after new migrations (no Production migration was applied).
    - Production S2 and S3 Gemini keys: present. **LIVE VERIFIED** with the free checks only (model lookup and
      `countTokens`): S3 on `gemini-3.8-flash`, S2 on `gemini-3.1-flash-lite`. No generation was sent. They are
      confirmed distinct by `baie_distinct.py`.
-   - `billie-prod-baie-s1-jev-api-key` and `billie-dev-baie-s1-jev-api-key`: empty. Waiting for the TypeSafe keys.
-     Verify each with `verify_jev.py` (a free `/v1/models` call; `--decide` is one billable synthetic decision).
-   - `billie-dev-baie-s2/s3-gemini-api-key`: empty. Local Mac Development keeps its keys in the encrypted vault.
+   - S1 is now Google Gemini Decision 1 (`gemini-decision-1`, `BAIE_S1_GEMINI_API_KEY`). TypeSafe Jev was retired on
+     2026-11-30. `billie-prod-baie-s1-gemini-api-key` and `billie-dev-baie-s1-gemini-api-key` exist, are empty, and
+     each is readable only by its environment's Rails runtime. Each needs its own Gemini key, different from S2 and
+     S3. Verify with `verify_gemini.py --tier S1 --model gemini-decision-1`, a free model lookup that sends no
+     decision.
+   - `billie-dev-baie-s2/s3-gemini-api-key`: version 1 each, checked 2026-11-30 19:40 (names and states only).
+   - Obsolete, no longer referenced, can be deleted by the owner: `billie-prod-baie-s1-jev-api-key`,
+     `billie-dev-baie-s1-jev-api-key` (empty, no accessors), and the legacy shared `billie-prod-gemini-api-key`
+     (empty).
    - `billie-prod-postmark-token` and `billie-prod-mail-from`: empty.
    - After the keys are added: `baie_key_fingerprints.py production … S1 S2 S3` → `billie-prod-baie-key-registry`
      (and the same for Development), then `baie_distinct.py`.
    - Choose the S2 model and the per-tier limits. Every limit must be positive.
    - **Before any tier serves requests**, enter Production model prices in Support admin → Model prices. Gemini
-     S2/S3 prices are per million tokens. The TypeSafe `jev-latest` price is per decision. Without a price, a tier
+     S1/S2/S3 prices are per million tokens (S1: provider `gemini_decisions`, `gemini-decision-1`, input 100000, output 0). Without a price, a tier
      with a cost ceiling refuses every request (`blocked_by_policy`) and only S0 runs.
 3. **Push** `main` (`ops/git-sync.sh push main`). Preflight requires the commit on `origin/main`.
 4. **Production migration approval** for 6 Rails migrations (`20261130170000` … `20261201000100`) and
