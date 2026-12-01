@@ -1,0 +1,36 @@
+# Billie Command: the person's command shortcuts page.
+zh-CN:
+  billie_command_preferences:
+    title: 命令快捷词
+    intro: 你在命令中用来指代账户和类别的词。只有你能看到和使用。
+    confirmed: 你的快捷词
+    suggested: 建议
+    none_confirmed: 还没有快捷词。
+    none_suggested: 暂无建议。当你多次回答同一个问题时，BillieWeather 会给出建议；只有你确认后才会使用。
+    kind: 类型
+    key: 词语
+    value: 表示
+    uses: 使用次数
+    confirm: 确认
+    delete: 删除
+    add: 添加快捷词
+    key_hint: 例如：小蓝卡、午饭
+    accounts: 账户
+    categories: 类别
+    save: 保存
+    privacy: 快捷词只为你的账户保存，不会被分享，也不会用于其他任何人。
+    reset: 删除所有快捷词
+    reset_confirm: 要删除你所有的命令快捷词和建议吗？
+    saved: 已保存。
+    deleted: 已删除。
+    reset_done: 已删除所有快捷词。
+    invalid: 无法保存这个快捷词，请检查词语及其含义。
+    kinds:
+      account_alias: 账户简称
+      category_alias: 类别词
+      merchant_category: 商家类别
+      default_account: 默认账户
+      default_currency: 默认币种
+    types:
+      expense: 支出
+      income: 收入

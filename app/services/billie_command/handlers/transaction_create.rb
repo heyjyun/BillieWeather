@@ -37,20 +37,23 @@ module BillieCommand
           date = item["date"] || shared["date"] || today
           currency = item["currency"]
           account_ref = item["account"] || shared["account"]
-          resolution = account_ref ? resolver.account(account_ref, currency: currency) : nil
+          purpose = (type == "income") ? :income : :spending
+          resolution = account_ref ? resolver.account(account_ref, currency: currency, purpose: purpose) : nil
+          kind = (type == "income") ? "income" : "expense"
           account = if resolution&.found?
             resolution.value
-          else
-            (account_ref ? nil : resolver.only_account)
+          elsif account_ref.nil?
+            # A default the person confirmed (Personalization), else their only eligible account.
+            default_account(kind, purpose) || resolver.only_account(purpose)
           end
           if account.nil?
             field = item["account"] ? "#{prefix}account" : "account"
-            code = (resolution&.status == :ambiguous) ? "account_ambiguous" : "account_missing"
-            options = resolution&.options.presence || resolver.accounts.map { |a| resolver.account_option(a) }
+            code = {ambiguous: "account_ambiguous", incompatible: "account_incompatible"}.fetch(resolution&.status, "account_missing")
+            options = suggested_first(resolution&.options.presence || resolver.account_options(purpose), kind)
             clarifications << clarification(field, code, options: options) unless clarifications.any? { |c| c[:field] == field }
           end
           if account && currency && account.currency.present? && account.currency != currency
-            clarifications << clarification("#{prefix}account", "currency_mismatch", options: resolver.accounts.select { |a| a.currency == currency }.map { |a| resolver.account_option(a) },
+            clarifications << clarification("#{prefix}account", "currency_mismatch", options: resolver.account_options(purpose, currency: currency),
               value: currency)
           end
           currency ||= account&.currency
@@ -58,12 +61,31 @@ module BillieCommand
             currency = base_currency
           end
           description = [item["merchant"], item["description"]].compact.first || item["category_hint"] || item["note"] || I18n.t("billie_command.defaults.#{type}", default: type.capitalize)
-          category = resolver.category(item["category_hint"], allow_categorizer: true, amount: item["amount"]) if item["category_hint"]
+          category = personalization.merchant_category(item["merchant"]) if item["merchant"]
+          category = nil unless category && context.categories.include?(category)
+          category ||= resolver.category(item["category_hint"], allow_categorizer: true, amount: item["amount"]) if item["category_hint"]
           category ||= resolver.suggested_category(description, (type == "income") ? item["amount"] : -item["amount"])
           {kind: type, amount: item["amount"], currency: currency, account: account, date: date, merchant: item["merchant"], description: description,
            category: category, note: item["note"], assumed_account: account_ref.nil? && account.present?}
         end
         [drafts, clarifications]
+      end
+
+      def personalization = @personalization ||= SystemOne::Personalization.new(user)
+
+      def default_account(kind, purpose)
+        id = personalization.default_account(kind)
+        account = id && resolver.accounts(purpose).find { |a| a.id.to_s == id }
+        personalization.touch_used!("default_account", kind) if account
+        account
+      end
+
+      # A suggested default (inferred, never trusted) is offered first and marked.
+      def suggested_first(options, kind)
+        id = personalization.suggested_account(kind)
+        return options unless id
+        hit, rest = options.partition { |o| o[:value].to_s == id }
+        hit.map { |o| o.merge(suggested: true) } + rest
       end
 
       def serialize(draft)

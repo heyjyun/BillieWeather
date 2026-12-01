@@ -1,0 +1,173 @@
+# Billie Command System 1 seed rules (developer-authored, version-controlled; format: BillieCommand::SystemOne::RuleDefinition).
+# Loaded as rule version 1 with status "active" by BillieCommand::Learning::RuleRegistry.sync_seed!. Learned rules
+# (Phase 7) use the same format and must pass evaluation and promotion before they become active.
+version: 1
+rules:
+  - rule_key: navigation_open
+    intent: navigation.open
+    priority: 90
+    require: [page]
+    forbid: [amount, negation, question, hypothetical]
+    any_verbs: [navigate]
+    max_remainder: 12
+    emit: {page: "$page"}
+    examples: ["打开固定资产管理", "open reports", "去设置", "go to budgets", "打开交易"]
+
+  - rule_key: transfer_record
+    intent: transfer.create
+    priority: 85
+    require: [single_amount, transfer_accounts]
+    forbid: [negation, question, hypothetical, correction, quoted_only, period]
+    any_verbs: [transfer]
+    emit: {amount: "$amount", currency: "$currency", from_account: "$from_account", to_account: "$to_account", date: "$date"}
+    examples: ["从BOFA转500美元到Chase", "transfer $500 from checking to savings", "从招商银行转1000元到支付宝"]
+
+  - rule_key: budget_set
+    intent: budget.create
+    priority: 80
+    require: [single_amount]
+    forbid: [negation, question, hypothetical, correction, quoted_only]
+    any_keywords: ["预算", "預算", "budget"]
+    max_remainder: 16
+    emit: {amount: "$amount", category: "$category_hint"}
+    examples: ["下个月餐饮预算设为500美元", "set my dining budget to $400", "每月预算3000"]
+
+  - rule_key: recategorize
+    intent: transaction.recategorize
+    priority: 75
+    require: [category_target, recat_query]
+    forbid: [negation, hypothetical, quoted_only, amount, correction]
+    any_verbs: [recategorize]
+    none_verbs: [query]
+    emit: {query: "$recat_query", category: "$category_target", period: "$recat_period"}
+    examples: ["把昨天的Uber归类为交通", "Move yesterday's Uber transaction to Transport", "把星巴克改成咖啡"]
+
+  - rule_key: batch_entry
+    intent: transaction.batch_create
+    priority: 70
+    require: [multiple_amounts]
+    forbid: [negation, question, hypothetical, correction, quoted_only, period, transfer_accounts]
+    none_verbs: [income, transfer, recategorize, delete, update, navigate, query]
+    none_keywords: ["预算", "budget", "转", "transfer", "房产", "资产", "价值", "property", "asset", "worth"]
+    emit: {items: "$items", date: "$date"}
+    examples: ["早餐8刀，午饭15刀，打车22刀", "coffee 4, lunch 12, taxi 20"]
+
+  - rule_key: income_entry
+    intent: transaction.create
+    priority: 66
+    require: [single_amount]
+    forbid: [negation, question, hypothetical, correction, quoted_only, period]
+    any_verbs: [income]
+    none_verbs: [transfer, recategorize, delete, update, navigate, query]
+    none_keywords: ["预算", "budget"]
+    max_remainder: 24
+    emit: {transaction_type: "=income", amount: "$amount", currency: "$currency", date: "$date", description: "$description", category_hint: "$category_hint", account: "$account"}
+    examples: ["今天收到工资5000美元", "received salary 5000", "收到报销200元"]
+
+  - rule_key: expense_quick_entry
+    intent: transaction.create
+    priority: 60
+    require: [single_amount]
+    forbid: [negation, question, hypothetical, correction, quoted_only, period, transfer_accounts]
+    none_verbs: [income, transfer, recategorize, delete, update, navigate, query]
+    none_keywords: ["预算", "預算", "budget", "余额", "balance", "净资产", "net worth", "超过", "以上", "over", "above", "房产", "房產", "房子", "一套", "资产", "資產", "价值", "價值", "汽车", "买车", "property", "house", "apartment", "asset", "worth", "vehicle"]
+    max_remainder: 30
+    emit: {transaction_type: "=expense", amount: "$amount", currency: "$currency", date: "$date", merchant: "$merchant", description: "$description", category_hint: "$category_hint", account: "$account"}
+    examples: ["午饭25刀", "星巴克6.5", "昨天Uber 20美元", "Lunch $25", "Coffee 7.50", "今天星巴克花了6.5美元，用Chase信用卡", "Add a $25 lunch expense"]
+
+  - rule_key: net_worth_query
+    intent: net_worth.query
+    priority: 58
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["净资产", "淨資產", "net worth", "身家", "networth"]
+    emit: {}
+    examples: ["我现在有多少净资产？", "what's my net worth", "净资产多少"]
+
+  - rule_key: credit_card_balances
+    intent: account.query
+    priority: 57
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["信用卡余额", "信用卡餘額", "信用卡欠", "credit card balance", "credit card balances", "card balances", "信用卡还欠"]
+    emit: {account_type: "=credit_card"}
+    examples: ["Show my credit card balances.", "信用卡余额多少", "信用卡还欠多少"]
+
+  - rule_key: balance_query
+    intent: balance.query
+    priority: 55
+    forbid: [negation, hypothetical, amount, page]
+    any_keywords: ["余额", "餘額", "balance", "有多少钱", "还有多少钱", "還有多少錢", "how much money do i have", "现金有多少", "available funds"]
+    none_keywords: ["信用卡", "credit card", "净资产", "net worth"]
+    emit: {account: "$account"}
+    examples: ["我现在有多少钱", "what's my balance", "Chase余额"]
+
+  - rule_key: forecast_run
+    intent: forecast.run
+    priority: 54
+    forbid: [negation, amount]
+    any_keywords: ["现金短缺", "現金短缺", "短缺", "现金流", "現金流", "预测", "預測", "forecast", "shortfall", "run out of money", "不够用", "不夠用", "cash flow"]
+    none_verbs: [navigate]
+    emit: {days: "$horizon"}
+    examples: ["未来90天会不会出现现金短缺？", "cash flow forecast for the next 60 days", "预测下个月现金流"]
+
+  - rule_key: budget_query
+    intent: budget.query
+    priority: 52
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["预算", "預算", "budget", "budgets"]
+    none_verbs: [navigate]
+    emit: {category: "$category_hint"}
+    examples: ["我的预算用了多少", "how are my budgets", "餐饮预算还剩多少"]
+
+  - rule_key: income_query
+    intent: income.query
+    priority: 51
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["收入", "赚了", "賺了", "收到多少", "income", "earned", "earn"]
+    none_keywords: ["支出", "花", "spent", "spend"]
+    none_verbs: [navigate]
+    emit: {period: "$period", group_by: "$group_by"}
+    examples: ["今年总收入", "how much income last month", "上个月收入多少"]
+
+  - rule_key: spending_query
+    intent: spending.query
+    priority: 50
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["花了多少", "花多少", "花费", "花費", "支出", "消费", "消費", "开销", "開銷", "开支", "spent", "spend", "spending", "expenses", "花了", "花在"]
+    none_verbs: [navigate]
+    emit: {category: "$category_hint", period: "$period", group_by: "$group_by"}
+    examples: ["上个月餐饮花了多少钱？", "How much did I spend last month?", "Compare my spending over the last three months.", "这个月交通花了多少"]
+
+  - rule_key: recurring_query
+    intent: recurring.query
+    priority: 48
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["周期账单", "週期帳單", "订阅", "訂閱", "recurring", "subscriptions", "upcoming bills", "要付的账单", "账单有哪些"]
+    none_verbs: [navigate]
+    emit: {}
+    examples: ["我有哪些订阅", "show my recurring bills"]
+
+  - rule_key: fixed_asset_query
+    intent: fixed_asset.query
+    priority: 47
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["固定资产", "固定資產", "房产", "房產", "fixed assets", "my property", "房子值多少"]
+    none_verbs: [navigate]
+    emit: {}
+    examples: ["我的房产值多少", "fixed assets summary"]
+
+  - rule_key: category_query
+    intent: category.query
+    priority: 46
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["哪些类别", "有哪些分类", "所有类别", "list categories", "my categories", "what categories"]
+    emit: {}
+    examples: ["我有哪些类别", "list my categories"]
+
+  - rule_key: transaction_query
+    intent: transaction.query
+    priority: 44
+    forbid: [negation, hypothetical]
+    any_keywords: ["查找", "找一下", "找出", "交易记录", "交易", "find", "search", "show transactions", "show me transactions", "transactions"]
+    none_verbs: [navigate, recategorize, delete]
+    emit: {query: "$query_text", period: "$period", min_amount: "$min_amount", category: "$category_hint"}
+    examples: ["查找超过100元的交易", "show starbucks transactions last month", "找一下上周的Uber"]

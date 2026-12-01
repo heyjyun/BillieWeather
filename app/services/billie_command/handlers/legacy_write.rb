@@ -46,7 +46,7 @@ module BillieCommand
       def account_arg(step, field = "account")
         resolution = resolver.account(step.params[field])
         return resolution.value if resolution.found?
-        (@questions ||= []) << clarification(field, (resolution.status == :ambiguous) ? "account_ambiguous" : "account_missing", options: resolution.options)
+        (@questions ||= []) << clarification(field, {ambiguous: "account_ambiguous", incompatible: "account_incompatible"}.fetch(resolution.status, "account_missing"), options: resolution.options)
         nil
       end
 
