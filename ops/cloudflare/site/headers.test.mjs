@@ -1,7 +1,8 @@
 // node --test ops/cloudflare/site/headers.test.mjs   (offline; uses a scratch directory only)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync, symlinkSync, copyFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -97,6 +98,20 @@ test("checkDist requires the flat pages, the 404 page and a compliant _headers",
     rmSync(dir, { recursive: true, force: true });
   }
   assert.ok(checkDist("/nonexistent-billie-dist")[0].includes("does not exist"));
+});
+
+test("the CLI gate runs (and fails closed) even when invoked through a symlinked path", () => {
+  const dir = mkdtempSync(join(tmpdir(), "billie-site-cli-"));
+  try {
+    mkdirSync(join(dir, "real"));
+    copyFileSync(join(HERE, "check-dist.mjs"), join(dir, "real", "check-dist.mjs"));
+    symlinkSync(join(dir, "real"), join(dir, "link"));
+    const run = spawnSync(process.execPath, [join(dir, "link", "check-dist.mjs"), join(dir, "missing-dist")], { encoding: "utf8" });
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /does not exist/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 const DIST = join(HERE, "../../../site/dist");
