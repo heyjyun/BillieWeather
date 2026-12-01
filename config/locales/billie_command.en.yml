@@ -1,0 +1,62 @@
+# Billie Command Engine: server-side strings (Support Admin › Command Intelligence, entry defaults).
+en:
+  billie_command:
+    admin:
+      nav: Command Intelligence
+      title: Command Intelligence
+      intro: How the Billie Command Engine is used and performing. Metadata and aggregates only; the text people type is not shown here.
+      window: Window
+      days:
+        one: Last %{count} day
+        other: Last %{count} days
+      user_filter: User ID
+      apply: Apply
+      summary: Summary
+      total: Command requests
+      system1_rate: Resolved locally (System 1)
+      system2_rate: Sent to BillieWeather AI (System 2)
+      api_requests: AI API requests
+      tokens: Tokens (input / output)
+      actual_cost: Actual API cost (provider-reported)
+      estimated_cost: Estimated API cost (no provider figure)
+      latency: End-to-end latency
+      latency_value: p50 %{p50} ms · p95 %{p95} ms · p99 %{p99} ms · average %{average} ms (%{samples} samples)
+      completed_rate: Completed
+      clarification_rate: Needed clarification
+      confirmation_rate: Needed confirmation
+      confirmed_cancelled: '%{confirmed} confirmed, %{cancelled} cancelled'
+      failure_rate: Failed, rejected or unsupported
+      undo_rate: Undone
+      repair_rate: Output repaired once
+      semantic_caveat: 'Rates describe execution outcomes, not semantic correctness: a successful database write does not prove the command was understood as intended.'
+      accuracy_unavailable: 'Accuracy is not shown: it needs validated labels from evaluations (Phase 8), which do not exist yet.'
+      by_intent: Requests by intent
+      by_locale: Requests by language
+      by_route: Requests by route
+      by_status: Requests by outcome
+      none: No requests in this window.
+      key: Key
+      count: Count
+      share: Share
+      errors: Errors
+      by_user: Per-user usage
+      user: User
+      system2: System 2
+      cost: Cost
+      completed: Completed
+      undone: Undone
+      rules: Rules
+      rules_status: System 1 today is the browser's deterministic parser (%{version}). Candidate rules, evaluations and rule versions arrive with Phase 6–8.
+      registry:
+        one: 'Registry: %{count} command'
+        other: 'Registry: %{count} commands'
+      command: Command
+      risk: Risk
+      confirmation: Confirmation
+      undo: Undo
+      privacy: Command text is retained for %{days} days (0 = not stored). Request metadata is kept for 180 days, plans for 30 days.
+    defaults:
+      expense: Expense
+      income: Income
+    cards:
+      all_spending: All spending

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_130500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -223,6 +223,76 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130500) do
     t.datetime "expires_at"
     t.datetime "updated_at", null: false
     t.index ["expires_at"], name: "index_billie_cache_entries_on_expires_at", where: "(expires_at IS NOT NULL)"
+  end
+
+  create_table "billie_command_executions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "command_request_id", null: false
+    t.bigint "user_id", null: false
+    t.string "status", limit: 32, null: false
+    t.string "risk", limit: 8, null: false
+    t.jsonb "plan", default: {}, null: false
+    t.string "plan_digest", limit: 64, null: false
+    t.jsonb "preview", default: {}, null: false
+    t.jsonb "record_versions", default: {}, null: false
+    t.string "confirmation_digest", limit: 64
+    t.datetime "expires_at", null: false
+    t.string "idempotency_key", limit: 100, null: false
+    t.jsonb "result"
+    t.jsonb "undo_payload"
+    t.string "undo_token_digest", limit: 64
+    t.datetime "undo_expires_at"
+    t.datetime "undone_at"
+    t.datetime "committed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["command_request_id"], name: "index_billie_command_executions_on_command_request_id"
+    t.index ["undo_token_digest"], name: "index_billie_command_executions_on_undo_token_digest", unique: true, where: "(undo_token_digest IS NOT NULL)"
+    t.index ["user_id", "created_at"], name: "index_billie_command_executions_on_user_id_and_created_at"
+    t.index ["user_id", "idempotency_key"], name: "index_billie_command_executions_on_user_id_and_idempotency_key", unique: true
+  end
+
+  create_table "billie_command_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "request_id", null: false
+    t.string "schema_version", limit: 8, null: false
+    t.string "client", limit: 16, null: false
+    t.string "locale", limit: 16
+    t.string "current_page", limit: 40
+    t.string "input_digest", limit: 64
+    t.integer "input_length", default: 0, null: false
+    t.text "normalized_input"
+    t.datetime "raw_expires_at"
+    t.string "status", limit: 24, null: false
+    t.string "command_type", limit: 16
+    t.string "intent", limit: 48
+    t.jsonb "intents", default: [], null: false
+    t.string "route", limit: 24
+    t.string "rule_id", limit: 80
+    t.string "rule_version", limit: 16
+    t.string "provider", limit: 40
+    t.string "model", limit: 120
+    t.string "prompt_version", limit: 16
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.bigint "cost_micros"
+    t.string "cost_kind", limit: 12
+    t.jsonb "usage_event_ids", default: [], null: false
+    t.boolean "repair_attempted", default: false, null: false
+    t.integer "parse_ms"
+    t.integer "execution_ms"
+    t.integer "total_ms"
+    t.string "validation_outcome", limit: 24
+    t.string "confirmation_outcome", limit: 24
+    t.string "execution_outcome", limit: 24
+    t.string "error_code", limit: 48
+    t.boolean "corrected", default: false, null: false
+    t.boolean "undone", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_billie_command_requests_on_created_at"
+    t.index ["raw_expires_at"], name: "index_billie_command_requests_on_raw_expires_at", where: "(raw_expires_at IS NOT NULL)"
+    t.index ["user_id", "created_at"], name: "index_billie_command_requests_on_user_id_and_created_at"
+    t.index ["user_id", "request_id"], name: "index_billie_command_requests_on_user_id_and_request_id", unique: true
   end
 
   create_table "community_honors", force: :cascade do |t|
@@ -1555,6 +1625,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130500) do
   add_foreign_key "ai_preferences", "users"
   add_foreign_key "ai_subscriptions", "users"
   add_foreign_key "ai_usage_events", "users"
+  add_foreign_key "billie_command_executions", "billie_command_requests", column: "command_request_id", on_delete: :cascade
+  add_foreign_key "billie_command_executions", "users", on_delete: :cascade
+  add_foreign_key "billie_command_requests", "users", on_delete: :cascade
   add_foreign_key "community_honors", "users", column: "granted_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", column: "revoked_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", on_delete: :cascade

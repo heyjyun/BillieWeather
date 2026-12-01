@@ -1,0 +1,62 @@
+# Billie Command Engine: server-side strings (Support Admin › Command Intelligence, entry defaults).
+zh-TW:
+  billie_command:
+    admin:
+      nav: 指令智慧
+      title: 指令智慧
+      intro: Billie 指令引擎的使用與運作情況。僅顯示中繼資料與彙總；不顯示使用者輸入的文字。
+      window: 時間範圍
+      days:
+        one: 最近 %{count} 天
+        other: 最近 %{count} 天
+      user_filter: 使用者 ID
+      apply: 套用
+      summary: 概覽
+      total: 指令請求數
+      system1_rate: 本機解析（System 1）
+      system2_rate: 傳送至 BillieWeather AI（System 2）
+      api_requests: AI API 請求數
+      tokens: Token（輸入 / 輸出）
+      actual_cost: 實際 API 費用（服務商回報）
+      estimated_cost: 估算 API 費用（無服務商資料）
+      latency: 端到端延遲
+      latency_value: p50 %{p50} 毫秒 · p95 %{p95} 毫秒 · p99 %{p99} 毫秒 · 平均 %{average} 毫秒（%{samples} 個樣本）
+      completed_rate: 已完成
+      clarification_rate: 需要釐清
+      confirmation_rate: 需要確認
+      confirmed_cancelled: 已確認 %{confirmed}，已取消 %{cancelled}
+      failure_rate: 失敗、被拒或不支援
+      undo_rate: 已復原
+      repair_rate: 輸出修復過一次
+      semantic_caveat: 比率反映執行結果，而非語意正確性：資料庫寫入成功並不能證明指令被正確理解。
+      accuracy_unavailable: 不顯示準確率：需要來自評估（第 8 階段）的已驗證標註，目前尚不存在。
+      by_intent: 依意圖統計
+      by_locale: 依語言統計
+      by_route: 依路徑統計
+      by_status: 依結果統計
+      none: 此時間範圍內沒有請求。
+      key: 鍵
+      count: 數量
+      share: 占比
+      errors: 錯誤
+      by_user: 依使用者統計
+      user: 使用者
+      system2: System 2
+      cost: 費用
+      completed: 已完成
+      undone: 已復原
+      rules: 規則
+      rules_status: 目前的 System 1 是瀏覽器中的確定性解析器（%{version}）。候選規則、評估與規則版本將於第 6–8 階段提供。
+      registry:
+        one: 指令註冊表：%{count} 個指令
+        other: 指令註冊表：%{count} 個指令
+      command: 指令
+      risk: 風險
+      confirmation: 確認
+      undo: 復原
+      privacy: 指令文字保留 %{days} 天（0 = 不儲存）。請求中繼資料保留 180 天，指令計畫保留 30 天。
+    defaults:
+      expense: 支出
+      income: 收入
+    cards:
+      all_spending: 全部支出

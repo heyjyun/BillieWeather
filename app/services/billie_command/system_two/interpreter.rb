@@ -1,0 +1,95 @@
+module BillieCommand
+  module SystemTwo
+    # System 2 adapter: one structured-output call through Ai::Gateway (the same managed providers,
+    # routing, permission policy, privacy refusals, circuit breaker, timeouts and usage metering as Ask
+    # Billie; task Ai::Tasks::COMMAND → tier S2). Never more than two provider calls per command: the
+    # first answer, plus at most one bounded repair when it is malformed or names a command that was not
+    # offered. Malformed output never leaves this class.
+    class Interpreter
+      Result = Data.define(:plan, :provider, :model, :prompt_version, :input_tokens, :output_tokens, :cost_micros, :cost_kind, :usage_event_ids, :repaired, :cached)
+
+      MAX_OUTPUT_TOKENS = 900
+      TIMEOUT = 20
+      CACHE_TTL = 2.minutes
+
+      def initialize(user:, context:)
+        @user = user
+        @context = context
+      end
+
+      def interpret(input, cancel: nil)
+        cache_key = cache_key_for(input)
+        if (cached = Rails.cache.read(cache_key))
+          return Result.new(**cached.symbolize_keys.merge(cached: true, input_tokens: 0, output_tokens: 0, cost_micros: 0, cost_kind: "none", usage_event_ids: []))
+        end
+        compiled = PromptCompiler.compile(input: input, context: @context, user: @user)
+        usage_ids = []
+        response = call(compiled, compiled.message, usage_ids, cancel)
+        plan, problem = parse(response.response, compiled)
+        repaired = false
+        if problem
+          repaired = true
+          retry_compiled = (problem == :not_offered) ? PromptCompiler.compile(input: input, context: @context, user: @user, full: true) : compiled
+          note = "Your previous answer was rejected (#{problem}). Answer again following the schema and using only the listed commands."
+          response = call(retry_compiled, JSON.generate({user_request: input, note: note}), usage_ids, cancel)
+          plan, problem = parse(response.response, retry_compiled)
+          raise Ai::Error, :invalid_result if problem
+        end
+        events = Ai::UsageEvent.where(user_id: @user.id, id: usage_ids).to_a
+        actual = events.map(&:actual_cost_micros).compact
+        result = Result.new(plan: plan, provider: response.target.processor, model: response.response.model.presence || response.target.model,
+          prompt_version: PromptCompiler::VERSION, input_tokens: events.sum { |e| e.input_tokens.to_i }, output_tokens: events.sum { |e| e.output_tokens.to_i },
+          cost_micros: (actual.size == events.size && events.any?) ? actual.sum : events.sum { |e| e.cost_micros.to_i },
+          cost_kind: (actual.size == events.size && events.any?) ? "actual" : "estimated", usage_event_ids: usage_ids, repaired: repaired, cached: false)
+        # Short-lived and per person, keyed by date and context: never reused across people or days.
+        Rails.cache.write(cache_key, {plan: plan, provider: result.provider, model: result.model, prompt_version: result.prompt_version, repaired: repaired}, expires_in: CACHE_TTL)
+        result
+      end
+
+      private
+
+      def call(compiled, message, usage_ids, cancel)
+        request = Ai::Request.new(task: Ai::Tasks::COMMAND, instructions: compiled.instructions, messages: [{role: "user", content: message}],
+          schema: PromptCompiler::SCHEMA, max_output_tokens: MAX_OUTPUT_TOKENS, timeout: TIMEOUT)
+        result = Ai::Current.set(purpose: :billie_command) { Ai::Gateway.complete(user: @user, request: request, cancel: cancel) }
+        usage_ids.concat(result.usage_event_ids)
+        result
+      rescue Ai::Error => error
+        usage_ids.concat(Array(error.respond_to?(:usage_event_ids) ? error.usage_event_ids : []))
+        raise
+      end
+
+      # [plan, nil] or [nil, problem]
+      def parse(response, compiled)
+        raw = response.json
+        steps = Array(raw["steps"]).map do |step|
+          next step unless step.is_a?(Hash)
+          parameters = pairs(step["parameters"])
+          items = Array(step["items"]).map { |item| pairs(item) }.reject(&:empty?)
+          parameters["items"] = items if items.any?
+          {"intent" => step["intent"], "parameters" => parameters, "missing_fields" => step["missing_fields"], "ambiguities" => step["ambiguities"]}
+        end
+        plan = Protocol.sanitize_plan({"kind" => raw["kind"], "steps" => steps, "question" => raw["question"].presence, "reason" => raw["reason"].presence})
+        offered = plan["steps"].all? { |step| compiled.command_ids.include?(step["intent"]) }
+        return [nil, :not_offered] if !offered && !compiled.fallback
+        [plan, nil]
+      rescue Ai::Error, Protocol::Invalid, TypeError, NoMethodError
+        [nil, :malformed]
+      end
+
+      def pairs(list)
+        Array(list).each_with_object({}) do |pair, out|
+          next unless pair.is_a?(Hash) && pair["name"].is_a?(String) && pair["value"].is_a?(String)
+          next if pair["value"].strip.empty?
+          out[pair["name"]] = pair["value"]
+        end
+      end
+
+      def cache_key_for(input)
+        digest = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base,
+          [PromptCompiler::VERSION, @user.id, @context.today.iso8601, @context.locale, @context.accounts, @context.categories.size, Normalizer.call(input)].to_json)
+        "billie_command/s2/#{digest}"
+      end
+    end
+  end
+end

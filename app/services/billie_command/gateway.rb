@@ -1,0 +1,477 @@
+require "securerandom"
+require "openssl"
+
+module BillieCommand
+  # The command pipeline (docs/architecture/billie-command.md §Execution pipeline). One instance per
+  # HTTP request, for the signed-in person only: identity and tenant come from the controller, never
+  # from the body. Every stage emits a real event (Observability::EventStream); nothing is simulated.
+  #
+  #   interpret(body)            request → route (System 1 client plan, else System 2) → validate →
+  #                              resolve → risk → read: run / mutation: clarification or confirmation
+  #   clarify(id, answers)       fills only the fields that were asked, then continues
+  #   confirm(id, token, ack)    re-validates under row locks, refuses a changed plan (stale_preview),
+  #                              executes every mutation step in ONE database transaction, then reads
+  #   cancel(id) / undo(token) / show(id)
+  class Gateway
+    CONFIRMATION_TTL = 10.minutes
+    UNDO_TTL = 10.minutes
+    TOKEN = /\A[A-Za-z0-9_-]{20,100}\z/
+
+    class Stop < StandardError; end
+
+    attr_reader :events
+
+    def initialize(user:, urls:, emit: nil, interpreter: nil, now: Time.current)
+      @user = user
+      @urls = urls
+      @now = now
+      @events = Observability::EventStream.new(&emit)
+      @interpreter_factory = interpreter
+    end
+
+    # ---------------------------------------------------------------- interpret
+
+    def interpret(body, cancel: nil)
+      started = clock
+      request = Protocol.parse_request(body)
+      @events.bind(request_id: request.request_id)
+      record, created = Observability::RequestLogger.start(@user, request, now: @now)
+      return recover(record) unless created
+      @record = record
+      @events.emit("command.received", status: "received")
+      @context = ContextBuilder.new(@user).build(locale: request.locale, current_page: request.current_page, now: @now)
+      plan = route(request, cancel)
+      return finish_request(started) unless plan
+      intents = plan["steps"].map { |step| step["intent"] }
+      @record.update!(intent: intents.first, intents: intents, command_type: plan_type(plan), parse_ms: elapsed(started), status: "interpreted")
+      @events.emit("intent.resolved", status: "interpreted", params: {intents: intents, route: @record.route})
+      case plan["kind"]
+      when "unsupported"
+        fail!("unsupported", status: "unsupported", params: {reason: plan["reason"]}.compact)
+      when "clarification"
+        @record.update!(status: "clarification", validation_outcome: "clarification")
+        @events.emit("command.clarification_required", status: "clarification", params: {question: plan["question"]}.compact, payload: {fields: []})
+      else
+        process(plan["steps"])
+      end
+      finish_request(started)
+    rescue Protocol::Invalid => error
+      @events.emit("command.failed", status: "rejected", params: {code: error.code, committed: false})
+      nil
+    end
+
+    # ---------------------------------------------------------------- clarify
+
+    def clarify(execution_id, answers)
+      started = clock
+      execution = find_execution(execution_id)
+      return recover_execution(execution) unless execution.status == "awaiting_clarification"
+      attach(execution)
+      asked = Array(execution.preview["clarifications"]).map { |c| c["field"] }
+      answers = answers.is_a?(Hash) ? answers.slice(*asked) : {}
+      fail!("clarification_invalid", execution: execution) and return if answers.empty?
+      steps = execution.plan["steps"].deep_dup
+      answers.each { |field, value| apply_answer(steps, execution.plan["focus"].to_i, field.to_s, value) }
+      @record.update!(corrected: true)
+      process(steps, execution: execution)
+      finish_request(started)
+    end
+
+    # ---------------------------------------------------------------- confirm
+
+    def confirm(execution_id, token, acknowledged: false)
+      started = clock
+      execution = find_execution(execution_id)
+      attach(execution)
+      outcome = nil
+      CommandExecution.transaction do
+        execution.lock!
+        if %w[committed completed undone].include?(execution.status)
+          outcome = :replay
+          next
+        end
+        raise Stop, "not_awaiting_confirmation" unless execution.status == "awaiting_confirmation"
+        if execution.expires_at < @now
+          execution.update!(status: "expired")
+          raise Stop, "confirmation_expired"
+        end
+        raise Stop, "confirmation_invalid" unless token.is_a?(String) && TOKEN.match?(token) && digest_matches?(execution.confirmation_digest, token)
+        if execution.preview["confirmation"] == "explicit" && acknowledged != true
+          raise Stop, "acknowledgement_required"
+        end
+        @events.emit("command.executing", status: "executing", execution_id: execution.id)
+        steps = validated(execution.plan["steps"])
+        mutations = steps.select { |step| step.command.mutation? }
+        prepared = mutations.map { |step| [step, handler(step).prepare(step, lock: true)] }
+        if prepared.any? { |_step, outcome_| outcome_.clarify? } || binding_digest(execution, prepared) != execution.plan_digest
+          outcome = :stale
+          reissue(execution, prepared)
+          next
+        end
+        results = prepared.map { |step, preview| [step, handler(step).execute(preview)] }
+        undo_token = SecureRandom.urlsafe_base64(32) if results.all? { |step, result| step.command.undo == "reversible" && result.undo }
+        execution.update!(status: "committed", committed_at: @now,
+          result: {"cards" => results.map { |_step, result| result.card }},
+          undo_payload: undo_token && {"steps" => results.map { |step, result| {"intent" => step.command.id, "payload" => result.undo} }},
+          undo_token_digest: undo_token && digest(undo_token), undo_expires_at: undo_token && @now + UNDO_TTL)
+        @undo = undo_token && {token: undo_token, expires_at: (@now + UNDO_TTL).iso8601}
+        outcome = :committed
+      end
+      case outcome
+      when :replay then return recover_execution(execution.reload, replayed: true)
+      when :stale
+        @record.update!(confirmation_outcome: "stale")
+        return finish_request(started)
+      end
+      @record.update!(confirmation_outcome: "confirmed")
+      @events.emit("command.committed", status: "committed", execution_id: execution.id)
+      all_steps = validated(execution.plan["steps"])
+      read_cards = run_reads(all_steps.select { |step| step.command.read? }, nil) || []
+      cards = execution.result["cards"] + read_cards
+      execution.update!(status: "completed", result: execution.result.merge("cards" => cards))
+      @record.update!(status: "completed", execution_outcome: "committed", execution_ms: elapsed(started))
+      @events.emit("command.completed", status: "completed", execution_id: execution.id, payload: {cards: cards, undo: @undo, committed: true})
+      finish_request(started)
+    rescue Stop => stop
+      fail!(stop.message, execution: execution, committed: false)
+    rescue Handlers::Base::Refused => refused
+      execution&.update!(status: "failed") if execution&.persisted? && execution.status == "awaiting_confirmation"
+      fail!(refused.code, execution: execution, committed: false)
+    rescue ActiveRecord::RecordNotFound
+      fail!("not_found", committed: false)
+    rescue ActiveRecord::ActiveRecordError => error
+      Rails.logger.warn("[billie_command] confirm failed for user #{@user.id}: #{error.class}")
+      begin
+        execution&.reload&.update!(status: "failed")
+      rescue
+        nil
+      end
+      fail!("execution_error", execution: execution, committed: false)
+    end
+
+    # ---------------------------------------------------------------- cancel / undo / show
+
+    def cancel(execution_id)
+      execution = find_execution(execution_id)
+      attach(execution)
+      CommandExecution.transaction do
+        execution.lock!
+        if %w[awaiting_clarification awaiting_confirmation].include?(execution.status)
+          execution.update!(status: "cancelled")
+          @record.update!(status: "cancelled", confirmation_outcome: "cancelled")
+          @events.emit("command.cancelled", status: "cancelled", execution_id: execution.id, payload: {committed: false})
+          return
+        end
+      end
+      # Too late to cancel: report what actually happened (and Undo, when it is still possible).
+      recover_execution(execution.reload)
+    end
+
+    def undo(token)
+      raise Stop, "undo_unavailable" unless token.is_a?(String) && TOKEN.match?(token)
+      execution = CommandExecution.owned_by(@user).find_by(undo_token_digest: digest(token))
+      raise Stop, "undo_unavailable" unless execution
+      attach(execution)
+      CommandExecution.transaction do
+        execution.lock!
+        raise Stop, "undo_unavailable" if execution.undone_at || execution.undo_payload.nil?
+        raise Stop, "undo_expired" if execution.undo_expires_at < @now
+        @context = ContextBuilder.new(@user).build(locale: @record.locale, now: @now)
+        execution.undo_payload["steps"].reverse_each do |entry|
+          command = Registry.fetch(entry["intent"])
+          handler_for(command).undo(entry["payload"])
+        end
+        execution.update!(status: "undone", undone_at: @now, undo_payload: nil)
+        @record.update!(undone: true)
+      end
+      @events.emit("command.undone", status: "undone", execution_id: execution.id, payload: {committed: true})
+    rescue Handlers::Base::Conflict, Finance::SmartCommand::Rejection, Finance::Ledger::Invalid
+      fail!("undo_conflict", execution: execution, committed: true)
+    rescue Stop => stop
+      fail!(stop.message, execution: execution, committed: nil)
+    end
+
+    def show(execution_id)
+      execution = find_execution(execution_id)
+      attach(execution)
+      recover_execution(execution)
+    end
+
+    private
+
+    # ---------------------------------------------------------------- routing
+
+    def route(request, cancel)
+      if request.client_plan && (mapped = ClientPlan.map(request.client_plan, today: @context.today))
+        plan, rule = mapped
+        @record.update!(route: "system1_client", rule_id: rule.first(80), rule_version: ClientPlan::RULE_VERSION)
+        @events.emit("intent.resolving", status: "interpreting", params: {route: "system1_client"})
+        return plan
+      end
+      @record.update!(route: "system2")
+      @events.emit("intent.resolving", status: "interpreting", params: {route: "system2"})
+      result = interpreter.interpret(request.normalized, cancel: cancel)
+      @record.update!(provider: result.provider, model: result.model.to_s.first(120), prompt_version: result.prompt_version, input_tokens: result.input_tokens,
+        output_tokens: result.output_tokens, cost_micros: result.cost_micros, cost_kind: result.cost_kind, usage_event_ids: result.usage_event_ids, repair_attempted: result.repaired)
+      # Defense in depth: whatever the interpreter returns is sanitized again here.
+      Protocol.sanitize_plan(result.plan)
+    rescue Protocol::Invalid
+      fail!("ai_invalid_result", status: "failed", committed: false)
+      nil
+    rescue Ai::Error => error
+      code = case error.code
+      when :consent_required, :blocked_by_policy then "ai_not_allowed"
+      when :sensitive_content then "sensitive_content"
+      when :not_configured, :unsupported then "ai_unavailable"
+      when :invalid_result then "ai_invalid_result"
+      else "ai_failed"
+      end
+      fail!(code, status: "failed", committed: false)
+      nil
+    end
+
+    def interpreter
+      @interpreter ||= @interpreter_factory ? @interpreter_factory.call(@user, @context) : SystemTwo::Interpreter.new(user: @user, context: @context)
+    end
+
+    # ---------------------------------------------------------------- processing
+
+    def process(raw_steps, execution: nil)
+      steps = begin
+        raw_steps.map { |raw| validator.step(raw) }
+      rescue Execution::Validator::Rejected => rejected
+        return fail!(rejected.code, status: "unsupported", execution: execution, committed: false)
+      end
+      @events.emit("parameters.resolved", status: "validating", params: {steps: steps.map { |step| {intent: step.command.id, fields: step.params.keys} }})
+      # The first step with problems is asked about; nothing runs until the whole plan is complete.
+      steps.each_with_index do |step, index|
+        next if step.issues.empty?
+        questions = step.issues.map { |issue| question_for(step, issue) }
+        return ask(raw_steps, index, questions, steps, execution)
+      end
+      if steps.all? { |step| step.command.read? }
+        @events.emit("command.executing", status: "executing")
+        cards = run_reads(steps, raw_steps)
+        return if cards.nil?
+        @record.update!(status: "completed", validation_outcome: "valid", execution_outcome: "read")
+        @events.emit("command.completed", status: "completed", payload: {cards: cards, committed: false})
+        return
+      end
+      mutations = steps.select { |step| step.command.mutation? }
+      prepared = []
+      mutations.each do |step|
+        outcome = handler(step).prepare(step, lock: false)
+        return ask(raw_steps, steps.index(step), outcome.clarifications, steps, execution) if outcome.clarify?
+        prepared << [step, outcome]
+      end
+      @events.emit("entities.resolved", status: "validating", params: {count: prepared.size})
+      @events.emit("command.validating", status: "validating")
+      offer_confirmation(raw_steps, steps, prepared, execution)
+    rescue Handlers::Base::Refused => refused
+      fail!(refused.code, status: "rejected", execution: execution, committed: false)
+    end
+
+    # raw_steps nil (after a commit): a read that needs a question is skipped, the committed change stands.
+    def run_reads(steps, raw_steps)
+      steps.filter_map do |step|
+        outcome = handler(step).run(step)
+        if outcome.clarify?
+          next nil if raw_steps.nil?
+          ask(raw_steps, steps.index(step), outcome.clarifications, steps, nil)
+          return nil
+        end
+        outcome.card.merge(intent: step.command.id)
+      end
+    rescue Handlers::Base::Refused => refused
+      fail!(refused.code, status: "rejected", committed: false)
+      nil
+    end
+
+    def offer_confirmation(raw_steps, steps, prepared, execution)
+      commands = steps.map(&:command)
+      risk = Execution::RiskPolicy.plan_risk(commands)
+      level = Execution::RiskPolicy.plan_confirmation(commands)
+      token = SecureRandom.urlsafe_base64(32)
+      execution ||= CommandExecution.new(user: @user, command_request: @record, idempotency_key: "req:#{@record.request_id}")
+      execution.assign_attributes(status: "awaiting_confirmation", risk: risk, plan: {"steps" => raw_steps}, expires_at: @now + CONFIRMATION_TTL,
+        preview: preview_for(prepared, risk, level), record_versions: prepared.map { |_step, outcome| outcome.versions }.reduce({}, :merge),
+        confirmation_digest: digest(token), plan_digest: "pending")
+      execution.save!
+      execution.update!(plan_digest: binding_digest(execution, prepared))
+      @record.update!(status: "confirmation", validation_outcome: "valid", confirmation_outcome: "pending")
+      @events.emit("command.confirmation_required", status: "confirmation", execution_id: execution.id,
+        payload: execution.preview.merge("token" => token, "expires_at" => execution.expires_at.iso8601))
+    end
+
+    # The plan changed between preview and confirmation: show the new preview and ask again.
+    def reissue(execution, prepared)
+      token = SecureRandom.urlsafe_base64(32)
+      if prepared.any? { |_step, outcome| outcome.clarify? }
+        execution.update!(status: "awaiting_clarification", preview: {"clarifications" => prepared.flat_map { |_s, o| o.clarifications }.map(&:stringify_keys)})
+        @events.emit("command.clarification_required", status: "clarification", execution_id: execution.id, params: {code: "stale_preview"},
+          payload: {fields: execution.preview["clarifications"]})
+        return
+      end
+      commands = prepared.map(&:first).map(&:command)
+      execution.update!(preview: preview_for(prepared, execution.risk, Execution::RiskPolicy.plan_confirmation(commands)), confirmation_digest: digest(token),
+        expires_at: @now + CONFIRMATION_TTL, record_versions: prepared.map { |_s, o| o.versions }.reduce({}, :merge))
+      execution.update!(plan_digest: binding_digest(execution, prepared))
+      @events.emit("command.confirmation_required", status: "confirmation", execution_id: execution.id, params: {code: "stale_preview"},
+        payload: execution.preview.merge("token" => token, "expires_at" => execution.expires_at.iso8601))
+    end
+
+    def preview_for(prepared, risk, level)
+      {"risk" => risk, "confirmation" => level, "undo" => (prepared.all? { |step, _o| step.command.undo == "reversible" }) ? "available" : "unavailable",
+       "cards" => prepared.map { |step, outcome| outcome.card.merge(intent: step.command.id).deep_stringify_keys }}
+    end
+
+    def ask(raw_steps, index, questions, steps, execution)
+      execution ||= CommandExecution.new(user: @user, command_request: @record, idempotency_key: "req:#{@record.request_id}")
+      risk = Execution::RiskPolicy.plan_risk(steps.map(&:command))
+      fields = questions.map { |q| q.deep_stringify_keys }
+      execution.assign_attributes(status: "awaiting_clarification", risk: risk, plan: {"steps" => raw_steps, "focus" => index}, plan_digest: "clarification",
+        preview: {"clarifications" => fields, "intent" => steps[index]&.command&.id}, expires_at: @now + CONFIRMATION_TTL)
+      execution.save!
+      @record.update!(status: "clarification", validation_outcome: "clarification")
+      @events.emit("command.clarification_required", status: "clarification", execution_id: execution.id,
+        params: {intent: steps[index]&.command&.id}, payload: {fields: fields})
+    end
+
+    def question_for(step, issue)
+      field = issue[:field]
+      spec = step.command.param(field)
+      options = case spec&.type
+      when "account" then resolver.accounts.map { |a| resolver.account_option(a) }
+      when "category" then resolver.category_options
+      when "enum", "page" then spec.values.map { |value| {value: value, label: value} }
+      else []
+      end
+      {field: field, code: issue[:code], type: spec&.type, options: options.first(50)}
+    end
+
+    # Only asked fields are written; values are strings (ids for entities) and are validated again.
+    def apply_answer(steps, index, field, value)
+      return unless value.is_a?(String) && value.length <= 200
+      step = steps[index] or return
+      if (match = field.match(/\Aitems\.(\d+)\.(\w+)\z/))
+        item = Array(step.dig("parameters", "items"))[match[1].to_i]
+        item[match[2]] = value if item.is_a?(Hash)
+      else
+        step["parameters"][field] = value
+        step["missing_fields"] = Array(step["missing_fields"]) - [field]
+      end
+    end
+
+    def validated(raw_steps)
+      @context ||= ContextBuilder.new(@user).build(locale: @record&.locale, now: @now)
+      raw_steps.map { |raw| validator.step(raw) }.tap do |steps|
+        raise Stop, "stale_plan" if steps.any? { |step| step.issues.any? }
+      end
+    rescue Execution::Validator::Rejected
+      raise Stop, "unsupported_command"
+    end
+
+    def validator = @validator ||= Execution::Validator.new(user: @user, context: @context)
+    def resolver = @resolver ||= Execution::EntityResolver.new(@user, @context)
+
+    def handler(step) = handler_for(step.command)
+
+    def handler_for(command)
+      @handlers ||= {}
+      @handlers[command.handler] ||= Handlers.const_get(command.handler, false).new(user: @user, context: @context, resolver: resolver, urls: @urls)
+    end
+
+    # ---------------------------------------------------------------- binding, recovery, failures
+
+    # HMAC over everything the confirmation is bound to: person, execution, exact plan steps, the
+    # operations shown and the versions of the records they touch.
+    def binding_digest(execution, prepared)
+      payload = canonical([@user.id, execution.id, execution.plan["steps"], prepared.map { |_s, o| o.operations }, prepared.map { |_s, o| o.versions }])
+      OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "billie-command-binding:#{payload}")
+    end
+
+    def digest(token) = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "billie-command-token:#{@user.id}:#{token}")
+
+    def digest_matches?(stored, token) = stored.present? && ActiveSupport::SecurityUtils.secure_compare(stored, digest(token))
+
+    def canonical(value)
+      case value
+      when Hash then "{" + value.map { |k, v| [k.to_s, v] }.sort_by(&:first).map { |k, v| "#{k.to_json}:#{canonical(v)}" }.join(",") + "}"
+      when Array then "[" + value.map { |v| canonical(v) }.join(",") + "]"
+      when BigDecimal then value.to_s("F").to_json
+      when Date, Time then value.iso8601.to_json
+      when Symbol then value.to_s.to_json
+      else value.to_json
+      end
+    end
+
+    def find_execution(id)
+      raise ActiveRecord::RecordNotFound unless id.to_s.match?(Protocol::UUID)
+      CommandExecution.owned_by(@user).find(id)
+    end
+
+    def attach(execution)
+      @record = execution.command_request
+      @events.bind(request_id: @record.request_id, execution_id: execution.id)
+      @context ||= ContextBuilder.new(@user).build(locale: @record.locale, current_page: @record.current_page, now: @now)
+    end
+
+    # A request id seen before (retry, refresh, reconnect): report its state, never process it again.
+    def recover(record)
+      @record = record
+      execution = record.executions.order(:created_at).last
+      return recover_execution(execution, replayed: true) if execution
+      @events.emit("command.recovered", status: record.status, params: {code: record.error_code}.compact, payload: {committed: false, replayed: true})
+      nil
+    end
+
+    def recover_execution(execution, replayed: false)
+      @events.bind(execution_id: execution.id)
+      payload = {status: execution.status, committed: %w[committed completed].include?(execution.status) || (execution.status == "undone"), replayed: replayed}
+      case execution.status
+      when "completed", "committed"
+        undo = execution.undo_token_digest && execution.undone_at.nil? && execution.undo_expires_at&.>(@now)
+        @events.emit("command.completed", status: execution.status, execution_id: execution.id, payload: payload.merge(cards: execution.result.to_h["cards"], undo_available: !!undo))
+      when "awaiting_confirmation"
+        # The token is not stored; a recovered confirmation needs a fresh one.
+        token = SecureRandom.urlsafe_base64(32)
+        execution.update!(confirmation_digest: digest(token))
+        @events.emit("command.confirmation_required", status: "confirmation", execution_id: execution.id, payload: execution.preview.merge("token" => token, "expires_at" => execution.expires_at.iso8601))
+      when "awaiting_clarification"
+        @events.emit("command.clarification_required", status: "clarification", execution_id: execution.id, payload: {fields: execution.preview["clarifications"]})
+      when "undone"
+        @events.emit("command.undone", status: "undone", execution_id: execution.id, payload: payload)
+      when "cancelled"
+        @events.emit("command.cancelled", status: "cancelled", execution_id: execution.id, payload: payload)
+      else
+        @events.emit("command.failed", status: execution.status, execution_id: execution.id, payload: payload)
+      end
+      nil
+    end
+
+    def fail!(code, status: "failed", execution: nil, committed: false, params: {})
+      @record&.update!(status: if status == "unsupported"
+                                 "unsupported"
+                               else
+                                 ((status == "rejected") ? "rejected" : "failed")
+                               end, error_code: code.to_s.first(48),
+        execution_outcome: (committed ? "committed" : "not_committed"))
+      @events.emit("command.failed", status: status, execution_id: execution&.id, params: params.merge(code: code), payload: {committed: committed})
+      true
+    end
+
+    def finish_request(started)
+      @record&.update_columns(total_ms: (@record.total_ms.to_i + elapsed(started)), updated_at: Time.current)
+      nil
+    end
+
+    def plan_type(plan)
+      return plan["kind"] unless plan["kind"] == "plan"
+      return "multi" if plan["steps"].size > 1
+      Registry.fetch(plan["steps"].first["intent"])&.type || "unknown"
+    end
+
+    def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    def elapsed(started) = ((clock - started) * 1000).round
+  end
+end

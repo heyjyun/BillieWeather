@@ -1,0 +1,198 @@
+module BillieCommand
+  # The allowlisted Command Registry (protocol billie-command/1.0). The only operations System 1, System 2
+  # and any client can name. Everything the trusted side needs to decide about a command (parameters,
+  # risk, confirmation, undo, handler) comes from here, never from a plan.
+  #
+  # Parameter types (all values travel as JSON strings, numbers as decimal strings):
+  #   decimal   positive money amount, at most 2 decimals ("6.50")
+  #   currency  ISO 4217 code
+  #   date      ISO date, or today / yesterday / day_before_yesterday (resolved in the person's time zone)
+  #   period    a preset (PERIODS) or "YYYY-MM-DD..YYYY-MM-DD"; resolved on the server, never by the model
+  #   enum      one of `values`
+  #   text      free text (<= max)
+  #   account   an account reference: an opaque ref from the prompt context ("acct_3") or a name/alias
+  #   category  a category name (the person's own tree) or a hint the resolver maps
+  #   page      a navigation destination (PAGES)
+  #   integer   whole number within min..max
+  #   items     batch rows: an array of transaction.create parameter objects
+  #
+  # Risk: read (runs directly), low, medium, high. Confirmation is derived from risk by RiskPolicy and can
+  # only be raised by an entry (never lowered).
+  module Registry
+    SCHEMA_VERSION = "1.0"
+    PROTOCOL = "billie-command/1.0"
+
+    PERIODS = %w[today yesterday this_week last_week this_month last_month last_3_months last_6_months last_30_days last_90_days this_year last_year year_to_date all_time].freeze
+    PAGES = {
+      "overview" => "finance_dashboard", "transactions" => "finance_transactions", "accounts" => "finance_accounts",
+      "fixed_assets" => "finance_fixed_assets", "categories" => "finance_categories", "budgets" => "finance_budgets",
+      "recurring" => "finance_recurring_rules", "reports" => "finance_ledger_report", "forecast" => "finance_forecast",
+      "import" => "finance_statements", "receipts" => "finance_receipts", "data_management" => "finance_data_management",
+      "insights" => "finance_insights", "settings" => "finance_settings"
+    }.freeze
+    # Modules (packages/shared-types/schema/module-catalog.json) a page belongs to, for availability checks.
+    PAGE_MODULES = {"overview" => "overview", "transactions" => "transactions", "accounts" => "accounts", "fixed_assets" => "fixed_assets",
+                    "categories" => "categories", "budgets" => "budgets", "recurring" => "recurring", "reports" => "reports", "forecast" => "forecast",
+                    "import" => "import", "receipts" => "receipts", "data_management" => "data_management", "insights" => "ai_assistant"}.freeze
+    TRANSACTION_TYPES = %w[expense income].freeze
+    GROUP_BY = %w[none month category].freeze
+    ACCOUNT_TYPES = %w[checking savings credit_card cash loan investment payment_app other].freeze
+
+    Param = Data.define(:name, :type, :required, :values, :max, :min, :description) do
+      def initialize(name:, type:, required: false, values: nil, max: nil, min: nil, description: nil) = super
+    end
+
+    Command = Data.define(:id, :type, :description, :params, :risk, :confirmation, :undo, :handler, :module_id, :clients, :examples, :i18n_key) do
+      def initialize(id:, type:, description:, params:, risk:, handler:, confirmation: nil, undo: "none", module_id: nil, clients: %w[web], examples: [], i18n_key: nil)
+        super(id:, type:, description:, params: params.freeze, risk:, confirmation:, undo:, handler:, module_id:, clients: clients.freeze, examples: examples.freeze,
+              i18n_key: i18n_key || "billie_command.commands.#{id.tr(".", "_")}")
+      end
+
+      def param(name) = params.find { |param| param.name == name.to_s }
+      def required = params.select(&:required).map(&:name)
+      def read? = risk == "read"
+      def mutation? = !read?
+    end
+
+    P = Param
+    ITEM_PARAMS = [
+      P.new(name: "transaction_type", type: "enum", values: TRANSACTION_TYPES, description: "expense (default) or income"),
+      P.new(name: "amount", type: "decimal", required: true, description: "positive amount, as written by the person"),
+      P.new(name: "currency", type: "currency", description: "ISO code only when the person named or implied one (刀/美元 = USD, 元/块/人民币 = CNY)"),
+      P.new(name: "merchant", type: "text", max: 80),
+      P.new(name: "description", type: "text", max: 160),
+      P.new(name: "category_hint", type: "category", max: 60),
+      P.new(name: "date", type: "date"),
+      P.new(name: "account", type: "account", max: 80, description: "account the person named; omit when not named"),
+      P.new(name: "note", type: "text", max: 200)
+    ].freeze
+
+    COMMANDS = [
+      # Transactions
+      Command.new(id: "transaction.create", type: "action", risk: "low", undo: "reversible", handler: "TransactionCreate", module_id: "transactions",
+        description: "Record one expense or income the person made.", params: ITEM_PARAMS,
+        examples: ["今天星巴克花了6.5美元，用Chase信用卡", "午饭25刀", "Add a $25 lunch expense", "今天收到工资5000美元"]),
+      Command.new(id: "transaction.batch_create", type: "action", risk: "medium", undo: "reversible", handler: "TransactionBatchCreate", module_id: "transactions",
+        description: "Record several expenses/incomes typed in one command (one item per transaction, never merged).",
+        params: [P.new(name: "items", type: "items", required: true, max: 20), P.new(name: "account", type: "account", max: 80), P.new(name: "date", type: "date")],
+        examples: ["早餐8刀，午饭15刀，打车22刀"]),
+      Command.new(id: "transaction.query", type: "query", risk: "read", handler: "TransactionQuery", module_id: "transactions",
+        description: "List or count transactions matching a merchant/description text, category, period or amount.",
+        params: [P.new(name: "query", type: "text", max: 80), P.new(name: "category", type: "category", max: 60), P.new(name: "period", type: "period"),
+          P.new(name: "min_amount", type: "decimal")],
+        examples: ["show starbucks last month", "查找超过100元的交易"]),
+      Command.new(id: "transaction.recategorize", type: "action", risk: "medium", undo: "reversible", handler: "Recategorize", module_id: "transactions",
+        description: "Move the transactions matching a merchant/description (and optional period) to a category.",
+        params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "category", type: "category", required: true, max: 60), P.new(name: "period", type: "period")],
+        examples: ["把昨天的Uber归类为交通", "Move yesterday's Uber transaction to Transportation"]),
+      Command.new(id: "transaction.update", type: "action", risk: "medium", undo: "reversible", handler: "TransactionUpdate", module_id: "transactions",
+        description: "Change the amount, date, category or note of ONE existing transaction identified by merchant/description and date.",
+        params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "date", type: "date"), P.new(name: "period", type: "period"),
+          P.new(name: "new_amount", type: "decimal"), P.new(name: "new_date", type: "date"), P.new(name: "new_category", type: "category", max: 60), P.new(name: "new_note", type: "text", max: 200)],
+        examples: ["把昨天星巴克那笔改成7美元"]),
+      Command.new(id: "transaction.delete", type: "action", risk: "high", undo: "reversible", handler: "TransactionDelete", module_id: "transactions",
+        description: "Delete ONE existing transaction (moves it to the trash).",
+        params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "date", type: "date"), P.new(name: "period", type: "period"), P.new(name: "amount", type: "decimal")],
+        examples: ["删除昨天的Uber那笔"]),
+      # Transfers (internal records only: no money moves)
+      Command.new(id: "transfer.create", type: "action", risk: "medium", undo: "reversible", handler: "TransferCreate", module_id: "transactions",
+        description: "Record an internal transfer between two of the person's accounts (a bookkeeping record; no money is moved).",
+        params: [P.new(name: "amount", type: "decimal", required: true), P.new(name: "currency", type: "currency"), P.new(name: "from_account", type: "account", required: true, max: 80),
+          P.new(name: "to_account", type: "account", required: true, max: 80), P.new(name: "date", type: "date"), P.new(name: "note", type: "text", max: 200)],
+        examples: ["从BOFA转500美元到Chase"]),
+      # Accounts and assets
+      Command.new(id: "account.query", type: "query", risk: "read", handler: "AccountQuery", module_id: "accounts",
+        description: "List the person's accounts and balances, optionally only one type (e.g. credit_card).",
+        params: [P.new(name: "account_type", type: "enum", values: ACCOUNT_TYPES)], examples: ["Show my credit card balances"]),
+      Command.new(id: "balance.query", type: "query", risk: "read", handler: "BalanceQuery", module_id: "accounts",
+        description: "Available funds (cash balance) right now, or the balance of one named account.",
+        params: [P.new(name: "account", type: "account", max: 80)], examples: ["我现在有多少钱"]),
+      Command.new(id: "net_worth.query", type: "query", risk: "read", handler: "NetWorthQuery", module_id: "accounts",
+        description: "Net worth: assets minus liabilities of accounts counted in net worth, plus fixed assets.", params: [], examples: ["我现在有多少净资产？"]),
+      Command.new(id: "fixed_asset.query", type: "query", risk: "read", handler: "FixedAssetQuery", module_id: "fixed_assets",
+        description: "Summary of the person's fixed assets (property, vehicles…): count, value, linked loans.", params: [], examples: ["我的房产值多少"]),
+      # Analysis
+      Command.new(id: "spending.query", type: "query", risk: "read", handler: "SpendingQuery", module_id: "overview",
+        description: "Total spending (optionally one category or merchant text) in a period, optionally broken down by month or category.",
+        params: [P.new(name: "category", type: "category", max: 60), P.new(name: "query", type: "text", max: 80), P.new(name: "period", type: "period"),
+          P.new(name: "group_by", type: "enum", values: GROUP_BY)],
+        examples: ["上个月餐饮花了多少钱？", "Compare my spending over the last three months."]),
+      Command.new(id: "income.query", type: "query", risk: "read", handler: "IncomeQuery", module_id: "overview",
+        description: "Total income in a period, optionally by month.",
+        params: [P.new(name: "query", type: "text", max: 80), P.new(name: "period", type: "period"), P.new(name: "group_by", type: "enum", values: GROUP_BY)],
+        examples: ["今年总收入"]),
+      Command.new(id: "budget.query", type: "query", risk: "read", handler: "BudgetQuery", module_id: "budgets",
+        description: "Budgets and how much of each is used in its current period.", params: [P.new(name: "category", type: "category", max: 60)]),
+      Command.new(id: "budget.create", type: "action", risk: "medium", undo: "reversible", handler: "BudgetSet", module_id: "budgets",
+        description: "Create a monthly or yearly spending budget, overall (no category) or for one category.",
+        params: [P.new(name: "amount", type: "decimal", required: true), P.new(name: "category", type: "category", max: 60),
+          P.new(name: "budget_period", type: "enum", values: %w[month year])],
+        examples: ["下个月餐饮预算设为500美元"]),
+      Command.new(id: "budget.update", type: "action", risk: "medium", undo: "reversible", handler: "BudgetSet", module_id: "budgets",
+        description: "Change the amount of an existing budget (overall or one category).",
+        params: [P.new(name: "amount", type: "decimal", required: true), P.new(name: "category", type: "category", max: 60),
+          P.new(name: "budget_period", type: "enum", values: %w[month year])]),
+      Command.new(id: "forecast.run", type: "query", risk: "read", handler: "ForecastRun", module_id: "forecast",
+        description: "Cash-flow forecast for the next N days (7–365): projected balance and whether it goes below zero.",
+        params: [P.new(name: "days", type: "integer", min: 7, max: 365)], examples: ["未来90天会不会出现现金短缺？"]),
+      # Application
+      Command.new(id: "navigation.open", type: "navigation", risk: "read", handler: "NavigationOpen",
+        description: "Open a page of the app.", params: [P.new(name: "page", type: "page", required: true, values: PAGES.keys)], examples: ["打开固定资产管理"]),
+      Command.new(id: "category.query", type: "query", risk: "read", handler: "CategoryQuery", module_id: "categories",
+        description: "List the person's categories.", params: []),
+      Command.new(id: "category.create", type: "action", risk: "low", undo: "reversible", handler: "CategoryCreate", module_id: "categories",
+        description: "Create a new spending category.", params: [P.new(name: "name", type: "text", required: true, max: 40)], examples: ["新建类别 宠物"]),
+      Command.new(id: "category.rename", type: "action", risk: "medium", undo: "reversible", handler: "CategoryRename", module_id: "categories",
+        description: "Rename a category everywhere it is used.",
+        params: [P.new(name: "from", type: "category", required: true, max: 60), P.new(name: "to", type: "text", required: true, max: 40)]),
+      Command.new(id: "transaction.exclude", type: "action", risk: "medium", undo: "reversible", handler: "TransactionExclude", module_id: "transactions",
+        description: "Stop counting matching transactions in totals (they are kept).",
+        params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "period", type: "period")]),
+      Command.new(id: "transaction.include", type: "action", risk: "medium", undo: "reversible", handler: "TransactionInclude", module_id: "transactions",
+        description: "Count previously excluded matching transactions again.",
+        params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "period", type: "period")]),
+      Command.new(id: "account.create", type: "action", risk: "low", undo: "reversible", handler: "AccountCreate", module_id: "accounts",
+        description: "Add a manual account (bank, card, cash, loan...).",
+        params: [P.new(name: "name", type: "text", required: true, max: 60), P.new(name: "account_type", type: "enum", values: ACCOUNT_TYPES),
+          P.new(name: "institution", type: "text", max: 60), P.new(name: "currency", type: "currency"), P.new(name: "balance", type: "decimal")]),
+      Command.new(id: "account.update_balance", type: "action", risk: "medium", undo: "reversible", handler: "AccountUpdateBalance", module_id: "accounts",
+        description: "Record the current balance the person sees for one account.",
+        params: [P.new(name: "account", type: "account", required: true, max: 80), P.new(name: "balance", type: "decimal", required: true), P.new(name: "date", type: "date")]),
+      Command.new(id: "account.rename", type: "action", risk: "medium", undo: "reversible", handler: "AccountRename", module_id: "accounts",
+        description: "Rename one account.", params: [P.new(name: "account", type: "account", required: true, max: 80), P.new(name: "name", type: "text", required: true, max: 60)]),
+      Command.new(id: "account.archive", type: "action", risk: "medium", undo: "reversible", handler: "AccountArchive", module_id: "accounts",
+        description: "Archive one account (its history is kept).", params: [P.new(name: "account", type: "account", required: true, max: 80)]),
+      Command.new(id: "recurring.query", type: "query", risk: "read", handler: "RecurringQuery", module_id: "recurring",
+        description: "List recurring bills and incomes with their next dates.", params: [])
+    ].freeze
+
+    BY_ID = COMMANDS.index_by(&:id).freeze
+    IDS = BY_ID.keys.freeze
+
+    module_function
+
+    def fetch(id) = BY_ID[id.to_s]
+    def known?(id) = BY_ID.key?(id.to_s)
+
+    # Commands whose module is switched on for this person (hidden modules are still commandable: a
+    # sidebar choice is a display preference; modules that are not available on the web are not).
+    def available_for(_user)
+      COMMANDS.select { |command| command.module_id.nil? || Finance::ModuleCatalog.enabled?(command.module_id) }
+    end
+
+    # Compact, model-facing definition (Layer B of the prompt).
+    def compact(command)
+      {
+        id: command.id, type: command.type, description: command.description,
+        params: command.params.map { |param| {name: param.name, type: param.type, required: param.required, values: param.values}.compact.reject { |k, v| k == :required && !v } }
+      }
+    end
+
+    # The documented registry, for docs/tests and the admin page.
+    def manifest
+      {protocol: PROTOCOL, schema_version: SCHEMA_VERSION, commands: COMMANDS.map do |command|
+        compact(command).merge(risk: command.risk, confirmation: Execution::RiskPolicy.confirmation_for(command), undo: command.undo, clients: command.clients, examples: command.examples)
+      end}
+    end
+  end
+end

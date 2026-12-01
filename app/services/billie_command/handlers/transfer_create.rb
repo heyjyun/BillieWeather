@@ -1,0 +1,57 @@
+module BillieCommand
+  module Handlers
+    # transfer.create: an internal two-leg record (Ledger#create kind "transfer"); no money moves.
+    class TransferCreate < Base
+      def prepare(step, lock: false)
+        params = step.params
+        clarifications = []
+        from = resolve(params["from_account"], params["currency"], "from_account", clarifications)
+        to = resolve(params["to_account"], params["currency"], "to_account", clarifications)
+        clarifications << clarification("to_account", "same_account", options: account_options) if from && to && from.id == to.id
+        if from && to && from.currency != to.currency
+          raise Refused, "transfer_cross_currency"
+        end
+        if from && params["currency"] && from.currency && from.currency != params["currency"]
+          clarifications << clarification("from_account", "currency_mismatch", options: account_options(params["currency"]), value: params["currency"])
+        end
+        return Outcome.new(clarifications: clarifications) if clarifications.any?
+        date = params["date"] || today
+        card = {type: "transfer", internal: true, from: account_label(from), to: account_label(to), amount: money(params["amount"]), currency: from.currency, date: date.iso8601}
+        Outcome.new(card: card, operations: [{op: "create", target: {kind: "transfer", id: "new", label: "#{card[:from]} → #{card[:to]}"}, after: card}],
+          data: {draft: {"kind" => "transfer", "amount" => money(params["amount"]), "account_id" => from.id, "to_account_id" => to.id, "booked_on" => date.iso8601, "note" => params["note"]}.compact})
+      end
+
+      def execute(prepared)
+        entry = ledger.create(prepared.data[:draft].symbolize_keys, actor: "user", origin: "manual")
+        partner = Finance::TransactionLink.where(user_id: user.id, from_transaction_id: entry.id).pick(:to_transaction_id)
+        ids = [entry.id, partner].compact
+        Outcome.new(card: prepared.card.merge(saved: true, transaction_id: entry.id.to_s, url: url(:finance_transactions)),
+          undo: {"entry_ids" => ids, "versions" => Finance::Transaction.where(id: ids).to_h { |e| [e.id.to_s, version_of(e)] }})
+      rescue Finance::Ledger::Invalid => error
+        ledger_refusal(error)
+      end
+
+      def undo(payload)
+        entries = Finance::Transaction.live.where(user_id: user.id, id: payload["entry_ids"]).to_a
+        raise Conflict if entries.empty? || entries.any? { |entry| payload.dig("versions", entry.id.to_s) != version_of(entry) }
+        ledger.delete(entries.first, actor: "user") # deletes both legs (Ledger#group)
+        {type: "undone", count: 1}
+      end
+
+      private
+
+      def account_options(currency = nil)
+        list = resolver.accounts
+        list = list.select { |a| a.currency == currency } if currency
+        list.map { |a| resolver.account_option(a) }
+      end
+
+      def resolve(reference, currency, field, clarifications)
+        resolution = resolver.account(reference, currency: currency)
+        return resolution.value if resolution.found?
+        clarifications << clarification(field, (resolution.status == :ambiguous) ? "account_ambiguous" : "account_missing", options: resolution.options.presence || account_options)
+        nil
+      end
+    end
+  end
+end
