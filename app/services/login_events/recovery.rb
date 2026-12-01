@@ -134,10 +134,6 @@ module LoginEvents
       nil
     end
 
-    def valid_ip(value)
-      IPAddr.new(value.to_s).to_s
-    rescue ArgumentError
-      nil
-    end
+    def valid_ip(value) = Recorder.ip(value)
   end
 end

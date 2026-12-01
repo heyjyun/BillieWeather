@@ -31,6 +31,7 @@ A failed history write is logged (class name only) and never blocks a sign-in. I
 **Client IP**: `request.remote_ip`. In Production the Cloudflare Worker sends the verified client address in
 `x-billie-client-ip`, and `BillieOriginGuard` makes that `REMOTE_ADDR` and drops every client-supplied forwarding
 header (only requests carrying the origin secret are served). Without the guard, Rails' default trusted-proxy rules apply.
+A link-local address (169.254.0.0/16, fe80::/10) is the hosting front end, not a client, and is stored as no IP.
 
 **Platform**: requests to `/api/client/...` are the app; its web view reports the operating system (`macos`, `windows`,
 ...). Everything else is `web`. Device/OS/browser come from `LoginEvents::UserAgent` (coarse labels only).
@@ -85,3 +86,14 @@ Run the rake tasks with the Production owner URL in the process environment only
 A session row is joined to a log request only when exactly one sign-in request was in flight at that instant; other
 rows keep their time and leave IP/device empty. Historical failed attempts cannot be attributed and are counted, not
 imported. Re-running adds nothing.
+
+### Production recovery run, 2026-12-01 (release a5a264e, after Rails 00013-pll went live)
+
+`recover_prod.py a5a264e… --since 2026-11-01T00:00:00Z --apply`, run once. Evidence: 18 session rows, 1902 log entries,
+203 requests. Result: **18 events imported** (`source = recovered`, all successful sign-ins), covering
+2026-12-01 06:09:36Z to 19:16:37Z. All 18 matched exactly one sign-in request (0 ambiguous, 0 Devise-only). For every
+account, recovered website events equal Devise's `sign_in_count`, so no current account has unavailable history.
+One app sign-in (06:09Z) had been logged with the hosting front end's link-local address (it bypassed the edge
+Worker); that IP was cleared (17 of 18 events carry an IP), and the recorder now never stores link-local addresses.
+30 failed attempts in the logs cannot be attributed to an account (the address is filtered) and were not imported.
+Sign-ins of deleted accounts are not restored.
