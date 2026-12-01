@@ -34,6 +34,16 @@ class Finance::BillieForecastClientTest < ActiveSupport::TestCase
     ]
   end
 
+  test "production requires a configured URL and development retains its localhost default" do
+    production = ActiveSupport::EnvironmentInquirer.new("production")
+    development = ActiveSupport::EnvironmentInquirer.new("development")
+
+    refute Finance::BillieForecastClient.configured?(environment: production, url: nil)
+    refute Finance::BillieForecastClient.configured?(environment: production, url: " ")
+    assert Finance::BillieForecastClient.configured?(environment: production, url: "https://forecast.example.test")
+    assert Finance::BillieForecastClient.configured?(environment: development, url: nil)
+  end
+
   test "posts only dated aggregate amounts and validates the returned Chronos balance path" do
     @history.first[:description] = "private merchant description"
     http = HttpDouble.new(body: JSON.generate(valid_result))

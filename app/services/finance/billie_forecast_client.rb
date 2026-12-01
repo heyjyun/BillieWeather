@@ -10,6 +10,10 @@ module Finance
 
     MAX_RESPONSE_BYTES = 1.megabyte
 
+    def self.configured?(environment: Rails.env, url: ENV["BILLIEFORECAST_URL"])
+      !environment.production? || url.present?
+    end
+
     def initialize(url: ENV.fetch("BILLIEFORECAST_URL", "http://127.0.0.1:8000"),
       api_key: ENV["BILLIEFORECAST_API_KEY"])
       @url = URI.parse(url.to_s)

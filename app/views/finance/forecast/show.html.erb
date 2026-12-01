@@ -1,5 +1,4 @@
 <% content_for :title, t("billie.finance.ui.cash_flow_forecast") %>
-<% forecast_model_labels = {prophet: "Prophet", chronos: "Chronos-2", linear: t("billie.finance.ui.historical_average")} %>
 <div class="bw-page-heading">
   <div>
     <span class="bw-eyebrow"><%= t("billie.finance.ui.make_room_for_what_s_next") %></span>
@@ -61,7 +60,7 @@
     <div>
       <h2><%= t("billie.finance.ui.your_cash_flow_outlook") %></h2>
       <p><%= finance_date(finance_today) %> – <%= finance_date(finance_today + @forecast[:days].to_i) %></p>
-      <p id="forecast-model"><%= t("billie.finance.ui.model") %> <%= forecast_model_labels.fetch(@forecast[:method]) %></p>
+      <p id="forecast-model"><%= t("billie.finance.ui.model") %> <%= finance_forecast_model_labels.fetch(@forecast[:method]) %></p>
     </div>
     <% if @forecast[:balance_available] %><span class="bw-legend"><span><i class="bw-legend-forecast"></i><%= t("billie.finance.ui.projected_cash_balance") %></span><% if @forecast[:points].first&.key?(:lower) %><span><i class="bw-legend-band"></i><%= t("billie.finance.ui.illustrative_range") %></span><% end %></span><% end %>
   </div>
@@ -107,7 +106,7 @@
     <%= form_with url: finance_forecast_path, method: :get, data: {turbo: false}, class: "bw-form" do |form| %>
       <div class="bw-field">
         <%= form.label :engine, t("billie.finance.ui.forecast_model") %>
-        <%= form.select :engine, options_for_select([["Prophet", "prophet"], ["Chronos-2", "chronos"], [t("billie.finance.ui.historical_average"), "linear"]], @forecast[:requested_engine].to_s) %>
+        <%= form.select :engine, finance_forecast_model_options(@forecast) %>
         <small><%= t("billie.finance.ui.if_the_selected_model_is_unavailable_the_result_shows_the_model_used_and_explain") %></small>
       </div>
       <div class="bw-field">

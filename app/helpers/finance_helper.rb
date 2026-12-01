@@ -1,4 +1,15 @@
 module FinanceHelper
+  def finance_forecast_model_labels
+    {prophet: "Prophet", chronos: "Chronos-2", linear: t("billie.finance.ui.historical_average")}
+  end
+
+  def finance_forecast_model_options(forecast)
+    labels = finance_forecast_model_labels
+    labels.delete(:chronos) unless Finance::BillieForecastClient.configured?
+    selected = forecast[:requested_engine].presence_in(labels.keys) || forecast[:method]
+    options_for_select(labels.map { |engine, label| [label, engine] }, selected)
+  end
+
   def finance_money(amount, currency = "USD", precision: Finance::Fx::Registry::UNITS.fetch(currency, 2))
     units = {"USD" => "$", "CAD" => "CA$", "EUR" => "€", "GBP" => "£", "AUD" => "A$", "CNY" => "¥"}
     number_to_currency(amount || 0, unit: units.fetch(currency, "#{currency} "), precision: precision)
