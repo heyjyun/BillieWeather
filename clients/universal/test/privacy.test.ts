@@ -187,7 +187,7 @@ describe("data isolation", () => {
     expect(source.match(/^import .*$/gm) ?? []).toEqual(['import { DeadlineExceeded, withDeadline } from "./deadline";']);
     expect(source).not.toMatch(/@billie\/|\bFinanceStore\b|\bTransaction\b|\bStatement\b|amountCents|merchantKey/);
     // Only the account and sign-out endpoints are ever called.
-    expect([...source.matchAll(/request<[^>]*>\("([^"]+)"/g)].map((match) => match[1]).sort()).toEqual(["/account", "/account", "/session", "/session", "/session/revocations", "/sessions"]);
+    expect([...source.matchAll(/request<[^>]*>\("([^"]+)"/g)].map((match) => match[1]).sort()).toEqual(["/account", "/account", "/session", "/session", "/session/google", "/session/revocations", "/sessions"]);
   });
 
   it("visibility sync has one account-scoped endpoint and never reads financial data", () => {
@@ -302,17 +302,17 @@ describe("data isolation", () => {
     const paths = [...source.matchAll(/call<[^(]*\(\s*(`[^`]*`|"[^"]*")/g)].map((match) => match[1]).sort();
     expect(paths).toEqual([
       '"/config"', '"/google/flows"', '"/registrations"',
-      "`/google/flows/${segment(flow.id)}/cancel`", "`/google/flows/${segment(flow.id)}/complete`", "`/google/flows/${segment(flow.id)}/link`",
+      "`/google/flows/${segment(flow.id)}/assertion`", "`/google/flows/${segment(flow.id)}/cancel`", "`/google/flows/${segment(flow.id)}/complete`", "`/google/flows/${segment(flow.id)}/link`",
       "`/google/flows/${segment(flow.id)}/status`", "`/registrations/${segment(pending.id)}/confirmation`", "`/registrations/${segment(pending.id)}/resend`",
     ].sort());
     // Every key any request body may carry.
     const bodies = [...source.matchAll(/"POST",\s*\{([^}]*)\}/g)].map((match) => match[1]);
-    expect(bodies.length).toBe(8);
+    expect(bodies.length).toBe(9);
     const keys = new Set(bodies.flatMap((body) => body.split(",").map((part) => part.split(":")[0].trim()).filter(Boolean)));
     expect([...keys].sort()).toEqual(["code", "code_challenge", "code_challenge_method", "code_verifier", "email", "locale", "nickname", "password", "password_confirmation", "registration_secret", "usage_region"].sort());
-    // Only the Create Account screen uses it.
+    // Only the Create Account and Sign In screens use it (Sign In: "Sign in with Google").
     const callers = all.filter((file) => file !== REGISTRATION && /services\/registration"/.test(readFileSync(file, "utf8")));
-    expect(callers).toEqual([join(ROOT, "src/pages/Register.tsx")]);
+    expect(callers.sort()).toEqual([join(ROOT, "src/pages/Login.tsx"), join(ROOT, "src/pages/Register.tsx")]);
     // No website sign-up detour remains.
     expect(all.filter((file) => /users\/sign_up/.test(readFileSync(file, "utf8")))).toEqual([]);
   });

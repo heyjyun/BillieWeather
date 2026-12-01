@@ -16,6 +16,7 @@ export type RegistrationErrorCode =
   | "resend_too_soon" | "resend_limit" | "already_confirmed" | "rate_limited" | "registration_closed" | "mail_unavailable" | "mail_rejected"
   | "google_unavailable" | "flow_not_ready" | "invalid_password" | "google_taken" | "otp_required" | "locked"
   | "google_other_account" | "account_unavailable" | "not_found" | "service_not_ready"
+  | "email_unavailable" | "sign_in_unavailable" | "assertion_used"
   | "offline" | "unreachable" | "local_server_down" | "unknown";
 
 const KNOWN: readonly RegistrationErrorCode[] = [
@@ -23,6 +24,7 @@ const KNOWN: readonly RegistrationErrorCode[] = [
   "resend_too_soon", "resend_limit", "already_confirmed", "rate_limited", "registration_closed", "mail_unavailable", "mail_rejected",
   "google_unavailable", "flow_not_ready", "invalid_password", "google_taken", "otp_required", "locked",
   "google_other_account", "account_unavailable", "not_found", "service_not_ready",
+  "email_unavailable", "sign_in_unavailable", "assertion_used",
 ];
 
 export class RegistrationError extends Error {
@@ -76,12 +78,20 @@ async function call<T>(path: string, method: "GET" | "POST", body?: Record<strin
 
 /** How the identity service delivers codes: "postmark" really emails; "outbox"/"memory" (development) never do. */
 export type MailDelivery = "postmark" | "outbox" | "memory";
-export interface IdentityConfig { registrationOpen: boolean; googleAvailable: boolean; passwordMin: number; passwordMax: number; mailDelivery: MailDelivery | null }
+export interface IdentityConfig {
+  registrationOpen: boolean; googleAvailable: boolean; passwordMin: number; passwordMax: number; mailDelivery: MailDelivery | null;
+  /** Passwordless "Sign in with Google": the identity service signs assertions that Rails exchanges for a session. */
+  googleSignIn: boolean;
+  /** False when the service has no mail provider (`email_verification: "unavailable"`): only Google can create accounts. */
+  emailRegistrationOpen: boolean;
+}
 
 export async function fetchIdentityConfig(): Promise<IdentityConfig> {
-  const json = await call<{ registration_open: boolean; google_available: boolean; password: { min: number; max: number }; mail_delivery?: MailDelivery }>("/config", "GET");
+  const json = await call<{ registration_open: boolean; google_available: boolean; google_sign_in?: boolean; email_registration_open?: boolean; email_verification?: string;
+    password: { min: number; max: number }; mail_delivery?: MailDelivery }>("/config", "GET");
   return { registrationOpen: json.registration_open, googleAvailable: json.google_available, passwordMin: json.password.min, passwordMax: json.password.max,
-    mailDelivery: json.mail_delivery ?? null };
+    mailDelivery: json.mail_delivery ?? null, googleSignIn: json.google_available && json.google_sign_in === true,
+    emailRegistrationOpen: json.registration_open && json.email_registration_open !== false && json.email_verification !== "unavailable" };
 }
 
 // --- email + password ------------------------------------------------------------------------
@@ -126,7 +136,17 @@ export async function resendCode(pending: PendingRegistration): Promise<{ resend
 
 export interface GoogleFlow { id: string; verifier: string; authorizationUrl: string }
 export type GoogleOutcome = "new_account" | "link_required" | "already_linked" | "unavailable";
-export interface GoogleStatus { status: "started" | "verified" | "cancelled" | "failed" | "completed" | "expired"; outcome?: GoogleOutcome; email?: string; failure?: string }
+export interface GoogleStatus {
+  status: "started" | "verified" | "cancelled" | "failed" | "completed" | "expired"; outcome?: GoogleOutcome; email?: string; failure?: string;
+  /** For an already linked identity: whether this service can sign a sign-in assertion. */
+  sign_in_available?: boolean;
+}
+
+/** What /complete, /link and /assertion return. `assertion` (60 s, single use) is absent when the service has no signing key. */
+export interface GoogleResult { email: string; assertion?: string }
+
+const toResult = (json: { email: string; assertion?: unknown }): GoogleResult =>
+  ({ email: json.email, ...(typeof json.assertion === "string" && json.assertion ? { assertion: json.assertion } : {}) });
 
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -142,15 +162,23 @@ export async function googleStatus(flow: GoogleFlow): Promise<GoogleStatus> {
   return call<GoogleStatus>(`/google/flows/${segment(flow.id)}/status`, "POST", { code_verifier: flow.verifier });
 }
 
-export async function completeGoogle(flow: GoogleFlow, details: Omit<SignUpDetails, "email" | "locale">): Promise<{ email: string }> {
-  return call<{ email: string }>(`/google/flows/${segment(flow.id)}/complete`, "POST", {
-    code_verifier: flow.verifier, password: details.password, password_confirmation: details.passwordConfirmation,
-    usage_region: details.usageRegion, nickname: details.nickname,
-  });
+/** Creates the account. Without a password (passwordless Google sign-in) the keys are undefined, so not sent, and the service sets a random one nobody knows. */
+export async function completeGoogle(flow: GoogleFlow, details: { usageRegion: string; nickname: string; password?: string; passwordConfirmation?: string }): Promise<GoogleResult> {
+  return toResult(await call<{ email: string; assertion?: string }>(`/google/flows/${segment(flow.id)}/complete`, "POST", {
+    code_verifier: flow.verifier, usage_region: details.usageRegion, nickname: details.nickname,
+    password: details.password || undefined, password_confirmation: details.password ? details.passwordConfirmation ?? "" : undefined,
+  }));
 }
 
-export async function linkGoogle(flow: GoogleFlow, password: string): Promise<{ email: string }> {
-  return call<{ email: string }>(`/google/flows/${segment(flow.id)}/link`, "POST", { code_verifier: flow.verifier, password });
+export async function linkGoogle(flow: GoogleFlow, password: string): Promise<GoogleResult> {
+  return toResult(await call<{ email: string; assertion?: string }>(`/google/flows/${segment(flow.id)}/link`, "POST", { code_verifier: flow.verifier, password }));
+}
+
+/** The sign-in assertion for a Google identity already linked to an account (once per flow). */
+export async function googleAssertion(flow: GoogleFlow): Promise<GoogleResult & { assertion: string }> {
+  const json = toResult(await call<{ email: string; assertion?: string }>(`/google/flows/${segment(flow.id)}/assertion`, "POST", { code_verifier: flow.verifier }));
+  if (!json.assertion) throw new RegistrationError("sign_in_unavailable");
+  return json as GoogleResult & { assertion: string };
 }
 
 export async function cancelGoogle(flow: GoogleFlow): Promise<void> {
