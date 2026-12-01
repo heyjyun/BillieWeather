@@ -8,6 +8,9 @@ class User < ApplicationRecord
   # Email addresses can be submitted at signup and changed later.
   def developer?
     return false unless persisted? && platform_agent_of_id.nil? && finance_owner_uid.present?
+    # A listed owner id is not enough: the account must require two-factor sign-in, checked on every call,
+    # so turning two-factor off, or an environment where two-factor is unavailable, removes access at once.
+    return false unless respond_to?(:validate_and_consume_otp!) && otp_required_for_login? && otp_secret.present?
 
     ENV.fetch("BILLIE_ADMIN_OWNER_IDS", "").split(",").any? do |owner_id|
       owner_id.strip.downcase == finance_owner_uid
