@@ -11,6 +11,7 @@ import { isModuleEnabled, legacyTarget, sectionDefinition, sectionsFor, settings
 import type { ReactNode } from "react";
 import type { Page, TransactionIntent } from "../App";
 import { DEVELOPER_AI } from "../services/ai/contract";
+import { AboutSection } from "./AboutSection";
 import { AccountSection, AppearanceSection, RulesSection, SessionsSection } from "./accountSections";
 import { AiLanguageSection, AiPrivacySection, DataDeletionSection, InterfaceLanguageSection, ModuleSettingsGroup, OfficialAiSection, ReportLanguageSection } from "./centerSections";
 import { CurrencySection } from "./CurrencySection";
@@ -47,6 +48,7 @@ export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
   appearance: { render: () => <AppearanceSection /> },
   profile: { render: () => <AccountSection /> },
   sessions: { render: () => <SessionsSection /> },
+  about: { render: () => <AboutSection /> },
   data_tools: { needsShell: true, render: (props) => <DataSection {...props} /> },
   sync_backup: { render: (props) => <SyncSection {...props} /> },
   database: { render: (props) => <DatabaseSection {...props} /> },

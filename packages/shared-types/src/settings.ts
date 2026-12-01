@@ -76,3 +76,11 @@ export function legacyTarget(anchor: string): LegacyTarget | null {
 export function localized(text: Localized, locale: string): string {
   return (text as Record<string, string>)[locale] ?? text.en;
 }
+
+/** Labels of Account Settings › About BillieWeather. The values shown come from build and runtime metadata. */
+export interface AboutLabels {
+  title: Localized;
+  fields: Record<"version" | "build" | "platform" | "environment" | "commit" | "api_contract" | "backend" | "feature_catalog" | "last_sync" | "compatible" | "incompatible" | "unavailable" | "diagnostics", Localized>;
+  environments: Record<"development" | "production" | "test", Localized>;
+}
+export const ABOUT_LABELS = registry.about as unknown as AboutLabels;

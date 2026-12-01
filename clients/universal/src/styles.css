@@ -760,3 +760,11 @@ button.bw-dropzone { width: 100%; font: inherit; }
 .bw-sidebar-order-actions .bw-icon-button:disabled { opacity: 0.35; cursor: default; }
 .bw-sidebar-order-item.is-drop-before { box-shadow: inset 0 3px 0 var(--bw-color-accent-strong, currentColor); }
 .bw-sidebar-order-item.is-drop-after { box-shadow: inset 0 -3px 0 var(--bw-color-accent-strong, currentColor); }
+
+/* Account Settings › About BillieWeather (AboutSection.tsx, _about.html.erb). */
+.bw-about-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.bw-about-list .bw-about-row { display: contents; }
+.bw-about-list dt { color: var(--muted); }
+.bw-about-list dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bw-about-diagnostics { margin-top: 12px; }
+.bw-about-diagnostics summary { cursor: pointer; }

@@ -236,7 +236,7 @@ try {
     assert.equal(await p.getByText(/Your accounts are ready/).count(),0);
   }
   await p.getByRole("navigation").getByRole("button", {name: "Settings", exact: true}).click();
-  await p.getByRole("tab", {name: "Transactions & Rules"}).click();
+  await p.getByRole("tab", {name: "Transactions & Classification Rules"}).click();
   const fx = p.locator("#settings-currency");
   await fx.getByText(/Browser fixture/).waitFor();
   assert.equal(await fx.getByLabel("Reporting currency").inputValue(), "EUR");

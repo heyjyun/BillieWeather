@@ -9,7 +9,7 @@
   "default_category": "features",
   "categories": [
     { "id": "features", "order": 10, "slug": "features", "label": { "en": "Features & Sidebar", "zh-CN": "功能库与侧边栏", "zh-TW": "功能庫與側邊欄", "ja": "機能とサイドバー", "ko": "기능 및 사이드바", "es": "Funciones y barra lateral" } },
-    { "id": "transactions", "order": 20, "slug": "transactions", "label": { "en": "Transactions & Rules", "zh-CN": "交易与分类规则", "zh-TW": "交易與分類規則", "ja": "取引と分類ルール", "ko": "거래 및 분류 규칙", "es": "Movimientos y reglas" } },
+    { "id": "transactions", "order": 20, "slug": "transactions", "label": { "en": "Transactions & Classification Rules", "zh-CN": "交易与分类规则", "zh-TW": "交易與分類規則", "ja": "取引と分類ルール", "ko": "거래 및 분류 규칙", "es": "Movimientos y reglas de clasificación" } },
     { "id": "appearance", "order": 30, "slug": "appearance", "label": { "en": "Appearance & Interface", "zh-CN": "外观与界面", "zh-TW": "外觀與介面", "ja": "外観とインターフェース", "ko": "모양 및 인터페이스", "es": "Apariencia e interfaz" } },
     { "id": "account", "order": 40, "slug": "account", "label": { "en": "Account Settings", "zh-CN": "账户设置", "zh-TW": "帳戶設定", "ja": "アカウント設定", "ko": "계정 설정", "es": "Ajustes de la cuenta" } },
     { "id": "data", "order": 50, "slug": "data", "label": { "en": "Data Management", "zh-CN": "数据管理", "zh-TW": "資料管理", "ja": "データ管理", "ko": "데이터 관리", "es": "Gestión de datos" } },
@@ -33,6 +33,7 @@
     { "id": "community", "category": "account", "surfaces": ["web"], "scope": "account", "sync": "last_write", "sensitive": false },
     { "id": "password", "category": "account", "surfaces": ["web"], "scope": "account", "sync": "server", "sensitive": true },
     { "id": "sessions", "category": "account", "surfaces": ["web", "app"], "scope": "session", "sync": "server", "sensitive": true },
+    { "id": "about", "category": "account", "surfaces": ["web", "app"], "scope": "environment", "sync": "none", "sensitive": false },
 
     { "id": "data_tools", "category": "data", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false },
     { "id": "sync_backup", "category": "data", "surfaces": ["web", "app"], "scope": "device", "sync": "none", "sensitive": false },
@@ -46,6 +47,30 @@
     { "id": "ai_language", "category": "language", "surfaces": ["web", "app"], "scope": "account", "sync": "server", "sensitive": false },
     { "id": "report_language", "category": "language", "surfaces": ["web", "app"], "scope": "navigation", "sync": "none", "sensitive": false }
   ],
+  "about": {
+    "$comment": "Labels for Settings › Account Settings › About BillieWeather on every surface. Values come from build and runtime metadata (lib/billie_release.rb, src-tauri/src/about.rs), never from this file.",
+    "title": { "en": "About BillieWeather", "zh-CN": "关于 BillieWeather", "zh-TW": "關於 BillieWeather", "ja": "BillieWeather について", "ko": "BillieWeather 정보", "es": "Acerca de BillieWeather" },
+    "fields": {
+      "version": { "en": "Version", "zh-CN": "版本", "zh-TW": "版本", "ja": "バージョン", "ko": "버전", "es": "Versión" },
+      "build": { "en": "Build", "zh-CN": "构建号", "zh-TW": "組建號", "ja": "ビルド", "ko": "빌드", "es": "Compilación" },
+      "platform": { "en": "Platform", "zh-CN": "平台", "zh-TW": "平台", "ja": "プラットフォーム", "ko": "플랫폼", "es": "Plataforma" },
+      "environment": { "en": "Environment", "zh-CN": "环境", "zh-TW": "環境", "ja": "環境", "ko": "환경", "es": "Entorno" },
+      "commit": { "en": "Source commit", "zh-CN": "源代码提交", "zh-TW": "原始碼提交", "ja": "ソースコミット", "ko": "소스 커밋", "es": "Commit de origen" },
+      "api_contract": { "en": "API contract", "zh-CN": "API 协议", "zh-TW": "API 協定", "ja": "API 契約", "ko": "API 계약", "es": "Contrato de API" },
+      "backend": { "en": "Server", "zh-CN": "服务器", "zh-TW": "伺服器", "ja": "サーバー", "ko": "서버", "es": "Servidor" },
+      "feature_catalog": { "en": "Feature catalog", "zh-CN": "功能目录", "zh-TW": "功能目錄", "ja": "機能カタログ", "ko": "기능 카탈로그", "es": "Catálogo de funciones" },
+      "last_sync": { "en": "Last synchronized", "zh-CN": "上次同步", "zh-TW": "上次同步", "ja": "最終同期", "ko": "마지막 동기화", "es": "Última sincronización" },
+      "compatible": { "en": "Compatible", "zh-CN": "兼容", "zh-TW": "相容", "ja": "互換", "ko": "호환", "es": "Compatible" },
+      "incompatible": { "en": "Update required", "zh-CN": "需要更新", "zh-TW": "需要更新", "ja": "更新が必要", "ko": "업데이트 필요", "es": "Actualización necesaria" },
+      "unavailable": { "en": "Not available", "zh-CN": "不可用", "zh-TW": "無法取得", "ja": "利用できません", "ko": "사용할 수 없음", "es": "No disponible" },
+      "diagnostics": { "en": "Developer diagnostics", "zh-CN": "开发者诊断", "zh-TW": "開發者診斷", "ja": "開発者向け診断", "ko": "개발자 진단", "es": "Diagnóstico para desarrolladores" }
+    },
+    "environments": {
+      "development": { "en": "Development", "zh-CN": "开发", "zh-TW": "開發", "ja": "開発", "ko": "개발", "es": "Desarrollo" },
+      "production": { "en": "Production", "zh-CN": "正式", "zh-TW": "正式", "ja": "本番", "ko": "프로덕션", "es": "Producción" },
+      "test": { "en": "Test", "zh-CN": "测试", "zh-TW": "測試", "ja": "テスト", "ko": "테스트", "es": "Prueba" }
+    }
+  },
   "legacy_anchors": {
     "settings-index": { "category": "features" },
     "settings-feature-library": { "category": "features" },

@@ -1337,3 +1337,11 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
     white-space: normal;
   }
 }
+
+/* Account Settings › About BillieWeather (AboutSection.tsx, _about.html.erb). */
+.bw-about-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.bw-about-list .bw-about-row { display: contents; }
+.bw-about-list dt { color: var(--bw-color-text-muted); }
+.bw-about-list dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bw-about-diagnostics { margin-top: 12px; }
+.bw-about-diagnostics summary { cursor: pointer; }

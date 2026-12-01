@@ -49,5 +49,11 @@ module Finance
     # Where a Settings anchor used before the seven tabs now lives: {"category" => ...}. Anchors of the
     # retired website AI Connections page land in Features & Sidebar, next to BillieWeather AI.
     def legacy_target(anchor) = LEGACY_ANCHORS[anchor.to_s.delete_prefix("#")]
+
+    # A label of the About BillieWeather section ("title", "fields.version", "environments.production").
+    def about_label(path, locale = I18n.locale)
+      text = SCHEMA.fetch("about").dig(*path.to_s.split("."))
+      text.is_a?(Hash) ? (text[locale.to_s] || text.fetch("en")) : path.to_s
+    end
   end
 end

@@ -5,6 +5,7 @@ pub(crate) mod ai_privacy;
 mod developer_switch;
 #[cfg(all(feature = "developer-ai", target_os = "macos"))]
 mod baie_keychain;
+mod about;
 #[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
 mod chatgpt;
 #[cfg_attr(not(all(feature = "developer-ai", target_os = "macos")), allow(dead_code))]
@@ -114,6 +115,7 @@ pub fn run() {
             // Developer-only AI Connections. Without the developer-ai feature only chatgpt_status (answering
             // supported:false) is registered, so a Stable binary carries none of these command names
             // (ops/release-build.sh scans for them, scripts/developer-ai-scan.mjs).
+            about::about_build,
             chatgpt::chatgpt_status,
             #[cfg(all(feature = "developer-ai", target_os = "macos"))]
             developer_switch::developer_ai_set_enabled,
