@@ -31,6 +31,53 @@
   border-radius: var(--bw-radius-md); background: var(--bw-color-accent-soft); color: var(--bw-color-accent-soft-text); font-size: var(--bw-font-size-xs);
 }
 
+/* Billie Command panel: opens directly under the bar (Spotlight-like), floats over the page, scrolls inside. */
+.bw-command .bwc { position: relative; display: grid; gap: 0; }
+.bw-command .bwc-form { width: 100%; }
+.bw-command .bwc-panel {
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0; display: grid; gap: 10px; padding: 12px 14px;
+  max-height: min(70vh, 560px); overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--nlae-border); border-radius: var(--bw-radius-md); background: var(--bw-color-surface); color: var(--nlae-text); box-shadow: var(--bw-shadow-md);
+  font-size: var(--bw-font-size-sm); overflow-wrap: anywhere;
+}
+.bw-command .bwc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.bw-command .bwc-close { min-width: 28px; min-height: 28px; border: 0; border-radius: var(--bw-radius-md); background: none; color: var(--nlae-muted); cursor: pointer; font: inherit; font-size: 1.2em; line-height: 1; }
+.bw-command .bwc-close:focus-visible, .bw-command .bwc-panel select:focus-visible, .bw-command .bwc-panel input:focus-visible, .bw-command .bwc-link:focus-visible { outline: 2px solid var(--nlae-focus); outline-offset: 2px; }
+.bw-command .bwc-stages { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--nlae-muted); }
+.bw-command .bwc-stage { display: flex; align-items: baseline; gap: 8px; }
+.bw-command .bwc-stage.is-done .bwc-mark { color: var(--nlae-success); }
+.bw-command .bwc-stage.is-active { color: var(--nlae-text); }
+.bw-command .bwc-stage.is-failed, .bw-command .bwc-danger-text { color: var(--nlae-danger); }
+.bw-command .bwc-mark { display: inline-block; width: 1em; text-align: center; }
+.bw-command .bwc-stage.is-active .bwc-mark { animation: bwc-pulse 1.2s ease-in-out infinite; }
+@keyframes bwc-pulse { 50% { opacity: 0.35; } }
+.bw-command .bwc-title { margin: 0; font-weight: 600; }
+.bw-command .bwc-panel p { margin: 0; }
+.bw-command .bwc-cards { display: grid; gap: 8px; }
+.bw-command .bwc-card { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--nlae-border); border-radius: var(--bw-radius-md); background: var(--nlae-bg); min-width: 0; }
+.bw-command .bwc-card.is-destructive { border-left: 4px solid var(--nlae-danger); }
+.bw-command .bwc-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.bw-command .bwc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bw-command .bwc-amount { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bw-command .bwc-figure { font-size: 1.5em; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bw-command .bwc-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bw-command .bwc-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; }
+.bw-command .bwc-list li > .nlae-muted { grid-column: 1; font-size: var(--bw-font-size-xs); }
+.bw-command .bwc-list li > .bwc-amount { grid-column: 2; grid-row: 1; }
+.bw-command .bwc-total { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--nlae-border); padding-top: 4px; }
+.bw-command .bwc-link { color: inherit; text-decoration: underline; justify-self: start; }
+.bw-command .bwc-ok { color: var(--nlae-success); }
+.bw-command .bwc-ack { display: flex; align-items: flex-start; gap: 8px; }
+.bw-command .bwc-clarify, .bw-command .bwc-confirm, .bw-command .bwc-failed, .bw-command .bwc-result { display: grid; gap: 8px; }
+.bw-command .bwc-question { display: grid; gap: 4px; }
+.bw-command .bwc-question select, .bw-command .bwc-question input {
+  width: 100%; min-height: 34px; padding: 4px 8px; border: 1px solid var(--nlae-border); border-radius: var(--bw-radius-md); background: var(--bw-color-surface); color: var(--nlae-text); font: inherit;
+}
+.bw-command .bwc-confirm.nlae-risk-high { border-left: 4px solid var(--nlae-danger); padding-left: 10px; }
+.bw-command .bwc-spark { width: 100%; height: 40px; }
+.bw-command .bwc-spark-line { fill: none; stroke: var(--nlae-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.bw-command .bwc-spark-zero { stroke: var(--nlae-border); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+
 /* Tablets: the bar takes the room the breadcrumb leaves. */
 @media (max-width: 1100px) { .bw-command { flex-basis: 300px; } }
 
@@ -41,7 +88,9 @@
   .bw-command { order: 3; flex: 1 1 100%; max-width: none; }
   .bw-command .nlae-input, .bw-command .nlae-args input, .bw-command .nlae-args select, .bw-command .nlae-typed input { font-size: 16px; }
   .bw-command .nlae-output { position: static; max-height: none; box-shadow: none; }
+  .bw-command .bwc-panel { position: static; max-height: none; box-shadow: none; }
+  .bw-command .bwc-question select, .bw-command .bwc-question input { font-size: 16px; }
 }
 
-@media (prefers-reduced-motion: reduce) { .bw-command * { transition: none !important; } }
-@media (forced-colors: active) { .bw-command .nlae-panel, .bw-command .nlae-suggestions { border: 1px solid CanvasText; } }
+@media (prefers-reduced-motion: reduce) { .bw-command * { transition: none !important; animation: none !important; } }
+@media (forced-colors: active) { .bw-command .nlae-panel, .bw-command .nlae-suggestions, .bw-command .bwc-panel, .bw-command .bwc-card { border: 1px solid CanvasText; } }

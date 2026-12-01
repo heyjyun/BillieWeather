@@ -1,0 +1,20 @@
+module BillieCommand
+  # One natural-language command (docs/architecture/billie-command.md §Observability). Operational
+  # metadata only: the text itself is kept (encrypted) only when BILLIE_COMMAND_RAW_RETENTION_DAYS
+  # allows it, and is erased at raw_expires_at by BillieCommand::Retention.
+  class CommandRequest < ActiveRecord::Base
+    self.table_name = "billie_command_requests"
+
+    STATUSES = %w[received interpreted clarification confirmation completed failed rejected unsupported cancelled].freeze
+    ROUTES = %w[system1_client system1_server system2 none].freeze
+
+    belongs_to :user
+    has_many :executions, class_name: "BillieCommand::CommandExecution", inverse_of: :command_request, dependent: :delete_all
+
+    encrypts :normalized_input
+
+    validates :request_id, :schema_version, :client, :status, presence: true
+    validates :status, inclusion: {in: STATUSES}
+    validates :route, inclusion: {in: ROUTES}, allow_nil: true
+  end
+end

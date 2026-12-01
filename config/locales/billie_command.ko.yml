@@ -1,0 +1,62 @@
+# Billie Command Engine: server-side strings (Support Admin › Command Intelligence, entry defaults).
+ko:
+  billie_command:
+    admin:
+      nav: 명령 인텔리전스
+      title: 명령 인텔리전스
+      intro: Billie 명령 엔진의 사용 현황과 성능입니다. 메타데이터와 집계만 표시하며, 사용자가 입력한 텍스트는 표시하지 않습니다.
+      window: 기간
+      days:
+        one: 최근 %{count}일
+        other: 최근 %{count}일
+      user_filter: 사용자 ID
+      apply: 적용
+      summary: 요약
+      total: 명령 요청 수
+      system1_rate: 로컬에서 해석(System 1)
+      system2_rate: BillieWeather AI로 전송(System 2)
+      api_requests: AI API 요청 수
+      tokens: 토큰(입력 / 출력)
+      actual_cost: 실제 API 비용(제공업체 보고)
+      estimated_cost: 예상 API 비용(제공업체 수치 없음)
+      latency: 엔드투엔드 지연 시간
+      latency_value: p50 %{p50}ms · p95 %{p95}ms · p99 %{p99}ms · 평균 %{average}ms(%{samples}개 샘플)
+      completed_rate: 완료
+      clarification_rate: 추가 질문 필요
+      confirmation_rate: 확인 필요
+      confirmed_cancelled: 확인 %{confirmed}건, 취소 %{cancelled}건
+      failure_rate: 실패, 거부 또는 미지원
+      undo_rate: 실행 취소됨
+      repair_rate: 출력 1회 복구
+      semantic_caveat: 비율은 실행 결과를 나타낼 뿐 의미상 정확성을 뜻하지 않습니다. 데이터베이스 쓰기에 성공했다고 해서 명령을 의도대로 이해했다는 뜻은 아닙니다.
+      accuracy_unavailable: 정확도는 표시하지 않습니다. 평가(8단계)의 검증된 레이블이 필요하지만 아직 없습니다.
+      by_intent: 의도별 요청
+      by_locale: 언어별 요청
+      by_route: 경로별 요청
+      by_status: 결과별 요청
+      none: 이 기간에 요청이 없습니다.
+      key: 키
+      count: 건수
+      share: 비율
+      errors: 오류
+      by_user: 사용자별 사용량
+      user: 사용자
+      system2: System 2
+      cost: 비용
+      completed: 완료
+      undone: 실행 취소됨
+      rules: 규칙
+      rules_status: 현재 System 1은 브라우저의 결정적 파서(%{version})입니다. 후보 규칙, 평가, 규칙 버전은 6~8단계에서 제공됩니다.
+      registry:
+        one: '레지스트리: 명령 %{count}개'
+        other: '레지스트리: 명령 %{count}개'
+      command: 명령
+      risk: 위험도
+      confirmation: 확인
+      undo: 실행 취소
+      privacy: 명령 텍스트는 %{days}일 동안 보관됩니다(0 = 저장 안 함). 요청 메타데이터는 180일, 계획은 30일 동안 보관됩니다.
+    defaults:
+      expense: 지출
+      income: 수입
+    cards:
+      all_spending: 전체 지출

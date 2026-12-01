@@ -1,0 +1,62 @@
+# Billie Command Engine: server-side strings (Support Admin › Command Intelligence, entry defaults).
+ja:
+  billie_command:
+    admin:
+      nav: コマンドインテリジェンス
+      title: コマンドインテリジェンス
+      intro: Billie コマンドエンジンの利用状況とパフォーマンス。メタデータと集計のみを表示し、入力されたテキストは表示しません。
+      window: 期間
+      days:
+        one: 過去 %{count} 日
+        other: 過去 %{count} 日
+      user_filter: ユーザー ID
+      apply: 適用
+      summary: 概要
+      total: コマンドリクエスト数
+      system1_rate: ローカルで解析（System 1）
+      system2_rate: BillieWeather AI に送信（System 2）
+      api_requests: AI API リクエスト数
+      tokens: トークン（入力 / 出力）
+      actual_cost: 実際の API 費用（プロバイダー報告）
+      estimated_cost: 推定 API 費用（プロバイダーの数値なし）
+      latency: エンドツーエンドの遅延
+      latency_value: p50 %{p50} ms · p95 %{p95} ms · p99 %{p99} ms · 平均 %{average} ms（%{samples} サンプル）
+      completed_rate: 完了
+      clarification_rate: 確認の質問が必要
+      confirmation_rate: 承認が必要
+      confirmed_cancelled: 承認 %{confirmed} 件、キャンセル %{cancelled} 件
+      failure_rate: 失敗・拒否・非対応
+      undo_rate: 取り消し済み
+      repair_rate: 出力を一度修復
+      semantic_caveat: 割合は実行結果を示すもので、意味的な正しさではありません。データベースへの書き込み成功は、コマンドが意図どおりに理解されたことを証明しません。
+      accuracy_unavailable: 正確性は表示しません。評価（フェーズ 8）による検証済みラベルが必要ですが、まだありません。
+      by_intent: インテント別
+      by_locale: 言語別
+      by_route: 経路別
+      by_status: 結果別
+      none: この期間のリクエストはありません。
+      key: キー
+      count: 件数
+      share: 割合
+      errors: エラー
+      by_user: ユーザー別の利用状況
+      user: ユーザー
+      system2: System 2
+      cost: 費用
+      completed: 完了
+      undone: 取り消し済み
+      rules: ルール
+      rules_status: 現在の System 1 はブラウザー内の決定的パーサー（%{version}）です。候補ルール、評価、ルールのバージョンはフェーズ 6〜8 で追加されます。
+      registry:
+        one: レジストリ：%{count} 件のコマンド
+        other: レジストリ：%{count} 件のコマンド
+      command: コマンド
+      risk: リスク
+      confirmation: 承認
+      undo: 取り消し
+      privacy: コマンドのテキストは %{days} 日間保持されます（0 = 保存しない）。リクエストのメタデータは 180 日、プランは 30 日保持されます。
+    defaults:
+      expense: 支出
+      income: 収入
+    cards:
+      all_spending: すべての支出

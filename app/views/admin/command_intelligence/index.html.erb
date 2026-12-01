@@ -1,0 +1,79 @@
+<%# Support Admin › Command Intelligence (Admin::CommandIntelligenceController). Metadata and aggregates only. %>
+<% k = "billie_command.admin" %>
+<% content_for :title, t("#{k}.title") %>
+<% money = ->(micros) { format("$%.4f", micros.to_i / 1_000_000.0) } %>
+<% pct = ->(value) { value.nil? ? "—" : "#{value}%" } %>
+<div class="bw-page-head">
+  <div><h1><%= t("#{k}.title") %></h1><p class="bw-caption"><%= t("#{k}.intro") %></p></div>
+</div>
+<form method="get" class="bw-inline-form" data-command-intelligence-filter>
+  <label><%= t("#{k}.window") %>
+    <select name="days"><% Admin::CommandIntelligenceController::WINDOWS.each_key do |d| %><option value="<%= d %>" <%= "selected" if d.to_i == @days %>><%= t("#{k}.days", count: d.to_i) %></option><% end %></select>
+  </label>
+  <label><%= t("#{k}.user_filter") %> <input type="text" name="user_id" inputmode="numeric" value="<%= @user_filter %>" size="8"></label>
+  <button type="submit" class="bw-button"><%= t("#{k}.apply") %></button>
+</form>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="ci-summary" data-command-intelligence="summary">
+  <h2 id="ci-summary"><%= t("#{k}.summary") %></h2>
+  <% s = @summary %>
+  <div class="bw-table-scroll"><table class="bw-table"><tbody>
+    <tr><th scope="row"><%= t("#{k}.total") %></th><td data-metric="total"><%= s[:total] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.system1_rate") %></th><td data-metric="system1_rate"><%= pct.(s[:system1_rate]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.system2_rate") %></th><td data-metric="system2_rate"><%= pct.(s[:system2_rate]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.api_requests") %></th><td data-metric="api_requests"><%= s[:api_requests] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.tokens") %></th><td data-metric="tokens"><%= number_with_delimiter(s[:input_tokens]) %> / <%= number_with_delimiter(s[:output_tokens]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.actual_cost") %></th><td data-metric="actual_cost"><%= money.(s[:actual_cost_micros]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.estimated_cost") %></th><td data-metric="estimated_cost"><%= money.(s[:estimated_cost_micros]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.latency") %></th><td data-metric="latency"><% l = s[:latency] %><%= l.present? ? t("#{k}.latency_value", p50: l[:p50], p95: l[:p95], p99: l[:p99], average: l[:average], samples: l[:samples]) : "—" %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.completed_rate") %></th><td data-metric="completed_rate"><%= pct.(s[:completed_rate]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.clarification_rate") %></th><td data-metric="clarification_rate"><%= pct.(s[:clarification_rate]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.confirmation_rate") %></th><td data-metric="confirmation_rate"><%= pct.(s[:confirmation_rate]) %> · <%= t("#{k}.confirmed_cancelled", confirmed: s[:confirmed], cancelled: s[:cancelled]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.failure_rate") %></th><td data-metric="failure_rate"><%= pct.(s[:failure_rate]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.undo_rate") %></th><td data-metric="undo_rate"><%= pct.(s[:undo_rate]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.repair_rate") %></th><td data-metric="repair_rate"><%= pct.(s[:repair_rate]) %></td></tr>
+  </tbody></table></div>
+  <p class="bw-caption" data-metric-caveat><%= t("#{k}.semantic_caveat") %></p>
+  <p class="bw-caption"><%= t("#{k}.accuracy_unavailable") %></p>
+</section>
+
+<% [[:intent, :by_intent], [:locale, :by_locale], [:route, :by_route], [:status, :by_status]].each do |column, label| %>
+  <section class="bw-panel bw-section-gap" data-command-intelligence="<%= label %>">
+    <h2><%= t("#{k}.#{label}") %></h2>
+    <% rows = @metrics.by(column) %>
+    <% if rows.empty? %><p><%= t("#{k}.none") %></p><% else %>
+    <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("#{k}.key") %></th><th><%= t("#{k}.count") %></th><th><%= t("#{k}.share") %></th></tr></thead><tbody>
+      <% rows.each do |row| %><tr><th scope="row"><%= row.key %></th><td><%= row.count %></td><td><%= pct.(row.share) %></td></tr><% end %>
+    </tbody></table></div>
+    <% end %>
+  </section>
+<% end %>
+
+<% if (errors = @metrics.errors).any? %>
+<section class="bw-panel bw-section-gap" data-command-intelligence="errors">
+  <h2><%= t("#{k}.errors") %></h2>
+  <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("#{k}.key") %></th><th><%= t("#{k}.count") %></th></tr></thead><tbody>
+    <% errors.each do |row| %><tr><th scope="row"><%= row.key %></th><td><%= row.count %></td></tr><% end %>
+  </tbody></table></div>
+</section>
+<% end %>
+
+<section class="bw-panel bw-section-gap" data-command-intelligence="by_user">
+  <h2><%= t("#{k}.by_user") %></h2>
+  <% users = @metrics.by_user %>
+  <% if users.empty? %><p><%= t("#{k}.none") %></p><% else %>
+  <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("#{k}.user") %></th><th><%= t("#{k}.count") %></th><th><%= t("#{k}.system2") %></th><th><%= t("#{k}.tokens") %></th><th><%= t("#{k}.cost") %></th><th><%= t("#{k}.completed") %></th><th><%= t("#{k}.undone") %></th></tr></thead><tbody>
+    <% users.each do |u| %><tr><th scope="row"><%= link_to "#{u[:user_id]} · #{u[:email]}", admin_command_intelligence_path(days: @days, user_id: u[:user_id]) %></th><td><%= u[:requests] %></td><td><%= u[:system2] %></td><td><%= number_with_delimiter(u[:input_tokens]) %> / <%= number_with_delimiter(u[:output_tokens]) %></td><td><%= money.(u[:cost_micros]) %></td><td><%= u[:completed] %></td><td><%= u[:undone] %></td></tr><% end %>
+  </tbody></table></div>
+  <% end %>
+</section>
+
+<section class="bw-panel bw-section-gap" data-command-intelligence="rules">
+  <h2><%= t("#{k}.rules") %></h2>
+  <p><%= t("#{k}.rules_status", version: BillieCommand::ClientPlan::RULE_VERSION) %></p>
+  <h3><%= t("#{k}.registry", count: @registry[:commands].size) %></h3>
+  <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("#{k}.command") %></th><th><%= t("#{k}.risk") %></th><th><%= t("#{k}.confirmation") %></th><th><%= t("#{k}.undo") %></th></tr></thead><tbody>
+    <% @registry[:commands].each do |c| %><tr><th scope="row"><code><%= c[:id] %></code></th><td><%= c[:risk] %></td><td><%= c[:confirmation] %></td><td><%= c[:undo] %></td></tr><% end %>
+  </tbody></table></div>
+  <p class="bw-caption"><%= t("#{k}.privacy", days: BillieCommand::Observability::RequestLogger.retention_days) %></p>
+</section>

@@ -7,6 +7,8 @@ module Ai
     AGENT = "agent"
     ADVANCED_INSIGHTS = "advanced_insights"
     VERIFY = "verify"
-    ALL = [CHAT, INSIGHTS, CATEGORIZE, AGENT, ADVANCED_INSIGHTS].freeze
+    # Billie Command (BillieCommand::SystemTwo): natural-language command → structured command plan.
+    COMMAND = "command"
+    ALL = [CHAT, INSIGHTS, CATEGORIZE, AGENT, ADVANCED_INSIGHTS, COMMAND].freeze
   end
 end

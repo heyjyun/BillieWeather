@@ -1,0 +1,356 @@
+require "test_helper"
+
+# BillieCommand::Gateway end to end on the real Finance services and the local test database.
+# System 2 is replaced by a MOCKED interpreter that returns a fixed plan (no provider call): these tests
+# cover what the server does with a plan, which is the part that must be safe whatever a model returns.
+class BillieCommandGatewayTest < ActiveSupport::TestCase
+  MockInterpreter = Struct.new(:plans, :calls) do
+    def interpret(_input, cancel: nil)
+      self.calls += 1
+      plan = plans.is_a?(Array) ? plans.shift : plans
+      BillieCommand::SystemTwo::Interpreter::Result.new(plan: plan, provider: "mock", model: "mock-model", prompt_version: BillieCommand::SystemTwo::PromptCompiler::VERSION,
+        input_tokens: 100, output_tokens: 20, cost_micros: 7, cost_kind: "estimated", usage_event_ids: [], repaired: false, cached: false)
+    end
+  end
+
+  URLS = ->(name, **params) { "/#{name}?#{params.to_query}" }
+
+  setup do
+    travel_to Time.zone.local(2026, 12, 1, 18)
+    @user = create(:onboarded_user, usage_region: "US", time_zone: "Central Time (US & Canada)")
+    @other = create(:onboarded_user, usage_region: "US", time_zone: "Central Time (US & Canada)")
+    @chase = @user.finance_bank_accounts.create!(manual: true, name: "Chase Sapphire", account_type: "credit_card", currency: "USD")
+    @bofa = @user.finance_bank_accounts.create!(manual: true, name: "BofA Checking", account_type: "checking", currency: "USD")
+    @foreign = @other.finance_bank_accounts.create!(manual: true, name: "Other Chase", account_type: "credit_card", currency: "USD")
+  end
+
+  teardown { travel_back }
+
+  def gateway(plans, user: @user)
+    @mock = MockInterpreter.new(plans, 0)
+    BillieCommand::Gateway.new(user: user, urls: URLS, interpreter: ->(_u, _c) { @mock })
+  end
+
+  def body(input, client_plan: nil, request_id: SecureRandom.uuid)
+    {"request_id" => request_id, "schema_version" => "1.0", "input" => input, "locale" => "zh-CN", "client" => "web", "context" => {"current_page" => "overview"}, "client_plan" => client_plan}.compact
+  end
+
+  def plan(intent, parameters = {}, kind: "plan")
+    {"kind" => kind, "steps" => [{"intent" => intent, "parameters" => parameters}]}
+  end
+
+  def names(g) = g.events.log.map { |e| e[:event] }
+  def last(g) = g.events.log.last
+
+  def create_and_confirm(params, input: "午饭25刀")
+    g = gateway(plan("transaction.create", params))
+    g.interpret(body(input))
+    event = last(g)
+    assert_equal "command.confirmation_required", event[:event], event.inspect
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(event[:execution_id], event[:payload]["token"])
+    [event, c]
+  end
+
+  test "a quick expense is previewed, confirmed and saved through the Ledger with an audit event" do
+    g = gateway(plan("transaction.create", {"amount" => "6.5", "currency" => "USD", "merchant" => "Starbucks", "account" => "acct_1", "date" => "today"}))
+    g.interpret(body("午饭25刀"))
+    event = last(g)
+    card = event[:payload]["cards"].first
+    assert_equal ["6.50", "USD", "Chase Sapphire", "2026-12-01", "expense"], card.values_at("amount", "currency", "account", "date", "transaction_type")
+    assert_equal "confirm", event[:payload]["confirmation"]
+    assert_equal 0, Finance::Transaction.where(user_id: @user.id).count, "nothing is written before confirmation"
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(event[:execution_id], event[:payload]["token"])
+    assert_equal %w[command.executing command.committed command.completed], names(c)
+    entry = Finance::Transaction.find_by!(user_id: @user.id)
+    assert_equal BigDecimal("-6.50"), entry.amount
+    assert_equal @chase.id, entry.bank_account_id
+    assert_equal "manual", entry.entry_origin
+    assert Finance::AuditEvent.where(user_id: @user.id).exists?
+    done = last(c)
+    assert done[:payload][:committed]
+    assert done[:payload][:undo][:token].present?
+    record = BillieCommand::CommandRequest.find_by!(user_id: @user.id)
+    assert_equal ["completed", "system2", "transaction.create", "confirmed"], record.values_at(:status, :route, :intent, :confirmation_outcome)
+    assert_nil record.normalized_input, "raw input is not stored by default"
+    assert_equal 5, record.input_length
+  end
+
+  test "relative dates come from the person's time zone, not the model" do
+    travel_to Time.utc(2026, 12, 2, 3) # 21:00 on Dec 1 in Chicago
+    create_and_confirm({"amount" => "20", "merchant" => "Uber", "account" => "acct_1", "date" => "yesterday"}, input: "昨天打车20美元")
+    assert_equal Date.new(2026, 11, 30), Finance::Transaction.find_by!(user_id: @user.id).booked_on
+  end
+
+  test "a missing account is asked for inside the panel, then the answer continues the same command" do
+    g = gateway(plan("transaction.create", {"amount" => "25", "currency" => "USD", "description" => "午饭"}))
+    g.interpret(body("午饭25刀"))
+    ask = last(g)
+    assert_equal "command.clarification_required", ask[:event]
+    field = ask[:payload][:fields].first
+    assert_equal ["account", "account_missing"], field.values_at("field", "code")
+    assert_equal [@chase.id.to_s, @bofa.id.to_s].sort, field["options"].map { |o| o["value"] }.sort
+    refute field["options"].any? { |o| o["value"] == @foreign.id.to_s }
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.clarify(ask[:execution_id], {"account" => @bofa.id.to_s, "amount" => "999"})
+    confirm = last(c)
+    assert_equal "command.confirmation_required", confirm[:event]
+    card = confirm[:payload]["cards"].first
+    assert_equal ["BofA Checking", "25.00"], card.values_at("account", "amount"), "only the asked field was taken from the answer"
+    assert BillieCommand::CommandRequest.find_by!(user_id: @user.id).corrected
+  end
+
+  test "an ambiguous account name is a choice, never a guess" do
+    @user.finance_bank_accounts.create!(manual: true, name: "Chase Freedom", account_type: "credit_card", currency: "USD")
+    g = gateway(plan("transaction.create", {"amount" => "12", "account" => "Chase"}))
+    g.interpret(body("chase 12"))
+    ask = last(g)
+    assert_equal "command.clarification_required", ask[:event]
+    assert_equal "account_ambiguous", ask[:payload][:fields].first["code"]
+    assert_equal 2, ask[:payload][:fields].first["options"].size
+  end
+
+  test "another person's account id is not an option and cannot be answered into a plan" do
+    g = gateway(plan("transaction.create", {"amount" => "12", "account" => @foreign.id.to_s}))
+    g.interpret(body("12"))
+    ask = last(g)
+    assert_equal "command.clarification_required", ask[:event]
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.clarify(ask[:execution_id], {"account" => @foreign.id.to_s})
+    assert_equal "command.clarification_required", last(c)[:event]
+    assert_equal 0, Finance::Transaction.count
+  end
+
+  test "a currency different from the account's is not silently converted" do
+    g = gateway(plan("transaction.create", {"amount" => "200", "currency" => "CNY", "account" => "acct_1"}))
+    g.interpret(body("人民币200元 chase"))
+    ask = last(g)
+    assert_equal "command.clarification_required", ask[:event]
+    assert_equal "currency_mismatch", ask[:payload][:fields].first["code"]
+  end
+
+  test "double confirmation, retries and a replayed request id create exactly one record" do
+    request_id = SecureRandom.uuid
+    g = gateway(plan("transaction.create", {"amount" => "8", "account" => "acct_2"}))
+    g.interpret(body("早餐8刀", request_id: request_id))
+    event = last(g)
+    2.times { BillieCommand::Gateway.new(user: @user, urls: URLS).confirm(event[:execution_id], event[:payload]["token"]) }
+    again = gateway(plan("transaction.create", {"amount" => "8", "account" => "acct_2"}))
+    again.interpret(body("早餐8刀", request_id: request_id))
+    assert_equal 0, @mock.calls, "a seen request id is never interpreted again"
+    assert_equal "command.completed", last(again)[:event]
+    assert last(again)[:payload][:replayed]
+    assert_equal 1, Finance::Transaction.where(user_id: @user.id).count
+  end
+
+  test "the same words typed again as a new command are a new expense" do
+    2.times { create_and_confirm({"amount" => "8", "account" => "acct_2"}) }
+    assert_equal 2, Finance::Transaction.where(user_id: @user.id).count
+  end
+
+  test "a wrong or missing token, an expired confirmation and another person's execution are refused" do
+    g = gateway(plan("transaction.create", {"amount" => "8", "account" => "acct_2"}))
+    g.interpret(body("早餐8刀"))
+    event = last(g)
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(event[:execution_id], "x" * 43)
+    assert_equal "confirmation_invalid", last(c)[:params][:code]
+    o = BillieCommand::Gateway.new(user: @other, urls: URLS)
+    o.confirm(event[:execution_id], event[:payload]["token"])
+    assert_equal "not_found", last(o)[:params][:code]
+    travel 11.minutes
+    late = BillieCommand::Gateway.new(user: @user, urls: URLS, now: Time.current)
+    late.confirm(event[:execution_id], event[:payload]["token"])
+    assert_equal "confirmation_expired", last(late)[:params][:code]
+    assert_equal 0, Finance::Transaction.count
+  end
+
+  test "a plan whose records changed after the preview is shown again instead of executed" do
+    entry = Finance::Ledger.new(@user).create(kind: "expense", amount: "20", account_id: @chase.id, booked_on: "2026-11-30", description: "Uber trip")
+    g = gateway(plan("transaction.update", {"query" => "Uber", "date" => "yesterday", "new_amount" => "22"}))
+    g.interpret(body("把昨天Uber改成22"))
+    event = last(g)
+    assert_equal "command.confirmation_required", event[:event]
+    Finance::Ledger.new(@user).update(entry, note: "edited elsewhere")
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(event[:execution_id], event[:payload]["token"])
+    stale = last(c)
+    assert_equal "command.confirmation_required", stale[:event]
+    assert_equal "stale_preview", stale[:params][:code]
+    assert_equal BigDecimal("-20"), entry.reload.amount
+    BillieCommand::Gateway.new(user: @user, urls: URLS).confirm(stale[:execution_id], stale[:payload]["token"])
+    assert_equal BigDecimal("-22"), entry.reload.amount
+  end
+
+  test "undo removes the created expense once, and refuses after a later edit" do
+    _event, c = create_and_confirm({"amount" => "6.5", "account" => "acct_1"})
+    token = last(c)[:payload][:undo][:token]
+    u = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    u.undo(token)
+    assert_equal "command.undone", last(u)[:event]
+    assert_equal 0, Finance::Transaction.live.where(user_id: @user.id).count
+    again = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    again.undo(token)
+    assert_equal "undo_unavailable", last(again)[:params][:code]
+    assert BillieCommand::CommandRequest.find_by!(user_id: @user.id).undone
+
+    _event, c2 = create_and_confirm({"amount" => "7", "account" => "acct_1"})
+    entry = Finance::Transaction.live.find_by!(user_id: @user.id)
+    Finance::Ledger.new(@user).update(entry, note: "mine now")
+    conflict = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    conflict.undo(last(c2)[:payload][:undo][:token])
+    assert_equal "undo_conflict", last(conflict)[:params][:code]
+    assert entry.reload.deleted_at.nil?, "a later edit is never overwritten"
+  end
+
+  test "another person cannot use an undo token" do
+    _event, c = create_and_confirm({"amount" => "6.5", "account" => "acct_1"})
+    o = BillieCommand::Gateway.new(user: @other, urls: URLS)
+    o.undo(last(c)[:payload][:undo][:token])
+    assert_equal "undo_unavailable", last(o)[:params][:code]
+    assert_equal 1, Finance::Transaction.live.where(user_id: @user.id).count
+  end
+
+  test "a batch is one record per item, all committed together" do
+    items = [{"amount" => "8", "description" => "早餐"}, {"amount" => "15", "description" => "午饭"}, {"amount" => "22", "description" => "打车"}]
+    g = gateway(plan("transaction.batch_create", {"items" => items, "account" => "acct_2"}))
+    g.interpret(body("早餐8刀，午饭15刀，打车22刀"))
+    event = last(g)
+    card = event[:payload]["cards"].first
+    assert_equal ["batch", 3], card.values_at("type", "count")
+    assert_equal [{"currency" => "USD", "amount" => "45.00"}], card["totals"]
+    BillieCommand::Gateway.new(user: @user, urls: URLS).confirm(event[:execution_id], event[:payload]["token"])
+    assert_equal [BigDecimal("-8"), BigDecimal("-15"), BigDecimal("-22")].sort, Finance::Transaction.where(user_id: @user.id).pluck(:amount).sort
+  end
+
+  test "a transfer is an internal two-leg record and is not counted as spending" do
+    g = gateway(plan("transfer.create", {"amount" => "500", "currency" => "USD", "from_account" => "BofA", "to_account" => "Chase"}))
+    g.interpret(body("从BOFA转500美元到Chase"))
+    event = last(g)
+    assert_equal "command.confirmation_required", event[:event], event.inspect
+    assert event[:payload]["cards"].first["internal"]
+    BillieCommand::Gateway.new(user: @user, urls: URLS).confirm(event[:execution_id], event[:payload]["token"])
+    legs = Finance::Transaction.where(user_id: @user.id).order(:amount)
+    assert_equal [BigDecimal("-500"), BigDecimal(500)], legs.pluck(:amount)
+    q = gateway(plan("spending.query", {"period" => "this_month"}))
+    q.interpret(body("这个月花了多少"))
+    assert_equal "0.00", last(q)[:payload][:cards].first[:amount]
+  end
+
+  test "spending totals follow the dashboard rules and the trusted period" do
+    ledger = Finance::Ledger.new(@user)
+    ledger.create(kind: "expense", amount: "30", account_id: @bofa.id, booked_on: "2026-11-15", description: "Dinner", category: "Food & dining")
+    ledger.create(kind: "expense", amount: "12.25", account_id: @bofa.id, booked_on: "2026-11-02", description: "Lunch", category: "Food & dining")
+    ledger.create(kind: "expense", amount: "99", account_id: @bofa.id, booked_on: "2026-12-01", description: "Not last month", category: "Food & dining")
+    Finance::Ledger.new(@other).create(kind: "expense", amount: "500", account_id: @foreign.id, booked_on: "2026-11-10", description: "Other", category: "Food & dining")
+    g = gateway(plan("spending.query", {"category" => "Food & dining", "period" => "last_month"}))
+    g.interpret(body("上个月餐饮花了多少钱？"))
+    card = last(g)[:payload][:cards].first
+    assert_equal ["42.25", 2, "2026-11-01", "2026-11-30"], [card[:amount], card[:count], card[:period][:from], card[:period][:to]]
+    assert_equal "command.completed", last(g)[:event]
+    assert_includes names(g), "command.executing"
+  end
+
+  test "a negated or unsupported command never mutates data" do
+    g = gateway({"kind" => "unsupported", "steps" => [], "reason" => "negated"})
+    g.interpret(body("不要记录这笔25美元的午饭。"))
+    assert_equal "command.failed", last(g)[:event]
+    assert_equal "unsupported", last(g)[:params][:code]
+    assert_equal 0, Finance::Transaction.count
+    assert_equal 0, BillieCommand::CommandExecution.count
+  end
+
+  test "an unregistered intent is refused before anything runs" do
+    g = gateway(plan("sql.execute", {"query" => "DROP TABLE users"}))
+    g.interpret(body("drop everything"))
+    assert_equal "unsupported_command", last(g)[:params][:code]
+    assert_equal 0, BillieCommand::CommandExecution.count
+  end
+
+  test "a delete needs an explicit acknowledgement and is undone by restoring" do
+    entry = Finance::Ledger.new(@user).create(kind: "expense", amount: "20", account_id: @chase.id, booked_on: "2026-11-30", description: "Uber trip")
+    g = gateway(plan("transaction.delete", {"query" => "Uber", "date" => "yesterday"}))
+    g.interpret(body("删除昨天的Uber"))
+    event = last(g)
+    assert_equal ["explicit", "high"], event[:payload].values_at("confirmation", "risk")
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(event[:execution_id], event[:payload]["token"])
+    assert_equal "acknowledgement_required", last(c)[:params][:code]
+    assert_nil entry.reload.deleted_at
+    c2 = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c2.confirm(event[:execution_id], event[:payload]["token"], acknowledged: true)
+    refute_nil entry.reload.deleted_at
+    BillieCommand::Gateway.new(user: @user, urls: URLS).undo(last(c2)[:payload][:undo][:token])
+    assert_nil entry.reload.deleted_at
+  end
+
+  test "recategorize then ask: the change commits first, the question runs after it" do
+    ledger = Finance::Ledger.new(@user)
+    ledger.create(kind: "expense", amount: "18.40", account_id: @chase.id, booked_on: "2026-11-30", description: "Uber trip")
+    steps = [{"intent" => "transaction.recategorize", "parameters" => {"query" => "Uber", "category" => "Transport", "period" => "yesterday"}},
+      {"intent" => "spending.query", "parameters" => {"category" => "Transport", "period" => "this_month"}}]
+    g = gateway({"kind" => "plan", "steps" => steps})
+    g.interpret(body("把昨天的Uber归类为交通，然后告诉我本月交通花了多少钱。"))
+    event = last(g)
+    assert_equal "command.confirmation_required", event[:event], event.inspect
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(event[:execution_id], event[:payload]["token"])
+    cards = last(c)[:payload][:cards]
+    assert_equal "Transport", Finance::Transaction.find_by!(user_id: @user.id).category
+    assert_equal "spending.query", cards.last[:intent]
+  end
+
+  test "budgets are created once, updated in place and undone exactly" do
+    g = gateway(plan("budget.create", {"amount" => "500", "category" => "Food & dining"}))
+    g.interpret(body("餐饮预算500"))
+    e = last(g)
+    BillieCommand::Gateway.new(user: @user, urls: URLS).confirm(e[:execution_id], e[:payload]["token"])
+    budget = @user.finance_budgets.sole
+    assert_equal BigDecimal(500), budget.amount
+    g2 = gateway(plan("budget.update", {"amount" => "650", "category" => "Food & dining"}))
+    g2.interpret(body("餐饮预算改成650"))
+    e2 = last(g2)
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(e2[:execution_id], e2[:payload]["token"])
+    assert_equal BigDecimal(650), budget.reload.amount
+    BillieCommand::Gateway.new(user: @user, urls: URLS).undo(last(c)[:payload][:undo][:token])
+    assert_equal BigDecimal(500), budget.reload.amount
+    assert_equal 1, @user.finance_budgets.count
+  end
+
+  test "browser plans (System 1, client route) go through the same pipeline without any AI call" do
+    client = {"protocol" => "nlae/1", "status" => "ready", "intent" => {"actionId" => "app.navigate"}, "arguments" => {"page" => {"value" => "categories"}}}
+    g = gateway(nil)
+    g.interpret(body("打开类别", client_plan: client))
+    assert_equal 0, @mock.calls
+    done = last(g)
+    assert_equal ["command.completed", "navigation"], [done[:event], done[:payload][:cards].first[:type]]
+    assert_equal "system1_client", BillieCommand::CommandRequest.last.route
+  end
+
+  test "a provider failure is reported plainly and nothing is executed" do
+    g = BillieCommand::Gateway.new(user: @user, urls: URLS, interpreter: ->(_u, _c) { Object.new.tap { |o| o.define_singleton_method(:interpret) { |*_a, **_k| raise Ai::Error, :unavailable } } })
+    g.interpret(body("午饭25刀"))
+    assert_equal ["command.failed", "ai_failed", false], [last(g)[:event], last(g)[:params][:code], last(g)[:payload][:committed]]
+    assert_equal 0, Finance::Transaction.count
+  end
+
+  test "events are ordered, sequenced and carry no prompt or model text" do
+    g = gateway(plan("net_worth.query"))
+    g.interpret(body("我现在有多少净资产？"))
+    assert_equal (1..g.events.log.size).to_a, g.events.log.map { |e| e[:sequence] }
+    assert_equal %w[command.received intent.resolving intent.resolved parameters.resolved command.executing command.completed], names(g)
+    json = g.events.log.to_json
+    refute_includes json, "financial command interpreter"
+    refute_includes json, "mock-model"
+  end
+
+  test "malformed requests are refused" do
+    g = gateway(nil)
+    g.interpret({"request_id" => "nope", "schema_version" => "1.0", "input" => "x"})
+    assert_equal "request_id", last(g)[:params][:code]
+    g.interpret(body("x" * 600))
+    assert_equal "input", last(g)[:params][:code]
+  end
+end

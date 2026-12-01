@@ -1,0 +1,62 @@
+# Billie Command Engine: server-side strings (Support Admin › Command Intelligence, entry defaults).
+es:
+  billie_command:
+    admin:
+      nav: Inteligencia de comandos
+      title: Inteligencia de comandos
+      intro: Uso y rendimiento del motor de comandos de Billie. Solo metadatos y agregados; aquí no se muestra el texto que escriben las personas.
+      window: Periodo
+      days:
+        one: Último %{count} día
+        other: Últimos %{count} días
+      user_filter: ID de usuario
+      apply: Aplicar
+      summary: Resumen
+      total: Solicitudes de comandos
+      system1_rate: Resueltas localmente (System 1)
+      system2_rate: Enviadas a BillieWeather AI (System 2)
+      api_requests: Solicitudes a la API de IA
+      tokens: Tokens (entrada / salida)
+      actual_cost: Coste real de la API (informado por el proveedor)
+      estimated_cost: Coste estimado de la API (sin cifra del proveedor)
+      latency: Latencia de extremo a extremo
+      latency_value: p50 %{p50} ms · p95 %{p95} ms · p99 %{p99} ms · media %{average} ms (%{samples} muestras)
+      completed_rate: Completadas
+      clarification_rate: Necesitaron aclaración
+      confirmation_rate: Necesitaron confirmación
+      confirmed_cancelled: '%{confirmed} confirmadas, %{cancelled} canceladas'
+      failure_rate: Fallidas, rechazadas o no admitidas
+      undo_rate: Deshechas
+      repair_rate: Salida reparada una vez
+      semantic_caveat: 'Las tasas describen resultados de ejecución, no corrección semántica: una escritura correcta en la base de datos no demuestra que el comando se entendiera como se pretendía.'
+      accuracy_unavailable: 'No se muestra la precisión: requiere etiquetas validadas de las evaluaciones (fase 8), que aún no existen.'
+      by_intent: Solicitudes por intención
+      by_locale: Solicitudes por idioma
+      by_route: Solicitudes por ruta
+      by_status: Solicitudes por resultado
+      none: No hay solicitudes en este periodo.
+      key: Clave
+      count: Cantidad
+      share: Proporción
+      errors: Errores
+      by_user: Uso por usuario
+      user: Usuario
+      system2: System 2
+      cost: Coste
+      completed: Completadas
+      undone: Deshechas
+      rules: Reglas
+      rules_status: Hoy, System 1 es el analizador determinista del navegador (%{version}). Las reglas candidatas, las evaluaciones y las versiones de reglas llegarán con las fases 6–8.
+      registry:
+        one: 'Registro: %{count} comando'
+        other: 'Registro: %{count} comandos'
+      command: Comando
+      risk: Riesgo
+      confirmation: Confirmación
+      undo: Deshacer
+      privacy: El texto de los comandos se conserva %{days} días (0 = no se guarda). Los metadatos de las solicitudes se conservan 180 días y los planes, 30 días.
+    defaults:
+      expense: Gasto
+      income: Ingreso
+    cards:
+      all_spending: Todos los gastos
