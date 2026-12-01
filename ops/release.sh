@@ -43,7 +43,7 @@ record() {  # $1 stage $2 passed|failed $3 evidence (one line, no secrets)
   printf '{"stage":"%s","result":"%s","at":"%s","operator":"%s","evidence":%s}\n' "$1" "$2" "$(date -u +%FT%TZ)" \
     "$(id -un)@$(scutil --get LocalHostName 2>/dev/null || hostname -s)" "$(printf '%s' "$3" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')" >>"$GATES"
 }
-passed() { grep -q "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES"; }  # gates.jsonl is compact JSON
+passed() { grep "\"stage\":\"$1\"" "$GATES" | tail -1 | grep -q '"result":"passed"'; }
 last_evidence() { grep "\"stage\":\"$1\",\"result\":\"passed\"" "$GATES" | tail -1 | python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["evidence"])'; }
 # The backup file named by the backup gate (also inside evidence carried over from a tree-identical commit).
 backup_file() { last_evidence backup | grep -oE '/[^ ;]+/production-[0-9TZ]+\.dump(\.gpg)?' | head -1; }
@@ -62,8 +62,11 @@ run_stage() {  # runs the stage body, recording the result; output also kept in 
   local log="$AUDIT/$STAGE.log" evidence out code
   out="$(mktemp -t billie-stage)"
   echo "== $(date -u +%FT%TZ) $STAGE ${COMMIT:0:12}" >>"$log"
-  set +e; "stage_${STAGE//-/_}" >"$out" 2>&1; code=$?; set -e
-  cat "$out" | tee -a "$log"; evidence="$(grep -v '^\s*$' "$out" | tail -1)"; rm -f "$out"
+  set +e
+  (set -e; "stage_${STAGE//-/_}") >"$out" 2>&1
+  code=$?
+  set -e
+  cat "$out" | tee -a "$log"; evidence="$(awk 'NF { last=$0 } END {print last}' "$out")"; rm -f "$out"
   if (( code == 0 )); then record "$STAGE" passed "$evidence"; echo "GATE $STAGE: PASSED — $evidence"
   else record "$STAGE" failed "$evidence"; echo "GATE $STAGE: FAILED — $evidence (log $log)"; exit 1; fi
 }
