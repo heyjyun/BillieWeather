@@ -67,3 +67,20 @@ only. Neither blocks the web launch. Never replace the local Stable app automati
 | F Desktop | `claude-release-prep` | client release checklist |
 
 Open conflict: the 2FA policy for official/developer accounts (billieweather-15 vs billieweather-9f). The owner must decide.
+
+## Session reports (folded in by the commander)
+
+- **A, claude-gsi (billieweather-f4), ~20:55.** Web Google sign-in (redirect + One Tap, `93a3913`) and the
+  app's passwordless flow (`f65e0b9`, `9475b11`, `bfe00c5`) are TESTED against mocked Google. Live Dev reaches
+  Google's sign-in page. Prod Cloud Run binding: `d514439`, activate_prod check FAIL=0. **Google is NOT
+  available on Render**: the Prod client registers only api./id.billieweather.com, and Render has no GOOGLE_*
+  env. OWNER: add the Render redirect + JS origin, set the Render env, finish the Console origins/branding, and
+  run one real sign-in test.
+- **B, claude-postmark (billieweather-e4).** DONE: `2d874e0`, `df34ee6` (identity branded mail, 217 pass),
+  `233e50f`, `d675f91`, `933da5f`. In progress: Rails mail design system, security/2FA notices. OWNER: remove
+  roles/editor from the compute default SA.
+- **B, claude-auth (billieweather-9f).** `a164f3f`: official accounts single-factor, with strong distinct
+  passwords plus the owner-run `billie:official_accounts:single_factor`. The `b1a2c6c` Developer Access 2FA
+  gate is kept. In progress: guest "Explore Demo" (ephemeral synthetic user per visitor, no migration).
+  It reaches the professor only after an owner-approved Render/Prod deploy. OWNER: may Developer Access be
+  single-factor?
