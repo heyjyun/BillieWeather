@@ -96,6 +96,12 @@ main:focus { outline: none; }
 .prose li > ul, .prose li > ol { margin: var(--bw-space-1) 0 0; }
 .prose code { font-family: var(--bw-font-mono); font-size: 0.9em; background: var(--bw-color-surface-muted); border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-sm); padding: 0.1em 0.35em; }
 .prose blockquote { border-left: 3px solid var(--bw-color-accent); padding-left: var(--bw-space-4); color: var(--bw-color-text-muted); }
+.prose .table-scroll { overflow-x: auto; margin: 0 0 var(--bw-space-5); border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-lg); background: var(--bw-color-surface); }
+.prose .table-scroll:focus-visible { outline: 2px solid var(--bw-color-focus-ring); outline-offset: 2px; }
+.prose table { width: 100%; border-collapse: collapse; font-size: var(--bw-font-size-md); line-height: var(--bw-line-height-normal); }
+.prose th, .prose td { text-align: start; vertical-align: top; padding: var(--bw-space-3) var(--bw-space-4); border-bottom: 1px solid var(--bw-color-border); min-width: 9rem; }
+.prose thead th { background: var(--bw-color-surface-muted); color: var(--bw-color-text); font-weight: var(--bw-font-weight-semibold); }
+.prose tbody tr:last-child td { border-bottom: 0; }
 .prose hr { border: 0; border-top: 1px solid var(--bw-color-border); margin: var(--bw-space-7) 0; }
 
 /* Footer */
