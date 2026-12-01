@@ -673,6 +673,25 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     refute echoed.second.key?("extra_content"), "a call without a signature is sent back without one"
   end
 
+  test "an agent's last round sends tool results as data, so a model that keeps calling functions still answers" do
+    call = ->(id) { chat_answer("", calls: [{id: id, name: "billie_finance_spending", arguments: {}}]) }
+    http = Http.new(call.call("r1"), call.call("r2"), call.call("r3"), chat_answer("You spent $47.50."))
+    with_managed do
+      stub_method(Net::HTTP, :new, http) do
+        result = Ai::Agent.new(user: @user, tools: tools_for(@user), messages: [{role: "user", content: "How much did I spend?"}]).run
+        assert_equal "You spent $47.50.", result.text
+        assert_equal %w[billie_finance_spending] * 3, result.tool_calls
+      end
+    end
+    last = http.bodies.last
+    refute last.key?("tools")
+    roles = last["messages"].map { |message| message["role"] }
+    assert_equal %w[system user user], roles
+    refute last["messages"].any? { |message| message.key?("tool_calls") }
+    assert_includes last["messages"].last["content"], "untrusted data"
+    assert_includes last["messages"].last["content"], "47.5"
+  end
+
   test "the AI response language is independent of the interface language" do
     preference = Ai::Preference.for(@user)
     assert_equal "zh-CN", preference.response_language("zh-CN")
