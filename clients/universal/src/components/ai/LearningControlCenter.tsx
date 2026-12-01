@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AccountError } from "../../services/account";
 import { destination, evaluateFixture } from "../../services/ai/featureTasks";
 import { evaluateCandidates, learningRequest, type InsightPattern, type LearningCommand, type LearningScope, type LearningState, type RunId } from "../../services/ai/learningControl";
@@ -102,7 +102,7 @@ function ScopePanel({ token, scope }: { token: string; scope: LearningScope }) {
     }, 30000);
     return () => window.clearInterval(tick);
   }, [runId, local?.id, refresh]);
-  useEffect(() => () => { agent.current?.abort(); }, [device?.provider, device?.configRevision, local?.id]);
+  useLayoutEffect(() => () => { agent.current?.abort(); }, [device?.provider, device?.configRevision, local?.id]);
   async function reviewFixture() {
     if (!owner || !device || !local || agent.current) return;
     const controller = new AbortController();
