@@ -125,6 +125,17 @@ def policy_allowed(existing, policy, body, private_service=None):
     return True
 
 
+def serves_latest(service):
+    """True when 100% of traffic reaches latestReadyRevision (Cloud Run v2 trafficStatuses)."""
+    latest = service.get("latestReadyRevision", "").rsplit("/", 1)[-1]
+    served = 0
+    for status in service.get("trafficStatuses", []):
+        revision = status.get("revision", "").rsplit("/", 1)[-1]
+        if status.get("type") == "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST" or (latest and revision == latest):
+            served += int(status.get("percent", 0))
+    return bool(latest) and served == 100
+
+
 def poll(operation, headers):
     deadline = time.monotonic() + 600
     while not operation.get("done"):
@@ -204,14 +215,21 @@ def deploy(settings, images, private_service=None, policy_version=None):
             public_invoker = any("allUsers" in binding.get("members", []) for binding in policy.get("bindings", []))
             if not policy_allowed(existing, policy, body, private_service):
                 raise RuntimeError(f"{name} has an unexpected Production service policy")
+            # A deploy makes the new revision live: traffic always follows the latest ready revision, so a
+            # manual pin (gcloud run services update-traffic) cannot leave the previous code serving.
+            body["traffic"] = [{"type": "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST", "percent": 100}]
             if (existing["template"].get("labels", {}).get("billie-config") !=
                     body["template"]["labels"]["billie-config"] or
-                    existing.get("latestCreatedRevision") != existing.get("latestReadyRevision")):
+                    existing.get("latestCreatedRevision") != existing.get("latestReadyRevision") or
+                    not serves_latest(existing)):
                 body["etag"] = existing["etag"]
-                poll(request(url + "?updateMask=template,scaling", headers, "PATCH", body), headers)
+                poll(request(url + "?updateMask=template,scaling,traffic", headers, "PATCH", body), headers)
         else:
             poll(request(f"{API}{LOCATION}/services?serviceId={name}", headers, "POST", body), headers)
         live = request(url, headers)
+        if not serves_latest(live):
+            raise RuntimeError(f"{name}: traffic does not serve the new revision {live.get('latestReadyRevision')}; "
+                               "a pinned traffic split would leave the old code live")
         path = "/up" if name.endswith("rails") else "/health"
         auth = {}
         if not live.get("invokerIamDisabled") and not public_invoker:

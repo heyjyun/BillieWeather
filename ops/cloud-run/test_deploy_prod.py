@@ -53,3 +53,13 @@ def test_public_services_with_the_origin_guard_can_be_redeployed():
     assert not deploy_prod.policy_allowed(existing, public, rails, private_service="rails")
     assert not deploy_prod.policy_allowed(existing, {"bindings": [{"role": "roles/run.invoker", "members": ["allAuthenticatedUsers"]}]}, rails)
     assert not deploy_prod.policy_allowed({"labels": {"environment": "development"}}, {"bindings": []}, rails)
+
+
+def test_a_pinned_traffic_split_is_not_reported_as_deployed():
+    base = "projects/p/locations/l/services/s/revisions/"
+    latest = {"latestReadyRevision": base + "rails-00008"}
+    assert deploy_prod.serves_latest(dict(latest, trafficStatuses=[{"type": "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST", "percent": 100}]))
+    assert deploy_prod.serves_latest(dict(latest, trafficStatuses=[{"revision": "rails-00008", "percent": 100}]))
+    assert not deploy_prod.serves_latest(dict(latest, trafficStatuses=[{"revision": "rails-00006", "percent": 100}]))
+    assert not deploy_prod.serves_latest(dict(latest, trafficStatuses=[{"revision": "rails-00008", "percent": 50},
+                                                                      {"revision": "rails-00006", "percent": 50}]))
