@@ -1,0 +1,18 @@
+# Accounts & Assets page shell and its contextual Billie assistant (docs/architecture/accounts-contextual-ai.md).
+# Client copy lives in clients/universal/src/accounts/pageMessages.ts; these keys serve the server-rendered page.
+ja:
+  billie:
+    accounts_page:
+      title: "口座と資産"
+      subtitle: "金融口座・資産・負債をひとつの場所で管理できます。"
+      add: "口座を追加"
+      net: "口座の純資産"
+      financial: "金融資産"
+      liabilities: "負債合計"
+      liquid: "流動資産"
+      incomplete: "合計は未確定です：不明な残高や、まだ換算できない残高があります。"
+      empty: "まだ口座がありません。"
+      currency_details: "通貨の詳細と為替レート"
+    ai:
+      capabilities:
+        accounts: "口座と残高"

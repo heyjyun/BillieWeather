@@ -1,0 +1,18 @@
+# Accounts & Assets page shell and its contextual Billie assistant (docs/architecture/accounts-contextual-ai.md).
+# Client copy lives in clients/universal/src/accounts/pageMessages.ts; these keys serve the server-rendered page.
+zh-CN:
+  billie:
+    accounts_page:
+      title: "账户与资产"
+      subtitle: "在一个地方管理你的金融账户、资产和负债。"
+      add: "添加账户"
+      net: "账户净资产"
+      financial: "金融资产"
+      liabilities: "负债合计"
+      liquid: "流动资产"
+      incomplete: "合计不完整：部分余额未知或暂时无法换算。"
+      empty: "还没有账户。"
+      currency_details: "币种明细与汇率"
+    ai:
+      capabilities:
+        accounts: "账户与余额"

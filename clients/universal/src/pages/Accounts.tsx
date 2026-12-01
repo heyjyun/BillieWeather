@@ -8,19 +8,22 @@ import { FxPosition } from "../components/FxPosition";
 // balance (余额) as one adjustment entry.
 import { ACCOUNT_GROUPS, DISPLAY_TYPES, formatMoney, isLiability, localToday, splitType, type AccountGroup, type DisplayType } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useDraftState, useMode } from "../hooks/useMode";
 import { currencyOptions, SearchableSelect } from "../components/SearchableSelect";
-import { AccountCapture } from "../components/AccountCapture";
+import { AccountsPage, type PageData } from "../accounts/AccountsPage";
+import type { QuickDraft } from "../accounts/QuickAdd";
+import { useFocusWhenLost } from "../hooks/useFocus";
+import { localBackend } from "../accounts/localBackend";
+import { UNIVERSAL_PRODUCT } from "@billie/commands";
 import copy from "../../../../packages/shared-types/schema/assistant-copy.json";
 import { institutions } from "../../../../public/account-capture.mjs";
 import { useAccount } from "../hooks/useAccount";
 import { accountEvidence, statementObservations, type AccountEvidence, type StatementObservation } from "../services/statementObservations";
-import { AccountsTable, openCapture, type TableActions } from "../accounts/AccountTable";
+import type { TableActions } from "../accounts/AccountTable";
 import { summarize, type AccountRow, type Summary } from "../accounts/model";
 import { localSources } from "../overview/local";
 import type { Period } from "@billie/shared-types";
-import { PageHeading } from "../components/common";
 import { parseAmount } from "../components/EntryForm";
 import { useFinance } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
@@ -205,7 +208,6 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
   const { store, accounts, currency, refresh, ownerKey } = finance;
   // Which form is open is part of the draft too, so it reopens after a mode switch.
   const [editing, setEditing] = useDraftState<Account | "new" | null>("accounts-page", "editing", null);
-  useEffect(() => { if (create) setEditing(old => old ?? "new"); }, [create, setEditing]);
   const [adjusting, setAdjusting] = useState<Account | null>(null);
   useEffect(() => { if (adjustId) setAdjusting(accounts.find(a => a.id === adjustId) ?? null); }, [adjustId, accounts]);
   const [status, setStatus] = useState("");
@@ -264,11 +266,38 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
     remove: (row) => act(() => store.ledger.deleteAccount(Number(row.id)), x.deleted),
     reorder: (ids) => act(() => store.ledger.reorderAccounts(ids.map(Number).filter((id) => !byId.get(String(id))?.archived)), m.ledger.common.saved),
   };
+  // The shared Accounts & Assets page (src/accounts/AccountsPage.tsx), the same one the website mounts.
+  // This device's ledger is its backend: one book currency, no server-side AI and no undo token.
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const curRef = useRef(cur);
+  curRef.current = cur;
+  const [backend] = useState(() => localBackend({ ledger: store.ledger, rows: () => rowsRef.current, today: () => localToday(), primary: () => curRef.current, refresh }));
+  const own = summaries.find((s) => s.currency === cur) ?? null;
+  const others = accounts.filter((a) => a.currency !== cur && !a.archived && a.includeInNetWorth).length;
+  const dec = (cents: number | null) => (cents === null ? null : (cents / 100).toFixed(2));
+  const { hasDraft, clearDraft } = useMode();
+  const [generation, setGeneration] = useState(0);
+  const [restored, setRestored] = useState(() => hasDraft("account-new"));
+  // Quick Add's fields are a draft like the other forms: kept across a switch to the other mode and back.
+  const draft: QuickDraft = {
+    use: (field, initial) => useDraftState(field === "open" ? "accounts-page" : "account-new", field, initial),
+    restored, generation, text: { restored: m.ledger.mode.draftRestored, discard: m.ledger.mode.draftDiscard },
+    discard: () => { clearDraft("account-new"); setRestored(false); setGeneration((g) => g + 1); },
+    clear: () => { clearDraft("account-new"); setRestored(false); },
+  };
+  const heading = useFocusWhenLost<HTMLHeadingElement>("accounts");
+  const data: PageData = {
+    context: { locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: DISPLAY_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}` },
+    rows, currencies: [cur], groups: ACCOUNT_GROUPS,
+    summary: own && { currency: cur, net: dec(own.worth), financial: dec(own.assets), liabilities: dec(own.liabilities), liquid: dec(own.available),
+      complete: own.unknown === 0 && others === 0, unknown: own.unknown, unconverted: others },
+    command: { product: UNIVERSAL_PRODUCT, tenant: `local:${ownerKey ?? "preview"}` },
+    suggestion: suggestion ?? null,
+  };
   return (
     <>
-      <PageHeading eyebrow={x.eyebrow} title={x.title} />
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
-      {status && <p className="bw-message bw-message-ok">{status}</p>}
       {!currency && accounts.length === 0 && (
         <div className="bw-field">
           <label htmlFor="accounts-book-currency">{x.currency}</label>
@@ -277,18 +306,18 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
           <small id="accounts-book-currency-help">{x.currencyHelp}</small>
         </div>
       )}
-      {editing && (
-        <AccountForm account={editing === "new" ? null : editing} currency={cur} onCancel={() => setEditing(null)} onDone={done} />
+      {editing && editing !== "new" && (
+        <AccountForm account={editing} currency={cur} onCancel={() => setEditing(null)} onDone={done} />
       )}
       {editing && editing !== "new" && <FxPockets account={editing} onSaved={() => void refresh()} />}
       {adjusting && <AdjustForm account={adjusting} onDone={done} onCancel={() => setAdjusting(null)} />}
+      <AccountsPage data={data} openQuickAdd={create} headingRef={heading} banner={status ? <p className="bw-message bw-message-ok">{status}</p> : undefined} platform={{
+        backend, table: actions, draft,
+        statement: () => onStatement?.(),
+        edit: (row) => { const a = byId.get(row.id); if (a) setEditing(a); },
+        transactions: (row) => navigate?.("transactions", Number(row.id)),
+      }} />
       <FxPosition />
-      <AccountsTable rows={rows} summaries={summaries} actions={actions}
-        context={{ locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: DISPLAY_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}` }}
-        add={<button type="button" className="bw-button bw-button-dark bw-button-small" onClick={() => { if (!openCapture()) setEditing("new"); }}>{x.add}</button>}>
-        <AccountCapture suggestion={suggestion} currency={cur} manual={() => setEditing("new")} statement={() => onStatement?.()} />
-        <div className="bw-next-slot" data-account-next-slot />
-      </AccountsTable>
     </>
   );
 }

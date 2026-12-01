@@ -7,6 +7,7 @@ import {
   type AccountRow, type Column, type Filters, type Group, type Node, type Prefs, type Status, type Summary, type Total,
 } from "./model";
 import { accountMessages, fill, type AccountMessages } from "./messages";
+import { InstitutionIcon } from "./InstitutionIcon";
 import "./accounts.css";
 
 export interface TableContext {
@@ -162,9 +163,13 @@ export interface AccountsTableProps {
   add?: ReactNode;
   /** The AI / statement / manual account entry, rendered between the summary and the table. */
   children?: ReactNode;
+  /** Balance visibility owned by the page (Accounts & Assets keeps it next to the consolidated summary). */
+  hideBalances?: boolean;
+  /** The page renders its own consolidated summary: no per-currency strip and no second visibility toggle. */
+  summaryless?: boolean;
 }
 
-export function AccountsTable({ rows, summaries, context, actions, add, children }: AccountsTableProps) {
+export function AccountsTable({ rows, summaries, context, actions, add, children, hideBalances, summaryless = false }: AccountsTableProps) {
   const c = accountMessages[context.locale] ?? accountMessages.en;
   const f = useFormats(context.locale, context.today);
   const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs(context.storageKey));
@@ -184,6 +189,7 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
     try { localStorage.setItem(context.storageKey, JSON.stringify(prefs)); } catch { /* storage unavailable: keep in memory */ }
   }, [prefs, context.storageKey, loadedKey]);
   const update = (patch: Partial<Prefs>) => setPrefs((old) => ({ ...old, ...patch }));
+  const masked = hideBalances ?? prefs.hideBalances;
 
   const groupNames = c.groups as Record<Group, string>;
   const labels = { type: context.typeNames, group: groupNames };
@@ -234,8 +240,8 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
         const title = [row.liability && value !== null && value < 0 ? c.creditBalance : row.liability ? c.owedNote : "", !row.includeInNetWorth ? c.notInNetWorth : "",
           row.creditLimit !== null && row.balance !== null ? fill(c.availableCredit, { amount: f.money(row.creditLimit + row.balance, row.currency) }) : ""].filter(Boolean).join(" · ");
         return <td key={column} className="at-col-balance at-num" title={title || undefined}>
-          <Amount value={value} currency={row.currency} hidden={prefs.hideBalances} f={f} c={c} />
-          {row.equivalent && !prefs.hideBalances && <small title={[row.equivalent.effective_on, row.equivalent.freshness].filter(Boolean).join(" · ")}>{row.equivalent.converted_currency} {row.equivalent.converted_amount ?? DASH}</small>}
+          <Amount value={value} currency={row.currency} hidden={masked} f={f} c={c} />
+          {row.equivalent?.converted_amount && !masked && <small title={[row.equivalent.effective_on, row.equivalent.freshness].filter(Boolean).join(" · ")}>≈ {f.money(Math.round(Number(row.equivalent.converted_amount) * 100), row.equivalent.converted_currency)}</small>}
           {!row.includeInNetWorth && <span className="at-flag" aria-label={c.notInNetWorth}>◌</span>}
         </td>;
       }
@@ -250,6 +256,9 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
   }
 
   function rowMenu(row: AccountRow) {
+    if (row.readonly) {
+      return <button type="button" className="at-menu-trigger" aria-label={fill(c.actionsFor, { name: row.name })} onClick={(event) => { event.stopPropagation(); actions.open(row); }}>{icons.more}</button>;
+    }
     const item = (label: string, act: () => void, danger = false) => (
       <button type="button" role="menuitem" className={danger ? "at-danger" : undefined} onClick={act}>{label}</button>
     );
@@ -282,7 +291,7 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
 
   function accountRow(row: AccountRow, depth: number) {
     const rowStatus = statusOf(row, context.today);
-    const draggable = managing && !row.archived;
+    const draggable = managing && !row.archived && !row.readonly;
     return (
       <tr key={row.id} data-account={row.id} tabIndex={0} aria-label={row.name} className={"at-row" + (row.archived ? " at-archived" : "") + (dragging === row.id ? " at-dragging" : "")}
         onClick={() => !managing && actions.open(row)} onKeyDown={(event) => rowKeys(event, row)}
@@ -300,7 +309,7 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
           </td>
         )}
         <th scope="row" className="at-col-name" style={{ paddingInlineStart: 12 + depth * 16 }}>
-          <span className="at-name">{row.name}</span>
+          <span className="at-name-line"><InstitutionIcon name={row.institution} type={row.type} size="sm" /><span className="at-name">{row.name}</span></span>
           <span className="at-mobile-meta">{[row.institution ?? context.typeNames[row.type], row.last4 ? `•••• ${row.last4}` : null,
             row.confirmedOn ? f.date(row.confirmedOn) : c.status[rowStatus]].filter(Boolean).join(" · ")}</span>
         </th>
@@ -329,7 +338,7 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
               </button>
             </div>
           </th>
-          <td className="at-num at-heading-total"><Subtotals totals={node.totals} hidden={prefs.hideBalances} f={f} c={c} /></td>
+          <td className="at-num at-heading-total"><Subtotals totals={node.totals} hidden={masked} f={f} c={c} /></td>
           <td colSpan={trail} />
         </tr>
         {open && node.count === 0 && <tr className="at-empty-group"><td colSpan={span}>{c.emptyGroup}</td></tr>}
@@ -421,8 +430,8 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
             </div>
           )}
         </Menu>
-        <button type="button" className="at-tool-button" aria-pressed={prefs.hideBalances} title={prefs.hideBalances ? c.showBalances : c.hideBalances}
-          aria-label={c.hideBalances} onClick={() => update({ hideBalances: !prefs.hideBalances })}>{prefs.hideBalances ? icons.eyeOff : icons.eye}</button>
+        {!summaryless && <button type="button" className="at-tool-button" aria-pressed={prefs.hideBalances} title={prefs.hideBalances ? c.showBalances : c.hideBalances}
+          aria-label={c.hideBalances} onClick={() => update({ hideBalances: !prefs.hideBalances })}>{prefs.hideBalances ? icons.eyeOff : icons.eye}</button>}
         <Menu label={c.more} icon={icons.more} className="at-tool at-more">
           {(close) => (
             <div className="at-panel at-settings">
@@ -449,7 +458,7 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
         </Menu>
       </div>
 
-      <SummaryStrip summaries={summaries} primary={context.primary} hidden={prefs.hideBalances} f={f} c={c} />
+      {!summaryless && <SummaryStrip summaries={summaries} primary={context.primary} hidden={masked} f={f} c={c} />}
       {children}
 
       <p className="at-sr" role="status" aria-live="polite">{status}</p>

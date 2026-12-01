@@ -20,28 +20,35 @@ class FinanceAccountsOverviewTest < ActionDispatch::IntegrationTest
     Finance::BankAccount.find_by!(user_id: @user.id, bank_name: bank)
   end
 
-  test "the accounts detail groups cash accounts and credit cards with totals" do
+  def page_data
     get finance_accounts_path
     assert_response :success
+    JSON.parse(css_select("#accounts-table").first["data-table"])
+  end
 
-    assert_select "#cash-accounts li[data-account-kind='cash']", count: 2
-    assert_select "#cash-accounts", text: /Chase/
-    assert_select "#cash-accounts", text: /Bank of America/
-    assert_select "#cash-accounts", text: /Checking/
-    assert_select "#cash-accounts", text: /Savings/
-    assert_select "#cash-accounts", text: /\$1,000\.00/
-    assert_select "#cash-accounts", text: /\$2,500\.00/
-    assert_select "#cash-on-hand .bw-account-amount", text: /\$0\.00.*Not entered yet/m
-    assert_select "#total-cash strong", text: "$3,500.00"
+  def page_row(data, pattern) = data["rows"].find { |r| r["name"].to_s.match?(pattern) || r["institution"].to_s.match?(pattern) } || flunk("no row #{pattern}")
 
-    assert_select "#credit-accounts li[data-account-kind='credit']", count: 2
-    assert_select "#credit-accounts", text: /Capital One/
-    assert_select "#credit-accounts", text: /Owed \$300\.00/
-    assert_select "#credit-accounts", text: /Owed \$120\.50/
-    assert_select "#total-credit-owed strong", text: "$420.50"
-    assert_select "#total-credit-owed", text: /2 cards/
-    # Credit card debt is never part of cash.
-    assert_select "#cash-accounts", text: /Capital One/, count: 0
+  # Accounts & Assets has no separate cash section any more: cash accounts and cash on hand are liquid
+  # assets in the one list, and credit cards are liabilities, never cash (docs/architecture/accounts-contextual-ai.md).
+  test "cash accounts are liquid assets and credit cards are liabilities, with one consolidated summary" do
+    data = page_data
+    assert_select "#cash-accounts", count: 0
+    assert [page_row(data, /Chase/), page_row(data, /Bank of America/)].all? { |r| %w[checking savings].include?(r["type"]) && !r["liability"] }
+    assert_equal [100_000, 250_000], [page_row(data, /Chase/), page_row(data, /Bank of America/)].map { |r| r["balance"] }
+    assert_equal [[true, -30_000], [true, -12_050]], [page_row(data, /Capital One/), page_row(data, /Discover/)].map { |r| r.values_at("liability", "balance") }
+    assert_nil data["rows"].find { |r| r["id"] == "cash-on-hand" }, "cash on hand that was never entered is not shown as $0.00"
+    # Statement imports name no currency: those accounts stay out of the consolidated totals until their owner
+    # chooses one (finance_fx_test), shown as unknown and explained, never as $0.00.
+    summary = data["summary"]
+    assert_equal [nil, nil, nil, nil, false, 4], summary.values_at("liquid", "financial", "liabilities", "net", "complete", "needsCurrency")
+    assert_select "#net-worth", /Net account assets\s*—/
+    @user.finance_bank_accounts.update_all(currency: "USD")
+    summary = page_data["summary"]
+    assert_equal ["3500.00", "3500.00", "420.50", "3079.50", true, 0], summary.values_at("liquid", "financial", "liabilities", "net", "complete", "needsCurrency")
+    assert_select "#net-worth", /Net account assets\s*\$3,079\.50/
+    assert_select "#net-worth", /Liquid assets\s*\$3,500\.00/
+    # The no-JavaScript page lists every account with its balance; a liability shows what is owed.
+    assert_select "#account-#{account("Capital One").id}", /\$?300\.00/
   end
 
   test "cash on hand is typed in, is added to the total, and is not a bank balance" do
@@ -53,10 +60,12 @@ class FinanceAccountsOverviewTest < ActionDispatch::IntegrationTest
     assert_equal "statement", profile.balance_source, "typing cash on hand must not switch the bank balance to manual"
     assert_equal BigDecimal("3500.00"), profile.current_balance
 
-    get finance_accounts_path
-    assert_select "#cash-on-hand .bw-account-amount", text: /\$125\.50/
-    assert_select "#total-cash strong", text: "$3,625.50"
-    assert_select "#cash-on-hand form input[name='finance_profile[cash_on_hand]']"
+    data = page_data
+    cash = data["rows"].find { |r| r["id"] == "cash-on-hand" }
+    assert_equal [12_550, "cash", true], cash.values_at("balance", "type", "readonly")
+    assert_equal "125.50", data["summary"]["liquid"], "cash on hand counts; the imported accounts wait for a currency"
+    assert_equal 4, data["summary"]["needsCurrency"]
+    assert_includes data["links"]["profile"], finance_profile_path
   end
 
   test "cash on hand rejects negative and sub-cent amounts" do
@@ -75,9 +84,9 @@ class FinanceAccountsOverviewTest < ActionDispatch::IntegrationTest
     sign_out @user
     sign_in other
     patch finance_profile_path, params: {finance_profile: {cash_on_hand: "75.00"}, return_to: "dashboard"}
-    get finance_accounts_path
-    assert_select "#total-cash strong", text: "$75.00"
-    assert_select "#credit-accounts", text: /No credit cards identified yet/
+    data = page_data
+    assert_equal ["75.00", "0.00"], data["summary"].values_at("liquid", "liabilities")
+    assert_equal ["cash-on-hand"], data["rows"].map { |r| r["id"] }
   end
 
   test "a name you type always wins, everywhere, and survives later statements" do
@@ -87,9 +96,8 @@ class FinanceAccountsOverviewTest < ActionDispatch::IntegrationTest
     assert_redirected_to finance_dashboard_path(anchor: "accounts")
     assert_equal "My main checking", chase.reload.custom_name
 
-    get finance_accounts_path
-    assert_select "#cash-accounts li[data-account-id='#{chase.id}'] .bw-account-main > strong", text: "My main checking"
-    assert_select "#cash-accounts li[data-account-id='#{chase.id}']", text: /#{Regexp.escape(original)}/ # the detected name stays visible as a hint
+    assert_equal "My main checking", page_row(page_data, /My main checking/)["name"]
+    assert_select "#account-#{chase.id} a", text: "My main checking"
     get finance_forecast_path
     assert_select "#account-balances", text: /My main checking/
     get finance_statements_path

@@ -1,61 +1,73 @@
-<% content_for :title, t("billie.ledger.accounts.title") %>
-<%# Accounts & Assets: the shared grouped table (clients/universal/src/accounts), mounted by /accounts-table.js.
-    The plain table below is what people without JavaScript see, and what the script replaces. %>
-<div class="bw-page-heading bw-page-heading-compact">
-  <div><h1><%= t("billie.ledger.accounts.title") %></h1><p><%= t("billie.ledger.accounts.intro") %></p></div>
-  <div class="bw-heading-actions">
-    <%= link_to t("billie.ledger.entries.add"), new_finance_entry_path, class: "bw-button bw-button-outline bw-button-small" %>
-  </div>
-</div>
-
-<div id="accounts-capture">
-  <%= render "capture" %>
-  <% if @last_capture %>
-    <%= button_to assistant_copy["undoCapture"], finance_undo_account_capture_path, params: {key: @last_capture}, class: "bw-link-button" %>
-  <% end %>
-</div>
-
-<%= render "finance/fx/mount" %>
+<% content_for :title, t("billie.accounts_page.title") %>
+<%# Accounts & Assets (docs/architecture/accounts-contextual-ai.md): the shared page from clients/universal/src/accounts,
+    mounted by /accounts-table.js. Everything inside #accounts-table is the plain page people without JavaScript see;
+    the script replaces it with the same hierarchy: header → one summary → Billie → list → fixed assets. %>
 <% rows = @table.rows %>
+<% cash_row = @table.cash_on_hand_row(t("billie.finance.ui.cash_on_hand")) %>
+<% rows += [cash_row] if cash_row %>
+<% summary = @consolidated %>
+<%# With held fixed assets, the fixed-assets net worth summary below the list stands in for the page's link card. %>
+<% fixed_portfolio = Finance::FixedAssets::Portfolio.for(current_user) if module_enabled?("fixed_assets") %>
+<% fixed = if fixed_portfolio && fixed_portfolio.held.none?
+     {count: 0, value: nil, currency: fixed_portfolio.currency, url: finance_fixed_assets_path}
+   end %>
+<% common = %w[USD EUR GBP CNY JPY KRW HKD TWD CAD AUD SGD CHF MXN] %>
+<% currencies = ([@profile.currency, summary&.dig(:currency)].compact + common + Finance::Fx::Registry::UNITS.keys.sort).uniq %>
 <% table = {
   context: {locale: I18n.locale.to_s, primary: @profile.currency, today: finance_today.iso8601,
     typeNames: Finance::BankAccount::DISPLAY_TYPES.index_with { |type| t("billie.ledger.account_types.#{type}") }, typeOrder: Finance::BankAccount::DISPLAY_TYPES,
     storageKey: "billie.accounts.table.v1:web:#{current_user.finance_owner_uid || current_user.id}"},
-  rows: rows, positions: @table.positions, addLabel: t("billie.ledger.accounts.new"),
+  rows: rows, positions: @table.positions, summary: summary, currencies: currencies, groups: Finance::Domain::ACCOUNT_GROUPS,
+  command: {product: Finance::SmartCommand::Manifest.current.product, tenant: Finance::SmartCommand::Executor.tenant_for(current_user)},
+  fixedAssets: fixed, recent: @table.recent, ai: @ai, suggestion: params[:suggestion].to_s.first(200).presence,
+  endpoints: {preview: finance_command_preview_path, execute: finance_command_execute_path, undo: finance_command_undo_path,
+    capture: finance_account_capture_path, captureUndo: finance_undo_account_capture_path, agent: (agent_finance_insights_path if @ai[:available]),
+    ocr: (finance_account_screenshot_path if Finance::LocalOcr.available?)},
   links: {edit: edit_finance_account_path("__ID__"), transactions: finance_transactions_path(account_id: "__ID__"), entry: new_finance_entry_path(account_id: "__ID__"),
-    adjust: edit_finance_account_path("__ID__", anchor: "adjust-balance"), statements: finance_statements_path, archive: archive_finance_account_path("__ID__"),
-    unarchive: unarchive_finance_account_path("__ID__"), destroy: finance_account_path("__ID__"), reorder: reorder_finance_accounts_path, manual: new_finance_account_path}
+    adjust: edit_finance_account_path("__ID__", anchor: "adjust-balance"), statements: finance_statements_path(account_review: 1), archive: archive_finance_account_path("__ID__"),
+    unarchive: unarchive_finance_account_path("__ID__"), destroy: finance_account_path("__ID__"), reorder: reorder_finance_accounts_path, manual: new_finance_account_path,
+    fx: finance_fx_path, profile: finance_profile_path}
 } %>
 <%= tag.div id: "accounts-table", class: "at-host", data: {table: table.to_json} do %>
-  <% main = @table.positions.find { |p| p[:currency] == @profile.currency } %>
-  <% known = ->(holdings) { holdings.reject { |h| h[:balance].nil? } } %>
-  <% included = main ? known.call(main[:position][:holdings]).select { |h| h[:included] } : [] %>
-  <% money = ->(cents) { finance_money(BigDecimal(cents) / 100, @profile.currency) } %>
-  <div class="bw-metrics bw-metrics-three" id="net-worth">
-    <div class="bw-metric"><span><%= t("billie.ledger.accounts.assets") %></span><strong><%= money.call(included.reject { |h| h[:liability] }.sum { |h| h[:balance] }) %></strong></div>
-    <div class="bw-metric"><span><%= t("billie.ledger.accounts.liabilities") %></span><strong><%= money.call(-included.select { |h| h[:liability] }.sum { |h| h[:balance] }) %></strong></div>
-    <div class="bw-metric"><span><%= t("billie.ledger.accounts.net_worth") %></span><strong><%= money.call(included.sum { |h| h[:balance] }) %></strong></div>
+  <div class="bw-page-heading bw-page-heading-compact">
+    <div><h1><%= t("billie.accounts_page.title") %></h1><p><%= t("billie.accounts_page.subtitle") %></p></div>
+    <div class="bw-heading-actions"><%= link_to "+ #{t("billie.accounts_page.add")}", new_finance_account_path, class: "bw-button bw-button-dark" %></div>
   </div>
+  <% money = ->(value) { value.nil? ? "—" : finance_money(BigDecimal(value.to_s), summary[:currency]) } %>
+  <% if summary %>
+    <div class="bw-metrics" id="net-worth">
+      <div class="bw-metric"><span><%= t("billie.accounts_page.net") %></span><strong><%= money.call(summary[:net]) %></strong></div>
+      <div class="bw-metric"><span><%= t("billie.accounts_page.financial") %></span><strong><%= money.call(summary[:financial]) %></strong></div>
+      <div class="bw-metric"><span><%= t("billie.accounts_page.liabilities") %></span><strong><%= money.call(summary[:liabilities]) %></strong></div>
+      <div class="bw-metric"><span><%= t("billie.accounts_page.liquid") %></span><strong><%= money.call(summary[:liquid]) %></strong></div>
+    </div>
+    <% unless summary[:complete] %><p class="bw-caption"><%= t("billie.accounts_page.incomplete") %></p><% end %>
+  <% end %>
   <% if rows.any? %>
     <div class="bw-table-scroll"><table class="bw-table">
       <thead><tr><th scope="col"><%= t("billie.ledger.accounts.col_account") %></th><th scope="col"><%= t("billie.ledger.accounts.type") %></th><th scope="col" class="bw-text-right"><%= t("billie.ledger.accounts.col_balance") %></th></tr></thead>
       <tbody>
         <% rows.reject { |r| r[:archived] }.each do |row| %>
           <tr id="account-<%= row[:id] %>">
-            <td><%= link_to row[:name], edit_finance_account_path(row[:id]), class: "bw-table-link" %> <small class="bw-muted"><%= [row[:institution], (row[:last4] && "•••• #{row[:last4]}")].compact.join(" · ") %></small></td>
+            <td><%= row[:readonly] ? row[:name] : link_to(row[:name], edit_finance_account_path(row[:id]), class: "bw-table-link") %> <small class="bw-muted"><%= [row[:institution], (row[:last4] && "•••• #{row[:last4]}")].compact.join(" · ") %></small></td>
             <td><%= t("billie.ledger.account_types.#{row[:type]}") %></td>
             <td class="bw-text-right bw-nowrap"><%= row[:balance].nil? ? "—" : "#{row[:currency]} #{number_with_precision(BigDecimal(row[:liability] ? -row[:balance] : row[:balance]) / 100, precision: 2, delimiter: ",")}" %></td>
           </tr>
         <% end %>
       </tbody>
     </table></div>
+  <% else %>
+    <p class="bw-muted"><%= t("billie.accounts_page.empty") %> <%= link_to t("billie.ledger.accounts.new"), new_finance_account_path, class: "bw-text-link" %> · <%= link_to t("billie.layout.statements"), finance_statements_path(account_review: 1), class: "bw-text-link" %></p>
   <% end %>
+  <% if fixed %><p><%= link_to t("billie.fixed_assets.summary.open"), finance_fixed_assets_path, class: "bw-text-link" %></p><% end %>
 <% end %>
 <script src="/accounts-table.js" defer></script>
-
-<%= render "finance/fixed_assets/net_worth_summary", id: "accounts-fixed-assets" if module_enabled?("fixed_assets") %>
-
-<details class="bw-panel bw-section-gap" id="statement-account-details" <%= "open" if params[:statement_details] == "1" %>>
-  <summary class="bw-text-link"><%= t("billie.finance.ui.cash_accounts") %> · <%= t("billie.finance.ui.cash_on_hand") %></summary>
-  <%= render "finance/dashboard/accounts" %>
+<%= render "finance/fixed_assets/net_worth_summary", id: "accounts-fixed-assets" if fixed_portfolio&.held&.any? %>
+<%# Per-currency positions, rates and FX preferences (billie-fx.js): details under the one consolidated summary. %>
+<details class="bw-panel bw-section-gap aa-currency-details" id="currency-details">
+  <summary><%= t("billie.accounts_page.currency_details") %></summary>
+  <%= render "finance/fx/mount" %>
 </details>
+<% if @last_capture %>
+  <div class="bw-section-gap"><%= button_to assistant_copy["undoCapture"], finance_undo_account_capture_path, params: {key: @last_capture}, class: "bw-link-button" %></div>
+<% end %>

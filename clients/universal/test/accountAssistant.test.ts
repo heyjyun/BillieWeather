@@ -1,0 +1,133 @@
+// Accounts & Assets contextual AI, client side (src/accounts/assistantModel.ts, localBackend.ts): local
+// interpretation first, value-free learned patterns, and the device ledger as a trusted backend.
+import { describe, expect, it, vi } from "vitest";
+import { WEB_PRODUCT } from "@billie/commands";
+import { LearningStore, amountsIn, createEngine, interpret, templateOf, type AssistantEnv } from "../src/accounts/assistantModel";
+import { localBackend, readAccounts } from "../src/accounts/localBackend";
+import type { AccountRow } from "../src/accounts/model";
+
+const today = "2026-11-28";
+let next = 0;
+function row(patch: Partial<AccountRow> = {}): AccountRow {
+  next += 1;
+  return {
+    id: String(next), name: `Account ${next}`, institution: null, last4: null, type: "checking", liability: false, currency: "USD", balance: 10_000,
+    archived: false, includeInNetWorth: true, origin: "manual", confirmedOn: today, confirmedBy: "manual", lastEntryOn: null, statementDiffers: false,
+    creditLimit: null, sortOrder: next, canDelete: true, ...patch,
+  };
+}
+const typeNames: Record<string, string> = { checking: "Checking", savings: "Savings", cash: "Cash", credit_card: "Credit card", investment: "Investment", loan: "Loan", payment_app: "Payment app", receivable: "Receivable", other: "Other" };
+const rows = [
+  row({ id: "1", name: "Everyday", institution: "Bank of America", last4: "4821", balance: 120_000 }),
+  row({ id: "2", name: "Sapphire", institution: "Chase", type: "credit_card", liability: true, balance: -21_540, confirmedOn: "2026-08-01" }),
+  row({ id: "3", name: "Travel", type: "savings", currency: "EUR", balance: 28_000 }),
+  row({ id: "4", name: "Wallet", type: "cash", balance: null, confirmedOn: null, confirmedBy: null }),
+];
+const env = (patch: Partial<AssistantEnv> = {}): AssistantEnv => ({ rows, typeNames, typeOrder: Object.keys(typeNames), currency: "USD", locale: "en",
+  product: WEB_PRODUCT, tenant: "web-test", today, newKey: () => "k", ...patch });
+
+describe("local interpretation", () => {
+  it("routes a balance update to the named account with the amount, without AI", async () => {
+    const result = await interpret("My BoA balance is now $8,000", env());
+    expect(result.kind).toBe("plan");
+    if (result.kind !== "plan") return;
+    expect(result.plan.intent?.actionId).toBe("accounts.update_balance");
+    expect(result.plan.arguments.account?.value).toBe("1");
+    expect((result.plan.arguments.balance?.value as { amountMinor: number }).amountMinor).toBe(800_000);
+  });
+
+  it("takes a single plain number as the balance, in the account's own currency, but not its last four digits", async () => {
+    for (const text of ["Everyday balance is now 900", "Everyday 余额是 900", "BoA 4821 is now 900"]) {
+      const result = await interpret(text, env());
+      expect(result.kind === "plan" && result.plan.status, text).toBe("ready");
+      if (result.kind === "plan") expect(result.plan.arguments.balance?.value, text).toMatchObject({ amountMinor: 90_000, currency: "USD" });
+    }
+    const euro = await interpret("Travel balance is now 300", env());
+    expect(euro.kind === "plan" && euro.plan.arguments.balance?.value).toMatchObject({ currency: "EUR" });
+    const two = await interpret("Everyday balance is now 900 or 950", env());
+    expect(two.kind === "plan" && two.plan.status).toBe("needs_clarification");
+  });
+
+  it("answers questions with read commands", async () => {
+    for (const [text, action] of [["Which accounts haven't been updated recently?", "accounts.stale"], ["How much do I owe on credit cards?", "accounts.liabilities"]] as const) {
+      const result = await interpret(text, env());
+      expect(result.kind === "plan" && result.plan.intent?.actionId, text).toBe(action);
+    }
+  });
+
+  it("proposes new accounts from a sentence and never invents a balance", async () => {
+    const result = await interpret("Add a Wells Fargo savings account", env());
+    expect(result.kind).toBe("create");
+    if (result.kind !== "create") return;
+    expect(result.proposals[0]).toMatchObject({ type: "savings", currency: "USD", amount: "" });
+  });
+
+  it("reads an amount that ends a sentence (\"$1,200.\") in full", async () => {
+    const result = await interpret("I have a Bank of America savings account with $5,000 and a Chase credit card with an outstanding balance of $1,200.", env());
+    expect(result.kind === "create" && result.proposals.map((p) => [p.type, p.amount])).toEqual([["savings", "5000"], ["credit_card", "1200"]]);
+  });
+
+  it("says merge is unsupported instead of guessing", async () => {
+    expect((await interpret("Merge my two Chase accounts", env())).kind).toBe("merge");
+  });
+
+  it("reads several currencies from one sentence", () => {
+    const amounts = amountsIn("I have 300 USD and 2,000 JPY in cash", env());
+    expect(amounts.map((a) => [a.currency, a.minor])).toEqual([["USD", 30_000], ["JPY", 200_000]]);
+  });
+
+  it("returns nothing for empty input", async () => {
+    expect((await interpret("   ", env())).kind).toBe("none");
+  });
+});
+
+describe("learned patterns", () => {
+  it("keep the sentence shape only: no amounts, no account names", () => {
+    const t = templateOf("Everyday is at 1,234.56 now", rows, typeNames);
+    expect(t).not.toMatch(/1,?234|Everyday/i);
+    expect(t).toContain("#");
+    expect(t).toContain("@");
+  });
+
+  it("learn only confirmed learnable actions, per storage key, and match later sentences of the same shape", () => {
+    const memory = new Map<string, string>();
+    const storage = { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, v) };
+    const store = new LearningStore("billie.accounts.learned.v1:a", storage);
+    expect(store.learn("Everyday sits at 500", "accounts.update_balance", env())).toBe(true);
+    expect(store.learn("make an account", "accounts.create", env())).toBe(false);
+    expect(store.match("Sapphire sits at 75", env())).toBe("accounts.update_balance");
+    expect(JSON.stringify([...memory.values()])).not.toMatch(/500|Everyday/);
+    expect(new LearningStore("billie.accounts.learned.v1:b", storage).size).toBe(0);
+  });
+});
+
+describe("device backend", () => {
+  const ledger = () => ({ createAccounts: vi.fn(async () => []), updateAccount: vi.fn(async () => ({}) as never), setAccountArchived: vi.fn(async () => {}), adjustBalance: vi.fn(async () => 1) });
+
+  it("reads report unknown balances as unknown and totals what is owed", () => {
+    const owed = readAccounts("accounts.liabilities", {}, rows, today, "USD");
+    expect(owed.summary.code).toBe("liabilities_total");
+    const found = readAccounts("accounts.find", { type: "cash" }, rows, today, "USD").data as { accounts: Array<{ name: string; balance: string | null }> };
+    expect(found.accounts.find((a) => a.name === "Wallet")?.balance).toBeNull();
+    expect((readAccounts("accounts.stale", {}, rows, today, "USD").data as { accounts: Array<{ name: string }> }).accounts.map((a) => a.name)).toContain("Sapphire");
+  });
+
+  it("previews a balance change with the previous and new value, and executes it as an adjustment", async () => {
+    const book = ledger();
+    const backend = localBackend({ ledger: book, rows: () => rows, today: () => today, primary: () => "USD", refresh: async () => {} });
+    const engine = createEngine(env());
+    const result = await interpret("Everyday balance is now 900", env(), engine);
+    if (result.kind !== "plan") throw Error("expected a plan");
+    const preview = await backend.preview(result.plan);
+    expect(preview.ok).toBe(true);
+    expect(preview.plan.operations?.[0]).toMatchObject({ before: { balance: "1200.00" }, after: { balance: "900.00" } });
+    const done = await backend.execute(preview.plan);
+    expect(done.status).toBe("succeeded");
+    expect(book.adjustBalance).toHaveBeenCalledWith(1, 90_000, today);
+  });
+
+  it("refuses a currency the book does not keep instead of converting it", async () => {
+    const backend = localBackend({ ledger: ledger(), rows: () => rows, today: () => today, primary: () => "USD", refresh: async () => {} });
+    await expect(backend.createAccounts([{ name: "Yen", type: "cash", currency: "JPY", institution: "", last4: "", amount: "", date: "" }], "manual", "k")).rejects.toThrow();
+  });
+});

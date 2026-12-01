@@ -16,7 +16,7 @@ class FinanceAssistantTest < ActionDispatch::IntegrationTest
   test "reviewed accounts are atomic, idempotent and owner scoped" do
     post finance_account_capture_path, params: @batch.merge(confirmed: false), as: :json
     assert_response :unprocessable_entity
-    post finance_account_capture_path, params: @batch.merge(rows: [@rows.first, @rows.last.merge("currency" => "JPY")]), as: :json
+    post finance_account_capture_path, params: @batch.merge(rows: [@rows.first, @rows.last.merge("currency" => "XYZ")]), as: :json
     assert_response :unprocessable_entity
     assert_empty @owner.finance_bank_accounts
     2.times do

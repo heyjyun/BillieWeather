@@ -85,15 +85,14 @@ it("uses the same destinations and records in both accounting workflows", async 
 
   // 4. Create an account and an expense through the workspace.
   await nav("Accounts & Assets");
-  await screen.findByRole("heading", { name: "Accounts" });
+  await screen.findByRole("heading", { name: "Accounts & Assets" });
   fireEvent.change(screen.getByLabelText(/^Book currency/), { target: { value: "USD" } });
-  if (screen.queryByText("Add account", {selector:"summary"})) await click(screen.getByText("Add account", {selector:"summary"}));
-    await click(screen.getByRole("button", { name: "Create manually" }));
-  let form = screen.getByRole("form", { name: "New account" });
-  type("Name", "ZXQ Wallet", form);
-  fireEvent.change(within(form).getByLabelText("Type"), { target: { value: "cash" } });
-  type(/^How much/, "100", form);
-  await click(within(form).getByRole("button", { name: "Save" }));
+    await click(screen.getByRole("button", { name: "Add Account" }));
+  let form = screen.getByRole("form", { name: "Quick add account" });
+  type("Account name", "ZXQ Wallet", form);
+  fireEvent.change(within(form).getByLabelText("Account type"), { target: { value: "cash" } });
+  type(/^(Current balance|Amount owed)$/, "100", form);
+  await click(within(form).getByRole("button", { name: "Add account" }));
   await screen.findByText("ZXQ Wallet");
 
   await nav("Manual home");
@@ -118,11 +117,11 @@ it("uses the same destinations and records in both accounting workflows", async 
   await click(screen.getByRole("button", { name: "Manual Accounting" }));
   await nav("Accounts & Assets");
   await screen.findByText("ZXQ Wallet");
-  expect(screen.getAllByText("$87.50").length).toBeGreaterThan(0);
+  await waitFor(() => expect(screen.getAllByText("$87.50").length).toBeGreaterThan(0));
   expect(await counts()).toEqual(before);
 
   await click(screen.getByRole("button", { name: "AI Automatic" }));
-  expect(screen.getByRole("heading", { name: "Accounts" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Accounts & Assets" })).toBeTruthy();
   expect(badge()).toBeNull();
 });
 
@@ -132,26 +131,25 @@ it("keeps unfinished input when switching modes, and can discard it", async () =
   await screen.findByRole("navigation");
   await click(screen.getByRole("button", { name: "Manual Accounting" }));
   await nav("Accounts & Assets");
-  await screen.findByRole("heading", { name: "Accounts" });
+  await screen.findByRole("heading", { name: "Accounts & Assets" });
   fireEvent.change(screen.getByLabelText(/^Book currency/), { target: { value: "USD" } });
-  if (screen.queryByText("Add account", {selector:"summary"})) await click(screen.getByText("Add account", {selector:"summary"}));
-    await click(screen.getByRole("button", { name: "Create manually" }));
-  let form = screen.getByRole("form", { name: "New account" });
-  type("Name", "ZXQ Half-typed", form);
+    await click(screen.getByRole("button", { name: "Add Account" }));
+  let form = screen.getByRole("form", { name: "Quick add account" });
+  type("Account name", "ZXQ Half-typed", form);
   const before = await counts();
 
   await click(screen.getByRole("button", { name: "AI Automatic" }));
   await nav("Dashboard");
-  await waitFor(() => expect(screen.queryByRole("form", { name: "New account" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Quick add account" })).toBeNull());
   expect(await counts()).toEqual(before); // nothing was saved by switching
 
   await click(screen.getByRole("button", { name: "Manual Accounting" }));
   await nav("Accounts & Assets");
-  form = await screen.findByRole("form", { name: "New account" });
-  expect((within(form).getByLabelText("Name") as HTMLInputElement).value).toBe("ZXQ Half-typed");
+  form = await screen.findByRole("form", { name: "Quick add account" });
+  expect((within(form).getByLabelText("Account name") as HTMLInputElement).value).toBe("ZXQ Half-typed");
   await click(screen.getByRole("button", { name: "Discard draft" }));
-  form = screen.getByRole("form", { name: "New account" });
-  expect((within(form).getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  form = screen.getByRole("form", { name: "Quick add account" });
+  expect((within(form).getByLabelText("Account name") as HTMLInputElement).value).toBe("");
 });
 
 it.each([["zh-CN", "手动记账", "AI 自动"], ["zh-TW", "手動記帳", "AI 自動"]])("labels the switch and workspace in %s", async (locale, manual, plain) => {

@@ -7,7 +7,8 @@ module Ai
       "billie-deduplicate" => "deduplication", "billie-import" => "statement_import",
       "billie-reconcile" => "reconciliation", "billie-audit" => "audit", "billie-forecast" => "forecast",
       "billie-budget" => "budgets", "billie-recurring" => "recurring", "billie-report" => "reporting",
-      "billie-tax" => "tax", "billie-memory" => "memory", "billie-settings" => "settings"
+      "billie-tax" => "tax", "billie-memory" => "memory", "billie-settings" => "settings",
+      "billie-accounts" => "accounts"
     }.freeze
 
     def self.openclaw_markdown(id)

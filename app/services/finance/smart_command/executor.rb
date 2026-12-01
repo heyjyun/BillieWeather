@@ -38,11 +38,12 @@ module Finance
         @tenant = self.class.tenant_for(user)
         @reads = ReadHandlers.new(user: user, urls: urls, money: money, category_label: category_label)
         @writes = WriteHandlers.new(user: user, category_label: category_label)
+        @accounts = AccountHandlers.new(user: user, money: money)
         @validator = PlanValidator.new(manifest: manifest, product: manifest.product, tenant: @tenant, entities: method(:entity_ids))
       end
 
       def actions
-        ReadHandlers::ACTIONS + WriteHandlers::ACTIONS
+        ReadHandlers::ACTIONS + WriteHandlers::ACTIONS + AccountHandlers::ACTIONS
       end
 
       # Concrete operations (no writes) and a server-keyed fingerprint of them.
@@ -83,7 +84,12 @@ module Finance
           record = @user.finance_command_executions.lock.find_by(undo_token_digest: Digest::SHA256.hexdigest(token))
           next unavailable.call if record.nil? || record.undone_at || record.undo_payload.nil?
           next result("undo", "rejected", message("undo_expired", "It is too late to undo this."), code: "undo_expired") if record.undo_expires_at < @now
-          summary = @writes.undo(record.action_id, record.undo_payload)
+          summary = if AccountHandlers::WRITES.include?(record.action_id)
+            @accounts.undo(record.action_id, record.undo_payload)
+            message("undone", "Undone.")
+          else
+            @writes.undo(record.action_id, record.undo_payload)
+          end
           # One-shot: the previous state is dropped as soon as it has been restored.
           record.update!(undone_at: @now, undo_payload: nil)
           result("undo", "succeeded", summary)
@@ -103,11 +109,15 @@ module Finance
 
       # {operations:, summary:, payload:}; raises no_effect when a data change would change nothing.
       def prepare(action, args, lock: false, agent: false)
-        return {operations: @reads.prepare(action["id"], args)} if action["risk"] == "none"
+        return {operations: read_operations(action["id"], args)} if action["risk"] == "none"
         if agent && Ai::Preference.for(@user).agent_read_only?
           raise Rejection.new("read_only", I18n.t("billie.ai.settings.agent_read_only"))
         end
-        prepared = @writes.prepare(action["id"], args, lock: lock, protect_manual_category: agent)
+        prepared = if AccountHandlers::WRITES.include?(action["id"])
+          @accounts.prepare(action["id"], args, lock: lock)
+        else
+          @writes.prepare(action["id"], args, lock: lock, protect_manual_category: agent)
+        end
         if prepared[:operations].empty?
           summary = prepared[:summary] || message("no_effect", "Nothing would change.")
           raise Rejection.new("no_effect", summary[:message], summary[:vars], summary_code: summary[:code])
@@ -116,8 +126,12 @@ module Finance
       end
 
       def run_read(plan_id, action, args)
-        outcome = @reads.execute(action["id"], args)
-        result(plan_id, "succeeded", outcome[:summary], data: outcome[:data], operations: @reads.prepare(action["id"], args))
+        outcome = AccountHandlers.read?(action["id"]) ? @accounts.execute_read(action["id"], args) : @reads.execute(action["id"], args)
+        result(plan_id, "succeeded", outcome[:summary], data: outcome[:data], operations: read_operations(action["id"], args))
+      end
+
+      def read_operations(action_id, args)
+        AccountHandlers.read?(action_id) ? @accounts.prepare_read(action_id, args) : @reads.prepare(action_id, args)
       end
 
       def run_write(plan_id, key, action, args, previewed)
@@ -134,7 +148,7 @@ module Finance
           unless previewed.is_a?(String) && ActiveSupport::SecurityUtils.secure_compare(previewed, fingerprint(action, args, prepared[:operations], agent: agent))
             raise Rejection.new("stale_preview", "The data changed since the preview. Review the updated preview.")
           end
-          outcome = @writes.execute(action["id"], prepared, args)
+          outcome = (AccountHandlers::WRITES.include?(action["id"]) ? @accounts : @writes).execute(action["id"], prepared, args)
           undo = ({token: undo_token(record), expiresAt: (@now + UNDO_TTL).iso8601} if action["undoable"] && outcome[:undo])
           record.update!(result: {"summary" => outcome[:summary], "count" => prepared[:operations].size}, undo_payload: undo && outcome[:undo],
             undo_token_digest: undo && Digest::SHA256.hexdigest(undo[:token]), undo_expires_at: undo && @now + UNDO_TTL)
@@ -193,6 +207,8 @@ module Finance
         when "category" then Category.names_for(@user)
         # Every category can be renamed now (defaults too); only the Uncategorized placeholder cannot.
         when "customCategory" then Category.for_user(@user).pluck(:name)
+        # Account ids are this person's own accounts only; another person's id is "does not exist".
+        when "account" then @user.finance_bank_accounts.pluck(:id).map(&:to_s)
         else []
         end
       end

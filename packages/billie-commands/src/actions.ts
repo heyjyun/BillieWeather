@@ -210,6 +210,151 @@ export function billieActions(pages: EnumOption[]): ActionDefinition[] {
   ];
 }
 
+/** Currencies a command can name ("my USD accounts", "人民币账户"). Codes are always accepted as typed. */
+export const CURRENCY_OPTIONS: EnumOption[] = [
+  { value: "USD", aliases: ["us dollar", "us dollars", "dollar", "dollars", "美元", "美金", "ドル", "米ドル", "달러", "dólar", "dólares"] },
+  { value: "CNY", aliases: ["rmb", "yuan", "renminbi", "chinese yuan", "人民币", "人民幣", "元", "人民元", "위안"] },
+  { value: "EUR", aliases: ["euro", "euros", "欧元", "歐元", "ユーロ", "유로"] },
+  { value: "JPY", aliases: ["yen", "japanese yen", "日元", "日圓", "円", "엔"] },
+  { value: "GBP", aliases: ["pound", "pounds", "sterling", "英镑", "英鎊", "ポンド", "파운드", "libra", "libras"] },
+  { value: "KRW", aliases: ["won", "korean won", "韩元", "韓元", "ウォン", "원"] },
+  { value: "HKD", aliases: ["hong kong dollar", "港币", "港幣", "港元", "香港ドル", "홍콩달러"] },
+  { value: "TWD", aliases: ["new taiwan dollar", "ntd", "新台币", "新台幣", "台币", "台幣", "台湾ドル", "대만달러"] },
+  { value: "CAD", aliases: ["canadian dollar", "canadian dollars", "加元", "加币", "加幣", "カナダドル", "캐나다달러"] },
+  { value: "AUD", aliases: ["australian dollar", "australian dollars", "澳元", "澳币", "豪ドル", "호주달러"] },
+  { value: "SGD", aliases: ["singapore dollar", "新加坡元", "新币", "シンガポールドル", "싱가포르달러"] },
+  { value: "MXN", aliases: ["mexican peso", "pesos", "peso", "墨西哥比索", "メキシコペソ", "멕시코페소"] },
+  { value: "CHF", aliases: ["swiss franc", "francs", "瑞士法郎", "スイスフラン", "스위스프랑"] },
+];
+
+/** Account types a command can name, with words in every interface language (display types). */
+export const ACCOUNT_TYPE_OPTIONS: EnumOption[] = [
+  { value: "checking", aliases: ["checking account", "chequing", "current account", "debit account", "支票账户", "活期", "活期账户", "支票帳戶", "普通口座", "当座", "입출금", "cuenta corriente"] },
+  { value: "savings", aliases: ["savings account", "saving", "savings", "储蓄", "储蓄账户", "儲蓄", "貯蓄", "普通預金", "저축", "저축예금", "cuenta de ahorro", "ahorros"] },
+  { value: "cash", aliases: ["cash", "cash on hand", "现金", "現金", "현금", "efectivo"] },
+  { value: "payment_app", aliases: ["wallet", "digital wallet", "payment app", "e-wallet", "钱包", "電子錢包", "电子钱包", "ウォレット", "지갑", "billetera"] },
+  { value: "term_deposit", aliases: ["term deposit", "certificate of deposit", "cd", "fixed deposit", "定期存款", "定期", "定期預金", "정기예금", "depósito a plazo"] },
+  { value: "investment", aliases: ["investment", "investments", "brokerage", "investment account", "投资", "投資", "投资账户", "証券口座", "투자", "inversión"] },
+  { value: "retirement", aliases: ["retirement", "401k", "ira", "pension", "养老金", "養老金", "退休", "年金", "퇴직연금", "jubilación"] },
+  { value: "receivable", aliases: ["receivable", "money owed to me", "应收", "應收", "売掛金", "미수금", "por cobrar"] },
+  { value: "credit_card", aliases: ["credit card", "credit cards", "card", "cards", "信用卡", "クレジットカード", "신용카드", "tarjeta de crédito"] },
+  { value: "mortgage", aliases: ["mortgage", "home loan", "房贷", "房貸", "住宅ローン", "주택담보대출", "hipoteca"] },
+  { value: "auto_loan", aliases: ["auto loan", "car loan", "车贷", "車貸", "自動車ローン", "자동차대출", "préstamo de auto"] },
+  { value: "personal_loan", aliases: ["personal loan", "个人贷款", "個人貸款", "個人ローン", "개인대출", "préstamo personal"] },
+  { value: "loan", aliases: ["loan", "loans", "debt", "贷款", "貸款", "ローン", "대출", "préstamo"] },
+  { value: "other", aliases: ["other", "other account", "其他", "その他", "기타", "otro"] },
+];
+
+/** The primary groups of Accounts & Assets. */
+export const ACCOUNT_GROUP_OPTIONS: EnumOption[] = [
+  { value: "liquid", aliases: ["liquid", "liquid assets", "cash accounts", "流动资产", "流動資產", "流动", "流動資産", "유동자산", "activos líquidos"] },
+  { value: "financial", aliases: ["financial assets", "investments group", "金融资产", "金融資產", "金融資産", "금융자산", "activos financieros"] },
+  { value: "liabilities", aliases: ["liabilities", "debts", "负债", "負債", "부채", "pasivos"] },
+  { value: "other", aliases: ["other accounts", "其他账户", "其他帳戶", "その他の口座", "기타 계좌", "otras cuentas"] },
+];
+
+const ACCOUNT_WORDS = ["account", "accounts", "my", "the", "账户", "帳戶", "账号", "口座", "계좌", "cuenta", "cuentas", "我的", "的"];
+const accountParam = { name: "account", type: "entity" as const, entityKind: "account", required: true, contextKey: "account", description: "Which account" };
+
+/**
+ * Accounts & Assets commands (the page's contextual assistant; docs/architecture/accounts-contextual-ai.md).
+ * Reads run immediately; every change is previewed by the trusted side and confirmed by the person.
+ * Creating several accounts from one sentence goes through the reviewed batch (Finance::AccountCapture);
+ * `accounts.create` is the single-account form Billie AI proposes.
+ */
+export function accountActions(): ActionDefinition[] {
+  return [
+    {
+      id: "accounts.find", description: "Find accounts by currency, type or group", risk: "none",
+      expressions: ["show accounts", "show my accounts", "list accounts", "list my accounts", "which accounts", "find accounts", "accounts in", "show", "list",
+        "显示账户", "查看账户", "列出账户", "我的账户", "哪些账户", "顯示帳戶", "口座を表示", "口座一覧", "계좌 보기", "계좌 목록", "mostrar cuentas", "mis cuentas"],
+      examples: ["show my USD accounts", "list my credit cards", "显示我的人民币账户"],
+      fillers: ACCOUNT_WORDS,
+      params: [
+        { name: "currency", type: "enum", options: CURRENCY_OPTIONS, description: "Currency" },
+        { name: "type", type: "enum", options: ACCOUNT_TYPE_OPTIONS, description: "Account type" },
+        { name: "group", type: "enum", options: ACCOUNT_GROUP_OPTIONS, description: "Group" },
+      ],
+    },
+    {
+      id: "accounts.liabilities", description: "How much is owed on liability accounts", risk: "none",
+      expressions: ["how much debt", "how much do i owe", "how much credit card debt", "credit card debt", "total debt", "my debt", "what do i owe", "liabilities total",
+        "我欠多少", "欠了多少", "负债多少", "信用卡欠款", "信用卡欠多少", "总负债", "欠款", "負債はいくら", "借金はいくら", "빚이 얼마", "부채 합계", "cuánto debo", "deuda total"],
+      examples: ["How much credit card debt do I have?", "我欠了多少钱"],
+      fillers: ACCOUNT_WORDS,
+      params: [{ name: "type", type: "enum", options: ACCOUNT_TYPE_OPTIONS.filter((o) => ["credit_card", "mortgage", "auto_loan", "personal_loan", "loan"].includes(o.value)), description: "Liability type" }],
+    },
+    {
+      id: "accounts.stale", description: "Accounts whose balance has not been updated recently", risk: "none",
+      expressions: ["not updated recently", "haven't been updated", "have not been updated", "out of date", "outdated", "stale", "need updating", "need an update", "not updated",
+        "最近没更新", "没有更新", "需要更新", "过期", "很久没更新", "未更新", "最近未更新", "更新されていない", "업데이트되지 않은", "sin actualizar", "desactualizadas"],
+      examples: ["Which accounts have not been updated recently?", "哪些账户最近没更新"],
+      fillers: ACCOUNT_WORDS,
+      params: [],
+    },
+    {
+      id: "accounts.duplicates", description: "Find possible duplicate accounts", risk: "none",
+      expressions: ["duplicate accounts", "duplicates", "duplicate", "check duplicates", "do i have duplicate", "重复账户", "重复", "重複", "重複口座", "중복", "중복 계좌", "cuentas duplicadas", "duplicadas"],
+      examples: ["Check whether I have duplicate accounts", "检查重复账户"],
+      fillers: ACCOUNT_WORDS,
+      params: [],
+    },
+    {
+      id: "accounts.update_balance", description: "Set an account's current balance (amount owed for a liability)", risk: "medium", undoable: true,
+      expressions: ["balance is now", "balance is", "balance now", "now has", "update balance", "set balance", "set the balance", "has a balance of", "now at", "is now",
+        "余额是", "余额为", "余额改为", "余额变成", "余额现在是", "现在有", "更新余额", "餘額是", "餘額為", "残高は", "残高を", "잔액은", "잔액이", "el saldo es", "saldo es", "saldo ahora"],
+      examples: ["My BoA balance is now $8,000", "招商银行余额是 12000 元"],
+      fillers: ACCOUNT_WORDS,
+      context: [{ param: "account", requirement: "optional" }],
+      params: [
+        accountParam,
+        { name: "balance", type: "money", required: true, description: "Current balance, or the amount owed for a liability" },
+        { name: "date", type: "date", description: "As of" },
+      ],
+    },
+    {
+      id: "accounts.rename", description: "Rename an account", risk: "medium", undoable: true,
+      expressions: ["rename", "rename account", "change the name of", "call it", "重命名", "改名", "名前を変更", "이름 변경", "renombrar", "cambiar nombre"],
+      examples: ["Rename my Chase account to \"Everyday Card\"", "把招商银行账户改名为 日常卡"],
+      fillers: ACCOUNT_WORDS,
+      params: [
+        accountParam,
+        { name: "name", type: "text", required: true, capture: "marker", markers: ["to", "as", "into", "改为", "改成", "改名为", "为", "叫", "a llamar"], maxLength: 60, description: "New name" },
+      ],
+    },
+    {
+      id: "accounts.set_type", description: "Change an account's type (and so its group)", risk: "medium", undoable: true,
+      expressions: ["change type", "change the type of", "set type", "classify", "reclassify", "mark as", "is a", "is actually", "move to", "move into",
+        "类型改为", "改为", "归类为", "设为", "類型改為", "種類を変更", "유형 변경", "cambiar tipo", "clasificar como"],
+      examples: ["Change the type of Rainy day savings to term deposit", "把 招商银行 类型改为 储蓄"],
+      fillers: ACCOUNT_WORDS,
+      params: [accountParam, { name: "type", type: "enum", required: true, options: ACCOUNT_TYPE_OPTIONS, description: "New type", markers: ["to", "as", "into", "为", "成"] }],
+    },
+    {
+      id: "accounts.archive", description: "Archive an account that was closed (its history is kept)", risk: "medium", undoable: true,
+      expressions: ["has been closed", "was closed", "is closed", "closed", "close account", "archive", "archive account", "no longer use",
+        "已经关闭", "已关闭", "关掉", "注销了", "已注销", "销户", "归档", "已關閉", "歸檔", "解約した", "アーカイブ", "해지", "보관", "cerrada", "archivar"],
+      examples: ["This credit card has been closed", "Chase 信用卡已经注销了"],
+      fillers: ACCOUNT_WORDS,
+      context: [{ param: "account", requirement: "reference" }],
+      params: [accountParam],
+    },
+    {
+      id: "accounts.create", description: "Create one account (name, institution, type, currency, balance)", risk: "low", undoable: true,
+      expressions: ["create account", "add account", "new account", "open account", "新建账户", "添加账户", "新增账户", "口座を追加", "계좌 추가", "crear cuenta"],
+      examples: ["add account Travel cash"],
+      params: [
+        { name: "name", type: "text", capture: "remainder", maxLength: 60, description: "Account name" },
+        { name: "type", type: "enum", required: true, options: ACCOUNT_TYPE_OPTIONS, description: "Account type" },
+        { name: "institution", type: "text", maxLength: 60, description: "Financial institution, only if the person named one" },
+        { name: "currency", type: "enum", options: CURRENCY_OPTIONS, description: "Account currency (ISO code), only if known" },
+        { name: "balance", type: "money", description: "Current balance (amount owed for a liability), only if the person gave one" },
+        { name: "last4", type: "text", maxLength: 4, description: "Last four digits, only if the person gave them" },
+      ],
+    },
+  ];
+}
+
 /** What each platform's trusted side implements. A command outside its list is never parsed there. */
 export const UNIVERSAL_ACTION_IDS = [
   "app.navigate", "transactions.find", "finance.spending", "finance.income", "transactions.categorize", "transactions.exclude", "transactions.include",
@@ -234,5 +379,18 @@ const pick = (definitions: ActionDefinition[], ids: readonly string[]) => ids.ma
 export const universalActions = (): ActionDefinition[] => pick(billieActions(pageOptions(UNIVERSAL_PAGES)), UNIVERSAL_ACTION_IDS);
 export const webActions = (): ActionDefinition[] => pick(billieActions(pageOptions(WEB_PAGES, WEB_PAGE_EXTRA_ALIASES)), WEB_ACTION_IDS);
 
+/** The Accounts & Assets contextual assistant (both platforms): account commands plus the balance total. */
+export const ACCOUNT_ACTION_IDS = ["accounts.find", "accounts.liabilities", "accounts.stale", "accounts.duplicates", "accounts.update_balance", "accounts.rename",
+  "accounts.set_type", "accounts.archive", "accounts.create"] as const;
+
+export const accountsActions = (): ActionDefinition[] => [...accountActions(), ...pick(billieActions(pageOptions(WEB_PAGES, WEB_PAGE_EXTRA_ALIASES)), ["finance.balance"])];
+
 export const universalRegistry = () => new ActionRegistry(UNIVERSAL_PRODUCT, "1", universalActions());
 export const webRegistry = () => new ActionRegistry(WEB_PRODUCT, "1", webActions());
+/** The page's contextual assistant parses with this registry; plans are for the website's product. */
+export const accountsRegistry = (product: string = WEB_PRODUCT) => new ActionRegistry(product, "1", accountsActions());
+/**
+ * What the website's trusted executor accepts (config/smart_command/web-manifest.json): the command bar's
+ * actions plus the account actions. The command bar itself still parses only `webActions()`.
+ */
+export const webTrustedRegistry = () => new ActionRegistry(WEB_PRODUCT, "1", [...webActions(), ...accountActions()]);

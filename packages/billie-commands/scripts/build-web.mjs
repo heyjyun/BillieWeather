@@ -59,9 +59,10 @@ export async function buildWeb() {
   });
   const files = Object.fromEntries(bundle.outputFiles.map((file) => [file.path.endsWith(".css") ? "css" : "js", file.text]));
 
-  // The manifest comes from the same registry the bundle parses with.
+  // The manifest is what the trusted executor accepts: the bar's registry plus the account actions
+  // (the Accounts & Assets assistant parses those with accountsRegistry(); same definitions, same product).
   const probe = await esbuild.build({
-    stdin: { contents: 'import { webRegistry } from "@billie/commands"; export default webRegistry().manifest();', resolveDir: root, loader: "ts" },
+    stdin: { contents: 'import { webTrustedRegistry } from "@billie/commands"; export default webTrustedRegistry().manifest();', resolveDir: root, loader: "ts" },
     bundle: true, write: false, format: "esm", platform: "node", alias, logLevel: "silent",
   });
   const { default: manifest } = await import(`data:text/javascript;base64,${Buffer.from(probe.outputFiles[0].text).toString("base64")}`);

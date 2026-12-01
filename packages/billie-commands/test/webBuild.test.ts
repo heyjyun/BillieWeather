@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { webRegistry } from "@billie/commands";
+import { webTrustedRegistry } from "@billie/commands";
 
 const read = (relative: string) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
 
@@ -14,8 +14,8 @@ describe("generated website outputs", () => {
     expect(await staleOutputs()).toEqual([]);
   }, 60_000);
 
-  it("the manifest the Rails executor trusts is exactly the web registry", () => {
-    expect(JSON.parse(read("../../../config/smart_command/web-manifest.json"))).toEqual(JSON.parse(JSON.stringify(webRegistry().manifest())));
+  it("the manifest the Rails executor trusts is exactly the web registry plus the Accounts & Assets commands", () => {
+    expect(JSON.parse(read("../../../config/smart_command/web-manifest.json"))).toEqual(JSON.parse(JSON.stringify(webTrustedRegistry().manifest())));
   });
 
   it("the bundle contains no network calls other than the command endpoints", () => {

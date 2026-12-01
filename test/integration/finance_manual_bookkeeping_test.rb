@@ -34,7 +34,7 @@ class FinanceManualBookkeepingTest < ActionDispatch::IntegrationTest
   test "accounts: create every type, edit, reorder, adjust balance, archive, delete only when unused" do
     get finance_accounts_path
     assert_response :success
-    assert_select "h1", "Accounts"
+    assert_select "h1", "Accounts & Assets"
     get new_finance_account_path(type: "credit_card")
     assert_response :success
     Finance::BankAccount::TYPES.each { |type| create_account("Synthetic #{type}", type, "10.00") }
@@ -46,7 +46,7 @@ class FinanceManualBookkeepingTest < ActionDispatch::IntegrationTest
     assert_equal [BigDecimal("-250"), BigDecimal(5000), 20, 5], card.reload.values_at(:opening_balance, :credit_limit, :statement_day, :due_day)
 
     get finance_accounts_path
-    assert_select "#net-worth", /Net worth/
+    assert_select "#net-worth", /Net account assets/
     assert_select "#account-#{card.id}", /ZXQ Card/
 
     post adjust_finance_account_path(wallet), params: {balance: "42.50", on: today.iso8601}

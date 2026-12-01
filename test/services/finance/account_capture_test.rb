@@ -1,0 +1,54 @@
+require "test_helper"
+
+# Finance::AccountCapture: reviewed accounts from the Accounts & Assets assistant (text, screenshot, Billie AI)
+# and from Quick Add ("manual"). Currency is the account's own and independent of the person's region.
+class Finance::AccountCaptureTest < ActiveSupport::TestCase
+  setup do
+    @user = create(:onboarded_user, usage_region: "US")
+    @capture = Finance::AccountCapture.new(@user, "USD")
+  end
+
+  def row(**attrs) = {"name" => "Everyday", "type" => "checking", "currency" => "USD", "institution" => "", "last4" => "", "amount" => "", "date" => ""}.merge(attrs.transform_keys(&:to_s))
+
+  def create!(rows, source: "manual") = @capture.call(key: SecureRandom.uuid, rows: rows, source: source, confirmed: true)
+
+  test "Quick Add keeps any registered currency, independent of the region, and an empty balance stays unknown" do
+    ids = create!([row(name: "Yen", currency: "JPY"), row(name: "Euro savings", type: "savings", currency: "EUR", amount: "1500.25", date: Date.current.iso8601)])
+    yen, euro = @user.finance_bank_accounts.where(id: ids).order(:id)
+    assert_equal ["JPY", true, nil], [yen.currency, yen.balance_pending, yen.balance]
+    assert_equal ["EUR", false, BigDecimal("1500.25")], [euro.currency, euro.balance_pending, euro.balance]
+    assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Bad", currency: "XYZ")]) }
+    assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Bad", currency: "usd")]) }
+  end
+
+  test "a typed balance is an opening balance that later entries move; a balance read from a screenshot is a dated snapshot" do
+    typed = @user.finance_bank_accounts.find(create!([row(name: "Typed", amount: "100", date: Date.current.iso8601)]).first)
+    read = @user.finance_bank_accounts.find(create!([row(name: "Read", amount: "100", date: Date.current.iso8601)], source: "screenshot").first)
+    assert_equal [false, true], [typed.balance_snapshot, read.balance_snapshot]
+    [typed, read].each { |a| @user.finance_transactions.create!(bank_account: a, booked_on: Date.current, description: "Coffee", original_description: "Coffee", amount: -12.5, category: "Uncategorized", kind: "expense", entry_origin: "manual") }
+    assert_equal [BigDecimal("87.5"), BigDecimal("100")], [typed.reload.balance, read.reload.balance]
+  end
+
+  test "a liability is entered as the amount owed, its credit limit is not an asset, and only liabilities take one" do
+    ids = create!([row(name: "Card", type: "credit_card", amount: "300", date: Date.current.iso8601, credit_limit: "5000", include: "true")])
+    card = @user.finance_bank_accounts.find(ids.first)
+    assert_equal [BigDecimal("-300"), BigDecimal("5000"), true], [card.balance, card.credit_limit, card.include_in_net_worth]
+    assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Savings with limit", credit_limit: "100")]) }
+    excluded = create!([row(name: "Not counted", include: "false")])
+    assert_not @user.finance_bank_accounts.find(excluded.first).include_in_net_worth
+  end
+
+  test "sources are limited, and a balance needs its date" do
+    %w[text screenshot ai manual].each_with_index { |source, i| create!([row(name: "From #{source} #{i}")], source: source) }
+    assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Bank feed")], source: "bank") }
+    assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "No date", amount: "10")]) }
+    assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Future", amount: "10", date: (Date.current + 2).iso8601)]) }
+    assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Long suffix", last4: "123456")]) }
+  end
+
+  test "duplicates are refused by name or by institution, last four digits and type" do
+    create!([row(name: "Everyday", institution: "Chase", last4: "1234")])
+    assert_raises(Finance::AccountCapture::Duplicate) { create!([row(name: "everyday")]) }
+    assert_raises(Finance::AccountCapture::Duplicate) { create!([row(name: "Other name", institution: "Chase", last4: "1234")]) }
+  end
+end

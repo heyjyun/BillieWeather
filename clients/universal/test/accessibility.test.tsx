@@ -57,12 +57,13 @@ async function openBook() {
   await screen.findByRole("navigation");
   await click(screen.getByRole("button", { name: "Manual Accounting" }));
   await nav("Accounts");
-  await screen.findByRole("heading", { name: "Accounts" });
+  await screen.findByRole("heading", { name: "Accounts & Assets" });
   fireEvent.change(screen.getByLabelText(/^Book currency/), { target: { value: "USD" } });
-  await click(screen.getByRole("button", { name: "Create manually" }));
-  const form = screen.getByRole("form", { name: "New account" });
-  type("Name", "ZXQ Checking", form);
-  await click(within(form).getByRole("button", { name: "Save" }));
+  await click(screen.getByRole("button", { name: "Add Account" }));
+  const form = screen.getByRole("form", { name: "Quick add account" });
+  type("Account name", "ZXQ Checking", form);
+  fireEvent.change(within(form).getByLabelText("Account type"), { target: { value: "checking" } });
+  await click(within(form).getByRole("button", { name: "Add account" }));
   await screen.findByText("ZXQ Checking");
   await nav("All Transactions");
 }
