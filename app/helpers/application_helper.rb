@@ -12,8 +12,8 @@ module ApplicationHelper
   def usage_region_options
     standard = UsageRegion::STANDARD_CODES.map { |code| usage_region_option(code) }
       .sort_by { |label, _code, _data| label.downcase }
-    # Global Citizen first and Other second (easy to reach when a country is missing), then the countries by name.
-    [usage_region_option(UsageRegion::GLOBAL_CITIZEN_CODE), usage_region_option(UsageRegion::OTHER_CODE)] + standard
+    # "Not set" first (the region is optional), then Global Citizen and Other, then the countries by name.
+    [[t("billie.region.not_set"), ""], usage_region_option(UsageRegion::GLOBAL_CITIZEN_CODE), usage_region_option(UsageRegion::OTHER_CODE)] + standard
   end
 
   def usage_region_select(form, html_options = {})
@@ -21,7 +21,7 @@ module ApplicationHelper
     search_class = html_options.delete(:search_class)
     select_id = html_options.fetch(:id) { form.field_id(:usage_region) }
     select = form.select(:usage_region, usage_region_options,
-      {selected: form.object.usage_region.presence || UsageRegion::GLOBAL_CITIZEN_CODE},
+      {selected: form.object.usage_region.to_s},
       {autocomplete: "country", "aria-describedby": "user_usage_region_help"}.merge(html_options).merge(id: select_id))
     searchable_select(select, id: select_id, type: "region", search_class: search_class,
       label: t("billie.account.region_search_label"), placeholder: t("billie.account.region_search_placeholder"),

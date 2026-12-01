@@ -21,7 +21,7 @@ class GoogleUsageRegionTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "new Google identity waits for a required region without saving a partial account" do
+  test "new Google identity waits for its nickname without saving a partial account; the region is optional" do
     assert_no_difference ["User.count", "Team.count", "Membership.count"] do
       get user_google_oauth2_omniauth_callback_path
     end
@@ -29,7 +29,8 @@ class GoogleUsageRegionTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "select#user_usage_region[name='user[usage_region]']"
-    assert_select "select#user_usage_region option[value='XG'][selected]", text: "Global Citizen"
+    assert_select "select#user_usage_region option[value=''][selected]", text: "Not set"
+    assert_select "select#user_usage_region option[value='XG']", text: "Global Citizen"
     assert_select "option[value='CN']", text: "Mainland China"
     assert_select "input[name='user[email]'], input[name='uid'], input[name='auth']", count: 0
     refute_includes response.body, "private-google-token"
@@ -60,9 +61,22 @@ class GoogleUsageRegionTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
-  test "blank and invented regions cannot complete Google signup and may be corrected" do
+  test "Google signup without a region creates an account with no region and full access" do
     get user_google_oauth2_omniauth_callback_path
-    ["", "XX", "Atlantis"].each do |region|
+    assert_difference ["User.count", "Team.count", "Membership.count"], 1 do
+      post google_region_path, params: {user: {usage_region: "", nickname: "Gigi"}}
+    end
+    assert_redirected_to finance_dashboard_path
+    user = User.find_by!(google_uid: "region-google-subject")
+    assert_nil user.usage_region
+    assert user.usage_region_pending?
+    follow_redirect!
+    assert_response :success
+  end
+
+  test "invented regions cannot complete Google signup and may be corrected" do
+    get user_google_oauth2_omniauth_callback_path
+    ["XX", "Atlantis"].each do |region|
       assert_no_difference ["User.count", "Team.count", "Membership.count"] do
         post google_region_path, params: {user: {usage_region: region, nickname: "Gigi"}}
       end
@@ -158,20 +172,17 @@ class GoogleUsageRegionTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_dashboard_path
   end
 
-  test "a linked legacy Google account must choose a region in settings before using the app" do
+  test "a linked Google account without a region signs straight in and may add one later" do
     user = create(:onboarded_user, email: "region-google@example.com", google_uid: "region-google-subject")
     user.update_columns(usage_region: nil, usage_region_pending: true)
     original_team_id = user.current_team_id
     assert_no_difference ["User.count", "Team.count", "Membership.count"] do
       get user_google_oauth2_omniauth_callback_path
     end
-    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
+    assert_redirected_to finance_dashboard_path
     assert_nil user.reload.usage_region
-    follow_redirect!
-    assert_response :success
-    assert_select "select#user_usage_region"
     get finance_dashboard_path
-    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
+    assert_response :success
 
     patch finance_settings_path, params: {user: {usage_region: "TW"}}
     assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")

@@ -39,8 +39,7 @@ module ClientApi
         token = request.authorization.to_s[/\ABearer (.+)\z/, 1].to_s
         @current_user = token.start_with?(Finance::CaptureToken::PREFIX) ? Finance::CaptureToken.authenticate(token) : ClientApi::SessionToken.authenticate(token)
         @via_shortcut = token.start_with?(Finance::CaptureToken::PREFIX)
-        return render json: {error: "unauthorized"}, status: :unauthorized unless @current_user
-        render json: {error: "usage_region_required"}, status: :forbidden if @current_user.respond_to?(:usage_region_pending?) && @current_user.usage_region_pending?
+        render json: {error: "unauthorized"}, status: :unauthorized unless @current_user
       end
 
       def source(payload)

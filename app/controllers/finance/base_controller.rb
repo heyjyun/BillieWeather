@@ -2,7 +2,6 @@ module Finance
   class BaseController < ApplicationController
     layout "billie"
     before_action :authenticate_user!
-    before_action :require_usage_region, unless: -> { %w[settings feature_library].include?(controller_name) }
     before_action :load_finance_profile
     before_action :require_available_module
     before_action :refuse_in_demo, if: -> { current_user&.demo? }

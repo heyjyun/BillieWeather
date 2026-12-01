@@ -3,13 +3,13 @@ require "test_helper"
 class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
-  test "registration requires a fixed region selection and saves its code" do
+  test "registration offers an optional region, defaulting to Not set, and saves a chosen code" do
     get new_user_registration_path
     assert_response :success
     assert_select "select#user_usage_region[name='user[usage_region]']" do
-      assert_select "option[value='']", count: 0
+      assert_select "option[value=''][selected]", text: "Not set"
       assert_select "option[selected]", count: 1
-      assert_select "option[value='XG'][selected]", text: "Global Citizen"
+      assert_select "option[value='XG']", text: "Global Citizen"
       assert_select "option[value='US']"
       assert_select "option[value='CN']", text: "Mainland China"
       assert_select "option[value='JP']"
@@ -25,16 +25,34 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
     assert_not user.usage_region_pending?
   end
 
-  test "registration rejects missing and empty regions" do
+  test "registration without a region creates a USD account with full access" do
     [registration_params("missing-region-signup@example.com"),
       registration_params("empty-region-signup@example.com", usage_region: "")].each do |parameters|
-      assert_no_difference "User.count" do
+      assert_difference "User.count", 1 do
         post user_registration_path, params: parameters
       end
-      assert_response :unprocessable_entity
-      assert_select "[role='alert']", text: /region/i
-      assert_select "select#user_usage_region"
+      assert_redirected_to finance_dashboard_path
+      user = User.find_by!(email: parameters[:user][:email])
+      assert_nil user.usage_region
+      assert user.usage_region_pending?
+      delete destroy_user_session_path
     end
+  end
+
+  test "a new user with no region uses every financial area without a region prompt" do
+    user = create(:onboarded_user)
+    user.update_columns(usage_region: nil, usage_region_pending: true)
+    sign_in user
+    get finance_dashboard_path
+    assert_response :success
+    assert_no_match(/usage region to continue/i, response.body)
+    [finance_transactions_path, finance_accounts_path, finance_forecast_path, finance_insights_path,
+      finance_tax_preparation_path, finance_statements_path, finance_budgets_path, finance_report_path, finance_fixed_assets_path, finance_receipts_path].each do |path|
+      get path
+      assert_response :success, "#{path} should open without a region"
+    end
+    # The reporting currency is independent of the region and defaults to USD.
+    assert_equal "USD", Finance::Fx::Preferences.new(user).read[:base_currency].to_s
   end
 
   test "registration rejects a region outside the list instead of ignoring it" do
@@ -76,19 +94,18 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "legacy users must complete region selection before finance activity" do
+  test "existing users without a region are never redirected and may choose one in settings" do
     user = create(:user)
     user.update_columns(usage_region: nil, usage_region_pending: true)
     sign_in user
 
     [finance_dashboard_path, finance_transactions_path, finance_forecast_path, finance_insights_path, finance_tax_preparation_path, finance_statements_path].each do |path|
       get path
-      assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
+      assert_response :success
     end
     get finance_settings_category_path("account")
     assert_response :success
-    # Global Citizen is preselected, but nothing is saved until the person submits.
-    assert_select "select#user_usage_region option[value='XG'][selected]"
+    assert_select "select#user_usage_region option[value=''][selected]", text: "Not set"
     assert_nil user.reload.usage_region
 
     patch finance_settings_path, params: {user: {usage_region: "jp"}}
@@ -99,7 +116,7 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "users can change their selected region but cannot clear it" do
+  test "users can change their selected region and clear it again" do
     user = create(:user, usage_region: "JP")
     sign_in user
     get finance_settings_category_path("account")
@@ -110,12 +127,14 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
     assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
     assert_equal "KR", user.reload.usage_region
     patch finance_settings_path, params: {user: {usage_region: ""}}
-    assert_response :unprocessable_entity
-    assert_select "[role='alert']", text: /region/i
-    assert_equal "KR", user.reload.usage_region
+    assert_redirected_to finance_settings_category_path("account", anchor: "settings-region")
+    assert_nil user.reload.usage_region
+    assert user.usage_region_pending?
+    get finance_dashboard_path
+    assert_response :success
   end
 
-  test "legacy region completion rejects missing and malformed region selections" do
+  test "region settings reject missing and malformed selections without changing anything" do
     user = create(:user)
     user.update_columns(usage_region: nil, usage_region_pending: true)
     sign_in user
@@ -167,10 +186,10 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
     user = create(:user, usage_region: "JP")
     sign_in user
     codes = nil
-    {"en" => ["Japan", "Usage region", "Mainland China", "Global Citizen"],
-     "zh-CN" => ["日本", "使用地区", "中国大陆", "世界公民"], "zh-TW" => ["日本", "使用地區", "中國大陸", "世界公民"],
-     "ja" => ["日本", "利用する地域", "中国本土", "地球市民"], "ko" => ["일본", "사용 지역", "중국 본토", "세계 시민"],
-     "es" => ["Japón", "Región de uso", "China continental", "Ciudadanía global"]}.each do |locale, (japan, label, mainland, global)|
+    {"en" => ["Japan", "Country / Region", "Mainland China", "Global Citizen"],
+     "zh-CN" => ["日本", "国家 / 地区", "中国大陆", "世界公民"], "zh-TW" => ["日本", "國家 / 地區", "中國大陸", "世界公民"],
+     "ja" => ["日本", "国 / 地域", "中国本土", "地球市民"], "ko" => ["일본", "국가 / 지역", "중국 본토", "세계 시민"],
+     "es" => ["Japón", "País / Región", "China continental", "Ciudadanía global"]}.each do |locale, (japan, label, mainland, global)|
       get finance_settings_category_path("account"), params: {locale: locale}
       assert_response :success
       assert_select "html[lang='#{locale}']"
@@ -178,7 +197,8 @@ class UserUsageRegionIntegrationTest < ActionDispatch::IntegrationTest
       assert_select "select#user_usage_region option[value='JP']", text: japan
       assert_select "select#user_usage_region option[value='CN']", text: mainland
       assert_select "select#user_usage_region option[value='XG']", text: global
-      assert_select "select#user_usage_region option:nth-child(2)[value='XO']"
+      assert_select "select#user_usage_region option:nth-child(1)[value='']"
+      assert_select "select#user_usage_region option:nth-child(3)[value='XO']"
       # The English names stay searchable in every language.
       assert_select "select#user_usage_region option[value='CN'][data-search*='Mainland China']"
       assert_select "select#user_usage_region option[value='XG'][data-search*='Global Citizen']"

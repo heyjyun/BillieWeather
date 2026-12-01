@@ -25,7 +25,7 @@
     <% if controller.is_a?(Finance::BaseController) %><script type="module" src="/finance-assistant-web.mjs"></script><% end %>
   <% landing_page = controller_path == "public/home"; public_page = landing_page || devise_controller? || !user_signed_in?; admin_area = !public_page && controller_path.start_with?("admin/") %>
   <%# The command bar (public/billie-command.*, built from packages/billie-commands) only on the signed-in finance pages. %>
-  <% command_bar = !public_page && !admin_area && controller_path.start_with?("finance/") && !current_user.needs_usage_region? %>
+  <% command_bar = !public_page && !admin_area && controller_path.start_with?("finance/") %>
   <%# Default Mode / Manual Mode switch (Finance::ManualWorkspace): finance pages only. %>
   <% mode_switch = command_bar && controller.is_a?(Finance::BaseController) %>
   <% manual_workspace = mode_switch && controller.send(:manual_mode?) %>

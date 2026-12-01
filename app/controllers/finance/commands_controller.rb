@@ -6,7 +6,6 @@ module Finance
     MAX_BODY_BYTES = 64.kilobytes
 
     before_action :authenticate_user!
-    before_action :require_usage_region_json
     before_action :parse_body, except: :context
     after_action { response.headers["Cache-Control"] = "no-store, private" }
     # A body that is not JSON never reaches an action (Rails parses it as soon as params are read).
@@ -81,10 +80,6 @@ module Finance
     # Same date as Finance::BaseController#finance_today, so "this month" matches the pages.
     def finance_today
       current_user.finance_today
-    end
-
-    def require_usage_region_json
-      render json: {error: "usage_region_required"}, status: :forbidden if current_user.needs_usage_region?
     end
 
     # The raw JSON body, parsed once; plans are never turned into ActiveRecord or strong params.

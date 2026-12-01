@@ -2,21 +2,21 @@
   "es": {
     "billie": {
       "region": {
-        "label": "Región de uso",
+        "label": "País / Región",
         "blank": "Selecciona una región",
-        "help": "Selecciona la región donde usas principalmente esta aplicación. La selección es obligatoria.",
+        "help": "Opcional. Solo se usa para orientación financiera local, valores predeterminados regionales y preguntas fiscales. La moneda de informes es un ajuste aparte.",
         "heading": "Configuración de la cuenta",
-        "intro": "Elige dónde usas principalmente BillieWeather. Puedes cambiar esta selección en cualquier momento.",
+        "intro": "Si quieres, elige dónde usas principalmente BillieWeather. Todas las funciones están disponibles sin ella y puedes cambiarla o borrarla cuando quieras.",
         "save": "Guardar región",
         "saved": "Se ha guardado tu región de uso.",
         "nav": "Configuración",
-        "required_notice": "Selecciona tu región de uso para continuar."
+        "not_set": "Sin especificar"
       }
     },
     "activerecord": {
       "attributes": {
         "user": {
-          "usage_region": "Región de uso"
+          "usage_region": "País / Región"
         }
       },
       "errors": {

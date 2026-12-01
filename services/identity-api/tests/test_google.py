@@ -127,6 +127,16 @@ def test_complete_validates_region_and_password(gclient, google):
     assert response.json()["fields"] == {"password": ["too_short"], "password_confirmation": ["mismatch"], "usage_region": ["inclusion"], "nickname": ["blank"]}
 
 
+def test_complete_without_a_region_creates_an_account_with_no_region(gclient, google, sql):
+    """Country / Region is optional: a blank choice is "Not set", never a validation error."""
+    flow = AppFlow(gclient)
+    signed_in_to_google(google, flow)
+    created = flow.post("complete", password="app passphrase", password_confirmation="app passphrase", usage_region="", nickname="Rae")
+    assert created.status_code == 201, created.text
+    [user] = sql.execute("SELECT * FROM public.users").fetchall()
+    assert user["usage_region"] is None and user["usage_region_pending"] is True
+
+
 def test_already_linked_google_identity(gclient, google, sql):
     sql.execute("INSERT INTO public.users (email, usage_region, google_uid, created_at, updated_at) VALUES ('linked@example.org', 'US', '1098765', now(), now())")
     flow = AppFlow(gclient)

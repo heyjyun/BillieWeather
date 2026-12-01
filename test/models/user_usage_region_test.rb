@@ -1,34 +1,37 @@
 require "test_helper"
 
 class UserUsageRegionTest < ActiveSupport::TestCase
-  test "new users must select a region rather than saving an empty value" do
-    [nil, "", "  "].each do |value|
-      user = build(:user, usage_region: value)
-      assert_not user.valid?
-      assert user.errors.of_kind?(:usage_region, :blank)
+  test "new users may leave the region unset" do
+    [nil, "", "  "].each_with_index do |value, index|
+      user = create(:user, usage_region: value, email: "no-region-#{index}@example.com")
+      assert_nil user.reload.usage_region
+      assert user.usage_region_pending?
+      assert_not user.usage_region_set?
     end
-    google_user = build(:user, google_uid: "required-region-google-user", usage_region: nil)
-    assert_not google_user.valid?
-    assert google_user.errors.of_kind?(:usage_region, :blank)
+    google_user = create(:user, google_uid: "optional-region-google-user", usage_region: nil)
+    assert_nil google_user.reload.usage_region
   end
 
-  test "supported region codes normalize and persist but cannot be cleared" do
+  test "supported region codes normalize and persist and can be cleared again" do
     user = create(:user, usage_region: " jp ")
     assert_equal "JP", user.reload.usage_region
+    assert user.usage_region_set?
 
     assert user.update(usage_region: "us")
     assert_equal "US", user.reload.usage_region
+    assert_not user.usage_region_pending?
     [nil, "", "  "].each do |value|
-      assert_not user.update(usage_region: value)
-      assert user.errors.of_kind?(:usage_region, :blank)
-      assert_equal "US", user.reload.usage_region
+      user.update_columns(usage_region: "US", usage_region_pending: false)
+      assert user.reload.update(usage_region: value)
+      assert_nil user.reload.usage_region
+      assert user.usage_region_pending?
     end
   end
 
   test "Global Citizen is an explicit supported region and satisfies required selection" do
     user = create(:user, usage_region: " xg ")
     assert_equal "XG", user.reload.usage_region
-    assert_not user.needs_usage_region?
+    assert user.usage_region_set?
     assert_not user.usage_region_pending?
     assert user.update_columns(usage_region: "US")
     assert user.update_columns(usage_region: "XG")
@@ -51,7 +54,7 @@ class UserUsageRegionTest < ActiveSupport::TestCase
     assert_equal "XO", user.reload.usage_region
   end
 
-  test "legacy users can save unrelated details while waiting to choose their region" do
+  test "existing users without a region keep it unset until they choose one" do
     user = create(:user)
     user.update_columns(usage_region: nil, usage_region_pending: true)
     user.reload
@@ -59,18 +62,14 @@ class UserUsageRegionTest < ActiveSupport::TestCase
     assert user.update(first_name: "Alex")
     assert_nil user.reload.usage_region
     assert user.usage_region_pending?
-    assert_not user.update(usage_region: nil)
-    assert user.errors.of_kind?(:usage_region, :blank)
-    user.reload
-    assert_not user.update(usage_region: "")
-    assert user.errors.of_kind?(:usage_region, :blank)
-    user.reload
+    assert user.update(usage_region: "")
+    assert_nil user.reload.usage_region
     assert user.update(usage_region: "CN")
     assert_equal "CN", user.reload.usage_region
     assert_not user.usage_region_pending?
   end
 
-  test "database constraints reject empty new records and unsupported codes without application validation" do
+  test "database constraints still reject unsupported codes and a NULL region not marked unset" do
     assert_raises(ActiveRecord::StatementInvalid) do
       User.transaction(requires_new: true) do
         User.insert_all!([{email: "missing-region-db@example.com", created_at: Time.current, updated_at: Time.current}])

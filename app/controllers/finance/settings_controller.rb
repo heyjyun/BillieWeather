@@ -15,9 +15,11 @@ module Finance
     end
 
     def update
-      attributes = params.require(:user).permit(:usage_region)
-      attributes[:usage_region] = nil unless attributes.key?(:usage_region)
-      if @user.update(attributes)
+      # Country / Region is optional: "" clears it (Not set). A missing or malformed value is refused rather
+      # than silently clearing the saved choice.
+      region = params.require(:user)[:usage_region]
+      @user.errors.add(:usage_region, :inclusion) unless region.is_a?(String)
+      if region.is_a?(String) && @user.update(usage_region: region)
         redirect_to settings_anchor_path("settings-region"), status: :see_other, notice: t("billie.region.saved")
       else
         @failed_section = :region
