@@ -68,7 +68,7 @@ module BillieOfficialAccounts
 
   def record_unverified(user)
     connection = ActiveRecord::Base.connection
-    return false unless connection.select_value("SELECT to_regclass('identity.email_verifications')")
+    return false unless connection.select_value("SELECT to_regclass('identity.email_verifications')::text")
     connection.exec_query(
       "INSERT INTO identity.email_verifications (user_id, email, status) VALUES ($1, $2, 'unverified') ON CONFLICT DO NOTHING",
       "official account email status", [user.id, user.email]
