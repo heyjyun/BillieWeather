@@ -1,0 +1,11 @@
+ko:
+  billie:
+    demo:
+      explore: "데모 둘러보기"
+      welcome: "가상의 데이터로 BillieWeather를 체험하고 있습니다. 자유롭게 둘러보세요. 실제 데이터는 없으며, 변경해도 다른 사람에게 영향을 주지 않습니다."
+      banner_title: "데모"
+      banner_body: "이 브라우저 전용 가상 데이터이며 하루 안에 삭제됩니다. 실제 명세서 업로드, 동기화, BillieWeather AI는 계정이 필요합니다."
+      sign_up_required: "이 기능은 본인 계정이 필요합니다. 데모는 가상의 데이터만 사용합니다."
+      rate_limited: "이 네트워크에서 데모 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
+      unavailable: "지금은 데모가 혼잡합니다. 몇 분 후 다시 시도해 주세요."
+      already_signed_in: "이미 본인 계정으로 로그인되어 있습니다."

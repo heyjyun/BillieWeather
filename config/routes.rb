@@ -1,5 +1,7 @@
 Rails.application.routes.draw do
   get "/", to: "public/home#index", as: :billie_home
+  # Explore Demo: a fresh synthetic account for this browser (Finance::DemoAccount). POST only (CSRF-protected).
+  post "/demo", to: "demo#create", as: :demo
   get "/about", to: "public/home#about", as: :billie_about
   get "/features", to: "public/home#features", as: :billie_features
   get "/download", to: "public/home#download", as: :billie_download

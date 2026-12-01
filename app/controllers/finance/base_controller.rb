@@ -5,11 +5,29 @@ module Finance
     before_action :require_usage_region, unless: -> { %w[settings feature_library].include?(controller_name) }
     before_action :load_finance_profile
     before_action :require_available_module
+    before_action :refuse_in_demo, if: -> { current_user&.demo? }
     helper_method :finance_today, :manual_mode?, :module_enabled?, :module_in_sidebar?, :sidebar_modules, :hidden_modules, :current_module_id, :module_revision, :sidebar_order_revision
     after_action :prevent_financial_page_caching
     after_action :preserve_flash_for_turbo_reload
 
     private
+
+    # Explore Demo (Finance::DemoAccount): real financial documents, account capture, sync and sign-in credentials
+    # need a real account. Everything else works on the visitor's own synthetic data.
+    DEMO_BLOCKED = {
+      "statements" => %w[create preview], "statement_drafts" => :all, "receipts" => %w[create],
+      "account_captures" => :all, "capture_tokens" => :all, "local_devices" => :all, "settings" => %w[password password_reset]
+    }.freeze
+
+    def refuse_in_demo
+      blocked = DEMO_BLOCKED[controller_name]
+      return unless blocked == :all || blocked&.include?(action_name)
+      message = I18n.t("billie.demo.sign_up_required")
+      respond_to do |format|
+        format.json { render json: {error: "demo_sign_up_required"}, status: :forbidden }
+        format.any { redirect_to new_user_registration_path, alert: message }
+      end
+    end
 
     # Manual Mode (see Finance::ManualWorkspace). Off until the person turns it on, so the first visit
     # always shows the simple, automation-first interface.

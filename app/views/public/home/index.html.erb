@@ -10,6 +10,7 @@
       <% else %>
         <%= link_to t("billie.auth.create_an_account"), new_user_registration_path, class: "bw-button bw-button-dark bw-button-large" %>
         <%= link_to t("billie.auth.log_in"), new_user_session_path, class: "bw-text-link" %>
+        <%= button_to t("billie.demo.explore"), demo_path, method: :post, class: "bw-button bw-button-outline bw-button-large", form: {class: "bw-inline-form", data: {turbo: false}}, id: "explore-demo" %>
       <% end %>
     </div>
     <div class="bw-hero-details"><span><%= finance_icon "check", size: 16 %> <%= t("billie.auth.home.no_bank_login") %></span><span><%= finance_icon "check", size: 16 %> <%= t("billie.auth.home.free_analysis") %></span><span><%= finance_icon "check", size: 16 %> <%= t("billie.auth.home.privacy_nickname") %></span></div>

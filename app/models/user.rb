@@ -4,10 +4,13 @@ class User < ApplicationRecord
 
   attr_readonly :finance_owner_uid
 
+  # Explore Demo account (Finance::DemoAccount): synthetic data, no real-data features, no BillieWeather AI.
+  def demo? = Finance::DemoAccount.demo?(self)
+
   # Privileged routes require an operator grant for an existing account identity.
   # Email addresses can be submitted at signup and changed later.
   def developer?
-    return false unless persisted? && platform_agent_of_id.nil? && finance_owner_uid.present?
+    return false unless persisted? && platform_agent_of_id.nil? && finance_owner_uid.present? && !demo?
     # A listed owner id is not enough: the account must require two-factor sign-in, checked on every call,
     # so turning two-factor off, or an environment where two-factor is unavailable, removes access at once.
     return false unless respond_to?(:validate_and_consume_otp!) && otp_required_for_login? && otp_secret.present?

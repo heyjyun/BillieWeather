@@ -1,0 +1,11 @@
+en:
+  billie:
+    demo:
+      explore: "Explore Demo"
+      welcome: "You're exploring BillieWeather with invented data. Look around: nothing here is real, and nothing you change affects anyone else."
+      banner_title: "Demo"
+      banner_body: "Invented data, just for this browser. It is deleted within a day. Uploading real statements, syncing and BillieWeather AI need an account."
+      sign_up_required: "That needs your own account: the demo uses invented data only."
+      rate_limited: "Too many demos from this network. Please try again later."
+      unavailable: "The demo is busy right now. Please try again in a few minutes."
+      already_signed_in: "You're already signed in to your own account."

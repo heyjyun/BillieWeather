@@ -6,6 +6,8 @@ module Ai
     module_function
 
     def check!(user, preference, target, proposed: nil, now: Time.current)
+      # Explore Demo visitors never spend BillieWeather AI; their AI Insight is the deterministic S0 analysis.
+      raise Error, :blocked_by_policy if user.respond_to?(:demo?) && user.demo?
       raise Error, :blocked_by_policy unless target.is_a?(Router::Target) && target.managed?
       # Includes the retired local-only and no-cloud switches: they still mean "no BillieWeather AI"
       # until the person allows it again in Privacy & Permissions, which clears them.
