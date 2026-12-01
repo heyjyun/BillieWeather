@@ -9,6 +9,8 @@ Rails.application.config.filter_parameters += [
   :code, :state, :credential, :google_uid, :items,
   # Transaction search words ("pharmacy", a payee name) describe someone's spending.
   :search, :suggestion,
+  # A new Ask Billie question may describe private finances even before the service validates it.
+  :question,
   # Typed commands (Finance::CommandsController): the text, merchant phrases and amounts in a plan.
   :plan, :confirmation, :quick_entry,
   # Feature Library preference changes are private account information.
