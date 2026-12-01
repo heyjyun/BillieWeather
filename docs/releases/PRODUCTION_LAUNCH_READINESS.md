@@ -2,7 +2,15 @@
 
 **Decision: NO-GO for official public Web launch.** Initial takeover checkpoint, 2026-12-01 UTC. The Web App is the launch priority. Desktop distribution has its own release checklist. This file supersedes the handoff for current status. The [owner-run release runbook](2026-12-01-release-runbook.md) remains the procedure.
 
-## Verified baseline
+## Current candidate update
+
+GitHub and local main matched `222e95776654d443dc796134e51952f3c1f9af0e` after the authorized serialized push. Render was on main with auto-deploy off. Candidate [Main CI](https://github.com/heyjyun/BillieWeather/actions/runs/46575321544), [Identity/security](https://github.com/heyjyun/BillieWeather/actions/runs/46575321416), [Secret scan](https://github.com/heyjyun/BillieWeather/actions/runs/46575321422) and [Universal client](https://github.com/heyjyun/BillieWeather/actions/runs/46575321554) have started. The older red run below is historical. CI owns monitoring the pinned SHA.
+
+The Receivables owner reports 51 PG18 integration and session-revocation tests passed with 424 assertions, including separate Production-mode flag-off verification. Development applied migration `20261201100100`. Both local service health checks returned 200 while deployed code was still `42df74d`. Final candidate Development smoke is pending. Dedicated CI reports 63 auth/tenant tests and 581 assertions passed on the code-equivalent `c6602c9`.
+
+The CI executor reports direct owner authorization to deploy after mandatory security, database and Web gates pass. Master Commander coordinates release, the dedicated Production execution session owns Production writes, and CI owns Git push and candidate checks. The earlier blanket hold below is historical. Resolve any outstanding substantive approval, credential, budget, or legal decision against the newer owner scope and verify the gates before activating public traffic.
+
+## Earlier takeover baseline
 
 - GitHub's commit API resolved `main` to `8579d3c8209b1de16ae85c11ad688d1ef023deea`. Local code reached `7050f03` during this audit, 11 commits ahead before this report. Development continues on main. No release SHA is pinned. Shell access to GitHub failed DNS resolution. The outbound scan passed at `1fa4da8` (52 files). Rerun against the selected push tip.
 - Remote [Main CI](https://github.com/heyjyun/BillieWeather/actions/runs/46573085837) failed on the old Ask Billie lint and mobile-overlay failures. The schema job and client-route session revocation test passed. [Identity/security](https://github.com/heyjyun/BillieWeather/actions/runs/46573085572) and [secret scan](https://github.com/heyjyun/BillieWeather/actions/runs/46573085688) passed. The latest verified [Universal client run](https://github.com/heyjyun/BillieWeather/actions/runs/46571065687) passed shared/macOS jobs and failed the Windows executable scan. Fixes are committed locally in `e076e64` and `2c9bf21`. Dedicated CI verified full Standardrb on the `42df74d` archive and typecheck plus 57 focused client cases on `74f0426`. GitHub has yet to test those commits. The local full client run reported 1,518 passes with dev-server listen permissions and Apple Vision model preparation limiting verification.
