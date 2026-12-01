@@ -14,6 +14,10 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
   test "built-in merchants and keywords" do
     assert_equal "Food & dining", categorize("UBER EATS ORDER 8841", -22)
     assert_equal "Transport", categorize("UBER TRIP HELP.UBER.COM", -18)
+    # Card statements print the Uber Eats merchant with an asterisk and padding (Demo Data Studio A-4b).
+    assert_equal "Food & dining", categorize("UBER   *EATS HELP.UBER.COM", -24)
+    assert_equal "Food & dining", categorize("UBER *EATS 2QTM8R3P", -31)
+    assert_equal "Transport", categorize("UBER   *TRIP HELP.UBER.COM", -17)
     assert_equal "Uncategorized", categorize("AMAZON WEB SERVICES AWS.AMAZON", -41)
     assert_equal "Shopping", categorize("AMAZON MKTPLACE PMTS", -19)
     assert_equal "Utilities", categorize("COMCAST CABLE", -80)
