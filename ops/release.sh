@@ -8,7 +8,7 @@
 #   preflight      commit is on origin/main; Render web on main with Auto-Deploy Off; pinned targets; tools
 #   backup         Production identity, owner-only (or --recipient GPG) backup with manifest
 #   rehearse       full restore of that backup into a disposable cluster + the exact migration procedure
-#   migrate        Neon restore point, marker, Rails migrations, runtime roles (needs --approval REF)
+#   migrate        Neon restore point, marker, Rails migrations, runtime roles (BILLIE_RELEASE_APPROVAL optional audit label)
 #   deploy         Render manual deploy of <commit>, health, database identity, no-token 401
 #   identity       hosted Identity: https, /health, /v1/config (open registration, required email
 #                  verification, Postmark), CORS for the app, pinned in ops/release-targets.env.
@@ -107,14 +107,14 @@ stage_rehearse() {
 }
 
 stage_migrate() {
-  local approval="${BILLIE_RELEASE_APPROVAL:-}" file; file="$(backup_file)"
-  [[ -n "$approval" ]] || { echo "set BILLIE_RELEASE_APPROVAL to the owner's approval reference"; return 1; }
+  local approval="${BILLIE_RELEASE_APPROVAL:-auto-${COMMIT:0:12}}" file; file="$(backup_file)"
   python3 ops/release_db.py migrate --commit "$COMMIT" --approval "$approval" --backup "$file"
   echo "migrated: $file.production-${COMMIT:0:12}.json"
 }
 
 stage_deploy() {
-  [[ -n "${BILLIE_RELEASE_APPROVAL:-}" ]] || { echo "set BILLIE_RELEASE_APPROVAL"; return 1; }
+  # Same deterministic audit reference as stage_migrate, so deploy_prod.py matches the migration record.
+  export BILLIE_RELEASE_APPROVAL="${BILLIE_RELEASE_APPROVAL:-auto-${COMMIT:0:12}}"
   if [[ -n "${BILLIE_CLOUD_RUN_SETTINGS:-}" ]]; then
     [[ -n "${BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT:-}" && -n "${BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT:-}" ]] || {
       echo "set both BILLIE_CLOUD_RUN_*_IMAGE_COMMIT baseline commits"

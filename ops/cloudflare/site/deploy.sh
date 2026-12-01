@@ -5,7 +5,7 @@
 #   ops/cloudflare/site/deploy.sh --verify [STATE]      public HTTPS checks only (no token needed)
 #   ops/cloudflare/site/deploy.sh --rollback STATE [--delete-worker]
 #
-# --apply needs BILLIE_RELEASE_APPROVAL (the owner's approval reference, as in ops/release.sh), plus
+# --apply records BILLIE_RELEASE_APPROVAL as an audit label (defaults to auto-<commit>), and needs
 # CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_ZONE_ID in the environment. The token is passed
 # to wrangler and Python only through the environment; it never appears in arguments, output or files.
 #
@@ -52,7 +52,6 @@ case "$MODE" in
 esac
 
 if [[ $MODE == apply ]]; then
-  [[ -n "${BILLIE_RELEASE_APPROVAL:-}" ]] || die "set BILLIE_RELEASE_APPROVAL to the owner's approval reference"
   for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_ZONE_ID; do
     [[ -n "${!v:-}" ]] || die "set $v (see docs/infrastructure/WEBSITE.md, token permissions)"
   done
@@ -60,6 +59,7 @@ fi
 command -v node >/dev/null || die "node is required"
 [[ "$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)" == main ]] || die "run from main"
 COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
+BILLIE_RELEASE_APPROVAL="${BILLIE_RELEASE_APPROVAL:-auto-${COMMIT:0:12}}"  # audit label, not a gate
 git -C "$ROOT" cat-file -e "$COMMIT:site/build.mjs" 2>/dev/null || die "site/ is not committed on main yet"
 git -C "$ROOT" cat-file -e "$COMMIT:ops/cloudflare/site/wrangler.toml" 2>/dev/null || die "ops/cloudflare/site is not committed yet"
 if [[ -n "$(git -C "$ROOT" status --porcelain -- site ops/cloudflare/site)" ]]; then

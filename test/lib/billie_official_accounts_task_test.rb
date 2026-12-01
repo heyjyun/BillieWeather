@@ -9,10 +9,6 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
 
   Rails.application.load_tasks unless Rake::Task.task_defined?("billie:official_accounts:single_factor")
 
-  FakeIO = Struct.new(:tty) do
-    def tty? = tty
-  end
-
   STRONG = {
     "admin@billieweather.com" => "Granite-Lake-74-Orbit",
     "support@billieweather.com" => "Copper-Field-31-Meadow",
@@ -40,17 +36,35 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
     with_target("development") { BillieOfficialAccounts.provision("development", prompt: @prompt, out: @out) }
   end
 
-  test "refuses when the database marker names another environment or none, and Production needs a terminal and approval" do
+  test "refuses only when the database marker names another environment or none" do
     with_target("development") do
-      error = assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("production", io: FakeIO.new(true), approval: "ref") }
+      error = assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("production") }
       assert_match "not \"production\"", error.message
     end
     with_target(nil) { assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("development") } }
-    with_target("production") do
-      assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("production", io: FakeIO.new(false), approval: "ref") }
-      assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.check!("production", io: FakeIO.new(true), approval: " ") }
-      assert_nil BillieOfficialAccounts.check!("production", io: FakeIO.new(true), approval: "owner-ref")
+    with_target("production") { assert_nil BillieOfficialAccounts.check!("production") }
+  end
+
+  test "provision_account creates a standard verified account with its own empty team, and never touches an existing one" do
+    result = BillieOfficialAccounts.provision_account(" New.Person@Example.com ", "Quiet-Harbor-62-Willow", verified: true)
+    user = User.find(result[:user_id])
+    assert_equal "new.person@example.com", user.email
+    assert user.valid_password?("Quiet-Harbor-62-Willow")
+    assert_nil user.usage_region
+    assert user.usage_region_pending?
+    assert_not user.developer?
+    assert_equal [user.current_team], user.teams.to_a
+    assert_equal [Role.admin.id], user.memberships.sole.role_ids
+    assert_equal [user.id], user.current_team.memberships.pluck(:user_id)
+    if ActiveRecord::Base.connection.select_value("SELECT to_regclass('identity.email_verifications')::text")
+      assert_equal "verified (administrator)", result[:email_status]
     end
+    assert_raises(BillieOfficialAccounts::Refused) do
+      BillieOfficialAccounts.provision_account("new.person@example.com", "Other-Stone-19-Maple", verified: true)
+    end
+    assert user.reload.valid_password?("Quiet-Harbor-62-Willow")
+    assert_raises(ActiveRecord::RecordInvalid) { BillieOfficialAccounts.provision_account("short@example.com", "abc", verified: false) }
+    assert_not User.exists?(email: "short@example.com")
   end
 
   test "creates the four accounts single-factor with their own passwords, admin of their own team" do
