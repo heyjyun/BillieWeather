@@ -64,6 +64,13 @@ module ClientApi
       # Renders the refusal and returns true when the account needs a two-factor code that is missing or wrong.
       private def refuse_without_otp(user)
         return false unless user.respond_to?(:otp_required_for_login) && user.otp_required_for_login
+        # Fail closed where this deployment cannot verify codes (no encryption keys): never a password-only
+        # session for an account that requires a code, and no 500 from an unreadable otp_secret.
+        unless two_factor_authentication_enabled?
+          Rails.logger.warn("App sign-in refused: two-factor account, but two-factor verification is not configured here")
+          render json: {error: "two_factor_unavailable"}, status: :service_unavailable
+          return true
+        end
         code = params[:otp_attempt].to_s.strip
         if code.empty?
           render json: {error: "otp_required"}, status: :unauthorized

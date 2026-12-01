@@ -75,7 +75,6 @@ class SessionsController < Devise::SessionsController
   # change ends the step) and a deadline, in the encrypted session cookie.
   def begin_two_factor_step
     session.delete(:pending_two_factor)
-    return false unless two_factor_authentication_enabled?
 
     credentials = params.fetch(resource_name, {})
     email = credentials[:email].to_s.strip.downcase
@@ -83,8 +82,17 @@ class SessionsController < Devise::SessionsController
     return false if email.empty? || password.empty?
 
     user = User.find_for_database_authentication(email: email)
-    return false unless user&.otp_required_for_login && user.otp_secret.present?
-    return false if user.access_locked? || !user.active_for_authentication? || !user.valid_password?(password)
+    return false unless user&.otp_required_for_login
+    return false if user.access_locked? || !user.active_for_authentication?
+    # Fail closed: an account that requires a code must never sign in with its password alone. Where this
+    # deployment cannot verify codes (no encryption keys, so Devise has no two-factor strategy), refuse it.
+    # A wrong password still goes through Devise, so it counts toward lockout and gets the usual message.
+    unless two_factor_authentication_enabled?
+      return false unless user.valid_password?(password)
+      refuse_unavailable_two_factor
+      return true
+    end
+    return false unless user.otp_secret.present? && user.valid_password?(password)
 
     session[:pending_two_factor] = {
       "user_id" => user.id, "salt" => user.authenticatable_salt,
@@ -96,7 +104,15 @@ class SessionsController < Devise::SessionsController
     true
   end
 
+  def refuse_unavailable_two_factor
+    Rails.logger.warn("Sign-in refused: two-factor account, but two-factor verification is not configured here")
+    self.resource = resource_class.new(email: params.dig(resource_name, :email).to_s.strip)
+    flash.now[:alert] = t("billie.auth.two_factor_unavailable")
+    render :new, status: :unprocessable_entity
+  end
+
   def pending_two_factor_user
+    return unless two_factor_authentication_enabled?
     pending = session[:pending_two_factor]
     return unless pending.is_a?(Hash) && pending["expires_at"].to_i > Time.current.to_i
 
