@@ -1,0 +1,70 @@
+ja:
+  billie:
+    ask_billie_global:
+      launcher: Billie に質問
+      title: Billie に質問
+      subtitle: BillieWeather アシスタント
+      maximize: 拡大
+      restore: 元のサイズに戻す
+      minimize: 最小化
+      expand: 会話を開く
+      close: 閉じる
+      financial_toggle: 財務データを使用する
+      financial_on: 財務データを使用中
+      financial_off: 一般的な回答のみ。財務データは共有されません。
+      financial_hint: オンにすると、Billie は質問ごとに BillieWeather の記録を読み取り、必要な情報だけを %{service} に送信します。変更は提案のみで、確認するまで何も変わりません。
+      financial_unavailable: BillieWeather AI の財務データ利用がオフです。AI 設定でオンにしてください。
+      ai_settings: AI 設定
+      placeholder: キャッシュフロー、請求書、税金について質問…
+      send: 送信
+      thinking: Billie が考えています…
+      you: あなた
+      billie: Billie
+      clear: 履歴を消去
+      clear_confirm: Billie との会話履歴をすべて削除しますか？
+      empty: ビジネスの財務について何でも質問できます。提案はページに合わせて変わります。
+      unavailable: 現在、このアカウントでは Billie に質問を利用できません。
+      error: Billie が回答できませんでした。もう一度お試しください。
+      context: "このページ: %{page}"
+      provider: "回答: %{service}"
+      proposal_note: 変更の提案です。確認するまで何も変わりません。
+      pages:
+        dashboard: 概要
+        transactions: 取引
+        entries: 仕訳
+        manual: 手動記帳
+        forecast: キャッシュフロー予測
+        forecast_scenarios: シナリオ分析
+        receivables: 売掛金リスク
+        receivable_invoices: 請求書
+        insights: Billie Insights
+        tax_preparation: 税務準備
+        budgets: 予算
+        recurring_rules: 定期取引
+        accounts: 口座
+        receipts: 領収書
+        reconciliation: 照合
+        statements: 明細書
+        categories: カテゴリー
+        reports: レポート
+        ledger_reports: 元帳レポート
+        other: BillieWeather
+      suggestions:
+        will_customer_pay: この顧客は請求書を支払いますか？
+        collect_90_days: この売掛金を 90 日以内に回収できる確率は？
+        riskiest_invoices: 未回収の請求書で最もリスクが高いのはどれですか？
+        bad_debt_exposure: 推定される貸倒れリスク額は？
+        run_out_of_cash: 来月、事業の資金が不足しますか？
+        tax_deductible: 経費として控除できる可能性があるのはどれですか？
+        improve_cash_flow: 事業のキャッシュフローを改善するには？
+        spending_summary: 今月、お金の大半は何に使われましたか？
+        explain_transaction: この取引について知っておくべきことは？
+      notices:
+        receivables_uncalibrated: 回収確率は較正されていない推定値であり、保証ではありません。
+        receivables_calibrated: 回収確率は較正済みモデルによるものです。
+        receivables_insufficient_data: 一部の売掛金は支払履歴が少なく、推定できません。
+      tax:
+        disclaimer: "%{jurisdiction} の税制を前提とした一般的な情報です。専門的な税務アドバイスではありません。税理士などの専門家にご確認ください。"
+        disclaimer_unknown: プロフィールに課税地域が設定されていません。一般的な情報であり、専門的な税務アドバイスではありません。
+      errors:
+        sensitive: 質問から口座番号、パスワード、キーを削除して、もう一度お試しください。

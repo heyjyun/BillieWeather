@@ -1,0 +1,70 @@
+es:
+  billie:
+    ask_billie_global:
+      launcher: Pregunta a Billie
+      title: Pregunta a Billie
+      subtitle: Tu asistente de BillieWeather
+      maximize: Ampliar
+      restore: Restaurar tamaño
+      minimize: Minimizar
+      expand: Abrir conversación
+      close: Cerrar
+      financial_toggle: Usar mis datos financieros
+      financial_on: Usando tus datos financieros
+      financial_off: Solo respuestas generales. Tus datos financieros no se comparten.
+      financial_hint: Cuando está activado, Billie lee tus registros de BillieWeather en cada pregunta y envía solo lo necesario a %{service}. Los cambios solo se proponen; nada cambia hasta que confirmes.
+      financial_unavailable: Los datos financieros están desactivados para BillieWeather AI. Actívalos en los ajustes de IA.
+      ai_settings: Ajustes de IA
+      placeholder: Pregunta sobre flujo de caja, facturas, impuestos…
+      send: Enviar
+      thinking: Billie está pensando…
+      you: Tú
+      billie: Billie
+      clear: Borrar historial
+      clear_confirm: "¿Borrar todo tu historial de conversación con Billie?"
+      empty: Pregunta lo que quieras sobre las finanzas de tu negocio. Las sugerencias cambian según la página.
+      unavailable: Pregunta a Billie no está disponible para tu cuenta en este momento.
+      error: Billie no pudo responder. Inténtalo de nuevo.
+      context: "En esta página: %{page}"
+      provider: Respuestas de %{service}
+      proposal_note: Cambio propuesto. Nada cambia hasta que confirmes.
+      pages:
+        dashboard: Resumen
+        transactions: Movimientos
+        entries: Asientos
+        manual: Contabilidad manual
+        forecast: Previsión de flujo de caja
+        forecast_scenarios: Análisis de escenarios
+        receivables: Riesgo de cuentas por cobrar
+        receivable_invoices: Factura
+        insights: Billie Insights
+        tax_preparation: Preparación de impuestos
+        budgets: Presupuestos
+        recurring_rules: Movimientos recurrentes
+        accounts: Cuentas
+        receipts: Recibos
+        reconciliation: Conciliación
+        statements: Extractos
+        categories: Categorías
+        reports: Informes
+        ledger_reports: Informe del libro mayor
+        other: BillieWeather
+      suggestions:
+        will_customer_pay: "¿Pagará este cliente su factura?"
+        collect_90_days: "¿Qué probabilidad hay de cobrar esta cuenta en 90 días?"
+        riskiest_invoices: "¿Qué facturas pendientes son más arriesgadas?"
+        bad_debt_exposure: "¿Cuál es mi exposición estimada a deudas incobrables?"
+        run_out_of_cash: "¿Se quedará mi negocio sin efectivo el próximo mes?"
+        tax_deductible: "¿Qué gastos podrían ser deducibles?"
+        improve_cash_flow: "¿Cómo puedo mejorar el flujo de caja de mi negocio?"
+        spending_summary: "¿En qué se fue la mayor parte de mi dinero este mes?"
+        explain_transaction: "¿Qué debo saber sobre este movimiento?"
+      notices:
+        receivables_uncalibrated: Las probabilidades de cobro son estimaciones no calibradas, no garantías.
+        receivables_calibrated: Las probabilidades de cobro provienen de un modelo calibrado.
+        receivables_insufficient_data: Algunas cuentas por cobrar tienen muy poco historial de pagos para estimar.
+      tax:
+        disclaimer: "Información general según las normas fiscales de %{jurisdiction}. No es asesoramiento fiscal profesional; consulta con un asesor fiscal cualificado."
+        disclaimer_unknown: Tu jurisdicción fiscal no está configurada en tu perfil. Es información general, no asesoramiento fiscal profesional.
+      errors:
+        sensitive: Quita números de cuenta, contraseñas o claves de tu pregunta e inténtalo de nuevo.

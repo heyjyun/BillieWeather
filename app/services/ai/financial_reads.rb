@@ -16,8 +16,17 @@ module Ai
       "billie_reconcile" => ["counts by discrepancy type in the reconciliation center, within its review window", :reconcile],
       "billie_tax_records" => ["flagged ledger records for a specified filing period and the user-provided tax profile; record preparation only", :tax_records],
       "billie_settings" => ["AI permissions and configured monthly limits", :settings],
-      "billie_memory" => ["counts of confirmed merchant classification rules by category", :memory]
+      "billie_memory" => ["counts of confirmed merchant classification rules by category", :memory],
+      "billie_receivables_risk" => ["receivables risk: open invoices, aging, uncalibrated collection-probability estimates, bad-debt exposure and the risk-adjusted collection forecast (optionally one invoice or customer)", :receivables_risk]
     }.freeze
+    # Listed only while Receivables Risk Analysis exists and is switched on (Finance::Receivables.enabled?).
+    RECEIVABLES_TOOL = "billie_receivables_risk"
+    RECEIVABLES_LIMIT = 15
+    RECEIVABLE_INVOICE_FIELDS = %i[id number customer_id customer_name currency amount_due amount_due_base due_on days_overdue aging_bucket classification
+      probability_collect_30 probability_collect_60 probability_collect_90 probability_label estimated_collection_date expected_uncollected
+      risk_level risk_basis confidence calibrated long_term_bad_debt_risk].freeze
+    RECEIVABLE_CUSTOMER_FIELDS = %i[id name invoice_count open_count outstanding overdue expected_uncollected risk_level confidence].freeze
+    RISK_ORDER = %w[high medium moderate low none realized].freeze
     LIMIT = 20
 
     FX_PAIR = {from: {type: "string"}, to: {type: "string"}, on: {type: "string", format: "date"},
@@ -27,6 +36,7 @@ module Ai
       "billie_fx_convert" => {properties: FX_PAIR.merge(amount: {type: "string", maxLength: 62}), required: %w[from to amount]},
       "billie_fx_position" => {properties: {on: {type: "string", format: "date"}, to: {type: "string"}}},
       "billie_forecast" => {properties: {days: {type: "integer", enum: [30, 60, 90]}}},
+      "billie_receivables_risk" => {properties: {invoice_id: {type: "integer"}, customer_id: {type: "integer"}}},
       "billie_tax_records" => {
         properties: {start_date: {type: "string", format: "date"}, end_date: {type: "string", format: "date"}},
         required: %w[start_date end_date]
@@ -34,8 +44,13 @@ module Ai
     }.freeze
     EMPTY_PARAMETERS = {properties: {}}.freeze
 
+    def self.receivables_available?
+      !!(defined?(Finance::Receivables::Analysis) && Finance::Receivables.enabled?)
+    end
+
     def self.definitions
-      TOOLS.map do |name, (description, _handler)|
+      TOOLS.filter_map do |name, (description, _handler)|
+        next if name == RECEIVABLES_TOOL && !receivables_available?
         parameters = PARAMETERS.fetch(name, EMPTY_PARAMETERS).merge(type: "object", additionalProperties: false)
         {name: name, description: "Read #{description} for the signed-in person.", parameters: parameters}
       end
@@ -46,8 +61,12 @@ module Ai
       @today = user.finance_today
     end
 
+    # Labels the assistant passes through to the person, e.g. "receivables_uncalibrated".
+    def notices = (@notices ||= [])
+
     def call(name, arguments)
       _description, handler = TOOLS.fetch(name)
+      return {error: "unavailable"} if name == RECEIVABLES_TOOL && !self.class.receivables_available?
       arguments = arguments.stringify_keys if arguments.is_a?(Hash)
       keys = PARAMETERS.fetch(name, EMPTY_PARAMETERS).fetch(:properties).keys.map(&:to_s)
       return {error: "invalid_arguments"} unless arguments.is_a?(Hash) && (arguments.keys - keys).empty?
@@ -156,6 +175,49 @@ module Ai
     def memory(_arguments)
       scope = @user.finance_merchant_rules
       {confirmed_rules: scope.count, by_category: scope.group(:category).order(:category).limit(LIMIT).count}
+    end
+
+    # A minimized projection of Finance::Receivables::Analysis: no free-text notes, model features or
+    # hold reasons; names and numbers that look like account numbers or credentials are redacted.
+    # Probabilities stay the analysis's own uncalibrated estimates (calibrated: false).
+    def receivables_risk(arguments)
+      invoice_id, customer_id = arguments.values_at("invoice_id", "customer_id")
+      raise InvalidFxInput unless [invoice_id, customer_id].all? { |id| id.nil? || id.is_a?(Integer) }
+      analysis = Finance::Receivables::Analysis.new(user: @user, as_of: @today).to_h.deep_symbolize_keys
+      model = analysis[:model].to_h
+      calibrated = model[:calibrated] == true
+      notices << (calibrated ? "receivables_calibrated" : "receivables_uncalibrated")
+      notices << "receivables_insufficient_data" if analysis[:status] != "ok"
+      invoices = Array(analysis[:invoices])
+      invoices = invoices.select { |row| row[:id] == invoice_id } if invoice_id
+      invoices = invoices.select { |row| row[:customer_id] == customer_id } if customer_id
+      open = invoices.reject { |row| %w[paid bad_debt].include?(row[:classification]) }
+      open = open.sort_by { |row| [RISK_ORDER.index(row[:risk_level]) || RISK_ORDER.size, -row[:days_overdue].to_i] }
+      customers = Array(analysis[:customers])
+      customers = customers.select { |row| row[:id] == customer_id } if customer_id
+      schedule = analysis[:risk_adjusted_forecast].to_h
+      points = Array(schedule[:points]).values_at(30, 60, 90).compact
+      {
+        status: analysis[:status], as_of: analysis[:as_of], currency: analysis[:currency], missing_valuations: analysis[:missing_valuations],
+        probability_label: calibrated ? "calibrated" : "uncalibrated_estimate",
+        instructions: "Probabilities are uncalibrated heuristic estimates unless probability_label is calibrated. Call them estimates; " \
+          "never present them as calibrated or guaranteed. Where a value is null or labelled insufficient_data, say there is not enough data.",
+        totals: analysis[:totals], aging: analysis[:aging], risk_levels: analysis[:risk_levels],
+        invoices: open.first(RECEIVABLES_LIMIT).map { |row| redact(row.slice(*RECEIVABLE_INVOICE_FIELDS).merge(explanation_factors: Array(row[:explanation_factors]).first(5))) },
+        open_invoice_count: open.size, matched: ((invoice_id || customer_id) ? invoices.any? : nil),
+        customers: customers.first(RECEIVABLES_LIMIT).map { |row| redact(row.slice(*RECEIVABLE_CUSTOMER_FIELDS)) },
+        risk_adjusted_forecast: schedule.slice(:horizon_days, :label, :excludes_unscored).merge(points: points),
+        model: model.slice(:name, :calibrated, :note, :minimum_settled_invoices)
+      }
+    end
+
+    def redact(value)
+      case value
+      when String then Finance::ProviderPrivacy.sensitive?(value) ? "[redacted]" : value.first(120)
+      when Hash then value.transform_values { |item| redact(item) }
+      when Array then value.map { |item| redact(item) }
+      else value
+      end
     end
 
     def currency = Finance::Profile.find_by(user: @user)&.currency || "USD"
