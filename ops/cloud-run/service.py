@@ -94,9 +94,17 @@ def manifest(args):
         secrets["BILLIE_ORIGIN_AUTH_SECRET"] = "origin-auth-secret"
         if custom_domain:
             env["BILLIE_PUBLIC_HOSTS"] = parsed.hostname
-    if "GOOGLE_CLIENT_ID" in versions or "GOOGLE_CLIENT_SECRET" in versions:
-        secrets.update(GOOGLE_CLIENT_ID=f"{args.service}-google-client-id",
-                       GOOGLE_CLIENT_SECRET=f"{args.service}-google-client-secret")
+    # Google sign-in: one OAuth web client per environment (billie-{dev,prod}-google-oauth-client-*), shared by
+    # Rails (website redirect + One Tap) and Identity (system-browser app flow). Identity signs a short-lived
+    # Ed25519 assertion that Rails exchanges for an app session; each environment has its own key pair, so a
+    # Development assertion can never open a Production session. All bindings of a service come as one set.
+    google = {"GOOGLE_CLIENT_ID": "google-oauth-client-id", "GOOGLE_CLIENT_SECRET": "google-oauth-client-secret"}
+    if rails:
+        google["BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY"] = "rails-identity-assertion-public-key"
+    else:
+        google["GOOGLE_ASSERTION_PRIVATE_KEY"] = "identity-google-assertion-key"
+    if google.keys() & versions.keys():
+        secrets.update(google)
     if set(versions) != set(secrets) or any(not re.fullmatch(r"[1-9][0-9]*", v) for v in versions.values()):
         raise ValueError("supply a numbered --secret-version NAME=N for each of " + ", ".join(sorted(secrets)))
     settings = [{"name": k, "value": v} for k, v in env.items()]

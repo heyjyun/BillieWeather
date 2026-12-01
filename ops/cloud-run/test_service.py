@@ -92,3 +92,35 @@ def test_deploy_configs_attach_baie_tiers_and_public_origins():
     with pytest.raises(ValueError, match="origin"):
         deploy_prod.configs(dict(settings, rails=dict(settings["rails"], origin="https://billieweather.com")),
                             {"rails": prefix + "rails@" + DIGEST, "identity": prefix + "identity@" + DIGEST})
+
+
+GOOGLE_RAILS = {"GOOGLE_CLIENT_ID": 1, "GOOGLE_CLIENT_SECRET": 1, "BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY": 1}
+GOOGLE_IDENTITY = {"GOOGLE_CLIENT_ID": 1, "GOOGLE_CLIENT_SECRET": 1, "GOOGLE_ASSERTION_PRIVATE_KEY": 1}
+
+
+def refs(body):
+    return {e["name"]: e["valueSource"]["secretKeyRef"]["secret"]
+            for e in body["template"]["containers"][0]["env"] if "valueSource" in e}
+
+
+def test_google_sign_in_binds_one_client_per_environment_and_the_matching_assertion_key():
+    dev_rails = refs(render("dev", "rails", {"DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1, **GOOGLE_RAILS}))
+    assert dev_rails["GOOGLE_CLIENT_ID"] == "billie-dev-google-oauth-client-id"
+    assert dev_rails["GOOGLE_CLIENT_SECRET"] == "billie-dev-google-oauth-client-secret"
+    assert dev_rails["BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY"] == "billie-dev-rails-identity-assertion-public-key"
+    prod_identity = refs(render("prod", "identity", {**IDENTITY_PROD, **GOOGLE_IDENTITY},
+                                "https://billie-prod-identity-575127624994.us-east5.run.app"))
+    assert prod_identity["GOOGLE_CLIENT_ID"] == "billie-prod-google-oauth-client-id"
+    assert prod_identity["GOOGLE_ASSERTION_PRIVATE_KEY"] == "billie-prod-identity-google-assertion-key"
+    assert "BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY" not in prod_identity
+    assert all(name.startswith("billie-prod-") for name in prod_identity.values())
+
+
+def test_google_sign_in_bindings_are_all_or_nothing():
+    with pytest.raises(ValueError, match="GOOGLE_CLIENT_SECRET"):
+        render("dev", "rails", {"DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1, "GOOGLE_CLIENT_ID": 1})
+    with pytest.raises(ValueError, match="BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY"):
+        render("dev", "rails", {"DATABASE_URL": 1, "BILLIE_SECRET_KEY_BASE": 1,
+                                "GOOGLE_CLIENT_ID": 1, "GOOGLE_CLIENT_SECRET": 1})
+    without = refs(render("dev", "identity", {"DATABASE_URL": 1, "TOKEN_HMAC_KEY": 1}))
+    assert not any(name.startswith("GOOGLE_") for name in without)
