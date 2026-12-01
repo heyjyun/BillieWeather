@@ -158,7 +158,10 @@ class Ai::LayerConfigTest < ActiveSupport::TestCase
     isolated do
       assert_raises(Ai::Error) { Config.update("S2", settings("S3", "synthetic-key")) }
       assert_raises(Ai::Error) { Config.update("S1", settings("S1", nil)) }
-      assert_raises(Ai::Error) { Config.update("S1", settings("S1", "synthetic-key").merge("monthly_cost_micros" => 0)) }
+      # A zero cap is "no limit", not a refusal: limits are optional administrative settings.
+      Config.update("S1", settings("S1", "synthetic-key").merge("monthly_cost_micros" => 0, "requests_per_minute" => 0))
+      assert Config.target("S1")
+      assert_raises(Ai::Error) { Config.update("S1", settings("S1", "synthetic-key").merge("monthly_cost_micros" => -1)) }
       Config.update("S1", settings("S1", "synthetic-key").merge("enabled" => false))
       assert_nil Config.target("S1")
     end

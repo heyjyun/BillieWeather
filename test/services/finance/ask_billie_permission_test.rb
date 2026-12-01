@@ -75,15 +75,15 @@ class Finance::AskBilliePermissionTest < ActiveSupport::TestCase
     end
   end
 
-  test "Production keeps real-data AI closed unless the owner sets BILLIE_PRODUCTION_AI_LIVE=1" do
+  test "Production AI is on by default and BILLIE_PRODUCTION_AI_LIVE=0 turns it off" do
     previous = ENV[Ai::CredentialRegistry::PRODUCTION_SWITCH]
     stub_method(Ai::LayerConfig, :environment, "production") do
       ENV[Ai::CredentialRegistry::PRODUCTION_SWITCH] = nil
-      refute Ai::CredentialRegistry.live_enabled?
-      ENV[Ai::CredentialRegistry::PRODUCTION_SWITCH] = "true"
-      refute Ai::CredentialRegistry.live_enabled?
+      assert Ai::CredentialRegistry.live_enabled?
       ENV[Ai::CredentialRegistry::PRODUCTION_SWITCH] = "1"
       assert Ai::CredentialRegistry.live_enabled?
+      ENV[Ai::CredentialRegistry::PRODUCTION_SWITCH] = "0"
+      refute Ai::CredentialRegistry.live_enabled?
     end
   ensure
     ENV[Ai::CredentialRegistry::PRODUCTION_SWITCH] = previous

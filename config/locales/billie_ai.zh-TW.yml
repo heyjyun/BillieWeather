@@ -115,6 +115,11 @@ zh-TW:
         automation_link: 自動化偏好設定
       admin:
         title: BillieWeather AI
+        prices_registry: "價格會從維護中的價格登錄表（版本 %{version}）自動填入。你的修改會被保留。"
+        limits_optional: "留空表示不設限制。"
+        unpriced_title: "沒有價格的模型"
+        unpriced_body: "以下模型在過去 30 天內於價格未知的情況下執行。其權杖數與請求數仍會記錄，但不會估算費用。請在下方新增價格。"
+        unpriced_row: "%{provider} · %{model}：%{count} 次請求"
         intro: 方案、額度、速率限制、模型、路由和模型價格。變更將套用於下一次 AI 請求。
         status: 狀態
         billing: "計費供應商：%{provider}"
