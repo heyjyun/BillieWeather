@@ -1,6 +1,16 @@
 # Public website redesign release handoff
 
-Prepared for release commander `billieweather-90` and driver `billieweather-ea` on November 30, 2026. The owner selected the current pinned candidate. The website workstream will commit the redesign on main after the commander lifts the release-path freeze. This verification record may travel independently of the application changes.
+## Production publication
+
+The informational redesign is live on the apex and www redirects to it. Cloudflare serves commit `a90c6374607e97758ed696d644b5b36d3d816133` in Worker version `256e416c-3ecf-4823-9a8f-9c8dcc0c3b30` at 100% of traffic, deployment `457177b9-9810-4766-94fd-3cfd37367ef8`. The previous website version for rollback is `01b80b7f-2209-4ea9-afa3-fdb9e045ecad`. The website release used the existing routes and bindings.
+
+All 30 public pages matched the committed HTML served over HTTPS. Chromium passed 180 page, viewport and theme combinations. WebKit passed 36 mobile checks. All 15 axe WCAG A/AA scans passed. The live checks exercised page navigation, the sample dashboard, locale switching, the account availability notice and membership navigation. Screenshots and browser results are in `../ReleaseVerification/2026-11-30-public-website-production/`.
+
+The account and identity workstream owns public activation. The sign-in link explains the current closure. The public account paths returned 404. The private Rails sign-in form returned 200 and the signed-out account endpoint returned 401. Private Identity health and configuration both returned 200. Public email and Google sign-in journeys remain pending the account rollout and the operator and policy decisions in `docs/legal/OPEN_QUESTIONS.md`.
+
+## Original redesign handoff
+
+Implementation commit `6f44120` followed the commander's release of the temporary freeze. Verification handoff `c518bca` recorded the pre-release test results below.
 
 ## Candidate contents
 
@@ -19,4 +29,4 @@ The workstream contains public views, marketing styles, locale catalogs, static-
 | Keyboard and navigation | Skip link, theme persistence, language switching, support dialog, features, About and download links exercised |
 | Static release assets | 23 documents built including the 404 page. Local link/anchor checks, the Cloudflare CSP gate and all seven header tests passed |
 
-Full-page screenshots and the verified patch are in the shared workspace under `../ReleaseVerification/2026-11-30-public-redesign/`. The application paths are claimed by `codex-business-public`. The release driver retains control of Production publication.
+Full-page screenshots and the verified patch are in the shared workspace under `../ReleaseVerification/2026-11-30-public-redesign/`.
