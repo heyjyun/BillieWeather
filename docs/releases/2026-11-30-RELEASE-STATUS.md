@@ -151,3 +151,32 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
   `config/boot.rb`). CI is running. After 8a7a012, `b3335c0` (finance_assistant_messages, session
   claude-efa64cb0-ask) and `b44ab35` (finance_receivables, claude-efa64cb0-ar) landed, each adding a new
   Production migration. Owner decision: no freeze. Release takes the latest completed main at "Release now" (see top).
+
+## Feature handoffs into the coordinated release
+
+### Ask Billie global assistant (owner-approved, handed off ~04:00Z by the Codex sessions; owner pasted both handoffs into the commander)
+
+- **Owner approval:** include it in the next coordinated Production release, and set
+  `BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1` on the Production Rails revision. No further Ask Billie approval is needed.
+  This is **not** "Release now".
+- **Candidate must contain:** `2083a0f` (on origin/main, checked) and migration `20261201010000`
+  `create_finance_assistant_messages` (`b3335c0`, an ancestor of 2083a0f, checked).
+- **Flag:** `Finance::AskBillieGlobal::FLAG`. Off in production unless it is `=1`.
+- **Rollout checks** (release driver ea, together with Codex Production):
+  1. the runtime role has SELECT/INSERT/UPDATE/DELETE on `finance_assistant_messages` and USAGE on its sequence;
+  2. BAIE S3 Gemini is bound, enabled and attested;
+  3. an active S3 model price is in Model prices;
+  4. the synthetic test account is entitled (eligible budget).
+- **Private-candidate smoke, before public cutover. Commander owns it:**
+  - signed out: the launcher and endpoints are absent;
+  - a signed-in synthetic account gets a live S3 answer from the Ask Billie JSON and SSE endpoints;
+  - history persists across pages;
+  - the panel is read-only, the launcher is 56 px, and the workspace layout is unchanged.
+- **Evidence handed over (theirs, not re-run here):** 32 tests / 251 assertions. Isolated Development streamed real
+  Gemini S3 (`gemini-3.6-flash`) and saved two turns.
+- **BLOCKER at 2083a0f, Main CI failure** (checked from the run log):
+  - Standardrb: `app/services/finance/ask_billie_global.rb:88:93` TernaryParentheses (claimed by
+    claude-efa64cb0-ask), and `test/system/ask_billie_overlay_test.rb:13:37` StringLiteralsInInterpolation.
+  - Minitest: `session_revocation_test.rb:91` "every client API route is covered by the revocation check".
+    `GET /api/client/v1/finance/receivables` is uncovered. It comes from Receivables `b44ab35`, and the test file is
+    claimed by claude-3923152c-qa. This is a security coverage gap, and the test must be green before release.
