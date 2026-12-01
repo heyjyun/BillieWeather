@@ -55,7 +55,7 @@ zh-CN:
         forecast: 现金流预测
         multi_currency: 多币种
       descriptions:
-        fixed_assets: "固定资产记录。"
+        fixed_assets: "房产、车辆等资产：价值、贷款、收益与回报。"
         overview: "查看余额和支出趋势。"
         import: "导入并核对银行账单。"
         receipts: "采集收据并核对匹配结果。"
@@ -81,6 +81,8 @@ zh-CN:
         hidden: "已隐藏"
       library:
         show_in_sidebar: "在侧边栏显示"
+        column_feature: "功能"
+        availability_note: "这里列出的每项功能都可以使用。开关只决定它是否显示在侧边栏中。"
         management: "功能管理"
         preview: "实时侧边栏预览"
         always_shown: "始终显示"

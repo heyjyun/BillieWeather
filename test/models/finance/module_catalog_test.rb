@@ -32,11 +32,13 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
         assert_nil definition.route, definition.id
       end
     end
-    assert_equal %w[fixed_assets ledgers goals household multi_currency], Finance::ModuleCatalog::MODULES.select(&:coming_soon?).map(&:id)
+    assert_equal %w[ledgers goals household multi_currency], Finance::ModuleCatalog::MODULES.select(&:coming_soon?).map(&:id)
+    assert Finance::ModuleCatalog.find("fixed_assets").available?, "Fixed Assets is built on the website"
+    assert Finance::ModuleCatalog.find("fixed_assets").unsupported?("app"), "the app opens it on the website"
   end
 
   test "platform status: built modules are usable everywhere they are built; Forecast is website-only" do
-    assert_equal %w[overview ai_assistant transactions accounts categories budgets recurring reports forecast import receipts data_management], Finance::ModuleCatalog.enabled_modules.map(&:id)
+    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast import receipts data_management], Finance::ModuleCatalog.enabled_modules.map(&:id)
     forecast = Finance::ModuleCatalog.find("forecast")
     assert forecast.available?("web")
     assert forecast.unsupported?("app"), "not built in the app: 'unsupported', not 'coming soon' and not switched off"

@@ -36,8 +36,8 @@
     },
     {
       "id": "fixed_assets", "group": "financial", "default_sidebar_visible": false, "order": 50, "icon": "home",
-      "availability": { "web": "coming_soon", "app": "coming_soon" },
-      "destination": { "web": null, "app": null },
+      "availability": { "web": "available", "app": "unsupported" },
+      "destination": { "web": "finance_fixed_assets", "app": null },
       "depends_on": []
     },
     {

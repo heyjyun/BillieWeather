@@ -48,6 +48,8 @@ class User < ApplicationRecord
   has_many :finance_category_proposals, class_name: "Finance::CategoryProposal", dependent: :delete_all
   has_many :finance_statement_drafts, class_name: "Finance::StatementDraft", dependent: :destroy
   has_many :finance_bank_accounts, class_name: "Finance::BankAccount", dependent: :destroy
+  # Fixed Assets: rows go with the user (ON DELETE CASCADE); documents are purged with the asset.
+  has_many :finance_fixed_assets, class_name: "Finance::FixedAsset", dependent: :destroy
   has_many :finance_local_database_reports, class_name: "Finance::LocalDatabaseReport", dependent: :delete_all
   has_many :finance_local_devices, class_name: "Finance::LocalDevice", dependent: :delete_all
   has_many :finance_local_database_audits, class_name: "Finance::LocalDatabaseAudit", dependent: :delete_all

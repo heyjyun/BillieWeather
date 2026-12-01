@@ -219,3 +219,4 @@
   <% end %>
   <p class="bw-table-footnote"><%= t("billie.finance.ui.these_are_balances_on_the_dates_shown_upload_newer_statements_to_refresh_them_th") %></p>
 </section>
+<%= render "finance/fixed_assets/forecast_note" if module_enabled?("fixed_assets") %>

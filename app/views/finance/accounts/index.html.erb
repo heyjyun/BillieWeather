@@ -53,6 +53,8 @@
 <% end %>
 <script src="/accounts-table.js" defer></script>
 
+<%= render "finance/fixed_assets/net_worth_summary", id: "accounts-fixed-assets" if module_enabled?("fixed_assets") %>
+
 <details class="bw-panel bw-section-gap" id="statement-account-details" <%= "open" if params[:statement_details] == "1" %>>
   <summary class="bw-text-link"><%= t("billie.finance.ui.cash_accounts") %> · <%= t("billie.finance.ui.cash_on_hand") %></summary>
   <%= render "finance/dashboard/accounts" %>

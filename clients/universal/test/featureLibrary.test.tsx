@@ -145,8 +145,11 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   expect(within(forecast).getByText("Not in the app yet")).toBeTruthy();
   expect(within(forecast).getByRole("button", { name: /Open on the website/ })).toBeTruthy();
   const fixedAssets = document.querySelector<HTMLElement>('[data-module="fixed_assets"]')!;
-  expect(within(fixedAssets).getByText("Not implemented")).toBeTruthy();
-  expect(within(fixedAssets).queryAllByRole("button")).toHaveLength(0);
+  // Fixed Assets is built on the website: the app opens it there (no placeholder, no switch).
+  expect(fixedAssets.dataset.availability).toBe("unsupported");
+  expect(within(fixedAssets).getByRole("button", { name: /Open on the website/ })).toBeTruthy();
+  expect(within(fixedAssets).queryByRole("switch")).toBeNull();
+  expect(within(fixedAssets).queryByText("Not implemented")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Not available yet" }));
   expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "Hidden" }));

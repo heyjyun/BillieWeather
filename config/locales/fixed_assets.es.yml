@@ -1,0 +1,450 @@
+es:
+  billie:
+    ledger:
+      subjects:
+        FixedAsset: Activo fijo
+        FixedAssetValuation: Valoración del activo
+        FixedAssetCashFlow: Ingreso o costo del activo
+    fixed_assets:
+      title: Activos fijos
+      intro: Inmuebles, vehículos, equipos y otros bienes que tienes, con lo que valen, lo que debes por ellos y lo que generan.
+      unknown: Desconocido
+      categories:
+        real_estate: Inmuebles
+        vehicle: Vehículos
+        equipment: Equipos
+        precious_metals: Metales preciosos y coleccionables
+        other: Otros activos físicos
+      usages:
+        personal: Uso personal
+        income_producing: Genera ingresos
+      statuses:
+        active: Activo
+        archived: Archivado
+        disposed: Vendido o dado de baja
+        all: Todos
+      sorts:
+        manual: Tu orden
+        name: Nombre
+        value: Mayor valor
+        gain: Mayor ganancia
+        acquired: Más antiguos primero
+      depreciation_methods:
+        none: Sin depreciación
+        straight_line: Lineal
+        declining_balance: Saldo decreciente (doble)
+      valuation_sources:
+        manual: Mi estimación
+        appraisal: Tasación profesional
+        market_estimate: Estimación de mercado
+        purchase_price: Precio de compra
+        tax_assessment: Valor fiscal
+        ai_suggestion: Sugerido por la IA, confirmado por mí
+        other: Otro
+      actions:
+        add: Añadir activo
+        add_manually: Introducir los datos a mano
+        back: Volver a Activos fijos
+        cancel: Cancelar
+        delete: Eliminar
+        edit: Editar
+        save: Guardar
+      overview:
+        title: Resumen de activos
+        currency_note: Totales en %{currency}, convertidos con los mismos tipos de cambio diarios de referencia que tus cuentas. No se incluyen los activos archivados ni vendidos.
+        excluded:
+          one: Excluye 1 activo sin este dato
+          other: Excluye %{count} activos sin este dato
+        no_income_assets: No hay activos que generen ingresos
+        allocation_empty: Añade un valor a un activo para ver cómo se distribuyen tus activos.
+      metrics:
+        title: Cifras del activo
+        current_value: Valor actual
+        cost_basis: Costo de adquisición
+        liabilities: Pasivos asociados
+        equity: Patrimonio neto del activo
+        unrealized_change: Ganancia o pérdida no realizada
+        realized_gain: Ganancia o pérdida de capital
+        realized_short: realizada
+        noi: Ingreso operativo neto anual (NOI)
+        investment_return: Rentabilidad de la inversión
+        total_roi: Rentabilidad total (ROI)
+        cap_rate: Tasa de capitalización
+        cash_on_cash: Rentabilidad sobre el efectivo invertido
+        irr: Tasa interna de retorno (TIR)
+        allocation: Distribución de activos
+        book_value: Valor contable
+        accumulated_depreciation: Depreciación acumulada
+        annual_depreciation: Depreciación en los próximos 12 meses
+        loan_progress: Progreso de pago del préstamo
+        missing_intro: 'Algunas cifras serán desconocidas hasta que añadas:'
+        non_cash_note: Los cambios de valoración y la depreciación no son efectivo. Cambian el valor y el patrimonio, nunca los saldos de tus cuentas ni tu flujo de caja.
+        value_as_of:
+          valuation: Valorado el %{date}
+          depreciation: Valor contable depreciado al %{date}
+        noi_basis:
+          actual: De los movimientos vinculados, últimos 12 meses
+          estimated: De tus estimaciones
+      missing:
+        valuation: un valor actual
+        purchase_price: el precio de compra
+        loan_balance: un saldo para cada cuenta de préstamo vinculada
+        disposal_price: el precio de venta
+        exchange_rate: un tipo de cambio para un importe vinculado
+        income: los ingresos o costos previstos
+        debt_service: los pagos del préstamo
+        original_principal: el importe original de cada préstamo vinculado
+        actual_cash_flows: movimientos de ingresos y costos vinculados
+        holding_period: al menos un año de propiedad
+      list:
+        title: Tus activos
+        search: Buscar
+        search_placeholder: Nombre, ubicación o categoría
+        all: Todos
+        status: Estado
+        sort: Ordenar por
+        apply: Aplicar
+        no_match: Ningún activo coincide con estos filtros.
+        col_asset: Activo
+        share: "%{percent} de participación"
+        book_value: valor contable
+      empty:
+        title: Aún no hay activos
+        body: Añade tu vivienda, tu auto, tus equipos o cualquier otro bien de valor. Las cifras desconocidas quedan en blanco; no se supone nada.
+      draft:
+        title: Añadir con IA o un documento
+        intro: Describe un activo en una frase o sube un documento, como un contrato de compraventa o una tasación. BillieWeather rellena el formulario para que lo revises; no se guarda nada hasta que confirmes.
+        description: Describe el activo
+        placeholder: 'Por ejemplo: apartamento en Austin comprado en 2019 por $420,000, alquilado por $2,400 al mes'
+        document: O sube un documento
+        document_help: PDF con texto, TXT o CSV. En el sitio web no se leen fotos ni escaneos; puedes adjuntarlos al activo después de guardarlo.
+        document_help_ocr: PDF, TXT, CSV o una foto.
+        rules_only: BillieWeather AI no está disponible para tu cuenta, así que la descripción se lee con reglas sencillas. Revisa cada campo.
+        submit: Rellenar el formulario
+        working: Procesando…
+        review: Revisa los datos de abajo y luego guarda. Todavía no se ha guardado nada.
+        review_title: Revisar antes de guardar
+        confirm: Confirmar y guardar
+        include_flow: Incluir
+        nothing_found: No se pudo leer nada. Introduce los datos a mano.
+        sources:
+          ai: Rellenado por BillieWeather AI a partir de tu texto. La IA puede equivocarse; revisa cada importe y fecha.
+          rules: Rellenado con reglas sencillas a partir de tu texto. Revisa cada campo.
+        notes:
+          empty: No hay nada que leer.
+          ai_unavailable: BillieWeather AI no pudo responder, así que se usaron reglas sencillas.
+          rules: Los campos que no se indicaron quedan en blanco.
+          check_amounts: Comprueba qué importe es el precio y cuál es el valor actual.
+        errors:
+          empty: El archivo está vacío.
+          too_large: El archivo supera los 15 MB.
+          ocr_off: En el sitio web no se leen fotos ni escaneos. Escribe los datos y luego adjunta el archivo al activo.
+          unsupported: Elige un archivo PDF, TXT o CSV.
+          no_text: No se encontró texto en el archivo.
+          too_long: El PDF tiene más de 20 páginas.
+          encrypted: El PDF está protegido con contraseña.
+          unreadable: No se pudo leer el archivo.
+      form:
+        basics: Activo
+        name_placeholder: Por ejemplo, Vivienda familiar
+        subcategory_help: Tus propias categorías y subcategorías se gestionan en la página Activos fijos.
+        usage_help: Los activos que generan ingresos (como un inmueble en alquiler) también muestran NOI, tasa de capitalización, rentabilidad sobre el efectivo invertido y TIR.
+        ownership_help: Tu participación, de 0.01 a 100. Los valores se multiplican por ella; tus cuentas de préstamo y movimientos ya son tuyos.
+        acquisition: Adquisición
+        currency_help: La moneda propia del activo. No se puede cambiar después.
+        acquisition_costs_help: Gastos de cierre, impuestos, comisiones y costos similares de la compra.
+        current_value: Valor actual
+        current_value_help: El valor del activo completo (100 %). Déjalo en blanco si no lo sabes.
+        depreciation: Depreciación
+        depreciation_help: Opcional. Estima un valor contable a partir del precio de compra; se usa como valor solo mientras no haya una valoración.
+        net_worth_help: Suma el valor del activo a tu patrimonio neto. Sus préstamos ya se cuentan ahí como cuentas de préstamo.
+      fields:
+        name: Nombre
+        category: Categoría
+        subcategory: Tu categoría
+        usage: Uso
+        location: Ubicación
+        ownership_percent: Participación (%)
+        currency: Moneda
+        acquired_on: Fecha de adquisición
+        purchase_price: Precio de compra
+        acquisition_costs: Costos de adquisición
+        current_value: Valor actual
+        valued_on: Fecha de valoración
+        valuation_source: Fuente de la valoración
+        depreciation_method: Método de depreciación
+        useful_life_months: Vida útil (meses)
+        residual_value: Valor residual
+        note: Nota
+        include_in_net_worth: Incluir en el patrimonio neto
+        disposed_on: Fecha de venta o baja
+        disposal_price: Precio de venta
+        disposal_costs: Costos de venta
+      new:
+        title: Añadir activo
+        intro: Solo son obligatorios el nombre, la categoría y la moneda. Lo que dejes en blanco queda como desconocido.
+      edit:
+        title: Editar %{name}
+      valuations:
+        title: Historial de valoraciones
+        amount_full: Valor (100 %)
+        add: Añadir valoración
+        empty: Aún no hay valoraciones. Sin una, el valor es desconocido (o el valor contable depreciado, si configuras la depreciación).
+        full_value_help: Introduce el valor del activo completo; tu participación se aplica automáticamente.
+        chart_caption: Valor de tu participación a lo largo del tiempo, en %{currency}.
+        chart_needs_two: Añade una segunda valoración para ver cómo ha cambiado el valor.
+        confirm_delete: "¿Eliminar esta valoración?"
+      depreciation:
+        title: Depreciación
+        months:
+          one: 1 mes
+          other: "%{count} meses"
+        non_cash: La depreciación es una estimación contable, no dinero que sale de una cuenta.
+      loans:
+        title: Pasivos asociados
+        intro: Vincula la hipoteca, el préstamo de auto u otra cuenta de préstamo que financia este activo. El importe adeudado se lee de la cuenta, así que nunca se introduce dos veces.
+        owed: Adeudado
+        repaid: "%{percent} pagado"
+        progress_unknown: Añade el importe original del préstamo para ver el progreso de pago.
+        original_principal: Importe original del préstamo
+        account: Cuenta de préstamo
+        link: Vincular préstamo
+        unlink: Desvincular
+        add_account: añade una cuenta de préstamo
+        no_accounts_html: No hay cuentas de préstamo sin vincular. Para vincular un préstamo, primero %{link} en Cuentas y activos.
+      cash_flows:
+        title: Ingresos y costos
+        intro_income: Alquiler y costos previstos. Se usan para el NOI y la rentabilidad sobre el efectivo invertido hasta que vincules movimientos reales, y nunca se suman a ellos.
+        intro_personal: Costos previstos como seguro, impuestos y mantenimiento, con recordatorios.
+        kind: Tipo
+        amount: Importe
+        frequency: Frecuencia
+        reminder: Próximo recordatorio
+        reminder_help: Opcional. Se muestra en la página Activos fijos cuando vence.
+        starts_on: Desde
+        ends_on: Hasta
+        add: Añadir ingreso o costo
+        empty: Aún no hay ingresos ni costos previstos.
+        next_due: 'Próximo recordatorio: %{date}'
+        done: Marcar como hecho
+        schedule: Añadir a Recurrentes y facturas
+        schedule_account: Cuenta para el movimiento recurrente
+        scheduled_html: Programado como %{link}
+        kinds:
+          rental_income: Ingresos por alquiler
+          other_income: Otros ingresos
+          operating_expense: Costos operativos
+          maintenance: Mantenimiento
+          insurance: Seguro
+          property_tax: Impuesto sobre la propiedad
+          debt_service: Pagos del préstamo
+          capital_improvement: Mejoras
+          other_expense: Otros costos
+        frequencies:
+          monthly: Mensual
+          quarterly: Trimestral
+          annually: Anual
+          one_time: Una sola vez
+      transactions:
+        title: Movimientos vinculados
+        intro: Vincula alquileres cobrados, reparaciones, pagos del préstamo o la compra. Los movimientos vinculados siguen en Movimientos y se cuentan allí una sola vez; aquí sirven para calcular el NOI real, la rentabilidad total y la TIR.
+        date: Fecha
+        description: Descripción
+        role: Cuenta como
+        amount: Importe
+        unlink: Desvincular
+        empty: No hay movimientos vinculados.
+        in_trash: en la papelera
+        search: Buscar movimientos
+        choose: Movimiento
+        auto_role: Según el signo (dinero que entra = ingreso)
+        link: Vincular movimiento
+        none_to_link: No hay movimientos sin vincular que coincidan.
+        roles:
+          income: Ingreso
+          operating_expense: Costo operativo
+          debt_service: Pago del préstamo
+          capital_improvement: Mejora (se suma al costo)
+          acquisition: Compra
+          disposal: Venta
+      documents:
+        title: Documentos
+        empty: No hay documentos adjuntos.
+        choose: Elegir archivos
+        help: PDF, imágenes, TXT o CSV, hasta %{size} cada uno y %{count} por activo. Se guardan de forma privada con tu cuenta.
+        upload: Adjuntar
+        download: Descargar
+        added:
+          one: 1 documento adjuntado.
+          other: "%{count} documentos adjuntados."
+        removed: Documento eliminado.
+        confirm_delete: "¿Eliminar este documento?"
+        errors:
+          too_many: Un activo puede tener hasta %{count} documentos.
+          too_large: Cada archivo debe pesar 15 MB o menos.
+          content_type: Elige archivos PDF, de imagen, TXT o CSV.
+      insights:
+        title: Análisis y recordatorios
+        none: Nada requiere tu atención.
+        no_value: Aún no tiene valor. Añade una valoración para que cuente en tus totales.
+        stale_value: La última valoración tiene más de %{months} meses. Considera actualizarla.
+        use_book_value: Usar el valor contable (%{amount})
+        book_value_note: Valor contable depreciado
+        negative_equity: Debes más de lo que vale el activo.
+        high_ltv: La relación préstamo-valor es %{ratio}, por encima del 80 %.
+        negative_noi: Los costos superan los ingresos (NOI negativo).
+        estimated_noi: El NOI usa tus estimaciones. Vincula movimientos reales de ingresos y costos para obtener cifras reales.
+        missing_income: Añade el alquiler y los costos previstos, o vincula movimientos, para ver el NOI.
+        missing_principal: Añade el importe original del préstamo para ver la rentabilidad sobre el efectivo invertido y el progreso de pago.
+        missing_cost: Añade el precio de compra para ver ganancias y rentabilidad.
+        reminder_due: "%{item} vence el %{date}."
+        reminder_overdue: "%{item} venció el %{date}."
+        page_title: Análisis de activos fijos
+        open_analysis: Analizar tus activos
+      ai:
+        consent: Usar BillieWeather AI para esta descripción. Recibe el texto que escribiste o el texto del documento.
+        consent_analysis: Enviar estas cifras del activo a BillieWeather AI para este análisis (sin nombres, ubicaciones, notas ni documentos).
+        analyze: Analizar con IA
+        result_title: Análisis de IA
+        generated_by: Generado por %{provider}.
+        disclaimer: No conoce los precios de mercado y no es asesoramiento financiero.
+        ready: Análisis de IA listo.
+        unavailable: BillieWeather AI no pudo responder. Los análisis de arriba siguen actualizados.
+        not_available: BillieWeather AI no está disponible para tu cuenta. Los análisis de arriba se calculan sin IA.
+      custom_categories:
+        title: Tus categorías
+        intro: Añade tus propias categorías y subcategorías dentro de las cinco categorías de activos.
+        parent: Dentro de
+        none: Ninguna
+        name: Nombre
+        add: Añadir categoría
+        confirm_delete: "¿Eliminar %{name}? Sus activos vuelven a su categoría principal."
+      lifecycle:
+        title: Archivar, vender o eliminar
+        archive: Archivar
+        unarchive: Restaurar del archivo
+        dispose: Registrar una venta o baja
+        dispose_help: El activo sale de tus totales actuales; se conservan su historial y su ganancia o pérdida de capital.
+        dispose_confirm: Registrar venta
+        disposed_on: Vendido o dado de baja el %{date}
+        reinstate: Deshacer venta
+        delete: Eliminar activo
+        confirm_delete: "¿Eliminar %{name} con sus valoraciones, vínculos y documentos? Las cuentas y los movimientos vinculados se conservan."
+        delete_help: Al eliminarlo se borran el activo y sus propios registros. Las cuentas de préstamo, los movimientos y los movimientos recurrentes vinculados no cambian.
+      notices:
+        created: Se añadió %{name}.
+        updated: Se guardó %{name}.
+        deleted: Se eliminó %{name}.
+        archive: Se archivó %{name}.
+        unarchive: Se restauró %{name}.
+        dispose: Se registró la venta de %{name}.
+        reinstate: "%{name} vuelve a estar activo."
+        valuation_saved: Valoración guardada.
+        valuation_deleted: Valoración eliminada.
+        loan_linked: "%{name} está vinculado."
+        loan_updated: Préstamo guardado.
+        loan_unlinked: Préstamo desvinculado. La cuenta no cambia.
+        cash_flow_saved: Guardado.
+        cash_flow_deleted: Eliminado.
+        scheduled: Añadido a Recurrentes y facturas como %{name}.
+        reminder_done: Recordatorio actualizado.
+        transaction_linked: Movimiento vinculado.
+        transaction_unlinked: Movimiento desvinculado.
+        category_saved: Se añadió %{name}.
+        category_deleted: Se eliminó %{name}.
+      errors:
+        value_invalid: Introduce el valor como número, por ejemplo 250000.
+        valued_on_invalid: La fecha de valoración no puede ser futura.
+        disposal_invalid: Introduce una fecha de venta que no sea futura y los importes como números.
+        loan_invalid: Elige una cuenta de préstamo e introduce el importe como número.
+        cash_flow_invalid: Introduce el importe como número y fechas válidas.
+        already_scheduled: Esto ya está en Recurrentes y facturas.
+        schedule_invalid: Elige una cuenta. Los elementos de una sola vez no se pueden repetir.
+        no_reminder: No hay ningún recordatorio que marcar como hecho.
+        transaction_invalid: Elige un movimiento.
+      summary:
+        title: Activos fijos
+        open: Abrir Activos fijos
+        accounts_net_worth: Patrimonio neto (cuentas)
+        total_net_worth: Patrimonio neto con activos fijos
+        no_double_count: El valor de los activos se suma una sola vez. Sus préstamos ya están en el patrimonio neto de tus cuentas, así que no se restan otra vez.
+      report:
+        title: Activos fijos (no monetario)
+        revaluation: Cambio de valoración
+        depreciation: Depreciación
+        non_cash: Del %{from} al %{to}. No es dinero en efectivo y no está en los ingresos ni en los gastos de arriba. Los alquileres y costos vinculados aparecen arriba como sus movimientos.
+      forecast:
+        title: Ingresos y costos de activos fuera de esta previsión
+        intro: La previsión incluye los ingresos y costos de activos solo cuando son entradas de Recurrentes y facturas, así nada se cuenta dos veces. Estos elementos previstos aún no están programados.
+      recurring:
+        from_asset: De %{name}
+  activerecord:
+    attributes:
+      finance/fixed_asset:
+        name: Nombre
+        category: Categoría
+        custom_category: Tu categoría
+        usage: Uso
+        currency: Moneda
+        ownership_percent: Participación
+        location: Ubicación
+        acquired_on: Fecha de adquisición
+        purchase_price: Precio de compra
+        acquisition_costs: Costos de adquisición
+        depreciation_method: Método de depreciación
+        useful_life_months: Vida útil
+        residual_value: Valor residual
+        disposed_on: Fecha de venta
+        disposal_price: Precio de venta
+        disposal_costs: Costos de venta
+        documents: Documentos
+        note: Nota
+      finance/fixed_asset_valuation:
+        amount: Valor
+        valued_on: Fecha de valoración
+        source: Fuente
+        note: Nota
+      finance/fixed_asset_liability:
+        bank_account: Cuenta de préstamo
+        bank_account_id: Cuenta de préstamo
+        original_principal: Importe original del préstamo
+      finance/fixed_asset_cash_flow:
+        kind: Tipo
+        amount: Importe
+        frequency: Frecuencia
+        ends_on: Fecha de fin
+        note: Nota
+      finance/fixed_asset_transaction:
+        entry: Movimiento
+        transaction_id: Movimiento
+        role: Cuenta como
+      finance/fixed_asset_category:
+        name: Nombre
+        parent: Categoría principal
+        base_category: Categoría
+    errors:
+      models:
+        finance/fixed_asset:
+          attributes:
+            disposed_on:
+              after_acquisition: no puede ser anterior a la fecha de adquisición
+            documents:
+              too_many: no pueden ser más de %{count}
+              content_type: deben ser PDF, imágenes, TXT o CSV
+              too_large: deben pesar 15 MB o menos cada uno
+        finance/fixed_asset_valuation:
+          attributes:
+            valued_on:
+              in_future: no puede ser futura
+        finance/fixed_asset_cash_flow:
+          attributes:
+            ends_on:
+              before_start: no puede ser anterior a la fecha de inicio
+        finance/fixed_asset_liability:
+          attributes:
+            bank_account_id:
+              taken: ya está vinculada a otro activo
+        finance/fixed_asset_transaction:
+          attributes:
+            transaction_id:
+              taken: ya está vinculado a un activo

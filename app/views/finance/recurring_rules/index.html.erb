@@ -9,8 +9,9 @@
     <div class="bw-table-scroll"><table class="bw-table" id="recurring-table">
       <thead><tr><th scope="col"><%= t("billie.ledger.recurring.name") %></th><th scope="col"><%= t("billie.ledger.recurring.frequency") %></th><th scope="col" class="bw-text-right"><%= t("billie.ledger.fields.amount") %></th><th scope="col"><%= t("billie.ledger.recurring.next") %></th><th scope="col"><span class="bw-sr-only"><%= t("billie.finance.ui.action") %></span></th></tr></thead>
       <tbody>
+        <% asset_sources = Finance::FixedAssetCashFlow.where(user_id: current_user.id, recurring_rule_id: @rules.map(&:id)).includes(:fixed_asset).index_by(&:recurring_rule_id) %>
         <% @rules.each do |rule| %>
-          <tr><td><strong><%= rule.name %></strong><small class="bw-muted"><%= t("billie.ledger.kinds.#{rule.template["kind"]}", default: "") %><%= " · #{t("billie.ledger.recurring.paused")}" if rule.paused %><%= " · #{t("billie.ledger.recurring.auto")}" if rule.auto_post %></small></td>
+          <tr><td><strong><%= rule.name %></strong><small class="bw-muted"><%= t("billie.ledger.kinds.#{rule.template["kind"]}", default: "") %><%= " · #{t("billie.ledger.recurring.paused")}" if rule.paused %><%= " · #{t("billie.ledger.recurring.auto")}" if rule.auto_post %></small><% if (source = asset_sources[rule.id]) %><small class="bw-muted" data-fixed-asset-source><%= link_to t("billie.fixed_assets.recurring.from_asset", name: source.fixed_asset.name), finance_fixed_asset_path(source.fixed_asset, anchor: "cash-flow-#{source.id}"), class: "bw-text-link" %></small><% end %></td>
             <td><%= t("billie.ledger.recurring.every", count: rule.interval, unit: t("billie.ledger.recurring.frequencies.#{rule.frequency}")) %></td>
             <td class="bw-text-right bw-nowrap"><%= finance_money(BigDecimal(rule.template["amount"].to_s.presence || "0", exception: false) || 0, @profile.currency) %></td>
             <td class="bw-nowrap"><%= rule.paused ? "—" : rule.upcoming(3, from: rule.next_on || rule.start_on).map { |d| finance_date(d) }.join(", ") %></td>

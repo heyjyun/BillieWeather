@@ -1,0 +1,21 @@
+<%# Reports: fixed assets in the report period. Depreciation and valuation changes are NON-CASH and are shown
+    apart from income and spending, which they never change. Linked rent and costs are already in the rows above
+    as the transactions they are. %>
+<% portfolio = Finance::FixedAssets::Portfolio.for(current_user) %>
+<% if portfolio.assets.any? %>
+  <% from = start_date || portfolio.assets.filter_map(&:acquired_on).min || finance_today %>
+  <% to = [end_date || finance_today, finance_today].min %>
+  <% changes = portfolio.non_cash_changes(from: from, to: to) %>
+  <% totals = portfolio.totals %>
+  <section class="bw-panel bw-section-gap" id="report-fixed-assets" aria-labelledby="report-fixed-assets-title">
+    <h2 id="report-fixed-assets-title"><%= t("billie.fixed_assets.report.title") %></h2>
+    <dl class="bw-asset-facts">
+      <div><dt><%= t("billie.fixed_assets.metrics.current_value") %></dt><dd><%= asset_money(totals[:current_value][:amount], changes[:currency]) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.metrics.equity") %></dt><dd><%= asset_money(totals[:equity][:amount], changes[:currency]) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.report.revaluation") %></dt><dd class="<%= asset_tone(changes[:revaluation]) %>"><%= asset_money(changes[:revaluation], changes[:currency], signed: true) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.report.depreciation") %></dt><dd><%= asset_money(changes[:depreciation], changes[:currency]) %></dd></div>
+    </dl>
+    <p class="bw-caption"><%= t("billie.fixed_assets.report.non_cash", from: finance_date(from), to: finance_date(to)) %></p>
+    <%= link_to t("billie.fixed_assets.summary.open"), finance_fixed_assets_path, class: "bw-text-link" %>
+  </section>
+<% end %>

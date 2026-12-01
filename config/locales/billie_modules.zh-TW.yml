@@ -55,7 +55,7 @@ zh-TW:
         forecast: 現金流預測
         multi_currency: 多幣種
       descriptions:
-        fixed_assets: "固定資產記錄。"
+        fixed_assets: "房產、車輛等資產：價值、貸款、收益與報酬。"
         overview: "查看餘額及支出趨勢。"
         import: "匯入並核對銀行對帳單。"
         receipts: "擷取收據並核對比對結果。"
@@ -81,6 +81,8 @@ zh-TW:
         hidden: "已隱藏"
       library:
         show_in_sidebar: "在側邊欄顯示"
+        column_feature: "功能"
+        availability_note: "這裡列出的每項功能都可以使用。開關只決定它是否顯示在側邊欄中。"
         management: "功能管理"
         preview: "即時側邊欄預覽"
         always_shown: "始終顯示"

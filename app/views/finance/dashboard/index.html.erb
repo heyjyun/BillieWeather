@@ -24,6 +24,7 @@
     <%= link_to t("billie.modules.names.transactions"), finance_transactions_path %>
     <%= link_to t("billie.finance.ui.upload_statement"), finance_statements_path %>
   <% end %>
+  <%= render "finance/fixed_assets/net_worth_summary", id: "overview-fixed-assets" if module_enabled?("fixed_assets") %>
   <%= render "finance/dashboard/nickname_prompt" if show_nickname_prompt? %>
   <script src="/financial-overview.js" defer></script>
 <% end %>
