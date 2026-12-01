@@ -55,6 +55,7 @@ es:
       two_factor_use_another: "Usar otra cuenta"
       two_factor_invalid: "Ese código no es válido. Inténtalo de nuevo."
       two_factor_expired: "El paso de inicio de sesión caducó. Vuelve a iniciar sesión."
+      two_factor_unavailable: "El inicio de sesión en dos pasos no está disponible por ahora, así que esta cuenta no puede iniciar sesión. Inténtalo más tarde."
       new_here: ¿Es tu primera vez en BillieWeather?
       forgot_password: ¿Olvidaste tu contraseña?
       create_your_account: Crea tu cuenta

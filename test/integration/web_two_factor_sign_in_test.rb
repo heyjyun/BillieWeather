@@ -122,4 +122,48 @@ class WebTwoFactorSignInTest < ActionDispatch::IntegrationTest
     get finance_dashboard_path
     assert_redirected_to new_user_session_path
   end
+
+  # A deployment without encryption keys has no Devise two-factor strategy. It must refuse an account that
+  # requires a code instead of signing it in with the password alone (found on Development Cloud Run, 2026-12-01).
+  def without_two_factor_support
+    controllers = [SessionsController, ClientApi::V1::SessionsController]
+    controllers.each { |c| c.class_eval { private def two_factor_authentication_enabled? = false } }
+    yield
+  ensure
+    controllers.each { |c| c.class_eval { remove_method :two_factor_authentication_enabled? } }
+  end
+
+  test "where two-factor cannot be verified, a two-factor account is refused on the web, never signed in" do
+    without_two_factor_support do
+      sign_in_with(@guarded)
+      assert_response :unprocessable_entity
+      assert_includes response.body, I18n.t("billie.auth.two_factor_unavailable")
+      assert_nil session[:pending_two_factor]
+      get finance_dashboard_path
+      assert_redirected_to new_user_session_path
+
+      get users_two_factor_sign_in_path
+      assert_redirected_to new_user_session_path
+
+      # A wrong password still gets the ordinary Devise answer, not a hint that the account uses two-factor.
+      sign_in_with(@guarded, password: "wrong-#{PASSWORD}")
+      assert_not_includes response.body, I18n.t("billie.auth.two_factor_unavailable")
+
+      # Accounts without two-factor are unaffected.
+      sign_in_with(@plain)
+      assert_redirected_to finance_dashboard_path
+    end
+  end
+
+  test "where two-factor cannot be verified, the app API refuses a two-factor account without a 500" do
+    without_two_factor_support do
+      [nil, "123456"].each do |code|
+        post "/api/client/v1/session", params: {email: @guarded.email, password: PASSWORD, otp_attempt: code}.compact, as: :json
+        assert_response :service_unavailable
+        assert_equal "two_factor_unavailable", response.parsed_body["error"]
+      end
+      post "/api/client/v1/session", params: {email: @plain.email, password: PASSWORD}, as: :json
+      assert_response :created
+    end
+  end
 end

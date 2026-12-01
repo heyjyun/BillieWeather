@@ -57,6 +57,7 @@
         "two_factor_use_another": "使用其他帳戶",
         "two_factor_invalid": "驗證碼不正確，請重試。",
         "two_factor_expired": "登入步驟已過期，請重新登入。",
+        "two_factor_unavailable": "兩步驟驗證暫時無法使用，此帳戶目前無法登入。請稍後再試。",
         "new_here": "初次使用 BillieWeather？",
         "forgot_password": "忘記密碼？",
         "create_your_account": "建立你的帳戶",

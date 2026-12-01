@@ -58,6 +58,7 @@ en:
       two_factor_use_another: "Use a different account"
       two_factor_invalid: "That code is not valid. Try again."
       two_factor_expired: "Your sign-in step expired. Please log in again."
+      two_factor_unavailable: "Two-factor sign-in is temporarily unavailable, so this account cannot sign in right now. Please try again later."
       new_here: New to BillieWeather?
       forgot_password: Forgot your password?
       create_your_account: Create your account

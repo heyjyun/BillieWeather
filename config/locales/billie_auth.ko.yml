@@ -57,6 +57,7 @@
         "two_factor_use_another": "다른 계정 사용",
         "two_factor_invalid": "코드가 올바르지 않습니다. 다시 시도하세요.",
         "two_factor_expired": "로그인 단계가 만료되었습니다. 다시 로그인하세요.",
+        "two_factor_unavailable": "2단계 인증을 일시적으로 사용할 수 없어 지금은 이 계정으로 로그인할 수 없습니다. 잠시 후 다시 시도하세요.",
         "new_here": "BillieWeather가 처음이신가요?",
         "forgot_password": "비밀번호를 잊으셨나요?",
         "create_your_account": "내 계정 만들기",

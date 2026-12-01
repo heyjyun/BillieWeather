@@ -57,6 +57,7 @@
         "two_factor_use_another": "別のアカウントを使う",
         "two_factor_invalid": "コードが正しくありません。もう一度お試しください。",
         "two_factor_expired": "ログイン手続きの有効期限が切れました。もう一度ログインしてください。",
+        "two_factor_unavailable": "2 段階認証が一時的に利用できないため、このアカウントは現在ログインできません。しばらくしてからもう一度お試しください。",
         "new_here": "BillieWeather を初めてお使いですか？",
         "forgot_password": "パスワードをお忘れですか？",
         "create_your_account": "アカウントを作成",
