@@ -43,7 +43,7 @@
         <div class="bw-header-actions">
           <%= render 'shared/billie_theme_switcher' %>
           <%= render 'shared/billie_language_switcher' %>
-          <% if user_signed_in? %><%= link_to t('billie.layout.open_dashboard'), finance_dashboard_path, class: "bw-button bw-button-dark" %><% else %><%= link_to t('billie.layout.log_in'), new_user_session_path, class: "bw-text-link" %><%= link_to t('billie.layout.get_started'), new_user_registration_path, class: "bw-button bw-button-dark" %><% end %>
+          <% if user_signed_in? %><%= link_to t('billie.layout.open_dashboard'), finance_dashboard_path, class: "bw-button bw-button-dark" %><% else %><%= link_to t('billie.layout.sign_up'), new_user_registration_path, class: "bw-text-link" %><%= link_to t('billie.layout.log_in'), new_user_session_path, class: "bw-button bw-button-dark" %><% end %>
         </div>
       </header>
     <% else %>

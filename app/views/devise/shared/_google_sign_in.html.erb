@@ -7,8 +7,7 @@
 <div class="bw-google-sign-in" id="google-sign-in">
   <% if google_sign_in_enabled? %>
     <%= button_to user_google_oauth2_omniauth_authorize_path, method: :post, data: {feedback_label: t("billie.interaction.google")}, class: "bw-google-button", form: {class: "bw-google-form", data: {turbo: false}} do %>
-      <%= google_logo %>
-      <span class="bw-google-label"><%= label %></span>
+      <span class="bw-google-content"><%= google_logo %><span class="bw-google-label"><%= label %></span></span>
     <% end %>
     <% if google_one_tap_enabled? %>
       <div hidden data-google-one-tap
@@ -22,8 +21,7 @@
     <% end %>
   <% else %>
     <button type="button" class="bw-google-button" disabled aria-describedby="google-sign-in-unavailable">
-      <%= google_logo %>
-      <span class="bw-google-label"><%= label %></span>
+      <span class="bw-google-content"><%= google_logo %><span class="bw-google-label"><%= label %></span></span>
     </button>
     <p class="bw-google-unavailable" id="google-sign-in-unavailable"><%= t("billie.auth.google_unavailable") %></p>
   <% end %>

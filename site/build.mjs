@@ -244,7 +244,7 @@ ${path === "/" ? '<link rel="stylesheet" href="/assets/billie-business-home.css"
       ${languageMenu}
       ${publicOnly ? `<a class="button button-ghost" href="${sitePath("/support", locale)}#account-access">${ui.log_in}</a>` : `
       <a class="button button-ghost" href="${appLink("/users/sign_in", locale)}">${ui.log_in}</a>
-      <a class="button button-primary" href="${appLink("/users/sign_up", locale)}">${ui.get_started}</a>`}
+      <a class="button button-primary" href="${appLink("/users/sign_up", locale)}">${ui.sign_up}</a>`}
     </div>
   </div>
 </header>
@@ -330,7 +330,7 @@ function homePage(locale = "en", publicOnly = false) {
           <p class="bw-business-intro">${home.intro}</p>
           <div class="bw-business-actions">
             ${publicOnly ? `<a class="button bw-button bw-business-primary" href="#workspace-preview-title">${labels.demo} ${icon("arrow", 16)}</a><span class="bw-business-welcome">${labels.access_closed}</span>` : `
-            <a class="button bw-button bw-business-primary" href="${appLink("/users/sign_up", locale)}">${ui.get_started} ${icon("arrow", 16)}</a>
+            <a class="button bw-button bw-business-primary" href="${appLink("/users/sign_up", locale)}">${ui.sign_up} ${icon("arrow", 16)}</a>
             <a class="button bw-button bw-business-demo" href="${appLink("/", locale, "#explore-demo")}">${labels.demo}</a>
             <a class="bw-business-login" href="${appLink("/users/sign_in", locale)}">${ui.log_in}</a>`}
           </div>
