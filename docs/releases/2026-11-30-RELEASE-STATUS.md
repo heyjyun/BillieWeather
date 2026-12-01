@@ -180,3 +180,12 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
   - Minitest: `session_revocation_test.rb:91` "every client API route is covered by the revocation check".
     `GET /api/client/v1/finance/receivables` is uncovered. It comes from Receivables `b44ab35`, and the test file is
     claimed by claude-3923152c-qa. This is a security coverage gap, and the test must be green before release.
+- **Ask Billie, ea response (~04:10Z), commander re-check.** ea won't act on an owner approval relayed by a
+  peer. It is confirming with the owner directly. Until then the flag stays unset and there are no paid tiers.
+  - ea's "billie-prod-gemini-api-key has 0 versions" is the **retired legacy** secret. The per-tier secrets the code
+    mounts (`activate_prod.py`: `billie-prod-baie-s{1,2,3}-gemini-api-key`, registry) each have **1 enabled
+    version**. Still owner-side: S3 limits and the Production model price (ea: none defined).
+  - Privacy mismatch: fixed **locally** in `7e50789` ("Disclose Ask Billie account history and deletion", §2.5),
+    which is not yet on origin/main. The legal page must ship with the release that enables the flag.
+  - Both CI blockers are with claude-3923152c-qa, including real revocation protection for the receivables route.
+  - Single Production driver = ea. Codex Production sessions route every Production step through ea.
