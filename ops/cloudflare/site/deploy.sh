@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
     --apply) MODE=apply ;;
     --verify) MODE=verify; [[ $# -gt 1 && "$2" != --* ]] && { STATE="$2"; shift; } ;;
     --rollback) MODE=rollback; [[ $# -gt 1 ]] || die "--rollback needs the state file"; STATE="$2"; shift ;;
-    --public-only) PUBLIC_ONLY=1; shift;;
+    --public-only) PUBLIC_ONLY=1 ;;
     --allow-draft-legal) ALLOW_DRAFT=1 ;;
     --delete-worker) DELETE_WORKER=1 ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
