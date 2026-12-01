@@ -390,8 +390,14 @@ module DemoStudio
       end
     end
 
+    # A library row applies from its start_month; of several rows for the same category and period, the one with
+    # the latest start_month <= as_of supersedes the others (D1: Rent 1425 from 2021-12, 1850 from 2024-09).
     def create_budgets
-      @library.csv("budgets.csv").count do |row|
+      current = @library.csv("budgets.csv")
+        .select { |row| row["start_month"].blank? || Date.iso8601(row["start_month"]) <= @as_of }
+        .group_by { |row| [row["category"].to_s.strip, row["period"].presence || "month"] }
+        .map { |_, rows| rows.max_by { |row| row["start_month"].to_s } }
+      current.count do |row|
         category = leaf(row["category"]) or next false
         Finance::Budget.create!(user: @user, period: row["period"].presence || "month", category: category, amount: row.fetch("amount"),
           alert_percent: Integer(row["alert_percent"].presence || 85))

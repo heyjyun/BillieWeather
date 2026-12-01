@@ -41,11 +41,19 @@ module DemoStudio
       library = Library.fetch(profile_key)
       window = Integer((params[:months].presence || library.history_months).to_s, 10)
       workspace = Workspace.new(owner_user_id: owner.id, owner_finance_uid: owner.finance_owner_uid, profile_key: profile_key,
-        name: params[:name].to_s.squish.first(60).presence || library.name.first(60),
+        name: params[:name].to_s.squish.first(60).presence || library_name(library),
         seed: library.seed, months: window.clamp(1, 24), base_currency: library.currency,
         currencies: library.foreign_currencies, status: "pending", summary: {"history_months" => window})
       workspace.errors.add(:months, :invalid) unless window.between?(1, library.history_months)
       workspace
+    end
+
+    # The library profile's name within the 60-character column, never cut mid-word: a name that is too
+    # long drops its trailing "(place)", then is shortened at a word boundary with an ellipsis.
+    def library_name(library)
+      name = library.name.to_s.squish
+      name = name.sub(/\s*\([^()]*\)\z/, "") if name.length > 60
+      name.truncate(60, separator: " ", omission: "…")
     end
 
     # The library window of a workspace (see build_library); the `months` column for simulated ones.
