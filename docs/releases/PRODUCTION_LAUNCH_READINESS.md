@@ -1,5 +1,10 @@
 # BillieWeather Production launch readiness
 
+> **Superseded (2026-12-01).** The Codex Master Commander role no longer exists. Production releases follow
+> [docs/operations/RELEASE_POLICY.md](../operations/RELEASE_POLICY.md) and
+> [AUTHORIZED_OPERATIONS.md](../operations/AUTHORIZED_OPERATIONS.md): the session the owner instructs owns the release.
+> This document is kept as history only.
+
 **Restricted official website live. Production Rails and Identity deployed privately. Public account-based financial Web App remains on hold for legal approval and acceptance.** Updated 2026-12-01 UTC. The Web App is the launch priority. Desktop distribution has its own release checklist. This file supersedes the handoff for current status. The [owner-run release runbook](2026-12-01-release-runbook.md) remains the procedure.
 
 ## Live verification

@@ -1,5 +1,10 @@
 # Release runbook, 2026-12-01 (owner-run)
 
+> **Superseded (2026-12-01).** The Codex Master Commander role no longer exists. Production releases follow
+> [docs/operations/RELEASE_POLICY.md](../operations/RELEASE_POLICY.md) and
+> [AUTHORIZED_OPERATIONS.md](../operations/AUTHORIZED_OPERATIONS.md): the session the owner instructs owns the release.
+> This document is kept as history only.
+
 The ordered commands for taking Production from Render to Cloud Run for the MVP: a public Production web app
 with registration and mandatory email verification, Google sign-in, sign-in, password reset and sign-out.
 **Each step has a gate label. Every step marked OWNER needs the owner's explicit approval for that step.**

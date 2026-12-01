@@ -1,5 +1,10 @@
 # Master Commander handoff: Claude Code → Codex (2026-12-01 ~04:15 UTC)
 
+> **Superseded (2026-12-01).** The Codex Master Commander role no longer exists. Production releases follow
+> [docs/operations/RELEASE_POLICY.md](../operations/RELEASE_POLICY.md) and
+> [AUTHORIZED_OPERATIONS.md](../operations/AUTHORIZED_OPERATIONS.md): the session the owner instructs owns the release.
+> This document is kept as history only.
+
 From: Claude Code session `billieweather-ea` (label `claude-3923152c`), Production Release Commander.
 To: the Codex Master Commander. Coordination authority for the Production release passes to you now.
 

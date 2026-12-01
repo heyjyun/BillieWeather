@@ -6,8 +6,14 @@
 #   ops/release.sh <stage> <commit> [options]
 #
 #   preflight      commit is on origin/main; Render web on main with Auto-Deploy Off; pinned targets; tools
-#   backup         Production identity, owner-only (or --recipient GPG) backup with manifest
-#   rehearse       full restore of that backup into a disposable cluster + the exact migration procedure
+#   backup         Production identity, owner-only (or --recipient GPG) backup with manifest (always fresh;
+#                  encrypting needs only the public key, so no GPG unlock)
+#   rehearse       database releases: full restore of that backup into a disposable cluster + the exact
+#                  migration procedure. Application releases (ops/release_policy.py classify: no schema,
+#                  migration, data, grant or storage change since the last Production deploy) reuse a verified
+#                  backup and rehearsal from the last 7 days instead: no decryption, no GPG unlock. Falls back
+#                  to the full rehearsal when no such evidence exists. BILLIE_RELEASE_FULL_REHEARSAL=1 forces it.
+#                  Policy: docs/operations/RELEASE_POLICY.md
 #   migrate        Neon restore point, marker, Rails migrations, runtime roles (BILLIE_RELEASE_APPROVAL optional audit label)
 #   deploy         Render manual deploy of <commit>, health, database identity, no-token 401
 #   identity       hosted Identity: https, /health, /v1/config (open registration, required email
@@ -18,6 +24,7 @@
 #   acceptance     Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS
 #   recovery       records the rollback path for app, backend and database; verifies backups exist
 #   status <commit>   every gate's result for that commit
+#   classify <commit> database or application release, and why (no gate recorded)
 #
 # Audit: ~/BillieWeather-Releases/audit/<commit>/gates.jsonl (+ one log per stage). No secrets.
 set -euo pipefail
@@ -26,7 +33,7 @@ ROOT="$PWD"
 die() { printf 'release: %s\n' "$*" >&2; exit 1; }
 STAGES=(preflight backup rehearse migrate deploy identity stable-build install acceptance recovery)
 STAGE="${1:-}"; COMMIT="${2:-}"; shift 2 2>/dev/null || true
-[[ -n "$STAGE" ]] || { sed -n 2,24p "$0"; exit 2; }
+[[ -n "$STAGE" ]] || { sed -n 2,29p "$0"; exit 2; }
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || die "give the full 40-character release commit"
 git cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
 source ops/release-targets.env
@@ -100,7 +107,17 @@ stage_backup() {
 }
 
 stage_rehearse() {
-  local file; file="$(backup_file)"
+  local file kind evidence; file="$(backup_file)"
+  kind="$(python3 -B ops/release_policy.py classify "$COMMIT")"
+  echo "$kind"
+  if [[ "$kind" == application* && "${BILLIE_RELEASE_FULL_REHEARSAL:-}" != 1 ]]; then
+    if evidence="$(python3 -B ops/release_policy.py recovery-evidence)"; then
+      python3 ops/release_db.py attest-application "$file" --commit "$COMMIT" --evidence "$evidence"
+      echo "not required (application release): fresh encrypted backup $file; reused recovery evidence $(python3 -c 'import json,sys; e=json.loads(sys.argv[1]); print(e["backup"], "verified", e["verified_at"], "rehearsal", e["rehearsal"])' "$evidence")"
+      return 0
+    fi
+    echo "no verified rehearsal in the last 7 days: running the full rehearsal"
+  fi
   python3 ops/release_db.py verify-backup "$file"
   python3 ops/release_db.py rehearse "$file" --commit "$COMMIT"
   echo "verified and rehearsed: $file.verified.json, $file.rehearsal-${COMMIT:0:12}.json"
@@ -186,13 +203,18 @@ stage_acceptance() {
 }
 
 stage_recovery() {
-  local file; file="$(backup_file)"
-  [[ -f "$file" && -f "$file.verified.json" ]] || { echo "verified backup missing"; return 1; }
+  local file verified; file="$(backup_file)"
+  verified="$file"
+  if [[ ! -f "$file.verified.json" ]]; then  # application release: the reused, restore-verified backup
+    verified="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["recovery_evidence"]["backup"])' "$file.rehearsal-${COMMIT:0:12}.json" 2>/dev/null || true)"
+  fi
+  [[ -f "$file" && -f "$verified.verified.json" ]] || { echo "verified backup missing"; return 1; }
   local previous; previous="$(render deploys list "$BILLIE_PROD_RENDER_WEB" -o json | python3 -c 'import json,sys,os; d=[r.get("deploy",r) for r in json.load(sys.stdin)]; c=os.environ["C"]; print(next((x["commit"]["id"] for x in d if x["status"] in ("deactivated",) and x["commit"]["id"]!=c), ""))' C="$COMMIT")"
-  echo "rollback: backend → ops/infrastructure.py rollback ${previous:-<previous live commit>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $file; Stable → ops/install-stable.sh --rollback"
+  echo "rollback: backend → ops/infrastructure.py rollback ${previous:-<previous live commit>} (schema is additive, older code runs on it); database → Neon restore point in $file.production-${COMMIT:0:12}.json or verified backup $verified (latest encrypted backup $file); Stable → ops/install-stable.sh --rollback"
 }
 
 case "$STAGE" in
+  classify) python3 -B ops/release_policy.py classify "$COMMIT" ;;
   status)
     [[ -s "$GATES" ]] || { echo "no gates recorded for $COMMIT"; exit 0; }
     python3 - "$GATES" <<'PY'

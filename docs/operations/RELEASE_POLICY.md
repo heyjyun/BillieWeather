@@ -1,0 +1,87 @@
+# Production release policy: classification by database impact
+
+Owner policy, 2026-12-01. Permanent. It applies to every Production release of the WebApp (Rails and Identity on
+Cloud Run) and supersedes conflicting text in older runbooks, status documents and handoffs. Authorization
+follows [AUTHORIZED_OPERATIONS.md](AUTHORIZED_OPERATIONS.md). There is no release commander role: the session
+the owner instructs to release owns that release from push to verification.
+
+## Two release classes
+
+`ops/release.sh classify <commit>` (`ops/release_policy.py`) compares the release commit with the **base**. The
+base is the newest commit that passed the Production `deploy` gate in `~/BillieWeather-Releases/audit` and is an
+ancestor of the release. Every commit in between counts, so a migration that was committed but never deployed
+still makes the next release a database release.
+
+| Class | When | Backup | Restore rehearsal | GPG unlock |
+| --- | --- | --- | --- | --- |
+| **database** | The diff touches a schema, migration, seed/data, grant, migration runner, database identity guard or storage configuration path (`DATABASE_PATTERNS` in `ops/release_policy.py`: `db/migrate/`, `db/schema.rb`, Identity `migrations/` and `db.py`, `ops/neon-release-provision.sql`, `ops/cloud-run/runtime-grants.sql`, `bin/billie-release`, `config/database.yml`, `config/storage.yml`, encryption and Active Storage initializers, …), or no deployed base can be found | fresh, encrypted | **fresh full restore** of that backup into a disposable PostgreSQL 18 cluster plus the exact migration procedure | yes (decryption) |
+| **application** | Everything else: documentation, UI, localization, legal policy, application configuration, and code that changes no schema or stored data | fresh, encrypted | **reused**: the newest backup whose full-restore verification and real rehearsal both passed in the last **7 days** | **no** |
+
+An application release still:
+
+- takes a fresh encrypted backup. Encryption uses only the owner's public key, so it needs no unlock, and the
+  backup is the newest rollback point.
+- runs `release_db.py attest-application`. It checks the fresh backup's checksum and private permissions without
+  decrypting, confirms Production still equals that backup, and confirms the release adds no Rails or Identity
+  migration that Production lacks. It then writes `<backup>.rehearsal-<commit12>.json` with
+  `"mode": "not-required"` and the reused evidence.
+- passes the migrate gate. That gate creates a Neon restore point, confirms the database identity and refuses
+  any pending migration for an application release, independently of the classifier.
+
+If no qualifying evidence exists, the rehearse gate runs the full rehearsal automatically.
+`BILLIE_RELEASE_FULL_REHEARSAL=1` forces a full rehearsal for any release. Reused evidence is never a "not
+required" record: only real restore rehearsals qualify (`recovery_evidence` ignores `mode: not-required`).
+
+Always a database release, and outside this shortcut: destructive operations (drops, renames, rewrites,
+deletes), backfills and other data changes, role or grant changes, and storage-location changes. Rails data
+changes ship as migrations or runner scripts in the listed paths. A one-off Production data operation is run on
+its own explicit owner instruction, after a fresh backup and its rehearsal.
+
+## Release sequence
+
+```sh
+REL=<40-hex commit on origin/main>
+ops/release.sh classify  "$REL"      # database | application, with the reasons
+ops/release.sh preflight "$REL"
+ops/release.sh backup    "$REL"      # fresh encrypted backup (no unlock)
+ops/release.sh rehearse  "$REL"      # full rehearsal (database) or attested reuse (application)
+ops/release.sh migrate   "$REL"      # restore point, migrations (none for application), identity checks
+ops/cloud-run/build-release.sh "$REL" <live rails image commit> <live identity image commit>   # builds changed services only
+```
+
+Rollout to the live services: `ops/cloud-run/deploy_prod.py` (through `ops/release.sh deploy` with
+`BILLIE_CLOUD_RUN_SETTINGS`) refuses services whose invoker is already public. That is the state since the
+Cloudflare cutover (`allUsers` behind the `billie-prod-edge` origin guard). Until that check gains a
+post-cutover mode, roll out in place. This keeps every other variable, secret binding and the IAM policy:
+
+```sh
+gcloud run services update billie-prod-rails --project billieweather --region us-east5 \
+  --image <digest from build-release.sh> [--update-env-vars NAME=value]   # new revision, traffic stays pinned
+gcloud run services update-traffic billie-prod-rails --project billieweather --region us-east5 \
+  --to-revisions <new revision>=100
+```
+
+Record the rollout in `~/BillieWeather-Releases/audit/<REL>/production-rollout.json`: revisions, rollback
+revisions, images and verification. Then append a `deploy` gate line, because later classification uses it as
+the base. Rollback is `update-traffic --to-revisions <previous revision>=100`. The schema is additive, so older
+code runs on it. The database restore point is in the migrate report.
+
+Production Identity always carries `REGISTRATION_ENABLED=false` (`ops/cloud-run/service.py`) unless a release
+deliberately passes `registration_open`. Keep it when rolling out by hand.
+
+## Concurrency
+
+One Production release at a time. Before preflight, check `ls -t ~/BillieWeather-Releases/audit` for another
+commit with recent gates, and tell the active sessions. The migrate gate refuses if Production changed since the
+backup, so a concurrent migration makes the second release start again from backup.
+
+## What stays unchanged
+
+Production backups are always GPG-encrypted, with a manifest and 0600/0700 permissions. Production is never
+restored into. Development and Production stay isolated (database marker and pinned targets). Every gate records
+evidence without secrets. The Neon restore point is created by every migrate gate. Desktop Stable is built and
+installed only on its own instruction, never by this pipeline.
+
+Tests: `python3 -m unittest ops/test_release_policy.py` (classification, evidence reuse, migrate-gate selection
+and pending-migration detection, all on scratch repositories) and `pytest ops/cloud-run/test_service.py` (closed
+registration default).
