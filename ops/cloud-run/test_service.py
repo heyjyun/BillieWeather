@@ -92,10 +92,13 @@ def test_deploy_configs_attach_baie_tiers_and_public_origins():
     assert identity["BILLIE_PUBLIC_HOSTS"] == "id.billieweather.com"
     flag = "BILLIE_FEATURE_ASK_BILLIE_GLOBAL"
     assert flag not in env(rails) and flag not in identity
-    enabled = dict(settings, rails=dict(settings["rails"], ask_billie_global=True))
+    assert "BILLIE_FEATURE_RECEIVABLES" not in env(rails)
+    enabled = dict(settings, rails=dict(settings["rails"], ask_billie_global=True, receivables=True))
     candidate = deploy_prod.configs(enabled, images)
     assert env(candidate["billie-prod-rails"])[flag] == "1"
     assert flag not in env(candidate["billie-prod-identity"])
+    assert env(candidate["billie-prod-rails"])["BILLIE_FEATURE_RECEIVABLES"] == "1"
+    assert "BILLIE_FEATURE_RECEIVABLES" not in env(candidate["billie-prod-identity"])
     assert candidate["billie-prod-rails"]["template"]["labels"] != rails["template"]["labels"]
     with pytest.raises(ValueError, match="BAIE S3 Gemini"):
         deploy_prod.configs(dict(enabled, rails=dict(enabled["rails"], baie_layers=[])), images)

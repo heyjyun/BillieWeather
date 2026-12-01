@@ -72,6 +72,11 @@ def configs(settings, images, private_service=None, policy_version=None):
                                          for entry in entries):
                 raise ValueError("Ask Billie requires Production Rails with a configured BAIE S3 Gemini layer")
             entries.append({"name": "BILLIE_FEATURE_ASK_BILLIE_GLOBAL", "value": "1"})
+        receivables = config.get("receivables", False)
+        if not isinstance(receivables, bool) or (receivables and kind != "rails"):
+            raise ValueError("receivables must be a Rails boolean setting")
+        if receivables:
+            entries.append({"name": "BILLIE_FEATURE_RECEIVABLES", "value": "1"})
         if policy_version and origin == PUBLIC_ORIGINS[kind]:
             entries.append({"name": "BILLIE_WEB_POLICY_VERSION", "value": policy_version})
         if kind == "rails" and origin == PUBLIC_ORIGINS["rails"]:
