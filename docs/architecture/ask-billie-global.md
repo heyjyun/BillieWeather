@@ -123,5 +123,16 @@ The 56 px sun button opens a white, 380 × 520 px popup above it. The popup stay
 
 ## Native apps
 
-The universal client (Tauri) does not mount this panel yet. Its existing `AskBilliePanel` keeps using
-`/api/client/v1/ai/ask`, which now also returns `notices`.
+The universal client (macOS and Windows) keeps its own Ask Billie panel (`clients/universal/src/components/AskBilliePanel.tsx`)
+on the reviewed `/api/client/v1/ai` and `/api/client/v1/ai/ask` paths (token auth; `test/privacy.test.ts` checks that no new
+network path appears). It has no floating launcher. That server path already runs `Finance::AskBillie` with `read_only: true`
+and the same Financial Tools, so the receivables tool and its labels are available there too. While this feature's flag is on,
+the server also:
+
+- returns `suggestions` (the localized Billie Insights page suggestions) from `GET /api/client/v1/ai`, which the panel shows
+  as buttons that fill the question box;
+- adds the tax and receivables guidance (`Finance::AskBillieGlobal#app_guidance`) to the agent's instructions;
+- returns `notice_texts` (localized notices such as "uncalibrated estimates") and, for tax questions, `disclaimer`, which the
+  panel shows under the answer.
+
+With the flag off, both endpoints answer exactly as before.

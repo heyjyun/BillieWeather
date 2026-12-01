@@ -85,9 +85,20 @@ module Finance
       end
       Answer.new(answer: result.fetch(:answer), provider: result[:provider], financial_context: financial_context == true,
         proposals: result.fetch(:proposals, []), sources: result.fetch(:sources, []), monthly_summary: result[:monthly_summary],
-        usage: result.fetch(:usage, {}), notices: result.fetch(:notices, []), disclaimer: ((financial_context == true ? tax_disclaimer : I18n.t("billie.ask_billie_global.tax.general")) if tax),
+        usage: result.fetch(:usage, {}), notices: result.fetch(:notices, []), disclaimer: (((financial_context == true) ? tax_disclaimer : I18n.t("billie.ask_billie_global.tax.general")) if tax),
         context: {page: context.page, label: context.label, record: financial_context == true && context.record?}, messages: stored.map(&:as_json))
     end
+
+    # The same tax and receivables guidance for the apps' Ask Billie (ClientApi::V1::AiController#ask), which
+    # already runs Finance::AskBillie read-only. Returns {instructions:, disclaimer:}; both nil when not needed.
+    def app_guidance(question)
+      tax = question.is_a?(String) && TAX_PATTERN.match?(question)
+      instructions = [(tax_instructions if tax), (RECEIVABLES_INSTRUCTIONS if Ai::FinancialReads.receivables_available?)].compact.join("\n")
+      {instructions: instructions.presence, disclaimer: (tax_disclaimer if tax)}
+    end
+
+    # Localized texts for notice keys from the tools (e.g. "receivables_uncalibrated"), for clients without the keys.
+    def self.notice_texts(keys) = Array(keys).filter_map { |key| I18n.t("billie.ask_billie_global.notices.#{key}", default: nil) }
 
     def tax_disclaimer
       country = jurisdiction[:country]
