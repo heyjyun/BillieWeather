@@ -83,6 +83,47 @@
     <% end %>
   </section>
 
+  <section class="bw-panel" aria-labelledby="login-history-latest">
+    <h2 id="login-history-latest">Latest successful sign-in</h2>
+    <p class="bw-caption">One row per account: its most recent successful sign-in, in Chicago time (America/Chicago) and UTC. Select <em>View More</em> to load that account's five most recent sign-ins with IP address and User-Agent details. Only the display is limited; every record stays stored for the retention period.</p>
+    <% chicago = ActiveSupport::TimeZone["America/Chicago"] %>
+    <div class="bw-table-scroll"><table class="bw-table" data-login-latest>
+      <thead><tr><th>User Email</th><th>Login Date (Chicago)</th><th>Login Time (Chicago)</th><th>Login Date and Time (UTC)</th><th>Platform</th><th>Details</th></tr></thead>
+      <tbody>
+        <% if @latest.empty? %>
+          <tr><td colspan="6">No successful sign-ins on record.</td></tr>
+        <% end %>
+        <% @latest.each do |event| %>
+          <% local = event.occurred_at.in_time_zone(chicago) %>
+          <tr data-login-latest-user="<%= event.user_id %>">
+            <th scope="row"><%= event.email %></th>
+            <td><%= local.strftime("%Y-%m-%d") %></td>
+            <td><time datetime="<%= event.occurred_at.utc.iso8601(3) %>"><%= local.strftime("%H:%M:%S %Z") %></time></td>
+            <td><%= event.occurred_at.utc.strftime("%Y-%m-%d %H:%M:%S UTC") %></td>
+            <td><%= event.platform_label %></td>
+            <td>
+              <details class="group" data-login-latest-more="<%= event.user_id %>">
+                <summary class="bw-button bw-button-outline" aria-controls="login-recent-<%= event.user_id %>">
+                  <span class="group-open:hidden">View More</span><span class="hidden group-open:inline">Show Less</span>
+                </summary>
+              </details>
+            </td>
+          </tr>
+          <tr class="hidden [tr:has(details[open])_+_&]:table-row" data-login-latest-detail="<%= event.user_id %>">
+            <td colspan="6">
+              <turbo-frame id="login-recent-<%= event.user_id %>" loading="lazy" src="<%= admin_login_history_recent_path(event.user_id) %>">
+                <p class="bw-caption">Loading…</p>
+              </turbo-frame>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+    <% if @latest.size >= Admin::LoginHistoryController::LATEST_LIMIT %>
+      <p class="bw-caption">Showing the <%= Admin::LoginHistoryController::LATEST_LIMIT %> most recently active accounts. Filter by user to see others.</p>
+    <% end %>
+  </section>
+
   <section class="bw-panel" aria-labelledby="login-history-summary">
     <h2 id="login-history-summary">Per-account summary</h2>
     <p class="bw-caption"><em>Cumulative website sign-ins</em> is the account's own counter (it counts every website sign-in since the account was created, but keeps no details). <em>History records</em> are the individual events on this page. The difference is history that is unavailable.</p>

@@ -45,6 +45,18 @@ CIDR, platform, status, source), 50 per page, CSV export (formula cells neutrali
 summary that shows Devise's cumulative website counter next to the events on record. Every view and export writes a
 `login_history_access_events` row.
 
+**Default view and "View More"** (owner requirement, 2026-12-01). The page opens with *Latest successful sign-in*:
+one row per account (its newest successful event: Chicago date and time, UTC, platform), up to 200 accounts, narrowed
+by the user filter. Each row has **View More**, a `<details>` toggle. Opening it loads a lazy Turbo frame from
+`/supportadmin/login-history/users/:user_id/recent`, which shows the account's five most recent successful sign-ins
+with Chicago and UTC time, IP address, platform and User-Agent details. Closing it (**Show Less**) collapses the row.
+Records past the latest one are read only when an administrator opens a row. Each opened row is audited as a `view`
+with `{"view": "recent", "user": "<id>"}` in its filters (the access table's CHECK allows only `view`/`export`).
+The five-row limit applies only to the display: nothing is deleted because it is not shown, and retention below
+still decides deletion. The User-Agent column holds the coarse labels recorded at sign-in (device type, operating
+system, browser). Privacy Policy v1.1 §1.7 promises that the raw User-Agent string is never stored, so it is not
+stored or shown.
+
 ## Retention (`app/services/login_events/retention.rb`, run by `PrivacyRetention` / `rake billie:privacy:cleanup`)
 
 | Setting | Default | Effect |
