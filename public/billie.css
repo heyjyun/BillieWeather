@@ -1413,8 +1413,11 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 .bw-asset-loan { display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .bw-asset-progress { display: inline-block; inline-size: 120px; block-size: 8px; border-radius: 4px; background: var(--bw-color-surface-muted); overflow: hidden; }
 .bw-asset-progress > span { display: block; block-size: 100%; background: var(--bw-color-accent); }
-.bw-asset-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.bw-inline-form { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.bw-asset-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; max-width: 100%; }
+.bw-inline-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; min-width: 0; max-width: 100%; }
+/* Long translated actions (e.g. "Programar en Recurrentes y facturas") and account names wrap on phones. */
+.bw-inline-form :is(select, input:not([type=submit])) { min-width: 0; max-width: 100%; }
+.bw-asset-list > li > * { min-width: 0; max-width: 100%; }
 .bw-asset-observations { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
 .bw-asset-observations li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border-radius: var(--bw-radius-md); background: var(--bw-color-surface-muted); }
 .bw-asset-observations li.is-warning { background: var(--bw-color-warning-soft, var(--bw-color-surface-muted)); color: var(--bw-color-warning-text, inherit); }
@@ -1439,7 +1442,7 @@ details.bw-asset-fieldset > summary { cursor: pointer; }
 .bw-asset-chart-point:is(:hover, :focus-visible) .bw-asset-chart-dot { r: 6; }
 .bw-asset-chart-point:focus-visible { outline: none; }
 .bw-asset-chart-point:focus-visible .bw-asset-chart-dot { stroke: var(--bw-color-focus-ring, currentColor); }
-:is(#assets-overview, #assets-add, #assets-ai, #assets-list, #asset-categories, [id^="asset-"]) .bw-link-button { padding: 4px 0; border: 0; background: none; color: var(--bw-color-accent-strong); font: inherit; font-size: var(--bw-font-size-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+:is(#assets-overview, #assets-add, #assets-ai, #assets-list, #asset-categories, [id^="asset-"]) .bw-link-button { max-width: 100%; white-space: normal; text-align: start; padding: 4px 0; border: 0; background: none; color: var(--bw-color-accent-strong); font: inherit; font-size: var(--bw-font-size-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 760px) {
   .bw-asset-bars li { grid-template-columns: minmax(0, 1fr) auto; }
   .bw-asset-bar-track { grid-column: 1 / -1; grid-row: 2; }
