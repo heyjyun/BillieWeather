@@ -210,6 +210,46 @@ def apply(cf: Cloudflare, settings: dict, create_secret: bool) -> None:
     say(f"rollback: ops/cloudflare/activate.sh --rollback {state_file}")
 
 
+def switch_website(cf: Cloudflare, settings: dict) -> None:
+    """Replace only the existing apex Worker route, leaving DNS and www untouched."""
+    verify(settings)
+    hosts = settings["vars"]
+    apex = hosts["WEBSITE_HOST"]
+    required = (("/", 200), ("/features", 200), ("/about", 200), ("/download", 200),
+                ("/users/sign_in", 200), ("/users/sign_up", 200), ("/privacy", 200),
+                ("/terms", 200), ("/api/client/v1/account", 401))
+
+    def check(host):
+        for path, expected in required:
+            status, _ = fetch_status(f"https://{host}{path}")
+            if status != expected:
+                raise RuntimeError(f"{host}{path} returned {status}; expected {expected}")
+
+    check(hosts["RAILS_HOST"])
+    routes = [route for route in cf.routes() if route["pattern"] == f"{apex}/*"]
+    if len(routes) != 1:
+        die("expected exactly one existing apex Worker route")
+    route = routes[0]
+    if route.get("script") == settings["name"]:
+        check(apex)
+        return
+    if route.get("script") != "billieweather-site":
+        die("the apex is managed by an unexpected Worker; review the current route")
+    STATE_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
+    state = STATE_DIR / f"apex-{dt.datetime.now(dt.UTC).strftime('%Y%m%dT%H%M%S%fZ')}.json"
+    with state.open("x") as handle:
+        json.dump({"hosts": [], "routes": routes, "records": {}}, handle)
+    say(f"apex rollback: ops/cloudflare/activate.sh --rollback {state}")
+    cf.call("PUT", f"/zones/{cf.zone}/workers/routes/{route['id']}",
+            {"pattern": route["pattern"], "script": settings["name"]})
+    try:
+        check(apex)
+    except RuntimeError:
+        rollback(cf, str(state))
+        raise
+    say(f"{apex} now serves the Production Rails application")
+
+
 def rollback(cf: Cloudflare, state_path: str) -> None:
     state = json.loads(Path(state_path).read_text())
     created = state.get("created", {"records": [], "routes": []})
@@ -269,6 +309,7 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="read and print the plan (default)")
     mode.add_argument("--apply", action="store_true")
+    mode.add_argument("--switch-website", action="store_true", help="after API and Identity acceptance, switch only the apex route to Rails")
     mode.add_argument("--verify", action="store_true", help="public checks only; needs no Cloudflare token")
     mode.add_argument("--rollback", metavar="STATE_FILE")
     parser.add_argument("--init-origin-secret", action="store_true",
@@ -278,6 +319,8 @@ def main() -> None:
     if args.verify:
         return verify(settings)
     cf = Cloudflare()
+    if args.switch_website:
+        return switch_website(cf, settings)
     if args.rollback:
         return rollback(cf, args.rollback)
     if args.apply:

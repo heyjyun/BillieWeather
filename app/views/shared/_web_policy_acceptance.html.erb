@@ -1,0 +1,6 @@
+<label>
+  <input type="checkbox" required name="accepted_policy_version" value="<%= WebPolicy.version %>">
+  <%= t("billie.web_registration.accept_html",
+    privacy: link_to(t("billie.web_registration.privacy"), "/privacy", target: "_blank", rel: "noopener"),
+    terms: link_to(t("billie.web_registration.terms"), "/terms", target: "_blank", rel: "noopener")) %>
+</label>

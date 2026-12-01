@@ -88,7 +88,9 @@
         <%= render "finance/shared/next_step" if controller.is_a?(Finance::BaseController) %>
       </main>
       <% if public_page %><%= render "community/support_dialog", **support_dialog_locals %><% end %>
-      <% if public_page %><footer class="bw-public-footer"><span class="bw-brand">BillieWeather</span><p><%= t("billie.auth.home.disclaimer") %></p></footer><% end %>
+      <% if public_page %><footer class="bw-public-footer"><span class="bw-brand">BillieWeather</span><p><%= t("billie.auth.home.disclaimer") %></p>
+        <% if WebPolicy.version.present? %><nav><%= link_to t("billie.web_registration.privacy"), "/privacy" %> · <%= link_to t("billie.web_registration.terms"), "/terms" %></nav><% end %>
+        <%= mail_to "support@billieweather.com" %></footer><% end %>
       <% unless public_page %><footer class="bw-app-footer"><span>BillieWeather</span><span><%= t('billie.layout.footer') %></span></footer><% end %>
     </div>
     <%# The global Ask Billie panel: signed-in finance pages only (not public, admin or Explore Demo), behind its flag. %>

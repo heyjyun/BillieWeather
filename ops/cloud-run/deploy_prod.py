@@ -21,7 +21,23 @@ SERVICES = ("rails", "identity")
 PUBLIC_ORIGINS = {"rails": "https://api.billieweather.com", "identity": "https://id.billieweather.com"}
 
 
-def configs(settings, images, private_service=None):
+def approved_web_policy(root, commit):
+    path = "site/legal-approved.json"
+    if not subprocess.check_output(["git", "ls-tree", "--name-only", commit, "--", path], cwd=root).strip():
+        return None
+
+    def read(filename):
+        return subprocess.check_output(["git", "show", f"{commit}:{filename}"], cwd=root)
+
+    if json.loads(read(path)).get("approved") is not True:
+        return None
+    documents = [read("docs/legal/" + name) for name in ("PRIVACY_POLICY.md", "TERMS_OF_SERVICE.md")]
+    if any(not doc.strip() or b"[OWNER:" in doc or b"Draft for owner review" in doc for doc in documents):
+        raise ValueError("approved website policies still contain draft text or missing decisions")
+    return hashlib.sha256(b"\x00".join(documents)).hexdigest()
+
+
+def configs(settings, images, private_service=None, policy_version=None):
     services = (private_service,) if private_service else SERVICES
     if set(settings) != set(services) or not set(services) <= images.keys():
         raise ValueError("supply settings and immutable images for the selected services")
@@ -56,10 +72,18 @@ def configs(settings, images, private_service=None):
                                          for entry in entries):
                 raise ValueError("Ask Billie requires Production Rails with a configured BAIE S3 Gemini layer")
             entries.append({"name": "BILLIE_FEATURE_ASK_BILLIE_GLOBAL", "value": "1"})
+        if policy_version and origin == PUBLIC_ORIGINS[kind]:
+            entries.append({"name": "BILLIE_WEB_POLICY_VERSION", "value": policy_version})
+        if kind == "rails" and origin == PUBLIC_ORIGINS["rails"]:
+            for entry in entries:
+                if entry["name"] == "BILLIE_PUBLIC_HOSTS":
+                    entry["value"] += ",billieweather.com"
+                if entry["name"] == "BASE_URL":
+                    entry["value"] = "https://billieweather.com"
         if kind == "identity":
             for entry in entries:
                 if entry["name"] == "CORS_ALLOWED_ORIGINS":
-                    entry["value"] += "," + PUBLIC_ORIGINS["rails"]
+                    entry["value"] += ",https://billieweather.com," + PUBLIC_ORIGINS["rails"]
         fingerprint = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:32]
         body["template"]["labels"] = {"billie-config": fingerprint}
         result[name] = body
@@ -107,8 +131,8 @@ def secret_value(ref, headers):
     return base64.b64decode(payload["payload"]["data"], validate=True).decode().strip()
 
 
-def deploy(settings, images, private_service=None):
-    bodies = configs(settings, images, private_service)
+def deploy(settings, images, private_service=None, policy_version=None):
+    bodies = configs(settings, images, private_service, policy_version)
     headers = {"Authorization": "Bearer " + token("access"), "Content-Type": "application/json",
                "x-goog-user-project": PROJECT}
     for body in bodies.values():
@@ -206,7 +230,7 @@ def main():
     command = [str(root / "ops/cloud-run/build-release.sh"), args.commit,
                args.rails_image_commit, args.identity_image_commit]
     images = dict(line.split() for line in subprocess.check_output(command, text=True).splitlines())
-    deploy(settings, images, args.private_service)
+    deploy(settings, images, args.private_service, approved_web_policy(root, args.commit))
     services = f"private {args.private_service} candidate" if args.private_service else "Rails and Identity"
     print(f"Cloud Run Production {args.commit}: {services} ready")
 

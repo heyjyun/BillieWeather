@@ -23,6 +23,13 @@ class Public::HomeController < Public::ApplicationController
       .order(:granted_at).pluck("users.nickname")
   end
 
+  def policy
+    @policy = request.path_parameters.fetch(:policy)
+    @document = WebPolicy.document(@policy)
+    return head :not_found unless @document
+    @document = @document.gsub("](PRIVACY_POLICY.md)", "](/privacy)").gsub("](TERMS_OF_SERVICE.md)", "](/terms)")
+  end
+
   # Every public page carries the support modal, which can hold a personal payment
   # note and private QR codes for signed-in friends.
   after_action { response.headers["Cache-Control"] = "no-store, private" if user_signed_in? }

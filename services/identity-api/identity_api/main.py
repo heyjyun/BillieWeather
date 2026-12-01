@@ -91,6 +91,7 @@ class RegisterBody(Body):
     usage_region: str | None = None
     nickname: str | None = None
     locale: str | None = None
+    accepted_policy_version: str | None = None
 
 
 class SecretBody(Body):
@@ -253,6 +254,12 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         limit(request, "register_ip")
         if body.email:
             limit(request, "register_email", body.email.strip().lower())
+        website = request.headers.get("origin") in {"https://billieweather.com", "https://api.billieweather.com"}
+        if website or body.accepted_policy_version is not None:
+            if not settings.billie_web_policy_version or not settings.requires_email_verification:
+                raise ApiError(403, "registration_closed")
+            if body.accepted_policy_version != settings.billie_web_policy_version:
+                raise ApiError(422, "policy_acceptance_required")
         result = svc().registrations.register(RegistrationInput(**body.model_dump()))
         if result.get("status") == "created":  # verification bypass: the account exists now
             response.status_code = 201

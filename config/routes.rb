@@ -5,6 +5,12 @@ Rails.application.routes.draw do
   get "/about", to: "public/home#about", as: :billie_about
   get "/features", to: "public/home#features", as: :billie_features
   get "/download", to: "public/home#download", as: :billie_download
+  get "/support", to: redirect("/features#support")
+  get "/privacy", to: "public/home#policy", defaults: {policy: "privacy"}
+  get "/terms", to: "public/home#policy", defaults: {policy: "terms"}
+  # Keep bookmarks from the six-language marketing site valid after the Rails cutover.
+  get "/:locale(/:page)", constraints: {locale: /en|es|ja|ko|zh-CN|zh-TW/, page: /about|features|support|download/},
+    to: redirect { |params, _request| "/#{params[:page]}?locale=#{params[:locale]}" }
   # Payment QR images are only served here, after an authorization check.
   get "/support/payment-methods/:key/qr", to: "community/payment_qr_codes#show", as: :community_payment_qr,
     constraints: {key: /alipay|wechat_pay|zelle|venmo/}
