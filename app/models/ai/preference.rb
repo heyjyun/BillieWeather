@@ -22,7 +22,11 @@ module Ai
     def self.for(user) = find_by(user_id: user.id) || new(user: user)
 
     # Whether BillieWeather AI may be used for this person (Settings › Privacy & Permissions).
-    def managed_ai_allowed? = user.managed_ai_consented_at.present? && managed_ai_enabled && allow_cloud && !local_only
+    def managed_ai_allowed? = user.managed_ai_consented_at.present? && managed_ai_switch_on?
+
+    # The person has not turned BillieWeather AI off (the retired local-only and no-cloud switches count as off).
+    # Consent is separate: the global consent above, or a surface's own consent (Ai::Policy, Ask Billie).
+    def managed_ai_switch_on? = managed_ai_enabled && allow_cloud && !local_only
 
     # The language AI answers in: the person's choice, else the interface language.
     def response_language(fallback = I18n.locale) = response_locale.presence || fallback.to_s

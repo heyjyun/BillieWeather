@@ -71,3 +71,32 @@ en:
         disclaimer_unknown: Your tax jurisdiction is not set in your profile. This is general information, not professional tax advice.
       errors:
         sensitive: Remove account numbers, passwords or keys from your question and try again.
+      permission:
+        prompt_title: Can Ask Billie use your financial data?
+        prompt_body: Ask Billie sends your questions to %{service} to answer them. With your permission, Billie can also read relevant records (transactions, balances, budgets, receivables, tax settings) to answer questions about your finances. Without it, Billie answers general questions and explains how BillieWeather works.
+        prompt_note: You decide once. Change it any time in Settings › Privacy & Permissions › Ask Billie.
+        allow: Allow financial data
+        deny: Continue without financial data
+        status_allowed: 'Financial data: allowed'
+        status_denied: 'Financial data: not used'
+        status_not_configured: 'Financial data: not decided yet'
+        settings_title: Ask Billie
+        settings_intro: Whether Ask Billie may read your financial records to answer questions. This applies to the website and the BillieWeather apps signed in to this account.
+        settings_current: 'Current setting: %{state}'
+        state_allowed: Allowed
+        state_denied: Denied
+        state_not_configured: Not configured (you will be asked when you first open Ask Billie)
+        option_allowed: Allow Ask Billie to use my financial data
+        option_denied: 'Don''t allow: general questions and product guidance only'
+        revoke_note: Turning this off stops Ask Billie from reading your records from the next question. It does not erase conversations that were already processed; clear them with Clear history in Ask Billie, or delete your data below.
+        save: Save Ask Billie permission
+        saved: Ask Billie permission saved.
+        invalid: Choose whether Ask Billie may use your financial data.
+        error: Billie could not save your choice. Please try again.
+      reasons:
+        service_unavailable: Ask Billie's AI service is not turned on for this BillieWeather environment yet. Nothing is wrong with your account; please try again later.
+        ai_disabled: BillieWeather AI is turned off for your account. Turn it on in Settings › Privacy & Permissions to use Ask Billie.
+        permission_required: Choose whether Ask Billie may use your financial data to start.
+        limit_reached: You have reached this month's Ask Billie limit. It resets at the start of next month.
+        unavailable: Ask Billie is temporarily unavailable. Please try again in a few minutes.
+      privacy_settings: Privacy & Permissions

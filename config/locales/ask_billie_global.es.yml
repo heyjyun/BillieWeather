@@ -71,3 +71,32 @@ es:
         disclaimer_unknown: Tu jurisdicción fiscal no está configurada en tu perfil. Es información general, no asesoramiento fiscal profesional.
       errors:
         sensitive: Quita números de cuenta, contraseñas o claves de tu pregunta e inténtalo de nuevo.
+      permission:
+        prompt_title: ¿Puede Ask Billie usar tus datos financieros?
+        prompt_body: Ask Billie envía tus preguntas a %{service} para responderlas. Con tu permiso, Billie también puede leer los registros relevantes (transacciones, saldos, presupuestos, cuentas por cobrar, configuración fiscal) para responder preguntas sobre tus finanzas. Sin él, Billie responde preguntas generales y explica cómo funciona BillieWeather.
+        prompt_note: Decides una sola vez. Puedes cambiarlo cuando quieras en Configuración › Privacidad y permisos › Ask Billie.
+        allow: Permitir datos financieros
+        deny: Continuar sin datos financieros
+        status_allowed: 'Datos financieros: permitidos'
+        status_denied: 'Datos financieros: no se usan'
+        status_not_configured: 'Datos financieros: sin decidir'
+        settings_title: Ask Billie
+        settings_intro: Si Ask Billie puede leer tus registros financieros para responder preguntas. Se aplica al sitio web y a las apps de BillieWeather con esta cuenta.
+        settings_current: 'Configuración actual: %{state}'
+        state_allowed: Permitido
+        state_denied: Denegado
+        state_not_configured: Sin configurar (se te preguntará al abrir Ask Billie por primera vez)
+        option_allowed: Permitir que Ask Billie use mis datos financieros
+        option_denied: 'No permitir: solo preguntas generales y ayuda del producto'
+        revoke_note: Al desactivarlo, Ask Billie deja de leer tus registros desde la siguiente pregunta. No borra las conversaciones ya procesadas; bórralas con Borrar historial en Ask Billie o elimina tus datos más abajo.
+        save: Guardar permiso de Ask Billie
+        saved: Permiso de Ask Billie guardado.
+        invalid: Elige si Ask Billie puede usar tus datos financieros.
+        error: Billie no pudo guardar tu elección. Inténtalo de nuevo.
+      reasons:
+        service_unavailable: El servicio de IA de Ask Billie aún no está activado en este entorno de BillieWeather. Tu cuenta está bien; inténtalo más tarde.
+        ai_disabled: BillieWeather AI está desactivada en tu cuenta. Actívala en Configuración › Privacidad y permisos para usar Ask Billie.
+        permission_required: Para empezar, elige si Ask Billie puede usar tus datos financieros.
+        limit_reached: Alcanzaste el límite de Ask Billie de este mes. Se restablece a principios del próximo mes.
+        unavailable: Ask Billie no está disponible temporalmente. Inténtalo de nuevo en unos minutos.
+      privacy_settings: Privacidad y permisos

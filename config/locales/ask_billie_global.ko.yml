@@ -71,3 +71,32 @@ ko:
         disclaimer_unknown: 프로필에 과세 지역이 설정되어 있지 않습니다. 일반 정보이며 전문적인 세무 조언이 아닙니다.
       errors:
         sensitive: 질문에서 계좌 번호, 비밀번호 또는 키를 지우고 다시 시도하세요.
+      permission:
+        prompt_title: Billie에게 묻기가 재무 데이터를 사용해도 될까요?
+        prompt_body: Billie에게 묻기는 답변을 위해 질문을 %{service}(으)로 보냅니다. 허용하면 재무 관련 질문에 답하기 위해 관련 기록(거래, 잔액, 예산, 매출채권, 세금 설정)도 읽습니다. 허용하지 않으면 일반 질문과 BillieWeather 사용법에만 답합니다.
+        prompt_note: 한 번만 선택합니다. 설정 › 개인정보 및 권한 › Billie에게 묻기에서 언제든지 바꿀 수 있습니다.
+        allow: 재무 데이터 허용
+        deny: 재무 데이터 없이 계속
+        status_allowed: '재무 데이터: 허용됨'
+        status_denied: '재무 데이터: 사용 안 함'
+        status_not_configured: '재무 데이터: 아직 선택 안 함'
+        settings_title: Billie에게 묻기
+        settings_intro: Billie에게 묻기가 질문에 답하기 위해 재무 기록을 읽을 수 있는지 여부입니다. 이 계정으로 로그인한 웹사이트와 BillieWeather 앱에 적용됩니다.
+        settings_current: '현재 설정: %{state}'
+        state_allowed: 허용
+        state_denied: 거부
+        state_not_configured: 설정 안 됨(처음 Billie에게 묻기를 열 때 물어봅니다)
+        option_allowed: Billie에게 묻기가 내 재무 데이터를 사용하도록 허용
+        option_denied: '허용 안 함: 일반 질문과 제품 안내만'
+        revoke_note: 끄면 다음 질문부터 기록을 읽지 않습니다. 이미 처리된 대화는 지워지지 않습니다. Billie에게 묻기의 기록 지우기나 아래의 데이터 삭제로 지우세요.
+        save: Billie에게 묻기 권한 저장
+        saved: Billie에게 묻기 권한을 저장했습니다.
+        invalid: Billie에게 묻기가 재무 데이터를 사용할 수 있는지 선택하세요.
+        error: 선택을 저장하지 못했습니다. 다시 시도하세요.
+      reasons:
+        service_unavailable: 이 BillieWeather 환경에서는 Billie에게 묻기 AI 서비스가 아직 켜져 있지 않습니다. 계정에는 문제가 없습니다. 나중에 다시 시도하세요.
+        ai_disabled: 이 계정에서 BillieWeather AI가 꺼져 있습니다. 설정 › 개인정보 및 권한에서 켜면 Billie에게 묻기를 사용할 수 있습니다.
+        permission_required: 시작하려면 Billie에게 묻기가 재무 데이터를 사용할 수 있는지 선택하세요.
+        limit_reached: 이번 달 Billie에게 묻기 한도에 도달했습니다. 다음 달 초에 초기화됩니다.
+        unavailable: Billie에게 묻기를 일시적으로 사용할 수 없습니다. 몇 분 후 다시 시도하세요.
+      privacy_settings: 개인정보 및 권한

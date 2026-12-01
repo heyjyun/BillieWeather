@@ -92,19 +92,19 @@ it("a device failure is reported with its error; BillieWeather AI is used only w
   expect(failure.textContent).toContain("synthetic limit");
   expect(fetcher).not.toHaveBeenCalled();
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use BillieWeather AI instead" })); });
-  expect(screen.getByRole("button", { name: "Start conversation" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Ask Billie" })).toBeTruthy();
   expect(fetcher).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "Use ChatGPT again" })).toBeTruthy();
 });
 
 it("without a device route (or with the switch off) the server conversation is shown unchanged", async () => {
   view();
-  expect(await screen.findByRole("button", { name: "Start conversation" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Ask Billie" })).toBeTruthy();
   cleanup();
   localStorage.setItem(aiDeviceRouteKey("owner-1"), JSON.stringify(route));
   localStorage.removeItem(developerAiSwitchKey);
   view();
-  expect(await screen.findByRole("button", { name: "Start conversation" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Ask Billie" })).toBeTruthy();
   expect(screen.queryByText(/on this Mac/)).toBeNull();
 });
 
@@ -149,5 +149,5 @@ it("a provider whose saved endpoint or key changed after consent is refused and 
   expect(calls).toEqual(["cloud_api_list"]);
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use BillieWeather AI instead" })); });
   expect(localStorage.getItem(aiDeviceRouteKey("owner-1"))).toBe(JSON.stringify("managed"));
-  expect(await screen.findByRole("button", { name: "Start conversation" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Ask Billie" })).toBeTruthy();
 });

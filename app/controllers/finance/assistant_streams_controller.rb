@@ -17,7 +17,7 @@ module Finance
       response.headers["Last-Modified"] = Time.now.httpdate
       sse = ActionController::Live::SSE.new(response.stream)
       begin
-        sse.write({financial_context: ActiveModel::Type::Boolean.new.cast(params[:financial_context]) == true}, event: "start")
+        sse.write({financial_context: AskBillieGlobal.new(current_user).financial_access?}, event: "start")
         answer = ask { |delta| sse.write({text: delta}, event: "delta") }
         sse.write(answer.to_h, event: "done")
       rescue AskBillieGlobal::InvalidQuestion => error

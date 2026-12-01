@@ -3,14 +3,15 @@
     Progressive enhancement: without JavaScript nothing is shown. %>
 <% page = Finance::AskBilliePageContext.page(controller_name) %>
 <% record_id = Finance::AskBilliePageContext.record_id(params[:id]) %>
-<% strings = %w[launcher title maximize restore minimize expand close financial_on financial_off thinking you billie clear_confirm error unavailable financial_unavailable proposal_note].index_with { |key| t("billie.ask_billie_global.#{key}") }
-   strings.merge!("source" => t("billie.ai.ask.source"),
-     "notices" => t("billie.ask_billie_global.notices")) %>
+<% strings = %w[launcher title maximize restore minimize expand close financial_on thinking you billie clear_confirm error unavailable proposal_note].index_with { |key| t("billie.ask_billie_global.#{key}") }
+   strings.merge!("source" => t("billie.ai.ask.source"), "notices" => t("billie.ask_billie_global.notices"),
+     "reasons" => t("billie.ask_billie_global.reasons"), "permission" => t("billie.ask_billie_global.permission").slice(:status_allowed, :status_denied, :status_not_configured, :error)) %>
 <%= stylesheet_link_tag "/ask-billie-widget.css" %>
 <script src="/ask-billie-widget.js" defer></script>
 <div class="abw" id="ask-billie-widget" data-ask-billie-widget
   data-page="<%= page %>" data-record-id="<%= record_id %>" data-store-key="billie-ask-widget-<%= session[:ask_billie_ui_key] ||= SecureRandom.hex(12) %>"
   data-show-url="<%= finance_assistant_path %>" data-messages-url="<%= finance_assistant_messages_path %>" data-stream-url="<%= finance_assistant_stream_path %>"
+  data-permission-url="<%= finance_assistant_permission_path %>"
   data-strings="<%= strings.to_json %>">
   <button type="button" class="abw-launcher" data-abw-launcher aria-controls="ask-billie-panel" aria-expanded="false" hidden>
     <%= render "shared/billie_brand_mark" %>
@@ -29,16 +30,19 @@
       </div>
     </header>
     <div class="abw-body" data-abw-body>
-      <div class="abw-data" data-abw-data>
-        <label class="abw-switch">
-          <input type="checkbox" role="switch" data-abw-financial aria-describedby="abw-financial-hint">
-          <span><%= t("billie.ask_billie_global.financial_toggle") %></span>
-        </label>
-        <p class="abw-data-status" data-abw-data-status role="status"></p>
-        <p class="abw-hint" id="abw-financial-hint" data-abw-hint data-template="<%= t("billie.ask_billie_global.financial_hint", service: "%{service}") %>"></p>
-        <a class="abw-settings-link" href="<%= settings_anchor_path("settings-ai-privacy") %>" data-abw-settings hidden><%= t("billie.ask_billie_global.ai_settings") %></a>
-      </div>
+      <%# Compact, non-interactive permission status; changes happen in Settings. %>
+      <p class="abw-perm" data-abw-perm role="status" hidden></p>
       <div class="abw-scroll">
+        <%# One-time consent (account-level, Finance::AskBilliePermission). Shown only while the permission is not configured. %>
+        <div class="abw-consent" data-abw-consent role="group" aria-labelledby="abw-consent-title" hidden>
+          <h3 id="abw-consent-title"><%= t("billie.ask_billie_global.permission.prompt_title") %></h3>
+          <p data-abw-consent-body data-template="<%= t("billie.ask_billie_global.permission.prompt_body", service: "%{service}") %>"><%= t("billie.ask_billie_global.permission.prompt_body", service: Ai::Managed::NAME) %></p>
+          <p class="abw-hint"><%= t("billie.ask_billie_global.permission.prompt_note") %></p>
+          <div class="abw-consent-actions">
+            <button type="button" class="abw-consent-allow" data-abw-permission="allowed"><%= t("billie.ask_billie_global.permission.allow") %></button>
+            <button type="button" class="abw-consent-deny" data-abw-permission="denied"><%= t("billie.ask_billie_global.permission.deny") %></button>
+          </div>
+        </div>
       <div class="abw-log" data-abw-log role="log" aria-live="polite" aria-label="<%= t("billie.ask_billie_global.title") %>">
         <p class="abw-empty" data-abw-empty><%= t("billie.ask_billie_global.empty") %></p>
       </div>
@@ -50,7 +54,10 @@
         <button type="submit" class="abw-send" data-abw-send><%= t("billie.ask_billie_global.send") %></button>
       </form>
       <p class="abw-status" data-abw-status role="alert" hidden></p>
-      <footer class="abw-foot"><button type="button" class="abw-clear" data-abw-clear><%= t("billie.ask_billie_global.clear") %></button></footer>
+      <footer class="abw-foot">
+        <a class="abw-settings-link" href="<%= finance_settings_category_path("privacy", anchor: "settings-ask-billie") %>" data-abw-settings><%= t("billie.ask_billie_global.privacy_settings") %></a>
+        <button type="button" class="abw-clear" data-abw-clear><%= t("billie.ask_billie_global.clear") %></button>
+      </footer>
     </div>
   </section>
 </div>

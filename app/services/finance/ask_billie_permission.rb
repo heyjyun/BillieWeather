@@ -1,0 +1,39 @@
+module Finance
+  # Ask Billie's account-level permission to read the person's financial records
+  # (docs/architecture/ask-billie-global.md#financial-data-permission). Stored on the user row, so it is the
+  # same for every signed-in client of one environment (Web, Mac, Windows) and never lives only in a browser.
+  #
+  #   not_configured  no decision yet: every client shows the one-time prompt; Ask Billie cannot answer yet
+  #   allowed         Ask Billie may run the read-only Financial Tools for this person
+  #   denied          general questions and product guidance only; no record is read or sent
+  #
+  # Either decision is also the person's consent to send their Ask Billie questions to BillieWeather AI
+  # (Ai::Policy, purpose :ask_billie). Enforcement is on the server: the mode of every answer is chosen here,
+  # never from a value the client sends.
+  module AskBilliePermission
+    STATES = %w[not_configured allowed denied].freeze
+    DECISIONS = %w[allowed denied].freeze
+
+    module_function
+
+    def state(user) = user.ask_billie_financial_access.presence_in(DECISIONS) || "not_configured"
+    def allowed?(user) = state(user) == "allowed"
+    def configured?(user) = state(user) != "not_configured"
+
+    # Records a decision. Revoking takes effect for the next tool call: the agent reads the column on every
+    # request, Ai::Tools refuses to build financial tools without it, and general answers never include
+    # earlier financial turns from history. Previously processed answers are not erased (the person can clear
+    # the history in the panel or delete their data in Privacy & Permissions).
+    def update!(user, decision)
+      decision = decision.to_s
+      raise ArgumentError, "unknown Ask Billie permission" unless DECISIONS.include?(decision)
+      user.with_lock do
+        next if user.ask_billie_financial_access == decision
+        user.update!(ask_billie_financial_access: decision, ask_billie_financial_access_at: Time.current)
+      end
+      state(user)
+    end
+
+    def as_json(user) = {state: state(user), changed_at: user.ask_billie_financial_access_at&.utc&.iso8601}
+  end
+end

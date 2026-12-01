@@ -72,6 +72,14 @@ def configs(settings, images, private_service=None, policy_version=None):
                                          for entry in entries):
                 raise ValueError("Ask Billie requires Production Rails with a configured BAIE S3 Gemini layer")
             entries.append({"name": "BILLIE_FEATURE_ASK_BILLIE_GLOBAL", "value": "1"})
+        # BILLIE_PRODUCTION_AI_LIVE=1 opens real-data AI in Production (Ai::CredentialRegistry.live_enabled?).
+        # Owner-authorized switch (2026-12-01); no layer prerequisite. Without a mounted tier Ask Billie reports
+        # "service_unavailable" instead of failing.
+        production_ai = config.get("production_ai_live", False)
+        if not isinstance(production_ai, bool) or (production_ai and kind != "rails"):
+            raise ValueError("production_ai_live must be a Rails boolean setting")
+        if production_ai:
+            entries.append({"name": "BILLIE_PRODUCTION_AI_LIVE", "value": "1"})
         if config.get("web_google_verified", False) is True:
             if kind != "rails" or origin != PUBLIC_ORIGINS["rails"] or "GOOGLE_CLIENT_ID" not in versions or not policy_version:
                 raise ValueError("public website Google sign-in requires the bound OAuth client and approved policies")

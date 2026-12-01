@@ -71,3 +71,32 @@ ja:
         disclaimer_unknown: プロフィールに課税地域が設定されていません。一般的な情報であり、専門的な税務アドバイスではありません。
       errors:
         sensitive: 質問から口座番号、パスワード、キーを削除して、もう一度お試しください。
+      permission:
+        prompt_title: Billie に質問で財務データを使いますか？
+        prompt_body: Billie に質問は、回答のために質問を %{service} に送信します。許可すると、財務に関する質問に答えるため、関連する記録（取引、残高、予算、売掛金、税設定）も読み取ります。許可しない場合は、一般的な質問と BillieWeather の使い方に回答します。
+        prompt_note: 選択は一度だけです。設定 › プライバシーと権限 › Billie に質問 でいつでも変更できます。
+        allow: 財務データを許可
+        deny: 財務データなしで続ける
+        status_allowed: 財務データ：許可
+        status_denied: 財務データ：使用しない
+        status_not_configured: 財務データ：未選択
+        settings_title: Billie に質問
+        settings_intro: Billie に質問が質問への回答のために財務記録を読み取れるかどうか。このアカウントでサインインしているウェブサイトと BillieWeather アプリに適用されます。
+        settings_current: 現在の設定：%{state}
+        state_allowed: 許可
+        state_denied: 拒否
+        state_not_configured: 未設定（初めて Billie に質問を開いたときに確認します）
+        option_allowed: Billie に質問に財務データの使用を許可する
+        option_denied: 許可しない：一般的な質問と製品ガイドのみ
+        revoke_note: オフにすると、次の質問から記録を読み取りません。すでに処理された会話は消去されません。Billie に質問の「履歴を消去」か、下のデータ削除で消去してください。
+        save: Billie に質問の権限を保存
+        saved: Billie に質問の権限を保存しました。
+        invalid: Billie に質問が財務データを使えるかどうかを選んでください。
+        error: 選択を保存できませんでした。もう一度お試しください。
+      reasons:
+        service_unavailable: この BillieWeather 環境では、Billie に質問の AI サービスがまだ有効になっていません。アカウントに問題はありません。後でもう一度お試しください。
+        ai_disabled: このアカウントでは BillieWeather AI がオフです。設定 › プライバシーと権限 でオンにすると Billie に質問を使えます。
+        permission_required: 始めるには、Billie に質問が財務データを使えるかどうかを選んでください。
+        limit_reached: 今月の Billie に質問の上限に達しました。来月の初めにリセットされます。
+        unavailable: Billie に質問は一時的に利用できません。数分後にもう一度お試しください。
+      privacy_settings: プライバシーと権限

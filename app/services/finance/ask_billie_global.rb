@@ -2,11 +2,12 @@ module Finance
   # The global "Ask Billie" assistant: the floating panel on every signed-in finance page
   # (docs/architecture/ask-billie-global.md). It adds no AI infrastructure of its own:
   #
-  # - With the person's financial-data permission (the panel's toggle, sent per request), questions run
-  #   through Finance::AskBillie, i.e. Ai::Agent with BillieWeather Financial Tools (read tools compute
-  #   the numbers; only read tools are offered).
-  # - Without it, questions run as a general conversation through Ai::Gateway (task "chat")
-  #   with only product navigation context and no financial tools.
+  # - With the person's account-level financial-data permission (Finance::AskBilliePermission, decided once and
+  #   changed in Settings › Privacy & Permissions › Ask Billie), questions run through Finance::AskBillie, i.e.
+  #   Ai::Agent with BillieWeather Financial Tools (read tools compute the numbers; only read tools are offered).
+  # - Without it (denied or not configured), questions run as a general conversation through Ai::Gateway
+  #   (task "chat") with only product navigation context and no financial tools.
+  # The server chooses the mode for every request; nothing the client sends can turn financial data on.
   #
   # Both go through Ai::Gateway, so routing (S3 tier), consent preferences, plan entitlements,
   # monthly limits, rate limits, reservations and usage metering are the existing ones. The
@@ -19,11 +20,14 @@ module Finance
 
     class InvalidQuestion < StandardError; end
 
-    # On in development and test; in production only with BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1.
-    # (The Development deployment on :3000 runs RAILS_ENV=development.)
+    # A standard feature on every environment and client. BILLIE_FEATURE_ASK_BILLIE_GLOBAL=0 is the operator's
+    # kill switch (no launcher, endpoints 404). Whether it can answer is a separate question: see #availability.
     def self.enabled?
-      Rails.env.development? || Rails.env.test? || ENV[FLAG] == "1"
+      ENV[FLAG] != "0"
     end
+
+    # Runs the block as Ask Billie, so Ai::Policy applies Ask Billie's own consent and Ai::Tools its permission.
+    def self.scope(&) = Ai::Current.set(purpose: :ask_billie, &)
 
     def self.visible_to?(user)
       enabled? && user.present? && !(user.respond_to?(:demo?) && user.demo?)
@@ -31,8 +35,9 @@ module Finance
 
     GENERAL_INSTRUCTIONS = <<~TEXT.freeze
       Answer the question using general knowledge and product guidance. Financial record access is off.
-      When the answer needs the person's records, explain what evidence is missing and how to turn on
-      "Use my financial data". Never infer their balances, transactions, tax profile or jurisdiction.
+      When the answer needs the person's records, explain what evidence is missing and that they can allow
+      Ask Billie to use their financial data in Settings › Privacy & Permissions › Ask Billie.
+      Never infer their balances, transactions, tax profile or jurisdiction.
       Give general tax education and ask for the jurisdiction and filing period when relevant.
       Answer concisely in plain text.
     TEXT
@@ -47,8 +52,35 @@ module Finance
 
     Answer = Data.define(:answer, :provider, :financial_context, :proposals, :sources, :monthly_summary, :usage, :notices, :disclaimer, :context, :messages)
 
+    # Why Ask Billie cannot answer, most actionable first. nil when it can.
+    REASONS = %w[service_unavailable ai_disabled permission_required limit_reached unavailable].freeze
+
     def initialize(user)
       @user = user
+    end
+
+    # Whether this answer would use the person's financial records: the account permission, and a
+    # tool-capable route. Decided on the server for every request.
+    def financial_access?
+      AskBilliePermission.allowed?(@user) && self.class.scope { Ai::Router.available?(@user, Ai::Tasks::AGENT, tools: true) }
+    end
+
+    # {available:, reason:, provider:, target:} for the panel and the apps. Reasons map to localized,
+    # actionable texts (billie.ask_billie_global.reasons.*).
+    def availability
+      self.class.scope do
+        target = Ai::Router.first_allowed(@user, Ai::Tasks::CHAT)
+        next {available: true, reason: nil, provider: target.name, target: target} if target
+        {available: false, reason: unavailable_reason, provider: nil, target: nil}
+      end
+    end
+
+    # The route the apps pin their conversation to: the tool-capable route with the permission, else chat.
+    def app_target
+      self.class.scope do
+        (Ai::Router.first_allowed(@user, Ai::Tasks::AGENT, tools: true) if AskBilliePermission.allowed?(@user)) ||
+          Ai::Router.first_allowed(@user, Ai::Tasks::CHAT)
+      end
     end
 
     def jurisdiction
@@ -60,10 +92,29 @@ module Finance
     end
 
     # question: the new question (String). page/record_id: from the browser, resolved on the server.
-    # financial_context: the person's per-request permission to use their financial data.
+    # The mode comes from the account permission (#financial_access?), never from the client.
     # With a block, yields answer text as it becomes available (streamed in general mode; in one piece
     # once the tool-using agent has finished).
-    def ask(question:, page: nil, record_id: nil, financial_context: false, &on_delta)
+    def ask(question:, page: nil, record_id: nil, &on_delta)
+      self.class.scope { ask_scoped(question: question, page: page, record_id: record_id, &on_delta) }
+    end
+
+    # General answer for the apps' conversation (ClientApi::V1::AiController#ask) when financial access is off.
+    # The apps keep their own short history; only its text is used, and no financial tool or record is.
+    def answer_general(messages)
+      conversation = Array(messages).filter_map do |message|
+        next unless message.respond_to?(:[])
+        role, content = message["role"], message["content"]
+        {role: role, content: content.strip} if %w[user assistant].include?(role) && content.is_a?(String) && content.strip.present?
+      end.last(InsightChat::MAX_TURNS).drop_while { |message| message[:role] != "user" }
+      raise InvalidQuestion, I18n.t("billie.insight_chat.errors.invalid_question") unless conversation.last&.fetch(:role) == "user"
+      validate!(conversation.last[:content])
+      result = self.class.scope { general(conversation, AskBilliePageContext.new(user: @user, page: "other")) }
+      result.merge(sources: [], proposals: [], notices: [])
+    end
+
+    private def ask_scoped(question:, page:, record_id:, &on_delta)
+      financial_context = financial_access?
       question = validate!(question)
       context = AskBilliePageContext.new(user: @user, page: page, record_id: record_id)
       scope = @user.finance_assistant_messages
@@ -115,6 +166,23 @@ module Finance
       # Account numbers and credentials never reach a provider; the turn is refused as a whole.
       raise InvalidQuestion, I18n.t("billie.ask_billie_global.errors.sensitive") if ProviderPrivacy.sensitive?(question)
       question
+    end
+
+    def unavailable_reason
+      tier = Ai::Router.tier(Ai::Tasks::CHAT)
+      target = Ai::LayerConfig.target(tier) if Ai::CredentialRegistry.live_enabled?
+      return "service_unavailable" unless target
+      preference = Ai::Preference.for(@user)
+      return "ai_disabled" unless preference.managed_ai_switch_on?
+      return "permission_required" unless preference.managed_ai_allowed? || AskBilliePermission.configured?(@user)
+      Ai::Policy.check!(@user, preference, target)
+      "unavailable"
+    rescue Ai::Error => error
+      case error.code
+      when :limit_reached, :rate_limited, :quota then "limit_reached"
+      when :not_configured then "service_unavailable"
+      else "unavailable"
+      end
     end
 
     def tax_question?(question, page) = page == "tax_preparation" || TAX_PATTERN.match?(question)

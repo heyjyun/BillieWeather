@@ -71,3 +71,32 @@ zh-CN:
         disclaimer_unknown: 你的个人资料中未设置税务辖区。以下为一般信息，并非专业税务建议。
       errors:
         sensitive: 请从问题中删除账号、密码或密钥后重试。
+      permission:
+        prompt_title: 允许问问 Billie 使用你的财务数据吗？
+        prompt_body: 问问 Billie 会把你的问题发送给 %{service} 来生成回答。获得你的允许后，Billie 还可以读取相关记录（交易、余额、预算、应收账款、税务设置）来回答有关你财务的问题。不允许时，Billie 只回答一般性问题并介绍 BillieWeather 的用法。
+        prompt_note: 只需选择一次。可随时在 设置 › 隐私与权限 › 问问 Billie 中更改。
+        allow: 允许使用财务数据
+        deny: 不使用财务数据，继续
+        status_allowed: 财务数据：已允许
+        status_denied: 财务数据：不使用
+        status_not_configured: 财务数据：尚未选择
+        settings_title: 问问 Billie
+        settings_intro: 问问 Billie 是否可以读取你的财务记录来回答问题。适用于以此账户登录的网站和 BillieWeather 应用。
+        settings_current: 当前设置：%{state}
+        state_allowed: 已允许
+        state_denied: 已拒绝
+        state_not_configured: 未设置（首次打开问问 Billie 时会询问你）
+        option_allowed: 允许问问 Billie 使用我的财务数据
+        option_denied: 不允许：只回答一般性问题和产品指南
+        revoke_note: 关闭后，问问 Billie 从下一个问题起不再读取你的记录。已处理过的对话不会被删除；可在问问 Billie 中点“清除记录”，或在下方删除你的数据。
+        save: 保存问问 Billie 权限
+        saved: 已保存问问 Billie 权限。
+        invalid: 请选择问问 Billie 是否可以使用你的财务数据。
+        error: 无法保存你的选择，请重试。
+      reasons:
+        service_unavailable: 此 BillieWeather 环境尚未开启问问 Billie 的 AI 服务。你的账户没有问题，请稍后再试。
+        ai_disabled: 你的账户已关闭 BillieWeather AI。请在 设置 › 隐私与权限 中开启后使用问问 Billie。
+        permission_required: 开始前，请选择问问 Billie 是否可以使用你的财务数据。
+        limit_reached: 你已达到本月问问 Billie 的使用上限，下个月初重置。
+        unavailable: 问问 Billie 暂时不可用，请几分钟后再试。
+      privacy_settings: 隐私与权限

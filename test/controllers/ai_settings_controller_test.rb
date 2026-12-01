@@ -205,6 +205,8 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "native Ask Billie pins consent and the managed route, ignores an own connection, and uses only the current user's read tools" do
+    # Reading records needs Ask Billie's account-level financial-data permission (Finance::AskBilliePermission).
+    Finance::AskBilliePermission.update!(@user, "allowed")
     connection = legacy_connection
     auth = app_auth
     with_managed do

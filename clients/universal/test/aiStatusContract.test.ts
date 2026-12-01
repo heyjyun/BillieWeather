@@ -41,6 +41,6 @@ describe("BillieWeather AI status from current servers", () => {
   });
 
   it("has no AI Connections switch write", () => {
-    expect(Object.keys(aiStatus).sort()).toEqual(["fetchAiStatus", "writeAiResponseLocale"]);
+    expect(Object.keys(aiStatus).sort()).toEqual(["fetchAiStatus", "writeAiResponseLocale", "writeAskBilliePermission"]);
   });
 });

@@ -215,6 +215,7 @@ Rails.application.routes.draw do
       get "/", action: :show
       post "messages", action: :create, as: :messages
       delete "messages", action: :destroy
+      patch "permission", action: :update_permission, as: :permission
     end
     post "assistant/stream", to: "assistant_streams#create", as: :assistant_stream
     # The command bar's trusted side (JSON only). The browser parses; these re-check and run.
@@ -288,6 +289,7 @@ Rails.application.routes.draw do
     end
     get "ai", to: "ai#show", as: :ai
     patch "ai/language", to: "ai#update_language", as: :ai_language
+    patch "ai/ask_billie_permission", to: "ai#update_ask_billie_permission", as: :ai_ask_billie_permission
     # Read-only copy of the person's web financial data for the app's local database.
     # One-way metadata from the app about its local databases (names, sizes, counts; never financial
     # content). The website only displays it. There is deliberately no route that commands a device.

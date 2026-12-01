@@ -1,8 +1,9 @@
 # Ask Billie: the global floating assistant
 
-Status: Available in Development. Production activation is part of the [coordinated release](#feature-flag).
+Status: a standard feature of every client (Web, Mac Dev and Stable apps, Windows app) since 2026-12-01. Whether it
+can answer depends on the environment's AI service ([availability](#availability-and-root-cause-2026-12-01)).
 
-The floating "Ask Billie" button sits at the bottom right of every signed-in finance page on the Web App.
+The floating "Ask Billie" button sits at the bottom right of every signed-in page on the Web App and in the apps.
 It opens a floating chat for product walkthroughs, general questions, bookkeeping, receivables, cash flow and tax preparation. It adds no AI infrastructure.
 Every call goes through the existing BAIE runtime (`Ai::Gateway` → `Ai::Router` S3 tier → managed
 Gemini adapter, `Ai::Policy`, `Ai::Limits`, `Ai::Entitlements`, `Ai::UsageMeter` reservations). Credentials
@@ -19,7 +20,10 @@ stay on the server.
 | History | `Finance::AssistantMessage` (`finance_assistant_messages`) |
 | JSON endpoints | `Finance::AssistantController`: `GET /app/assistant`, `POST/DELETE /app/assistant/messages` |
 | Streaming endpoint | `Finance::AssistantStreamsController`: `POST /app/assistant/stream` (SSE, `ActionController::Live`) |
+| Financial-data permission | `Finance::AskBilliePermission` (`users.ask_billie_financial_access`, migration 20261201110000), `PATCH /app/assistant/permission`, `PATCH /api/client/v1/ai/ask_billie_permission` |
+| Ask Billie consent in policy | `Ai::Current.purpose = :ask_billie` (`Finance::AskBillieGlobal.scope`), `Ai::Policy.ask_billie_consented?`, `Ai::Tools` refusal |
 | Widget | `app/views/shared/_ask_billie_widget.html.erb`, `public/ask-billie-widget.{js,css}`, rendered by `layouts/billie` |
+| App widget | `clients/universal/src/components/AskBilliePanel.tsx` (`AskBillieFloating`, mounted by `App.tsx`), strings in `src/i18n/askBillie.ts` |
 | Strings | `config/locales/ask_billie_global.*.yml` (en, es, ja, ko, zh-CN, zh-TW) |
 
 The billie layout loads static scripts from `public/` and has no Turbo or importmap pipeline, so the widget is a
@@ -30,18 +34,69 @@ static script like `public/billie.js` instead of living under `app/javascript`.
 The authenticated BillieWeather workspace renders the widget once in its layout. It is not rendered for Explore Demo visitors, who never spend BillieWeather
 AI. The endpoints answer 403 for them. When the flag is off, nothing renders.
 
-## Modes and consent
+## Financial-data permission
 
-The panel has a "Use my financial data" switch, off by default and remembered per browser tab. The
-switch's value is sent with every question as `financial_context`, and the server checks it again.
+One account-level permission decides whether Ask Billie may read the person's records. It is stored on the user row,
+so it is the same on the website and every app signed in to that account in the same environment (Production and
+Development are separate databases). Nothing is kept only in a browser or on a device.
 
-- **Off (general).** The request is `Ai::Request` task `chat` with the current page label and the website guide. Only prior general turns are eligible for context. Financial records and tools stay out of this request.
-- **On (financial data).** `Finance::AskBillie` runs `Ai::Agent` with read-only Financial Tools. Every number
-  comes from a deterministic read tool. A server-resolved page context is added as an untrusted first turn. A
-  visible "Using your financial data" indicator is shown in the panel and on each turn that used data.
+| State | Stored | What Ask Billie does |
+| --- | --- | --- |
+| Not configured | `NULL` | Shows the one-time prompt when it is first opened. Cannot answer until the person chooses (unless they already gave the global BillieWeather AI consent; then it answers in general mode, and still shows the prompt). |
+| Allowed | `allowed` | Runs `Finance::AskBillie` (read-only Financial Tools) and the server-resolved page context. |
+| Denied | `denied` | General questions and product guidance only. No tool, record, tax profile or page record is read or sent. |
 
-In both modes `Ai::Policy` still requires the BillieWeather AI permission (Settings › Privacy). When it is off,
-the panel disables the switch, links to AI settings, and the server refuses with 403.
+- **The prompt.** The panel asks once: "Allow financial data" or "Continue without financial data". It names the
+  processor (`BillieWeather AI (Google Gemini)`). Either answer is stored, and it is never asked again. Someone who
+  already chose in Settings never sees it. There is no per-conversation checkbox any more; the panel shows a compact,
+  non-interactive status ("Financial data: allowed / not used").
+- **Consent for the request itself.** Either decision is also the person's consent to send their Ask Billie questions to
+  BillieWeather AI. `Ai::Policy` accepts it only for calls made inside `Finance::AskBillieGlobal.scope`
+  (`Ai::Current.purpose == :ask_billie`), and never when the person turned BillieWeather AI off in Privacy &
+  Permissions. Other AI features still need the global consent (`users.managed_ai_consented_at`).
+- **Settings.** Settings › Privacy & Permissions › Ask Billie (`#settings-ask-billie`) on the website and in the apps
+  shows the current state and changes it.
+- **Server enforcement.** The mode of every answer comes from `AskBillieGlobal#financial_access?` (the permission and a
+  tool-capable route), never from the client: a `financial_context` parameter is ignored. `Ai::Tools.new` raises
+  `consent_required` inside the Ask Billie scope without the permission, so no caller can build financial tools by
+  mistake. The apps' `POST /api/client/v1/ai/ask` answers in general mode (`AskBillieGlobal#answer_general`, no tools)
+  without the permission, and refuses with `403 permission_required` when there is neither a decision nor the global consent.
+- **Revocation.** It applies to the next question: the column is read on every request. General answers never include
+  earlier turns that used financial data (`finance_assistant_messages.financial_context`); the apps drop such turns
+  from the history they send. Revocation does not erase what was already processed; the panel's Clear history and
+  "Delete my financial data" do. Settings says so.
+
+## Availability and root cause (2026-12-01)
+
+`GET /app/assistant` and `GET /api/client/v1/ai` (`ask_billie`) return `available` and a `reason`, shown as an
+actionable message with the Send button disabled:
+
+| Reason | Meaning |
+| --- | --- |
+| `service_unavailable` | No live S3 tier in this environment (`Ai::CredentialRegistry.live_enabled?` false or no `Ai::LayerConfig.target("S3")`). |
+| `ai_disabled` | The person turned BillieWeather AI off in Privacy & Permissions. |
+| `permission_required` | No decision and no global consent: the prompt is shown. |
+| `limit_reached` | Monthly or per-minute limits. |
+| `unavailable` | Anything else. |
+
+Verified root causes of the earlier inconsistency:
+
+1. **Local/Development Web** showed the panel with "Ask Billie is not available for your account right now". Since
+   2bcc340 `Ai::Preference#managed_ai_allowed?` requires `users.managed_ai_consented_at`, which no existing account had,
+   so `Ai::Router.first_allowed` returned nil for everyone. Independently, the managed Development server on :3000 has
+   no S3 credential: `~/.billieweather-dev/baie` does not exist and `ops/dev-update.sh` loads only Google secrets, although
+   `billie-dev-baie-s3-gemini-api-key` exists in Secret Manager. The panel's single message hid both causes.
+2. **Production Web** rendered no launcher: `BILLIE_FEATURE_ASK_BILLIE_GLOBAL` was not set on `billie-prod-rails`, and
+   even with it, 2bcc340 hard-coded real-data AI off in Production and no BAIE layer is mounted there.
+3. **Apps** had no launcher at all: Ask Billie existed only as a card on the Assistant page, with its own
+   per-conversation consent checkbox and the tool-using agent as the only mode.
+
+## Production AI switch
+
+Real-data AI in Production is controlled by `BILLIE_PRODUCTION_AI_LIVE=1`, set by `activate_prod.py settings
+--enable-production-ai` → `production_ai_live` → `deploy_prod.py`. The owner opened it on 2026-12-01. There is no
+layer prerequisite: without a mounted S3 tier, a model price or positive limits, Ask Billie reports
+`service_unavailable` or `limit_reached` instead of answering, and the existing limits and cost caps still apply.
 
 ## Page context
 
@@ -112,13 +167,9 @@ Prompt and answer text are never logged. `question` is filtered from request log
 
 ## Feature flag
 
-`Finance::AskBillieGlobal.enabled?` is true in Rails `development` and `test`. In every other environment it is
-true only when `BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1`. While it is off, the layout renders no widget and every
-`/app/assistant*` endpoint answers 404 before authentication. Leave the Production flag unset during the release hold.
-The owner approved enabling Ask Billie in the coordinated release. Use `--enable-ask-billie-global` on the Production
-Rails candidate after the release commander confirms the [launch gates](../releases/PRODUCTION_LAUNCH_READINESS.md).
-Before public exposure, publish the corrected privacy policy and verify the history migration, runtime grants,
-S3 routing, model price and budgets, and the signed-in synthetic JSON/SSE and history checks.
+`Finance::AskBillieGlobal.enabled?` is true everywhere. `BILLIE_FEATURE_ASK_BILLIE_GLOBAL=0` is the operator's kill
+switch: no launcher, and every `/app/assistant*` endpoint answers 404 before authentication. The launcher is not
+rendered for Explore Demo visitors.
 
 ## Floating window
 
@@ -126,16 +177,10 @@ The 56 px sun button opens a white, 380 × 520 px popup above it. The popup stay
 
 ## Native apps
 
-The universal client (macOS and Windows) keeps its own Ask Billie panel (`clients/universal/src/components/AskBilliePanel.tsx`)
-on the reviewed `/api/client/v1/ai` and `/api/client/v1/ai/ask` paths (token auth; `test/privacy.test.ts` checks that no new
-network path appears). It has no floating launcher. That server path already runs `Finance::AskBillie` with `read_only: true`
-and the same Financial Tools, so the receivables tool and its labels are available there too. While this feature's flag is on,
-the server also:
-
-- returns `suggestions` (the localized Billie Insights page suggestions) from `GET /api/client/v1/ai`, which the panel shows
-  as buttons that fill the question box;
-- adds the tax and receivables guidance (`Finance::AskBillieGlobal#app_guidance`) to the agent's instructions;
-- returns `notice_texts` (localized notices such as "uncalibrated estimates") and, for tax questions, `disclaimer`, which the
-  panel shows under the answer.
-
-With the flag off, both endpoints answer exactly as before.
+The universal client (macOS Dev and Stable, Windows) mounts the same floating assistant (`AskBillieFloating` in
+`clients/universal/src/components/AskBilliePanel.tsx`): yellow 56 px launcher, 380 × 520 px panel, expand, minimize,
+Escape, suggestions, typing indicator, notices, tax disclaimer and the same reason messages. Surfaces use theme tokens
+(light and dark); the yellow reads `--bw-color-primary*` with the website's colours as fallback. It talks only to the
+reviewed `/api/client/v1/ai`, `/ai/ask` and `/ai/ask_billie_permission` paths (`test/privacy.test.ts`) and never to a
+personal AI Connection; the Mac Dev app's device route stays on the Assistant page. The apps keep their conversation in
+memory (cleared on account change) and send at most the last turns; the website's history is on the server.

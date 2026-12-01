@@ -77,7 +77,7 @@ export function HistoryControls() {
     function onKey(event: KeyboardEvent) {
       const direction = shortcutFor(event);
       // A question on screen is answered first; a text field keeps its own undo.
-      if (!direction || event.defaultPrevented || event.repeat || typing(event.target) || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (!direction || event.defaultPrevented || event.repeat || typing(event.target) || document.querySelector('[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"]')) return; // a non-modal panel such as Ask Billie is no question
       event.preventDefault();
       start(direction);
     }
