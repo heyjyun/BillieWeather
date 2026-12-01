@@ -3,7 +3,7 @@
 // the whole app, with the identity service and the Rails account API faked at the fetch boundary.
 // The new account never sees, rebinds or uploads the previous account's local database, and the
 // registration requests carry no financial data. Synthetic data only.
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import initSqlJs from "sql.js";
 import { migrate } from "./helpers";
 import { sqljsDriver } from "../src/services/sqljsDriver";
@@ -48,8 +48,9 @@ function fakeServers() {
     if (url.origin === IDENTITY_ORIGIN) {
       identityBodies.push(String(init?.body ?? ""));
       if (url.pathname === "/v1/config") return json(200, { registration_open: true, google_available: false, password: { min: 8, max: 128 } });
-      if (url.pathname === "/v1/registrations") return json(202, { registration_id: "11111111-1111-4111-8111-111111111111", registration_secret: "sec", email: "bob@example.org", code_length: 8, code_expires_at: "x", resend_available_at: "y" });
-      if (url.pathname.endsWith("/confirmation")) return json(201, { status: "confirmed", email: "bob@example.org" });
+      if (url.pathname === "/v1/registrations") return json(202, { registration_id: "11111111-1111-4111-8111-111111111111", registration_secret: "sec", email: "bob@example.org", verification: "link", resend_available_at: "2026-11-17T12:01:00Z", resends_remaining: 4 });
+      // Bob opens the emailed link in his browser; the app's next status check sees it.
+      if (url.pathname.endsWith("/status")) return json(200, { status: "verified", email: "bob@example.org" });
       return json(404, { error: "not_found" });
     }
     expect(url.origin).toBe(API_ORIGIN);
@@ -86,19 +87,15 @@ it("a new account registered after signing out gets its own database and never s
   fireEvent.click(await screen.findByRole("button", { name: en.login.createAccount }));
   await screen.findByRole("heading", { name: en.register.heading });
 
-  fireEvent.change(screen.getByLabelText(/^Nickname/), { target: { value: "Bob" } }); // required for every new account
   fireEvent.change(screen.getByLabelText(en.register.email), { target: { value: "bob@example.org" } });
   fireEvent.change(screen.getByLabelText(en.register.password), { target: { value: "bob's passphrase" } });
-  fireEvent.change(screen.getByLabelText(en.register.confirmPassword), { target: { value: "bob's passphrase" } });
   fireEvent.click(screen.getByRole("button", { name: en.register.submit }));
-  await screen.findByRole("heading", { name: en.register.verify.heading });
+  await screen.findByRole("heading", { name: en.register.check.heading });
   // Registration sends nothing from the local database, and touches no financial endpoint.
   expect(railsRequests).toEqual([]);
-  fireEvent.change(screen.getByLabelText(en.register.verify.code), { target: { value: "12345678" } });
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: en.register.verify.submit })); });
 
   // Signed in through the existing account flow, as a NEW owner: Bob names his own database.
-  await screen.findByRole("heading", { name: en.dbName.heading });
+  await screen.findByRole("heading", { name: en.dbName.heading }, { timeout: 8000 });
   expect(railsRequests[0]).toBe("POST /api/client/v1/session");
   expect(await rowsIn("billieweather.db")).toEqual(["ALICE PRIVATE ROW"]);
   expect(await ownerOf("billieweather.db")).toBe("id:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"); // not rebound
