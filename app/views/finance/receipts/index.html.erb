@@ -3,17 +3,19 @@
 
 <section class="bw-panel" id="capture" aria-labelledby="capture-heading">
   <h2 id="capture-heading" class="bw-sr-only"><%= t("billie.receipts.capture.heading") %></h2>
-  <%= render "finance/shared/browser_ocr", kind: "receipt" %>
+  <%= render "finance/shared/browser_ocr", kind: "receipt" if Finance::LocalOcr.enabled? %>
   <div class="bw-capture-grid">
     <details class="bw-capture-card"><summary><%= t("billie.browser_ocr.attach") %></summary>
-    <%= form_with url: finance_receipts_path, multipart: true, data: {turbo: false}, class: "bw-capture-card", id: "scan-receipt" do |form| %>
-      <span class="bw-feature-icon"><%= finance_icon "phone", size: 24 %></span>
-      <h3><%= t("billie.receipts.capture.scan") %></h3>
-      <p><%= t("billie.receipts.capture.scan_help") %></p>
-      <%= hidden_field_tag "receipt[source]", "camera", id: nil %>
-      <%= label_tag "receipt_camera_file", t("billie.receipts.capture.scan_input"), class: "bw-sr-only" %>
-      <input type="file" name="receipt[files][]" id="receipt_camera_file" accept="image/*" capture="environment" class="bw-file-input" required>
-      <%= form.submit t("billie.receipts.capture.scan_submit"), data: {feedback_label: t("billie.interaction.scan")}, class: "bw-button bw-button-dark" %>
+    <% if Finance::LocalOcr.enabled? %>
+      <%= form_with url: finance_receipts_path, multipart: true, data: {turbo: false}, class: "bw-capture-card", id: "scan-receipt" do |form| %>
+        <span class="bw-feature-icon"><%= finance_icon "phone", size: 24 %></span>
+        <h3><%= t("billie.receipts.capture.scan") %></h3>
+        <p><%= t("billie.receipts.capture.scan_help") %></p>
+        <%= hidden_field_tag "receipt[source]", "camera", id: nil %>
+        <%= label_tag "receipt_camera_file", t("billie.receipts.capture.scan_input"), class: "bw-sr-only" %>
+        <input type="file" name="receipt[files][]" id="receipt_camera_file" accept="image/*" capture="environment" class="bw-file-input" required>
+        <%= form.submit t("billie.receipts.capture.scan_submit"), data: {feedback_label: t("billie.interaction.scan")}, class: "bw-button bw-button-dark" %>
+      <% end %>
     <% end %>
 
     <%= form_with url: finance_receipts_path, multipart: true, data: {turbo: false}, class: "bw-capture-card", id: "upload-receipts" do |form| %>
@@ -85,13 +87,15 @@
   <% if @new_token %>
     <div class="bw-token-once" role="status" id="new-capture-token"><strong><%= t("billie.receipts.shortcuts.copy_now") %></strong><br><code><%= @new_token %></code></div>
   <% end %>
-  <ol class="bw-steps">
-    <li><%= t("billie.receipts.shortcuts.step_token") %></li>
-    <li><%= t("billie.receipts.shortcuts.step_actions") %></li>
-    <li><%= t("billie.receipts.shortcuts.step_request", url: "#{request.base_url}/api/client/v1/finance/receipts") %></li>
-    <li><%= t("billie.receipts.shortcuts.step_name") %></li>
-  </ol>
-  <p class="bw-caption"><%= t("billie.receipts.shortcuts.native_note") %></p>
+  <% if Finance::LocalOcr.enabled? %>
+    <ol class="bw-steps">
+      <li><%= t("billie.receipts.shortcuts.step_token") %></li>
+      <li><%= t("billie.receipts.shortcuts.step_actions") %></li>
+      <li><%= t("billie.receipts.shortcuts.step_request", url: "#{request.base_url}/api/client/v1/finance/receipts") %></li>
+      <li><%= t("billie.receipts.shortcuts.step_name") %></li>
+    </ol>
+    <p class="bw-caption"><%= t("billie.receipts.shortcuts.native_note") %></p>
+  <% end %>
   <%= form_with url: finance_capture_tokens_path, scope: :capture_token, data: {turbo: false}, class: "bw-inline-edit" do |form| %>
     <%= form.label :name, t("billie.receipts.shortcuts.name"), class: "bw-sr-only" %><%= form.text_field :name, maxlength: 60, placeholder: t("billie.receipts.shortcuts.default_name") %>
     <%= form.submit t("billie.receipts.shortcuts.create"), class: "bw-button bw-button-small bw-button-dark" %>

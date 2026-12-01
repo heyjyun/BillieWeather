@@ -35,9 +35,16 @@ fi
 if [[ " $* " == *" --tests "* ]]; then
   echo "== Test suites (isolated cluster, synthetic fixtures)"
   chk "Rails"            bin/billie-local test
-  chk "frontend (vitest)" bash -c 'cd clients/universal && npx vitest run'
+  frontend_tests=(run)
+  rust_tests=(test --quiet)
+  if [[ "${BILLIE_OCR_ENABLED:-1}" == 0 ]]; then
+    echo "OCR disabled for this release; real-engine acceptance deferred"
+    frontend_tests+=(--exclude test/ocr/appleVision.real.test.ts --exclude test/ocr/chain.real.test.ts)
+    rust_tests+=(-- --skip recognizes_a_synthetic_statement_through_ffi_and_recovers_after_bad_input)
+  fi
+  chk "frontend (vitest)" bash -c 'cd clients/universal && npx vitest "$@"' _ "${frontend_tests[@]}"
   chk "typecheck"        bash -c 'cd clients/universal && npm run -s typecheck'
-  chk "Rust (cargo test)" bash -c 'cd clients/universal/src-tauri && cargo test --quiet'
+  chk "Rust (cargo test)" bash -c 'cd clients/universal/src-tauri && cargo "$@"' _ "${rust_tests[@]}"
   U="postgresql:///billie_isolated_test?host=$BILLIE_LOCAL_ROOT/socket&port=35531&user=billie_isolated"
   chk "identity-api (pytest)" bash -c "cd services/identity-api && env -i HOME=\"$HOME\" PATH=\"$PATH\" IDENTITY_TEST_DATABASE_URL='$U' IDENTITY_RAILS_COMPAT=1 IDENTITY_ENV=test .venv/bin/python -m pytest -q -p no:warnings"
 fi

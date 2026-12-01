@@ -75,8 +75,8 @@
       </div>
       <%= finance_icon "upload" %>
     </div>
-    <%= render "finance/shared/browser_ocr", kind: "statement" %>
-    <details<%= " open" if @date_columns.present? || params[:account_review] == "1" %>>
+    <%= render "finance/shared/browser_ocr", kind: "statement" if Finance::LocalOcr.enabled? %>
+    <details<%= " open" if !Finance::LocalOcr.enabled? || @date_columns.present? || params[:account_review] == "1" %>>
       <summary><%= t("billie.browser_ocr.originals") %></summary>
     <%= form_with url: finance_statements_path, multipart: true, data: {turbo: false, review_copy: assistant_copy.slice("sampleRows","proposedAccount","matchedAccount").to_json, review_url: (preview_finance_statements_path if params[:account_review] == "1")}, class: "bw-form" do |form| %>
       <div class="bw-upload-box" data-dropzone>

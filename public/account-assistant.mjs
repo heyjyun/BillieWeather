@@ -206,7 +206,7 @@ export function mountCapture(root, options) {
     if (saving) return;
     sequence++;
     review(proposeAccounts(text.value), "text");
-  }), button(copy.shot, "bw-button bw-button-outline", () => options.recognize ? file.click() : showMessage("ocrOff")),
+  }), ...(options.recognize ? [button(copy.shot, "bw-button bw-button-outline", () => file.click())] : []),
     button(copy.statement, "bw-button bw-button-outline", options.statement), button(copy.manual, "bw-button bw-button-outline", options.manual));
   const futureConnection = el("button",copy.future,"bw-button bw-button-outline");
   futureConnection.type = "button";

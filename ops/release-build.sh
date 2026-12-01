@@ -56,7 +56,7 @@ const [api, identity] = process.argv.slice(2);
 JS
 
 # 3. tests
-if [[ "${1:-}" != --skip-tests ]]; then ops/doctor.sh --tests || die "tests failed"; fi
+if [[ "${1:-}" != --skip-tests ]]; then BILLIE_OCR_ENABLED="${BILLIE_OCR_ENABLED:-0}" ops/doctor.sh --tests || die "tests failed"; fi
 
 # 4. two clean builds must produce the same executable
 WORK="$(mktemp -d /tmp/billie-release.XXXXXX)"; trap 'rm -rf "$WORK"' EXIT

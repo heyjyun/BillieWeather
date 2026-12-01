@@ -53,8 +53,7 @@ export function receiptLinesFromPages(pages: readonly OcrPage[]): ReceiptLine[] 
   return out;
 }
 
-async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; kind: "png" | "jpeg" | "heic" | "webp" | "tiff" }>, getEngine: () => Promise<OcrEngine | null>, signal?: AbortSignal): Promise<{ lines: ReceiptLine[]; engine: string }> {
-  const engine = await getEngine();
+async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; kind: "png" | "jpeg" | "heic" | "webp" | "tiff" }>, engine: OcrEngine | null, signal?: AbortSignal): Promise<{ lines: ReceiptLine[]; engine: string }> {
   if (!engine || engine.info.location !== "device") throw new ReceiptError("ocr_unavailable");
   let raw: unknown;
   try {
@@ -79,7 +78,7 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
   const image = detectImage(bytes);
   if (image) {
     onPage?.(1, 1);
-    return { ...(await recognizeImages([{ page: 1, bytes, kind: image }], getEngine, signal)), source: "image" };
+    return { ...(await recognizeImages([{ page: 1, bytes, kind: image }], await getEngine(), signal)), source: "image" };
   }
   if (!isPdf(bytes, filename)) throw new ReceiptError("unsupported");
   let pages: string[];
@@ -100,6 +99,8 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
       lines.push(...text.split("\n").filter(line => line.trim()).map(line => ({ text: line, confidence: null })));
       continue;
     }
+    const pageEngine = await getEngine();
+    if (!pageEngine) throw new ReceiptError("ocr_unavailable");
     let images;
     try {
       const { renderPages } = await import("./pdfRaster");
@@ -108,7 +109,7 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
       if (signal?.aborted || (error as Error)?.name === "AbortError") throw new ReceiptError("cancelled");
       throw new ReceiptError("pdf_unreadable");
     }
-    const result = await recognizeImages(images, getEngine, signal);
+    const result = await recognizeImages(images, pageEngine, signal);
     lines.push(...result.lines);
     engine = result.engine;
   }

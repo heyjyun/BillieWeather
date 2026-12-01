@@ -16,6 +16,7 @@ module Finance
 
     def create
       if params.key?(:browser_document)
+        return head :service_unavailable unless LocalOcr.enabled?
         doc = params[:browser_document]
         unless doc.is_a?(ActionController::Parameters) && doc[:text].is_a?(String) && doc[:text].bytesize.between?(1, ReceiptIngestion::MAX_TEXT) &&
             doc[:checksum].is_a?(String) && /\A[0-9a-f]{64}\z/.match?(doc[:checksum])

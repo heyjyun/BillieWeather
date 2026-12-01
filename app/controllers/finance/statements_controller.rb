@@ -12,6 +12,7 @@ module Finance
 
     def create
       if params.key?(:browser_document)
+        return head :service_unavailable unless LocalOcr.enabled?
         doc = params.require(:browser_document)
         raise StatementImporter::ImportError, t("billie.browser_ocr.failure") unless doc.is_a?(ActionController::Parameters)
         draft = PdfStatementExtractor.new(user: current_user, file: nil, currency: @profile.currency)
