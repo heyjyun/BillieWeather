@@ -1,0 +1,30 @@
+# BillieWeather official website: https://billieweather.com (www.billieweather.com 301s to the apex).
+# An assets-only Worker (Workers Static Assets, no script): static requests are free and unmetered, so no
+# paid plan and no per-request quota applies. Deployed only by the owner through ops/cloudflare/site/deploy.sh,
+# which builds site/ from a `git archive` of the committed main, checks the build (check-dist.mjs), clears the
+# old Porkbun forwarding records for the two hostnames, runs `wrangler deploy`, adds the canonical redirect
+# rule and verifies. Rollback: ops/cloudflare/site/deploy.sh --rollback <state-file>.
+# No account ID, zone ID or token lives here; they come from the owner's environment.
+# Docs: docs/infrastructure/WEBSITE.md
+name = "billieweather-site"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+# Custom Domains: Cloudflare creates the proxied DNS record and the certificate for each hostname.
+# The www hostname is attached so that it has a proxied record; the zone's single redirect rule
+# (installed by deploy.sh, it runs before Workers) sends it to https://billieweather.com with a 301.
+routes = [
+  { pattern = "billieweather.com", custom_domain = true },
+  { pattern = "www.billieweather.com", custom_domain = true },
+]
+
+[assets]
+# The site build output (site/README.md), relative to this file. site/build.mjs also writes dist/_headers
+# (CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors 'none'); Static Assets applies
+# it and does not serve it. check-dist.mjs refuses a build whose _headers falls below that policy.
+directory = "../../../site/dist"
+# Pages are flat files (privacy.html): /privacy answers 200 and /privacy.html redirects to /privacy.
+html_handling = "auto-trailing-slash"
+# Unknown paths get dist/404.html with status 404.
+not_found_handling = "404-page"
