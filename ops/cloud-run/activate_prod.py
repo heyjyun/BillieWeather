@@ -286,8 +286,10 @@ def smoke(_args):
             detail += "; HSTS " + ("present" if ok else "missing")
         if ok and path == "/v1/config":
             config = json.loads(body or b"{}")
-            ok = config.get("email_verification_required") is True or config.get("emailVerificationRequired") is True
-            detail += "; email verification " + ("required" if ok else "NOT required")
+            # Identity publishes email_verification (required|allowlist|disabled|unavailable) and mail_delivery.
+            ok = config.get("email_verification") == "required" and config.get("mail_delivery") == "postmark"
+            detail += (f"; email verification {config.get('email_verification')}, "
+                       f"mail delivery {config.get('mail_delivery')}")
         report("PASS" if ok else "FAIL", f"{PUBLIC[kind]}{path}", detail)
     for kind, path in (("rails", "/api/client/v1/account"), ("identity", "/v1/config")):
         status, _, _, _ = http(DIRECT[kind] + path)
