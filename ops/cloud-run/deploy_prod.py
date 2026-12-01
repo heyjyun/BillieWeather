@@ -47,8 +47,17 @@ def configs(settings, images, private_service=None):
                                             private_rails_candidate=private_service == "rails",
                                             baie_layer=config.get("baie_layers", []) if kind == "rails" else [],
                                             secret_version=[f"{key}={value}" for key, value in versions.items()]))
+        entries = body["template"]["containers"][0]["env"]
+        ask_billie = config.get("ask_billie_global", False)
+        if not isinstance(ask_billie, bool):
+            raise ValueError("ask_billie_global must be a boolean")
+        if ask_billie:
+            if kind != "rails" or not any(entry["name"] == "BILLIE_PRODUCTION_BAIE_S3_GEMINI_API_KEY_FILE"
+                                         for entry in entries):
+                raise ValueError("Ask Billie requires Production Rails with a configured BAIE S3 Gemini layer")
+            entries.append({"name": "BILLIE_FEATURE_ASK_BILLIE_GLOBAL", "value": "1"})
         if kind == "identity":
-            for entry in body["template"]["containers"][0]["env"]:
+            for entry in entries:
                 if entry["name"] == "CORS_ALLOWED_ORIGINS":
                     entry["value"] += "," + PUBLIC_ORIGINS["rails"]
         fingerprint = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:32]
