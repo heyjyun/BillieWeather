@@ -23,64 +23,167 @@ module DemoStudio
     CADENCES = {"monthly" => ["monthly", 1], "quarterly" => ["monthly", 3], "annual" => ["yearly", 1], "biweekly" => ["weekly", 2]}.freeze
     VALUATION_SOURCES = {"appraisal" => "appraisal", "tax" => "tax_assessment", "market" => "market_estimate", "purchase" => "purchase_price"}.freeze
 
+    STAGES = %w[prepare statements ledger records finalize].freeze
+    # Statements and ledger rows per committed step. A step is one database transaction: small enough to
+    # finish well inside one request (DemoStudio::ImportRun), large enough that the round trips stay few.
+    STATEMENTS_PER_STEP = 60
+    LEDGER_ROWS_PER_STEP = 500
+
     def initialize(workspace)
       @workspace = workspace
       @library = Library.fetch(workspace.profile_key)
     end
 
+    # The whole import in one call (console, tests): every step in order. DemoStudio::ImportRun runs the
+    # same steps one at a time, each committed with its checkpoint, so an interrupted import resumes.
     def call
-      user = @workspace.workspace_user or raise Failed, "workspace has no synthetic user"
-      raise Failed, "not a synthetic workspace user" unless Workspaces.synthetic?(user)
-      raise Failed, "workspace already holds imported data; use Reset to import again" if Workspaces.populated?(user)
-      owner = @workspace.owner
-      before = owner ? Isolation.fingerprint(owner) : nil
-      @as_of = @library.as_of
-      @window = Workspaces.history_months(@workspace)
-      @start_on = [(@as_of + 1) << @window, @library.history_start].max
-      @workspace.update!(status: "generating", as_of: @as_of, error: nil)
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      counts = nil
-      ActiveRecord::Base.transaction { counts = write(user) }
-      seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(1)
-      truth = @library.empty? ? empty_truth : ground_truth
-      consistency = check(user, truth)
-      isolation = {"operator_records_unchanged" => owner ? Isolation.fingerprint(owner) == before : nil,
-                   "workspace_user" => user.email, "operator_user_id" => owner&.id}
-      @workspace.update!(status: "ready", generated_at: Time.current, ground_truth: truth,
-        consistency: consistency.merge("isolation" => isolation),
-        summary: counts.merge("history_months" => @window, "seconds" => seconds, "start_on" => @start_on.iso8601, "as_of" => @as_of.iso8601,
-          "base_currency" => @library.currency, "foreign_currency" => @library.foreign_currencies.join(", ").presence,
-          "library" => "#{@library.id} · generator #{@library.generator_version}"))
+      checkpoint = start!
+      checkpoint = ActiveRecord::Base.transaction { step!(checkpoint) } until checkpoint["stage"] == "done"
       @workspace
     rescue => error
-      @workspace.update_columns(status: "failed", error: "#{error.class}: #{error.message}".first(2000), updated_at: Time.current) if @workspace.persisted?
+      fail!(error)
       raise
+    end
+
+    # Checks the workspace may be imported into and returns the first checkpoint. Refuses a workspace
+    # whose synthetic user already holds records unless it is resuming that import's own checkpoint.
+    def start!
+      user = workspace_user!
+      raise Failed, "workspace already holds imported data; use Reset to import again" if Workspaces.populated?(user)
+      setup
+      owner = @workspace.owner
+      @workspace.update!(status: "generating", as_of: @as_of, error: nil)
+      {"stage" => "prepare", "started_at" => Time.current.utc.iso8601(3), "counts" => {},
+       "operator_fingerprint" => owner ? Isolation.fingerprint(owner) : nil}
+    end
+
+    def fail!(error)
+      @workspace.update_columns(status: "failed", error: "#{error.class}: #{error.message}".first(2000), updated_at: Time.current) if @workspace.persisted?
+    end
+
+    # Runs the next unit of work and returns the next checkpoint. The caller wraps it in one transaction
+    # together with saving that checkpoint.
+    def step!(checkpoint)
+      user = workspace_user!
+      setup
+      @user = user
+      checkpoint = checkpoint.deep_dup
+      counts = checkpoint["counts"]
+      case checkpoint["stage"]
+      when "prepare"
+        Finance::Profile.find_or_create_by!(user: user).update!(currency: @library.currency)
+        if @library.empty?
+          checkpoint["stage"] = "finalize"
+        else
+          @accounts = create_accounts
+          checkpoint["accounts"] = @accounts.transform_values(&:id)
+          checkpoint["stage"] = "statements"
+          checkpoint["position"] = 0
+        end
+      when "statements"
+        load_accounts(checkpoint)
+        list = statement_list
+        position = checkpoint["position"].to_i
+        batch = Finance::ImportBatch.new(user: user)
+        list[position, STATEMENTS_PER_STEP].each { |key, month, rows| import_statement(batch, key, month, rows) }
+        batch.finish!(follow_up: false)
+        position += STATEMENTS_PER_STEP
+        checkpoint.merge!((position >= list.size) ? {"stage" => "ledger", "position" => 0} : {"position" => position})
+      when "ledger"
+        load_accounts(checkpoint)
+        rows = ledger_window
+        position = checkpoint["position"].to_i
+        counts["ledger_entries"] = counts["ledger_entries"].to_i + post_ledger(rows[position, LEDGER_ROWS_PER_STEP] || [])
+        position += LEDGER_ROWS_PER_STEP
+        checkpoint.merge!((position >= rows.size) ? {"stage" => "records", "position" => 0} : {"position" => position})
+      when "records"
+        load_accounts(checkpoint)
+        counts.merge!("invoices" => create_receivables, "recurring_bills" => create_recurring_bills, "budgets" => create_budgets, "fixed_assets" => create_fixed_assets)
+        checkpoint["stage"] = "finalize"
+      when "finalize"
+        load_accounts(checkpoint) unless @library.empty?
+        finalize(user, checkpoint)
+        checkpoint["stage"] = "done"
+      else
+        raise Failed, "unknown import stage #{checkpoint["stage"].inspect}"
+      end
+      checkpoint
+    end
+
+    # {"stage", "done", "total"} for the import status.
+    def progress(checkpoint)
+      setup
+      stage = checkpoint["stage"]
+      total, done = case stage
+      when "statements" then [statement_list.size, checkpoint["position"].to_i]
+      when "ledger" then [ledger_window.size, checkpoint["position"].to_i]
+      else [nil, nil]
+      end
+      {"stage" => stage, "stage_index" => STAGES.index(stage) || STAGES.size, "stages" => STAGES.size,
+       "done" => done && total && [done, total].min, "total" => total}
     end
 
     private
 
-    def in_window?(date) = date.between?(@start_on, @as_of)
+    def workspace_user!
+      user = @workspace.workspace_user or raise Failed, "workspace has no synthetic user"
+      raise Failed, "not a synthetic workspace user" unless Workspaces.synthetic?(user)
+      user
+    end
 
-    def write(user)
-      @user = user
-      @tree = Finance::CategoryTree.new(user)
-      Finance::Profile.find_or_create_by!(user: user).update!(currency: @library.currency)
-      return {"accounts" => 0, "statements" => 0, "transactions" => 0} if @library.empty?
+    # Everything read from the library, once per importer (a resumed import reads it again).
+    def setup
+      return if @as_of
+      @as_of = @library.as_of
+      @window = Workspaces.history_months(@workspace)
+      @start_on = [(@as_of + 1) << @window, @library.history_start].max
+      @tree = nil
+      return if @library.empty?
       @specs = @library.csv("accounts.csv").index_by { |row| row.fetch("account_key") }
       @bank_rows = bank_rows
       @ledger_rows = @library.csv("financial_ledger.csv").each { |row| row["date"] = Date.iso8601(row.fetch("booked_on")) }
-      @accounts = create_accounts
-      statements = import_statements
-      ledger = post_ledger
-      invoices = create_receivables
-      rules = create_recurring_bills
-      budgets = create_budgets
-      assets = create_fixed_assets
-      Finance::BalanceSync.call(user: user)
-      {"accounts" => @accounts.size, "statements" => statements, "bank_rows" => @bank_rows.values.sum { |rows| rows.count { |row| in_window?(row["date"]) } },
-       "ledger_entries" => ledger, "transactions" => Finance::Transaction.where(user_id: user.id).count,
-       "invoices" => invoices, "recurring_bills" => rules, "budgets" => budgets, "fixed_assets" => assets}
     end
+
+    def load_accounts(checkpoint)
+      ids = checkpoint.fetch("accounts")
+      found = Finance::BankAccount.where(user_id: @user.id, id: ids.values).index_by(&:id)
+      @accounts = ids.transform_values { |id| found.fetch(id) { raise Failed, "workspace account #{id} is missing" } }
+    end
+
+    def tree = @tree ||= Finance::CategoryTree.new(@user)
+
+    # The last step: the clean-up after the bank statements once for the whole import (older Uncategorized
+    # rows, then BalanceSync), the read-back consistency check, and only then "ready".
+    def finalize(user, checkpoint)
+      counts = checkpoint["counts"]
+      summary = if @library.empty?
+        {"accounts" => 0, "statements" => 0, "transactions" => 0}
+      else
+        Finance::ImportBatch.new(user: user).finish!
+        {"accounts" => @accounts.size, "statements" => Finance::Statement.where(user_id: user.id).count,
+         "bank_rows" => @bank_rows.values.sum { |rows| rows.count { |row| in_window?(row["date"]) } },
+         "ledger_entries" => counts["ledger_entries"].to_i, "transactions" => Finance::Transaction.where(user_id: user.id).count,
+         "invoices" => counts["invoices"].to_i, "recurring_bills" => counts["recurring_bills"].to_i, "budgets" => counts["budgets"].to_i,
+         "fixed_assets" => counts["fixed_assets"].to_i}
+      end
+      started = begin
+        Time.iso8601(checkpoint.fetch("started_at"))
+      rescue
+        Time.current
+      end
+      truth = @library.empty? ? empty_truth : ground_truth
+      consistency = check(user, truth)
+      owner = @workspace.owner
+      isolation = {"operator_records_unchanged" => owner ? Isolation.fingerprint(owner) == checkpoint["operator_fingerprint"] : nil,
+                   "workspace_user" => user.email, "operator_user_id" => owner&.id}
+      @workspace.update!(status: "ready", generated_at: Time.current, ground_truth: truth,
+        consistency: consistency.merge("isolation" => isolation),
+        summary: @workspace.summary.to_h.slice("import").merge(summary).merge("history_months" => @window, "seconds" => (Time.current - started).round(1),
+          "start_on" => @start_on.iso8601, "as_of" => @as_of.iso8601, "base_currency" => @library.currency,
+          "foreign_currency" => @library.foreign_currencies.join(", ").presence, "library" => "#{@library.id} · generator #{@library.generator_version}"))
+    end
+
+    def in_window?(date) = date.between?(@start_on, @as_of)
 
     # Every bank CSV row per account, in file order (the order the running Balance column follows).
     def bank_rows
@@ -155,33 +258,42 @@ module DemoStudio
       @ledger_rows.select { |row| yield(row["date"]) }.sum(BigDecimal(0)) { |row| ledger_legs(row)[key] || 0 }
     end
 
-    # One statement per account per calendar month, with the bank's own month-end Balance as the closing balance.
-    def import_statements
-      @bank_rows.sum do |key, rows|
-        account = @accounts.fetch(key)
-        rows.select { |row| in_window?(row["date"]) }.group_by { |row| row["date"].beginning_of_month }.count do |month, list|
-          csv = CSV.generate do |out|
-            out << HEADER
-            list.each { |row| out << HEADER.map { |column| row[column] } }
-          end
-          file = NamedIO.new(csv)
-          file.original_filename = "#{key}-#{month.strftime("%Y-%m")}.csv"
-          Finance::StatementImporter.new(user: @user, file: file, currency: account.currency, bank_account: account,
-            closing_balance: list.last.fetch("Balance"), closing_balance_on: [month.end_of_month, @as_of].min).call
-          true
-        end
+    # One statement per account per calendar month, with the bank's own month-end Balance as the closing
+    # balance, in a fixed order (account file order, then month) so a checkpoint position always means the same statements.
+    def statement_list
+      @statement_list ||= @bank_rows.flat_map do |key, rows|
+        rows.select { |row| in_window?(row["date"]) }.group_by { |row| row["date"].beginning_of_month }.map { |month, list| [key, month, list] }
       end
+    end
+
+    def import_statement(batch, key, month, list)
+      account = @accounts.fetch(key)
+      csv = CSV.generate do |out|
+        out << HEADER
+        list.each { |row| out << HEADER.map { |column| row[column] } }
+      end
+      file = NamedIO.new(csv)
+      file.original_filename = "#{key}-#{month.strftime("%Y-%m")}.csv"
+      Finance::StatementImporter.new(user: @user, file: file, currency: account.currency, bank_account: account, batch: batch,
+        closing_balance: list.last.fetch("Balance"), closing_balance_on: [month.end_of_month, @as_of].min).call
     end
 
     def leaf(category)
       return nil if category.blank?
       parts = category.split(" > ").map(&:strip)
-      [parts.last, parts.first].find { |name| @tree.include?(name) }
+      [parts.last, parts.first].find { |name| tree.include?(name) }
     end
 
-    def post_ledger
+    def ledger_window = @ledger_window ||= @ledger_rows.select { |row| in_window?(row["date"]) }
+
+    # Through Finance::Ledger#bulk: every entry checked as Ledger#create checks it, written in a few INSERTs.
+    def post_ledger(rows)
       ledger = Finance::Ledger.new(@user)
-      @ledger_rows.select { |row| in_window?(row["date"]) }.sum do |row|
+      ledger.bulk { post_ledger_rows(ledger, rows) }
+    end
+
+    def post_ledger_rows(ledger, rows)
+      rows.sum do |row|
         legs = ledger_legs(row)
         next 0 if legs.empty?
         base = {booked_on: row["date"].iso8601, description: row["description"].to_s.first(500)}
@@ -223,29 +335,33 @@ module DemoStudio
 
     def legs_single?(row) = row["kind"] != "transfer"
 
+    # Customers, invoices and their payment history, through Finance::ReceivableInvoice.import_histories!:
+    # the same rules as record_payment!, write_off! and update!, written in bulk.
     def create_receivables
       events = @library.csv("receivable_payments.csv").group_by { |event| event["invoice_number"] }
-      @library.csv("receivable_invoices.csv").count do |row|
+      customers = Finance::ReceivableCustomer.where(user_id: @user.id).index_by { |customer| customer.name.downcase }
+      histories = @library.csv("receivable_invoices.csv").filter_map do |row|
         issued = Date.iso8601(row.fetch("issued_on"))
-        next false if issued > @as_of
+        next if issued > @as_of
         history = Array(events[row["invoice_number"]]).select { |event| Date.iso8601(event["date"]) <= @as_of }.sort_by { |event| event["date"] }
         settled = history.select { |event| %w[payment partial_payment write_off].include?(event["event_type"]) }.map { |event| Date.iso8601(event["date"]) }.max
-        next false if issued < @start_on && row["status_at_as_of"] != "open" && settled && settled < @start_on
-        customer = Finance::ReceivableCustomer.named!(@user, row.fetch("customer_name"))
-        invoice = Finance::ReceivableInvoice.create!(user: @user, customer: customer, number: row.fetch("invoice_number"), currency: row.fetch("currency"),
-          amount: row.fetch("amount"), issued_on: issued, due_on: Date.iso8601(row.fetch("due_on")), note: row["description"].presence)
-        history.each do |event|
+        next if issued < @start_on && row["status_at_as_of"] != "open" && settled && settled < @start_on
+        name = row.fetch("customer_name").to_s.squish
+        customer = customers[name.downcase] ||= Finance::ReceivableCustomer.named!(@user, name)
+        steps = history.filter_map do |event|
           case event["event_type"]
-          when "credit_note" then invoice.update!(amount: invoice.amount - BigDecimal(event["amount"]), note: [invoice.note, event["note"]].compact.join(" · ").first(1000))
-          when "payment", "partial_payment" then invoice.record_payment!(amount: event["amount"], received_on: event["date"])
-          when "write_off" then invoice.reload.write_off!(on: event["date"], reason: event["note"])
+          when "credit_note" then [:credit_note, {amount: event["amount"], append_note: event["note"]}]
+          when "payment", "partial_payment" then [:payment, {amount: event["amount"], received_on: event["date"]}]
+          when "write_off" then [:write_off, {on: event["date"], reason: event["note"]}]
           end
         end
         if row["status_at_as_of"] == "open" && row["hold_reason"].present? && row["collection_hold_until"].present?
-          invoice.update!(hold_reason: row["hold_reason"], collection_hold_until: Date.iso8601(row["collection_hold_until"]))
+          steps << [:hold, {hold_reason: row["hold_reason"], collection_hold_until: Date.iso8601(row["collection_hold_until"])}]
         end
-        true
+        [{customer: customer, number: row.fetch("invoice_number"), currency: row.fetch("currency"), amount: row.fetch("amount"), issued_on: issued,
+          due_on: Date.iso8601(row.fetch("due_on")), note: row["description"].presence}, steps]
       end
+      Finance::ReceivableInvoice.import_histories!(user: @user, histories: histories).size
     end
 
     # A rule per bill from its next date after as_of, so history is never posted twice. Semimonthly
@@ -350,9 +466,10 @@ module DemoStudio
       future = Finance::Transaction.where(user_id: user.id).where("booked_on > ?", @as_of).count
       future_payments = Finance::ReceivablePayment.where(user_id: user.id).where("received_on > ?", @as_of).count
       checks << check_row("no_ground_truth_leakage", future.zero? && future_payments.zero?, "#{future} ledger rows and #{future_payments} payments dated after as_of")
-      wrong = Finance::Statement.where(user_id: user.id).filter_map do |statement|
-        stored = Finance::Transaction.where(statement_id: statement.id).count
-        "#{statement.filename}: #{statement.transaction_count} declared, #{stored} stored" if stored != statement.transaction_count
+      stored_by_statement = Finance::Transaction.where(user_id: user.id).where.not(statement_id: nil).group(:statement_id).count
+      wrong = Finance::Statement.where(user_id: user.id).pluck(:id, :filename, :transaction_count).filter_map do |id, filename, declared|
+        stored = stored_by_statement[id].to_i
+        "#{filename}: #{declared} declared, #{stored} stored" if stored != declared
       end
       checks << check_row("statements_complete", wrong.empty?, wrong.presence || "#{Finance::Statement.where(user_id: user.id).count} statements, every row stored")
       library = @library.csv("receivable_invoices.csv").index_by { |row| row["invoice_number"] }

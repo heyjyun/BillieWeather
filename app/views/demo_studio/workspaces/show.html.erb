@@ -23,6 +23,31 @@
   <%= button_to t("billie.demo_studio.workspace.delete"), demo_studio_workspace_path(ws), method: :delete, class: "bw-button bw-button-danger", form: {data: {turbo: false}, onsubmit: "return confirm(#{t("billie.demo_studio.workspace.delete_confirm").to_json})"} %>
 </div>
 
+<% run = DemoStudio::ImportRun.new(ws) %>
+<% if run.record || run.state %>
+  <% st = run.status["import"] %>
+  <% state_label = t("billie.demo_studio.import.#{st["state"] == "cancelled" ? "cancelled_state" : st["state"]}", default: st["state"].to_s) %>
+  <section class="bw-panel bw-demo-studio" id="demo-studio-import" aria-labelledby="ds-import" aria-live="polite"
+    data-state="<%= st["state"] %>" data-status-url="<%= import_demo_studio_workspace_path(ws, format: :json) %>" data-work-url="<%= work_demo_studio_workspace_path(ws, format: :json) %>"
+    data-stage-template="<%= t("billie.demo_studio.import.stage", index: "%{index}", count: "%{count}", stage: "%{stage}") %>" data-paused="<%= t("billie.demo_studio.import.paused") %>">
+    <h2 id="ds-import"><%= t("billie.demo_studio.import.title") %> <span class="bw-badge <%= "bw-badge-review" unless st["complete"] %>" data-import-state><%= state_label %></span></h2>
+    <p class="bw-caption" data-import-stage>
+      <% if st["stage_index"] && st["stages"] %><%= t("billie.demo_studio.import.stage", index: [st["stage_index"].to_i + 1, st["stages"].to_i].min, count: st["stages"], stage: st["stage"]) %><% else %><%= st["stage"] %><% end %>
+      <% if st["total"] %> · <%= st["done"] %>/<%= st["total"] %><% end %>
+    </p>
+    <% if st["total"].to_i.positive? %><progress max="<%= st["total"] %>" value="<%= st["done"].to_i %>" data-import-progress></progress><% end %>
+    <% if st["attempts"].to_i.positive? %><p class="bw-caption" data-import-attempts><%= t("billie.demo_studio.import.attempts", count: st["attempts"], max: st["max_attempts"]) %></p><% end %>
+    <% if st["error"].present? && st["state"] != "succeeded" %><p class="bw-demo-studio-error" role="alert" data-import-error><%= st["error"] %></p><% end %>
+    <% if DemoStudio::ImportRun::ACTIVE.include?(st["state"]) %>
+      <p class="bw-caption" data-import-waiting><%= t("billie.demo_studio.import.waiting") %></p>
+      <%= button_to t("billie.demo_studio.import.cancel"), cancel_import_demo_studio_workspace_path(ws), method: :post, class: "bw-button", form: {data: {turbo: false}} %>
+    <% elsif st["state"] == "failed" && st["stage"] != "interrupted" && !ws.ready? %>
+      <%= button_to t("billie.demo_studio.import.retry"), retry_import_demo_studio_workspace_path(ws), method: :post, class: "bw-button", form: {data: {turbo: false}} %>
+    <% end %>
+  </section>
+  <% if DemoStudio::ImportRun::ACTIVE.include?(st["state"]) %><script src="/demo-studio-import.js" defer></script><% end %>
+<% end %>
+
 <div class="bw-settings-stack bw-demo-studio">
   <section class="bw-panel" aria-labelledby="ds-summary">
     <h2 id="ds-summary"><%= t("billie.demo_studio.sections.summary") %> <span class="bw-badge <%= "bw-badge-review" unless ws.ready? %>"><%= ws.status %></span></h2>
@@ -32,7 +57,7 @@
       <div><dt>Seed</dt><dd><%= ws.seed %></dd></div>
       <div><dt>History</dt><dd><%= ws.summary["start_on"] %> → <%= ws.as_of %> (<%= DemoStudio::Workspaces.history_months(ws) %> mo)</dd></div>
       <div><dt>Currencies</dt><dd><%= [ws.summary["base_currency"] || ws.base_currency, ws.summary["foreign_currency"]].compact.uniq.join(" + ") %></dd></div>
-      <% ws.summary.except("start_on", "as_of", "base_currency", "foreign_currency").each do |key, value| %>
+      <% ws.summary.except("start_on", "as_of", "base_currency", "foreign_currency", "import").each do |key, value| %>
         <div><dt><%= key.humanize %></dt><dd><%= value %></dd></div>
       <% end %>
       <div><dt>Synthetic user</dt><dd><code><%= ws.workspace_user&.email || "—" %></code></dd></div>
