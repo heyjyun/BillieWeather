@@ -14,7 +14,6 @@
           <%= link_to new_user_session_path, class: "bw-button bw-business-primary" do %>
             <%= t("billie.layout.log_in") %> <%= finance_icon "arrow", size: 16 %>
           <% end %>
-          <%= button_to t("billie.demo.explore"), demo_path, method: :post, class: "bw-button bw-business-demo", form: {class: "bw-inline-form", data: {turbo: false}}, id: "explore-demo" %>
           <%= link_to t("billie.layout.sign_up"), new_user_registration_path, class: "bw-business-login" %>
         <% end %>
       </div>

@@ -7,14 +7,12 @@
     "benefits": "View all membership benefits",
     "support": "Support us",
     "download": "Download",
-    "demo": "Explore Demo",
     "assurances": [
       "No bank login required",
       "Free basic analysis",
       "Billie protects your privacy — just a nickname, no legal name"
     ],
     "access_closed": "Public sign-in and registration are currently closed.",
-    "sample_description": "Explore the sample financial workspace. All figures are illustrative.",
     "downloads_pending": "Desktop downloads are coming soon for macOS and Windows."
   },
   "es": {
@@ -25,14 +23,12 @@
     "benefits": "Ver todos los beneficios de la membresía",
     "support": "Apóyanos",
     "download": "Descargar",
-    "demo": "Explorar la demo",
     "assurances": [
       "No necesitas iniciar sesión en tu banco",
       "Análisis básico gratuito",
       "Billie protege tu privacidad: solo un apodo, sin tu nombre real"
     ],
     "access_closed": "El inicio de sesión y el registro públicos están cerrados por el momento.",
-    "sample_description": "Explora el espacio financiero de muestra. Todas las cifras son ilustrativas.",
     "downloads_pending": "Las descargas para macOS y Windows estarán disponibles próximamente."
   },
   "ja": {
@@ -43,14 +39,12 @@
     "benefits": "会員特典をすべて見る",
     "support": "応援する",
     "download": "ダウンロード",
-    "demo": "デモを見る",
     "assurances": [
       "銀行へのログインは不要",
       "無料の基本分析",
       "Billie はプライバシーを守ります。本名は不要、ニックネームだけ"
     ],
     "access_closed": "現在、一般向けのログインと新規登録は停止しています。",
-    "sample_description": "サンプルの財務ワークスペースをご覧ください。表示する金額はすべて架空の例です。",
     "downloads_pending": "macOS 版と Windows 版のダウンロードは準備中です。"
   },
   "ko": {
@@ -61,14 +55,12 @@
     "benefits": "모든 회원 혜택 보기",
     "support": "후원하기",
     "download": "다운로드",
-    "demo": "데모 둘러보기",
     "assurances": [
       "은행 로그인 불필요",
       "무료 기본 분석",
       "Billie는 개인정보를 보호합니다. 실명 없이 닉네임만"
     ],
     "access_closed": "현재 일반 이용자의 로그인 및 회원 가입은 제공되지 않습니다.",
-    "sample_description": "샘플 재무 작업 공간을 둘러보세요. 모든 금액은 예시입니다.",
     "downloads_pending": "macOS 및 Windows용 데스크톱 앱은 출시 예정입니다."
   },
   "zh-CN": {
@@ -79,14 +71,12 @@
     "benefits": "查看全部会员权益",
     "support": "支持我们",
     "download": "下载",
-    "demo": "体验演示",
     "assurances": [
       "无需登录银行账户",
       "免费基础分析",
       "Billie保护个人信息，不用留真实姓名"
     ],
     "access_closed": "公众登录和注册暂未开放。",
-    "sample_description": "浏览财务工作区示例。所有金额均为演示数据。",
     "downloads_pending": "macOS 和 Windows 桌面版即将开放下载。"
   },
   "zh-TW": {
@@ -97,14 +87,12 @@
     "benefits": "查看所有會員權益",
     "support": "支持我們",
     "download": "下載",
-    "demo": "體驗示範",
     "assurances": [
       "無需登入銀行帳戶",
       "免費基礎分析",
       "Billie 保護個人資訊，不用留真實姓名"
     ],
     "access_closed": "目前尚未開放公眾登入及註冊。",
-    "sample_description": "瀏覽財務工作區範例。所有金額均為示範資料。",
     "downloads_pending": "macOS 和 Windows 桌面版即將開放下載。"
   }
 }
