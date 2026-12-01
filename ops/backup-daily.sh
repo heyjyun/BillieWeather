@@ -12,8 +12,8 @@
 # Never writes to Production: every database step is ops/release_db.py `backup` (read-only, pinned endpoint,
 # verify-full TLS) and `verify-backup` (restore into a throwaway local cluster). Production is never restored into.
 # Settings live in ~/.billieweather-backup/config (KEY=VALUE, mode 600; nothing in it is a password):
-#   BILLIE_BACKUP_GPG_RECIPIENT   40-hex fingerprint; without it backups stay owner-only files and status warns
-#   BILLIE_BACKUP_OFFSITE_DIR     optional second copy of the ENCRYPTED file (e.g. an iCloud Drive folder); never plaintext
+#   BILLIE_BACKUP_GPG_RECIPIENT   40-hex fingerprint; required before any production dump
+#   Production backups remain in the private local backup directory.
 #   BILLIE_BACKUP_RETENTION_DAYS  default 30; the newest 7 backups are always kept
 set -euo pipefail
 HOME_DIR="$HOME/.billieweather-backup"
@@ -61,22 +61,6 @@ alert() {  # never includes data; the log has the detail
   exit 1
 }
 
-encrypt() {  # plaintext dump → .gpg; keeps manifest/verified JSON (counts only) beside it
-  local plain="$1" out="$1.gpg"
-  gpg --batch --yes --trust-model always --recipient "$RECIPIENT" --output "$out" --encrypt "$plain" || return 1
-  gpg --batch --list-only --status-fd 1 --decrypt "$out" 2>/dev/null | grep -q "ENC_TO" || return 1
-  "$PY" - "$plain" "$out" "$RECIPIENT" <<'EOF'
-import hashlib, json, sys, os
-plain, out, recipient = sys.argv[1:]
-digest = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
-json.dump({"file": os.path.basename(out), "sha256": digest(out), "bytes": os.path.getsize(out),
-           "plaintext_sha256": digest(plain), "recipient": recipient},
-          open(out + ".json", "w"), indent=2, sort_keys=True)
-EOF
-  chmod 600 "$out" "$out.json"
-  rm -f "$plain"
-}
-
 prune() {  # $1 directory; delete backup sets older than RETENTION days, always keeping the newest 7
   local dir="$1" keep=7 n=0 f
   [[ -d "$dir" ]] || return 0
@@ -90,7 +74,7 @@ prune() {  # $1 directory; delete backup sets older than RETENTION days, always 
 }
 
 run() {
-  LOCK="$HOME_DIR/run.lock"; local plain
+  LOCK="$HOME_DIR/run.lock"; local final
   local lock="$LOCK"
   if ! mkdir "$lock" 2>/dev/null; then
     pid="$(cat "$lock/pid" 2>/dev/null || true)"
@@ -100,25 +84,13 @@ run() {
   echo $$ >"$lock/pid"; trap 'rm -rf "$LOCK"' EXIT
   command -v neon >/dev/null || alert "neon CLI not on PATH"
   command -v gpg >/dev/null || alert "gpg not on PATH"
-  log "dumping Production (read-only) into $DAILY"
-  plain="$("$PY" "$HERE/release_db.py" backup "$DAILY" | tail -1)" || alert "dump failed (Neon CLI session, network or pinned target)"
-  [[ -f "$plain" ]] || alert "dump produced no file"
-  log "verifying $(basename "$plain") by full restore into a disposable cluster"
-  "$PY" "$HERE/release_db.py" verify-backup "$plain" || { rm -f "$plain" "$plain.manifest.json" "$plain.verified.json"; alert "verification restore failed"; }
-  local final="$plain" enc=0
-  if [[ -n "$RECIPIENT" ]]; then
-    encrypt "$plain" || alert "GPG encryption failed"
-    final="$plain.gpg"; enc=1
-    if [[ -n "$OFFSITE" ]]; then
-      mkdir -p "$OFFSITE" && cp -p "$final" "$final.json" "$plain.manifest.json" "$plain.verified.json" "$OFFSITE/" \
-        && log "encrypted copy written to the off-site folder" || alert "off-site copy failed"
-      prune "$OFFSITE"
-    fi
-  else
-    log "WARNING: no BILLIE_BACKUP_GPG_RECIPIENT; this backup is an owner-only file, NOT encrypted (no off-site copy)"
-  fi
+  [[ -n "$RECIPIENT" ]] || alert "configure an owner-controlled backup encryption recipient first"
+  [[ -z "$OFFSITE" ]] || alert "remove the off-site destination before creating a backup"
+  final="$("$PY" "$HERE/release_db.py" backup "$DAILY" --recipient "$RECIPIENT" | tail -1)" || alert "encrypted dump failed"
+  [[ -f "$final" && "$final" == *.gpg ]] || alert "encrypted dump missing"
+  "$PY" "$HERE/release_db.py" verify-backup "$final" || alert "verification restore failed"
   prune "$DAILY"
-  write_status passed "$plain" "$enc" ""
+  write_status passed "$final" 1 ""
   log "passed: $(basename "$final")"
 }
 
@@ -131,15 +103,15 @@ s = json.load(open(sys.argv[1]))
 ok = s.get("last_success_at")
 age = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.strptime(ok, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)).total_seconds() / 3600 if ok else None
 if age is None or age > 26: sys.exit("backup-daily: STALE — no successful backup in the last 26 hours")
-if not s.get("encrypted"): print("backup-daily: WARNING — latest backup is not encrypted (run key-setup)", file=sys.stderr)
+if not s.get("encrypted") or s.get("last_result") != "passed": sys.exit("backup-daily: verified encrypted backup required")
 print(f"backup-daily: OK — last success {age:.1f} h ago")
 EOF
 }
 
 drill() {  # decrypt into a private temp folder and verify again; nothing touches Neon
-  local f="${1:-$(ls -1t "$DAILY"/production-*Z.dump.gpg "$DAILY"/production-*Z.dump 2>/dev/null | head -1)}"
+  local f="${1:-$(ls -1t "$DAILY"/production-*Z.dump* 2>/dev/null | awk '/\.dump(\.gpg)?$/ && !seen++')}"
   [[ -n "$f" && -f "$f" ]] || { echo "no backup found"; exit 1; }
-  if [[ "$f" == *.gpg ]]; then
+  if [[ "$f" == *.gpg && ! -f "$f.manifest.json" ]]; then
     DRILL_TMP="$(mktemp -d /tmp/billie-drill.XXXXXX)"; local tmp="$DRILL_TMP"; chmod 700 "$tmp"; trap 'rm -rf "$DRILL_TMP"' EXIT
     local base; base="$(basename "${f%.gpg}")"
     gpg --batch --output "$tmp/$base" --decrypt "$f" || { echo "decryption failed (is the private key on this Mac?)"; exit 1; }
@@ -165,10 +137,7 @@ key_setup() {
   touch "$CONFIG"; chmod 600 "$CONFIG"
   grep -v '^BILLIE_BACKUP_GPG_RECIPIENT=' "$CONFIG" >"$CONFIG.new" || true
   echo "BILLIE_BACKUP_GPG_RECIPIENT=$fpr" >>"$CONFIG.new"; mv "$CONFIG.new" "$CONFIG"
-  local esc="$HOME/Desktop/billieweather-backup-key-$fpr.asc"
-  gpg --armor --export-secret-keys "$fpr" >"$esc"; chmod 600 "$esc"
-  echo "Recipient saved. Now copy $esc into your password manager (or a USB stick) and then delete it from the Desktop."
-  echo "Without that copy, the encrypted backups cannot be restored if this Mac is lost."
+  echo "Recipient saved. Export the passphrase-protected recovery key directly to your approved offline storage."
 }
 
 install_agent() {
