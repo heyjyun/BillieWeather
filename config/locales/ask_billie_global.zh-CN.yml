@@ -1,0 +1,70 @@
+zh-CN:
+  billie:
+    ask_billie_global:
+      launcher: 问问 Billie
+      title: 问问 Billie
+      subtitle: 你的 BillieWeather 助手
+      maximize: 放大
+      restore: 恢复大小
+      minimize: 最小化
+      expand: 打开对话
+      close: 关闭
+      financial_toggle: 使用我的财务数据
+      financial_on: 正在使用你的财务数据
+      financial_off: 仅提供一般性回答，不会共享你的财务数据。
+      financial_hint: 开启后，Billie 会针对每个问题读取你的 BillieWeather 记录，并只把必要内容发送给 %{service}。更改只会被提议，你确认前不会有任何变化。
+      financial_unavailable: BillieWeather AI 的财务数据使用已关闭。请在 AI 设置中开启。
+      ai_settings: AI 设置
+      placeholder: 询问现金流、发票、税务…
+      send: 发送
+      thinking: Billie 正在思考…
+      you: 你
+      billie: Billie
+      clear: 清除记录
+      clear_confirm: 删除你与 Billie 的全部对话记录？
+      empty: 关于企业财务，什么都可以问。建议会随所在页面变化。
+      unavailable: 你的账户目前无法使用问问 Billie。
+      error: Billie 无法回答，请重试。
+      context: "当前页面：%{page}"
+      provider: "回答来自 %{service}"
+      proposal_note: 这是建议的更改。你确认前不会有任何变化。
+      pages:
+        dashboard: 概览
+        transactions: 交易
+        entries: 分录
+        manual: 手动记账
+        forecast: 现金流预测
+        forecast_scenarios: 情景分析
+        receivables: 应收账款风险
+        receivable_invoices: 发票
+        insights: Billie Insights
+        tax_preparation: 报税准备
+        budgets: 预算
+        recurring_rules: 定期交易
+        accounts: 账户
+        receipts: 收据
+        reconciliation: 对账
+        statements: 对账单
+        categories: 分类
+        reports: 报表
+        ledger_reports: 账簿报表
+        other: BillieWeather
+      suggestions:
+        will_customer_pay: 这位客户会支付发票吗？
+        collect_90_days: 这笔应收账款在 90 天内收回的概率是多少？
+        riskiest_invoices: 哪些未结发票风险最高？
+        bad_debt_exposure: 我的预计坏账敞口是多少？
+        run_out_of_cash: 我的企业下个月会现金不足吗？
+        tax_deductible: 哪些支出可能可以抵税？
+        improve_cash_flow: 如何改善企业的现金流？
+        spending_summary: 这个月我的钱主要花在哪里？
+        explain_transaction: 关于这笔交易我需要了解什么？
+      notices:
+        receivables_uncalibrated: 回收概率是未经校准的估计，并非保证。
+        receivables_calibrated: 回收概率来自经过校准的模型。
+        receivables_insufficient_data: 部分应收账款的付款记录太少，无法估计。
+      tax:
+        disclaimer: "以下为基于 %{jurisdiction} 税务规则的一般信息，并非专业税务建议；请咨询合格的税务专业人士。"
+        disclaimer_unknown: 你的个人资料中未设置税务辖区。以下为一般信息，并非专业税务建议。
+      errors:
+        sensitive: 请从问题中删除账号、密码或密钥后重试。
