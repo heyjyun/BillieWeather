@@ -11,6 +11,7 @@ import { sqljsDriver } from "../src/services/sqljsDriver";
 import { unzipStored } from "@billie/reporting";
 import { REPORT_FIELDS } from "../src/services/localReport";
 import { API_ORIGIN } from "../src/services/account";
+import { IDENTITY_ORIGIN } from "../src/services/registration";
 
 const saved: Array<{ filename: string; bytes: Uint8Array }> = [];
 vi.mock("../src/services/platform", () => ({
@@ -188,8 +189,10 @@ it("signs in, works with local data, switches language, and signs out", async ()
   const metadata = requests.filter(({ url }) => url.startsWith(`${API_ORIGIN}/api/client/v1/devices/`));
   const preferences = requests.filter(({ url }) => url === API_ORIGIN + "/api/client/v1/assistant_preferences");
   const aiStatus = requests.filter(({ url }) => url === API_ORIGIN + "/api/client/v1/ai");
+  // The sign-in screen asks the identity service whether "Sign in with Google" is offered (GET, no body).
+  const identityConfig = requests.filter(({ url, init }) => url === IDENTITY_ORIGIN + "/v1/config" && (init.method ?? "GET") === "GET" && !init.body);
   expect(aiStatus.length).toBeGreaterThan(0);
-  expect(finance.length + metadata.length + preferences.length + aiStatus.length).toBe(requests.length);
+  expect(finance.length + metadata.length + preferences.length + aiStatus.length + identityConfig.length).toBe(requests.length);
   for (const { init } of aiStatus) {
     expect(init).toMatchObject({method: "GET", credentials: "omit", redirect: "error", cache: "no-store",
       headers: {Authorization: "Bearer tok", Accept: "application/json"}});

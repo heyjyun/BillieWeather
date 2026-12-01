@@ -5,7 +5,16 @@
 .bw-register-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding-left: 0; margin: -6px 0 2px; }
 
 .bw-register-google { display: grid; gap: 6px; margin-top: 6px; }
-.bw-google-button { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+/* Google's sign-in button branding (light theme): white fill, #747775 1px border, #1F1F1F text, Roboto
+   Medium 14px / 20px, the standard multicolor "G" at 20px, 40px tall. Fixed colours in every app theme. */
+.bw-google-button, .bw-google-button.bw-button { width: 100%; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 0 12px; background: #FFFFFF; color: #1F1F1F; border: 1px solid #747775; border-radius: 20px; box-shadow: none;
+  font-family: "Roboto", arial, sans-serif; font-weight: 500; font-size: 14px; line-height: 20px; letter-spacing: 0.25px; cursor: pointer; }
+.bw-google-button:hover:not(:disabled) { background: #F8F9FA; color: #1F1F1F; box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15); }
+.bw-google-button:focus-visible { outline: 2px solid #0B57D0; outline-offset: 2px; }
+.bw-google-button:disabled { background: #FFFFFF; color: rgba(31, 31, 31, .38); border-color: rgba(31, 31, 31, .12); cursor: default; }
+.bw-google-button:disabled svg { opacity: .38; }
+.bw-google-button svg { flex: none; width: 20px; height: 20px; }
 .bw-register-google > small { font-size: var(--bw-font-size-xs); text-align: center; }
 .bw-register-divider { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; font-size: var(--bw-font-size-xs); color: var(--muted); }
 .bw-register-divider::before, .bw-register-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }

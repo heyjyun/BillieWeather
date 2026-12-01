@@ -1,17 +1,19 @@
 import { AnimatedLoading, AsyncButton, InlineFeedback, useInteractionCopy, useOperation } from "../components/Interaction";
 // Create an account inside the app (macOS, Windows, iOS, Android: one implementation).
 // Talks to the identity service (services/registration.ts) and then signs in through the existing
-// account flow (useAccount().signIn), so the account-bound local database logic is unchanged:
-// a new account gets its own owner key and never opens another account's financial data.
-// Nothing financial is read or sent here.
+// account flow (useAccount().signIn / signInWithGoogle), so the account-bound local database logic is
+// unchanged: a new account gets its own owner key and never opens another account's financial data.
+// Nothing financial is read or sent here. GoogleSignInFlow is shared with the sign-in page (Login.tsx).
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { BrandMark } from "../components/BrandMark";
 import { SearchableSelect } from "../components/SearchableSelect";
+import { GoogleButton } from "../components/GoogleSignIn";
 import { useAccount } from "../hooks/useAccount";
+import { AccountError } from "../services/account";
 import { interpolate, LanguageSelect, useI18n } from "../i18n";
 import { GLOBAL_CITIZEN, OTHER, regionOptions, REGION_CODES } from "../services/regions";
 import {
-  cancelGoogle, completeGoogle, confirmRegistration, fetchIdentityConfig, googleStatus, IDENTITY_ORIGIN, linkGoogle, type MailDelivery, RegistrationError, resendCode,
+  cancelGoogle, completeGoogle, confirmRegistration, fetchIdentityConfig, googleAssertion, googleStatus, IDENTITY_ORIGIN, linkGoogle, type MailDelivery, RegistrationError, resendCode,
   startGoogle, startRegistration, type GoogleFlow, type GoogleStatus, type PendingRegistration,
 } from "../services/registration";
 import { openExternal } from "../services/session";
@@ -30,17 +32,19 @@ export type FieldErrors = Record<string, string[]>;
 export interface SignUpValues { nickname: string; region: string; email: string; password: string; confirmation: string }
 
 /** Client-side checks mirroring the server, so most mistakes are caught before anything is sent. */
-export function validateSignUp(values: SignUpValues, { email = true }: { email?: boolean } = {}): FieldErrors {
+export function validateSignUp(values: SignUpValues, { email = true, password = true }: { email?: boolean; password?: boolean } = {}): FieldErrors {
   const errors: FieldErrors = {};
   if (email) {
     const address = values.email.trim();
     if (!address) errors.email = ["blank"];
     else if (address.length > 254 || !EMAIL.test(address)) errors.email = ["invalid"];
   }
-  if (!values.password) errors.password = ["blank"];
-  else if (values.password.length < PASSWORD_MIN) errors.password = ["too_short"];
-  else if (values.password.length > PASSWORD_MAX) errors.password = ["too_long"];
-  if (values.confirmation !== values.password) errors.password_confirmation = ["mismatch"];
+  if (password) {
+    if (!values.password) errors.password = ["blank"];
+    else if (values.password.length < PASSWORD_MIN) errors.password = ["too_short"];
+    else if (values.password.length > PASSWORD_MAX) errors.password = ["too_long"];
+    if (values.confirmation !== values.password) errors.password_confirmation = ["mismatch"];
+  }
   if (!values.region) errors.usage_region = ["blank"];
   else if (values.region !== GLOBAL_CITIZEN && values.region !== OTHER && !REGION_CODES.includes(values.region)) errors.usage_region = ["inclusion"];
   // Required for every new account (email and Google alike); any language, not unique.
@@ -52,10 +56,7 @@ export function validateSignUp(values: SignUpValues, { email = true }: { email?:
 type Step =
   | { kind: "form" }
   | { kind: "verify"; pending: PendingRegistration }
-  | { kind: "google-wait"; flow: GoogleFlow }
-  | { kind: "google-new"; flow: GoogleFlow; email: string }
-  | { kind: "google-link"; flow: GoogleFlow; email: string }
-  | { kind: "google-info"; email: string; message: string }
+  | { kind: "google"; flow: GoogleFlow }
   | { kind: "signing-in"; email: string }
   | { kind: "created"; email: string };
 
@@ -74,7 +75,9 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const op = useOperation();
   const busy = op.active !== null;
   const [google, setGoogle] = useState(false);
+  const [passwordless, setPasswordless] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [emailClosed, setEmailClosed] = useState(false);
   const [code, setCode] = useState("");
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -95,7 +98,9 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     fetchIdentityConfig().then((config) => {
       if (cancelled) return;
       setGoogle(config.googleAvailable);
+      setPasswordless(config.googleSignIn);
       setClosed(!config.registrationOpen);
+      setEmailClosed(!config.emailRegistrationOpen);
       setDelivery(config.mailDelivery);
       setService("ready");
     }).catch((caught: unknown) => {
@@ -235,7 +240,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     try {
       const flow = await startGoogle(locale);
       await openExternal(flow.authorizationUrl);
-      setStep({ kind: "google-wait", flow });
+      setStep({ kind: "google", flow });
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -250,83 +255,6 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     setError(message);
   };
 
-  const onGoogleStatus = useCallback((flow: GoogleFlow, status: GoogleStatus): boolean => {
-    const g = r.googleFlow as Record<string, string>;
-    if (status.status === "started") return false;
-    if (status.status === "verified" && status.email) {
-      if (status.outcome === "new_account") setStep({ kind: "google-new", flow, email: status.email });
-      else if (status.outcome === "link_required") setStep({ kind: "google-link", flow, email: status.email });
-      else if (status.outcome === "already_linked") setStep({ kind: "google-info", email: status.email, message: interpolate(r.googleFlow.existing, { email: status.email }) });
-      else setStep({ kind: "google-info", email: status.email, message: g[status.failure ?? ""] ?? r.googleFlow.account_unavailable });
-      return true;
-    }
-    if (status.status === "cancelled") backToForm(r.googleFlow.cancelled);
-    else if (status.status === "expired") backToForm(r.googleFlow.expired);
-    else backToForm(r.googleFlow.failed);
-    return true;
-  }, [r]);
-
-  useEffect(() => {
-    if (step.kind !== "google-wait") return;
-    const { flow } = step;
-    let stopped = false;
-    let inFlight = false;
-    const poll = async () => {
-      if (stopped || inFlight) return;
-      inFlight = true;
-      try {
-        const status = await googleStatus(flow);
-        if (!stopped && onGoogleStatus(flow, status)) stopped = true;
-      } catch (caught) {
-        // Offline for a moment: keep waiting. A flow the server no longer knows has ended.
-        if (!stopped && caught instanceof RegistrationError && caught.code === "not_found") { stopped = true; backToForm(r.googleFlow.expired); }
-      } finally {
-        inFlight = false;
-      }
-    };
-    const timer = setInterval(poll, POLL_MS);
-    window.addEventListener("focus", poll);
-    void poll();
-    return () => { stopped = true; clearInterval(timer); window.removeEventListener("focus", poll); };
-  }, [step, onGoogleStatus, r]);
-
-  async function cancelGoogleFlow(flow: GoogleFlow) {
-    await cancelGoogle(flow);
-    backToForm(r.googleFlow.cancelled);
-  }
-
-  async function submitGoogleNew(event: FormEvent, flow: GoogleFlow, email: string) {
-    event.preventDefault();
-    reset();
-    const errors = validateSignUp(values, { email: false });
-    if (Object.keys(errors).length) return showFields(errors);
-    if (!op.begin("register")) return;
-    try {
-      await completeGoogle(flow, { password: values.password, passwordConfirmation: values.confirmation, usageRegion: values.region, nickname: normalizeNickname(values.nickname) ?? "" });
-      await finish(email, values.password);
-    } catch (caught) {
-      handleFailure(caught);
-    } finally {
-      op.end();
-    }
-  }
-
-  async function submitGoogleLink(event: FormEvent, flow: GoogleFlow, email: string) {
-    event.preventDefault();
-    reset();
-    if (!values.password) return showFields({ password: ["blank"] });
-    if (!op.begin("link")) return;
-    try {
-      await linkGoogle(flow, values.password);
-      await finish(email, values.password);
-    } catch (caught) {
-      setValues((current) => ({ ...current, password: "" }));
-      handleFailure(caught);
-    } finally {
-      op.end();
-    }
-  }
-
   // --- rendering -------------------------------------------------------------------------------
 
   const messages = (
@@ -338,8 +266,8 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const fieldProps = (field: string) => ({ field, errors: (fieldErrors[field] ?? []).map((problem) => fieldText(field, problem)) });
   const backButton = (
     <button type="button" className="bw-link-button bw-register-back" disabled={busy} onClick={() => {
-      if (step.kind === "google-wait") void cancelGoogle(step.flow);
-      onBack(step.kind === "created" || step.kind === "google-info" ? step.email : undefined);
+      if (step.kind === "google") void cancelGoogle(step.flow);
+      onBack(step.kind === "created" ? step.email : undefined);
     }}>
       <span aria-hidden="true">←</span> {r.back}
     </button>
@@ -354,16 +282,17 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
         <p className="bw-muted">{r.intro}</p>
         {google && (
           <div className="bw-register-google">
-            <AsyncButton type="button" pending={op.active === "google"} loadingLabel={copy.google} className="bw-button bw-button-outline bw-google-button" disabled={busy || closed} onClick={() => void beginGoogle()} aria-describedby="register-google-help">
-              <GoogleMark /> {r.googleButton}
-            </AsyncButton>
-            <small id="register-google-help" className="bw-muted">{r.googleHelp}</small>
-            <p className="bw-register-divider"><span>{r.or}</span></p>
+            <GoogleButton pending={op.active === "google"} loadingLabel={copy.google} disabled={busy || closed} onClick={() => void beginGoogle()} describedBy="register-google-help">
+              {r.googleButton}
+            </GoogleButton>
+            <small id="register-google-help" className="bw-muted">{passwordless ? r.googleSignIn.help : r.googleHelp}</small>
+            {!emailClosed && <p className="bw-register-divider"><span>{r.or}</span></p>}
           </div>
         )}
         <form ref={formRef} onSubmit={submitForm} className="bw-login-form" noValidate aria-describedby="register-privacy">
           {messages}
           {closed && <p className="bw-message bw-message-warn" role="status">{r.errors.registration_closed}</p>}
+          {!closed && emailClosed && <p className="bw-message bw-message-warn" role="status">{google ? r.errors.email_unavailable : r.errors.registration_closed}</p>}
           {service instanceof RegistrationError && !error && (
             <p className="bw-message bw-message-warn" role="status">
               {errorText(service)}{" "}
@@ -372,10 +301,10 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           )}
           <NicknameField value={values.nickname} onChange={set("nickname")} disabled={busy} {...fieldProps("nickname")} />
           <RegionField value={values.region} onChange={set("region")} disabled={busy} {...fieldProps("usage_region")} />
-          <TextField label={r.email} type="email" value={values.email} onChange={set("email")} autoComplete="email" inputMode="email" required disabled={busy} {...fieldProps("email")} />
-          <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy} {...fieldProps("password")} />
-          <PasswordField label={r.confirmPassword} value={values.confirmation} onChange={set("confirmation")} autoComplete="new-password" disabled={busy} {...fieldProps("password_confirmation")} />
-          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || closed} pending={op.active === "register"} loadingLabel={copy.register}>{r.submit}</AsyncButton>
+          <TextField label={r.email} type="email" value={values.email} onChange={set("email")} autoComplete="email" inputMode="email" required disabled={busy || emailClosed} {...fieldProps("email")} />
+          <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy || emailClosed} {...fieldProps("password")} />
+          <PasswordField label={r.confirmPassword} value={values.confirmation} onChange={set("confirmation")} autoComplete="new-password" disabled={busy || emailClosed} {...fieldProps("password_confirmation")} />
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || closed || emailClosed} pending={op.active === "register"} loadingLabel={copy.register}>{r.submit}</AsyncButton>
         </form>
         <p className="bw-muted bw-register-privacy" id="register-privacy">{r.privacy}</p>
         <p className="bw-register-switch">{r.haveAccount} <button type="button" className="bw-link-button" onClick={() => onBack(values.email.trim() || undefined)}>{r.signIn}</button></p>
@@ -404,60 +333,9 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
         </div>
       </>
     );
-  } else if (step.kind === "google-wait") {
-    const { flow } = step;
-    body = (
-      <>
-        <h1 ref={heading} tabIndex={-1}>{r.googleFlow.waiting}</h1>
-        <p className="bw-muted">{r.googleFlow.waitingIntro}</p>
-        <p className="bw-register-progress" role="status"><AnimatedLoading /> {r.googleFlow.waiting}</p>
-        {messages}
-        <div className="bw-register-actions">
-          <button type="button" className="bw-button bw-button-outline" onClick={() => void openExternal(flow.authorizationUrl)}>{r.googleFlow.reopen}</button>
-          <button type="button" className="bw-link-button" onClick={() => void cancelGoogleFlow(flow)}>{r.googleFlow.cancel}</button>
-        </div>
-      </>
-    );
-  } else if (step.kind === "google-new") {
-    const { flow, email } = step;
-    body = (
-      <>
-        <h1 ref={heading} tabIndex={-1}>{r.googleFlow.newHeading}</h1>
-        <p className="bw-muted">{interpolate(r.googleFlow.newIntro, { email })}</p>
-        <form ref={formRef} onSubmit={(event) => void submitGoogleNew(event, flow, email)} className="bw-login-form" noValidate>
-          {messages}
-          <NicknameField value={values.nickname} onChange={set("nickname")} disabled={busy} {...fieldProps("nickname")} />
-          <RegionField value={values.region} onChange={set("region")} disabled={busy} {...fieldProps("usage_region")} />
-          <input type="email" value={email} autoComplete="username" readOnly hidden />
-          <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy} {...fieldProps("password")} />
-          <PasswordField label={r.confirmPassword} value={values.confirmation} onChange={set("confirmation")} autoComplete="new-password" disabled={busy} {...fieldProps("password_confirmation")} />
-          <small className="bw-muted">{r.googleFlow.newWhy}</small>
-          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy} pending={op.active === "register"} loadingLabel={copy.register}>{r.googleFlow.create}</AsyncButton>
-        </form>
-      </>
-    );
-  } else if (step.kind === "google-link") {
-    const { flow, email } = step;
-    body = (
-      <>
-        <h1 ref={heading} tabIndex={-1}>{r.googleFlow.linkHeading}</h1>
-        <p className="bw-muted">{interpolate(r.googleFlow.linkIntro, { email })}</p>
-        <form ref={formRef} onSubmit={(event) => void submitGoogleLink(event, flow, email)} className="bw-login-form" noValidate>
-          {messages}
-          <input type="email" value={email} autoComplete="username" readOnly hidden />
-          <PasswordField label={r.password} value={values.password} onChange={set("password")} autoComplete="current-password" disabled={busy} {...fieldProps("password")} />
-          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || !values.password} pending={op.active === "link"} loadingLabel={r.googleFlow.linking}>{r.googleFlow.link}</AsyncButton>
-        </form>
-      </>
-    );
-  } else if (step.kind === "google-info") {
-    body = (
-      <>
-        <h1 ref={heading} tabIndex={-1}>{r.heading}</h1>
-        <p className="bw-message bw-message-warn" role="status">{step.message}</p>
-        <button type="button" className="bw-button bw-button-dark" onClick={() => onBack(step.email)}>{r.signIn}</button>
-      </>
-    );
+  } else if (step.kind === "google") {
+    body = <GoogleSignInFlow flow={step.flow} passwordless={passwordless} initialNickname={values.nickname} initialRegion={values.region}
+      onExit={backToForm} onSignInInstead={(email) => onBack(email)} />;
   } else if (step.kind === "signing-in") {
     body = (
       <>
@@ -573,13 +451,260 @@ function RegionField({ value, onChange, field, errors, disabled }: Omit<FieldBas
   );
 }
 
-function GoogleMark() {
+// --- Google (shared with the sign-in page) --------------------------------------------------------
+
+type FlowStep =
+  | { kind: "wait" }
+  | { kind: "new"; email: string }
+  | { kind: "link"; email: string }
+  | { kind: "info"; email: string; message: string }
+  | { kind: "signing-in" };
+
+/**
+ * After the system browser has opened Google: polls the identity service, then finishes for the outcome.
+ * Passwordless (the identity service signs assertions): an already linked account signs in at once, a new
+ * account only chooses its nickname and region, and an existing email account enters its password once to
+ * connect Google. Each path ends with useAccount().signInWithGoogle (the same session as a password sign-in).
+ * Without assertions (older service), the previous password-based flow is used.
+ */
+export function GoogleSignInFlow({ flow, passwordless, initialNickname = "", initialRegion = GLOBAL_CITIZEN, onExit, onSignInInstead }: {
+  flow: GoogleFlow; passwordless: boolean; initialNickname?: string; initialRegion?: string;
+  /** The flow ended without signing in (cancelled, expired, failed); the message explains why. */
+  onExit: (message: string | null) => void;
+  /** The person should sign in another way (two-factor account, existing link without assertions). */
+  onSignInInstead: (email: string) => void;
+}) {
+  const { m } = useI18n();
+  const r = m.register;
+  const g = r.googleFlow as Record<string, string>;
+  const gs = r.googleSignIn;
+  const { signIn, signInWithGoogle } = useAccount();
+  const copy = useInteractionCopy();
+  const op = useOperation();
+  const busy = op.active !== null;
+  const [step, setStep] = useState<FlowStep>({ kind: "wait" });
+  const [values, setValues] = useState<SignUpValues>({ nickname: initialNickname, region: initialRegion, email: "", password: "", confirmation: "" });
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [error, setError] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const firstStep = useRef(true);
+  const set = (name: keyof SignUpValues) => (value: string) => setValues((current) => ({ ...current, [name]: value }));
+
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    heading.current?.focus();
+  }, [step.kind]);
+
+  const errorText = useCallback((caught: unknown): string => {
+    const failure = caught instanceof RegistrationError ? caught : new RegistrationError("unknown");
+    const text = (r.errors as Record<string, string>)[failure.code] ?? r.errors.unknown;
+    return interpolate(text, { remaining: failure.attemptsRemaining ?? 0, seconds: failure.retryAfter ?? RESEND_SECONDS, host: new URL(IDENTITY_ORIGIN).host });
+  }, [r]);
+
+  /** Why Rails refused the assertion, in words. */
+  const sessionText = useCallback((caught: unknown, created: boolean): string => {
+    const code = caught instanceof AccountError ? caught.code : "unknown";
+    if (code === "authentication_code_required" || code === "otp_required") return g.otp_required;
+    if (code === "google_unavailable") return created ? gs.createdNoSession : gs.unavailable;
+    if (code === "assertion_expired") return gs.assertionExpired;
+    if (code === "locked") return g.locked;
+    if (created) return gs.createdNoSession;
+    if (code === "invalid_assertion") return gs.failed;
+    return (m.login.errors as Record<string, string>)[code] ?? m.login.errors.unknown;
+  }, [g, gs, m]);
+
+  const withAssertion = useCallback(async (email: string, assertion: string, created: boolean) => {
+    setStep({ kind: "signing-in" });
+    try {
+      await signInWithGoogle(assertion); // signed in: the app replaces this screen
+    } catch (caught) {
+      setStep({ kind: "info", email, message: sessionText(caught, created) });
+    }
+  }, [signInWithGoogle, sessionText]);
+
+  const withPassword = useCallback(async (email: string, password: string) => {
+    setStep({ kind: "signing-in" });
+    try {
+      await signIn(email, password);
+    } catch {
+      setStep({ kind: "info", email, message: r.done.signInFailed });
+    }
+  }, [signIn, r]);
+
+  const onStatus = useCallback(async (status: GoogleStatus): Promise<boolean> => {
+    if (status.status === "started") return false;
+    if (status.status === "verified" && status.email) {
+      const email = status.email;
+      if (status.outcome === "new_account") setStep({ kind: "new", email });
+      else if (status.outcome === "link_required") setStep({ kind: "link", email });
+      else if (status.outcome === "already_linked") {
+        if (!passwordless || status.sign_in_available === false) {
+          setStep({ kind: "info", email, message: interpolate(r.googleFlow.existing, { email }) });
+        } else {
+          setStep({ kind: "signing-in" });
+          try {
+            const issued = await googleAssertion(flow);
+            await withAssertion(issued.email, issued.assertion, false);
+          } catch (caught) {
+            const code = caught instanceof RegistrationError ? caught.code : "unknown";
+            setStep({ kind: "info", email, message: g[code] ?? errorText(caught) });
+          }
+        }
+      } else setStep({ kind: "info", email, message: g[status.failure ?? ""] ?? r.googleFlow.account_unavailable });
+      return true;
+    }
+    const failed = passwordless ? gs : r.googleFlow;
+    if (status.status === "cancelled") onExit(failed.cancelled);
+    else if (status.status === "expired") onExit(failed.expired);
+    else onExit(failed.failed);
+    return true;
+  }, [flow, passwordless, r, g, gs, errorText, onExit, withAssertion]);
+
+  useEffect(() => {
+    if (step.kind !== "wait") return;
+    let stopped = false;
+    let inFlight = false;
+    const poll = async () => {
+      if (stopped || inFlight) return;
+      inFlight = true;
+      try {
+        const status = await googleStatus(flow);
+        if (!stopped && status.status !== "started") { stopped = true; await onStatus(status); }
+      } catch (caught) {
+        // Offline for a moment: keep waiting. A flow the server no longer knows has ended.
+        if (!stopped && caught instanceof RegistrationError && caught.code === "not_found") { stopped = true; onExit((passwordless ? gs : r.googleFlow).expired); }
+      } finally {
+        inFlight = false;
+      }
+    };
+    const timer = setInterval(poll, POLL_MS);
+    window.addEventListener("focus", poll);
+    void poll();
+    return () => { stopped = true; clearInterval(timer); window.removeEventListener("focus", poll); };
+  }, [step.kind, flow, onStatus, onExit, passwordless, gs, r]);
+
+  const fieldText = (field: string, problem: string) => {
+    if (field === "nickname") return (m.personal.nickname.errors as Record<string, string>)[problem] ?? r.fix;
+    return interpolate((r.fields as Record<string, string>)[`${field}_${problem}`] ?? r.fix, { min: PASSWORD_MIN, max: PASSWORD_MAX, length: "" });
+  };
+  const fieldProps = (field: string) => ({ field, errors: (fieldErrors[field] ?? []).map((problem) => fieldText(field, problem)) });
+  const showFields = (errors: FieldErrors) => {
+    setFieldErrors(errors);
+    const first = FIELD_ORDER.find((field) => errors[field]?.length);
+    if (first) {
+      setError(r.fix);
+      setTimeout(() => formRef.current?.querySelector<HTMLElement>(`[data-field="${first}"]`)?.focus(), 0);
+    }
+  };
+  const handleFailure = (caught: unknown) => {
+    if (caught instanceof RegistrationError && caught.code === "invalid" && Object.keys(caught.fields).length) return showFields(caught.fields);
+    setError(errorText(caught));
+  };
+
+  async function submitNew(event: FormEvent, email: string) {
+    event.preventDefault();
+    setError(null);
+    setFieldErrors({});
+    const errors = validateSignUp(values, { email: false, password: !passwordless });
+    if (Object.keys(errors).length) return showFields(errors);
+    if (!op.begin("register")) return;
+    try {
+      const nickname = normalizeNickname(values.nickname) ?? "";
+      const created = await completeGoogle(flow, passwordless ? { usageRegion: values.region, nickname }
+        : { usageRegion: values.region, nickname, password: values.password, passwordConfirmation: values.confirmation });
+      if (created.assertion) await withAssertion(created.email, created.assertion, true);
+      else if (!passwordless) await withPassword(created.email, values.password);
+      else setStep({ kind: "info", email, message: gs.createdNoSession });
+    } catch (caught) {
+      handleFailure(caught);
+    } finally {
+      op.end();
+    }
+  }
+
+  async function submitLink(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setFieldErrors({});
+    if (!values.password) return showFields({ password: ["blank"] });
+    if (!op.begin("link")) return;
+    try {
+      const linked = await linkGoogle(flow, values.password);
+      if (linked.assertion) await withAssertion(linked.email, linked.assertion, false);
+      else await withPassword(linked.email, values.password);
+    } catch (caught) {
+      setValues((current) => ({ ...current, password: "" }));
+      handleFailure(caught);
+    } finally {
+      op.end();
+    }
+  }
+
+  const messages = error && <InlineFeedback tone="error">{error}</InlineFeedback>;
+
+  if (step.kind === "wait") {
+    return (
+      <>
+        <h1 ref={heading} tabIndex={-1}>{r.googleFlow.waiting}</h1>
+        <p className="bw-muted">{r.googleFlow.waitingIntro}</p>
+        <p className="bw-register-progress" role="status"><AnimatedLoading /> {r.googleFlow.waiting}</p>
+        <div className="bw-register-actions">
+          <button type="button" className="bw-button bw-button-outline" onClick={() => void openExternal(flow.authorizationUrl)}>{r.googleFlow.reopen}</button>
+          <button type="button" className="bw-link-button" onClick={() => { void cancelGoogle(flow); onExit((passwordless ? gs : r.googleFlow).cancelled); }}>{r.googleFlow.cancel}</button>
+        </div>
+      </>
+    );
+  }
+  if (step.kind === "new") {
+    const { email } = step;
+    return (
+      <>
+        <h1 ref={heading} tabIndex={-1}>{r.googleFlow.newHeading}</h1>
+        <p className="bw-muted">{interpolate(passwordless ? gs.newIntro : r.googleFlow.newIntro, { email })}</p>
+        <form ref={formRef} onSubmit={(event) => void submitNew(event, email)} className="bw-login-form" noValidate>
+          {messages}
+          <NicknameField value={values.nickname} onChange={set("nickname")} disabled={busy} {...fieldProps("nickname")} />
+          <RegionField value={values.region} onChange={set("region")} disabled={busy} {...fieldProps("usage_region")} />
+          {!passwordless && <>
+            <input type="email" value={email} autoComplete="username" readOnly hidden />
+            <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy} {...fieldProps("password")} />
+            <PasswordField label={r.confirmPassword} value={values.confirmation} onChange={set("confirmation")} autoComplete="new-password" disabled={busy} {...fieldProps("password_confirmation")} />
+          </>}
+          <small className="bw-muted">{passwordless ? gs.passwordOptional : r.googleFlow.newWhy}</small>
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy} pending={op.active === "register"} loadingLabel={copy.register}>{r.googleFlow.create}</AsyncButton>
+        </form>
+      </>
+    );
+  }
+  if (step.kind === "link") {
+    const { email } = step;
+    return (
+      <>
+        <h1 ref={heading} tabIndex={-1}>{r.googleFlow.linkHeading}</h1>
+        <p className="bw-muted">{interpolate(passwordless ? gs.linkPasswordIntro : r.googleFlow.linkIntro, { email })}</p>
+        <form ref={formRef} onSubmit={(event) => void submitLink(event)} className="bw-login-form" noValidate>
+          {messages}
+          <input type="email" value={email} autoComplete="username" readOnly hidden />
+          <PasswordField label={r.password} value={values.password} onChange={set("password")} autoComplete="current-password" disabled={busy} {...fieldProps("password")} />
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || !values.password} pending={op.active === "link"} loadingLabel={r.googleFlow.linking}>{r.googleFlow.link}</AsyncButton>
+        </form>
+      </>
+    );
+  }
+  if (step.kind === "signing-in") {
+    return (
+      <>
+        <h1 ref={heading} tabIndex={-1}>{gs.signIn}</h1>
+        <p className="bw-register-progress" role="status"><AnimatedLoading /> {gs.signingIn}</p>
+      </>
+    );
+  }
   return (
-    <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-    </svg>
+    <>
+      <h1 ref={heading} tabIndex={-1}>{gs.signIn}</h1>
+      <p className="bw-message bw-message-warn" role="status">{step.message}</p>
+      <button type="button" className="bw-button bw-button-dark" onClick={() => onSignInInstead(step.email)}>{r.signIn}</button>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 // Validate a saved token before opening its book. An already verified book can keep working offline.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import interaction from "../../../../packages/design-tokens/src/interaction.json";
-import { AccountError, fetchAccount, isNetworkFailure, signIn as apiSignIn, signOutOthers as apiSignOutOthers, updateAccount, type Account, type AccountPreferences } from "../services/account";
+import { AccountError, fetchAccount, isNetworkFailure, signIn as apiSignIn, signInWithGoogle as apiSignInWithGoogle, signOutOthers as apiSignOutOthers, updateAccount, type Account, type AccountPreferences } from "../services/account";
 import { cacheAccount, clearSession, loadToken, saveToken } from "../services/session";
 import { finishSignOuts, retrySignOuts, revokeToken } from "../services/signOut";
 import { isLocale, useI18n, type Locale } from "../i18n";
@@ -19,6 +19,8 @@ interface AccountContextValue {
   /** Checks the server again now (the Retry button); local data stays open whatever the outcome. */
   reconnect: () => Promise<void>;
   signIn: (email: string, password: string, otp?: string) => Promise<void>;
+  /** Passwordless "Sign in with Google": exchanges the identity service's single-use assertion for a session. */
+  signInWithGoogle: (assertion: string) => Promise<void>;
   signOut: () => Promise<void>;
   /** Signs every other app and browser out of this account. Returns how many sessions ended. */
   signOutOthers: () => Promise<number>;
@@ -117,12 +119,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const authenticate = useCallback(async (email: string, password: string, otp?: string) => {
+  const authenticate = useCallback(async (email: string | null, obtain: () => ReturnType<typeof apiSignIn>) => {
     let result;
     try {
-      result = await apiSignIn(email, password, otp);
+      result = await obtain();
     } catch (error) {
-      if (error instanceof AccountError && (isNetworkFailure(error.code) || error.code === "server_error")) {
+      if (email !== null && error instanceof AccountError && (isNetworkFailure(error.code) || error.code === "server_error")) {
         const saved = await loadToken().catch(() => null);
         const fresh = saved && await fetchAccount(saved).catch(() => null);
         if (fresh && fresh.email.trim().toLowerCase() === email.trim().toLowerCase()) {
@@ -163,7 +165,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const pendingLogin = useRef<Promise<void> | null>(null);
   const signIn = useCallback((email: string, password: string, otp?: string) => {
     if (pendingLogin.current) return pendingLogin.current;
-    pendingLogin.current = authenticate(email, password, otp)
+    pendingLogin.current = authenticate(email, () => apiSignIn(email, password, otp))
+      .then(() => setShowLoginToast(true))
+      .finally(() => { pendingLogin.current = null; });
+    return pendingLogin.current;
+  }, [authenticate]);
+
+  const signInWithGoogle = useCallback((assertion: string) => {
+    if (pendingLogin.current) return pendingLogin.current;
+    // No offline fallback: the assertion is single use and names no saved session.
+    pendingLogin.current = authenticate(null, () => apiSignInWithGoogle(assertion))
       .then(() => setShowLoginToast(true))
       .finally(() => { pendingLogin.current = null; });
     return pendingLogin.current;
@@ -203,8 +214,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [adopt, forget, account, setOffline]);
 
   const getToken = useCallback(() => tokenOwner.current !== null && tokenOwner.current === identityOf(account) ? token.current : null, [account]);
-  const value = useMemo(() => ({ status, account, offline, offlineReason, reconnecting, reconnect, signIn, signOut, signOutOthers, savePreferences, getToken, expire: forget }),
-    [status, account, offline, offlineReason, reconnecting, reconnect, signIn, signOut, signOutOthers, savePreferences, getToken, forget]);
+  const value = useMemo(() => ({ status, account, offline, offlineReason, reconnecting, reconnect, signIn, signInWithGoogle, signOut, signOutOthers, savePreferences, getToken, expire: forget }),
+    [status, account, offline, offlineReason, reconnecting, reconnect, signIn, signInWithGoogle, signOut, signOutOthers, savePreferences, getToken, forget]);
   return <AccountContext.Provider value={value}>
     {children}
     {showLoginToast && status === "signedIn" && <div className="bw-login-toast" role="status" onAnimationEnd={() => setShowLoginToast(false)}>
