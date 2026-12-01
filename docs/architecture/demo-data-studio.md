@@ -1,7 +1,7 @@
 # Demo Data Studio
 
-An internal, permanent, **web-only** tool for exactly one account, `admin@billieweather.com`. It generates
-isolated synthetic financial workspaces, lets that account preview them and open them in the real product,
+An internal, permanent, **web-only** tool for administrators (in Production `admin@billieweather.com`). It generates
+isolated synthetic financial workspaces, lets them preview a workspace and show it in the real product,
 and scores the product's own prediction engines against a separately stored future ("ground truth").
 
 Out of scope by owner decision (2026-12-01): the Stable and Development desktop apps, local SQLite, desktop
@@ -9,19 +9,13 @@ sync, and the public marketing website. None of them reference Demo Data Studio.
 
 ## Who can use it
 
-`DemoStudio::Access` (app/services/demo_studio/access.rb). Not a role, entitlement, subscription or feature
-flag. Administrators (`User#developer?`) are refused like everyone else.
-
-| Check | Rule |
-| --- | --- |
-| `eligible?` | The signed-in account's **stored** address equals `admin@billieweather.com` exactly (read from the database, never from the request); not a platform agent, not an Explore Demo account, not a synthetic workspace user. Shows the sidebar entry and the one-time confirmation step. |
-| `authorized?` | `eligible?` **and** a `demo_studio_operators` row binds this account's `id` to its immutable `finance_owner_uid`. Required by every page, operation and job. |
-
-The binding is created once, from the browser: Demo Data Studio emails a signed link (30 minutes,
-`Rails.application.message_verifier`) to the account's own address; opening it **while signed in to that
-account** and confirming creates the row. Because the binding is keyed to the immutable id, moving another
-account onto the address (or deleting and re-creating the account) never inherits access: the new account has
-to prove the address again. Unauthorized callers get **404** on every route, as if the feature did not exist.
+Administrators via `User#developer?` (an ordinary signed-in session of an account whose `finance_owner_uid` is
+listed in `BILLIE_ADMIN_OWNER_IDS`), no emailed binding (owner policy 2026-12-01). In Production that is
+`admin@billieweather.com` (user 9). `DemoStudio::Access` (app/services/demo_studio/access.rb): `eligible?` and
+`authorized?` are the same rule, `!Workspaces.synthetic?(user) && user.developer?`; synthetic workspace users and
+Explore Demo accounts are never eligible. Existing `demo_studio_operators` rows and `bind!` are kept so old rows and
+links stay valid, but they are no longer required. Every page, operation, job and workspace-context request checks
+`authorized?` on the server; unauthorized callers get **404** on every route, as if the feature did not exist.
 
 ## Sidebar
 
