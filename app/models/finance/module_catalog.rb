@@ -64,15 +64,22 @@ module Finance
       "budgets" => "budgets",
       "ledger_reports" => "reports", "reports" => "reports",
       "recurring_rules" => "recurring",
-      "forecast" => "forecast"
+      "forecast" => "forecast", "forecast_scenarios" => "forecast", "receivables" => "forecast", "receivable_invoices" => "forecast"
     }.freeze
     # Website pages of modules with more than one page, shown as tabs above the page:
     # [label translation key, route helper, controllers that mark the tab active].
     WEB_TABS = {
       "ai_assistant" => [["billie.layout.insights", "finance_insights", %w[insights]], ["billie.layout.tax_preparation", "finance_tax_preparation", %w[tax_preparation]]],
       "reports" => [["billie.ledger.report.title", "finance_ledger_report", %w[ledger_reports]], ["billie.export.title", "finance_report", %w[reports]]],
-      "categories" => [["billie.categories.nav", "finance_categories", %w[categories]], ["billie.ledger.nav.lists", "finance_dimension_index", %w[dimensions]]]
-    }.freeze
+      "categories" => [["billie.categories.nav", "finance_categories", %w[categories]], ["billie.ledger.nav.lists", "finance_dimension_index", %w[dimensions]]],
+      # Receivables Risk (docs/architecture/receivables-risk.md): only while Finance::Receivables.enabled?
+      # at boot, so with the flag off the Cash-flow Forecast page has no tabs, exactly as before.
+      "forecast" => (if Receivables.enabled?
+                       [["billie.receivables.tabs.forecast", "finance_forecast", %w[forecast]],
+                         ["billie.receivables.tabs.receivables", "finance_receivables", %w[receivables receivable_invoices]],
+                         ["billie.receivables.tabs.scenarios", "finance_forecast_scenarios", %w[forecast_scenarios]]]
+                     end)
+    }.compact.freeze
     SYSTEM_CONTROLLERS = %w[base fx settings ai_settings feature_library profiles financial_data local_devices modes commands bank_accounts capture_tokens next_steps].freeze
 
     module_function

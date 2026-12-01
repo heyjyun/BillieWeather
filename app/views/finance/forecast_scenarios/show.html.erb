@@ -1,0 +1,83 @@
+<% content_for :title, t("billie.receivables.scenarios.title") %>
+<% cur = @analysis[:currency] %>
+<div class="bw-page-heading">
+  <div>
+    <span class="bw-eyebrow"><%= t("billie.receivables.eyebrow") %></span>
+    <h1><%= t("billie.receivables.scenarios.title") %></h1>
+    <p><%= t("billie.receivables.scenarios.intro") %></p>
+  </div>
+  <span class="bw-pill"><%= t("billie.finance.ui.estimate_not_a_guarantee") %></span>
+</div>
+<% if @forecast_error.present? %><div class="bw-flash bw-flash-error" role="alert"><%= @forecast_error %></div><% end %>
+
+<div class="bw-two-column">
+  <section class="bw-panel">
+    <div class="bw-panel-heading"><div><h2><%= t("billie.finance.ui.explore_a_scenario") %></h2><p><%= t("billie.finance.ui.adjust_the_outlook_without_changing_your_actual_transactions") %></p></div></div>
+    <%= form_with url: finance_forecast_scenarios_path, method: :get, data: {turbo: false}, class: "bw-form", id: "scenario-form" do |form| %>
+      <div class="bw-field">
+        <%= form.label :engine, t("billie.finance.ui.forecast_model") %>
+        <%= form.select :engine, options_for_select([["Prophet", "prophet"], ["Chronos-2", "chronos"], [t("billie.finance.ui.historical_average"), "linear"]], @forecast[:requested_engine].to_s) %>
+      </div>
+      <div class="bw-field">
+        <%= form.label :days, t("billie.finance.ui.forecast_horizon") %>
+        <%= form.select :days, options_for_select([[t("billie.finance.ui.next_30_days"), 30], [t("billie.finance.ui.next_60_days"), 60], [t("billie.finance.ui.next_90_days"), 90]], @forecast[:days]) %>
+      </div>
+      <div class="bw-form-grid">
+        <div class="bw-field"><%= form.label :income_adjustment, t("billie.finance.ui.income_change") %><%= form.number_field :income_adjustment, value: params[:income_adjustment].presence || 0, min: -100, max: 200, step: 1 %></div>
+        <div class="bw-field"><%= form.label :expense_adjustment, t("billie.finance.ui.expense_change") %><%= form.number_field :expense_adjustment, value: params[:expense_adjustment].presence || 0, min: -100, max: 200, step: 1 %></div>
+      </div>
+      <div class="bw-field">
+        <%= form.label :scenario, t("billie.receivables.scenarios.chart_scenario") %>
+        <%= form.select :scenario, Finance::Receivables::Scenarios::KEYS.map { |key| [t("billie.receivables.scenarios.keys.#{key}"), key] }, selected: @selected %>
+      </div>
+      <%= form.submit t("billie.finance.ui.update_forecast"), class: "bw-button bw-button-dark" %>
+    <% end %>
+  </section>
+
+  <section class="bw-panel bw-panel-soft" id="scenario-results">
+    <div class="bw-panel-heading"><div><h2><%= t("billie.receivables.scenarios.results") %></h2><p><%= t("billie.receivables.scenarios.results_intro", days: @forecast[:days]) %></p></div></div>
+    <% if @forecast[:balance_available] %>
+      <table class="bw-table">
+        <thead><tr><th scope="col"><%= t("billie.receivables.scenarios.scenario") %></th><th scope="col" class="bw-text-right"><%= t("billie.receivables.scenarios.projected") %></th><th scope="col" class="bw-text-right"><%= t("billie.receivables.scenarios.difference") %></th></tr></thead>
+        <tbody>
+          <% @scenarios.each do |scenario| %>
+            <tr data-scenario="<%= scenario[:key] %>"><td><%= t("billie.receivables.scenarios.keys.#{scenario[:key]}") %></td>
+              <td class="bw-text-right bw-nowrap"><%= scenario[:projected] ? finance_money(scenario[:projected], cur) : t("billie.finance.ui.not_available") %></td>
+              <td class="bw-text-right bw-nowrap"><%= scenario[:difference] ? finance_money(scenario[:difference], cur) : "—" %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="bw-muted"><%= t("billie.receivables.layer.no_balance") %></p>
+    <% end %>
+    <p class="bw-table-footnote"><%= t("billie.receivables.scenarios.footnote") %></p>
+  </section>
+</div>
+
+<% base = @scenarios.find { |s| s[:key] == "no_collections" } %>
+<% chosen = @scenarios.find { |s| s[:key] == @selected } %>
+<% if base && chosen && base[:layer][:available] %>
+  <section class="bw-panel bw-section-gap" id="scenario-chart">
+    <div class="bw-panel-heading"><div><h2><%= t("billie.receivables.scenarios.keys.#{@selected}") %></h2></div>
+      <span class="bw-legend"><span><i class="bw-legend-band"></i><%= t("billie.receivables.scenarios.keys.no_collections") %></span><span><i class="bw-legend-forecast"></i><%= t("billie.receivables.scenarios.keys.#{@selected}") %></span></span></div>
+    <% lines = receivable_chart_series({base: base[:layer][:points].map { |p| p[:risk_adjusted] }, chosen: chosen[:layer][:points].map { |p| p[:risk_adjusted] }}) %>
+    <div class="bw-line-chart">
+      <svg viewBox="0 0 800 250" role="img" aria-label="<%= t("billie.receivables.scenarios.chart_label") %>" preserveAspectRatio="none">
+        <polyline class="bw-forecast-grid" points="<%= lines[:base] %>" fill="none" stroke-width="2" stroke-dasharray="6 5"/>
+        <polyline class="bw-forecast-line" points="<%= lines[:chosen] %>" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="bw-chart-dates"><span><%= t("billie.finance.ui.today") %></span><span><%= t("billie.finance.ui.in_days", days: @forecast[:days]) %></span></div>
+  </section>
+<% end %>
+
+<section class="bw-panel bw-panel-flush bw-section-gap" id="scenario-top-risk">
+  <div class="bw-panel-heading"><div><h2><%= t("billie.receivables.scenarios.top_risk") %></h2><p><%= t("billie.receivables.scenarios.top_risk_intro", count: Finance::Receivables::Scenarios::TOP_RISK) %></p></div></div>
+  <% if @top_risk.any? %>
+    <table class="bw-table"><tbody>
+      <% @top_risk.each do |inv| %><tr><td><strong><%= inv[:customer_name] %></strong> <small class="bw-muted"><%= inv[:number] %></small></td><td class="bw-text-right"><%= receivable_money(inv[:amount_due_base], cur) %></td><td><%= receivable_label(:risk_levels, inv[:risk_level]) %></td><td><%= t("billie.receivables.invoices.days_overdue", count: inv[:days_overdue]) %></td></tr><% end %>
+    </tbody></table>
+  <% else %>
+    <div class="bw-empty-state"><p><%= t("billie.receivables.scenarios.no_invoices") %></p><%= link_to t("billie.receivables.new_invoice"), new_finance_receivable_invoice_path, class: "bw-text-link" %></div>
+  <% end %>
+</section>

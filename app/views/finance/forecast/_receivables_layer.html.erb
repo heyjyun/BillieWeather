@@ -1,0 +1,22 @@
+<%# Additive receivables layer (docs/architecture/receivables-risk.md). The forecast above is unchanged. %>
+<section class="bw-panel bw-section-gap" id="forecast-receivables-layer">
+  <div class="bw-panel-heading">
+    <div>
+      <h2><%= t("billie.receivables.layer.title") %></h2>
+      <p><%= t("billie.receivables.layer.intro") %></p>
+    </div>
+    <span class="bw-pill"><%= t("billie.receivables.uncalibrated") %></span>
+  </div>
+  <% if layer[:available] %>
+    <div class="bw-metrics bw-metrics-three">
+      <article class="bw-metric"><span><%= t("billie.receivables.layer.base") %></span><strong><%= finance_money(layer[:projected_base], @profile.currency) %></strong></article>
+      <article class="bw-metric bw-metric-mint"><span><%= t("billie.receivables.layer.risk_adjusted") %></span><strong id="forecast-risk-adjusted"><%= finance_money(layer[:projected_risk_adjusted], @profile.currency) %></strong><small><%= t("billie.receivables.layer.excludes_unscored", amount: receivable_money(layer.dig(:totals, :unscored_outstanding), @profile.currency)) %></small></article>
+      <article class="bw-metric"><span><%= t("billie.receivables.layer.scheduled") %></span><strong><%= finance_money(layer[:projected_scheduled], @profile.currency) %></strong></article>
+    </div>
+  <% else %>
+    <p class="bw-muted"><%= t("billie.receivables.layer.no_balance") %></p>
+  <% end %>
+  <p class="bw-table-footnote"><%= t("billie.receivables.layer.double_count") %>
+    <%= link_to t("billie.receivables.tabs.receivables"), finance_receivables_path, class: "bw-text-link" %> ·
+    <%= link_to t("billie.receivables.tabs.scenarios"), finance_forecast_scenarios_path, class: "bw-text-link" %></p>
+</section>

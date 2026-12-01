@@ -1,0 +1,9 @@
+<% content_for :title, t("billie.receivables.form.edit_title") %>
+<div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.receivables.eyebrow") %></span><h1><%= t("billie.receivables.form.edit_title") %></h1></div>
+  <div class="bw-heading-actions"><%= button_to t("billie.receivables.form.delete"), finance_receivable_invoice_path(@invoice), method: :delete, class: "bw-button bw-button-danger-outline", form: {data: {turbo: false, confirm: t("billie.receivables.form.delete_confirm")}} %></div></div>
+<section class="bw-panel"><%= render "form", invoice: @invoice %></section>
+<% if @invoice.payments.any? %>
+  <section class="bw-panel bw-section-gap" id="receivable-payments"><h2><%= t("billie.receivables.form.payments") %></h2>
+    <ul><% @invoice.payments.each do |payment| %><li><%= finance_date(payment.received_on) %> · <%= finance_money(payment.amount, @invoice.currency) %><%= " · #{payment.note}" if payment.note.present? %></li><% end %></ul>
+  </section>
+<% end %>
