@@ -125,12 +125,24 @@ class WebTwoFactorSignInTest < ActionDispatch::IntegrationTest
 
   # A deployment without encryption keys has no Devise two-factor strategy. It must refuse an account that
   # requires a code instead of signing it in with the password alone (found on Development Cloud Run, 2026-12-01).
+  # A deployment without encryption keys: the controllers see two-factor as unavailable, and Devise
+  # authenticates with the password alone (Bullet Train then loads :database_authenticatable instead of
+  # :two_factor_authenticatable), so any read of current_user with the posted password signs the person in.
   def without_two_factor_support
     controllers = [SessionsController, ClientApi::V1::SessionsController]
     controllers.each { |c| c.class_eval { private def two_factor_authentication_enabled? = false } }
+    strategy = Devise::Strategies::TwoFactorAuthenticatable
+    strategy.class_eval do
+      alias_method :billie_test_authenticate!, :authenticate!
+      def authenticate! = Devise::Strategies::DatabaseAuthenticatable.instance_method(:authenticate!).bind_call(self)
+    end
     yield
   ensure
     controllers.each { |c| c.class_eval { remove_method :two_factor_authentication_enabled? } }
+    strategy.class_eval do
+      alias_method :authenticate!, :billie_test_authenticate!
+      remove_method :billie_test_authenticate!
+    end
   end
 
   test "where two-factor cannot be verified, a two-factor account is refused on the web, never signed in" do

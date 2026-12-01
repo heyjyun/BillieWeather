@@ -107,8 +107,11 @@ class SessionsController < Devise::SessionsController
   def refuse_unavailable_two_factor
     Rails.logger.warn("Sign-in refused: two-factor account, but two-factor verification is not configured here")
     # Without two-factor support Devise's password-only strategy is active, and Bullet Train's callbacks
-    # read current_user before this action, which already authenticated the password. End that session.
+    # read current_user before this action, which already authenticated the password. End that session,
+    # and lock Warden so rendering this page (which reads current_user again) cannot re-authenticate
+    # from the posted password.
     sign_out(resource_name)
+    warden.lock!
     session.delete(:pending_two_factor)
     self.resource = resource_class.new(email: params.dig(resource_name, :email).to_s.strip)
     flash.now[:alert] = t("billie.auth.two_factor_unavailable")
