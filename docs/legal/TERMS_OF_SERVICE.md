@@ -6,6 +6,8 @@ These Terms of Service ("Terms") are an agreement between you and [OWNER: legal 
 
 By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](PRIVACY_POLICY.md). If you do not agree, please do not use the Service.
 
+You can browse the public information pages without an account. Account creation, Google sign-in and financial tools are available only when offered on the live service. The provisions about those features apply when you use them.
+
 ## 1. What BillieWeather is
 
 BillieWeather is a personal finance tool. It helps you record, import, organize, categorize and review your own financial information, scan receipts, set budgets, see reports and forecasts, and, if you choose, use AI features that summarize and answer questions about your finances.
@@ -57,7 +59,7 @@ You agree not to:
 
 ## 8. Fees and voluntary support
 
-The Service is currently offered free of charge. [OWNER: confirm. If paid plans are introduced, add pricing, billing, renewal, cancellation and refund terms before charging anyone.]
+[OWNER: confirm the fees, if any, for the features offered on the effective date. Include billing, cancellation and refund terms before offering a paid plan.]
 
 You may choose to support BillieWeather voluntarily through third-party payment services shown in the app. Such support is a gift: it does not buy any product, feature, service level or right, and it is not refundable through BillieWeather. [OWNER: confirm the legal and tax treatment of voluntary support before enabling it.] Any honorary badge is granted at our discretion and can be removed.
 
