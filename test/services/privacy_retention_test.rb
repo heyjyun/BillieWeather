@@ -1,0 +1,55 @@
+require "test_helper"
+
+class PrivacyRetentionTest < ActiveSupport::TestCase
+  def usage_event(user, at)
+    user.ai_usage_events.create!(route: "managed", provider: "baie", task: "chat",
+      status: "ok", cost_micros: 700, created_at: at)
+  end
+
+  test "purges expired AI metadata, preserves learned records and minimizes each sign-in IP independently" do
+    now = Time.utc(2026, 11, 30, 12)
+    user = create(:onboarded_user)
+    user.update_columns(current_sign_in_ip: "192.0.2.1", current_sign_in_at: now - 30.days,
+      last_sign_in_ip: "192.0.2.2", last_sign_in_at: now - 31.days)
+    other = create(:onboarded_user)
+    other.update_columns(current_sign_in_ip: "192.0.2.3", current_sign_in_at: nil,
+      last_sign_in_ip: "192.0.2.4", last_sign_in_at: now)
+    old = usage_event(user, now - 90.days - 1.second)
+    fresh = usage_event(user, now - 90.days)
+    account = Finance::BankAccount.create!(user: user, identity_key: "b" * 64, bank_name: "Synthetic Bank",
+      name: "Checking", currency: "USD", last4: "1234", kind: "cash")
+    entry = Finance::Transaction.create!(user: user, bank_account: account, entry_origin: "manual", kind: "expense",
+      amount: "-10.00", booked_on: now.to_date, description: "Synthetic purchase", category: "Food & dining", category_source: "user")
+    category = Finance::Category.for_user(user).find_by!(category_kind: "expense")
+    outcome = Finance::ClassificationOutcome.create!(user_id: user.id, entry_id: entry.id, usage_event_id: old.id,
+      predicted_category_id: category.id)
+    revision = Finance::KnowledgeRevision.create!(user: user, version: 1, match_key: "pattern/net_outflow",
+      state: "active", source: "evaluation", origin_usage_event_id: old.id, expires_at: now + 90.days)
+    run = Finance::LearningScope.for_user(user).runs.create!(id: SecureRandom.uuid, request_id: SecureRandom.uuid,
+      source: "cloud", status: "succeeded", from_cursor: 0, to_cursor: 1, started_at: now, heartbeat_at: now, usage_event_id: old.id, cost_micros: 700)
+
+    assert_equal({ai_usage_events_removed: 1, current_sign_in_ips_cleared: 1, last_sign_in_ips_cleared: 1},
+      PrivacyRetention.call(now: now))
+    refute Ai::UsageEvent.exists?(old.id)
+    refute Finance::ClassificationOutcome.exists?(outcome.id)
+    assert_equal BigDecimal("-10.00"), entry.reload.amount
+    assert Ai::UsageEvent.exists?(fresh.id)
+    assert_nil revision.reload.origin_usage_event_id
+    assert_nil run.reload.usage_event_id
+    assert_equal 700, run.cost_micros
+    assert_nil user.reload.last_sign_in_ip
+    assert_equal now - 31.days, user.last_sign_in_at
+    assert_equal "192.0.2.1", user.current_sign_in_ip.to_s
+    assert_nil other.reload.current_sign_in_ip
+    assert_equal "192.0.2.4", other.last_sign_in_ip.to_s
+    assert PrivacyRetention.call(now: now).values.all?(&:zero?)
+  end
+
+  test "account deletion also removes recent AI usage without waiting for the sweep" do
+    password = "Synthetic-Beta-Account-99"
+    user = create(:onboarded_user, password: password, password_confirmation: password)
+    event = usage_event(user, Time.current)
+    assert AccountDeletion.new(user, password: password, confirmation: user.email).call
+    refute Ai::UsageEvent.exists?(event.id)
+  end
+end
