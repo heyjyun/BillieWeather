@@ -33,7 +33,7 @@ Remove their checks once those claims are released.
 ## Retained (application security, not approval gates)
 
 Password hashing (Devise bcrypt, breach check), authentication and authorization, tenant isolation, the
-standard-user/administrator boundary (Developer Access stays `BILLIE_ADMIN_OWNER_IDS` + self-enabled 2FA),
+standard-user/administrator boundary (owner policy 2026-12-01, final: an ordinary signed-in session of an account whose `finance_owner_uid` is in the per-environment `BILLIE_ADMIN_OWNER_IDS`; no 2FA, OTP or emailed binding; one rule for Support Admin, Login History, Demo Data Studio, Avo and Sidekiq; Production lists admin@billieweather.com, user 9, by its `finance_owner_uid` `22aeef3a-184c-4609-80f8-01917b26d94a`; numeric user ids are not accepted because they differ between databases),
 transactions, backups (`ops/release.sh backup`, always encrypted; rehearsal per RELEASE_POLICY.md), audit records, environment separation (database
 `billie_release.target` marker must match `TARGET`), closed public sign-up without verification, main-only hooks.
 

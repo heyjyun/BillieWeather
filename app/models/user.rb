@@ -7,17 +7,15 @@ class User < ApplicationRecord
   # Explore Demo account (Finance::DemoAccount): synthetic data, no real-data features, no BillieWeather AI.
   def demo? = Finance::DemoAccount.demo?(self)
 
-  # Privileged routes require an operator grant for an existing account identity.
-  # Email addresses can be submitted at signup and changed later.
+  # Administrator access (owner policy 2026-12-01, final): an ordinary signed-in session of an account whose
+  # immutable finance_owner_uid the server lists in BILLIE_ADMIN_OWNER_IDS. Checked on every request. No second
+  # factor, separate administrator sign-in or emailed binding is required. Never granted by an email address
+  # (addresses can be submitted at sign-up and changed later) or a numeric user id (ids differ between databases),
+  # and never to app agents or demo accounts.
   def developer?
     return false unless persisted? && platform_agent_of_id.nil? && finance_owner_uid.present? && !demo?
-    # A listed owner id is not enough: the account must require two-factor sign-in, checked on every call,
-    # so turning two-factor off, or an environment where two-factor is unavailable, removes access at once.
-    return false unless respond_to?(:validate_and_consume_otp!) && otp_required_for_login? && otp_secret.present?
 
-    ENV.fetch("BILLIE_ADMIN_OWNER_IDS", "").split(",").any? do |owner_id|
-      owner_id.strip.downcase == finance_owner_uid
-    end
+    ENV.fetch("BILLIE_ADMIN_OWNER_IDS", "").split(",").any? { |entry| entry.strip.downcase == finance_owner_uid }
   end
 
   # The one place the nickname rules live on the server. services/identity-api/identity_api/validation.py

@@ -1,9 +1,12 @@
 require "test_helper"
+require "support/admin_test_helpers"
 
 # Generation through the product's own write paths: consistent, isolated, evaluated by the real engines.
 class DemoStudio::GeneratorTest < ActiveSupport::TestCase
+  include AdminTestHelpers
   setup do
     @admin = create(:onboarded_user, email: DemoStudio::Access::EMAIL, usage_region: "US", time_zone: "UTC")
+    grant_admin!(@admin)
     DemoStudio::Access.bind!(@admin, DemoStudio::Access.bind_token(@admin))
     @person = create(:onboarded_user, usage_region: "US")
     account = @person.finance_bank_accounts.create!(name: "Real Checking", account_type: "checking", currency: "USD", manual: true)

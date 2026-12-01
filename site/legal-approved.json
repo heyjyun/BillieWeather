@@ -1,16 +1,16 @@
 {
   "approved": true,
   "approved_by": "Jyun Zhou (owner and operator)",
-  "approval_basis": "Privacy Policy v1.1 (login history, five-year sign-in and IP retention): explicit owner instruction of 2026-12-01 (\"Mandatory Update: Five-Year Login History and IP Retention\"), recorded as an owner-approved product requirement and applied by session claude-0814c87e. Terms of Service unchanged at v1.0. v1.0 basis: owner instruction of 2026-12-01 deciding operator, contact and effective date and delegating editorial and implementation decisions to session claude-84bff0f1.",
+  "approval_basis": "Privacy Policy v1.2 (two-factor references removed): owner final decision of 2026-12-01 removing two-factor authentication for administrators and ordinary users, applied by session claude-0814c87e. Privacy Policy v1.1 (login history, five-year sign-in and IP retention): explicit owner instruction of 2026-12-01 (\"Mandatory Update: Five-Year Login History and IP Retention\"), recorded as an owner-approved product requirement and applied by session claude-0814c87e. Terms of Service unchanged at v1.0. v1.0 basis: owner instruction of 2026-12-01 deciding operator, contact and effective date and delegating editorial and implementation decisions to session claude-84bff0f1.",
   "approved_at": "2026-12-01",
   "attorney_review": false,
   "attorney_review_note": "Not reviewed by an attorney or external counsel",
-  "version": "1.1",
+  "version": "1.2",
   "effective_date": "2026-12-01",
   "published_date": "2026-12-01",
   "documents": {
-    "docs/legal/PRIVACY_POLICY.md": "sha256:ba6ad00947c093c168d5cc01913c5e79aec289931ca99575976a98d1884187ad",
+    "docs/legal/PRIVACY_POLICY.md": "sha256:256986155d70682269fa8d59912df836d5ea787394cc310100a3b2babce5a55e",
     "docs/legal/TERMS_OF_SERVICE.md": "sha256:b52504732f0e7a05d9ad3af07f096eed8d849439cc99bf57d8d84931eb3f9745"
   },
-  "web_policy_version": "81f2f0bef784a911a31bb6a48d2ac70d9ea7070b0012ba55e6b54944ff56c200"
+  "web_policy_version": "327004f943f309da5e7040830cb862e6eab870c97c1dba6cd3659077367b879b"
 }

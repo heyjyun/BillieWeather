@@ -1,55 +1,45 @@
 require "test_helper"
 require "support/community_support_helpers"
 
-# Exactly one account, bound to its immutable id after proving its address (DemoStudio::Access).
+# Demo Data Studio uses the administrator rule of every admin page (owner policy 2026-12-01, DemoStudio::Access):
+# a signed-in account listed in BILLIE_ADMIN_OWNER_IDS. No emailed binding, no second factor.
 class DemoStudio::AccessTest < ActiveSupport::TestCase
   include CommunitySupportHelpers
 
   setup { @admin = create(:onboarded_user, email: DemoStudio::Access::EMAIL, usage_region: "US") }
 
-  test "only the exact stored address is eligible, and only a confirmed binding authorizes" do
-    assert DemoStudio::Access.eligible?(@admin)
+  test "a listed administrator is authorized without any binding or second factor" do
+    refute @admin.otp_required_for_login
+    with_env("BILLIE_ADMIN_OWNER_IDS" => @admin.finance_owner_uid) do
+      assert DemoStudio::Access.eligible?(@admin)
+      assert DemoStudio::Access.authorized?(@admin)
+    end
+    refute DemoStudio::Operator.exists?
+  end
+
+  test "the address alone grants nothing, and neither does an unlisted account" do
     refute DemoStudio::Access.authorized?(@admin)
-    DemoStudio::Access.bind!(@admin, DemoStudio::Access.bind_token(@admin))
-    assert DemoStudio::Access.authorized?(@admin)
-    other = create(:onboarded_user, email: "Admin@BillieWeather.co", usage_region: "US")
-    refute DemoStudio::Access.eligible?(other)
+    other = create(:onboarded_user, usage_region: "US")
+    with_env("BILLIE_ADMIN_OWNER_IDS" => @admin.finance_owner_uid) { refute DemoStudio::Access.authorized?(other) }
     refute DemoStudio::Access.authorized?(nil)
   end
 
-  test "administrators are not authorized by their role" do
-    developer = create(:onboarded_user, usage_region: "US", otp_secret: User.generate_otp_secret, otp_required_for_login: true)
-    with_env("BILLIE_ADMIN_OWNER_IDS" => developer.finance_owner_uid) do
-      assert developer.developer?
-      refute DemoStudio::Access.eligible?(developer)
-      refute DemoStudio::Access.authorized?(developer)
+  test "moving another account onto the address does not authorize it" do
+    with_env("BILLIE_ADMIN_OWNER_IDS" => @admin.finance_owner_uid) do
+      @admin.update_columns(email: "former-admin@example.com")
+      impostor = create(:onboarded_user, usage_region: "US")
+      impostor.update_columns(email: DemoStudio::Access::EMAIL)
+      refute DemoStudio::Access.authorized?(impostor.reload)
+      assert DemoStudio::Access.authorized?(@admin.reload), "access follows the immutable owner id"
     end
   end
 
-  test "a binding follows the immutable id: another account moved onto the address is not authorized" do
-    DemoStudio::Access.bind!(@admin, DemoStudio::Access.bind_token(@admin))
-    @admin.update_columns(email: "former-admin@example.com")
-    impostor = create(:onboarded_user, usage_region: "US")
-    impostor.update_columns(email: DemoStudio::Access::EMAIL)
-    assert DemoStudio::Access.eligible?(impostor.reload)
-    refute DemoStudio::Access.authorized?(impostor)
-  end
-
-  test "a token works only for the account it was issued to, and only until it expires" do
-    other = create(:onboarded_user, usage_region: "US")
-    token = DemoStudio::Access.bind_token(@admin)
-    assert_raises(ActiveSupport::MessageVerifier::InvalidSignature) { DemoStudio::Access.bind!(other, token) }
-    expired = DemoStudio::Access.bind_token(@admin, expires_in: 1.minute)
-    travel 2.minutes do
-      assert_raises(ActiveSupport::MessageVerifier::InvalidSignature) { DemoStudio::Access.bind!(@admin, expired) }
-    end
-    assert_raises(ActiveSupport::MessageVerifier::InvalidSignature) { DemoStudio::Access.bind!(@admin, "forged") }
-    refute DemoStudio::Access.authorized?(@admin)
-  end
-
-  test "synthetic workspace users and Explore Demo users are never eligible" do
+  test "synthetic workspace users are never eligible, even if listed" do
     workspace_user = create(:onboarded_user, email: "ws-x@#{DemoStudio::Workspaces::DOMAIN}", usage_region: "US")
-    refute DemoStudio::Access.eligible?(workspace_user)
     assert DemoStudio::Workspaces.synthetic?(workspace_user)
+    with_env("BILLIE_ADMIN_OWNER_IDS" => workspace_user.finance_owner_uid) do
+      refute DemoStudio::Access.eligible?(workspace_user)
+      refute DemoStudio::Access.authorized?(workspace_user)
+    end
   end
 end

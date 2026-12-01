@@ -1,51 +1,66 @@
 require "test_helper"
 
-# Developer Access needs a listed owner id AND two-factor sign-in that the server enforces. Owner-chosen
-# passwords for official accounts may be predictable, so a password alone must never open developer tools.
+# Administrator access (owner policy 2026-12-01, final): an ordinary signed-in session of an account whose
+# finance_owner_uid the server lists in BILLIE_ADMIN_OWNER_IDS. No second factor or other extra step is required.
 class TwoFactorEnforcementTest < ActionDispatch::IntegrationTest
-  def with_developers(*users)
+  include Devise::Test::IntegrationHelpers
+
+  def with_admins(value)
     previous = ENV["BILLIE_ADMIN_OWNER_IDS"]
-    ENV["BILLIE_ADMIN_OWNER_IDS"] = users.map(&:finance_owner_uid).join(",")
+    ENV["BILLIE_ADMIN_OWNER_IDS"] = value
     yield
   ensure
     ENV["BILLIE_ADMIN_OWNER_IDS"] = previous
   end
 
-  def sign_in_json(user, password:, otp: nil)
-    post "/api/client/v1/session", params: {email: user.email, password: password, otp_attempt: otp}.compact, as: :json
-    response.parsed_body
+  test "a listed account is an administrator without two-factor; the list holds owner ids, never user ids" do
+    user = FactoryBot.create(:onboarded_user)
+    refute user.otp_required_for_login
+    with_admins(" #{user.finance_owner_uid.upcase} , other") { assert user.developer? }
+    with_admins(user.id.to_s) { refute user.developer? }
+    with_admins("") { refute user.developer? }
+    with_admins(",,") { refute user.developer? }
   end
 
-  test "a listed owner id without two-factor is not a developer" do
-    user = FactoryBot.create(:user)
-    with_developers(user) { assert_not user.developer? }
-  end
-
-  test "a listed owner id with two-factor required is a developer, and loses it when two-factor is turned off" do
+  test "two-factor does not change administrator status either way" do
     user = FactoryBot.create(:two_factor_user)
-    with_developers(user) do
+    with_admins(user.finance_owner_uid) do
       assert user.developer?
       user.update!(otp_required_for_login: false)
-      assert_not user.reload.developer?
+      assert user.reload.developer?
+    end
+    refute FactoryBot.create(:two_factor_user).developer?, "two-factor without being listed grants nothing"
+  end
+
+  test "an address, a partial id, a demo account or an app agent is never an administrator" do
+    named = FactoryBot.create(:onboarded_user, email: "admin@billieweather.com")
+    other = FactoryBot.create(:onboarded_user)
+    with_admins("#{named.finance_owner_uid[0, 8]},#{other.finance_owner_uid}") { refute named.developer? }
+    demo = FactoryBot.create(:onboarded_user)
+    with_admins(demo.finance_owner_uid) do
+      demo.define_singleton_method(:demo?) { true }
+      refute demo.developer?
     end
   end
 
-  test "two-factor without being listed grants nothing" do
-    assert_not FactoryBot.create(:two_factor_user).developer?
-  end
-
-  test "an official address is not a developer by its name" do
-    user = FactoryBot.create(:two_factor_user, email: "admin@billieweather.com")
-    assert_not user.developer?
-  end
-
-  test "an account with two-factor required cannot sign in to the app with its password alone" do
-    user = FactoryBot.create(:two_factor_user, password: "Predictable-71!", password_confirmation: "Predictable-71!")
-    assert_equal "otp_required", sign_in_json(user, password: "Predictable-71!")["error"]
-    assert_response :unauthorized
-    assert_equal "invalid_otp", sign_in_json(user, password: "Predictable-71!", otp: "000000")["error"]
-    body = sign_in_json(user, password: "Predictable-71!", otp: user.otp.now)
-    assert_response :created
-    assert body["token"].present?
+  test "administrator pages open with a normal session for a listed account, and stay closed to everyone else" do
+    admin = FactoryBot.create(:onboarded_user, usage_region: "US")
+    person = FactoryBot.create(:onboarded_user, usage_region: "US")
+    with_admins(admin.finance_owner_uid) do
+      get admin_root_path
+      assert_redirected_to new_user_session_path
+      sign_in person
+      [admin_root_path, admin_login_history_path, admin_login_history_export_path].each do |path|
+        get path
+        assert_response :not_found, path
+      end
+      sign_out person
+      sign_in admin
+      get admin_root_path
+      assert_response :success
+      get admin_login_history_path
+      assert_response :success
+      assert_equal 1, LoginHistoryAccessEvent.where(actor: admin, action: "view").count, "access is still audited"
+    end
   end
 end

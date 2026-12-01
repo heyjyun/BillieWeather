@@ -1,13 +1,16 @@
 require "test_helper"
+require "support/admin_test_helpers"
 
 # Importing the shipped synthetic library from the Studio page: each profile becomes its own isolated
 # synthetic workspace whose balances, rows and receivables equal the library's, and nothing reaches the
 # operator's or another person's records.
 class DemoStudioLibraryTest < ActionDispatch::IntegrationTest
+  include AdminTestHelpers
   include Devise::Test::IntegrationHelpers
 
   setup do
     @admin = create(:onboarded_user, email: DemoStudio::Access::EMAIL, usage_region: "US", time_zone: "UTC")
+    grant_admin!(@admin)
     DemoStudio::Access.bind!(@admin, DemoStudio::Access.bind_token(@admin))
     @person = create(:onboarded_user, usage_region: "US")
     sign_in @admin

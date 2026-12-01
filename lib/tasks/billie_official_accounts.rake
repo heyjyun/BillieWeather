@@ -23,8 +23,8 @@
 # sessions. The password is typed twice at a hidden prompt, or with GENERATE=1 generated and written once to a
 # 0600 file outside the repository. It is never printed. Nothing else about the account changes.
 #
-# Neither task grants Developer Access. That stays the per-environment BILLIE_ADMIN_OWNER_IDS list, and Developer
-# Access still requires an account that turned on two-factor itself (User#developer?).
+# Neither task grants Developer Access. That stays the per-environment BILLIE_ADMIN_OWNER_IDS list of
+# finance_owner_uid values (User#developer?); since 2026-12-01 no second factor is involved.
 require "io/console"
 
 module BillieOfficialAccounts

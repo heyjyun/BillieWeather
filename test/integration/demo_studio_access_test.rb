@@ -1,8 +1,8 @@
 require "test_helper"
 require "support/community_support_helpers"
 
-# Demo Data Studio is visible and usable for exactly one account; everyone else sees nothing and gets 404,
-# and ordinary product pages are unchanged for them.
+# Demo Data Studio is visible and usable for administrators only (the admin rule of every admin page, no emailed
+# binding or second factor); everyone else sees nothing and gets 404, and ordinary product pages are unchanged.
 class DemoStudioAccessTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
   include CommunitySupportHelpers
@@ -50,56 +50,30 @@ class DemoStudioAccessTest < ActionDispatch::IntegrationTest
     assert_all_not_found
   end
 
-  test "administrators are refused like everyone else" do
-    developer = create(:onboarded_user, usage_region: "US", otp_secret: User.generate_otp_secret, otp_required_for_login: true)
-    with_env("BILLIE_ADMIN_OWNER_IDS" => developer.finance_owner_uid) do
-      sign_in developer
-      get admin_root_path
-      assert_response :success
-      assert_select "#demo-studio-nav", 0
-      get finance_dashboard_path
-      assert_select "#demo-studio-nav", 0
-      assert_all_not_found
-    end
-  end
-
-  test "the address sees the entry after Data Management, confirms ownership by email, then has access" do
+  test "the official address without an administrator listing gets nothing" do
     sign_in @admin
     get finance_dashboard_path
-    assert_select "#module-nav a#demo-studio-nav[href='#{demo_studio_root_path}']"
-    links = css_select("#module-nav a").map { |link| link["href"] }
-    settings = links.index(finance_settings_path)
-    studio = links.index(demo_studio_root_path)
-    assert studio < settings, "before Settings"
-    if (data = links.index(finance_data_management_path))
-      assert_equal data + 1, studio, "right after Data Management"
-    end
-
-    get demo_studio_root_path
-    assert_response :success
-    assert_select "form[action='#{demo_studio_verification_path}']"
-    get demo_studio_workspace_path(@workspace)
-    assert_response :not_found, "no workspace access before confirming"
-
-    assert_emails(1) { post demo_studio_verification_path }
-    mail = ActionMailer::Base.deliveries.last
-    assert_equal [DemoStudio::Access::EMAIL], mail.to
-    url = mail.text_part.body.to_s[%r{http\S+/demo-studio/verification\?token=\S+}]
-    assert url
-    get url
-    assert_response :success
-    token = Rack::Utils.parse_query(URI(url).query)["token"]
-    post demo_studio_confirm_verification_path, params: {token: token}
-    assert DemoStudio::Access.authorized?(@admin)
-    get demo_studio_root_path
-    assert_select "#demo-studio-form"
+    assert_select "#demo-studio-nav", 0
+    assert_all_not_found
   end
 
-  test "a confirmation link sent to the address cannot be used by another signed-in account" do
-    token = DemoStudio::Access.bind_token(@admin)
-    sign_in @person
-    post demo_studio_confirm_verification_path, params: {token: token}
-    assert_response :not_found
-    refute DemoStudio::Operator.exists?
+  test "a listed administrator sees the entry after Data Management and has access at once" do
+    with_env("BILLIE_ADMIN_OWNER_IDS" => @admin.finance_owner_uid) do
+      sign_in @admin
+      get finance_dashboard_path
+      assert_select "#module-nav a#demo-studio-nav[href='#{demo_studio_root_path}']"
+      links = css_select("#module-nav a").map { |link| link["href"] }
+      assert links.index(demo_studio_root_path) < links.index(finance_settings_path), "before Settings"
+      if (data = links.index(finance_data_management_path))
+        assert_equal data + 1, links.index(demo_studio_root_path), "right after Data Management"
+      end
+      get demo_studio_root_path
+      assert_response :success
+      assert_select "#demo-studio-form"
+      assert_select "form[action='#{demo_studio_verification_path}']", 0
+      get demo_studio_workspace_path(@workspace)
+      assert_response :success
+      refute DemoStudio::Operator.exists?, "no emailed binding is needed"
+    end
   end
 end
