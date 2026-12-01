@@ -10,7 +10,7 @@ owner's approval of public routing ([RELEASE_WORKFLOW.md](../dual-mac/RELEASE_WO
 | --- | --- |
 | Nameservers | `dakota.ns.cloudflare.com`, `nelci.ns.cloudflare.com`. The zone is on Cloudflare |
 | Apex, `www`, `api`, `id`, any name | Proxied Cloudflare addresses (a wildcard). Every host answers `302 → https://billieweather-com.l.ink`, issued at the Cloudflare edge (redirect rule, page rule or wildcard target) |
-| Mail | MX `fwd1/fwd2.porkbun.com`, SPF `include:_spf.porkbun.com` (Porkbun forwarding). Leave this alone |
+| Mail | Cloudflare Email Routing since 2026-11-30: MX `route1/2/3.mx.cloudflare.net`, SPF `include:_spf.mx.cloudflare.net`, DKIM `cf2024-1._domainkey`. Postmark DKIM `20261201014525pm._domainkey` (TXT) and Return-Path `pm-bounces` → `pm.mtasv.net` (CNAME, DNS only) added 2026-12-01. See `EMAIL.md` |
 | CAA, DMARC | none |
 | Production API today | `https://web-68wd.onrender.com` (Render). It is not on billieweather.com, and `/up` returns 200 |
 | Cloud Run Production | `billie-prod-rails` exists, is IAM-private, and its candidate is not ready yet. `billie-prod-identity` does not exist yet |
@@ -82,8 +82,9 @@ third-party redirect), `X-Content-Type-Options: nosniff`, `Referrer-Policy: stri
 - **Stable pins:** `ops/release-targets.env` → `BILLIE_PROD_API_URL=https://api.billieweather.com`,
   `BILLIE_PROD_IDENTITY_URL=https://id.billieweather.com`. This is a release decision and goes through the
   Stable gates.
-- **Email:** Postmark's sender-signature/DKIM records are added when the owner sets up Postmark. They do
-  not conflict with the records here.
+- **Email:** Postmark's DKIM (`20261201014525pm._domainkey`) and Return-Path (`pm-bounces`) records were
+  added on 2026-12-01 (`EMAIL.md`). They do not conflict with the records here. `activate.sh` touches only
+  `api` and `id`, so it leaves them alone.
 
 ### Required wiring outside this track (main session)
 1. Cloud Run service template (`ops/cloud-run/service.py`), for both Production services: bind
