@@ -23,6 +23,7 @@ def run_settings(present, **extra):
          mock.patch.object(activate_prod, "report", lambda *a: reports.append(a)):
         activate_prod.settings(args)
     settings = json.loads(out.read_text())
+    assert settings["rails"]["production_ai_live"] is not getattr(args, "disable_production_ai", False)
     assert settings["rails"].get("receivables", False) is args.enable_receivables
     assert "receivables" not in settings["identity"]
     if args.enable_ask_billie_global:
@@ -68,7 +69,11 @@ class SettingsTest(unittest.TestCase):
     def test_s1_is_left_unbound_without_its_limits_rather_than_borrowing_another_layer(self):
         layers, reports = run_settings(ALL | {"billie-prod-baie-s1-gemini-api-key"})
         self.assertFalse(any(layer.startswith("S1,") for layer in layers))
-        self.assertIn(("PENDING", "Gemini S1 layer"), [r[:2] for r in reports])
+        self.assertIn(("PASS", "Gemini S1 layer"), [r[:2] for r in reports])
+
+    def test_limits_are_optional_and_production_ai_is_on_by_default(self):
+        layers, _ = run_settings(ALL, s3_limits=None)
+        self.assertEqual(["S3,flash,gemini-3.6-flash,billie-ai-project,0,0,0,0"], layers)
 
     def test_s1_limits_without_a_key_version_refuse_to_write_settings(self):
         with self.assertRaises(SystemExit) as refused:
