@@ -3,7 +3,7 @@ ja:
     ask_billie_global:
       launcher: Billie に質問
       title: Billie に質問
-      subtitle: BillieWeather アシスタント
+      subtitle: "AI 会計アシスタント・利用ガイド"
       maximize: 拡大
       restore: 元のサイズに戻す
       minimize: 最小化
@@ -12,17 +12,17 @@ ja:
       financial_toggle: 財務データを使用する
       financial_on: 財務データを使用中
       financial_off: 一般的な回答のみ。財務データは共有されません。
-      financial_hint: オンにすると、Billie は質問ごとに BillieWeather の記録を読み取り、必要な情報だけを %{service} に送信します。変更は提案のみで、確認するまで何も変わりません。
+      financial_hint: "この質問に答えるため、Billie は関連する記録を読み取り、%{service} に送信できます。"
       financial_unavailable: BillieWeather AI の財務データ利用がオフです。AI 設定でオンにしてください。
       ai_settings: AI 設定
-      placeholder: キャッシュフロー、請求書、税金について質問…
+      placeholder: "質問を入力…"
       send: 送信
       thinking: Billie が考えています…
       you: あなた
       billie: Billie
       clear: 履歴を消去
       clear_confirm: Billie との会話履歴をすべて削除しますか？
-      empty: ビジネスの財務について何でも質問できます。提案はページに合わせて変わります。
+      empty: "BillieWeather の使い方や帳簿、その他の話題について質問できます。"
       unavailable: 現在、このアカウントでは Billie に質問を利用できません。
       error: Billie が回答できませんでした。もう一度お試しください。
       context: "このページ: %{page}"
@@ -50,6 +50,8 @@ ja:
         ledger_reports: 元帳レポート
         other: BillieWeather
       suggestions:
+        getting_started: "BillieWeather の使い方は？"
+        import_statement: "明細書を取り込むには？"
         will_customer_pay: この顧客は請求書を支払いますか？
         collect_90_days: この売掛金を 90 日以内に回収できる確率は？
         riskiest_invoices: 未回収の請求書で最もリスクが高いのはどれですか？
@@ -64,6 +66,7 @@ ja:
         receivables_calibrated: 回収確率は較正済みモデルによるものです。
         receivables_insufficient_data: 一部の売掛金は支払履歴が少なく、推定できません。
       tax:
+        general: "一般的な税務情報です。適用される国や地域、申告期間は専門家に確認してください。"
         disclaimer: "%{jurisdiction} の税制を前提とした一般的な情報です。専門的な税務アドバイスではありません。税理士などの専門家にご確認ください。"
         disclaimer_unknown: プロフィールに課税地域が設定されていません。一般的な情報であり、専門的な税務アドバイスではありません。
       errors:

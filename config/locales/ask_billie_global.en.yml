@@ -3,7 +3,7 @@ en:
     ask_billie_global:
       launcher: Ask Billie
       title: Ask Billie
-      subtitle: Your BillieWeather assistant
+      subtitle: "Your AI Accountant & Guide"
       maximize: Expand
       restore: Restore size
       minimize: Minimize
@@ -12,17 +12,17 @@ en:
       financial_toggle: Use my financial data
       financial_on: Using your financial data
       financial_off: General answers only. Your financial data is not shared.
-      financial_hint: When on, Billie reads your BillieWeather records for each question and sends only what is needed to %{service}. Changes are only proposed; nothing changes until you confirm.
+      financial_hint: "Billie can read relevant records and send them to %{service} to answer this question."
       financial_unavailable: Financial data is off for BillieWeather AI. Turn it on in AI settings.
       ai_settings: AI settings
-      placeholder: Ask about cash flow, invoices, taxes…
+      placeholder: "Ask a question…"
       send: Send
       thinking: Billie is thinking…
       you: You
       billie: Billie
       clear: Clear history
       clear_confirm: Delete your whole Ask Billie conversation history?
-      empty: Ask anything about your business finances. Suggestions change with the page you are on.
+      empty: "What would you like help with? Ask about BillieWeather, your books, or another topic."
       unavailable: Ask Billie is not available for your account right now.
       error: Billie could not answer. Please try again.
       context: "On this page: %{page}"
@@ -50,6 +50,8 @@ en:
         ledger_reports: Ledger report
         other: BillieWeather
       suggestions:
+        getting_started: "How do I use BillieWeather?"
+        import_statement: "How do I import a statement?"
         will_customer_pay: Will this customer pay their invoice?
         collect_90_days: What is the probability of collecting this receivable within 90 days?
         riskiest_invoices: Which outstanding invoices are most risky?
@@ -64,6 +66,7 @@ en:
         receivables_calibrated: Collection probabilities come from a calibrated model.
         receivables_insufficient_data: Some receivables have too little payment history for an estimate.
       tax:
+        general: "General tax information. Confirm the applicable jurisdiction and filing period with a qualified professional."
         disclaimer: "General information assuming %{jurisdiction} tax rules. This is not professional tax advice; check with a qualified tax professional."
         disclaimer_unknown: Your tax jurisdiction is not set in your profile. This is general information, not professional tax advice.
       errors:

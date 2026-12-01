@@ -31,7 +31,7 @@ class AskBillieWidgetTest < ApplicationSystemTestCase
 
           find("[data-abw-minimize]").click
           assert_no_selector "[data-abw-input]"
-          find("[data-abw-minimize]").click
+          find("[data-abw-launcher]").click
           assert_selector "[data-abw-input]"
 
           find("[data-abw-maximize]").click

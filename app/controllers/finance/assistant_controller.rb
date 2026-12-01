@@ -8,6 +8,7 @@ module Finance
   class AssistantController < ApplicationController
     MAX_BODY = 32.kilobytes
 
+    before_action :no_store
     before_action :require_feature
     before_action :authenticate_user!
     before_action :refuse_demo
@@ -22,7 +23,7 @@ module Finance
       preference = Ai::Preference.for(current_user)
       render json: {
         available: target.present?, provider: target&.name, managed_ai_allowed: preference.managed_ai_allowed?,
-        agent_tools: Ai::Router.available?(current_user, Ai::Tasks::AGENT, tools: true), read_only: preference.agent_read_only?,
+        agent_tools: Ai::Router.available?(current_user, Ai::Tasks::AGENT, tools: true), read_only: true,
         context: {page: context.page, label: context.label}, suggestions: context.suggestions,
         jurisdiction: AskBillieGlobal.new(current_user).jurisdiction[:country],
         messages: current_user.finance_assistant_messages.recent(40).map(&:as_json)

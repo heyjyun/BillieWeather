@@ -3,7 +3,7 @@ zh-CN:
     ask_billie_global:
       launcher: 问问 Billie
       title: 问问 Billie
-      subtitle: 你的 BillieWeather 助手
+      subtitle: "你的 AI 会计与使用向导"
       maximize: 放大
       restore: 恢复大小
       minimize: 最小化
@@ -12,17 +12,17 @@ zh-CN:
       financial_toggle: 使用我的财务数据
       financial_on: 正在使用你的财务数据
       financial_off: 仅提供一般性回答，不会共享你的财务数据。
-      financial_hint: 开启后，Billie 会针对每个问题读取你的 BillieWeather 记录，并只把必要内容发送给 %{service}。更改只会被提议，你确认前不会有任何变化。
+      financial_hint: "Billie 可以读取相关记录，并发送给 %{service} 来回答这个问题。"
       financial_unavailable: BillieWeather AI 的财务数据使用已关闭。请在 AI 设置中开启。
       ai_settings: AI 设置
-      placeholder: 询问现金流、发票、税务…
+      placeholder: "输入问题…"
       send: 发送
       thinking: Billie 正在思考…
       you: 你
       billie: Billie
       clear: 清除记录
       clear_confirm: 删除你与 Billie 的全部对话记录？
-      empty: 关于企业财务，什么都可以问。建议会随所在页面变化。
+      empty: "想了解什么？可以询问 BillieWeather 的用法、账目或其他话题。"
       unavailable: 你的账户目前无法使用问问 Billie。
       error: Billie 无法回答，请重试。
       context: "当前页面：%{page}"
@@ -50,6 +50,8 @@ zh-CN:
         ledger_reports: 账簿报表
         other: BillieWeather
       suggestions:
+        getting_started: "如何使用 BillieWeather？"
+        import_statement: "如何导入对账单？"
         will_customer_pay: 这位客户会支付发票吗？
         collect_90_days: 这笔应收账款在 90 天内收回的概率是多少？
         riskiest_invoices: 哪些未结发票风险最高？
@@ -64,6 +66,7 @@ zh-CN:
         receivables_calibrated: 回收概率来自经过校准的模型。
         receivables_insufficient_data: 部分应收账款的付款记录太少，无法估计。
       tax:
+        general: "仅供一般税务参考。请与专业人士确认适用的税务辖区和申报期间。"
         disclaimer: "以下为基于 %{jurisdiction} 税务规则的一般信息，并非专业税务建议；请咨询合格的税务专业人士。"
         disclaimer_unknown: 你的个人资料中未设置税务辖区。以下为一般信息，并非专业税务建议。
       errors:

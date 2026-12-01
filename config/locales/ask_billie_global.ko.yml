@@ -3,7 +3,7 @@ ko:
     ask_billie_global:
       launcher: Billie에게 묻기
       title: Billie에게 묻기
-      subtitle: BillieWeather 어시스턴트
+      subtitle: "AI 회계 도우미 및 이용 안내"
       maximize: 확대
       restore: 원래 크기
       minimize: 최소화
@@ -12,17 +12,17 @@ ko:
       financial_toggle: 내 재무 데이터 사용
       financial_on: 재무 데이터 사용 중
       financial_off: 일반 답변만 제공합니다. 재무 데이터는 공유되지 않습니다.
-      financial_hint: 켜면 Billie가 질문마다 BillieWeather 기록을 읽고 필요한 내용만 %{service}에 보냅니다. 변경은 제안만 되며, 확인하기 전에는 아무것도 바뀌지 않습니다.
+      financial_hint: "Billie가 이 질문에 답하기 위해 관련 기록을 읽고 %{service}에 보낼 수 있습니다."
       financial_unavailable: BillieWeather AI의 재무 데이터 사용이 꺼져 있습니다. AI 설정에서 켜세요.
       ai_settings: AI 설정
-      placeholder: 현금 흐름, 청구서, 세금에 대해 질문하세요…
+      placeholder: "질문 입력…"
       send: 보내기
       thinking: Billie가 생각 중입니다…
       you: 나
       billie: Billie
       clear: 기록 지우기
       clear_confirm: Billie와의 대화 기록을 모두 삭제할까요?
-      empty: 사업 재무에 관해 무엇이든 물어보세요. 제안은 현재 페이지에 따라 바뀝니다.
+      empty: "무엇을 도와드릴까요? BillieWeather 사용법, 장부 또는 다른 주제에 대해 물어보세요."
       unavailable: 지금은 이 계정에서 Billie에게 묻기를 사용할 수 없습니다.
       error: Billie가 답변하지 못했습니다. 다시 시도하세요.
       context: "이 페이지: %{page}"
@@ -50,6 +50,8 @@ ko:
         ledger_reports: 원장 보고서
         other: BillieWeather
       suggestions:
+        getting_started: "BillieWeather를 어떻게 사용하나요?"
+        import_statement: "명세서는 어떻게 가져오나요?"
         will_customer_pay: 이 고객이 청구서를 지불할까요?
         collect_90_days: 이 매출채권을 90일 안에 회수할 확률은?
         riskiest_invoices: 미수 청구서 중 가장 위험한 것은?
@@ -64,6 +66,7 @@ ko:
         receivables_calibrated: 회수 확률은 보정된 모델에서 나온 값입니다.
         receivables_insufficient_data: 일부 매출채권은 결제 이력이 너무 적어 추정할 수 없습니다.
       tax:
+        general: "일반적인 세무 정보입니다. 해당 관할 지역과 신고 기간을 전문가와 확인하세요."
         disclaimer: "%{jurisdiction} 세법을 가정한 일반 정보입니다. 전문적인 세무 조언이 아니므로 자격을 갖춘 세무 전문가와 상의하세요."
         disclaimer_unknown: 프로필에 과세 지역이 설정되어 있지 않습니다. 일반 정보이며 전문적인 세무 조언이 아닙니다.
       errors:
