@@ -202,6 +202,21 @@ class BillieCommandSystemOneTest < ActiveSupport::TestCase
     assert_equal "BofA Checking", confirmed[:payload]["cards"].first["account"]
   end
 
+  test "a confirmed command leaves a sanitized personal sample (no text, no amount); undo withdraws it" do
+    BillieCommand::Preference.create!(user: @user, kind: "default_account", key: "expense", value: @bofa.id.to_s, status: "confirmed", provenance: "explicit")
+    event = command("午饭25刀")
+    assert_equal "command.confirmation_required", event[:event]
+    c = gateway
+    c.confirm(event[:execution_id], event[:payload]["token"])
+    sample = BillieCommand::Sample.find_by!(user: @user, source: "confirmed")
+    assert_equal ["personal", "transaction.create", event[:execution_id]], [sample.scope, sample.intent, sample.label["execution_id"]]
+    refute_includes sample.template, "25"
+    refute BillieCommand::Sample.where(scope: "global", source: "confirmed").exists?, "no cross-user copy while cross-user learning is off"
+    assert_nil BillieCommand::CommandRequest.last.normalized_input
+    gateway.undo(c.events.log.last[:payload][:undo][:token])
+    refute BillieCommand::Sample.where(user: @user, source: "confirmed").exists?
+  end
+
   # ---------- retention never touches other data ----------
 
   test "command retention only touches Billie Command tables" do

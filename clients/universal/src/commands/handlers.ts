@@ -7,6 +7,8 @@ import type { ActionArguments, ActionHandler, Authorizer, DateRangeValue, Entity
 import type { Category, MerchantRule, Transaction } from "@billie/shared-types";
 import { formatMoney, isCounted, isUncategorized, kindOf, merchantKey, normalizeCategoryName, subtreeMatcher, type CategoryTree } from "@billie/finance-core";
 import type { FinanceStore, TransactionFlags } from "../services/store";
+import type { Account } from "../services/ledger";
+import { readQuickEntry, type QuickItem } from "./quickEntry";
 import type { Page } from "../App";
 import { categoryEntities } from "./actions";
 
@@ -26,7 +28,9 @@ export interface TransactionFilter {
 export interface HostDeps {
   store: FinanceStore;
   /** The current data of the database in use. */
-  data: () => { transactions: readonly Transaction[]; customCategories: readonly string[]; currency: string | null; categoryTree?: CategoryTree | null };
+  data: () => { transactions: readonly Transaction[]; customCategories: readonly string[]; currency: string | null; categoryTree?: CategoryTree | null; accounts?: readonly Account[] };
+  /** The device's local date (YYYY-MM-DD); tests pass a fixed one. */
+  today?: () => string;
   refresh: () => Promise<void>;
   navigate: (page: Page, filter?: TransactionFilter) => void;
   setLanguage: (locale: string) => void;
@@ -70,11 +74,30 @@ const filterOf = (args: ActionArguments): TransactionFilter => ({
 /** Spending/income exactly as the dashboard counts it: by kind; excluded rows, transfers and card payments never count. */
 const counted = (t: Transaction) => isCounted(t);
 
+/**
+ * Which accounts may record an entry, most suitable first — the same purposes as the server
+ * (BillieCommand::Execution::EntityResolver::PURPOSES): loans, investment and receivable accounts never pay for a
+ * purchase; credit cards and loans never receive income.
+ */
+export const ENTRY_ACCOUNT_TYPES: Record<"expense" | "income", readonly string[]> = {
+  expense: ["credit_card", "checking", "cash", "payment_app", "savings", "other"],
+  income: ["checking", "savings", "cash", "payment_app", "investment", "other"],
+};
+
+export function entryAccounts(accounts: readonly Account[] | undefined, kind: "expense" | "income" | "any" = "any"): Account[] {
+  const open = (accounts ?? []).filter((a) => !a.archived);
+  const order = kind === "any" ? [...new Set([...ENTRY_ACCOUNT_TYPES.expense, ...ENTRY_ACCOUNT_TYPES.income])] : ENTRY_ACCOUNT_TYPES[kind];
+  return open.filter((a) => order.includes(a.type)).map((a, i) => ({ a, i })).sort((x, y) => order.indexOf(x.a.type) - order.indexOf(y.a.type) || x.i - y.i).map(({ a }) => a);
+}
+
 export function createEntities(deps: Pick<HostDeps, "data" | "categoryLabel">): EntityProvider {
   return {
     list(kind) {
-      const { customCategories, categoryTree } = deps.data();
+      const { customCategories, categoryTree, accounts } = deps.data();
       if (kind === "category") return categoryEntities(customCategories, deps.categoryLabel);
+      if (kind === "account") {
+        return entryAccounts(accounts).map((a) => ({ id: String(a.id), label: a.name, aliases: [a.institution, a.last4 ? `尾号${a.last4}` : null, a.last4].filter((x): x is string => !!x) }));
+      }
       // "Which of your categories?": the ones the person made first, then the defaults.
       const made = (name: string) => (categoryTree?.get(name)?.key ? 1 : 0);
       if (kind === "customCategory") return [...customCategories].sort((a, b) => made(a) - made(b)).map((name) => ({ id: name, label: name }));
@@ -140,7 +163,95 @@ export function createHandlers(deps: HostDeps): Record<string, ActionHandler> {
     },
   });
 
+  const today = () => deps.today?.() ?? new Date().toLocaleDateString("en-CA");
+  const accountOf = (id: unknown) => (deps.data().accounts ?? []).find((a) => String(a.id) === String(id) && !a.archived) ?? null;
+  type EntryPayload = { inputs: Array<{ kind: "expense" | "income"; amountCents: number; occurredOn: string; accountId: number; description: string }> };
+  type EntryUndo = { ids: number[]; snapshot: Array<{ id: number; amountCents: number; description: string; bookedOn: string; category: string }> };
+  const money = (cents: number, code: string) => formatMoney(cents, code);
+  const refuseAccount = (account: Account | null, kind: "expense" | "income", wanted: string | null) => {
+    if (!account) return msg("not_found", "That no longer exists. Choose one:");
+    if (!ENTRY_ACCOUNT_TYPES[kind].includes(account.type)) return msg("account_incompatible", "That account can't be used for this. Choose another account.");
+    if (wanted && account.currency !== wanted) return msg("currency_mismatch", "That account uses {currency}.", { currency: account.currency, wanted });
+    return null;
+  };
+  const created = async (ids: number[]): Promise<EntryUndo> => {
+    await deps.refresh();
+    const rows = deps.data().transactions.filter((t) => ids.includes(t.id));
+    return { ids, snapshot: rows.map((t) => ({ id: t.id, amountCents: t.amountCents, description: t.description, bookedOn: t.bookedOn, category: t.category })) };
+  };
+  const undoEntries = async (payload: unknown) => {
+    const { ids, snapshot } = payload as EntryUndo;
+    await deps.refresh(); // compare with what is stored now, not with what the page last loaded
+    const now = deps.data().transactions.filter((t) => ids.includes(t.id));
+    // Undo never overwrites a later edit: if anything changed since, nothing is removed.
+    const changed = snapshot.some((s) => {
+      const t = now.find((row) => row.id === s.id);
+      return !t || t.amountCents !== s.amountCents || t.description !== s.description || t.bookedOn !== s.bookedOn || t.category !== s.category;
+    });
+    if (changed) throw new Error("This entry changed since, so it was kept.");
+    await deps.store.ledger.deleteEntries(ids);
+    await deps.refresh();
+    return msg("undone", "Undone.");
+  };
+
   return {
+    // Recording entries. Same risk and confirmation as the server registry; saved with the Ledger like the
+    // entry form, only on this device (local-first: nothing is sent anywhere by recording).
+    "transactions.add": {
+      async prepare(args) {
+        const amount = args.amount as MoneyValue | undefined;
+        const kind: "expense" | "income" = args.kind === "income" ? "income" : "expense";
+        const account = accountOf(args.account);
+        if (!amount || amount.amountMinor <= 0 || !Number.isSafeInteger(amount.amountMinor)) return { operations: [], summary: msg("invalid_amount", "That amount can't be used.") };
+        const refusal = refuseAccount(account, kind, amount.currency);
+        if (refusal || !account) return { operations: [], summary: refusal! };
+        const description = (typeof args.description === "string" && args.description.trim()) || (kind === "income" ? "Income" : "Expense");
+        const occurredOn = typeof args.date === "string" ? args.date : today();
+        const input = { kind, amountCents: amount.amountMinor, occurredOn, accountId: account.id, description };
+        return {
+          operations: [{ op: "create", target: { kind: "transaction", id: "new", label: description }, after: { kind, amount: money(amount.amountMinor, account.currency), account: account.name, date: occurredOn } }],
+          payload: { inputs: [input] } satisfies EntryPayload,
+        };
+      },
+      async execute(prepared) {
+        const { inputs } = prepared.payload as EntryPayload;
+        const ids = await deps.store.ledger.createEntry(inputs[0]);
+        return { summary: msg("entry_added", "Saved {count} entr(ies) on this device.", { count: 1 }), undo: await created(ids) };
+      },
+      undo: undoEntries,
+    },
+    "transactions.add_many": {
+      async prepare(args) {
+        const read = readQuickEntry(String(args.entries ?? ""), today());
+        if (read.status !== "entries") return { operations: [], summary: msg("entries_not_understood", "Some of these entries could not be read.") };
+        const account = accountOf(args.account);
+        const wanted = read.items.find((item) => item.currency)?.currency ?? null;
+        const refusal = refuseAccount(account, "expense", wanted);
+        if (refusal || !account) return { operations: [], summary: refusal! };
+        if (read.items.some((item: QuickItem) => item.currency && item.currency !== account.currency)) return { operations: [], summary: msg("currency_mismatch", "That account uses {currency}.", { currency: account.currency, wanted: wanted ?? account.currency }) };
+        const date = typeof args.date === "string" ? args.date : null;
+        const inputs = read.items.map((item) => ({ kind: "expense" as const, amountCents: item.amountCents, occurredOn: item.date ?? date ?? today(), accountId: account.id, description: item.description || "Expense" }));
+        const total = inputs.reduce((sum, i) => sum + i.amountCents, 0);
+        return {
+          operations: inputs.map((i, n) => ({ op: "create", target: { kind: "transaction", id: `new-${n}`, label: i.description }, after: { amount: money(i.amountCents, account.currency), account: account.name, date: i.occurredOn } })),
+          summary: msg("entries_preview", "{count} entries, {total} in total.", { count: inputs.length, total: money(total, account.currency) }),
+          payload: { inputs } satisfies EntryPayload,
+        };
+      },
+      async execute(prepared) {
+        const { inputs } = prepared.payload as EntryPayload;
+        const ids: number[] = [];
+        try {
+          for (const input of inputs) ids.push(...(await deps.store.ledger.createEntry(input)));
+        } catch (error) {
+          // All or nothing by compensation: entries saved before the failure are removed again.
+          if (ids.length) await deps.store.ledger.deleteEntries(ids).catch(() => undefined);
+          throw error;
+        }
+        return { summary: msg("entry_added", "Saved {count} entr(ies) on this device.", { count: inputs.length }), undo: await created(ids) };
+      },
+      undo: undoEntries,
+    },
     "app.navigate": {
       async prepare(args) { return readOnly("navigate", String(args.page)); },
       async execute(_p, args) {

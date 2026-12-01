@@ -16,11 +16,13 @@ export const commandEn = {
     categories_create: "Create a category", categories_rename: "Rename a category", categories_delete: "Delete a category",
     app_language: "Change language", app_theme: "Change appearance",
     finance_balance: "Account balances", categories_list: "List categories",
+    transactions_add: "Add an entry", transactions_add_many: "Add several entries",
   },
-  params: { target: "Category", query: "Transactions matching", category: "Category", period: "Dates", amount: "Amount", page: "Page", name: "Name", from: "Category", to: "New name", language: "Language", theme: "Appearance" },
+  params: { target: "Category", query: "Transactions matching", category: "Category", period: "Dates", amount: "Amount", page: "Page", name: "Name", from: "Category", to: "New name", language: "Language", theme: "Appearance", kind: "Type", account: "Account", description: "Description", date: "Date", entries: "Entries" },
   questions: {
     target: "Which of your categories?", query: "Which transactions? Type a merchant or description.", category: "Which category?", period: "Which dates?", amount: "What amount?", page: "Which page?",
     name: "What should it be called?", from: "Which of your categories?", to: "What is the new name?", language: "Which language?", theme: "Which appearance?",
+    kind: "Expense or income?", account: "Which account was this?", description: "What was it for?", date: "Which date?", entries: "Which entries?",
   },
   themes: { dark: "Dark", light: "Light", system: "Match system" },
   filter: { active: "Filtered by command: {filter}", clear: "Clear filter" },
@@ -52,6 +54,7 @@ export const commandEn = {
     undo_conflict: "This changed again since, so nothing was undone.", in_progress: "This command is already running.",
     idempotency_conflict: "This command was already used for a different change. Type it again.",
     network_error: "Couldn't reach BillieWeather. Check your connection and try again.", page_outdated: "Your data changed. Refresh to see it on this page.", refresh: "Refresh",
+    entry_added: "Saved {count} entr(ies) on this device.", entries_preview: "{count} entries, {total} in total.", account_incompatible: "That account can't be used for this. Choose another account.", entries_not_understood: "Some of these entries could not be read. Type them as “description amount”, separated by commas.", entry_changed: "This entry changed since, so it was kept.", hypothetical: "That sounds hypothetical, so nothing was planned.", ai_fallback_unavailable: "BillieWeather AI isn't available right now (offline, signed out or turned off), so only commands this device understands work.", server_unsupported: "BillieWeather couldn't turn that into a command.", not_on_this_device: "That command works on the BillieWeather website, not on this device yet.", multi_step_not_here: "Commands with several steps work on the BillieWeather website. Type the steps one at a time here.", interpreted_by_ai: "Interpreted by BillieWeather AI; please check it.", currency_mismatch: "That account uses {currency}. Choose an account in {wanted}, or type the amount in {currency}.", invalid_amount: "That amount can't be used.",
   },
 };
 
@@ -72,11 +75,13 @@ export const commandZhCN: CommandMessages = {
     categories_create: "新建类别", categories_rename: "重命名类别", categories_delete: "删除类别",
     app_language: "切换语言", app_theme: "切换外观",
     finance_balance: "账户余额", categories_list: "列出类别",
+    transactions_add: "新增一笔记录", transactions_add_many: "新增多笔记录",
   },
-  params: { target: "类别", query: "匹配的交易", category: "类别", period: "日期", amount: "金额", page: "页面", name: "名称", from: "类别", to: "新名称", language: "语言", theme: "外观" },
+  params: { target: "类别", query: "匹配的交易", category: "类别", period: "日期", amount: "金额", page: "页面", name: "名称", from: "类别", to: "新名称", language: "语言", theme: "外观", kind: "类型", account: "账户", description: "说明", date: "日期", entries: "记录" },
   questions: {
     target: "你的哪个类别？", query: "哪些交易？请输入商户或描述。", category: "哪个类别？", period: "哪段日期？", amount: "多少金额？", page: "哪个页面？",
     name: "叫什么名字？", from: "你的哪个类别？", to: "新名称是什么？", language: "哪种语言？", theme: "哪种外观？",
+    kind: "是支出还是收入？", account: "这笔用的是哪个账户？", description: "这笔是做什么的？", date: "哪一天？", entries: "哪些记录？",
   },
   themes: { dark: "深色", light: "浅色", system: "跟随系统" },
   filter: { active: "命令筛选：{filter}", clear: "清除筛选" },
@@ -108,6 +113,7 @@ export const commandZhCN: CommandMessages = {
     undo_conflict: "此后又有更改，因此没有撤销任何内容。", in_progress: "这条命令正在执行。",
     idempotency_conflict: "这条命令已用于另一项更改，请重新输入。",
     network_error: "无法连接 BillieWeather，请检查网络后重试。", page_outdated: "数据已更改，刷新后即可在本页看到。", refresh: "刷新",
+    entry_added: "已在本设备保存 {count} 笔记录。", entries_preview: "共 {count} 笔，合计 {total}。", account_incompatible: "这个账户不能用于这笔记录，请选择其他账户。", entries_not_understood: "有几笔没能读懂。请按“说明 金额”的格式输入，用逗号分隔。", entry_changed: "这笔记录之后又被修改过，因此保留原样。", hypothetical: "这听起来是假设，因此没有安排任何操作。", ai_fallback_unavailable: "BillieWeather AI 当前不可用（离线、未登录或已关闭），只能执行本设备能理解的命令。", server_unsupported: "BillieWeather 无法把这句话转换成命令。", not_on_this_device: "这个命令可以在 BillieWeather 网站上使用，本设备暂不支持。", multi_step_not_here: "多步骤命令请在 BillieWeather 网站上使用；在这里请一次输入一步。", interpreted_by_ai: "由 BillieWeather AI 解读，请核对。", currency_mismatch: "该账户使用 {currency}。请选择一个 {wanted} 账户，或用 {currency} 输入金额。", invalid_amount: "这个金额不能使用。",
   },
 };
 
@@ -125,11 +131,13 @@ export const commandZhTW: CommandMessages = {
     categories_create: "新增類別", categories_rename: "重新命名類別", categories_delete: "刪除類別",
     app_language: "切換語言", app_theme: "切換外觀",
     finance_balance: "帳戶餘額", categories_list: "列出類別",
+    transactions_add: "新增一筆紀錄", transactions_add_many: "新增多筆紀錄",
   },
-  params: { target: "類別", query: "符合的交易", category: "類別", period: "日期", amount: "金額", page: "頁面", name: "名稱", from: "類別", to: "新名稱", language: "語言", theme: "外觀" },
+  params: { target: "類別", query: "符合的交易", category: "類別", period: "日期", amount: "金額", page: "頁面", name: "名稱", from: "類別", to: "新名稱", language: "語言", theme: "外觀", kind: "類型", account: "帳戶", description: "說明", date: "日期", entries: "紀錄" },
   questions: {
     target: "你的哪個類別？", query: "哪些交易？請輸入商家或描述。", category: "哪個類別？", period: "哪段日期？", amount: "多少金額？", page: "哪個頁面？",
     name: "要叫什麼名字？", from: "你的哪個類別？", to: "新名稱是什麼？", language: "哪種語言？", theme: "哪種外觀？",
+    kind: "是支出還是收入？", account: "這筆用的是哪個帳戶？", description: "這筆是做什麼的？", date: "哪一天？", entries: "哪些紀錄？",
   },
   themes: { dark: "深色", light: "淺色", system: "跟隨系統" },
   filter: { active: "指令篩選：{filter}", clear: "清除篩選" },
@@ -161,6 +169,7 @@ export const commandZhTW: CommandMessages = {
     undo_conflict: "此後又有變更，因此沒有復原任何內容。", in_progress: "這條指令正在執行。",
     idempotency_conflict: "這條指令已用於另一項變更，請重新輸入。",
     network_error: "無法連線 BillieWeather，請檢查網路後重試。", page_outdated: "資料已變更，重新整理後即可在本頁看到。", refresh: "重新整理",
+    entry_added: "已在本裝置儲存 {count} 筆紀錄。", entries_preview: "共 {count} 筆，合計 {total}。", account_incompatible: "這個帳戶不能用於這筆紀錄，請選擇其他帳戶。", entries_not_understood: "有幾筆沒能讀懂。請依「說明 金額」的格式輸入，以逗號分隔。", entry_changed: "這筆紀錄之後又被修改過，因此保留原樣。", hypothetical: "這聽起來是假設，因此沒有安排任何操作。", ai_fallback_unavailable: "BillieWeather AI 目前無法使用（離線、未登入或已關閉），只能執行本裝置能理解的指令。", server_unsupported: "BillieWeather 無法把這句話轉換成指令。", not_on_this_device: "這個指令可以在 BillieWeather 網站上使用，本裝置暫不支援。", multi_step_not_here: "多步驟指令請在 BillieWeather 網站上使用；在這裡請一次輸入一步。", interpreted_by_ai: "由 BillieWeather AI 解讀，請核對。", currency_mismatch: "該帳戶使用 {currency}。請選擇一個 {wanted} 帳戶，或用 {currency} 輸入金額。", invalid_amount: "這個金額不能使用。",
   },
 };
 
@@ -178,11 +187,13 @@ export const commandJa: CommandMessages = {
     categories_create: "カテゴリを作成", categories_rename: "カテゴリ名を変更", categories_delete: "カテゴリを削除",
     app_language: "言語を変更", app_theme: "外観を変更",
     finance_balance: "口座残高", categories_list: "カテゴリ一覧",
+    transactions_add: "記録を追加", transactions_add_many: "複数の記録を追加",
   },
-  params: { target: "カテゴリ", query: "対象の取引", category: "カテゴリ", period: "期間", amount: "金額", page: "ページ", name: "名前", from: "カテゴリ", to: "新しい名前", language: "言語", theme: "外観" },
+  params: { target: "カテゴリ", query: "対象の取引", category: "カテゴリ", period: "期間", amount: "金額", page: "ページ", name: "名前", from: "カテゴリ", to: "新しい名前", language: "言語", theme: "外観", kind: "種類", account: "口座", description: "内容", date: "日付", entries: "記録" },
   questions: {
     target: "どのカテゴリですか？", query: "どの取引ですか？店名または説明を入力してください。", category: "どのカテゴリですか？", period: "どの期間ですか？", amount: "金額はいくらですか？", page: "どのページですか？",
     name: "名前は何にしますか？", from: "どのカテゴリですか？", to: "新しい名前は何ですか？", language: "どの言語ですか？", theme: "どの外観ですか？",
+    kind: "支出ですか、収入ですか？", account: "どの口座ですか？", description: "何の支払いですか？", date: "どの日付ですか？", entries: "どの記録ですか？",
   },
   themes: { dark: "ダーク", light: "ライト", system: "システムに合わせる" },
   filter: { active: "コマンドで絞り込み: {filter}", clear: "絞り込みを解除" },
@@ -214,6 +225,7 @@ export const commandJa: CommandMessages = {
     undo_conflict: "その後さらに変更されたため、何も元に戻していません。", in_progress: "このコマンドは実行中です。",
     idempotency_conflict: "このコマンドは別の変更に使われました。もう一度入力してください。",
     network_error: "BillieWeather に接続できません。接続を確認してもう一度お試しください。", page_outdated: "データが変更されました。更新するとこのページに反映されます。", refresh: "更新",
+    entry_added: "このデバイスに {count} 件保存しました。", entries_preview: "{count} 件、合計 {total}。", account_incompatible: "この口座はこの記録には使えません。別の口座を選んでください。", entries_not_understood: "読み取れない記録がありました。「内容 金額」の形で、カンマで区切って入力してください。", entry_changed: "この記録はその後変更されたため、そのままにしました。", hypothetical: "仮定の話のようなので、何も実行しませんでした。", ai_fallback_unavailable: "BillieWeather AI は現在使えません（オフライン、未サインイン、またはオフ）。このデバイスで理解できるコマンドだけが使えます。", server_unsupported: "BillieWeather はこれをコマンドに変換できませんでした。", not_on_this_device: "このコマンドは BillieWeather のウェブサイトで使えますが、このデバイスではまだ使えません。", multi_step_not_here: "複数の手順があるコマンドは BillieWeather のウェブサイトで使えます。ここでは一つずつ入力してください。", interpreted_by_ai: "BillieWeather AI が解釈しました。内容を確認してください。", currency_mismatch: "この口座の通貨は {currency} です。{wanted} の口座を選ぶか、{currency} で金額を入力してください。", invalid_amount: "この金額は使えません。",
   },
 };
 
@@ -231,11 +243,13 @@ export const commandKo: CommandMessages = {
     categories_create: "카테고리 만들기", categories_rename: "카테고리 이름 변경", categories_delete: "카테고리 삭제",
     app_language: "언어 변경", app_theme: "화면 모드 변경",
     finance_balance: "계좌 잔액", categories_list: "카테고리 목록",
+    transactions_add: "기록 추가", transactions_add_many: "여러 기록 추가",
   },
-  params: { target: "카테고리", query: "대상 거래", category: "카테고리", period: "기간", amount: "금액", page: "페이지", name: "이름", from: "카테고리", to: "새 이름", language: "언어", theme: "화면 모드" },
+  params: { target: "카테고리", query: "대상 거래", category: "카테고리", period: "기간", amount: "금액", page: "페이지", name: "이름", from: "카테고리", to: "새 이름", language: "언어", theme: "화면 모드", kind: "유형", account: "계좌", description: "내용", date: "날짜", entries: "기록" },
   questions: {
     target: "어떤 카테고리인가요?", query: "어떤 거래인가요? 가맹점이나 설명을 입력하세요.", category: "어떤 카테고리인가요?", period: "어떤 기간인가요?", amount: "금액은 얼마인가요?", page: "어떤 페이지인가요?",
     name: "이름을 무엇으로 할까요?", from: "어떤 카테고리인가요?", to: "새 이름은 무엇인가요?", language: "어떤 언어인가요?", theme: "어떤 화면 모드인가요?",
+    kind: "지출인가요, 수입인가요?", account: "어느 계좌인가요?", description: "무엇에 쓰셨나요?", date: "어느 날짜인가요?", entries: "어떤 기록인가요?",
   },
   themes: { dark: "다크", light: "라이트", system: "시스템 설정" },
   filter: { active: "명령 필터: {filter}", clear: "필터 지우기" },
@@ -267,6 +281,7 @@ export const commandKo: CommandMessages = {
     undo_conflict: "그 뒤에 다시 변경되어 아무것도 실행 취소하지 않았습니다.", in_progress: "이 명령은 이미 실행 중입니다.",
     idempotency_conflict: "이 명령은 다른 변경에 이미 사용되었습니다. 다시 입력하세요.",
     network_error: "BillieWeather에 연결할 수 없습니다. 연결을 확인한 뒤 다시 시도하세요.", page_outdated: "데이터가 변경되었습니다. 새로 고치면 이 페이지에 반영됩니다.", refresh: "새로 고침",
+    entry_added: "이 기기에 {count}건을 저장했습니다.", entries_preview: "{count}건, 합계 {total}.", account_incompatible: "이 계좌는 이 기록에 사용할 수 없습니다. 다른 계좌를 선택하세요.", entries_not_understood: "일부 기록을 읽지 못했습니다. ‘내용 금액’ 형식으로 쉼표로 구분해 입력하세요.", entry_changed: "이 기록은 그 후 변경되어 그대로 두었습니다.", hypothetical: "가정으로 보여 아무것도 실행하지 않았습니다.", ai_fallback_unavailable: "지금은 BillieWeather AI를 사용할 수 없습니다(오프라인, 로그아웃 또는 꺼짐). 이 기기가 이해하는 명령만 사용할 수 있습니다.", server_unsupported: "BillieWeather가 이 문장을 명령으로 바꾸지 못했습니다.", not_on_this_device: "이 명령은 BillieWeather 웹사이트에서 사용할 수 있으며, 이 기기에서는 아직 지원되지 않습니다.", multi_step_not_here: "여러 단계 명령은 BillieWeather 웹사이트에서 사용할 수 있습니다. 여기서는 한 단계씩 입력하세요.", interpreted_by_ai: "BillieWeather AI가 해석했습니다. 확인해 주세요.", currency_mismatch: "이 계좌의 통화는 {currency}입니다. {wanted} 계좌를 선택하거나 {currency}로 금액을 입력하세요.", invalid_amount: "이 금액은 사용할 수 없습니다.",
   },
 };
 
@@ -284,11 +299,13 @@ export const commandEs: CommandMessages = {
     categories_create: "Crear una categoría", categories_rename: "Cambiar el nombre de una categoría", categories_delete: "Eliminar una categoría",
     app_language: "Cambiar idioma", app_theme: "Cambiar apariencia",
     finance_balance: "Saldos de cuentas", categories_list: "Ver categorías",
+    transactions_add: "Añadir un movimiento", transactions_add_many: "Añadir varios movimientos",
   },
-  params: { target: "Categoría", query: "Transacciones que coinciden", category: "Categoría", period: "Fechas", amount: "Importe", page: "Página", name: "Nombre", from: "Categoría", to: "Nombre nuevo", language: "Idioma", theme: "Apariencia" },
+  params: { target: "Categoría", query: "Transacciones que coinciden", category: "Categoría", period: "Fechas", amount: "Importe", page: "Página", name: "Nombre", from: "Categoría", to: "Nombre nuevo", language: "Idioma", theme: "Apariencia", kind: "Tipo", account: "Cuenta", description: "Descripción", date: "Fecha", entries: "Movimientos" },
   questions: {
     target: "¿Cuál de tus categorías?", query: "¿Qué transacciones? Escribe un comercio o una descripción.", category: "¿Qué categoría?", period: "¿Qué fechas?", amount: "¿Qué importe?", page: "¿Qué página?",
     name: "¿Cómo debe llamarse?", from: "¿Cuál de tus categorías?", to: "¿Cuál es el nombre nuevo?", language: "¿Qué idioma?", theme: "¿Qué apariencia?",
+    kind: "¿Gasto o ingreso?", account: "¿Qué cuenta fue?", description: "¿En qué fue?", date: "¿Qué fecha?", entries: "¿Qué movimientos?",
   },
   themes: { dark: "Oscura", light: "Clara", system: "Según el sistema" },
   filter: { active: "Filtrado por comando: {filter}", clear: "Quitar filtro" },
@@ -320,5 +337,6 @@ export const commandEs: CommandMessages = {
     undo_conflict: "Esto volvió a cambiar después, así que no se deshizo nada.", in_progress: "Este comando ya se está ejecutando.",
     idempotency_conflict: "Este comando ya se usó para otro cambio. Escríbelo de nuevo.",
     network_error: "No se pudo conectar con BillieWeather. Revisa tu conexión e inténtalo de nuevo.", page_outdated: "Tus datos cambiaron. Actualiza para verlos en esta página.", refresh: "Actualizar",
+    entry_added: "Se guardaron {count} movimiento(s) en este dispositivo.", entries_preview: "{count} movimientos, {total} en total.", account_incompatible: "Esa cuenta no sirve para esto. Elige otra cuenta.", entries_not_understood: "No se pudieron leer algunos movimientos. Escríbelos como “descripción importe”, separados por comas.", entry_changed: "Este movimiento cambió después, así que se mantuvo.", hypothetical: "Parece una hipótesis, así que no se planificó nada.", ai_fallback_unavailable: "BillieWeather AI no está disponible ahora (sin conexión, sin sesión o desactivada); solo funcionan los comandos que este dispositivo entiende.", server_unsupported: "BillieWeather no pudo convertir eso en un comando.", not_on_this_device: "Ese comando funciona en el sitio web de BillieWeather, todavía no en este dispositivo.", multi_step_not_here: "Los comandos de varios pasos funcionan en el sitio web de BillieWeather. Aquí escribe un paso a la vez.", interpreted_by_ai: "Interpretado por BillieWeather AI; revísalo.", currency_mismatch: "Esa cuenta usa {currency}. Elige una cuenta en {wanted} o escribe el importe en {currency}.", invalid_amount: "Ese importe no se puede usar.",
   },
 };

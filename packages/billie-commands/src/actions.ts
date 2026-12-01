@@ -355,6 +355,46 @@ export function accountActions(): ActionDefinition[] {
   ];
 }
 
+/**
+ * Recording entries on a local-first device (the universal client). Same families, risk and confirmation as the
+ * server registry (transaction.create low, transaction.batch_create medium; config/billie_command and
+ * app/services/billie_command/registry.rb). Bare quick entries ("午饭25刀") are read by the client's quick-entry
+ * parser (clients/universal/src/commands/quickEntry.ts) and handed to these actions with the values it found; the
+ * trusted handler reads `entries` again itself, so nothing hidden travels inside a plan.
+ */
+export const ENTRY_KIND_OPTIONS: EnumOption[] = [
+  { value: "expense", aliases: ["expense", "spent", "spend", "paid", "支出", "花了", "花", "消费", "支出了", "gasto", "支出する", "지출"] },
+  { value: "income", aliases: ["income", "received", "earned", "salary", "收入", "收到", "工资", "進帳", "ingreso", "収入", "수입"] },
+];
+
+export function entryActions(): ActionDefinition[] {
+  return [
+    {
+      id: "transactions.add", description: "Record one expense or income on this device", risk: "low", undoable: true,
+      expressions: ["add expense", "add an expense", "record expense", "log expense", "add income", "record income", "新增支出", "新增收入", "记一笔支出", "记一笔收入", "記一筆"],
+      examples: ["午饭25刀", "Add a $25 lunch expense", "今天收到工资5000美元"],
+      fillers: ["a", "an", "the", "for", "on", "of", "my", "记", "一笔", "笔"],
+      params: [
+        { name: "amount", type: "money", required: true, description: "Amount as typed (positive)" },
+        { name: "kind", type: "enum", options: ENTRY_KIND_OPTIONS, default: "expense", description: "Expense or income" },
+        { name: "account", type: "entity", entityKind: "account", required: true, markers: ["with", "on", "using", "from", "用", "刷", "从"], description: "Which account" },
+        { name: "description", type: "text", capture: "remainder", maxLength: 80, description: "What it was for" },
+        { name: "date", type: "date", description: "When" },
+      ],
+    },
+    {
+      id: "transactions.add_many", description: "Record several expenses typed in one line on this device", risk: "medium", undoable: true,
+      expressions: ["add expenses", "record expenses", "记几笔", "記幾筆"],
+      examples: ["早餐8刀，午饭15刀，打车22刀"],
+      params: [
+        { name: "entries", type: "text", required: true, capture: "remainder", maxLength: 400, description: "The entries as typed: description and amount, separated by commas" },
+        { name: "account", type: "entity", entityKind: "account", required: true, markers: ["with", "on", "using", "用", "刷"], description: "Which account" },
+        { name: "date", type: "date", description: "When" },
+      ],
+    },
+  ];
+}
+
 /** What each platform's trusted side implements. A command outside its list is never parsed there. */
 export const UNIVERSAL_ACTION_IDS = [
   "app.navigate", "transactions.find", "finance.spending", "finance.income", "transactions.categorize", "transactions.exclude", "transactions.include",
@@ -376,7 +416,7 @@ const pick = (definitions: ActionDefinition[], ids: readonly string[]) => ids.ma
   return definition;
 });
 
-export const universalActions = (): ActionDefinition[] => pick(billieActions(pageOptions(UNIVERSAL_PAGES)), UNIVERSAL_ACTION_IDS);
+export const universalActions = (): ActionDefinition[] => [...pick(billieActions(pageOptions(UNIVERSAL_PAGES)), UNIVERSAL_ACTION_IDS), ...entryActions()];
 export const webActions = (): ActionDefinition[] => pick(billieActions(pageOptions(WEB_PAGES, WEB_PAGE_EXTRA_ALIASES)), WEB_ACTION_IDS);
 
 /** The Accounts & Assets contextual assistant (both platforms): account commands plus the balance total. */

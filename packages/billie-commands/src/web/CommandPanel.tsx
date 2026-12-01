@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState, t
 import type { CommandMessages } from "../messages";
 import {
   CommandTransportError, createCommandClient, currentPage, newRequestId, sameSitePath, sequencer,
-  type CommandClient, type CommandEndpoints, type CommandEvent,
+  type CommandClient, type CommandEndpoints, type CommandEvent, type InterpretBody,
 } from "./commandClient";
 import { fill, type PanelMessages } from "./panelMessages";
 
@@ -118,6 +118,32 @@ export function reduce(state: PanelState, action: Action): PanelState {
   }
 }
 
+/** Failures where a conversation can still help (the command itself could not be understood or run). */
+const ASK_BILLIE_CODES = new Set(["unsupported", "unsupported_command", "ai_invalid_result", "no_match", "not_found", "module_unavailable"]);
+const READ_CARDS = new Set(["query", "list", "forecast"]);
+
+/**
+ * "Continue in Ask Billie": opens the page's global Ask Billie panel through its own launcher and puts ONLY the typed
+ * text in its question box as an unsent draft (no results, no financial data); the person sends it. Without the panel
+ * on the page (feature off), opens AI Insight instead. Never opens anything on its own.
+ */
+export function continueInAskBillie(text: string, navigate: (url: string) => void, root: ParentNode = document): "widget" | "page" {
+  const widget = root.querySelector("[data-ask-billie-widget]");
+  const launcher = widget?.querySelector<HTMLButtonElement>("[data-abw-launcher]");
+  const box = widget?.querySelector<HTMLTextAreaElement | HTMLInputElement>("[data-abw-input]");
+  if (launcher && box && !launcher.hidden) {
+    if (launcher.getAttribute("aria-expanded") !== "true") launcher.click();
+    if (!box.disabled) {
+      box.value = text.slice(0, 500);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      box.focus();
+    }
+    return "widget";
+  }
+  navigate("/app/insights");
+  return "page";
+}
+
 export interface CommandPanelProps {
   locale: string;
   strings: CommandMessages;
@@ -131,6 +157,8 @@ export interface CommandPanelProps {
   reload?: () => void;
   pathname?: string;
   client?: CommandClient;
+  /** Replaceable in tests; defaults to continueInAskBillie. */
+  askBillie?: (text: string) => void;
 }
 
 export function CommandPanel(props: CommandPanelProps) {
@@ -147,6 +175,7 @@ export function CommandPanel(props: CommandPanelProps) {
   const lastInput = useRef("");
   const id = useId();
   const navigate = props.navigate ?? ((url: string) => window.location.assign(url));
+  const askBillie = props.askBillie ?? ((value: string) => void continueInAskBillie(value, navigate));
 
   const client = useMemo(() => props.client ?? createCommandClient({ endpoints: props.endpoints, csrfToken: props.csrfToken, fetch: props.fetch }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -205,19 +234,26 @@ export function CommandPanel(props: CommandPanelProps) {
     }
     const ready = plan && typeof plan === "object" && (plan as { status?: unknown }).status === "ready";
     const seq = sequencer(apply);
+    const body: InterpretBody = {
+      request_id: newRequestId(), schema_version: "1.0", input: value, locale: props.locale, client: "web",
+      context: { current_page: currentPage(props.pathname ?? window.location.pathname) }, ...(ready ? { client_plan: plan } : {}),
+    };
     try {
-      const terminal = await client.interpret({
-        request_id: newRequestId(), schema_version: "1.0", input: value, locale: props.locale, client: "web",
-        context: { current_page: currentPage(props.pathname ?? window.location.pathname) }, ...(ready ? { client_plan: plan } : {}),
-      }, seq.push);
+      const terminal = await client.interpret(body, seq.push);
       if (!terminal) {
         const executionId = executionRef.current;
         if (executionId) {
           const recovered = sequencer(apply);
           (await client.recover(executionId)).forEach(recovered.push);
         } else {
+          // The stream ended before any execution existed: ask again with the SAME request id. The server never
+          // interprets a request id twice; it answers with that request's stored state.
+          const again = sequencer(apply);
+          const settled = await client.interpret(body, again.push).catch(() => false);
+          const recoveredId = executionRef.current as string | null;
+          if (!settled && recoveredId) (await client.recover(recoveredId)).forEach(sequencer(apply).push);
           // Interpreting never writes: without a confirmation nothing can have been saved.
-          dispatch({ type: "transport", code: "network", committed: false });
+          else if (!settled) dispatch({ type: "transport", code: "network", committed: false });
         }
       }
     } catch (error) {
@@ -341,6 +377,11 @@ export function CommandPanel(props: CommandPanelProps) {
             <div className="bwc-result" data-result>
               <Cards cards={state.cards} p={p} locale={props.locale} />
               {state.committed && <p className="bwc-ok">{p.done.saved}</p>}
+              {!state.committed && lastInput.current && state.cards.some((card) => READ_CARDS.has(String(card.type))) && (
+                <div className="nlae-actions">
+                  <button type="button" className="nlae-button" data-ask-billie-handoff onClick={() => askBillie(lastInput.current)}>{p.done.askBillie}</button>
+                </div>
+              )}
               {state.undoToken && (
                 <div className="nlae-actions">
                   <button type="button" className="nlae-button" disabled={busy} onClick={() => void exchange(() => client.undo(state.undoToken!), true)}>{p.done.undo}</button>
@@ -360,6 +401,9 @@ export function CommandPanel(props: CommandPanelProps) {
               <div className="nlae-actions">
                 {state.code === "ai_not_allowed" && <a className="nlae-button" href="/app/settings/privacy">{p.failed.settings}</a>}
                 {state.committed !== true && lastInput.current && <button type="button" className="nlae-button" disabled={busy} onClick={() => void run(lastInput.current)}>{p.failed.retry}</button>}
+                {state.committed !== true && lastInput.current && ASK_BILLIE_CODES.has(state.code ?? "") && (
+                  <button type="button" className="nlae-button" data-ask-billie-handoff onClick={() => askBillie(lastInput.current)}>{p.done.askBillie}</button>
+                )}
               </div>
             </div>
           )}

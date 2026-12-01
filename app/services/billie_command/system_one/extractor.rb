@@ -15,7 +15,7 @@ module BillieCommand
         def signals = [(:negation if negation), (:question if question), (:hypothetical if hypothetical), (:correction if correction), (:quoted_only if quoted_only)].compact
       end
 
-      NUMBER = /(?<![\d.])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?:\s*(万|萬|k|K))?(?!\d)/
+      NUMBER = /(?<![\d.])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?:\s*(万|萬|k|K))?(?!\.?\d)/
       PREFIX_CURRENCY = /(US\$|HK\$|NT\$|\$|¥|￥|€|£|人民币|RMB|CNY|USD|EUR|GBP)\s*\z/i
       # Numbers that are not money: day/month/year counts, dates, times, percentages, card tails, quantities of days.
       NOT_MONEY_AFTER = /\A(\s*(天|日|号|號|月|年|周|週|个月|個月|点|點|:|%|％|days?\b|weeks?\b|months?\b|years?\b|am\b|pm\b|次|个|個|号码|位)|[-\/]\d)/i
@@ -39,7 +39,7 @@ module BillieCommand
         Features.new(
           text: text, lowered: lowered, amounts: amounts,
           date: extract_date(lowered), period: period, horizon_days: horizon,
-          verbs: verbs(lowered),
+          verbs: verbs(without_aliases(lowered)),
           negation: Lexicon.includes_word?(neutral, Lexicon::NEGATION),
           question: Lexicon.includes_word?(lowered, Lexicon::QUESTION) || lowered.match?(Lexicon::A_NOT_A),
           hypothetical: Lexicon.includes_word?(lowered, Lexicon::HYPOTHETICAL),
@@ -131,6 +131,12 @@ module BillieCommand
         }.select { |_name, words| Lexicon.includes_word?(lowered, words) }.keys
         found << :navigate if Lexicon.includes_word?(navigation_text, Lexicon::NAVIGATION_VERBS)
         found
+      end
+
+      # Account names and aliases are names, not verbs ("工资卡" is an account, not income).
+      def without_aliases(lowered)
+        names = @aliases.keys + @accounts.flat_map { |a| Array(a[:raw_names]) }
+        names.compact.map(&:downcase).sort_by { |n| -n.length }.reduce(lowered) { |text, name| (name.length >= 2) ? text.gsub(name, " ") : text }
       end
 
       def account_mentions(lowered)

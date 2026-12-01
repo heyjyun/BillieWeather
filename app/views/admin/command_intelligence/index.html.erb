@@ -77,3 +77,70 @@
   </tbody></table></div>
   <p class="bw-caption"><%= t("#{k}.privacy", days: BillieCommand::Observability::RequestLogger.retention_days) %></p>
 </section>
+
+<% lc = "billie_command.admin.lifecycle" %>
+<section class="bw-panel bw-section-gap" id="ci-rules" data-command-intelligence="system1_rules">
+  <div class="bw-asset-summary-head">
+    <h2><%= t("#{lc}.heading") %></h2>
+    <%= button_to t("#{lc}.learn_now"), admin_command_intelligence_learn_path, class: "bw-button", form: {data: {turbo: false}} %>
+  </div>
+  <p class="bw-caption"><%= t("#{lc}.intro") %></p>
+  <% if @rules.empty? %><p><%= t("#{lc}.none") %></p><% else %>
+  <div class="bw-table-scroll"><table class="bw-table" data-rules-table><thead><tr>
+    <th><%= t("#{lc}.key") %></th><th><%= t("#{lc}.version") %></th><th><%= t("#{lc}.status") %></th><th><%= t("#{lc}.intent") %></th>
+    <th><%= t("#{lc}.provenance") %></th><th><%= t("#{lc}.last_eval") %></th><th><%= t("#{lc}.shadow") %></th></tr></thead><tbody>
+    <% @rules.each do |rule| %>
+      <% agree = @shadow_counts[[rule.id, "agree"]].to_i; differ = @shadow_counts[[rule.id, "differ"]].to_i; abstain = @shadow_counts[[rule.id, "abstain"]].to_i %>
+      <tr data-rule="<%= rule.rule_key %>" data-status="<%= rule.status %>"><th scope="row"><%= link_to rule.rule_key, admin_command_intelligence_rule_path(rule) %></th>
+        <td><%= rule.version %></td><td><span class="bw-badge"><%= rule.status %></span></td><td><code><%= rule.intent %></code></td>
+        <td><%= rule.provenance["source"] %></td><td><%= rule.evaluation["precision"] || rule.status_reason.to_s.first(60) %></td>
+        <td><%= t("#{lc}.shadow_counts", agree: agree, differ: differ, abstain: abstain) %></td></tr>
+    <% end %>
+  </tbody></table></div>
+  <% end %>
+</section>
+
+<% e = "billie_command.admin.evals" %>
+<section class="bw-panel bw-section-gap" id="ci-evals" data-command-intelligence="evals">
+  <div class="bw-asset-summary-head">
+    <h2><%= t("#{e}.heading") %></h2>
+    <%= button_to t("#{e}.run_now"), admin_command_intelligence_evaluate_path, class: "bw-button", form: {data: {turbo: false}} %>
+  </div>
+  <p class="bw-caption"><%= t("#{e}.label") %></p>
+  <% if @eval_runs.empty? %><p><%= t("#{e}.none") %></p><% else %>
+  <div class="bw-table-scroll"><table class="bw-table" data-eval-runs><thead><tr>
+    <th><%= t("#{e}.when") %></th><th><%= t("#{e}.subject") %></th><th><%= t("#{e}.corpus") %></th><th><%= t("#{e}.cases") %></th>
+    <th><%= t("#{e}.status_accuracy") %></th><th><%= t("#{e}.intent_precision") %></th><th><%= t("#{e}.intent_accuracy") %></th>
+    <th><%= t("#{e}.false_mutations") %></th><th><%= t("#{e}.gate") %></th></tr></thead><tbody>
+    <% @eval_runs.each do |run| %><tr data-eval-run="<%= run.id %>"><th scope="row"><%= l(run.created_at, format: :short) %></th><td><code><%= run.subject %></code></td>
+      <td><%= run.corpus_version %> · <%= run.split %></td><td><%= run.cases %></td><td><%= run.metrics["status_accuracy"] %></td><td><%= run.metrics["intent_precision"] %></td>
+      <td><%= run.metrics["intent_accuracy"] %></td><td><%= run.metrics["false_mutations"] %></td><td><%= run.gate_passed ? t("#{e}.passed") : t("#{e}.failed") %></td></tr><% end %>
+  </tbody></table></div>
+  <% latest = @eval_runs.first %>
+  <% [[:by_family, latest.by_family], [:by_locale, latest.by_locale]].each do |label, rows| %>
+    <div class="bw-table-scroll"><table class="bw-table" data-eval="<%= label %>"><caption class="bw-caption"><%= t("#{e}.#{label}") %></caption>
+      <thead><tr><th><%= t("#{e}.group") %></th><th><%= t("#{e}.cases") %></th><th><%= t("#{e}.status_accuracy") %></th><th><%= t("#{e}.intent_precision") %></th><th><%= t("#{e}.false_mutations") %></th></tr></thead><tbody>
+      <% rows.sort.each do |key, m| %><tr><th scope="row"><%= key %></th><td><%= m["cases"] %></td><td><%= m["status_accuracy"] %></td><td><%= m["intent_precision"] %></td><td><%= m["false_mutations"] %></td></tr><% end %>
+    </tbody></table></div>
+  <% end %>
+  <% end %>
+</section>
+
+<% m = "billie_command.admin.monitoring" %>
+<section class="bw-panel bw-section-gap" id="ci-monitoring" data-command-intelligence="monitoring">
+  <h2><%= t("#{m}.learning_heading") %></h2>
+  <p data-learning-policy="<%= @policy[:cross_user] %>"><%= @policy[:cross_user] ? t("#{m}.cross_user_on") : t("#{m}.cross_user_off") %></p>
+  <div class="bw-table-scroll"><table class="bw-table" data-sample-counts><thead><tr><th><%= t("#{m}.scope") %></th><th><%= t("#{m}.source") %></th><th><%= t("#{e}.cases") %></th></tr></thead><tbody>
+    <% @sample_counts.sort.each do |(scope, source), count| %><tr><td><%= scope %></td><td><%= source %></td><td><%= count %></td></tr><% end %>
+  </tbody></table></div>
+  <div class="bw-table-scroll"><table class="bw-table" data-preference-counts><caption class="bw-caption"><%= t("#{m}.preferences") %></caption><thead><tr><th><%= t("#{m}.kind") %></th><th><%= t("#{lc}.status") %></th><th><%= t("#{e}.cases") %></th></tr></thead><tbody>
+    <% @preference_counts.sort.each do |(kind, status), count| %><tr><td><%= kind %></td><td><%= status %></td><td><%= count %></td></tr><% end %>
+  </tbody></table></div>
+  <h2><%= t("#{m}.retention_heading") %></h2>
+  <% if @retention_runs.empty? %><p><%= t("#{m}.retention_none") %></p><% else %>
+  <div class="bw-table-scroll"><table class="bw-table" data-retention-runs><thead><tr><th><%= t("#{e}.when") %></th><th><%= t("#{lc}.status") %></th><th><%= t("#{m}.counts") %></th><th><%= t("#{m}.failures") %></th></tr></thead><tbody>
+    <% @retention_runs.each do |run| %><tr data-retention-status="<%= run.status %>"><th scope="row"><%= l(run.started_at, format: :short) %></th><td><%= run.status %></td>
+      <td><code><%= run.counts.to_json %></code></td><td><%= run.failures %><%= " · #{run.error}" if run.error.present? %></td></tr><% end %>
+  </tbody></table></div>
+  <% end %>
+</section>

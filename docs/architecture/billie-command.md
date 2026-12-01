@@ -1,8 +1,9 @@
 # Billie Command Engine (Phases 1–5)
 
-Status: implemented on `main` for the **website**, Development only. Not deployed to Production. Phases 6–10
-(System 1 server NLP, learning, evals/shadow mode, cross-platform, release) are not started; see
-[docs/billie-command-handoff.md](../billie-command-handoff.md).
+Status: Phases 1–10 implemented on `main`. Release state, evidence and limitations:
+[docs/billie-command-handoff.md](../billie-command-handoff.md). Security review:
+[docs/billie-command/security-review.md](../billie-command/security-review.md). Evaluation baseline:
+[docs/billie-command/evals-baseline.md](../billie-command/evals-baseline.md).
 
 The command bar at the top of every signed-in finance page is now the entry point for questions *and*
 actions. A command is interpreted (locally in the browser when the existing deterministic parser understands
@@ -188,3 +189,60 @@ logged): totals, System 1/System 2 shares, API requests, tokens, actual vs estim
 latency, completion/clarification/confirmation/failure/undo/repair rates, by intent/locale/route/status,
 errors, per-user usage, registry. It states that execution success is not semantic accuracy and shows no
 accuracy figure (no validated labels exist yet).
+
+## 8. System 1 on the server and the Intelligent Router (Phase 6)
+
+`app/services/billie_command/system_one/`: `Extractor` (layer 1: amounts with currency words and symbols, 万/k,
+locale separators, numbers that are not money — day counts, dates, card tails, times; dates, periods, ranges incl.
+Chinese/English numerals; verbs; negation with A-不-A question forms excluded; question, hypothetical, quotation,
+correction; account mentions by name, distinctive name word, last four digits or a confirmed personal alias; page;
+category words; leftover text as merchant/description; batch segments), `RuleEngine` + `RuleDefinition` (layer 2:
+declarative data rules — literal keywords, allowlisted features/slots/params, no regexes; mutation rules must forbid
+negation/hypothetical/quotation), `SemanticMatcher` (layer 3: CPU-only TF-IDF bigram cosine against exemplars of
+read-only intents; threshold 0.42, margin 0.08; never produces a data change), `Personalization` (layer 4:
+confirmed aliases and defaults are trusted; suggestions are only offered), `Parser` (the router's local layers).
+
+Router (`Gateway#route`): the browser's ready nlae plan → server System 1 → System 2 only when the local layers
+abstain. A negated/hypothetical action is answered locally (`guard:negated`), never sent to a model. A rule match
+with a missing field becomes a clarification, not a System 2 call. System 1 keeps working when every provider is
+down. Desktop uses the same server System 1 through `POST /api/client/v1/commands/interpret` (interpretation only;
+its data stays on the device) and has its own on-device quick-entry reader mirroring the seed rules.
+
+Account eligibility (`EntityResolver::PURPOSES`): expenses — credit card, checking, cash, payment app, savings,
+other (never loan/mortgage/investment/receivable); income — checking, savings, cash, payment app, investment, other;
+transfers — from any non-loan account, to any account incl. a loan or card. Naming an ineligible account asks.
+
+## 9. Learning (Phase 7)
+
+Rules live in `billie_command_rules` (versioned, digest, provenance, evaluation, coverage, conflicts) with every
+transition in `billie_command_rule_events`. Seed rules (`config/billie_command/seed_rules.yml`) sync as active v1.
+`Learning::RuleRegistry` caches active/shadow sets per process and re-reads them when the table changes (≤ 30 s), so
+disabling or rolling back a rule needs no redeploy. Samples (`billie_command_samples`) hold only sanitized templates
+(`Learning::Sanitizer`): raw text is sanitized while it is in memory during interpret and only the template is kept on
+the execution; a confirmed commit records a personal "confirmed" sample, an answered question a "correction", a
+System 2 plan a "system2_candidate" (never ground truth); undo withdraws the confirmed sample. Personal samples expire
+after 90 days. Cross-user learning is OFF (`BILLIE_COMMAND_CROSS_USER_LEARNING`), so global samples come only from
+the synthetic corpus train split and human review. `PatternDiscovery` groups templates, detects conflicts and negative
+examples; `RuleGenerator` proposes candidate rules as data; `RuleLifecycle` moves them candidate → evaluating → shadow
+→ eligible → active, retires the previous active version, and rolls back to the last validated version.
+`BillieCommand::LearningJob` / `rake billie:command:learn` run it with bounded work.
+
+## 10. Evals, shadow mode, promotion, rollback (Phase 8)
+
+Corpus v1 (`test/fixtures/files/billie_command/corpus/v1`, 268 synthetic cases: train 72, candidate 51, heldout 145;
+heldout written independently and never used for generation). `Evals::Runner` measures intent/slot/amount/currency/
+date/plan accuracy, query-action distinction, false mutation rate, local resolution and fallback rates and latency,
+overall, by family and by language, and stores `billie_command_eval_runs`. `Evals::Gate` (Rails test + `rake
+billie:command:eval`) fails on any false mutation, foreign account, safety-suite plan, unanswered negation, or a metric
+below its floor. Shadow mode: rules in `shadow` parse the same command after the authoritative route decided; results
+are stored without text and never execute or call a provider. `Evals::PromotionPolicy`: at least 30 independent
+samples per family and 30 live shadow comparisons, intent accuracy ≥ 0.99 on mature families, zero unsafe false
+mutations; automatic promotion only for read-risk rules; mutation rules stay manual. Administrators see rules,
+history, evaluations and shadow evidence, and can transition, disable or roll back a rule (reason required, audited).
+
+## 11. Retention schedule
+
+`rake billie:command:retention` (advisory lock; per-person transactions; idempotent; exits 1 on partial/failed runs
+so the job retries; records `billie_command_retention_runs`, visible to administrators). Production: Cloud Run Job
+`billie-prod-command-retention` rendered by `ops/cloud-run/command_retention_job.py` from the live Rails service,
+triggered daily 04:41 UTC by Cloud Scheduler (us-east4), like the jobs in docs/operations/SCHEDULED_JOBS.md.

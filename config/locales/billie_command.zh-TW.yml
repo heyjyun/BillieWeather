@@ -46,7 +46,7 @@ zh-TW:
       completed: 已完成
       undone: 已復原
       rules: 規則
-      rules_status: 目前的 System 1 是瀏覽器中的確定性解析器（%{version}）。候選規則、評估與規則版本將於第 6–8 階段提供。
+      rules_status: System 1 在 BillieWeather 伺服器（版本化規則）和瀏覽器（%{version}）中執行；只有兩者都無法理解指令時才使用 System 2。
       registry:
         one: 指令註冊表：%{count} 個指令
         other: 指令註冊表：%{count} 個指令
@@ -55,6 +55,69 @@ zh-TW:
       confirmation: 確認
       undo: 復原
       privacy: 指令文字保留 %{days} 天（0 = 不儲存）。請求中繼資料保留 180 天，指令計畫保留 30 天。
+      lifecycle:
+        heading: System 1 規則
+        learn_now: 立即執行學習
+        intro: 在 BillieWeather 自有伺服器上理解指令的版本化宣告式規則，無需 AI 服務商。學習得到的規則須先從候選進入影子模式（只比對、無任何效果），才能對使用者生效。
+        none: 尚未同步規則（使用版本庫中的種子規則）。
+        key: 規則
+        version: 版本
+        status: 狀態
+        intent: 意圖
+        provenance: 來源
+        last_eval: 最近評估
+        shadow: 影子比對
+        shadow_counts: '%{agree} 一致 · %{differ} 不同 · %{abstain} 未匹配'
+        saved: 規則已更新。
+        rolled_back: 規則已回滾。
+        learned: 學習執行已完成。
+        back: 返回指令智慧
+        actions: 操作
+        transition_to: 轉為
+        reason: 原因
+        reason_placeholder: 原因（會記錄在規則歷史中）
+        submit: 套用
+        rollback: 回滾
+        rollback_help: 停用此版本並恢復上一個經過驗證的版本。不會改動財務紀錄或過去的指令。
+        definition: 定義（僅資料）
+        versions: 版本
+        history: 歷史
+        action: 操作
+        from_to: 狀態變化
+        actor: 管理員
+        evidence: 依據
+      evals:
+        heading: 評估
+        run_now: 評估目前規則
+        label: 基於版本化、由開發者撰寫的合成語料測得（不是使用者的指令）。這是測試結果，不是正式環境準確率。
+        none: 尚未執行過評估。
+        when: 時間
+        subject: 對象
+        corpus: 語料
+        cases: 數量
+        status_accuracy: 狀態準確率
+        intent_precision: 意圖精確率
+        intent_accuracy: 意圖準確率
+        false_mutations: 誤改資料
+        gate: 回歸閘門
+        passed: 通過
+        failed: 未通過
+        by_family: 最近一次評估（依指令類別）
+        by_locale: 最近一次評估（依語言）
+        group: 分組
+        done: 評估已完成。
+      monitoring:
+        learning_heading: 學習
+        cross_user_on: 跨使用者學習已開啟：已確認指令的去識別化範本可用於共享規則。
+        cross_user_off: 跨使用者學習已關閉（未獲授權）：共享規則只從合成與人工審核的範例學習；個人學習只屬於各自使用者。
+        scope: 範圍
+        source: 來源
+        preferences: 個人捷徑（僅數量）
+        kind: 類型
+        retention_heading: 保留期清理
+        retention_none: 尚無保留期清理紀錄。
+        counts: 數量
+        failures: 失敗
     defaults:
       expense: 支出
       income: 收入

@@ -46,7 +46,7 @@ es:
       completed: Completadas
       undone: Deshechas
       rules: Reglas
-      rules_status: Hoy, System 1 es el analizador determinista del navegador (%{version}). Las reglas candidatas, las evaluaciones y las versiones de reglas llegarán con las fases 6–8.
+      rules_status: System 1 funciona en los servidores de BillieWeather (reglas versionadas) y en el navegador (%{version}); System 2 solo se usa cuando ninguno entiende el comando.
       registry:
         one: 'Registro: %{count} comando'
         other: 'Registro: %{count} comandos'
@@ -55,6 +55,69 @@ es:
       confirmation: Confirmación
       undo: Deshacer
       privacy: El texto de los comandos se conserva %{days} días (0 = no se guarda). Los metadatos de las solicitudes se conservan 180 días y los planes, 30 días.
+      lifecycle:
+        heading: Reglas de System 1
+        learn_now: Ejecutar aprendizaje ahora
+        intro: Reglas declarativas y versionadas que entienden comandos en los propios servidores de BillieWeather, sin proveedor de IA. Las reglas aprendidas pasan de candidatas a sombra (comparación sin efectos) antes de servir a nadie.
+        none: Aún no hay reglas sincronizadas (se usan las reglas semilla versionadas).
+        key: Regla
+        version: Versión
+        status: Estado
+        intent: Intención
+        provenance: Procedencia
+        last_eval: Última evaluación
+        shadow: Comparaciones en sombra
+        shadow_counts: '%{agree} coinciden · %{differ} difieren · %{abstain} sin coincidencia'
+        saved: Regla actualizada.
+        rolled_back: Regla revertida.
+        learned: Ejecución de aprendizaje terminada.
+        back: Volver a Inteligencia de comandos
+        actions: Acciones
+        transition_to: Pasar a
+        reason: Motivo
+        reason_placeholder: Por qué (queda en el historial de la regla)
+        submit: Aplicar
+        rollback: Revertir
+        rollback_help: Desactiva esta versión y restaura la versión validada anterior. No se modifican registros financieros ni comandos pasados.
+        definition: Definición (solo datos)
+        versions: Versiones
+        history: Historial
+        action: Acción
+        from_to: Cambio de estado
+        actor: Administrador
+        evidence: Evidencia
+      evals:
+        heading: Evaluaciones
+        run_now: Evaluar las reglas activas
+        label: Medido sobre el corpus sintético versionado escrito por desarrolladores (no sobre comandos de personas). Son resultados de prueba, no precisión en producción.
+        none: Todavía no se ha ejecutado ninguna evaluación.
+        when: Cuándo
+        subject: Sujeto
+        corpus: Corpus
+        cases: Casos
+        status_accuracy: Precisión de estado
+        intent_precision: Precisión de intención
+        intent_accuracy: Exactitud de intención
+        false_mutations: Cambios indebidos
+        gate: Control de regresión
+        passed: superado
+        failed: no superado
+        by_family: Última ejecución por familia de comandos
+        by_locale: Última ejecución por idioma
+        group: Grupo
+        done: Evaluación terminada.
+      monitoring:
+        learning_heading: Aprendizaje
+        cross_user_on: 'El aprendizaje entre usuarios está ACTIVADO: plantillas saneadas de comandos confirmados pueden alimentar reglas compartidas.'
+        cross_user_off: 'El aprendizaje entre usuarios está DESACTIVADO (no autorizado): las reglas compartidas solo aprenden de ejemplos sintéticos y revisados por personas; el aprendizaje personal se queda con cada persona.'
+        scope: Ámbito
+        source: Origen
+        preferences: Atajos personales (solo recuentos)
+        kind: Tipo
+        retention_heading: Ejecuciones de retención
+        retention_none: Aún no hay ejecuciones de retención registradas.
+        counts: Recuentos
+        failures: Fallos
     defaults:
       expense: Gasto
       income: Ingreso

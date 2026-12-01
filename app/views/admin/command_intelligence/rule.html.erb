@@ -1,0 +1,46 @@
+<%# Support Admin › Command Intelligence › one System 1 rule: definition, versions, lifecycle history, shadow evidence, actions. %>
+<% lc = "billie_command.admin.lifecycle" %>
+<% content_for :title, @rule.label %>
+<div class="bw-page-head"><div><h1><%= @rule.label %></h1><p class="bw-caption"><code><%= @rule.intent %></code> · <%= @rule.status %> · <%= @rule.risk_class %></p></div>
+  <%= link_to t("#{lc}.back"), admin_command_intelligence_path(anchor: "ci-rules"), class: "bw-text-link" %></div>
+
+<section class="bw-panel bw-section-gap" data-rule-actions>
+  <h2><%= t("#{lc}.actions") %></h2>
+  <% if @allowed.any? %>
+    <%= form_with url: admin_command_intelligence_rule_transition_path(@rule), method: :post, class: "bw-inline-form", data: {turbo: false} do %>
+      <label><%= t("#{lc}.transition_to") %> <select name="to"><% @allowed.each do |to| %><option value="<%= to %>"><%= to %></option><% end %></select></label>
+      <label><%= t("#{lc}.reason") %> <input type="text" name="reason" required maxlength="200" placeholder="<%= t("#{lc}.reason_placeholder") %>"></label>
+      <button type="submit" class="bw-button"><%= t("#{lc}.submit") %></button>
+    <% end %>
+  <% end %>
+  <% if @rule.status == "active" %>
+    <%= form_with url: admin_command_intelligence_rule_rollback_path(@rule), method: :post, class: "bw-inline-form", data: {turbo: false} do %>
+      <label><%= t("#{lc}.reason") %> <input type="text" name="reason" required maxlength="200"></label>
+      <button type="submit" class="bw-button"><%= t("#{lc}.rollback") %></button>
+      <p class="bw-caption"><%= t("#{lc}.rollback_help") %></p>
+    <% end %>
+  <% end %>
+</section>
+
+<section class="bw-panel bw-section-gap" data-rule-shadow>
+  <h2><%= t("#{lc}.shadow") %></h2>
+  <p><%= t("#{lc}.shadow_counts", agree: @shadow["agree"].to_i, differ: @shadow["differ"].to_i, abstain: @shadow["abstain"].to_i) %></p>
+  <h2><%= t("#{lc}.definition") %></h2>
+  <pre class="bw-code-block"><%= JSON.pretty_generate(@rule.definition) %></pre>
+  <p class="bw-caption"><%= t("#{lc}.provenance") %>: <code><%= @rule.provenance.to_json %></code></p>
+</section>
+
+<section class="bw-panel bw-section-gap" data-rule-versions>
+  <h2><%= t("#{lc}.versions") %></h2>
+  <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("#{lc}.version") %></th><th><%= t("#{lc}.status") %></th><th><%= t("#{lc}.reason") %></th></tr></thead><tbody>
+    <% @versions.each do |v| %><tr><th scope="row"><%= link_to "v#{v.version}", admin_command_intelligence_rule_path(v) %></th><td><%= v.status %></td><td><%= v.status_reason %></td></tr><% end %>
+  </tbody></table></div>
+</section>
+
+<section class="bw-panel bw-section-gap" data-rule-history>
+  <h2><%= t("#{lc}.history") %></h2>
+  <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie_command.admin.evals.when") %></th><th><%= t("#{lc}.action") %></th><th><%= t("#{lc}.from_to") %></th><th><%= t("#{lc}.reason") %></th><th><%= t("#{lc}.actor") %></th><th><%= t("#{lc}.evidence") %></th></tr></thead><tbody>
+    <% @events.each do |event| %><tr data-rule-event="<%= event.action %>"><th scope="row"><%= l(event.created_at, format: :short) %></th><td><%= event.action %></td>
+      <td><%= event.from_status %> → <%= event.to_status %></td><td><%= event.reason %></td><td><%= event.actor_id %></td><td><code><%= event.data.to_json.first(300) %></code></td></tr><% end %>
+  </tbody></table></div>
+</section>

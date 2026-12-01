@@ -46,7 +46,7 @@ en:
       completed: Completed
       undone: Undone
       rules: Rules
-      rules_status: System 1 today is the browser's deterministic parser (%{version}). Candidate rules, evaluations and rule versions arrive with Phase 6–8.
+      rules_status: System 1 runs on BillieWeather's servers (versioned rules) and in the browser (%{version}); System 2 is used only when neither understands a command.
       registry:
         one: 'Registry: %{count} command'
         other: 'Registry: %{count} commands'
@@ -55,6 +55,69 @@ en:
       confirmation: Confirmation
       undo: Undo
       privacy: Command text is retained for %{days} days (0 = not stored). Request metadata is kept for 180 days, plans for 30 days.
+      lifecycle:
+        heading: System 1 rules
+        learn_now: Run learning now
+        intro: Versioned, declarative rules that understand commands on BillieWeather's own servers without an AI provider. Learned rules move from candidate to shadow (compared without effect) before they can serve anyone.
+        none: No rules synced yet (the version-controlled seed rules are used).
+        key: Rule
+        version: Version
+        status: Status
+        intent: Intent
+        provenance: Provenance
+        last_eval: Last evaluation
+        shadow: Shadow comparisons
+        shadow_counts: '%{agree} agree · %{differ} differ · %{abstain} no match'
+        saved: Rule updated.
+        rolled_back: Rule rolled back.
+        learned: Learning run finished.
+        back: Back to Command Intelligence
+        actions: Actions
+        transition_to: Move to
+        reason: Reason
+        reason_placeholder: Why (recorded in the rule history)
+        submit: Apply
+        rollback: Roll back
+        rollback_help: Disables this version and restores the previous validated version. Financial records and past commands are not touched.
+        definition: Definition (data only)
+        versions: Versions
+        history: History
+        action: Action
+        from_to: Status change
+        actor: Administrator
+        evidence: Evidence
+      evals:
+        heading: Evaluations
+        run_now: Evaluate the active rules
+        label: Measured on the versioned, synthetic developer-authored corpus (not on people's commands). These are test results, not production accuracy.
+        none: No evaluation has been run yet.
+        when: When
+        subject: Subject
+        corpus: Corpus
+        cases: Cases
+        status_accuracy: Status accuracy
+        intent_precision: Intent precision
+        intent_accuracy: Intent accuracy
+        false_mutations: False mutations
+        gate: Regression gate
+        passed: passed
+        failed: failed
+        by_family: Latest run by command family
+        by_locale: Latest run by language
+        group: Group
+        done: Evaluation finished.
+      monitoring:
+        learning_heading: Learning
+        cross_user_on: 'Cross-user learning is ON: sanitized templates from confirmed commands may feed shared rules.'
+        cross_user_off: 'Cross-user learning is OFF (not authorized): shared rules learn only from synthetic and human-reviewed examples; personal learning stays with each person.'
+        scope: Scope
+        source: Source
+        preferences: Personal shortcuts (counts only)
+        kind: Kind
+        retention_heading: Retention runs
+        retention_none: No retention run recorded yet.
+        counts: Counts
+        failures: Failures
     defaults:
       expense: Expense
       income: Income

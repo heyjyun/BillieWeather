@@ -18,6 +18,7 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
     [:put, "/api/client/v1/devices/1/databases/1"], [:delete, "/api/client/v1/devices/1/databases/1"], [:delete, "/api/client/v1/devices/1"],
     [:get, "/api/client/v1/ai"], [:post, "/api/client/v1/ai/ask"], [:patch, "/api/client/v1/ai/language"], [:patch, "/api/client/v1/ai/ask_billie_permission"],
     [:get, "/api/client/v1/assistant_preferences"], [:patch, "/api/client/v1/assistant_preferences"], [:put, "/api/client/v1/assistant_preferences"],
+    [:get, "/api/client/v1/commands/registry"], [:post, "/api/client/v1/commands/interpret"],
     [:delete, "/api/client/v1/sessions"]
   ].freeze
 

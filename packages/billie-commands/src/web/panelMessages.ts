@@ -47,7 +47,7 @@ export const panelEn = {
   clarify: {
     title: "One more detail", continue: "Continue", rephrase: "Please type the command again with a little more detail.",
     codes: {
-      account_missing: "Which account was this?", account_ambiguous: "Several accounts match. Which one?", currency_mismatch: "That account uses a different currency. Choose an account in {value}.",
+      account_missing: "Which account was this?", account_incompatible: "That account can't be used for this. Choose another account.", account_ambiguous: "Several accounts match. Which one?", currency_mismatch: "That account uses a different currency. Choose an account in {value}.",
       category_unknown: "Which category?", transaction_not_found: "No matching transaction was found. Choose one or rephrase.", transaction_ambiguous: "Several transactions match. Which one?",
       budget_not_found: "There is no such budget yet. Which one did you mean?", missing: "Please add the {field}.", amount_invalid: "That amount can't be used. Enter it again.",
       amount_zero: "The amount can't be zero.", amount_precision: "Use at most two decimals.", amount_too_large: "That amount is too large.", date_invalid: "That date can't be read. Use YYYY-MM-DD.",
@@ -59,7 +59,7 @@ export const panelEn = {
     title: "Review and confirm", confirm: "Confirm", cancel: "Cancel", acknowledge: "I understand this deletes data.", high: "This is a high-risk change.",
     undoUnavailable: "This can't be undone afterwards.", stale: "Your data changed since the preview. Review it again.", saving: "Saving…",
   },
-  done: { saved: "Saved.", undo: "Undo", undone: "Undone.", cancelled: "Cancelled. Nothing was changed.", answered: "Done." },
+  done: { askBillie: "Continue in Ask Billie", saved: "Saved.", undo: "Undo", undone: "Undone.", cancelled: "Cancelled. Nothing was changed.", answered: "Done." },
   failed: {
     title: "That didn't work", committedYes: "Changes were saved.", committedNo: "No changes were made.", committedUnknown: "It is not known whether changes were saved. Check the page before trying again.",
     retry: "Try again", settings: "Open privacy settings",
@@ -114,7 +114,7 @@ export const panelZhCN: PanelMessages = {
   clarify: {
     title: "还需要一个信息", continue: "继续", rephrase: "请补充一些细节后重新输入命令。",
     codes: {
-      account_missing: "这笔用的是哪个账户？", account_ambiguous: "有多个账户匹配，是哪一个？", currency_mismatch: "该账户币种不同，请选择一个 {value} 账户。", category_unknown: "是哪个类别？",
+      account_missing: "这笔用的是哪个账户？", account_incompatible: "这个账户不能用于这笔记录，请选择其他账户。", account_ambiguous: "有多个账户匹配，是哪一个？", currency_mismatch: "该账户币种不同，请选择一个 {value} 账户。", category_unknown: "是哪个类别？",
       transaction_not_found: "没有找到匹配的交易。请选择一笔或换个说法。", transaction_ambiguous: "有多笔交易匹配，是哪一笔？", budget_not_found: "还没有这个预算。你指的是哪一个？",
       missing: "请补充{field}。", amount_invalid: "无法使用该金额，请重新输入。", amount_zero: "金额不能为零。", amount_precision: "最多保留两位小数。", amount_too_large: "金额过大。",
       date_invalid: "无法识别该日期，请使用 YYYY-MM-DD。", date_out_of_range: "该日期太远了。", period_invalid: "无法识别这些日期。", value_invalid: "无法使用该值。", same_account: "请选择两个不同的账户。",
@@ -122,7 +122,7 @@ export const panelZhCN: PanelMessages = {
     },
   },
   confirm: { title: "确认后执行", confirm: "确认", cancel: "取消", acknowledge: "我了解此操作会删除数据。", high: "这是高风险操作。", undoUnavailable: "此操作执行后无法撤销。", stale: "预览后数据已变化，请重新核对。", saving: "正在保存…" },
-  done: { saved: "已保存。", undo: "撤销", undone: "已撤销。", cancelled: "已取消，未做任何更改。", answered: "完成。" },
+  done: { askBillie: "在 Ask Billie 中继续", saved: "已保存。", undo: "撤销", undone: "已撤销。", cancelled: "已取消，未做任何更改。", answered: "完成。" },
   failed: {
     title: "未能完成", committedYes: "更改已保存。", committedNo: "没有做任何更改。", committedUnknown: "无法确定更改是否已保存。请先查看页面再重试。", retry: "重试", settings: "打开隐私设置",
     codes: {
@@ -169,7 +169,7 @@ export const panelZhTW: PanelMessages = {
   clarify: {
     title: "還需要一項資訊", continue: "繼續", rephrase: "請補充一些細節後重新輸入指令。",
     codes: {
-      account_missing: "這筆用的是哪個帳戶？", account_ambiguous: "有多個帳戶符合，是哪一個？", currency_mismatch: "該帳戶幣別不同，請選擇一個 {value} 帳戶。", category_unknown: "是哪個類別？",
+      account_missing: "這筆用的是哪個帳戶？", account_incompatible: "這個帳戶不能用於這筆紀錄，請選擇其他帳戶。", account_ambiguous: "有多個帳戶符合，是哪一個？", currency_mismatch: "該帳戶幣別不同，請選擇一個 {value} 帳戶。", category_unknown: "是哪個類別？",
       transaction_not_found: "找不到符合的交易。請選擇一筆或換個說法。", transaction_ambiguous: "有多筆交易符合，是哪一筆？", budget_not_found: "還沒有這個預算。你指的是哪一個？",
       missing: "請補充{field}。", amount_invalid: "無法使用該金額，請重新輸入。", amount_zero: "金額不能為零。", amount_precision: "最多保留兩位小數。", amount_too_large: "金額過大。",
       date_invalid: "無法辨識該日期，請使用 YYYY-MM-DD。", date_out_of_range: "該日期太遠了。", period_invalid: "無法辨識這些日期。", value_invalid: "無法使用該值。", same_account: "請選擇兩個不同的帳戶。",
@@ -177,7 +177,7 @@ export const panelZhTW: PanelMessages = {
     },
   },
   confirm: { title: "確認後執行", confirm: "確認", cancel: "取消", acknowledge: "我了解此操作會刪除資料。", high: "這是高風險操作。", undoUnavailable: "此操作執行後無法復原。", stale: "預覽後資料已變更，請重新核對。", saving: "正在儲存…" },
-  done: { saved: "已儲存。", undo: "復原", undone: "已復原。", cancelled: "已取消，未做任何變更。", answered: "完成。" },
+  done: { askBillie: "在 Ask Billie 中繼續", saved: "已儲存。", undo: "復原", undone: "已復原。", cancelled: "已取消，未做任何變更。", answered: "完成。" },
   failed: {
     title: "未能完成", committedYes: "變更已儲存。", committedNo: "沒有做任何變更。", committedUnknown: "無法確定變更是否已儲存。請先查看頁面再重試。", retry: "重試", settings: "開啟隱私設定",
     codes: {
@@ -224,7 +224,7 @@ export const panelJa: PanelMessages = {
   clarify: {
     title: "もう少し教えてください", continue: "続ける", rephrase: "もう少し詳しくコマンドを入力し直してください。",
     codes: {
-      account_missing: "どの口座でしたか？", account_ambiguous: "複数の口座が該当します。どれですか？", currency_mismatch: "その口座は通貨が異なります。{value} の口座を選んでください。", category_unknown: "どのカテゴリーですか？",
+      account_missing: "どの口座でしたか？", account_incompatible: "この口座はこの記録には使えません。別の口座を選んでください。", account_ambiguous: "複数の口座が該当します。どれですか？", currency_mismatch: "その口座は通貨が異なります。{value} の口座を選んでください。", category_unknown: "どのカテゴリーですか？",
       transaction_not_found: "該当する取引が見つかりません。選択するか言い換えてください。", transaction_ambiguous: "複数の取引が該当します。どれですか？", budget_not_found: "その予算はまだありません。どれのことですか？",
       missing: "{field}を追加してください。", amount_invalid: "その金額は使えません。もう一度入力してください。", amount_zero: "金額は 0 にできません。", amount_precision: "小数点以下は 2 桁までです。", amount_too_large: "金額が大きすぎます。",
       date_invalid: "日付を読み取れません。YYYY-MM-DD で入力してください。", date_out_of_range: "日付が離れすぎています。", period_invalid: "期間を読み取れません。", value_invalid: "その値は使えません。", same_account: "異なる 2 つの口座を選んでください。",
@@ -232,7 +232,7 @@ export const panelJa: PanelMessages = {
     },
   },
   confirm: { title: "確認して実行", confirm: "承認", cancel: "キャンセル", acknowledge: "この操作でデータが削除されることを理解しました。", high: "リスクの高い変更です。", undoUnavailable: "この操作は後から取り消せません。", stale: "プレビュー後にデータが変わりました。もう一度確認してください。", saving: "保存中…" },
-  done: { saved: "保存しました。", undo: "取り消す", undone: "取り消しました。", cancelled: "キャンセルしました。何も変更されていません。", answered: "完了しました。" },
+  done: { askBillie: "Ask Billie で続ける", saved: "保存しました。", undo: "取り消す", undone: "取り消しました。", cancelled: "キャンセルしました。何も変更されていません。", answered: "完了しました。" },
   failed: {
     title: "完了できませんでした", committedYes: "変更は保存されました。", committedNo: "変更はありません。", committedUnknown: "変更が保存されたか不明です。再試行の前にページを確認してください。", retry: "再試行", settings: "プライバシー設定を開く",
     codes: {
@@ -279,7 +279,7 @@ export const panelKo: PanelMessages = {
   clarify: {
     title: "한 가지만 더 알려 주세요", continue: "계속", rephrase: "조금 더 자세히 명령을 다시 입력해 주세요.",
     codes: {
-      account_missing: "어느 계좌였나요?", account_ambiguous: "여러 계좌가 일치합니다. 어느 계좌인가요?", currency_mismatch: "그 계좌는 통화가 다릅니다. {value} 계좌를 선택하세요.", category_unknown: "어느 카테고리인가요?",
+      account_missing: "어느 계좌였나요?", account_incompatible: "이 계좌는 이 기록에 사용할 수 없습니다. 다른 계좌를 선택하세요.", account_ambiguous: "여러 계좌가 일치합니다. 어느 계좌인가요?", currency_mismatch: "그 계좌는 통화가 다릅니다. {value} 계좌를 선택하세요.", category_unknown: "어느 카테고리인가요?",
       transaction_not_found: "일치하는 거래가 없습니다. 하나를 선택하거나 다르게 표현해 주세요.", transaction_ambiguous: "여러 거래가 일치합니다. 어느 거래인가요?", budget_not_found: "그런 예산이 아직 없습니다. 어느 예산을 말씀하시나요?",
       missing: "{field}을(를) 추가해 주세요.", amount_invalid: "그 금액은 사용할 수 없습니다. 다시 입력하세요.", amount_zero: "금액은 0일 수 없습니다.", amount_precision: "소수점은 두 자리까지 사용하세요.", amount_too_large: "금액이 너무 큽니다.",
       date_invalid: "날짜를 읽을 수 없습니다. YYYY-MM-DD 형식을 사용하세요.", date_out_of_range: "날짜가 너무 멉니다.", period_invalid: "기간을 읽을 수 없습니다.", value_invalid: "그 값은 사용할 수 없습니다.", same_account: "서로 다른 두 계좌를 선택하세요.",
@@ -287,7 +287,7 @@ export const panelKo: PanelMessages = {
     },
   },
   confirm: { title: "확인 후 실행", confirm: "확인", cancel: "취소", acknowledge: "이 작업이 데이터를 삭제한다는 것을 이해합니다.", high: "위험도가 높은 변경입니다.", undoUnavailable: "이 작업은 나중에 실행 취소할 수 없습니다.", stale: "미리 보기 이후 데이터가 바뀌었습니다. 다시 확인하세요.", saving: "저장 중…" },
-  done: { saved: "저장했습니다.", undo: "실행 취소", undone: "실행 취소했습니다.", cancelled: "취소했습니다. 변경된 내용이 없습니다.", answered: "완료했습니다." },
+  done: { askBillie: "Ask Billie에서 계속하기", saved: "저장했습니다.", undo: "실행 취소", undone: "실행 취소했습니다.", cancelled: "취소했습니다. 변경된 내용이 없습니다.", answered: "완료했습니다." },
   failed: {
     title: "완료하지 못했습니다", committedYes: "변경 사항이 저장되었습니다.", committedNo: "변경된 내용이 없습니다.", committedUnknown: "변경 사항이 저장되었는지 알 수 없습니다. 다시 시도하기 전에 페이지를 확인하세요.", retry: "다시 시도", settings: "개인정보 설정 열기",
     codes: {
@@ -334,7 +334,7 @@ export const panelEs: PanelMessages = {
   clarify: {
     title: "Falta un detalle", continue: "Continuar", rephrase: "Vuelve a escribir el comando con un poco más de detalle.",
     codes: {
-      account_missing: "¿Con qué cuenta fue?", account_ambiguous: "Coinciden varias cuentas. ¿Cuál?", currency_mismatch: "Esa cuenta usa otra moneda. Elige una cuenta en {value}.", category_unknown: "¿Qué categoría?",
+      account_missing: "¿Con qué cuenta fue?", account_incompatible: "Esa cuenta no sirve para esto. Elige otra cuenta.", account_ambiguous: "Coinciden varias cuentas. ¿Cuál?", currency_mismatch: "Esa cuenta usa otra moneda. Elige una cuenta en {value}.", category_unknown: "¿Qué categoría?",
       transaction_not_found: "No se encontró ninguna transacción. Elige una o reformula.", transaction_ambiguous: "Coinciden varias transacciones. ¿Cuál?", budget_not_found: "Ese presupuesto aún no existe. ¿A cuál te refieres?",
       missing: "Añade el dato: {field}.", amount_invalid: "Ese importe no se puede usar. Escríbelo de nuevo.", amount_zero: "El importe no puede ser cero.", amount_precision: "Usa como máximo dos decimales.", amount_too_large: "El importe es demasiado grande.",
       date_invalid: "No se puede leer la fecha. Usa AAAA-MM-DD.", date_out_of_range: "Esa fecha está demasiado lejos.", period_invalid: "No se pueden leer esas fechas.", value_invalid: "Ese valor no se puede usar.", same_account: "Elige dos cuentas distintas.",
@@ -342,7 +342,7 @@ export const panelEs: PanelMessages = {
     },
   },
   confirm: { title: "Revisar y confirmar", confirm: "Confirmar", cancel: "Cancelar", acknowledge: "Entiendo que esto elimina datos.", high: "Es un cambio de alto riesgo.", undoUnavailable: "Esto no se podrá deshacer después.", stale: "Tus datos cambiaron desde la vista previa. Revísala de nuevo.", saving: "Guardando…" },
-  done: { saved: "Guardado.", undo: "Deshacer", undone: "Deshecho.", cancelled: "Cancelado. No se cambió nada.", answered: "Listo." },
+  done: { askBillie: "Continuar en Ask Billie", saved: "Guardado.", undo: "Deshacer", undone: "Deshecho.", cancelled: "Cancelado. No se cambió nada.", answered: "Listo." },
   failed: {
     title: "No se pudo completar", committedYes: "Los cambios se guardaron.", committedNo: "No se hizo ningún cambio.", committedUnknown: "No se sabe si los cambios se guardaron. Revisa la página antes de volver a intentarlo.", retry: "Reintentar", settings: "Abrir la configuración de privacidad",
     codes: {
