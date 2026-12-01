@@ -79,6 +79,9 @@ class BilliePostmarkDelivery
       "TrackOpens" => false,
       "TrackLinks" => "None"
     }
+    # Mailers name the kind of message in X-PM-Tag (for Postmark's per-kind statistics); it is never a secret.
+    tag = mail["X-PM-Tag"]&.value.to_s.strip
+    payload["Tag"] = tag[0, 1000] unless tag.empty?
     {cc: "Cc", bcc: "Bcc", reply_to: "ReplyTo"}.each do |header, key|
       value = formatted_addresses(mail, header)
       payload[key] = value unless value.empty?

@@ -1,0 +1,81 @@
+<%# BillieWeather transactional email layout: docs/design/TRANSACTIONAL_EMAIL.md. No remote images or stylesheets. %>
+<% light = BillieEmailHelper::TOKENS[:light]; dark = BillieEmailHelper::TOKENS[:dark]; font = BillieEmailHelper::FONT_STACK %>
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <meta name="x-apple-disable-message-reformatting">
+  <title><%= message.subject %></title>
+  <%# premailer-rails must leave this block alone: every base style is already inline, and it would drop the [data-ogsc] rules. %>
+  <style data-premailer="ignore">
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    body { margin: 0; padding: 0; -webkit-text-size-adjust: 100%; }
+    a { color: <%= light[:link] %>; }
+    @media only screen and (max-width: 600px) {
+      .bw-outer { padding: 16px 8px !important; }
+      .bw-body { padding: 20px !important; }
+      .bw-header { padding: 16px 20px !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .bw-bg { background-color: <%= dark[:page_bg] %> !important; }
+      .bw-card { background-color: <%= dark[:card] %> !important; border-color: <%= dark[:border] %> !important; }
+      .bw-header { background-color: <%= dark[:header_bg] %> !important; color: <%= dark[:header_text] %> !important; }
+      .bw-dot { color: <%= dark[:accent] %> !important; }
+      .bw-text, .bw-text h1 { color: <%= dark[:text] %> !important; }
+      .bw-muted { color: <%= dark[:text_muted] %> !important; }
+      .bw-link { color: <%= dark[:link] %> !important; }
+      .bw-btn-cell { background-color: <%= dark[:button_bg] %> !important; }
+      .bw-btn { color: <%= dark[:button_text] %> !important; }
+      .bw-code { background-color: <%= dark[:muted_surface] %> !important; color: <%= dark[:text] %> !important; }
+      .bw-notice { background-color: <%= dark[:notice_bg] %> !important; color: <%= dark[:notice_text] %> !important; border-color: <%= dark[:notice_bg] %> !important; }
+      .bw-notice-link { color: <%= dark[:notice_text] %> !important; }
+      .bw-rule { border-color: <%= dark[:border] %> !important; }
+    }
+    [data-ogsc] .bw-bg { background-color: <%= dark[:page_bg] %> !important; }
+    [data-ogsc] .bw-card { background-color: <%= dark[:card] %> !important; border-color: <%= dark[:border] %> !important; }
+    [data-ogsc] .bw-header { background-color: <%= dark[:header_bg] %> !important; }
+    [data-ogsc] .bw-dot { color: <%= dark[:accent] %> !important; }
+    [data-ogsc] .bw-text, [data-ogsc] .bw-text h1 { color: <%= dark[:text] %> !important; }
+    [data-ogsc] .bw-muted { color: <%= dark[:text_muted] %> !important; }
+    [data-ogsc] .bw-link { color: <%= dark[:link] %> !important; }
+    [data-ogsc] .bw-btn-cell { background-color: <%= dark[:button_bg] %> !important; }
+    [data-ogsc] .bw-btn { color: <%= dark[:button_text] %> !important; }
+    [data-ogsc] .bw-code { background-color: <%= dark[:muted_surface] %> !important; color: <%= dark[:text] %> !important; }
+    [data-ogsc] .bw-notice { background-color: <%= dark[:notice_bg] %> !important; color: <%= dark[:notice_text] %> !important; }
+    [data-ogsc] .bw-notice-link { color: <%= dark[:notice_text] %> !important; }
+  </style>
+</head>
+<body class="bw-bg" style="margin:0;padding:0;background-color:<%= light[:page_bg] %>;">
+  <div class="bw-preheader" style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;"><%= yield :preheader %></div>
+  <table role="presentation" class="bw-bg" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:<%= light[:page_bg] %>;">
+    <tr>
+      <td class="bw-outer" align="center" style="padding:32px 12px;">
+        <table role="presentation" class="bw-card" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:560px;border-collapse:separate;background-color:<%= light[:card] %>;border:1px solid <%= light[:border] %>;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td class="bw-header" style="padding:20px 28px;background-color:<%= light[:header_bg] %>;color:<%= light[:header_text] %>;font-family:<%= font %>;font-size:19px;line-height:24px;font-weight:700;letter-spacing:-0.2px;">
+              <a href="<%= root_url %>" style="color:<%= light[:header_text] %>;text-decoration:none;"><span class="bw-dot" style="color:<%= light[:accent] %>;">&#9679;</span>&nbsp;Billie<span style="font-weight:400;">Weather</span></a>
+            </td>
+          </tr>
+          <tr>
+            <td class="bw-body bw-text" style="padding:28px;font-family:<%= font %>;color:<%= light[:text] %>;font-size:15px;line-height:22px;">
+              <%= yield %>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:560px;">
+          <tr>
+            <td class="bw-muted" align="center" style="padding:20px 12px 0;font-family:<%= font %>;font-size:12px;line-height:18px;color:<%= light[:text_muted] %>;">
+              BillieWeather &middot; billieweather.com &middot; <%= mail_to BillieEmailHelper::SUPPORT_EMAIL, BillieEmailHelper::SUPPORT_EMAIL, class: "bw-link", style: "color:#{light[:text_muted]};text-decoration:underline;" %><br>
+              <%= t("billie.account_mail.footer.reason") %>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

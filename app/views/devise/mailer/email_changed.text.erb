@@ -1,11 +1,10 @@
-<%= t("billie.account_mail.email_changed.heading") %>
+<% scope = "billie.account_mail.email_changed" %>
+<%= t("#{scope}.heading") %>
 
 <%= @greeting %>
 
-<%= t("billie.account_mail.email_changed.body", email: @resource.email) %>
+<%= t("#{scope}.body", email: @resource.email) %>
 
-<%= t("billie.account_mail.not_you") %>
-
-<%= t("billie.account_mail.email_changed.cta") %>: <%= new_password_url(@resource) %>
+<%= bw_security_notice_text t("billie.account_mail.notice.body"), reset_url: new_password_url(@resource) %>
 
 <%= t("billie.account_mail.signoff") %>

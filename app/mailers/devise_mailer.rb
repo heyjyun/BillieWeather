@@ -12,6 +12,7 @@ class DeviseMailer < Devise::Mailer
     address = opts[:to].presence || resource.email
     name = resource.full_name.to_s.strip
     headers[:to] = name.present? ? email_address_with_name(address, name) : address
+    headers["X-PM-Tag"] = action.to_s
     headers[:subject] = I18n.t("billie.account_mail.#{action}.subject", default: headers[:subject])
     nickname = resource.try(:preferred_name).to_s.squish.presence
     @greeting = I18n.t("billie.account_mail.greeting.#{nickname ? :named : :plain}", name: nickname)

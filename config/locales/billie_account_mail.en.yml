@@ -5,7 +5,15 @@ en:
     account_mail:
       greeting: {named: "Hi %{name},", plain: "Hi there,"}
       signoff: "— The BillieWeather team"
-      not_you: "If you didn't make this change, reset your password right away to keep your account safe."
+      button_fallback: "If the button doesn't work, copy and paste this link into your browser:"
+      notice:
+        title: "If this wasn't you"
+        body: "Someone else may have access to your account. Reset your password right away; that also signs out every device."
+        reset: "Reset your password"
+        support: "Contact support"
+        actions_html: "%{reset} or contact %{support}."
+      footer:
+        reason: "You're receiving this because of activity on your BillieWeather account."
       reset_password_instructions:
         subject: "Reset your BillieWeather password"
         preview: "Use this link to choose a new password."
@@ -19,13 +27,11 @@ en:
         preview: "A quick security notice about your account."
         heading: "Your password was changed"
         body: "The password for your BillieWeather account was just changed. If this was you, there's nothing else to do."
-        cta: "Reset your password"
       email_changed:
         subject: "Your BillieWeather email address was changed"
         preview: "A quick security notice about your account."
         heading: "Your email address was changed"
         body: "The email address for your BillieWeather account was changed to %{email}. If this was you, there's nothing else to do."
-        cta: "Reset your password"
       unlock_instructions:
         subject: "Unlock your BillieWeather account"
         preview: "Your account was locked after too many sign-in attempts."

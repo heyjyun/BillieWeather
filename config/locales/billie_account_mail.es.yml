@@ -3,7 +3,15 @@ es:
     account_mail:
       greeting: {named: "Hola, %{name}:", plain: "Hola:"}
       signoff: "— El equipo de BillieWeather"
-      not_you: "Si no hiciste este cambio, restablece tu contraseña de inmediato para mantener tu cuenta segura."
+      button_fallback: "Si el botón no funciona, copia y pega este enlace en tu navegador:"
+      notice:
+        title: "Si no fuiste tú"
+        body: "Es posible que otra persona tenga acceso a tu cuenta. Restablece tu contraseña de inmediato; así también se cerrará la sesión en todos los dispositivos."
+        reset: "Restablecer tu contraseña"
+        support: "Contactar con soporte"
+        actions_html: "%{reset} o escribe a %{support}."
+      footer:
+        reason: "Recibes este correo por actividad en tu cuenta de BillieWeather."
       reset_password_instructions:
         subject: "Restablece tu contraseña de BillieWeather"
         preview: "Usa este enlace para elegir una contraseña nueva."
@@ -17,13 +25,11 @@ es:
         preview: "Un aviso de seguridad sobre tu cuenta."
         heading: "Se cambió tu contraseña"
         body: "Se acaba de cambiar la contraseña de tu cuenta de BillieWeather. Si fuiste tú, no necesitas hacer nada más."
-        cta: "Restablecer tu contraseña"
       email_changed:
         subject: "Se cambió tu correo electrónico de BillieWeather"
         preview: "Un aviso de seguridad sobre tu cuenta."
         heading: "Se cambió tu correo electrónico"
         body: "El correo electrónico de tu cuenta de BillieWeather se cambió a %{email}. Si fuiste tú, no necesitas hacer nada más."
-        cta: "Restablecer tu contraseña"
       unlock_instructions:
         subject: "Desbloquea tu cuenta de BillieWeather"
         preview: "Tu cuenta se bloqueó tras demasiados intentos de inicio de sesión."

@@ -1,17 +1,7 @@
-<% content_for :preheader do %><%= t("billie.account_mail.email_changed.preview") %><% end %>
-<h1><%= t("billie.account_mail.email_changed.heading") %></h1>
-<p><%= @greeting %></p>
-<p><%= t("billie.account_mail.email_changed.body", email: @resource.email) %></p>
-<p><%= t("billie.account_mail.not_you") %></p>
-<table class="body-action" align="center" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-  <tr>
-    <td align="center">
-      <table border="0" cellspacing="0" cellpadding="0" role="presentation">
-        <tr>
-          <td><a href="<%= new_password_url(@resource) %>" class="button button--" target="_blank"><%= t("billie.account_mail.email_changed.cta") %></a></td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>
-<p><%= t("billie.account_mail.signoff") %></p>
+<% scope = "billie.account_mail.email_changed" %>
+<% content_for :preheader, t("#{scope}.preview") %>
+<%= bw_heading t("#{scope}.heading") %>
+<%= bw_paragraph @greeting %>
+<%= bw_paragraph t("#{scope}.body", email: @resource.email) %>
+<%= bw_security_notice t("billie.account_mail.notice.body"), reset_url: new_password_url(@resource) %>
+<%= bw_paragraph t("billie.account_mail.signoff") %>

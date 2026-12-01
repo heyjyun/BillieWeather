@@ -3,7 +3,15 @@ ja:
     account_mail:
       greeting: {named: "%{name}さん", plain: "こんにちは。"}
       signoff: "BillieWeather チームより"
-      not_you: "お心当たりがない場合は、アカウントを守るためにすぐにパスワードを再設定してください。"
+      button_fallback: "ボタンが動作しない場合は、次のリンクをコピーしてブラウザに貼り付けてください："
+      notice:
+        title: "お心当たりがない場合"
+        body: "第三者がアカウントにアクセスしている可能性があります。すぐにパスワードを再設定してください。すべての端末からサインアウトされます。"
+        reset: "パスワードを再設定する"
+        support: "サポートに連絡"
+        actions_html: "%{reset}か、%{support} までご連絡ください。"
+      footer:
+        reason: "このメールは、BillieWeather アカウントでの操作に基づいてお送りしています。"
       reset_password_instructions:
         subject: "BillieWeather のパスワード再設定"
         preview: "このリンクから新しいパスワードを設定できます。"
@@ -17,13 +25,11 @@ ja:
         preview: "アカウントのセキュリティに関するお知らせです。"
         heading: "パスワードが変更されました"
         body: "BillieWeather アカウントのパスワードが変更されました。ご本人による変更であれば、これ以上の操作は不要です。"
-        cta: "パスワードを再設定する"
       email_changed:
         subject: "BillieWeather のメールアドレスが変更されました"
         preview: "アカウントのセキュリティに関するお知らせです。"
         heading: "メールアドレスが変更されました"
         body: "BillieWeather アカウントのメールアドレスが %{email} に変更されました。ご本人による変更であれば、これ以上の操作は不要です。"
-        cta: "パスワードを再設定する"
       unlock_instructions:
         subject: "BillieWeather アカウントのロック解除"
         preview: "ログインの試行回数が多すぎたため、アカウントがロックされました。"
