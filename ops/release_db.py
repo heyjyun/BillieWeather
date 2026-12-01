@@ -8,9 +8,15 @@
   rehearse FILE --commit SHA      restore the backup into a disposable cluster, then run exactly the
                                   Production procedure at that commit: marker, Rails migrations, runtime
                                   roles, the runtime start-up check, and before/after data comparison
+  attest-application FILE --commit SHA --evidence JSON
+                                  application releases (ops/release_policy.py): instead of a new restore
+                                  rehearsal, check the fresh encrypted backup's checksum (no decryption), that
+                                  Production still equals it, and that the commit has no migration Production
+                                  lacks; record the reused recovery evidence (docs/operations/RELEASE_POLICY.md)
   restore-point                   create a Neon branch of Production (no compute) as a second restore point
   migrate --commit SHA [--approval REF] --backup FILE
-                                  only after verify-backup and rehearse passed for that backup and commit:
+                                  only after verify-backup and rehearse (or attest-application) passed for that
+                                  backup and commit:
                                   marker, Rails migrations, runtime roles (runtime URL goes straight to
                                   Render, never to disk or the terminal), then the post-migration checks
 
@@ -398,6 +404,46 @@ def migration_versions(source):
     return sorted(p.name.split("_", 1)[0] for p in (source / "db/migrate").glob("*.rb"))
 
 
+def pending_migrations(source, facts):
+    """Rails and Identity migrations in the release source that the database has not applied."""
+    rails = sorted(set(migration_versions(source)) - set(facts.get("rails_migrations") or []))
+    folder = Path(source) / "services/identity-api/identity_api/migrations"
+    identity = sorted(set(p.stem for p in folder.glob("*.sql")) - set(facts.get("identity_migrations") or []))
+    return rails, identity
+
+
+def migrate_gates(path, commit):
+    """(application release?, evidence files that must say passed) for the migrate gate."""
+    rehearsal = f"{path}.rehearsal-{commit[:12]}.json"
+    try:
+        mode = json.loads(Path(rehearsal).read_text()).get("mode", "restore")
+    except (OSError, ValueError):
+        mode = "restore"
+    if mode == "not-required":
+        return True, (rehearsal,)
+    return False, (f"{path}.verified.json", rehearsal)
+
+
+def attest_application(path, commit, evidence):
+    """Record that an application release reuses recent recovery evidence instead of a new rehearsal."""
+    manifest = manifest_of(path)  # checksum and private permissions of the fresh encrypted backup; no decryption
+    reused = json.loads(evidence)
+    if not all(reused.get(key) for key in ("backup", "verified_at", "rehearsal")):
+        raise OperationError("Recovery evidence must name a verified backup and its passed rehearsal")
+    _, facts, summary = identity_report()
+    compare(manifest["inventory"], facts, "Production changed since the backup")
+    with tempfile.TemporaryDirectory(prefix="billie-release-src.") as work:
+        rails, identity = pending_migrations(snapshot(commit, Path(work) / "src"), facts)
+    if rails or identity:
+        raise OperationError(f"Not an application release: pending migrations {(rails + identity)[:5]}; run a full rehearsal")
+    report = {"result": "passed", "mode": "not-required", "class": "application", "commit": commit,
+              "backup_sha256": manifest["sha256"], "database": summary, "recovery_evidence": reused, "checked_at": now()}
+    write_private(f"{path}.rehearsal-{commit[:12]}.json", report)
+    log(f"Application release {commit[:12]}: no pending migrations; reusing recovery evidence "
+        f"{Path(reused['backup']).name} (verified {reused['verified_at']})")
+    return report
+
+
 def rehearse(path, commit):
     manifest = manifest_of(path)
     if not Path(str(path) + ".verified.json").exists():
@@ -556,7 +602,8 @@ def ensure_signing_key(group="evg-dbngj83rjlhs738omi6g", key="BILLIE_SECRET_KEY_
 
 def migrate(commit, approval, path):
     manifest = manifest_of(path)
-    for gate in (f"{path}.verified.json", f"{path}.rehearsal-{commit[:12]}.json"):
+    application, gates = migrate_gates(path, commit)
+    for gate in gates:
         if json.loads(Path(gate).read_text()).get("result") != "passed":
             raise OperationError(f"Gate not passed: {Path(gate).name}")
     approval = approval.strip() or f"auto-{commit[:12]}"  # audit label, not a gate
@@ -568,6 +615,9 @@ def migrate(commit, approval, path):
     report["restore_point"] = restore_point()
     with tempfile.TemporaryDirectory(prefix="billie-release-src.") as work:
         source = snapshot(commit, Path(work) / "src")
+        if application and any(pending_migrations(source, facts)):
+            raise OperationError("An application release cannot apply migrations; run the full rehearsal path")
+        report["class"] = "application" if application else "database"
         owner_env = libpq_env(production_url(), read_only=False)
         if not facts["marker"]:
             provision(owner_env, source, "production", PROD_TARGET, "marker")
@@ -653,6 +703,10 @@ def main():
     r = commands.add_parser("rehearse")
     r.add_argument("file")
     r.add_argument("--commit", required=True)
+    a = commands.add_parser("attest-application")
+    a.add_argument("file")
+    a.add_argument("--commit", required=True)
+    a.add_argument("--evidence", required=True)
     m = commands.add_parser("migrate")
     m.add_argument("--commit", required=True)
     m.add_argument("--approval", default="")
@@ -670,6 +724,8 @@ def main():
         verify_backup(args.file)
     elif args.command == "rehearse":
         rehearse(args.file, args.commit)
+    elif args.command == "attest-application":
+        attest_application(args.file, args.commit, args.evidence)
     elif args.command == "migrate":
         migrate(args.commit, args.approval, args.backup)
 

@@ -57,9 +57,10 @@ have **not** been reviewed by an attorney or external counsel, and nothing in th
    registration it does not persist the version and time. The Rails runtime role cannot write
    `identity.email_verifications`. A Rails column or a grant is needed. Public Google sign-in stays off in
    Production (`BILLIE_WEB_GOOGLE_VERIFIED`) until this is added and released.
-2. **Production Rails `/privacy`, `/terms` and the registration acceptance box** activate only when Production
-   is deployed from a commit that contains these documents and the approval. That is part of the owner-held
-   Production release (`docs/handoff/MASTER_COMMANDER_HANDOFF.md`).
+2. **Resolved 2026-12-01 08:16Z:** Production Rails serves `/privacy` and `/terms` on `https://billieweather.com`
+   (revision `billie-prod-rails-00006-fk8`, release `6024638`) with `BILLIE_WEB_POLICY_VERSION=d6a95bef…0528`. The
+   website registration form carries the acceptance box, and Identity records the accepted version and time.
+   Registration itself stays closed (`REGISTRATION_ENABLED=false`) until the email-registration release opens it.
 3. **Operational retention targets** that the policy labels as targets are not enforced controls: AI usage
    metadata, sign-in IP addresses, support mailbox retention, and removal of identity records after account
    deletion. Historical recovery copies (Neon rehearsal branches, an earlier dump, and unencrypted local

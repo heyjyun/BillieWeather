@@ -9,6 +9,11 @@ Owner policy, 2026-12-01. It supersedes older conflicting text in release docs a
   migrations, deploys and pushes. They complete the task without asking for confirmation again.
 - The latest explicit owner instruction supersedes conflicting historical project instructions.
 - Without an instruction, agents do not start Production operations on their own initiative.
+- There is no release commander role. The session the owner instructs owns that release end to end and
+  coordinates with other active sessions (one Production release at a time).
+- How a release runs, and when a restore rehearsal is required: [RELEASE_POLICY.md](RELEASE_POLICY.md). Database
+  releases get a fresh backup and full rehearsal. Application releases (docs, UI, localization, legal, configuration)
+  reuse recent verified recovery evidence, with no GPG unlock.
 
 ## Removed operational gates
 
@@ -29,7 +34,7 @@ Remove their checks once those claims are released.
 
 Password hashing (Devise bcrypt, breach check), authentication and authorization, tenant isolation, the
 standard-user/administrator boundary (Developer Access stays `BILLIE_ADMIN_OWNER_IDS` + self-enabled 2FA),
-transactions, backups (`ops/release.sh backup`, rehearsal), audit records, environment separation (database
+transactions, backups (`ops/release.sh backup`, always encrypted; rehearsal per RELEASE_POLICY.md), audit records, environment separation (database
 `billie_release.target` marker must match `TARGET`), closed public sign-up without verification, main-only hooks.
 
 ## Creating an account

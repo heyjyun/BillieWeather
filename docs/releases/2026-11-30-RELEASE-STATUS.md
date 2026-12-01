@@ -1,5 +1,10 @@
 # Release status: MVP submission, 2026-11-30 (single source of truth)
 
+> **Superseded (2026-12-01).** The Codex Master Commander role no longer exists. Production releases follow
+> [docs/operations/RELEASE_POLICY.md](../operations/RELEASE_POLICY.md) and
+> [AUTHORIZED_OPERATIONS.md](../operations/AUTHORIZED_OPERATIONS.md): the session the owner instructs owns the release.
+> This document is kept as history only.
+
 Owner of this file: `release-commander` (session billieweather-90). Other sessions: don't edit it. Message
 billieweather-90 or append a line in your own commit message, and the commander folds it in. No secret
 values appear here.
