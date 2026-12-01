@@ -11,7 +11,8 @@ import activate_prod
 
 def run_settings(present, **extra):
     args = types.SimpleNamespace(s3_limits="60,1000,100000,0", s2_model=None, s2_limits=None, s1_model="gemini-decision-1",
-                                 s1_limits=None, google_project="billie-ai-project", enable_ask_billie_global=False)
+                                 s1_limits=None, google_project="billie-ai-project", enable_ask_billie_global=False,
+                                 enable_receivables=False)
     for key, value in extra.items():
         setattr(args, key, value)
     out = Path(tempfile.mkdtemp()) / "settings.json"
@@ -22,6 +23,8 @@ def run_settings(present, **extra):
          mock.patch.object(activate_prod, "report", lambda *a: reports.append(a)):
         activate_prod.settings(args)
     settings = json.loads(out.read_text())
+    assert settings["rails"].get("receivables", False) is args.enable_receivables
+    assert "receivables" not in settings["identity"]
     if args.enable_ask_billie_global:
         assert settings["rails"]["ask_billie_global"] is True
     else:
@@ -36,6 +39,9 @@ ALL = set(activate_prod.RAILS_VERSIONS.values()) | set(activate_prod.IDENTITY_VE
 class SettingsTest(unittest.TestCase):
     def test_ask_billie_is_opt_in_for_production_rails(self):
         run_settings(ALL, enable_ask_billie_global=True)
+
+    def test_receivables_is_opt_in_for_production_rails(self):
+        run_settings(ALL, enable_receivables=True)
 
     def test_google_sign_in_secrets_are_audited_and_bound_per_service(self):
         rails, identity = activate_prod.RAILS_SA, activate_prod.IDENTITY_SA
