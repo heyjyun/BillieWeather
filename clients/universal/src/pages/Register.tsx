@@ -13,8 +13,8 @@ import { AccountError } from "../services/account";
 import { interpolate, LanguageSelect, useI18n } from "../i18n";
 import { GLOBAL_CITIZEN, OTHER, regionOptions, REGION_CODES } from "../services/regions";
 import {
-  cancelGoogle, completeGoogle, confirmRegistration, fetchIdentityConfig, googleAssertion, googleStatus, IDENTITY_ORIGIN, linkGoogle, type MailDelivery, RegistrationError, resendCode,
-  startGoogle, startRegistration, type GoogleFlow, type GoogleStatus, type PendingRegistration,
+  cancelGoogle, cancelRegistration, completeGoogle, fetchIdentityConfig, googleAssertion, googleStatus, IDENTITY_ORIGIN, linkGoogle, type MailDelivery, RegistrationError,
+  registrationStatus, resendLink, startGoogle, startRegistration, type GoogleFlow, type GoogleStatus, type PendingRegistration,
 } from "../services/registration";
 import { openExternal } from "../services/session";
 import { NICKNAME_MAX, normalizeNickname, validateNickname } from "../services/profile";
@@ -24,6 +24,8 @@ export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 const RESEND_SECONDS = 60;
 const POLL_MS = 2000;
+const STATUS_POLL_MS = 3000;
+const WEBSITE = "https://billieweather.com";
 // The same rule as Devise (config.email_regexp); the server re-checks everything.
 const EMAIL = /^[^@ \t\r\n\f\v]+@[^@ \t\r\n\f\v]+$/;
 
@@ -53,14 +55,27 @@ export function validateSignUp(values: SignUpValues, { email = true, password = 
   return errors;
 }
 
+/** Email sign-up: only an email and a password (the nickname and region are chosen after the first sign-in). */
+export function validateEmailSignUp(values: Pick<SignUpValues, "email" | "password">): FieldErrors {
+  const errors: FieldErrors = {};
+  const address = values.email.trim();
+  if (!address) errors.email = ["blank"];
+  else if (address.length > 254 || !EMAIL.test(address)) errors.email = ["invalid"];
+  if (!values.password) errors.password = ["blank"];
+  else if ([...values.password].length < PASSWORD_MIN) errors.password = ["too_short"];
+  else if ([...values.password].length > PASSWORD_MAX) errors.password = ["too_long"];
+  return errors;
+}
+
 type Step =
   | { kind: "form" }
-  | { kind: "verify"; pending: PendingRegistration }
+  | { kind: "check"; pending: PendingRegistration }
+  | { kind: "expired" }
   | { kind: "google"; flow: GoogleFlow }
   | { kind: "signing-in"; email: string }
   | { kind: "created"; email: string };
 
-const FIELD_ORDER = ["nickname", "usage_region", "email", "password", "password_confirmation", "code"];
+const FIELD_ORDER = ["nickname", "usage_region", "email", "password", "password_confirmation"];
 
 export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const { m, locale } = useI18n();
@@ -78,8 +93,8 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const [passwordless, setPasswordless] = useState(false);
   const [closed, setClosed] = useState(false);
   const [emailClosed, setEmailClosed] = useState(false);
-  const [code, setCode] = useState("");
   const [resendAt, setResendAt] = useState(0);
+  const [resendsLeft, setResendsLeft] = useState(4);
   const [now, setNow] = useState(() => Date.now());
   const heading = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -90,7 +105,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   // Whether the account service answers. When it doesn't, say why (and offer a retry) before the
   // person fills in the form; the form still works and re-checks on submit.
   const [service, setService] = useState<"checking" | "ready" | RegistrationError>("checking");
-  // "outbox"/"memory" only on a development identity service: the code is NOT emailed, so say so.
+  // "outbox"/"memory" only on a development identity service: the link is NOT emailed, so say so.
   const [delivery, setDelivery] = useState<MailDelivery | null>(null);
   const checkService = useCallback(() => {
     let cancelled = false;
@@ -117,11 +132,38 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   }, [step.kind]);
 
   useEffect(() => {
-    if (step.kind !== "verify") return;
+    if (step.kind !== "check") return;
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [step.kind]);
+
+  // Waits for the emailed link to be opened (in the browser, on this or any device), then signs in with
+  // the password this screen still holds: the session is issued by Rails exactly as for a normal sign-in.
+  useEffect(() => {
+    if (step.kind !== "check") return;
+    const pending = step.pending;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const state = await registrationStatus(pending);
+        if (stopped) return;
+        if (state.status === "verified") { stopped = true; void finish(pending.email, values.password); return; }
+        if (state.status === "pending") setResendsLeft(state.resendsRemaining);
+        else { stopped = true; setStep({ kind: "expired" }); return; }
+      } catch (caught) {
+        if (stopped) return;
+        if (caught instanceof RegistrationError && caught.code === "not_found") { stopped = true; setStep({ kind: "expired" }); return; }
+      }
+      if (!stopped) timer = setTimeout(() => void poll(), STATUS_POLL_MS);
+    };
+    timer = setTimeout(() => void poll(), STATUS_POLL_MS);
+    const onFocus = () => { clearTimeout(timer); void poll(); };
+    window.addEventListener("focus", onFocus);
+    return () => { stopped = true; clearTimeout(timer); window.removeEventListener("focus", onFocus); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   const errorText = useCallback((caught: unknown): string => {
     const failure = caught instanceof RegistrationError ? caught : new RegistrationError("unknown");
@@ -133,7 +175,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const fieldText = (field: string, problem: string) => {
     if (field === "nickname") return (m.personal.nickname.errors as Record<string, string>)[problem] ?? r.fix;
     const table = r.fields as Record<string, string>;
-    return interpolate(table[`${field}_${problem}`] ?? r.fix, { min: PASSWORD_MIN, max: PASSWORD_MAX, length: step.kind === "verify" ? step.pending.codeLength : "" });
+    return interpolate(table[`${field}_${problem}`] ?? r.fix, { min: PASSWORD_MIN, max: PASSWORD_MAX });
   };
 
   /** Shows field errors and moves focus to the first one. */
@@ -168,50 +210,32 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     }
   };
 
+  const showCheck = (pending: PendingRegistration) => {
+    setResendAt(Date.parse(pending.resendAvailableAt) || Date.now() + RESEND_SECONDS * 1000);
+    setResendsLeft(pending.resendsRemaining);
+    setStep({ kind: "check", pending });
+  };
+
   // --- email + password ------------------------------------------------------------------------
 
   async function submitForm(event: FormEvent) {
     event.preventDefault();
     reset();
-    const errors = validateSignUp(values);
+    const errors = validateEmailSignUp(values);
     if (Object.keys(errors).length) return showFields(errors);
     if (!op.begin("register")) return;
     try {
-      const started = await startRegistration({
-        email: values.email.trim(), password: values.password, passwordConfirmation: values.confirmation,
-        usageRegion: values.region, nickname: normalizeNickname(values.nickname) ?? "", locale,
-      });
+      const started = await startRegistration({ email: values.email.trim(), password: values.password, locale });
       if (started.kind === "created") {
-        // An account created without verification can sign in immediately.
+        // An account created without verification (development) can sign in immediately.
         await finish(started.account.email, values.password);
         return;
       }
-      setCode("");
-      setResendAt(Date.now() + RESEND_SECONDS * 1000);
-      setStep({ kind: "verify", pending: started.pending });
+      showCheck(started.pending);
     } catch (caught) {
+      // The email (and, unless it must change, the password) stay as typed.
+      if (caught instanceof RegistrationError && caught.code === "mail_rejected") showFields({ email: ["rejected"] });
       handleFailure(caught);
-    } finally {
-      op.end();
-    }
-  }
-
-  async function submitCode(event: FormEvent, pending: PendingRegistration) {
-    event.preventDefault();
-    reset();
-    const digits = code.replace(/[\s-]/g, "");
-    if (!/^\d+$/.test(digits) || digits.length !== pending.codeLength) return showFields({ code: ["invalid"] });
-    if (!op.begin("verify")) return;
-    try {
-      const confirmed = await confirmRegistration(pending, digits);
-      await finish(confirmed.email, values.password);
-    } catch (caught) {
-      if (caught instanceof RegistrationError && caught.code === "email_taken") {
-        setStep({ kind: "form" });
-        setError(errorText(caught));
-      } else {
-        handleFailure(caught);
-      }
     } finally {
       op.end();
     }
@@ -221,16 +245,28 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     reset();
     if (!op.begin("resend")) return;
     try {
-      await resendCode(pending);
-      setResendAt(Date.now() + RESEND_SECONDS * 1000);
-      setNotice(r.verify.resent);
+      const next = await resendLink(pending);
+      setResendAt(Date.parse(next.resendAvailableAt) || Date.now() + RESEND_SECONDS * 1000);
+      setResendsLeft(next.resendsRemaining);
+      setNotice(r.check.resent);
     } catch (caught) {
-      if (caught instanceof RegistrationError && caught.code === "resend_too_soon" && caught.retryAfter) setResendAt(Date.now() + caught.retryAfter * 1000);
+      const code = caught instanceof RegistrationError ? caught.code : "unknown";
+      if (code === "already_confirmed") { await finish(pending.email, values.password); return; }
+      if (code === "registration_expired" || code === "not_found") { setStep({ kind: "expired" }); return; }
+      if (code === "resend_too_soon" && caught instanceof RegistrationError && caught.retryAfter) { setResendAt(Date.now() + caught.retryAfter * 1000); return; }
+      if (code === "resend_limit") { setResendsLeft(0); setError(r.check.resendLimit); return; }
       setError(errorText(caught));
     } finally {
       op.end();
     }
   }
+
+  const changeEmail = (pending: PendingRegistration | null) => {
+    if (pending) void cancelRegistration(pending);
+    reset();
+    setValues((current) => ({ ...current, password: "", confirmation: "" }));
+    setStep({ kind: "form" });
+  };
 
   // --- Google ----------------------------------------------------------------------------------
 
@@ -277,7 +313,6 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   if (step.kind === "form") {
     body = (
       <>
-        <span className="bw-eyebrow">{r.eyebrow}</span>
         <h1 ref={heading} tabIndex={-1}>{r.heading}</h1>
         <p className="bw-muted">{r.intro}</p>
         {google && (
@@ -299,38 +334,46 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
               <button type="button" className="bw-link-button" onClick={() => { checkService(); }}>{r.retry}</button>
             </p>
           )}
-          <NicknameField value={values.nickname} onChange={set("nickname")} disabled={busy} {...fieldProps("nickname")} />
-          <RegionField value={values.region} onChange={set("region")} disabled={busy} {...fieldProps("usage_region")} />
-          <TextField label={r.email} type="email" value={values.email} onChange={set("email")} autoComplete="email" inputMode="email" required disabled={busy || emailClosed} {...fieldProps("email")} />
-          <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy || emailClosed} {...fieldProps("password")} />
-          <PasswordField label={r.confirmPassword} value={values.confirmation} onChange={set("confirmation")} autoComplete="new-password" disabled={busy || emailClosed} {...fieldProps("password_confirmation")} />
+          <TextField label={r.email} type="email" value={values.email} onChange={set("email")} autoComplete="email" inputMode="email" placeholder={r.emailPlaceholder} required disabled={busy || emailClosed} {...fieldProps("email")} />
+          <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} placeholder={r.passwordPlaceholder} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy || emailClosed} {...fieldProps("password")} />
           <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || closed || emailClosed} pending={op.active === "register"} loadingLabel={copy.register}>{r.submit}</AsyncButton>
+          <p className="bw-muted bw-register-legal"><LegalText template={r.legal} terms={r.terms} privacy={r.privacyPolicy} /></p>
         </form>
         <p className="bw-muted bw-register-privacy" id="register-privacy">{r.privacy}</p>
         <p className="bw-register-switch">{r.haveAccount} <button type="button" className="bw-link-button" onClick={() => onBack(values.email.trim() || undefined)}>{r.signIn}</button></p>
       </>
     );
-  } else if (step.kind === "verify") {
+  } else if (step.kind === "check") {
     const { pending } = step;
     const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
     body = (
-      <>
-        <h1 ref={heading} tabIndex={-1}>{r.verify.heading}</h1>
-        <p className="bw-muted">{interpolate(r.verify.intro, { email: pending.email, length: pending.codeLength })}</p>
-        {(delivery === "outbox" || delivery === "memory") && <p className="bw-register-dev-notice" role="note">{r.verify.devOutbox}</p>}
-        <form ref={formRef} onSubmit={(event) => void submitCode(event, pending)} className="bw-login-form" noValidate>
-          {messages}
-          <TextField label={r.verify.code} help={r.verify.codeHelp} value={code} onChange={setCode} autoComplete="one-time-code" inputMode="numeric"
-            maxLength={pending.codeLength + 1} className="bw-code-input" disabled={busy} autoFocus {...fieldProps("code")} />
-          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || code.replace(/[\s-]/g, "").length === 0} pending={op.active === "verify"} loadingLabel={copy.verify}>{r.verify.submit}</AsyncButton>
-        </form>
-        <p className="bw-muted bw-register-note">{r.verify.notice}</p>
-        <div className="bw-register-actions">
-          <AsyncButton type="button" pending={op.active === "resend"} loadingLabel={copy.resend} className="bw-link-button" disabled={busy || wait > 0} onClick={() => void resend(pending)}>
-            {wait > 0 ? interpolate(r.verify.resendIn, { seconds: wait }) : r.verify.resend}
-          </AsyncButton>
-          <button type="button" className="bw-link-button" disabled={busy} onClick={() => { reset(); setValues((current) => ({ ...current, password: "", confirmation: "" })); setStep({ kind: "form" }); }}>{r.verify.changeEmail}</button>
+      <div className="bw-register-check">
+        <div className="bw-register-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>
         </div>
+        <h1 ref={heading} tabIndex={-1}>{r.check.heading}</h1>
+        <p className="bw-muted">{r.check.sentTo}</p>
+        <p className="bw-register-email">{pending.email}</p>
+        <p className="bw-muted">{r.check.instructions}</p>
+        {(delivery === "outbox" || delivery === "memory") && <p className="bw-register-dev-notice" role="note">{r.check.devOutbox}</p>}
+        <p className="bw-register-progress bw-muted" role="status"><AnimatedLoading /> {r.check.browserNote}</p>
+        {messages}
+        <div className="bw-register-actions">
+          <AsyncButton type="button" pending={op.active === "resend"} loadingLabel={copy.resend} className="bw-button bw-button-outline" disabled={busy || wait > 0 || resendsLeft <= 0} onClick={() => void resend(pending)}>
+            {wait > 0 ? interpolate(r.check.resendIn, { seconds: wait }) : r.check.resend}
+          </AsyncButton>
+          <button type="button" className="bw-link-button" disabled={busy} onClick={() => changeEmail(pending)}>{r.check.changeEmail}</button>
+          <button type="button" className="bw-link-button" disabled={busy} onClick={() => { void cancelRegistration(pending); onBack(pending.email); }}>{r.check.back}</button>
+        </div>
+        <p className="bw-muted bw-register-note">{r.check.spam}</p>
+      </div>
+    );
+  } else if (step.kind === "expired") {
+    body = (
+      <>
+        <h1 ref={heading} tabIndex={-1}>{r.errors.registration_expired}</h1>
+        <p className="bw-muted">{r.check.expired}</p>
+        <button type="button" className="bw-button bw-button-dark" onClick={() => changeEmail(null)}>{r.check.startAgain}</button>
       </>
     );
   } else if (step.kind === "google") {
@@ -339,7 +382,11 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   } else if (step.kind === "signing-in") {
     body = (
       <>
+        <div className="bw-register-icon bw-register-icon-ok" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+        </div>
         <h1 ref={heading} tabIndex={-1}>{r.done.heading}</h1>
+        <p className="bw-muted">{r.done.body}</p>
         <p className="bw-register-progress" role="status"><AnimatedLoading /> {r.done.signingIn}</p>
       </>
     );
@@ -360,11 +407,25 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           <div className="bw-brand"><BrandMark /><span>BillieWeather</span></div>
           <label className="bw-login-language"><span className="bw-visually-hidden">{m.login.language}</span><LanguageSelect id="register-language" /></label>
         </div>
-        {step.kind !== "signing-in" && backButton}
+        {step.kind !== "signing-in" && step.kind !== "check" && backButton}
         {body}
       </div>
       <p className="bw-login-footer">{m.footer}</p>
     </main>
+  );
+}
+
+/** "By creating an account, you agree to our {terms} and {privacy}." with both opening in the system browser. */
+function LegalText({ template, terms, privacy }: { template: string; terms: string; privacy: string }) {
+  const parts = template.split(/(\{terms\}|\{privacy\})/);
+  return (
+    <>
+      {parts.map((part, index) => part === "{terms}"
+        ? <a key={index} href={`${WEBSITE}/terms`} onClick={(event) => { event.preventDefault(); void openExternal(`${WEBSITE}/terms`); }}>{terms}</a>
+        : part === "{privacy}"
+          ? <a key={index} href={`${WEBSITE}/privacy`} onClick={(event) => { event.preventDefault(); void openExternal(`${WEBSITE}/privacy`); }}>{privacy}</a>
+          : part)}
+    </>
   );
 }
 
@@ -412,7 +473,7 @@ function NicknameField({ value, onChange, field, errors, disabled }: Omit<FieldB
   );
 }
 
-function PasswordField({ label, value, onChange, field, errors, help, disabled, autoComplete }: FieldBase & { autoComplete: string }) {
+function PasswordField({ label, value, onChange, field, errors, help, disabled, autoComplete, placeholder }: FieldBase & { autoComplete: string; placeholder?: string }) {
   const { m } = useI18n();
   const id = useId();
   const [visible, setVisible] = useState(false);
@@ -421,7 +482,7 @@ function PasswordField({ label, value, onChange, field, errors, help, disabled, 
       <label htmlFor={id}>{label}</label>
       <div className="bw-password">
         <input id={id} data-field={field} type={visible ? "text" : "password"} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete}
-          maxLength={PASSWORD_MAX + 1} disabled={disabled} spellCheck={false} autoCapitalize="none" autoCorrect="off"
+          maxLength={PASSWORD_MAX + 1} disabled={disabled} spellCheck={false} autoCapitalize="none" autoCorrect="off" placeholder={placeholder}
           aria-invalid={errors.length > 0 || undefined} aria-describedby={describedBy(id, help, errors)} />
         <button type="button" className="bw-password-toggle" aria-controls={id} aria-pressed={visible} aria-label={visible ? m.register.hide : m.register.show}
           title={visible ? m.register.hide : m.register.show} onClick={() => setVisible((shown) => !shown)} disabled={disabled}>

@@ -12,7 +12,7 @@ const API = `${IDENTITY_ORIGIN}/v1`;
 export const IDENTITY_IS_LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(IDENTITY_ORIGIN);
 
 export type RegistrationErrorCode =
-  | "invalid" | "invalid_code" | "code_expired" | "registration_expired" | "too_many_attempts" | "email_taken"
+  | "invalid" | "registration_expired" | "too_many_attempts" | "email_taken"
   | "resend_too_soon" | "resend_limit" | "already_confirmed" | "rate_limited" | "registration_closed" | "mail_unavailable" | "mail_rejected"
   | "google_unavailable" | "flow_not_ready" | "invalid_password" | "google_taken" | "otp_required" | "locked"
   | "google_other_account" | "account_unavailable" | "not_found" | "service_not_ready"
@@ -20,7 +20,7 @@ export type RegistrationErrorCode =
   | "offline" | "unreachable" | "local_server_down" | "unknown";
 
 const KNOWN: readonly RegistrationErrorCode[] = [
-  "invalid", "invalid_code", "code_expired", "registration_expired", "too_many_attempts", "email_taken",
+  "invalid", "registration_expired", "too_many_attempts", "email_taken",
   "resend_too_soon", "resend_limit", "already_confirmed", "rate_limited", "registration_closed", "mail_unavailable", "mail_rejected",
   "google_unavailable", "flow_not_ready", "invalid_password", "google_taken", "otp_required", "locked",
   "google_other_account", "account_unavailable", "not_found", "service_not_ready",
@@ -76,7 +76,7 @@ async function call<T>(path: string, method: "GET" | "POST", body?: Record<strin
   return json as T;
 }
 
-/** How the identity service delivers codes: "postmark" really emails; "outbox"/"memory" (development) never do. */
+/** How the identity service delivers verification links: "postmark" really emails; "outbox"/"memory" (development) never do. */
 export type MailDelivery = "postmark" | "outbox" | "memory";
 export interface IdentityConfig {
   registrationOpen: boolean; googleAvailable: boolean; passwordMin: number; passwordMax: number; mailDelivery: MailDelivery | null;
@@ -96,40 +96,49 @@ export async function fetchIdentityConfig(): Promise<IdentityConfig> {
 
 // --- email + password ------------------------------------------------------------------------
 
-export interface SignUpDetails { email: string; password: string; passwordConfirmation: string; usageRegion: string; nickname: string; locale: string }
+/** Email sign-up asks only for an email and a password; the nickname and region are chosen after the first sign-in. */
+export interface SignUpDetails { email: string; password: string; locale: string }
 
-/** Kept in memory only. The secret is useless without the emailed code, and the code without it. */
-export interface PendingRegistration { id: string; secret: string; email: string; codeLength: number; codeExpiresAt: string; resendAvailableAt: string }
+/** Kept in memory only. The secret lets this app poll for, resend or cancel its own registration; it cannot verify it. */
+export interface PendingRegistration { id: string; secret: string; email: string; resendAvailableAt: string; resendsRemaining: number }
 
 /** The identity service created the account at once (EMAIL_VERIFICATION_REQUIRED=false there): sign in next. Its address is NOT verified. */
 export interface CreatedAccount { email: string; nickname: string | null; emailVerified: boolean }
 
-/** Either the account exists now (`created`) or an emailed code must confirm it (`pending`). The server decides, never the app. */
+/** Either the account exists now (`created`) or the emailed link must be opened (`pending`). The server decides, never the app. */
 export type RegistrationStart = { kind: "created"; account: CreatedAccount } | { kind: "pending"; pending: PendingRegistration };
 
 type StartResponse =
   | { status: "created"; email: string; nickname: string | null; email_verified: boolean }
-  | { status?: undefined; registration_id: string; registration_secret: string; email: string; code_length: number; code_expires_at: string; resend_available_at: string };
+  | { status?: undefined; registration_id: string; registration_secret: string; email: string; resend_available_at: string; resends_remaining: number };
 
 export async function startRegistration(details: SignUpDetails): Promise<RegistrationStart> {
-  const json = await call<StartResponse>(
-    "/registrations", "POST", {
-      email: details.email, password: details.password, password_confirmation: details.passwordConfirmation,
-      usage_region: details.usageRegion, nickname: details.nickname, locale: details.locale,
-    });
+  const json = await call<StartResponse>("/registrations", "POST", { email: details.email, password: details.password, locale: details.locale });
   if (json.status === "created") return { kind: "created", account: { email: json.email, nickname: json.nickname, emailVerified: json.email_verified === true } };
-  return { kind: "pending", pending: { id: json.registration_id, secret: json.registration_secret, email: json.email, codeLength: json.code_length, codeExpiresAt: json.code_expires_at, resendAvailableAt: json.resend_available_at } };
+  return { kind: "pending", pending: { id: json.registration_id, secret: json.registration_secret, email: json.email, resendAvailableAt: json.resend_available_at, resendsRemaining: json.resends_remaining } };
 }
 
 const segment = (id: string) => encodeURIComponent(id);
 
-export async function confirmRegistration(pending: PendingRegistration, code: string): Promise<{ email: string }> {
-  return call<{ email: string }>(`/registrations/${segment(pending.id)}/confirmation`, "POST", { registration_secret: pending.secret, code });
+/** "pending" until the emailed link is used (in any browser, on any device), then "verified"; "expired" once it can no longer complete. */
+export type RegistrationState = { status: "pending"; resendAvailableAt: string; resendsRemaining: number } | { status: "verified" | "expired" };
+
+export async function registrationStatus(pending: PendingRegistration): Promise<RegistrationState> {
+  const json = await call<{ status: "pending" | "verified" | "expired"; resend_available_at?: string; resends_remaining?: number }>(
+    `/registrations/${segment(pending.id)}/status`, "POST", { registration_secret: pending.secret });
+  if (json.status === "pending") return { status: "pending", resendAvailableAt: json.resend_available_at ?? pending.resendAvailableAt, resendsRemaining: json.resends_remaining ?? pending.resendsRemaining };
+  return { status: json.status };
 }
 
-export async function resendCode(pending: PendingRegistration): Promise<{ resendAvailableAt: string; resendsRemaining: number }> {
+/** A new link (only the newest one works). */
+export async function resendLink(pending: PendingRegistration): Promise<{ resendAvailableAt: string; resendsRemaining: number }> {
   const json = await call<{ resend_available_at: string; resends_remaining: number }>(`/registrations/${segment(pending.id)}/resend`, "POST", { registration_secret: pending.secret });
   return { resendAvailableAt: json.resend_available_at, resendsRemaining: json.resends_remaining };
+}
+
+/** "Change email": ends this registration so its emailed link stops working. Best effort. */
+export async function cancelRegistration(pending: PendingRegistration): Promise<void> {
+  await call<void>(`/registrations/${segment(pending.id)}/cancel`, "POST", { registration_secret: pending.secret }).catch(() => undefined);
 }
 
 // --- Google (system browser + PKCE-style verifier held only by this app) ------------------------

@@ -55,3 +55,15 @@
   color: #78350f;
   font-size: 0.875rem;
 }
+
+/* Check your email / success (one-click email verification). Shared tokens only; brand yellow falls back to the accent. */
+.bw-register-check { display: grid; gap: 10px; text-align: center; }
+.bw-register-check h1 { text-align: center; }
+.bw-register-icon { width: 64px; height: 64px; margin: 4px auto; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--bw-color-primary-subtle, var(--bw-color-accent-soft)); color: var(--bw-color-primary-subtle-text, var(--bw-color-accent-soft-text)); }
+.bw-register-icon-ok { background: var(--bw-color-positive-soft); color: var(--bw-color-positive-text); }
+.bw-register-email { margin: -4px 0 0; font-size: var(--bw-font-size-lg); font-weight: var(--bw-font-weight-semibold); color: var(--bw-color-text); overflow-wrap: anywhere; }
+.bw-register-check .bw-register-actions { display: grid; gap: 6px; justify-items: center; }
+.bw-register-check .bw-register-actions .bw-button { width: 100%; min-height: 44px; }
+.bw-register-legal { margin: 4px 0 0; font-size: var(--bw-font-size-xs); text-align: center; }
+.bw-register-legal a { color: var(--bw-color-link, var(--bw-color-accent-strong)); font-weight: var(--bw-font-weight-semibold); text-decoration: underline; }
