@@ -14,13 +14,17 @@ SENDER = "BillieWeather <noreply@billieweather.com>"
 
 
 class FakePostmark:
-    def __init__(self, send=(200, {"ErrorCode": 0, "MessageID": "msg-1"}), details=None):
-        self.send, self.details, self.calls = send, list(details or []), []
+    def __init__(self, send=(200, {"ErrorCode": 0, "MessageID": "msg-1"}), details=None,
+                 stream=(200, {"ID": "outbound", "Name": "Default Transactional Stream",
+                               "MessageStreamType": "Transactional"})):
+        self.send, self.details, self.stream, self.calls = send, list(details or []), stream, []
 
     def __call__(self, url, method, payload, headers):
         self.calls.append((url, method, payload, headers))
         if url.endswith("/email"):
             return self.send
+        if "/message-streams/" in url:
+            return self.stream
         return self.details.pop(0) if self.details else (200, {"MessageEvents": []})
 
 
@@ -47,7 +51,8 @@ class PostmarkTestSend(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertIn("delivered", out)
         self.assertNotIn(TOKEN, out)
-        url, method, payload, headers = fake.calls[0]
+        self.assertIn("/message-streams/outbound", fake.calls[0][0])
+        url, method, payload, headers = fake.calls[1]
         self.assertEqual(("https://api.postmarkapp.com/email", "POST"), (url, method))
         self.assertEqual(TOKEN, headers["X-Postmark-Server-Token"])
         self.assertEqual(SENDER, payload["From"])
@@ -55,7 +60,24 @@ class PostmarkTestSend(unittest.TestCase):
         self.assertEqual("release-test", payload["Tag"])
         self.assertEqual("None", payload["TrackLinks"])
         self.assertIn("synthetic", payload["TextBody"])
-        self.assertIn("/messages/outbound/msg-1/details", fake.calls[1][0])
+        self.assertEqual("Verify your BillieWeather account", payload["Subject"])
+        self.assertEqual("outbound", payload["MessageStream"])
+        self.assertIn("https://billieweather.com/release-test/verify?token=", payload["HtmlBody"])
+        self.assertIn("/messages/outbound/msg-1/details", fake.calls[2][0])
+
+    def test_bare_sender_gets_brand_display_name(self):
+        fake = FakePostmark(details=[(200, {"MessageEvents": [{"Type": "Delivered",
+                                                               "Details": {"DeliveryMessage": "250 2.0.0 Ok\n queued"}}]})])
+        code, out = run(fake=fake, sender="noreply@billieweather.com")
+        self.assertEqual(0, code)
+        self.assertEqual("BillieWeather <noreply@billieweather.com>", fake.calls[1][2]["From"])
+        self.assertIn("receiving server: 250 2.0.0 Ok queued", out)
+
+    def test_non_transactional_stream_refuses_to_send(self):
+        fake = FakePostmark(stream=(200, {"ID": "outbound", "MessageStreamType": "Broadcasts"}))
+        code, out = run(fake=fake)
+        self.assertEqual(1, code)
+        self.assertEqual(1, len(fake.calls))
 
     def test_bounce_fails(self):
         code, out = run(fake=FakePostmark(details=[(200, {"MessageEvents": [{"Type": "Bounced"}]})]))
@@ -67,7 +89,7 @@ class PostmarkTestSend(unittest.TestCase):
         code, out = run(fake=fake)
         self.assertEqual(1, code)
         self.assertNotIn(TOKEN, out)
-        self.assertEqual(1, len(fake.calls))
+        self.assertEqual(2, len(fake.calls))
 
     def test_timeout(self):
         code, out = run(["--wait", "0"], fake=FakePostmark())
