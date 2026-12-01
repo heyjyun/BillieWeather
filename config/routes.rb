@@ -204,6 +204,13 @@ Rails.application.routes.draw do
     resource :tax_preparation, only: :show, path: "tax", controller: :tax_preparation do
       post :generate
     end
+    # The global Ask Billie panel (docs/architecture/ask-billie-global.md). 404 while its flag is off.
+    scope "assistant", controller: :assistant, as: :assistant, defaults: {format: :json} do
+      get "/", action: :show
+      post "messages", action: :create, as: :messages
+      delete "messages", action: :destroy
+    end
+    post "assistant/stream", to: "assistant_streams#create", as: :assistant_stream
     # The command bar's trusted side (JSON only). The browser parses; these re-check and run.
     scope "command", controller: :commands, as: :command, defaults: {format: :json} do
       get :context
