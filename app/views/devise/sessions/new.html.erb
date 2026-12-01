@@ -11,7 +11,6 @@
       <div class="bw-form-field"><%= form.label :email, t("billie.auth.email") %><%= form.email_field :email, required: true, autocomplete: "email", aria: credential_aria, value: resource.email %></div>
       <div class="bw-form-field"><%= form.label :password, t("billie.auth.password") %><%= form.password_field :password, required: true, autocomplete: "current-password", aria: credential_aria %></div>
       <label class="bw-checkbox"><%= form.check_box :remember_me %> <%= t("billie.auth.remember_me") %></label>
-      <% if defined?(two_factor_authentication_enabled?) && two_factor_authentication_enabled? %><div class="bw-form-field"><%= form.label :otp_attempt, t("billie.auth.authentication_code") %><%= form.text_field :otp_attempt, autocomplete: "one-time-code", inputmode: "numeric" %></div><% end %>
       <div id="login-feedback" data-invalid="<%= invalid %>" class="bw-inline-feedback" data-tone="error" role="alert"><% if flash[:alert].present? %><span aria-hidden="true" data-feedback-icon="ⓘ"></span><%= flash[:alert] %><% end %></div>
       <%= form.submit t("billie.auth.log_in"), data: {feedback_label: t("billie.interaction.signIn")}, class: "bw-button bw-button-dark" %>
       <div class="bw-slow-feedback" role="status" data-slow-feedback></div>

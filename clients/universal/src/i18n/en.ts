@@ -29,7 +29,7 @@ export const en = {
     tagline: "Your finances, in focus.",
     heading: "Sign in to BillieWeather",
     intro: "Use your BillieWeather account. Only your account details are online; statements and transactions stay on this device unless you choose to sync them.",
-    email: "Email", password: "Password", otp: "Two-factor code", otpHelp: "Enter the 6-digit code from your authenticator app.",
+    email: "Email", password: "Password", otp: "Two-factor code", otpHelp: "Enter the 6-digit code from your authenticator app.", otpHeading: "Enter your verification code", otpIntro: "Two-factor authentication is on for {email}.", otpSubmit: "Verify", otpBack: "Use a different account",
     submit: "Sign in", submitting: "Signing in…",
     createAccount: "Create an account", forgot: "Forgot your password?", language: "Language",
     errors: {

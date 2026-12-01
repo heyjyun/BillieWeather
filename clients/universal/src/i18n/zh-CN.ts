@@ -28,7 +28,7 @@ export const zhCN: Messages = {
     tagline: "看清财务，从容规划。",
     heading: "登录 BillieWeather",
     intro: "使用你的 BillieWeather 账户登录。只有账户信息保存在网上；除非你主动同步，账单和交易记录只保存在这台设备上。",
-    email: "邮箱", password: "密码", otp: "两步验证码", otpHelp: "请输入身份验证器 App 中的 6 位验证码。",
+    email: "邮箱", password: "密码", otp: "两步验证码", otpHelp: "请输入身份验证器 App 中的 6 位验证码。", otpHeading: "输入验证码", otpIntro: "{email} 已开启两步验证。", otpSubmit: "验证", otpBack: "使用其他账户",
     submit: "登录", submitting: "正在登录…",
     createAccount: "注册账户", forgot: "忘记密码？", language: "语言",
     errors: {

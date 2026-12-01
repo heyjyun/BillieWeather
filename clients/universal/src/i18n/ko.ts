@@ -28,7 +28,7 @@ export const ko: Messages = {
     tagline: "재무를 한눈에, 여유 있게.",
     heading: "BillieWeather 로그인",
     intro: "BillieWeather 계정으로 로그인하세요. 온라인에는 계정 정보만 있으며, 명세서와 거래 내역은 직접 동기화하지 않는 한 이 기기에만 저장됩니다.",
-    email: "이메일", password: "비밀번호", otp: "2단계 인증 코드", otpHelp: "인증 앱에 표시된 6자리 코드를 입력하세요.",
+    email: "이메일", password: "비밀번호", otp: "2단계 인증 코드", otpHelp: "인증 앱에 표시된 6자리 코드를 입력하세요.", otpHeading: "인증 코드 입력", otpIntro: "{email} 계정은 2단계 인증이 켜져 있습니다.", otpSubmit: "확인", otpBack: "다른 계정 사용",
     submit: "로그인", submitting: "로그인 중…",
     createAccount: "계정 만들기", forgot: "비밀번호를 잊으셨나요?", language: "언어",
     errors: {

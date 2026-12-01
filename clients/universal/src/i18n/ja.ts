@@ -28,7 +28,7 @@ export const ja: Messages = {
     tagline: "家計を、くっきりと。",
     heading: "BillieWeather にサインイン",
     intro: "BillieWeather アカウントでサインインします。オンラインにあるのはアカウント情報だけで、明細と取引は、同期しない限りこの端末に保存されます。",
-    email: "メールアドレス", password: "パスワード", otp: "2 段階認証コード", otpHelp: "認証アプリに表示される 6 桁のコードを入力してください。",
+    email: "メールアドレス", password: "パスワード", otp: "2 段階認証コード", otpHelp: "認証アプリに表示される 6 桁のコードを入力してください。", otpHeading: "認証コードを入力", otpIntro: "{email} では 2 段階認証が有効になっています。", otpSubmit: "確認", otpBack: "別のアカウントを使う",
     submit: "サインイン", submitting: "サインイン中…",
     createAccount: "アカウントを作成", forgot: "パスワードをお忘れですか？", language: "言語",
     errors: {

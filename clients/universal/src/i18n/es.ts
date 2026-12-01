@@ -28,7 +28,7 @@ export const es: Messages = {
     tagline: "Tus finanzas, con claridad.",
     heading: "Inicia sesión en BillieWeather",
     intro: "Usa tu cuenta de BillieWeather. Solo los datos de tu cuenta están en línea; los extractos y movimientos se quedan en este dispositivo salvo que decidas sincronizarlos.",
-    email: "Correo", password: "Contraseña", otp: "Código de verificación en dos pasos", otpHelp: "Escribe el código de 6 dígitos de tu app de autenticación.",
+    email: "Correo", password: "Contraseña", otp: "Código de verificación en dos pasos", otpHelp: "Escribe el código de 6 dígitos de tu app de autenticación.", otpHeading: "Escribe tu código de verificación", otpIntro: "La verificación en dos pasos está activada para {email}.", otpSubmit: "Verificar", otpBack: "Usar otra cuenta",
     submit: "Iniciar sesión", submitting: "Iniciando sesión…",
     createAccount: "Crear una cuenta", forgot: "¿Olvidaste tu contraseña?", language: "Idioma",
     errors: {

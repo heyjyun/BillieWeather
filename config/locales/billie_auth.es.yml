@@ -47,7 +47,14 @@ es:
       email: Correo electrónico
       password: Contraseña
       remember_me: Mantener la sesión iniciada
-      authentication_code: Código de autenticación (si está activado)
+      authentication_code: "Código de autenticación"
+      two_factor_title: "Escribe tu código de verificación"
+      two_factor_description: "Esta cuenta tiene activada la verificación en dos pasos. Escribe el código de 6 dígitos de tu app de autenticación."
+      two_factor_help: "También puedes usar un código de respaldo."
+      two_factor_verify: "Verificar"
+      two_factor_use_another: "Usar otra cuenta"
+      two_factor_invalid: "Ese código no es válido. Inténtalo de nuevo."
+      two_factor_expired: "El paso de inicio de sesión caducó. Vuelve a iniciar sesión."
       new_here: ¿Es tu primera vez en BillieWeather?
       forgot_password: ¿Olvidaste tu contraseña?
       create_your_account: Crea tu cuenta
