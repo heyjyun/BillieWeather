@@ -63,7 +63,7 @@ only. Neither blocks the web launch. Never replace the local Stable app automati
 | B Postmark / Identity | `claude-postmark-rails`, `claude-auth` (billieweather-9f) | branded mailers (uncommitted), official-accounts rake |
 | C Website / legal / domain | `claude-7ad3f7ff-{legal,site,cf}` | legal docs, site/, ops/cloudflare/site, WEBSITE.md |
 | D Prod infra | `claude-release-infra` | 2026-12-01 release runbook |
-| E CI / security | **unassigned** | lint failures on origin/main |
+| E CI / security | `release-commander` (billieweather-90) | Committed main: Standardrb at 2 offenses (both in claude-postmark-rails' transactional_email_test.rb, owner notified). websocket-driver 0.9.1 in the lockfile. Red CI on origin/main clears once main is pushed (OWNER) |
 | F Desktop | `claude-release-prep` | client release checklist |
 
 Open conflict: the 2FA policy for official/developer accounts (billieweather-15 vs billieweather-9f). The owner must decide.
@@ -84,3 +84,7 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
   gate is kept. In progress: guest "Explore Demo" (ephemeral synthetic user per visitor, no migration).
   It reaches the professor only after an owner-approved Render/Prod deploy. OWNER: may Developer Access be
   single-factor?
+
+- **E, release-commander, ~21:10.** `c7864c3` fixed the Standardrb offense in `client_api/google_assertion.rb`
+  (an equivalent raise-if; 8/8 Google session tests pass). bundler-audit isn't installed locally, so the
+  lockfile was checked by version only (websocket-driver 0.9.1 = patched).
