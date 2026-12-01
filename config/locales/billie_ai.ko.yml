@@ -112,7 +112,6 @@ ko:
         allow_managed: BillieWeather AI 허용
         capabilities_title: 에이전트 기능
         capabilities_body: AI 에이전트는 BillieWeather 자체 도구를 사용하며 기록을 직접 변경하지 않습니다. 합계는 AI가 아니라 BillieWeather가 계산합니다. 변경 사항은 먼저 미리보기로 표시되고 확인이 필요하며, 되돌릴 수 있고 작업 기록에 남습니다.
-        automation_link: 자동화 환경설정
       admin:
         title: BillieWeather AI
         prices_registry: "가격은 관리되는 가격 레지스트리(버전 %{version})에서 자동으로 채워집니다. 직접 수정한 내용은 유지됩니다."

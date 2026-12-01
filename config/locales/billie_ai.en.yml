@@ -112,7 +112,6 @@ en:
         allow_managed: Allow BillieWeather AI
         capabilities_title: Agent Capabilities
         capabilities_body: AI agents use BillieWeather's own tools and never change your records directly. Totals are calculated by BillieWeather, not by the AI. Changes are shown to you as a preview first and need your confirmation, and they can be undone and are kept in the operation log.
-        automation_link: Automation preferences
       admin:
         title: BillieWeather AI
         prices_registry: "Prices are filled in automatically from the maintained price registry (version %{version}). Your edits are kept."
