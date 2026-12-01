@@ -46,14 +46,17 @@ module Finance
       type: ["type", "transaction type", "debit credit", "credit debit"]
     }.freeze
 
-    def initialize(user:, file:, currency: "USD", source_sha256: nil, source_filename: nil, date_column: nil, closing_balance: nil, closing_balance_on: nil, bank_account: nil, balance_observed_on: nil, draft: nil)
+    def initialize(user:, file:, currency: "USD", source_sha256: nil, source_filename: nil, date_column: nil, closing_balance: nil, closing_balance_on: nil, bank_account: nil, balance_observed_on: nil, draft: nil, batch: nil)
       @user = user
+      # Finance::ImportBatch: one of many statements of one complete import. The batch holds the lock and the
+      # per-person context, and runs the follow-up (recategorize, BalanceSync) once when the import is complete.
+      @batch = batch
       @file = file
       @currency = currency.to_s.strip.upcase
       @source_sha256 = source_sha256
       @source_filename = source_filename
       @requested_date_column = normalize_header(date_column).presence
-      @categorizer = Categorizer.new(user: user)
+      @categorizer = batch ? batch.categorizer : Categorizer.new(user: user)
       @given_closing = closing_balance.nil? ? nil : [closing_balance, closing_balance_on]
       @draft_id = draft&.id
       @given_bank_account = bank_account
@@ -67,11 +70,17 @@ module Finance
       !!@follow_up_failed
     end
 
+    # The clean-up after an import (Finance::ImportBatch#finish! runs the same steps once per batch).
+    def self.finish_import!(user)
+      Categorizer.recategorize_uncategorized!(user: user)
+      BalanceSync.call(user: user)
+    end
+
     def call
       statement = import!
       # Runs after the import committed: a failure here must not report the saved import as failed
-      # (the person would retry and be told the file was already imported).
-      finish_after_import
+      # (the person would retry and be told the file was already imported). In a batch it runs once, at the end.
+      finish_after_import unless @batch
       statement
     end
 
@@ -118,8 +127,8 @@ module Finance
 
       # Serialize imports and currency changes for this account, while keeping
       # file parsing outside the database transaction.
-      statement = @user.with_lock do
-        profile = Profile.find_or_create_by!(user_id: @user.id) { |record| record.currency = @currency }
+      statement = with_user_lock do
+        profile = @batch ? @batch.profile_for(@currency) : Profile.find_or_create_by!(user_id: @user.id) { |record| record.currency = @currency }
         if profile.currency != @currency
           raise ImportError, I18n.t("billie.backend.currency_mismatch", currency: profile.currency)
         end
@@ -128,7 +137,7 @@ module Finance
           @account_identity = draft.account_identity.symbolize_keys
           @given_bank_account = draft.bank_account
         end
-        if (existing = Statement.find_by(user_id: @user.id, sha256: checksum))
+        if (!@batch || @batch.known_checksum?(checksum)) && (existing = Statement.find_by(user_id: @user.id, sha256: checksum))
           # Uploading the same file again fills in what an earlier import could not read
           # (for example before account or balance columns were recognized). Nothing is
           # imported twice, and details that are already saved are never replaced.
@@ -140,7 +149,7 @@ module Finance
         observed_on = @given_observed_on || rows.map { |row| row[:booked_on] }.max
         # Rows already stored from another file of the same account (an overlapping export, a PDF and a
         # CSV of the same month) are skipped; possible duplicates are kept and listed for review.
-        plan = ImportPlan.new(user: @user, rows: rows, bank_account: bank_account, categorizer: @categorizer)
+        plan = ImportPlan.new(user: @user, rows: rows, bank_account: bank_account, categorizer: @categorizer, batch: @batch)
         @duplicates_skipped = plan.skipped
         @duplicates_flagged = plan.flagged.length
         raise ImportError, I18n.t("billie.backend.statement_all_duplicates", count: plan.skipped) if plan.empty?
@@ -163,12 +172,17 @@ module Finance
       raise ImportError, I18n.t("billie.backend.statement_import_failed", errors: error.record.errors.full_messages.join(", "))
     end
 
+    def with_user_lock(&block)
+      return @user.with_lock(&block) unless @batch
+      @batch.lock!
+      yield
+    end
+
     # Clean up older Uncategorized rows with the latest rules and remembered merchants, then the balance.
     # A caller that wraps the import in its own transaction (BatchStatementImport: each file's rows and
     # their categorization together) has not committed yet, so the error goes to it and rolls the file back.
     def finish_after_import
-      Categorizer.recategorize_uncategorized!(user: @user)
-      BalanceSync.call(user: @user)
+      self.class.finish_import!(@user)
     rescue => error
       raise follow_up_error(error) if ActiveRecord::Base.connection.current_transaction.joinable?
       @follow_up_failed = true
