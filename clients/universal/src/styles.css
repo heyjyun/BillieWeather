@@ -2,7 +2,7 @@
  * One stylesheet for every platform (macOS, Windows, iOS, Android, browser preview).
  * Colors, type, spacing, radii and shadows come from the shared design tokens — the same file the
  * Rails website uses (packages/design-tokens). Do not add raw hex colors; add a semantic token.
- * Desktop/tablet: purple sidebar (collapsible) + multi-column. Phones: bottom tab bar + stacked cards.
+ * Desktop/tablet: neutral sidebar (collapsible) + multi-column. Phones: bottom tab bar + stacked cards.
  * Breakpoints (tokens.breakpoint): phone 600, tablet 760, laptop 1100.
  */
 @import "../../../packages/design-tokens/dist/tokens.css";
@@ -50,13 +50,13 @@ h1[tabindex]:focus, h2[tabindex]:focus, .bw-main:focus, .bw-message[tabindex]:fo
 .bw-boot[role="alert"] { padding: 24px; text-align: center; color: var(--text, inherit); }
 .bw-boot[role="alert"] > * { max-width: 46ch; margin: 0; }
 
-/* ---------- Shell: purple sidebar ---------- */
+/* ---------- Shell: neutral sidebar (brand colors in the block at the end) ---------- */
 .bw-app { display: grid; grid-template-columns: var(--bw-sidebar-width) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns var(--bw-motion-normal) var(--bw-motion-easing); }
 .bw-nav { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: calc(16px + env(safe-area-inset-top)) 12px 16px; background: var(--bw-color-sidebar); color: var(--bw-color-sidebar-text); overflow-y: auto; overflow-x: hidden; }
 .bw-nav :focus-visible { outline-color: var(--bw-color-accent); }
 .bw-nav-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 4px; }
 .bw-brand { display: flex; align-items: center; gap: 10px; font-weight: var(--bw-font-weight-bold); font-size: var(--bw-font-size-lg); white-space: nowrap; min-width: 0; }
-.bw-brand-mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; background: #D461A0; color: #fff; }
+.bw-brand-mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
 .bw-nav-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: var(--bw-radius-md); background: none; color: var(--bw-color-sidebar-muted); cursor: pointer; }
 .bw-nav-toggle:hover { background: var(--bw-color-sidebar-hover); color: var(--bw-color-sidebar-text); }
 .bw-nav-toggle svg { transition: transform var(--bw-motion-normal); }
@@ -503,13 +503,13 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 
 /* ---------- Typed command bar (packages/nl-action-react, themed by these tokens) ---------- */
 .bw-command {
-  --nlae-bg: var(--bw-color-accent-soft); --nlae-surface: var(--bw-color-surface); --nlae-text: var(--bw-color-text); --nlae-muted: var(--bw-color-text-muted);
-  --nlae-border: var(--bw-color-border); --nlae-accent: var(--bw-color-accent-strong); --nlae-accent-text: var(--bw-color-text-on-accent);
+  --nlae-bg: var(--bw-color-primary-subtle); --nlae-surface: var(--bw-color-surface); --nlae-text: var(--bw-color-text); --nlae-muted: var(--bw-color-text-muted);
+  --nlae-border: var(--bw-color-border); --nlae-accent: var(--bw-color-primary); --nlae-accent-text: var(--bw-color-text-on-primary);
   --nlae-danger: var(--bw-color-negative-text); --nlae-success: var(--bw-color-positive-text); --nlae-warning: var(--bw-color-warning-text);
   --nlae-radius: var(--bw-radius-md); --nlae-focus: var(--bw-color-focus-ring); --nlae-shadow: var(--bw-shadow-md);
   margin-bottom: 16px;
 }
-.bw-command .nlae-suggestions li.is-active, .bw-command .nlae-suggestions li:hover { color: var(--bw-color-accent-soft-text); }
+.bw-command .nlae-suggestions li.is-active, .bw-command .nlae-suggestions li:hover { color: var(--bw-color-primary-subtle-text); }
 .bw-command-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--bw-radius-md); background: var(--bw-color-accent-soft); color: var(--bw-color-accent-soft-text); }
 
 /* Manual bookkeeping (accounts, entry form, batch edit, category tree, activity). Uses the existing tokens. */
@@ -518,13 +518,13 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 .bw-form-grid .bw-grow { grid-column: 1 / -1; }
 .bw-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .bw-row-actions { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; justify-content: flex-end; }
-.bw-field-error { color: var(--bw-negative-text, #b42318); }
+.bw-field-error { color: var(--bw-color-negative-text); }
 .bw-batch-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; position: sticky; top: 0; z-index: 2; }
 .bw-batch-bar input { max-width: 10rem; }
 .bw-account-balance { display: grid; justify-items: end; gap: 0.15rem; }
 .bw-inline-field select { min-width: 8rem; }
 .bw-category-tree li, .bw-account-list li, .bw-organize-list li { align-items: center; }
-.bw-activity li { padding: 0.35rem 0; border-bottom: 1px solid var(--bw-border, #e5e7eb); }
+.bw-activity li { padding: 0.35rem 0; border-bottom: 1px solid var(--bw-color-border); }
 .bw-claim { max-width: 34rem; margin: 10vh auto; display: grid; gap: 1rem; text-align: start; }
 
 /* Default Mode / Manual Mode (progressive disclosure). */
@@ -574,10 +574,10 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 }
 
 /* Ask Billie: the website's floating assistant (public/ask-billie-widget.css), same size, position and behavior.
-   Surfaces use theme tokens, so light and dark follow the app theme. The yellow reads the brand tokens
-   (--bw-color-primary*, Sunshine Yellow); until those ship, the fallbacks are the website widget's yellow. */
-.abw { --abw-accent: var(--bw-color-primary, #FFE36E); --abw-hover: var(--bw-color-primary-hover, #FFD94D);
-  --abw-accent-border: var(--bw-color-primary-pressed, #E6C654); --abw-accent-ink: var(--bw-color-text-on-primary, #29271E);
+   Surfaces use theme tokens, so light and dark follow the app theme. The yellow is the single brand family
+   (--bw-color-primary*, Sunshine Yellow; docs/design/BRAND_SYSTEM.md). */
+.abw { --abw-accent: var(--bw-color-primary); --abw-hover: var(--bw-color-primary-hover);
+  --abw-accent-border: var(--bw-color-primary-pressed); --abw-accent-ink: var(--bw-color-text-on-primary);
   --abw-right: max(20px, env(safe-area-inset-right)); --abw-bottom: max(20px, env(safe-area-inset-bottom));
   position: fixed; right: var(--abw-right); bottom: var(--abw-bottom); z-index: 70; color: var(--bw-color-text); font: inherit; }
 .abw *, .abw *::before, .abw *::after { box-sizing: border-box; }
@@ -643,7 +643,7 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 @media print { .abw { display: none; } }
 
 /* ---------- Welcome (first sign-in of a new account; pages/Welcome.tsx) ---------- */
-/* The hero uses the sidebar's deep purple, which is dark in both themes, so its text uses the sidebar text tokens. */
+/* The welcome hero is a neutral surface with soft brand glows (colors in the brand system block at the end). */
 .bw-welcome { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: calc(32px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); background: radial-gradient(ellipse 70% 50% at 85% 0%, var(--bw-color-accent-tint), transparent 70%), radial-gradient(ellipse 60% 45% at 0% 100%, var(--bw-color-accent-tint), transparent 70%), var(--paper); }
 .bw-welcome-inner { width: 100%; max-width: 960px; display: grid; gap: clamp(16px, 2.5vw, 24px); }
 .bw-welcome-hero { position: relative; overflow: hidden; isolation: isolate; padding: clamp(28px, 5vw, 56px); border-radius: calc(var(--bw-radius-xl) + 8px); background: linear-gradient(150deg, var(--bw-color-sidebar) 0%, var(--bw-color-sidebar-hover) 60%, var(--bw-color-sidebar-active) 100%); color: var(--bw-color-sidebar-text); box-shadow: var(--bw-shadow-lg); animation: bw-welcome-rise 600ms var(--bw-motion-easing) both; }
@@ -838,3 +838,65 @@ button.bw-dropzone { width: 100%; font: inherit; }
 .bw-about-diagnostics { margin-top: 12px; }
 .bw-about-diagnostics summary { cursor: pointer; }
 
+
+/* ==========================================================================
+   Brand system 2026-12-01 ("Sunny Studio × Colorful Intelligence", docs/design/BRAND_SYSTEM.md).
+   Final visual layer for the universal client (macOS, Windows, iOS, Android, browser preview).
+   It sets only appearance, never layout or behavior.
+   ========================================================================== */
+:root { --accent: var(--bw-color-link); }
+.bw-button-dark { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); box-shadow: none; }
+.bw-button-dark:hover:not(:disabled) { background: var(--bw-color-primary-hover); }
+.bw-button-dark:active:not(:disabled) { background: var(--bw-color-primary-pressed); }
+.bw-mode-option.is-active.is-manual { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-skip { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-brand-mark { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-eyebrow { color: var(--bw-color-primary-subtle-text); }
+.bw-tag, .bw-badge-quiet { background: var(--bw-color-primary-subtle); color: var(--bw-color-primary-subtle-text); }
+
+/* Neutral sidebar with soft-yellow selection and module-tinted icons. */
+.bw-nav { border-right: 1px solid var(--bw-color-sidebar-border); }
+.bw-nav button.bw-nav-item.is-active { background: var(--bw-color-sidebar-active); color: var(--bw-color-sidebar-active-text); }
+.bw-nav button.bw-nav-item.is-active::before { display: none; }
+.bw-nav button.bw-nav-item svg, .bw-nav button.bw-nav-item.is-active svg { color: var(--bw-nav-icon, var(--bw-color-sidebar-muted)); }
+.bw-nav-item[data-module="overview"] { --bw-nav-icon: var(--bw-color-accent); }
+.bw-nav-item[data-module="ai_assistant"] { --bw-nav-icon: var(--bw-color-mod-ai-icon); }
+.bw-nav-item:is([data-module="transactions"], [data-module="categories"]) { --bw-nav-icon: var(--bw-color-mod-wellness-icon); }
+.bw-nav-item:is([data-module="accounts"], [data-module="multi_currency"]) { --bw-nav-icon: var(--bw-color-mod-accounts-icon); }
+.bw-nav-item:is([data-module="fixed_assets"], [data-module="household"]) { --bw-nav-icon: var(--bw-color-mod-assets-icon); }
+.bw-nav-item:is([data-module="budgets"], [data-module="recurring"], [data-module="goals"]) { --bw-nav-icon: var(--bw-color-mod-spending-icon); }
+.bw-nav-item:is([data-module="reports"], [data-module="forecast"]) { --bw-nav-icon: var(--bw-color-mod-reports-icon); }
+.bw-nav :focus-visible { outline-color: var(--bw-color-focus-ring); }
+.bw-nav-note svg { color: var(--bw-color-accent); }
+.bw-mode-badge { background: var(--bw-color-primary-subtle); color: var(--bw-color-primary-subtle-text); }
+@media (max-width: 760px) { .bw-nav { border-right: 0; } }
+
+/* Former plum surfaces. */
+.bw-metric-accent { background: var(--bw-color-mod-wellness-surface); border-color: transparent; }
+.bw-metric-accent > span, .bw-metric-accent small { color: var(--bw-color-text-muted); }
+.bw-metric-accent strong { color: var(--bw-color-text); }
+.bw-welcome-hero { background: var(--bw-color-surface); border: 1px solid var(--bw-color-border); }
+.bw-welcome-glow { background: radial-gradient(circle, var(--bw-color-primary-subtle), transparent 65%); }
+.bw-welcome-hero::after { background: radial-gradient(circle, var(--bw-color-mod-ai-surface), transparent 65%); opacity: 1; }
+.bw-welcome-greeting { background: var(--bw-color-primary-subtle); border-color: transparent; color: var(--bw-color-primary-subtle-text); }
+.bw-welcome h1 { color: var(--bw-color-text); }
+.bw-welcome-subtitle { color: var(--bw-color-text-muted); }
+.bw-welcome-step-icon { background: var(--bw-color-primary-subtle); color: var(--bw-color-primary-subtle-text); }
+.bw-welcome-start { box-shadow: none; }
+.bw-library-icon { background: var(--bw-color-primary-subtle); color: var(--bw-color-primary-subtle-text); }
+button.bw-subtab.is-active { color: var(--bw-color-sidebar-active-text); border-color: transparent; background: var(--bw-color-primary-subtle); }
+.bw-command-filter { background: var(--bw-color-primary-subtle); color: var(--bw-color-primary-subtle-text); }
+.bw-dropzone:hover, .bw-dropzone:focus-within, .bw-dropzone.is-dragover { border-color: var(--bw-color-accent); background: var(--bw-color-primary-subtle); }
+
+/* Charts. */
+.bw-viz-solo { background: var(--bw-color-viz-0); }
+.bw-usage-0 { background: var(--bw-color-viz-2); }
+
+/* Command bar: yellow primary with dark text; destructive buttons keep light-on-red (dark-on-red in dark mode). */
+.bw-command .nlae-suggestions li.is-active, .bw-command .nlae-suggestions li:hover { color: var(--bw-color-primary-subtle-text); }
+.bw-command .nlae-danger { color: var(--bw-color-text-on-accent); }
+.bw-command .nlae-risk-medium, .bw-command .nlae-risk-low { border-left-color: var(--bw-color-accent); }
+
+/* Disabled primary actions are neutral rather than a faded yellow (which reads as olive on charcoal). */
+.bw-button-dark:disabled, .bw-command .nlae-primary:disabled { opacity: 1; background: var(--bw-color-surface-sunken); border-color: transparent; color: var(--bw-color-text-subtle); box-shadow: none; }
+.abw :is(.abw-form button, .abw-consent-allow, .abw-send):disabled { opacity: 1; background: var(--bw-color-surface-sunken); border-color: transparent; color: var(--bw-color-text-subtle); }

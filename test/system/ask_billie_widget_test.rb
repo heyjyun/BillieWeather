@@ -112,8 +112,9 @@ class AskBillieWidgetTest < ApplicationSystemTestCase
     light = page.evaluate_script("getComputedStyle(document.querySelector('#ask-billie-panel')).backgroundColor")
     page.execute_script("document.documentElement.setAttribute('data-theme', 'dark')")
     dark = page.evaluate_script("getComputedStyle(document.querySelector('#ask-billie-panel')).backgroundColor")
+    # The panel is the raised surface of the shared tokens (docs/design/BRAND_SYSTEM.md): white, then charcoal #2D3035.
     assert_equal "rgb(255, 255, 255)", light
-    assert_equal "rgb(33, 27, 40)", dark
+    assert_equal "rgb(45, 48, 53)", dark
   end
 
   test "the prompt and status are localized" do
