@@ -17,6 +17,11 @@ Rails.application.routes.draw do
         post :evaluate
         post :open
         get :ground_truth
+        # DemoStudio::ImportRun: status (JSON), the next steps, cancel and retry.
+        get :import
+        post :work
+        post :cancel_import
+        post :retry_import
       end
     end
   end
