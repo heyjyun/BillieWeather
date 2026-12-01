@@ -6,6 +6,14 @@ values appear here.
 
 Last verified: 2026-11-30 ~20:45 local, from read-only checks (curl, gcloud list, gh run list, git).
 
+> **COMMANDER HANDOFF (~04:15Z 2026-12-01, owner instruction).** The Production release driver/commander role
+> passed from billieweather-ea to the **Codex Master Commander**. The authoritative state is now
+> [docs/handoff/MASTER_COMMANDER_HANDOFF.md](../handoff/MASTER_COMMANDER_HANDOFF.md): commits, CI, the owner
+> HOLD ("Release now" still required), authorizations, gates, migrations, flags, blockers. Route every
+> Production step and the Ask Billie / Receivables fixes to the Codex commander. This file is kept as the
+> history up to the handoff. Commander re-check at handoff: `billie-prod-rails` has no ready revision,
+> `billie-prod-identity` doesn't exist, and Render still serves `34a5f6d`.
+
 > **No development freeze (owner decision, ~03:35Z 2026-12-01, relayed by billieweather-ea; the earlier freeze
 > notice is withdrawn).** All sessions keep working. Commit only completed, tested work. Claim `db/schema.rb`
 > before adding a migration. Only Production migrate/deploy is on hold until the owner says "Release now". ea
