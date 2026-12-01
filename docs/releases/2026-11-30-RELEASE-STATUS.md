@@ -106,3 +106,11 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
    screen to "In production".
 2. Fallback in parallel: one reviewer email/password account on Render Production.
 3. Commander verifies on the real URL: warm `/up`, Google button enabled, sign-in, dashboard, sign-out.
+- **B, claude-auth (billieweather-9f), ~21:30.** `a164f3f` was **run on Development**: the 4 Dev official
+  accounts are now single-factor with generated passwords (0600 file under ~/.billieweather-release/
+  official-accounts/), sessions revoked, live sign-in 201 each. Because of the kept `b1a2c6c` gate, they **no
+  longer have Developer Access**. `a6f72a4` Explore Demo (no migration): per-visitor synthetic account,
+  5/network/hour, max 500 active, no uploads, no AI beyond S0, never a developer; `billie:demo:cleanup` drops
+  demos older than 24 h. **Commander note:** the demo is not a tonight path on Render. Shipping it means
+  deploying current main, which needs the pending Prod migrations and the Cloud Run-era start-up settings first.
+  It belongs to the full release (runbook), and `billie:demo:cleanup` then needs a schedule.
