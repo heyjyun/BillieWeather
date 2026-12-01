@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -270,6 +270,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000200) do
     t.index ["granted_by_id"], name: "index_community_support_accesses_on_granted_by_id"
     t.index ["revoked_by_id"], name: "index_community_support_accesses_on_revoked_by_id"
     t.index ["user_id"], name: "index_community_support_accesses_on_user_id", unique: true
+  end
+
+  create_table "finance_assistant_messages", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "role", limit: 16, null: false
+    t.text "content", null: false
+    t.string "page", limit: 40
+    t.boolean "financial_context", default: false, null: false
+    t.string "provider", limit: 120
+    t.datetime "created_at", null: false
+    t.index ["user_id", "created_at", "id"], name: "index_finance_assistant_messages_on_user_and_time"
+    t.check_constraint "char_length(content) <= 8000", name: "finance_assistant_message_length"
+    t.check_constraint "role::text = ANY (ARRAY['user'::character varying, 'assistant'::character varying]::text[])", name: "finance_assistant_message_role"
   end
 
   create_table "finance_audit_events", force: :cascade do |t|
@@ -1320,6 +1333,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000200) do
   add_foreign_key "community_support_accesses", "users", column: "granted_by_id", on_delete: :nullify
   add_foreign_key "community_support_accesses", "users", column: "revoked_by_id", on_delete: :nullify
   add_foreign_key "community_support_accesses", "users", on_delete: :cascade
+  add_foreign_key "finance_assistant_messages", "users", on_delete: :cascade
   add_foreign_key "finance_audit_events", "users"
   add_foreign_key "finance_bank_accounts", "users"
   add_foreign_key "finance_books", "users", on_delete: :cascade

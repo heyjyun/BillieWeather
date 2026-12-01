@@ -10,7 +10,7 @@ module Finance
   class DataDeletion
     # Order matters: children before the rows their foreign keys point at.
     MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink, Transaction, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
-      StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, Book, Profile].freeze
+      StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, AssistantMessage, Book, Profile].freeze
 
     def self.call(user:)
       new(user: user).call

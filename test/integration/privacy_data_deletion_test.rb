@@ -26,6 +26,8 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     Finance::CustomCategory.create!(user: user, name: "Pets") # legacy table, still cleared
     Finance::CategoryProposal.create!(user: user, parent_name: "Pets", name: "Vet", payload: {"transaction_ids" => [], "texts" => []})
     Finance::Insight.create!(user: user, source: "rules", content: {"summary" => "x"}, generated_at: Time.current)
+    # The global Ask Billie conversation history is financial data too.
+    Finance::AssistantMessage.create!(user: user, role: "user", content: "Will I run out of cash next month?", page: "forecast")
     # Command-bar history and undo data (Finance::SmartCommand) are financial data too.
     Finance::CommandExecution.create!(user: user, idempotency_key: "privacy-#{digit * 8}", action_id: "transactions.exclude", request_digest: digit * 64, undo_payload: {"field" => "excluded", "rows" => []})
     entry = Finance::Transaction.create!(user: user, statement: statement, booked_on: Date.current, description: "Coffee bar", amount: "-4.00", category: "Food & dining", category_source: "ai")
