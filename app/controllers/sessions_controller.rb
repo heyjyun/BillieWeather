@@ -42,7 +42,10 @@ class SessionsController < Devise::SessionsController
     valid = code.present? && (user.validate_and_consume_otp!(code) ||
       (user.respond_to?(:invalidate_otp_backup_code!) && user.invalidate_otp_backup_code!(code)))
     unless valid
-      if record_failed_two_factor(user)
+      locked = record_failed_two_factor(user)
+      LoginEvents::Recorder.failure(request: request, user: user, method: "password_two_factor",
+        reason: locked ? "locked" : "invalid_two_factor_code")
+      if locked
         session.delete(:pending_two_factor)
         return restart_two_factor(I18n.t("devise.failure.locked"))
       end
@@ -111,6 +114,7 @@ class SessionsController < Devise::SessionsController
     # and lock Warden so rendering this page (which reads current_user again) cannot re-authenticate
     # from the posted password.
     sign_out(resource_name)
+    LoginEvents::Recorder.refuse(request, "two_factor_unavailable")
     warden.lock!
     session.delete(:pending_two_factor)
     self.resource = resource_class.new(email: params.dig(resource_name, :email).to_s.strip)

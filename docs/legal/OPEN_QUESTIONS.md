@@ -63,9 +63,22 @@ have **not** been reviewed by an attorney or external counsel, and nothing in th
    linked), and Identity records the accepted version and time (verified live on 2026-12-01 08:42Z). Public email
    registration opened at 08:38Z (`billie-prod-identity-00008-q9t`, `REGISTRATION_ENABLED=true`).
 3. **Operational retention targets** that the policy labels as targets are not enforced controls: AI usage
-   metadata, sign-in IP addresses, support mailbox retention, and removal of identity records after account
+   metadata, support mailbox retention, and removal of identity records after account
    deletion. Historical recovery copies (Neon rehearsal branches, an earlier dump, and unencrypted local
    backups) can hold deleted records. The policy discloses this. The cleanup proposal is in the operator's
    release audit directory (`legal-beta-review/recovery-copy-inventory.md`).
 4. **Google OAuth consent screen** still has to list the homepage, privacy and terms URLs and be published
    (Google Cloud Console, owner account).
+
+## Version 1.1 (2026-12-01): login history and five-year sign-in retention
+
+- **Decision:** owner instruction of 2026-12-01 ("Mandatory Update: Five-Year Login History and IP Retention"): keep
+  login history and sign-in IP addresses for five years for security auditing, unauthorized-access investigations,
+  fraud prevention and account protection. Implemented in `LoginEvents::Retention`, documented in
+  `docs/operations/LOGIN_HISTORY.md`. Terms of Service unchanged (v1.0).
+- **Changed text:** header, §1.7 (login history; the session record still holds no IP), §8 (five-year row and access
+  log), §9 (account deletion removes login history), §10 (administrator-only access, logged).
+- **Notice:** §13 promises notice before significant changes take effect. Accounts that existed before v1.1 have not
+  been sent a notice by email; that outward communication is the owner's decision.
+- **Not legal advice:** no attorney reviewed v1.1. Five years exceeds what many data-minimization regimes treat as
+  necessary for sign-in IPs; the policy states the purpose, and deletion requests and legal limits still apply.

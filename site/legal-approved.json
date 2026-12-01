@@ -1,16 +1,16 @@
 {
   "approved": true,
-  "approved_by": "Jyun Zhou (owner and operator), delegated approval",
-  "approval_basis": "Owner instruction of 2026-12-01 deciding operator, contact and effective date and delegating editorial and implementation decisions to the finalizing agent session (claude-84bff0f1); no further routine editorial approval required",
+  "approved_by": "Jyun Zhou (owner and operator)",
+  "approval_basis": "Privacy Policy v1.1 (login history, five-year sign-in and IP retention): explicit owner instruction of 2026-12-01 (\"Mandatory Update: Five-Year Login History and IP Retention\"), recorded as an owner-approved product requirement and applied by session claude-0814c87e. Terms of Service unchanged at v1.0. v1.0 basis: owner instruction of 2026-12-01 deciding operator, contact and effective date and delegating editorial and implementation decisions to session claude-84bff0f1.",
   "approved_at": "2026-12-01",
   "attorney_review": false,
   "attorney_review_note": "Not reviewed by an attorney or external counsel",
-  "version": "1.0",
-  "effective_date": "2026-11-30",
+  "version": "1.1",
+  "effective_date": "2026-12-01",
   "published_date": "2026-12-01",
   "documents": {
-    "docs/legal/PRIVACY_POLICY.md": "sha256:1f520487028196c0b02c0c4417ccbdaade06740ae1e14aebec082cc9e6813494",
+    "docs/legal/PRIVACY_POLICY.md": "sha256:ba6ad00947c093c168d5cc01913c5e79aec289931ca99575976a98d1884187ad",
     "docs/legal/TERMS_OF_SERVICE.md": "sha256:b52504732f0e7a05d9ad3af07f096eed8d849439cc99bf57d8d84931eb3f9745"
   },
-  "web_policy_version": "d6a95bef87c9244ffece93369865c448823dcc03637f79b4e39e2f1d99070528"
+  "web_policy_version": "81f2f0bef784a911a31bb6a48d2ac70d9ea7070b0012ba55e6b54944ff56c200"
 }

@@ -6,11 +6,11 @@ class PrivacyRetentionTest < ActiveSupport::TestCase
       status: "ok", cost_micros: 700, created_at: at)
   end
 
-  test "purges expired AI metadata, preserves learned records and minimizes each sign-in IP independently" do
+  test "purges expired AI metadata, preserves learned records and expires each sign-in IP independently after five years" do
     now = Time.utc(2026, 11, 30, 12)
     user = create(:onboarded_user)
-    user.update_columns(current_sign_in_ip: "192.0.2.1", current_sign_in_at: now - 30.days,
-      last_sign_in_ip: "192.0.2.2", last_sign_in_at: now - 31.days)
+    user.update_columns(current_sign_in_ip: "192.0.2.1", current_sign_in_at: now - 5.years,
+      last_sign_in_ip: "192.0.2.2", last_sign_in_at: now - 5.years - 1.second)
     other = create(:onboarded_user)
     other.update_columns(current_sign_in_ip: "192.0.2.3", current_sign_in_at: nil,
       last_sign_in_ip: "192.0.2.4", last_sign_in_at: now)
@@ -28,8 +28,9 @@ class PrivacyRetentionTest < ActiveSupport::TestCase
     run = Finance::LearningScope.for_user(user).runs.create!(id: SecureRandom.uuid, request_id: SecureRandom.uuid,
       source: "cloud", status: "succeeded", from_cursor: 0, to_cursor: 1, started_at: now, heartbeat_at: now, usage_event_id: old.id, cost_micros: 700)
 
-    assert_equal({ai_usage_events_removed: 1, current_sign_in_ips_cleared: 1, last_sign_in_ips_cleared: 1},
-      PrivacyRetention.call(now: now))
+    assert_equal({ai_usage_events_removed: 1, login_events_removed: 0, login_event_ips_cleared: 0,
+      login_history_access_events_removed: 0, current_sign_in_ips_cleared: 1, last_sign_in_ips_cleared: 1},
+      PrivacyRetention.call(now: now, env: {}))
     refute Ai::UsageEvent.exists?(old.id)
     refute Finance::ClassificationOutcome.exists?(outcome.id)
     assert_equal BigDecimal("-10.00"), entry.reload.amount
@@ -38,11 +39,20 @@ class PrivacyRetentionTest < ActiveSupport::TestCase
     assert_nil run.reload.usage_event_id
     assert_equal 700, run.cost_micros
     assert_nil user.reload.last_sign_in_ip
-    assert_equal now - 31.days, user.last_sign_in_at
+    assert_equal now - 5.years - 1.second, user.last_sign_in_at
     assert_equal "192.0.2.1", user.current_sign_in_ip.to_s
     assert_nil other.reload.current_sign_in_ip
     assert_equal "192.0.2.4", other.last_sign_in_ip.to_s
-    assert PrivacyRetention.call(now: now).values.all?(&:zero?)
+    assert PrivacyRetention.call(now: now, env: {}).values.all?(&:zero?)
+  end
+
+  test "sign-in IPs from a month ago are kept (the former 30-day cleanup is gone)" do
+    now = Time.utc(2026, 11, 30, 12)
+    user = create(:onboarded_user)
+    user.update_columns(current_sign_in_ip: "192.0.2.7", current_sign_in_at: now - 31.days,
+      last_sign_in_ip: "2001:db8::7", last_sign_in_at: now - 400.days)
+    PrivacyRetention.call(now: now, env: {})
+    assert_equal ["192.0.2.7", "2001:db8::7"], [user.reload.current_sign_in_ip.to_s, user.last_sign_in_ip.to_s]
   end
 
   test "account deletion also removes recent AI usage without waiting for the sweep" do

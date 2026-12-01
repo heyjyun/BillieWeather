@@ -1,8 +1,8 @@
-# Removes aged sign-in addresses and per-request AI metadata. A user's transaction records,
-# learned rules, learning-run costs and sign-in timestamps remain available.
+# Removes per-request AI metadata after 90 days, and sign-in records (login history, its IP addresses and the
+# account's current/previous sign-in IP) after the five-year period in LoginEvents::Retention. A user's
+# transaction records, learned rules, learning-run costs and sign-in timestamps remain available.
 class PrivacyRetention
-  def self.call(now: Time.current)
-    ip_cutoff = now - 30.days
+  def self.call(now: Time.current, env: ENV)
     usage_cutoff = now - 90.days
     deleted = 0
 
@@ -21,13 +21,6 @@ class PrivacyRetention
       end
     end
 
-    current = User.where.not(current_sign_in_ip: nil)
-      .where("current_sign_in_at < ? OR current_sign_in_at IS NULL", ip_cutoff)
-      .update_all(current_sign_in_ip: nil)
-    previous = User.where.not(last_sign_in_ip: nil)
-      .where("last_sign_in_at < ? OR last_sign_in_at IS NULL", ip_cutoff)
-      .update_all(last_sign_in_ip: nil)
-
-    {ai_usage_events_removed: deleted, current_sign_in_ips_cleared: current, last_sign_in_ips_cleared: previous}
+    {ai_usage_events_removed: deleted}.merge(LoginEvents::Retention.call(now: now, env: env))
   end
 end

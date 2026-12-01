@@ -1,8 +1,8 @@
 # Privacy Policy
 
-**Version 1.0** · Effective date: November 30, 2026 · First published: December 1, 2026
+**Version 1.1** · Effective date: December 1, 2026 · First published: December 1, 2026 · Last updated: December 1, 2026
 
-This is the first published version of this policy. Its effective date was set by the operator, but it was first made publicly available on December 1, 2026. It does not treat anyone as having agreed to it before they actually accepted it or used the Service after publication.
+Version 1.0 was effective November 30, 2026 and first made publicly available on December 1, 2026. Version 1.1 adds the login history described in section 1.7 and keeps sign-in records, including IP addresses, for five years (section 8). This policy does not treat anyone as having agreed to it before they actually accepted it or used the Service after publication.
 
 This policy covers the BillieWeather website (billieweather.com) and its WebApp. BillieWeather is a free, early academic beta for people aged 18 or older in the United States. It is operated by **Jyun Zhou**, an independent individual operator (“we”, “us”). BillieWeather is not operated, sponsored or endorsed by any university or other institution, and no institution is responsible for it. Contact us at **support@billieweather.com**.
 
@@ -70,8 +70,10 @@ If your account includes a report from a previously connected device, the websit
 
 ### 1.7 Sign-in, security and technical information
 
-- **Sign-in records**: the date and time of your current and previous sign-in, the number of sign-ins, and the **IP address** of your current and previous sign-in. We use these to protect your account.
-- **Sessions**: for each signed-in session we store a one-way hash of the session secret, when it was created, last used, expires and was revoked. We do not store your IP address or browser details with a session.
+- **Login history**: for every sign-in attempt, successful or failed, on the website or in our apps, we record the date and time, the **IP address** (IPv4 or IPv6), the sign-in method (for example password, two-factor code or Google), whether it succeeded and, if not, a short reason (such as "wrong password"), coarse device details derived from your browser's or app's user-agent (device type, operating system, browser, and whether you used the website or an app), and a reference to the session it opened. For a failed attempt we also record the email address that was entered. Sign-ins made before December 1, 2026 were reconstructed from our session records and server logs where those still existed; nothing missing was estimated. We never store your password, verification codes, session secrets, tokens or cookies in these records.
+- **Sign-in summary on your account**: the number of website sign-ins and the date, time and **IP address** of your current and previous sign-in.
+- We use login history and sign-in records for security auditing, investigating unauthorized access, preventing fraud and protecting your account. Only authorized administrators can view them, and every view and export is itself logged.
+- **Sessions**: for each signed-in session we store a one-way hash of the session secret, when it was created, last used, expires and was revoked. The session record itself holds no IP address or browser details; the login history above refers to it.
 - **Failed sign-in attempts and account lock status**, to stop password-guessing.
 - **Server logs**: like most web services, our servers record requests, which include your IP address and the page requested. We filter sensitive fields (such as passwords, codes, tokens, email addresses, amounts, descriptions and merchant names) out of these logs.
 - **AI usage records** (see section 2.5).
@@ -212,7 +214,8 @@ We do not use your financial data for advertising or profiling, and we do not ma
 | Cached forecasts | Up to 12 hours |
 | Ask Billie floating-panel history | Until you clear the history, delete your financial data, or delete your account. Recovery copies are described below. |
 | AI usage metadata | Removed on account deletion. The intended limit is 90 days. Older records can remain until the retention job is deployed and verified. |
-| Sign-in IP addresses | The current and previous addresses can remain for the life of the account. We aim to limit retention to 30 days where feasible. |
+| Login history and sign-in IP addresses | Five years from each sign-in, then deleted automatically. This includes the IP addresses in the login history and the current and previous sign-in IP address on your account. The date and time of a sign-in is never deleted before its IP address. Deleting your account deletes its login history at once; failed attempts that used an email address belonging to no account follow the five-year period. Records may be deleted sooner on a valid deletion request, or kept longer only where the law requires. |
+| Login history access log | Five years (who viewed or exported login history, when, and with which filters) |
 | Database backups | Neon point-in-time history is seven days. The daily archive policy keeps 30 days and always preserves the seven newest. Separate release backups and historical recovery copies may remain longer, including earlier versions of deleted records. Historical local backups include files stored without separate backup encryption. |
 | Server logs | Google Cloud ordinary logs are configured for 30 days and required audit logs for 400 days. Other providers may use different periods. |
 | Support emails | Our target is 180 days, with longer retention for legal obligations or security incidents. This limit is not yet enforced across the mailbox. |
@@ -225,7 +228,7 @@ From **Settings** you can:
 - **Correct your data**: edit your nickname, email, password, transactions, categories and rules.
 - **Turn AI off**: in Settings › Privacy & Permissions.
 - **Delete your financial data**: removes your transactions, statements, bank accounts, rules, budgets, receipts and receipt files, insights and learned entries from our cloud, while keeping your login.
-- **Delete your account**: removes your account, sign-in methods (including the Google link), your personal workspace and all of the financial data above. If you signed up with a password you must confirm it. If deletion is unavailable in Settings, contact support.
+- **Delete your account**: removes your account, sign-in methods (including the Google link), your login history, your personal workspace and all of the financial data above. If you signed up with a password you must confirm it. If deletion is unavailable in Settings, contact support.
 
 After successful account deletion, the account and its personal workspace are removed from the application. Identity verification and registration records may persist until maintenance removes them. We have not verified a fixed removal schedule. Recovery copies may contain earlier records for the periods described in section 8. Files you exported to your own devices remain under your control.
 
@@ -239,6 +242,7 @@ We protect your information with measures that include:
 - passwords stored only as bcrypt hashes, breached-password checks, and account locking after repeated failed sign-ins,
 - verification links, sessions and capture tokens stored only as one-way digests, with sign-out ending a session everywhere,
 - encrypted session cookies,
+- login history that only authorized administrators who sign in with two-factor authentication can view, with every view and export logged,
 - an automatic check that blocks AI requests that appear to contain account numbers or credentials,
 - application secrets kept in secret managers rather than in our code, and least-privilege database access for the running application.
 
