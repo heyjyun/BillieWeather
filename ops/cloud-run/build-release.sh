@@ -24,7 +24,7 @@ rails_paths=(
   .ruby-version .yarnrc.yml Gemfile Gemfile.lock Rakefile config.ru package.json yarn.lock
   esbuild.config.js postcss.config.js postcss_mailer_config tailwind.config.js
   docs/legal/PRIVACY_POLICY.md docs/legal/TERMS_OF_SERVICE.md
-  app bin config db lib public vendor/assets packages ops/cloud-run/rails.Dockerfile
+  app bin config db lib public vendor/assets vendor/demo_studio_library packages ops/cloud-run/rails.Dockerfile
 )
 identity_paths=(services/identity-api/identity_api services/identity-api/pyproject.toml
   services/identity-api/uv.lock ops/cloud-run/identity.Dockerfile)
