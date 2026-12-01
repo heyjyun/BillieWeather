@@ -76,3 +76,21 @@ The script checks the project, client type and redirect URIs. It refuses a Devel
 `billieweather.com`, a Production client that lists `localhost`, and the same client stored for both environments.
 It stores the values via stdin and deletes the file. After storing the Development client, run `ops/dev-update.sh run --force` so the
 Development services restart with Google enabled.
+
+## Verified state, 2026-11-30 (evening)
+
+- Both clients are stored: version 1 of `billie-{dev,prod}-google-oauth-client-{id,secret}`, created 20:34–20:35 CST.
+  Both IDs belong to project 575127624994, the secrets are in `GOCSPX-` format, and Development and Production
+  are different clients with different secrets. This was checked without printing any value.
+- Redirect registration was probed against `accounts.google.com/o/oauth2/v2/auth`.
+  - The Development client accepts the two localhost callbacks and rejects `id.billieweather.com`.
+  - The Production client accepts the `api.`/`id.billieweather.com` callbacks and rejects localhost.
+- Development (:3000/:8100, commit `bfe00c5`) loads the client through `ops/lib/dev-google-env.sh`.
+  - The sign-in page renders an enabled "Sign in with Google" button and One Tap.
+  - `POST /users/auth/google_oauth2` redirects to Google with the localhost callback and `openid email profile`.
+  - `POST /v1/google/flows` returns a Google URL with the :8100 callback, S256 PKCE and a nonce.
+  - `POST /api/client/v1/session/google` refuses a forged assertion with 401.
+- `activate_prod.py check` audits the four Production Google secrets (accessors exactly as in the table above),
+  and `activate_prod.py settings` binds them, so the owner-approved Production deploy turns Google on.
+- Not yet verified: a real Google account completing consent end to end, Branding/Audience/Data Access in the Console
+  (no public API reads them), and anything in Production (not deployed; the domains are not cut over).

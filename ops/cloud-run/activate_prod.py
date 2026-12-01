@@ -54,16 +54,28 @@ SECRETS = {
     "billie-prod-baie-s2-gemini-api-key": ({RAILS_SA}, True),
     "billie-prod-baie-s3-gemini-api-key": ({RAILS_SA}, True),
     "billie-prod-baie-key-registry": ({RAILS_SA}, True),
+    # Google sign-in (docs/infrastructure/GOOGLE_SIGN_IN.md): one Production OAuth web client for both services,
+    # and the Identity -> Rails Ed25519 assertion pair (private key to Identity only, public key to Rails only).
+    "billie-prod-google-oauth-client-id": ({RAILS_SA, IDENTITY_SA}, True),
+    "billie-prod-google-oauth-client-secret": ({RAILS_SA, IDENTITY_SA}, True),
+    "billie-prod-identity-google-assertion-key": ({IDENTITY_SA}, False),
+    "billie-prod-rails-identity-assertion-public-key": ({RAILS_SA}, False),
 }
 RAILS_VERSIONS = {"DATABASE_URL": "billie-prod-rails-database-url", "BILLIE_SECRET_KEY_BASE": "billie-prod-rails-signing-key",
                   "POSTMARK_API_TOKEN": "billie-prod-postmark-token", "MAIL_FROM": "billie-prod-mail-from",
                   "AI_CREDENTIALS_PRIMARY_KEY": "billie-prod-ai-primary-key",
                   "AI_CREDENTIALS_DETERMINISTIC_KEY": "billie-prod-ai-deterministic-key",
                   "AI_CREDENTIALS_KEY_DERIVATION_SALT": "billie-prod-ai-key-derivation-salt",
-                  "BILLIE_ORIGIN_AUTH_SECRET": "billie-prod-origin-auth-secret"}
+                  "BILLIE_ORIGIN_AUTH_SECRET": "billie-prod-origin-auth-secret",
+                  "GOOGLE_CLIENT_ID": "billie-prod-google-oauth-client-id",
+                  "GOOGLE_CLIENT_SECRET": "billie-prod-google-oauth-client-secret",
+                  "BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY": "billie-prod-rails-identity-assertion-public-key"}
 IDENTITY_VERSIONS = {"DATABASE_URL": "billie-prod-identity-database-url", "TOKEN_HMAC_KEY": "billie-prod-identity-hmac-key",
                      "POSTMARK_API_TOKEN": "billie-prod-postmark-token", "MAIL_FROM": "billie-prod-mail-from",
-                     "BILLIE_ORIGIN_AUTH_SECRET": "billie-prod-origin-auth-secret"}
+                     "BILLIE_ORIGIN_AUTH_SECRET": "billie-prod-origin-auth-secret",
+                     "GOOGLE_CLIENT_ID": "billie-prod-google-oauth-client-id",
+                     "GOOGLE_CLIENT_SECRET": "billie-prod-google-oauth-client-secret",
+                     "GOOGLE_ASSERTION_PRIVATE_KEY": "billie-prod-identity-google-assertion-key"}
 
 results = []
 
