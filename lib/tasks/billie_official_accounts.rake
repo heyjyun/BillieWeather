@@ -9,8 +9,8 @@
 # approval reference, and the word "production" typed back.
 #
 # Owner policy (2026-11-30): sign-in is single factor. These accounts are not given two-factor; each needs its
-# own strong password (BillieOfficialAccounts.strong_password!: 16+ characters, 3 character classes, not the
-# address, its name or the brand, not reused across the four).
+# own password: eight decimal digits, or at least eight characters from three character classes.
+# Address-like, common and reused passwords are refused.
 #
 # provision, per address:
 # - Missing account: asks for the password twice at a hidden prompt (never in argv, env, files or logs) and
@@ -40,7 +40,6 @@ module BillieOfficialAccounts
   class Refused < StandardError; end
 
   COMMON = %w[password passw0rd qwerty letmein welcome admin support hello noreply billie billieweather 123456 abc123].freeze
-  GENERATED_LENGTH = 28
 
   module_function
 
@@ -50,8 +49,8 @@ module BillieOfficialAccounts
     lowered = text.downcase
     classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].count { |pattern| pattern.match?(text) }
     problem =
-      if text.length < 16 then "at least 16 characters"
-      elsif classes < 3 then "at least three of: lowercase, uppercase, digits, symbols"
+      if text.length < 8 then "at least 8 characters"
+      elsif classes < 3 && !text.match?(/\A[0-9]{8}\z/) then "at least three of: lowercase, uppercase, digits, symbols"
       elsif lowered.include?(email.downcase) || lowered.include?(local) || lowered.include?("billieweather") then "must not contain the address, its name or the brand"
       elsif COMMON.any? { |word| lowered.delete("^a-z0-9") == word } then "too common"
       elsif others.include?(text) then "must differ from the other official accounts' passwords"
@@ -60,10 +59,10 @@ module BillieOfficialAccounts
     text
   end
 
-  def generate_password
+  def generate_password(others: [])
     loop do
-      candidate = SecureRandom.base58(GENERATED_LENGTH - 4) + "-" + SecureRandom.random_number(1000).to_s.rjust(3, "0")
-      return candidate if [/[a-z]/, /[A-Z]/, /\d/].all? { |pattern| pattern.match?(candidate) }
+      candidate = SecureRandom.random_number(100_000_000).to_s.rjust(8, "0")
+      return candidate unless others.include?(candidate)
     end
   end
 
@@ -149,7 +148,7 @@ module BillieOfficialAccounts
       status = ActiveRecord::Base.transaction do
         user = User.find_by(email: email)
         next "missing (run provision)" unless user
-        password = generate ? generate_password : ask_password(email, prompt, others: chosen)
+        password = generate ? generate_password(others: chosen) : ask_password(email, prompt, others: chosen)
         strong_password!(email, password, others: chosen)
         chosen << password
         # update_columns: the old secret may be unreadable with this environment's keys; never decrypt it.

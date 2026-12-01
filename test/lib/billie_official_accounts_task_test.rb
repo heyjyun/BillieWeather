@@ -77,7 +77,7 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
   end
 
   test "weak, address-like, common or reused passwords are refused" do
-    {"short-1A" => "16", "alllowercaseletters" => "three", "Admin-Is-Not-Ok-2026" => "address", "BillieWeather-2026-ok!" => "brand",
+    {"shrt-1A" => "8", "alllowercaseletters" => "three", "Admin-Is-Not-Ok-2026" => "address", "BillieWeather-2026-ok!" => "brand",
      "admin@billieweather.com" => "three|address", "Admin@billieweather.com1" => "address"}.each do |password, reason|
       error = assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.strong_password!("admin@billieweather.com", password) }
       assert_match(/#{reason}/i, error.message)
@@ -103,6 +103,7 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
     assert_equal lines.values.uniq.size, 4
     users.each do |user|
       user.reload
+      assert_match(/\A[0-9]{8}\z/, lines.fetch(user.email))
       refute user.otp_required_for_login
       assert_nil user.otp_secret
       refute user.valid_password?(user.email), "the password equal to the address is gone"
