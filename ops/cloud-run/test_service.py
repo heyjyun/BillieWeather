@@ -81,7 +81,8 @@ def test_deploy_configs_attach_baie_tiers_and_public_origins():
         "identity": {"origin": "https://id.billieweather.com",
                      "secret_versions": dict(IDENTITY_PROD, BILLIE_ORIGIN_AUTH_SECRET=1)},
     }
-    bodies = deploy_prod.configs(settings, {"rails": prefix + "rails@" + DIGEST, "identity": prefix + "identity@" + DIGEST})
+    images = {"rails": prefix + "rails@" + DIGEST, "identity": prefix + "identity@" + DIGEST}
+    bodies = deploy_prod.configs(settings, images)
     rails = bodies["billie-prod-rails"]
     mounts = {v["name"]: v["secret"]["secret"] for v in rails["template"]["volumes"] if "secret" in v}
     assert mounts == {"baie-s3": "billie-prod-baie-s3-gemini-api-key", "baie-key-registry": "billie-prod-baie-key-registry"}
@@ -89,9 +90,18 @@ def test_deploy_configs_attach_baie_tiers_and_public_origins():
     identity = env(bodies["billie-prod-identity"])
     assert identity["CORS_ALLOWED_ORIGINS"].endswith(",https://api.billieweather.com")
     assert identity["BILLIE_PUBLIC_HOSTS"] == "id.billieweather.com"
+    flag = "BILLIE_FEATURE_ASK_BILLIE_GLOBAL"
+    assert flag not in env(rails) and flag not in identity
+    enabled = dict(settings, rails=dict(settings["rails"], ask_billie_global=True))
+    candidate = deploy_prod.configs(enabled, images)
+    assert env(candidate["billie-prod-rails"])[flag] == "1"
+    assert flag not in env(candidate["billie-prod-identity"])
+    assert candidate["billie-prod-rails"]["template"]["labels"] != rails["template"]["labels"]
+    with pytest.raises(ValueError, match="BAIE S3 Gemini"):
+        deploy_prod.configs(dict(enabled, rails=dict(enabled["rails"], baie_layers=[])), images)
     with pytest.raises(ValueError, match="origin"):
         deploy_prod.configs(dict(settings, rails=dict(settings["rails"], origin="https://billieweather.com")),
-                            {"rails": prefix + "rails@" + DIGEST, "identity": prefix + "identity@" + DIGEST})
+                            images)
 
 
 GOOGLE_RAILS = {"GOOGLE_CLIENT_ID": 1, "GOOGLE_CLIENT_SECRET": 1, "BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY": 1}
