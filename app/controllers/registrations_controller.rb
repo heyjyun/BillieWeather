@@ -26,9 +26,22 @@ class RegistrationsController < Devise::RegistrationsController
 
   private def refuse_unverified_sign_up
     return if self.class.web_sign_up_open?
-    return if session[:invitation_uuid].present? || session[:invitation_key].present? || params[:invitation_uuid].present?
+    uuid = params[:invitation_uuid].presence || session[:invitation_uuid]
+    invitation = Invitation.find_by(uuid: uuid) if uuid.is_a?(String) && uuid.present?
+    if invitation && (action_name == "new" || invitation_matches_registration?(invitation))
+      session[:invitation_uuid] = invitation.uuid
+      return
+    end
     redirect_to new_user_session_path, status: :see_other,
       alert: t("billie.registration.web_closed", default: "Create your account in the BillieWeather app. It verifies your email address before the account exists.")
+  end
+
+  private def invitation_matches_registration?(invitation)
+    user_params = params[:user]
+    return false unless user_params.is_a?(ActionController::Parameters)
+
+    email = user_params[:email]
+    email.is_a?(String) && email.strip.casecmp?(invitation.email.strip)
   end
 
   # Devise's stock DELETE /users destroys the account immediately. BillieWeather requires
