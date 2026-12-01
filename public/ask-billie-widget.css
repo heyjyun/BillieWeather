@@ -46,7 +46,8 @@
   right: 0;
   display: flex;
   flex-direction: column;
-  width: min(380px, calc(100vw - var(--abw-right) - 12px));
+  /* 100vw includes a classic scrollbar (about 15px); the extra margin keeps the left edge on screen. */
+  width: min(380px, calc(100vw - var(--abw-right) - 32px));
   height: min(520px, calc(100vh - var(--abw-bottom) - 80px));
   height: min(520px, calc(100dvh - var(--abw-bottom) - max(12px, env(safe-area-inset-top)) - 68px));
   overflow: hidden;
@@ -56,7 +57,7 @@
   box-shadow: 0 14px 44px #27211326, 0 3px 10px #2721130d;
   transform-origin: bottom right;
 }
-.abw.abw-maximized .abw-panel { width: min(580px, calc(100vw - var(--abw-right) - 12px)); height: min(720px, calc(100dvh - var(--abw-bottom) - 80px)); }
+.abw.abw-maximized .abw-panel { width: min(580px, calc(100vw - var(--abw-right) - 32px)); height: min(720px, calc(100dvh - var(--abw-bottom) - 80px)); }
 .abw .abw-head { display: flex; align-items: center; gap: 10px; flex: none; padding: 13px 16px; border-bottom: 1px solid var(--abw-line); }
 .abw .abw-mark { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 12px; background: var(--abw-tint); }
 .abw .abw-head-text { flex: 1; min-width: 0; }

@@ -27,7 +27,9 @@ module ClientApi
                         response_locale: preference.response_locale,
                         # Retired switches, reported as "off" for those app builds.
                         local_only: false, allow_cloud: true},
-          usage: view.month_usage
+          usage: view.month_usage,
+          # Ask Billie (global) suggested questions, only while that feature is on (docs/architecture/ask-billie-global.md).
+          **app_suggestions
         }
       end
 
@@ -50,11 +52,27 @@ module ClientApi
         unless target && params[:route_key] == Finance::AskBillie.routing_key(target)
           return render json: {error: "route_changed"}, status: :conflict
         end
-        I18n.with_locale(current_user.locale.presence_in(I18n.available_locales.map(&:to_s)) || I18n.default_locale) do
-          render json: Finance::AskBillie.new(current_user).call(messages: params[:messages], consent: true, target: target, read_only: true)
+        I18n.with_locale(user_locale) do
+          guidance = {}
+          if Finance::AskBillieGlobal.enabled?
+            question = Array(params[:messages]).rfind { |message| message.respond_to?(:[]) && message["role"] == "user" }&.dig("content")
+            guidance = Finance::AskBillieGlobal.new(current_user).app_guidance(question)
+          end
+          result = Finance::AskBillie.new(current_user).call(messages: params[:messages], consent: true, target: target, read_only: true, instructions: guidance[:instructions])
+          result = result.merge(disclaimer: guidance[:disclaimer], notice_texts: Finance::AskBillieGlobal.notice_texts(result[:notices])).compact if Finance::AskBillieGlobal.enabled?
+          render json: result
         end
       rescue Finance::AskBillie::InvalidQuestion, Ai::Error => error
         render json: {error: error.message}, status: :unprocessable_entity
+      end
+
+      private
+
+      def user_locale = current_user.locale.presence_in(I18n.available_locales.map(&:to_s)) || I18n.default_locale
+
+      def app_suggestions
+        return {} unless Finance::AskBillieGlobal.visible_to?(current_user)
+        I18n.with_locale(user_locale) { {suggestions: Finance::AskBilliePageContext.new(user: current_user, page: "insights").suggestions.pluck(:text)} }
       end
     end
   end
