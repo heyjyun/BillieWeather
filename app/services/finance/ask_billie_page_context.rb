@@ -11,7 +11,7 @@ module Finance
   class AskBilliePageContext
     # page => [suggestion keys]. The first entries are the ones the panel shows first.
     PAGES = {
-      "dashboard" => %w[run_out_of_cash improve_cash_flow spending_summary tax_deductible],
+      "dashboard" => %w[getting_started run_out_of_cash will_customer_pay tax_deductible],
       "transactions" => %w[explain_transaction tax_deductible spending_summary improve_cash_flow],
       "entries" => %w[explain_transaction tax_deductible spending_summary],
       "manual" => %w[spending_summary tax_deductible improve_cash_flow],
@@ -26,19 +26,25 @@ module Finance
       "accounts" => %w[run_out_of_cash improve_cash_flow],
       "receipts" => %w[tax_deductible spending_summary],
       "reconciliation" => %w[spending_summary],
-      "statements" => %w[spending_summary],
+      "statements" => %w[import_statement getting_started spending_summary],
       "categories" => %w[spending_summary tax_deductible],
       "reports" => %w[spending_summary improve_cash_flow],
       "ledger_reports" => %w[spending_summary improve_cash_flow]
     }.freeze
-    DEFAULT_SUGGESTIONS = %w[run_out_of_cash improve_cash_flow tax_deductible].freeze
+    NAVIGATION_LABELS = {
+      "settings" => "billie.modules.nav.settings", "feature_library" => "billie.modules.library.nav",
+      "add_sync" => "billie.modules.sections.add_sync", "statement_drafts" => "billie.modules.sections.statements",
+      "audit_events" => "billie.ledger.activity.title", "reviews" => "billie.modules.sections.review_history",
+      "dimensions" => "billie.ledger.nav.lists"
+    }.freeze
+    DEFAULT_SUGGESTIONS = %w[getting_started run_out_of_cash improve_cash_flow tax_deductible].freeze
     RECEIVABLE_SUGGESTIONS = %w[will_customer_pay collect_90_days riskiest_invoices bad_debt_exposure].freeze
     PAGE_FORMAT = /\A[a-z_]{1,40}\z/
     MAX_RECORD_ID = 2**63 - 1
 
     def self.page(value)
       value = value.to_s
-      PAGES.key?(value) ? value : "other"
+      (PAGES.key?(value) || NAVIGATION_LABELS.key?(value)) ? value : "other"
     end
 
     def self.record_id(value)
@@ -67,7 +73,7 @@ module Finance
     def suggestions = suggestion_keys.map { |key| {key: key, text: I18n.t("billie.ask_billie_global.suggestions.#{key}")} }
 
     # What the panel shows next to "using your financial data": the page, and whether a record was found.
-    def label = I18n.t("billie.ask_billie_global.pages.#{@page}", default: I18n.t("billie.ask_billie_global.pages.other"))
+    def label = I18n.t(NAVIGATION_LABELS.fetch(@page) { "billie.ask_billie_global.pages.#{@page}" })
 
     # The minimized context sent to the provider (only with the person's financial-data permission).
     def to_h

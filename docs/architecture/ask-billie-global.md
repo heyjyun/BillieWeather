@@ -3,8 +3,7 @@
 Status: Development only. The feature flag is off in Production (see [Feature flag](#feature-flag)).
 
 The floating "Ask Billie" button sits at the bottom right of every signed-in finance page on the Web App.
-It opens a panel for questions about business finances: receivables and bad debt, cash-flow forecasting,
-bookkeeping, financial analysis, and jurisdiction-specific tax guidance. It adds no AI infrastructure.
+It opens a floating chat for product walkthroughs, general questions, bookkeeping, receivables, cash flow and tax preparation. It adds no AI infrastructure.
 Every call goes through the existing BAIE runtime (`Ai::Gateway` → `Ai::Router` S3 tier → managed
 Gemini adapter, `Ai::Policy`, `Ai::Limits`, `Ai::Entitlements`, `Ai::UsageMeter` reservations). Credentials
 stay on the server.
@@ -28,8 +27,7 @@ static script like `public/billie.js` instead of living under `app/javascript`.
 
 ## Where it appears
 
-The widget appears on pages served by `Finance::BaseController` that show the command bar, so it never appears
-on public, Devise or admin pages. It is not rendered for Explore Demo visitors, who never spend BillieWeather
+The authenticated BillieWeather workspace renders the widget once in its layout. It is not rendered for Explore Demo visitors, who never spend BillieWeather
 AI. The endpoints answer 403 for them. When the flag is off, nothing renders.
 
 ## Modes and consent
@@ -37,9 +35,8 @@ AI. The endpoints answer 403 for them. When the flag is off, nothing renders.
 The panel has a "Use my financial data" switch, off by default and remembered per browser tab. The
 switch's value is sent with every question as `financial_context`, and the server checks it again.
 
-- **Off (general).** The request is `Ai::Request` task `chat` with no tools, no aggregates and no page context. The
-  instructions tell the model that it has not seen the person's records.
-- **On (financial data).** `Finance::AskBillie` runs `Ai::Agent` with the person's Financial Tools. Every number
+- **Off (general).** The request is `Ai::Request` task `chat` with the current page label and the website guide. Only prior general turns are eligible for context. Financial records and tools stay out of this request.
+- **On (financial data).** `Finance::AskBillie` runs `Ai::Agent` with read-only Financial Tools. Every number
   comes from a deterministic read tool. A server-resolved page context is added as an untrusted first turn. A
   visible "Using your financial data" indicator is shown in the panel and on each turn that used data.
 
@@ -71,17 +68,15 @@ answer, independent of what the model wrote.
 
 ## Tax guidance
 
-The jurisdiction is the profile's `tax_country`, then the usage region if it is a real country, otherwise
+With financial data enabled, the jurisdiction is the profile's `tax_country`, then the usage region if it is a real country, otherwise
 unknown. For tax questions (keyword match in all six languages, or the Tax preparation page), the model is told
 which jurisdiction to assume and to name it. It is also told never to invent rates, thresholds or deadlines and
 never to conclude that a specific entry is deductible. The server adds a localized disclaimer that names the
-jurisdiction, or says that it is unknown, to the answer as a separate field.
+jurisdiction, or says that it is unknown, to the answer as a separate field. In general mode Billie asks for the jurisdiction and filing period.
 
-## Changes are proposals
+## Read-only conversations
 
-Write tools only produce `Finance::SmartCommand` previews (`Ai::Tools`). The panel shows each proposal with
-Confirm / Dismiss and applies it only through `POST /app/command/execute` with `confirmation.confirmed`, which
-offers Undo. The person's "agent read-only" preference removes write tools entirely.
+The floating assistant always passes `read_only: true` to `Finance::AskBillie`. Account settings for other AI surfaces cannot grant write tools here. Users make ledger changes in the relevant workspace.
 
 ## Streaming
 
@@ -122,19 +117,9 @@ true only when `BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1`. While it is off, the layout
 `/app/assistant*` endpoint answers 404 before authentication. Production is not authorized for this feature. Leave the
 variable unset there.
 
-## Overlap with a parallel floating overlay
+## Floating window
 
-While this was built, a separate Codex session (`codex-floating-billie`) was building another floating "Ask Billie"
-overlay (`Finance::AskBillieGuide`, `test/system/ask_billie_overlay_test.rb`). So that the two launchers never
-stack, this widget yields to the other one:
-
-- **Server side.** The layout skips this widget when a view sets `content_for(:ask_billie_overlay)`.
-- **Browser side.** On load, on `turbo:load`, and on later DOM changes (MutationObserver), the widget hides itself if
-  the page has another element marked `[data-ask-billie-overlay]` or `[data-ask-billie-launcher]`, or another button
-  with `aria-controls` labelled like the launcher ("Ask Billie" or the localized label).
-
-The owner should choose one launcher. Removing this one means deleting the layout's render line. The endpoints,
-history table and receivables tool can stay as the back end for either UI.
+The 56 px sun button opens a white, 380 × 520 px popup above it. The popup stays within the viewport on small screens and clears the mobile navigation. The launcher and the minimize control collapse the window. Session storage remembers the view and draft in the same signed-in tab. The server restores the account's conversation across page loads.
 
 ## Native apps
 

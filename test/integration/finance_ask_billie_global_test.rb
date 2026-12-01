@@ -192,7 +192,7 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
     assert_equal 0, @user.finance_assistant_messages.count
   end
 
-  test "a change proposed by the agent is returned for confirmation and not applied" do
+  test "the floating assistant cannot propose or execute a ledger change" do
     sign_in @user
     replies = [tool_call("read_1", "billie_financial_summary", {}),
       tool_call("call_1", "billie_transactions_categorize", {query: "SYNTHETIC CAFE", category: "Food & dining"}),
@@ -200,10 +200,10 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
     with_mock(replies) do
       ask!("Tidy my cafe purchase", page: "transactions", financial_context: true)
     end
-    assert_response :success
-    proposals = response.parsed_body["proposals"]
-    assert_equal 1, proposals.size
-    assert proposals.first.dig("plan", "fingerprint").present?
+    assert_response :unprocessable_entity
+    assert_equal "invalid_result", response.parsed_body["code"]
+    assert_nil response.parsed_body["proposals"]
+    refute_includes @bodies.first.fetch("tools").map { |tool| tool.dig("function", "name") }, "billie_transactions_categorize"
     assert_equal "Uncategorized", @entry.reload.category, "nothing changes until the person confirms"
   end
 
@@ -257,15 +257,14 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "limit_reached"
   end
 
-  test "tax questions carry a jurisdiction disclaimer" do
+  test "general tax questions do not disclose the private tax profile" do
     Finance::Profile.find_or_create_by!(user: @user).update!(tax_country: "Canada")
     sign_in @user
     with_mock([{role: "assistant", content: "Commonly, business expenses..."}]) do
       ask!("Which expenses may be tax deductible?", locale: "en")
     end
     assert_response :success
-    assert_includes response.parsed_body["disclaimer"], "Canada"
-    assert_includes response.parsed_body["disclaimer"], "not professional tax advice"
-    assert_includes sent_text, "assume the jurisdiction Canada"
+    assert_includes response.parsed_body["disclaimer"], "jurisdiction"
+    refute_includes sent_text, "Canada"
   end
 end

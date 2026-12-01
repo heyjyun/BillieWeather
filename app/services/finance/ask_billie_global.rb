@@ -4,9 +4,9 @@ module Finance
   #
   # - With the person's financial-data permission (the panel's toggle, sent per request), questions run
   #   through Finance::AskBillie, i.e. Ai::Agent with BillieWeather Financial Tools (read tools compute
-  #   the numbers; write tools only return previews the person confirms through the command executor).
-  # - Without it, questions run as a general finance conversation through Ai::Gateway (task "chat")
-  #   with no financial data, no tools and no page context.
+  #   the numbers; only read tools are offered).
+  # - Without it, questions run as a general conversation through Ai::Gateway (task "chat")
+  #   with only product navigation context and no financial tools.
   #
   # Both go through Ai::Gateway, so routing (S3 tier), consent preferences, plan entitlements,
   # monthly limits, rate limits, reservations and usage metering are the existing ones. The
@@ -30,14 +30,11 @@ module Finance
     end
 
     GENERAL_INSTRUCTIONS = <<~TEXT.freeze
-      You are Billie, the BillieWeather assistant, answering in a floating help panel. In this mode you have
-      no access to the person's financial records: they have not shared their financial data for this
-      question. Answer general questions about business and personal finance, bookkeeping and accounting,
-      cash-flow management, receivables and bad debt, and how to use BillieWeather. Never claim to know
-      or have looked at the person's numbers; if a question needs them, say that turning on "Use my
-      financial data" in the panel lets Billie read them. Give general education only, no individual
-      investment or legal advice. Politely decline questions unrelated to money or BillieWeather. Keep
-      answers concise (under 200 words unless asked for more), in plain text; short "- " lists are fine.
+      Answer the question using general knowledge and product guidance. Financial record access is off.
+      When the answer needs the person's records, explain what evidence is missing and how to turn on
+      "Use my financial data". Never infer their balances, transactions, tax profile or jurisdiction.
+      Give general tax education and ask for the jurisdiction and filing period when relevant.
+      Answer concisely in plain text.
     TEXT
 
     RECEIVABLES_INSTRUCTIONS = <<~TEXT.freeze
@@ -69,14 +66,16 @@ module Finance
     def ask(question:, page: nil, record_id: nil, financial_context: false, &on_delta)
       question = validate!(question)
       context = AskBilliePageContext.new(user: @user, page: page, record_id: record_id)
-      history = @user.finance_assistant_messages.recent(AssistantMessage::HISTORY - 1).map { |message| {role: message.role, content: message.content} }
+      scope = @user.finance_assistant_messages
+      scope = scope.where(financial_context: false) unless financial_context == true
+      history = scope.recent(AssistantMessage::HISTORY - 1).map { |message| {role: message.role, content: message.content} }
       conversation = history + [{role: "user", content: question}]
       tax = tax_question?(question, context.page)
 
       result = if financial_context == true
         with_financial_data(conversation, context, tax, &on_delta)
       else
-        general(conversation, tax, &on_delta)
+        general(conversation, context, &on_delta)
       end
 
       stored = AssistantMessage.transaction do
@@ -86,7 +85,7 @@ module Finance
       end
       Answer.new(answer: result.fetch(:answer), provider: result[:provider], financial_context: financial_context == true,
         proposals: result.fetch(:proposals, []), sources: result.fetch(:sources, []), monthly_summary: result[:monthly_summary],
-        usage: result.fetch(:usage, {}), notices: result.fetch(:notices, []), disclaimer: (tax_disclaimer if tax),
+        usage: result.fetch(:usage, {}), notices: result.fetch(:notices, []), disclaimer: ((financial_context == true ? tax_disclaimer : I18n.t("billie.ask_billie_global.tax.general")) if tax),
         context: {page: context.page, label: context.label, record: financial_context == true && context.record?}, messages: stored.map(&:as_json))
     end
 
@@ -126,20 +125,19 @@ module Finance
 
     def with_financial_data(conversation, context, tax, &on_delta)
       extra = [(tax_instructions if tax), (RECEIVABLES_INSTRUCTIONS if Ai::FinancialReads.receivables_available?),
-        "The person is on the #{context.label} page; a page context message may describe it."].compact.join("\n")
-      # Write tools only ever produce previews; the person confirms them in the panel (SmartCommand execute).
+        AskBillieGuide.instructions(page: context.label)].compact.join("\n")
       # AskBillie reads string keys (the shape the browser used to send).
-      result = AskBillie.new(@user).call(messages: conversation.map(&:stringify_keys), consent: true, context: context.to_h, instructions: extra)
+      result = AskBillie.new(@user).call(messages: conversation.map(&:stringify_keys), consent: true, read_only: true, context: context.to_h, instructions: extra)
       on_delta&.call(result[:answer])
       result
     rescue AskBillie::InvalidQuestion => error
       raise InvalidQuestion, error.message
     end
 
-    def general(conversation, tax, &on_delta)
+    def general(conversation, context, &on_delta)
       raise Ai::Error, :not_configured unless Ai::Router.available?(@user, Ai::Tasks::CHAT)
       language = InsightGenerator.output_language(@user)
-      instructions = [GENERAL_INSTRUCTIONS, (tax_instructions if tax),
+      instructions = [GENERAL_INSTRUCTIONS, AskBillieGuide.instructions(page: context.label),
         "Reply in #{language} unless the person writes in another language; then reply in the person's language."].compact.join("\n")
       request = Ai::Request.new(task: Ai::Tasks::CHAT, instructions: instructions, max_output_tokens: 1500, timeout: 45,
         messages: conversation.map { |message| message.merge(content: message[:content].first(InsightChat::MAX_ANSWER_LENGTH)) })

@@ -4,30 +4,28 @@
 <% page = Finance::AskBilliePageContext.page(controller_name) %>
 <% record_id = Finance::AskBilliePageContext.record_id(params[:id]) %>
 <% strings = %w[launcher title maximize restore minimize expand close financial_on financial_off thinking you billie clear_confirm error unavailable financial_unavailable proposal_note].index_with { |key| t("billie.ask_billie_global.#{key}") }
-   strings.merge!("confirm" => t("billie.ai.ask.confirm"), "dismiss" => t("billie.ai.ask.dismiss"), "undo" => t("billie.ai.ask.undo"),
-     "changeError" => t("billie.ai.ask.change_error"), "stale" => t("billie.ai.ask.stale"), "source" => t("billie.ai.ask.source"),
+   strings.merge!("source" => t("billie.ai.ask.source"),
      "notices" => t("billie.ask_billie_global.notices")) %>
 <%= stylesheet_link_tag "/ask-billie-widget.css" %>
 <script src="/ask-billie-widget.js" defer></script>
-<div class="abw" id="ask-billie-widget" data-ask-billie-widget data-turbo-permanent
-  data-page="<%= page %>" data-record-id="<%= record_id %>" data-store-key="billie-ask-widget-<%= current_user.id %>"
+<div class="abw" id="ask-billie-widget" data-ask-billie-widget
+  data-page="<%= page %>" data-record-id="<%= record_id %>" data-store-key="billie-ask-widget-<%= session[:ask_billie_ui_key] ||= SecureRandom.hex(12) %>"
   data-show-url="<%= finance_assistant_path %>" data-messages-url="<%= finance_assistant_messages_path %>" data-stream-url="<%= finance_assistant_stream_path %>"
-  data-execute-url="<%= finance_command_execute_path %>" data-undo-url="<%= finance_command_undo_path %>"
   data-strings="<%= strings.to_json %>">
   <button type="button" class="abw-launcher" data-abw-launcher aria-controls="ask-billie-panel" aria-expanded="false" hidden>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>
-    <span><%= t("billie.ask_billie_global.launcher") %></span>
+    <%= render "shared/billie_brand_mark" %>
+    <span class="bw-sr-only"><%= t("billie.ask_billie_global.launcher") %></span>
   </button>
   <section class="abw-panel" id="ask-billie-panel" role="dialog" aria-modal="false" aria-labelledby="abw-panel-title" data-abw-panel hidden>
     <header class="abw-head">
+      <span class="abw-mark"><%= render "shared/billie_brand_mark" %></span>
       <div class="abw-head-text">
         <h2 id="abw-panel-title"><%= t("billie.ask_billie_global.title") %></h2>
-        <small data-abw-context></small>
+        <small><%= t("billie.ask_billie_global.subtitle") %></small>
       </div>
       <div class="abw-head-actions">
         <button type="button" class="abw-icon" data-abw-maximize aria-pressed="false" aria-label="<%= t("billie.ask_billie_global.maximize") %>" title="<%= t("billie.ask_billie_global.maximize") %>"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
         <button type="button" class="abw-icon" data-abw-minimize aria-expanded="true" aria-label="<%= t("billie.ask_billie_global.minimize") %>" title="<%= t("billie.ask_billie_global.minimize") %>"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-        <button type="button" class="abw-icon" data-abw-close aria-label="<%= t("billie.ask_billie_global.close") %>" title="<%= t("billie.ask_billie_global.close") %>"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
     </header>
     <div class="abw-body" data-abw-body>
@@ -40,17 +38,19 @@
         <p class="abw-hint" id="abw-financial-hint" data-abw-hint data-template="<%= t("billie.ask_billie_global.financial_hint", service: "%{service}") %>"></p>
         <a class="abw-settings-link" href="<%= settings_anchor_path("settings-ai-privacy") %>" data-abw-settings hidden><%= t("billie.ask_billie_global.ai_settings") %></a>
       </div>
+      <div class="abw-scroll">
       <div class="abw-log" data-abw-log role="log" aria-live="polite" aria-label="<%= t("billie.ask_billie_global.title") %>">
         <p class="abw-empty" data-abw-empty><%= t("billie.ask_billie_global.empty") %></p>
       </div>
       <div class="abw-suggestions" data-abw-suggestions></div>
+      </div>
       <form class="abw-form" data-abw-form novalidate>
         <label class="bw-sr-only" for="abw-question"><%= t("billie.ask_billie_global.placeholder") %></label>
         <textarea id="abw-question" data-abw-input rows="2" maxlength="<%= Finance::AskBillieGlobal::MAX_QUESTION_LENGTH %>" placeholder="<%= t("billie.ask_billie_global.placeholder") %>"></textarea>
-        <button type="submit" class="bw-button bw-button-dark" data-abw-send><%= t("billie.ask_billie_global.send") %></button>
+        <button type="submit" class="abw-send" data-abw-send><%= t("billie.ask_billie_global.send") %></button>
       </form>
       <p class="abw-status" data-abw-status role="alert" hidden></p>
-      <footer class="abw-foot"><small data-abw-provider data-template="<%= t("billie.ask_billie_global.provider", service: "%{service}") %>"></small><button type="button" class="abw-clear" data-abw-clear><%= t("billie.ask_billie_global.clear") %></button></footer>
+      <footer class="abw-foot"><button type="button" class="abw-clear" data-abw-clear><%= t("billie.ask_billie_global.clear") %></button></footer>
     </div>
   </section>
 </div>

@@ -3,7 +3,7 @@ es:
     ask_billie_global:
       launcher: Pregunta a Billie
       title: Pregunta a Billie
-      subtitle: Tu asistente de BillieWeather
+      subtitle: "Tu asistente de contabilidad y guía"
       maximize: Ampliar
       restore: Restaurar tamaño
       minimize: Minimizar
@@ -12,17 +12,17 @@ es:
       financial_toggle: Usar mis datos financieros
       financial_on: Usando tus datos financieros
       financial_off: Solo respuestas generales. Tus datos financieros no se comparten.
-      financial_hint: Cuando está activado, Billie lee tus registros de BillieWeather en cada pregunta y envía solo lo necesario a %{service}. Los cambios solo se proponen; nada cambia hasta que confirmes.
+      financial_hint: "Billie puede leer los registros pertinentes y enviarlos a %{service} para responder a esta pregunta."
       financial_unavailable: Los datos financieros están desactivados para BillieWeather AI. Actívalos en los ajustes de IA.
       ai_settings: Ajustes de IA
-      placeholder: Pregunta sobre flujo de caja, facturas, impuestos…
+      placeholder: "Escribe una pregunta…"
       send: Enviar
       thinking: Billie está pensando…
       you: Tú
       billie: Billie
       clear: Borrar historial
       clear_confirm: "¿Borrar todo tu historial de conversación con Billie?"
-      empty: Pregunta lo que quieras sobre las finanzas de tu negocio. Las sugerencias cambian según la página.
+      empty: "¿En qué te ayudo? Pregúntame sobre BillieWeather, tus cuentas u otro tema."
       unavailable: Pregunta a Billie no está disponible para tu cuenta en este momento.
       error: Billie no pudo responder. Inténtalo de nuevo.
       context: "En esta página: %{page}"
@@ -50,6 +50,8 @@ es:
         ledger_reports: Informe del libro mayor
         other: BillieWeather
       suggestions:
+        getting_started: "¿Cómo se usa BillieWeather?"
+        import_statement: "¿Cómo importo un extracto?"
         will_customer_pay: "¿Pagará este cliente su factura?"
         collect_90_days: "¿Qué probabilidad hay de cobrar esta cuenta en 90 días?"
         riskiest_invoices: "¿Qué facturas pendientes son más arriesgadas?"
@@ -64,6 +66,7 @@ es:
         receivables_calibrated: Las probabilidades de cobro provienen de un modelo calibrado.
         receivables_insufficient_data: Algunas cuentas por cobrar tienen muy poco historial de pagos para estimar.
       tax:
+        general: "Información fiscal general. Confirma la jurisdicción y el período fiscal con un profesional cualificado."
         disclaimer: "Información general según las normas fiscales de %{jurisdiction}. No es asesoramiento fiscal profesional; consulta con un asesor fiscal cualificado."
         disclaimer_unknown: Tu jurisdicción fiscal no está configurada en tu perfil. Es información general, no asesoramiento fiscal profesional.
       errors:

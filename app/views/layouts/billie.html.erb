@@ -92,6 +92,6 @@
       <% unless public_page %><footer class="bw-app-footer"><span>BillieWeather</span><span><%= t('billie.layout.footer') %></span></footer><% end %>
     </div>
     <%# The global Ask Billie panel: signed-in finance pages only (not public, admin or Explore Demo), behind its flag. %>
-    <%= render "shared/ask_billie_widget" if command_bar && controller.is_a?(Finance::BaseController) && !content_for?(:ask_billie_overlay) && respond_to?(:finance_assistant_path) && Finance::AskBillieGlobal.visible_to?(current_user) %>
+    <%= render "shared/ask_billie_widget" if !public_page && !admin_area && respond_to?(:finance_assistant_path) && Finance::AskBillieGlobal.visible_to?(current_user) %>
   </body>
 </html>
