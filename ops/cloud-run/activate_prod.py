@@ -120,9 +120,10 @@ def check(args):
             continue
         policy = api(f"{SM}{secret}:getIamPolicy")
         members = {m for b in policy.get("bindings", []) if b["role"] == "roles/secretmanager.secretAccessor" for m in b["members"]}
-        missing = accessors - members
-        report("FAIL" if missing else "PASS", f"secret {secret} v{version}",
-               f"accessor missing for {', '.join(sorted(missing))}" if missing else "")
+        missing, extra = accessors - members, members - accessors
+        problems = ([f"accessor missing for {', '.join(sorted(missing))}"] if missing else []) + \
+                   ([f"unexpected accessor {', '.join(sorted(extra))}"] if extra else [])
+        report("FAIL" if problems else "PASS", f"secret {secret} v{version}", "; ".join(problems))
     for kind in ("rails", "identity"):
         try:
             service = api(RUN + f"billie-prod-{kind}")
