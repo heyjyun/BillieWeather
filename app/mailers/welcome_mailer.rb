@@ -9,6 +9,7 @@ class WelcomeMailer < ApplicationMailer
     I18n.with_locale(locale) do
       @heading = Personalization.message("email.heading", name: user.preferred_name)
       @cta_url = finance_dashboard_url
+      headers["X-PM-Tag"] = "welcome"
       mail(to: user.email, subject: I18n.t("billie.personalization.email.subject"), template_path: "welcome_mailer", template_name: "welcome")
     end
   end

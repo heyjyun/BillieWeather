@@ -4,7 +4,7 @@ en:
     owner: BillieWeather
     description: "A clearer forecast for your finances. Import statements, understand spending, and plan ahead."
     keywords: cash flow, personal finance, transactions, financial insights
-    support_email: support@billieweather.local
+    support_email: support@billieweather.com
     key: billieweather
   webhooks/outgoing/endpoints:
     fields:

@@ -3,7 +3,15 @@ zh-TW:
     account_mail:
       greeting: {named: "%{name}，您好：", plain: "您好："}
       signoff: "—— BillieWeather 團隊"
-      not_you: "如果這不是您本人的操作，請立即重設密碼，以保護您的帳戶安全。"
+      button_fallback: "如果按鈕無法使用，請將以下連結複製到瀏覽器中開啟："
+      notice:
+        title: "如果這不是您本人的操作"
+        body: "可能有其他人可以存取您的帳戶。請立即重設密碼，這也會讓所有裝置登出。"
+        reset: "重設密碼"
+        support: "聯絡支援"
+        actions_html: "%{reset}，或聯絡 %{support}。"
+      footer:
+        reason: "您收到此郵件是因為您的 BillieWeather 帳戶有相關活動。"
       reset_password_instructions:
         subject: "重設您的 BillieWeather 密碼"
         preview: "使用此連結設定新密碼。"
@@ -17,13 +25,11 @@ zh-TW:
         preview: "關於您帳戶的安全提醒。"
         heading: "密碼已變更"
         body: "您的 BillieWeather 帳戶密碼剛剛被變更。如果是您本人操作，無需進行其他操作。"
-        cta: "重設密碼"
       email_changed:
         subject: "您的 BillieWeather 電子郵件地址已變更"
         preview: "關於您帳戶的安全提醒。"
         heading: "電子郵件地址已變更"
         body: "您的 BillieWeather 帳戶電子郵件地址已變更為 %{email}。如果是您本人操作，無需進行其他操作。"
-        cta: "重設密碼"
       unlock_instructions:
         subject: "解鎖您的 BillieWeather 帳戶"
         preview: "由於登入嘗試次數過多，您的帳戶已被鎖定。"

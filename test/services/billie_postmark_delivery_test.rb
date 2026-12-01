@@ -93,6 +93,14 @@ class BilliePostmarkDeliveryTest < ActiveSupport::TestCase
     end
   end
 
+  test "the message kind is sent as the Postmark tag" do
+    mail = Mail.new(to: "reader@example.com", subject: "Hello", body: "Hello")
+    mail["X-PM-Tag"] = "password_change"
+    http = HttpDouble.new(response: response_for(Net::HTTPOK, "200", {"ErrorCode" => 0, "MessageID" => "accepted-message"}))
+    stub_method(Net::HTTP, :new, http) { adapter.deliver!(mail) }
+    assert_equal "password_change", JSON.parse(http.requests.first.body).fetch("Tag")
+  end
+
   test "an unusable sender counts as not configured" do
     ["not an address", "one@example.com, two@example.com", "<>"].each do |configured|
       stub_method(Net::HTTP, :new, ->(*) { flunk "An invalid sender must not reach the provider" }) do
