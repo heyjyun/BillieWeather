@@ -282,7 +282,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_100000) do
     t.datetime "created_at", null: false
     t.index ["user_id", "created_at", "id"], name: "index_finance_assistant_messages_on_user_and_time"
     t.check_constraint "char_length(content) <= 8000", name: "finance_assistant_message_length"
-    t.check_constraint "role::text = ANY (ARRAY['user'::character varying, 'assistant'::character varying]::text[])", name: "finance_assistant_message_role"
+    t.check_constraint "role::text = ANY (ARRAY['user'::character varying::text, 'assistant'::character varying::text])", name: "finance_assistant_message_role"
   end
 
   create_table "finance_audit_events", force: :cascade do |t|
