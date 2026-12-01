@@ -1,29 +1,23 @@
 module DemoStudio
-  # Who may use Demo Data Studio. Exactly one account, by design: not a role, entitlement or feature flag,
-  # so administrators (User#developer?) and every other account are refused like anyone else.
+  # Who may use Demo Data Studio (owner policy 2026-12-01): administrators, by the same server-side rule as every
+  # other administrator page (User#developer?: an ordinary signed-in session of an account listed in
+  # BILLIE_ADMIN_OWNER_IDS). In Production that is admin@billieweather.com (user 9). No emailed binding, OTP or other
+  # extra step is required. Synthetic workspace users and Explore Demo accounts are never eligible.
   #
-  # - eligible?: the signed-in account's stored address (read from the database, never from the request)
-  #   is EMAIL. Shows the sidebar entry and lets the account prove it controls the address.
-  # - authorized?: eligible AND an Operator row binds this account's id to its immutable finance_owner_uid.
-  #   The row is created only after a signed link sent to EMAIL is opened by this same signed-in account,
-  #   so changing another account's address to EMAIL never grants access, and a deleted-and-recreated
-  #   account must prove the address again.
-  #
-  # Every Demo Data Studio controller action and job checks authorized? on the server for every call;
-  # unauthorized callers get 404, as if the feature did not exist.
+  # eligible? and authorized? are the same rule; both names stay because controllers, jobs and helpers call them.
+  # The emailed binding (Operator rows, bind!) is no longer required for access and is kept only so existing
+  # rows and links stay valid. Every Demo Data Studio controller action and job checks authorized? on the server
+  # for every call; unauthorized callers get 404, as if the feature did not exist.
   module Access
     EMAIL = "admin@billieweather.com"
 
     module_function
 
     def eligible?(user)
-      user.is_a?(User) && user.persisted? && user.platform_agent_of_id.nil? && user.finance_owner_uid.present? &&
-        !user.demo? && !Workspaces.synthetic?(user) && user.email.to_s == EMAIL
+      user.is_a?(User) && user.persisted? && !Workspaces.synthetic?(user) && user.developer?
     end
 
-    def authorized?(user)
-      eligible?(user) && Operator.where(user_id: user.id, finance_owner_uid: user.finance_owner_uid).exists?
-    end
+    def authorized?(user) = eligible?(user)
 
     # Records the ownership proof. Raises unless the token was issued to this exact account and is unexpired.
     def bind!(user, token)

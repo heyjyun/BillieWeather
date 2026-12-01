@@ -82,3 +82,11 @@ have **not** been reviewed by an attorney or external counsel, and nothing in th
   been sent a notice by email; that outward communication is the owner's decision.
 - **Not legal advice:** no attorney reviewed v1.1. Five years exceeds what many data-minimization regimes treat as
   necessary for sign-in IPs; the policy states the purpose, and deletion requests and legal limits still apply.
+
+## Version 1.2 (2026-12-01): two-factor references removed
+
+- **Decision:** owner final decision of 2026-12-01: no two-factor authentication for administrators or ordinary
+  users; administrator pages use an ordinary signed-in session plus server-side authorization
+  (`BILLIE_ADMIN_OWNER_IDS`). §1.7 (sign-in method examples) and §10 (who can open login history) updated.
+- Editorial: no change to what is collected or how long it is kept, so no advance notice under §13 is needed.
+

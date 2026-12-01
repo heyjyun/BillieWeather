@@ -1,8 +1,8 @@
 # Privacy Policy
 
-**Version 1.1** · Effective date: December 1, 2026 · First published: December 1, 2026 · Last updated: December 1, 2026
+**Version 1.2** · Effective date: December 1, 2026 · First published: December 1, 2026 · Last updated: December 1, 2026
 
-Version 1.0 was effective November 30, 2026 and first made publicly available on December 1, 2026. Version 1.1 adds the login history described in section 1.7 and keeps sign-in records, including IP addresses, for five years (section 8). This policy does not treat anyone as having agreed to it before they actually accepted it or used the Service after publication.
+Version 1.0 was effective November 30, 2026 and first made publicly available on December 1, 2026. Version 1.1 added the login history described in section 1.7 and keeps sign-in records, including IP addresses, for five years (section 8). Version 1.2 removes references to two-factor sign-in, which BillieWeather no longer offers. This policy does not treat anyone as having agreed to it before they actually accepted it or used the Service after publication.
 
 This policy covers the BillieWeather website (billieweather.com) and its WebApp. BillieWeather is a free, early academic beta for people aged 18 or older in the United States. It is operated by **Jyun Zhou**, an independent individual operator (“we”, “us”). BillieWeather is not operated, sponsored or endorsed by any university or other institution, and no institution is responsible for it. Contact us at **support@billieweather.com**.
 
@@ -70,7 +70,7 @@ If your account includes a report from a previously connected device, the websit
 
 ### 1.7 Sign-in, security and technical information
 
-- **Login history**: for every sign-in attempt, successful or failed, on the website or in our apps, we record the date and time, the **IP address** (IPv4 or IPv6), the sign-in method (for example password, two-factor code or Google), whether it succeeded and, if not, a short reason (such as "wrong password"), coarse device details derived from your browser's or app's user-agent (device type, operating system, browser, and whether you used the website or an app), and a reference to the session it opened. For a failed attempt we also record the email address that was entered. Sign-ins made before December 1, 2026 were reconstructed from our session records and server logs where those still existed; nothing missing was estimated. We never store your password, verification codes, session secrets, tokens or cookies in these records.
+- **Login history**: for every sign-in attempt, successful or failed, on the website or in our apps, we record the date and time, the **IP address** (IPv4 or IPv6), the sign-in method (for example password or Google), whether it succeeded and, if not, a short reason (such as "wrong password"), coarse device details derived from your browser's or app's user-agent (device type, operating system, browser, and whether you used the website or an app), and a reference to the session it opened. For a failed attempt we also record the email address that was entered. Sign-ins made before December 1, 2026 were reconstructed from our session records and server logs where those still existed; nothing missing was estimated. We never store your password, verification codes, session secrets, tokens or cookies in these records.
 - **Sign-in summary on your account**: the number of website sign-ins and the date, time and **IP address** of your current and previous sign-in.
 - We use login history and sign-in records for security auditing, investigating unauthorized access, preventing fraud and protecting your account. Only authorized administrators can view them, and every view and export is itself logged.
 - **Sessions**: for each signed-in session we store a one-way hash of the session secret, when it was created, last used, expires and was revoked. The session record itself holds no IP address or browser details; the login history above refers to it.
@@ -242,7 +242,7 @@ We protect your information with measures that include:
 - passwords stored only as bcrypt hashes, breached-password checks, and account locking after repeated failed sign-ins,
 - verification links, sessions and capture tokens stored only as one-way digests, with sign-out ending a session everywhere,
 - encrypted session cookies,
-- login history that only authorized administrators who sign in with two-factor authentication can view, with every view and export logged,
+- login history and other administrator pages that only accounts the server lists as administrators can open, with every view and export of login history logged,
 - an automatic check that blocks AI requests that appear to contain account numbers or credentials,
 - application secrets kept in secret managers rather than in our code, and least-privilege database access for the running application.
 
