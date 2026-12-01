@@ -47,6 +47,7 @@ class AccountDeletion
       # Re-check under the lock: someone may have joined a team since the page was loaded.
       raise ActiveRecord::Rollback if shared_teams.any?
       Finance::DataDeletion.new(user: @user).delete_records!
+      revoke_api_credentials!
       own_team_ids = Membership.where(user_id: @user.id).pluck(:team_id).uniq
       Team.where(id: own_team_ids).find_each do |team|
         # Pending invitations and invitation lists of a one-member team were made by this person.
@@ -62,6 +63,10 @@ class AccountDeletion
     return fail_with(I18n.t("billie.privacy.account.shared_team_generic")) unless @deleted
 
     Finance::DataDeletion.clear_cached_forecasts(@user.id)
+    # The audit trail of a self-service deletion: the internal id and time only, no email or name.
+    # Identity's own records for this id (email verification, confirmed registration, Google flow) are
+    # erased by its scheduled retention job (docs/operations/SCHEDULED_JOBS.md), which keys on the id.
+    Rails.logger.info("account_deletion completed user_id=#{@user.id}")
     true
   rescue ActiveRecord::ActiveRecordError => exception
     Rails.logger.error("Account deletion failed for user #{@user.id}: #{exception.class}")
@@ -69,6 +74,14 @@ class AccountDeletion
   end
 
   private
+
+  # OAuth tokens and grants name their owner only by id (no foreign key), so destroying the user leaves
+  # them behind. Ids are never reused, but a credential must not outlive its account.
+  def revoke_api_credentials!
+    [Doorkeeper.config.access_token_model, Doorkeeper.config.access_grant_model].each do |model|
+      model.where(resource_owner_id: @user.id).delete_all
+    end
+  end
 
   def confirmed_email?
     @confirmation.strip.casecmp?(@user.email.to_s)

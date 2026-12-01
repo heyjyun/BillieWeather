@@ -1,0 +1,75 @@
+# Scheduled Production jobs
+
+Created 2026-12-01 by session `claude-1331b982` (owner instruction: fix Production exchange rates and the account
+deletion lifecycle). Cloud Run services run with request-based CPU and minimum zero instances, so nothing may run
+in the background of a web process (the Puma FX thread is skipped when `K_SERVICE` is set). Periodic work runs as
+Cloud Run Jobs, started by Cloud Scheduler.
+
+| Job (us-east5) | Scheduler trigger (us-east4) | Schedule (UTC) | Runs |
+| --- | --- | --- | --- |
+| `billie-prod-fx` | `billie-prod-fx` | `7 * * * *` | `rake billie:release:check finance:fx_sync_batch` on the Rails image |
+| `billie-prod-identity-retention` | `billie-prod-identity-retention` | `23 * * * *` | `python -m identity_api.maintenance --apply` on the Identity image |
+
+- Cloud Scheduler is not offered in us-east5. The trigger lives in us-east4 and calls the us-east5 Run API
+  (`POST https://run.googleapis.com/v2/projects/billieweather/locations/us-east5/jobs/<job>:run`) with an OAuth
+  token for `billie-prod-scheduler@billieweather.iam.gserviceaccount.com`. That account has no project role, only
+  `roles/run.invoker` on these two jobs.
+- Retries: the trigger retries a failed start twice (60 s backoff); the task retries once. Each job is idempotent.
+- Cost: Cloud Scheduler's free tier covers three jobs per billing account; each execution is under a minute of
+  1 vCPU. Inside the project budget (USD 50 alert).
+
+## Exchange rates (`billie-prod-fx`)
+
+`Finance::Fx::Synchronizer` (docs/architecture/global-currency-fx.md) fetches the free Frankfurter API with the
+European Central Bank's daily reference file as fallback. No key, no paid service. Per run it takes a PostgreSQL
+advisory lock (concurrent runs return `busy`), honours the stored `retry_after` (one hour after a success,
+exponential 2 min to 1 h after failures), rejects batches outside the 7-day window, older than the stored one, or
+moving more than ±50 % against it, then backfills up to 7 transaction dates that have no archived sheet.
+Health is stored in `finance_fx_sync_states` (`latest` and one row per historical date: `succeeded_at`,
+`retry_after`, `failures`, provider errors). A run where every provider fails exits non-zero, so the execution
+shows as failed in Cloud Run.
+
+Missing or stale rates never become 1:1. `Finance::Fx::Valuation` returns `missing_rate` (the amount is shown as
+not counted and totals are marked incomplete) and flags a reference older than three days as `stale`.
+
+Freshness check (read-only):
+
+```sql
+SELECT id, details->>'succeeded_at', details->>'retry_after', details->>'failures' FROM finance_fx_sync_states ORDER BY id;
+SELECT effective_on, payload->>'provider', synchronized_at FROM finance_fx_snapshots ORDER BY synchronized_at DESC LIMIT 3;
+```
+
+## Identity retention (`billie-prod-identity-retention`)
+
+`identity_api.registration.purge_registrations` erases password hashes of expired registrations, deletes
+registrations 7 days after their link expired and Google flows a day after expiry, and deletes every Identity
+record (`email_verifications`, confirmed `pending_registrations`, `oauth_flows`) whose `user_id` no longer exists
+in `public.users`. It keys on the id only (ids are never reused), so it cannot touch another person's records, and
+running it twice deletes nothing the second time. It runs as the restricted `billie_identity_runtime` role, which
+is the only role with write access to the `identity` schema; Rails cannot write there by design.
+
+Account deletion lifecycle, end to end:
+
+1. `AccountDeletion` (Rails, one transaction): confirmation and password check, refuses shared teams, deletes
+   finance data, revokes OAuth access tokens and grants, removes one-member teams, destroys the user (sessions
+   cascade, so every signed-in device and app session ends). On any error nothing is deleted.
+2. It logs `account_deletion completed user_id=<id>` (no email) to Cloud Logging, the audit trail.
+3. Within the hour, Identity retention deletes that id's Identity records and prints the number of rows deleted.
+
+## Re-pointing after a release
+
+Jobs run a pinned image digest. After a Rails or Identity rollout, re-render from the live service and update:
+
+```sh
+gcloud run services describe billie-prod-rails --project billieweather --region us-east5 --format=json > rails.json
+python3 ops/cloud-run/scheduled_jobs.py rails.json fx > fx-job.json
+curl -X PATCH -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
+  --data @fx-job.json https://run.googleapis.com/v2/projects/billieweather/locations/us-east5/jobs/billie-prod-fx
+# same with billie-prod-identity and identity-retention
+```
+
+The body copies the service's environment, numbered secret versions, secret volumes and service account, and leaves
+out the uploads bucket. Tests: `pytest ops/cloud-run/test_scheduled_jobs.py ops/cloud-run/test_rails_image.py`.
+
+Manual run: `gcloud run jobs execute <job> --project billieweather --region us-east5 --wait`.
+Pause: `gcloud scheduler jobs pause <job> --project billieweather --location us-east4`.

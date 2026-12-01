@@ -1,0 +1,104 @@
+"""Render a Cloud Run v2 Job body for a scheduled Production task from the LIVE service it belongs to.
+
+    gcloud run services describe billie-prod-rails --region us-east5 --format=json > rails.json
+    python3 ops/cloud-run/scheduled_jobs.py rails.json fx [--image <rails image@sha256:...>] > fx-job.json
+
+Tasks (docs/operations/SCHEDULED_JOBS.md):
+  fx                  billie:release:check, then finance:fx_sync_batch (exchange-rate sync and history backfill)
+  identity-retention  identity_api.maintenance --apply (expired registrations, records of deleted accounts)
+
+Deriving the job from the running service keeps it on the same environment variables, numbered secret versions,
+secret volumes and service account, so a job can never point at another database or carry stale settings. The
+uploads bucket mount is left out: neither task reads or writes user files. Nothing secret is read or printed;
+the output contains secret names and versions only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+
+TASKS = {
+    "fx": {
+        "service": "rails",
+        "command": ["bundle"],
+        "args": ["exec", "rake", "billie:release:check", "finance:fx_sync_batch"],
+        "env": {},
+    },
+    "identity-retention": {
+        "service": "identity",
+        "command": ["/app/.venv/bin/python"],
+        "args": ["-m", "identity_api.maintenance", "--apply"],
+        # maintenance.py requires an audit label in Production; this names the schedule that ran it.
+        "env": {"BILLIE_RELEASE_APPROVAL": "scheduled-identity-retention"},
+    },
+}
+IMAGE = re.compile(r"[a-z0-9.-]+-docker\.pkg\.dev/[a-z0-9-]+/[a-z0-9-]+/(rails|identity)@sha256:[0-9a-f]{64}")
+
+
+def convert_env(entries):
+    converted = []
+    for entry in entries:
+        name = entry["name"]
+        if name == "PORT":
+            continue
+        if "valueFrom" in entry:
+            ref = entry["valueFrom"]["secretKeyRef"]
+            converted.append({"name": name, "valueSource": {"secretKeyRef": {"secret": ref["name"], "version": ref["key"]}}})
+        else:
+            converted.append({"name": name, "value": entry.get("value", "")})
+    return converted
+
+
+def render(service: dict, task: str, image: str | None = None) -> dict:
+    spec = TASKS[task]
+    template = service["spec"]["template"]["spec"]
+    container = template["containers"][0]
+    live_image = container["image"]
+    match = IMAGE.fullmatch(image or live_image)
+    if not match:
+        raise ValueError("use an immutable Artifact Registry image digest")
+    if match.group(1) != spec["service"] or spec["service"] not in service["metadata"]["name"]:
+        raise ValueError(f"task {task} runs on the {spec['service']} service and image")
+    if service["metadata"]["name"].split("-")[1] != "prod":
+        raise ValueError("render scheduled jobs from a Production service description")
+
+    env = [e for e in convert_env(container.get("env", [])) if e["name"] not in spec["env"]]
+    env += [{"name": key, "value": value} for key, value in spec["env"].items()]
+    secret_volumes = {v["name"]: v for v in template.get("volumes", []) if "secret" in v}
+    mounts = [m for m in container.get("volumeMounts", []) if m["name"] in secret_volumes]
+    volumes = [{"name": name, "secret": {"secret": v["secret"]["secretName"],
+                                         "items": [{"version": i["key"], "path": i["path"]} for i in v["secret"].get("items", [])]}}
+               for name, v in secret_volumes.items() if any(m["name"] == name for m in mounts)]
+    job_container = {"image": image or live_image, "command": spec["command"], "args": spec["args"], "env": env,
+                     "resources": {"limits": container.get("resources", {}).get("limits", {"cpu": "1", "memory": "512Mi"})}}
+    if mounts:
+        job_container["volumeMounts"] = [{"name": m["name"], "mountPath": m["mountPath"]} for m in mounts]
+    task_template = {"containers": [job_container], "maxRetries": 1, "timeout": "600s",
+                     "serviceAccount": template["serviceAccountName"], "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2"}
+    if volumes:
+        task_template["volumes"] = volumes
+    return {"labels": {"billie-task": task, "billie-environment": "production"},
+            "template": {"taskCount": 1, "parallelism": 1, "template": task_template}}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("service_json", help="output of `gcloud run services describe <service> --format=json`")
+    parser.add_argument("task", choices=sorted(TASKS))
+    parser.add_argument("--image", help="image digest to run instead of the service's live image")
+    args = parser.parse_args(argv)
+    with open(args.service_json) as handle:
+        service = json.load(handle)
+    try:
+        body = render(service, args.task, args.image)
+    except ValueError as error:
+        parser.error(str(error))
+    json.dump(body, sys.stdout, indent=2)
+    print()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
