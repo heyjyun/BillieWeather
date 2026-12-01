@@ -1,0 +1,7 @@
+<% content_for :preheader, t("#{@scope}.preview") %>
+<%= bw_heading t("#{@scope}.heading") %>
+<%= bw_paragraph @greeting %>
+<%= bw_paragraph t("#{@scope}.body") %>
+<%= bw_details({t("billie.account_mail.when") => @when}.merge(@details || {})) %>
+<%= bw_security_notice t("billie.account_mail.notice.body"), reset_url: @reset_url %>
+<%= bw_paragraph t("billie.account_mail.signoff") %>

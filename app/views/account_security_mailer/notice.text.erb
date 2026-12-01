@@ -1,0 +1,13 @@
+<%= t("#{@scope}.heading") %>
+
+<%= @greeting %>
+
+<%= t("#{@scope}.body") %>
+
+<% {t("billie.account_mail.when") => @when}.merge(@details || {}).each do |label, value| %>
+<%= label %>: <%= value %>
+<% end %>
+
+<%= bw_security_notice_text t("billie.account_mail.notice.body"), reset_url: @reset_url %>
+
+<%= t("billie.account_mail.signoff") %>

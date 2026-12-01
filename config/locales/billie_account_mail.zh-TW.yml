@@ -10,6 +10,7 @@ zh-TW:
         reset: "重設密碼"
         support: "聯絡支援"
         actions_html: "%{reset}，或聯絡 %{support}。"
+      when: "時間"
       footer:
         reason: "您收到此郵件是因為您的 BillieWeather 帳戶有相關活動。"
       reset_password_instructions:
@@ -38,3 +39,32 @@ zh-TW:
         cta: "解鎖我的帳戶"
         wait: "您也可以稍候片刻，帳戶會在一小時後自動解鎖。"
         not_you: "如果這些嘗試不是您本人的操作，可能有人在猜測您的密碼。建議您在解鎖後設定新密碼。"
+      two_factor_enabled:
+        subject: "您的 BillieWeather 帳戶已開啟兩步驟驗證"
+        preview: "現在登入時需要輸入驗證碼。"
+        heading: "兩步驟驗證已開啟"
+        body: "您的 BillieWeather 帳戶已開啟兩步驟驗證。今後使用密碼登入時，還需要輸入驗證器應用程式中的驗證碼。"
+      two_factor_disabled:
+        subject: "您的 BillieWeather 帳戶已關閉兩步驟驗證"
+        preview: "關於您帳戶的安全提醒。"
+        heading: "兩步驟驗證已關閉"
+        body: "您的 BillieWeather 帳戶已關閉兩步驟驗證。現在只需密碼即可登入。"
+      recovery_codes_regenerated:
+        subject: "已為您的 BillieWeather 帳戶產生新的復原碼"
+        preview: "先前的復原碼已失效。"
+        heading: "已產生新的復原碼"
+        body: "已為您的 BillieWeather 帳戶產生一組新的兩步驟驗證復原碼，先前的復原碼已失效。請將新的復原碼妥善保存。"
+      google_linked:
+        subject: "您的 BillieWeather 帳戶已連結 Google 登入"
+        preview: "現在可以使用 Google 登入。"
+        heading: "已連結 Google 登入"
+        body: "一個 Google 帳戶已連結到您的 BillieWeather 帳戶，現在您可以使用 Google 登入。"
+      new_sign_in:
+        subject: "您的 BillieWeather 帳戶有新的登入"
+        preview: "有新的瀏覽器登入了您的帳戶。"
+        heading: "新瀏覽器登入"
+        body: "您的 BillieWeather 帳戶剛剛在一個先前未使用過的瀏覽器上登入。如果是您本人操作，無需進行其他操作。"
+        device: "裝置"
+        device_value: "%{platform} 上的 %{browser}"
+        location: "大致位置"
+        unknown: "未知"

@@ -66,3 +66,25 @@ Font stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Ne
   MessageStream `outbound`, and turns tracking off. End-to-end tests with stubbed HTTP:
   `test/integration/transactional_email_test.rb`.
 - Preview locally: `/rails/mailers` in Development (`test/mailers/previews`).
+
+## Rails account-security notices
+
+Informational only: they never require or change two-step verification, and a delivery failure is logged (error
+class only) without failing the change or sign-in that caused it (`AccountSecurityNotice`).
+
+| Notice | Trigger (hook) |
+|---|---|
+| Two-step verification on / off | `otp_required_for_login` false→true / true→false (`Users::SecurityNotifications`, after commit) |
+| Recovery codes regenerated | every backup code replaced while two-step is on; consuming one code at sign-in does not count |
+| Google sign-in connected | `google_uid` set on an existing account (the Google link flow); new Google accounts get the welcome email |
+| New sign-in | Devise trackable (`update_tracked_fields!`: web password, Google and remember-me sign-ins) from a browser without the signed `bw_known_accounts` cookie for that account. Not sent for an account's first sign-in or the sign-in that completes a password reset. Shows browser, OS and the Cloudflare `CF-IPCountry` country; never the IP |
+
+`Users::SecurityNotifications` is included by `config/initializers/account_security_notifications.rb` because
+`app/models/user.rb` belonged to another session; the equivalent is one line in User after `include Users::Base`.
+
+Follow-ups:
+- App (Tauri) password and Google sign-ins go through `ClientApi::V1::SessionsController` and the Identity API,
+  which do not run Devise trackable, so they send no new-sign-in alert. Add a call to
+  `AccountSecurityNotice.deliver(user, :new_sign_in, **details)` there (fire-and-forget) with a device signal that
+  needs no migration, or store known devices in a table.
+- Rails has no Google unlink action; add a `google_unlinked` notice when one exists.
