@@ -101,6 +101,24 @@ class WebTwoFactorSignInTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
+  test "a lockout still answers normally when the unlock email cannot be delivered" do
+    sign_in_with(@guarded)
+    assert_redirected_to users_two_factor_sign_in_path
+    @guarded.update_columns(failed_attempts: User.maximum_attempts - 1)
+    ActionMailer::Base.singleton_class.alias_method :billie_test_deliver_mail, :deliver_mail
+    ActionMailer::Base.define_singleton_method(:deliver_mail) { |*| raise BilliePostmarkDelivery::Error, "down" }
+    begin
+      submit_code("000000")
+    ensure
+      ActionMailer::Base.singleton_class.alias_method :deliver_mail, :billie_test_deliver_mail
+      ActionMailer::Base.singleton_class.remove_method :billie_test_deliver_mail
+    end
+    assert_redirected_to new_user_session_path
+    assert_equal I18n.t("devise.failure.locked"), flash[:alert]
+    assert @guarded.reload.access_locked?
+    assert @guarded.unlock_token.present?, "the lock (and its unlock token) is saved before the email"
+  end
+
   test "the code step expires" do
     sign_in_with(@guarded)
     travel 6.minutes do
