@@ -1,6 +1,6 @@
 module Ai
   # BillieWeather AI allowances: what the person's plan includes this period. Allowances are set
-  # by administrators per plan; nil means the plan sets no limit of that kind.
+  # by administrators per plan; nil (or 0 for a rate) means the plan sets no limit of that kind.
   module Entitlements
     module_function
 
@@ -16,11 +16,10 @@ module Ai
       subscription = Subscription.for(user)
       plan = subscription.effective_plan(now: now)
       raise Error, :blocked_by_policy unless plan.active && plan.allows_model?(target.model, provider: target.processor)
-      if Rails.env.production? && (!plan.monthly_cost_cap_micros || !ModelPrice.exists?(provider: target.processor, model: target.model, active: true, managed: true))
-        raise Error, :blocked_by_policy
-      end
+      # No Production-only prerequisites: a plan without a spending cap, or a model without a stored price, still
+      # runs. Prices come from Ai::PricingRegistry; caps and allowances are optional administrative settings.
       events = user.ai_usage_events.where(route: "managed").chargeable
-      if plan.requests_per_minute
+      if plan.requests_per_minute.to_i.positive?
         recent = events.since(now - 1.minute).count
         raise Error, :rate_limited if recent >= plan.requests_per_minute
       end
@@ -29,7 +28,7 @@ module Ai
       Limits.check_limit!(plan.monthly_token_allowance, usage[:tokens], proposed&.fetch(:tokens))
       Limits.check_limit!(plan.monthly_request_allowance, usage[:requests], 1)
       Limits.check_limit!(plan.monthly_cost_cap_micros, usage[:cost_micros], proposed&.fetch(:cost_micros))
-      raise Error, :blocked_by_policy if proposed && plan.monthly_cost_cap_micros && proposed[:cost_micros].nil?
+      raise Error, :blocked_by_policy if proposed && plan.monthly_cost_cap_micros && proposed[:cost_micros].nil? && PricingRegistry.block_unpriced?
     end
   end
 end

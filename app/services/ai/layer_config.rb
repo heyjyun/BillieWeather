@@ -33,7 +33,8 @@ module Ai
 
     def defaults(tier)
       family = definition(tier).last.first
-      {"family" => family, "model" => MODELS.fetch(family), "enabled" => false, "project" => "", "requests_per_minute" => 60,
+      # 0 means "no limit": rate and budget limits are optional administrative settings, not product restrictions.
+      {"family" => family, "model" => MODELS.fetch(family), "enabled" => false, "project" => "", "requests_per_minute" => 0,
        **LIMITS.index_with { 0 }}
     end
 
@@ -55,8 +56,8 @@ module Ai
       row = defaults(tier).merge("secret" => secret, "source" => "deployment",
         "generation" => ENV["#{prefix}GENERATION"], "model" => ENV["#{prefix}MODEL"].presence || MODELS[ENV["#{prefix}FAMILY"].presence || defaults(tier)["family"]], "family" => ENV["#{prefix}FAMILY"].presence || defaults(tier)["family"],
         "project" => ENV["#{prefix}PROJECT"].to_s, "enabled" => ENV["#{prefix}ENABLED"] == "1")
-      row["requests_per_minute"] = Integer(ENV.fetch(prefix + "REQUESTS_PER_MINUTE", "60"), exception: false)
-      LIMITS.each { |k| row[k] = Integer(ENV.fetch(prefix + k.upcase, "0"), exception: false) }
+      row["requests_per_minute"] = Integer(ENV[prefix + "REQUESTS_PER_MINUTE"].presence || "0", exception: false)
+      LIMITS.each { |k| row[k] = Integer(ENV[prefix + k.upcase].presence || "0", exception: false) }
       row
     rescue SystemCallError
       defaults(tier).merge("source" => "deployment")
@@ -178,7 +179,7 @@ module Ai
         rows = entries(local)
         raise Error, :invalid_result if row["secret"] && !distinct?(rows, tier)
         raise Error, :invalid_result if rows.values.any? { |v| [v["model"], v["project"]].any? { |text| contains_key?(text, rows) } }
-        raise Error, :not_configured if row["enabled"] && (row["secret"].blank? || row["model"].blank? || row["requests_per_minute"].zero? || LIMITS.any? { |k| row[k].zero? })
+        raise Error, :not_configured if row["enabled"] && (row["secret"].blank? || row["model"].blank?)
       end
     end
 
@@ -198,8 +199,8 @@ module Ai
     def resolve(tier)
       rows = entries
       row = rows.fetch(tier)
-      return unless row["enabled"] && distinct?(rows, tier) && valid_limits?(row) &&
-        row["requests_per_minute"].positive? && LIMITS.all? { |k| row[k].positive? } && valid_model?(tier, row["family"], row["model"])
+      # Limits are optional (0 = no limit); a layer needs only its key and a valid model to run.
+      return unless row["enabled"] && distinct?(rows, tier) && valid_limits?(row) && valid_model?(tier, row["family"], row["model"])
       return if contains_key?(row["model"], rows) || !safe_project?(tier, row["project"]) || contains_key?(row["project"], rows)
       revision = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base,
         JSON.generate([environment, tier, reference(tier), row.values_at("model", "family", "project", "generation", "secret", "requests_per_minute", *LIMITS)]))

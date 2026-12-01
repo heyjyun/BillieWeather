@@ -14,7 +14,8 @@ module Ai
       usage = UsageEvent.allowance_usage(user.ai_usage_events.since(now.beginning_of_month).chargeable)
       check_limit!(preference.monthly_token_limit, usage[:tokens], proposed&.fetch(:tokens))
       check_limit!(preference.monthly_spend_limit_micros, usage[:cost_micros], proposed&.fetch(:cost_micros))
-      raise Error, :blocked_by_policy if proposed && preference.monthly_spend_limit_micros && proposed[:cost_micros].nil?
+      # Unknown price: the request runs and is tracked by tokens; BILLIE_AI_BLOCK_UNPRICED=1 refuses it instead.
+      raise Error, :blocked_by_policy if proposed && preference.monthly_spend_limit_micros && proposed[:cost_micros].nil? && PricingRegistry.block_unpriced?
     end
 
     def check_limit!(limit, used, proposed = nil)

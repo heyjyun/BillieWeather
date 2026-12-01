@@ -12,7 +12,15 @@
       <span class="bw-badge bw-badge-review"><%= t("billie.ai.admin.billing", provider: @billing.key) %></span>
     </p>
     <p class="bw-caption"><%= t("billie.ai.settings.billing_inactive") %></p>
+    <p class="bw-caption"><%= t("billie.ai.admin.limits_optional") %></p>
   </section>
+  <% if @unpriced.any? %>
+    <section class="bw-panel" aria-labelledby="ai-admin-unpriced" role="status">
+      <h2 id="ai-admin-unpriced"><span class="bw-badge bw-badge-review"><%= t("billie.ai.admin.unpriced_title") %></span></h2>
+      <p><%= t("billie.ai.admin.unpriced_body") %></p>
+      <ul><% @unpriced.each do |row| %><li><%= t("billie.ai.admin.unpriced_row", provider: row[:provider], model: row[:model], count: row[:requests]) %></li><% end %></ul>
+    </section>
+  <% end %>
   <% @plans.each do |plan| %>
     <section class="bw-panel" id="ai-plan-<%= plan.key %>" aria-labelledby="ai-plan-<%= plan.key %>-heading">
       <h2 id="ai-plan-<%= plan.key %>-heading"><%= plan.name %> <small class="bw-muted"><%= plan.key %></small></h2>
@@ -30,6 +38,7 @@
   <% end %>
   <section class="bw-panel" aria-labelledby="ai-admin-prices">
     <h2 id="ai-admin-prices"><%= t("billie.ai.admin.prices") %></h2>
+    <p class="bw-caption"><%= t("billie.ai.admin.prices_registry", version: Ai::PricingRegistry::VERSION) %></p>
     <% if @prices.any? %>
       <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie.ai.settings.col_provider") %></th><th><%= t("billie.ai.settings.model") %></th><th><%= t("billie.ai.admin.input_price") %></th><th><%= t("billie.ai.admin.output_price") %></th><th><%= t("billie.ai.admin.decision_price") %></th><th><%= t("billie.ai.admin.managed") %></th></tr></thead><tbody>
         <% @prices.each do |price| %><tr><td><%= price.provider %></td><td><%= price.model %></td><td><%= price.input_micros_per_mtok %></td><td><%= price.output_micros_per_mtok %></td><td><%= price.micros_per_unit if price.billing_unit == "decisions" %></td><td><%= price.managed ? "✓" : "" %><%= " · #{t("billie.ai.admin.inactive")}" unless price.active %></td></tr><% end %>

@@ -115,6 +115,11 @@ ja:
         automation_link: 自動化の設定
       admin:
         title: BillieWeather AI
+        prices_registry: "価格は管理された価格レジストリ（バージョン %{version}）から自動で入力されます。編集した内容は保持されます。"
+        limits_optional: "上限を設けない場合は空欄のままにしてください。"
+        unpriced_title: "価格が未設定のモデル"
+        unpriced_body: "次のモデルは過去30日間に価格不明のまま使用されました。トークン数とリクエスト数は記録されますが、費用は見積もられません。下で価格を追加してください。"
+        unpriced_row: "%{provider} · %{model}: %{count} 件のリクエスト"
         intro: プラン、利用枠、レート制限、モデル、ルーティング、モデル価格。変更は次の AI リクエストから適用されます。
         status: ステータス
         billing: "請求プロバイダー：%{provider}"

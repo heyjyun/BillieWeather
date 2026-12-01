@@ -110,21 +110,25 @@ class Ai::BaieIntegrationTest < ActiveSupport::TestCase
     assert_equal :unsupported, assert_raises(Ai::Error) { @adapter.send(:build, insights, stream: false) }.code
   end
 
-  test "managed budgets: zero limits block, positive limits admit, an unknown price is refused under a cost cap" do
+  test "managed budgets: zero limits mean no limit, positive limits apply, an unknown price is tracked unless blocking is configured" do
     events = Ai::UsageEvent.where("1 = 0")
     proposed = {tokens: 10, cost_micros: 5}
     assert_nothing_raised do
       Ai::CredentialRegistry.check_budget!(events, {"monthly_requests" => 1, "monthly_tokens" => 10, "monthly_cost_micros" => 5}, proposed)
+      Ai::CredentialRegistry.check_budget!(events, {"monthly_requests" => 0, "monthly_tokens" => 0, "monthly_cost_micros" => 0}, proposed)
+      Ai::CredentialRegistry.check_budget!(events, {"monthly_cost_micros" => 1_000_000}, {tokens: 10, cost_micros: nil})
     end
-    {{"monthly_requests" => 0} => :limit_reached, {"monthly_tokens" => 0} => :limit_reached,
-     {"monthly_tokens" => 9} => :limit_reached, {"monthly_cost_micros" => 0} => :limit_reached,
-     {"monthly_cost_micros" => 4} => :limit_reached}.each do |limits, expected|
+    {{"monthly_tokens" => 9} => :limit_reached, {"monthly_cost_micros" => 4} => :limit_reached}.each do |limits, expected|
       assert_equal expected, assert_raises(Ai::Error) { Ai::CredentialRegistry.check_budget!(events, limits, proposed) }.code, limits.inspect
     end
+    previous = ENV["BILLIE_AI_BLOCK_UNPRICED"]
+    ENV["BILLIE_AI_BLOCK_UNPRICED"] = "1"
     error = assert_raises(Ai::Error) do
       Ai::CredentialRegistry.check_budget!(events, {"monthly_cost_micros" => 1_000_000}, {tokens: 10, cost_micros: nil})
     end
     assert_equal :blocked_by_policy, error.code
+  ensure
+    ENV["BILLIE_AI_BLOCK_UNPRICED"] = previous
   end
 
   test "a registry fingerprint mismatch drops that tier's key and a key cannot serve two tiers" do

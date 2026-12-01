@@ -115,6 +115,11 @@ es:
         automation_link: Preferencias de automatización
       admin:
         title: BillieWeather AI
+        prices_registry: "Los precios se completan automáticamente desde el registro de precios mantenido (versión %{version}). Tus cambios se conservan."
+        limits_optional: "Deja un límite vacío para no aplicar ningún límite."
+        unpriced_title: "Modelos sin precio"
+        unpriced_body: "Estos modelos se usaron en los últimos 30 días sin un precio conocido. Sus tokens y solicitudes se siguen registrando, pero el gasto no se estima. Añade un precio abajo."
+        unpriced_row: "%{provider} · %{model}: %{count} solicitudes"
         intro: Planes, asignaciones, límites de frecuencia, modelos, enrutamiento y precios de modelos. Los cambios se aplican a la siguiente solicitud de IA.
         status: Estado
         billing: "Proveedor de facturación: %{provider}"

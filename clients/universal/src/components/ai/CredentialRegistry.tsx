@@ -13,7 +13,7 @@ const details = {
 } satisfies Record<Tier, { title: string; provider: string; families: Family[] }>;
 const families: Record<Family, string> = { decision: "Decision", "flash-lite": "Flash-Lite", flash: "Flash", pro: "Pro (Preview)" };
 const defaultModels: Record<Family, string> = { decision: "gemini-decision-1", "flash-lite": "gemini-3.1-flash-lite", flash: "gemini-3.6-flash", pro: "gemini-3.1-pro-preview" };
-const limits = { requests_per_minute: "Requests per minute across all users (0 blocks)", monthly_requests: "Monthly request limit", monthly_tokens: "Monthly token limit", monthly_cost_micros: "Monthly spend limit (USD micros)" } as const;
+const limits = { requests_per_minute: "Requests per minute across all users (0 = no limit)", monthly_requests: "Monthly request limit (0 = no limit)", monthly_tokens: "Monthly token limit (0 = no limit)", monthly_cost_micros: "Monthly spend limit, USD micros (0 = no limit)" } as const;
 const numbers = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
 const money = new Intl.NumberFormat("en", { style: "currency", currency: "USD", maximumFractionDigits: 6 });
 function format(value: number | null | undefined, unit?: "percent" | "money") {
@@ -94,7 +94,7 @@ function Layer({ system, busy, save, remove, showMacKeychain }: { system: LayerS
   const { tier } = system;
   const info = details[tier];
   const { family, model, enabled, project, requests_per_minute, monthly_requests, monthly_tokens, monthly_cost_micros } = system;
-  const [form, setForm] = useState<LayerSettings>({ family, model: model || defaultModels[family], enabled, project: project ?? "", requests_per_minute: requests_per_minute ?? 60,
+  const [form, setForm] = useState<LayerSettings>({ family, model: model || defaultModels[family], enabled, project: project ?? "", requests_per_minute: requests_per_minute ?? 0,
     monthly_requests, monthly_tokens, monthly_cost_micros });
   const password = useRef<HTMLInputElement>(null);
   return <section className="bw-panel" aria-labelledby={`baie-title-${tier}`}>

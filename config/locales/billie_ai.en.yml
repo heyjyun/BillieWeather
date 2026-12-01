@@ -115,6 +115,11 @@ en:
         automation_link: Automation preferences
       admin:
         title: BillieWeather AI
+        prices_registry: "Prices are filled in automatically from the maintained price registry (version %{version}). Your edits are kept."
+        limits_optional: "Leave a limit empty for no limit."
+        unpriced_title: "Models without a price"
+        unpriced_body: "These models ran in the last 30 days without a known price. Their tokens and requests are still tracked, but spend is not estimated. Add a price below."
+        unpriced_row: "%{provider} · %{model}: %{count} requests"
         intro: Plans, allowances, rate limits, models, routing and model prices. Changes apply to the next AI request.
         status: Status
         billing: "Billing provider: %{provider}"

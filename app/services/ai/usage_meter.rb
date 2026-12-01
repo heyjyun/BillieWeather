@@ -4,6 +4,7 @@ module Ai
     module_function
 
     def reserve!(user:, target:, request:, adapter:, stream:, authorize: nil)
+      PricingRegistry.ensure_synced! # once per process: stored prices for every registry and configured model
       input, output = adapter.estimated_tokens(request, stream: stream)
       attempts = adapter.maximum_attempts(stream: stream)
       units = adapter.estimated_billing_units(request) if adapter.respond_to?(:estimated_billing_units)

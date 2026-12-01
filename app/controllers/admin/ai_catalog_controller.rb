@@ -5,6 +5,8 @@ module Admin
   class AiCatalogController < BaseController
     def index
       Ai::Plan.ensure_defaults!
+      Ai::PricingRegistry.ensure_synced!
+      @unpriced = Ai::PricingRegistry.unpriced_usage
       @plans = Ai::Plan.ordered.to_a
       @prices = Ai::ModelPrice.order(:provider, :model).to_a
       @billing = Ai::Billing.provider
