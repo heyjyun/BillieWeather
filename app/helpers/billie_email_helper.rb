@@ -20,6 +20,10 @@ module BillieEmailHelper
   FONT_STACK = %(-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "PingFang TC", "Hiragino Sans", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK SC", sans-serif)
   MONO_STACK = %(ui-monospace, "SF Mono", Menlo, Consolas, monospace)
   SUPPORT_EMAIL = "support@billieweather.com"
+  # The brand sun as a static, versioned PNG (2x of its 28 px slot) rendered by clients/universal/scripts/generate-icons.mjs.
+  # Same URL for every recipient and no query string, so it cannot track; a client that blocks images still shows the
+  # Sunshine Yellow tile behind it. Production URL in every environment, because mail is read outside the network.
+  BRAND_MARK_URL = "https://billieweather.com/email/billie-mark-v1.png"
 
   def bw_color(name) = TOKENS[:light].fetch(name)
 

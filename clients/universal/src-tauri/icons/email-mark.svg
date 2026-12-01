@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="-4 -4 32 32">
+  <!-- Email brand mark: the brand sun in #202020 on transparency. Emails place it on a Sunshine Yellow tile, so a
+       client that blocks images still shows the yellow tile. Rendered to public/email/billie-mark-v1.png. -->
+  <g fill="none" stroke="#202020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4.5"/>
+    <path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>
+  </g>
+</svg>

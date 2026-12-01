@@ -132,8 +132,9 @@ export interface ColorTokens {
   /**
    * Chart palette. viz0..viz6 are the categorical series in fixed order (finance-core spending.ts
    * assigns categories by index). Validated with the dataviz palette checker against `surface`
-   * (light #FFFFFF, dark #25282C): lightness band, chroma floor, contrast ≥ 3:1; the closest adjacent
-   * pair (viz3↔viz4) is ΔE 7.7 protan in light, so the spending bar keeps its 2px gaps and labels.
+   * (light #FFFFFF, dark #25282C): lightness band, chroma floor, contrast ≥ 3:1, and every adjacent
+   * pair ≥ ΔE 8 (OKLab ×100) under protan and deutan simulation (closest: viz3↔viz4, 9.0 light / 9.2
+   * dark; enforced by test/tokens.test.ts). Labels, legends and the 2px gaps stay regardless.
    */
   viz0: string; viz1: string; viz2: string; viz3: string; viz4: string; viz5: string; viz6: string;
   vizOther: string;
@@ -236,7 +237,7 @@ export const color: Record<ThemeName, ColorTokens> = {
     positiveBorder: "rgba(25, 135, 84, 0.3)",
     warningTint: "rgba(166, 107, 18, 0.12)",
 
-    viz0: "#3F7FC4", viz1: "#D9774A", viz2: "#8467C8", viz3: "#2F8A5C", viz4: "#B38600", viz5: "#3E4F9A", viz6: "#9E6224",
+    viz0: "#3F7FC4", viz1: "#D9774A", viz2: "#8467C8", viz3: "#2F8A5C", viz4: "#B58E05", viz5: "#3E4F9A", viz6: "#9E6224",
     vizOther: "#C9CBC6",
     vizUncategorized: "#858883",
     vizIncome: "#198754",
@@ -328,7 +329,7 @@ export const color: Record<ThemeName, ColorTokens> = {
     positiveBorder: "rgba(92, 196, 142, 0.3)",
     warningTint: "rgba(227, 166, 70, 0.16)",
 
-    viz0: "#5B95D9", viz1: "#DA7A4C", viz2: "#9580DA", viz3: "#3E9E6E", viz4: "#BB9018", viz5: "#7085CC", viz6: "#C07F3A",
+    viz0: "#5B95D9", viz1: "#DA7A4C", viz2: "#9580DA", viz3: "#3D9872", viz4: "#BB9018", viz5: "#7085CC", viz6: "#C07F3A",
     vizOther: "#55595F",
     vizUncategorized: "#8A8F95",
     vizIncome: "#5CC48E",

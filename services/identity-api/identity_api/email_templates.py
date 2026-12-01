@@ -1,8 +1,9 @@
 """Localized copy and HTML/plain-text rendering for Identity API email.
 
 Implements docs/design/TRANSACTIONAL_EMAIL.md (colors: docs/design/transactional-email-tokens.json, which a test
-compares with TOKENS below). Plain string templates; every interpolated value goes through html.escape. No remote
-images, no tracking, no tokens in subjects or preheaders.
+compares with TOKENS below). Plain string templates; every interpolated value goes through html.escape. The only
+image is the static brand mark (BRAND_MARK_URL: one URL for everyone, no query string, so no tracking); no tokens in
+subjects or preheaders.
 """
 from __future__ import annotations
 
@@ -14,6 +15,9 @@ SENDER_NAME = "BillieWeather"
 SUPPORT_EMAIL = "support@billieweather.com"
 SITE = "billieweather.com"
 SITE_URL = "https://billieweather.com"  # legal pages always link to the published Production site
+# The brand sun PNG (clients/universal/scripts/generate-icons.mjs) on the Sunshine Yellow tile; with images blocked the
+# yellow tile remains. Shared with Rails through docs/design/transactional-email-tokens.json.
+BRAND_MARK_URL = f"{SITE_URL}/email/billie-mark-v1.png"
 
 TOKENS: dict[str, dict[str, str]] = {
     "light": {
@@ -295,7 +299,7 @@ def _layout(lang: str, title: str, preheader: str, heading: str, blocks: list[st
 <table role="presentation" class="bw-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{_L['page_bg']};">
 <tr><td class="bw-outer" align="center" style="padding:32px 12px;">
 <table role="presentation" class="bw-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:{_L['card']};border:1px solid {_L['border']};border-radius:12px;border-collapse:separate;overflow:hidden;">
-<tr><td class="bw-header" style="background-color:{_L['header_bg']};color:{_L['header_text']};border-bottom:1px solid {_L['border']};padding:18px 28px;border-radius:12px 12px 0 0;font-family:{font};font-size:18px;line-height:28px;font-weight:700;"><span class="bw-accent" style="display:inline-block;width:28px;height:28px;line-height:28px;border-radius:7px;text-align:center;vertical-align:middle;background-color:{_L['accent']};color:{_L['button_text']};font-size:17px;font-weight:400;">&#9728;&#65038;</span>&nbsp;&nbsp;<span style="vertical-align:middle;">BillieWeather</span></td></tr>
+<tr><td class="bw-header" style="background-color:{_L['header_bg']};color:{_L['header_text']};border-bottom:1px solid {_L['border']};padding:18px 28px;border-radius:12px 12px 0 0;font-family:{font};font-size:18px;line-height:28px;font-weight:700;"><span class="bw-accent" style="display:inline-block;width:28px;height:28px;line-height:28px;border-radius:7px;vertical-align:middle;background-color:{_L['accent']};"><img src="{BRAND_MARK_URL}" width="28" height="28" alt="" style="display:block;width:28px;height:28px;border:0;outline:none;text-decoration:none;"></span>&nbsp;&nbsp;<span style="vertical-align:middle;">BillieWeather</span></td></tr>
 <tr><td class="bw-body" style="padding:28px;font-family:{font};">
 <h1 class="bw-text" style="margin:0 0 16px 0;font-size:22px;line-height:30px;font-weight:600;color:{_L['text']};">{escape(heading)}</h1>
 {''.join(blocks)}

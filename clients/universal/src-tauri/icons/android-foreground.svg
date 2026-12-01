@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Android adaptive-icon foreground: the brand sun alone on transparency. The launcher draws the Sunshine Yellow
+       background (ic_launcher_background, generated from the primary design token) and applies its own mask.
+       Same geometry as source.svg; icon-manifest.json scales it into the adaptive safe zone. -->
+  <g transform="translate(212 212) scale(25)" fill="none" stroke="#202020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4.5"/>
+    <path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>
+  </g>
+</svg>

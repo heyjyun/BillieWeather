@@ -12,7 +12,17 @@ class BillieEmailDesignTest < ActionMailer::TestCase
     assert_equal SPEC.fetch("font_stack"), BillieEmailHelper::FONT_STACK
     assert_equal SPEC.fetch("mono_stack"), BillieEmailHelper::MONO_STACK
     assert_equal SPEC.fetch("support_email"), BillieEmailHelper::SUPPORT_EMAIL
+    assert_equal SPEC.fetch("brand_mark_url"), BillieEmailHelper::BRAND_MARK_URL
     assert_equal SPEC.fetch("support_email"), I18n.t("application.support_email")
+  end
+
+  test "the brand mark is a committed static PNG with no tracking parameters" do
+    url = URI(SPEC.fetch("brand_mark_url"))
+    assert_equal ["https", "billieweather.com", nil], [url.scheme, url.host, url.query]
+    png = Rails.public_path.join(url.path.delete_prefix("/"))
+    assert png.exist?, "public#{url.path} is committed (clients/universal/scripts/generate-icons.mjs)"
+    assert_equal "\x89PNG".b, png.binread(4)
+    assert_equal [56, 56], png.binread(24)[16, 8].unpack("NN"), "2x of the 28 px header slot"
   end
 
   test "the brand colors are the design-token colors" do

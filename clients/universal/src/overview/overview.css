@@ -9,7 +9,7 @@
   --fo-tone-1: var(--bw-color-viz-1, #d9774a);
   --fo-tone-2: var(--bw-color-viz-2, #8467c8);
   --fo-tone-3: var(--bw-color-viz-3, #2f8a5c);
-  --fo-tone-4: var(--bw-color-viz-4, #b38600);
+  --fo-tone-4: var(--bw-color-viz-4, #b58e05);
   color: var(--fo-ink);
   font-family: var(--bw-font-family);
   font-size: 14px;
@@ -355,7 +355,7 @@
   background: var(--fo-paper);
   border: 1px solid var(--fo-line);
   border-radius: 8px;
-  box-shadow: 0 2px 8px #24152b12;
+  box-shadow: var(--bw-shadow-md);
   flex-wrap: wrap;
   pointer-events: none;
   font-size: 12px;
