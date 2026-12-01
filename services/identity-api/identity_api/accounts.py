@@ -44,8 +44,13 @@ def find_by_email(conn: psycopg.Connection, email: str, *, lock: bool = False) -
     return conn.execute(sql, (UNLOCK_IN_SECONDS, email)).fetchone()
 
 
-def find_by_google_uid(conn: psycopg.Connection, uid: str) -> dict | None:
-    return conn.execute("SELECT id, email FROM public.users WHERE google_uid = %s", (uid,)).fetchone()
+def find_by_google_uid(conn: psycopg.Connection, uid: str, *, lock: bool = False) -> dict | None:
+    sql = (
+        "SELECT id, email, google_uid, otp_required_for_login, locked_at, failed_attempts, platform_agent_of_id, "
+        "(locked_at IS NOT NULL AND locked_at > " + UTC_NOW + " - make_interval(secs => %s)) AS locked "
+        "FROM public.users WHERE google_uid = %s" + (" FOR UPDATE" if lock else "")
+    )
+    return conn.execute(sql, (UNLOCK_IN_SECONDS, uid)).fetchone()
 
 
 def email_exists(conn: psycopg.Connection, email: str) -> bool:

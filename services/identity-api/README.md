@@ -6,7 +6,8 @@ Rails website. It writes Devise-compatible accounts into the existing database, 
 wherever it was created, signs in through the existing Rails endpoint (`POST /api/client/v1/session`).
 
 It does not import Ruby, start Rails, or proxy to Rails. Scope: registration, email verification,
-Google sign-up and linking. Sign-in, sessions, password reset and everything else stay in Rails.
+Google sign-up, linking, and the signed assertion behind passwordless "Sign in with Google" in the apps.
+Sessions (including the Google one), password reset and everything else stay in Rails.
 
 ## Architecture
 
@@ -25,6 +26,7 @@ Local SQLite (financial data) never leaves the device during registration.
 | `accounts.py` | The only code that touches Rails tables: account creation (user + team + admin membership), Google linking, failed-attempt counting |
 | `registration.py` | Email/password sign-up, emailed code, resend |
 | `google.py` | Google OAuth (code + PKCE + nonce), ID-token verification, app polling, linking |
+| `assertions.py` | Ed25519 single-use sign-in assertions for Rails `POST /api/client/v1/session/google` |
 | `passwords.py` | Devise-compatible bcrypt, Have I Been Pwned check |
 | `tokens.py` | Secrets, codes, HMAC digests, PKCE helpers |
 | `mailer.py` | Postmark / outbox / memory delivery, localized copy (6 languages) |
@@ -86,8 +88,14 @@ The automated test environment defaults to the code flow.
 - To limit non-production immediate signup, set `EMAIL_VERIFICATION_REQUIRED=false` and specify
   `EMAIL_VERIFICATION_BYPASS_EMAILS` as addresses or whole domains prefixed with `@`.
 - Production requires email verification for email/password signup. It refuses to start with
-  `EMAIL_VERIFICATION_REQUIRED=false`, including when an allowlist is supplied. Its real mail adapter
-  must be configured. Google is optional and the China mainland (`CN`) region accepts ordinary
+  `EMAIL_VERIFICATION_REQUIRED=false`, including when an allowlist is supplied. Email/password signup
+  needs the real mail adapter (`MAIL_DELIVERY=postmark` with `POSTMARK_API_TOKEN` and `MAIL_FROM`).
+  Without a mail provider set `MAIL_DELIVERY=unavailable` (production only): the service starts, Google
+  sign-up and sign-in keep working, `/v1/config` reports `email_verification: "unavailable"`,
+  `email_registration_open: false` and `mail_delivery: "unavailable"`, and `/v1/registrations`, its
+  `/confirmation` and `/resend` answer `503 {"error": "email_unavailable"}`. Nothing falls back to
+  outbox/memory or to unverified email sign-ups. A partial Postmark configuration, or outbox/memory, is
+  refused in production. Google is optional and the China mainland (`CN`) region accepts ordinary
   email/password registration. Delivery and network reachability from mainland China still require
   end-to-end acceptance with the live service.
 - An authenticated account and a verified address are separate. The state is attached to the user and
@@ -124,31 +132,52 @@ nonce, redirect URI `{PUBLIC_URL}/v1/google/callback`; the ID token is verified 
 `aud`, `exp`, `nonce`, `email_verified`). The app polls `/status` with its verifier; nothing travels
 through a deep link (the browser page only offers `billieweather://open`, which carries no data).
 
-### Compatibility blocker (reported, not worked around)
+### Passwordless sign-in: signed assertions, sessions stay in Rails
 
 App session tokens are issued, checked and revoked only by Rails (`ClientApi::SessionToken`, rows in
-`user_sessions`). This service accepts no session token on any endpoint and has no need for access to that
-table. Minting tokens here would put a second writer on the sign-in state. Instead, a Google sign-up in the app also sets a **BillieWeather password**,
-and the app signs in with the existing email/password endpoint. Linking an existing account uses
-that account's password, then signs in the same way. Google keeps working on the website.
+`user_sessions`). This service never mints or reads a session token. Instead, once a flow has verified a
+Google identity for an account, it signs a **sign-in assertion** that the app exchanges once at Rails
+`POST /api/client/v1/session/google` (`app/services/client_api/google_assertion.rb`) for the normal session.
 
-Smallest safe follow-up for a passwordless "Sign in with Google" in the apps: a Rails endpoint
-`POST /api/client/v1/session/google` that accepts a short-lived, single-use assertion signed by this
-service (asymmetric key; Rails holds only the public key) and issues the normal session token.
+- Compact JWS, `alg: EdDSA` (Ed25519), header `kid` = first 16 hex of SHA-256(SPKI DER) of the key pair.
+  Claims: `iss` (this service's public origin), `aud: "billieweather-client-session"`, `sub` (users.id as
+  a string), `google_uid`, `email`, `env` (`IDENTITY_ENV`: production / development / test), `iat`,
+  `exp = iat + 60`, `jti` (random).
+- This service holds the private key (`GOOGLE_ASSERTION_PRIVATE_KEY`); Rails holds only the public key
+  (`BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY`), so Rails can verify but never mint. One key pair **per
+  environment**, and Rails requires `env` to equal its own environment (`BILLIE_DB_ENV`), so a Development
+  assertion is refused by Production even if keys were mixed up.
+- Rails pins the algorithm, checks signature, `aud`, `env`, `exp - iat <= 120 s` (10 s leeway), that the
+  user still exists with this `google_uid` and email and may sign in, refuses two-factor accounts
+  (`403 authentication_code_required`), and then claims the `jti` once in the shared cache (`unless_exist`).
+- One assertion per flow: `/complete` (new account) and `/link` (existing account, after its password)
+  return it directly; an already linked identity calls `/assertion`. Each of these moves the flow to
+  `completed`, and a further `/assertion` answers `409 assertion_used`.
+- Without a key the service still works as before (`google_sign_in: false` in `/v1/config`; `/assertion`
+  answers `503 sign_in_unavailable`). Production refuses to start with Google enabled but no key.
+- New accounts: `/complete` no longer needs a password. Without one, a random 48-character password is
+  hashed (like `Devise.friendly_token(48)` in Rails `GoogleSignIn`); the person signs in with Google or
+  sets a password with the website's reset. A password that is sent is validated (and HIBP-checked) as before.
+- Already linked accounts: refused for two-factor, agent and locked accounts (`outcome: unavailable`,
+  `failure: otp_required | account_unavailable | locked`), as the website's `GoogleSignIn` does; a
+  two-factor account signs in with email, password and code. `/assertion` re-checks this at issue time.
+  Linking rules are unchanged (password required; refused for 2FA, locked, agent and differently linked accounts).
+- No Google path sends email.
 
 ## API (v1)
 
 | Method & path | Body | Success |
 | --- | --- | --- |
-| `GET /v1/config` | – | `registration_open`, `google_available`, password limits |
+| `GET /v1/config` | – | `registration_open`, `email_registration_open`, `google_available`, `google_sign_in`, password limits, `mail_delivery` |
 | `POST /v1/registrations` | `email, password, password_confirmation, usage_region, nickname, locale?` | 202 `registration_id, registration_secret, code_expires_at, resend_available_at`; with the bypass: 201 `status: created, email, nickname, email_verified: false` |
 | `POST /v1/registrations/{id}/confirmation` | `registration_secret, code` | 201 `{status: confirmed, email}` (idempotent) |
 | `POST /v1/registrations/{id}/resend` | `registration_secret` | 202 |
 | `POST /v1/google/flows` | `code_challenge, code_challenge_method: S256, locale?` | 201 `flow_id, authorization_url` |
 | `GET /v1/google/callback` | (from Google) | HTML page |
-| `POST /v1/google/flows/{id}/status` | `code_verifier` | `status, outcome?, email?, failure?` |
-| `POST /v1/google/flows/{id}/complete` | `code_verifier, password, password_confirmation, usage_region, nickname` | 201 |
-| `POST /v1/google/flows/{id}/link` | `code_verifier, password` | 200 |
+| `POST /v1/google/flows/{id}/status` | `code_verifier` | `status, outcome?, email?, failure?`; for `already_linked`: `sign_in_available` |
+| `POST /v1/google/flows/{id}/complete` | `code_verifier, usage_region, nickname, password?, password_confirmation?` | 201 `status, email, password_set, assertion?, assertion_expires_at?` |
+| `POST /v1/google/flows/{id}/link` | `code_verifier, password` | 200 `status, email, assertion?, assertion_expires_at?` |
+| `POST /v1/google/flows/{id}/assertion` | `code_verifier` | 200 `status: signed_in, email, assertion, assertion_expires_at` (already linked identity, once; 409 `assertion_used` / `flow_not_ready`, 503 `sign_in_unavailable`) |
 | `POST /v1/google/flows/{id}/cancel` | `code_verifier` | 204 |
 | `GET /health` | – | 200 when the DB, Rails schema and identity schema are ready |
 
@@ -201,7 +230,8 @@ uv run uvicorn identity_api.main:app --port 8100 --no-access-log
 ```
 
 Email modes (`MAIL_DELIVERY`): `outbox` (default; JSON files), `memory` (tests), `postmark`
-(real email for end-to-end testing; refuses to start without `POSTMARK_API_TOKEN` and `MAIL_FROM`).
+(real email for end-to-end testing; refuses to start without `POSTMARK_API_TOKEN` and `MAIL_FROM`), `unavailable`
+(production only: email sign-up answers 503 `email_unavailable`, Google keeps working).
 
 Client: `VITE_BILLIE_IDENTITY_URL=http://localhost:8100 npm run dev` in `clients/universal`
 (desktop builds: `BILLIE_IDENTITY_URL=... npm run desktop:build`, which adds the origin to the CSP).
@@ -221,8 +251,20 @@ The harness refuses any database that is not local and named `*_test` / `*_compa
 1. Verify the target and apply the approved schema release using the [database release runbook](../../docs/audits/render-neon-release-runbook.md).
 2. Configure the separate Render Blueprint at `services/identity-api/render.yaml` with automatic deploys off. Startup checks schema readiness and serves `/health`.
 3. Set the verified pooled runtime `DATABASE_URL`, `PUBLIC_URL`,
-   `POSTMARK_API_TOKEN`, `MAIL_FROM`, optional `GOOGLE_CLIENT_ID/SECRET` (add the redirect URI
-   `{PUBLIC_URL}/v1/google/callback` to the Google client).
+   `POSTMARK_API_TOKEN`, `MAIL_FROM` (optional: without them only email signup is off), optional
+   `GOOGLE_CLIENT_ID/SECRET` (add the redirect URI `{PUBLIC_URL}/v1/google/callback` to the Google client)
+   together with `GOOGLE_ASSERTION_PRIVATE_KEY`, and the matching `BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY` on Rails.
+
+### Assertion keys (one pair per environment)
+
+| Variable | Where | Format |
+| --- | --- | --- |
+| `GOOGLE_ASSERTION_PRIVATE_KEY` | identity-api only | Ed25519 private key, unencrypted PKCS#8 PEM (a PEM block labelled `PRIVATE KEY`). Required in production when Google is configured. Literal `\n` escapes are accepted. Never logged (`repr=False`). |
+| `BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY` | Rails only | The matching Ed25519 public key, SPKI PEM (`-----BEGIN PUBLIC KEY-----`). A private key is refused. Unset: `POST /api/client/v1/session/google` answers `503 google_unavailable`. |
+
+Generate each pair offline (`openssl genpkey -algorithm ed25519 -out private.pem` and
+`openssl pkey -in private.pem -pubout -out public.pem`) and store them only in the secret manager; never
+reuse a Development pair in Production. No client embeds either key or the Google client secret.
 4. Build the apps with `BILLIE_IDENTITY_URL=https://<service>.onrender.com` (and `BILLIE_API_URL`).
 5. If the website uses `INVITATION_KEYS`, set `REGISTRATION_ENABLED=false`.
 

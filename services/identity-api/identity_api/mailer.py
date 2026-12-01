@@ -179,7 +179,16 @@ def existing_account_message(to: str, locale: str | None) -> Message:
     return Message(to=to, subject=copy["exists_subject"], text=copy["exists_body"], kind="existing_account")
 
 
+class DisabledMailer:
+    """MAIL_DELIVERY=unavailable: email registration is off, and nothing falls back to outbox/memory."""
+
+    def send(self, message: Message) -> None:
+        raise RuntimeError("mail delivery is not configured")
+
+
 def build_mailer(settings) -> Mailer:  # noqa: ANN001
+    if not settings.email_registration_available:
+        return DisabledMailer()
     if settings.mail_delivery == "postmark":
         return PostmarkMailer(settings.postmark_api_token, settings.mail_from)
     if settings.mail_delivery == "memory":
