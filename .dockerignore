@@ -13,6 +13,11 @@
 # Ignore all default key files.
 /config/master.key
 /config/credentials/*.key
+# No credential file enters an image, encrypted or not (Production reads Google Secret Manager).
+/config/credentials.yml.enc
+/config/credentials/*.yml.enc
+/config/secrets.yml
+**/*.enc
 
 # Ignore all logfiles and tempfiles.
 /log/*
