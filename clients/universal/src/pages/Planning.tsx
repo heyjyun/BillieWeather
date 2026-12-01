@@ -1,5 +1,5 @@
 // Budgets (预算) and recurring entries (周期记账), plus the custom month start day.
-import { formatMoney, FREQUENCIES, type Frequency, type TransactionKind } from "@billie/finance-core";
+import { formatMoney, FREQUENCIES, localToday, type Frequency, type TransactionKind } from "@billie/finance-core";
 import { allCategories } from "@billie/finance-core";
 import { useEffect, useState, type FormEvent } from "react";
 import { useDraftState } from "../hooks/useMode";
@@ -10,7 +10,7 @@ import { categoryLabel, useI18n } from "../i18n";
 import fxCopy from "../i18n/fx.json";
 import { LedgerError, type Budget, type Dimension, type RecurringRule } from "../services/ledger";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localToday();
 
 /** `focus: "schedules"` opens on the recurring section (Recurring & Bills in the Feature Library). */
 export function Planning({ focus = null }: { focus?: string | null } = {}) {
