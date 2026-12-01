@@ -1,0 +1,13 @@
+<%= t("billie.account_mail.unlock_instructions.heading") %>
+
+<%= @greeting %>
+
+<%= t("billie.account_mail.unlock_instructions.body") %>
+
+<%= t("billie.account_mail.unlock_instructions.cta") %>: <%= unlock_url(@resource, unlock_token: @token) %>
+
+<%= t("billie.account_mail.unlock_instructions.wait") %>
+
+<%= t("billie.account_mail.unlock_instructions.not_you") %>
+
+<%= t("billie.account_mail.signoff") %>

@@ -1,0 +1,19 @@
+<% content_for :preheader do %><%= t("billie.account_mail.unlock_instructions.preview") %><% end %>
+<% url = unlock_url(@resource, unlock_token: @token) %>
+<h1><%= t("billie.account_mail.unlock_instructions.heading") %></h1>
+<p><%= @greeting %></p>
+<p><%= t("billie.account_mail.unlock_instructions.body") %></p>
+<table class="body-action" align="center" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+  <tr>
+    <td align="center">
+      <table border="0" cellspacing="0" cellpadding="0" role="presentation">
+        <tr>
+          <td><a href="<%= url %>" class="button button--" target="_blank"><%= t("billie.account_mail.unlock_instructions.cta") %></a></td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+<p><%= t("billie.account_mail.unlock_instructions.wait") %></p>
+<p><%= t("billie.account_mail.unlock_instructions.not_you") %></p>
+<p><%= t("billie.account_mail.signoff") %></p>

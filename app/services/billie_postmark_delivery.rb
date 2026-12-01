@@ -8,6 +8,8 @@ class BilliePostmarkDelivery
   class Error < StandardError; end
 
   ENDPOINT = URI("https://api.postmarkapp.com/email")
+  # The visible sender name when MAIL_FROM holds only the bare verified address.
+  SENDER_NAME = "BillieWeather"
   attr_accessor :settings
 
   def initialize(settings = {})
@@ -16,7 +18,7 @@ class BilliePostmarkDelivery
 
   def deliver!(mail)
     token = settings[:api_token].to_s.strip
-    sender = settings[:from].to_s.strip
+    sender = formatted_sender(settings[:from].to_s.strip)
     raise Error, "Transactional email is not configured. Set POSTMARK_API_TOKEN and a verified MAIL_FROM sender." if token.empty? || sender.empty?
 
     request = Net::HTTP::Post.new(ENDPOINT)
@@ -49,6 +51,21 @@ class BilliePostmarkDelivery
   end
 
   private
+
+  # "noreply@billieweather.com" becomes "BillieWeather <noreply@billieweather.com>"; a sender that already
+  # has a display name is kept as configured. An unparseable sender counts as not configured.
+  def formatted_sender(value)
+    return "" if value.empty?
+
+    addresses = Mail::AddressList.new(value).addresses
+    address = addresses.first
+    return "" unless addresses.one? && address.address.to_s.include?("@")
+
+    address.display_name = SENDER_NAME if address.display_name.to_s.strip.empty?
+    address.format
+  rescue Mail::Field::ParseError
+    ""
+  end
 
   def payload_for(mail, sender)
     recipient = formatted_addresses(mail, :to)
