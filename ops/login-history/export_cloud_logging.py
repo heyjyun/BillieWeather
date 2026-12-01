@@ -37,15 +37,15 @@ def read_windows(windows: list[dict]) -> list[dict]:
     return entries
 
 
-SIGN_IN_POSTS = ('textPayload:"Started POST" AND (textPayload:"\"/users/sign_in\"" OR textPayload:"\"/users/sign_in/code\"" '
-                 'OR textPayload:"\"/api/client/v1/session\"" OR textPayload:"\"/api/client/v1/session/google\"")')
+# Substring match (Cloud Logging filters cannot quote a quote); parse() keeps each request's own path and action.
+SIGN_IN_POSTS = 'textPayload:"Started POST" AND (textPayload:"/users/sign_in" OR textPayload:"/api/client/v1/session")'
 
 
 def gcloud(query: str) -> list[dict]:
     out = subprocess.run(["gcloud", "logging", "read", query, "--project", PROJECT, "--format=json", "--limit=50000"],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     if out.returncode:
-        sys.exit("gcloud logging read failed (is gcloud signed in with log read access?)")
+        sys.exit("gcloud logging read failed: " + out.stderr.decode(errors="replace").strip()[:300])
     return json.loads(out.stdout or b"[]")
 
 

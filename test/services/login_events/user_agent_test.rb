@@ -21,4 +21,12 @@ class LoginEvents::UserAgentTest < ActiveSupport::TestCase
       parse("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0 Safari/537.36 Edg/158.0", path: "/api/client/v1/session")
     assert_equal ["other", nil, "BillieWeather app", "unknown"], parse("billie-acceptance/1", path: "/api/client/v1/session")
   end
+
+  test "link-local front-end addresses are never stored as a client IP" do
+    assert_nil LoginEvents::Recorder.ip("169.254.169.126")
+    assert_nil LoginEvents::Recorder.ip("fe80::1")
+    assert_equal "2601:240:cf00:405c::1", LoginEvents::Recorder.ip("2601:240:cf00:405c::1")
+    assert_equal "203.0.113.4", LoginEvents::Recorder.ip("203.0.113.4")
+    assert_nil LoginEvents::Recorder.ip("not-an-ip")
+  end
 end

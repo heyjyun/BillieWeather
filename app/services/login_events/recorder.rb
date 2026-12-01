@@ -108,8 +108,14 @@ module LoginEvents
       value.empty? ? nil : value[0, EMAIL_LIMIT]
     end
 
+    # Link-local addresses (169.254.0.0/16, fe80::/10) are the hosting front end talking to the container, never a
+    # client on the internet: such a request did not come through the edge Worker, so no client IP is known.
+    LINK_LOCAL = [IPAddr.new("169.254.0.0/16"), IPAddr.new("fe80::/10")].freeze
+
     def ip(value)
-      IPAddr.new(value.to_s).to_s
+      address = IPAddr.new(value.to_s)
+      return nil if LINK_LOCAL.any? { |range| range.family == address.family && range.include?(address) }
+      address.to_s
     rescue ArgumentError
       nil
     end
