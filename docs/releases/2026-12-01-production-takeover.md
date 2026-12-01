@@ -87,12 +87,11 @@ re-check after new migrations (no Production migration was applied).
 
 ## Owner actions, in order
 
-1. **Development updates are stopped** at migration `20261201000100_create_billie_cache_entries.rb`.
-   `ops/dev-update.sh` flags the `drop_table` in its `down` method, although `up` only creates a table.
-   The rewrite to the usual reversible `change` form was refused by the session's permission policy as a way
-   around the review stop, so this needs you. Either approve that rewrite (same applied effect), or review the
-   migration and apply it to Neon `development` yourself. Until then no commit from any session reaches
-   Development.
+1. **Development updates** were stopped at migration `20261201000100_create_billie_cache_entries.rb` because
+   the `drop_table` in its `down` method tripped the additive check. With the owner's approval (2026-11-30) it
+   was rewritten in the reversible `change` form. The applied effect is the same: the table, the partial index
+   and the conditional grant. It had not been applied to any persistent database. Up, down and up again were
+   verified on a disposable PostgreSQL 18, and the schema is unchanged.
 2. **Credentials** (Secret Manager; read with `read -rs`, never echoed):
    `billie-prod-postmark-token`, `billie-prod-mail-from` (a confirmed Postmark sender),
    `billie-prod-baie-s3-gemini-api-key`, `billie-prod-baie-s2-gemini-api-key` (a different key), then
