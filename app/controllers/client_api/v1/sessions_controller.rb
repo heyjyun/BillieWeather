@@ -20,8 +20,11 @@ module ClientApi
         password = params.require(:password).to_s
         user = User.find_by(email: email, platform_agent_of_id: nil)
 
+        @login_method = "app_password"
         unless user&.valid_for_authentication? { user.valid_password?(password) }
-          return render json: {error: user&.access_locked? ? "locked" : "invalid_credentials"}, status: :unauthorized
+          error = user&.access_locked? ? "locked" : "invalid_credentials"
+          record_login_failure(error, user: user, email: email)
+          return render json: {error: error}, status: :unauthorized
         end
         return if refuse_inactive(user) || refuse_without_otp(user)
 
@@ -29,19 +32,28 @@ module ClientApi
       end
 
       def google
+        @login_method = "app_google"
         claims = ClientApi::GoogleAssertion.verify!(params.require(:assertion))
         user = User.find_by(id: claims.user_id, platform_agent_of_id: nil)
         # The identity behind the assertion must still be this account's Google identity and address.
         unless user && user.google_uid.present? && ActiveSupport::SecurityUtils.secure_compare(user.google_uid, claims.google_uid) &&
             user.email.to_s.strip.downcase == claims.email
+          record_login_failure("invalid_assertion", user: user)
           return render json: {error: "invalid_assertion"}, status: :unauthorized
         end
-        return render json: {error: "locked"}, status: :unauthorized if user.access_locked?
+        if user.access_locked?
+          record_login_failure("locked", user: user)
+          return render json: {error: "locked"}, status: :unauthorized
+        end
         return if refuse_inactive(user)
         if user.respond_to?(:otp_required_for_login) && user.otp_required_for_login
+          record_login_failure("authentication_code_required", user: user)
           return render json: {error: "authentication_code_required"}, status: :forbidden
         end
-        return render json: {error: "invalid_assertion"}, status: :unauthorized unless ClientApi::GoogleAssertion.consume!(claims)
+        unless ClientApi::GoogleAssertion.consume!(claims)
+          record_login_failure("invalid_assertion", user: user)
+          return render json: {error: "invalid_assertion"}, status: :unauthorized
+        end
 
         issue_session(user)
       rescue ClientApi::GoogleAssertion::Invalid => error
@@ -57,6 +69,7 @@ module ClientApi
       # enforces this on every later request too; this keeps the first response consistent.
       private def refuse_inactive(user)
         return false if user.active_for_authentication?
+        record_login_failure((user.inactive_message == :unconfirmed) ? "unconfirmed" : "locked", user: user)
         render json: {error: (user.inactive_message == :unconfirmed) ? "unconfirmed" : "locked"}, status: :unauthorized
         true
       end
@@ -68,6 +81,7 @@ module ClientApi
         # session for an account that requires a code, and no 500 from an unreadable otp_secret.
         unless two_factor_authentication_enabled?
           Rails.logger.warn("App sign-in refused: two-factor account, but two-factor verification is not configured here")
+          record_login_failure("two_factor_unavailable", user: user)
           render json: {error: "two_factor_unavailable"}, status: :service_unavailable
           return true
         end
@@ -77,8 +91,13 @@ module ClientApi
           return true
         end
         valid = user.validate_and_consume_otp!(code) || (user.respond_to?(:invalidate_otp_backup_code!) && user.invalidate_otp_backup_code!(code))
-        return false if valid
-        render json: {error: record_failed_otp(user) ? "locked" : "invalid_otp"}, status: :unauthorized
+        if valid
+          @login_method = "app_password_two_factor"
+          return false
+        end
+        error = record_failed_otp(user) ? "locked" : "invalid_otp"
+        record_login_failure(error, user: user, method: "app_password_two_factor")
+        render json: {error: error}, status: :unauthorized
         true
       end
 
@@ -86,7 +105,14 @@ module ClientApi
         user.reset_failed_attempts! # a complete sign-in, as on the website
         token, expires_at = ClientApi::SessionToken.issue(user)
         user.update_columns(last_seen_at: Time.current)
+        LoginEvents::Recorder.record(request: request, user: user, status: "success", method: @login_method || "app_session",
+          session_id: UserSession.where(token_digest: UserSession.digest(token), kind: "app").pick(:id))
         render json: {token: token, expires_at: expires_at.iso8601, account: account_json(user)}, status: :created
+      end
+
+      # Login History (LoginEvents::Recorder): never the password, code, assertion or token.
+      private def record_login_failure(reason, user: nil, email: nil, method: @login_method || "app_password")
+        LoginEvents::Recorder.failure(request: request, user: user, email: email, method: method, reason: reason)
       end
 
       # A wrong two-factor code counts toward the same lockout as a wrong password, so knowing

@@ -1,0 +1,87 @@
+# Login History and access audit
+
+Owner requirement (2026-12-01): record every sign-in independently, show it to administrators, and keep sign-in
+records and IP addresses for **five years**. Privacy Policy v1.1 §1.7, §8 and §10 describe this to users.
+
+## Data
+
+| Table | Holds | Never holds |
+| --- | --- | --- |
+| `login_events` | event UUID, user id, email (for failures: the address entered), time (UTC), IP (inet, IPv4/IPv6), method, success/failure + short reason, device type, OS, browser, client platform, `user_sessions.id`, request id, source (`live`/`recovered`) + evidence note | passwords, codes, Google assertions, session secrets or their digests, cookies, the raw User-Agent |
+| `login_history_access_events` | who viewed or exported the page, when, from which IP, with which filters, how many rows | |
+
+`request_id` is unique, so a retried write cannot duplicate an event, and a later sign-in never touches an earlier
+row. `user_session_id` is not unique: re-authenticating the same person keeps the browser's session
+(`BillieReplacePreviousSession`), and each such sign-in is its own event, as in Devise's counter. Recovery skips any
+session row that already has an event. Rows go with the account (`ON DELETE CASCADE`).
+
+## Recording (`app/services/login_events/recorder.rb`)
+
+| Path | Hook |
+| --- | --- |
+| Website success, every method (password, two-factor, Google, One Tap, remember-me, password reset, demo, Demo Data Studio) | `LoginEvents::Trackable` wraps `User#update_tracked_fields!`, the call Devise's trackable hook makes once per sign-in, so the history and `sign_in_count` count the same events |
+| Website wrong password / locked / unknown address | Warden `before_failure`, only for `POST /users/sign_in` |
+| Website wrong two-factor code | `SessionsController#verify_two_factor` |
+| Website two-factor refused because codes cannot be verified | `SessionsController#refuse_unavailable_two_factor` turns that request's event into a failure |
+| App password, app two-factor, app Google (success and failure) | `ClientApi::V1::SessionsController` |
+
+A failed history write is logged (class name only) and never blocks a sign-in. Identity API never signs anyone in
+(it hands Rails a single-use assertion), so it needs no hook.
+
+**Client IP**: `request.remote_ip`. In Production the Cloudflare Worker sends the verified client address in
+`x-billie-client-ip`, and `BillieOriginGuard` makes that `REMOTE_ADDR` and drops every client-supplied forwarding
+header (only requests carrying the origin secret are served). Without the guard, Rails' default trusted-proxy rules apply.
+
+**Platform**: requests to `/api/client/...` are the app; its web view reports the operating system (`macos`, `windows`,
+...). Everything else is `web`. Device/OS/browser come from `LoginEvents::UserAgent` (coarse labels only).
+
+## Administrator page
+
+`/supportadmin/login-history` (export: `/supportadmin/login-history/export`). `Admin::BaseController` rules: signed
+in, two-factor on, `finance_owner_uid` listed in `BILLIE_ADMIN_OWNER_IDS`; everyone else gets 404. Chicago time by
+default (DST from the tz database), UTC switch, filters (user email or id, date range in the chosen zone, IP or
+CIDR, platform, status, source), 50 per page, CSV export (formula cells neutralized, `no-store`), and a per-account
+summary that shows Devise's cumulative website counter next to the events on record. Every view and export writes a
+`login_history_access_events` row.
+
+## Retention (`app/services/login_events/retention.rb`, run by `PrivacyRetention` / `rake billie:privacy:cleanup`)
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `BILLIE_LOGIN_HISTORY_RETENTION_YEARS` (1..10) | 5 | deletes login events and access-audit rows older than this |
+| `BILLIE_LOGIN_IP_RETENTION_YEARS` (1..10, never above the history period) | 5 | clears IPs in login events and `users.current/last_sign_in_ip` older than this; the time stays |
+
+The former 30-day clearing of `users.current/last_sign_in_ip` was removed. As of 2026-12-01 `billie:privacy:cleanup`
+is **not scheduled** in Production (`ops/cloud-run/scheduled_jobs.py` has only `fx` and `identity-retention`); with a
+five-year period nothing would expire before 2031, but adding a `privacy-retention` job is the remaining step.
+
+Encryption: TLS for every connection (HSTS on the website, `verify-full` to Neon); Neon encrypts data at rest (AES-256).
+
+## Recovering earlier sign-ins (`app/services/login_events/recovery.rb`)
+
+Sources examined on 2026-12-01 (read-only):
+
+| Source | Result |
+| --- | --- |
+| Production `user_sessions` | one row per sign-in (who, website/app, exact time); ended rows kept 90 days. Complete for every current account. |
+| Production `users` (Devise trackable) | counter plus time/IP of the last two website sign-ins; used to cross-check |
+| Cloud Logging, `billie-prod-rails` stdout | `Started … for <client IP>`, `Processing by`, `Completed` per request id; 30-day bucket. The submitted address is filtered, so a line alone names no account |
+| Cloud Logging, Cloud Run request log | User-Agent per request |
+| Identity API logs and tables | no sign-ins (registration and Google flows only; `identity.oauth_flows` was empty) |
+| Render | legacy host before Cloud Run. Every current account was created on 2026-12-01 and all its sign-ins are in Cloud Run logs; accounts Render served were removed in the 2026-11-28 reset, and deleted accounts' sign-ins are not restored |
+| Cloudflare | the edge Worker (`ops/cloudflare/wrangler.toml`) enables no Workers Logs/observability and writes no logs, and the repository configures no Logpush job, so there is no per-request record to recover (the Cloudflare dashboard itself was not inspected) |
+
+Procedure (Production data operation; owner instruction required):
+
+```sh
+bin/rails billie:login_history:windows OUT=$SCRATCH/windows.json          # times only
+python3 ops/login-history/export_cloud_logging.py --windows $SCRATCH/windows.json --since <30 days ago, UTC> --out $SCRATCH/evidence.json
+bin/rails billie:login_history:recover EVIDENCE=$SCRATCH/evidence.json    # dry run: counts only
+bin/rails billie:login_history:recover EVIDENCE=$SCRATCH/evidence.json APPLY=1
+rm -P $SCRATCH/evidence.json $SCRATCH/windows.json
+```
+
+Run the rake tasks with the Production owner URL in the process environment only (see AUTHORIZED_OPERATIONS.md).
+A session row is joined to a log request only when exactly one sign-in request was in flight at that instant; other
+rows keep their time and leave IP/device empty. Historical failed attempts cannot be attributed and are counted, not
+imported. Re-running adds nothing.

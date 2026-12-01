@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1328,6 +1328,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
     t.index ["team_id"], name: "index_invitations_on_team_id"
   end
 
+  create_table "login_events", force: :cascade do |t|
+    t.uuid "event_uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.integer "user_id"
+    t.string "email", limit: 254
+    t.datetime "occurred_at", null: false
+    t.inet "ip_address"
+    t.string "authentication_method", limit: 32, null: false
+    t.string "status", limit: 16, null: false
+    t.string "failure_reason", limit: 40
+    t.string "device_type", limit: 16
+    t.string "operating_system", limit: 32
+    t.string "browser", limit: 40
+    t.string "client_platform", limit: 16, default: "unknown", null: false
+    t.bigint "user_session_id"
+    t.string "request_id", limit: 64
+    t.string "source", limit: 16, default: "live", null: false
+    t.string "source_detail", limit: 120
+    t.datetime "created_at", null: false
+    t.index ["event_uuid"], name: "index_login_events_on_event_uuid", unique: true
+    t.index ["ip_address"], name: "index_login_events_on_ip_address"
+    t.index ["occurred_at"], name: "index_login_events_on_occurred_at"
+    t.index ["request_id"], name: "index_login_events_on_request_id", unique: true, where: "(request_id IS NOT NULL)"
+    t.index ["user_id", "occurred_at"], name: "index_login_events_on_user_id_and_occurred_at"
+    t.index ["user_session_id"], name: "index_login_events_on_user_session_id", where: "(user_session_id IS NOT NULL)"
+    t.check_constraint "client_platform::text = ANY (ARRAY['web'::character varying, 'macos'::character varying, 'windows'::character varying, 'linux'::character varying, 'ios'::character varying, 'android'::character varying, 'unknown'::character varying]::text[])", name: "login_events_platform"
+    t.check_constraint "source::text = ANY (ARRAY['live'::character varying, 'recovered'::character varying]::text[])", name: "login_events_source"
+    t.check_constraint "status::text = 'failure'::text OR failure_reason IS NULL", name: "login_events_failure_reason"
+    t.check_constraint "status::text = ANY (ARRAY['success'::character varying, 'failure'::character varying]::text[])", name: "login_events_status"
+  end
+
+  create_table "login_history_access_events", force: :cascade do |t|
+    t.integer "actor_id"
+    t.string "actor_email", limit: 254, null: false
+    t.string "action", limit: 16, null: false
+    t.jsonb "filters", default: {}, null: false
+    t.integer "result_count", default: 0, null: false
+    t.inet "ip_address"
+    t.string "request_id", limit: 64
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_login_history_access_events_on_created_at"
+    t.check_constraint "action::text = ANY (ARRAY['view'::character varying, 'export'::character varying]::text[])", name: "login_history_access_action"
+  end
+
   create_table "memberships", id: :serial, force: :cascade do |t|
     t.integer "user_id"
     t.integer "team_id"
@@ -1723,6 +1766,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
   add_foreign_key "integrations_stripe_installations", "teams"
   add_foreign_key "invitations", "account_onboarding_invitation_lists", column: "invitation_list_id"
   add_foreign_key "invitations", "teams"
+  add_foreign_key "login_events", "users", on_delete: :cascade
+  add_foreign_key "login_history_access_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "memberships", "invitations"
   add_foreign_key "memberships", "memberships", column: "added_by_id"
   add_foreign_key "memberships", "oauth_applications", column: "platform_agent_of_id"
