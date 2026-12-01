@@ -191,8 +191,9 @@ module Finance
       target = Ai::LayerConfig.target(tier) if Ai::CredentialRegistry.live_enabled?
       return "service_unavailable" unless target
       preference = Ai::Preference.for(@user)
-      return "ai_disabled" unless preference.managed_ai_switch_on?
-      return "permission_required" unless preference.managed_ai_allowed? || AskBilliePermission.configured?(@user)
+      permission = Ai::Preference.for(DemoStudio::AiPermission.decider(@user))
+      return "ai_disabled" unless permission.managed_ai_switch_on?
+      return "permission_required" unless permission.managed_ai_allowed? || AskBilliePermission.configured?(@user)
       Ai::Policy.check!(@user, preference, target)
       "unavailable"
     rescue Ai::Error => error

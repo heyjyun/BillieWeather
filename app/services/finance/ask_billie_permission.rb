@@ -16,7 +16,8 @@ module Finance
 
     module_function
 
-    def state(user) = user.ask_billie_financial_access.presence_in(DECISIONS) || "not_configured"
+    # A Demo workspace's synthetic data owner follows its operator's decision (DemoStudio::AiPermission).
+    def state(user) = DemoStudio::AiPermission.decider(user).ask_billie_financial_access.presence_in(DECISIONS) || "not_configured"
     def allowed?(user) = state(user) == "allowed"
     def configured?(user) = state(user) != "not_configured"
 
@@ -27,6 +28,7 @@ module Finance
     def update!(user, decision)
       decision = decision.to_s
       raise ArgumentError, "unknown Ask Billie permission" unless DECISIONS.include?(decision)
+      user = DemoStudio::AiPermission.decider(user)
       user.with_lock do
         next if user.ask_billie_financial_access == decision
         user.update!(ask_billie_financial_access: decision, ask_billie_financial_access_at: Time.current)
