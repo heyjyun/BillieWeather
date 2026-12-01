@@ -1,6 +1,6 @@
 // Account Settings › About BillieWeather. Labels come from the shared registry (the website renders the same
-// ones, app/views/finance/settings/sections/_about.html.erb); values come from this build and, when signed in,
-// from the server. Developer diagnostics appear only when the server sends them (developer accounts outside
+// ones, app/views/finance/settings/sections/_about.html.erb); values come from this build and, when the person
+// presses Check server while signed in, from the server. Opening Settings sends no request. Developer diagnostics appear only when the server sends them (developer accounts outside
 // Production). No credential, host, path or personal data is shown.
 import { ABOUT_LABELS, MODULE_CATALOG_VERSION, localized } from "@billie/shared-types";
 import { useEffect, useState } from "react";
@@ -13,10 +13,12 @@ const PLATFORMS: Record<string, string> = { macos: "macOS", windows: "Windows", 
 
 export function AboutSection() {
   const { locale } = useI18n();
-  const { getToken, status } = useAccount();
+  const { getToken } = useAccount();
   const finance = useFinance();
   const [build, setBuild] = useState<AppBuild | null | undefined>(undefined);
   const [server, setServer] = useState<ServerRelease | null>(null);
+  const [checking, setChecking] = useState(false);
+  const token = typeof getToken === "function" ? getToken() : null;
   const label = (key: keyof typeof ABOUT_LABELS.fields) => localized(ABOUT_LABELS.fields[key], locale);
   const environment = (id: string) => id in ABOUT_LABELS.environments
     ? localized(ABOUT_LABELS.environments[id as keyof typeof ABOUT_LABELS.environments], locale) : id;
@@ -27,13 +29,13 @@ export function AboutSection() {
     return () => { live = false; };
   }, []);
 
-  useEffect(() => {
-    const token = getToken();
-    if (!token) { setServer(null); return; }
+  const check = () => {
+    if (!token || checking) return;
+    setChecking(true);
     const controller = new AbortController();
-    serverRelease(token, controller.signal).then(setServer, () => setServer(null));
-    return () => controller.abort();
-  }, [getToken, status]);
+    const timer = setTimeout(() => controller.abort(), 15_000);
+    serverRelease(token, controller.signal).then(setServer, () => setServer(null)).finally(() => { clearTimeout(timer); setChecking(false); });
+  };
 
   const unavailable = label("unavailable");
   const checked = finance.lastChecked ? new Date(finance.lastChecked) : null;
@@ -60,6 +62,7 @@ export function AboutSection() {
           <div key={name} className="bw-about-row"><dt>{name}</dt><dd>{value}</dd></div>
         ))}
       </dl>
+      {token ? <button type="button" className="bw-button bw-button-outline" onClick={check} disabled={checking}>{label("check")}</button> : null}
       {developer ? (
         <details className="bw-about-diagnostics">
           <summary>{label("diagnostics")}</summary>

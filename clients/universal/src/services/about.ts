@@ -48,7 +48,11 @@ export async function serverRelease(token: string, signal: AbortSignal): Promise
       headers: { Accept: "application/json", Authorization: "Bearer " + token },
     });
     if (!response.ok) throw new AccountError(response.status === 401 ? "unauthorized" : "unknown");
-    return await response.json() as ServerRelease;
+    const body = await response.json() as Partial<ServerRelease> | null;
+    if (!body || typeof body.version !== "string" || typeof body.revision !== "string" || typeof body.api_contract !== "string") {
+      throw new AccountError("unknown");
+    }
+    return body as ServerRelease;
   } catch (error) {
     if (error instanceof AccountError) throw error;
     throw new AccountError(networkFailure());
