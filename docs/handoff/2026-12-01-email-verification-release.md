@@ -1,5 +1,15 @@
 # Handoff: one-click email verification sign-up → Production (2026-12-01)
 
+> **LIVE VERIFIED 2026-12-01 08:42Z.** Code shipped in release `5ef7e01` (Rails `billie-prod-rails-00008-wp4`, Identity
+> `-00007-hm8`; Identity migration 0006 applied by release `361a393`). Public email registration opened at 08:38Z
+> (`billie-prod-identity-00008-q9t`, `REGISTRATION_ENABLED=true`; rollback `update-traffic --to-revisions
+> billie-prod-identity-00007-hm8=100`). Live check with `test@blackhole.postmarkapp.com`: Postmark Sent, link on
+> `https://billieweather.com`, scanner-safe, signed in to the region step, policy version recorded. The account was then
+> removed through account deletion, and its 3 Identity rows by a guarded delete, leaving zero residue; existing accounts and
+> financial rows were unchanged. Audit: `~/BillieWeather-Releases/audit/5ef7e01…/registration-open.json`. Since this
+> commit, Production Identity manifests keep `REGISTRATION_ENABLED=true` (close with `registration_closed`).
+> Rails `-00009-22v` (release 9a1690b, client recolor) runs on top and did not change Identity. The steps below are history.
+
 From: Claude session `claude-b9a93405` (billieweather-3b). To: the Production release commander (Codex) and the owner.
 Design: [docs/architecture/email-verification.md](../architecture/email-verification.md).
 

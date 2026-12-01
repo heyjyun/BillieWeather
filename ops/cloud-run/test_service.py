@@ -170,7 +170,9 @@ def test_web_policy_is_read_from_pinned_release(monkeypatch, tmp_path):
 ID_ORIGIN = "https://billie-prod-identity-575127624994.us-east5.run.app"
 
 
-def test_production_identity_keeps_public_registration_closed_by_default():
-    assert env(render("prod", "identity", IDENTITY_PROD, ID_ORIGIN))["REGISTRATION_ENABLED"] == "false"
-    assert "REGISTRATION_ENABLED" not in env(render("prod", "identity", IDENTITY_PROD, ID_ORIGIN, registration_open=True))
+def test_production_identity_keeps_public_registration_open_explicitly_unless_closed():
+    assert env(render("prod", "identity", IDENTITY_PROD, ID_ORIGIN))["REGISTRATION_ENABLED"] == "true"
+    assert env(render("prod", "identity", IDENTITY_PROD, ID_ORIGIN, registration_closed=True))["REGISTRATION_ENABLED"] == "false"
+    production = env(render("prod", "identity", IDENTITY_PROD, ID_ORIGIN))
+    assert production["EMAIL_VERIFICATION_REQUIRED"] == "true" and production["MAIL_DELIVERY"] == "postmark"  # controls unchanged
     assert "REGISTRATION_ENABLED" not in env(render("prod", "rails", RAILS_PROD, "https://billie-prod-rails-575127624994.us-east5.run.app"))
