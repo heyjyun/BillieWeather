@@ -1,0 +1,57 @@
+<%= render "demo_studio/heading" %>
+<div class="bw-demo-studio bw-demo-studio-grid">
+  <section class="bw-panel" aria-labelledby="demo-studio-new" id="demo-studio-new-panel">
+    <h2 id="demo-studio-new"><%= t("billie.demo_studio.new.title") %></h2>
+    <%= form_with model: @form, scope: :workspace, url: demo_studio_workspaces_path, method: :post, data: {turbo: false}, class: "bw-form", id: "demo-studio-form" do |form| %>
+      <div class="bw-field">
+        <%= form.label :profile_key, t("billie.demo_studio.new.profile") %>
+        <%= form.select :profile_key, DemoStudio::Profiles.options, {}, required: true %>
+      </div>
+      <ul class="bw-demo-studio-profiles">
+        <% DemoStudio::Profiles::ALL.each do |key, profile| %>
+          <li><strong><%= profile[:label] %></strong> <span class="bw-badge"><%= profile[:base_currency] %> + <%= profile[:foreign_default] %></span><br><span class="bw-caption"><%= profile[:summary] %></span></li>
+        <% end %>
+      </ul>
+      <div class="bw-demo-studio-row">
+        <div class="bw-field"><%= form.label :months, t("billie.demo_studio.new.months") %><%= form.number_field :months, min: 1, max: 24, step: 1, required: true %></div>
+        <div class="bw-field"><%= form.label :seed, t("billie.demo_studio.new.seed") %><%= form.number_field :seed, min: 0, step: 1, value: nil %></div>
+      </div>
+      <div class="bw-demo-studio-row">
+        <div class="bw-field"><%= form.label :base_currency, t("billie.demo_studio.new.base_currency") %><%= form.select :base_currency, Finance::Profile::CURRENCIES, {include_blank: false} %></div>
+        <div class="bw-field"><%= form.label :currencies, t("billie.demo_studio.new.currencies") %><%= form.select :currencies, Finance::Profile::CURRENCIES, {include_blank: "—", selected: nil}, {name: "workspace[currencies][]"} %></div>
+      </div>
+      <div class="bw-field"><%= form.label :name, t("billie.demo_studio.new.name") %><%= form.text_field :name, maxlength: 60 %></div>
+      <p class="bw-caption"><%= t("billie.demo_studio.new.note") %></p>
+      <%= form.submit t("billie.demo_studio.new.submit"), class: "bw-button bw-button-dark", data: {disable_with: "…"} %>
+    <% end %>
+  </section>
+
+  <section class="bw-panel" aria-labelledby="demo-studio-list" id="demo-studio-workspaces">
+    <h2 id="demo-studio-list"><%= t("billie.demo_studio.list.title") %></h2>
+    <% if @workspaces.empty? %>
+      <p class="bw-muted"><%= t("billie.demo_studio.list.empty") %></p>
+    <% else %>
+      <ul class="bw-demo-studio-list">
+        <% @workspaces.each do |workspace| %>
+          <li class="<%= "is-active" if workspace.active? %>" data-workspace="<%= workspace.id %>">
+            <div>
+              <strong><%= link_to workspace.name, demo_studio_workspace_path(workspace) %></strong>
+              <% if workspace.active? %><span class="bw-badge"><%= t("billie.demo_studio.list.active") %></span><% end %>
+              <span class="bw-badge <%= "bw-badge-review" unless workspace.ready? %>"><%= workspace.status %></span>
+              <br><span class="bw-caption"><%= DemoStudio::Profiles::ALL.dig(workspace.profile_key, :label) %> · <%= workspace.months %> mo · seed <%= workspace.seed %> · <%= ([workspace.base_currency] + Array(workspace.currencies)).join(" + ") %><%= " · as of #{workspace.as_of}" if workspace.as_of %></span>
+            </div>
+            <div class="bw-demo-studio-actions">
+              <%= link_to t("billie.demo_studio.list.preview"), demo_studio_workspace_path(workspace), class: "bw-button bw-button-small" %>
+              <% if workspace.ready? %>
+                <%= button_to t("billie.demo_studio.list.open"), open_demo_studio_workspace_path(workspace), method: :post, class: "bw-button bw-button-small bw-button-dark", form: {data: {turbo: false}} %>
+              <% end %>
+              <% unless workspace.active? %>
+                <%= button_to t("billie.demo_studio.list.activate"), activate_demo_studio_workspace_path(workspace), method: :post, class: "bw-button bw-button-small", form: {data: {turbo: false}} %>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+</div>

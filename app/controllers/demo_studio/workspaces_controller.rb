@@ -1,0 +1,101 @@
+module DemoStudio
+  # Demo Data Studio: generate, preview, switch, open, reset, evaluate and delete synthetic workspaces.
+  # Generation runs DemoStudioGenerateJob synchronously (perform_now): a workspace takes a few seconds.
+  class WorkspacesController < BaseController
+    # The sidebar entry opens this page for the eligible address before it is confirmed: it then shows only
+    # the confirmation step. Everyone else still gets 404.
+    skip_before_action :require_operator, only: :index
+    before_action -> { not_found unless user_signed_in? && Access.eligible?(current_user) }, only: :index
+
+    def index
+      return render("demo_studio/verifications/prompt") unless Access.authorized?(current_user)
+      @workspaces = Workspace.owned_by(current_user).order(active: :desc, created_at: :desc).to_a
+      @active = @workspaces.find(&:active?)
+      @form = Workspace.new(profile_key: Profiles.keys.first, months: 12, base_currency: Profiles.fetch(Profiles.keys.first)[:base_currency])
+    end
+
+    def show
+      @user = workspace.workspace_user
+      return unless @user && workspace.ready?
+      @accounts = Finance::BankAccount.where(user_id: @user.id).order(:sort_order).to_a
+      @recent = Finance::Transaction.live.where(user_id: @user.id).order(booked_on: :desc, id: :desc).limit(25).to_a
+      @counts = {invoices: Finance::ReceivableInvoice.where(user_id: @user.id).group(:status).count,
+                 statements: Finance::Statement.where(user_id: @user.id).count, receipts: Finance::Receipt.where(user_id: @user.id).group(:status).count}
+    end
+
+    def create
+      @form = Workspaces.build(owner: current_user, params: workspace_params)
+      unless @form.errors.empty? && @form.save
+        @workspaces = Workspace.owned_by(current_user).order(created_at: :desc).to_a
+        flash.now[:alert] = t("billie.demo_studio.workspace.invalid", errors: @form.errors.full_messages.to_sentence)
+        return render(:index, status: :unprocessable_entity)
+      end
+      Workspaces.provision_user!(@form, owner: current_user)
+      Workspaces.activate!(@form) if Workspace.owned_by(current_user).where(active: true).none?
+      run_generation(@form)
+    rescue Workspaces::LimitReached
+      redirect_to demo_studio_root_path, alert: t("billie.demo_studio.workspace.limit", count: Workspaces::MAX_PER_OWNER)
+    end
+
+    # Deletes every synthetic record of the workspace and generates it again (same seed unless a new one
+    # is given), with today's date as the new as_of.
+    def reset
+      if (user = workspace.workspace_user)
+        Workspaces.destroy_user!(user)
+      end
+      seed = params[:seed].presence && Integer(params[:seed].to_s, 10, exception: false)
+      workspace.update!(seed: seed || workspace.seed, status: "pending", workspace_user_id: nil, summary: {}, ground_truth: {}, evaluation: {}, consistency: {}, error: nil,
+        generated_at: nil, evaluated_at: nil)
+      Workspaces.provision_user!(workspace, owner: current_user)
+      run_generation(workspace)
+    end
+
+    def activate
+      Workspaces.activate!(workspace)
+      redirect_back_or_to demo_studio_root_path, notice: t("billie.demo_studio.workspace.activated", name: workspace.name)
+    end
+
+    def evaluate
+      return redirect_to(demo_studio_workspace_path(workspace), alert: t("billie.demo_studio.workspace.not_ready")) unless workspace.ready?
+      Evaluator.new(workspace, ai: params[:ai] == "1").call
+      redirect_to demo_studio_workspace_path(workspace, anchor: "evaluation"), notice: t("billie.demo_studio.workspace.evaluated")
+    end
+
+    # Switch this browser into the workspace: every product page then shows only its synthetic data.
+    def open
+      user = workspace.workspace_user
+      return redirect_to(demo_studio_workspace_path(workspace), alert: t("billie.demo_studio.workspace.not_ready")) unless workspace.ready? && user && Workspaces.synthetic?(user)
+      Workspaces.activate!(workspace)
+      ticket = SessionsController.ticket_for(current_user, workspace)
+      sign_in(:user, user)
+      session[:demo_studio_return] = ticket
+      redirect_to finance_dashboard_path, notice: t("billie.demo_studio.workspace.opened", name: workspace.name)
+    end
+
+    def ground_truth
+      payload = {"workspace" => workspace.slice(:id, :name, :profile_key, :seed, :months, :base_currency, :currencies, :as_of, :generated_at),
+                 "ground_truth" => workspace.ground_truth}
+      send_data JSON.pretty_generate(payload), filename: "demo-studio-#{workspace.id}-ground-truth-#{workspace.as_of}.json", type: "application/json"
+    end
+
+    def destroy
+      name = workspace.name
+      Workspaces.delete!(workspace)
+      redirect_to demo_studio_root_path, notice: t("billie.demo_studio.workspace.deleted", name: name)
+    end
+
+    private
+
+    def workspace_params
+      params.fetch(:workspace, {}).permit(:name, :profile_key, :months, :seed, :base_currency, currencies: [])
+    end
+
+    def run_generation(target)
+      DemoStudioGenerateJob.perform_now(target.id, current_user.id)
+      redirect_to demo_studio_workspace_path(target), notice: t("billie.demo_studio.workspace.generated", name: target.name)
+    rescue => error
+      Rails.logger.error("[demo_studio] generation failed for workspace #{target.id}: #{error.class}: #{error.message}")
+      redirect_to demo_studio_workspace_path(target), alert: t("billie.demo_studio.workspace.failed")
+    end
+  end
+end
