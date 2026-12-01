@@ -51,3 +51,23 @@ it("rejects a changed route and only exposes source links to the website transac
   expect(answer.sources).toEqual([API_ORIGIN + "/app/transactions?search=coffee"]);
   expect(answer.tokens).toBeUndefined();
 });
+
+it("offers the server's suggested questions and shows its fixed notices and tax disclaimer under the answer", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async url => {
+    if (String(url).endsWith("/ai")) return Response.json({...status, suggestions: ["Which outstanding invoices are most risky?", 7, ""]});
+    return Response.json({provider: "Test provider", answer: "INV-2 is the riskiest.", usage: {}, sources: [],
+      notice_texts: ["Collection probabilities are uncalibrated estimates, not guarantees.", 3],
+      disclaimer: "General information assuming Canada tax rules. This is not professional tax advice."});
+  });
+  render(<I18nProvider initial="en"><AskBilliePanel /></I18nProvider>);
+  fireEvent.click(screen.getByRole("button", {name: "Start conversation"}));
+  fireEvent.click(await screen.findByRole("button", {name: "Which outstanding invoices are most risky?"}));
+  const question = screen.getByRole("textbox", {name: "Your question"}) as HTMLTextAreaElement;
+  expect(question.value).toBe("Which outstanding invoices are most risky?");
+  fireEvent.click(screen.getByRole("checkbox", {name: /Test provider/}));
+  fireEvent.click(screen.getByRole("button", {name: "Send"}));
+  expect(await screen.findByText("INV-2 is the riskiest.")).toBeTruthy();
+  expect(screen.getByText("Collection probabilities are uncalibrated estimates, not guarantees.")).toBeTruthy();
+  expect(screen.getByText(/assuming Canada tax rules/)).toBeTruthy();
+  expect(screen.queryByRole("button", {name: "Which outstanding invoices are most risky?"})).toBeNull();
+});

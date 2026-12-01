@@ -34,6 +34,7 @@ function Conversation({token}: {token: string}) {
   const text = m.modules.assistant.chat;
   const [opened, setOpened] = useState(false);
   const [connection, setConnection] = useState<Connection>();
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [consented, setConsented] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -41,7 +42,7 @@ function Conversation({token}: {token: string}) {
   const [turns, setTurns] = useState<{question: string; result: ChatAnswer}[]>([]);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => {
-    setOpened(false); setBusy(false); setConnection(undefined); setConsented(false);
+    setOpened(false); setBusy(false); setConnection(undefined); setConsented(false); setSuggestions([]);
     setDraft(""); setTurns([]); setError("");
     return () => { pending.current?.abort(); pending.current = null; };
   }, [token]);
@@ -55,6 +56,7 @@ function Conversation({token}: {token: string}) {
       const status = await fetchAiStatus(token, undefined, request.signal);
       if (request.signal.aborted) return;
       setConnection(status?.conversation);
+      setSuggestions(status?.suggestions ?? []);
       if (!status?.conversation) setError(text.unavailable);
     } finally {
       if (!request.signal.aborted) setBusy(false);
@@ -98,10 +100,15 @@ function Conversation({token}: {token: string}) {
         {result.monthly && <table className="bw-table"><caption>{result.monthly.currency}</caption><thead><tr>
           {[text.month, text.income, text.expenses].map(label => <th key={label} scope="col">{label}</th>)}
         </tr></thead><tbody>{result.monthly.rows.map(row => <tr key={row.month}><td>{row.month}</td><td>{row.income}</td><td>{row.expenses}</td></tr>)}</tbody></table>}
+        {result.notices.map(notice => <p key={notice} className="bw-caption" role="note">{notice}</p>)}
+        {result.disclaimer && <p className="bw-caption" role="note">{result.disclaimer}</p>}
         {result.sources.map(url => <button key={url} type="button" className="bw-link-button" onClick={() => openExternal(url)}>{text.source}</button>)}
         <p className="bw-caption">{result.provider}{result.tokens !== undefined && ` · ${text.tokens.replace("{count}", String(result.tokens))}`}
           {result.costMicros !== undefined && ` · ${text.estimate.replace("{amount}", new Intl.NumberFormat(locale, {style: "currency", currency: "USD", minimumFractionDigits: 4}).format(result.costMicros / 1_000_000))}`}</p>
       </div>)}</div>
+      {turns.length === 0 && suggestions.length > 0 && <div className="bw-actions" role="group" aria-label={text.question}>
+        {suggestions.map(suggestion => <button key={suggestion} type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setDraft(suggestion)}>{suggestion}</button>)}
+      </div>}
       <label className="bw-field"><span>{text.question}</span><textarea value={draft} maxLength={2000} disabled={busy} onChange={e => setDraft(e.target.value)} /></label>
       <label><input type="checkbox" checked={consented} disabled={busy} onChange={e => setConsented(e.target.checked)} /> {text.consent.replace("{provider}", connection.provider)}</label>
       <div><AsyncButton type="submit" className="bw-button" pending={busy} loadingLabel={copy.analyze} disabled={!consented || !draft.trim()}>{text.send}</AsyncButton></div>

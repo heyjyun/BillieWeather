@@ -2,7 +2,8 @@
 import { API_ORIGIN } from "./account";
 
 export type ChatMessage = {role: "user" | "assistant"; content: string};
-export type ChatAnswer = {answer: string; provider: string; tokens?: number; costMicros?: number; sources: string[];
+/** notices: fixed server texts (e.g. "collection probabilities are uncalibrated estimates"); disclaimer: tax disclaimer. */
+export type ChatAnswer = {answer: string; provider: string; tokens?: number; costMicros?: number; sources: string[]; notices: string[]; disclaimer?: string;
   monthly?: {currency: string; rows: {month: string; income: string; expenses: string}[]}};
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -29,7 +30,10 @@ export async function askWebsiteLedger(token: string, routeKey: string, messages
     const url = new URL(source.url, API_ORIGIN);
     if (url.origin === API_ORIGIN && url.pathname === "/app/transactions") sources.push(url.href);
   }
-  const result: ChatAnswer = {answer: json.answer, provider: json.provider, tokens: count(usage.tokens), costMicros: count(usage.estimated_cost_micros), sources};
+  const notices = Array.isArray(json.notice_texts)
+    ? json.notice_texts.filter((item): item is string => typeof item === "string" && item.trim().length > 0 && item.length <= 300).slice(0, 5) : [];
+  const result: ChatAnswer = {answer: json.answer, provider: json.provider, tokens: count(usage.tokens), costMicros: count(usage.estimated_cost_micros), sources, notices};
+  if (typeof json.disclaimer === "string" && json.disclaimer.trim() && json.disclaimer.length <= 500) result.disclaimer = json.disclaimer;
   const summary = json.monthly_summary;
   if (record(summary) && typeof summary.currency === "string" && Array.isArray(summary.monthly)) {
     const rows = summary.monthly.flatMap(row => record(row) && typeof row.month === "string" && typeof row.income === "string" && typeof row.expenses === "string"

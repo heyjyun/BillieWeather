@@ -11,6 +11,8 @@ export interface AiStatus {
   /** local_only and allow_cloud are retired; current servers always report false and true. */
   preferences: { local_only: boolean; managed_ai_enabled: boolean; allow_cloud: boolean; agent_read_only: boolean; response_locale: string | null };
   usage: { tokens: number; requests: number };
+  /** Suggested Ask Billie questions, localized by the server; only present while Ask Billie (global) is on. */
+  suggestions?: string[];
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -33,7 +35,9 @@ function decode(value: unknown): AiStatus | null {
   const conversation = record(chat) && typeof chat.provider === "string" && chat.provider.trim() &&
     typeof chat.route_key === "string" && /^[a-f0-9]{64}$/.test(chat.route_key) ? {provider: chat.provider, route_key: chat.route_key} : undefined;
   const responseLocale = typeof preferences.response_locale === "string" ? preferences.response_locale : null;
-  return {...(conversation ? {conversation} : {}), managed: {configured: managed.configured, plan_name: managed.plan_name},
+  const suggestions = Array.isArray(value.suggestions)
+    ? value.suggestions.filter((item): item is string => typeof item === "string" && item.trim().length > 0 && item.length <= 200).slice(0, 8) : [];
+  return {...(conversation ? {conversation} : {}), ...(suggestions.length ? {suggestions} : {}), managed: {configured: managed.configured, plan_name: managed.plan_name},
     preferences: {local_only: preferences.local_only === true, managed_ai_enabled: flag(preferences.managed_ai_enabled, true), allow_cloud: flag(preferences.allow_cloud, true),
       agent_read_only: flag(preferences.agent_read_only, false), response_locale: responseLocale},
     usage: {requests: usage.requests, tokens: usage.tokens}};
