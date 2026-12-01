@@ -1,0 +1,69 @@
+{
+  "es": {
+    "billie": {
+      "about": {
+        "title": "Sobre nosotros",
+        "eyebrow": "SOBRE NOSOTROS",
+        "heading": "Finanzas claras para negocios independientes.",
+        "intro": "BillieWeather está pensado para quienes gestionan un pequeño negocio o trabajan por cuenta propia y quieren entender sus finanzas sin la complejidad de un departamento financiero. También puedes usarlo para tus finanzas personales.",
+        "mission_eyebrow": "NUESTRA MISIÓN",
+        "mission_heading": "Más tiempo para tu trabajo. Menos preocupaciones por tus cuentas.",
+        "mission_body": "Creemos que entender las finanzas debe estar al alcance de todos, incluidas las empresas sin un equipo financiero propio.",
+        "mission_body_2": "Nuestra misión es ayudar a los negocios independientes a organizar sus registros, entender su flujo de caja, anticipar riesgos de cobro y tomar decisiones financieras mejor informadas.",
+        "believe_eyebrow": "EN QUÉ CREEMOS",
+        "believe_heading": "Construido sobre tu confianza",
+        "privacy_title": "Tu privacidad es lo primero",
+        "privacy_body": "Tú eliges qué registros financieros compartes. Puedes importar extractos sin iniciar sesión en tu banco.",
+        "control_title": "Tú tienes el control",
+        "control_body": "Revisa, corrige y gestiona tus registros financieros. Las decisiones siguen siendo tuyas.",
+        "honest_title": "Honestos sobre los límites",
+        "honest_body": "Las previsiones financieras, las evaluaciones de riesgo de cobro y la orientación de la IA son estimaciones e información de apoyo. No ofrecen garantías ni sustituyen el asesoramiento de un profesional acreditado.",
+        "name_eyebrow": "¿POR QUÉ \"WEATHER\"?",
+        "name_heading": "Un pronóstico, no una promesa.",
+        "name_body": "Un pronóstico del tiempo te ayuda a prepararte para lo que podría ocurrir sin pretender saber qué pasará con exactitud.",
+        "name_body_2": "BillieWeather aplica esa idea a las finanzas de tu negocio: entiende adónde va tu dinero, anticipa tu flujo de caja, identifica posibles riesgos de cobro y prepárate para la incertidumbre.",
+        "name_body_3": "Si un cliente se retrasa en pagar, surge un gasto imprevisto o se acerca la temporada de impuestos, BillieWeather te ayuda a prepararte con tiempo.",
+        "cta_eyebrow": "EMPIEZA AHORA",
+        "cta_heading": "Reúne tus cuentas en un solo lugar."
+      },
+      "community": {
+        "page": {
+          "heading": "Todo lo que tu negocio necesita, en un solo lugar.",
+          "intro": "Desde la contabilidad diaria hasta el análisis financiero con IA, las previsiones de caja, el riesgo de cobro y la preparación de impuestos, gestiona tus finanzas en un mismo espacio.",
+          "title": "Funciones y membresía",
+          "eyebrow": "FUNCIONES Y MEMBRESÍA"
+        },
+        "features": {
+          "heading": "Herramientas de trabajo",
+          "dashboard_title": "Panel financiero",
+          "dashboard_body": "Consulta ingresos, gastos, saldos, cuentas, activos y movimientos recientes en un único espacio de trabajo.",
+          "categorization_title": "Contabilidad inteligente",
+          "categorization_body": "Importa extractos financieros, clasifica transacciones automáticamente y mantén ordenados tus ingresos y gastos. BillieWeather recuerda los cambios que haces en las categorías.",
+          "forecasting_title": "Previsión del flujo de caja",
+          "forecasting_body": "Explora tu flujo de caja previsto a 30, 60 y 90 días, prueba distintos escenarios y prepárate para una posible falta de liquidez.",
+          "receivables_title": "Análisis del riesgo de cobro",
+          "receivables_status": "Próximamente",
+          "receivables_body": "Identifica cobros pendientes que podrían retrasarse o resultar incobrables, evalúa las posibles pérdidas y decide a qué cobros dar seguimiento primero.",
+          "insights_title": "Asistente financiero con IA",
+          "insights_body": "Tu asistente financiero responde a preguntas sobre las cuentas de tu negocio, identifica patrones y te ayuda a explorar los próximos pasos a partir de tus registros.",
+          "tax_title": "Preparación y orientación fiscal",
+          "tax_body": "Organiza tus documentos fiscales, identifica gastos del negocio que convenga revisar por su posible deducibilidad y prepara la temporada de impuestos con información de apoyo de la IA."
+        },
+        "membership": {
+          "heading": "Crece con BillieWeather.",
+          "intro": "Explora las opciones de membresía que se adaptan a tu forma de trabajar y conoce los reconocimientos que reciben quienes ayudan a BillieWeather a crecer.",
+          "eyebrow": "MEMBRESÍA Y BENEFICIOS",
+          "badge_note": "Las insignias son un agradecimiento, no un plan de pago. Toda cuenta conserva el producto principal completo.",
+          "member_body": "Todas las personas con una cuenta de BillieWeather. Incluye todas las funciones principales.",
+          "founding_member_body": "Primeros usuarios que se unieron y ayudaron a dar forma a BillieWeather con comentarios y pruebas.",
+          "founding_patron_body": "Personas que decidieron apoyar económicamente a BillieWeather, confirmadas a mano por el desarrollador."
+        },
+        "badges": {
+          "member": "Member",
+          "founding_member": "Founding Member",
+          "founding_patron": "Founding Patron"
+        }
+      }
+    }
+  }
+}

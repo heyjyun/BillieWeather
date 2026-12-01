@@ -11,44 +11,22 @@ en:
         support_admin: Support admin
         overview: Overview
         back_to_app: Back to the app
-      page:
-        title: Features & Membership
-        eyebrow: FEATURES & MEMBERSHIP
-        heading: What BillieWeather does, and who it's built with
-        intro: A plain look at the tools inside BillieWeather, how they work, and the community badges that thank the people helping it grow.
       features:
         eyebrow: PRODUCT FEATURES
-        heading: Everything in one calm workspace
-        dashboard_title: Financial Dashboard
-        dashboard_body: See income, spending, balances, and recent activity across your uploaded accounts on one page.
-        categorization_title: Smart Categorization
-        categorization_body: Transactions are sorted into categories automatically, and the rules you correct are remembered next time.
-        forecasting_title: Cash Flow Forecasting
-        forecasting_body: Estimate where your balance may be heading in the coming weeks, and test what-if changes to income or spending.
-        insights_title: AI Financial Insights
-        insights_body: Ask for a plain-language explanation of your spending patterns. AI analysis only runs when you request it.
-        tax_title: Tax Preparation Assistance
-        tax_body: Organize the records and questions to bring to tax time. It is a checklist helper, not tax advice or filing.
       how:
         eyebrow: HOW BILLIEWEATHER WORKS
         heading: Numbers from code, words from AI
         intro: Each part of BillieWeather does the job it is best at, so the figures you see can be traced back to your own records.
         ai_title: Natural-language explanations
-        ai_body: BillieWeather currently uses OpenAI GPT models to answer in natural language and explain your finances, only when you ask for an AI analysis.
+        ai_body: Ask a question about your records or request an analysis. With your consent, Billie uses AI to explain the patterns in your finances.
         forecast_title: Forecasts from your own history
         forecast_body: Cash flow forecasts are based on your past transactions, your income and spending trends, and the scenarios you set yourself.
         models_title: Forecasting models
-        models_body: You can choose Prophet, Chronos-2, or a simple historical-average baseline. We keep evaluating which models forecast personal cash flow best.
+        models_body: Compare projections from Prophet, Chronos-2, or a historical average. When a model is unavailable, BillieWeather shows the baseline and explains the fallback.
         numbers_title: Calculation kept separate from explanation
         numbers_body: Every number is calculated by our own code first. The language model only explains figures that were already computed, so it is never asked to make up your financial numbers.
       membership:
-        eyebrow: MEMBERSHIP & BENEFITS
-        heading: Community badges
-        intro: Badges are a thank-you, not a paid plan. Every account keeps the full core product.
         your_badges: 'Your badges:'
-        member_body: Everyone with a BillieWeather account. All core features are included.
-        founding_member_body: Early users who joined and helped shape BillieWeather with feedback and testing.
-        founding_patron_body: People who chose to support BillieWeather financially, confirmed by hand by the developer.
         table_caption: Benefits included with each badge
         benefit: Benefit
         planned: Planned
@@ -58,10 +36,6 @@ en:
         lamp_title: Aladdin's Lamp
         lamp_body: Founding Members and Founding Patrons will be able to submit features they would like to see. The developer reviews each wish for feasibility; not every request can be built.
         supporters_heading: Thank you to our Founding Patrons
-      badges:
-        member: Member
-        founding_member: Founding Member
-        founding_patron: Founding Patron
       benefits:
         core_features: Core Features
         community_badge: Community Badge
@@ -72,7 +46,7 @@ en:
       support:
         eyebrow: BUILT WITH PERSONAL SUPPORT
         heading: Built with Personal Support
-        body: BillieWeather is currently independently developed and funded out of pocket, including cloud hosting, database infrastructure, AI API token costs, and ongoing maintenance. Our goal is to keep personal finance tools accessible to everyone.
+        body: BillieWeather is independently developed and funded out of pocket. Community support helps cover hosting, database infrastructure, AI service costs, and maintenance so that independent businesses and individuals can keep using the core tools for free.
         button: Support BillieWeather ❤️
       payment_methods:
         other: Other

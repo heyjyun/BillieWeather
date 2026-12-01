@@ -1,0 +1,69 @@
+{
+  "en": {
+    "billie": {
+      "about": {
+        "title": "About us",
+        "eyebrow": "ABOUT US",
+        "heading": "Financial clarity for independent businesses.",
+        "intro": "BillieWeather is built for small business owners, freelancers, and independent professionals who want to understand their finances without the complexity of a full finance department. Individuals are welcome, too.",
+        "mission_eyebrow": "OUR MISSION",
+        "mission_heading": "More time for your work. Less time worrying about your books.",
+        "mission_body": "We believe financial intelligence should be accessible to everyone — not just businesses with dedicated finance teams.",
+        "mission_body_2": "Our mission is to help independent businesses organize their financial records, understand their cash flow, anticipate payment risks, and make more informed financial decisions.",
+        "believe_eyebrow": "WHAT WE BELIEVE",
+        "believe_heading": "Built around your trust",
+        "privacy_title": "Your privacy comes first",
+        "privacy_body": "Choose which financial records you share. No bank login is required for statement imports.",
+        "control_title": "You stay in control",
+        "control_body": "Review, correct, and manage your financial records while remaining in control of your decisions.",
+        "honest_title": "Honest about limits",
+        "honest_body": "Financial forecasts, receivables risk assessments, and AI-generated guidance are estimates and informational assistance, not guarantees or substitutes for licensed professional advice.",
+        "name_eyebrow": "WHY \"WEATHER\"",
+        "name_heading": "A forecast, not a promise.",
+        "name_body": "A weather forecast helps you prepare for what might happen rather than telling you exactly what will happen.",
+        "name_body_2": "BillieWeather brings the same idea to business finances: understand where your money goes, anticipate your cash flow, identify potential payment risks, and prepare for uncertainty.",
+        "name_body_3": "Whether a customer pays late, an unexpected expense appears, or tax season approaches, BillieWeather helps you prepare earlier.",
+        "cta_eyebrow": "GET STARTED",
+        "cta_heading": "Bring your books into one workspace."
+      },
+      "community": {
+        "page": {
+          "heading": "Everything your business needs, in one place.",
+          "intro": "From everyday bookkeeping to AI-powered financial insights, cash flow forecasting, payment risk analysis, and tax preparation — manage your finances in one intelligent workspace.",
+          "title": "Features & Membership",
+          "eyebrow": "FEATURES & MEMBERSHIP"
+        },
+        "features": {
+          "heading": "Workspace tools",
+          "dashboard_title": "Financial Dashboard",
+          "dashboard_body": "Get a clear view of your income, expenses, balances, accounts, assets, and recent financial activity in one unified workspace.",
+          "categorization_title": "Smart Bookkeeping",
+          "categorization_body": "Import financial statements, automatically categorize transactions, and keep organized records of your income and expenses. BillieWeather remembers your category corrections.",
+          "forecasting_title": "Cash Flow Forecasting",
+          "forecasting_body": "Explore your expected cash flow over the next 30, 60, and 90 days, test different scenarios, and prepare for potential cash shortages before they happen.",
+          "receivables_title": "Receivables Risk Analysis",
+          "receivables_status": "Coming Soon",
+          "receivables_body": "Identify outstanding payments that may arrive late or become uncollectible, assess potential bad debt exposure, and prioritize payment follow-ups.",
+          "insights_title": "AI Financial Assistant",
+          "insights_body": "Your dedicated AI financial assistant helps you understand your business finances, answer questions, identify patterns, and explore practical next steps based on your financial records.",
+          "tax_title": "Tax Preparation & Guidance",
+          "tax_body": "Organize tax-related records, identify potentially deductible business expenses for review, and prepare for tax season with AI-assisted informational guidance."
+        },
+        "membership": {
+          "heading": "Grow with BillieWeather.",
+          "intro": "Explore membership options that fit the way you work, and discover the community recognition that celebrates the people helping BillieWeather grow.",
+          "eyebrow": "MEMBERSHIP & BENEFITS",
+          "badge_note": "Badges are a thank-you, not a paid plan. Every account keeps the full core product.",
+          "member_body": "Everyone with a BillieWeather account. All core features are included.",
+          "founding_member_body": "Early users who joined and helped shape BillieWeather with feedback and testing.",
+          "founding_patron_body": "People who chose to support BillieWeather financially, confirmed by hand by the developer."
+        },
+        "badges": {
+          "member": "Member",
+          "founding_member": "Founding Member",
+          "founding_patron": "Founding Patron"
+        }
+      }
+    }
+  }
+}

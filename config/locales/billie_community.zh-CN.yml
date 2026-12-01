@@ -11,44 +11,22 @@ zh-CN:
         support_admin: 支持管理
         overview: 概览
         back_to_app: 返回应用
-      page:
-        title: 功能与会员
-        eyebrow: 功能与会员
-        heading: BillieWeather 能做什么，又是和谁一起打造的
-        intro: 坦白介绍 BillieWeather 里的工具、它们如何运作，以及用来感谢帮助它成长的人的社区徽章。
       features:
         eyebrow: 产品功能
-        heading: 一个安静的工作区，集中所有工具
-        dashboard_title: 财务仪表盘
-        dashboard_body: 在一个页面里查看已上传账户的收入、支出、余额和近期动态。
-        categorization_title: 智能分类
-        categorization_body: 交易会自动归入类别，你修正过的规则下次会被记住。
-        forecasting_title: 现金流预测
-        forecasting_body: 估算未来几周余额可能的走向，并试算收入或支出变化带来的影响。
-        insights_title: AI 财务洞察
-        insights_body: 让 AI 用通俗语言解释你的消费规律。只有你主动请求时才会运行 AI 分析。
-        tax_title: 报税准备助手
-        tax_body: 整理报税时需要的记录和问题清单。它是清单助手，不是税务建议，也不会替你报税。
       how:
         eyebrow: BILLIEWEATHER 如何运作
         heading: 数字由代码计算，文字由 AI 解释
         intro: BillieWeather 的每个部分只做最擅长的事，所以你看到的数字都能追溯到你自己的记录。
         ai_title: 自然语言解释
-        ai_body: BillieWeather 目前使用 OpenAI GPT 模型进行自然语言交互和财务解释，并且只在你请求 AI 分析时运行。
+        ai_body: 你可以就财务记录提问，也可以请求分析。在你同意后，Billie 会使用 AI 解释记录中反映出的规律。
         forecast_title: 基于你自己的历史做预测
         forecast_body: 现金流预测基于你的历史交易、收入与支出趋势，以及你自定义的情景。
         models_title: 预测模型
-        models_body: 你可以选择 Prophet、Chronos-2 或简单的历史平均基线。我们会持续评估哪些模型最适合预测个人现金流。
+        models_body: 比较 Prophet、Chronos-2 或历史平均值给出的预测。若所选模型暂时无法使用，BillieWeather 会显示基于历史平均值的预测并说明原因。
         numbers_title: 计算与解释分离
         numbers_body: 所有数字都先由我们自己的代码计算。语言模型只负责解释已经算好的数字，从不让它编造你的财务数据。
       membership:
-        eyebrow: 会员与权益
-        heading: 社区徽章
-        intro: 徽章是一份感谢，不是付费套餐。每个账户都能使用完整的核心功能。
         your_badges: 你的徽章：
-        member_body: 所有注册了 BillieWeather 账户的人，包含全部核心功能。
-        founding_member_body: 早期加入，并通过反馈和测试参与产品发展的用户。
-        founding_patron_body: 自愿为 BillieWeather 提供资金支持，并经开发者人工确认的用户。
         table_caption: 各徽章包含的权益
         benefit: 权益
         planned: 计划中
@@ -58,10 +36,6 @@ zh-CN:
         lamp_title: 阿拉丁神灯
         lamp_body: Founding Member 和 Founding Patron 将可以提交想要新增的功能。开发者会评估每个愿望的可行性，但不承诺所有请求一定实现。
         supporters_heading: 感谢我们的 Founding Patron
-      badges:
-        member: Member
-        founding_member: Founding Member
-        founding_patron: Founding Patron
       benefits:
         core_features: 核心功能
         community_badge: 社区徽章
@@ -72,7 +46,7 @@ zh-CN:
       support:
         eyebrow: 靠个人支持打造
         heading: 靠个人支持打造
-        body: BillieWeather 目前由个人独立开发并自费运营，包括云托管、数据库基础设施、AI API 调用费用和日常维护。我们的目标是让每个人都能用上个人理财工具。
+        body: BillieWeather 由个人独立开发并自费运营。社区支持有助于分担云托管、数据库、AI 服务和维护费用，让独立经营者及个人用户都能继续免费使用核心工具。
         button: 支持 BillieWeather ❤️
       payment_methods:
         other: 其他

@@ -1,4 +1,6 @@
 <% content_for :title, t("billie.about.title") %>
+<%= stylesheet_link_tag '/billie-business.css' %>
+<div class="bw-about-page">
 <section class="bw-marketing-section bw-about-hero">
   <div class="bw-section-heading">
     <span class="bw-eyebrow"><%= t("billie.about.eyebrow") %></span>
@@ -6,10 +8,20 @@
     <p><%= t("billie.about.intro") %></p>
   </div>
 </section>
+<section class="bw-marketing-section bw-marketing-split" id="mission" aria-labelledby="mission-heading">
+  <div>
+    <span class="bw-eyebrow"><%= t("billie.about.mission_eyebrow") %></span>
+    <h2 id="mission-heading"><%= t("billie.about.mission_heading") %></h2>
+  </div>
+  <div class="bw-about-story">
+    <p><%= t("billie.about.mission_body") %></p>
+    <p><%= t("billie.about.mission_body_2") %></p>
+  </div>
+</section>
 <section class="bw-marketing-section" id="values">
   <div class="bw-section-heading"><span class="bw-eyebrow"><%= t("billie.about.believe_eyebrow") %></span><h2><%= t("billie.about.believe_heading") %></h2></div>
   <div class="bw-feature-grid">
-    <article class="bw-feature-card"><div class="bw-feature-icon"><%= finance_icon "settings", size: 26 %></div><h3><%= t("billie.about.privacy_title") %></h3><p><%= t("billie.about.privacy_body") %></p></article>
+    <article class="bw-feature-card"><div class="bw-feature-icon"><%= finance_icon "lock", size: 26 %></div><h3><%= t("billie.about.privacy_title") %></h3><p><%= t("billie.about.privacy_body") %></p></article>
     <article class="bw-feature-card"><div class="bw-feature-icon"><%= finance_icon "check", size: 26 %></div><h3><%= t("billie.about.control_title") %></h3><p><%= t("billie.about.control_body") %></p></article>
     <article class="bw-feature-card"><div class="bw-feature-icon"><%= finance_icon "file", size: 26 %></div><h3><%= t("billie.about.honest_title") %></h3><p><%= t("billie.about.honest_body") %></p></article>
   </div>
@@ -19,6 +31,10 @@
   <div class="bw-about-story">
     <p><%= t("billie.about.name_body") %></p>
     <p><%= t("billie.about.name_body_2") %></p>
+    <p><%= t("billie.about.name_body_3") %></p>
+    <%= link_to billie_features_path(anchor: "feature-receivables"), class: "bw-text-link" do %>
+      <%= t("billie.community.features.receivables_title") %> · <%= t("billie.community.features.receivables_status") %>
+    <% end %>
   </div>
 </section>
 <section class="bw-marketing-cta">
@@ -29,3 +45,4 @@
     <%= link_to t("billie.auth.create_an_account"), new_user_registration_path, class: "bw-button bw-button-dark bw-button-large" %>
   <% end %>
 </section>
+</div>

@@ -11,44 +11,22 @@ es:
         support_admin: Administración de apoyo
         overview: Resumen
         back_to_app: Volver a la app
-      page:
-        title: Funciones y membresía
-        eyebrow: FUNCIONES Y MEMBRESÍA
-        heading: Qué hace BillieWeather y con quién se construye
-        intro: Una mirada clara a las herramientas de BillieWeather, cómo funcionan y las insignias de la comunidad que agradecen a quienes la ayudan a crecer.
       features:
         eyebrow: FUNCIONES DEL PRODUCTO
-        heading: Todo en un espacio de trabajo tranquilo
-        dashboard_title: Panel financiero
-        dashboard_body: Consulta ingresos, gastos, saldos y movimientos recientes de tus cuentas subidas en una sola página.
-        categorization_title: Categorización inteligente
-        categorization_body: Las transacciones se clasifican automáticamente y las reglas que corriges se recuerdan la próxima vez.
-        forecasting_title: Pronóstico de flujo de caja
-        forecasting_body: Estima hacia dónde puede ir tu saldo en las próximas semanas y prueba cambios en ingresos o gastos.
-        insights_title: Análisis financiero con IA
-        insights_body: Pide una explicación en lenguaje sencillo de tus patrones de gasto. El análisis con IA solo se ejecuta cuando lo solicitas.
-        tax_title: Ayuda para preparar impuestos
-        tax_body: Organiza los registros y preguntas para la temporada de impuestos. Es una lista de apoyo, no asesoría fiscal ni presentación de declaraciones.
       how:
         eyebrow: CÓMO FUNCIONA BILLIEWEATHER
         heading: Los números los calcula el código; las palabras, la IA
         intro: Cada parte de BillieWeather hace lo que mejor sabe hacer, para que las cifras que ves puedan rastrearse hasta tus propios registros.
         ai_title: Explicaciones en lenguaje natural
-        ai_body: BillieWeather usa actualmente modelos GPT de OpenAI para conversar en lenguaje natural y explicar tus finanzas, solo cuando pides un análisis con IA.
+        ai_body: Haz una pregunta sobre tus registros o solicita un análisis. Con tu consentimiento, Billie utiliza IA para explicar los patrones que aparecen en tus finanzas.
         forecast_title: Pronósticos a partir de tu historial
         forecast_body: Los pronósticos de flujo de caja se basan en tus transacciones pasadas, tus tendencias de ingresos y gastos, y los escenarios que tú defines.
         models_title: Modelos de pronóstico
-        models_body: Puedes elegir Prophet, Chronos-2 o una referencia simple de promedio histórico. Seguimos evaluando qué modelos pronostican mejor el flujo de caja personal.
+        models_body: Compara las proyecciones de Prophet, Chronos-2 o una media histórica. Si un modelo no está disponible, BillieWeather muestra la previsión de referencia y explica el motivo.
         numbers_title: El cálculo, separado de la explicación
         numbers_body: Cada número lo calcula primero nuestro propio código. El modelo de lenguaje solo explica cifras ya calculadas, así que nunca se le pide inventar tus números financieros.
       membership:
-        eyebrow: MEMBRESÍA Y BENEFICIOS
-        heading: Insignias de la comunidad
-        intro: Las insignias son un agradecimiento, no un plan de pago. Toda cuenta conserva el producto principal completo.
         your_badges: 'Tus insignias:'
-        member_body: Todas las personas con una cuenta de BillieWeather. Incluye todas las funciones principales.
-        founding_member_body: Primeros usuarios que se unieron y ayudaron a dar forma a BillieWeather con comentarios y pruebas.
-        founding_patron_body: Personas que decidieron apoyar económicamente a BillieWeather, confirmadas a mano por el desarrollador.
         table_caption: Beneficios incluidos en cada insignia
         benefit: Beneficio
         planned: Planeado
@@ -58,10 +36,6 @@ es:
         lamp_title: La lámpara de Aladino
         lamp_body: Founding Members y Founding Patrons podrán proponer funciones que les gustaría ver. El desarrollador evaluará la viabilidad de cada deseo; no se garantiza que todas las solicitudes se construyan.
         supporters_heading: Gracias a nuestros Founding Patrons
-      badges:
-        member: Member
-        founding_member: Founding Member
-        founding_patron: Founding Patron
       benefits:
         core_features: Funciones principales
         community_badge: Insignia de la comunidad
@@ -72,7 +46,7 @@ es:
       support:
         eyebrow: HECHO CON APOYO PERSONAL
         heading: Hecho con apoyo personal
-        body: BillieWeather se desarrolla actualmente de forma independiente y se financia con recursos propios, incluidos el alojamiento en la nube, la infraestructura de bases de datos, el costo de tokens de la API de IA y el mantenimiento continuo. Nuestro objetivo es que las herramientas de finanzas personales sigan siendo accesibles para todos.
+        body: BillieWeather se desarrolla de forma independiente y se financia con recursos propios. El apoyo de la comunidad ayuda a cubrir el alojamiento, las bases de datos, los servicios de IA y el mantenimiento para que los negocios independientes y los particulares puedan seguir usando gratis las herramientas esenciales.
         button: Apoya a BillieWeather ❤️
       payment_methods:
         other: Otro

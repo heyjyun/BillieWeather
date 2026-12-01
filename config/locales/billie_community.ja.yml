@@ -11,44 +11,22 @@ ja:
         support_admin: サポート管理
         overview: 概要
         back_to_app: アプリに戻る
-      page:
-        title: 機能とメンバーシップ
-        eyebrow: 機能とメンバーシップ
-        heading: BillieWeather にできること、そして一緒につくる人たち
-        intro: BillieWeather のツールと仕組み、そして成長を支えてくれる人に感謝を伝えるコミュニティバッジをわかりやすく紹介します。
       features:
         eyebrow: プロダクトの機能
-        heading: 落ち着いたひとつのワークスペースに
-        dashboard_title: ファイナンシャル・ダッシュボード
-        dashboard_body: アップロードした口座の収入、支出、残高、最近の動きを 1 ページで確認できます。
-        categorization_title: スマート分類
-        categorization_body: 取引は自動でカテゴリに分類され、修正したルールは次回から反映されます。
-        forecasting_title: キャッシュフロー予測
-        forecasting_body: 今後数週間の残高の見通しを推定し、収入や支出が変わった場合を試算できます。
-        insights_title: AI ファイナンス・インサイト
-        insights_body: 支出の傾向をわかりやすい言葉で説明してもらえます。AI 分析はあなたが依頼したときだけ実行されます。
-        tax_title: 確定申告の準備サポート
-        tax_body: 申告時に必要な記録と確認事項を整理します。チェックリストの補助であり、税務アドバイスや申告代行ではありません。
       how:
         eyebrow: BILLIEWEATHER の仕組み
         heading: 数字はコードで、言葉は AI で
         intro: BillieWeather の各部分は得意な役割だけを担うので、表示される数字はすべてあなた自身の記録までたどれます。
         ai_title: 自然な言葉での説明
-        ai_body: BillieWeather は現在、OpenAI の GPT モデルを使って自然言語でのやり取りと家計の説明を行います。AI 分析を依頼したときだけ動作します。
+        ai_body: 記録について質問したり、分析を依頼したりできます。Billie はご本人の同意を得たうえで AI を使い、財務記録に見られる傾向を説明します。
         forecast_title: あなた自身の履歴にもとづく予測
         forecast_body: キャッシュフロー予測は、過去の取引、収入と支出の傾向、そしてあなたが設定したシナリオにもとづいています。
         models_title: 予測モデル
-        models_body: Prophet、Chronos-2、またはシンプルな過去平均ベースラインから選べます。個人のキャッシュフロー予測に最適なモデルを引き続き評価しています。
+        models_body: Prophet、Chronos-2、過去平均による予測を比較できます。モデルが利用できないときは、代わりに過去平均の予測を表示し、その理由を案内します。
         numbers_title: 計算と説明を分離
         numbers_body: すべての数字はまず私たち自身のコードで計算します。言語モデルは計算済みの数字を説明するだけで、財務の数字を作らせることはありません。
       membership:
-        eyebrow: メンバーシップと特典
-        heading: コミュニティバッジ
-        intro: バッジは感謝のしるしで、有料プランではありません。どのアカウントでもコア機能をすべて使えます。
         your_badges: あなたのバッジ：
-        member_body: BillieWeather のアカウントを持つすべての人。コア機能はすべて含まれます。
-        founding_member_body: 早い時期に参加し、フィードバックやテストでプロダクトづくりに関わってくれた人。
-        founding_patron_body: 自らの意思で BillieWeather を資金面で支援し、開発者が手動で確認した人。
         table_caption: 各バッジに含まれる特典
         benefit: 特典
         planned: 予定
@@ -58,10 +36,6 @@ ja:
         lamp_title: アラジンのランプ
         lamp_body: Founding Member と Founding Patron は、追加してほしい機能を提案できるようになります。開発者が実現可能性を検討しますが、すべての要望の実現を約束するものではありません。
         supporters_heading: Founding Patron の皆さんに感謝します
-      badges:
-        member: Member
-        founding_member: Founding Member
-        founding_patron: Founding Patron
       benefits:
         core_features: コア機能
         community_badge: コミュニティバッジ
@@ -72,7 +46,7 @@ ja:
       support:
         eyebrow: 個人の支援でつくられています
         heading: 個人の支援でつくられています
-        body: BillieWeather は現在、個人が独立して開発し、クラウドホスティング、データベース基盤、AI API の利用料、継続的な保守まで自費でまかなっています。個人の家計ツールを誰でも使えるものにし続けることが目標です。
+        body: BillieWeather は個人が独立して開発し、自費で運営しています。コミュニティの支援は、ホスティングやデータベース、AI の利用料、保守費用に充てられ、事業者も個人も基本機能を無料で使い続けられるよう支えています。
         button: BillieWeather を応援する ❤️
       payment_methods:
         other: その他
