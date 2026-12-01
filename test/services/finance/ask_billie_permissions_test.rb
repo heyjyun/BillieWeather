@@ -28,12 +28,13 @@ class Finance::AskBilliePermissionsTest < ActiveSupport::TestCase
         Ai::Gateway::Result.new(response: Ai::Response.new(text: "Open Statements in Add & Sync."), target: target, usage_event_ids: [])
       end
       stub_method(Ai::Gateway, :complete, transport) do
-        @assistant.ask(question: "Where do I upload a CSV?", page: "statements", financial_context: false)
+        @assistant.ask(question: "Where do I upload a CSV?", page: "statements")
       end
     end
   end
 
   test "sharing financial context offers only read tools even when other app surfaces allow proposals" do
+    Finance::AskBilliePermission.update!(@user, "allowed")
     with_managed do
       transport = lambda do |request:, **|
         names = request.tools.pluck(:name)
@@ -43,7 +44,7 @@ class Finance::AskBilliePermissionsTest < ActiveSupport::TestCase
         raise Ai::Error, :unavailable
       end
       stub_method(Ai::Gateway, :complete, transport) do
-        assert_raises(Ai::Error) { @assistant.ask(question: "Review cash flow", page: "forecast", financial_context: true) }
+        assert_raises(Ai::Error) { @assistant.ask(question: "Review cash flow", page: "forecast") }
       end
     end
   end

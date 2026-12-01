@@ -2,7 +2,8 @@
 // processes it, the plan, the person's AI settings and usage. Keep only fields that are rendered. Never
 // contains a credential. Public servers return no provider catalog, no connections and no AI Connections
 // switch (docs/architecture/ai-architecture-v2.md §4); anything like that from an older server is
-// ignored. The only account setting the apps change here is the AI response language.
+// ignored. The account settings the apps change here: the AI response language, and Ask Billie's
+// account-level financial-data permission (shared with the website; the server enforces it).
 import { API_ORIGIN } from "./account";
 
 export interface AiStatus {
@@ -13,6 +14,26 @@ export interface AiStatus {
   usage: { tokens: number; requests: number };
   /** Suggested Ask Billie questions, localized by the server; only present while Ask Billie (global) is on. */
   suggestions?: string[];
+  /** Ask Billie's account permission and availability; absent from servers before 2026-12-01. */
+  askBillie?: AskBillieState;
+}
+
+export type AskBillieState = {
+  permission: "not_configured" | "allowed" | "denied";
+  available: boolean;
+  reason: "service_unavailable" | "ai_disabled" | "permission_required" | "limit_reached" | "unavailable" | null;
+  financialAccess: boolean;
+};
+
+const PERMISSIONS = ["not_configured", "allowed", "denied"] as const;
+const REASONS = ["service_unavailable", "ai_disabled", "permission_required", "limit_reached", "unavailable"] as const;
+
+function decodeAskBillie(value: unknown): AskBillieState | undefined {
+  if (!record(value) || !record(value.permission) || typeof value.available !== "boolean") return undefined;
+  const permission = PERMISSIONS.find((state) => state === (value.permission as Record<string, unknown>).state);
+  if (!permission) return undefined;
+  const reason = REASONS.find((code) => code === value.reason) ?? (value.available ? null : "unavailable");
+  return { permission, available: value.available, reason, financialAccess: value.financial_access === true };
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -37,7 +58,8 @@ function decode(value: unknown): AiStatus | null {
   const responseLocale = typeof preferences.response_locale === "string" ? preferences.response_locale : null;
   const suggestions = Array.isArray(value.suggestions)
     ? value.suggestions.filter((item): item is string => typeof item === "string" && item.trim().length > 0 && item.length <= 200).slice(0, 8) : [];
-  return {...(conversation ? {conversation} : {}), ...(suggestions.length ? {suggestions} : {}), managed: {configured: managed.configured, plan_name: managed.plan_name},
+  const askBillie = decodeAskBillie(value.ask_billie);
+  return {...(conversation ? {conversation} : {}), ...(suggestions.length ? {suggestions} : {}), ...(askBillie ? {askBillie} : {}), managed: {configured: managed.configured, plan_name: managed.plan_name},
     preferences: {local_only: preferences.local_only === true, managed_ai_enabled: preferences.managed_ai_enabled === true, allow_cloud: flag(preferences.allow_cloud, true),
       agent_read_only: flag(preferences.agent_read_only, false), response_locale: responseLocale},
     usage: {requests: usage.requests, tokens: usage.tokens}};
@@ -67,5 +89,20 @@ export async function writeAiResponseLocale(token: string, locale: string | null
     return response.ok;
   } catch {
     return false;
+  }
+}
+
+/** Ask Billie's financial-data permission for this account (first-use prompt and Settings). Returns the new state. */
+export async function writeAskBilliePermission(token: string, state: "allowed" | "denied", fetcher: typeof fetch = fetch): Promise<AskBillieState | null> {
+  try {
+    const response = await fetcher(`${API_ORIGIN}/api/client/v1/ai/ask_billie_permission`, {
+      method: "PATCH", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ state }), ...REQUEST,
+    });
+    if (!response.ok) return null;
+    const json: unknown = await response.json();
+    return record(json) ? decodeAskBillie(json.ask_billie) ?? null : null;
+  } catch {
+    return null;
   }
 }

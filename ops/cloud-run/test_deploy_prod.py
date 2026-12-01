@@ -1,0 +1,36 @@
+"""Production AI switch in the Cloud Run deploy settings (Ask Billie, docs/architecture/ask-billie-global.md)."""
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import deploy_prod  # noqa: E402
+from test_service import DIGEST, IDENTITY_PROD, RAILS_PROD, env  # noqa: E402
+
+PREFIX = "us-east5-docker.pkg.dev/billieweather/billie-images/"
+IMAGES = {"rails": PREFIX + "rails@" + DIGEST, "identity": PREFIX + "identity@" + DIGEST}
+
+
+def settings(**rails):
+    return {
+        "rails": {"origin": "https://api.billieweather.com", "secret_versions": dict(RAILS_PROD, BILLIE_ORIGIN_AUTH_SECRET=1),
+                  "baie_layers": ["S3,flash,gemini-3.8-flash,,60,10000,5000000,20000000"], **rails},
+        "identity": {"origin": "https://id.billieweather.com", "secret_versions": dict(IDENTITY_PROD, BILLIE_ORIGIN_AUTH_SECRET=1)},
+    }
+
+
+def test_production_ai_stays_closed_unless_the_release_settings_open_it():
+    closed = deploy_prod.configs(settings(), IMAGES)
+    assert "BILLIE_PRODUCTION_AI_LIVE" not in env(closed["billie-prod-rails"])
+    opened = deploy_prod.configs(settings(production_ai_live=True), IMAGES)
+    assert env(opened["billie-prod-rails"])["BILLIE_PRODUCTION_AI_LIVE"] == "1"
+    assert "BILLIE_PRODUCTION_AI_LIVE" not in env(opened["billie-prod-identity"])
+    assert opened["billie-prod-rails"]["template"]["labels"] != closed["billie-prod-rails"]["template"]["labels"]
+
+
+def test_production_ai_has_no_layer_prerequisite_and_must_be_a_boolean():
+    without_layers = deploy_prod.configs(settings(production_ai_live=True, baie_layers=[]), IMAGES)
+    assert env(without_layers["billie-prod-rails"])["BILLIE_PRODUCTION_AI_LIVE"] == "1"
+    with pytest.raises(ValueError, match="boolean"):
+        deploy_prod.configs(settings(production_ai_live="yes"), IMAGES)

@@ -1,119 +1,202 @@
-import { AsyncButton, StatusIndicator, useInteractionCopy } from "./Interaction";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useAccount } from "../hooks/useAccount";
 import { useI18n } from "../i18n";
+import { useAskBillieCopy, type AskBillieCopy } from "../i18n/askBillie";
 import { askWebsiteLedger, type ChatAnswer, type ChatMessage } from "../services/aiConversation";
-import { fetchAiStatus, type AiStatus } from "../services/aiStatus";
+import { fetchAiStatus, writeAskBilliePermission, type AiStatus, type AskBillieState } from "../services/aiStatus";
 import { openExternal } from "../services/session";
 import { DEVELOPER_AI } from "../services/ai/contract";
+import { BrandMark } from "./BrandMark";
 
-// Mac Dev App only: a tested, consented device route answers instead of the server. Public builds never
-// load this module (DEVELOPER_AI is false at build time), so they always use the server route below.
+// Ask Billie in the apps (macOS and Windows): the same yellow floating assistant as the website
+// (public/ask-billie-widget.{js,css}), on every signed-in page. It uses only the server's BillieWeather AI
+// (through services/aiStatus and services/aiConversation), never a personal AI Connection. Whether Billie may read the person's
+// financial records is the account's permission (asked once, then Settings › Privacy & Permissions ›
+// Ask Billie); the server decides the mode of every answer.
+//
+// Mac Dev App only: the Assistant page can also route a question through a tested, consented device
+// provider. Public builds never load that module (DEVELOPER_AI is false at build time).
 const DeviceAsk = DEVELOPER_AI ? lazy(() => import("./ai/DeviceAsk")) : null;
 
-type Connection = NonNullable<AiStatus["conversation"]>;
+const OPEN_EVENT = "billie:ask-billie-open";
+/** Opens the floating assistant from anywhere in the app (e.g. the Assistant page). */
+export function openAskBillie() { window.dispatchEvent(new Event(OPEN_EVENT)); }
 
+/** The Assistant page's Ask Billie card: opens the floating assistant (and, in the Dev app, the device route). */
 export function AskBilliePanel() {
-  const { account, getToken, offline } = useAccount();
+  const { offline, getToken } = useAccount();
   const { m } = useI18n();
   const text = m.modules.assistant.chat;
-  const token = offline ? null : getToken?.();
-  const server = token ? <Conversation key={account?.ownerId || account?.email} token={token} /> : <p className="bw-caption">{text.offline}</p>;
+  const t = useAskBillieCopy();
+  const online = !offline && Boolean(getToken?.());
+  const server = online
+    ? <button type="button" className="bw-button bw-button-outline" onClick={openAskBillie}>{t.launcher}</button>
+    : <p className="bw-caption">{t.offline}</p>;
   return <section className="bw-panel" aria-labelledby="ask-website-ledger">
     <h2 id="ask-website-ledger">{text.title}</h2>
     <p>{text.scope}</p>
-    {DeviceAsk
-      ? <Suspense fallback={null}><DeviceAsk server={server} /></Suspense>
-      : server}
+    {DeviceAsk ? <Suspense fallback={null}><DeviceAsk server={server} /></Suspense> : server}
   </section>;
 }
 
-function Conversation({token}: {token: string}) {
-  const copy = useInteractionCopy();
-  const { m, locale } = useI18n();
-  const text = m.modules.assistant.chat;
-  const [opened, setOpened] = useState(false);
-  const [connection, setConnection] = useState<Connection>();
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [consented, setConsented] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [draft, setDraft] = useState("");
-  const [turns, setTurns] = useState<{question: string; result: ChatAnswer}[]>([]);
-  const pending = useRef<AbortController | null>(null);
+/** The floating launcher and panel, mounted once by the signed-in shell. */
+export function AskBillieFloating({ openSettings }: { openSettings?: () => void }) {
+  const { account, getToken, offline } = useAccount();
+  const t = useAskBillieCopy();
+  const [open, setOpen] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const token = offline ? null : getToken?.() ?? null;
   useEffect(() => {
-    setOpened(false); setBusy(false); setConnection(undefined); setConsented(false); setSuggestions([]);
-    setDraft(""); setTurns([]); setError("");
-    return () => { pending.current?.abort(); pending.current = null; };
-  }, [token]);
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_EVENT, show);
+    return () => window.removeEventListener(OPEN_EVENT, show);
+  }, []);
+  const close = () => { setOpen(false); launcher.current?.focus({ preventScroll: true }); };
+  return (
+    <div className={`abw${open && maximized ? " abw-maximized" : ""}`} id="ask-billie-widget" data-ask-billie-widget>
+      <button ref={launcher} type="button" className="abw-launcher" aria-controls="ask-billie-panel" aria-expanded={open} title={t.launcher} onClick={() => (open ? close() : setOpen(true))}>
+        <BrandMark /><span className="bw-sr-only">{t.launcher}</span>
+      </button>
+      <section className="abw-panel" id="ask-billie-panel" role="dialog" aria-modal="false" aria-labelledby="abw-panel-title" aria-hidden={!open} inert={!open}
+        onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(); } }}>
+        <header className="abw-head">
+          <span className="abw-mark"><BrandMark /></span>
+          <div className="abw-head-text"><h2 id="abw-panel-title">{t.title}</h2><small>{t.subtitle}</small></div>
+          <div className="abw-head-actions">
+            <button type="button" className="abw-icon" aria-pressed={maximized} aria-label={maximized ? t.restore : t.expand} title={maximized ? t.restore : t.expand} onClick={() => setMaximized((was) => !was)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+            </button>
+            <button type="button" className="abw-icon" aria-label={t.minimize} title={t.minimize} onClick={close}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
+          </div>
+        </header>
+        <div className="abw-body">
+          {token
+            ? <Conversation key={account?.ownerId || account?.email} token={token} active={open} t={t} openSettings={openSettings && (() => { setOpen(false); openSettings(); })} />
+            : <p className="abw-status" role="status">{t.offline}</p>}
+        </div>
+      </section>
+    </div>
+  );
+}
 
-  async function connect() {
-    if (pending.current) return;
+type Turn = { question: string; result: ChatAnswer };
+
+function Conversation({ token, active, t, openSettings }: { token: string; active: boolean; t: AskBillieCopy; openSettings?: () => void }) {
+  const { locale } = useI18n();
+  const [status, setStatus] = useState<AiStatus | null | undefined>(undefined);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const pending = useRef<AbortController | null>(null);
+  const loaded = useRef(false);
+  const log = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async () => {
     const request = new AbortController();
-    pending.current = request;
-    setOpened(true); setBusy(true); setError("");
-    try {
-      const status = await fetchAiStatus(token, undefined, request.signal);
-      if (request.signal.aborted) return;
-      setConnection(status?.conversation);
-      setSuggestions(status?.suggestions ?? []);
-      if (!status?.conversation) setError(text.unavailable);
-    } finally {
-      if (!request.signal.aborted) setBusy(false);
-      if (pending.current === request) pending.current = null;
-    }
+    const result = await fetchAiStatus(token, undefined, request.signal);
+    setStatus(result);
+  }, [token]);
+  useEffect(() => { if (active && !loaded.current) { loaded.current = true; void load(); } }, [active, load]);
+  useEffect(() => () => { pending.current?.abort(); pending.current = null; }, []);
+  useEffect(() => { log.current?.scrollTo?.({ top: log.current.scrollHeight }); }, [turns, busy]);
+
+  const ask: AskBillieState | undefined = status?.askBillie;
+  const decided = Boolean(ask && ask.permission !== "not_configured");
+  const canSend = Boolean(ask?.available && decided && status?.conversation);
+  const showPrompt = Boolean(ask && ask.permission === "not_configured" && ask.reason !== "ai_disabled");
+  const unavailable = status === null ? t.reasons.unavailable
+    : ask && !ask.available && ask.reason !== "permission_required" ? t.reasons[ask.reason ?? "unavailable"]
+    : status && !ask ? t.reasons.unavailable : "";
+
+  async function decide(state: "allowed" | "denied") {
+    if (busy) return;
+    setBusy(true); setError("");
+    const saved = await writeAskBilliePermission(token, state);
+    if (!saved) setError(t.prompt.error);
+    // The route can change with the permission (tool-capable vs. general), so read the whole status again.
+    await load();
+    setBusy(false);
   }
 
-  async function send(event: React.FormEvent) {
-    event.preventDefault();
-    const question = draft.trim();
-    if (pending.current || !question || !connection || !consented) return;
+  async function send(question: string) {
+    question = question.trim();
+    if (pending.current || !question || !canSend || !status?.conversation) return;
     const request = new AbortController();
     pending.current = request;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setAsking(question); setDraft("");
     try {
-      const messages: ChatMessage[] = turns.slice(-5).flatMap(({question, result}) =>
-        [{role: "user", content: question}, {role: "assistant", content: result.answer}]);
-      messages.push({role: "user", content: question});
-      const result = await askWebsiteLedger(token, connection.route_key, messages, request.signal);
-      if (!request.signal.aborted) {
-        setTurns(previous => [...previous.slice(-5), {question, result}]);
-        setDraft("");
-      }
+      // Earlier answers that used financial data are never sent again once access is off.
+      const history = turns.filter(({ result }) => ask?.financialAccess || !result.financial).slice(-5);
+      const messages: ChatMessage[] = history.flatMap(({ question, result }) => [{ role: "user", content: question }, { role: "assistant", content: result.answer }]);
+      messages.push({ role: "user", content: question });
+      const result = await askWebsiteLedger(token, status.conversation.route_key, messages, request.signal);
+      if (!request.signal.aborted) { setTurns((previous) => [...previous.slice(-11), { question, result }]); setDraft(""); }
     } catch (failure) {
       if (request.signal.aborted) return;
-      if (failure instanceof Error && failure.message === "route_changed") {
-        setConsented(false); setConnection(undefined); setTurns([]);
-      }
-      setError(text.retry);
+      setDraft(question);
+      setError(t.error);
+      // The permission, route or service changed elsewhere (Settings, the website, another device).
+      if (failure instanceof Error && (failure.message === "route_changed" || failure.message === "permission_required")) void load();
     } finally {
-      if (!request.signal.aborted) setBusy(false);
+      if (!request.signal.aborted) { setBusy(false); setAsking(null); }
       if (pending.current === request) pending.current = null;
     }
   }
 
+  const money = (micros: number) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD", minimumFractionDigits: 4 }).format(micros / 1_000_000);
   return <>
-    {!connection && <button type="button" className="bw-button bw-button-outline" disabled={busy} onClick={connect}>{text.open}</button>}
-    {opened && connection && <form onSubmit={send}>
-      <div role="log" aria-live="polite">{turns.map(({question, result}, index) => <div key={index}>
-        <p><strong>{question}</strong></p><p>{result.answer}</p>
-        {result.monthly && <table className="bw-table"><caption>{result.monthly.currency}</caption><thead><tr>
-          {[text.month, text.income, text.expenses].map(label => <th key={label} scope="col">{label}</th>)}
-        </tr></thead><tbody>{result.monthly.rows.map(row => <tr key={row.month}><td>{row.month}</td><td>{row.income}</td><td>{row.expenses}</td></tr>)}</tbody></table>}
-        {result.notices.map(notice => <p key={notice} className="bw-caption" role="note">{notice}</p>)}
-        {result.disclaimer && <p className="bw-caption" role="note">{result.disclaimer}</p>}
-        {result.sources.map(url => <button key={url} type="button" className="bw-link-button" onClick={() => openExternal(url)}>{text.source}</button>)}
-        <p className="bw-caption">{result.provider}{result.tokens !== undefined && ` · ${text.tokens.replace("{count}", String(result.tokens))}`}
-          {result.costMicros !== undefined && ` · ${text.estimate.replace("{amount}", new Intl.NumberFormat(locale, {style: "currency", currency: "USD", minimumFractionDigits: 4}).format(result.costMicros / 1_000_000))}`}</p>
-      </div>)}</div>
-      {turns.length === 0 && suggestions.length > 0 && <div className="bw-actions" role="group" aria-label={text.question}>
-        {suggestions.map(suggestion => <button key={suggestion} type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setDraft(suggestion)}>{suggestion}</button>)}
+    {decided && ask && <p className={`abw-perm${ask.financialAccess ? " is-on" : ""}`} role="status">{t.status[ask.permission]}</p>}
+    <div className="abw-scroll" ref={log}>
+      {showPrompt && <div className="abw-consent" role="group" aria-labelledby="abw-consent-title">
+        <h3 id="abw-consent-title">{t.prompt.title}</h3>
+        <p>{t.prompt.body.replace("{service}", status?.conversation?.provider ?? "BillieWeather AI")}</p>
+        <p className="abw-hint">{t.prompt.note}</p>
+        <div className="abw-consent-actions">
+          <button type="button" className="abw-consent-allow" disabled={busy} onClick={() => decide("allowed")}>{t.prompt.allow}</button>
+          <button type="button" className="abw-consent-deny" disabled={busy} onClick={() => decide("denied")}>{t.prompt.deny}</button>
+        </div>
       </div>}
-      <label className="bw-field"><span>{text.question}</span><textarea value={draft} maxLength={2000} disabled={busy} onChange={e => setDraft(e.target.value)} /></label>
-      <label><input type="checkbox" checked={consented} disabled={busy} onChange={e => setConsented(e.target.checked)} /> {text.consent.replace("{provider}", connection.provider)}</label>
-      <div><AsyncButton type="submit" className="bw-button" pending={busy} loadingLabel={copy.analyze} disabled={!consented || !draft.trim()}>{text.send}</AsyncButton></div>
-    </form>}
-    {busy && !connection && <StatusIndicator>{text.working}</StatusIndicator>}
-    {error && <p role="alert">{error}</p>}
+      <div className="abw-log" role="log" aria-live="polite" aria-label={t.title}>
+        {turns.length === 0 && asking === null && !showPrompt && <p className="abw-empty">{t.empty}</p>}
+        {turns.map(({ question, result }, index) => <div key={index} className="abw-turn">
+          <div className="abw-message abw-message-user"><span className="abw-author">{t.you}</span><div className="abw-bubble">{question}</div></div>
+          <div className="abw-message abw-message-assistant">
+            <span className="abw-author">{t.billie}{result.financial && <span className="abw-badge">{t.financialOn}</span>}</span>
+            <div className="abw-bubble">{result.answer}</div>
+            {result.monthly && <table className="bw-table"><caption>{result.monthly.currency}</caption><tbody>
+              {result.monthly.rows.map((row) => <tr key={row.month}><td>{row.month}</td><td>{row.income}</td><td>{row.expenses}</td></tr>)}
+            </tbody></table>}
+            {result.notices.map((notice) => <p key={notice} className="abw-notice" role="note">{notice}</p>)}
+            {result.disclaimer && <p className="abw-disclaimer" role="note">{result.disclaimer}</p>}
+            {result.sources.map((url) => <button key={url} type="button" className="bw-link-button" onClick={() => openExternal(url)}>↗</button>)}
+            <p className="abw-notice">{result.provider}{result.tokens !== undefined && ` · ${result.tokens} tokens`}{result.costMicros !== undefined && ` · ${money(result.costMicros)}`}</p>
+          </div>
+        </div>)}
+        {asking !== null && <div className="abw-turn abw-pending">
+          <div className="abw-message abw-message-user"><span className="abw-author">{t.you}</span><div className="abw-bubble">{asking}</div></div>
+          <div className="abw-message abw-message-assistant"><span className="abw-author">{t.billie}</span><div className="abw-bubble"><span className="abw-typing" role="status" aria-label={t.thinking}><i /><i /><i /></span></div></div>
+        </div>}
+      </div>
+      {turns.length === 0 && canSend && (status?.suggestions?.length ?? 0) > 0 && <div className="abw-suggestions">
+        {status!.suggestions!.map((suggestion) => <button key={suggestion} type="button" disabled={busy} onClick={() => send(suggestion)}>{suggestion}</button>)}
+      </div>}
+    </div>
+    <form className="abw-form" onSubmit={(event) => { event.preventDefault(); void send(draft); }}>
+      <label className="bw-sr-only" htmlFor="abw-question">{t.placeholder}</label>
+      <textarea id="abw-question" rows={2} maxLength={2000} value={draft} placeholder={t.placeholder} disabled={!canSend || busy}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(draft); } }} />
+      <button type="submit" className="abw-send" disabled={!canSend || busy || !draft.trim()} aria-busy={busy}>{t.send}</button>
+    </form>
+    {(error || unavailable) && <p className="abw-status" role="alert">{error || unavailable}</p>}
+    <footer className="abw-foot">
+      {openSettings ? <button type="button" className="abw-settings-link" onClick={openSettings}>{t.privacySettings}</button> : <span />}
+      <button type="button" className="abw-clear" disabled={busy || turns.length === 0} onClick={() => setTurns([])}>{t.clear}</button>
+    </footer>
   </>;
 }

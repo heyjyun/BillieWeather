@@ -16,16 +16,17 @@ module Finance
     rate_limit to: 10, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: :create, scope: "finance/assistant",
       with: -> { render json: {error: I18n.t("billie.insight_chat.errors.rate_limited"), code: "rate_limited"}, status: :too_many_requests }
 
-    # Panel state: history, suggestions for this page, whether answers are available and from whom.
+    # Panel state: history, suggestions for this page, the account's financial-data permission, whether answers
+    # are available, from whom, and if not, why (an actionable reason code).
     def show
       context = AskBilliePageContext.new(user: current_user, page: params[:page], record_id: params[:record_id])
-      target = Ai::Router.first_allowed(current_user, Ai::Tasks::CHAT)
-      preference = Ai::Preference.for(current_user)
+      assistant = AskBillieGlobal.new(current_user)
+      availability = assistant.availability
       render json: {
-        available: target.present?, provider: target&.name, managed_ai_allowed: preference.managed_ai_allowed?,
-        agent_tools: Ai::Router.available?(current_user, Ai::Tasks::AGENT, tools: true), read_only: true,
+        available: availability[:available], reason: availability[:reason], provider: availability[:provider],
+        permission: AskBilliePermission.as_json(current_user), financial_access: assistant.financial_access?, read_only: true,
         context: {page: context.page, label: context.label}, suggestions: context.suggestions,
-        jurisdiction: AskBillieGlobal.new(current_user).jurisdiction[:country],
+        jurisdiction: assistant.jurisdiction[:country],
         messages: current_user.finance_assistant_messages.recent(40).map(&:as_json)
       }
     end
@@ -40,6 +41,17 @@ module Finance
       render json: error_body(error), status: error_status(error)
     end
 
+    # PATCH {state: "allowed" | "denied"}: the account-level financial-data permission (first-use prompt, or
+    # Settings › Privacy & Permissions › Ask Billie with return_to=settings, which redirects back).
+    def update_permission
+      state = AskBilliePermission.update!(current_user, params[:state])
+      return redirect_to(finance_settings_category_path("privacy", anchor: "settings-ask-billie"), status: :see_other, notice: t("billie.ask_billie_global.permission.saved")) if params[:return_to] == "settings"
+      render json: {permission: AskBilliePermission.as_json(current_user), financial_access: state == "allowed" && AskBillieGlobal.new(current_user).financial_access?}
+    rescue ArgumentError
+      return redirect_to(finance_settings_category_path("privacy", anchor: "settings-ask-billie"), status: :see_other, alert: t("billie.ask_billie_global.permission.invalid")) if params[:return_to] == "settings"
+      render json: {error: "invalid_permission"}, status: :unprocessable_entity
+    end
+
     # Deletes the person's whole Ask Billie history.
     def destroy
       render json: {deleted: current_user.finance_assistant_messages.delete_all}
@@ -48,8 +60,8 @@ module Finance
     private
 
     def ask(&on_delta)
-      AskBillieGlobal.new(current_user).ask(question: params[:question], page: params[:page], record_id: params[:record_id],
-        financial_context: ActiveModel::Type::Boolean.new.cast(params[:financial_context]) == true, &on_delta)
+      # Any financial_context the browser sends is ignored: the account permission decides (AskBillieGlobal#ask).
+      AskBillieGlobal.new(current_user).ask(question: params[:question], page: params[:page], record_id: params[:record_id], &on_delta)
     end
 
     def require_feature

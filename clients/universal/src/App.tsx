@@ -26,6 +26,7 @@ import { BrandMark } from "./components/BrandMark";
 import { ModuleUnavailable } from "./components/ModuleUnavailable";
 import { ModuleIcon } from "./components/ModuleIcon";
 import { ModulesProvider, useModules } from "./hooks/useModules";
+import { AskBillieFloating } from "./components/AskBilliePanel";
 import { DEVELOPER_AI } from "./services/ai/contract";
 import { useDeveloperAiSwitch } from "./components/ai/devSwitch";
 import { moduleById, settingsCategory, type ModuleDefinition, type ModuleId } from "@billie/shared-types";
@@ -326,6 +327,8 @@ function Shell() {
         </Suspense>
         <footer className="bw-footer">{m.footer}</footer>
       </main>
+      {/* Ask Billie: the same floating assistant as the website, on every signed-in page (server AI only). */}
+      {account && <AskBillieFloating openSettings={() => go("settings", "privacy")} />}
     </div>
   );
 }

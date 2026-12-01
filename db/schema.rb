@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_100200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1301,12 +1301,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_100200) do
     t.datetime "finance_categories_seeded_at"
     t.bigint "finance_knowledge_version", default: 0, null: false
     t.datetime "managed_ai_consented_at"
+    t.string "ask_billie_financial_access", limit: 10
+    t.datetime "ask_billie_financial_access_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["finance_owner_uid"], name: "index_users_on_finance_owner_uid", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true, where: "(google_uid IS NOT NULL)"
     t.index ["platform_agent_of_id"], name: "index_users_on_platform_agent_of_id"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
+    t.check_constraint "ask_billie_financial_access IS NULL OR (ask_billie_financial_access::text = ANY (ARRAY['allowed'::character varying, 'denied'::character varying]::text[]))", name: "users_ask_billie_financial_access_allowed"
     t.check_constraint "usage_region IS NOT NULL OR usage_region_pending OR platform_agent_of_id IS NOT NULL", name: "users_usage_region_required"
     t.check_constraint "usage_region IS NULL OR (usage_region::text = ANY (ARRAY['AE'::character varying::text, 'AR'::character varying::text, 'AT'::character varying::text, 'AU'::character varying::text, 'BD'::character varying::text, 'BE'::character varying::text, 'BG'::character varying::text, 'BR'::character varying::text, 'CA'::character varying::text, 'CH'::character varying::text, 'CL'::character varying::text, 'CN'::character varying::text, 'CO'::character varying::text, 'CY'::character varying::text, 'CZ'::character varying::text, 'DE'::character varying::text, 'DK'::character varying::text, 'EE'::character varying::text, 'EG'::character varying::text, 'ES'::character varying::text, 'FI'::character varying::text, 'FR'::character varying::text, 'GB'::character varying::text, 'GR'::character varying::text, 'HK'::character varying::text, 'HR'::character varying::text, 'HU'::character varying::text, 'ID'::character varying::text, 'IE'::character varying::text, 'IL'::character varying::text, 'IN'::character varying::text, 'IT'::character varying::text, 'JP'::character varying::text, 'KE'::character varying::text, 'KR'::character varying::text, 'KW'::character varying::text, 'LK'::character varying::text, 'LT'::character varying::text, 'LU'::character varying::text, 'LV'::character varying::text, 'MA'::character varying::text, 'MO'::character varying::text, 'MT'::character varying::text, 'MX'::character varying::text, 'MY'::character varying::text, 'NG'::character varying::text, 'NL'::character varying::text, 'NO'::character varying::text, 'NZ'::character varying::text, 'PE'::character varying::text, 'PH'::character varying::text, 'PK'::character varying::text, 'PL'::character varying::text, 'PR'::character varying::text, 'PT'::character varying::text, 'QA'::character varying::text, 'RO'::character varying::text, 'RU'::character varying::text, 'SA'::character varying::text, 'SE'::character varying::text, 'SG'::character varying::text, 'SI'::character varying::text, 'SK'::character varying::text, 'TH'::character varying::text, 'TR'::character varying::text, 'TW'::character varying::text, 'UA'::character varying::text, 'US'::character varying::text, 'VN'::character varying::text, 'ZA'::character varying::text, 'XG'::character varying::text, 'XO'::character varying::text]))", name: "users_usage_region_allowed"
   end

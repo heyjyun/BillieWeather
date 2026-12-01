@@ -49,6 +49,9 @@ module Ai
       end
       @actions = (executor.actions & allowed_actions).filter_map { |id| manifest.action(id) }.index_by { |action| self.class.tool_name(action["id"]) }
       @actions.reject! { |_name, action| action["risk"] != "none" } if read_only || Preference.for(user).agent_read_only?
+      # Ask Billie may read records only with the person's account-level permission (checked on every request,
+      # so a revocation applies to the next question; docs/architecture/ask-billie-global.md).
+      raise Error, :consent_required if Current.purpose == :ask_billie && !Finance::AskBilliePermission.allowed?(user)
       @financial_reads = FinancialReads.new(user)
     end
 

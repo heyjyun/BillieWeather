@@ -237,6 +237,9 @@ def settings(args):
         body["rails"]["receivables"] = True
     if args.enable_ask_billie_global:
         body["rails"]["ask_billie_global"] = True
+    # Real-data AI stays closed in Production (academic Beta) until the owner opens it for this release.
+    if getattr(args, "enable_production_ai", False):
+        body["rails"]["production_ai_live"] = True
     if missing:
         raise SystemExit("Missing enabled versions: " + ", ".join(sorted(set(missing))))
     out = Path(args.out)
@@ -326,6 +329,8 @@ def main():
     s.add_argument("--enable-receivables", action="store_true", help="enable Receivables Risk on Production Rails")
     s.add_argument("--enable-ask-billie-global", action="store_true",
                    help="enable the approved Ask Billie panel on Production Rails")
+    s.add_argument("--enable-production-ai", action="store_true",
+                   help="open real-data BillieWeather AI (Ask Billie and other AI features) in Production; needs the S3 layer")
     d = sub.add_parser("deploy")
     d.add_argument("commit")
     d.add_argument("settings")

@@ -48,8 +48,10 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
   end
 
   def ask!(question, **options)
-    post finance_assistant_messages_path, params: {question: question, page: "dashboard", financial_context: false}.merge(options), as: :json
+    post finance_assistant_messages_path, params: {question: question, page: "dashboard"}.merge(options), as: :json
   end
+
+  def allow_financial!(user = @user) = Finance::AskBilliePermission.update!(user, "allowed")
 
   def sent_text = JSON.generate(@bodies)
 
@@ -82,15 +84,17 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
     assert_equal 0, Finance::AssistantMessage.count
   end
 
-  test "the flag is off in production unless BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1" do
+  test "Ask Billie is a standard feature in every environment; BILLIE_FEATURE_ASK_BILLIE_GLOBAL=0 is the kill switch" do
     previous = ENV[Finance::AskBillieGlobal::FLAG]
-    stub_method(Rails, :env, ActiveSupport::EnvironmentInquirer.new("production")) do
-      ENV[Finance::AskBillieGlobal::FLAG] = nil
-      refute Finance::AskBillieGlobal.enabled?
-      ENV[Finance::AskBillieGlobal::FLAG] = "true"
-      refute Finance::AskBillieGlobal.enabled?
-      ENV[Finance::AskBillieGlobal::FLAG] = "1"
-      assert Finance::AskBillieGlobal.enabled?
+    %w[production development test].each do |environment|
+      stub_method(Rails, :env, ActiveSupport::EnvironmentInquirer.new(environment)) do
+        ENV[Finance::AskBillieGlobal::FLAG] = nil
+        assert Finance::AskBillieGlobal.enabled?, environment
+        ENV[Finance::AskBillieGlobal::FLAG] = "1"
+        assert Finance::AskBillieGlobal.enabled?, environment
+        ENV[Finance::AskBillieGlobal::FLAG] = "0"
+        refute Finance::AskBillieGlobal.enabled?, environment
+      end
     end
   ensure
     ENV[Finance::AskBillieGlobal::FLAG] = previous
@@ -101,7 +105,11 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
     get edit_finance_transaction_path(@entry, locale: "en")
     assert_response :success
     assert_select "[data-ask-billie-widget][data-page='transactions'][data-record-id='#{@entry.id}']", 1
-    assert_select "[data-ask-billie-widget] [data-abw-financial][role=switch]", 1
+    # No per-conversation checkbox: the one-time prompt and a non-interactive status replace it.
+    assert_select "[data-ask-billie-widget] input[type=checkbox]", 0
+    assert_select "[data-ask-billie-widget] [data-abw-consent] [data-abw-permission=allowed]", 1
+    assert_select "[data-ask-billie-widget] [data-abw-consent] [data-abw-permission=denied]", 1
+    assert_select "[data-ask-billie-widget] [data-abw-perm]", 1
     get billie_features_path(locale: "en")
     assert_select "[data-ask-billie-widget]", 0
   end
@@ -129,7 +137,7 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
   test "without financial-data permission no financial data, tools or page context reach the provider" do
     sign_in @user
     with_mock([{role: "assistant", content: "Keep a cash buffer of a few months of expenses."}]) do
-      ask!("How can I improve my business cash flow?", page: "transactions", record_id: @entry.id, financial_context: false)
+      ask!("How can I improve my business cash flow?", page: "transactions", record_id: @entry.id)
     end
     assert_response :success
     assert_equal "Keep a cash buffer of a few months of expenses.", response.parsed_body["answer"]
@@ -144,10 +152,11 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
   end
 
   test "with permission the agent uses tools and the server-resolved page record" do
+    allow_financial!
     sign_in @user
     replies = [tool_call("read_1", "billie_financial_summary", {}), {role: "assistant", content: "You spent 5.00 USD."}]
     with_mock(replies) do
-      ask!("What should I know about this transaction?", page: "transactions", record_id: @entry.id, financial_context: true)
+      ask!("What should I know about this transaction?", page: "transactions", record_id: @entry.id)
     end
     assert_response :success
     data = response.parsed_body
@@ -160,10 +169,11 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
   end
 
   test "another person's record id resolves to no context" do
+    allow_financial!
     sign_in @user
     replies = [tool_call("read_1", "billie_financial_summary", {}), {role: "assistant", content: "Nothing found."}]
     with_mock(replies) do
-      ask!("What should I know about this transaction?", page: "transactions", record_id: @others_entry.id, financial_context: true)
+      ask!("What should I know about this transaction?", page: "transactions", record_id: @others_entry.id)
     end
     assert_response :success
     refute response.parsed_body.dig("context", "record")
@@ -193,12 +203,13 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
   end
 
   test "the floating assistant cannot propose or execute a ledger change" do
+    allow_financial!
     sign_in @user
     replies = [tool_call("read_1", "billie_financial_summary", {}),
       tool_call("call_1", "billie_transactions_categorize", {query: "SYNTHETIC CAFE", category: "Food & dining"}),
       {role: "assistant", content: "Review this change."}]
     with_mock(replies) do
-      ask!("Tidy my cafe purchase", page: "transactions", financial_context: true)
+      ask!("Tidy my cafe purchase", page: "transactions")
     end
     assert_response :unprocessable_entity
     assert_equal "invalid_result", response.parsed_body["code"]
@@ -266,5 +277,110 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.parsed_body["disclaimer"], "jurisdiction"
     refute_includes sent_text, "Canada"
+  end
+
+  # --- Account-level financial-data permission (docs/architecture/ask-billie-global.md) ---
+
+  test "a client-sent financial_context never turns financial data on without the account permission" do
+    sign_in @user
+    %w[not_configured denied].each do |state|
+      Finance::AskBilliePermission.update!(@user, "denied") if state == "denied"
+      @bodies.clear
+      with_mock([{role: "assistant", content: "General answer."}]) do
+        ask!("What should I know about this transaction?", page: "transactions", record_id: @entry.id, financial_context: true)
+      end
+      assert_response :success
+      refute response.parsed_body["financial_context"], state
+      assert_nil @bodies.first["tools"], state
+      refute_includes sent_text, "SYNTHETIC CAFE", state
+    end
+  end
+
+  test "show reports the permission state, and the first decision is stored for the account" do
+    sign_in @user
+    with_mock { get finance_assistant_path, as: :json }
+    assert_equal "not_configured", response.parsed_body.dig("permission", "state")
+    refute response.parsed_body["financial_access"]
+
+    patch finance_assistant_permission_path, params: {state: "allowed"}, as: :json
+    assert_response :success
+    assert_equal "allowed", response.parsed_body.dig("permission", "state")
+    assert_equal "allowed", @user.reload.ask_billie_financial_access
+    assert @user.ask_billie_financial_access_at
+    with_mock { get finance_assistant_path, as: :json }
+    assert_equal "allowed", response.parsed_body.dig("permission", "state")
+    assert response.parsed_body["financial_access"]
+
+    patch finance_assistant_permission_path, params: {state: "maybe"}, as: :json
+    assert_response :unprocessable_entity
+    assert_equal "allowed", @user.reload.ask_billie_financial_access
+    assert_equal "not_configured", Finance::AskBilliePermission.state(@other.reload), "another account is never changed"
+  end
+
+  test "a decision lets a person without the global AI consent use Ask Billie, and only Ask Billie" do
+    newcomer = create(:onboarded_user, usage_region: "US")
+    sign_in newcomer
+    with_mock { get finance_assistant_path, as: :json }
+    refute response.parsed_body["available"]
+    assert_equal "permission_required", response.parsed_body["reason"]
+    with_mock([]) { ask!("Hello") }
+    assert_includes [403, 503], response.status
+    assert_empty @bodies
+
+    patch finance_assistant_permission_path, params: {state: "denied"}, as: :json
+    with_mock([{role: "assistant", content: "Hi! Ask me about BillieWeather."}]) do
+      get finance_assistant_path, as: :json
+      assert response.parsed_body["available"]
+      ask!("Hello")
+    end
+    assert_response :success
+    assert_nil @bodies.first["tools"]
+    with_managed do
+      refute Ai::Router.available?(newcomer.reload, Ai::Tasks::CHAT), "other AI features still need the global consent"
+    end
+  end
+
+  test "revoking stops financial reads from the next question and drops financial turns from the prompt" do
+    allow_financial!
+    sign_in @user
+    replies = [tool_call("read_1", "billie_financial_summary", {}), {role: "assistant", content: "Willow-7 owes 890 USD."}]
+    with_mock(replies) { ask!("Check invoice Willow-7", page: "transactions") }
+    assert_response :success
+    assert response.parsed_body["financial_context"]
+
+    patch finance_assistant_permission_path(return_to: "settings"), params: {state: "denied"}
+    assert_redirected_to finance_settings_category_path("privacy", anchor: "settings-ask-billie")
+    assert_equal "denied", @user.reload.ask_billie_financial_access
+
+    @bodies.clear
+    with_mock([{role: "assistant", content: "Open Receivables to review invoices."}]) { ask!("What should I do next?") }
+    assert_response :success
+    refute response.parsed_body["financial_context"]
+    assert_nil @bodies.first["tools"]
+    refute_includes sent_text, "Willow-7"
+    refute_includes sent_text, "890"
+  end
+
+  test "Settings › Privacy & Permissions shows and changes the Ask Billie permission" do
+    sign_in @user
+    get finance_settings_category_path("privacy", locale: "en")
+    assert_response :success
+    assert_select "#settings-ask-billie[data-ask-billie-permission=not_configured]", 1
+    assert_select "#settings-ask-billie input[type=radio][name=state]", 2
+    assert_select "#settings-ask-billie", text: /does not erase conversations that were already processed/
+    allow_financial!
+    get finance_settings_category_path("privacy", locale: "en")
+    assert_select "#settings-ask-billie[data-ask-billie-permission=allowed] input[value=allowed][checked]", 1
+  end
+
+  test "an unavailable AI service is reported with an actionable reason and no answer is attempted" do
+    sign_in @user
+    get finance_assistant_path, as: :json
+    refute response.parsed_body["available"]
+    assert_equal "service_unavailable", response.parsed_body["reason"]
+
+    Ai::Preference.for(@user).update!(managed_ai_enabled: false)
+    with_mock { get finance_assistant_path, as: :json }
+    assert_equal "ai_disabled", response.parsed_body["reason"]
   end
 end

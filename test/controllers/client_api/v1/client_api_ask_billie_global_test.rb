@@ -48,6 +48,7 @@ class ClientApiAskBillieGlobalTest < ActionDispatch::IntegrationTest
   end
 
   test "the apps get suggested questions, the tax disclaimer and jurisdiction guidance while the flag is on" do
+    Finance::AskBilliePermission.update!(@user, "allowed")
     headers = auth
     with_managed { ask_tax_question(headers) }
     assert_response :success
@@ -73,5 +74,69 @@ class ClientApiAskBillieGlobalTest < ActionDispatch::IntegrationTest
   test "receivables notices become localized texts" do
     assert_equal ["Collection probabilities are uncalibrated estimates, not guarantees."],
       I18n.with_locale(:en) { Finance::AskBillieGlobal.notice_texts(%w[receivables_uncalibrated unknown_key]) }
+  end
+
+  # --- Account-level financial-data permission, shared with the website ---
+
+  def ask_general(headers, question = "How do I import a statement?")
+    stub_method(Ai::LayerConfig, :adapter, mocked([{role: "assistant", content: "Open Add & Sync."}])) do
+      get "/api/client/v1/ai", headers: headers
+      route_key = response.parsed_body.dig("conversation", "route_key")
+      messages = [{role: "user", content: "Earlier question"}, {role: "assistant", content: "Earlier answer"}, {role: "user", content: question}]
+      post "/api/client/v1/ai/ask", params: {consent: true, route_key: route_key, messages: messages}, headers: headers, as: :json
+    end
+  end
+
+  test "the apps read and change the same account permission as the website" do
+    headers = auth
+    with_managed { get "/api/client/v1/ai", headers: headers }
+    assert_equal "not_configured", response.parsed_body.dig("ask_billie", "permission", "state")
+    patch "/api/client/v1/ai/ask_billie_permission", params: {state: "denied"}, headers: headers, as: :json
+    assert_response :success
+    assert_equal "denied", response.parsed_body.dig("ask_billie", "permission", "state")
+    assert_equal "denied", @user.reload.ask_billie_financial_access
+    patch "/api/client/v1/ai/ask_billie_permission", params: {state: "sure"}, headers: headers, as: :json
+    assert_response :unprocessable_entity
+    patch "/api/client/v1/ai/ask_billie_permission", params: {state: "allowed"}
+    assert_response :unauthorized
+    assert_equal "denied", @user.reload.ask_billie_financial_access
+  end
+
+  test "without the permission the server answers in general mode: no tools and no records, whatever the app sends" do
+    Finance::AskBilliePermission.update!(@user, "denied")
+    headers = auth
+    with_managed { ask_general(headers) }
+    assert_response :success
+    assert_equal "Open Add & Sync.", response.parsed_body["answer"]
+    assert_equal false, response.parsed_body["financial_context"]
+    assert_nil @bodies.first["tools"]
+    refute_includes JSON.generate(@bodies), "Canada", "no tax profile in general mode"
+    assert_includes JSON.generate(@bodies), "Earlier question"
+  end
+
+  test "an account without any decision or global consent is asked to decide first" do
+    newcomer = create(:onboarded_user, usage_region: "US", password: PASSWORD, password_confirmation: PASSWORD)
+    @user = newcomer
+    headers = auth
+    with_managed do
+      get "/api/client/v1/ai", headers: headers
+      assert_equal "permission_required", response.parsed_body.dig("ask_billie", "reason")
+      assert_nil response.parsed_body["conversation"]
+      post "/api/client/v1/ai/ask", params: {consent: true, route_key: "a" * 64, messages: [{role: "user", content: "Hi"}]}, headers: headers, as: :json
+    end
+    assert_response :forbidden
+    assert_equal "permission_required", response.parsed_body["error"]
+    assert_empty @bodies
+  end
+
+  test "revoking in another client applies to the very next app question" do
+    Finance::AskBilliePermission.update!(@user, "allowed")
+    headers = auth
+    with_managed { get "/api/client/v1/ai", headers: headers }
+    assert response.parsed_body.dig("ask_billie", "financial_access")
+    Finance::AskBilliePermission.update!(@user, "denied")
+    with_managed { ask_general(headers) }
+    assert_response :success
+    assert_nil @bodies.first["tools"]
   end
 end

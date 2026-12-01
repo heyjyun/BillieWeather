@@ -13,7 +13,7 @@ module ClientApi
       def show
         view = Ai::SettingsView.new(current_user)
         preference = view.preference
-        target = Ai::Router.first_allowed(current_user, Ai::Tasks::AGENT, tools: true)
+        target = ask_billie_target
         render json: {
           conversation: target && {provider: target.name, route_key: Finance::AskBillie.routing_key(target)},
           managed: {name: view.name, configured: view.managed_available?, plan: view.plan.key,
@@ -29,8 +29,19 @@ module ClientApi
                         local_only: false, allow_cloud: true},
           usage: view.month_usage,
           # Ask Billie (global) suggested questions, only while that feature is on (docs/architecture/ask-billie-global.md).
-          **app_suggestions
+          **app_suggestions,
+          **ask_billie_state
         }
+      end
+
+      # PATCH {state: "allowed" | "denied"}: Ask Billie's account-level financial-data permission
+      # (Finance::AskBilliePermission), shared with the website and every other app of this environment.
+      def update_ask_billie_permission
+        return head(:not_found) unless Finance::AskBillieGlobal.enabled?
+        Finance::AskBilliePermission.update!(current_user, params[:state])
+        render json: ask_billie_state
+      rescue ArgumentError
+        render json: {error: "invalid_permission"}, status: :unprocessable_entity
       end
 
       # {response_locale: "ja" | null}. null follows the interface language.
@@ -48,27 +59,58 @@ module ClientApi
       def ask
         return render json: {error: "consent_required"}, status: :unprocessable_entity unless params[:consent] == true
         return render json: {error: "too_large"}, status: :content_too_large if request.raw_post.bytesize > 96.kilobytes
-        target = Ai::Router.first_allowed(current_user, Ai::Tasks::AGENT, tools: true)
+        if Finance::AskBillieGlobal.enabled? && !ask_billie_consented?
+          return render json: {error: "permission_required"}, status: :forbidden
+        end
+        target = ask_billie_target
         unless target && params[:route_key] == Finance::AskBillie.routing_key(target)
           return render json: {error: "route_changed"}, status: :conflict
         end
         I18n.with_locale(user_locale) do
+          # Without the account's financial-data permission the server answers in general mode: no tools, no
+          # records, whatever the app sends (docs/architecture/ask-billie-global.md#financial-data-permission).
+          if Finance::AskBillieGlobal.enabled? && !Finance::AskBillieGlobal.new(current_user).financial_access?
+            result = Finance::AskBillieGlobal.new(current_user).answer_general(params[:messages])
+            next render(json: result.merge(financial_context: false, notice_texts: []))
+          end
           guidance = {}
           if Finance::AskBillieGlobal.enabled?
             question = Array(params[:messages]).rfind { |message| message.respond_to?(:[]) && message["role"] == "user" }&.dig("content")
             guidance = Finance::AskBillieGlobal.new(current_user).app_guidance(question)
           end
-          result = Finance::AskBillie.new(current_user).call(messages: params[:messages], consent: true, target: target, read_only: true, instructions: guidance[:instructions])
-          result = result.merge(disclaimer: guidance[:disclaimer], notice_texts: Finance::AskBillieGlobal.notice_texts(result[:notices])).compact if Finance::AskBillieGlobal.enabled?
+          result = scoped { Finance::AskBillie.new(current_user).call(messages: params[:messages], consent: true, target: target, read_only: true, instructions: guidance[:instructions]) }
+          result = result.merge(financial_context: true, disclaimer: guidance[:disclaimer], notice_texts: Finance::AskBillieGlobal.notice_texts(result[:notices])).compact if Finance::AskBillieGlobal.enabled?
           render json: result
         end
-      rescue Finance::AskBillie::InvalidQuestion, Ai::Error => error
+      rescue Finance::AskBillie::InvalidQuestion, Finance::AskBillieGlobal::InvalidQuestion, Ai::Error => error
         render json: {error: error.message}, status: :unprocessable_entity
       end
 
       private
 
       def user_locale = current_user.locale.presence_in(I18n.available_locales.map(&:to_s)) || I18n.default_locale
+
+      # Ask Billie (global) runs under its own consent; with the feature switched off the apps keep the
+      # earlier behavior (the tool-capable route under the global BillieWeather AI consent).
+      def scoped(&) = Finance::AskBillieGlobal.enabled? ? Finance::AskBillieGlobal.scope(&) : yield
+
+      def ask_billie_target
+        return Ai::Router.first_allowed(current_user, Ai::Tasks::AGENT, tools: true) unless Finance::AskBillieGlobal.enabled?
+        Finance::AskBillieGlobal.new(current_user).app_target
+      end
+
+      def ask_billie_consented?
+        Finance::AskBilliePermission.configured?(current_user) || Ai::Preference.for(current_user).managed_ai_allowed?
+      end
+
+      # {ask_billie: {permission:, available:, reason:, financial_access:}} while the feature is on.
+      def ask_billie_state
+        return {} unless Finance::AskBillieGlobal.visible_to?(current_user)
+        assistant = Finance::AskBillieGlobal.new(current_user)
+        availability = assistant.availability
+        {ask_billie: {permission: Finance::AskBilliePermission.as_json(current_user), available: availability[:available],
+                      reason: availability[:reason], financial_access: assistant.financial_access?}}
+      end
 
       def app_suggestions
         return {} unless Finance::AskBillieGlobal.visible_to?(current_user)

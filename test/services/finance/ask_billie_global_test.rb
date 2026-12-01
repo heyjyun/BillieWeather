@@ -93,7 +93,8 @@ class Finance::AskBillieGlobalTest < ActiveSupport::TestCase
     answer = with_analysis do
       with_managed do
         stub_method(Ai::LayerConfig, :adapter, adapter) do
-          Finance::AskBillieGlobal.new(@user).ask(question: "Which outstanding invoices are most risky?", page: "receivables", financial_context: true)
+          Finance::AskBilliePermission.update!(@user, "allowed")
+          Finance::AskBillieGlobal.new(@user).ask(question: "Which outstanding invoices are most risky?", page: "receivables")
         end
       end
     end

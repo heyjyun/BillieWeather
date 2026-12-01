@@ -120,11 +120,13 @@ describe("data isolation", () => {
   it("AI status talks only to the configured account server and can never attach financial data", () => {
     const source = readFileSync(AI_STATUS, "utf8");
     expect(source.match(/^import .*$/gm)).toEqual(['import { API_ORIGIN } from "./account";']);
-    // Reading the status, and the only account setting the app may change there: the AI response language
-    // (Settings Center). There is no AI Connections switch (ai-architecture-v2.md §4). Nothing else is sent.
-    expect(source.match(/fetcher\(.*$/gm)).toEqual(['fetcher(`${API_ORIGIN}/api/client/v1/ai`, {', 'fetcher(`${API_ORIGIN}/api/client/v1/ai/language`, {']);
-    expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["GET", "PATCH"]);
-    expect(source.match(/body: .*$/gm)).toEqual(["body: JSON.stringify({ response_locale: locale }), ...REQUEST,"]);
+    // Reading the status, and the only account settings the app may change there: the AI response language
+    // (Settings Center) and Ask Billie's financial-data permission (a decision, never data). There is no AI
+    // Connections switch (ai-architecture-v2.md §4). Nothing else is sent.
+    expect(source.match(/fetcher\(.*$/gm)).toEqual(['fetcher(`${API_ORIGIN}/api/client/v1/ai`, {', 'fetcher(`${API_ORIGIN}/api/client/v1/ai/language`, {',
+      'fetcher(`${API_ORIGIN}/api/client/v1/ai/ask_billie_permission`, {']);
+    expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["GET", "PATCH", "PATCH"]);
+    expect(source.match(/body: .*$/gm)).toEqual(["body: JSON.stringify({ response_locale: locale }), ...REQUEST,", "body: JSON.stringify({ state }), ...REQUEST,"]);
     expect(source).toContain('credentials: "omit", redirect: "error", cache: "no-store"');
     expect(source).not.toMatch(/https?:\/\/|\blocalStorage\b|\bsessionStorage\b|\bFinanceStore\b/);
   });

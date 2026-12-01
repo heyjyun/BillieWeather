@@ -8,7 +8,8 @@ import { useAccount } from "../hooks/useAccount";
 import { useModules } from "../hooks/useModules";
 import { LanguageSelect, LOCALES, useI18n } from "../i18n";
 import { websiteUrl } from "../services/account";
-import { fetchAiStatus, writeAiResponseLocale, type AiStatus } from "../services/aiStatus";
+import { fetchAiStatus, writeAiResponseLocale, writeAskBilliePermission, type AiStatus, type AskBillieState } from "../services/aiStatus";
+import { useAskBillieCopy } from "../i18n/askBillie";
 import { openExternal } from "../services/session";
 import type { SectionProps } from "./registry";
 
@@ -166,7 +167,46 @@ export function AiPrivacySection({ load = fetchAiStatus }: { load?: typeof fetch
         </dl>
       )}
       <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/app/settings/privacy", locale) + "#settings-ai-privacy")}>{x.manage} <span aria-hidden="true">↗</span></button>
+      {status?.askBillie && <AskBilliePermissionSetting initial={status.askBillie} />}
     </section>
+  );
+}
+
+/** Privacy & Permissions › Ask Billie: the account's financial-data permission, shared with the website and other apps. */
+function AskBilliePermissionSetting({ initial, write = writeAskBilliePermission }: { initial: AskBillieState; write?: typeof writeAskBilliePermission }) {
+  const t = useAskBillieCopy().settings;
+  const { getToken, offline } = useAccount();
+  const [state, setState] = useState(initial.permission);
+  const [choice, setChoice] = useState<"allowed" | "denied" | null>(initial.permission === "not_configured" ? null : initial.permission);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    const token = offline ? null : getToken?.();
+    if (!choice || !token || busy) return;
+    setBusy(true);
+    const saved = await write(token, choice);
+    setBusy(false);
+    if (saved) { setState(saved.permission); setMessage({ ok: true, text: t.saved }); } else setMessage({ ok: false, text: t.error });
+  }
+  return (
+    <form className="bw-form" id="settings-ask-billie" aria-labelledby="settings-ask-billie-heading" data-ask-billie-permission={state} onSubmit={save}>
+      <h3 id="settings-ask-billie-heading">{t.title}</h3>
+      <p className="bw-caption">{t.intro}</p>
+      <p><strong>{t.current.replace("{state}", t.states[state])}</strong></p>
+      <fieldset className="bw-fieldset">
+        <legend className="bw-sr-only">{t.title}</legend>
+        {(["allowed", "denied"] as const).map((option) => (
+          <label key={option} className="bw-checkbox-inline">
+            <input type="radio" name="ask-billie-permission" value={option} checked={choice === option} onChange={() => { setChoice(option); setMessage(null); }} />
+            <span>{t[option]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="bw-caption">{t.revokeNote}</p>
+      <button type="submit" className="bw-button bw-button-dark" disabled={!choice || busy || choice === state}>{t.save}</button>
+      {message && <p className={message.ok ? "bw-message bw-message-ok" : "bw-message bw-message-error"} role={message.ok ? "status" : "alert"}>{message.text}</p>}
+    </form>
   );
 }
 

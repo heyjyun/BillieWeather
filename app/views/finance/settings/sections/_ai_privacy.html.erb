@@ -13,3 +13,22 @@
     <%= form.submit t("billie.ai.settings.save"), data: {feedback_label: t("billie.interaction.save")}, class: "bw-button bw-button-dark" %>
   <% end %>
 </section>
+<%# Privacy & Permissions › Ask Billie: the account-level financial-data permission (Finance::AskBilliePermission). %>
+<% if Finance::AskBillieGlobal.visible_to?(current_user) %>
+  <% ask_state = Finance::AskBilliePermission.state(current_user) %>
+  <section class="bw-panel" id="settings-ask-billie" aria-labelledby="settings-ask-billie-heading" data-ask-billie-permission="<%= ask_state %>">
+    <h2 id="settings-ask-billie-heading"><%= t("billie.ask_billie_global.permission.settings_title") %></h2>
+    <p class="bw-caption"><%= t("billie.ask_billie_global.permission.settings_intro") %></p>
+    <p><strong><%= t("billie.ask_billie_global.permission.settings_current", state: t("billie.ask_billie_global.permission.state_#{ask_state}")) %></strong></p>
+    <%= form_with url: finance_assistant_permission_path(return_to: "settings"), method: :patch, data: {turbo: false}, class: "bw-form" do %>
+      <fieldset class="bw-fieldset">
+        <legend class="bw-sr-only"><%= t("billie.ask_billie_global.permission.settings_title") %></legend>
+        <% %w[allowed denied].each do |option| %>
+          <label class="bw-checkbox-inline"><%= radio_button_tag :state, option, ask_state == option, id: "ask-billie-permission-#{option}", required: true %><span><%= t("billie.ask_billie_global.permission.option_#{option}") %></span></label>
+        <% end %>
+      </fieldset>
+      <p class="bw-caption"><%= t("billie.ask_billie_global.permission.revoke_note") %></p>
+      <%= submit_tag t("billie.ask_billie_global.permission.save"), name: nil, class: "bw-button bw-button-dark" %>
+    <% end %>
+  </section>
+<% end %>

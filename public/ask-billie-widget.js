@@ -1,7 +1,9 @@
 // The global Ask Billie panel (docs/architecture/ask-billie-global.md). Progressive enhancement:
 // the panel only exists with JavaScript. The conversation is stored on the server for the signed-in
-// person; this tab only remembers whether the panel was open or expanded, the
-// financial-data switch and an unsent draft (sessionStorage), so the panel survives navigation.
+// person; this tab only remembers whether the panel was open or expanded and an unsent draft
+// (sessionStorage), so the panel survives navigation. Whether Billie may use the person's financial data is
+// an account-level permission stored on the server (one-time prompt, then Settings › Privacy & Permissions);
+// the server decides the mode of every answer, so nothing here can turn financial data on.
 // Answers are always rendered as text, never as HTML.
 (function () {
   "use strict";
@@ -73,25 +75,26 @@
     var form = q("[data-abw-form]");
     var send = q("[data-abw-send]");
     var status = q("[data-abw-status]");
-    var financial = q("[data-abw-financial]");
-    var dataStatus = q("[data-abw-data-status]");
-    var hint = q("[data-abw-hint]");
-    var settingsLink = q("[data-abw-settings]");
+    var consent = q("[data-abw-consent]");
+    var consentBody = q("[data-abw-consent-body]");
+    var perm = q("[data-abw-perm]");
     var suggestions = q("[data-abw-suggestions]");
     var maximize = q("[data-abw-maximize]");
     var minimize = q("[data-abw-minimize]");
     var clear = q("[data-abw-clear]");
-    if (!launcher || !panel || !log || !input || !form || !financial) return;
+    if (!launcher || !panel || !log || !input || !form) return;
 
     var storeKey = root.dataset.storeKey || "billie-ask-widget";
     var store = null;
     try { store = window.sessionStorage; store.getItem(storeKey); } catch (error) { store = null; }
-    var state = { view: "closed", maximized: false, financial: false, draft: "" };
+    var state = { view: "closed", maximized: false, draft: "" };
     try { Object.assign(state, JSON.parse((store && store.getItem(storeKey)) || "{}")); } catch (error) { /* keep defaults */ }
+    delete state.financial; // the retired per-tab switch; never read again
     var loaded = false;
     var busy = false;
-    var allowFinancial = false;
-    var blockedByPreference = false;
+    // From the server (GET show): {available, reason, permission: {state}, financial_access, provider}.
+    var server = null;
+    var reasonShown = false;
 
     function persist() {
       if (!store) return;
@@ -104,12 +107,31 @@
       status.hidden = !text;
     }
 
-    function updateFinancial() {
-      var on = financial.checked && allowFinancial;
-      root.classList.toggle("abw-financial-on", on);
-      if (dataStatus) dataStatus.textContent = allowFinancial ? (on ? strings.financial_on : strings.financial_off) : strings.financial_unavailable;
-      if (settingsLink) settingsLink.hidden = !blockedByPreference;
-      if (dataStatus) dataStatus.hidden = !allowFinancial && !blockedByPreference;
+    var permissionStrings = strings.permission || {};
+    var reasons = strings.reasons || {};
+
+    function decided() { return !!server && server.permission && server.permission.state !== "not_configured"; }
+    function canSend() { return !!server && server.available === true && decided(); }
+
+    // Applies the server state: the one-time prompt, the compact status, and whether questions can be sent.
+    function applyServer() {
+      var state = server && server.permission ? server.permission.state : "not_configured";
+      var reason = server ? server.reason : null;
+      var financialOn = !!(server && server.financial_access);
+      root.classList.toggle("abw-financial-on", financialOn);
+      if (consent) consent.hidden = !server || state !== "not_configured" || reason === "ai_disabled";
+      if (consentBody && server && server.provider) consentBody.textContent = consentBody.dataset.template.replace("%{service}", server.provider);
+      if (perm) {
+        perm.hidden = !server || state === "not_configured";
+        perm.textContent = permissionStrings["status_" + state] || "";
+      }
+      var ok = canSend();
+      input.disabled = !ok || busy;
+      if (send) send.disabled = !ok || busy;
+      if (suggestions) suggestions.querySelectorAll("button").forEach(function (button) { button.disabled = !ok; });
+      // Only the availability message is managed here; an error from the last question stays visible.
+      if (server && !server.available && reason !== "permission_required") { showError(reasons[reason] || strings.unavailable); reasonShown = true; }
+      else if (reasonShown) { showError(""); reasonShown = false; }
     }
 
     function render() {
@@ -179,16 +201,16 @@
 
     async function ask(question) {
       question = (question || "").trim();
-      if (!question || busy || input.disabled) return;
+      if (!question || busy || !canSend()) return;
       showError("");
-      var useData = financial.checked && allowFinancial;
+      var useData = !!server.financial_access;
       var asked = bubble("user", question, { financial: useData });
       var pending = bubble("assistant", "", { pending: true });
       input.value = "";
       state.draft = "";
       persist();
       setBusy(true);
-      var payload = { question: question, page: root.dataset.page, record_id: root.dataset.recordId || null, financial_context: useData };
+      var payload = { question: question, page: root.dataset.page, record_id: root.dataset.recordId || null };
       var text = "";
       var failed = null;
       var done = null;
@@ -216,6 +238,8 @@
         } else {
           var data = await response.json().catch(function () { return {}; });
           if (response.ok && data.answer) done = data; else failed = data.error || strings.error;
+          // The permission or the service changed elsewhere (Settings, another device): re-read the state.
+          if (response.status === 403 || response.status === 503) refresh();
         }
       } catch (error) {
         failed = strings.error;
@@ -232,10 +256,13 @@
         showError(failed || strings.error);
       }
       setBusy(false);
-      if (state.view === "open") input.focus({preventScroll: true});
+      applyServer();
+      if (state.view === "open" && !input.disabled) input.focus({preventScroll: true});
     }
 
-    function load() {
+    function refresh() { loaded = false; load(true); }
+
+    function load(keepLog) {
       if (loaded) return;
       loaded = true;
       input.disabled = true;
@@ -244,17 +271,8 @@
       fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" }, cache: "no-store" })
         .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
         .then(function (data) {
-          blockedByPreference = data.managed_ai_allowed === false;
-          allowFinancial = data.managed_ai_allowed !== false && data.agent_tools !== false;
-          if (!allowFinancial) financial.checked = false;
-          financial.disabled = !allowFinancial;
-          updateFinancial();
-          if (hint && data.provider) hint.textContent = hint.dataset.template.replace("%{service}", data.provider);
-          input.disabled = !data.available;
-          send.disabled = !data.available;
-          if (!data.available) {
-            showError(strings.unavailable);
-          }
+          server = data;
+          if (keepLog) { applyServer(); return; }
           (data.messages || []).forEach(function (message) {
             bubble(message.role, message.content, { financial: message.role === "user" && message.financial_context });
           });
@@ -263,12 +281,12 @@
             (data.suggestions || []).forEach(function (suggestion) {
               var button = el("button", "abw-suggestion", suggestion.text);
               button.type = "button";
-              button.disabled = !data.available;
               button.addEventListener("click", function () { ask(suggestion.text); });
               suggestions.appendChild(button);
             });
             suggestions.hidden = !!log.querySelector(".abw-message");
           }
+          applyServer();
         })
         .catch(function () { loaded = false; showError(strings.error); });
     }
@@ -278,7 +296,7 @@
       persist();
       render();
       load();
-      if (focus) (input.disabled ? minimize : input).focus({preventScroll: true});
+      if (focus) (input.disabled ? (consent && !consent.hidden ? consent.querySelector("button") : minimize) : input).focus({preventScroll: true});
     }
 
     function shut() {
@@ -289,9 +307,8 @@
     }
 
     launcher.hidden = false;
-    financial.checked = !!state.financial;
     input.value = state.draft || "";
-    updateFinancial();
+    persist();
     render();
     if (state.view !== "closed") load();
 
@@ -302,10 +319,17 @@
       persist();
       render();
     });
-    financial.addEventListener("change", function () {
-      state.financial = financial.checked;
-      persist();
-      updateFinancial();
+    // The one-time decision. Stored for the account on the server; both answers let Billie answer.
+    root.querySelectorAll("[data-abw-permission]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (busy) return;
+        setBusy(true);
+        fetch(root.dataset.permissionUrl, { method: "PATCH", credentials: "same-origin", headers: jsonHeaders(),
+          body: JSON.stringify({ state: button.dataset.abwPermission }) })
+          .then(function (response) { if (!response.ok) throw new Error("failed"); return response.json(); })
+          .then(function () { setBusy(false); refresh(); })
+          .catch(function () { setBusy(false); showError(permissionStrings.error || strings.error); });
+      });
     });
     input.addEventListener("input", function () { state.draft = input.value; persist(); });
     form.addEventListener("submit", function (event) { event.preventDefault(); ask(input.value); });
