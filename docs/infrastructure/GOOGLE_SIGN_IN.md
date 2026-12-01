@@ -101,3 +101,34 @@ Development services restart with Google enabled.
 - LIVE VERIFIED on Development web with the owner's real Google account (Dev Rails log, 20:45–20:46 CST).
   A first sign-in went callback → region step → `/app`. A later sign-in went callback → `/app`. Sign-out stayed signed out.
 - Not yet verified: the app (Dev.app) Google flow with a real account, and anything in Production (not deployed).
+
+## Production audit, 2026-12-01 (~08:00Z, session claude-gauth)
+
+Read-only checks against live Production (Rails `billie-prod-rails-00005-piq`, Identity `billie-prod-identity-00004-loq`,
+both images from `c473164`). No values were printed.
+
+- **Client and secret:** Rails and Identity both bind `billie-prod-google-oauth-client-{id,secret}` v1. The stored ID
+  equals the `client_id` that live Rails sends to Google. Google's token endpoint answered `invalid_grant` to a bogus
+  code with the stored secret, and `invalid_client` to the same request with an altered secret. So the pair is valid.
+- **Active redirect URI:** `POST /users/auth/google_oauth2` on `https://billieweather.com` sends
+  `redirect_uri=https://billieweather.com/users/auth/google_oauth2/callback`, and on `api.` it sends the `api.` callback.
+  Both requests use `openid email profile`, S256 PKCE, `prompt=select_account` and `access_type=online`.
+- **Registration with Google**, checked by following Google's own response, because the first 302 is always issued:
+  the apex, `api.`, `id.` and Render callbacks are accepted; `www.` and localhost get `redirect_uri_mismatch`.
+  `www` 301s to the apex, so no `www` URI is needed.
+- **Edge routing:** the apex and `api.` both route `/users/auth/google_oauth2/callback`, `/users/google/region` and
+  `POST /users/auth/google_one_tap` to Rails.
+- **Why Google is still hidden:** Production Rails lacks `BILLIE_WEB_GOOGLE_VERIFIED=1`, and also
+  `BILLIE_WEB_POLICY_VERSION`. Without the policy version, a new Google account cannot finish the region step.
+  Both are set only by a release of a commit that contains `site/legal-approved.json` (`26671ba` or later),
+  deployed with `activate_prod.py settings --enable-web-google`. The derived fingerprint is `d6a95bef…0528`.
+- **Release hazard (blocks that release):** live Identity has `REGISTRATION_ENABLED=false`, but it was set by hand.
+  No committed tooling sets it, and Identity defaults to `True`. Setting the policy version changes the Identity
+  config fingerprint, so `deploy_prod.py` would PATCH Identity without that variable and reopen public email
+  registration. The same policy version also makes `IdentitySignUp.available?` true, which shows the website email
+  sign-up page. The release that enables Google must keep Identity registration closed, unless the email
+  registration workstream has finished its own acceptance.
+- **Tests (mocked Google, disposable PostgreSQL, `26671ba`):** 98 Rails tests passed, covering the Google, One Tap,
+  app-assertion, region, CSRF, revocation and sign-up suites. `test/integration/google_production_gate_test.rb`
+  covers the Production-only branches: the switch, the policy-version check, sign-up without an email code,
+  returning login and one account per Google subject. The deploy configuration tests also passed (19 pytest).
