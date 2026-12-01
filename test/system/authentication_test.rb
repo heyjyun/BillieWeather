@@ -75,7 +75,7 @@ class AuthenticationSystemTest < ApplicationSystemTestCase
     end
 
     open_email user.email
-    current_email.click_link "Change my password"
+    current_email.click_link "Choose a new password"
     assert_selector "h1", text: "Choose a new password", exact_text: true
     reset_url = current_url
 
