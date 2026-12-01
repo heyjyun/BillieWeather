@@ -4,7 +4,7 @@ require_relative "../../support/managed_ai_helpers"
 
 class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   test "aggregate decimal formatting preserves cents beyond float precision" do
-    generator = Finance::InsightGenerator.new(user: create(:user))
+    generator = Finance::InsightGenerator.new(user: create(:user, :with_managed_ai_consent))
     assert_equal "12345678901234567.89", generator.send(:decimal_string, BigDecimal("12345678901234567.89"))
   end
   include BillieMethodStub
@@ -38,7 +38,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   end
 
   setup do
-    @user = create(:onboarded_user)
+    @user = create(:onboarded_user, :with_managed_ai_consent)
     @profile = Finance::Profile.create!(user: @user, currency: "USD", tax_country: nil, tax_profile: nil)
     @snapshot = {
       currency: "USD", income: BigDecimal("1000.25"), expenses: BigDecimal("350.10"),
@@ -77,7 +77,7 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
   end
 
   test "basic tax context comes only from the current account" do
-    other_user = create(:onboarded_user)
+    other_user = create(:onboarded_user, :with_managed_ai_consent)
     Finance::Profile.create!(user: other_user, currency: "USD", tax_country: "OTHER USER PRIVATE COUNTRY", tax_profile: "business")
     @profile.update!(tax_country: "Canada", tax_profile: "self_employed")
 

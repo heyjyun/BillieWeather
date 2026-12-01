@@ -108,7 +108,7 @@ ko:
         col_tokens: 토큰
         col_cost: 예상 비용
         privacy_title: AI 권한 및 개인정보 보호
-        privacy_minimized: AI 기능은 합계나 정리된 가맹점 이름처럼 각 작업에 필요한 정보만 보냅니다. 계좌 번호, 잔액, 파일 이름은 절대 보내지 않으며, 비밀번호처럼 보이는 내용은 차단됩니다.
+        privacy_minimized: AI를 켜면 제공업체가 메시지와 관련 재무 조회 결과를 받을 수 있습니다. 여기에는 잔액, 예산, 예측, 정기 결제 이름, 세금 설정이 포함될 수 있습니다. 각 기능에서 전송할 내용을 안내합니다.
         allow_managed: BillieWeather AI 허용
         capabilities_title: 에이전트 기능
         capabilities_body: AI 에이전트는 BillieWeather 자체 도구를 사용하며 기록을 직접 변경하지 않습니다. 합계는 AI가 아니라 BillieWeather가 계산합니다. 변경 사항은 먼저 미리보기로 표시되고 확인이 필요하며, 되돌릴 수 있고 작업 기록에 남습니다.

@@ -41,6 +41,9 @@ module Finance
         preference = Ai::Preference.for(current_user)
         (section == "privacy") ? apply_privacy(preference, raw) : apply_official(preference, raw)
         saved = preference.save
+        if saved && section == "privacy"
+          current_user.update!(managed_ai_consented_at: (Time.current if preference.managed_ai_enabled))
+        end
         if saved && section == "official" && raw.key?(:learning_receipt)
           CloudLearning.configure!(current_user, preference, raw[:learning_receipt])
         elsif saved && !preference.managed_ai_allowed?

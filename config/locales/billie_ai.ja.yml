@@ -108,7 +108,7 @@ ja:
         col_tokens: トークン
         col_cost: 推定費用
         privacy_title: AI の許可とプライバシー
-        privacy_minimized: AI 機能は、合計額や整理済みの加盟店名など、各タスクに必要な情報だけを送信します。口座番号、残高、ファイル名は送信されず、パスワードのように見えるものはブロックされます。
+        privacy_minimized: AI を有効にすると、メッセージと関連する財務照会結果（残高、予算、予測、定期支払いの名前、税務設定など）がプロバイダーに送信されることがあります。各機能で送信内容を説明します。
         allow_managed: BillieWeather AI を許可
         capabilities_title: エージェントの機能
         capabilities_body: AI エージェントは BillieWeather 独自のツールを使い、記録を直接変更することはありません。合計は AI ではなく BillieWeather が計算します。変更はまずプレビューとして表示され、あなたの確認が必要です。変更は元に戻すことができ、操作ログに記録されます。

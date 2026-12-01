@@ -12,7 +12,7 @@ class Finance::ForecastEvaluationTest < ActiveSupport::TestCase
     errors = rows.map { |r| r["baseline"] - r["actual"] }
     assert_equal({"mae_minor" => errors.sum(&:abs) / rows.length, "bias_minor" => errors.sum / rows.length,
       "observations" => rows.length}, fixture.fetch("metrics"))
-    user = create(:onboarded_user)
+    user = create(:onboarded_user, :with_managed_ai_consent)
     with_managed do
       response = ->(user:, request:, target:) {
         assert target.managed?

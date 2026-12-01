@@ -12,6 +12,9 @@ FactoryBot.define do
     locale { nil }
     usage_region { "US" }
     nickname { "Billie" }
+    trait :with_managed_ai_consent do
+      managed_ai_consented_at { Time.current }
+    end
     factory :onboarded_user do
       first_name { "First Name" }
       last_name { "Last Name" }

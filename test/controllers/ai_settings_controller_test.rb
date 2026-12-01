@@ -32,8 +32,8 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @original_http_constructor = Net::HTTP.singleton_class.instance_method(:new)
     Net::HTTP.singleton_class.define_method(:new) { |*| raise "AiSettingsControllerTest: unstubbed network access" }
-    @user = create(:onboarded_user, usage_region: "US", password: PASSWORD, password_confirmation: PASSWORD)
-    @other = create(:onboarded_user, usage_region: "US")
+    @user = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US", password: PASSWORD, password_confirmation: PASSWORD)
+    @other = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US")
     Finance::Profile.find_or_create_by!(user_id: @user.id) { |profile| profile.currency = "USD" }
   end
 
@@ -105,6 +105,19 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#settings-ai-usage [data-ai-plans]"
     get finance_settings_path(anchor: "settings-ai-accounts")
     assert_equal "/app/settings/features", JSON.parse(css_select("#settings-tabs").first["data-legacy-anchors"]).fetch("settings-ai-accounts")
+  end
+
+  test "a legacy preference requires explicit opt-in and consent can be revoked" do
+    visitor = create(:onboarded_user)
+    pref = Ai::Preference.create!(user: visitor, managed_ai_enabled: true)
+    refute pref.managed_ai_allowed?
+    sign_in visitor
+    patch finance_ai_settings_preferences_path, params: {ai_preference: {section: "privacy", managed_ai_enabled: "1"}}
+    assert_predicate visitor.reload.managed_ai_consented_at, :present?
+    assert Ai::Preference.for(visitor).managed_ai_allowed?
+    patch finance_ai_settings_preferences_path, params: {ai_preference: {section: "privacy", managed_ai_enabled: "0"}}
+    assert_nil visitor.reload.managed_ai_consented_at
+    refute Ai::Preference.for(visitor).managed_ai_allowed?
   end
 
   test "BillieWeather AI settings stay: permissions, limits, scheduled review, plan and language" do
@@ -260,7 +273,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "only operators reach the AI admin, and plan changes apply without a client update" do
-    admin = create(:onboarded_user, usage_region: "US", otp_secret: User.generate_otp_secret, otp_required_for_login: true) # developers need two-factor
+    admin = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US", otp_secret: User.generate_otp_secret, otp_required_for_login: true) # developers need two-factor
     sign_in @user
     get admin_ai_catalog_path
     assert_response :not_found

@@ -231,6 +231,8 @@ def settings(args):
         report("PENDING", "Gemini S1 layer", "not bound: pass --s1-limits once the S1 key and the gemini_decisions price are confirmed")
     body = {"rails": {"origin": PUBLIC["rails"], "secret_versions": versions(RAILS_VERSIONS), "baie_layers": layers},
             "identity": {"origin": PUBLIC["identity"], "secret_versions": versions(IDENTITY_VERSIONS)}}
+    if args.enable_web_google:
+        body["rails"]["web_google_verified"] = True
     if args.enable_receivables:
         body["rails"]["receivables"] = True
     if args.enable_ask_billie_global:
@@ -320,6 +322,7 @@ def main():
     s.add_argument("--s1-model", default="gemini-decision-1")
     s.add_argument("--s1-limits")
     s.add_argument("--google-project")
+    s.add_argument("--enable-web-google", action="store_true", help="show Google sign-in after validating the apex OAuth client")
     s.add_argument("--enable-receivables", action="store_true", help="enable Receivables Risk on Production Rails")
     s.add_argument("--enable-ask-billie-global", action="store_true",
                    help="enable the approved Ask Billie panel on Production Rails")

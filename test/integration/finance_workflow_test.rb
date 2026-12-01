@@ -13,7 +13,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
   include ManagedAiHelpers
 
   setup do
-    @user = create(:user)
+    @user = create(:user, :with_managed_ai_consent)
   end
 
   test "non-file statement and receipt uploads leave both the ledger and capture inbox untouched" do
@@ -136,7 +136,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
   end
 
   test "accounts cannot inspect modify or delete another users financial data" do
-    other_user = create(:user)
+    other_user = create(:user, :with_managed_ai_consent)
     other_statement = Finance::Statement.create!(user: other_user, filename: "private.csv", currency: "USD", sha256: "a" * 64, transaction_count: 1)
     transaction = Finance::Transaction.create!(user: other_user, statement: other_statement, booked_on: Date.current,
       description: "Private payroll", amount: 999, category: "Income")
@@ -279,7 +279,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal "Health", @user.finance_transactions.find_by(description: "Zxq Widgets 999").category
 
     sign_out @user
-    other = create(:user)
+    other = create(:user, :with_managed_ai_consent)
     sign_in other
     upload_csv(csv_two) { |file| post finance_statements_path, params: {file: file} }
     assert_equal "Uncategorized", other.finance_transactions.first.category
@@ -345,7 +345,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
   end
 
   test "PDF review drafts are scoped to owner and expired drafts cannot be confirmed" do
-    other_user = create(:user)
+    other_user = create(:user, :with_managed_ai_consent)
     draft = Finance::StatementDraft.create!(user: other_user, filename: "secret.pdf", sha256: "b" * 64,
       currency: "USD", rows: [{"booked_on" => Date.current.iso8601, "description" => "Private", "amount" => "-9.00"}],
       warnings: [], expires_at: 30.minutes.from_now)
@@ -423,7 +423,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
   end
 
   test "another user's tax insights never appear on this account" do
-    other = create(:user)
+    other = create(:user, :with_managed_ai_consent)
     Finance::Insight.create!(user: other, source: "openai", kind: "tax", generated_at: Time.current,
       content: {"summary" => "OTHER-USER-SECRET", "tax_preparation" => [], "questions" => [], "limitations" => []})
     sign_in @user

@@ -7,6 +7,7 @@ module Ai
     module_function
 
     def live_enabled?
+      return false if LayerConfig.environment == "production" # Real-data AI is closed during the academic Beta.
       return true unless Managed.development_infrastructure?
       ENV.fetch("BILLIE_DEV_AI_LIVE", Rails.env.production? ? "0" : "1") == "1"
     end

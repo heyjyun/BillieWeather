@@ -59,7 +59,7 @@ class GoogleOneTapTest < ActionDispatch::IntegrationTest
     get new_user_session_path
     assert_select "[data-google-one-tap]", count: 0
     assert_select "script[src='/billie-google-one-tap.js']", count: 0
-    assert_select "button[disabled]", text: /Sign in with Google/
+    assert_select ".bw-google-button", count: 0
 
     with_jwks do
       assert_no_difference "User.count" do

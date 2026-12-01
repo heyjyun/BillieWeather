@@ -12,7 +12,7 @@ import activate_prod
 def run_settings(present, **extra):
     args = types.SimpleNamespace(s3_limits="60,1000,100000,0", s2_model=None, s2_limits=None, s1_model="gemini-decision-1",
                                  s1_limits=None, google_project="billie-ai-project", enable_ask_billie_global=False,
-                                 enable_receivables=False)
+                                 enable_receivables=False, enable_web_google=False)
     for key, value in extra.items():
         setattr(args, key, value)
     out = Path(tempfile.mkdtemp()) / "settings.json"

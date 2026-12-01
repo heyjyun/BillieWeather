@@ -28,7 +28,7 @@ class Ai::GatewayCircuitTest < ActiveSupport::TestCase
   end
 
   setup do
-    @user = create(:onboarded_user)
+    @user = create(:onboarded_user, :with_managed_ai_consent)
     Finance::Profile.create!(user: @user, currency: "USD")
     @original_cache = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new

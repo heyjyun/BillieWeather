@@ -13,7 +13,7 @@ class ClientApi::V1::LearningControllerTest < ActionController::TestCase
       post "/learning/start" => "client_api/v1/learning#start"
       post "/learning/complete" => "client_api/v1/learning#complete"
     end
-    @operator = create(:onboarded_user, otp_secret: User.generate_otp_secret, otp_required_for_login: true) # developers need two-factor
+    @operator = create(:onboarded_user, :with_managed_ai_consent, otp_secret: User.generate_otp_secret, otp_required_for_login: true) # developers need two-factor
     request.env["HTTPS"] = "on"
   end
 
@@ -29,7 +29,7 @@ class ClientApi::V1::LearningControllerTest < ActionController::TestCase
   end
 
   test "operator submits a structured candidate snapshot scoped to the authenticated account" do
-    other = create(:onboarded_user)
+    other = create(:onboarded_user, :with_managed_ai_consent)
     Finance::LearningScope.for_user(other).record!("decision_feedback", quantity: 17)
     Finance::LearningScope.for_user(@operator).record!("s0_classified", quantity: 2)
     request.headers["Authorization"] = "Bearer #{ClientApi::SessionToken.issue(@operator).first}"

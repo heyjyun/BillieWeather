@@ -38,7 +38,7 @@ function decode(value: unknown): AiStatus | null {
   const suggestions = Array.isArray(value.suggestions)
     ? value.suggestions.filter((item): item is string => typeof item === "string" && item.trim().length > 0 && item.length <= 200).slice(0, 8) : [];
   return {...(conversation ? {conversation} : {}), ...(suggestions.length ? {suggestions} : {}), managed: {configured: managed.configured, plan_name: managed.plan_name},
-    preferences: {local_only: preferences.local_only === true, managed_ai_enabled: flag(preferences.managed_ai_enabled, true), allow_cloud: flag(preferences.allow_cloud, true),
+    preferences: {local_only: preferences.local_only === true, managed_ai_enabled: preferences.managed_ai_enabled === true, allow_cloud: flag(preferences.allow_cloud, true),
       agent_read_only: flag(preferences.agent_read_only, false), response_locale: responseLocale},
     usage: {requests: usage.requests, tokens: usage.tokens}};
 }

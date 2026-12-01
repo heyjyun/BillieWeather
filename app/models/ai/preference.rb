@@ -1,5 +1,5 @@
 module Ai
-  # One person's BillieWeather AI settings. A missing row means the defaults: BillieWeather AI allowed,
+  # One person's BillieWeather AI settings. A missing row means the defaults: external AI disabled,
   # no personal limits, answers in the interface language.
   #
   # Legacy columns, kept for compatibility (and the Python migration) but read by no request path:
@@ -22,7 +22,7 @@ module Ai
     def self.for(user) = find_by(user_id: user.id) || new(user: user)
 
     # Whether BillieWeather AI may be used for this person (Settings › Privacy & Permissions).
-    def managed_ai_allowed? = managed_ai_enabled && allow_cloud && !local_only
+    def managed_ai_allowed? = user.managed_ai_consented_at.present? && managed_ai_enabled && allow_cloud && !local_only
 
     # The language AI answers in: the person's choice, else the interface language.
     def response_language(fallback = I18n.locale) = response_locale.presence || fallback.to_s
