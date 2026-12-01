@@ -197,10 +197,21 @@ module FinanceHelper
 
   # Demo Data Studio's sidebar entry: :studio for the one authorized address (DemoStudio::Access), :return while
   # that account is browsing one of its synthetic workspaces, nil (no markup at all) for everyone else.
+  # Uses the signed-in person (not a selected Demo workspace's data owner), so the entry stays while a Demo
+  # workspace is shown. :return only remains for a browser still signed in through the retired Open flow.
   def demo_studio_sidebar_entry
     return nil unless user_signed_in?
-    return :studio if DemoStudio::Access.eligible?(current_user)
-    :return if DemoStudio::Workspaces.synthetic?(current_user) && session[:demo_studio_return].is_a?(Hash)
+    person = billie_person
+    return :studio if DemoStudio::Access.eligible?(person)
+    :return if DemoStudio::Workspaces.synthetic?(person) && session[:demo_studio_return].is_a?(Hash)
+  end
+
+  # The sidebar's workspace switcher (DemoStudio::Context): only for the authorized operator; nil for everyone else.
+  def demo_workspace_switcher
+    person = billie_person
+    return nil unless user_signed_in? && DemoStudio::Access.authorized?(person)
+    @demo_workspace_switcher ||= {selected: demo_data_context&.workspace, choices: DemoStudio::Context.choices(person),
+                                  missing: DemoStudio::Context.missing_library(person)}
   end
 
   # `tone` (a module id) lets the stylesheet give the icon its module accent (docs/design/BRAND_SYSTEM.md §6).

@@ -27,7 +27,7 @@ module CommunityHelper
       locals = {state: state, payment_methods: nil, payment_note: nil, support_contact_email: nil}
       if state == :ready
         locals.merge!(payment_methods: Community::PaymentMethod.available_for_display,
-          payment_note: current_user.support_payment_note, support_contact_email: Community.support_contact_email)
+          payment_note: billie_person.support_payment_note, support_contact_email: Community.support_contact_email)
       end
       locals
     end
@@ -42,8 +42,8 @@ module CommunityHelper
   def support_dialog_state
     return :coming_soon unless Community.payments_enabled?
     return :sign_in unless user_signed_in?
-    return :not_invited unless current_user.support_payments_viewer?
-    return :nickname_required if current_user.support_payment_note.blank?
+    return :not_invited unless billie_person.support_payments_viewer?
+    return :nickname_required if billie_person.support_payment_note.blank?
     return :coming_soon unless Community::PaymentMethod.available_for_display.any?
     :ready
   end

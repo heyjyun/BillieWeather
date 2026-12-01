@@ -1,6 +1,8 @@
 class ApplicationController < ActionController::Base
   include Controllers::Base
   include SettingsPaths
+  # Demo Data Studio's workspace switcher: keeps the signed-in person, swaps the finance data owner.
+  include DemoStudio::DataContext
 
   protect_from_forgery with: :exception, prepend: true
   before_action :configure_billie_authentication, if: :devise_controller?
@@ -35,16 +37,18 @@ class ApplicationController < ActionController::Base
     # Settings › Language: a signed-in person's interface language belongs to the account, so the apps
     # (which read and write users.locale) show the same language. The cookie is for signed-out pages.
     # Only a choice the person made on this site counts: not a link from another site, not a prefetch.
-    account_locale = current_user&.locale
-    if requested_locale.is_a?(String) && I18n.available_locales.include?(requested_locale.to_sym) && current_user && account_locale != requested_locale && own_locale_choice?
-      current_user.update_column(:locale, requested_locale)
+    # The signed-in account, never a Demo workspace's synthetic data owner (DemoStudio::DataContext).
+    person = authenticated_user
+    account_locale = person&.locale
+    if requested_locale.is_a?(String) && I18n.available_locales.include?(requested_locale.to_sym) && person && account_locale != requested_locale && own_locale_choice?
+      person.update_column(:locale, requested_locale)
       account_locale = requested_locale
     end
     locale = [
       requested_locale,
       account_locale,
       cookies.signed[:billie_locale],
-      current_user&.current_team&.locale,
+      person&.current_team&.locale,
       browser_locale,
       I18n.default_locale.to_s
     ].find { |value| value.is_a?(String) && I18n.available_locales.include?(value.to_sym) }

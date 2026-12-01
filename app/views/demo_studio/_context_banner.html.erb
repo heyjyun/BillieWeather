@@ -1,0 +1,7 @@
+<%# Shown on every page while a Demo workspace is selected (DemoStudio::Context). %>
+<% selected = demo_data_context.workspace %>
+<div class="bw-flash bw-inline-feedback bw-ws-banner" role="status" id="demo-workspace-banner">
+  <span><strong><%= t("billie.demo_studio.context.banner_title", name: selected.name) %></strong>
+  <%= demo_data_identity_request? ? t("billie.demo_studio.context.banner_identity", email: billie_person.email) : t("billie.demo_studio.context.banner_body") %></span>
+  <%= button_to t("billie.demo_studio.context.back_personal"), demo_studio_context_path, method: :delete, params: {return_to: (request.get? ? request.fullpath : finance_dashboard_path)}, class: "bw-button bw-button-small", form: {data: {turbo: false}, class: "bw-ws-banner-form"}, id: "demo-workspace-banner-personal" %>
+</div>
