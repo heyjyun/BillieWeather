@@ -129,3 +129,10 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
   check time. `billie-prod-rails` still had no ready revision.
 - **No other session runs release.sh, deploy, IAM or DNS steps.** The commander only verifies.
 - Readiness is declared only after the commander checks the public `billieweather.com` journeys.
+- **~03:10Z.** `origin/main` moved to **`8a7a012`**, which includes Ruby 4.0.10 (`d726d66`; Dockerfile
+  `ruby:4.0.10-slim-bookworm`, matching) and all of claude-postmark's mail work (`294dc18`, `3fc44d6`, `8a7a012`,
+  `3a90212`, `43d657f`). CI at `8ff46a0`: Main CI **success**, Identity/security **success** (the lint and
+  websocket-driver failures are gone), secret scan success. CI at `8a7a012`: in progress. Standardrb on local
+  HEAD: clean. Rails 1212 tests 0 failures, identity 217 pass (claude-postmark's run, Ruby 4.0.10).
+  Commander note to ea: the approval ref named `45de804`. Migrating at a later commit needs a ref for that
+  commit (runbook rule: an earlier approval never covers a new commit's migrations).
