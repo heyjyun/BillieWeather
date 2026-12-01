@@ -24,7 +24,8 @@ class Ai::BaieIntegrationTest < ActiveSupport::TestCase
     end
   end
 
-  load Rails.root.join("lib/tasks/baie_prices.rake").to_s unless defined?(BaiePrices)
+  # Define the task once, whatever loaded the module first (test order must not matter).
+  Rails.application.load_tasks unless Rake::Task.task_defined?("ai:development_baie_prices")
 
   setup do
     @adapter = Ai::Adapters::GeminiDecision.new(provider: "gemini_decisions", model: "gemini-decision-1",
