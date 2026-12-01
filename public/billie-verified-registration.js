@@ -6,7 +6,7 @@ async function mount(root) {
   window.Turbo?.cache?.exemptPageFromCache();
   const labels = root.dataset;
   const signup = root.querySelector("[data-register]");
-  const confirm = root.querySelector("[data-confirm]");
+  const confirm = root.querySelector("[data-verify-code-form]");
   const resend = root.querySelector("[data-resend]");
   const status = root.querySelector("[data-status]");
   let pending;

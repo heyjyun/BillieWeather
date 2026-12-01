@@ -19,7 +19,7 @@ class BillieLocalizationTest < ActionDispatch::IntegrationTest
     get root_path, headers: {"HTTP_ACCEPT_LANGUAGE" => "zh-CN,zh;q=0.9,en;q=0.8"}
     assert_response :success
     assert_select "html[lang='zh-CN']"
-    assert_select "a", text: "开始使用"
+    assert_select "a[href=?]", new_user_registration_path, text: "注册"
 
     get root_path, params: {locale: "en"}, headers: {"HTTP_ACCEPT_LANGUAGE" => "zh-CN"}
     assert_select "html[lang='en']"
