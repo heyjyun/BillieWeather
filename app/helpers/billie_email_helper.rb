@@ -5,16 +5,16 @@
 module BillieEmailHelper
   TOKENS = {
     light: {
-      page_bg: "#F8F7FA", card: "#FFFFFF", muted_surface: "#F4F2F7", border: "#E6E2EC",
-      text: "#24202B", text_muted: "#6B6576", header_bg: "#2C1938", header_text: "#F1EAF6",
-      accent: "#E458A3", button_bg: "#C2357F", button_text: "#FFFFFF", link: "#C2357F",
-      notice_bg: "#FDF4E1", notice_text: "#8A5A00", notice_border: "#F0DBAE"
+      page_bg: "#F7F7F5", card: "#FFFFFF", muted_surface: "#F0F0ED", border: "#E4E5E0",
+      text: "#202020", text_muted: "#666963", header_bg: "#FFFFFF", header_text: "#202020",
+      accent: "#F7D34D", button_bg: "#F7D34D", button_text: "#202020", link: "#765B08",
+      notice_bg: "#FCF1DE", notice_text: "#8A570B", notice_border: "#EFD9AE"
     },
     dark: {
-      page_bg: "#17131C", card: "#211B28", muted_surface: "#2A2332", border: "#3A3144",
-      text: "#EDEAF1", text_muted: "#A69FB2", header_bg: "#1E1127", header_text: "#F1EAF6",
-      accent: "#F07FBE", button_bg: "#F07FBE", button_text: "#17131C", link: "#F07FBE",
-      notice_bg: "#352A14", notice_text: "#E8B04A"
+      page_bg: "#1C1E21", card: "#25282C", muted_surface: "#303338", border: "#383C41",
+      text: "#F3F3F3", text_muted: "#A8ADB3", header_bg: "#212327", header_text: "#F3F3F3",
+      accent: "#F7D34D", button_bg: "#F7D34D", button_text: "#202020", link: "#F7D34D",
+      notice_bg: "#3E3120", notice_text: "#E3A646"
     }
   }.freeze
   FONT_STACK = %(-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "PingFang TC", "Hiragino Sans", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK SC", sans-serif)

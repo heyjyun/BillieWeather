@@ -17,16 +17,16 @@ SITE_URL = "https://billieweather.com"  # legal pages always link to the publish
 
 TOKENS: dict[str, dict[str, str]] = {
     "light": {
-        "page_bg": "#F8F7FA", "card": "#FFFFFF", "muted_surface": "#F4F2F7", "border": "#E6E2EC",
-        "text": "#24202B", "text_muted": "#6B6576", "header_bg": "#2C1938", "header_text": "#F1EAF6",
-        "accent": "#E458A3", "button_bg": "#C2357F", "button_text": "#FFFFFF", "link": "#C2357F",
-        "notice_bg": "#FDF4E1", "notice_text": "#8A5A00", "notice_border": "#F0DBAE",
+        "page_bg": "#F7F7F5", "card": "#FFFFFF", "muted_surface": "#F0F0ED", "border": "#E4E5E0",
+        "text": "#202020", "text_muted": "#666963", "header_bg": "#FFFFFF", "header_text": "#202020",
+        "accent": "#F7D34D", "button_bg": "#F7D34D", "button_text": "#202020", "link": "#765B08",
+        "notice_bg": "#FCF1DE", "notice_text": "#8A570B", "notice_border": "#EFD9AE",
     },
     "dark": {
-        "page_bg": "#17131C", "card": "#211B28", "muted_surface": "#2A2332", "border": "#3A3144",
-        "text": "#EDEAF1", "text_muted": "#A69FB2", "header_bg": "#1E1127", "header_text": "#F1EAF6",
-        "accent": "#F07FBE", "button_bg": "#F07FBE", "button_text": "#17131C", "link": "#F07FBE",
-        "notice_bg": "#352A14", "notice_text": "#E8B04A",
+        "page_bg": "#1C1E21", "card": "#25282C", "muted_surface": "#303338", "border": "#383C41",
+        "text": "#F3F3F3", "text_muted": "#A8ADB3", "header_bg": "#212327", "header_text": "#F3F3F3",
+        "accent": "#F7D34D", "button_bg": "#F7D34D", "button_text": "#202020", "link": "#F7D34D",
+        "notice_bg": "#3E3120", "notice_text": "#E3A646",
     },
 }
 FONT_STACK = ('-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "PingFang TC", '
@@ -254,8 +254,8 @@ def _style() -> str:
     dark = (
         f".bw-bg{{background-color:{_D['page_bg']} !important;}}"
         f".bw-card{{background-color:{_D['card']} !important;border-color:{_D['border']} !important;}}"
-        f".bw-header{{background-color:{_D['header_bg']} !important;color:{_D['header_text']} !important;}}"
-        f".bw-accent{{color:{_D['accent']} !important;}}"
+        f".bw-header{{background-color:{_D['header_bg']} !important;color:{_D['header_text']} !important;border-color:{_D['border']} !important;}}"
+        f".bw-accent{{background-color:{_D['accent']} !important;color:{_D['button_text']} !important;}}"
         f".bw-text{{color:{_D['text']} !important;}}"
         f".bw-muted{{color:{_D['text_muted']} !important;}}"
         f".bw-code{{background-color:{_D['muted_surface']} !important;color:{_D['text']} !important;}}"
@@ -295,7 +295,7 @@ def _layout(lang: str, title: str, preheader: str, heading: str, blocks: list[st
 <table role="presentation" class="bw-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{_L['page_bg']};">
 <tr><td class="bw-outer" align="center" style="padding:32px 12px;">
 <table role="presentation" class="bw-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:{_L['card']};border:1px solid {_L['border']};border-radius:12px;border-collapse:separate;overflow:hidden;">
-<tr><td class="bw-header" style="background-color:{_L['header_bg']};color:{_L['header_text']};padding:20px 28px;border-radius:12px 12px 0 0;font-family:{font};font-size:18px;line-height:24px;font-weight:600;"><span class="bw-accent" style="color:{_L['accent']};">&#9679;</span>&nbsp;Billie<span style="font-weight:400;">Weather</span></td></tr>
+<tr><td class="bw-header" style="background-color:{_L['header_bg']};color:{_L['header_text']};border-bottom:1px solid {_L['border']};padding:18px 28px;border-radius:12px 12px 0 0;font-family:{font};font-size:18px;line-height:28px;font-weight:700;"><span class="bw-accent" style="display:inline-block;width:28px;height:28px;line-height:28px;border-radius:7px;text-align:center;vertical-align:middle;background-color:{_L['accent']};color:{_L['button_text']};font-size:17px;font-weight:400;">&#9728;&#65038;</span>&nbsp;&nbsp;<span style="vertical-align:middle;">BillieWeather</span></td></tr>
 <tr><td class="bw-body" style="padding:28px;font-family:{font};">
 <h1 class="bw-text" style="margin:0 0 16px 0;font-size:22px;line-height:30px;font-weight:600;color:{_L['text']};">{escape(heading)}</h1>
 {''.join(blocks)}

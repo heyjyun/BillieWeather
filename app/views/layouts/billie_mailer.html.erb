@@ -23,8 +23,9 @@
     @media (prefers-color-scheme: dark) {
       .bw-bg { background-color: <%= dark[:page_bg] %> !important; }
       .bw-card { background-color: <%= dark[:card] %> !important; border-color: <%= dark[:border] %> !important; }
-      .bw-header { background-color: <%= dark[:header_bg] %> !important; color: <%= dark[:header_text] %> !important; }
-      .bw-dot { color: <%= dark[:accent] %> !important; }
+      .bw-header { background-color: <%= dark[:header_bg] %> !important; color: <%= dark[:header_text] %> !important; border-color: <%= dark[:border] %> !important; }
+      .bw-header-link { color: <%= dark[:header_text] %> !important; }
+      .bw-dot { background-color: <%= dark[:accent] %> !important; color: <%= dark[:button_text] %> !important; }
       .bw-text, .bw-text h1 { color: <%= dark[:text] %> !important; }
       .bw-muted { color: <%= dark[:text_muted] %> !important; }
       .bw-link { color: <%= dark[:link] %> !important; }
@@ -37,8 +38,9 @@
     }
     [data-ogsc] .bw-bg { background-color: <%= dark[:page_bg] %> !important; }
     [data-ogsc] .bw-card { background-color: <%= dark[:card] %> !important; border-color: <%= dark[:border] %> !important; }
-    [data-ogsc] .bw-header { background-color: <%= dark[:header_bg] %> !important; }
-    [data-ogsc] .bw-dot { color: <%= dark[:accent] %> !important; }
+    [data-ogsc] .bw-header { background-color: <%= dark[:header_bg] %> !important; border-color: <%= dark[:border] %> !important; }
+    [data-ogsc] .bw-header-link { color: <%= dark[:header_text] %> !important; }
+    [data-ogsc] .bw-dot { background-color: <%= dark[:accent] %> !important; color: <%= dark[:button_text] %> !important; }
     [data-ogsc] .bw-text, [data-ogsc] .bw-text h1 { color: <%= dark[:text] %> !important; }
     [data-ogsc] .bw-muted { color: <%= dark[:text_muted] %> !important; }
     [data-ogsc] .bw-link { color: <%= dark[:link] %> !important; }
@@ -56,8 +58,9 @@
       <td class="bw-outer" align="center" style="padding:32px 12px;">
         <table role="presentation" class="bw-card" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:560px;border-collapse:separate;background-color:<%= light[:card] %>;border:1px solid <%= light[:border] %>;border-radius:12px;overflow:hidden;">
           <tr>
-            <td class="bw-header" style="padding:20px 28px;background-color:<%= light[:header_bg] %>;color:<%= light[:header_text] %>;font-family:<%= font %>;font-size:19px;line-height:24px;font-weight:700;letter-spacing:-0.2px;">
-              <a href="<%= root_url %>" style="color:<%= light[:header_text] %>;text-decoration:none;"><span class="bw-dot" style="color:<%= light[:accent] %>;">&#9679;</span>&nbsp;Billie<span style="font-weight:400;">Weather</span></a>
+            <td class="bw-header" style="padding:18px 28px;background-color:<%= light[:header_bg] %>;color:<%= light[:header_text] %>;border-bottom:1px solid <%= light[:border] %>;font-family:<%= font %>;font-size:19px;line-height:28px;font-weight:700;letter-spacing:-0.2px;">
+              <%# Brand mark without images: the Sunshine Yellow tile with a text-presentation sun (U+2600 U+FE0E) in near-black. %>
+              <a class="bw-header-link" href="<%= root_url %>" style="color:<%= light[:header_text] %>;text-decoration:none;"><span class="bw-dot" style="display:inline-block;width:28px;height:28px;line-height:28px;border-radius:7px;text-align:center;vertical-align:middle;background-color:<%= light[:accent] %>;color:<%= light[:button_text] %>;font-size:17px;font-weight:400;">&#9728;&#65038;</span>&nbsp;&nbsp;<span style="vertical-align:middle;">BillieWeather</span></a>
             </td>
           </tr>
           <tr>

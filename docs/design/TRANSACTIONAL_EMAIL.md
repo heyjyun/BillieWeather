@@ -5,7 +5,7 @@ The canonical spec for every email BillieWeather sends. Rails (Devise and app ma
 [transactional-email-tokens.json](transactional-email-tokens.json); each service has a test that compares its
 inline colors with that file, so change the JSON and both implementations together.
 
-Source of truth for colors: packages/design-tokens/dist/tokens.css (--bw-color-*). Emails cannot use CSS vars; inline the hex values.
+Source of truth for colors: packages/design-tokens/src/tokens.ts (--bw-color-*): header_bg = sidebar, accent and button_bg = primary, button_text = text-on-primary, link = link. Emails cannot use CSS vars; inline the hex values.
 
 ## Sender / envelope
 - From: `BillieWeather <noreply@billieweather.com>` (display name added in code when MAIL_FROM is a bare address; keep an existing name).
@@ -14,18 +14,21 @@ Source of truth for colors: packages/design-tokens/dist/tokens.css (--bw-color-*
 - Never put verification codes, tokens, passwords or financial data in the Subject or in logs.
 
 ## Tokens (light → dark)
+Owner-approved yellow-and-black email design (2026-12-01, docs/design/BRAND_SYSTEM.md). It replaces the legacy plum header and pink button.
+
 | role | light | dark (@media prefers-color-scheme: dark) |
 |---|---|---|
-| page bg | #F8F7FA | #17131C |
-| card surface | #FFFFFF | #211B28 |
-| muted surface (code box, notice) | #F4F2F7 | #2A2332 |
-| border | #E6E2EC | #3A3144 |
-| text | #24202B | #EDEAF1 |
-| text muted | #6B6576 | #A69FB2 |
-| header band (brand plum, = sidebar) | #2C1938, text #F1EAF6 | #1E1127, text #F1EAF6 |
-| accent dot / wordmark accent | #E458A3 | #F07FBE |
-| button bg / link | #C2357F, button text #FFFFFF | #F07FBE, button text #17131C |
-| security notice (warning) | bg #FDF4E1, text #8A5A00, border #F0DBAE | bg #352A14, text #E8B04A |
+| page bg | #F7F7F5 | #1C1E21 |
+| card surface | #FFFFFF | #25282C |
+| muted surface (code box, notice) | #F0F0ED | #303338 |
+| border | #E4E5E0 | #383C41 |
+| text | #202020 | #F3F3F3 |
+| text muted | #666963 | #A8ADB3 |
+| header band (= neutral sidebar surface) | #FFFFFF, text #202020, bottom border | #212327, text #F3F3F3 |
+| logo tile (= primary, Sunshine Yellow) with a near-black sun ☀︎ | #F7D34D, glyph #202020 | #F7D34D, glyph #202020 |
+| button bg / text | #F7D34D / #202020 | #F7D34D / #202020 |
+| link | #765B08 | #F7D34D |
+| security notice (warning) | bg #FCF1DE, text #8A570B, border #EFD9AE | bg #3E3120, text #E3A646 |
 Font stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "PingFang TC", "Hiragino Sans", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK SC", sans-serif. Code: ui-monospace, "SF Mono", Menlo, Consolas, monospace.
 
 ## Layout (table-based, inline styles + one <style> block for dark mode and mobile)
@@ -33,7 +36,7 @@ Font stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Ne
 - Hidden preheader text (display:none; max-height:0; overflow:hidden) — one sentence summary per email.
 - Outer table full width page bg, padding 32px 12px (16px 8px on <600px).
 - Card max-width 560px, radius 12px, border 1px border color.
-- Header band: plum background, wordmark "Billie" + "Weather" text (no remote images — no image dependency, avoids tracking/blocked images), small accent dot ●. Height ~56px, padding 20px 28px.
+- Header band: white (dark: charcoal) with a 1px bottom border. Brand mark = a 28px Sunshine Yellow rounded tile holding a text-presentation sun (U+2600 U+FE0E) in #202020, then the "BillieWeather" wordmark in bold near-black (dark: near-white). No remote images (no image dependency, avoids tracking and blocked images). Padding 18px 28px.
 - Body padding 28px (20px on mobile). H1 22px/600. Paragraph 15px/22px. Muted 13px/20px.
 - Verification code box: muted surface, radius 8px, 28px bold monospace, letter-spacing 6px, centered.
 - Primary button: bulletproof (table cell with bg + <a> padded), radius 8px, 15px/600, min 44px tall; also print the raw URL below in muted small text for clients that strip buttons.

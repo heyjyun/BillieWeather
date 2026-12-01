@@ -4,14 +4,17 @@
  * (clients/universal/src/styles.css, .bw-command), so both look the same in light and dark themes.
  */
 .bw-command {
-  --nlae-bg: var(--bw-color-accent-soft); --nlae-surface: var(--bw-color-surface); --nlae-text: var(--bw-color-text); --nlae-muted: var(--bw-color-text-muted);
-  --nlae-border: var(--bw-color-border); --nlae-accent: var(--bw-color-accent-strong); --nlae-accent-text: var(--bw-color-text-on-accent);
+  --nlae-bg: var(--bw-color-primary-subtle); --nlae-surface: var(--bw-color-surface); --nlae-text: var(--bw-color-text); --nlae-muted: var(--bw-color-text-muted);
+  --nlae-border: var(--bw-color-border); --nlae-accent: var(--bw-color-primary); --nlae-accent-text: var(--bw-color-text-on-primary);
   --nlae-danger: var(--bw-color-negative-text); --nlae-success: var(--bw-color-positive-text); --nlae-warning: var(--bw-color-warning-text);
   --nlae-radius: var(--bw-radius-md); --nlae-focus: var(--bw-color-focus-ring); --nlae-shadow: var(--bw-shadow-md);
   --nlae-font-size: var(--bw-font-size-sm);
   position: relative; flex: 1 1 420px; min-width: 0; max-width: 560px;
 }
-.bw-command .nlae-suggestions li.is-active, .bw-command .nlae-suggestions li:hover { color: var(--bw-color-accent-soft-text); }
+.bw-command .nlae-suggestions li.is-active, .bw-command .nlae-suggestions li:hover { color: var(--bw-color-primary-subtle-text); }
+/* Primary is Sunshine Yellow with dark text; destructive buttons keep light-on-red (dark-on-red in dark mode). */
+.bw-command .nlae-danger { color: var(--bw-color-text-on-accent); }
+.bw-command .nlae-risk-medium, .bw-command .nlae-risk-low { border-left-color: var(--bw-color-accent); }
 .bw-command .nlae-input { min-height: 36px; font-size: var(--bw-font-size-sm); }
 .bw-command .nlae-button { min-height: 32px; font-size: var(--bw-font-size-sm); }
 .bw-command .nlae-suggestions { z-index: 40; }

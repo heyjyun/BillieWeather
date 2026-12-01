@@ -7,9 +7,9 @@ The single source of truth for BillieWeather's visual design, shared by every su
 | Rails website (`app/views`, `public/billie.css`) | `public/billie-tokens.css`, linked before `billie.css` in `app/views/layouts/billie.html.erb` |
 | Universal client: macOS, Windows, iOS, Android, browser preview (`clients/universal`) | `dist/tokens.css`, imported at the top of `src/styles.css`; TypeScript can `import { icons, color } from "@billie/design-tokens"` |
 
-`src/tokens.ts` defines semantic colors for a light and a dark theme (page, surfaces, borders, text,
-the purple sidebar, the pink brand accent, positive/negative/warning/info financial states, the chart
-palette), the type scale, spacing (4px grid), radii, shadows, layout sizes (sidebar, touch targets),
+`src/tokens.ts` defines semantic colors for a light and a dark theme: page, surfaces, borders, text,
+the Sunshine Yellow brand (`primary*`), functional module surfaces (`mod-*`), the neutral sidebar,
+positive/negative/warning/info/neutral financial states, and the chart palette. It also defines, the type scale, spacing (4px grid), radii, shadows, layout sizes (sidebar, touch targets),
 breakpoints, motion and the shared icon paths. Plain TypeScript, no dependencies.
 
 ## Changing a token
@@ -33,8 +33,12 @@ Never edit the generated CSS files. `test/tokens.test.ts` fails when:
 Custom properties are named `--bw-color-*`, `--bw-font-size-*`, `--bw-space-*`, `--bw-radius-*`,
 `--bw-shadow-*`, plus `--bw-sidebar-width`, `--bw-tap-target`, etc. Use semantic colors, not raw hex:
 
-- `accent` (#E458A3) is the brand pink for marks, indicators and charts. It is only 3.4:1 on white,
-  so text links and primary buttons use `accent-strong` (#C2357F, 5.1:1).
+- `primary` (#F7D34D, Sunshine Yellow) is the brand fill for primary buttons, Ask Billie and the logo tile.
+  Always pair it with `text-on-primary` (#202020). Yellow is never used as text or as a thin mark on light surfaces.
+- `link` is for text links. `accent` (gold) is for indicators, active tabs and switch tracks. `accent-strong`
+  is a legacy name for link-strength text, not a button fill.
+- `mod-{wellness,accounts,ai,spending,assets,reports}-{surface,text,icon}` are decorative module colors.
+  They never stand in for financial status. The full spec is in `docs/design/BRAND_SYSTEM.md`.
 - `positive-text` / `negative-text` are for money figures; `positive` / `negative` for chart marks.
   Never rely on color alone: amounts also carry a sign, badges a label or dot.
 - `warning-*` marks rows that need review, uncertain data and stale results; `info-*` explains
