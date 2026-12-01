@@ -78,6 +78,22 @@ confirm that the keys are independent:
 python3 -I ops/cloud-run/baie_distinct.py   # no arguments; prints only a DISTINCT/DUPLICATE summary
 ```
 
+Then send one end-to-end test: a realistic account-verification email (synthetic code and link, tag
+`release-test`) from the Production sender to `admin@billieweather.com`, through the Production token. The
+script waits for Postmark's Delivered event and prints only the MessageID and the events. Exit codes: 0 delivered, 1 failed or
+bounced, 2 secrets pending, 3 timeout.
+
+```sh
+python3 -I ops/cloud-run/postmark_test_send.py
+```
+
+Confirm authentication on the receiving side. In the Cloudflare dashboard → billieweather.com → Email → Email
+Routing → Activity, the message from `noreply@billieweather.com` should show SPF, DKIM and DMARC **pass**.
+In Gmail (Show original), `dkim=pass header.d=billieweather.com`, `spf=pass` for
+`pm-bounces.billieweather.com`, and `dmarc=pass`. A DKIM signature with d=billieweather.com plus a Return-Path on
+`pm-bounces.billieweather.com` is what gives DMARC alignment. Postmark's default `pm.mtasv.net` Return-Path does not
+align.
+
 ## 4. Model prices (OWNER, in the app)
 
 In Support admin → Model prices, enter the Production prices before any tier serves requests. S1: provider
