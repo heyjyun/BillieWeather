@@ -127,4 +127,53 @@ class AdminLoginHistoryTest < ActionDispatch::IntegrationTest
     assert_equal({"status" => "failure"}, audit[0].filters)
     assert_equal [1, 4], audit.map(&:result_count), "three member events and the administrator's own sign-in"
   end
+
+  test "the default view shows each account's latest successful sign-in; View More loads its five most recent on request" do
+    skip "two-factor authentication is not configured in this environment" unless two_factor_authentication_enabled?
+    times = 7.times.map { |i| Time.utc(2026, 11, 20 + i, 15, 30) }
+    times.each_with_index { |at, i| event(@member, at, ip: "198.51.100.#{i + 1}", platform: i.even? ? "web" : "macos") }
+    as_admin do
+      get admin_login_history_path
+      assert_response :success
+      row = css_select("[data-login-latest-user='#{@member.id}']").sole
+      assert_includes row.text, "2026-11-26"
+      assert_includes row.text, "09:30:00 CST", "Chicago time"
+      assert_includes row.text, "2026-11-26 15:30:00 UTC", "and UTC"
+      assert_includes row.text, "Web"
+      refute_includes row.text, "198.51.100", "IP addresses only in the expanded view"
+      assert_includes row.text, "View More"
+      assert_select "[data-login-latest-user='#{@member.id}'] details summary", text: /View More\s*Show Less/
+      frame = css_select("[data-login-latest-detail='#{@member.id}'] turbo-frame").sole
+      assert_equal "lazy", frame["loading"], "records beyond the latest are queried only when an administrator opens the row"
+      assert_equal admin_login_history_recent_path(@member.id), frame["src"]
+      assert_select "[data-login-latest] tbody tr[data-login-latest-user]", LoginEvent.successful.distinct.count(:user_id)
+      assert_equal 1, LoginHistoryAccessEvent.count
+
+      get admin_login_history_recent_path(@member.id)
+      assert_response :success
+      assert_includes response.headers["Cache-Control"], "no-store"
+      rows = css_select("[data-login-recent='#{@member.id}'] tbody tr")
+      assert_equal 5, rows.size
+      assert_includes rows[0].text, "2026-11-26 15:30:00 UTC"
+      assert_includes rows[0].text, "09:30:00 CST"
+      assert_includes rows[0].text, "198.51.100.7"
+      assert_includes rows[0].text, "Desktop · macOS · Chrome"
+      assert_includes rows[4].text, "198.51.100.3"
+      %w[IP\ Address Platform].each { |h| assert_select "[data-login-recent] th", text: h }
+      assert_select "[data-login-recent] th", text: /User-Agent/
+      refute_includes response.body, "198.51.100.2", "the display stops at five"
+      assert_equal 9, LoginEvent.where(user: @member).count, "older records stay stored"
+      audit = LoginHistoryAccessEvent.order(:id).last
+      assert_equal ["view", {"view" => "recent", "user" => @member.id.to_s}, 5], [audit.action, audit.filters, audit.result_count]
+    end
+  end
+
+  test "View More is administrators only" do
+    get admin_login_history_recent_path(@member.id)
+    assert_redirected_to new_user_session_path
+    sign_in @member
+    get admin_login_history_recent_path(@member.id)
+    assert_response :not_found
+    assert_equal 0, LoginHistoryAccessEvent.count
+  end
 end

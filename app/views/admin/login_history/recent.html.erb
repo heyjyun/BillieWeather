@@ -1,0 +1,32 @@
+<%# Support Admin › Login History › "View More" for one account (lazy Turbo frame). English only, administrators only. %>
+<% chicago = ActiveSupport::TimeZone["America/Chicago"] %>
+<% na = ->(reason) { tag.span("Not available", class: "bw-muted", title: reason, data: {login_unavailable: true}) } %>
+<turbo-frame id="login-recent-<%= params[:user_id].to_s[/\A\d+\z/] %>">
+  <% if @recent.empty? %>
+    <p class="bw-caption">No successful sign-ins on record for this account.</p>
+  <% else %>
+    <p class="bw-caption">The <%= pluralize(@recent.size, "most recent successful sign-in") %>, newest first<%= " (every one on record)" if @recent.size < Admin::LoginHistoryController::RECENT_LIMIT %>. Older records are kept; use the filters below to see them.</p>
+    <div class="bw-table-scroll"><table class="bw-table" data-login-recent="<%= @member.id %>">
+      <thead><tr><th>Login Date (Chicago)</th><th>Login Time (Chicago)</th><th>Login Date and Time (UTC)</th><th>IP Address</th><th>Platform</th><th>User-Agent (device · OS · browser)</th></tr></thead>
+      <tbody>
+        <% @recent.each do |event| %>
+          <% local = event.occurred_at.in_time_zone(chicago) %>
+          <% utc = event.occurred_at.utc %>
+          <% missing = event.recovered? ? "Not contained in the recovered evidence" : "Not provided by the client" %>
+          <tr data-login-recent-event="<%= event.event_uuid %>">
+            <td><%= local.strftime("%Y-%m-%d") %></td>
+            <td><time datetime="<%= utc.iso8601(3) %>"><%= local.strftime("%H:%M:%S %Z") %></time></td>
+            <td><%= utc.strftime("%Y-%m-%d %H:%M:%S UTC") %></td>
+            <td><%= event.ip_address ? tag.code(event.ip_address.to_s) : na.(event.recovered? ? missing : "Not recorded, or removed after the retention period") %></td>
+            <td><%= event.platform_label %></td>
+            <td>
+              <% device = [event.device_type&.capitalize, event.operating_system, event.browser].compact %>
+              <%= device.any? ? device.join(" · ") : na.(missing) %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+    <p class="bw-caption">User-Agent details are the coarse labels recorded at sign-in; the raw User-Agent string is not stored (Privacy Policy §1.7).</p>
+  <% end %>
+</turbo-frame>

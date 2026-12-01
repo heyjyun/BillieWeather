@@ -7,6 +7,8 @@ module Admin
   class LoginHistoryController < BaseController
     PER_PAGE = 50
     SUMMARY_LIMIT = 200
+    LATEST_LIMIT = 200
+    RECENT_LIMIT = 5
     EXPORT_LIMIT = 100_000
     CSV_HEADERS = ["Event ID", "User Email", "User ID", "Login Date", "Login Time", "Time Zone", "UTC Timestamp",
       "IP Address", "Authentication Method", "Device Type", "Operating System", "Browser", "Platform", "Status",
@@ -19,9 +21,21 @@ module Admin
       @pages = [(@total + PER_PAGE - 1) / PER_PAGE, 1].max
       @page = params[:page].to_i.clamp(1, @pages)
       @events = scope.offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
+      @latest = latest_per_user
       @summary = summary
       @oldest_live = LoginEvent.where(source: "live").minimum(:occurred_at)
       audit("view", @total)
+    end
+
+    # "View More" on one account's latest sign-in: its five most recent successful sign-ins, loaded only when an
+    # administrator opens the row (a lazy Turbo frame), so the default page reads one row per account. The limit is a
+    # display limit only; nothing is deleted. Audited as a "view" with the account in its filters.
+    def recent
+      @member = User.find_by(id: params[:user_id].to_s[/\A\d+\z/])
+      @recent = @member ? LoginEvent.successful.where(user_id: @member.id).newest_first.limit(RECENT_LIMIT).to_a : []
+      @search = LoginEvents::Search.new(params)
+      audit("view", @recent.size, filters: {"view" => "recent", "user" => params[:user_id].to_s[0, 20]})
+      render layout: false
     end
 
     def export
@@ -47,6 +61,18 @@ module Admin
 
     private
 
+    # Default view: one row per account, its most recent successful sign-in (DISTINCT ON user_id over the
+    # (user_id, occurred_at) index), narrowed by the same user filter as the summary.
+    def latest_per_user
+      newest = LoginEvent.successful.where.not(user_id: nil).select("DISTINCT ON (login_events.user_id) login_events.id")
+        .order(:user_id, occurred_at: :desc, id: :desc)
+      if (filter = @search.filters["user"])
+        newest = filter.match?(/\A\d+\z/) ? newest.where(user_id: filter.to_i) :
+          newest.where("login_events.email ILIKE ?", "%#{LoginEvent.sanitize_sql_like(filter.downcase)}%")
+      end
+      LoginEvent.where(id: newest).newest_first.limit(LATEST_LIMIT).to_a
+    end
+
     # Per account: Devise's cumulative website sign-in counter next to the events actually on record, so the gap
     # (sign-ins that happened before any history was kept and could not be recovered) is visible.
     def summary
@@ -70,9 +96,9 @@ module Admin
         end
     end
 
-    def audit(action, count)
+    def audit(action, count, filters: @search.narrowing)
       LoginHistoryAccessEvent.create!(actor: current_user, actor_email: current_user.email, action: action,
-        filters: @search.narrowing, result_count: count,
+        filters: filters, result_count: count,
         ip_address: request.remote_ip, request_id: request.request_id.to_s[0, 64])
     end
 
