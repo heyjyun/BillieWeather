@@ -19,6 +19,11 @@ module BillieCommand
 
     class Stop < StandardError; end
 
+    # What Ai adapters accept as `cancel:` (an object answering #cancelled?), built from a callable.
+    Cancellation = Data.define(:check) do
+      def cancelled? = check.call ? true : false
+    end
+
     attr_reader :events
 
     def initialize(user:, urls:, emit: nil, interpreter: nil, now: Time.current)

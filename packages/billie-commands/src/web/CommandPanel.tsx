@@ -34,12 +34,14 @@ export interface PanelState {
   undoToken: string | null;
   committed: boolean | null;
   mutated: boolean;
+  /** A confirmation was asked for: this command changes data. */
+  writes: boolean;
   code: string | null;
 }
 
 export const INITIAL: PanelState = {
   open: false, phase: "idle", stages: [], route: null, intent: null, executionId: null, cards: [], fields: [], question: null,
-  confirmation: null, stale: false, undoToken: null, committed: null, mutated: false, code: null,
+  confirmation: null, stale: false, undoToken: null, committed: null, mutated: false, writes: false, code: null,
 };
 
 type Action = { type: "start" } | { type: "event"; event: CommandEvent } | { type: "close" } | { type: "transport"; code: string; committed: boolean | null } | { type: "busy" };
@@ -87,7 +89,7 @@ export function reduce(state: PanelState, action: Action): PanelState {
         fields: Array.isArray(payload.fields) ? (payload.fields as Field[]) : [], question: typeof params.question === "string" ? params.question : null,
         intent: typeof params.intent === "string" ? params.intent : next.intent };
     case "command.confirmation_required":
-      return { ...next, phase: "confirm", stages: setStage(next.stages, "checking", "waiting"), cards: asCards(payload), stale: params.code === "stale_preview",
+      return { ...next, phase: "confirm", writes: true, stages: setStage(next.stages, "checking", "waiting"), cards: asCards(payload), stale: params.code === "stale_preview",
         confirmation: { risk: String(payload.risk ?? "low"), level: String(payload.confirmation ?? "confirm"), undo: String(payload.undo ?? "available"), token: String(payload.token ?? "") } };
     case "command.executing":
       return { ...next, stages: setStage(next.stages, "executing", "active") };
@@ -384,7 +386,8 @@ function stageLabel(stage: Stage, state: PanelState, p: PanelMessages): string {
     case "checking":
       if (stage.state === "waiting") return state.phase === "confirm" ? p.stages.awaitingConfirmation : p.stages.waiting;
       return p.stages.checking;
-    case "executing": return p.stages.executing;
+    // "Saving" only for confirmed changes; reads are looked up.
+    case "executing": return state.writes ? p.stages.executing : p.stages.running;
     case "saved": return p.stages.saved;
     case "completed": return p.stages.completed;
   }
