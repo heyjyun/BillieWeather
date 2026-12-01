@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Owner-run: publish the official website on https://billieweather.com (www 301s to the apex).
 #   ops/cloudflare/site/deploy.sh                       dry run: build + checks + wrangler --dry-run + Cloudflare plan
-#   ops/cloudflare/site/deploy.sh --apply [--allow-draft-legal]
+#   ops/cloudflare/site/deploy.sh --apply [--public-only | --allow-draft-legal]
 #   ops/cloudflare/site/deploy.sh --verify [STATE]      public HTTPS checks only (no token needed)
 #   ops/cloudflare/site/deploy.sh --rollback STATE [--delete-worker]
 #
@@ -26,13 +26,14 @@ export WRANGLER_SEND_METRICS=false
 die() { printf 'deploy: %s\n' "$*" >&2; exit 1; }
 site_py() { python3 -I "$HERE/website.py" "$@"; }
 
-MODE=plan ALLOW_DRAFT=0 DELETE_WORKER=0 STATE=""
+MODE=plan PUBLIC_ONLY=0 ALLOW_DRAFT=0 DELETE_WORKER=0 STATE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --plan|--dry-run) MODE=plan ;;
     --apply) MODE=apply ;;
     --verify) MODE=verify; [[ $# -gt 1 && "$2" != --* ]] && { STATE="$2"; shift; } ;;
     --rollback) MODE=rollback; [[ $# -gt 1 ]] || die "--rollback needs the state file"; STATE="$2"; shift ;;
+    --public-only) PUBLIC_ONLY=1; shift;;
     --allow-draft-legal) ALLOW_DRAFT=1 ;;
     --delete-worker) DELETE_WORKER=1 ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
@@ -72,7 +73,9 @@ git -C "$ROOT" archive "$COMMIT" | tar -x -C "$SCRATCH"
 
 # Legal approval gate (site/legal-approved.json, written by the owner once counsel signs off).
 LEGAL="$SCRATCH/site/legal-approved.json"
-if ! python3 -I - "$LEGAL" <<'PY'
+if [[ $PUBLIC_ONLY == 1 ]]; then
+  echo "public preview: omitting legal documents and account entry points"
+elif ! python3 -I - "$LEGAL" <<'PY'
 import json, sys
 try:
     data = json.load(open(sys.argv[1]))
@@ -94,10 +97,11 @@ then
 fi
 
 echo "building site at ${COMMIT:0:12}"
-(cd "$SCRATCH" && node site/build.mjs)
+if [[ $PUBLIC_ONLY == 1 ]]; then set -- --public-only; else set --; fi
+(cd "$SCRATCH" && node site/build.mjs "$@")
 DIST="$SCRATCH/site/dist"
 [[ -d "$DIST" ]] || die "the build did not produce site/dist"
-node "$SCRATCH/ops/cloudflare/site/check-dist.mjs" "$DIST"   # pages, _headers security policy, CSP fit
+node "$SCRATCH/ops/cloudflare/site/check-dist.mjs" "$DIST" "$@"   # pages, _headers security policy, CSP fit
 
 WRANGLER=(npx --yes "wrangler@$WRANGLER_VERSION")
 (cd "$SCRATCH/ops/cloudflare/site" && "${WRANGLER[@]}" deploy --dry-run --outdir "$SCRATCH/wrangler-out")
@@ -109,7 +113,7 @@ if [[ $MODE == plan ]]; then
 fi
 
 PREPARE_STATUS=0
-PREPARE_OUT="$(site_py prepare --approval "$BILLIE_RELEASE_APPROVAL" --commit "$COMMIT")" || PREPARE_STATUS=$?
+PREPARE_OUT="$(site_py prepare --approval "$BILLIE_RELEASE_APPROVAL" --commit "$COMMIT" "$@")" || PREPARE_STATUS=$?
 printf '%s\n' "$PREPARE_OUT"
 STATE="$(printf '%s\n' "$PREPARE_OUT" | sed -n 's/^STATE //p')"
 if [[ $PREPARE_STATUS != 0 ]]; then
