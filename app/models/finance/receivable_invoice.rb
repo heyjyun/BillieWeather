@@ -1,0 +1,124 @@
+module Finance
+  # An invoice the person issued and expects to be paid (accounts receivable).
+  #
+  # Status is one of:
+  # - open: money is still expected (current, overdue, or on a temporary collection hold);
+  # - paid: payments cover the amount (`paid_on` is the date of the payment that completed it);
+  # - written_off: the person explicitly wrote the remaining balance off. This is the only way an
+  #   invoice becomes actual bad debt; nothing is ever written off automatically.
+  #
+  # Every money change goes through record_payment! / write_off! so status, paid_on and the payment
+  # rows stay consistent (the database checks the same invariants).
+  class ReceivableInvoice < ActiveRecord::Base
+    self.table_name = "finance_receivable_invoices"
+
+    STATUSES = %w[open paid written_off].freeze
+    HOLD_REASONS = %w[dispute payment_plan other].freeze
+    MONEY_LIMIT = 10_000_000_000_000
+
+    class InvalidOperation < StandardError; end
+
+    belongs_to :user
+    belongs_to :customer, class_name: "Finance::ReceivableCustomer", inverse_of: :invoices
+    has_many :payments, -> { order(:received_on, :id) }, class_name: "Finance::ReceivablePayment", foreign_key: :invoice_id, inverse_of: :invoice
+
+    validates :amount, numericality: {greater_than: 0, less_than: MONEY_LIMIT}
+    validates :currency, format: {with: /\A[A-Z]{3}\z/}
+    validates :issued_on, :due_on, presence: true
+    validates :status, inclusion: {in: STATUSES}
+    validates :hold_reason, inclusion: {in: HOLD_REASONS}, allow_nil: true
+    validates :number, length: {maximum: 60}
+    validates :write_off_reason, length: {maximum: 200}
+    validate :due_after_issue
+    validate :same_owner
+    validate :amount_covers_payments, if: -> { persisted? && will_save_change_to_amount? }
+
+    before_validation do
+      self.currency = currency.to_s.upcase.presence
+      self.number = number.to_s.squish.presence
+      self.hold_reason = nil if collection_hold_until.blank?
+    end
+
+    scope :for_user, ->(user) { where(user_id: user.id) }
+
+    # Payments received on or before `as_of` (all payments when nil).
+    def paid_amount(as_of = nil)
+      list = as_of ? payments.select { |payment| payment.received_on <= as_of } : payments
+      list.sum(BigDecimal(0)) { |payment| payment.amount.to_d }
+    end
+
+    # What is still owed. A written-off or paid invoice owes nothing.
+    def outstanding(as_of = nil)
+      return BigDecimal(0) if status == "written_off" && (as_of.nil? || written_off_on <= as_of)
+      [amount.to_d - paid_amount(as_of), BigDecimal(0)].max
+    end
+
+    def open? = status == "open"
+
+    def written_off? = status == "written_off"
+
+    def on_hold?(as_of) = open? && collection_hold_until.present? && collection_hold_until >= as_of
+
+    def display_name
+      [number.presence, customer&.name].compact.join(" · ")
+    end
+
+    # Records money received. Refuses more than is owed and payments on closed invoices.
+    def record_payment!(amount:, received_on:, note: nil)
+      transaction do
+        lock!
+        raise InvalidOperation, "not_open" unless open?
+        value = BigDecimal(amount.to_s)
+        raise InvalidOperation, "invalid_amount" unless value.positive? && value <= outstanding
+        date = received_on.is_a?(Date) ? received_on : Date.iso8601(received_on.to_s)
+        raise InvalidOperation, "before_issue" if date < issued_on
+        payment = payments.create!(user: user, amount: value, received_on: date, note: note.to_s.squish.first(200).presence)
+        payments.reset
+        refresh_status!
+        payment
+      end
+    rescue ArgumentError, TypeError
+      raise InvalidOperation, "invalid_amount"
+    end
+
+    # Explicit write-off of the remaining balance (actual bad debt).
+    def write_off!(on:, reason: nil)
+      transaction do
+        lock!
+        raise InvalidOperation, "not_open" unless open?
+        remaining = outstanding
+        raise InvalidOperation, "nothing_owed" unless remaining.positive?
+        date = on.is_a?(Date) ? on : Date.iso8601(on.to_s)
+        raise InvalidOperation, "before_issue" if date < issued_on
+        update!(status: "written_off", written_off_on: date, written_off_amount: remaining, write_off_reason: reason.to_s.squish.first(200).presence,
+          collection_hold_until: nil, hold_reason: nil)
+      end
+    rescue ArgumentError, TypeError
+      raise InvalidOperation, "invalid_date"
+    end
+
+    # Settles the status from the payment rows (open <-> paid). Never touches a write-off.
+    def refresh_status!
+      return if written_off?
+      if paid_amount >= amount.to_d
+        update!(status: "paid", paid_on: payments.map(&:received_on).max, collection_hold_until: nil, hold_reason: nil)
+      elsif status == "paid"
+        update!(status: "open", paid_on: nil)
+      end
+    end
+
+    private
+
+    def due_after_issue
+      errors.add(:due_on, :invalid) if issued_on && due_on && due_on < issued_on
+    end
+
+    def same_owner
+      errors.add(:customer, :invalid) if customer && customer.user_id != user_id
+    end
+
+    def amount_covers_payments
+      errors.add(:amount, :invalid) if amount.to_d < paid_amount
+    end
+  end
+end

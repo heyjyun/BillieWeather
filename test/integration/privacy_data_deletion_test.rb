@@ -49,6 +49,10 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     receipt = Finance::Receipt.create!(user: user, bank_account: account, source: "manual", merchant_name: "Coffee bar", total: "4.00", currency: "USD")
     Finance::ReceiptMatch.create!(user: user, receipt: receipt, finance_transaction: entry, level: "probable", score: 70, status: "suggested", decided_by: "auto")
     Finance::CaptureToken.issue!(user: user, name: "Synthetic Shortcut")
+    # Receivables (docs/architecture/receivables-risk.md): a customer, an invoice and a payment.
+    customer = Finance::ReceivableCustomer.create!(user: user, name: "Synthetic client")
+    invoice = Finance::ReceivableInvoice.create!(user: user, customer: customer, amount: "50.00", currency: "USD", issued_on: Date.current - 10, due_on: Date.current)
+    invoice.record_payment!(amount: "10.00", received_on: Date.current)
     project && entry
   end
 

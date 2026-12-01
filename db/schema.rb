@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -838,6 +838,67 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_010000) do
     t.check_constraint "status::text = ANY (ARRAY['needs_review'::character varying::text, 'possible_duplicate'::character varying::text, 'duplicate'::character varying::text, 'pending_bank_match'::character varying::text, 'cash'::character varying::text, 'matched'::character varying::text, 'dismissed'::character varying::text])", name: "finance_receipts_status"
   end
 
+  create_table "finance_receivable_customers", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.string "name", limit: 120, null: false
+    t.text "note"
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "user_id, lower((name)::text)", name: "index_finance_receivable_customers_on_owner_and_lower_name", unique: true
+    t.index ["id", "user_id"], name: "index_finance_receivable_customers_on_id_and_owner", unique: true
+    t.index ["uuid"], name: "index_finance_receivable_customers_on_uuid", unique: true
+  end
+
+  create_table "finance_receivable_invoices", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "customer_id", null: false
+    t.string "number", limit: 60
+    t.string "currency", limit: 3, null: false
+    t.decimal "amount", precision: 15, scale: 2, null: false
+    t.date "issued_on", null: false
+    t.date "due_on", null: false
+    t.string "status", default: "open", null: false
+    t.date "paid_on"
+    t.date "collection_hold_until"
+    t.string "hold_reason", limit: 20
+    t.date "written_off_on"
+    t.decimal "written_off_amount", precision: 15, scale: 2
+    t.string "write_off_reason", limit: 200
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id", "user_id"], name: "index_finance_receivable_invoices_on_customer_and_owner"
+    t.index ["id", "user_id"], name: "index_finance_receivable_invoices_on_id_and_owner", unique: true
+    t.index ["user_id", "status", "due_on"], name: "index_finance_receivable_invoices_on_owner_status_due"
+    t.index ["uuid"], name: "index_finance_receivable_invoices_on_uuid", unique: true
+    t.check_constraint "(status::text = 'paid'::text) = (paid_on IS NOT NULL)", name: "finance_receivable_invoices_paid_on"
+    t.check_constraint "(status::text = 'written_off'::text) = (written_off_on IS NOT NULL) AND (written_off_on IS NULL) = (written_off_amount IS NULL)", name: "finance_receivable_invoices_write_off"
+    t.check_constraint "amount > 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_receivable_invoices_amount"
+    t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_receivable_invoices_currency"
+    t.check_constraint "due_on >= issued_on", name: "finance_receivable_invoices_dates"
+    t.check_constraint "hold_reason IS NULL OR (hold_reason::text = ANY (ARRAY['dispute'::character varying::text, 'payment_plan'::character varying::text, 'other'::character varying::text]))", name: "finance_receivable_invoices_hold_reason"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'paid'::character varying::text, 'written_off'::character varying::text])", name: "finance_receivable_invoices_status"
+    t.check_constraint "written_off_amount IS NULL OR written_off_amount > 0::numeric AND written_off_amount <= amount", name: "finance_receivable_invoices_write_off_amount"
+  end
+
+  create_table "finance_receivable_payments", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "invoice_id", null: false
+    t.decimal "amount", precision: 15, scale: 2, null: false
+    t.date "received_on", null: false
+    t.string "note", limit: 200
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invoice_id", "user_id", "received_on"], name: "index_finance_receivable_payments_on_invoice_owner_date"
+    t.index ["user_id", "received_on"], name: "index_finance_receivable_payments_on_owner_date"
+    t.index ["uuid"], name: "index_finance_receivable_payments_on_uuid", unique: true
+    t.check_constraint "amount > 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_receivable_payments_amount"
+  end
+
   create_table "finance_recurring_rules", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
@@ -1373,6 +1434,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_010000) do
   add_foreign_key "finance_receipts", "finance_receipts", column: ["duplicate_of_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receipts_duplicate_of_id_owner"
   add_foreign_key "finance_receipts", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receipts_transaction_id_owner"
   add_foreign_key "finance_receipts", "users"
+  add_foreign_key "finance_receivable_invoices", "finance_receivable_customers", column: ["customer_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_invoices_customer_id_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_payments", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_payments_invoice_id_owner", on_delete: :cascade
   add_foreign_key "finance_recurring_rules", "users"
   add_foreign_key "finance_sidebar_orders", "users", on_delete: :cascade
   add_foreign_key "finance_statement_drafts", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_statement_drafts_bank_account_owner"
