@@ -26,6 +26,25 @@ class WebSignUpVerificationTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "production requires a current invitation addressed to the registering mailbox" do
+    issuer = create(:onboarded_user).memberships.first
+    mailbox = "invitee@example.com"
+    invitation = create(:invitation, team: issuer.team, from_membership: issuer, email: mailbox,
+      membership: Membership.new(team: issuer.team, user_email: mailbox))
+    fields = {nickname: "Rainy", usage_region: "US", password: PASSWORD, password_confirmation: PASSWORD}
+    with_production_rules do
+      assert_no_difference "User.count" do
+        post user_registration_path, params: {invitation_uuid: SecureRandom.hex, user: fields.merge(email: mailbox)}
+        assert_redirected_to new_user_session_path
+        post user_registration_path, params: {invitation_uuid: invitation.uuid, user: fields.merge(email: "different@example.com")}
+        assert_redirected_to new_user_session_path
+      end
+      assert_difference "User.count", 1 do
+        post user_registration_path, params: {invitation_uuid: invitation.uuid, user: fields.merge(email: mailbox.upcase)}
+      end
+    end
+  end
+
   test "only production closes it" do
     assert RegistrationsController.web_sign_up_open?("development")
     assert RegistrationsController.web_sign_up_open?("test")
