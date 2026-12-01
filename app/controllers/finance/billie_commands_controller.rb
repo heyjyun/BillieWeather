@@ -6,8 +6,6 @@ module Finance
   #   POST interpret  text/event-stream when the client asks for it (live progress), else {events: [...]}
   #   POST clarify / confirm / cancel / undo, GET executions/:id (recovery after a lost connection)
   class BillieCommandsController < ApplicationController
-    include ActionController::Live
-
     MAX_BODY = 16.kilobytes
     URLS = %w[finance_dashboard finance_transactions finance_accounts finance_fixed_assets finance_categories finance_budgets finance_recurring_rules
       finance_ledger_report finance_forecast finance_statements finance_receipts finance_data_management finance_insights finance_settings].freeze
@@ -16,7 +14,6 @@ module Finance
     before_action :parse_body, except: [:show, :registry]
     # A body that is not JSON never reaches an action (Rails parses JSON bodies as soon as params are read).
     rescue_from ActionDispatch::Http::Parameters::ParseError, with: -> { render json: {error: "malformed"}, status: :bad_request }
-    # Set before rendering: with ActionController::Live the response is committed as soon as it is written.
     before_action { response.headers["Cache-Control"] = "no-store, private" }
     rate_limit to: 40, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: :interpret, scope: "billie_command/interpret",
       with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
@@ -65,25 +62,26 @@ module Finance
       [{event: "command.failed", status: "failed", params: {code: "not_found"}, payload: {committed: false}}]
     end
 
+    # Server-sent events from a lazily enumerated body, written in the request thread as each pipeline
+    # stage happens. (Not ActionController::Live: its worker thread would turn Devise's unauthenticated
+    # `throw :warden` into a 500.) A client that goes away stops receiving; the work still runs to its
+    # authoritative end, and the client recovers the state with GET executions/:id or the same request id.
     def stream_interpret
       response.headers["Content-Type"] = "text/event-stream"
       response.headers["Cache-Control"] = "no-cache, no-store, private"
       response.headers["X-Accel-Buffering"] = "no"
       response.headers["Last-Modified"] = Time.now.httpdate
-      sse = ActionController::Live::SSE.new(response.stream)
-      cancelled = false
-      writer = lambda do |event|
-        sse.write(event, event: event[:event], id: event[:sequence])
-      rescue ActionController::Live::ClientDisconnected, IOError
-        # The work continues to its authoritative end; the client recovers the state with GET executions/:id.
-        cancelled = true
+      user, urls, body = current_user, url_builder, @body
+      self.response_body = Enumerator.new do |out|
+        connected = true
+        writer = lambda do |event|
+          next unless connected
+          out << "id: #{event[:sequence]}\nevent: #{event[:event]}\ndata: #{event.to_json}\n\n"
+        rescue IOError, SystemCallError
+          connected = false
+        end
+        BillieCommand::Gateway.new(user: user, urls: urls, emit: writer).interpret(body, cancel: -> { !connected })
       end
-      gateway = BillieCommand::Gateway.new(user: current_user, urls: url_builder, emit: writer)
-      gateway.interpret(@body, cancel: -> { cancelled })
-    rescue ActionController::Live::ClientDisconnected
-      nil
-    ensure
-      sse&.close
     end
 
     def url_builder

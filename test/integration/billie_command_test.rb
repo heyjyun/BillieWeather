@@ -27,6 +27,9 @@ class BillieCommandTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
     post finance_billie_command_undo_path, params: {token: "x" * 30}, as: :json
     assert_response :unauthorized
+    post finance_billie_command_interpret_path, params: navigate_body.to_json,
+      headers: {"Content-Type" => "application/json", "Accept" => "text/event-stream"}
+    assert_includes [401, 302], response.status, "an unauthenticated stream is refused, never a 500"
   end
 
   test "a browser-parsed navigation runs through the server and returns events" do
