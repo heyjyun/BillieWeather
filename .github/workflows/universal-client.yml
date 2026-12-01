@@ -48,9 +48,11 @@ jobs:
           - platform: macOS
             os: macos-latest
             bundles: app,dmg
+            release_binary: billieweather
           - platform: Windows
             os: windows-latest
             bundles: nsis,msi
+            release_binary: billieweather.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -77,11 +79,11 @@ jobs:
         shell: bash
         env:
           VITE_BILLIE_DEVELOPER_AI: ""
+          RELEASE_BINARY: ${{ matrix.release_binary }}
         run: |
           npm run build
           (cd src-tauri && cargo build --release --locked --features tauri/custom-protocol)
-          bin=src-tauri/target/release/billieweather; [[ -f "$bin" ]] || bin="$bin.exe"
-          node scripts/developer-ai-scan.mjs dist "$bin"
+          node scripts/developer-ai-scan.mjs dist "src-tauri/target/release/$RELEASE_BINARY"
       # The Stable identifier is built only by ops/release-build.sh: make sure the guard still refuses CI.
       - name: Stable guard refuses a CI build
         shell: bash
