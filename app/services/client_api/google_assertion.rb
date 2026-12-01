@@ -70,7 +70,7 @@ module ClientApi
       parts = @token.split(".", -1)
       raise Invalid unless parts.length == 3 && parts.all? { |part| part.match?(/\A[A-Za-z0-9_-]+\z/) }
       header = decode_json(parts[0])
-      raise Invalid unless header["alg"] == "EdDSA" && !header.key?("crit") && (header["typ"].nil? || header["typ"] == "JWT")
+      raise Invalid if header["alg"] != "EdDSA" || header.key?("crit") || !(header["typ"].nil? || header["typ"] == "JWT")
       signature = Base64.urlsafe_decode64(pad(parts[2]))
       raise Invalid unless key.verify(nil, signature, "#{parts[0]}.#{parts[1]}")
       claims = decode_json(parts[1])
