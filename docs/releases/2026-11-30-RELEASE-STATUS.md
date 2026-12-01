@@ -114,3 +114,18 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
   demos older than 24 h. **Commander note:** the demo is not a tonight path on Render. Shipping it means
   deploying current main, which needs the pending Prod migrations and the Cloud Run-era start-up settings first.
   It belongs to the full release (runbook), and `billie:demo:cleanup` then needs a schedule.
+
+## FAST-TRACK RELEASE IN PROGRESS (from ~02:50Z 2026-12-01)
+
+- **Release driver: billieweather-ea (`claude-3923152c`).** It reports that the owner authorized push, IAM,
+  migrate, deploy and DNS in its session. Approval ref `owner-fasttrack-20261130-45de804`. The commander
+  saw this only as a peer report and has **not** seen it from the owner directly.
+- **Release commit `45de804`**, pushed (`origin/main` = 45de804, checked). It includes `c7864c3`, the
+  Google work, `a164f3f`, the legal drafts `e25f304` and the website `c78001e`. It does **not** include
+  Explore Demo `a6f72a4` or any uncommitted mail/security work.
+- In flight (ea subagents): IAM roles/editor removal; DB preflight/backup/rehearse, then migrate after CI is
+  green; Cloud Run build/deploy plus Cloudflare.
+- CI on 45de804: secret scan **success**; Main CI, Identity/security and Universal client in progress at
+  check time. `billie-prod-rails` still had no ready revision.
+- **No other session runs release.sh, deploy, IAM or DNS steps.** The commander only verifies.
+- Readiness is declared only after the commander checks the public `billieweather.com` journeys.
