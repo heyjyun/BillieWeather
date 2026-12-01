@@ -44,7 +44,7 @@ module Finance
         net = amounts.select { |h| account_id || eligible.fetch(h[:account]).include_in_net_worth }
         cash = amounts.select { |h| (a = eligible.fetch(h[:account])) && !a.archived? && liquid.call(a) }
         if account_id.nil?
-          today = Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date
+          today = @user.finance_today
           profile_cash = accounts.select { |a| a.currency == profile.currency && liquid.call(a) }
           override = profile.manual_balance? && (profile.balance_as_of == @on || @on == today) &&
             profile_cash.none?(&:manual?)

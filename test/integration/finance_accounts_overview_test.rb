@@ -49,7 +49,7 @@ class FinanceAccountsOverviewTest < ActionDispatch::IntegrationTest
     assert_redirected_to finance_dashboard_path(anchor: "accounts")
     profile = @user.finance_profile.reload
     assert_equal BigDecimal("125.50"), profile.cash_on_hand
-    assert_equal Date.current, profile.cash_on_hand_on
+    assert_equal @user.finance_today, profile.cash_on_hand_on
     assert_equal "statement", profile.balance_source, "typing cash on hand must not switch the bank balance to manual"
     assert_equal BigDecimal("3500.00"), profile.current_balance
 

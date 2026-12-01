@@ -27,7 +27,7 @@ module Finance
       statements = Statement.where(user_id: user.id).includes(:bank_account).to_a
       statements.select! { |s| (date = observation_date(s)) && date <= as_of && (!s.closing_balance_on || s.closing_balance_on <= as_of) } if as_of
       groups = statements.select(&:bank_account_id).group_by(&:bank_account_id)
-      today = Time.current.in_time_zone(user.time_zone.presence || "America/Chicago").to_date
+      today = user.finance_today
       accounts = groups.values.map do |history|
         account = history.first.bank_account
         next unless account && account.user_id == user.id

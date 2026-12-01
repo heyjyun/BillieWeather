@@ -15,7 +15,7 @@ module Finance
     before_save { self.next_on ||= start_on }
 
     # Dates on or before `today` that still need an entry.
-    def due_dates(today = Date.current)
+    def due_dates(today = user.finance_today)
       return [] if paused
       last = [today, end_on].compact.min
       # Anchored on start_on so month-end days do not drift (Jan 31 -> Feb 28 -> Mar 31).
@@ -23,7 +23,7 @@ module Finance
       Domain.occurrences(start_on, last, frequency, interval, 5000).select { |date| date >= from }.first(120)
     end
 
-    def upcoming(count = 3, from: Date.current, through: nil)
+    def upcoming(count = 3, from: user.finance_today, through: nil)
       first = [next_on || start_on, from].max
       dates = []
       current = (first == start_on) ? start_on : Domain.next_occurrence(start_on, first - 1, frequency, interval)

@@ -80,7 +80,7 @@ module Finance
 
     # Same date as Finance::BaseController#finance_today, so "this month" matches the pages.
     def finance_today
-      Time.current.in_time_zone(current_user.time_zone.presence || "America/Chicago").to_date
+      current_user.finance_today
     end
 
     def require_usage_region_json

@@ -29,7 +29,7 @@
     <small><%= finance_balance_note(@profile) %></small>
     <% age_note = finance_balance_age_note(@profile) %>
     <% if age_note %><small class="bw-balance-age"><%= age_note %></small><% end %>
-    <small><%= t("billie.finance.ui.forecast_starts_today", date: finance_date(Date.current)) %></small>
+    <small><%= t("billie.finance.ui.forecast_starts_today", date: finance_date(finance_today)) %></small>
     <%= link_to t("billie.finance.ui.enter_or_edit_balance"), finance_forecast_path(edit: "1", anchor: "balance"), class: "bw-metric-link" %>
   </article>
   <article class="bw-metric bw-metric-mint" id="forecast-projected-balance">
@@ -60,7 +60,7 @@
   <div class="bw-panel-heading">
     <div>
       <h2><%= t("billie.finance.ui.your_cash_flow_outlook") %></h2>
-      <p><%= finance_date(Date.current) %> – <%= finance_date(Date.current + @forecast[:days].to_i) %></p>
+      <p><%= finance_date(finance_today) %> – <%= finance_date(finance_today + @forecast[:days].to_i) %></p>
       <p id="forecast-model"><%= t("billie.finance.ui.model") %> <%= forecast_model_labels.fetch(@forecast[:method]) %></p>
     </div>
     <% if @forecast[:balance_available] %><span class="bw-legend"><span><i class="bw-legend-forecast"></i><%= t("billie.finance.ui.projected_cash_balance") %></span><% if @forecast[:points].first&.key?(:lower) %><span><i class="bw-legend-band"></i><%= t("billie.finance.ui.illustrative_range") %></span><% end %></span><% end %>

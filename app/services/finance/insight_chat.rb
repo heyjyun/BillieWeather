@@ -114,7 +114,7 @@ module Finance
       profile = Profile.find_by(user: @user)
       @currency_units = Fx::Registry::UNITS.fetch(snapshot.fetch(:currency))
       {
-        today: Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date.iso8601,
+        today: @user.finance_today.iso8601,
         currency: snapshot.fetch(:currency),
         income: decimal_string(snapshot.fetch(:income)),
         expenses: decimal_string(snapshot.fetch(:expenses)),

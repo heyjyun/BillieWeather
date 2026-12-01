@@ -93,7 +93,7 @@ module Finance
 
     def sample
       require "csv"
-      today = Date.current
+      today = finance_today
       csv = CSV.generate do |rows|
         rows << ["Date", "Description", "Amount", "Currency"]
         rows << [(today - 29).iso8601, "Salary deposit", "4200.00", @profile.currency]

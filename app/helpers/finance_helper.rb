@@ -59,7 +59,8 @@ module FinanceHelper
   end
 
   # How old the balance is. A statement balance is a snapshot, so activity after its date is not included.
-  def finance_balance_age_note(profile, summary = @balance_summary, today: Date.current)
+  def finance_balance_age_note(profile, summary = @balance_summary, today: nil)
+    today ||= respond_to?(:finance_today) ? finance_today : Date.current
     return unless finance_balance_available?(profile, summary)
     as_of = profile.manual_balance? ? profile.balance_as_of : summary&.dig(:as_of_start)
     return unless as_of

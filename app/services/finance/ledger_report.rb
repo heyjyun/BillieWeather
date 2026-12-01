@@ -60,7 +60,7 @@ module Finance
     end
 
     def net_worth
-      @net_worth ||= Fx::Portfolio.new(user: @user, on: [@end_date || Date.current, Date.current].min).value(to: currency)
+      @net_worth ||= Fx::Portfolio.new(user: @user, on: [@end_date || @user.finance_today, @user.finance_today].min).value(to: currency)
     end
 
     def tree

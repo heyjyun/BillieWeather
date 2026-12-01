@@ -139,7 +139,7 @@ module Finance
             transaction.statement&.currency || transaction.bank_account&.currency || currency, TransactionCsv.safe_text(transaction.category), transaction.tax_review, transaction.excluded]
         end
       end
-      send_data csv, type: "text/csv; charset=utf-8", disposition: "attachment", filename: "billieweather-transactions-#{Date.current.iso8601}.csv"
+      send_data csv, type: "text/csv; charset=utf-8", disposition: "attachment", filename: "billieweather-transactions-#{finance_today.iso8601}.csv"
     end
   end
 end

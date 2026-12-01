@@ -11,7 +11,7 @@ module Finance
         preference.lock!
         cadence = preference.review_cadence
         return unless CADENCES.include?(cadence)
-        today = now.in_time_zone(user.time_zone.presence || "America/Chicago").to_date
+        today = user.finance_today(now)
         first, after = case cadence
         when "daily" then [today.yesterday, today]
         when "weekly" then [today.beginning_of_week(:monday) - 7, today.beginning_of_week(:monday)]

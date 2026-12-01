@@ -37,14 +37,14 @@ module Finance
     # The balance shown on the dashboard's balance card; nil when none is known.
     def available_balance
       if user.finance_bank_accounts.where.not(currency: profile.currency).exists?
-        return Fx::Portfolio.new(user: user, on: Date.current).value(to: currency)[:available_funds]&.to_d
+        return Fx::Portfolio.new(user: user, on: user.finance_today).value(to: currency)[:available_funds]&.to_d
       end
       in_reporting_currency(profile.displayed_balance(balance_summary))
     end
 
     def in_reporting_currency(amount)
       return amount if amount.nil? || profile.currency == currency
-      @current_valuation ||= Fx::Valuation.new(snapshot: Fx::Store.new.latest(on: Date.current), on: Date.current)
+      @current_valuation ||= Fx::Valuation.new(snapshot: Fx::Store.new.latest(on: user.finance_today), on: user.finance_today)
       @current_valuation.convert(amount: amount, from: profile.currency, to: currency)[:converted_amount]&.to_d
     end
 
@@ -96,7 +96,7 @@ module Finance
       else
         "all-time"
       end
-      "billieweather-report-#{range}-#{Date.current.iso8601}.#{extension}"
+      "billieweather-report-#{range}-#{user.finance_today.iso8601}.#{extension}"
     end
   end
 end

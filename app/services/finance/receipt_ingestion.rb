@@ -116,7 +116,7 @@ module Finance
     # Returns [extraction, engine, recognized text]. Text supplied by the device wins: it came from the
     # person's own on-device OCR and the server does not recognize images itself.
     def extract(bytes, content_type)
-      options = {default_currency: profile&.currency, today: Time.current.in_time_zone(@user.time_zone.presence || "America/Chicago").to_date.iso8601}
+      options = {default_currency: profile&.currency, today: @user.finance_today.iso8601}
       if @lines.present?
         lines = Array(@lines).first(MAX_LINES).filter_map do |line|
           line = line.to_h.symbolize_keys

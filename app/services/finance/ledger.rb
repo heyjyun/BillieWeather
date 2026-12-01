@@ -253,7 +253,7 @@ module Finance
     end
 
     # Sets an account to the balance the person sees with an adjustment entry (余额).
-    def adjust_balance(account, target, on: Date.current, note: nil)
+    def adjust_balance(account, target, on: @user.finance_today, note: nil)
       target = money!(target, allow_negative: true, allow_zero: true)
       locked do
         account = @user.finance_bank_accounts.find(account.id)

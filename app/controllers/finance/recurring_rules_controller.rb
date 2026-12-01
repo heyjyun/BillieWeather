@@ -85,7 +85,7 @@ module Finance
       account = current_user.finance_bank_accounts.find_by(id: t[:account_id])
       to = current_user.finance_bank_accounts.find_by(id: t[:to_account_id])
       tree = CategoryTree.new(current_user)
-      codes = Domain.entry_problems(kind: t[:kind].to_s, amount: t[:amount], occurred_on: rule.start_on || Date.current, account_id: account&.id,
+      codes = Domain.entry_problems(kind: t[:kind].to_s, amount: t[:amount], occurred_on: rule.start_on || finance_today, account_id: account&.id,
         to_account_id: (t[:kind] == "transfer") ? to&.id : nil, category_kind: t[:category].present? ? tree.kind_of(t[:category]) : nil)
       codes << "kind_invalid" unless %w[expense income transfer].include?(t[:kind].to_s)
       return true if codes.empty?
