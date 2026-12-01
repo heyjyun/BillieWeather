@@ -9,17 +9,22 @@ def attach(template, environment, specifications, *, allowed):
     container = template["containers"][0]
     for value in specifications:
         parts = value.split(",")
+        # Limits are optional administrative settings: omit them, or give 0, for "no limit".
+        if len(parts) == 4:
+            parts += ["0", "0", "0", "0"]
         if len(parts) != 8:
-            raise ValueError("use --baie-layer TIER,FAMILY,MODEL,PROJECT,RPM,MONTHLY_REQUESTS,TOKENS,COST_MICROS")
-        tier, family, model, project, *limits = parts
+            raise ValueError("use --baie-layer TIER,FAMILY,MODEL,PROJECT[,RPM,MONTHLY_REQUESTS,TOKENS,COST_MICROS]")
+        parts[4:] = [n or "0" for n in parts[4:]]
+        tier, family, model, project = parts[:4]
         if tier not in allowed or tier in seen or family not in LAYERS[tier][1]:
             raise ValueError("BAIE tier or family is invalid or duplicated")
         if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,119}", model):
             raise ValueError("supply the provider-confirmed model identifier")
         if project and not re.fullmatch(r"[a-z][a-z0-9-]{3,61}[a-z0-9]", project):
             raise ValueError("invalid Google project label")
-        if not all(n.isascii() and n.isdecimal() and 0 < int(n) <= 2147483647 for n in limits) or int(limits[0]) > 1000000:
-            raise ValueError("BAIE limits must be positive numbers within the supported range")
+        limits = parts[4:]
+        if not all(n.isascii() and n.isdecimal() and 0 <= int(n) <= 2147483647 for n in limits) or int(limits[0]) > 1000000:
+            raise ValueError("BAIE limits must be whole numbers from 0 (no limit) within the supported range")
         seen.add(tier)
         reference = f"BAIE_{tier}_{LAYERS[tier][0]}_API_KEY"
         volume = f"baie-{tier.lower()}"

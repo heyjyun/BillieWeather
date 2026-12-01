@@ -3,8 +3,10 @@
 
   activate_prod.py check [--commit SHA]        secrets, IAM, release gates, services (read-only)
   activate_prod.py credentials [--generate]    Postmark token + sender shape, Gemini S1 model access, S2/S3 live checks
-  activate_prod.py settings OUT --s2-model ID --s3-limits RPM,REQ,TOKENS,MICROS --s2-limits ...
-                                               write the deploy settings JSON (0600) with pinned versions
+  activate_prod.py settings OUT [--s2-model ID] [--s3-limits RPM,REQ,TOKENS,MICROS] ...
+                                               write the deploy settings JSON (0600) with pinned versions;
+                                               limits are optional (0 = no limit), Production AI is on unless
+                                               --disable-production-ai
   activate_prod.py deploy SHA SETTINGS --rails-image-commit C --identity-image-commit C
                                                ops/release.sh deploy (needs BILLIE_RELEASE_APPROVAL)
   activate_prod.py open-origins [--apply]      grant allUsers run.invoker on both services (domain cutover)
@@ -213,7 +215,7 @@ def settings(args):
         return out
 
     def layer(tier, family, model, limits):
-        parts = limits.split(",")
+        parts = (limits or "0,0,0,0").split(",")
         if len(parts) != 4:
             raise SystemExit(f"--{tier.lower()}-limits takes RPM,MONTHLY_REQUESTS,MONTHLY_TOKENS,MONTHLY_COST_MICROS")
         return ",".join([tier, family, model, args.google_project or "", *parts])
@@ -228,7 +230,7 @@ def settings(args):
             missing.append("billie-prod-baie-s1-gemini-api-key")
         layers.append(layer("S1", "decision", args.s1_model, args.s1_limits))
     else:
-        report("PENDING", "Gemini S1 layer", "not bound: pass --s1-limits once the S1 key and the gemini_decisions price are confirmed")
+        report("PASS", "Gemini S1 layer", "not bound (optional): pass --s1-limits 0,0,0,0 to bind it once its key exists")
     body = {"rails": {"origin": PUBLIC["rails"], "secret_versions": versions(RAILS_VERSIONS), "baie_layers": layers},
             "identity": {"origin": PUBLIC["identity"], "secret_versions": versions(IDENTITY_VERSIONS)}}
     if args.enable_web_google:
@@ -237,9 +239,8 @@ def settings(args):
         body["rails"]["receivables"] = True
     if args.enable_ask_billie_global:
         body["rails"]["ask_billie_global"] = True
-    # Real-data AI stays closed in Production (academic Beta) until the owner opens it for this release.
-    if getattr(args, "enable_production_ai", False):
-        body["rails"]["production_ai_live"] = True
+    # Production AI is on by default (owner instruction, 2026-12-01); --disable-production-ai writes the off switch.
+    body["rails"]["production_ai_live"] = not getattr(args, "disable_production_ai", False)
     if missing:
         raise SystemExit("Missing enabled versions: " + ", ".join(sorted(set(missing))))
     out = Path(args.out)
@@ -319,7 +320,7 @@ def main():
     k.add_argument("--generate", action="store_true", help="also send one 8-token synthetic generation per tier")
     s = sub.add_parser("settings")
     s.add_argument("out")
-    s.add_argument("--s3-limits", required=True)
+    s.add_argument("--s3-limits", default="0,0,0,0", help="RPM,MONTHLY_REQUESTS,MONTHLY_TOKENS,MONTHLY_COST_MICROS; 0 = no limit")
     s.add_argument("--s2-model")
     s.add_argument("--s2-limits")
     s.add_argument("--s1-model", default="gemini-decision-1")
@@ -330,7 +331,9 @@ def main():
     s.add_argument("--enable-ask-billie-global", action="store_true",
                    help="enable the approved Ask Billie panel on Production Rails")
     s.add_argument("--enable-production-ai", action="store_true",
-                   help="open real-data BillieWeather AI (Ask Billie and other AI features) in Production; needs the S3 layer")
+                   help="accepted for older runbooks; Production AI is on by default")
+    s.add_argument("--disable-production-ai", action="store_true",
+                   help="write BILLIE_PRODUCTION_AI_LIVE=0 (emergency off switch for real-data AI)")
     d = sub.add_parser("deploy")
     d.add_argument("commit")
     d.add_argument("settings")

@@ -20,13 +20,19 @@ def settings(**rails):
     }
 
 
-def test_production_ai_stays_closed_unless_the_release_settings_open_it():
-    closed = deploy_prod.configs(settings(), IMAGES)
-    assert "BILLIE_PRODUCTION_AI_LIVE" not in env(closed["billie-prod-rails"])
-    opened = deploy_prod.configs(settings(production_ai_live=True), IMAGES)
-    assert env(opened["billie-prod-rails"])["BILLIE_PRODUCTION_AI_LIVE"] == "1"
-    assert "BILLIE_PRODUCTION_AI_LIVE" not in env(opened["billie-prod-identity"])
-    assert opened["billie-prod-rails"]["template"]["labels"] != closed["billie-prod-rails"]["template"]["labels"]
+def test_production_ai_is_on_by_default_and_the_settings_can_switch_it_off():
+    default = deploy_prod.configs(settings(), IMAGES)
+    assert env(default["billie-prod-rails"])["BILLIE_PRODUCTION_AI_LIVE"] == "1"
+    assert "BILLIE_PRODUCTION_AI_LIVE" not in env(default["billie-prod-identity"])
+    closed = deploy_prod.configs(settings(production_ai_live=False), IMAGES)
+    assert env(closed["billie-prod-rails"])["BILLIE_PRODUCTION_AI_LIVE"] == "0"
+    assert closed["billie-prod-rails"]["template"]["labels"] != default["billie-prod-rails"]["template"]["labels"]
+
+
+def test_layers_without_limits_mean_no_limit():
+    rails = env(deploy_prod.configs(settings(baie_layers=["S3,flash,gemini-3.8-flash,"]), IMAGES)["billie-prod-rails"])
+    assert rails["BILLIE_PRODUCTION_BAIE_S3_REQUESTS_PER_MINUTE"] == "0"
+    assert rails["BILLIE_PRODUCTION_BAIE_S3_MONTHLY_COST_MICROS"] == "0"
 
 
 def test_production_ai_has_no_layer_prerequisite_and_must_be_a_boolean():
