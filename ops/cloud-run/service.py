@@ -51,6 +51,10 @@ def manifest(args):
                    CORS_ALLOWED_ORIGINS="tauri://localhost,http://tauri.localhost,https://tauri.localhost",
                    EMAIL_VERIFICATION_REQUIRED="true", MAIL_DELIVERY="postmark" if prod else "memory")
         secrets["TOKEN_HMAC_KEY"] = "identity-hmac-key"
+        if prod and not getattr(args, "registration_open", False):
+            # Public registration stays closed in Production unless a release deliberately opens it. Identity
+            # defaults to open, and the live value was once set by hand; a redeploy must never reopen it.
+            env["REGISTRATION_ENABLED"] = "false"
     if prod:
         private_candidate = getattr(args, "private_rails_candidate", False)
         if not (rails and private_candidate) or {"POSTMARK_API_TOKEN", "MAIL_FROM"} & versions.keys():
