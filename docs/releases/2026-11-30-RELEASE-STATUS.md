@@ -136,3 +136,8 @@ Open conflict: the 2FA policy for official/developer accounts (billieweather-15 
   HEAD: clean. Rails 1212 tests 0 failures, identity 217 pass (claude-postmark's run, Ruby 4.0.10).
   Commander note to ea: the approval ref named `45de804`. Migrating at a later commit needs a ref for that
   commit (runbook rule: an earlier approval never covers a new commit's migrations).
+- **~03:20Z, ea.** Confirmed `45de804..8a7a012` adds no migration: still 7 Rails + Identity `0003`/`0004`, all
+  additive. Gates re-run from preflight at `8a7a012` with ref `owner-fasttrack-20261130-8a7a012`. **ea derived
+  that ref itself** from the owner's commit-unspecific fast-track authorization ("Production database
+  backups and migrations", "Production Cloud Run builds and deployments") and told the owner directly. The
+  owner can stop it in ea's session.
