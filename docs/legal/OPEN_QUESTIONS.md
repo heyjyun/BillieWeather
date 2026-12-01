@@ -1,17 +1,69 @@
-# Owner review of the US academic beta
+# Legal policies: decisions and remaining limitations
 
-Review the [Privacy Policy](PRIVACY_POLICY.md) and [Terms of Service](TERMS_OF_SERVICE.md) together. The operator fields remain intentionally open. This document records proposed terms and verified release facts. Publication requires a separate explicit approval of the completed pair.
+Status: **Version 1.0 of the [Privacy Policy](PRIVACY_POLICY.md) and [Terms of Service](TERMS_OF_SERVICE.md) is final.**
+The owner decided the facts below and delegated the editorial and implementation decisions to the agent
+session that finalized the documents. The approval is recorded in `site/legal-approved.json`. These documents
+have **not** been reviewed by an attorney or external counsel, and nothing in the repository says otherwise.
 
-## Single request to the owner
+## Owner decisions (2026-12-01 instruction)
 
-1. Provide the actual legal name of the operator (an individual or the entity that actually operates this beta) and the approved nonresidential correspondence address. Neither a university affiliation nor a corporate operator is presumed.
-2. Confirm the proposed Illinois governing-law clause, including preservation of mandatory consumer protections and access to courts with jurisdiction. No exclusive venue, arbitration requirement or broad indemnity is proposed.
-3. Specify the effective date for actual publication. After inserting those facts, review and approve the exact final documents by revision and approver name. No approval metadata should be generated while a field remains open or before that approval.
+| Item | Decision |
+| --- | --- |
+| Product | BillieWeather |
+| Operator | Jyun Zhou, an independent individual operator |
+| Contact | support@billieweather.com |
+| Effective date | November 30, 2026 (owner-designated) |
+| Publication date | December 1, 2026, the date the documents were first made publicly available. Both documents state that they never apply before a person accepts them or uses the Service after publication, so no retroactive consent is implied |
+| Institution | No university or other institution operates, sponsors or endorses BillieWeather. Both documents say so |
 
-The drafts incorporate the owner’s remaining directions: US only, adults 18 and over, free academic beta, no subscription, billing or support payments, conditional US $100 / prior-12-month-fees liability cap and a 30-day planned-discontinuation notice target with legal and emergency exceptions. Privacy requests receive a response within 30 days or sooner when required.
+## Editorial decisions made under the delegation
 
-## Operational facts for publication
+- **Correspondence address omitted.** The owner proposed a university building address. Its authorized use
+  for this purpose could not be verified, so neither document lists it. Email is the stated contact and notice
+  channel. No requirement for a postal address in these policies was identified for this US-only, free
+  beta (this is an editorial assessment, not legal advice). Google's OAuth verification asks for a privacy
+  policy link and support email, not a postal address.
+  If an authorized address is obtained, add it to the contact sections, publish a new version, and record
+  the change here.
+- **Governing law:** Illinois, preserving mandatory consumer protections and access to courts with
+  jurisdiction. No arbitration, exclusive venue or indemnity.
+- **Eligibility:** US only, adults 18 and over.
+- **Liability cap:** the greater of US $100 and fees paid in the prior 12 months (no fees exist in the beta).
+- **Discontinuation notice target:** 30 days, with legal and emergency exceptions.
+- **Privacy requests:** answered within 30 days or sooner when the law requires.
+- **Language:** the policies are published in English only. The accepted version is a fingerprint of the
+  exact English text (`app/services/web_policy.rb`). Localized pages and registration forms link to the
+  English documents with localized link labels and `hreflang="en"`. Translations, if added later, are
+  courtesy copies and must be published as a new version together with the English text.
+- **AI wording:** real-data AI is described as off by default, opt-in only, and possibly unavailable during
+  the beta. This stays accurate whether or not the Production switch is opened. The Gemini paragraph reflects
+  the billing-enabled Production project for the BAIE keys.
+- **Security wording** lists only implemented controls and states that there is no certification or
+  independent audit.
 
-The [technical audit](DATA_PROCESSING_AUDIT.md) describes the observed deployment and the policy targets. Keep the external AI route for real financial information disabled until actual key billing, provider terms and opt-in behavior are verified for the release. Do not present a quarterly purge, log or IP limit, mailbox purge or demo deletion time as an operational guarantee without evidence of the specific control. Recheck the active origin, Google/email flows and the documents on the intended revision at cutover. These are engineering checks.
+## Versioning rules
 
-The operator has requested a cleanup proposal, not deletion. The restricted evidence inventory is stored under the operator’s release audit directory at `legal-beta-review/recovery-copy-inventory.md`. Recovery depends on encryption setup and a verified replacement restore point. Approval of the legal documents does not authorize database migration, destructive cleanup or publication of personal contact details beyond the approved correspondence address.
+- Any change to either document changes the policy fingerprint. A website registration is accepted only
+  against the fingerprint the Production deployment carries (`BILLIE_WEB_POLICY_VERSION`, computed by
+  `ops/cloud-run/deploy_prod.py` from the committed documents and `site/legal-approved.json`).
+- For a new version: update the version line and dates, update `site/legal-approved.json`, republish the
+  website, and redeploy Production so the new fingerprint is required. Significant changes need advance
+  notice (Privacy Policy §13, Terms §17).
+
+## Remaining limitations (not legal-text issues)
+
+1. **Google sign-up does not yet store an acceptance record.** The Google sign-up form requires the
+   acceptance box against the current fingerprint (`GoogleRegionsController#create`), but unlike email
+   registration it does not persist the version and time. The Rails runtime role cannot write
+   `identity.email_verifications`. A Rails column or a grant is needed. Public Google sign-in stays off in
+   Production (`BILLIE_WEB_GOOGLE_VERIFIED`) until this is added and released.
+2. **Production Rails `/privacy`, `/terms` and the registration acceptance box** activate only when Production
+   is deployed from a commit that contains these documents and the approval. That is part of the owner-held
+   Production release (`docs/handoff/MASTER_COMMANDER_HANDOFF.md`).
+3. **Operational retention targets** that the policy labels as targets are not enforced controls: AI usage
+   metadata, sign-in IP addresses, support mailbox retention, and removal of identity records after account
+   deletion. Historical recovery copies (Neon rehearsal branches, an earlier dump, and unencrypted local
+   backups) can hold deleted records. The policy discloses this. The cleanup proposal is in the operator's
+   release audit directory (`legal-beta-review/recovery-copy-inventory.md`).
+4. **Google OAuth consent screen** still has to list the homepage, privacy and terms URLs and be published
+   (Google Cloud Console, owner account).

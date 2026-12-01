@@ -11,6 +11,11 @@
     <dt><%= label.("fields.api_contract") %></dt><dd><%= info[:api_contract] %></dd>
     <dt><%= label.("fields.feature_catalog") %></dt><dd><%= info[:feature_catalog] %></dd>
   </dl>
+  <%# The published policies (docs/legal) live on the public website, which serves them in every environment. %>
+  <p class="bw-about-legal">
+    <%= link_to t("billie.web_registration.privacy"), "https://billieweather.com/privacy", target: "_blank", rel: "noopener" %> ·
+    <%= link_to t("billie.web_registration.terms"), "https://billieweather.com/terms", target: "_blank", rel: "noopener" %>
+  </p>
   <% if BillieRelease.developer_diagnostics?(current_user) %>
     <% dev = BillieRelease.developer_info %>
     <details class="bw-about-diagnostics">

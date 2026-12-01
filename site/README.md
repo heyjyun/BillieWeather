@@ -20,7 +20,7 @@ files elsewhere in the repository, so it needs the full checkout (or a `git arch
 | `public/billie-tokens.css` | shared design tokens (light/dark via `prefers-color-scheme`) |
 | `clients/universal/public/icon.svg`, `clients/universal/src-tauri/icons/` | official icon, favicon, touch icon |
 | `docs/legal/PRIVACY_POLICY.md`, `docs/legal/TERMS_OF_SERVICE.md` | rendered into /privacy and /terms; a placeholder page is used while a file is missing |
-| `site/legal-approved.json` | `{"approved": true}` removes the "Draft — pending review" banner from /privacy and /terms. Absent or anything else keeps the banner. Only the owner sets this |
+| `site/legal-approved.json` | `{"approved": true}` removes the "Draft — pending review" banner from /privacy and /terms. Absent or anything else keeps the banner. Set only on the owner's approval (directly or by recorded delegation, see `docs/legal/OPEN_QUESTIONS.md`); it never records attorney review unless that happened. In the `--public-only` build, approved policies are published at /privacy and /terms (English) and linked from every locale's footer; unapproved ones are omitted |
 | `public/billie-business*.css`, `site/src/site.css` | shared public-page design and static site layout |
 | `config/locales/billie_business_home.yml`, `config/locales/billie_business_pages.*.yml` | marketing copy shared with Rails, stored as JSON-compatible YAML for the dependency-free build |
 

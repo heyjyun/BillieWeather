@@ -73,8 +73,15 @@ git -C "$ROOT" archive "$COMMIT" | tar -x -C "$SCRATCH"
 
 # Legal approval gate (site/legal-approved.json, written by the owner once counsel signs off).
 LEGAL="$SCRATCH/site/legal-approved.json"
+PUBLIC_LEGAL=0
 if [[ $PUBLIC_ONLY == 1 ]]; then
-  echo "public preview: omitting legal documents and account entry points"
+  # The informational edition omits account entry points; it carries the policies only once approved.
+  if python3 -I -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("approved") is True else 1)' "$LEGAL" 2>/dev/null; then
+    PUBLIC_LEGAL=1
+    echo "public preview: approved legal documents included; account entry points omitted"
+  else
+    echo "public preview: omitting legal documents (not approved) and account entry points"
+  fi
 elif ! python3 -I - "$LEGAL" <<'PY'
 import json, sys
 try:
@@ -113,6 +120,7 @@ if [[ $MODE == plan ]]; then
 fi
 
 PREPARE_STATUS=0
+if [[ $PUBLIC_LEGAL == 1 ]]; then set -- "$@" --public-legal; fi
 PREPARE_OUT="$(site_py prepare --approval "$BILLIE_RELEASE_APPROVAL" --commit "$COMMIT" "$@")" || PREPARE_STATUS=$?
 printf '%s\n' "$PREPARE_OUT"
 STATE="$(printf '%s\n' "$PREPARE_OUT" | sed -n 's/^STATE //p')"

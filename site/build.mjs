@@ -27,8 +27,8 @@ export const SUPPORT_EMAIL = "support@billieweather.com";
 
 // ---------------------------------------------------------------------------
 // Minimal Markdown to HTML. Supports ATX headings, paragraphs, unordered and ordered lists
-// (one nesting level by indentation), blockquotes, horizontal rules, bold, italic, links and
-// inline code. Every piece of input text is HTML-escaped; raw HTML in Markdown is shown as text.
+// (one nesting level by indentation), blockquotes, horizontal rules, GitHub-style pipe tables
+// (header row + separator row), bold, italic, links and inline code. Every piece of input text is HTML-escaped; raw HTML in Markdown is shown as text.
 // ---------------------------------------------------------------------------
 
 export function escapeHtml(text) {
@@ -95,6 +95,24 @@ export function markdownToHtml(markdown, {shiftHeadings = 0} = {}) {
   let para = [];
   let list = null; // {type, items: [{text, children: {type, items}}]}
   let quote = [];
+  let table = []; // consecutive lines that start and end with "|"
+
+  const cells = (row) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+  const flushTable = () => {
+    if (!table.length) return;
+    const rows = table;
+    table = [];
+    if (rows.length < 2 || !cells(rows[1]).every((cell) => /^:?-{3,}:?$/.test(cell))) {
+      for (const row of rows) para.push(row.trim()); // not a table: keep the text as a paragraph
+      return;
+    }
+    const head = cells(rows[0]);
+    const body = rows.slice(2).map(cells);
+    // A scrollable, focusable region keeps wide tables usable on narrow screens and by keyboard.
+    out.push(`<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeHtml(head.map((c) => c.replace(/[*_`]/g, "")).join(", "))}"><table>`
+      + `<thead><tr>${head.map((cell) => `<th scope="col">${inline(cell)}</th>`).join("")}</tr></thead>`
+      + `<tbody>${body.map((row) => `<tr>${head.map((_, i) => `<td>${inline(row[i] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+  };
 
   const flushPara = () => {
     if (para.length) out.push(`<p>${inline(para.join(" "))}</p>`);
@@ -109,10 +127,12 @@ export function markdownToHtml(markdown, {shiftHeadings = 0} = {}) {
     if (quote.length) out.push(`<blockquote>${markdownToHtml(quote.join("\n"), {shiftHeadings})}</blockquote>`);
     quote = [];
   };
-  const flushAll = () => { flushPara(); flushList(); flushQuote(); };
+  const flushAll = () => { flushTable(); flushPara(); flushList(); flushQuote(); };
 
   for (const raw of lines) {
     const line = raw.replace(/\t/g, "    ");
+    if (/^\s{0,3}\|.*\|\s*$/.test(line)) { flushPara(); flushList(); flushQuote(); table.push(line); continue; }
+    flushTable();
     if (/^\s*>/.test(line)) { flushPara(); flushList(); quote.push(line.replace(/^\s*>\s?/, "")); continue; }
     flushQuote();
     if (!line.trim()) { flushPara(); flushList(); continue; }
@@ -259,8 +279,8 @@ ${body}
     </div>
     <nav aria-label="${ui.main_navigation} · BillieWeather">
       <ul class="footer-links">
-        ${publicOnly ? "" : `<li><a href="/privacy">${labels.privacy}</a></li>
-        <li><a href="/terms">${labels.terms}</a></li>`}
+        ${publicOnly && !readLegalApproval() ? "" : `<li><a href="/privacy"${locale === "en" ? "" : ' hreflang="en"'}>${labels.privacy}</a></li>
+        <li><a href="/terms"${locale === "en" ? "" : ' hreflang="en"'}>${labels.terms}</a></li>`}
         <li><a href="${help}">${labels.help}</a></li>
         <li><a href="${download}">${labels.download}</a></li>
       </ul>
@@ -495,7 +515,9 @@ function readLegalApproval() {
   }
 }
 
-function legalPage({path, file, title, description}) {
+// The policies are published in English (the accepted version is the exact English text, see
+// app/services/web_policy.rb); localized pages link to them with hreflang="en".
+function legalPage({path, file, title, description, publicOnly = false}) {
   const approved = readLegalApproval();
   const source = join(ROOT, "docs", "legal", file);
   let content;
@@ -519,6 +541,7 @@ function legalPage({path, file, title, description}) {
     path,
     title: heading,
     description,
+    publicOnly,
     body: `${pageHeader("Legal", escapeHtml(heading), "")}
 <section class="section section-tight">
   <div class="container narrow">${banner}
@@ -562,14 +585,19 @@ const HEADERS = `/*
   Cache-Control: public, max-age=3600
 `;
 
+const LEGAL_PAGES = {
+  "privacy.html": {path: "/privacy", file: "PRIVACY_POLICY.md", title: "Privacy Policy", description: "How BillieWeather collects, uses and protects your information."},
+  "terms.html": {path: "/terms", file: "TERMS_OF_SERVICE.md", title: "Terms of Service", description: "The terms that apply when you use BillieWeather."},
+};
+
 export const PAGES = {
   "index.html": homePage,
   "features.html": featuresPage,
   "about.html": aboutPage,
   "download.html": downloadPage,
   "support.html": supportPage,
-  "privacy.html": () => legalPage({path: "/privacy", file: "PRIVACY_POLICY.md", title: "Privacy Policy", description: "How BillieWeather collects, uses and protects your information."}),
-  "terms.html": () => legalPage({path: "/terms", file: "TERMS_OF_SERVICE.md", title: "Terms of Service", description: "The terms that apply when you use BillieWeather."}),
+  "privacy.html": () => legalPage(LEGAL_PAGES["privacy.html"]),
+  "terms.html": () => legalPage(LEGAL_PAGES["terms.html"]),
   "404.html": notFoundPage,
 };
 
@@ -580,6 +608,7 @@ for (const locale of locales.filter(lang => lang !== "en")) {
 }
 
 // The informational edition shares the full marketing pages, without account collection or draft policies.
+// Approved policies (site/legal-approved.json) are published in it too; draft policies never are.
 function publicInfoPage(path, locale) {
   const labels = publicLabels[locale];
   const download = path === "/download";
@@ -604,6 +633,7 @@ function publicMarketingPages() {
     pages[prefix + "about.html"] = () => aboutPage(locale, true);
     for (const path of ["/download", "/support"]) pages[prefix + path.slice(1) + ".html"] = () => publicInfoPage(path, locale);
   }
+  if (readLegalApproval()) for (const [name, page] of Object.entries(LEGAL_PAGES)) pages[name] = () => legalPage({...page, publicOnly: true});
   return pages;
 }
 
@@ -631,7 +661,7 @@ function build(publicOnly = false) {
   }
   writeFileSync(join(DIST, "_headers"), HEADERS);
   writeFileSync(join(DIST, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
-  const urls = publicOnly ? locales.flatMap(lang => [...marketingPaths, "/download", "/support"].map(path => sitePath(path, lang))) : [...locales.flatMap(lang => marketingPaths.map(path => sitePath(path, lang))), "/download", "/support", "/privacy", "/terms"];
+  const urls = publicOnly ? [...locales.flatMap(lang => [...marketingPaths, "/download", "/support"].map(path => sitePath(path, lang))), ...(readLegalApproval() ? ["/privacy", "/terms"] : [])] : [...locales.flatMap(lang => marketingPaths.map(path => sitePath(path, lang))), "/download", "/support", "/privacy", "/terms"];
   writeFileSync(join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
   console.log(`built ${Object.keys(pages).length} pages into ${DIST} (legal approved: ${readLegalApproval()})`);
 }

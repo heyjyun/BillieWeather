@@ -150,9 +150,10 @@ def plan(cf: Cloudflare) -> None:
     say("dry run only; nothing changed")
 
 
-def prepare(cf: Cloudflare, approval: str, commit: str, public_only: bool = False) -> Path:
+def prepare(cf: Cloudflare, approval: str, commit: str, public_only: bool = False, public_legal: bool = False) -> Path:
     state = snapshot(cf)
-    state.update({"approval": approval, "commit": commit, "public_only": public_only, "deleted_records": []})
+    state.update({"approval": approval, "commit": commit, "public_only": public_only, "public_legal": public_only and public_legal,
+                  "deleted_records": []})
     STATE_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
     path = STATE_DIR / f"site-state-{dt.datetime.now(dt.UTC).strftime('%Y%m%dT%H%M%SZ')}.json"
     write_state(path, state)
@@ -242,9 +243,12 @@ def checks(state: dict | None) -> list[tuple[str, callable]]:
             f"{code} -> {location or '-'}, expected 301 -> {target}"
 
     public_only = (state or {}).get("public_only", False)
-    out = [(f"https://{APEX}{p}", page) for p in (("/", "/features", "/about", "/support", "/download") if public_only else SITE_PAGES)]
+    # A public-only build carries the policies once site/legal-approved.json approves them.
+    public_legal = public_only and (state or {}).get("public_legal", False)
+    legal = ("/privacy", "/terms") if public_legal else ()
+    out = [(f"https://{APEX}{p}", page) for p in (("/", "/features", "/about", "/support", "/download", *legal) if public_only else SITE_PAGES)]
     if public_only:
-        for path in ("/privacy", "/terms", "/users/sign_in", "/users/sign_up"):
+        for path in (() if public_legal else ("/privacy", "/terms")) + ("/users/sign_in", "/users/sign_up"):
             out.append((f"https://{APEX}{path}", lambda c, _l, _h: None if c == 404 else f"{c}, expected 404"))
     out += [
         (f"https://{APEX}/no-such-page-billie", lambda c, _l, _h: None if c == 404 else f"{c}, expected 404"),
@@ -286,6 +290,7 @@ def main() -> None:
     p.add_argument("--approval", required=True)
     p.add_argument("--commit", required=True)
     p.add_argument("--public-only", action="store_true")
+    p.add_argument("--public-legal", action="store_true")
     p = sub.add_parser("finish")
     p.add_argument("state")
     p = sub.add_parser("verify")
@@ -302,7 +307,7 @@ def main() -> None:
         if args.cmd == "plan":
             return plan(cf)
         if args.cmd == "prepare":
-            prepare(cf, args.approval, args.commit, args.public_only)
+            prepare(cf, args.approval, args.commit, args.public_only, args.public_legal)
             return None
         if args.cmd == "finish":
             say(f"redirect rule {RULE_REF}: {install_rule(cf)}")
