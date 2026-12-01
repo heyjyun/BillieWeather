@@ -10,7 +10,7 @@ class AskBillieOverlayTest < ApplicationSystemTestCase
     [[1280, 800], [390, 680]].each do |width, height|
       browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: false)
       launcher = find_button("Ask Billie", exact: true)
-      panel_selector = "##{launcher['aria-controls']}"
+      panel_selector = "##{launcher["aria-controls"]}"
       assert_no_selector panel_selector
       before = geometry("#main-content")
       button = geometry(launcher)
