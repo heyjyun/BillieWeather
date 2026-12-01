@@ -54,7 +54,7 @@ module Ai
       reads.select { |tool| @allowed_reads.include?(tool[:name]) } +
         @actions.map do |name, action|
           write = action["risk"] != "none"
-          {name: name, description: "#{action["description"]}#{write ? " (only proposes the change; the person must confirm it in BillieWeather)" : ""}",
+          {name: name, description: "#{action["description"]}#{" (only proposes the change; the person must confirm it in BillieWeather)" if write}",
            parameters: {type: "object", properties: action["params"].to_h { |param| [param["name"], schema_for(param)] },
                         required: action["params"].select { |param| param["required"] }.map { |param| param["name"] }, additionalProperties: false}}
         end

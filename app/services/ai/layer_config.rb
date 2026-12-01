@@ -6,8 +6,9 @@ module Ai
       "S3" => ["gemini", "BAIE_S3_GEMINI_API_KEY", %w[flash pro]]
     }.freeze
     MODELS = {"jev" => "jev-latest", "flash-lite" => "gemini-3.1-flash-lite",
-      "flash" => "gemini-3.6-flash", "pro" => "gemini-3.1-pro-preview"}.freeze
+              "flash" => "gemini-3.6-flash", "pro" => "gemini-3.1-pro-preview"}.freeze
     LIMITS = %w[monthly_requests monthly_tokens monthly_cost_micros].freeze
+
     module_function
 
     def environment
@@ -32,8 +33,8 @@ module Ai
 
     def defaults(tier)
       family = definition(tier).last.first
-      { "family" => family, "model" => MODELS.fetch(family), "enabled" => false, "project" => "", "requests_per_minute" => 60,
-        **LIMITS.index_with { 0 } }
+      {"family" => family, "model" => MODELS.fetch(family), "enabled" => false, "project" => "", "requests_per_minute" => 60,
+       **LIMITS.index_with { 0 }}
     end
 
     # External secrets are supplied under the deployment's namespace. A Secret Manager
@@ -144,8 +145,8 @@ module Ai
       model = row["model"]
       project = row["project"]
       defaults(tier).merge(fields).merge("tier" => tier, "provider" => provider(tier), "family" => family,
-        "model" => valid_model?(tier, family, model) && !contains_key?(model, rows) ? model : "",
-        "project" => safe_project?(tier, project) && !contains_key?(project, rows) ? project : "",
+        "model" => (valid_model?(tier, family, model) && !contains_key?(model, rows)) ? model : "",
+        "project" => (safe_project?(tier, project) && !contains_key?(project, rows)) ? project : "",
         "reference" => reference(tier), "configured" => distinct?(rows, tier))
     end
 

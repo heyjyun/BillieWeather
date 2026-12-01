@@ -106,7 +106,11 @@ class BilliePostgresCacheStoreTest < ActiveSupport::TestCase
   test "a failing statement inside the caller's transaction leaves it usable" do
     ActiveRecord::Base.transaction do
       ActiveRecord::Base.connection.execute("LOCK TABLE billie_cache_entries IN ACCESS SHARE MODE")
-      @store.send(:with_connection) { |c| c.execute("SELECT 1/0") } rescue nil
+      begin
+        @store.send(:with_connection) { |c| c.execute("SELECT 1/0") }
+      rescue
+        nil
+      end
       assert_equal 1, ActiveRecord::Base.connection.select_value("SELECT 1")
     end
   end

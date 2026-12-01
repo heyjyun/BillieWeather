@@ -64,7 +64,7 @@ class Finance::InsightChatTest < ActiveSupport::TestCase
     with_managed do
       stub_method(Net::HTTP, :new, ->(*) { flunk "Sensitive text must stay local" }) do
         ["my test card is 4111 1111 1111 1111", "password: synthetic-only"].each do |text|
-          assert_raises(Finance::InsightChat::Error) { Finance::InsightChat.new(user: @user,consent:true,messages:[{role:"user",content:text}]).call }
+          assert_raises(Finance::InsightChat::Error) { Finance::InsightChat.new(user: @user, consent: true, messages: [{role: "user", content: text}]).call }
         end
       end
     end

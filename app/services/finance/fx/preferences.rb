@@ -10,7 +10,7 @@ module Finance
       def read
         book = Book.find_by(user: @user, default_book: true)
         book ? book.slice(*FIELDS) : {base_currency: @user.finance_profile&.currency || "USD",
-          fx_auto_refresh: true, fx_show_original: true, fx_show_change: false}.with_indifferent_access
+                                      fx_auto_refresh: true, fx_show_original: true, fx_show_change: false}.with_indifferent_access
       end
 
       def update!(fields)

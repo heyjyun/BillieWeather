@@ -31,7 +31,7 @@ module Ai
       end
     end
 
-    def finish!(user:, reservation:, target:, response: nil, error: nil, duration_ms:, attempts:)
+    def finish!(user:, reservation:, target:, duration_ms:, attempts:, response: nil, error: nil)
       input = response&.input_tokens
       output = response&.output_tokens
       reported = [input, output].all? { |tokens| tokens.is_a?(Integer) && tokens.between?(0, 2_147_483_647) }
@@ -71,10 +71,22 @@ module Ai
           status: error ? "error" : "ok", error_code: error&.code&.to_s, model: model, reserved_until: nil,
           input_tokens: reported ? input : 0, output_tokens: reported ? output : 0, cost_micros: cost || 0,
           usage_reported: reported, provider_attempts: attempts, duration_ms: duration_ms,
-          estimated_cost_micros: unused ? nil : (attempts == 1 && cost ? cost : reservation.estimated_cost_micros),
+          estimated_cost_micros: if unused
+                                   nil
+                                 else
+                                   ((attempts == 1 && cost) ? cost : reservation.estimated_cost_micros)
+                                 end,
           actual_cost_micros: actual, billing_unit: unit, billing_quantity: quantity, decision_confidence: confidence,
-          accounted_tokens: unused ? 0 : (account_exact_usage ? input + output : reservation.accounted_tokens),
-          accounted_cost_micros: unused ? 0 : (attempts == 1 ? actual || cost || reservation.accounted_cost_micros : reservation.accounted_cost_micros),
+          accounted_tokens: if unused
+                              0
+                            else
+                              (account_exact_usage ? input + output : reservation.accounted_tokens)
+                            end,
+          accounted_cost_micros: if unused
+                                   0
+                                 else
+                                   ((attempts == 1) ? actual || cost || reservation.accounted_cost_micros : reservation.accounted_cost_micros)
+                                 end,
           tool_calls: Array(response&.tool_calls).first(20).map { |call| {name: call[:name].to_s.first(120)} }
         )
       end

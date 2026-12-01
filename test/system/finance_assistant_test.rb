@@ -23,7 +23,7 @@ class FinanceAssistantSystemTest < ApplicationSystemTestCase
     assert_no_text "Your accounts are ready"
     card = person.finance_bank_accounts.find_by!(custom_name: "My reviewed card")
     assert_equal(-500, card.balance)
-    origins = person.finance_audit_events.find_by!(subject_type:"BankAccount",subject_id:card.id.to_s,action:"create").changes_data.fetch("origins")
-    assert_equal ["edited","suggested","text"],origins.values_at("name","currency","amount")
+    origins = person.finance_audit_events.find_by!(subject_type: "BankAccount", subject_id: card.id.to_s, action: "create").changes_data.fetch("origins")
+    assert_equal ["edited", "suggested", "text"], origins.values_at("name", "currency", "amount")
   end
 end

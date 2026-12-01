@@ -69,7 +69,7 @@ class BillieOriginGuard
   def ip?(value)
     IPAddr.new(value)
     true
-  rescue IPAddr::Error, ArgumentError
+  rescue ArgumentError # includes IPAddr::Error
     false
   end
 end

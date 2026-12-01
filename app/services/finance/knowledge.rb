@@ -3,6 +3,7 @@ module Finance
   module Knowledge
     ENGINE_VERSION = "1.0.0"
     SCHEMA_VERSION = 1
+
     module_function
 
     def merchant(description)
@@ -74,11 +75,11 @@ module Finance
           shared = public_rules(user, global).select { |r| keys.include?(r[:key]) }
           rules = (rules + shared).uniq { |r| r[:merchant] }.first(512)
           next {schema: SCHEMA_VERSION, owner: owner, version: version, global_version: global_version,
-            digest: cache_digest(owner, version, rules), rules: rules}
+                digest: cache_digest(owner, version, rules), rules: rules}
         end
         envelope = {schema: SCHEMA_VERSION, owner: owner, version: version, digest: cache_digest(owner, version, rules)}
         if since&.between?(0, version) && digest.to_s.match?(/\A[0-9a-f]{64}\z/)
-          previous = since == version ? rules : wire_rules(user, nodes, through: since)
+          previous = (since == version) ? rules : wire_rules(user, nodes, through: since)
           if cache_digest(owner, since, previous) == digest
             removed = previous.map { |item| item[:merchant] } - rules.map { |item| item[:merchant] }
             return envelope.merge(base: since, removed: removed, rules: rules - previous)
@@ -141,7 +142,7 @@ module Finance
       return if correction_only
       return unless %w[candidate shadow].include?(previous.state) && !previous.evidence.include?(entry.id)
       evidence = previous.evidence + [entry.id]
-      state = evidence.size == 1 ? "candidate" : "validated"
+      state = (evidence.size == 1) ? "candidate" : "validated"
       row = append(user, key, node.id, state, "user_review", evidence, origin_id: previous.origin_usage_event_id)
       FinanceKnowledgeJob.perform_later(user.id, row.version) if state == "validated"
     end
@@ -172,7 +173,7 @@ module Finance
       elsif !evidence_valid?(user, row)
         "revoked"
       else
-        row.evidence.size == 3 ? "active" : "shadow"
+        (row.evidence.size == 3) ? "active" : "shadow"
       end
       append(user, row.match_key, row.category_id, state, "evaluation", row.evidence, origin_id: row.origin_usage_event_id)
     end

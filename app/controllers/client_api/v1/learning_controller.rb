@@ -3,7 +3,7 @@ module ClientApi
     class LearningController < BaseController
       before_action :authenticate_client!
       before_action do
-        head :not_found unless Rails.env.development? && current_user.developer? && (request.ssl? || request.local?)
+        head :not_found if !Rails.env.development? || !current_user.developer? || !(request.ssl? || request.local?)
       end
       before_action { head :payload_too_large if request.content_length.to_i > 8192 }
       rate_limit to: 90, within: 1.minute, by: -> { current_user.id }

@@ -50,7 +50,7 @@ module Ai
     module_function
 
     def provider
-      Rails.env.test? && ENV["BILLIE_AI_BILLING_PROVIDER"] == "test" ? TestProvider.new : NoneProvider.new
+      (Rails.env.test? && ENV["BILLIE_AI_BILLING_PROVIDER"] == "test") ? TestProvider.new : NoneProvider.new
     end
   end
 end

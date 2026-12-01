@@ -28,7 +28,7 @@ module Ai
 
     def classification(categorizer, description:, amount:, account_type: nil)
       category = categorizer.categorize(description, amount, account_type: account_type)
-      Classification.new(tier: category == Finance::Category::UNCATEGORIZED ? "S1" : "S0", category: category)
+      Classification.new(tier: (category == Finance::Category::UNCATEGORIZED) ? "S1" : "S0", category: category)
     end
 
     def candidates(_user, task)
@@ -62,7 +62,11 @@ module Ai
     # Who may receive the data, for consent text: BillieWeather AI and every processor the request may
     # reach in its fallback order. Without a person, only the processors are named (as before).
     def service_name(user, task)
-      names = user ? allowed(user, task).map { |target| target.managed? ? target.definition.name : target.name } : Managed.order(task).map { |key| Managed.provider(key).name }
+      names = if user
+        allowed(user, task).map { |target| target.managed? ? target.definition.name : target.name }
+      else
+        Managed.order(task).map { |key| Managed.provider(key).name }
+      end
       names = Managed.configured_order(task).map { |key| Managed.provider(key).name } if names.empty?
       user ? "#{Managed::NAME} (#{names.uniq.join(", ")})" : names.uniq.join(", ")
     end

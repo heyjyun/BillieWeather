@@ -27,7 +27,7 @@ module Finance
       entry.with_lock do
         return head :conflict if entry[field].present?
         entry.update!(field => {from: from, to: to, on: entry.booked_on.iso8601, rate: fields[:rate],
-          source: fields[:kind] == "settlement" ? "User-recorded settlement" : "User confirmation"})
+                                source: (fields[:kind] == "settlement") ? "User-recorded settlement" : "User confirmation"})
       end
       redirect_to edit_finance_entry_path(entry), status: :see_other
     rescue ArgumentError, ActiveRecord::RecordInvalid

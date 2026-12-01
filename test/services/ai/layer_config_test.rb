@@ -4,6 +4,7 @@ require_relative "../../support/managed_ai_helpers"
 class Ai::LayerConfigTest < ActiveSupport::TestCase
   include BillieMethodStub
   include ManagedAiHelpers
+
   Config = Ai::LayerConfig
 
   def isolated(&block)
@@ -37,7 +38,7 @@ class Ai::LayerConfigTest < ActiveSupport::TestCase
     isolated do
       Config::SYSTEMS.each_key { |tier| Config.update(tier, settings(tier, "opaque-fixture-#{tier}")) }
       refute_includes @dir.join("data/layers.json.enc").read, "opaque-fixture"
-      assert_equal 0600, @dir.join("keys/master").stat.mode & 0777
+      assert_equal 0o600, @dir.join("keys/master").stat.mode & 0o777
       old = Config.target("S2")
       s3 = Config.target("S3")
       assert_equal "typesafe", Config.target("S1").processor
@@ -65,14 +66,14 @@ class Ai::LayerConfigTest < ActiveSupport::TestCase
   test "an existing insecure master key is refused before the first ciphertext is created" do
     isolated do
       dir = @dir.join("keys")
-      dir.mkdir(0700)
+      dir.mkdir(0o700)
       key = dir.join("master")
       key.write(ActiveSupport::EncryptedFile.generate_key)
-      key.chmod(0644)
+      key.chmod(0o644)
       assert_raises(Ai::Error) { Config.update("S1", settings("S1", "synthetic-test-secret")) }
       refute @dir.join("data/layers.json.enc").exist?
-      key.chmod(0600)
-      dir.chmod(0775)
+      key.chmod(0o600)
+      dir.chmod(0o775)
       assert_raises(Ai::Error) { Config.update("S1", settings("S1", "synthetic-test-secret")) }
       refute @dir.join("data/layers.json.enc").exist?
     end
@@ -84,7 +85,7 @@ class Ai::LayerConfigTest < ActiveSupport::TestCase
       file.write("external-fixture")
       prefix = "BILLIE_TEST_BAIE_S3_"
       with_managed_env({prefix + "GEMINI_API_KEY_FILE" => file.to_s, prefix + "MODEL" => "gemini-fixture-pro",
-        prefix + "FAMILY" => "pro", prefix + "ENABLED" => "1"}.merge(Config::LIMITS.to_h { |k| [prefix + k.upcase, "100"] })) do
+                        prefix + "FAMILY" => "pro", prefix + "ENABLED" => "1"}.merge(Config::LIMITS.to_h { |k| [prefix + k.upcase, "100"] })) do
         previous = Config.target("S3")
         assert previous
         assert_raises(Ai::Error) { Config.update("S2", settings("S2", "external-fixture")) }
@@ -109,7 +110,7 @@ class Ai::LayerConfigTest < ActiveSupport::TestCase
       file.write(manifest.to_json)
       prefix = "BILLIE_TEST_BAIE_S2_"
       with_managed_env({prefix + "GEMINI_API_KEY" => "synthetic-worker-key", prefix + "MODEL" => "gemini-fixture-flash-lite",
-        prefix + "ENABLED" => "1", "BILLIE_TEST_BAIE_KEY_REGISTRY_FILE" => file.to_s}.merge(Config::LIMITS.to_h { |k| [prefix + k.upcase, "10"] })) do
+                        prefix + "ENABLED" => "1", "BILLIE_TEST_BAIE_KEY_REGISTRY_FILE" => file.to_s}.merge(Config::LIMITS.to_h { |k| [prefix + k.upcase, "10"] })) do
         stub_method(Config, :local_store?, false) do
           assert Config.target("S2")
           assert_nil Config.target("S3")

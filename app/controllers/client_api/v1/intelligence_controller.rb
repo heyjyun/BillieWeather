@@ -3,7 +3,7 @@ module ClientApi
     class IntelligenceController < BaseController
       before_action :authenticate_client!
 
-      before_action { head :not_found unless Rails.env.development? && current_user.developer? && (request.ssl? || request.local?) }
+      before_action { head :not_found if !Rails.env.development? || !current_user.developer? || !(request.ssl? || request.local?) }
       rate_limit to: 10, within: 1.minute, by: -> { current_user.id }, only: :evaluate
 
       def evaluate

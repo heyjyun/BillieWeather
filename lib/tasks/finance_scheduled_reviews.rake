@@ -4,7 +4,7 @@ namespace :finance do
     failures = 0
     Ai::Preference.where.not(review_cadence: nil).includes(:user).find_each do |preference|
       Finance::ScheduledReview.refresh(preference.user)
-    rescue StandardError => error
+    rescue => error
       failures += 1
       Rails.logger.error("Scheduled review #{preference.id} failed (#{error.class})")
     end

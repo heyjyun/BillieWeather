@@ -17,7 +17,7 @@ module Finance
       origins = rows.map do |row|
         raise Invalid unless row.is_a?(Hash)
         evidence = row.fetch("origins", {})
-        raise Invalid unless evidence.is_a?(Hash) && (evidence.keys - FIELDS).empty? && (evidence.values - [source,"suggested","edited","unknown"]).empty?
+        raise Invalid unless evidence.is_a?(Hash) && (evidence.keys - FIELDS).empty? && (evidence.values - [source, "suggested", "edited", "unknown"]).empty?
         evidence
       end
       attributes = rows.map { |row| attributes_for(row.except("origins")) }
@@ -31,7 +31,7 @@ module Finance
           next ids
         end
         sort = @user.finance_bank_accounts.maximum(:sort_order).to_i
-        ids = attributes.each_with_index.map do |attrs,index|
+        ids = attributes.each_with_index.map do |attrs, index|
           account = @user.finance_bank_accounts.new(attrs.merge(manual: true, sort_order: sort += 1))
           matches = @user.finance_bank_accounts.where("LOWER(COALESCE(NULLIF(custom_name,''), name)) = LOWER(?)", account.name)
           raise Duplicate if matches.exists? || (account.identity_key && @user.finance_bank_accounts.exists?(identity_key: account.identity_key))
@@ -49,7 +49,7 @@ module Finance
 
     def undo(key)
       @user.with_lock do
-        execution = @user.finance_command_executions.find_by!(action_id: ACTION,idempotency_key: key)
+        execution = @user.finance_command_executions.find_by!(action_id: ACTION, idempotency_key: key)
         return if execution.undone_at?
         raise Invalid unless execution.undo_expires_at&.future?
         ids = execution.result.fetch("ids")
@@ -76,7 +76,7 @@ module Finance
       raise Invalid unless row.is_a?(Hash) && (row.keys - FIELDS).empty? && row.values.all? { |v| v.is_a?(String) }
       name, type, currency, bank, suffix, amount, date = FIELDS.map { |key| row[key].to_s.strip }
       raise Invalid unless name.length.between?(1, 60) && BankAccount::DISPLAY_TYPES.include?(type) && currency == @currency
-      raise Invalid unless bank.size <= 60 && (suffix.empty? || suffix.match?(/\A\d{4}\z/))
+      raise Invalid if bank.size > 60 || !(suffix.empty? || suffix.match?(/\A\d{4}\z/))
       raise Invalid unless date.empty? || date.match?(/\A\d{4}-\d{2}-\d{2}\z/)
       raise Invalid unless amount.empty? || amount.match?(/\A-?\d{1,12}(?:\.\d{1,2})?\z/)
       raise Invalid if amount.present? && date.blank?

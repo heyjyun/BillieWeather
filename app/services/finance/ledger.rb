@@ -197,8 +197,10 @@ module Finance
           ClassificationOutcome.where(user_id: @user.id, entry_id: ids, current_prediction: true).update_all(current_prediction: false)
           category_id = tree.node(category)&.id
           if origin && category_id
-            ClassificationOutcome.insert_all!(ids.map { |id| {user_id: @user.id, entry_id: id, usage_event_id: origin.id,
-              predicted_category_id: category_id, created_at: now} })
+            ClassificationOutcome.insert_all!(ids.map { |id|
+              {user_id: @user.id, entry_id: id, usage_event_id: origin.id,
+               predicted_category_id: category_id, created_at: now}
+            })
           end
           Transaction.where(user_id: @user.id, id: ids).order(:id).each do |entry|
             Knowledge.discover(@user, entry, tree, origin: origin)
@@ -413,7 +415,7 @@ module Finance
       raise Invalid, "invalid_entry" if from.currency == to.currency && received != amount - fee
       rate = Fx::Registry.fixed(received.to_r / (amount - fee).to_r, 20)
       [received, {source_currency: from.currency, destination_currency: to.currency, source_amount: amount.to_s("F"),
-        destination_amount: received.to_s("F"), fee: fee.to_s("F"), fee_currency: from.currency, actual_rate: rate}]
+                  destination_amount: received.to_s("F"), fee: fee.to_s("F"), fee_currency: from.currency, actual_rate: rate}]
     end
 
     def create_adjustment(p, account, actor, batch_id)

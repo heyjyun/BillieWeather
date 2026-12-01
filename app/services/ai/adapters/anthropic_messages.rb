@@ -42,11 +42,14 @@ module Ai
         calls = []
         result["content"].each do |block|
           next unless block.is_a?(Hash)
-          if block["type"] == "text" then texts << block["text"].to_s
+          if block["type"] == "text"
+            texts << block["text"].to_s
           elsif block["type"] == "tool_use"
             raise Error, :invalid_result unless block["input"].is_a?(Hash)
-            if block["name"] == @structured then texts << JSON.generate(block["input"] || {})
-            else calls << {id: block["id"].to_s, name: block["name"].to_s, arguments: block["input"].is_a?(Hash) ? block["input"] : {}}
+            if block["name"] == @structured
+              texts << JSON.generate(block["input"] || {})
+            else
+              calls << {id: block["id"].to_s, name: block["name"].to_s, arguments: block["input"].is_a?(Hash) ? block["input"] : {}}
             end
           end
         end
@@ -61,7 +64,8 @@ module Ai
         when "message_stop"
           state[:finished] = true
           nil
-        when "message_start" then state[:input_tokens] = event.dig("message", "usage", "input_tokens")
+        when "message_start"
+          state[:input_tokens] = event.dig("message", "usage", "input_tokens")
           nil
         when "content_block_delta" then (event.dig("delta", "type") == "text_delta") ? event.dig("delta", "text").to_s : nil
         when "message_delta"

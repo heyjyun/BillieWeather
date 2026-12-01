@@ -33,7 +33,7 @@ module Finance
         end
         @observed_on = observed_on.sort.to_h do |code, value|
           day = Date.iso8601(value)
-          raise ArgumentError, "invalid_observation" unless @rates.key?(code) && day <= @effective_on && (!@quote_dates || day.iso8601 <= @quote_dates.fetch(code))
+          raise ArgumentError, "invalid_observation" if !@rates.key?(code) || day > @effective_on || (@quote_dates && day.iso8601 > @quote_dates.fetch(code))
           [code, day.iso8601.freeze]
         end.freeze
         content = [@provider, @base, @effective_on.iso8601, @rates.sort, @observed_on.sort]

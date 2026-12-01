@@ -22,7 +22,7 @@ module Finance
             []
           end
           {filename: result[:filename], status: result[:status], sha256: record&.sha256, count: rows.size, rows: rows,
-           account: account&.display_name || (record.account_identity.values_at("bank_name","account_name","account_last4").compact.join(" · ").presence if record.is_a?(StatementDraft) && record.account_identity["account_key"].present?), account_id: (account.id if account && existing.include?(account.id)), error: (result[:message] if result[:status] == "failed")}
+           account: account&.display_name || (record.account_identity.values_at("bank_name", "account_name", "account_last4").compact.join(" · ").presence if record.is_a?(StatementDraft) && record.account_identity["account_key"].present?), account_id: (account.id if account && existing.include?(account.id)), error: (result[:message] if result[:status] == "failed")}
         end
         digest = Digest::SHA256.hexdigest([@user.id, @currency, evidence].to_json)
         verifier = Rails.application.message_verifier("reviewed-statement-import")
@@ -33,7 +33,7 @@ module Finance
           review = results
         else
           review = {files: evidence.map { |item| item.except(:sha256).merge(rows: item[:rows].first(10)) },
-            token: verifier.generate(digest, purpose: "statement_review", expires_in: 15.minutes)}
+                    token: verifier.generate(digest, purpose: "statement_review", expires_in: 15.minutes)}
           raise ActiveRecord::Rollback
         end
       end

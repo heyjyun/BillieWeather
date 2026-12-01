@@ -23,19 +23,17 @@ module Finance
           previous = @store.latest(on: day || now.to_date)
           errors = []
           sheet = @providers.lazy.filter_map do |provider|
-            begin
-              candidate = fetch_with_retry(provider, day)
-              validate!(candidate, previous, day || now.to_date)
-              candidate
-            rescue Providers::Unavailable => error
-              errors << "#{provider.class.name.demodulize}: #{error.message}"
-              nil
-            end
+            candidate = fetch_with_retry(provider, day)
+            validate!(candidate, previous, day || now.to_date)
+            candidate
+          rescue Providers::Unavailable => error
+            errors << "#{provider.class.name.demodulize}: #{error.message}"
+            nil
           end.first
           completed = @clock.call
           if sheet
             @store.save(sheet, synchronized_at: completed)
-            @store.record(key, {"succeeded_at" => completed.iso8601, "retry_after" => (completed + (day && day < now.to_date ? 86400 : 3600)).iso8601,
+            @store.record(key, {"succeeded_at" => completed.iso8601, "retry_after" => (completed + ((day && day < now.to_date) ? 86400 : 3600)).iso8601,
               "snapshot_id" => sheet.id, "errors" => errors, "failures" => 0})
             :ok
           else

@@ -34,7 +34,7 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
       assert_includes response.body, "96.00"
       assert_select "details small", text: /Fixture.*#{@day}/, count: 2
     end
-    assert_equal BigDecimal("720"), a.reload.opening_balance
+    assert_equal BigDecimal(720), a.reload.opening_balance
     get client_api_v1_fx_path
     assert_response :unauthorized
     assert_equal "EUR", Finance::Fx::Preferences.new(@user).read[:base_currency]
@@ -58,10 +58,10 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
     out = ledger.create(kind: "transfer", amount: "73", destination_amount: "10", fee: "1", booked_on: @day.to_s,
       account_id: source.id, to_account_id: target.id)
     link = Finance::TransactionLink.find_by!(from_transaction_id: out.id)
-    assert_equal ["CNY","USD","1.0"], link.fx_details.values_at("source_currency","destination_currency","fee")
-    assert_equal [BigDecimal("-73"),BigDecimal("10")], [out.amount,link.to_transaction.amount]
+    assert_equal ["CNY", "USD", "1.0"], link.fx_details.values_at("source_currency", "destination_currency", "fee")
+    assert_equal [BigDecimal("-73"), BigDecimal(10)], [out.amount, link.to_transaction.amount]
     assert_no_difference("Finance::Transaction.count") { ledger.update(out, note: "reviewed") }
-    assert_equal BigDecimal("10"), link.to_transaction.reload.amount
+    assert_equal BigDecimal(10), link.to_transaction.reload.amount
     assert_empty @user.finance_transactions.included
     report = Finance::Fx::Portfolio.new(user: @user, on: @day).value(to: "USD")
     assert_equal "109.86", report.dig(:totals, :net_worth)
@@ -83,7 +83,7 @@ class FinanceFxTest < ActionDispatch::IntegrationTest
     assert_response :success
     evidence = JSON.parse(response.body).fetch("records").sole
     assert_equal ["EUR", "USD", "-12.00", "confirmed"], evidence.values_at("original_currency", "converted_currency", "converted_amount", "rate_type")
-    assert_equal BigDecimal("12"), Finance::LedgerReport.new(user: @user).expense_total
+    assert_equal BigDecimal(12), Finance::LedgerReport.new(user: @user).expense_total
   end
 
   test "authenticated clients receive changed archive revisions and update the shared preferences" do

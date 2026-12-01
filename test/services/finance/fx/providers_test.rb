@@ -44,6 +44,7 @@ class Finance::Fx::ProvidersTest < ActiveSupport::TestCase
       @states, @sheets = {}, {}
       @lock = Mutex.new
     end
+
     def with_lock(&block)
       return :busy unless @lock.try_lock
       begin
@@ -52,6 +53,7 @@ class Finance::Fx::ProvidersTest < ActiveSupport::TestCase
         @lock.unlock
       end
     end
+
     def health(key) = @states[key]
     def record(key, state) = @states[key] = state
     def save(sheet, synchronized_at:) = @sheets[sheet.id] ||= sheet
@@ -63,6 +65,7 @@ class Finance::Fx::ProvidersTest < ActiveSupport::TestCase
     def initialize(&fetch)
       @fetch, @calls = fetch, 0
     end
+
     def fetch(on:)
       @calls += 1
       @fetch.call
@@ -96,7 +99,11 @@ class Finance::Fx::ProvidersTest < ActiveSupport::TestCase
 
   test "overlapping synchronizations do not issue a second request" do
     entered, release = Queue.new, Queue.new
-    provider = Source.new { entered << true; release.pop; raise Fx::Providers::Unavailable, "invalid_rows" }
+    provider = Source.new {
+      entered << true
+      release.pop
+      raise Fx::Providers::Unavailable, "invalid_rows"
+    }
     sync = Fx::Synchronizer.new(store: MemoryStore.new, providers: [provider])
     running = Thread.new { sync.sync }
     entered.pop

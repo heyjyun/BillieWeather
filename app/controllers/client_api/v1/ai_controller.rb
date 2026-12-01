@@ -15,7 +15,7 @@ module ClientApi
         preference = view.preference
         target = Ai::Router.first_allowed(current_user, Ai::Tasks::AGENT, tools: true)
         render json: {
-          conversation: (target && {provider: target.name, route_key: Finance::AskBillie.routing_key(target)}),
+          conversation: target && {provider: target.name, route_key: Finance::AskBillie.routing_key(target)},
           managed: {name: view.name, configured: view.managed_available?, plan: view.plan.key,
                     plan_name: view.plan.name, renewal: view.subscription.renewal_state, usage: view.managed_usage.except(:since),
                     billing_enabled: view.billing.charges_enabled?},

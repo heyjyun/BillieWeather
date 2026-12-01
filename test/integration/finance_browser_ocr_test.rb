@@ -12,14 +12,14 @@ class FinanceBrowserOcrTest < ActionDispatch::IntegrationTest
     [finance_receipts_path, finance_statements_path].each do |url|
       get url
       assert_response :success
-      assert_select 'form[data-browser-ocr] input[type=file]:not([name])', count: 1
-      assert_select 'form[data-browser-ocr] input[type=file][name]', count: 0
-      assert_select 'form[data-browser-ocr] button[type=submit][disabled]', count: 1
-      assert_select 'details input[type=file][name]'
+      assert_select "form[data-browser-ocr] input[type=file]:not([name])", count: 1
+      assert_select "form[data-browser-ocr] input[type=file][name]", count: 0
+      assert_select "form[data-browser-ocr] button[type=submit][disabled]", count: 1
+      assert_select "details input[type=file][name]"
     end
 
     doc = {text: "SYNTHETIC COFFEE\n11/24/2026\n2 x Tea 4.50 9.00\nSUBTOTAL $9.00\nTAX $1.25\nTOTAL $10.25\nCASH",
-      checksum: "a" * 64, filename: "synthetic.png"}
+           checksum: "a" * 64, filename: "synthetic.png"}
     2.times { post finance_receipts_path, params: {browser_document: doc} }
     receipt = @user.finance_receipts.sole
     assert_redirected_to finance_receipt_path(receipt)

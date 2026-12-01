@@ -7,10 +7,10 @@ class Ai::LayerMetricsTest < ActiveSupport::TestCase
   setup { @user = create(:onboarded_user) }
 
   def usage(tier, simulated, user: @user, **data)
-    user.ai_usage_events.create!({route: "managed", task: tier == "S1" ? "categorize" : "insights",
-      provider: Ai::LayerConfig.provider(tier), model: "synthetic", intelligence_layer: tier,
-      credential_reference: Ai::LayerConfig.reference(tier), runtime_environment: Ai::LayerConfig.environment,
-      simulated: simulated, status: "ok", provider_attempts: 1, duration_ms: 5, created_at: Time.current}.merge(data))
+    user.ai_usage_events.create!({route: "managed", task: (tier == "S1") ? "categorize" : "insights",
+                                  provider: Ai::LayerConfig.provider(tier), model: "synthetic", intelligence_layer: tier,
+                                  credential_reference: Ai::LayerConfig.reference(tier), runtime_environment: Ai::LayerConfig.environment,
+                                  simulated: simulated, status: "ok", provider_attempts: 1, duration_ms: 5, created_at: Time.current}.merge(data))
   end
 
   test "the meter reserves a decision-priced request and settles explicit provider charges separately" do

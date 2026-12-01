@@ -8,7 +8,7 @@ class FinanceAssistantTest < ActionDispatch::IntegrationTest
     @other = create(:onboarded_user, usage_region: "CA")
     sign_in @owner
     @rows = [{"name" => "Reviewed card", "type" => "credit_card", "currency" => "USD", "last4" => "1298",
-      "institution" => "Chase", "amount" => "500.00", "date" => "2026-10-30"},
+              "institution" => "Chase", "amount" => "500.00", "date" => "2026-10-30"},
       {"name" => "Wallet", "type" => "payment_app", "currency" => "USD", "amount" => ""}]
     @batch = {key: SecureRandom.uuid, source: "text", confirmed: true, rows: @rows}
   end
@@ -39,7 +39,7 @@ class FinanceAssistantTest < ActionDispatch::IntegrationTest
     sign_in @other
     get finance_next_steps_path, as: :json
     assert_response :success
-    assert_empty response.parsed_body.dig("facts","accounts")
+    assert_empty response.parsed_body.dig("facts", "accounts")
     get edit_finance_account_path(card)
     assert_response :not_found
   end
@@ -48,13 +48,13 @@ class FinanceAssistantTest < ActionDispatch::IntegrationTest
     post finance_account_capture_path, params: @batch, as: :json
     @owner.finance_bank_accounts.first.update!(custom_name: "Corrected")
     post finance_undo_account_capture_path, params: {key: @batch[:key]}
-    assert_equal 2,@owner.finance_bank_accounts.count
-    next_batch = @batch.merge(key: SecureRandom.uuid,rows: [@rows.last.merge("name" => "Second wallet")])
+    assert_equal 2, @owner.finance_bank_accounts.count
+    next_batch = @batch.merge(key: SecureRandom.uuid, rows: [@rows.last.merge("name" => "Second wallet")])
     post finance_account_capture_path, params: next_batch, as: :json
     assert_response :success
     post finance_undo_account_capture_path, params: {key: next_batch[:key]}
-    assert_equal 2,@owner.finance_bank_accounts.count
-    assert_not @owner.finance_bank_accounts.exists?(name:"Second wallet")
+    assert_equal 2, @owner.finance_bank_accounts.count
+    assert_not @owner.finance_bank_accounts.exists?(name: "Second wallet")
     post finance_account_capture_path, params: next_batch, as: :json
     assert_response :unprocessable_entity
   end
@@ -63,7 +63,7 @@ class FinanceAssistantTest < ActionDispatch::IntegrationTest
     patch finance_next_steps_path, params: {key: "account", value: {status: "dismissed"}}, as: :json
     assert_response :success
     get finance_next_steps_path, as: :json
-    assert_equal "dismissed", response.parsed_body.dig("state","account","status")
+    assert_equal "dismissed", response.parsed_body.dig("state", "account", "status")
     patch finance_next_steps_path, params: {key: "enabled", value: false}, as: :json
     get finance_next_steps_path, as: :json
     assert response.parsed_body["facts"], "the retired visibility switch no longer suppresses recommendations"

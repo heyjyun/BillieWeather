@@ -61,6 +61,5 @@ module Finance
       end
       permitted
     end
-
   end
 end

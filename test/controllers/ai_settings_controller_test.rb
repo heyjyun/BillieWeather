@@ -78,8 +78,8 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
       assert_response :not_found, path
     end
     [[:patch, "/app/settings/ai/features"], [:post, "/app/settings/ai/connections"], [:patch, "/app/settings/ai/connections/#{connection.id}"],
-     [:delete, "/app/settings/ai/connections/#{connection.id}"], [:post, "/app/settings/ai/connections/#{connection.id}/verify"],
-     [:post, "/app/settings/ai/connections/#{connection.id}/revoke"]].each do |verb, path|
+      [:delete, "/app/settings/ai/connections/#{connection.id}"], [:post, "/app/settings/ai/connections/#{connection.id}/verify"],
+      [:post, "/app/settings/ai/connections/#{connection.id}/revoke"]].each do |verb, path|
       public_send(verb, path, params: {enabled: "1", expected_revision: "1", ai_connection: {provider: "openrouter", model: "m", secret: "sk-not-stored"}})
       assert_response :not_found, "#{verb} #{path}"
     end
@@ -229,7 +229,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
       original = Finance::AskBillie.routing_key(Ai::Router.candidates(@user, "agent").sole)
       with_managed_env("BILLIE_TEST_BAIE_S3_GEMINI_API_KEY" => "synthetic-rotated-agent") do
         post "/api/client/v1/ai/ask", params: {consent: true, route_key: original,
-          messages: [{role: "user", content: "Check pending drafts"}]}, headers: auth, as: :json
+                                               messages: [{role: "user", content: "Check pending drafts"}]}, headers: auth, as: :json
         assert_response :conflict
       end
     end

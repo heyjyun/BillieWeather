@@ -126,7 +126,7 @@ module Ai
         Timeout.timeout(timeout + 5) do
           connection(uri, timeout).request(request) { |response| read_bounded_body(response) }
         end
-      rescue Timeout::Error, Net::ReadTimeout, Net::OpenTimeout
+      rescue Timeout::Error # includes Net::ReadTimeout and Net::OpenTimeout
         raise Error, :timeout
       rescue SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::HTTPError
         raise Error, :unavailable
@@ -181,7 +181,7 @@ module Ai
           model: state[:model], provider: provider, status: state[:status])
       rescue JSON::ParserError
         raise Error, :invalid_result
-      rescue Timeout::Error, Net::ReadTimeout, Net::OpenTimeout
+      rescue Timeout::Error # includes Net::ReadTimeout and Net::OpenTimeout
         raise Error, :timeout
       rescue SocketError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::HTTPError
         raise Error, :unavailable

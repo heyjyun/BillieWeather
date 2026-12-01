@@ -37,7 +37,7 @@ module Finance
 
       def save(snapshot, synchronized_at:)
         Sheet.insert_all([{id: snapshot.id, effective_on: snapshot.effective_on,
-          synchronized_at: synchronized_at, payload: snapshot.as_json}], unique_by: :id)
+                           synchronized_at: synchronized_at, payload: snapshot.as_json}], unique_by: :id)
       end
 
       def record_on(on:, id: nil)

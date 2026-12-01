@@ -28,6 +28,7 @@ module Ai
     SQL
     COUNTERS = %w[requests attempts blocked successes failures unconfirmed rate_limited quota_exhausted actual_cost_reports token_reports cost_estimates].freeze
     TOTALS = %w[input_tokens output_tokens estimated_tokens estimated_cost_micros actual_cost_micros].freeze
+
     module_function
 
     def for(user, tier)
@@ -49,15 +50,17 @@ module Ai
         .where("e.runtime_environment = ? AND e.intelligence_layer = ?", LayerConfig.environment, tier)
         .group("e.simulated", Arel.sql("DATE(finance_knowledge_revisions.created_at)")).count
 
-      history = Hash.new { |h, (sim, date)| h[[sim, date]] = {date: date.to_s, simulated: sim, requests: 0,
-        s0_decisions: 0, learned_decisions: 0, external_decisions: 0, learning_promotions: 0,
-        input_tokens: nil, output_tokens: nil, estimated_cost_micros: nil, actual_cost_micros: nil} }
+      history = Hash.new { |h, (sim, date)|
+        h[[sim, date]] = {date: date.to_s, simulated: sim, requests: 0,
+              s0_decisions: 0, learned_decisions: 0, external_decisions: 0, learning_promotions: 0,
+              input_tokens: nil, output_tokens: nil, estimated_cost_micros: nil, actual_cost_micros: nil}
+      }
       recent.where("provider_attempts > 0").group(:simulated, Arel.sql("DATE(created_at)"))
         .pluck(:simulated, Arel.sql("DATE(created_at), COUNT(*), SUM(input_tokens) FILTER (WHERE usage_reported),
           SUM(output_tokens) FILTER (WHERE usage_reported), SUM(estimated_cost_micros), SUM(actual_cost_micros)"))
         .each do |sim, day, count, input, output, estimate, actual|
-        history[[sim, day]].merge!(requests: count, input_tokens: input&.to_i, output_tokens: output&.to_i,
-          estimated_cost_micros: estimate&.to_i, actual_cost_micros: actual&.to_i)
+          history[[sim, day]].merge!(requests: count, input_tokens: input&.to_i, output_tokens: output&.to_i,
+            estimated_cost_micros: estimate&.to_i, actual_cost_micros: actual&.to_i)
       end
       events.since(since).where(intelligence_layer: "S0").group(:simulated, Arel.sql("DATE(created_at)"))
         .pluck(:simulated, Arel.sql("DATE(created_at), SUM(s0_decisions), SUM(learned_decisions)")).each do |sim, day, all, learned|
@@ -80,7 +83,7 @@ module Ai
           latency_ms: %w[mean p50 p95 p99].to_h { |k| [k, raw[k]&.to_f&.round(2)] },
           estimated_billing_units: estimated_units.filter_map { |(group, unit), qty| [unit, qty.to_i] if group == sim }.to_h,
           billing_units: units.filter_map { |(group, unit), qty| [unit, qty.to_i] if group == sim }.to_h,
-          learning_promotions: promotions.sum { |(group, _), count| group == sim ? count : 0 })
+          learning_promotions: promotions.sum { |(group, _), count| (group == sim) ? count : 0 })
       end
       report
     end

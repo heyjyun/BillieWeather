@@ -4,6 +4,7 @@ require_relative "../../support/managed_ai_helpers"
 class Finance::LearningQueueTest < ActiveSupport::TestCase
   include BillieMethodStub
   include ManagedAiHelpers
+
   QueueRow = Finance::LearningQueue
   Cloud = Finance::CloudLearning
 

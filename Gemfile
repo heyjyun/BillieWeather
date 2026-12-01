@@ -82,7 +82,7 @@ group :development do
   gem "web-console"
 
   # Keep timing badges out of the normal Development UI. Opt in for local profiling.
-  gem "rack-mini-profiler", require: (ENV["BILLIE_WEB_PROFILING"] == "1" ? "rack-mini-profiler" : false)
+  gem "rack-mini-profiler", require: ((ENV["BILLIE_WEB_PROFILING"] == "1") ? "rack-mini-profiler" : false)
 
   # Speed up commands on slow machines / big apps [https://github.com/rails/spring]
   # gem "spring"

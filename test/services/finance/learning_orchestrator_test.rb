@@ -68,8 +68,10 @@ class Finance::LearningOrchestratorTest < ActiveSupport::TestCase
     @scope.update!(next_cloud_learning_due_at: 1.hour.ago)
     assert_equal 0, O.tick
     run = start
-    assert_raises(ArgumentError) { O.complete(@scope, run.id, source: "local", actor: @user,
-      proposal: {"action" => "validate_candidates", "versions" => [999]}) }
+    assert_raises(ArgumentError) {
+      O.complete(@scope, run.id, source: "local", actor: @user,
+        proposal: {"action" => "validate_candidates", "versions" => [999]})
+    }
     assert_nil @scope.reload.last_successful_learning_at
     finish(run)
     O.configure(@scope, 3600, true)
@@ -106,6 +108,7 @@ class Finance::LearningOrchestratorTest < ActiveSupport::TestCase
       original.version
     end
     extend BillieMethodStub
+
     stub_method(Finance::Snapshot, :new, Struct.new(:to_h).new(sample)) do
       sample[:missing_valuations] = 1
       assert_raises(ArgumentError) { O.rollback(@scope, version, @user) }
@@ -141,7 +144,7 @@ class Finance::LearningLeaseConcurrencyTest < ActiveSupport::TestCase
           copy = Finance::LearningScope.find(scope.id)
           ready << true
           gate.pop
-          Finance::LearningOrchestrator.claim(copy, source: source, actor: source == "local" ? user : nil,
+          Finance::LearningOrchestrator.claim(copy, source: source, actor: (source == "local") ? user : nil,
             request_id: SecureRandom.uuid).id
         rescue Finance::LearningOrchestrator::Conflict, ActiveRecord::RecordNotFound
           nil
