@@ -1,13 +1,16 @@
 require "test_helper"
+require "support/admin_test_helpers"
 
 # The whole Demo Data Studio workflow from the browser: generate, preview, evaluate, open the workspace in the
 # real product (workspace data context, the operator stays signed in), back to Personal, reset, download the
 # ground truth, delete.
 class DemoStudioWorkflowTest < ActionDispatch::IntegrationTest
+  include AdminTestHelpers
   include Devise::Test::IntegrationHelpers
 
   setup do
     @admin = create(:onboarded_user, email: DemoStudio::Access::EMAIL, usage_region: "US", time_zone: "UTC")
+    grant_admin!(@admin)
     DemoStudio::Access.bind!(@admin, DemoStudio::Access.bind_token(@admin))
     @person = create(:onboarded_user, usage_region: "US")
     sign_in @admin
