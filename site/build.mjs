@@ -545,6 +545,7 @@ function notFoundPage() {
 
 // Security headers for Cloudflare Workers Static Assets (the _headers file is not served).
 const HEADERS = `/*
+  Cache-Control: public, no-transform
   Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
