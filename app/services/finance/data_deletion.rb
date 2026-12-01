@@ -9,7 +9,7 @@ module Finance
   # syncing take, inside one database transaction: it either removes everything or nothing.
   class DataDeletion
     # Order matters: children before the rows their foreign keys point at.
-    MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink, Transaction, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
+    MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, ReceivablePayment, ReceivableInvoice, ReceivableCustomer, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink, Transaction, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
       StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, AssistantMessage, Book, Profile].freeze
 
     def self.call(user:)
