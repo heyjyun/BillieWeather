@@ -8,6 +8,11 @@ import { fileURLToPath } from "node:url";
 
 export const REQUIRED_PAGES = ["/", "/privacy", "/terms", "/download", "/support"];
 
+export const PUBLIC_PATHS = ["", "/es", "/ja", "/ko", "/zh-CN", "/zh-TW"].flatMap(prefix =>
+  ["/", "/features", "/about", "/download", "/support"].map(path => prefix + path));
+const publicFiles = new Set(["404.html", ...PUBLIC_PATHS.map(path =>
+  (path.endsWith("/") ? path + "index" : path).slice(1) + ".html")]);
+
 export function parseHeaders(text) {
   const rules = [];
   let current = null;
@@ -69,7 +74,7 @@ function htmlFiles(dir) {
 // privacy.html; a privacy/index.html would answer /privacy with a redirect instead, so require the flat file.
 export function pageFile(dist, page) {
   const base = page.replace(/^\/+|\/+$/g, "");
-  const file = base ? join(dist, `${base}.html`) : join(dist, "index.html");
+  const file = page.endsWith("/") ? join(dist, base, "index.html") : join(dist, `${base}.html`);
   return existsSync(file) ? file : null;
 }
 
@@ -113,17 +118,18 @@ export function checkDist(dist, publicOnly = false) {
   const problems = checkHeaders(headersText);
   if (problems.length) return problems;
   const csp = parseCsp(parseHeaders(headersText).find((r) => r.pattern === "/*").headers["content-security-policy"]);
-  for (const page of (publicOnly ? ["/"] : REQUIRED_PAGES)) if (!pageFile(dist, page)) problems.push(`missing page ${page}`);
+  for (const page of (publicOnly ? PUBLIC_PATHS : REQUIRED_PAGES)) if (!pageFile(dist, page)) problems.push(`missing page ${page}`);
   if (!existsSync(join(dist, "404.html"))) problems.push("missing 404.html (not_found_handling = 404-page)");
   for (const file of htmlFiles(dist)) {
     const html = readFileSync(file, "utf8");
     if (publicOnly) {
-      if (!["index.html", "404.html"].includes(relative(dist, file))) problems.push(`unexpected public page ${file}`);
+      if (!publicFiles.has(relative(dist, file))) problems.push(`unexpected public page ${file}`);
       if (/<(?:form|input|textarea|button)\b/i.test(html)) problems.push("public preview contains an input control");
       for (const anchor of html.matchAll(/<a\b[^>]*>/gi)) {
         const href = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(anchor[0]);
         const target = href?.slice(1).find(value => value !== undefined);
-        if (target !== "/" && !/^#[\w-]+$/.test(target)) problems.push(`unexpected public link ${target}`);
+        const [path, fragment, extra] = (target || "").split("#");
+        if ((!path && !fragment) || (path && !PUBLIC_PATHS.includes(path)) || (fragment && !/^[\w-]+$/.test(fragment)) || extra !== undefined) problems.push(`unexpected public link ${target}`);
       }
     }
     for (const problem of scanHtml(html, csp)) problems.push(`${relative(dist, file)}: ${problem}`);

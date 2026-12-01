@@ -189,16 +189,18 @@ function icon(name, size = 24) {
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 }
 
-function layout({path, title, description, body, current, locale = "en"}) {
+function layout({path, title, description, body, current, locale = "en", publicOnly = false}) {
   const labels = publicLabels[locale];
   const ui = localeCatalog("billie_layout." + locale + ".yml", locale).layout;
   const {community, about} = localeCatalog("billie_business_pages." + locale + ".yml", locale);
   const fullTitle = title ? `${title} · BillieWeather` : "BillieWeather";
   const canonical = ORIGIN + sitePath(path, locale);
-  const download = locale === "en" ? "/download" : appLink("/download", locale);
+  const download = publicOnly || locale === "en" ? sitePath("/download", locale) : appLink("/download", locale);
+  const help = publicOnly ? sitePath("/support", locale) : "/support";
+  const support = publicOnly ? sitePath("/features", locale) + "#membership" : appLink("/features", locale, "#support");
   const links = [[sitePath("/features", locale), community.page.title], [sitePath("/about", locale), about.title],
-    [appLink("/features", locale, "#support"), labels.support], [download, labels.download], ["/support", labels.help]];
-  const languageMenu = marketingPaths.includes(path) ? `<details class="site-languages">
+    [support, labels.support], [download, labels.download], [help, labels.help]];
+  const languageMenu = (marketingPaths.includes(path) || (publicOnly && ["/support", "/download"].includes(path))) ? `<details class="site-languages">
     <summary aria-label="${ui.language}: ${labels.name}">${labels.name}</summary>
     <nav aria-label="${ui.language}">${locales.map(lang => `<a lang="${lang}" hreflang="${lang}" href="${sitePath(path, lang)}"${lang === locale ? ' aria-current="true"' : ""}>${publicLabels[lang].name}</a>`).join("")}</nav>
   </details>` : "";
@@ -240,8 +242,9 @@ ${path === "/" ? '<link rel="stylesheet" href="/assets/billie-business-home.css"
     </nav>
     <div class="header-actions">
       ${languageMenu}
+      ${publicOnly ? `<a class="button button-ghost" href="${sitePath("/support", locale)}#account-access">${ui.log_in}</a>` : `
       <a class="button button-ghost" href="${appLink("/users/sign_in", locale)}">${ui.log_in}</a>
-      <a class="button button-primary" href="${appLink("/users/sign_up", locale)}">${ui.get_started}</a>
+      <a class="button button-primary" href="${appLink("/users/sign_up", locale)}">${ui.get_started}</a>`}
     </div>
   </div>
 </header>
@@ -256,13 +259,13 @@ ${body}
     </div>
     <nav aria-label="${ui.main_navigation} · BillieWeather">
       <ul class="footer-links">
-        <li><a href="/privacy">${labels.privacy}</a></li>
-        <li><a href="/terms">${labels.terms}</a></li>
-        <li><a href="/support">${labels.help}</a></li>
+        ${publicOnly ? "" : `<li><a href="/privacy">${labels.privacy}</a></li>
+        <li><a href="/terms">${labels.terms}</a></li>`}
+        <li><a href="${help}">${labels.help}</a></li>
         <li><a href="${download}">${labels.download}</a></li>
       </ul>
     </nav>
-    <p class="footer-meta"><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a><br>© ${new Date().getUTCFullYear()} BillieWeather</p>
+    <p class="footer-meta">${publicOnly ? "" : `<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a><br>`}© ${new Date().getUTCFullYear()} BillieWeather</p>
   </div>
 </footer>
 </body>
@@ -313,12 +316,12 @@ function preview(home, features, locale) {
   </figure>`;
 }
 
-function homePage(locale = "en") {
+function homePage(locale = "en", publicOnly = false) {
   const labels = publicLabels[locale];
   const ui = localeCatalog("billie_layout." + locale + ".yml", locale).layout;
   const home = localeCatalog("billie_business_home.yml", locale).business_home;
   const {page, features} = localeCatalog("billie_business_pages." + locale + ".yml", locale).community;
-  return layout({locale, path: "/", title: home.workspace, description: home.intro, body: `
+  return layout({locale, publicOnly, path: "/", title: home.workspace, description: home.intro, body: `
     <section class="bw-business-hero" aria-labelledby="business-headline">
       <div class="bw-business-hero-inner">
         <div class="bw-business-copy">
@@ -326,9 +329,10 @@ function homePage(locale = "en") {
           <h1 id="business-headline">${home.headline} <span>${home.headline_accent}</span></h1>
           <p class="bw-business-intro">${home.intro}</p>
           <div class="bw-business-actions">
+            ${publicOnly ? `<a class="button bw-button bw-business-primary" href="#workspace-preview-title">${labels.demo} ${icon("arrow", 16)}</a><span class="bw-business-welcome">${labels.access_closed}</span>` : `
             <a class="button bw-button bw-business-primary" href="${appLink("/users/sign_up", locale)}">${ui.get_started} ${icon("arrow", 16)}</a>
             <a class="button bw-button bw-business-demo" href="${appLink("/", locale, "#explore-demo")}">${labels.demo}</a>
-            <a class="bw-business-login" href="${appLink("/users/sign_in", locale)}">${ui.log_in}</a>
+            <a class="bw-business-login" href="${appLink("/users/sign_in", locale)}">${ui.log_in}</a>`}
           </div>
           <p class="bw-business-welcome">${home.welcome}</p>
           <ul class="bw-business-assurances">${labels.assurances.map(label => `<li>${escapeHtml(label)}</li>`).join("")}</ul>
@@ -352,30 +356,30 @@ function businessHeading(eyebrow, heading, intro) {
   </div></section>`;
 }
 
-function featuresPage(locale = "en") {
+function featuresPage(locale = "en", publicOnly = false) {
   const {page, features, membership, badges} = localeCatalog("billie_business_pages." + locale + ".yml", locale).community;
   const cards = featureList.map(([key, symbol]) => `<article id="feature-${key}" class="bw-feature-card">
     <div class="bw-feature-card-top"><span class="bw-feature-icon">${icon(symbol)}</span>
     ${key === "receivables" ? `<span class="bw-feature-status">${features.receivables_status}</span>` : ""}</div>
     <h3>${features[key + "_title"]}</h3><p>${features[key + "_body"]}</p>
   </article>`).join("");
-  return layout({locale, path: "/features", current: "/features", title: page.title, description: page.intro, body: `
+  return layout({locale, publicOnly, path: "/features", current: "/features", title: page.title, description: page.intro, body: `
     <div class="bw-community-page">${businessHeading(page.eyebrow, page.heading, page.intro)}
       <section class="bw-marketing-section" id="product-features"><h2>${features.heading}</h2><div class="bw-feature-grid">${cards}</div></section>
       <section class="bw-marketing-section" id="membership"><div class="bw-section-heading">
         <span class="bw-eyebrow">${membership.eyebrow}</span><h2>${membership.heading}</h2><p>${membership.intro}</p>
       </div><p>${membership.badge_note}</p>
         <div class="bw-feature-grid">${["member", "founding_member", "founding_patron"].map(tier => `<article class="bw-feature-card bw-tier-card"><h3>${badges[tier]}</h3><p>${membership[tier + "_body"]}</p></article>`).join("")}</div>
-        <a class="button button-primary" href="${appLink("/features", locale, "#membership")}">${publicLabels[locale].benefits} ${icon("arrow", 16)}</a></section>
+        ${publicOnly ? "" : `<a class="button button-primary" href="${appLink("/features", locale, "#membership")}">${publicLabels[locale].benefits} ${icon("arrow", 16)}</a>`}</section>
     </div>`});
 }
 
-function aboutPage(locale = "en") {
+function aboutPage(locale = "en", publicOnly = false) {
   const {about, community: {features}} = localeCatalog("billie_business_pages." + locale + ".yml", locale);
   const values = [["privacy", "privacy"], ["control", "learning"], ["honest", "file"]].map(([key, symbol]) =>
     `<article class="bw-feature-card"><span class="bw-feature-icon">${icon(symbol)}</span><h3>${about[key + "_title"]}</h3><p>${about[key + "_body"]}</p></article>`
   ).join("");
-  return layout({locale, path: "/about", current: "/about", title: about.title, description: about.intro, body: `
+  return layout({locale, publicOnly, path: "/about", current: "/about", title: about.title, description: about.intro, body: `
     <div class="bw-about-page">${businessHeading(about.eyebrow, about.heading, about.intro)}
       <section class="bw-marketing-section bw-marketing-split" id="mission">
         <div><span class="bw-eyebrow">${about.mission_eyebrow}</span><h2>${about.mission_heading}</h2></div>
@@ -575,28 +579,32 @@ for (const locale of locales.filter(lang => lang !== "en")) {
   PAGES[locale + "/about.html"] = () => aboutPage(locale);
 }
 
-// This allowlisted edition can be published while account and policy pages are closed.
-function publicPreview(missing = false) {
-  const home = localeCatalog("billie_business_home.yml", "en").business_home;
-  const {features} = localeCatalog("billie_business_pages.en.yml", "en").community;
-  const title = missing ? "Page unavailable" : "Financial workspace preview";
-  const body = missing
-    ? '<section class="container"><h1>Page unavailable</h1><p><a href="/">Return to BillieWeather</a></p></section>'
-    : `<section class="bw-business-hero"><div class="bw-business-hero-inner">
-      <div class="bw-business-copy"><h1>${home.headline} <span>${home.headline_accent}</span></h1>
-      <p class="bw-business-intro">Explore an example of cash flow and outstanding invoices for an independent business.</p>
-      <p>Account access is currently closed.</p>
-      <a class="button bw-button bw-business-primary" href="#workspace-preview-title">View sample workspace</a></div>
-      ${preview(home, features, "en")}</div></section>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${title} · BillieWeather</title><link rel="icon" href="/assets/icon.svg">
-    <link rel="stylesheet" href="/assets/billie-tokens.css"><link rel="stylesheet" href="/assets/site.css">
-    <link rel="stylesheet" href="/assets/billie-business.css"><link rel="stylesheet" href="/assets/billie-business-home.css">
-    </head><body class="site-public"><a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header"><div class="container header-inner"><a class="brand" href="/">
-    <img src="/assets/icon.svg" width="32" height="32" alt=""><span class="brand-name">BillieWeather</span></a></div></header>
-    <main id="main">${body}</main></body></html>`;
+// The informational edition shares the full marketing pages, without account collection or draft policies.
+function publicInfoPage(path, locale) {
+  const labels = publicLabels[locale];
+  const download = path === "/download";
+  const title = download ? labels.download : labels.help;
+  const description = download ? labels.downloads_pending : labels.access_closed;
+  const home = sitePath("/", locale);
+  return layout({path, current: path, locale, publicOnly: true, title, description, body: `
+    <section class="page-hero" id="account-access"><div class="container narrow">
+      <h1>${title}</h1><p class="page-intro">${description}</p>
+      <p>${labels.sample_description}</p>
+      <a class="button button-primary" href="${home}#workspace-preview-title">${labels.demo} ${icon("arrow", 16)}</a>
+    </div></section>`});
+}
+
+function publicMarketingPages() {
+  const pages = {"404.html": () => layout({path: "/404", publicOnly: true, title: "Page unavailable",
+    description: "This page is unavailable.", body: `<section class="container narrow"><h1>Page unavailable</h1><p><a href="/">Return to BillieWeather</a></p></section>`})};
+  for (const locale of locales) {
+    const prefix = locale === "en" ? "" : locale + "/";
+    pages[prefix + "index.html"] = () => homePage(locale, true);
+    pages[prefix + "features.html"] = () => featuresPage(locale, true);
+    pages[prefix + "about.html"] = () => aboutPage(locale, true);
+    for (const path of ["/download", "/support"]) pages[prefix + path.slice(1) + ".html"] = () => publicInfoPage(path, locale);
+  }
+  return pages;
 }
 
 function build(publicOnly = false) {
@@ -616,14 +624,14 @@ function build(publicOnly = false) {
   copy("clients/universal/public/icon.svg", "favicon.svg");
   copy("clients/universal/src-tauri/icons/icon.ico", "favicon.ico");
 
-  const pages = publicOnly ? {"index.html": () => publicPreview(), "404.html": () => publicPreview(true)} : PAGES;
+  const pages = publicOnly ? publicMarketingPages() : PAGES;
   for (const [name, render] of Object.entries(pages)) {
     mkdirSync(dirname(join(DIST, name)), {recursive: true});
     writeFileSync(join(DIST, name), render());
   }
   writeFileSync(join(DIST, "_headers"), HEADERS);
   writeFileSync(join(DIST, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
-  const urls = publicOnly ? ["/"] : [...locales.flatMap(lang => marketingPaths.map(path => sitePath(path, lang))), "/download", "/support", "/privacy", "/terms"];
+  const urls = publicOnly ? locales.flatMap(lang => [...marketingPaths, "/download", "/support"].map(path => sitePath(path, lang))) : [...locales.flatMap(lang => marketingPaths.map(path => sitePath(path, lang))), "/download", "/support", "/privacy", "/terms"];
   writeFileSync(join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
   console.log(`built ${Object.keys(pages).length} pages into ${DIST} (legal approved: ${readLegalApproval()})`);
 }

@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync, symlinkSync, copyFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseHeaders, parseCsp, scanHtml, checkHeaders, checkDist, pageFile } from "./check-dist.mjs";
+import { parseHeaders, parseCsp, scanHtml, checkHeaders, checkDist, pageFile, PUBLIC_PATHS } from "./check-dist.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const GOOD = `# comment
@@ -116,15 +116,19 @@ test("the CLI gate runs (and fails closed) even when invoked through a symlinked
 
 const DIST = join(HERE, "../../../site/dist");
 test("the local site build passes when it exists", { skip: !existsSync(DIST) && "site/dist not built" }, () => {
-  assert.deepEqual(checkDist(DIST), []);
+  assert.deepEqual(checkDist(DIST, !existsSync(join(DIST, "terms.html"))), []);
 });
 
-test("public-only builds expose just the preview and its 404 page", () => {
+test("public-only builds allow localized informational pages and exclude account and policy routes", () => {
   const dir = mkdtempSync(join(tmpdir(), "billie-public-preview-"));
   try {
     writeFileSync(join(dir, "_headers"), GOOD);
     writeFileSync(join(dir, "404.html"), '<a href="/">Home</a>');
-    writeFileSync(join(dir, "index.html"), '<a href="#workspace">View sample</a>');
+    for (const path of PUBLIC_PATHS) {
+      const file = join(dir, (path.endsWith("/") ? path + "index" : path) + ".html");
+      mkdirSync(dirname(file), {recursive: true});
+      writeFileSync(file, '<a href="/features#membership">Membership</a>');
+    }
     assert.deepEqual(checkDist(dir, true), []);
     writeFileSync(join(dir, "privacy.html"), "Draft policy");
     writeFileSync(join(dir, "index.html"), "<form></form><a href='/users/sign_up'>Join</a>");

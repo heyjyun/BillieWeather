@@ -242,9 +242,9 @@ def checks(state: dict | None) -> list[tuple[str, callable]]:
             f"{code} -> {location or '-'}, expected 301 -> {target}"
 
     public_only = (state or {}).get("public_only", False)
-    out = [(f"https://{APEX}{p}", page) for p in (("/",) if public_only else SITE_PAGES)]
+    out = [(f"https://{APEX}{p}", page) for p in (("/", "/features", "/about", "/support", "/download") if public_only else SITE_PAGES)]
     if public_only:
-        for path in ("/privacy", "/terms", "/support", "/download", "/users/sign_in", "/users/sign_up"):
+        for path in ("/privacy", "/terms", "/users/sign_in", "/users/sign_up"):
             out.append((f"https://{APEX}{path}", lambda c, _l, _h: None if c == 404 else f"{c}, expected 404"))
     out += [
         (f"https://{APEX}/no-such-page-billie", lambda c, _l, _h: None if c == 404 else f"{c}, expected 404"),
