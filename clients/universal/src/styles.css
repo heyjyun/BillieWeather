@@ -546,6 +546,8 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 .bw-mode-option.is-active { background: var(--card); color: var(--ink); font-weight: var(--bw-font-weight-semibold); box-shadow: var(--bw-shadow-sm); }
 .bw-mode-option.is-active.is-manual { background: var(--bw-color-accent-strong); color: var(--bw-color-text-on-accent); }
 .bw-mode-option:focus-visible { outline: 2px solid var(--bw-color-focus-ring); outline-offset: 1px; }
+/* Long labels (es "Contabilidad manual") must not push the page sideways on phones: share the width, wrap if needed. */
+@media (max-width: 600px) { .bw-mode-switch { display: flex; max-width: 100%; } .bw-mode-option { flex: 1 1 0; min-width: 0; justify-content: center; white-space: normal; text-align: center; line-height: 1.2; padding: 4px 8px; } }
 .bw-mode-badge { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-radius: var(--bw-radius-md); background: var(--bw-color-sidebar-active); color: var(--bw-color-sidebar-text); font-size: var(--bw-font-size-xs); font-weight: var(--bw-font-weight-semibold); white-space: nowrap; }
 .bw-mode-badge svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .bw-nav-group { display: grid; gap: 4px; }
