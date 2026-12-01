@@ -1,0 +1,184 @@
+<% ws = @workspace %>
+<% ev = ws.evaluation || {} %>
+<% truth = ws.ground_truth || {} %>
+<%= render "demo_studio/heading", title: ws.name, intro: DemoStudio::Profiles::ALL.dig(ws.profile_key, :summary) %>
+<p class="bw-demo-studio-back"><%= link_to "← #{t("billie.demo_studio.title")}", demo_studio_root_path %></p>
+
+<div class="bw-demo-studio bw-demo-studio-toolbar" id="demo-studio-toolbar">
+  <% if ws.ready? %>
+    <%= button_to t("billie.demo_studio.list.open"), open_demo_studio_workspace_path(ws), method: :post, class: "bw-button bw-button-dark", form: {data: {turbo: false}} %>
+    <%= link_to t("billie.demo_studio.workspace.ground_truth"), ground_truth_demo_studio_workspace_path(ws), class: "bw-button" %>
+    <%= form_with url: evaluate_demo_studio_workspace_path(ws), method: :post, data: {turbo: false}, class: "bw-demo-studio-inline" do |form| %>
+      <label class="bw-checkbox-inline"><%= check_box_tag :ai, "1", false, id: "demo-studio-ai" %><span><%= t("billie.demo_studio.workspace.evaluate_ai") %></span></label>
+      <%= form.submit t("billie.demo_studio.workspace.evaluate"), class: "bw-button" %>
+    <% end %>
+  <% end %>
+  <% unless ws.active? %>
+    <%= button_to t("billie.demo_studio.list.activate"), activate_demo_studio_workspace_path(ws), method: :post, class: "bw-button", form: {data: {turbo: false}} %>
+  <% end %>
+  <%= form_with url: reset_demo_studio_workspace_path(ws), method: :post, data: {turbo: false, turbo_confirm: t("billie.demo_studio.workspace.reset_confirm")}, class: "bw-demo-studio-inline", html: {onsubmit: "return confirm(#{t("billie.demo_studio.workspace.reset_confirm").to_json})"} do |form| %>
+    <%= number_field_tag :seed, nil, min: 0, placeholder: t("billie.demo_studio.workspace.new_seed"), "aria-label": t("billie.demo_studio.workspace.new_seed"), class: "bw-demo-studio-seed" %>
+    <%= form.submit t("billie.demo_studio.workspace.reset"), class: "bw-button" %>
+  <% end %>
+  <%= button_to t("billie.demo_studio.workspace.delete"), demo_studio_workspace_path(ws), method: :delete, class: "bw-button bw-button-danger", form: {data: {turbo: false}, onsubmit: "return confirm(#{t("billie.demo_studio.workspace.delete_confirm").to_json})"} %>
+</div>
+
+<div class="bw-settings-stack bw-demo-studio">
+  <section class="bw-panel" aria-labelledby="ds-summary">
+    <h2 id="ds-summary"><%= t("billie.demo_studio.sections.summary") %> <span class="bw-badge <%= "bw-badge-review" unless ws.ready? %>"><%= ws.status %></span></h2>
+    <% if ws.error.present? %><p class="bw-demo-studio-error" role="alert"><%= ws.error %></p><% end %>
+    <dl class="bw-demo-studio-facts">
+      <div><dt>Profile</dt><dd><%= DemoStudio::Profiles::ALL.dig(ws.profile_key, :label) %></dd></div>
+      <div><dt>Seed</dt><dd><%= ws.seed %></dd></div>
+      <div><dt>History</dt><dd><%= ws.summary["start_on"] %> → <%= ws.as_of %> (<%= ws.months %> mo)</dd></div>
+      <div><dt>Currencies</dt><dd><%= [ws.summary["base_currency"] || ws.base_currency, ws.summary["foreign_currency"]].compact.uniq.join(" + ") %></dd></div>
+      <% ws.summary.except("start_on", "as_of", "base_currency", "foreign_currency").each do |key, value| %>
+        <div><dt><%= key.humanize %></dt><dd><%= value %></dd></div>
+      <% end %>
+      <div><dt>Synthetic user</dt><dd><code><%= ws.workspace_user&.email || "—" %></code></dd></div>
+    </dl>
+  </section>
+
+  <% if ws.consistency.present? %>
+    <section class="bw-panel" aria-labelledby="ds-consistency" id="consistency">
+      <h2 id="ds-consistency"><%= t("billie.demo_studio.sections.consistency") %> <span class="bw-badge <%= "bw-badge-review" unless ws.consistency["passed"] %>"><%= ws.consistency["passed"] ? "passed" : "failed" %></span></h2>
+      <ul class="bw-demo-studio-checks">
+        <% Array(ws.consistency["checks"]).each do |check| %>
+          <li class="<%= check["passed"] ? "is-pass" : "is-fail" %>"><strong><%= check["passed"] ? "✓" : "✗" %> <%= check["name"].humanize %></strong> <span class="bw-caption"><%= Array(check["detail"]).join("; ") %></span></li>
+        <% end %>
+        <% if (iso = ws.consistency["isolation"]) %>
+          <li class="<%= iso["operator_records_unchanged"] == false ? "is-fail" : "is-pass" %>"><strong><%= iso["operator_records_unchanged"] == false ? "✗" : "✓" %> Isolation</strong> <span class="bw-caption">Your own records unchanged: <%= iso["operator_records_unchanged"].inspect %>; data written only to <code><%= iso["workspace_user"] %></code></span></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if @accounts.present? %>
+    <section class="bw-panel" aria-labelledby="ds-accounts">
+      <h2 id="ds-accounts"><%= t("billie.demo_studio.sections.accounts") %></h2>
+      <div class="bw-table-wrap"><table class="bw-table bw-demo-studio-table">
+        <thead><tr><th>Account</th><th>Type</th><th>Currency</th><th class="is-num">Balance</th><th class="is-num">Credit limit</th></tr></thead>
+        <tbody>
+          <% @accounts.each do |account| %>
+            <tr><td><%= account.name %></td><td><%= account.account_type.humanize %></td><td><%= account.currency %></td><td class="is-num"><%= number_with_delimiter(account.balance&.round(2)) %></td><td class="is-num"><%= account.credit_limit && number_with_delimiter(account.credit_limit) %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+      <p class="bw-caption">Statements <%= @counts[:statements] %> · invoices <%= @counts[:invoices].map { |status, count| "#{status} #{count}" }.join(", ").presence || "none" %> · receipts <%= @counts[:receipts].map { |status, count| "#{status.humanize.downcase} #{count}" }.join(", ").presence || "none" %></p>
+    </section>
+
+    <section class="bw-panel" aria-labelledby="ds-recent">
+      <h2 id="ds-recent"><%= t("billie.demo_studio.sections.recent") %></h2>
+      <div class="bw-table-wrap"><table class="bw-table bw-demo-studio-table">
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Kind</th><th class="is-num">Amount</th></tr></thead>
+        <tbody>
+          <% @recent.each do |entry| %>
+            <tr><td><%= entry.booked_on %></td><td><%= entry.description %></td><td><%= entry.category %></td><td><%= entry.kind %></td><td class="is-num"><%= number_with_delimiter(entry.amount) %> <%= entry.bank_account&.currency %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    </section>
+  <% end %>
+
+  <% if ev.present? %>
+    <section class="bw-panel" aria-labelledby="ds-cash" id="evaluation">
+      <h2 id="ds-cash"><%= t("billie.demo_studio.sections.cash_flow") %></h2>
+      <p class="bw-caption">Evaluated <%= ws.evaluated_at&.utc&.strftime("%Y-%m-%d %H:%M UTC") %> against ground truth as of <%= ev["as_of"] %><%= " — the calendar has moved past as_of; Reset to regenerate for today." if ev["stale"] %>. Change = projected minus current balance; ground truth converts foreign accounts at reference rates.</p>
+      <div class="bw-table-wrap"><table class="bw-table bw-demo-studio-table">
+        <thead><tr><th>Requested engine</th><th>Ran</th><th>Days</th><th class="is-num">Start</th><th class="is-num">Predicted change</th><th class="is-num">Actual change</th><th class="is-num">Error</th><th class="is-num">Error % of balance</th></tr></thead>
+        <tbody>
+          <% Array(ev["cash_flow"]).each do |engine| %>
+            <% if engine["runs"] %>
+              <% engine["runs"].each do |run| %>
+                <tr><td><%= engine["engine"] %></td><td><%= run["method"] %></td><td><%= run["days"] %></td><td class="is-num"><%= run["current_balance"] || "n/a" %></td><td class="is-num"><%= run["predicted_change"] || "n/a" %></td><td class="is-num"><%= run["actual_change"] %></td><td class="is-num"><%= run["error"] || "n/a" %></td><td class="is-num"><%= run["abs_pct_error_of_balance"] || "n/a" %></td></tr>
+              <% end %>
+            <% else %>
+              <tr><td><%= engine["engine"] %></td><td colspan="7"><%= engine["status"] %>: <%= engine["detail"] %></td></tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="bw-panel" aria-labelledby="ds-shortfall">
+      <h2 id="ds-shortfall"><%= t("billie.demo_studio.sections.shortfall") %></h2>
+      <div class="bw-table-wrap"><table class="bw-table bw-demo-studio-table">
+        <thead><tr><th>Engine</th><th>30 days</th><th>60 days</th><th>90 days</th></tr></thead>
+        <tbody>
+          <% (ev["shortfall"] || {}).each do |engine, horizons| %>
+            <tr><td><%= engine %></td><% %w[30 60 90].each do |days| %><% cell = horizons[days] || {} %><td class="ds-outcome-<%= cell["outcome"] %>"><%= cell["outcome"]&.humanize %><br><span class="bw-caption">predicted <%= cell["predicted"].inspect %> · actual <%= cell["actual"].inspect %></span></td><% end %></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+      <% if (cf = truth["cash_flow"]) %>
+        <p class="bw-caption">Ground truth: minimum liquid balance <%= cf.dig("90", "min_balance") %> on <%= cf.dig("90", "min_date") %>; primary account overdraft within 90 days: <%= cf.dig("90", "primary_overdraft").inspect %><%= " (first on #{cf.dig("90", "primary_overdraft_on")})" if cf.dig("90", "primary_overdraft_on") %>.</p>
+      <% end %>
+    </section>
+
+    <% rcv = ev["receivables"] || {} %>
+    <section class="bw-panel" aria-labelledby="ds-receivables">
+      <h2 id="ds-receivables"><%= t("billie.demo_studio.sections.receivables") %></h2>
+      <% if rcv["status"] == "no_receivables" %>
+        <p class="bw-muted">This profile has no receivables. Choose Freelance designer or Small business.</p>
+      <% else %>
+        <p class="bw-caption">Engine: <%= rcv.dig("model", "name") %> (<%= rcv.dig("model", "note") %>) · open invoices <%= rcv["open_invoices"] %> · Receivables tabs in the product: <%= rcv["web_tabs_enabled"] ? "on" : "off (flag)" %></p>
+        <dl class="bw-demo-studio-facts">
+          <% (rcv["collection_brier"] || {}).each do |days, stats| %><div><dt>Brier, collected ≤ <%= days %>d</dt><dd><%= stats["brier"] || "n/a" %> <span class="bw-caption">(<%= stats["scored"] %> scored, <%= stats["unscored"] %> insufficient data)</span></dd></div><% end %>
+          <% {"Late payment" => rcv["late_payment"], "Bad debt" => rcv["bad_debt"]}.each do |label, matrix| %>
+            <% next unless matrix %>
+            <div><dt><%= label %></dt><dd>precision <%= matrix["precision"] || "n/a" %> · recall <%= matrix["recall"] || "n/a" %> <span class="bw-caption">(TP <%= matrix["true_positive"] %>, FP <%= matrix["false_positive"] %>, FN <%= matrix["false_negative"] %>, TN <%= matrix["true_negative"] %>)</span></dd></div>
+          <% end %>
+          <% if (bt = rcv["backtest"]) %><div><dt>Engine backtest</dt><dd><%= bt["status"] %><%= " · Brier #{bt["brier_score"]}" if bt["brier_score"] %> <span class="bw-caption">(<%= bt["labeled_outcomes"] %> labelled outcomes, minimum <%= bt["minimum_required"] %>)</span></dd></div><% end %>
+        </dl>
+        <div class="bw-table-wrap"><table class="bw-table bw-demo-studio-table">
+          <thead><tr><th>Invoice</th><th>Customer</th><th>Behaviour (truth)</th><th>Risk</th><th class="is-num">P(≤30d)</th><th class="is-num">P(≤90d)</th><th>Estimated</th><th>Actually settled</th></tr></thead>
+          <tbody>
+            <% Array(rcv["invoices"]).each do |row| %>
+              <tr><td><%= row["number"] %></td><td><%= row["customer"] %></td><td><%= row["behaviour"] %></td><td><%= row["risk_level"] %></td><td class="is-num"><%= row["p30"]&.round(2) || "—" %></td><td class="is-num"><%= row["p90"]&.round(2) || "—" %></td><td><%= row["estimated"] || "—" %></td><td><%= row["never_paid"] ? "never" : (row["actual_settled_on"] || "after horizon") %></td></tr>
+            <% end %>
+          </tbody>
+        </table></div>
+      <% end %>
+    </section>
+
+    <% an = ev["anomalies"] || {} %>
+    <section class="bw-panel" aria-labelledby="ds-anomalies">
+      <h2 id="ds-anomalies"><%= t("billie.demo_studio.sections.anomalies") %> <span class="bw-badge bw-badge-review"><%= an["status"]&.humanize %></span></h2>
+      <p class="bw-caption"><%= an["labelled"] %> labelled anomalies injected; <%= an["detected"] %> flagged by the product.</p>
+      <ul>
+        <% Array(an["results"]).each do |row| %><li><strong><%= row["kind"].humanize %></strong> <%= row["date"] %> · <%= row["description"] %> · <%= row["amount"] %> <span class="bw-caption">— <%= row["note"] %></span></li><% end %>
+      </ul>
+    </section>
+
+    <% rec = ev["recommendations"] || {} %>
+    <section class="bw-panel" aria-labelledby="ds-recs">
+      <h2 id="ds-recs"><%= t("billie.demo_studio.sections.recommendations") %></h2>
+      <% if rec["status"] == "error" %>
+        <p class="bw-demo-studio-error"><%= rec["detail"] %></p>
+      <% else %>
+        <p class="bw-caption">Provider: <%= rec["provider"] %> · <%= rec["surfaced"] %> of <%= Array(rec["expected"]).size %> expected signals surfaced.</p>
+        <ul class="bw-demo-studio-checks">
+          <% Array(rec["expected"]).each do |item| %><li class="<%= item["surfaced"] ? "is-pass" : "is-fail" %>"><strong><%= item["surfaced"] ? "✓" : "✗" %> <%= item["signal"].humanize %></strong> <span class="bw-caption"><%= item["why"] %></span></li><% end %>
+        </ul>
+        <p><strong>Actions:</strong> <%= Array(rec["actions"]).join(" · ") %></p>
+        <% if (ai = rec["ai"]) %><p><strong>BillieWeather AI:</strong> <%= ai["status"] %> <%= ai["detail"] %> <%= Array(ai["actions"]).join(" · ") %></p><% end %>
+      <% end %>
+    </section>
+
+    <section class="bw-panel" aria-labelledby="ds-gaps">
+      <h2 id="ds-gaps"><%= t("billie.demo_studio.sections.gaps") %></h2>
+      <ul><% Array(ev["gaps"]).each do |gap| %><li><strong><%= gap["capability"].humanize %></strong> <span class="bw-badge bw-badge-review"><%= gap["status"].humanize %></span> <span class="bw-caption"><%= gap["detail"] %></span></li><% end %></ul>
+    </section>
+  <% end %>
+
+  <% if truth.present? %>
+    <section class="bw-panel" aria-labelledby="ds-truth">
+      <h2 id="ds-truth"><%= t("billie.demo_studio.sections.truth") %></h2>
+      <p class="bw-caption"><%= Array(truth["future_events"]).size %> future events, <%= Array(truth["invoices"]).size %> open-invoice outcomes, <%= Array(truth["anomalies"]).size %> anomaly labels, 91-day balance path. Start liquid balance <%= truth["start_liquid_base"] %> <%= truth["base_currency"] %>.</p>
+      <div class="bw-table-wrap"><table class="bw-table bw-demo-studio-table">
+        <thead><tr><th>Horizon</th><th class="is-num">End balance</th><th class="is-num">Net change</th><th class="is-num">Minimum</th><th>Shortfall</th></tr></thead>
+        <tbody><% (truth["cash_flow"] || {}).each do |days, row| %><tr><td><%= days %> days</td><td class="is-num"><%= row["end_balance"] %></td><td class="is-num"><%= row["net_change"] %></td><td class="is-num"><%= row["min_balance"] %> (<%= row["min_date"] %>)</td><td><%= row["shortfall"] ? "yes" : "no" %></td></tr><% end %></tbody>
+      </table></div>
+    </section>
+  <% end %>
+</div>

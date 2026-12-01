@@ -6,15 +6,21 @@
 <nav class="bw-nav bw-module-nav" id="module-nav" aria-label="<%= t('billie.modules.nav.main') %>">
   <% definitions = local_assigns.fetch(:sidebar) { sidebar_modules } %>
   <% active_module = local_assigns.fetch(:active_module) { current_module_id } %>
+  <%# Demo Data Studio (docs/architecture/demo-data-studio.md): one account only (DemoStudio::Access), placed right
+      after Data Management, or before Settings when Data Management is not shown. Never a catalog module, so it
+      is not in the Feature Library and never part of saved sidebar order. Every other account gets no markup. %>
+  <% demo_studio_entry = demo_studio_sidebar_entry %>
   <% if Finance::ModuleCatalog::TRANSACTION_MODULES.include?(active_module) && definitions.none? { |definition| definition.id == active_module } %>
     <% active_module = "transactions" %>
   <% end %>
   <div class="bw-business-nav">
     <% definitions.each do |definition| %>
       <%= finance_nav t("billie.modules.names.#{definition.id}"), public_send("#{definition.route}_path"), definition.icon, active: active_module == definition.id && !settings_active, tone: definition.id %>
+      <%= render "demo_studio/nav_entry" if definition.id == "data_management" && demo_studio_entry %>
     <% end %>
   </div>
   <div class="bw-system-nav">
+    <%= render "demo_studio/nav_entry" if demo_studio_entry && definitions.none? { |definition| definition.id == "data_management" } %>
     <%= finance_nav t('billie.modules.nav.settings'), finance_settings_path, "settings", active: settings_active, tone: "settings" %>
   </div>
 </nav>

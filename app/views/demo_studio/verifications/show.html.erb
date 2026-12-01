@@ -1,0 +1,8 @@
+<%= render "demo_studio/heading" %>
+<div class="bw-settings-stack bw-demo-studio">
+  <section class="bw-panel" aria-labelledby="demo-studio-confirm">
+    <h2 id="demo-studio-confirm"><%= t("billie.demo_studio.verify.confirm_title") %></h2>
+    <p><%= t("billie.demo_studio.verify.confirm_body") %></p>
+    <%= button_to t("billie.demo_studio.verify.confirm"), demo_studio_confirm_verification_path, method: :post, params: {token: @token}, class: "bw-button bw-button-dark", form: {data: {turbo: false}} %>
+  </section>
+</div>

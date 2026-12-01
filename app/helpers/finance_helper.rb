@@ -187,11 +187,20 @@ module FinanceHelper
       "camera" => "M3 7h4l2-3h6l2 3h4v13H3z M12 17a4 4 0 100-8 4 4 0 000 8z",
       "plus" => "M12 5v14 M5 12h14",
       "grip" => "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01",
+      "flask" => "M9 3h6 M10 3v6.5L4.6 18.7A1.5 1.5 0 005.9 21h12.2a1.5 1.5 0 001.3-2.3L14 9.5V3 M7.5 15h9",
       "qr" => "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h-3z M20 14v.01 M14 20h.01 M17 17h4v4h-4"
     }
     content_tag(:svg, viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor", "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": true) do
       tag.path(d: paths.fetch(name.to_s, paths["file"]))
     end
+  end
+
+  # Demo Data Studio's sidebar entry: :studio for the one authorized address (DemoStudio::Access), :return while
+  # that account is browsing one of its synthetic workspaces, nil (no markup at all) for everyone else.
+  def demo_studio_sidebar_entry
+    return nil unless user_signed_in?
+    return :studio if DemoStudio::Access.eligible?(current_user)
+    :return if DemoStudio::Workspaces.synthetic?(current_user) && session[:demo_studio_return].is_a?(Hash)
   end
 
   # `tone` (a module id) lets the stylesheet give the icon its module accent (docs/design/BRAND_SYSTEM.md §6).

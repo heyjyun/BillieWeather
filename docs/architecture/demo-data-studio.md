@@ -1,0 +1,109 @@
+# Demo Data Studio
+
+An internal, permanent, **web-only** tool for exactly one account, `admin@billieweather.com`. It generates
+isolated synthetic financial workspaces, lets that account preview them and open them in the real product,
+and scores the product's own prediction engines against a separately stored future ("ground truth").
+
+Out of scope by owner decision (2026-12-01): the Stable and Development desktop apps, local SQLite, desktop
+sync, and the public marketing website. None of them reference Demo Data Studio.
+
+## Who can use it
+
+`DemoStudio::Access` (app/services/demo_studio/access.rb). Not a role, entitlement, subscription or feature
+flag. Administrators (`User#developer?`) are refused like everyone else.
+
+| Check | Rule |
+| --- | --- |
+| `eligible?` | The signed-in account's **stored** address equals `admin@billieweather.com` exactly (read from the database, never from the request); not a platform agent, not an Explore Demo account, not a synthetic workspace user. Shows the sidebar entry and the one-time confirmation step. |
+| `authorized?` | `eligible?` **and** a `demo_studio_operators` row binds this account's `id` to its immutable `finance_owner_uid`. Required by every page, operation and job. |
+
+The binding is created once, from the browser: Demo Data Studio emails a signed link (30 minutes,
+`Rails.application.message_verifier`) to the account's own address; opening it **while signed in to that
+account** and confirming creates the row. Because the binding is keyed to the immutable id, moving another
+account onto the address (or deleting and re-creating the account) never inherits access: the new account has
+to prove the address again. Unauthorized callers get **404** on every route, as if the feature did not exist.
+
+## Sidebar
+
+`app/views/finance/shared/_module_nav.html.erb` renders `demo_studio/_nav_entry` (flask icon, sunshine-yellow
+brand tokens) **immediately after Data Management**, or first in the system group (just before Settings) when the
+person hid Data Management. It is not a Feature Library module, so it never appears in Settings › Features &
+Sidebar, never enters the saved sidebar order and changes no preference. For every other account the helper
+`demo_studio_sidebar_entry` returns nil and no markup is emitted (no disabled entry, lock or placeholder).
+
+## Isolation
+
+Each workspace's records belong to its **own synthetic user** (`ws-<uuid>@studio.billieweather.invalid`,
+RFC 2606 reserved domain: it can never receive mail, register, verify an address or sign in with a password;
+its random password is discarded). The operator's records, other accounts and shared data (FX rate sheets,
+catalogs) are never written. Generation fingerprints the operator's financial tables before and after
+(`DemoStudio::Isolation`) and shows the result; tests fingerprint every non-workspace account.
+
+Switching: **Open in BillieWeather** signs this browser in to the workspace user, so every product page
+(Overview, AI Insight, Ask Billie, Accounts, Transactions, Fixed Assets, Budgets, Recurring, Reports, Forecast,
+Receivables, Statements, Receipts) runs unchanged on synthetic data. The sidebar then shows **Return to Demo Data
+Studio**, which signs the operator back in only with the server-side session ticket issued by Open (12 hours,
+bound to that workspace user and that operator, operator still authorized). Reset and Delete remove the synthetic
+user with all its records through the same steps as Explore Demo cleanup (`Finance::DataDeletion`).
+
+Production and Development stay isolated by environment: each runs its own database (Neon production vs the
+synthetic Neon `development` branch); workspaces are created in whichever environment the browser uses.
+
+## Generation (deterministic)
+
+`DemoStudio::Simulator` (pure Ruby, seeded `Random`) simulates a persona day by day from `as_of - months` to
+`as_of + 90` days. Same profile + seed + months + currencies + `as_of` ⇒ identical plan.
+Profiles (`DemoStudio::Profiles`): **Stable household** (USD+EUR), **Freelance designer** (USD+GBP, irregular
+client income, late payers, a tax bill ahead), **Small business** (USD+CAD, payroll, supplier bills, equipment
+loan, many invoices, one customer heading to bad debt, a large repair ahead), **Overextended household**
+(EUR+GBP, rising card balances, pay cut, spending growth). Reporting currency and the foreign currency are
+configurable (any `Finance::Profile::CURRENCIES`, zero-decimal JPY handled).
+
+`DemoStudio::Generator` writes only the history (≤ `as_of`) through the product's own write paths:
+
+| Data | Path |
+| --- | --- |
+| Accounts: checking, savings, investment, credit cards (limits, due days), loans, foreign-currency account | `Finance::BankAccount` |
+| Bank statements: one CSV per account per month with categories and the bank's closing balance | `Finance::StatementImporter` (the real importer; profile-currency statements only, as for a person) |
+| Foreign-currency activity | `Finance::Ledger` manual entries (the importer refuses other currencies) |
+| Transfers, card and loan payments | `Finance::Ledger` (stored as `transfer` / `card_payment` legs) |
+| Receivables: customers, invoices, partial payments, write-offs | `Finance::ReceivableInvoice#record_payment!` / `#write_off!` |
+| Payables / recurring bills | `Finance::RecurringRule` per bill, next date after `as_of` |
+| Budgets, fixed assets (loan linked as liability) | `Finance::Budget`, `Finance::FixedAsset`, `Finance::FixedAssetLiability` |
+| Receipts | synthetic receipt text through `Finance::ReceiptIngestion` (parser, duplicate check, reconciler) |
+
+Scenarios: 30/60/90-day cash flow, cash shortfall (overextended starts and stays below zero; small business
+declines), late payment and bad debt (customer behaviours prompt/late/very_late/defaulter), labelled anomalies
+(duplicate charge, spending spike, new large merchant, duplicate supplier bill), recommendation signals
+(negative flow, spending growth, card utilisation).
+
+## Ground truth and evaluation
+
+Stored only in `demo_studio_workspaces.ground_truth` (downloadable as JSON; never a ledger row): the 91-day
+daily balance path, the 30/60/90 outcomes (end balance, net change, minimum, shortfall, primary-account
+overdraft), every future event, each open invoice's real settlement date or default, anomaly labels and signals.
+Foreign balances are converted at fixed reference rates (stated in the file).
+
+`DemoStudio::Evaluator` runs the real engines; nothing is hardcoded:
+
+- `Finance::CashFlowForecast` for every engine (`prophet`, `chronos`, `linear`) at 30/60/90 days. The report shows
+  which method actually ran (Chronos falls back to linear without its service), the predicted vs actual change,
+  the error and shortfall outcomes.
+- `Finance::Receivables::Analysis` (Brier score of P(collected ≤ 30/60/90 days), late-payment and bad-debt
+  confusion matrices) and `Finance::Receivables::Backtest`.
+- `Finance::InsightGenerator` (rules; BillieWeather AI only when the operator ticks the billed option and AI is
+  available to the workspace).
+- Capability gaps are reported, not faked: **no anomaly-detection engine** (the importer keeps identical rows in
+  one statement by design), **no payables module** (bills are recurring rules), rules-based AI Insight does not
+  mention **card utilisation**, and the Receivables tabs depend on `BILLIE_FEATURE_RECEIVABLES`.
+
+## Operations and limits
+
+Generation runs synchronously (`DemoStudioGenerateJob.perform_now`, about 1–3 s for 12 months, plus about 2–3 s of
+evaluation); the job re-checks authorization when it runs. Up to 12 workspaces per operator, 1–24 months of
+history. `DemoStudio::Workspaces.cleanup_orphans!` removes synthetic users whose operator account was deleted
+(the workspace's `owner_user_id` is nullified, never cascaded). Routes live in `config/routes/demo_studio.rb`,
+appended by `config/initializers/demo_studio.rb`.
+
+Tests: `test/services/demo_studio/*`, `test/integration/demo_studio_access_test.rb`,
+`test/integration/demo_studio_workflow_test.rb`. Release and rollback: `docs/operations/DEMO_DATA_STUDIO_RELEASE.md`.

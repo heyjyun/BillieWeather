@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_130500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -270,6 +270,47 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["granted_by_id"], name: "index_community_support_accesses_on_granted_by_id"
     t.index ["revoked_by_id"], name: "index_community_support_accesses_on_revoked_by_id"
     t.index ["user_id"], name: "index_community_support_accesses_on_user_id", unique: true
+  end
+
+  create_table "demo_studio_operators", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.uuid "finance_owner_uid", null: false
+    t.string "verified_email", limit: 254, null: false
+    t.datetime "verified_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["finance_owner_uid"], name: "index_demo_studio_operators_on_finance_owner_uid", unique: true
+    t.index ["user_id"], name: "index_demo_studio_operators_on_user_id", unique: true
+  end
+
+  create_table "demo_studio_workspaces", force: :cascade do |t|
+    t.integer "owner_user_id"
+    t.uuid "owner_finance_uid", null: false
+    t.integer "workspace_user_id"
+    t.string "name", limit: 60, null: false
+    t.string "profile_key", limit: 40, null: false
+    t.bigint "seed", null: false
+    t.integer "months", null: false
+    t.string "base_currency", limit: 3, null: false
+    t.jsonb "currencies", default: [], null: false
+    t.date "as_of"
+    t.string "status", limit: 20, default: "pending", null: false
+    t.boolean "active", default: false, null: false
+    t.jsonb "summary", default: {}, null: false
+    t.jsonb "ground_truth", default: {}, null: false
+    t.jsonb "evaluation", default: {}, null: false
+    t.jsonb "consistency", default: {}, null: false
+    t.text "error"
+    t.datetime "generated_at"
+    t.datetime "evaluated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_finance_uid"], name: "index_demo_studio_workspaces_on_owner_finance_uid"
+    t.index ["owner_user_id"], name: "index_demo_studio_workspaces_on_owner_user_id"
+    t.index ["workspace_user_id"], name: "index_demo_studio_workspaces_on_workspace_user_id", unique: true
+    t.check_constraint "jsonb_typeof(currencies) = 'array'::text", name: "demo_studio_workspaces_currencies"
+    t.check_constraint "months >= 1 AND months <= 24", name: "demo_studio_workspaces_months"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'generating'::character varying, 'ready'::character varying, 'failed'::character varying]::text[])", name: "demo_studio_workspaces_status"
   end
 
   create_table "finance_assistant_messages", force: :cascade do |t|
@@ -1521,6 +1562,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   add_foreign_key "community_support_accesses", "users", column: "granted_by_id", on_delete: :nullify
   add_foreign_key "community_support_accesses", "users", column: "revoked_by_id", on_delete: :nullify
   add_foreign_key "community_support_accesses", "users", on_delete: :cascade
+  add_foreign_key "demo_studio_operators", "users", on_delete: :cascade
+  add_foreign_key "demo_studio_workspaces", "users", column: "owner_user_id", on_delete: :nullify
+  add_foreign_key "demo_studio_workspaces", "users", column: "workspace_user_id", on_delete: :nullify
   add_foreign_key "finance_assistant_messages", "users", on_delete: :cascade
   add_foreign_key "finance_audit_events", "users"
   add_foreign_key "finance_bank_accounts", "users"

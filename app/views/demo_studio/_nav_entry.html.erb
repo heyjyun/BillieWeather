@@ -1,0 +1,11 @@
+<%# Rendered only when demo_studio_sidebar_entry is non-nil (see finance/shared/_module_nav). %>
+<% if demo_studio_sidebar_entry == :return %>
+  <%= stylesheet_link_tag "/demo-studio.css" %>
+  <%= button_to demo_studio_return_path, method: :post, class: "bw-nav-link bw-demo-studio-nav", form: {data: {turbo: false}, class: "bw-demo-studio-return"}, title: t("billie.demo_studio.nav.return"), data: {module: "demo_studio"} do %>
+    <%= finance_icon "flask" %><span class="bw-nav-text"><%= t("billie.demo_studio.nav.return") %></span>
+  <% end %>
+<% else %>
+  <%= link_to demo_studio_root_path, class: "bw-nav-link bw-demo-studio-nav #{"is-active" if controller_path.start_with?("demo_studio/")}", "aria-current": ("page" if controller_path.start_with?("demo_studio/")), title: t("billie.demo_studio.nav.label"), id: "demo-studio-nav", data: {module: "demo_studio"} do %>
+    <%= finance_icon "flask" %><span class="bw-nav-text"><%= t("billie.demo_studio.nav.label") %></span>
+  <% end %>
+<% end %>
