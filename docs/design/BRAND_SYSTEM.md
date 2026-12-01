@@ -37,7 +37,7 @@ The tile and glyph stay identical in both themes. Only the wordmark color change
 | Email brand mark | `clients/universal/src-tauri/icons/email-mark.svg` → `public/email/billie-mark-v1.png` (56 px) |
 | All rasters: platform icons (macOS `.icns`, Windows `.ico`/Square*Logo, iOS AppIcon, Android mipmaps and `ic_launcher_background.xml`), web favicons, apple-touch icons, the email mark | `node clients/universal/scripts/generate-icons.mjs`. It writes the `primary` token into `icons/icon-manifest.json` (`bg_color`), runs `tauri icon` on that manifest, copies the web icons and renders the PNGs with `rsvg-convert`. No manual step follows; `clients/universal/test/brandIcons.test.ts` checks the outputs against the token |
 | Inline marks | `app/views/shared/_billie_brand_mark.html.erb`, `clients/universal/src/components/BrandMark.tsx` (glyph `currentColor`; the `.bw-brand-mark` tile is `--bw-color-primary` with `--bw-color-text-on-primary`) |
-| Email | text-presentation sun ☀︎ (U+2600 U+FE0E) on a 28 px yellow table cell. No images (see TRANSACTIONAL_EMAIL.md) |
+| Email | the static brand-mark PNG (`https://billieweather.com/email/billie-mark-v1.png`, 28 px slot, `alt=""`) on a 28 px yellow tile; when images are blocked the yellow tile remains. Rules in TRANSACTIONAL_EMAIL.md |
 
 ## 3. Canonical palette
 
