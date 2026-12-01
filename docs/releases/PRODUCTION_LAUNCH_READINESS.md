@@ -2,6 +2,14 @@
 
 **Decision: NO-GO for official public Web launch.** Initial takeover checkpoint, 2026-12-01 UTC. The Web App is the launch priority. Desktop distribution has its own release checklist. This file supersedes the handoff for current status. The [owner-run release runbook](2026-12-01-release-runbook.md) remains the procedure.
 
+## Current release checkpoint
+
+**Backend candidate** `49d1848056b7970b1b27f3c07843cfc80f3e63c8` closes the Web invitation/email-proof issue. [Main CI](https://github.com/heyjyun/BillieWeather/actions/runs/46575637295), [Identity/security](https://github.com/heyjyun/BillieWeather/actions/runs/46575637367) and [Secret scan](https://github.com/heyjyun/BillieWeather/actions/runs/46575637274) all passed. Preflight, backup, restore rehearsal and migration passed for this exact SHA. Both application images are required. The Production executor owns private rollout and smoke. Desktop follow-ups are with the dedicated Bug Fix Agent.
+
+**Public-site candidate** `d8f8ba6a1114bd5141171ad07d1fbb95f47607f4` contains the restricted static site and publisher correction. The site owner reports eight site gate tests and seven publisher tests passed, with a 14-file Wrangler package. The apex still redirected to l.ink at last check. The edge connector returned HTTP 403 on required scoped reads; the owner-facing Cloudflare OAuth consent is pending. The delegated site publisher owns apex/www only, coordinated with the sole Production executor. After publication, Master Commander verifies HTTPS apex, canonical www, links, absence of collection flows, private origin containment and rollback state.
+
+**Legal** drafts revised together at `09814f3` and submitted for owner review. Google OAuth, Receivables and paid Ask Billie may stay disabled for this scope. No new paid services or higher spending limits were authorized. Registration and affected data collection stay disabled pending applicable legal approval. All P0/P1 entries below should be read against this current scope; a restricted landing page does not constitute full financial Web App acceptance.
+
 ## Staged public release directive
 
 The owner authorized infrastructure and permitted public pages while legal approval is pending. The official landing page may ship once the restricted artifact and routes are verified. Public registration, personal-data collection and publication of draft legal text remain gated. Google sign-in may be disabled. The Production operator reports direct scope to defer Ask Billie and Receivables via flags. No increase in spending limits or additional paid services is approved. Full Web App acceptance remains separate from static publication.
