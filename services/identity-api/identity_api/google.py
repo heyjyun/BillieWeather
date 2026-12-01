@@ -9,14 +9,19 @@ so another app that registers the same scheme learns nothing.
 
 Account rules are the website's (app/services/google_sign_in.rb):
 - Only a verified Google email is accepted; the Google `sub` is the identity, never the email alone.
-- A Google identity already linked -> the account exists; sign in normally.
+- A Google identity already linked -> the account exists; the app gets a sign-in assertion (refused for
+  two-factor, locked or agent accounts, as GoogleSignIn#verify_login_allowed! does on the website: a
+  two-factor account signs in with email, password and code).
 - An existing account with that email -> linking requires that account's password (and is refused
   for two-factor, locked, agent or differently linked accounts, as on the website).
-- Otherwise a new account is created (region required). Google profile names are not stored.
+- Otherwise a new account is created (nickname and region required). The BillieWeather password is
+  optional: without one a random Devise-compatible password is set, as GoogleSignIn does on the website.
+  Google profile names are not stored.
 
-Interim limitation (see README "Compatibility blockers"): the apps' session tokens are issued only
-by Rails, so a Google sign-up in the app also sets a BillieWeather password, and the app then signs
-in through the existing email/password endpoint.
+Signing in: the apps' session tokens are issued only by Rails. After a verified flow this service signs
+a 60-second, single-use Ed25519 assertion (assertions.py) that the app exchanges at Rails
+`POST /api/client/v1/session/google`. `/complete` and `/link` return it directly; an already linked
+identity calls `/assertion`. Each flow yields at most one assertion (the flow becomes `completed`).
 """
 from __future__ import annotations
 
@@ -24,6 +29,7 @@ import hmac
 import html
 import json
 import logging
+import secrets
 import time
 import uuid
 from dataclasses import dataclass
@@ -34,6 +40,7 @@ import httpx
 import jwt
 
 from . import accounts, tokens
+from .assertions import AssertionSigner
 from .db import Database
 from .errors import ApiError, invalid
 from .passwords import PwnedChecker, hash_password, verify_password
@@ -129,12 +136,17 @@ class GoogleClient:
 
 
 class GoogleFlows:
-    def __init__(self, db: Database, settings, client: GoogleClient | None, pwned: PwnedChecker, clock=utcnow):  # noqa: ANN001
+    def __init__(self, db: Database, settings, client: GoogleClient | None, pwned: PwnedChecker, clock=utcnow,  # noqa: ANN001
+                 signer: AssertionSigner | None = None):
         self.db = db
         self.settings = settings
         self.client = client
         self.pwned = pwned
         self.clock = clock
+        self.signer = signer
+
+    def _assertion(self, user_id: int, google_uid: str, email: str) -> dict:
+        return self.signer.sign(user_id=user_id, google_uid=google_uid, email=email) if self.signer else {}
 
     def _key(self) -> bytes:
         return self.settings.hmac_key
@@ -226,7 +238,8 @@ class GoogleFlows:
         """(outcome, failure, email of the BillieWeather account the app should sign in to)."""
         linked = accounts.find_by_google_uid(conn, identity.uid)
         if linked:
-            return "already_linked", None, linked["email"]
+            blocker = self._sign_in_blocker(linked)
+            return (*(blocker or ("already_linked", None)), linked["email"])
         existing = accounts.find_by_email(conn, identity.email)
         if existing is None:
             return "new_account", None, identity.email
@@ -244,6 +257,17 @@ class GoogleFlows:
             return "unavailable", "google_other_account"
         return None
 
+    @staticmethod
+    def _sign_in_blocker(user: dict) -> tuple[str, str] | None:
+        """An already linked account that may not sign in with Google (the website's verify_login_allowed!)."""
+        if user["platform_agent_of_id"] is not None:
+            return "unavailable", "account_unavailable"
+        if user["otp_required_for_login"]:
+            return "unavailable", "otp_required"
+        if user["locked"] or user["failed_attempts"] >= accounts.MAXIMUM_ATTEMPTS:
+            return "unavailable", "locked"
+        return None
+
     # -- app-side calls (need the verifier) --------------------------------------------------------
 
     def status(self, flow_id: str, verifier: object) -> dict:
@@ -256,6 +280,8 @@ class GoogleFlows:
         body: dict = {"status": status, "expires_at": row["expires_at"].isoformat()}
         if status in ("verified", "completed"):
             body.update(outcome=row["outcome"], email=row["email"])
+        if status == "verified" and row["outcome"] == "already_linked":
+            body["sign_in_available"] = self.signer is not None
         if row["failure"] and status in ("failed", "verified", "cancelled"):
             body["failure"] = row["failure"]
         return body
@@ -271,14 +297,20 @@ class GoogleFlows:
         if not self.settings.registration_enabled:
             raise ApiError(403, "registration_closed")
         password_text = password if isinstance(password, str) else ""
-        errors = password_errors(password_text, password_confirmation if isinstance(password_confirmation, str) else "")
+        confirmation_text = password_confirmation if isinstance(password_confirmation, str) else ""
+        # Passwordless Google sign-up: no password at all -> a random one nobody knows (as Rails GoogleSignIn
+        # does with Devise.friendly_token(48)); the person signs in with Google, or resets it on the website.
+        generated = not password_text and not confirmation_text
+        if generated:
+            password_text = secrets.token_urlsafe(36)  # 48 characters, like Devise.friendly_token(48)
+        errors = {} if generated else password_errors(password_text, confirmation_text)
         nick, region, profile_errors = validate_profile(nickname, usage_region)
         errors.update(profile_errors)
         with self.db.transaction() as conn:  # verify the flow before spending a bcrypt hash or an HIBP call
             self._ready(self._load(conn, flow_id, verifier), "new_account")
         if errors:
             raise invalid(errors)
-        if self.pwned.is_pwned(password_text):
+        if not generated and self.pwned.is_pwned(password_text):
             raise invalid({"password": ["pwned"]})
         encrypted = hash_password(password_text, self.settings.bcrypt_cost)
         failure: ApiError | None = None
@@ -299,7 +331,8 @@ class GoogleFlows:
                 conn.execute("UPDATE identity.oauth_flows SET status = 'completed', user_id = %s, updated_at = %s WHERE id = %s", (created.user_id, now, row["id"]))
         if failure:
             raise failure
-        return {"status": "created", "email": created.email}
+        return {"status": "created", "email": created.email, "password_set": not generated,
+                **self._assertion(created.user_id, row["provider_uid"], created.email)}
 
     def link(self, flow_id: str, verifier: object, password: object) -> dict:
         password_text = password if isinstance(password, str) else ""
@@ -332,7 +365,30 @@ class GoogleFlows:
                 conn.execute("UPDATE identity.oauth_flows SET status = 'completed', user_id = %s, updated_at = %s WHERE id = %s", (user["id"], now, row["id"]))
         if failure:
             raise failure
-        return {"status": "linked", "email": row["email"]}
+        return {"status": "linked", "email": row["email"], **self._assertion(user["id"], row["provider_uid"], row["email"])}
+
+    def assertion(self, flow_id: str, verifier: object) -> dict:
+        """Sign-in assertion for an identity that was already linked to an account. Once per flow."""
+        if self.signer is None:
+            raise ApiError(503, "sign_in_unavailable")
+        failure: ApiError | None = None
+        with self.db.transaction() as conn:
+            row = self._load(conn, flow_id, verifier)
+            if row["status"] == "completed":
+                raise ApiError(409, "assertion_used")
+            self._ready(row, "already_linked")
+            now = self.clock()
+            user = accounts.find_by_google_uid(conn, row["provider_uid"], lock=True)
+            blocker = ("unavailable", "account_unavailable") if user is None else self._sign_in_blocker(user)
+            if blocker:
+                conn.execute("UPDATE identity.oauth_flows SET status = 'failed', failure = %s, updated_at = %s WHERE id = %s", (blocker[1], now, row["id"]))
+                failure = ApiError(409, blocker[1])
+            else:
+                conn.execute("UPDATE identity.oauth_flows SET status = 'completed', user_id = %s, email = %s, updated_at = %s WHERE id = %s",
+                             (user["id"], user["email"], now, row["id"]))
+        if failure:
+            raise failure
+        return {"status": "signed_in", "email": user["email"], **self._assertion(user["id"], row["provider_uid"], user["email"])}
 
     def cancel(self, flow_id: str, verifier: object) -> None:
         with self.db.transaction() as conn:

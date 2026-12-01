@@ -58,8 +58,10 @@ class Settings(BaseSettings):
     email_verification_required: bool | None = None
     email_verification_bypass_emails: str = ""
 
-    # Email delivery: postmark (production), outbox (writes .json files locally), memory (tests).
-    mail_delivery: Literal["postmark", "outbox", "memory"] = "outbox"
+    # Email delivery: postmark (production), outbox (writes .json files locally), memory (tests), or
+    # unavailable (production only, no mail provider: email/password sign-up answers 503 email_unavailable,
+    # Google sign-up and sign-in keep working).
+    mail_delivery: Literal["postmark", "outbox", "memory", "unavailable"] = "outbox"
     postmark_api_token: str = Field("", repr=False)
     mail_from: str = ""
     mail_outbox_dir: str = "tmp/outbox"
@@ -67,6 +69,10 @@ class Settings(BaseSettings):
     # Google OAuth "Web application" client; register {PUBLIC_URL}/v1/google/callback.
     google_client_id: str = ""
     google_client_secret: str = Field("", repr=False)
+    # Ed25519 private key (PKCS#8 PEM, block label "PRIVATE KEY") that signs the single-use sign-in
+    # assertions Rails exchanges for an app session (passwordless "Sign in with Google"). One key pair per
+    # environment; Rails holds only the public key (BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY). Never logged.
+    google_assertion_private_key: str = Field("", repr=False)
 
     # Number of reverse proxies in front of the app that append to X-Forwarded-For (Render: 1).
     trusted_proxy_hops: int = 0
@@ -108,6 +114,16 @@ class Settings(BaseSettings):
         return bool(self.google_client_id.strip() and self.google_client_secret.strip())
 
     @property
+    def email_registration_available(self) -> bool:
+        """Email/password sign-up needs mail. With MAIL_DELIVERY=unavailable (production without a mail
+        provider) it answers 503 email_unavailable; Google sign-up and sign-in send no mail and keep working."""
+        return self.mail_delivery != "unavailable"
+
+    @property
+    def google_assertions_configured(self) -> bool:
+        return bool(self.google_assertion_private_key.strip())
+
+    @property
     def pwned_enabled(self) -> bool:
         if self.pwned_check is not None:
             return self.pwned_check
@@ -130,7 +146,9 @@ class Settings(BaseSettings):
         return self.email_verification_required
 
     @property
-    def email_verification_mode(self) -> Literal["required", "allowlist", "disabled"]:
+    def email_verification_mode(self) -> Literal["required", "allowlist", "disabled", "unavailable"]:
+        if not self.email_registration_available:
+            return "unavailable"
         if self.requires_email_verification:
             return "required"
         return "allowlist" if self.bypass_allowlist else "disabled"
@@ -165,17 +183,28 @@ class Settings(BaseSettings):
                 problems.append("CORS_ALLOWED_ORIGINS must list origins explicitly")
             if any("localhost:" in origin and origin.startswith("http://localhost") for origin in self.origins):
                 problems.append("CORS_ALLOWED_ORIGINS must not include the localhost dev server in production")
-            if self.mail_delivery != "postmark" or not self.postmark_api_token or not self.mail_from:
-                problems.append("production needs MAIL_DELIVERY=postmark, POSTMARK_API_TOKEN and MAIL_FROM")
+            if self.mail_delivery != "unavailable" and (self.mail_delivery != "postmark" or not self.postmark_api_token or not self.mail_from):
+                # A complete Postmark configuration, or explicitly none (email sign-up off, Google on).
+                problems.append("production needs MAIL_DELIVERY=postmark with POSTMARK_API_TOKEN and MAIL_FROM, or MAIL_DELIVERY=unavailable")
             if self.bcrypt_cost < 11:
                 problems.append("BCRYPT_COST must be at least 11 (Devise's production setting)")
             if self.email_verification_required is False:
                 problems.append("EMAIL_VERIFICATION_REQUIRED=false is refused in production")
+            if self.google_configured and not self.google_assertions_configured:
+                problems.append("Google is enabled in production but GOOGLE_ASSERTION_PRIVATE_KEY is not set")
             if self.rate_limit_store != "postgres":
                 problems.append("RATE_LIMIT_STORE must be postgres in production (limits must hold across instances)")
+        elif self.mail_delivery == "unavailable":
+            problems.append("MAIL_DELIVERY=unavailable is for production only (use outbox or memory)")
         elif self.mail_delivery == "postmark" and (not self.postmark_api_token or not self.mail_from):
             # Development end-to-end testing with real email is opt-in and must be complete.
             problems.append("MAIL_DELIVERY=postmark needs POSTMARK_API_TOKEN and MAIL_FROM")
+        if self.google_assertions_configured:
+            from .assertions import AssertionKeyError, load_private_key
+            try:
+                load_private_key(self.google_assertion_private_key)
+            except AssertionKeyError as error:
+                problems.append(str(error))
         if not 4 <= self.bcrypt_cost <= 15:
             problems.append("BCRYPT_COST must be between 4 and 15")
         if problems:

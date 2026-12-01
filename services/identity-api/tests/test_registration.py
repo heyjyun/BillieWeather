@@ -319,7 +319,7 @@ def test_security_headers_and_cors(client):
     assert "access-control-allow-origin" not in evil.headers
     response = client.get("/v1/config")
     assert response.headers["cache-control"] == "no-store" and response.headers["x-content-type-options"] == "nosniff"
-    assert response.json() == {"registration_open": True, "google_available": True, "password": {"min": 6, "max": 128}, "code_length": 8, "mail_delivery": "memory", "email_verification": "required"}
+    assert response.json() == {"registration_open": True, "email_registration_open": True, "google_available": True, "google_sign_in": False, "password": {"min": 6, "max": 128}, "code_length": 8, "mail_delivery": "memory", "email_verification": "required"}
 
 
 def test_oversized_bodies_are_refused(client):

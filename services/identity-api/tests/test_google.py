@@ -107,7 +107,7 @@ def test_new_google_account_is_created_with_a_password_for_the_app(gclient, goog
     assert missing.status_code == 422 and missing.json()["fields"] == {"nickname": ["blank"]}
     created = flow.post("complete", password="app passphrase", password_confirmation="app passphrase", usage_region="XG", nickname=" 小雨 ")
     assert created.status_code == 201, created.text
-    assert created.json() == {"status": "created", "email": "person@gmail.com"}
+    assert created.json() == {"status": "created", "email": "person@gmail.com", "password_set": True}  # no signing key: no assertion
     [user] = sql.execute("SELECT * FROM public.users").fetchall()
     assert user["google_uid"] == "1098765" and user["usage_region"] == "XG" and user["locale"] == "zh-CN" and user["nickname"] == "小雨"
     assert verify_password("app passphrase", user["encrypted_password"])

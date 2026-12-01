@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict
 from . import logs
 from .config import Settings, get_settings
 from .db import Database
+from .assertions import AssertionSigner, load_private_key
 from .errors import ApiError
 from .google import GoogleClient, GoogleFlows, callback_page
 from .mailer import Mailer, build_mailer
@@ -43,6 +44,12 @@ class Services:
     problems: tuple[str, ...] = ()
 
 
+def build_signer(settings: Settings) -> AssertionSigner | None:
+    if not settings.google_assertions_configured:
+        return None
+    return AssertionSigner(load_private_key(settings.google_assertion_private_key), settings.public_origin, settings.identity_env)
+
+
 def build_services(settings: Settings, *, mail: Mailer | None = None, pwned: PwnedChecker | None = None,
                    google_client: GoogleClient | None = None, db: Database | None = None) -> Services:
     db = db or Database(settings.database_url, settings.db_pool_max, environment=settings.identity_env, env=settings.database_target_env)
@@ -52,7 +59,7 @@ def build_services(settings: Settings, *, mail: Mailer | None = None, pwned: Pwn
     return Services(
         settings=settings, db=db,
         registrations=RegistrationService(db, settings, mail or build_mailer(settings), pwned),
-        google=GoogleFlows(db, settings, google_client, pwned),
+        google=GoogleFlows(db, settings, google_client, pwned, signer=build_signer(settings)),
         limiter=PostgresRateLimiter(db, settings.hmac_key) if settings.rate_limit_store == "postgres" else RateLimiter(),
     )
 
@@ -127,6 +134,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     settings = settings or (services.settings if services else get_settings())
     settings.validate_for_runtime()
     logs.configure(settings.log_level)
+    if not settings.email_registration_available:
+        log.warning("email_unavailable mail_delivery=unavailable (email sign-up off; Google sign-up and sign-in keep working)")
     if not settings.requires_email_verification:
         log.warning("verification_bypass_on mode=%s env=%s allowlisted=%d (accounts are created with UNVERIFIED email)",
                     settings.email_verification_mode, settings.identity_env, len(settings.bypass_allowlist))
@@ -152,6 +161,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             check_ready(svc())  # the database may have come up since startup
         if not svc().ready:
             raise ApiError(503, "service_not_ready")
+
+    def require_email_registration() -> None:
+        if not settings.email_registration_available:
+            raise ApiError(503, "email_unavailable")
 
     def limit(request: Request, name: str, key: str | None = None) -> None:
         svc().limiter.hit(name, key if key is not None else client_ip(request, settings.trusted_proxy_hops))
@@ -219,17 +232,24 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     @app.get("/v1/config")
     def config():
-        return {"registration_open": settings.registration_enabled, "google_available": svc().google.client is not None,
+        return {"registration_open": settings.registration_enabled,
+                # Email/password sign-up (needs Postmark in production); Google sign-up does not.
+                "email_registration_open": settings.registration_enabled and settings.email_registration_available,
+                "google_available": svc().google.client is not None,
+                # Passwordless "Sign in with Google": this service can sign assertions for Rails.
+                "google_sign_in": svc().google.client is not None and svc().google.signer is not None,
                 "password": {"min": PASSWORD_MIN, "max": PASSWORD_MAX}, "code_length": 8,
                 # Lets a development client say "not emailed, see the outbox" instead of "we emailed".
-                "mail_delivery": "postmark" if settings.production else settings.mail_delivery,
-                # required | allowlist | disabled. The allowlist itself is never published; the
+                "mail_delivery": settings.mail_delivery if settings.production and settings.mail_delivery == "unavailable" else
+                                 "postmark" if settings.production else settings.mail_delivery,
+                # required | allowlist | disabled | unavailable. The allowlist itself is never published; the
                 # register response (201 created vs 202 pending) is what decides the client's next screen.
                 "email_verification": settings.email_verification_mode}
 
     @app.post("/v1/registrations", status_code=202)
     def register(body: RegisterBody, request: Request, response: Response):
         require_ready()
+        require_email_registration()
         limit(request, "register_ip")
         if body.email:
             limit(request, "register_email", body.email.strip().lower())
@@ -241,12 +261,14 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @app.post("/v1/registrations/{registration_id}/confirmation", status_code=201)
     def confirm(registration_id: str, body: ConfirmBody, request: Request):
         require_ready()
+        require_email_registration()
         limit(request, "confirm_ip")
         return svc().registrations.confirm(registration_id, body.registration_secret, body.code)
 
     @app.post("/v1/registrations/{registration_id}/resend", status_code=202)
     def resend(registration_id: str, body: SecretBody, request: Request):
         require_ready()
+        require_email_registration()
         limit(request, "resend_ip")
         return svc().registrations.resend(registration_id, body.registration_secret)
 
@@ -286,6 +308,12 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         require_ready()
         limit(request, "google_finish_ip")
         return svc().google.link(flow_id, body.code_verifier, body.password)
+
+    @app.post("/v1/google/flows/{flow_id}/assertion")
+    def google_assertion(flow_id: str, body: VerifierBody, request: Request):
+        require_ready()
+        limit(request, "google_finish_ip")
+        return svc().google.assertion(flow_id, body.code_verifier)
 
     @app.post("/v1/google/flows/{flow_id}/cancel", status_code=204)
     def google_cancel(flow_id: str, body: VerifierBody, request: Request):
