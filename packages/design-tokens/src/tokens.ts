@@ -14,7 +14,17 @@
 
 export type ThemeName = "light" | "dark";
 
-/** Semantic colors. Every theme defines the same keys. */
+/**
+ * Semantic colors. Every theme defines the same keys.
+ *
+ * Brand system (owner-approved "Sunny Studio × Colorful Intelligence", 2026-12-01; spec in
+ * docs/design/BRAND_SYSTEM.md). Three independent groups, never substituted for one another:
+ *  1. Brand: Sunshine Yellow `primary*` fills (primary actions, Ask Billie, logo tile, selected nav).
+ *  2. Functional modules: soft pastel `mod*` surfaces that give each product area its rhythm.
+ *     Decorative only: a sage card does not mean "good", a peach card does not mean "over budget".
+ *  3. Financial semantics: `positive` / `negative` / `warning` / `info` / `neutral`, always paired
+ *     with a sign, label or icon.
+ */
 export interface ColorTokens {
   /** Page background behind cards. */
   bg: string;
@@ -29,25 +39,61 @@ export interface ColorTokens {
   border: string;
   borderStrong: string;
   text: string;
+  /** Secondary text. Meets 4.5:1 on bg, surface and surfaceMuted. */
   textMuted: string;
-  /** Text on accent-strong fills (primary buttons). */
+  /** Tertiary marks only (placeholders' icons, disabled glyphs, dividers' labels ≥ 18px). Not for body text. */
+  textSubtle: string;
+  /** Text on accent-strong fills. */
   textOnAccent: string;
 
-  /** Brand pink: indicators, focus, charts. Not for small text on light surfaces. */
+  /** Brand fill: Sunshine Yellow. Primary buttons, Ask Billie, the logo tile. Always with `textOnPrimary`. */
+  primary: string;
+  primaryHover: string;
+  primaryPressed: string;
+  textOnPrimary: string;
+  /** Soft yellow: selected navigation, highlighted rows, brand badges. */
+  primarySubtle: string;
+  primarySubtleText: string;
+  /** Text links and interactive text on neutral surfaces. */
+  link: string;
+  linkHover: string;
+
+  /**
+   * Interactive ink (compatibility names). `accent` is the gold indicator color for marks, active
+   * tabs, switch tracks and focus outlines (≥ 3:1 on every surface); `accentStrong` is link-strength
+   * text (≥ 4.5:1). Yellow fills use `primary`, never `accent`.
+   */
   accent: string;
-  /** Primary buttons and link text; meets 4.5:1 against surface. */
   accentStrong: string;
   accentHover: string;
   accentSoft: string;
   accentSoftText: string;
 
-  /** Deep purple navigation. */
+  /** Navigation: a neutral surface with a soft-yellow selected state. */
   sidebar: string;
   sidebarText: string;
   sidebarMuted: string;
   sidebarHover: string;
   sidebarActive: string;
+  sidebarActiveText: string;
   sidebarBorder: string;
+
+  /** Raw brand palette (identical in both themes; decorative fills and illustrations only). */
+  brandSun: string;
+  brandSage: string;
+  brandSky: string;
+  brandLavender: string;
+  brandPeach: string;
+  brandSand: string;
+  brandIndigo: string;
+
+  /** Functional module surfaces: `*Surface` fill, `*Text` foreground on it, `*Icon` stroke on neutral surfaces. */
+  modWellnessSurface: string; modWellnessText: string; modWellnessIcon: string;
+  modAccountsSurface: string; modAccountsText: string; modAccountsIcon: string;
+  modAiSurface: string; modAiText: string; modAiIcon: string;
+  modSpendingSurface: string; modSpendingText: string; modSpendingIcon: string;
+  modAssetsSurface: string; modAssetsText: string; modAssetsIcon: string;
+  modReportsSurface: string; modReportsText: string; modReportsIcon: string;
 
   /** Money in, gains, balanced. `positive` for marks, `positiveText` for figures. */
   positive: string;
@@ -58,15 +104,19 @@ export interface ColorTokens {
   negativeText: string;
   negativeSoft: string;
   negativeBorder: string;
-  /** Needs review, uncertain, stale. */
+  /** Needs review, uncertain, stale. Never the brand yellow. */
   warning: string;
   warningText: string;
   warningSoft: string;
   warningBorder: string;
-  /** Neutral information, AI-generated content markers. */
+  /** Neutral information, estimates and limitations. */
   info: string;
   infoText: string;
   infoSoft: string;
+  /** Transfers and other movements that are neither income nor spending. */
+  neutral: string;
+  neutralText: string;
+  neutralSoft: string;
 
   focusRing: string;
   /** Soft halo drawn around focused inputs. */
@@ -79,12 +129,21 @@ export interface ColorTokens {
   positiveBorder: string;
   warningTint: string;
 
-  /** Chart palette. viz0..viz6 follow the spending categories (finance-core spending.ts). */
+  /**
+   * Chart palette. viz0..viz6 are the categorical series in fixed order (finance-core spending.ts
+   * assigns categories by index). Validated with the dataviz palette checker against `surface`
+   * (light #FFFFFF, dark #25282C): lightness band, chroma floor, contrast ≥ 3:1; the closest adjacent
+   * pair (viz3↔viz4) is ΔE 7.7 protan in light, so the spending bar keeps its 2px gaps and labels.
+   */
   viz0: string; viz1: string; viz2: string; viz3: string; viz4: string; viz5: string; viz6: string;
   vizOther: string;
   vizUncategorized: string;
   vizIncome: string;
   vizExpense: string;
+  /** Historical actuals vs projections: projections also use a dashed stroke and a label. */
+  vizActual: string;
+  vizForecast: string;
+  vizForecastBand: string;
   vizGrid: string;
   vizAxis: string;
   vizInk: string;
@@ -96,124 +155,191 @@ export interface ColorTokens {
 
 export const color: Record<ThemeName, ColorTokens> = {
   light: {
-    bg: "#F8F7FA",
+    bg: "#F7F7F5",
     surface: "#FFFFFF",
-    surfaceMuted: "#F4F2F7",
-    surfaceSunken: "#ECE8F1",
+    surfaceMuted: "#F0F0ED",
+    surfaceSunken: "#E8E8E4",
     surfaceRaised: "#FFFFFF",
-    border: "#E6E2EC",
-    borderStrong: "#CFC8D9",
-    text: "#24202B",
-    textMuted: "#6B6576",
+    border: "#E4E5E0",
+    borderStrong: "#CFD2CC",
+    text: "#202020",
+    // Owner reference #666963 (secondary). The reference muted #858883 is 3.6:1 on white, so it is
+    // `textSubtle` (non-text marks only) and all secondary text uses #666963.
+    textMuted: "#666963",
+    textSubtle: "#858883",
     textOnAccent: "#FFFFFF",
 
-    accent: "#E458A3",
-    accentStrong: "#C2357F",
-    accentHover: "#A82A6C",
-    accentSoft: "#FCE8F3",
-    accentSoftText: "#8E2459",
+    primary: "#F7D34D",
+    primaryHover: "#EBC43B",
+    primaryPressed: "#DDB62C",
+    textOnPrimary: "#202020",
+    primarySubtle: "#FFF3C5",
+    primarySubtleText: "#765B08",
+    link: "#765B08",
+    linkHover: "#5C4605",
 
-    sidebar: "#2C1938",
-    sidebarText: "#F1EAF6",
-    sidebarMuted: "#B9A9C6",
-    sidebarHover: "#3B2449",
-    sidebarActive: "#4A2D5D",
-    sidebarBorder: "#41294F",
+    accent: "#8F6D00",
+    accentStrong: "#765B08",
+    accentHover: "#5C4605",
+    accentSoft: "#FFF3C5",
+    accentSoftText: "#765B08",
 
-    positive: "#1C9579",
-    positiveText: "#137A62",
-    positiveSoft: "#E3F4EF",
-    negative: "#C9473D",
-    negativeText: "#B3372E",
-    negativeSoft: "#FCEBE9",
-    negativeBorder: "#F1C7C2",
-    warning: "#C98A12",
-    warningText: "#8A5A00",
-    warningSoft: "#FDF4E1",
-    warningBorder: "#F0DBAE",
-    info: "#4B6FD1",
-    infoText: "#2F5FB3",
-    infoSoft: "#EAF0FC",
+    sidebar: "#FFFFFF",
+    sidebarText: "#202020",
+    sidebarMuted: "#666963",
+    sidebarHover: "#F0F0ED",
+    sidebarActive: "#FFF3C5",
+    sidebarActiveText: "#202020",
+    sidebarBorder: "#E4E5E0",
 
-    focusRing: "#C2357F",
-    focusHalo: "rgba(194, 53, 127, 0.35)",
-    overlay: "rgba(28, 16, 36, 0.62)",
-    topbarBg: "rgba(248, 247, 250, 0.88)",
-    accentTint: "rgba(228, 88, 163, 0.14)",
-    accentTintStrong: "rgba(228, 88, 163, 0.4)",
-    positiveBorder: "rgba(28, 149, 121, 0.3)",
-    warningTint: "rgba(201, 138, 18, 0.14)",
+    brandSun: "#F7D34D",
+    brandSage: "#A8C8B4",
+    brandSky: "#A9C9EC",
+    brandLavender: "#C8BCE8",
+    brandPeach: "#F0C1A6",
+    brandSand: "#D4C4AE",
+    brandIndigo: "#A7B8DD",
 
-    // Validated categorical palette (kept from the previous charts so a category keeps its color).
-    viz0: "#2A78D6", viz1: "#EB6834", viz2: "#1BAF7A", viz3: "#EDA100", viz4: "#E87BA4", viz5: "#008300", viz6: "#6250D6",
-    vizOther: "#C9C5CF",
-    vizUncategorized: "#8A8592",
-    vizIncome: "#1C9579",
-    vizExpense: "#E458A3",
-    vizGrid: "#ECE9F0",
-    vizAxis: "#CFC8D9",
-    vizInk: "#4F4959",
-    vizStrong: "#16131A",
+    modWellnessSurface: "#E3EEE5", modWellnessText: "#335D43", modWellnessIcon: "#2F8A5C",
+    modAccountsSurface: "#E3EDF9", modAccountsText: "#345D83", modAccountsIcon: "#3F7FC4",
+    modAiSurface: "#F0EAF9", modAiText: "#66518B", modAiIcon: "#8467C8",
+    modSpendingSurface: "#F8E7D9", modSpendingText: "#80583E", modSpendingIcon: "#B8643A",
+    modAssetsSurface: "#F0EAE0", modAssetsText: "#705D46", modAssetsIcon: "#9E6224",
+    modReportsSurface: "#E7EDF8", modReportsText: "#455D89", modReportsIcon: "#3E4F9A",
+
+    // Owner references: positive #198754, negative #C43D48, warning #A66B12, info #376FA6,
+    // neutral #737B84 (marks). Figures use the darker `*Text` steps so they stay ≥ 4.5:1 on soft fills.
+    positive: "#198754",
+    positiveText: "#157347",
+    positiveSoft: "#E3F3EA",
+    negative: "#C43D48",
+    negativeText: "#B3343F",
+    negativeSoft: "#FBE9EA",
+    negativeBorder: "#F0C4C8",
+    warning: "#A66B12",
+    warningText: "#8A570B",
+    warningSoft: "#FCF1DE",
+    warningBorder: "#EFD9AE",
+    info: "#376FA6",
+    infoText: "#2F6496",
+    infoSoft: "#E6EFF8",
+    neutral: "#737B84",
+    neutralText: "#5E656D",
+    neutralSoft: "#EEF0F2",
+
+    focusRing: "#765B08",
+    focusHalo: "rgba(247, 211, 77, 0.55)",
+    overlay: "rgba(20, 21, 23, 0.55)",
+    topbarBg: "rgba(247, 247, 245, 0.9)",
+    accentTint: "rgba(247, 211, 77, 0.2)",
+    accentTintStrong: "rgba(247, 211, 77, 0.55)",
+    positiveBorder: "rgba(25, 135, 84, 0.3)",
+    warningTint: "rgba(166, 107, 18, 0.12)",
+
+    viz0: "#3F7FC4", viz1: "#D9774A", viz2: "#8467C8", viz3: "#2F8A5C", viz4: "#B38600", viz5: "#3E4F9A", viz6: "#9E6224",
+    vizOther: "#C9CBC6",
+    vizUncategorized: "#858883",
+    vizIncome: "#198754",
+    vizExpense: "#D9774A",
+    vizActual: "#3F7FC4",
+    vizForecast: "#3E4F9A",
+    vizForecastBand: "rgba(167, 184, 221, 0.35)",
+    vizGrid: "#ECECE8",
+    vizAxis: "#CFD2CC",
+    vizInk: "#4A4D48",
+    vizStrong: "#161616",
     vizLabel: "#000000", vizLabelDeep: "#FFFFFF", vizLabelOther: "#000000",
   },
   dark: {
-    bg: "#17131C",
-    surface: "#211B28",
-    surfaceMuted: "#2A2332",
-    surfaceSunken: "#33293D",
-    surfaceRaised: "#2A2332",
-    border: "#3A3144",
-    borderStrong: "#4E4459",
-    text: "#EDEAF1",
-    textMuted: "#A69FB2",
-    textOnAccent: "#1C1622",
+    bg: "#1C1E21",
+    surface: "#25282C",
+    surfaceMuted: "#303338",
+    surfaceSunken: "#383C41",
+    surfaceRaised: "#2D3035",
+    border: "#383C41",
+    borderStrong: "#4A4F55",
+    text: "#F3F3F3",
+    textMuted: "#A8ADB3",
+    textSubtle: "#80858C",
+    textOnAccent: "#202020",
 
-    accent: "#F07FBE",
-    accentStrong: "#F07FBE",
-    accentHover: "#F5A0D0",
-    accentSoft: "#3D2337",
-    accentSoftText: "#F7B5DA",
+    primary: "#F7D34D",
+    primaryHover: "#FFDE66",
+    primaryPressed: "#E5C13E",
+    textOnPrimary: "#202020",
+    primarySubtle: "#494127",
+    primarySubtleText: "#F7D34D",
+    link: "#F7D34D",
+    linkHover: "#FFE38A",
 
-    sidebar: "#1E1127",
-    sidebarText: "#F1EAF6",
-    sidebarMuted: "#AE9CBD",
-    sidebarHover: "#2D1C39",
-    sidebarActive: "#3B2449",
-    sidebarBorder: "#2F1F3B",
+    accent: "#F7D34D",
+    accentStrong: "#F7D34D",
+    accentHover: "#FFE38A",
+    accentSoft: "#494127",
+    accentSoftText: "#F7D34D",
 
-    positive: "#3CC79F",
-    positiveText: "#3CC79F",
-    positiveSoft: "#16302A",
-    negative: "#F28B82",
-    negativeText: "#F28B82",
-    negativeSoft: "#3A1E21",
-    negativeBorder: "#5E3033",
-    warning: "#E8B04A",
-    warningText: "#E8B04A",
-    warningSoft: "#352A14",
-    warningBorder: "#5B4720",
-    info: "#8FB2F0",
-    infoText: "#8FB2F0",
-    infoSoft: "#1D2840",
+    sidebar: "#212327",
+    sidebarText: "#F3F3F3",
+    sidebarMuted: "#A8ADB3",
+    sidebarHover: "#2D3035",
+    sidebarActive: "#494127",
+    sidebarActiveText: "#F7D34D",
+    sidebarBorder: "#383C41",
 
-    focusRing: "#F07FBE",
-    focusHalo: "rgba(240, 127, 190, 0.35)",
-    overlay: "rgba(5, 2, 8, 0.74)",
-    topbarBg: "rgba(23, 19, 28, 0.88)",
-    accentTint: "rgba(240, 127, 190, 0.14)",
-    accentTintStrong: "rgba(240, 127, 190, 0.4)",
-    positiveBorder: "rgba(60, 199, 159, 0.3)",
-    warningTint: "rgba(232, 176, 74, 0.16)",
+    brandSun: "#F7D34D",
+    brandSage: "#A8C8B4",
+    brandSky: "#A9C9EC",
+    brandLavender: "#C8BCE8",
+    brandPeach: "#F0C1A6",
+    brandSand: "#D4C4AE",
+    brandIndigo: "#A7B8DD",
 
-    viz0: "#3987E5", viz1: "#D95926", viz2: "#199E70", viz3: "#C98500", viz4: "#D55181", viz5: "#2E9B2E", viz6: "#9085E9",
-    vizOther: "#5A5263",
-    vizUncategorized: "#857D8F",
-    vizIncome: "#3CC79F",
-    vizExpense: "#F07FBE",
-    vizGrid: "#2F2838",
-    vizAxis: "#4E4459",
-    vizInk: "#C9C3D2",
-    vizStrong: "#F4F1F7",
+    modWellnessSurface: "#293D33", modWellnessText: "#B8DDC4", modWellnessIcon: "#8FCBA5",
+    modAccountsSurface: "#29394B", modAccountsText: "#B5D1F1", modAccountsIcon: "#8DB8EA",
+    modAiSurface: "#342C43", modAiText: "#C8BCE8", modAiIcon: "#B3A4E4",
+    modSpendingSurface: "#45352D", modSpendingText: "#F0C1A6", modSpendingIcon: "#E9A680",
+    modAssetsSurface: "#3B352D", modAssetsText: "#D4C4AE", modAssetsIcon: "#CDB592",
+    modReportsSurface: "#2E3548", modReportsText: "#A7B8DD", modReportsIcon: "#A7B8DD",
+
+    positive: "#5CC48E",
+    positiveText: "#5CC48E",
+    positiveSoft: "#1F3A2D",
+    negative: "#F08A92",
+    negativeText: "#F08A92",
+    negativeSoft: "#45262A",
+    negativeBorder: "#6A3439",
+    warning: "#E3A646",
+    warningText: "#E3A646",
+    warningSoft: "#3E3120",
+    warningBorder: "#5E4A26",
+    info: "#7FB0E6",
+    infoText: "#7FB0E6",
+    infoSoft: "#213449",
+    neutral: "#A3AAB2",
+    neutralText: "#A3AAB2",
+    neutralSoft: "#303338",
+
+    focusRing: "#F7D34D",
+    focusHalo: "rgba(247, 211, 77, 0.35)",
+    overlay: "rgba(0, 0, 0, 0.66)",
+    topbarBg: "rgba(28, 30, 33, 0.9)",
+    accentTint: "rgba(247, 211, 77, 0.14)",
+    accentTintStrong: "rgba(247, 211, 77, 0.4)",
+    positiveBorder: "rgba(92, 196, 142, 0.3)",
+    warningTint: "rgba(227, 166, 70, 0.16)",
+
+    viz0: "#5B95D9", viz1: "#DA7A4C", viz2: "#9580DA", viz3: "#3E9E6E", viz4: "#BB9018", viz5: "#7085CC", viz6: "#C07F3A",
+    vizOther: "#55595F",
+    vizUncategorized: "#8A8F95",
+    vizIncome: "#5CC48E",
+    vizExpense: "#DA7A4C",
+    vizActual: "#5B95D9",
+    vizForecast: "#A7B8DD",
+    vizForecastBand: "rgba(167, 184, 221, 0.22)",
+    vizGrid: "#33363B",
+    vizAxis: "#4A4F55",
+    vizInk: "#C9CDD2",
+    vizStrong: "#F7F7F7",
     vizLabel: "#000000", vizLabelDeep: "#000000", vizLabelOther: "#FFFFFF",
   },
 };
@@ -231,18 +357,19 @@ export const font = {
 /** 4px grid. */
 export const space = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 7: 32, 8: 40, 9: 48, 10: 64 } as const;
 
+/** Small controls 6–8, standard cards 12, large feature modules 16, pills only where appropriate. */
 export const radius = { sm: 6, md: 8, lg: 12, xl: 16, pill: 999 } as const;
 
 export const shadow: Record<ThemeName, Record<"sm" | "md" | "lg", string>> = {
   light: {
-    sm: "0 1px 2px rgba(36, 32, 43, 0.06)",
-    md: "0 4px 14px rgba(36, 32, 43, 0.08)",
-    lg: "0 18px 48px rgba(36, 32, 43, 0.18)",
+    sm: "0 1px 2px rgba(32, 32, 32, 0.05)",
+    md: "0 4px 12px rgba(32, 32, 32, 0.06)",
+    lg: "0 16px 40px rgba(32, 32, 32, 0.14)",
   },
   dark: {
-    sm: "0 1px 2px rgba(0, 0, 0, 0.4)",
-    md: "0 4px 14px rgba(0, 0, 0, 0.45)",
-    lg: "0 18px 48px rgba(0, 0, 0, 0.6)",
+    sm: "0 1px 2px rgba(0, 0, 0, 0.35)",
+    md: "0 4px 12px rgba(0, 0, 0, 0.35)",
+    lg: "0 16px 40px rgba(0, 0, 0, 0.5)",
   },
 };
 
@@ -355,24 +482,57 @@ export function contrastRatio(foreground: string, background: string): number {
 export const contrastPairs: Array<{ fg: keyof ColorTokens; bg: keyof ColorTokens; min: number }> = [
   { fg: "text", bg: "bg", min: 7 },
   { fg: "text", bg: "surface", min: 7 },
+  { fg: "text", bg: "surfaceRaised", min: 7 },
   { fg: "textMuted", bg: "bg", min: 4.5 },
   { fg: "textMuted", bg: "surface", min: 4.5 },
   { fg: "textMuted", bg: "surfaceMuted", min: 4.5 },
+  { fg: "textMuted", bg: "surfaceRaised", min: 4.5 },
+  { fg: "textSubtle", bg: "surface", min: 3 },
+  { fg: "textOnPrimary", bg: "primary", min: 7 },
+  { fg: "textOnPrimary", bg: "primaryHover", min: 7 },
+  { fg: "textOnPrimary", bg: "primaryPressed", min: 7 },
+  { fg: "primarySubtleText", bg: "primarySubtle", min: 4.5 },
+  { fg: "link", bg: "surface", min: 4.5 },
+  { fg: "link", bg: "bg", min: 4.5 },
+  { fg: "link", bg: "surfaceMuted", min: 4.5 },
+  { fg: "linkHover", bg: "surface", min: 4.5 },
   { fg: "textOnAccent", bg: "accentStrong", min: 4.5 },
   { fg: "accentStrong", bg: "surface", min: 4.5 },
   { fg: "accentSoftText", bg: "accentSoft", min: 4.5 },
+  { fg: "accent", bg: "surface", min: 3 },
+  { fg: "accent", bg: "surfaceMuted", min: 3 },
   { fg: "positiveText", bg: "surface", min: 4.5 },
   { fg: "positiveText", bg: "positiveSoft", min: 4.5 },
   { fg: "negativeText", bg: "surface", min: 4.5 },
   { fg: "negativeText", bg: "negativeSoft", min: 4.5 },
+  { fg: "warningText", bg: "surface", min: 4.5 },
   { fg: "warningText", bg: "warningSoft", min: 4.5 },
+  { fg: "infoText", bg: "surface", min: 4.5 },
   { fg: "infoText", bg: "infoSoft", min: 4.5 },
+  { fg: "neutralText", bg: "surface", min: 4.5 },
+  { fg: "neutralText", bg: "neutralSoft", min: 4.5 },
+  { fg: "positive", bg: "surface", min: 3 },
+  { fg: "negative", bg: "surface", min: 3 },
+  { fg: "warning", bg: "surface", min: 3 },
   { fg: "sidebarText", bg: "sidebar", min: 7 },
   { fg: "sidebarMuted", bg: "sidebar", min: 4.5 },
+  { fg: "sidebarText", bg: "sidebarHover", min: 7 },
+  { fg: "sidebarActiveText", bg: "sidebarActive", min: 4.5 },
   { fg: "sidebarText", bg: "sidebarActive", min: 4.5 },
   { fg: "accent", bg: "sidebar", min: 3 },
   { fg: "focusRing", bg: "surface", min: 3 },
   { fg: "focusRing", bg: "bg", min: 3 },
+  { fg: "focusRing", bg: "sidebar", min: 3 },
+  // Module cards: foreground, primary text and secondary text on each pastel surface; icons on neutral surfaces.
+  ...(["Wellness", "Accounts", "Ai", "Spending", "Assets", "Reports"] as const).flatMap((m) => [
+    { fg: `mod${m}Text` as keyof ColorTokens, bg: `mod${m}Surface` as keyof ColorTokens, min: 4.5 },
+    { fg: "text" as const, bg: `mod${m}Surface` as keyof ColorTokens, min: 7 },
+    { fg: "textMuted" as const, bg: `mod${m}Surface` as keyof ColorTokens, min: 4.5 },
+    { fg: `mod${m}Icon` as keyof ColorTokens, bg: "surface" as const, min: 3 },
+    { fg: `mod${m}Icon` as keyof ColorTokens, bg: "sidebar" as const, min: 3 },
+  ]),
+  // Chart marks against the plot surface (non-text, WCAG 1.4.11).
+  ...(["viz0", "viz1", "viz2", "viz3", "viz4", "viz5", "viz6", "vizIncome", "vizExpense", "vizActual", "vizForecast"] as const).map((fg) => ({ fg, bg: "surface" as const, min: 3 })),
   // Percentages written on the spending bar.
   ...(["viz0", "viz1", "viz2", "viz3", "viz4", "vizUncategorized"] as const).map((bg) => ({ fg: "vizLabel" as const, bg, min: 4.5 })),
   { fg: "vizLabelDeep", bg: "viz5", min: 4.5 },

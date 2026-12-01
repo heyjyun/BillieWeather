@@ -11,10 +11,10 @@
   <% end %>
   <div class="bw-business-nav">
     <% definitions.each do |definition| %>
-      <%= finance_nav t("billie.modules.names.#{definition.id}"), public_send("#{definition.route}_path"), definition.icon, active: active_module == definition.id && !settings_active %>
+      <%= finance_nav t("billie.modules.names.#{definition.id}"), public_send("#{definition.route}_path"), definition.icon, active: active_module == definition.id && !settings_active, tone: definition.id %>
     <% end %>
   </div>
   <div class="bw-system-nav">
-    <%= finance_nav t('billie.modules.nav.settings'), finance_settings_path, "settings", active: settings_active %>
+    <%= finance_nav t('billie.modules.nav.settings'), finance_settings_path, "settings", active: settings_active, tone: "settings" %>
   </div>
 </nav>

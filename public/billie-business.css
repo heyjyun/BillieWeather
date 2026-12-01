@@ -1,38 +1,31 @@
-/* Marketing palette. The shared theme controller sets color-scheme on <html>. */
+/* Public marketing pages (Rails public/home and the static site in site/).
+   Owner-approved "Sunny Studio × Colorful Intelligence" system (docs/design/BRAND_SYSTEM.md):
+   neutral canvas, near-black type, Sunshine Yellow primary actions, soft pastel module tiles.
+   Colors come only from the generated tokens (public/billie-tokens.css), so light and dark follow
+   prefers-color-scheme and the theme switcher without a second palette. */
 body.billie-public, body.site-public {
-  --bw-color-bg: light-dark(#f7f8fa, #101b2b);
-  --bw-color-surface: light-dark(#fff, #19293d);
-  --bw-color-surface-muted: light-dark(#eff3f6, #22344a);
-  --bw-color-surface-raised: var(--bw-color-surface);
-  --bw-color-border: light-dark(#e2e8f0, #35465d);
-  --bw-color-border-strong: light-dark(#bcc8d4, #60738b);
-  --bw-color-text: light-dark(#17263c, #f1f5f9);
-  --bw-color-text-muted: light-dark(#526376, #b1bfd0);
-  --bw-color-accent: light-dark(#be347e, #e9acc9);
-  --bw-color-accent-strong: light-dark(#ae2c71, #e9acc9);
-  --bw-color-accent-soft: light-dark(#f7e6ef, #43283e);
-  --bw-color-accent-soft-text: light-dark(#962a66, #f0bed5);
-  --bw-color-positive: #168b7b;
-  --bw-color-positive-text: light-dark(#096b5e, #82d9c8);
-  --bw-color-positive-soft: light-dark(#e0f1ed, #203e43);
-  --bw-color-focus-ring: light-dark(#a42c6b, #f0b4d2);
-  --bw-color-sidebar: #17263c;
-  --bw-color-sidebar-text: #fff;
-  --bw-color-sidebar-muted: #cbd6e2;
-  --bw-color-topbar-bg: var(--bw-color-bg);
-  --bw-business-rule: light-dark(#c9d4df, #42566e);
-  --bw-shadow-sm: 0 2px 6px rgb(15 35 60 / .04);
+  --bw-business-rule: var(--bw-color-border);
+  --bw-marketing-radius: 16px;
 }
-.bw-public-header { padding-block: 16px; }
-.bw-public-links a[aria-current="page"] { color: var(--bw-color-accent-strong); }
+
+/* Primary actions: Sunshine Yellow with near-black text in both themes. */
 .bw-header-actions .bw-button-dark, .bw-marketing-cta .bw-button-dark,
-.site-public .button-primary {
-  color: #fff;
-  background: #be347e;
-  border-color: #be347e;
+.site-public .button-primary, .billie-public .bw-business-primary, .site-public .bw-business-primary {
+  color: var(--bw-color-text-on-primary);
+  background: var(--bw-color-primary);
+  border-color: var(--bw-color-primary);
+  box-shadow: none;
 }
 .bw-header-actions .bw-button-dark:hover, .bw-marketing-cta .bw-button-dark:hover,
-.site-public .button-primary:hover { color: #fff; background: #a22b6b; border-color: #a22b6b; }
+.site-public .button-primary:hover, .billie-public .bw-business-primary:hover, .site-public .bw-business-primary:hover {
+  color: var(--bw-color-text-on-primary); background: var(--bw-color-primary-hover); border-color: var(--bw-color-primary-hover);
+}
+.bw-header-actions .bw-button-dark:active, .bw-marketing-cta .bw-button-dark:active,
+.site-public .button-primary:active { background: var(--bw-color-primary-pressed); border-color: var(--bw-color-primary-pressed); }
+.billie-public .bw-brand-mark, .site-public .bw-brand-mark { background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
+.bw-public-header { padding-block: 16px; }
+.bw-public-links a[aria-current="page"] { color: var(--bw-color-text); box-shadow: inset 0 -2px 0 var(--bw-color-primary); }
+
 :is(.bw-community-page, .bw-about-page) {
   --section-gutter: clamp(20px, 4vw, 54px);
   min-width: 0;
@@ -46,6 +39,7 @@ body.billie-public, body.site-public {
   margin: 0 0 26px;
   text-align: start;
 }
+/* Page hero: a neutral band with a soft sun motif in the corner (decorative, no information). */
 :is(.bw-community-page, .bw-about-page) .bw-about-hero {
   position: relative;
   max-width: none;
@@ -59,13 +53,17 @@ body.billie-public, body.site-public {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -30% -12% -60% 50%;
-  background: repeating-radial-gradient(ellipse at 90% 90%, transparent 0 32px, var(--bw-business-rule) 33px, transparent 34px 51px);
-  opacity: .55;
-  mask-image: linear-gradient(105deg, transparent 15%, black 80%);
+  width: clamp(220px, 30vw, 420px);
+  aspect-ratio: 1;
+  right: clamp(-120px, -6vw, -40px);
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bw-color-primary-subtle) 0 38%, transparent 39% 47%, var(--bw-color-mod-wellness-surface) 48% 56%, transparent 57% 65%, var(--bw-color-mod-ai-surface) 66% 74%, transparent 75%);
+  opacity: .9;
 }
-:is(.bw-community-page, .bw-about-page) .bw-about-hero .bw-section-heading { margin: 0; }
-.bw-about-hero h1 { max-width: 19ch; font-size: clamp(38px, 4.7vw, 65px); line-height: 1.05; letter-spacing: -.048em; text-wrap: balance; }
+:is(.bw-community-page, .bw-about-page) .bw-about-hero .bw-section-heading { margin: 0; position: relative; }
+.bw-about-hero h1 { margin: 14px 0 16px; max-width: 19ch; font-size: clamp(38px, 4.7vw, 64px); line-height: 1.05; letter-spacing: -.045em; color: var(--bw-color-text); }
 .bw-about-hero .bw-section-heading p,
 :is(.bw-community-page, .bw-about-page) .bw-section-heading p {
   margin-inline: 0;
@@ -73,34 +71,75 @@ body.billie-public, body.site-public {
   font-size: clamp(16px, 1.3vw, 18px);
   line-height: 1.6;
 }
-:is(.bw-community-page, .bw-about-page) .bw-eyebrow { font-size: 12px; letter-spacing: .105em; }
-.bw-marketing-section h2 { font-size: clamp(26px, 2.8vw, 40px); line-height: 1.15; text-wrap: balance; }
+/* Eyebrows: a small yellow-tinted pill, the same on every public page. */
+.billie-public .bw-eyebrow, .site-public .bw-eyebrow, .site-public .eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; width: auto;
+  padding: 4px 10px; border-radius: var(--bw-radius-pill);
+  background: var(--bw-color-primary-subtle); color: var(--bw-color-primary-subtle-text);
+  font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.billie-public .bw-eyebrow::before, .site-public .bw-eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.bw-marketing-section h2 { font-size: clamp(26px, 2.8vw, 40px); line-height: 1.15; letter-spacing: -.03em; }
 :is(.bw-about-page, .bw-community-page) .bw-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-:is(#product-features, #values) .bw-feature-card {
-  padding: clamp(20px, 2.1vw, 31px);
-  border-radius: 14px;
-  box-shadow: var(--bw-shadow-sm);
+
+/* Feature cards: bento tiles. Each product area carries its module surface (decorative, not a status). */
+:is(#product-features, #values, #membership) .bw-feature-card {
+  padding: clamp(20px, 2.1vw, 30px);
+  border-radius: var(--bw-marketing-radius);
+  border: 1px solid var(--bw-color-border);
+  background: var(--bw-color-surface);
+  box-shadow: none;
 }
-:is(#product-features, #values) .bw-feature-card h3 { font-size: clamp(19px, 1.6vw, 22px); letter-spacing: -.025em; }
+:is(#product-features, #values) .bw-feature-card h3 { font-size: clamp(19px, 1.6vw, 22px); letter-spacing: -.025em; color: var(--bw-color-text); }
 :is(#product-features, #values) .bw-feature-card p, .bw-about-story p { font-size: 15px; line-height: 1.65; }
-.bw-feature-card .bw-feature-icon { border-radius: 12px; width: 44px; height: 44px; }
-.bw-feature-card:nth-child(3n + 1) .bw-feature-icon, .bw-lamp-note .bw-feature-icon {
-  background: var(--bw-color-surface-muted); color: var(--bw-color-text);
+:is(#product-features, #values) .bw-feature-card p { color: var(--bw-color-text-muted); }
+.bw-feature-card .bw-feature-icon { border-radius: 12px; width: 44px; height: 44px; display: inline-grid; place-items: center; background: var(--bw-color-surface); color: var(--bw-color-text); border: 1px solid var(--bw-color-border); }
+
+#feature-categorization, #values .bw-feature-card:nth-child(2) { --tile: var(--bw-color-mod-wellness-surface); --tile-ink: var(--bw-color-mod-wellness-text); }
+#feature-insights { --tile: var(--bw-color-mod-ai-surface); --tile-ink: var(--bw-color-mod-ai-text); }
+#feature-forecasting { --tile: var(--bw-color-mod-reports-surface); --tile-ink: var(--bw-color-mod-reports-text); }
+#feature-receivables { --tile: var(--bw-color-mod-accounts-surface); --tile-ink: var(--bw-color-mod-accounts-text); }
+#feature-tax, #values .bw-feature-card:nth-child(3) { --tile: var(--bw-color-mod-assets-surface); --tile-ink: var(--bw-color-mod-assets-text); }
+#feature-dashboard, #values .bw-feature-card:nth-child(1) { --tile: var(--bw-color-primary-subtle); --tile-ink: var(--bw-color-primary-subtle-text); }
+:is(#product-features, #values) .bw-feature-card { background: var(--tile, var(--bw-color-surface)); border-color: transparent; }
+:is(#product-features, #values) .bw-feature-card .bw-feature-icon { color: var(--tile-ink, var(--bw-color-text)); border-color: transparent; }
+/* Bento rhythm on wide screens: the first and last tiles span two columns. */
+@media (min-width: 851px) {
+  #product-features .bw-feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #product-features .bw-feature-card:first-child, #product-features .bw-feature-card:last-child { grid-column: span 2; }
 }
-.bw-feature-card:nth-child(3n) .bw-feature-icon { background: var(--bw-color-positive-soft); color: var(--bw-color-positive-text); }
-#feature-receivables .bw-feature-icon { background: light-dark(#fbefda, #483b2b); color: light-dark(#815822, #efc88c); }
-.bw-feature-status { display: inline-flex; border: 1px solid var(--bw-color-border-strong); border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 600; color: var(--bw-color-text-muted); }
+
+.bw-feature-status { display: inline-flex; border: 1px solid var(--bw-color-border-strong); border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 600; color: var(--bw-color-text-muted); background: var(--bw-color-surface); }
 .bw-marketing-split { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(22px, 6vw, 90px); align-items: start; }
 .bw-about-story p { max-width: 62ch; }
 .bw-about-story p:last-child { margin-bottom: 0; }
+.bw-about-story > a { color: var(--bw-color-link); font-weight: 600; }
+
+/* How it works: compact list with module-tinted icons. */
+#how-it-works .bw-feature-list article > svg { color: var(--bw-color-mod-ai-icon); }
+#how-it-works .bw-feature-list article:nth-child(2) > svg { color: var(--bw-color-mod-reports-icon); }
+#how-it-works .bw-feature-list article:nth-child(3) > svg { color: var(--bw-color-accent); }
+#how-it-works .bw-feature-list article:nth-child(4) > svg { color: var(--bw-color-mod-wellness-icon); }
+
+/* Support / call-to-action band: a soft yellow panel instead of the legacy plum band. */
 :is(.bw-community-page, .bw-about-page) .bw-marketing-cta {
   max-width: 1156px; width: calc(100% - 2 * var(--section-gutter));
   margin: 12px auto clamp(32px, 4vw, 60px);
 }
-.bw-marketing-cta .bw-eyebrow { color: #e9acc9; }
+.billie-public .bw-marketing-cta, .site-public .bw-marketing-cta {
+  background: var(--bw-color-primary-subtle);
+  color: var(--bw-color-text);
+  border: 1px solid transparent;
+  border-radius: var(--bw-marketing-radius);
+  box-shadow: none;
+}
+.billie-public .bw-marketing-cta :is(h2, p), .site-public .bw-marketing-cta :is(h2, p) { color: var(--bw-color-text); }
+.billie-public .bw-marketing-cta .bw-eyebrow, .site-public .bw-marketing-cta .bw-eyebrow { background: var(--bw-color-surface); color: var(--bw-color-primary-subtle-text); }
+.billie-public .bw-marketing-cta :focus-visible { outline-color: var(--bw-color-focus-ring); }
 .bw-community-page .bw-lamp-note, .bw-community-page .bw-tier-card {
   border-color: var(--bw-color-border); background: var(--bw-color-surface);
 }
+.bw-lamp-note .bw-feature-icon { background: var(--bw-color-primary-subtle); color: var(--bw-color-primary-subtle-text); }
 #mission, #how-it-works, #name { border-bottom: 1px solid var(--bw-color-border); }
 @media (max-width: 850px) {
   :is(.bw-about-page, .bw-community-page) .bw-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -108,7 +147,7 @@ body.billie-public, body.site-public {
 @media (max-width: 760px) {
   .bw-marketing-split { grid-template-columns: 1fr; }
   .bw-public-header { padding: 12px 16px; gap: 8px 16px; }
-  .bw-about-hero::after { opacity: .25; }
+  .bw-about-hero::after { opacity: .45; }
 }
 @media (max-width: 600px) {
   :is(.bw-about-page, .bw-community-page) .bw-feature-grid { grid-template-columns: minmax(0, 1fr); }
@@ -121,4 +160,6 @@ body.billie-public, body.site-public {
 @media (max-width: 600px) {
   .bw-public-header .bw-public-links { gap: 0 11px; font-size: 12px; }
 }
-:is(#product-features, #values) .bw-feature-card p { color: light-dark(#64748b, #b1bfd0); }
+@media (prefers-reduced-motion: reduce) {
+  .billie-public *, .site-public * { transition: none !important; animation: none !important; }
+}

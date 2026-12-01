@@ -1,14 +1,15 @@
 .fo-dashboard {
-  --fo-ink: var(--bw-color-text, #24202b);
-  --fo-muted: var(--bw-color-text-muted, #6b6576);
-  --fo-line: var(--bw-color-border, #e6e2ec);
+  --fo-ink: var(--bw-color-text, #202020);
+  --fo-muted: var(--bw-color-text-muted, #666963);
+  --fo-line: var(--bw-color-border, #e4e5e0);
   --fo-paper: var(--bw-color-surface, #fff);
-  --fo-soft: var(--bw-color-surface-muted, #f4f2f7);
-  --fo-tone-0: #8863b7;
-  --fo-tone-1: #ca6ca4;
-  --fo-tone-2: #797fb6;
-  --fo-tone-3: #578a84;
-  --fo-tone-4: #a98452;
+  --fo-soft: var(--bw-color-surface-muted, #f0f0ed);
+  /* Categorical chart tones: the shared validated palette (docs/design/BRAND_SYSTEM.md §7). */
+  --fo-tone-0: var(--bw-color-viz-0, #3f7fc4);
+  --fo-tone-1: var(--bw-color-viz-1, #d9774a);
+  --fo-tone-2: var(--bw-color-viz-2, #8467c8);
+  --fo-tone-3: var(--bw-color-viz-3, #2f8a5c);
+  --fo-tone-4: var(--bw-color-viz-4, #b38600);
   color: var(--fo-ink);
   font-family: var(--bw-font-family);
   font-size: 14px;
@@ -161,17 +162,34 @@
 .fo-editor {
   background: var(--fo-paper);
   border: 1px solid var(--fo-line);
-  border-radius: 15px;
-  box-shadow: 0 2px 7px rgba(44, 25, 56, 0.035);
+  border-radius: 12px;
+  box-shadow: var(--bw-shadow-sm);
 }
 .fo-metric {
   padding: 14px 17px 13px;
   min-width: 0;
 }
+/* Selected summary cards carry their module surface (decorative, never a status):
+   net worth = sage, available cash = sky, spending = peach. Other cards stay neutral. */
 .fo-metric.metric-worth {
-  background: linear-gradient(115deg, var(--fo-soft), var(--fo-paper));
-  border-color: var(--bw-color-border-strong);
+  --fo-metric-icon: var(--bw-color-mod-wellness-text);
+  background: var(--bw-color-mod-wellness-surface);
+  border-color: transparent;
 }
+.fo-metric.metric-available {
+  --fo-metric-icon: var(--bw-color-mod-accounts-text);
+  background: var(--bw-color-mod-accounts-surface);
+  border-color: transparent;
+}
+.fo-metric.metric-expenses {
+  --fo-metric-icon: var(--bw-color-mod-spending-text);
+  background: var(--bw-color-mod-spending-surface);
+  border-color: transparent;
+}
+.fo-metric.metric-income { --fo-metric-icon: var(--bw-color-mod-wellness-icon); }
+.fo-metric:is(.metric-assets, .metric-fixed) { --fo-metric-icon: var(--bw-color-mod-assets-icon); }
+.fo-metric:is(.metric-budget, .metric-due) { --fo-metric-icon: var(--bw-color-mod-spending-icon); }
+.fo-metric:is(.metric-net, .metric-savings) { --fo-metric-icon: var(--bw-color-mod-reports-icon); }
 .fo-metric > button {
   padding: 0;
   background: transparent;
@@ -188,7 +206,7 @@
   font-weight: 600;
 }
 .fo-metric svg {
-  color: var(--fo-tone-0);
+  color: var(--fo-metric-icon, var(--fo-muted));
 }
 .fo-metric strong,
 .fo-projection strong {
@@ -208,6 +226,11 @@
 }
 .fo-card[data-widget="insight"] {
   height: auto;
+  background: var(--bw-color-mod-ai-surface);
+  border-color: transparent;
+}
+.fo-card[data-widget="insight"] h2 {
+  color: var(--bw-color-mod-ai-text);
 }
 .fo-card > header {
   align-items: baseline;
@@ -229,8 +252,8 @@
   background: none;
   border: 0;
   padding: 3px 0;
-  color: var(--bw-color-accent-soft-text, #8e2459);
-  font-weight: 580;
+  color: var(--bw-color-link, #765b08);
+  font-weight: 600;
   font-size: 12px;
   text-align: start;
 }
@@ -268,29 +291,31 @@
   border-radius: 3px;
 }
 .fo-key.income {
-  background: #8968b9;
+  background: var(--bw-color-viz-income);
 }
 .fo-key.expenses {
-  background: #bb6097;
+  background: var(--bw-color-viz-expense);
 }
 .fo-key.net {
-  background: #258779;
+  background: var(--bw-color-viz-ink);
   width: 16px;
   height: 3px;
 }
 .fo-bar.income {
-  fill: #8968b9;
+  fill: var(--bw-color-viz-income);
 }
 .fo-bar.expenses {
-  fill: #bb6097;
+  fill: var(--bw-color-viz-expense);
 }
 .fo-netline {
   fill: none;
-  stroke: #258779;
-  stroke-width: 2.2;
+  stroke: var(--bw-color-viz-ink);
+  stroke-width: 2;
 }
 .fo-dot {
-  fill: #258779;
+  fill: var(--bw-color-viz-ink);
+  stroke: var(--fo-paper);
+  stroke-width: 2;
 }
 .fo-plot {
   width: 100%;
@@ -317,7 +342,7 @@
 }
 .fo-scrub input {
   width: 75px;
-  accent-color: var(--fo-tone-0);
+  accent-color: var(--bw-color-accent);
 }
 .fo-trend {
   position: relative;
@@ -425,7 +450,7 @@
 }
 .fo-segments [aria-pressed="true"] {
   background: var(--fo-paper);
-  box-shadow: 0 1px 3px #22132d26;
+  box-shadow: var(--bw-shadow-sm);
 }
 .fo-projection {
   margin: 15px 0 8px;
@@ -433,11 +458,11 @@
 .fo-projection svg {
   max-width: 32%;
   width: 126px;
-  fill: var(--fo-tone-0);
+  fill: var(--bw-color-viz-forecast);
 }
 .fo-projection polyline {
   fill: none;
-  stroke: var(--fo-tone-0);
+  stroke: var(--bw-color-viz-forecast);
   stroke-width: 2;
   stroke-dasharray: 4 3;
 }

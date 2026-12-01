@@ -194,8 +194,9 @@ module FinanceHelper
     end
   end
 
-  def finance_nav(label, path, icon, active:)
-    link_to(path, class: "bw-nav-link #{"is-active" if active}", "aria-current": ("page" if active), title: label) do
+  # `tone` (a module id) lets the stylesheet give the icon its module accent (docs/design/BRAND_SYSTEM.md §6).
+  def finance_nav(label, path, icon, active:, tone: nil)
+    link_to(path, class: "bw-nav-link #{"is-active" if active}", "aria-current": ("page" if active), title: label, data: {module: tone}.compact) do
       safe_join([finance_icon(icon), content_tag(:span, label, class: "bw-nav-text")])
     end
   end

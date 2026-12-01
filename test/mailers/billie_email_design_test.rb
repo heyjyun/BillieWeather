@@ -19,9 +19,14 @@ class BillieEmailDesignTest < ActionMailer::TestCase
     css = Rails.root.join("packages/design-tokens/dist/tokens.css")
     skip "design tokens are not built in this checkout" unless css.exist?
     tokens = css.read
+    # Brand system (docs/design/BRAND_SYSTEM.md): the header is the neutral navigation surface, the logo tile and
+    # the button are Sunshine Yellow with near-black text, and links use the link ink.
     assert_includes tokens, "--bw-color-sidebar: #{SPEC.dig("light", "header_bg")}"
-    assert_includes tokens, "--bw-color-accent: #{SPEC.dig("light", "accent")}"
-    assert_includes tokens, "--bw-color-accent-strong: #{SPEC.dig("light", "button_bg")}"
+    assert_includes tokens, "--bw-color-primary: #{SPEC.dig("light", "accent")}"
+    assert_includes tokens, "--bw-color-primary: #{SPEC.dig("light", "button_bg")}"
+    assert_includes tokens, "--bw-color-text-on-primary: #{SPEC.dig("light", "button_text")}"
+    assert_includes tokens, "--bw-color-link: #{SPEC.dig("light", "link")}"
+    assert_includes tokens, "--bw-color-sidebar: #{SPEC.dig("dark", "header_bg")}"
   end
 
   test "rendered email uses every light token inline and every dark token in the dark-mode rules" do
