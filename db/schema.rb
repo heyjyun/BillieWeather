@@ -514,8 +514,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000200) do
     t.index ["user_id", "match_key", "version"], name: "index_knowledge_key_revision", unique: true
     t.index ["user_id", "version"], name: "index_finance_knowledge_revisions_on_user_id_and_version", unique: true
     t.index ["user_id"], name: "index_finance_knowledge_revisions_on_user_id"
-    t.check_constraint "(state::text = ANY (ARRAY['candidate'::character varying, 'validated'::character varying, 'shadow'::character varying, 'active'::character varying, 'revoked'::character varying, 'expired'::character varying]::text[])) AND cardinality(evidence) <= 3 AND version > 0", name: "finance_knowledge_revision_shape"
-    t.check_constraint "category_id IS NOT NULL AND match_key::text ~ '^[a-z][a-z &''-]{2,78}[a-z]$'::text OR category_id IS NULL AND (match_key::text = ANY (ARRAY['pattern/net_outflow'::character varying, 'pattern/spending_growth'::character varying]::text[]))", name: "finance_knowledge_capability"
+    t.check_constraint "(state::text = ANY (ARRAY['candidate'::character varying::text, 'validated'::character varying::text, 'shadow'::character varying::text, 'active'::character varying::text, 'revoked'::character varying::text, 'expired'::character varying::text])) AND cardinality(evidence) <= 3 AND version > 0", name: "finance_knowledge_revision_shape"
+    t.check_constraint "category_id IS NOT NULL AND match_key::text ~ '^[a-z][a-z &''-]{2,78}[a-z]$'::text OR category_id IS NULL AND (match_key::text = ANY (ARRAY['pattern/net_outflow'::character varying::text, 'pattern/spending_growth'::character varying::text]))", name: "finance_knowledge_capability"
   end
 
   create_table "finance_learning_events", force: :cascade do |t|
@@ -565,7 +565,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000200) do
     t.index ["learning_scope_id", "request_id"], name: "idx_on_learning_scope_id_request_id_b990048d32", unique: true
     t.index ["learning_scope_id", "started_at"], name: "idx_on_learning_scope_id_started_at_b43febb311"
     t.index ["learning_scope_id"], name: "index_finance_learning_runs_on_learning_scope_id"
-    t.check_constraint "(source::text = 'local'::text AND actor_id IS NOT NULL OR source::text = 'cloud'::text AND actor_id IS NULL) AND (status::text = ANY (ARRAY['running'::character varying, 'succeeded'::character varying, 'partial'::character varying, 'expired'::character varying, 'cancelled'::character varying, 'failed'::character varying, 'rolled_back'::character varying]::text[])) AND from_cursor <= to_cursor", name: "finance_learning_run_shape"
+    t.check_constraint "(source::text = 'local'::text AND actor_id IS NOT NULL OR source::text = 'cloud'::text AND actor_id IS NULL) AND (status::text = ANY (ARRAY['running'::character varying::text, 'succeeded'::character varying::text, 'partial'::character varying::text, 'expired'::character varying::text, 'cancelled'::character varying::text, 'failed'::character varying::text, 'rolled_back'::character varying::text])) AND from_cursor <= to_cursor", name: "finance_learning_run_shape"
   end
 
   create_table "finance_learning_scopes", force: :cascade do |t|
@@ -592,7 +592,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000200) do
     t.index ["learning_queue_id"], name: "index_finance_learning_scopes_on_learning_queue_id", unique: true
     t.index ["next_cloud_learning_due_at", "id"], name: "finance_learning_due", where: "(cloud_fallback_enabled AND (evidence_cursor > last_processed_evidence_cursor))"
     t.index ["scope_key"], name: "index_finance_learning_scopes_on_scope_key", unique: true
-    t.check_constraint "active_learning_run_id IS NULL AND active_learning_source IS NULL AND learning_lease_expires_at IS NULL OR active_learning_run_id IS NOT NULL AND active_learning_source IS NOT NULL AND (active_learning_source::text = ANY (ARRAY['local'::character varying, 'cloud'::character varying]::text[])) AND learning_lease_expires_at IS NOT NULL", name: "finance_learning_lease_shape"
+    t.check_constraint "active_learning_run_id IS NULL AND active_learning_source IS NULL AND learning_lease_expires_at IS NULL OR active_learning_run_id IS NOT NULL AND active_learning_source IS NOT NULL AND (active_learning_source::text = ANY (ARRAY['local'::character varying::text, 'cloud'::character varying::text])) AND learning_lease_expires_at IS NOT NULL", name: "finance_learning_lease_shape"
     t.check_constraint "learning_interval_seconds >= 3600 AND learning_interval_seconds <= 7776000 AND last_processed_evidence_cursor >= 0 AND last_processed_evidence_cursor <= evidence_cursor", name: "finance_learning_cursor_limits"
     t.check_constraint "scope_key::text = 'global'::text AND learning_queue_id IS NULL OR scope_key::text ~~ 'tenant/%'::text AND learning_queue_id IS NOT NULL", name: "finance_learning_scope_owner"
   end
