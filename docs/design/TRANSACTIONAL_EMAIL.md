@@ -25,7 +25,7 @@ Owner-approved yellow-and-black email design (2026-12-01, docs/design/BRAND_SYST
 | text | #202020 | #F3F3F3 |
 | text muted | #666963 | #A8ADB3 |
 | header band (= neutral sidebar surface) | #FFFFFF, text #202020, bottom border | #212327, text #F3F3F3 |
-| logo tile (= primary, Sunshine Yellow) with a near-black sun ☀︎ | #F7D34D, glyph #202020 | #F7D34D, glyph #202020 |
+| logo tile (= primary, Sunshine Yellow) holding the brand-sun PNG | #F7D34D, sun #202020 | #F7D34D, sun #202020 |
 | button bg / text | #F7D34D / #202020 | #F7D34D / #202020 |
 | link | #765B08 | #F7D34D |
 | security notice (warning) | bg #FCF1DE, text #8A570B, border #EFD9AE | bg #3E3120, text #E3A646 |
@@ -36,7 +36,11 @@ Font stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Ne
 - Hidden preheader text (display:none; max-height:0; overflow:hidden) — one sentence summary per email.
 - Outer table full width page bg, padding 32px 12px (16px 8px on <600px).
 - Card max-width 560px, radius 12px, border 1px border color.
-- Header band: white (dark: charcoal) with a 1px bottom border. Brand mark = a 28px Sunshine Yellow rounded tile holding a text-presentation sun (U+2600 U+FE0E) in #202020, then the "BillieWeather" wordmark in bold near-black (dark: near-white). No remote images (no image dependency, avoids tracking and blocked images). Padding 18px 28px.
+- Header band: white (dark: charcoal) with a 1px bottom border. Brand mark = a 28px Sunshine Yellow rounded tile (inline `background-color`, radius 7px) holding the brand sun as an image, then the "BillieWeather" wordmark in bold near-black (dark: near-white). Padding 18px 28px.
+- Brand-mark image (since 2026-12-01; it replaces the U+2600 text sun, which some clients drew as a color emoji): `brand_mark_url` in the token JSON, `https://billieweather.com/email/billie-mark-v1.png`, a 56px PNG (2x) shown at 28×28 with `alt=""` (the wordmark beside it is the accessible name) and `display:block;border:0`. It is the only image. One static URL for every recipient with no query string, so it carries no tracking. The Production URL is used in every environment, because mail is read outside our network.
+  - Fallback: when a client blocks images (Outlook desktop by default), the yellow tile still renders from its inline background color and the wordmark stays, so the header keeps the brand without a broken-image icon.
+  - Why not alternatives: a CID inline attachment shows up as an attachment in several clients and would need attachment plumbing in two mailers; an SVG is not rendered by Gmail or Outlook; a data: URI is stripped by Gmail.
+  - Changing the mark: edit `clients/universal/src-tauri/icons/email-mark.svg`, run `node clients/universal/scripts/generate-icons.mjs`, and bump the file name (`-v2`) in the JSON, `BillieEmailHelper::BRAND_MARK_URL` and the Identity API `BRAND_MARK_URL`, because mail proxies cache images indefinitely.
 - Body padding 28px (20px on mobile). H1 22px/600. Paragraph 15px/22px. Muted 13px/20px.
 - Verification code box: muted surface, radius 8px, 28px bold monospace, letter-spacing 6px, centered.
 - Primary button: bulletproof (table cell with bg + <a> padded), radius 8px, 15px/600, min 44px tall; also print the raw URL below in muted small text for clients that strip buttons.

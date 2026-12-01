@@ -33,6 +33,7 @@ def test_tokens_match_the_shared_design_json():
     assert TOKENS == {"light": shared["light"], "dark": shared["dark"]}
     assert email_templates.FONT_STACK == shared["font_stack"] and email_templates.MONO_STACK == shared["mono_stack"]
     assert email_templates.SUPPORT_EMAIL == shared["support_email"]
+    assert email_templates.BRAND_MARK_URL == shared["brand_mark_url"]
     assert shared["sender"] == f"{email_templates.SENDER_NAME} <noreply@billieweather.com>"
 
 
@@ -97,7 +98,9 @@ def test_html_document_structure(locale, message):
     assert "@media only screen and (max-width:600px)" in html
     assert "max-width:560px" in html
     assert f"<title>{escape(message.subject)}</title>" in html
-    assert "<img" not in html and "src=" not in html and "url(" not in html  # no remote images or tracking
+    # exactly one image, the static brand mark on its yellow tile; no other remote content or tracking
+    assert re.findall(r'src="([^"]+)"', html) == [email_templates.BRAND_MARK_URL] and html.count("<img") == 1
+    assert 'alt=""' in html and "?" not in email_templates.BRAND_MARK_URL and "url(" not in html
     assert "mailto:support@billieweather.com" in html and escape(COPY[locale]["footer_tagline"]) in html
     # preheader is hidden and never carries the code
     preheader = re.search(r'<div style="display:none;[^"]*">([^<]*)</div>', html).group(1)

@@ -35,6 +35,7 @@
   },
   "font_stack": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"PingFang SC\", \"PingFang TC\", \"Hiragino Sans\", \"Microsoft YaHei\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", \"Noto Sans CJK SC\", sans-serif",
   "mono_stack": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
+  "brand_mark_url": "https://billieweather.com/email/billie-mark-v1.png",
   "sender": "BillieWeather <noreply@billieweather.com>",
   "support_email": "support@billieweather.com",
   "message_stream": "outbound"

@@ -33,8 +33,9 @@ The tile and glyph stay identical in both themes. Only the wordmark color change
 | --- | --- |
 | Master vector | `clients/universal/src-tauri/icons/source.svg` |
 | App icon copies | `clients/universal/public/icon.svg`, `public/icon.svg` (Rails), `site/dist/assets/icon.svg` (copied by `site/build.mjs`) |
-| Platform icons (macOS `.icns`, Windows `.ico`/Square*Logo, iOS AppIcon, Android mipmaps) | `cd clients/universal && npx tauri icon src-tauri/icons/source.svg -o src-tauri/icons`. Then set `android/values/ic_launcher_background.xml` back to `#F7D34D` |
-| Web favicons | `public/favicon.ico` = `icons/icon.ico`; `public/icon.png` = `icons/icon.png`; `public/apple-touch-icon*.png` = 180 px resample |
+| Android adaptive foreground | `clients/universal/src-tauri/icons/android-foreground.svg` (the sun alone; the launcher draws the yellow background and its own mask) |
+| Email brand mark | `clients/universal/src-tauri/icons/email-mark.svg` → `public/email/billie-mark-v1.png` (56 px) |
+| All rasters: platform icons (macOS `.icns`, Windows `.ico`/Square*Logo, iOS AppIcon, Android mipmaps and `ic_launcher_background.xml`), web favicons, apple-touch icons, the email mark | `node clients/universal/scripts/generate-icons.mjs`. It writes the `primary` token into `icons/icon-manifest.json` (`bg_color`), runs `tauri icon` on that manifest, copies the web icons and renders the PNGs with `rsvg-convert`. No manual step follows; `clients/universal/test/brandIcons.test.ts` checks the outputs against the token |
 | Inline marks | `app/views/shared/_billie_brand_mark.html.erb`, `clients/universal/src/components/BrandMark.tsx` (glyph `currentColor`; the `.bw-brand-mark` tile is `--bw-color-primary` with `--bw-color-text-on-primary`) |
 | Email | text-presentation sun ☀︎ (U+2600 U+FE0E) on a 28 px yellow table cell. No images (see TRANSACTIONAL_EMAIL.md) |
 
@@ -114,16 +115,19 @@ Module surfaces and foregrounds are the owner's reference values (light `#E3EEE5
 ## 7. Charts
 
 Categorical order (light / dark), validated with the dataviz checker against the plot surface (lightness band,
-chroma floor, contrast ≥ 3:1). The closest adjacent pair, viz3↔viz4, is ΔE 7.7 protan, so the spending bar keeps
-2 px gaps, % labels, and a legend:
+chroma floor, contrast ≥ 3:1) and the color-vision target: every adjacent pair is ≥ ΔE 8 (OKLab ×100) under
+protan and deutan simulation, enforced by `packages/design-tokens/test/tokens.test.ts`. The closest pair, viz3↔viz4,
+is ΔE 9.0 (light) and 9.2 (dark); it was 7.7 / 8.0 before light viz4 moved `#B38600`→`#B58E05` and dark viz3
+`#3E9E6E`→`#3D9872` on 2026-12-01. Color is still never alone: the spending bar keeps 2 px gaps, % labels and a legend,
+and non-adjacent series are told apart by their legend and labels:
 
 | Slot | Family | Light | Dark | Label on fill |
 | --- | --- | --- | --- | --- |
 | viz0 | sky | `#3F7FC4` | `#5B95D9` | black |
 | viz1 | peach | `#D9774A` | `#DA7A4C` | black |
 | viz2 | lavender | `#8467C8` | `#9580DA` | black |
-| viz3 | sage | `#2F8A5C` | `#3E9E6E` | black |
-| viz4 | sunshine | `#B38600` | `#BB9018` | black |
+| viz3 | sage | `#2F8A5C` | `#3D9872` | black |
+| viz4 | sunshine | `#B58E05` | `#BB9018` | black |
 | viz5 | indigo | `#3E4F9A` | `#7085CC` | white / black |
 | viz6 | sand | `#9E6224` | `#C07F3A` | white / black |
 

@@ -171,8 +171,8 @@ class TransactionalEmailTest < ActionDispatch::IntegrationTest
     assert_nil payload["Attachments"], "no attached images"
   end
 
-  # docs/design/TRANSACTIONAL_EMAIL.md: dark mode, no remote images or stylesheets, a hidden preheader, the
-  # subject as the document title, and nothing attached.
+  # docs/design/TRANSACTIONAL_EMAIL.md: dark mode, no stylesheets, a hidden preheader, the subject as the document
+  # title, nothing attached, and exactly one image: the static brand mark on its yellow tile (no tracking parameters).
   def assert_billie_layout(html, subject:)
     assert_includes html, '<meta name="color-scheme" content="light dark">'
     assert_includes html, "@media (prefers-color-scheme: dark)"
@@ -180,9 +180,12 @@ class TransactionalEmailTest < ActionDispatch::IntegrationTest
     assert_includes html, "<title>#{ERB::Util.html_escape(subject)}</title>"
     preheader = html[%r{<div class="bw-preheader"[^>]*>(.*?)</div>}m, 1]
     assert preheader.to_s.strip.present?, "a hidden preheader"
-    refute_match(/<img\b/i, html)
+    images = html.scan(/<img\b[^>]*>/i)
+    assert_equal 1, images.length, "only the brand mark"
+    assert_includes images.sole, %(src="#{BillieEmailHelper::BRAND_MARK_URL}")
+    assert_includes images.sole, 'alt=""'
     refute_match(/<link\b/i, html)
-    refute_match(/src="(?!cid:)/i, html)
+    assert_equal [BillieEmailHelper::BRAND_MARK_URL], html.scan(/src="([^"]+)"/i).flatten
     assert_includes html, BillieEmailHelper::TOKENS[:light][:header_bg]
     assert_includes html, BillieEmailHelper::TOKENS[:light][:button_bg] if html.include?("bw-btn")
   end
