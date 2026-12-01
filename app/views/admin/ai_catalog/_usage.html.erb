@@ -1,0 +1,35 @@
+<%# Support Admin › BillieWeather AI › Usage and cost: internal metering (Ai::UsageReport). Administrators only;
+    ordinary people see only their own usage in Settings. %>
+<% u = "billie.ai.admin.usage" %>
+<% money = ->(micros) { format("$%.4f", micros.to_i / 1_000_000.0) } %>
+<% head = ->(first) { tag.thead(tag.tr(safe_join([tag.th(first), *%w[requests ok failed blocked input output estimated actual latency].map { |k| tag.th(t("#{u}.#{k}")) }]))) } %>
+<% cells = ->(row) { safe_join([row.requests, row.ok, row.errors, row.blocked, number_with_delimiter(row.input_tokens), number_with_delimiter(row.output_tokens), money.(row.estimated_cost_micros), money.(row.actual_cost_micros), row.avg_ms].map { |v| tag.td(v) }) } %>
+<section class="bw-panel" id="ai-admin-usage" aria-labelledby="ai-admin-usage-heading" data-ai-admin-usage>
+  <h2 id="ai-admin-usage-heading"><%= t("#{u}.title") %></h2>
+  <p class="bw-caption"><%= t("#{u}.window", days: 30) %></p>
+  <p><span class="bw-badge <%= Ai::AccessPolicy.open? ? "bw-badge-available" : "bw-badge-review" %>" data-open-access="<%= Ai::AccessPolicy.open? %>"><%= Ai::AccessPolicy.open? ? t("#{u}.open", time: Ai::AccessPolicy.open_until.utc.strftime("%Y-%m-%d %H:%M UTC")) : t("#{u}.closed") %></span></p>
+  <% if report.all_time.requests.zero? %>
+    <p><%= t("#{u}.none") %></p>
+  <% else %>
+    <div class="bw-table-scroll"><table class="bw-table" data-ai-usage-totals><%= head.(t("#{u}.key")) %><tbody>
+      <tr><th scope="row"><%= t("#{u}.period") %></th><%= cells.(report.totals) %></tr>
+      <tr><th scope="row"><%= t("#{u}.all_time") %></th><%= cells.(report.all_time) %></tr>
+    </tbody></table></div>
+    <% [[:by_day, report.by_day], [:by_feature, report.by_feature], [:by_model, report.by_model]].each do |label, rows| %>
+      <div class="bw-table-scroll"><table class="bw-table" data-ai-usage="<%= label %>"><caption class="bw-caption"><%= t("#{u}.#{label}") %></caption><%= head.(t("#{u}.key")) %><tbody>
+        <% rows.each do |row| %><tr><th scope="row"><%= row.key %></th><%= cells.(row) %></tr><% end %>
+      </tbody></table></div>
+    <% end %>
+    <div class="bw-table-scroll"><table class="bw-table" data-ai-usage="by_user"><caption class="bw-caption"><%= t("#{u}.by_user") %></caption>
+      <thead><tr><th><%= t("#{u}.user") %></th><th><%= t("#{u}.team") %></th><% %w[requests ok failed blocked input output estimated actual latency].each do |k| %><th><%= t("#{u}.#{k}") %></th><% end %></tr></thead><tbody>
+      <% report.by_user.each do |entry| %><tr><th scope="row"><%= entry[:user_id] %> · <%= entry[:email] %></th><td><%= entry[:team_id] %></td><%= cells.(entry[:row]) %></tr><% end %>
+    </tbody></table></div>
+    <% if (errors = report.errors_by_code).any? %>
+      <div class="bw-table-scroll"><table class="bw-table" data-ai-usage="errors"><caption class="bw-caption"><%= t("#{u}.errors") %></caption>
+        <thead><tr><th><%= t("#{u}.key") %></th><th><%= t("#{u}.code") %></th><th><%= t("#{u}.count") %></th></tr></thead><tbody>
+        <% errors.each do |row| %><tr><td><%= row[:status] %></td><td><%= row[:code] %></td><td><%= row[:count] %></td></tr><% end %>
+      </tbody></table></div>
+    <% end %>
+  <% end %>
+  <p class="bw-caption"><%= t("#{u}.platform") %></p>
+</section>

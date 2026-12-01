@@ -44,3 +44,19 @@ run in Production.
 - Per-person request throttles on the AI endpoints (`rate_limit` in `ClientApi::V1::AiController`, the web
   assistant and insights controllers). These protect against abuse and are not quotas.
 - Sign-in, tenant scoping, the person's Ask Billie consent, and Secret Manager-only provider keys.
+
+## Temporary open access (Ai::AccessPolicy)
+
+`BILLIE_AI_OPEN_ACCESS_UNTIL=<ISO 8601 time>` on the Rails deployment opens BillieWeather AI to every registered
+person until that time: no plan allowances, plan model lists, personal monthly limits or price requirement, and
+ordinary Settings hide the AI usage-limit fields. Consent, the BillieWeather AI switch, Ask Billie's financial-data
+permission, the Explore Demo exclusion, sensitive-content refusals, the per-person abuse rate limit on the ask
+endpoints and the operator's layer budgets still apply, and every request is still metered. At the deadline (or with
+the variable unset or unparseable) the normal policy applies again on the next request, with no redeploy. The owner
+set a 24-hour window on 2026-12-01; extend or end it by changing the variable.
+
+## Internal usage reporting
+
+Support Admin › BillieWeather AI (`/supportadmin/ai`, operators only) shows usage and cost for the last 30 days and
+all time: by day, feature (task), provider/model and person (user id, email, team), with failures by code.
+`bin/rails ai:usage:report [DAYS=7] [USER_ID=42]` prints the same as JSON. The meter has no client-platform column.

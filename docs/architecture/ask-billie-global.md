@@ -184,3 +184,11 @@ Escape, suggestions, typing indicator, notices, tax disclaimer and the same reas
 reviewed `/api/client/v1/ai`, `/ai/ask` and `/ai/ask_billie_permission` paths (`test/privacy.test.ts`) and never to a
 personal AI Connection; the Mac Dev app's device route stays on the Assistant page. The apps keep their conversation in
 memory (cleared on account change) and send at most the last turns; the website's history is on the server.
+
+## App history after revocation (signed general turns)
+
+The apps keep their own short Ask Billie history and send it back with each question. In general mode the server
+keeps an earlier assistant turn only when it carries the `turn_token` the server signed for that exact general answer
+(HMAC of user id and answer text, `Finance::AskBillieGlobal#general_turn_token`). Answers produced with financial
+data never get a token, so after the permission is denied or revoked they are dropped server-side even if an app,
+including an older build, sends them back. The person's own questions are kept.
