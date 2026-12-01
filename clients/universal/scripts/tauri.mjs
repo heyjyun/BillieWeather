@@ -170,7 +170,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const result = spawnSync("npx", ["tauri", ...process.argv.slice(2), ...developer.args, "--config", overridePath], {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, ...developer.env, BILLIE_SOURCE_REVISION: revision, VITE_BILLIE_API_URL: origin, VITE_BILLIE_IDENTITY_URL: identity },
+    env: { ...process.env, ...developer.env, BILLIE_SOURCE_REVISION: revision, BILLIE_BUILD_NUMBER: process.argv[2] === "build" ? String(commitCount(root)) : "", VITE_BILLIE_API_URL: origin, VITE_BILLIE_IDENTITY_URL: identity },
   });
   process.exit(result.status ?? 1);
 }

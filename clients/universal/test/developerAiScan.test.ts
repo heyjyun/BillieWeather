@@ -61,3 +61,11 @@ it("is wired into the Stable release build after every build", () => {
   const loop = script.slice(script.indexOf("for n in 1 2; do"), script.indexOf("done", script.indexOf("for n in 1 2; do")));
   expect(loop).toContain("developer-ai-scan.mjs");
 });
+
+// The Rails website serves these committed bundles to every visitor, so they are public builds too.
+it("finds no developer-only AI code in the committed website bundles", () => {
+  const publicDir = join(__dirname, "../../../public");
+  const bundles = ["financial-overview.js", "accounts-table.js", "billie-command.js", "billie-settings.js", "billie.js",
+    "billie-fx.js", "billie-interaction.js", "billie-theme.js"].map((name) => join(publicDir, name));
+  expect(scanForDeveloperAi(bundles)).toEqual([]);
+});

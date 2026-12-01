@@ -38,5 +38,9 @@ FROM base
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /app /app
 RUN useradd --create-home --uid 10001 billie && mkdir -p log tmp/pids storage && chown -R billie log tmp storage
+# The commit this image was built from (cloudbuild.yaml), shown in About BillieWeather. Last, so it never
+# invalidates a cached layer. The identity image ignores the argument.
+ARG BILLIE_SOURCE_REVISION=unrecorded
+ENV BILLIE_SOURCE_REVISION=$BILLIE_SOURCE_REVISION
 USER billie
 CMD ["./bin/render-start.sh"]

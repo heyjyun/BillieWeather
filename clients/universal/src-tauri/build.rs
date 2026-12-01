@@ -4,6 +4,10 @@ fn main() {
     // The exact commit a build was made from, shown by --billie-identity.
     println!("cargo:rerun-if-env-changed=BILLIE_SOURCE_REVISION");
     println!("cargo:rustc-env=BILLIE_SOURCE_REVISION={}", env::var("BILLIE_SOURCE_REVISION").unwrap_or_else(|_| "unrecorded".into()));
+    // The bundle's build number (git commit count, scripts/tauri.mjs), shown in About BillieWeather.
+    println!("cargo:rerun-if-env-changed=BILLIE_BUILD_NUMBER");
+    let build = env::var("BILLIE_BUILD_NUMBER").ok().filter(|value| !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()));
+    println!("cargo:rustc-env=BILLIE_BUILD_NUMBER={}", build.unwrap_or_else(|| "unrecorded".into()));
     // macOS: compile the shared Apple Vision OCR (Swift) into a static library and link it.
     // iOS uses the same Swift file through the mobile plugin instead.
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {

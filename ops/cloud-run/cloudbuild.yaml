@@ -10,7 +10,7 @@ steps:
         if [[ -n '${_CACHE_IMAGE}' ]]; then
           cache=(--cache-from '${_CACHE_IMAGE}')
         fi
-        docker build "$${cache[@]}" --build-arg BUILDKIT_INLINE_CACHE=1 \
+        docker build "$${cache[@]}" --build-arg BUILDKIT_INLINE_CACHE=1 --build-arg 'BILLIE_SOURCE_REVISION=${_REVISION}' \
           -f 'ops/cloud-run/${_SERVICE}.Dockerfile' \
           -t '${_REGISTRY}/${_SERVICE}:${_REVISION}' .
 images: ['${_REGISTRY}/${_SERVICE}:${_REVISION}']

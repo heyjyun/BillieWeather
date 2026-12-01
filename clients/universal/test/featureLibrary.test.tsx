@@ -209,7 +209,7 @@ it("Settings has the seven registry tabs, one tab's sections at a time, with dat
   await click((await sidebar()).getByRole("button", { name: "Settings" }));
   const tabs = await screen.findByRole("tablist", { name: "Settings categories" }, { timeout: 5000 });
   expect(within(tabs).getAllByRole("tab").map((tab) => tab.dataset.settingsCategory)).toEqual(["features", "transactions", "appearance", "account", "data", "privacy", "language"]);
-  expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Features & Sidebar", "Transactions & Rules", "Appearance & Interface", "Account Settings", "Data Management", "Privacy & Permissions", "Language"]);
+  expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Features & Sidebar", "Transactions & Classification Rules", "Appearance & Interface", "Account Settings", "Data Management", "Privacy & Permissions", "Language"]);
   expect(within(tabs).queryByRole("tab", { name: "AI Connections" })).toBeNull();
   expect(screen.getByRole("tab", { name: "Features & Sidebar" }).getAttribute("aria-selected")).toBe("true");
   expect(document.getElementById("settings-database")).toBeNull();

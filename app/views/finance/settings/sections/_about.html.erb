@@ -1,0 +1,27 @@
+<%# Account Settings › About BillieWeather. Labels from the shared registry, values from lib/billie_release.rb. %>
+<% label = ->(path) { Finance::SettingsRegistry.about_label(path) } %>
+<% info = BillieRelease.public_info %>
+<section class="bw-panel" id="settings-about" aria-labelledby="settings-about-heading">
+  <h2 id="settings-about-heading"><%= label.("title") %></h2>
+  <dl class="bw-about-list">
+    <dt><%= label.("fields.version") %></dt><dd><%= info[:version] %></dd>
+    <dt><%= label.("fields.platform") %></dt><dd>Web</dd>
+    <dt><%= label.("fields.environment") %></dt><dd><%= label.("environments.#{info[:environment]}") %></dd>
+    <dt><%= label.("fields.commit") %></dt><dd><code><%= info[:revision].first(12) %></code></dd>
+    <dt><%= label.("fields.api_contract") %></dt><dd><%= info[:api_contract] %></dd>
+    <dt><%= label.("fields.feature_catalog") %></dt><dd><%= info[:feature_catalog] %></dd>
+  </dl>
+  <% if BillieRelease.developer_diagnostics?(current_user) %>
+    <% dev = BillieRelease.developer_info %>
+    <details class="bw-about-diagnostics">
+      <summary><%= label.("fields.diagnostics") %></summary>
+      <dl class="bw-about-list">
+        <dt>Schema migration</dt><dd><code><%= dev[:schema_migration] %></code></dd>
+        <dt>Knowledge engine</dt><dd><%= dev[:knowledge_engine] %> (schema <%= dev[:knowledge_schema] %>)</dd>
+        <% Array(dev[:baie]).each do |row| %>
+          <dt>BAIE <%= row["tier"] %></dt><dd><%= row["model"].presence || "—" %> · <%= row["enabled"] ? "enabled" : "disabled" %><%= row["configured"] ? "" : " · no key" %></dd>
+        <% end %>
+      </dl>
+    </details>
+  <% end %>
+</section>

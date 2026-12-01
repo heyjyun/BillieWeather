@@ -236,6 +236,7 @@ Rails.application.routes.draw do
     post "session/revocations", to: "sessions#revoke_by_digest", as: :session_revocations
     delete "sessions", to: "sessions#destroy_others", as: :other_sessions
     resource :account, only: [:show, :update]
+    get "about", to: "about#show", as: :about
     resource :assistant_preferences, only: [:show, :update], controller: :assistant_preferences
     get "finance/fx", to: "fx#show", as: :fx
     resource :module_preferences, only: [:show, :update], controller: :module_preferences

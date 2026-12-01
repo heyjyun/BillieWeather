@@ -2,7 +2,7 @@
   "$comment": "Contract cases for the Settings Center registry, replayed by test/models/finance/settings_registry_test.rb (Rails) and clients/universal/test/settingsRegistry.test.ts (apps). If a case changes, both platforms change together.",
   "category_order": ["features", "transactions", "appearance", "account", "data", "privacy", "language"],
   "labels": {
-    "en": ["Features & Sidebar", "Transactions & Rules", "Appearance & Interface", "Account Settings", "Data Management", "Privacy & Permissions", "Language"],
+    "en": ["Features & Sidebar", "Transactions & Classification Rules", "Appearance & Interface", "Account Settings", "Data Management", "Privacy & Permissions", "Language"],
     "zh-CN": ["功能库与侧边栏", "交易与分类规则", "外观与界面", "账户设置", "数据管理", "隐私与权限", "语言"]
   },
   "title": { "en": "Settings & Privacy", "zh-CN": "设置与隐私" },
@@ -13,7 +13,7 @@
       "features": ["feature_library", "official_ai", "sidebar", "automation", "module_settings"],
       "transactions": ["rules", "currency"],
       "appearance": ["appearance"],
-      "account": ["profile", "region", "community", "password", "sessions"],
+      "account": ["profile", "region", "community", "password", "sessions", "about"],
       "data": ["data_tools", "sync_backup", "database"],
       "privacy": ["ai_privacy", "ai_capabilities", "data_deletion"],
       "language": ["interface_language", "ai_language", "report_language"]
@@ -22,14 +22,14 @@
       "features": ["feature_library", "official_ai", "sidebar", "automation", "module_settings"],
       "transactions": ["rules", "currency"],
       "appearance": ["appearance"],
-      "account": ["profile", "sessions"],
+      "account": ["profile", "sessions", "about"],
       "data": ["data_tools", "sync_backup", "database"],
       "privacy": ["ai_privacy", "data_deletion"],
       "language": ["interface_language", "ai_language", "report_language"]
     }
   },
   "never_in_category": { "language": "appearance", "ai_connections": "any" },
-  "scopes": { "appearance": "device", "sync_backup": "device", "interface_language": "account", "ai_language": "account", "currency": "account", "rules": "ledger", "sessions": "session" },
+  "scopes": { "appearance": "device", "about": "environment", "sync_backup": "device", "interface_language": "account", "ai_language": "account", "currency": "account", "rules": "ledger", "sessions": "session" },
   "legacy": {
     "settings-currency": { "category": "transactions" },
     "settings-ai-accounts": { "category": "features" },
