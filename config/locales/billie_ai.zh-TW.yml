@@ -108,7 +108,7 @@ zh-TW:
         col_tokens: 權杖
         col_cost: 預估費用
         privacy_title: AI 權限與隱私
-        privacy_minimized: AI 功能只傳送每項任務所需的資訊，例如總額或整理後的商家名稱。絕不會傳送帳號、餘額和檔案名稱，任何看起來像密碼的內容都會被封鎖。
+        privacy_minimized: 如果啟用 AI，服務供應商可能收到你的訊息及相關財務查詢結果，包括餘額、預算、預測、定期付款名稱和稅務設定。各功能會說明傳送的內容。
         allow_managed: 允許 BillieWeather AI
         capabilities_title: 代理程式功能
         capabilities_body: AI 代理程式使用 BillieWeather 自己的工具，絕不會直接變更你的記錄。總額由 BillieWeather 計算，而不是由 AI 計算。變更會先以預覽形式顯示，需要你確認；變更可以復原，並會保存在操作記錄中。

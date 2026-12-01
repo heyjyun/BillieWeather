@@ -11,7 +11,7 @@ class FinanceLocalizedWorkflowTest < ActionDispatch::IntegrationTest
 
   setup do
     travel_to Time.zone.local(2026, 11, 8, 18)
-    @user = create(:user)
+    @user = create(:user, :with_managed_ai_consent)
     sign_in @user
     get finance_statements_path, params: {locale: "zh-CN"}
     assert_response :success

@@ -24,6 +24,7 @@ class GoogleSignIn
   attr_reader :created
 
   def self.configured?
+    return false if Rails.env.production? && ENV["BILLIE_DB_ENV"] == "production" && ENV["BILLIE_WEB_GOOGLE_VERIFIED"] != "1"
     ENV["GOOGLE_CLIENT_ID"].to_s.strip.present? && ENV["GOOGLE_CLIENT_SECRET"].to_s.strip.present?
   end
 

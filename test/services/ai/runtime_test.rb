@@ -42,8 +42,8 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
   end
 
   setup do
-    @user = create(:onboarded_user)
-    @other = create(:onboarded_user)
+    @user = create(:onboarded_user, :with_managed_ai_consent)
+    @other = create(:onboarded_user, :with_managed_ai_consent)
     Finance::Profile.create!(user: @user, currency: "USD")
     statement = Finance::Statement.create!(user: @user, filename: "synthetic.csv", currency: "USD", sha256: "a" * 64, transaction_count: 3)
     Finance::Transaction.create!(user: @user, statement: statement, booked_on: Date.current.beginning_of_month, description: "SYNTHETIC GROCER", amount: "-40.00", category: "Food & dining")

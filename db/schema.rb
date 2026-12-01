@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_100200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1300,6 +1300,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_100100) do
     t.uuid "finance_owner_uid", default: -> { "gen_random_uuid()" }, null: false
     t.datetime "finance_categories_seeded_at"
     t.bigint "finance_knowledge_version", default: 0, null: false
+    t.datetime "managed_ai_consented_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["finance_owner_uid"], name: "index_users_on_finance_owner_uid", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true, where: "(google_uid IS NOT NULL)"

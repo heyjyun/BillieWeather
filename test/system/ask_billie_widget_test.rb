@@ -18,7 +18,7 @@ class AskBillieWidgetTest < ApplicationSystemTestCase
   end
 
   test "the panel opens, minimizes, expands, streams an answer, survives navigation and closes with Escape" do
-    person = create(:onboarded_user, usage_region: "US")
+    person = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US")
     with_managed do
       stub_method(Ai::LayerConfig, :adapter, mocked_adapter(["Keep ", "a cash buffer."])) do
         login_as(person, scope: :user)

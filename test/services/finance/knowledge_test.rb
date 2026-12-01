@@ -8,7 +8,7 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
   include ManagedAiHelpers
 
   setup do
-    @user = create(:onboarded_user, usage_region: "US")
+    @user = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US")
     @entries = 3.times.map { |i| import(i + 1) }
     @ledger = Finance::Ledger.new(@user)
   end
@@ -75,7 +75,7 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
     unchanged = Finance::Knowledge.snapshot(@user, since: cached[:version], digest: cached[:digest])
     assert_equal cached[:version], unchanged[:base]
     assert_empty unchanged[:rules]
-    other = create(:onboarded_user)
+    other = create(:onboarded_user, :with_managed_ai_consent)
     assert_equal "Uncategorized", classify(other)
     assert_empty Finance::Knowledge.snapshot(other)[:rules]
     assert_raises(ActiveRecord::RecordNotFound) { Finance::Knowledge.rollback!(other, active.version) }

@@ -72,6 +72,10 @@ def configs(settings, images, private_service=None, policy_version=None):
                                          for entry in entries):
                 raise ValueError("Ask Billie requires Production Rails with a configured BAIE S3 Gemini layer")
             entries.append({"name": "BILLIE_FEATURE_ASK_BILLIE_GLOBAL", "value": "1"})
+        if config.get("web_google_verified", False) is True:
+            if kind != "rails" or origin != PUBLIC_ORIGINS["rails"] or "GOOGLE_CLIENT_ID" not in versions or not policy_version:
+                raise ValueError("public website Google sign-in requires the bound OAuth client and approved policies")
+            entries.append({"name": "BILLIE_WEB_GOOGLE_VERIFIED", "value": "1"})
         receivables = config.get("receivables", False)
         if not isinstance(receivables, bool) or (receivables and kind != "rails"):
             raise ValueError("receivables must be a Rails boolean setting")

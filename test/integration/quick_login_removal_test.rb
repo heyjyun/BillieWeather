@@ -45,7 +45,7 @@ class QuickLoginRemovalTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Welcome to BillieWeather"
     assert_select "form[action='#{user_session_path}'] input[name='user[email]']"
     assert_select "form[action='#{user_session_path}'] input[name='user[password]'][required]"
-    assert_select "#google-sign-in"
+    assert_select "#google-sign-in", count: GoogleSignIn.configured? ? 1 : 0
     assert_select "a[href='#{new_user_registration_path}']"
     assert_select "a[href='#{new_user_password_path}']"
   end

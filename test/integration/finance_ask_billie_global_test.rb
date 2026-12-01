@@ -10,8 +10,8 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
   include ManagedAiHelpers
 
   setup do
-    @user = create(:onboarded_user, usage_region: "US")
-    @other = create(:onboarded_user, usage_region: "US")
+    @user = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US")
+    @other = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US")
     statement = @user.finance_statements.create!(filename: "synthetic.csv", currency: "USD", sha256: "a" * 64, transaction_count: 1)
     @entry = @user.finance_transactions.create!(statement: statement, booked_on: Date.current, description: "SYNTHETIC CAFE", amount: "-5", category: "Uncategorized")
     others = @other.finance_statements.create!(filename: "other.csv", currency: "USD", sha256: "b" * 64, transaction_count: 1)

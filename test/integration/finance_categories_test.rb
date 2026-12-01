@@ -23,8 +23,8 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
   CSV
 
   setup do
-    @user = create(:onboarded_user, email: "categories@example.com", password: PASSWORD, password_confirmation: PASSWORD, usage_region: "US")
-    @other = create(:onboarded_user, email: "categories-other@example.com", usage_region: "US")
+    @user = create(:onboarded_user, :with_managed_ai_consent, email: "categories@example.com", password: PASSWORD, password_confirmation: PASSWORD, usage_region: "US")
+    @other = create(:onboarded_user, :with_managed_ai_consent, email: "categories-other@example.com", usage_region: "US")
     import(@user, CSV_TEXT)
   end
 

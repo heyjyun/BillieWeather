@@ -92,6 +92,8 @@ def test_deploy_configs_attach_baie_tiers_and_public_origins():
     assert identity["BILLIE_PUBLIC_HOSTS"] == "id.billieweather.com"
     flag = "BILLIE_FEATURE_ASK_BILLIE_GLOBAL"
     assert flag not in env(rails) and flag not in identity
+    with pytest.raises(ValueError, match="approved policies"):
+        deploy_prod.configs(dict(settings, rails=dict(settings["rails"], web_google_verified=True)), images)
     assert "BILLIE_FEATURE_RECEIVABLES" not in env(rails)
     enabled = dict(settings, rails=dict(settings["rails"], ask_billie_global=True, receivables=True))
     candidate = deploy_prod.configs(enabled, images)

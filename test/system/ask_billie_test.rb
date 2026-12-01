@@ -7,7 +7,7 @@ class AskBillieTest < ApplicationSystemTestCase
   include ManagedAiHelpers
 
   test "Ask Billie previews an agent proposal and lets the person apply and undo it" do
-    person = create(:onboarded_user, usage_region: "US")
+    person = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US")
     statement = person.finance_statements.create!(filename: "synthetic.csv", currency: "USD", sha256: "f" * 64, transaction_count: 1)
     row = person.finance_transactions.create!(statement: statement, booked_on: Date.current, description: "SYNTHETIC CAFE", amount: "-5", category: "Uncategorized")
     # Chat and agent tasks run on the managed S3 tier (Gemini through its OpenAI-compatible endpoint).

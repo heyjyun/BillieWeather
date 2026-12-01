@@ -8,7 +8,7 @@ class Finance::LearningQueueTest < ActiveSupport::TestCase
   QueueRow = Finance::LearningQueue
   Cloud = Finance::CloudLearning
 
-  setup { @user = create(:onboarded_user) }
+  setup { @user = create(:onboarded_user, :with_managed_ai_consent) }
 
   test "a worker recovers verified corrections with no UI, API or Active Job delivery" do
     ledger = Finance::Ledger.new(@user)
@@ -28,7 +28,7 @@ class Finance::LearningQueueTest < ActiveSupport::TestCase
     assert_equal head.version, Finance::LearningScope.for_user(@user).knowledge_version
     assert_equal head.version, @user.reload.finance_knowledge_version
     assert_empty @user.ai_usage_events
-    assert_empty Finance::Knowledge.snapshot(create(:onboarded_user))[:rules]
+    assert_empty Finance::Knowledge.snapshot(create(:onboarded_user, :with_managed_ai_consent))[:rules]
   end
 
   test "a failed transaction retries and deletion clears the durable queue" do
@@ -54,7 +54,7 @@ class Finance::LearningQueueTest < ActiveSupport::TestCase
     with_managed do
       route = Cloud.target(@user)
       receipt = Cloud.authorization(@user, route)
-      other = create(:onboarded_user)
+      other = create(:onboarded_user, :with_managed_ai_consent)
       refute_equal receipt, Cloud.authorization(other, Cloud.target(other))
       assert_raises(ArgumentError) { Cloud.configure!(other, pref, receipt) }
       @user.with_lock { Cloud.configure!(@user, pref, receipt) }

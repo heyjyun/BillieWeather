@@ -108,7 +108,7 @@ en:
         col_tokens: Tokens
         col_cost: Est. cost
         privacy_title: AI Permissions & Privacy
-        privacy_minimized: AI features send only what each task needs, such as totals or cleaned merchant names. Account numbers, balances and file names are never sent, and anything that looks like a password is blocked.
+        privacy_minimized: If you enable AI, the provider can receive your messages and relevant financial tool results, including balances, budgets, forecasts, recurring payment names and tax settings. Each feature explains what it sends.
         allow_managed: Allow BillieWeather AI
         capabilities_title: Agent Capabilities
         capabilities_body: AI agents use BillieWeather's own tools and never change your records directly. Totals are calculated by BillieWeather, not by the AI. Changes are shown to you as a preview first and need your confirmation, and they can be undone and are kept in the operation log.

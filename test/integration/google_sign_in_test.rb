@@ -45,7 +45,7 @@ class GoogleSignInTest < ActionDispatch::IntegrationTest
     [new_user_registration_path, new_user_session_path].each do |path|
       get path
       assert_response :success
-      assert_select "button[disabled]", text: /Sign (in|up) with Google/
+      assert_select ".bw-google-button", count: 0
       assert_select "input[name='user[email]']"
       assert_select "form[action='#{user_google_oauth2_omniauth_authorize_path}']", count: 0
       refute_includes response.body, "GOOGLE_CLIENT_SECRET"

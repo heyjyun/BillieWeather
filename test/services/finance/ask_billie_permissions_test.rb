@@ -6,7 +6,7 @@ class Finance::AskBilliePermissionsTest < ActiveSupport::TestCase
   include ManagedAiHelpers
 
   setup do
-    @user = create(:onboarded_user)
+    @user = create(:onboarded_user, :with_managed_ai_consent)
     @assistant = Finance::AskBillieGlobal.new(@user)
   end
 

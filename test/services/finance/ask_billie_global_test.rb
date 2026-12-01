@@ -25,7 +25,7 @@ class Finance::AskBillieGlobalTest < ActiveSupport::TestCase
   }.freeze
 
   setup do
-    @user = create(:onboarded_user, usage_region: "US")
+    @user = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US")
   end
 
   def with_analysis(data = ANALYSIS, &block)

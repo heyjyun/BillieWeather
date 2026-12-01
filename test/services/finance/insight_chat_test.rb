@@ -23,11 +23,11 @@ class Finance::InsightChatTest < ActiveSupport::TestCase
   end
 
   setup do
-    @user = create(:onboarded_user)
+    @user = create(:onboarded_user, :with_managed_ai_consent)
     Finance::Profile.create!(user: @user, currency: "USD", tax_country: "United States", tax_profile: "personal")
     statement = Finance::Statement.create!(user: @user, filename: "chat.csv", currency: "USD", sha256: "c" * 64, transaction_count: 1)
     Finance::Transaction.create!(user: @user, statement: statement, booked_on: "2026-10-03", description: "SECRET MERCHANT 1234", amount: "-42.50", category: "Food & dining")
-    other_user = create(:user)
+    other_user = create(:user, :with_managed_ai_consent)
     other_statement = Finance::Statement.create!(user: other_user, filename: "other.csv", currency: "USD", sha256: "d" * 64, transaction_count: 1)
     Finance::Transaction.create!(user: other_user, statement: other_statement, booked_on: "2026-10-04", description: "Other person", amount: "-777.00", category: "Shopping")
   end

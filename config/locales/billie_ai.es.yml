@@ -108,7 +108,7 @@ es:
         col_tokens: Tokens
         col_cost: Costo est.
         privacy_title: Permisos y privacidad de IA
-        privacy_minimized: Las funciones de IA envían solo lo que necesita cada tarea, como totales o nombres de comercios depurados. Nunca se envían números de cuenta, saldos ni nombres de archivo, y se bloquea todo lo que parezca una contraseña.
+        privacy_minimized: Si activas la IA, el proveedor puede recibir tus mensajes y resultados financieros pertinentes, incluidos saldos, presupuestos, previsiones, nombres de pagos recurrentes y ajustes fiscales. Cada función explica qué envía.
         allow_managed: Permitir BillieWeather AI
         capabilities_title: Capacidades de los agentes
         capabilities_body: Los agentes de IA usan las propias herramientas de BillieWeather y nunca cambian tus registros directamente. Los totales los calcula BillieWeather, no la IA. Los cambios se te muestran primero como vista previa y necesitan tu confirmación; se pueden deshacer y quedan en el registro de operaciones.

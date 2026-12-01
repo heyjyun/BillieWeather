@@ -12,7 +12,7 @@ class ClientApiAskBillieGlobalTest < ActionDispatch::IntegrationTest
   PASSWORD = "a-long-test-password-1"
 
   setup do
-    @user = create(:onboarded_user, usage_region: "US", password: PASSWORD, password_confirmation: PASSWORD)
+    @user = create(:onboarded_user, :with_managed_ai_consent, usage_region: "US", password: PASSWORD, password_confirmation: PASSWORD)
     Finance::Profile.find_or_create_by!(user_id: @user.id).update!(currency: "USD", tax_country: "Canada")
     @bodies = []
   end
