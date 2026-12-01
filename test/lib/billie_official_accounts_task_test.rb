@@ -113,6 +113,17 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
     lines.each_value { |password| refute_includes @out.string, password }
   end
 
+  test "generated passwords replace a candidate rejected by the breach check" do
+    user = create(:user)
+    candidates = %w[12345678 84729615]
+    stub_method(BillieOfficialAccounts, :generate_password, ->(others:) { candidates.shift }) do
+      stub_method(user, :password_pwned?, ->(password) { password == "12345678" }) do
+        assert_equal "84729615", BillieOfficialAccounts.set_generated_password!(user, others: [])
+      end
+    end
+    assert user.reload.valid_password?("84729615")
+  end
+
   test "single_factor with typed passwords refuses a weak one and leaves that account unchanged" do
     user = create(:two_factor_user, email: "support@billieweather.com", password: "Old-Strong-Value-55-x", password_confirmation: "Old-Strong-Value-55-x")
     weak = ->(_) { "support-password" }

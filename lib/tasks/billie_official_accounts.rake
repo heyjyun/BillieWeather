@@ -66,6 +66,17 @@ module BillieOfficialAccounts
     end
   end
 
+  def set_generated_password!(user, others:)
+    20.times do
+      candidate = generate_password(others: others)
+      return candidate if user.update(password: candidate, password_confirmation: candidate)
+      unless user.errors.size == 1 && user.errors.of_kind?(:password, :pwned_password)
+        raise ActiveRecord::RecordInvalid.new(user)
+      end
+    end
+    raise Refused, "unable to generate a password that passes the breach check for #{user.email}"
+  end
+
   def database_target
     ActiveRecord::Base.connection.select_value("SELECT environment FROM billie_release.target LIMIT 1")
   rescue ActiveRecord::StatementInvalid
@@ -148,13 +159,17 @@ module BillieOfficialAccounts
       status = ActiveRecord::Base.transaction do
         user = User.find_by(email: email)
         next "missing (run provision)" unless user
-        password = generate ? generate_password(others: chosen) : ask_password(email, prompt, others: chosen)
-        strong_password!(email, password, others: chosen)
-        chosen << password
         # update_columns: the old secret may be unreadable with this environment's keys; never decrypt it.
         User.where(id: user.id).update_all(otp_required_for_login: false, otp_secret: nil, otp_backup_codes: nil)
         user.reload
-        user.update!(password: password, password_confirmation: password)
+        password = if generate
+          set_generated_password!(user, others: chosen)
+        else
+          typed = ask_password(email, prompt, others: chosen)
+          user.update!(password: typed, password_confirmation: typed)
+          typed
+        end
+        chosen << password
         UserSession.revoke_all!(user, reason: "signed_out_elsewhere") # existing reasons only (UserSession::REASONS)
         if generate
           unless file
