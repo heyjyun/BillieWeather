@@ -1,0 +1,59 @@
+# OCR program — rules every agent follows
+
+Lead session label: `claude-fc3986bc`. Program tracker: [docs/progress/OCR_PROGRAM.md](../../progress/OCR_PROGRAM.md).
+Read `AGENTS.md` and `CLAUDE.md` at the repository root first; they win over anything here.
+
+## Git and file ownership
+
+- Work on `main` in this checkout only. No branches, no worktrees, no detached HEAD, no stash, no push.
+- Before editing anything: `ops/main-commit.sh claims`, then
+  `ops/main-commit.sh claim <your-label> <path>...`. If a path is claimed by someone else, do not touch
+  it; record the needed change in your handoff note instead.
+- Edit only paths you have claimed. Uncommitted changes you did not make belong to another session:
+  never revert, reformat, stage or commit them. Never `git add -A`, `git add .`, `git commit -a`,
+  `reset --hard`, `clean`, or `checkout -- <path>`.
+- Commit only through `ops/main-commit.sh commit <your-label> -m "<message>" <path>...`, only your own
+  paths, only after the tests for what you changed pass. No AI co-author trailers.
+- Every commit on `main` triggers an automatic Development build (`ops/dev-update.sh`). Commit in a
+  few meaningful, verified batches, not after every edit. Do not run `ops/install-dev.sh`, do not
+  restart the :3000/:8100 services, do not run `ops/release-build.sh`.
+- Lead-owned shared files (ask through your handoff note, do not edit):
+  `packages/finance-core/src/index.ts`, `clients/universal/vite.config.ts`,
+  `clients/universal/scripts/tauri.mjs`, `clients/universal/package.json`, lockfiles,
+  `docs/progress/OCR_PROGRAM.md`.
+- This repository is public. Never commit secrets, real financial documents, or model weights and
+  virtual environments (keep those in gitignored directories).
+
+## Safety
+
+- Development only. Never touch Production services, Neon production, the Stable app
+  (`/Applications/BillieWeather.app`, `com.billieweather.client`) or the owner's SQLite files.
+- Do not enable OCR in Production. The lead flips Development flags at the end.
+- Synthetic test documents only. Never open `../Statements`, `../Example`, `../backups` or any other
+  real financial document on this Mac.
+- Do not drive the keyboard, mouse or the owner's desktop; do not launch app bundles; no GUI
+  automation. Use `cargo test`, Vitest, command-line tools and headless browsers.
+- No global installs (`brew install`, `pip install` outside a venv, `npm -g`, `cargo install`), no
+  system configuration changes, no purchases, no paid APIs, no new external accounts.
+- Temporary files go in a scratch directory you create under `$TMPDIR`; stop every process you
+  started and delete its temporary data when you finish.
+
+## Shared machine budget (10 cores, 24 GB RAM, about 16 GB free disk)
+
+Six agents share this Mac with the owner. Stay inside your share:
+
+- At most 3–4 CPU threads per agent (`cargo -j 3`, Vitest `--maxWorkers=2`, `OMP_NUM_THREADS=4`).
+- Only Agent 1 runs `cargo` during Stage A; everyone else waits for the lead to say so.
+- Check `df -h .` before and during large downloads or builds. If free space drops below 6 GB, stop
+  the disk-consuming work, clean up your own artefacts and note it in your handoff.
+
+## Evidence and handoff
+
+- Verify claims against the current code and real runs. Label every result PASS, FAIL, BLOCKED or
+  NOT TESTED; never report something untested as working, and never weaken or skip a failing test to
+  get a green run.
+- Keep a handoff note at `docs/handoff/ocr/agent-<n>-<topic>.md` (you own it): what is done, what is
+  in progress, files claimed, commands that reproduce your evidence, open problems, and requests to
+  the lead or other agents. Update it as you go so another agent can resume if you are interrupted.
+- Your final message to the lead is a short structured report: what you verified or built, measured
+  numbers, commit hashes, defects, blockers, and the decisions you need from the lead.
