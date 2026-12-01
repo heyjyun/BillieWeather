@@ -24,7 +24,7 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
     Finance::Categorizer.new(user: user).categorize("Zorblax Atelier", -1)
   end
 
-  def predict
+  def predict(confidence = 0.98)
     with_managed do
       http = Struct.new(:use_ssl, :open_timeout, :read_timeout, :write_timeout, :max_retries, :ipaddr).new
       requests = 0
@@ -33,7 +33,7 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
         requests += 1
         body = JSON.parse(request.body)
         shopping = JSON.parse(body.fetch("input")).fetch("categories").key("Shopping")
-        answers = body.fetch("questions").transform_values { {type: "choice", choice: shopping, probabilities: {shopping => 0.98}, confidence: 0.98} }
+        answers = body.fetch("questions").transform_values { {type: "choice", choice: shopping, probabilities: {shopping => confidence}, confidence: confidence} }
         raw = JSON.generate(answers: answers, usage: {total_input_tokens: 321, total_output_tokens: 0, total_tokens: 321})
         response = Net::HTTPOK.new("1.1", "200", "OK")
         response.instance_variable_set(:@read, true)
@@ -114,6 +114,14 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
     Finance::DataDeletion.call(user: @user)
     assert_empty Finance::Knowledge.history(@user)
     assert_empty Finance::Knowledge.snapshot(@user)[:rules]
+  end
+
+  test "a managed decision below the 0.95 threshold changes nothing and never becomes knowledge" do
+    predict(0.94)
+    assert_equal ["Uncategorized"], @entries.map { |entry| entry.reload.category }.uniq
+    assert_empty Finance::Knowledge.history(@user)
+    assert_in_delta 0.94, @user.ai_usage_events.where(provider: "gemini_decisions").sole.decision_confidence
+    assert_equal "Uncategorized", classify
   end
 
   test "indexed lookups stay tenant scoped with thousands of synthetic revisions" do
