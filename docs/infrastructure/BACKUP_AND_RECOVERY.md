@@ -57,6 +57,20 @@ into an isolated target first, check it, then decide.
 ops/backup-daily.sh drill <file>           # proves the file restores and matches its manifest
 ```
 
+For an unattended release rehearsal, GPG uses the local agent cache. If the gate reports that local
+authorization is needed, run its printed command in the owner’s Terminal. The command selects the
+current terminal for pinentry and redirects decrypted bytes to the shell’s null device. Passing
+`--output /dev/null` to GPG can make it try to create `/dev/null.part`.
+
+```sh
+export GPG_TTY="$(tty)"
+gpg-connect-agent updatestartuptty /bye >/dev/null
+gpg --decrypt "$archive" >/dev/null     # set archive to the encrypted file named by the gate
+```
+
+After this succeeds, resume the failed gate with the same archive. Agent caching follows the owner’s
+GPG settings and may expire between releases.
+
 For a working copy you can query, decrypt (`gpg --output x.dump --decrypt x.dump.gpg`) and restore with
 `pg_restore -f - x.dump | grep -v "SET (pg_attver=" | psql <empty local database>` (Neon dumps carry
 `pg_attver` lines that vanilla PostgreSQL rejects). Compare with `PGTZ=UTC`.

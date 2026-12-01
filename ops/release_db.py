@@ -25,6 +25,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shlex
 import shutil
 import socket
 import subprocess
@@ -216,7 +217,30 @@ def plain_archive(path, manifest):
         return
     with tempfile.NamedTemporaryFile(prefix="billie-restore.") as temporary:
         os.chmod(temporary.name, 0o600)
-        call(["gpg", "--batch", "--decrypt", str(path)], stdout=temporary)
+        env = os.environ.copy()
+        options = ["--batch", "--status-fd", "2"]
+        if sys.stdin.isatty():
+            env["GPG_TTY"] = os.ttyname(sys.stdin.fileno())
+        else:
+            # Use the agent cache without prompting on an old terminal.
+            options += ["--pinentry-mode", "error"]
+        result = subprocess.run(["gpg", *options, "--decrypt", str(path)],
+                                env=env, stdout=temporary, stderr=subprocess.PIPE)
+        if result.returncode:
+            status = result.stderr.decode(errors="replace")
+            # libgpg-error stores the error code in the low 16 bits (85 = NO_PIN_ENTRY).
+            errors = re.findall(r"^\[GNUPG:\] ERROR pkdecrypt_failed (\d+)", status, re.MULTILINE)
+            if any(int(code) & 0xFFFF == 85 for code in errors):
+                archive = shlex.quote(str(Path(path).resolve()))
+                raise OperationError(
+                    "GPG needs local authorization. Run in your Terminal, then resume this gate:\n"
+                    f'export GPG_TTY="$(tty)" && gpg-connect-agent updatestartuptty /bye >/dev/null '
+                    f'&& gpg --decrypt {archive} >/dev/null'
+                )
+            reason = next((line.split()[1] for line in status.splitlines()
+                           if line.startswith(("[GNUPG:] NO_SECKEY ", "[GNUPG:] BADMDC", "[GNUPG:] NODATA "))),
+                          "DECRYPTION_FAILED")
+            raise OperationError(f"GPG decryption failed ({reason}, exit {result.returncode}); restore stopped")
         temporary.flush()
         yield Path(temporary.name)
 
