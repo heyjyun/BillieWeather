@@ -31,10 +31,12 @@ module DemoStudio
     def call
       user = @workspace.workspace_user or raise Failed, "workspace has no synthetic user"
       raise Failed, "not a synthetic workspace user" unless Workspaces.synthetic?(user)
+      raise Failed, "workspace already holds imported data; use Reset to import again" if Workspaces.populated?(user)
       owner = @workspace.owner
       before = owner ? Isolation.fingerprint(owner) : nil
       @as_of = @library.as_of
-      @start_on = [(@as_of + 1) << @workspace.months, @library.history_start].max
+      @window = Workspaces.history_months(@workspace)
+      @start_on = [(@as_of + 1) << @window, @library.history_start].max
       @workspace.update!(status: "generating", as_of: @as_of, error: nil)
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       counts = nil
@@ -46,7 +48,7 @@ module DemoStudio
                    "workspace_user" => user.email, "operator_user_id" => owner&.id}
       @workspace.update!(status: "ready", generated_at: Time.current, ground_truth: truth,
         consistency: consistency.merge("isolation" => isolation),
-        summary: counts.merge("seconds" => seconds, "start_on" => @start_on.iso8601, "as_of" => @as_of.iso8601,
+        summary: counts.merge("history_months" => @window, "seconds" => seconds, "start_on" => @start_on.iso8601, "as_of" => @as_of.iso8601,
           "base_currency" => @library.currency, "foreign_currency" => @library.foreign_currencies.join(", ").presence,
           "library" => "#{@library.id} · generator #{@library.generator_version}"))
       @workspace

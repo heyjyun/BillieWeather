@@ -30,7 +30,7 @@
     <dl class="bw-demo-studio-facts">
       <div><dt>Profile</dt><dd><%= ws.profile_label %></dd></div>
       <div><dt>Seed</dt><dd><%= ws.seed %></dd></div>
-      <div><dt>History</dt><dd><%= ws.summary["start_on"] %> → <%= ws.as_of %> (<%= ws.months %> mo)</dd></div>
+      <div><dt>History</dt><dd><%= ws.summary["start_on"] %> → <%= ws.as_of %> (<%= DemoStudio::Workspaces.history_months(ws) %> mo)</dd></div>
       <div><dt>Currencies</dt><dd><%= [ws.summary["base_currency"] || ws.base_currency, ws.summary["foreign_currency"]].compact.uniq.join(" + ") %></dd></div>
       <% ws.summary.except("start_on", "as_of", "base_currency", "foreign_currency").each do |key, value| %>
         <div><dt><%= key.humanize %></dt><dd><%= value %></dd></div>

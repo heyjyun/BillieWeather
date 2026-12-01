@@ -33,15 +33,27 @@ module DemoStudio
       Workspace.new(owner_user_id: owner.id, owner_finance_uid: owner.finance_owner_uid, status: "pending").tap { |workspace| workspace.errors.add(:base, :invalid) }
     end
 
-    # A workspace that loads a synthetic-library profile: currencies and seed come from its manifest;
-    # only the history window (1-24 months up to the library's as_of) is chosen.
+    # A workspace that loads a synthetic-library profile. Currencies and seed come from its manifest; only
+    # the history window is chosen: 1 month up to the profile's full history (60 months), ending at the
+    # library's as_of. The window is kept in summary["history_months"]. The `months` column (simulator
+    # history, CHECK 1..24) holds the window capped at 24, so the library needs no schema change.
     def build_library(owner, profile_key, params)
       library = Library.fetch(profile_key)
-      Workspace.new(owner_user_id: owner.id, owner_finance_uid: owner.finance_owner_uid, profile_key: profile_key,
-        name: params[:name].to_s.squish.first(60).presence || "#{library.id} library ##{SecureRandom.random_number(900) + 100}",
-        seed: library.seed, months: Integer((params[:months].presence || 24).to_s, 10), base_currency: library.currency,
-        currencies: library.foreign_currencies, status: "pending")
+      window = Integer((params[:months].presence || library.history_months).to_s, 10)
+      workspace = Workspace.new(owner_user_id: owner.id, owner_finance_uid: owner.finance_owner_uid, profile_key: profile_key,
+        name: params[:name].to_s.squish.first(60).presence || library.name.first(60),
+        seed: library.seed, months: window.clamp(1, 24), base_currency: library.currency,
+        currencies: library.foreign_currencies, status: "pending", summary: {"history_months" => window})
+      workspace.errors.add(:months, :invalid) unless window.between?(1, library.history_months)
+      workspace
     end
+
+    # The library window of a workspace (see build_library); the `months` column for simulated ones.
+    def history_months(workspace) = Integer(workspace.summary&.dig("history_months") || workspace.months)
+
+    # True when the synthetic user already holds financial records: generation and import refuse to write
+    # twice into one workspace, so a retried job can never duplicate rows (Reset starts a new synthetic user).
+    def populated?(user) = Finance::BankAccount.where(user_id: user.id).exists? || Finance::Transaction.where(user_id: user.id).exists?
 
     # A fresh synthetic user for the workspace (replacing any previous one).
     def provision_user!(workspace, owner:)

@@ -82,7 +82,7 @@ declines), late payment and bad debt (customer behaviours prompt/late/very_late/
 The Studio page also lists the pre-generated library profiles D1–D7. They come from the BillieWeather
 Synthetic Financial Dataset, generator 1.2.0, and are shipped in `vendor/demo_studio_library` (see its README).
 **Import** creates a workspace, synthetic user included, like a generated workspace. `DemoStudio::LibraryImporter`
-then writes the last 1–24 months up to the library's fixed `as_of` (2026-11-30) through the product's own write paths:
+then writes 1–60 months up to the library's fixed `as_of` (2026-11-30), by default the full 60-month history (the window is `summary.history_months`; the `months` column, CHECK 1..24, holds it capped at 24, so no schema change) through the product's own write paths:
 
 - Bank CSV rows: regrouped into monthly statements with the bank's month-end balance and imported by
   `Finance::StatementImporter`. The files carry no category, so the product's classifier categorizes them.
@@ -141,7 +141,7 @@ history. `DemoStudio::Workspaces.cleanup_orphans!` removes synthetic users whose
 (the workspace's `owner_user_id` is nullified, never cascaded). Routes live in `config/routes/demo_studio.rb`,
 appended by `config/initializers/demo_studio.rb`.
 
-A 24-month library import takes about 1–5 s locally (D4: 2,863 bank rows, 389 invoices).
+A full library import takes about 5–16 s locally (D4: 7,048 bank rows, 881 invoices), well inside the Cloud Run request timeout. Importing a profile that already has a workspace opens that workspace instead of creating another; Reset re-imports it. Generation and import refuse to write into a synthetic user that already holds records, so a retried job cannot duplicate rows.
 
 Tests: `test/services/demo_studio/*`, `test/integration/demo_studio_access_test.rb`,
 `test/integration/demo_studio_workflow_test.rb`, `test/integration/demo_studio_library_test.rb`. Release and rollback: `docs/operations/DEMO_DATA_STUDIO_RELEASE.md`.

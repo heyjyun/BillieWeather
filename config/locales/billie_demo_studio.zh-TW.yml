@@ -76,6 +76,7 @@ zh-TW:
         submit: "匯入"
         holdouts: "測試檔案 T1–T6（包括保留集 T1 與 T4）未隨應用程式提供，永遠無法匯入。"
         unavailable: "此版本未包含合成資料庫。"
+        exists: "%{name} 已匯入。如需重新匯入，請使用重設。"
       mail:
         subject: "確認 Demo Data Studio 存取權限"
         preview: "一個將 Demo Data Studio 綁定到你帳戶的連結。"

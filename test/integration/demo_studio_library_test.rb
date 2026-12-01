@@ -67,6 +67,34 @@ class DemoStudioLibraryTest < ActionDispatch::IntegrationTest
     assert_equal "empty_profile", d7.evaluation["status"]
   end
 
+  test "importing a profile again never duplicates it, and a retried import refuses to write twice" do
+    post demo_studio_workspaces_path, params: {workspace: {profile_key: "library:D6", months: 2}}
+    workspace = DemoStudio::Workspace.owned_by(@admin).last
+    assert workspace.ready?, workspace.error
+    rows = Finance::Transaction.where(user_id: workspace.workspace_user_id).count
+    assert_no_difference -> { DemoStudio::Workspace.count } do
+      post demo_studio_workspaces_path, params: {workspace: {profile_key: "library:D6", months: 2}}
+    end
+    assert_redirected_to demo_studio_workspace_path(workspace)
+    assert_raises(DemoStudio::Generator::Failed) { DemoStudioGenerateJob.perform_now(workspace.id, @admin.id) }
+    assert_equal rows, Finance::Transaction.where(user_id: workspace.workspace_user_id).count
+    post reset_demo_studio_workspace_path(workspace)
+    workspace.reload
+    assert workspace.ready?, workspace.error
+    assert_equal 2, workspace.summary["history_months"]
+    assert_equal rows, Finance::Transaction.where(user_id: workspace.workspace_user_id).count
+  end
+
+  test "the full 60-month history imports every bank row of the profile" do
+    post demo_studio_workspaces_path, params: {workspace: {profile_key: "library:D6"}}
+    workspace = DemoStudio::Workspace.owned_by(@admin).last
+    assert workspace.ready?, workspace.error
+    assert workspace.consistency["passed"], workspace.consistency["checks"].reject { |check| check["passed"] }.inspect
+    assert_equal 60, workspace.summary["history_months"]
+    assert_equal 24, workspace.months
+    assert_equal DemoStudio::Library.fetch("library:D6").counts["transactions_history"], workspace.summary["bank_rows"]
+  end
+
   test "a holdout or unknown key is refused" do
     assert_no_difference -> { DemoStudio::Workspace.count } do
       post demo_studio_workspaces_path, params: {workspace: {profile_key: "library:T1", months: 3}}

@@ -76,6 +76,7 @@ es:
         submit: "Importar"
         holdouts: "Los perfiles de prueba T1–T6 (incluidos los de reserva T1 y T4) no se incluyen y nunca pueden importarse."
         unavailable: "La biblioteca sintética no está disponible en esta versión."
+        exists: "%{name} ya está importado. Usa Restablecer para importarlo de nuevo."
       mail:
         subject: "Confirma el acceso a Demo Data Studio"
         preview: "Un enlace para vincular Demo Data Studio a tu cuenta."

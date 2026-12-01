@@ -76,6 +76,7 @@ zh-CN:
         submit: "导入"
         holdouts: "测试档案 T1–T6（包括保留集 T1 和 T4）未随应用提供，永远无法导入。"
         unavailable: "此版本未包含合成资料库。"
+        exists: "%{name} 已导入。如需重新导入，请使用重置。"
       mail:
         subject: "确认 Demo Data Studio 访问权限"
         preview: "一个用于将 Demo Data Studio 绑定到你账户的链接。"

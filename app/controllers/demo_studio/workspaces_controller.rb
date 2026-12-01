@@ -26,6 +26,11 @@ module DemoStudio
     end
 
     def create
+      # One workspace per library profile: importing it again opens the existing one (Reset re-imports),
+      # so a double click or a retried request never creates a second copy.
+      if Library.key?(workspace_params[:profile_key]) && (existing = Workspace.owned_by(current_user).find_by(profile_key: workspace_params[:profile_key].to_s))
+        return redirect_to(demo_studio_workspace_path(existing), notice: t("billie.demo_studio.library.exists", name: existing.name))
+      end
       @form = Workspaces.build(owner: current_user, params: workspace_params)
       unless @form.errors.empty? && @form.save
         @workspaces = Workspace.owned_by(current_user).order(created_at: :desc).to_a
@@ -47,7 +52,7 @@ module DemoStudio
         Workspaces.destroy_user!(user)
       end
       seed = !workspace.library? && params[:seed].presence && Integer(params[:seed].to_s, 10, exception: false)
-      workspace.update!(seed: seed || workspace.seed, status: "pending", workspace_user_id: nil, summary: {}, ground_truth: {}, evaluation: {}, consistency: {}, error: nil,
+      workspace.update!(seed: seed || workspace.seed, status: "pending", workspace_user_id: nil, summary: workspace.summary.to_h.slice("history_months"), ground_truth: {}, evaluation: {}, consistency: {}, error: nil,
         generated_at: nil, evaluated_at: nil)
       Workspaces.provision_user!(workspace, owner: current_user)
       run_generation(workspace)

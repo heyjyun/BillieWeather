@@ -76,6 +76,7 @@ ja:
         submit: "インポート"
         holdouts: "テストプロファイル T1–T6（ホールドアウトの T1 と T4 を含む）は同梱されず、インポートできません。"
         unavailable: "このビルドでは合成ライブラリを利用できません。"
+        exists: "%{name} はインポート済みです。もう一度インポートするにはリセットを使ってください。"
       mail:
         subject: "Demo Data Studio へのアクセスを確認してください"
         preview: "Demo Data Studio をあなたのアカウントに紐付けるためのリンクです。"
