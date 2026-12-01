@@ -18,7 +18,7 @@ GRANT SELECT ON public.schema_migrations, public.ar_internal_metadata TO billie_
 GRANT USAGE ON SCHEMA identity TO billie_identity_runtime;
 GRANT SELECT ON identity.schema_migrations TO billie_identity_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON identity.pending_registrations, identity.oauth_flows TO billie_identity_runtime;
-GRANT SELECT, INSERT, UPDATE ON identity.email_verifications TO billie_identity_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON identity.email_verifications TO billie_identity_runtime;
 -- Shared rate-limit windows (Identity migrations 0003/0004): upsert, read and bounded cleanup.
 GRANT SELECT, INSERT, UPDATE, DELETE ON identity.rate_limit_windows TO billie_identity_runtime;
 

@@ -51,6 +51,29 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def purge_registrations(db: Database, now: datetime) -> int:
+    """Apply expiry rules and erase records attached to a deleted Rails account."""
+    with db.transaction() as conn:
+        conn.execute("UPDATE identity.pending_registrations SET encrypted_password = '' WHERE expires_at <= %s AND encrypted_password <> ''", (now,))
+        deleted = conn.execute(
+            "DELETE FROM identity.pending_registrations AS registration "
+            "WHERE expires_at <= %s OR (user_id IS NOT NULL AND NOT EXISTS "
+            "(SELECT 1 FROM public.users WHERE id = registration.user_id))",
+            (now - timedelta(days=7),),
+        ).rowcount
+        deleted += conn.execute(
+            "DELETE FROM identity.oauth_flows AS flow "
+            "WHERE expires_at <= %s OR (user_id IS NOT NULL AND NOT EXISTS "
+            "(SELECT 1 FROM public.users WHERE id = flow.user_id))",
+            (now - timedelta(days=1),),
+        ).rowcount
+        deleted += conn.execute(
+            "DELETE FROM identity.email_verifications AS verification "
+            "WHERE NOT EXISTS (SELECT 1 FROM public.users WHERE id = verification.user_id)"
+        ).rowcount
+    return deleted
+
+
 @dataclass
 class RegistrationInput:
     email: object
@@ -279,10 +302,4 @@ class RegistrationService:
     # -- maintenance -------------------------------------------------------------------------
 
     def purge(self) -> int:
-        """Deletes finished or expired registrations older than 7 days; erases expired password hashes now."""
-        now = self.clock()
-        with self.db.transaction() as conn:
-            conn.execute("UPDATE identity.pending_registrations SET encrypted_password = '' WHERE expires_at <= %s AND encrypted_password <> ''", (now,))
-            deleted = conn.execute("DELETE FROM identity.pending_registrations WHERE expires_at <= %s", (now - timedelta(days=7),)).rowcount
-            deleted += conn.execute("DELETE FROM identity.oauth_flows WHERE expires_at <= %s", (now - timedelta(days=1),)).rowcount
-        return deleted
+        return purge_registrations(self.db, self.clock())
