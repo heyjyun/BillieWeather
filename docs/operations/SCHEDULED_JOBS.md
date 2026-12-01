@@ -68,6 +68,13 @@ transactions or other financial records, and running it twice removes nothing th
 It runs as `billie_rails_runtime` (the service's own role and secret), after `billie:release:check` confirms the
 Production database identity. Daily is enough for a period counted in years.
 
+`BillieDatabaseTarget.release_url!` lets only listed Cloud Run job names reach a database, so the job name is in its
+allowlist (`lib/billie_database_target.rb`). State on 2026-12-01 22:10Z: the job and its trigger exist, and the
+`billie-prod-scheduler` invoker binding is in place. A forced run on image 1b37728 was refused by that guard (the
+allowlist entry is in 569284e's follow-up commit), so the trigger is **paused** until a release containing the entry
+is live. After that rollout: re-render the job body from the live service and PATCH it, run it once, then
+`gcloud scheduler jobs resume billie-prod-privacy-retention --project billieweather --location us-east4`.
+
 ## Re-pointing after a release
 
 Jobs run a pinned image digest. After a Rails or Identity rollout, re-render from the live service and update:

@@ -129,7 +129,8 @@ module BillieDatabaseTarget
     if service || job
       expected = if job && !service
         {"billie-dev-fx" => "development", "billie-dev-learning" => "development",
-         "billie-prod-fx" => "production", "billie-prod-learning" => "production"}[job]
+         "billie-prod-fx" => "production", "billie-prod-learning" => "production",
+         "billie-prod-privacy-retention" => "production"}[job]
       elsif service && !job
         {"billie-dev-rails" => "development", "billie-prod-rails" => "production"}[service]
       end
