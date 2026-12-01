@@ -1,0 +1,4 @@
+category,period,amount,currency,alert_percent,start_month
+Food & dining > Groceries,month,650.00,USD,85,2024-03-01
+Food & dining > Restaurants,month,700.00,USD,85,2024-03-01
+Transport > Taxi & rideshare,month,150.00,USD,85,2024-03-01

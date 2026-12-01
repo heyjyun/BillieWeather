@@ -1,0 +1,9 @@
+category,period,amount,currency,alert_percent,start_month
+Food & dining > Groceries,month,400.00,USD,80,2021-12-01
+Food & dining > Restaurants,month,220.00,USD,80,2021-12-01
+Food & dining > Takeout & delivery,month,130.00,USD,80,2021-12-01
+Transport > Taxi & rideshare,month,90.00,USD,80,2021-12-01
+Entertainment > Streaming & subscriptions,month,45.00,USD,80,2021-12-01
+Shopping > Clothing & shoes,month,110.00,USD,80,2021-12-01
+Housing > Rent,month,1425.00,USD,100,2021-12-01
+Housing > Rent,month,1850.00,USD,100,2024-09-01

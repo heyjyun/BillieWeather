@@ -1,0 +1,10 @@
+account_key,name,institution,account_type,currency,mask,opened_on,closed_on,import_path,opening_balance,opening_balance_on,credit_limit,apr_pct,interest_rate_pct,term_months,linked_asset_id,notes
+chk,Golden Gate Private Checking,Golden Gate Private Bank,checking,USD,7720,2021-12-01,,bank_csv,95000.00,2021-12-01,,,,,,
+mm,Golden Gate Private Money Market,Golden Gate Private Bank,savings,USD,7781,2021-12-01,,bank_csv,480000.00,2021-12-01,,,0.1,,,
+card,Golden Gate Private Visa Infinite,Golden Gate Private Bank,credit_card,USD,5532,2021-12-01,,bank_csv,6400.00,2021-12-01,80000.00,21.58,,,,
+nl,Keizersbank Betaalrekening,Keizersbank,checking,EUR,3109,2021-12-01,,ledger,38000.00,2021-12-01,,,,,,
+brk,Presidio Wealth Brokerage,Presidio Wealth,investment,USD,9054,2021-12-01,,snapshot_only,3100000.00,2021-12-01,,,,,,diversified ETFs and bonds
+angel,Angel Investments (SAFE and notes),Various syndicates,investment,USD,0000,2021-12-01,,snapshot_only,260000.00,2021-12-01,,,,,,held at cost
+mort1,Primary Residence Mortgage,Golden Gate Private Bank,loan,USD,4417,2021-12-01,,snapshot_only,1420000.00,2021-12-01,,,2.875,349,D5-FA-SFHOME,mortgage: 30y fixed 2.875% refinanced Jan 2021; term_months = remaining at window start
+mort2,Oakland Condo Mortgage,Golden Gate Private Bank,loan,USD,4452,2021-12-01,,snapshot_only,412000.00,2021-12-01,,,3.25,300,D5-FA-OAKLAND,mortgage on rental condo; term_months = remaining at window start
+mortnl,Amsterdam Apartment Mortgage (EUR),Keizersbank,loan,EUR,6603,2023-06-15,,snapshot_only,690000.00,2023-06-15,,,3.9,360,D5-FA-AMS,"mortgage: 60% of EUR 1.15M, 30y at 3.9%"

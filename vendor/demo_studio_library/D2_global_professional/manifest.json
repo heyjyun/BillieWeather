@@ -1,0 +1,307 @@
+{
+  "dataset_name": "BillieWeather Synthetic Financial Dataset",
+  "dataset_kind": "demo",
+  "holdout": false,
+  "profile_id": "D2",
+  "display_name": "D2 Global Professional - Sofia Marchetti (London to New York)",
+  "generator_version": "1.2.0",
+  "spec_version": "1",
+  "base_seed": 20261201,
+  "derived_seeds": {
+    "persona": 1107578729075038819,
+    "recurring:uk_rent": 15818359163528645792,
+    "recurring:council_tax": 13493900636460869255,
+    "recurring:uk_energy": 11445327300362518663,
+    "recurring:uk_mobile": 5733732793766258622,
+    "recurring:uk_tfl": 11524910214816651123,
+    "pool:groceries": 5173071274714833384,
+    "stream:groceries": 15824639671436886733,
+    "pool:restaurants": 3915486387226799122,
+    "stream:restaurants": 14356444138489165982,
+    "pool:coffee": 6073972221870419004,
+    "stream:coffee": 10561568413182301833,
+    "pool:clothing": 13440153475363362001,
+    "stream:clothing": 16530724422222769067,
+    "pool:household": 4645315764598862113,
+    "stream:household": 7327337880515553108,
+    "pool:amazon": 6315440221082847809,
+    "stream:amazon": 6177106478669921601,
+    "pool:entertainment": 12281161758387962459,
+    "stream:entertainment": 12760164423957439121,
+    "pool:pharmacy": 17885156369009196255,
+    "stream:pharmacy": 13745620052883773303,
+    "pool:personal_care": 1892119104558627432,
+    "stream:personal_care": 6745710873522638794,
+    "pool:rideshare": 6084818336728727920,
+    "stream:rideshare": 10632516014154936767,
+    "recurring:isa_save": 313641952435020401,
+    "recurring:wise_eur_fund": 549782000000302216,
+    "recurring:eur_family": 14543308625221308350,
+    "recurring:gbp_inv": 6627514763213005693,
+    "recurring:rent": 17784074640693594673,
+    "recurring:us_save": 16107509227637863325,
+    "recurring:broker_contrib": 9022288851966431921,
+    "invest:broker": 17846547345088871655,
+    "stream:uber_eats": 12144543105105713063,
+    "recurring:coned": 12996719036178040892,
+    "recurring:us_mobile": 9068386246770978079,
+    "recurring:us_internet": 2683793707213051037,
+    "recurring:gym": 6396080016548402414,
+    "recurring:spotify": 3944247970065288407,
+    "recurring:apple": 16282203747250930377,
+    "recurring:mta": 15108720913100621043,
+    "card:card": 6955420991184747113,
+    "stream:milan_groceries": 8313512306643828021,
+    "stream:milan_dining": 13618195552608554006,
+    "stream:milan_gifts": 10003535548958262095,
+    "recurring:eur_topup": 8508722352898811700,
+    "fx:GBP": 9472544332135576914,
+    "fx:EUR": 10121095583849932038,
+    "tokyo": 2317412418190573229,
+    "foreign_charges": 12635412571367588780,
+    "fx:JPY": 3895079175908728592
+  },
+  "as_of": "2026-11-30",
+  "history_start": "2021-12-01",
+  "history_end": "2026-11-30",
+  "future_start": "2026-12-01",
+  "future_end": "2027-02-28",
+  "profile_currency": "USD",
+  "currencies": [
+    "EUR",
+    "GBP",
+    "USD"
+  ],
+  "empty": false,
+  "files": [
+    {
+      "path": "accounts.csv",
+      "role": "import_supporting",
+      "rows": 8,
+      "sha256": "53505314fbc20ca9afd91e73f844fd1129549999cc00ec757f00e567d6465919",
+      "date_min": "2021-12-01",
+      "date_max": "2024-01-08"
+    },
+    {
+      "path": "financial_ledger.csv",
+      "role": "import_ledger",
+      "rows": 1301,
+      "sha256": "3c90054dd51ea52ddc8045767f323456aea0cc5048e67211f771444344c38588",
+      "date_min": "2021-12-01",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "bank_statements/usdchk/usdchk_2024.csv",
+      "role": "import_bank_csv",
+      "rows": 165,
+      "sha256": "cb26a91146640f6a826c282e26a364081b766e384009d1dff91e7148a5072446",
+      "date_min": "2024-01-09",
+      "date_max": "2024-12-31"
+    },
+    {
+      "path": "bank_statements/usdchk/usdchk_2025.csv",
+      "role": "import_bank_csv",
+      "rows": 189,
+      "sha256": "9ac772a5b79a5c851e3af2354c9a064e7ceec47620220541d9ad90b6fe67fb03",
+      "date_min": "2025-01-02",
+      "date_max": "2025-12-31"
+    },
+    {
+      "path": "bank_statements/usdchk/usdchk_2026.csv",
+      "role": "import_bank_csv",
+      "rows": 179,
+      "sha256": "01ec20fe3bb0a2d79ab3744fcc2312ca77c8fc7208e04eff44dd91d8a1b9d39f",
+      "date_min": "2026-01-02",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "bank_statements/usdsav/usdsav_2024.csv",
+      "role": "import_bank_csv",
+      "rows": 33,
+      "sha256": "817d67f9454b7993a7a6d728ff1cb166436df5fca8c4a31f10cac325c05940b4",
+      "date_min": "2024-03-07",
+      "date_max": "2024-12-31"
+    },
+    {
+      "path": "bank_statements/usdsav/usdsav_2025.csv",
+      "role": "import_bank_csv",
+      "rows": 39,
+      "sha256": "3b71132cf7e10a49848143cc2a7cd3e59ce80b974592fe679720f1b0a8a47ce4",
+      "date_min": "2025-01-21",
+      "date_max": "2025-12-31"
+    },
+    {
+      "path": "bank_statements/usdsav/usdsav_2026.csv",
+      "role": "import_bank_csv",
+      "rows": 32,
+      "sha256": "cd0f06a9db0f1fa1206727cdf3f98ae352dfeedc1dfa8f9bec8f0d8a3b379247",
+      "date_min": "2026-01-20",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "bank_statements/card/card_2024.csv",
+      "role": "import_bank_csv",
+      "rows": 312,
+      "sha256": "65f396888eec64775d69926b361bcdb66303557635bb82e3f919eb2b968f4780",
+      "date_min": "2024-02-03",
+      "date_max": "2024-12-29"
+    },
+    {
+      "path": "bank_statements/card/card_2025.csv",
+      "role": "import_bank_csv",
+      "rows": 630,
+      "sha256": "45f0d44590f65a4f81e647661441dc28d5f22df3d575bc400f55d5fad65cb7db",
+      "date_min": "2025-01-02",
+      "date_max": "2025-12-31"
+    },
+    {
+      "path": "bank_statements/card/card_2026.csv",
+      "role": "import_bank_csv",
+      "rows": 310,
+      "sha256": "6866af704314e72e0255e0c3aeadcd109fc2adf5d7e3353bc7a286f4802a9fd1",
+      "date_min": "2026-01-01",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "recurring_bills.csv",
+      "role": "import_supporting",
+      "rows": 9,
+      "sha256": "c17da91abfc3529db0fb9bd995e941f832e7d3db9789777da4949620ed229171",
+      "date_min": "2026-12-01",
+      "date_max": "2026-12-21"
+    },
+    {
+      "path": "budgets.csv",
+      "role": "import_supporting",
+      "rows": 3,
+      "sha256": "1f03a2b83bbed068049c39c624b7b9b7200346c9aa98b0b8354c05be05e9b4e1",
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "path": "assets_and_liabilities.csv",
+      "role": "reporting",
+      "rows": 465,
+      "sha256": "b9718691d5197ef7d364da827718ade589ccdb3a4bb5d2e3ece1f591b5dd8924",
+      "date_min": "2021-12-31",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "evaluation/expected_results.csv",
+      "role": "evaluation",
+      "rows": 1889,
+      "sha256": "e6152a801363903989288b8d0d335f8d30cbb32a0914aab74c0fb91e3aa4ad7b",
+      "date_min": "2024-01-09",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "evaluation/future_90_days.csv",
+      "role": "evaluation",
+      "rows": 215,
+      "sha256": "e847d6763a685e9829677de5bde34dbefab87cbe68025cf5b08888befb778bd8",
+      "date_min": "2026-12-01",
+      "date_max": "2027-02-28"
+    },
+    {
+      "path": "evaluation/future_daily_balances.csv",
+      "role": "evaluation",
+      "rows": 637,
+      "sha256": "9fe3753f157db2ced44e840fd3a13934badd6aa33176f01d50a2b4d23562e304",
+      "date_min": "2026-11-30",
+      "date_max": "2027-02-28"
+    },
+    {
+      "path": "evaluation/future_cash_summary.csv",
+      "role": "evaluation",
+      "rows": 3,
+      "sha256": "e3e408c457fbd36df0d861c36b9d0c0fc3e37b4d6d48327f54a67721211ead0c",
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "path": "evaluation/events.csv",
+      "role": "evaluation",
+      "rows": 9,
+      "sha256": "5815fb702050bd37e472d061885ef5d1723e2d76f7768e028eafb5bca4929231",
+      "date_min": "2023-04-01",
+      "date_max": "2025-12-18"
+    },
+    {
+      "path": "evaluation/anomalies.csv",
+      "role": "evaluation",
+      "rows": 3,
+      "sha256": "5f577a1e92061c3365b5229d302725dd4c217266d4a516b0347cdec9a52a1793",
+      "date_min": "2024-09-17",
+      "date_max": "2026-03-12"
+    },
+    {
+      "path": "fx_rates.csv",
+      "role": "import_supporting",
+      "rows": 3652,
+      "sha256": "efb1b3e68717d184f7beaf235b4a3cafc06d30ae58090d8ce1c3d748d4a38c4a",
+      "date_min": "2021-12-01",
+      "date_max": "2026-11-30"
+    },
+    {
+      "path": "evaluation/fx_rates_future.csv",
+      "role": "evaluation",
+      "rows": 180,
+      "sha256": "30b3c9531f527f9dc1d7d557b295067a0dd7a1c2242c711d05ecb244977f0f36",
+      "date_min": "2026-12-01",
+      "date_max": "2027-02-28"
+    },
+    {
+      "path": "evaluation/ground_truth_v1.json",
+      "role": "evaluation",
+      "rows": null,
+      "sha256": "c306fee7bbf52deaac7088377a1600a2c51d5dd160749a21837fec33db51425f",
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "path": "evaluation/simulation_parameters.json",
+      "role": "evaluation",
+      "rows": null,
+      "sha256": "8247dfa77fe55ad30e0266304c42f45a81b74dc6bd65eb1a397aedad0285ea5a",
+      "date_min": null,
+      "date_max": null
+    },
+    {
+      "path": "profile.md",
+      "role": "documentation",
+      "rows": null,
+      "sha256": "7abce3887982fff4f20cc84b20ef51885433877416d02f35ee3b98d43b45d5d4",
+      "date_min": null,
+      "date_max": null
+    }
+  ],
+  "counts": {
+    "transactions_history": 1889,
+    "transactions_future": 215,
+    "ledger_entries_history": 1301,
+    "ledger_entries_future": 61,
+    "invoices": 0,
+    "accounts": 8
+  },
+  "synthetic": true,
+  "import_order": [
+    "accounts.csv",
+    "bank_statements/",
+    "financial_ledger.csv",
+    "recurring_bills.csv",
+    "budgets.csv",
+    "fx_rates.csv"
+  ],
+  "generation_inputs": {
+    "generator_version": "1.2.0",
+    "spec_version": "1",
+    "spec_sha256": "cdc992f0dd09b1e17838820996d713d416b44525ad0562401ae96b53230ecae3",
+    "calibration_household_sha256": "b9be5c8b136b5d2e8313722d12cb58e7060628ad02e5d5a6e6ca3980eb6adb94",
+    "calibration_business_sha256": "7982d7e40cc5312f85cc33a06a399842b91892e06c0f06e750f4c71c13590767",
+    "base_seed": 20261201,
+    "as_of": "2026-11-30",
+    "engine_sha256": "9b2f8108c4ef163408317b89d6d3c4514bc6c4546cef761a4cdeadd25d7a3893",
+    "profile_source_sha256": "0f90a8d376cf563dfe06c2a657021a68966eac943f188b41a935b58f9f0c4f6c"
+  },
+  "notes": "Synthetic data for testing. Files under evaluation/ are never imported. Regenerate with --as-of <load date> before loading."
+}

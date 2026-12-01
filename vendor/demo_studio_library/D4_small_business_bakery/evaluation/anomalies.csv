@@ -1,0 +1,2 @@
+transaction_id,date,account_key,kind,description,amount,period
+D4-op-002084,2024-08-12,op,duplicate_supplier_bill,"supplier bill paid twice (same invoice reference and amount), refunded two weeks later",5872.73,history

@@ -1,0 +1,2372 @@
+{
+  "dataset": "demo-studio-ground-truth-v1",
+  "dataset_name": "BillieWeather Synthetic Financial Dataset",
+  "synthetic": true,
+  "profile_id": "D2",
+  "as_of": "2026-11-30",
+  "horizon_days": 90,
+  "base_currency": "USD",
+  "foreign_currency": "GBP",
+  "fx_basis": "reference_rates",
+  "reference_rates_usd": {
+    "USD": "1",
+    "EUR": "1.153573",
+    "GBP": "1.367781"
+  },
+  "liquid_accounts": [
+    "gcur",
+    "gsav",
+    "wise",
+    "eur",
+    "usdchk",
+    "usdsav"
+  ],
+  "primary_account": "usdchk",
+  "start_liquid_base": "100826.23",
+  "cash_flow": {
+    "30": {
+      "end_balance": "92738.36",
+      "net_change": "-8087.87",
+      "min_balance": "92738.36",
+      "min_date": "2026-12-30",
+      "shortfall": false,
+      "primary_min": "2489.66",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    },
+    "60": {
+      "end_balance": "98279.74",
+      "net_change": "-2546.49",
+      "min_balance": "91333.68",
+      "min_date": "2027-01-12",
+      "shortfall": false,
+      "primary_min": "2479.60",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    },
+    "90": {
+      "end_balance": "99159.99",
+      "net_change": "-1666.24",
+      "min_balance": "91333.68",
+      "min_date": "2027-01-12",
+      "shortfall": false,
+      "primary_min": "2417.76",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    }
+  },
+  "daily_path": [
+    {
+      "date": "2026-11-30",
+      "liquid_base": "100826.23",
+      "primary": "10873.08"
+    },
+    {
+      "date": "2026-12-01",
+      "liquid_base": "94358.76",
+      "primary": "6330.08"
+    },
+    {
+      "date": "2026-12-02",
+      "liquid_base": "96273.65",
+      "primary": "6330.08"
+    },
+    {
+      "date": "2026-12-03",
+      "liquid_base": "96102.83",
+      "primary": "6159.26"
+    },
+    {
+      "date": "2026-12-04",
+      "liquid_base": "96102.83",
+      "primary": "6159.26"
+    },
+    {
+      "date": "2026-12-05",
+      "liquid_base": "96102.83",
+      "primary": "6159.26"
+    },
+    {
+      "date": "2026-12-06",
+      "liquid_base": "96102.83",
+      "primary": "6159.26"
+    },
+    {
+      "date": "2026-12-07",
+      "liquid_base": "96102.83",
+      "primary": "6159.26"
+    },
+    {
+      "date": "2026-12-08",
+      "liquid_base": "96070.00",
+      "primary": "6159.26"
+    },
+    {
+      "date": "2026-12-09",
+      "liquid_base": "96070.00",
+      "primary": "6159.26"
+    },
+    {
+      "date": "2026-12-10",
+      "liquid_base": "96819.83",
+      "primary": "6159.26"
+    },
+    {
+      "date": "2026-12-11",
+      "liquid_base": "93196.76",
+      "primary": "2536.19"
+    },
+    {
+      "date": "2026-12-12",
+      "liquid_base": "93150.23",
+      "primary": "2489.66"
+    },
+    {
+      "date": "2026-12-13",
+      "liquid_base": "93134.33",
+      "primary": "6023.76"
+    },
+    {
+      "date": "2026-12-14",
+      "liquid_base": "93134.33",
+      "primary": "6023.76"
+    },
+    {
+      "date": "2026-12-15",
+      "liquid_base": "97835.60",
+      "primary": "10725.03"
+    },
+    {
+      "date": "2026-12-16",
+      "liquid_base": "97835.60",
+      "primary": "10725.03"
+    },
+    {
+      "date": "2026-12-17",
+      "liquid_base": "97694.92",
+      "primary": "10584.35"
+    },
+    {
+      "date": "2026-12-18",
+      "liquid_base": "96393.30",
+      "primary": "7084.35"
+    },
+    {
+      "date": "2026-12-19",
+      "liquid_base": "96379.82",
+      "primary": "7084.35"
+    },
+    {
+      "date": "2026-12-20",
+      "liquid_base": "96349.69",
+      "primary": "7084.35"
+    },
+    {
+      "date": "2026-12-21",
+      "liquid_base": "94919.48",
+      "primary": "5767.72"
+    },
+    {
+      "date": "2026-12-22",
+      "liquid_base": "94695.93",
+      "primary": "5767.72"
+    },
+    {
+      "date": "2026-12-23",
+      "liquid_base": "94603.54",
+      "primary": "5767.72"
+    },
+    {
+      "date": "2026-12-24",
+      "liquid_base": "94466.97",
+      "primary": "5767.72"
+    },
+    {
+      "date": "2026-12-25",
+      "liquid_base": "94232.51",
+      "primary": "5662.04"
+    },
+    {
+      "date": "2026-12-26",
+      "liquid_base": "93720.60",
+      "primary": "5662.04"
+    },
+    {
+      "date": "2026-12-27",
+      "liquid_base": "93474.93",
+      "primary": "5662.04"
+    },
+    {
+      "date": "2026-12-28",
+      "liquid_base": "93044.49",
+      "primary": "5488.96"
+    },
+    {
+      "date": "2026-12-29",
+      "liquid_base": "92903.74",
+      "primary": "5485.37"
+    },
+    {
+      "date": "2026-12-30",
+      "liquid_base": "92738.36",
+      "primary": "5485.37"
+    },
+    {
+      "date": "2026-12-31",
+      "liquid_base": "97625.50",
+      "primary": "10328.26"
+    },
+    {
+      "date": "2027-01-01",
+      "liquid_base": "97625.50",
+      "primary": "10328.26"
+    },
+    {
+      "date": "2027-01-02",
+      "liquid_base": "97391.22",
+      "primary": "10328.26"
+    },
+    {
+      "date": "2027-01-03",
+      "liquid_base": "97059.12",
+      "primary": "10255.20"
+    },
+    {
+      "date": "2027-01-04",
+      "liquid_base": "92516.12",
+      "primary": "5712.20"
+    },
+    {
+      "date": "2027-01-05",
+      "liquid_base": "92516.12",
+      "primary": "5712.20"
+    },
+    {
+      "date": "2027-01-06",
+      "liquid_base": "92375.50",
+      "primary": "5571.58"
+    },
+    {
+      "date": "2027-01-07",
+      "liquid_base": "92375.50",
+      "primary": "5571.58"
+    },
+    {
+      "date": "2027-01-08",
+      "liquid_base": "92342.68",
+      "primary": "5571.58"
+    },
+    {
+      "date": "2027-01-09",
+      "liquid_base": "92342.68",
+      "primary": "5571.58"
+    },
+    {
+      "date": "2027-01-10",
+      "liquid_base": "92342.68",
+      "primary": "5571.58"
+    },
+    {
+      "date": "2027-01-11",
+      "liquid_base": "93092.50",
+      "primary": "5571.58"
+    },
+    {
+      "date": "2027-01-12",
+      "liquid_base": "91333.68",
+      "primary": "3812.76"
+    },
+    {
+      "date": "2027-01-13",
+      "liquid_base": "91333.68",
+      "primary": "3812.76"
+    },
+    {
+      "date": "2027-01-14",
+      "liquid_base": "91333.68",
+      "primary": "3812.76"
+    },
+    {
+      "date": "2027-01-15",
+      "liquid_base": "96052.57",
+      "primary": "8531.65"
+    },
+    {
+      "date": "2027-01-16",
+      "liquid_base": "96052.57",
+      "primary": "8531.65"
+    },
+    {
+      "date": "2027-01-17",
+      "liquid_base": "96052.57",
+      "primary": "8531.65"
+    },
+    {
+      "date": "2027-01-18",
+      "liquid_base": "96052.57",
+      "primary": "8531.65"
+    },
+    {
+      "date": "2027-01-19",
+      "liquid_base": "96052.57",
+      "primary": "5031.65"
+    },
+    {
+      "date": "2027-01-20",
+      "liquid_base": "93500.52",
+      "primary": "2479.60"
+    },
+    {
+      "date": "2027-01-21",
+      "liquid_base": "93500.52",
+      "primary": "6029.60"
+    },
+    {
+      "date": "2027-01-22",
+      "liquid_base": "93466.93",
+      "primary": "5996.01"
+    },
+    {
+      "date": "2027-01-23",
+      "liquid_base": "93466.93",
+      "primary": "5996.01"
+    },
+    {
+      "date": "2027-01-24",
+      "liquid_base": "93466.93",
+      "primary": "5996.01"
+    },
+    {
+      "date": "2027-01-25",
+      "liquid_base": "93466.93",
+      "primary": "5996.01"
+    },
+    {
+      "date": "2027-01-26",
+      "liquid_base": "93423.14",
+      "primary": "5952.22"
+    },
+    {
+      "date": "2027-01-27",
+      "liquid_base": "93423.14",
+      "primary": "5952.22"
+    },
+    {
+      "date": "2027-01-28",
+      "liquid_base": "93423.14",
+      "primary": "5952.22"
+    },
+    {
+      "date": "2027-01-29",
+      "liquid_base": "98279.74",
+      "primary": "10808.82"
+    },
+    {
+      "date": "2027-01-30",
+      "liquid_base": "98279.74",
+      "primary": "10808.82"
+    },
+    {
+      "date": "2027-01-31",
+      "liquid_base": "98384.07",
+      "primary": "10808.82"
+    },
+    {
+      "date": "2027-02-01",
+      "liquid_base": "93841.07",
+      "primary": "6265.82"
+    },
+    {
+      "date": "2027-02-02",
+      "liquid_base": "93811.39",
+      "primary": "6236.14"
+    },
+    {
+      "date": "2027-02-03",
+      "liquid_base": "93741.52",
+      "primary": "6166.27"
+    },
+    {
+      "date": "2027-02-04",
+      "liquid_base": "93741.52",
+      "primary": "6166.27"
+    },
+    {
+      "date": "2027-02-05",
+      "liquid_base": "93741.52",
+      "primary": "6166.27"
+    },
+    {
+      "date": "2027-02-06",
+      "liquid_base": "93741.52",
+      "primary": "6166.27"
+    },
+    {
+      "date": "2027-02-07",
+      "liquid_base": "93577.02",
+      "primary": "6001.77"
+    },
+    {
+      "date": "2027-02-08",
+      "liquid_base": "93539.93",
+      "primary": "5997.51"
+    },
+    {
+      "date": "2027-02-09",
+      "liquid_base": "93539.93",
+      "primary": "5997.51"
+    },
+    {
+      "date": "2027-02-10",
+      "liquid_base": "94289.75",
+      "primary": "5997.51"
+    },
+    {
+      "date": "2027-02-11",
+      "liquid_base": "92146.54",
+      "primary": "3854.30"
+    },
+    {
+      "date": "2027-02-12",
+      "liquid_base": "97003.14",
+      "primary": "8710.90"
+    },
+    {
+      "date": "2027-02-13",
+      "liquid_base": "96930.17",
+      "primary": "8637.93"
+    },
+    {
+      "date": "2027-02-14",
+      "liquid_base": "96930.17",
+      "primary": "8637.93"
+    },
+    {
+      "date": "2027-02-15",
+      "liquid_base": "96930.17",
+      "primary": "8637.93"
+    },
+    {
+      "date": "2027-02-16",
+      "liquid_base": "96784.31",
+      "primary": "8492.07"
+    },
+    {
+      "date": "2027-02-17",
+      "liquid_base": "96784.31",
+      "primary": "8492.07"
+    },
+    {
+      "date": "2027-02-18",
+      "liquid_base": "96714.16",
+      "primary": "4921.92"
+    },
+    {
+      "date": "2027-02-19",
+      "liquid_base": "96714.16",
+      "primary": "4921.92"
+    },
+    {
+      "date": "2027-02-20",
+      "liquid_base": "96714.16",
+      "primary": "4921.92"
+    },
+    {
+      "date": "2027-02-21",
+      "liquid_base": "96714.16",
+      "primary": "4921.92"
+    },
+    {
+      "date": "2027-02-22",
+      "liquid_base": "94210.00",
+      "primary": "2417.76"
+    },
+    {
+      "date": "2027-02-23",
+      "liquid_base": "94210.00",
+      "primary": "6017.76"
+    },
+    {
+      "date": "2027-02-24",
+      "liquid_base": "94210.00",
+      "primary": "6017.76"
+    },
+    {
+      "date": "2027-02-25",
+      "liquid_base": "94210.00",
+      "primary": "6017.76"
+    },
+    {
+      "date": "2027-02-26",
+      "liquid_base": "99055.66",
+      "primary": "10863.42"
+    },
+    {
+      "date": "2027-02-27",
+      "liquid_base": "99055.66",
+      "primary": "10863.42"
+    },
+    {
+      "date": "2027-02-28",
+      "liquid_base": "99159.99",
+      "primary": "10863.42"
+    }
+  ],
+  "future_events": [
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-178.14",
+      "description": "KEY FOOD #438 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-51.67",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-92.68",
+      "description": "TARGET 3638 NEW YORK NY",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "transfer",
+      "from": "gsav",
+      "to": "eur",
+      "amount": "1400.00",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "gsav",
+      "amount": "-7.00",
+      "description": "WISE TRANSFER FEE",
+      "category": "Financial > Bank fees",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-4543.00",
+      "description": "ACH DEBIT AVALON BAY RENT 4400 CHELSEA",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-132.00",
+      "description": "MTA*NYCT PAYGO NEW YORK NY",
+      "category": "Transport > Public transit",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-70.52",
+      "description": "OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-31.65",
+      "description": "OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-68.96",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-76.75",
+      "description": "TST* BELLA TRATTORIA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-25.11",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-126.27",
+      "description": "OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-2.76",
+      "description": "STARBUCKS STORE 93948",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-95.00",
+      "description": "EQUINOX 54TH ST NEW YORK",
+      "category": "Health > Fitness",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-06",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-9.60",
+      "description": "CHIPOTLE #1951 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-06",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-65.34",
+      "description": "DOLLAR TREE #1304 NEW YORK NY",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-12.09",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-75.52",
+      "description": "H&M #883 NEW YORK NY",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-75.00",
+      "description": "VERIZON WRLS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "gcur",
+      "amount": "-24.00",
+      "description": "VODAFONE LTD DD",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-11.99",
+      "description": "SPOTIFY USA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "650.00",
+      "description": "BONIFICO DA MARCHETTI GIOVANNI AFFITTO IMMOBILE MILANO",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "transfer",
+      "from": "usdchk",
+      "to": "card",
+      "amount": "3623.07",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-8.68",
+      "description": "STARBUCKS #93948 NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-70.00",
+      "description": "SPECTRUM 855-7573",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-46.53",
+      "description": "WHOLE FOODS MKT #27346 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-13",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-26.80",
+      "description": "WALGREENS #2880 NEW YORK NY",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-13",
+      "kind": "transfer",
+      "from": "usdsav",
+      "to": "usdchk",
+      "amount": "3550.00",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-13",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-15.90",
+      "description": "LYFT   *RIDE X6Y3B3X1",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-50.86",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-3.75",
+      "description": "DUNKIN #971966 NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-75.37",
+      "description": "WHOLE FOODS MKT #27346 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-99.09",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "4842.89",
+      "description": "PAYROLL DEPOSIT ALTWELL PARTNERS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-141.62",
+      "description": "CON ED OF NY BILL PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-136.15",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-4.53",
+      "description": "STARBUCKS STORE 93948",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-24.35",
+      "description": "UBER   *EATS HELP.UBER.COM",
+      "category": "Food & dining > Takeout & delivery",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-40.60",
+      "description": "PANETTERIA ROSSI MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-13.12",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-49.68",
+      "description": "PANETTERIA ROSSI MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-16.24",
+      "description": "CAFFÈ NAZIONALE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-153.43",
+      "description": "TRATTORIA MASUELLI MILANO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-75.48",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-705.20",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-74.58",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "transfer",
+      "from": "usdchk",
+      "to": "usdsav",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-19",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-11.69",
+      "description": "CAFFÈ NAZIONALE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-20",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-16.14",
+      "description": "SUPERMERCATO ESSELUNGA 855 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-20",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-9.98",
+      "description": "CAFFÈ NAZIONALE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-53.58",
+      "description": "D AGOSTINO #60 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-4.64",
+      "description": "DUNKIN #971966 NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-9.99",
+      "description": "APPLE.COM/BILL ONE APPLE PARK WAY CA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-91.26",
+      "description": "RISTORANTE DA GIACOMO MILANO IT",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-7.20",
+      "description": "CAFFÈ NAZIONALE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "1183.37",
+      "description": "INVESTMENT DIVIDEND MERIDIAN GLOBAL",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-2500.00",
+      "description": "MERIDIAN GLOBAL BROKERAGE CONTRIB ACH",
+      "category": "Transfers > Investment transfer",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-13.24",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-96.99",
+      "description": "UBER *EATS XYJF4F5F",
+      "category": "Food & dining > Takeout & delivery",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-43.46",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-51.35",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-9.10",
+      "description": "CAFFÈ NAZIONALE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-89.88",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-62.27",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-219.02",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-3.41",
+      "description": "PANERA BREAD #233 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-18.55",
+      "description": "CONAD CITY 6231 MILANO",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-33.60",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-20.69",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-7.25",
+      "description": "BAR LUCE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-84.44",
+      "description": "WHOLE FOODS MKT NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-32.40",
+      "description": "PANETTERIA ROSSI MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-85.99",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-60.00",
+      "description": "PANETTERIA ROSSI MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-28.11",
+      "description": "CONAD CITY 6812 MILANO",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-10.43",
+      "description": "CAFFÈ NAZIONALE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-13.09",
+      "description": "BAR LUCE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-105.68",
+      "description": "SUPERCUTS 4822 NEW YORK NY",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-12.58",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-14.36",
+      "description": "CONAD CITY 6812 MILANO",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-10.47",
+      "description": "BAR LUCE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-162.81",
+      "description": "TRATTORIA MASUELLI MILANO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-243.54",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-27",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-102.91",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-27",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-110.06",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-29.73",
+      "description": "KEY FOOD #438 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-40.19",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-35.86",
+      "description": "PANETTERIA ROSSI MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-43.50",
+      "description": "CONAD CITY 5945 MILANO",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-103.54",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-94.90",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-78.18",
+      "description": "SUPERCUTS 4822 NEW YORK NY",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-72.36",
+      "description": "AMZN Mktp US*ZMCFU02D",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-25.77",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-93.13",
+      "description": "TRATTORIA MASUELLI MILANO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-3.59",
+      "description": "STARBUCKS STORE 93948",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-62.82",
+      "description": "PANETTERIA ROSSI MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-80.55",
+      "description": "LA RINASCENTE DUOMO MILANO IT",
+      "category": "Shopping > Gifts",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-118.93",
+      "description": "CHIPOTLE #1951 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-13.94",
+      "description": "CVS/PHARMACY #5919 NEW YORK NY",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-40.46",
+      "description": "UBER   *EATS HELP.UBER.COM",
+      "category": "Food & dining > Takeout & delivery",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-51.93",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "gsav",
+      "amount": "30.99",
+      "description": "GROSS INTEREST PAID",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "4842.89",
+      "description": "PAYROLL DEPOSIT ALTWELL PARTNERS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "usdsav",
+      "amount": "61.77",
+      "description": "INTEREST PAYMENT",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-132.00",
+      "description": "MTA*NYCT PAYGO NEW YORK NY",
+      "category": "Transport > Public transit",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-109.78",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-43.90",
+      "description": "SUPERMERCATO ESSELUNGA 6912 MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-34.44",
+      "description": "CONAD CITY 6812 MILANO",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-14.97",
+      "description": "CAFFÈ NAZIONALE MILANO IT",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-117.31",
+      "description": "TRADER JOE S NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-80.68",
+      "description": "TARGET.COM EWFE5BLH",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-38.07",
+      "description": "PANETTERIA ROSSI MILANO IT",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "-186.49",
+      "description": "RISTORANTE DA GIACOMO MILANO IT",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-58.47",
+      "description": "POS DEBIT PANERA BREAD #233 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-14.59",
+      "description": "DEBIT CARD PURCHASE DOLLAR TREE NEW YORK NY",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-4543.00",
+      "description": "ACH DEBIT AVALON BAY RENT 4400 CHELSEA",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-95.00",
+      "description": "EQUINOX 54TH ST NEW YORK",
+      "category": "Health > Fitness",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-25.65",
+      "description": "AMZN Mktp US*YC8HJU32",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-99.92",
+      "description": "POS DEBIT OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-40.70",
+      "description": "UBER *TRIP ZWH2E2WN",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-75.00",
+      "description": "VERIZON WRLS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "gcur",
+      "amount": "-24.00",
+      "description": "VODAFONE LTD DD",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-62.57",
+      "description": "OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-4.14",
+      "description": "STARBUCKS #93948 NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-466.83",
+      "description": "TICKETMASTER UPW03K5Q",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-11.99",
+      "description": "SPOTIFY USA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-54.65",
+      "description": "KEY FOOD #438 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-43.94",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "650.00",
+      "description": "BONIFICO DA MARCHETTI GIOVANNI AFFITTO IMMOBILE MILANO",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-70.00",
+      "description": "SPECTRUM 855-7573",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "transfer",
+      "from": "usdchk",
+      "to": "card",
+      "amount": "1758.82",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-10.16",
+      "description": "AMZN Mktp US*MJDT84ZC",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "4856.60",
+      "description": "PAYROLL DEPOSIT ALTWELL PARTNERS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-137.71",
+      "description": "CON ED OF NY BILL PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-16",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-26.52",
+      "description": "OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-16",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-3.95",
+      "description": "DUNKIN #971966 NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-18",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-4.73",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "transfer",
+      "from": "usdchk",
+      "to": "usdsav",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-28.82",
+      "description": "LYFT   *RIDE A3RMA5KW",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-61.05",
+      "description": "UBER   *EATS HELP.UBER.COM",
+      "category": "Food & dining > Takeout & delivery",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-2500.00",
+      "description": "MERIDIAN GLOBAL BROKERAGE CONTRIB ACH",
+      "category": "Transfers > Investment transfer",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-52.05",
+      "description": "POS DEBIT AMC THEATRES #4822 NEW YORK NY",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-3.44",
+      "description": "STARBUCKS STORE 93948",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-9.99",
+      "description": "APPLE.COM/BILL ONE APPLE PARK WAY CA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "transfer",
+      "from": "usdsav",
+      "to": "usdchk",
+      "amount": "3550.00",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-4.67",
+      "description": "INTELLIGENTSIA NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-33.59",
+      "description": "POS DEBIT OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-24",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-34.52",
+      "description": "SEPHORA #817 NEW YORK NY",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-24",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-83.91",
+      "description": "SUPERCUTS 4822 NEW YORK NY",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-34.09",
+      "description": "UBER   *EATS HELP.UBER.COM",
+      "category": "Food & dining > Takeout & delivery",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-26",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-119.55",
+      "description": "UBER   *EATS HELP.UBER.COM",
+      "category": "Food & dining > Takeout & delivery",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-26",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-43.79",
+      "description": "DEBIT CARD PURCHASE KEY FOOD NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "4856.60",
+      "description": "PAYROLL DEPOSIT ALTWELL PARTNERS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-30",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-21.93",
+      "description": "AMZN Mktp US*DZ2DY1K5",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "gsav",
+      "amount": "31.09",
+      "description": "GROSS INTEREST PAID",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "usdsav",
+      "amount": "61.80",
+      "description": "INTEREST PAYMENT",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-32.30",
+      "description": "KEY FOOD #438 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-4543.00",
+      "description": "ACH DEBIT AVALON BAY RENT 4400 CHELSEA",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-63.46",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-3.64",
+      "description": "STARBUCKS #49769 NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-132.00",
+      "description": "MTA*NYCT PAYGO NEW YORK NY",
+      "category": "Transport > Public transit",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-29.68",
+      "description": "Amazon.com*A89KRRNH Amzn.com/bill WA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-69.87",
+      "description": "SUPERCUTS 4822 NEW YORK NY",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-95.00",
+      "description": "EQUINOX 54TH ST NEW YORK",
+      "category": "Health > Fitness",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-07",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-71.81",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-07",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-75.00",
+      "description": "VERIZON WRLS PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-07",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-55.05",
+      "description": "WHOLE FOODS MKT #27346 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-07",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-109.45",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "gcur",
+      "amount": "-24.00",
+      "description": "VODAFONE LTD DD",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-4.26",
+      "description": "STARBUCKS #93948 NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-11.99",
+      "description": "SPOTIFY USA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-173.22",
+      "description": "AMZN Mktp US*JNXPBCFL",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "eur",
+      "amount": "650.00",
+      "description": "BONIFICO DA MARCHETTI GIOVANNI AFFITTO IMMOBILE MILANO",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-21.78",
+      "description": "LYFT   *RIDE 6G410XU1",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "transfer",
+      "from": "usdchk",
+      "to": "card",
+      "amount": "2143.21",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-30.61",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-70.00",
+      "description": "SPECTRUM 855-7573",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "4856.60",
+      "description": "PAYROLL DEPOSIT ALTWELL PARTNERS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-183.73",
+      "description": "OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-72.97",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-145.86",
+      "description": "CON ED OF NY BILL PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "transfer",
+      "from": "usdchk",
+      "to": "usdsav",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-70.15",
+      "description": "POS DEBIT OLIVE GARDEN #4731 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-7.63",
+      "description": "STARBUCKS #93948 NEW YORK NY",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-21",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-82.80",
+      "description": "TRADER JOE S NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-21",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-9.99",
+      "description": "APPLE.COM/BILL ONE APPLE PARK WAY CA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-76.79",
+      "description": "TRADER JOE S #172 NEW YORK NY",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-2500.00",
+      "description": "MERIDIAN GLOBAL BROKERAGE CONTRIB ACH",
+      "category": "Transfers > Investment transfer",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-4.16",
+      "description": "AMAZON MARKETPLACE NA PA*909WFKJV",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-23",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-26.12",
+      "description": "AMAZON MARKETPLACE NA PA*GBJL6E1U",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-23",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-109.08",
+      "description": "AMC THEATRES #4822 NEW YORK NY",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-23",
+      "kind": "transfer",
+      "from": "usdsav",
+      "to": "usdchk",
+      "amount": "3600.00",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-25",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-5.09",
+      "description": "STARBUCKS STORE 49769",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-10.33",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "4856.60",
+      "description": "PAYROLL DEPOSIT ALTWELL PARTNERS",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "usdchk",
+      "amount": "-10.94",
+      "description": "Amazon.com*MZTGNHNA Amzn.com/bill WA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-27",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-76.83",
+      "description": "CHIPOTLE #1951 NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-27",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-74.08",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-27",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-18.55",
+      "description": "CHIPOTLE NEW YORK NY",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-34.96",
+      "description": "LYFT   *RIDE EJ1K65VM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-64.00",
+      "description": "TARGET 3638 NEW YORK NY",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "gsav",
+      "amount": "31.18",
+      "description": "GROSS INTEREST PAID",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "usdsav",
+      "amount": "61.69",
+      "description": "INTEREST PAYMENT",
+      "category": "Income > Investment income",
+      "scheduled": true
+    }
+  ],
+  "invoices": [],
+  "anomalies": [],
+  "signals": {
+    "net_flow_next_90": "-1666.24",
+    "net_flow_last_90": "7121.32",
+    "card_utilisation": "0.1570",
+    "spending_growth_monthly": -0.0099,
+    "shortfall_within_90": false,
+    "primary_overdraft_within_90": false
+  },
+  "accounts_at_as_of": {
+    "gcur": "891.40",
+    "gsav": "11458.20",
+    "wise": "0.00",
+    "eur": "44933.78",
+    "usdchk": "10873.08",
+    "usdsav": "21227.18",
+    "card": "3924.55",
+    "broker": "338105.01"
+  }
+}

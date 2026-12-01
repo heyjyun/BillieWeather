@@ -10,7 +10,7 @@ module DemoStudio
     belongs_to :workspace_user, class_name: "User", optional: true
 
     validates :name, presence: true, length: {maximum: 60}
-    validates :profile_key, inclusion: {in: ->(_) { Profiles.keys }}
+    validates :profile_key, inclusion: {in: ->(_) { Profiles.keys + Library.keys }}
     validates :months, numericality: {only_integer: true, in: 1..24}
     validates :base_currency, inclusion: {in: Finance::Profile::CURRENCIES}
     validates :status, inclusion: {in: STATUSES}
@@ -22,7 +22,14 @@ module DemoStudio
 
     def ready? = status == "ready"
 
+    # A workspace loaded from the pre-generated synthetic library (DemoStudio::Library) rather than simulated.
+    def library? = profile_key.to_s.start_with?(Library::PREFIX)
+
     def profile = Profiles.fetch(profile_key)
+
+    def profile_label = library? ? Library.all[profile_key]&.name : Profiles::ALL.dig(profile_key, :label)
+
+    def profile_summary = library? ? Library.all[profile_key]&.summary : Profiles::ALL.dig(profile_key, :summary)
 
     private
 

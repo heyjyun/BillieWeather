@@ -1,0 +1,882 @@
+invoice_number,customer_name,currency,amount,issued_on,due_on,terms_days,status_at_as_of,outstanding_at_as_of,hold_reason,collection_hold_until,description
+HGW-0001,Alder Hotel Group,USD,1464.00,2021-12-01,2021-12-31,30,paid,0.00,,,Breakfast pastry order - Dec 01 2021
+HGW-0002,Riverbend School District,USD,3364.00,2021-12-03,2022-01-02,30,paid,0.00,,,Catering - school event Dec 03 2021
+HGW-0003,Greenleaf Grocery Co-op,USD,1828.00,2021-12-06,2022-01-05,30,paid,0.00,,,Weekly bread order - week of Dec 06 2021
+HGW-0004,Fernway Cafes,USD,1884.00,2021-12-07,2022-01-06,30,paid,0.00,,,Pastry and bread order - Dec 07 2021
+HGW-0005,Greenleaf Grocery Co-op,USD,2348.00,2021-12-13,2022-01-12,30,paid,0.00,,,Weekly bread order - week of Dec 13 2021
+HGW-0006,Alder Hotel Group,USD,1287.00,2021-12-15,2022-01-14,30,paid,0.00,,,Breakfast pastry order - Dec 15 2021
+HGW-0007,Greenleaf Grocery Co-op,USD,2047.00,2021-12-20,2022-01-19,30,paid,0.00,,,Weekly bread order - week of Dec 20 2021
+HGW-0008,Fernway Cafes,USD,2122.00,2021-12-21,2022-01-20,30,paid,0.00,,,Pastry and bread order - Dec 21 2021
+HGW-0009,Greenleaf Grocery Co-op,USD,2377.00,2021-12-27,2022-01-26,30,paid,0.00,,,Weekly bread order - week of Dec 27 2021
+HGW-0010,Alder Hotel Group,USD,1685.00,2021-12-29,2022-01-28,30,paid,0.00,,,Breakfast pastry order - Dec 29 2021
+HGW-0011,Riverbend School District,USD,3256.00,2021-12-31,2022-01-30,30,paid,0.00,,,Catering - school event Dec 31 2021
+HGW-0012,Greenleaf Grocery Co-op,USD,1966.00,2022-01-03,2022-02-02,30,paid,0.00,,,Weekly bread order - week of Jan 03 2022
+HGW-0013,Fernway Cafes,USD,2025.00,2022-01-04,2022-02-03,30,paid,0.00,,,Pastry and bread order - Jan 04 2022
+HGW-0014,Greenleaf Grocery Co-op,USD,2000.00,2022-01-10,2022-02-09,30,paid,0.00,,,Weekly bread order - week of Jan 10 2022
+HGW-0015,Alder Hotel Group,USD,1627.00,2022-01-12,2022-02-11,30,paid,0.00,,,Breakfast pastry order - Jan 12 2022
+HGW-0016,Greenleaf Grocery Co-op,USD,1968.00,2022-01-17,2022-02-16,30,paid,0.00,,,Weekly bread order - week of Jan 17 2022
+HGW-0017,Fernway Cafes,USD,2339.00,2022-01-18,2022-02-17,30,paid,0.00,,,Pastry and bread order - Jan 18 2022
+HGW-0018,Greenleaf Grocery Co-op,USD,2229.00,2022-01-24,2022-02-23,30,paid,0.00,,,Weekly bread order - week of Jan 24 2022
+HGW-0019,Alder Hotel Group,USD,1649.00,2022-01-26,2022-02-25,30,paid,0.00,,,Breakfast pastry order - Jan 26 2022
+HGW-0020,Riverbend School District,USD,2343.00,2022-01-28,2022-02-27,30,paid,0.00,,,Catering - school event Jan 28 2022
+HGW-0021,Greenleaf Grocery Co-op,USD,1764.00,2022-01-31,2022-03-02,30,paid,0.00,,,Weekly bread order - week of Jan 31 2022
+HGW-0022,Fernway Cafes,USD,2567.00,2022-02-01,2022-03-03,30,paid,0.00,,,Pastry and bread order - Feb 01 2022
+HGW-0023,Greenleaf Grocery Co-op,USD,1671.00,2022-02-07,2022-03-09,30,paid,0.00,,,Weekly bread order - week of Feb 07 2022
+HGW-0024,Alder Hotel Group,USD,1278.00,2022-02-09,2022-03-11,30,paid,0.00,,,Breakfast pastry order - Feb 09 2022
+HGW-0025,Greenleaf Grocery Co-op,USD,2793.00,2022-02-14,2022-03-16,30,paid,0.00,,,Weekly bread order - week of Feb 14 2022
+HGW-0026,Fernway Cafes,USD,2370.00,2022-02-15,2022-03-17,30,paid,0.00,,,Pastry and bread order - Feb 15 2022
+HGW-0027,Greenleaf Grocery Co-op,USD,2335.00,2022-02-21,2022-03-23,30,paid,0.00,,,Weekly bread order - week of Feb 21 2022
+HGW-0028,Alder Hotel Group,USD,927.00,2022-02-23,2022-03-25,30,paid,0.00,,,Breakfast pastry order - Feb 23 2022
+HGW-0029,Riverbend School District,USD,3982.00,2022-02-25,2022-03-27,30,paid,0.00,,,Catering - school event Feb 25 2022
+HGW-0030,Greenleaf Grocery Co-op,USD,1947.00,2022-02-28,2022-03-30,30,paid,0.00,,,Weekly bread order - week of Feb 28 2022
+HGW-0031,Fernway Cafes,USD,1845.00,2022-03-01,2022-03-31,30,paid,0.00,,,Pastry and bread order - Mar 01 2022
+HGW-0032,Greenleaf Grocery Co-op,USD,2287.00,2022-03-07,2022-04-06,30,paid,0.00,,,Weekly bread order - week of Mar 07 2022
+HGW-0033,Alder Hotel Group,USD,1503.00,2022-03-09,2022-04-08,30,paid,0.00,,,Breakfast pastry order - Mar 09 2022
+HGW-0034,Greenleaf Grocery Co-op,USD,2421.00,2022-03-14,2022-04-13,30,paid,0.00,,,Weekly bread order - week of Mar 14 2022
+HGW-0035,Fernway Cafes,USD,1761.00,2022-03-15,2022-04-14,30,paid,0.00,,,Pastry and bread order - Mar 15 2022
+HGW-0036,Greenleaf Grocery Co-op,USD,2187.00,2022-03-21,2022-04-20,30,paid,0.00,,,Weekly bread order - week of Mar 21 2022
+HGW-0037,Alder Hotel Group,USD,1668.00,2022-03-23,2022-04-22,30,paid,0.00,,,Breakfast pastry order - Mar 23 2022
+HGW-0038,Riverbend School District,USD,3903.00,2022-03-25,2022-04-24,30,paid,0.00,,,Catering - school event Mar 25 2022
+HGW-0039,Greenleaf Grocery Co-op,USD,2522.00,2022-03-28,2022-04-27,30,paid,0.00,,,Weekly bread order - week of Mar 28 2022
+HGW-0040,Fernway Cafes,USD,2512.00,2022-03-29,2022-04-28,30,paid,0.00,,,Pastry and bread order - Mar 29 2022
+HGW-0041,Greenleaf Grocery Co-op,USD,2067.00,2022-04-04,2022-05-04,30,paid,0.00,,,Weekly bread order - week of Apr 04 2022
+HGW-0042,Alder Hotel Group,USD,1429.00,2022-04-06,2022-05-06,30,paid,0.00,,,Breakfast pastry order - Apr 06 2022
+HGW-0043,Greenleaf Grocery Co-op,USD,2264.00,2022-04-11,2022-05-11,30,paid,0.00,,,Weekly bread order - week of Apr 11 2022
+HGW-0044,Fernway Cafes,USD,1936.00,2022-04-12,2022-05-12,30,paid,0.00,,,Pastry and bread order - Apr 12 2022
+HGW-0045,Greenleaf Grocery Co-op,USD,2102.00,2022-04-18,2022-05-18,30,paid,0.00,,,Weekly bread order - week of Apr 18 2022
+HGW-0046,Alder Hotel Group,USD,2093.00,2022-04-20,2022-05-20,30,paid,0.00,,,Breakfast pastry order - Apr 20 2022
+HGW-0047,Riverbend School District,USD,2471.00,2022-04-22,2022-05-22,30,paid,0.00,,,Catering - school event Apr 22 2022
+HGW-0048,Greenleaf Grocery Co-op,USD,2065.00,2022-04-25,2022-05-25,30,paid,0.00,,,Weekly bread order - week of Apr 25 2022
+HGW-0049,Fernway Cafes,USD,2436.00,2022-04-26,2022-05-26,30,paid,0.00,,,Pastry and bread order - Apr 26 2022
+HGW-0050,Greenleaf Grocery Co-op,USD,1872.00,2022-05-02,2022-06-01,30,paid,0.00,,,Weekly bread order - week of May 02 2022
+HGW-0051,Alder Hotel Group,USD,1756.00,2022-05-04,2022-06-03,30,paid,0.00,,,Breakfast pastry order - May 04 2022
+HGW-0052,Greenleaf Grocery Co-op,USD,2159.00,2022-05-09,2022-06-08,30,paid,0.00,,,Weekly bread order - week of May 09 2022
+HGW-0053,Fernway Cafes,USD,2045.00,2022-05-10,2022-06-09,30,paid,0.00,,,Pastry and bread order - May 10 2022
+HGW-0054,Greenleaf Grocery Co-op,USD,2331.00,2022-05-16,2022-06-15,30,paid,0.00,,,Weekly bread order - week of May 16 2022
+HGW-0055,Alder Hotel Group,USD,1636.00,2022-05-18,2022-06-17,30,paid,0.00,,,Breakfast pastry order - May 18 2022
+HGW-0056,Riverbend School District,USD,3725.00,2022-05-20,2022-06-19,30,paid,0.00,,,Catering - school event May 20 2022
+HGW-0057,Greenleaf Grocery Co-op,USD,2135.00,2022-05-23,2022-06-22,30,paid,0.00,,,Weekly bread order - week of May 23 2022
+HGW-0058,Fernway Cafes,USD,2690.00,2022-05-24,2022-06-23,30,paid,0.00,,,Pastry and bread order - May 24 2022
+HGW-0059,Greenleaf Grocery Co-op,USD,2046.00,2022-05-30,2022-06-29,30,paid,0.00,,,Weekly bread order - week of May 30 2022
+HGW-0060,Alder Hotel Group,USD,1890.00,2022-06-01,2022-07-01,30,paid,0.00,,,Breakfast pastry order - Jun 01 2022
+HGW-0061,Greenleaf Grocery Co-op,USD,2109.00,2022-06-06,2022-07-06,30,paid,0.00,,,Weekly bread order - week of Jun 06 2022
+HGW-0062,Fernway Cafes,USD,1778.00,2022-06-07,2022-07-07,30,paid,0.00,,,Pastry and bread order - Jun 07 2022
+HGW-0063,Copperpot Restaurant Group,USD,2044.00,2022-06-09,2022-07-09,30,paid,0.00,,,Bread and rolls order - Jun 09 2022
+HGW-0064,Greenleaf Grocery Co-op,USD,2173.00,2022-06-13,2022-07-13,30,paid,0.00,,,Weekly bread order - week of Jun 13 2022
+HGW-0065,Alder Hotel Group,USD,1516.00,2022-06-15,2022-07-15,30,paid,0.00,,,Breakfast pastry order - Jun 15 2022
+HGW-0066,Copperpot Restaurant Group,USD,2067.00,2022-06-16,2022-07-16,30,paid,0.00,,,Bread and rolls order - Jun 16 2022
+HGW-0067,Riverbend School District,USD,3195.00,2022-06-17,2022-07-17,30,paid,0.00,,,Catering - school event Jun 17 2022
+HGW-0068,Greenleaf Grocery Co-op,USD,2603.00,2022-06-20,2022-07-20,30,paid,0.00,,,Weekly bread order - week of Jun 20 2022
+HGW-0069,Fernway Cafes,USD,1690.00,2022-06-21,2022-07-21,30,paid,0.00,,,Pastry and bread order - Jun 21 2022
+HGW-0070,Copperpot Restaurant Group,USD,1353.00,2022-06-23,2022-07-23,30,paid,0.00,,,Bread and rolls order - Jun 23 2022
+HGW-0071,Greenleaf Grocery Co-op,USD,2251.00,2022-06-27,2022-07-27,30,paid,0.00,,,Weekly bread order - week of Jun 27 2022
+HGW-0072,Alder Hotel Group,USD,1388.00,2022-06-29,2022-07-29,30,paid,0.00,,,Breakfast pastry order - Jun 29 2022
+HGW-0073,Copperpot Restaurant Group,USD,1450.00,2022-06-30,2022-07-30,30,paid,0.00,,,Bread and rolls order - Jun 30 2022
+HGW-0074,Greenleaf Grocery Co-op,USD,1796.00,2022-07-04,2022-08-03,30,paid,0.00,,,Weekly bread order - week of Jul 04 2022
+HGW-0075,Fernway Cafes,USD,2405.00,2022-07-05,2022-08-04,30,paid,0.00,,,Pastry and bread order - Jul 05 2022
+HGW-0076,Copperpot Restaurant Group,USD,1588.00,2022-07-07,2022-08-06,30,paid,0.00,,,Bread and rolls order - Jul 07 2022
+HGW-0077,Greenleaf Grocery Co-op,USD,1906.00,2022-07-11,2022-08-10,30,paid,0.00,,,Weekly bread order - week of Jul 11 2022
+HGW-0078,Alder Hotel Group,USD,1581.00,2022-07-13,2022-08-12,30,paid,0.00,,,Breakfast pastry order - Jul 13 2022
+HGW-0079,Copperpot Restaurant Group,USD,1438.00,2022-07-14,2022-08-13,30,paid,0.00,,,Bread and rolls order - Jul 14 2022
+HGW-0080,Greenleaf Grocery Co-op,USD,1842.00,2022-07-18,2022-08-17,30,paid,0.00,,,Weekly bread order - week of Jul 18 2022
+HGW-0081,Fernway Cafes,USD,1871.00,2022-07-19,2022-08-18,30,paid,0.00,,,Pastry and bread order - Jul 19 2022
+HGW-0082,Copperpot Restaurant Group,USD,1289.00,2022-07-21,2022-08-20,30,paid,0.00,,,Bread and rolls order - Jul 21 2022
+HGW-0083,Greenleaf Grocery Co-op,USD,2189.00,2022-07-25,2022-08-24,30,paid,0.00,,,Weekly bread order - week of Jul 25 2022
+HGW-0084,Alder Hotel Group,USD,1270.00,2022-07-27,2022-08-26,30,paid,0.00,,,Breakfast pastry order - Jul 27 2022
+HGW-0085,Copperpot Restaurant Group,USD,1411.00,2022-07-28,2022-08-27,30,paid,0.00,,,Bread and rolls order - Jul 28 2022
+HGW-0086,Greenleaf Grocery Co-op,USD,2053.00,2022-08-01,2022-08-31,30,paid,0.00,,,Weekly bread order - week of Aug 01 2022
+HGW-0087,Fernway Cafes,USD,2167.00,2022-08-02,2022-09-01,30,paid,0.00,,,Pastry and bread order - Aug 02 2022
+HGW-0088,Copperpot Restaurant Group,USD,1243.00,2022-08-04,2022-09-03,30,paid,0.00,,,Bread and rolls order - Aug 04 2022
+HGW-0089,Greenleaf Grocery Co-op,USD,2025.00,2022-08-08,2022-09-07,30,paid,0.00,,,Weekly bread order - week of Aug 08 2022
+HGW-0090,Alder Hotel Group,USD,1780.00,2022-08-10,2022-09-09,30,paid,0.00,,,Breakfast pastry order - Aug 10 2022
+HGW-0091,Copperpot Restaurant Group,USD,1487.00,2022-08-11,2022-09-10,30,paid,0.00,,,Bread and rolls order - Aug 11 2022
+HGW-0092,Greenleaf Grocery Co-op,USD,1707.00,2022-08-15,2022-09-14,30,paid,0.00,,,Weekly bread order - week of Aug 15 2022
+HGW-0093,Fernway Cafes,USD,1751.00,2022-08-16,2022-09-15,30,paid,0.00,,,Pastry and bread order - Aug 16 2022
+HGW-0094,Copperpot Restaurant Group,USD,1467.00,2022-08-18,2022-09-17,30,paid,0.00,,,Bread and rolls order - Aug 18 2022
+HGW-0095,Greenleaf Grocery Co-op,USD,1946.00,2022-08-22,2022-09-21,30,paid,0.00,,,Weekly bread order - week of Aug 22 2022
+HGW-0096,Alder Hotel Group,USD,1274.00,2022-08-24,2022-09-23,30,paid,0.00,,,Breakfast pastry order - Aug 24 2022
+HGW-0097,Copperpot Restaurant Group,USD,1619.00,2022-08-25,2022-09-24,30,paid,0.00,,,Bread and rolls order - Aug 25 2022
+HGW-0098,Greenleaf Grocery Co-op,USD,2172.00,2022-08-29,2022-09-28,30,paid,0.00,,,Weekly bread order - week of Aug 29 2022
+HGW-0099,Fernway Cafes,USD,2847.00,2022-08-30,2022-09-29,30,paid,0.00,,,Pastry and bread order - Aug 30 2022
+HGW-0100,Copperpot Restaurant Group,USD,1459.00,2022-09-01,2022-10-01,30,paid,0.00,,,Bread and rolls order - Sep 01 2022
+HGW-0101,Greenleaf Grocery Co-op,USD,2087.00,2022-09-05,2022-10-05,30,paid,0.00,,,Weekly bread order - week of Sep 05 2022
+HGW-0102,Alder Hotel Group,USD,1482.00,2022-09-07,2022-10-07,30,paid,0.00,,,Breakfast pastry order - Sep 07 2022
+HGW-0103,Copperpot Restaurant Group,USD,1576.00,2022-09-08,2022-10-08,30,paid,0.00,,,Bread and rolls order - Sep 08 2022
+HGW-0104,Greenleaf Grocery Co-op,USD,1915.00,2022-09-12,2022-10-12,30,paid,0.00,,,Weekly bread order - week of Sep 12 2022
+HGW-0105,Fernway Cafes,USD,3537.00,2022-09-13,2022-10-13,30,paid,0.00,,,Pastry and bread order - Sep 13 2022
+HGW-0106,Copperpot Restaurant Group,USD,1208.00,2022-09-15,2022-10-15,30,paid,0.00,,,Bread and rolls order - Sep 15 2022
+HGW-0107,Greenleaf Grocery Co-op,USD,2564.00,2022-09-19,2022-10-19,30,paid,0.00,,,Weekly bread order - week of Sep 19 2022
+HGW-0108,Alder Hotel Group,USD,1394.00,2022-09-21,2022-10-21,30,paid,0.00,,,Breakfast pastry order - Sep 21 2022
+HGW-0109,Copperpot Restaurant Group,USD,1454.00,2022-09-22,2022-10-22,30,paid,0.00,,,Bread and rolls order - Sep 22 2022
+HGW-0110,Riverbend School District,USD,2494.00,2022-09-23,2022-10-23,30,paid,0.00,,,Catering - school event Sep 23 2022
+HGW-0111,Greenleaf Grocery Co-op,USD,1978.00,2022-09-26,2022-10-26,30,paid,0.00,,,Weekly bread order - week of Sep 26 2022
+HGW-0112,Fernway Cafes,USD,2075.00,2022-09-27,2022-10-27,30,paid,0.00,,,Pastry and bread order - Sep 27 2022
+HGW-0113,Copperpot Restaurant Group,USD,1686.00,2022-09-29,2022-10-29,30,paid,0.00,,,Bread and rolls order - Sep 29 2022
+HGW-0114,Greenleaf Grocery Co-op,USD,2526.00,2022-10-03,2022-11-02,30,paid,0.00,,,Weekly bread order - week of Oct 03 2022
+HGW-0115,Alder Hotel Group,USD,1654.00,2022-10-05,2022-11-04,30,paid,0.00,,,Breakfast pastry order - Oct 05 2022
+HGW-0116,Copperpot Restaurant Group,USD,1697.00,2022-10-06,2022-11-05,30,paid,0.00,,,Bread and rolls order - Oct 06 2022
+HGW-0117,Greenleaf Grocery Co-op,USD,2326.00,2022-10-10,2022-11-09,30,paid,0.00,,,Weekly bread order - week of Oct 10 2022
+HGW-0118,Fernway Cafes,USD,2409.00,2022-10-11,2022-11-10,30,paid,0.00,,,Pastry and bread order - Oct 11 2022
+HGW-0119,Copperpot Restaurant Group,USD,1894.00,2022-10-13,2022-11-12,30,paid,0.00,,,Bread and rolls order - Oct 13 2022
+HGW-0120,Greenleaf Grocery Co-op,USD,2409.00,2022-10-17,2022-11-16,30,paid,0.00,,,Weekly bread order - week of Oct 17 2022
+HGW-0121,Alder Hotel Group,USD,2145.00,2022-10-19,2022-11-18,30,paid,0.00,,,Breakfast pastry order - Oct 19 2022
+HGW-0122,Copperpot Restaurant Group,USD,1603.00,2022-10-20,2022-11-19,30,paid,0.00,,,Bread and rolls order - Oct 20 2022
+HGW-0123,Riverbend School District,USD,3139.00,2022-10-21,2022-11-20,30,paid,0.00,,,Catering - school event Oct 21 2022
+HGW-0124,Greenleaf Grocery Co-op,USD,2298.00,2022-10-24,2022-11-23,30,paid,0.00,,,Weekly bread order - week of Oct 24 2022
+HGW-0125,Fernway Cafes,USD,2519.00,2022-10-25,2022-11-24,30,paid,0.00,,,Pastry and bread order - Oct 25 2022
+HGW-0126,Copperpot Restaurant Group,USD,1643.00,2022-10-27,2022-11-26,30,paid,0.00,,,Bread and rolls order - Oct 27 2022
+HGW-0127,Greenleaf Grocery Co-op,USD,1897.00,2022-10-31,2022-11-30,30,paid,0.00,,,Weekly bread order - week of Oct 31 2022
+HGW-0128,Alder Hotel Group,USD,2041.00,2022-11-02,2022-12-02,30,paid,0.00,,,Breakfast pastry order - Nov 02 2022
+HGW-0129,Copperpot Restaurant Group,USD,1693.00,2022-11-03,2022-12-03,30,paid,0.00,,,Bread and rolls order - Nov 03 2022
+HGW-0130,Greenleaf Grocery Co-op,USD,1847.00,2022-11-07,2022-12-07,30,paid,0.00,,,Weekly bread order - week of Nov 07 2022
+HGW-0131,Fernway Cafes,USD,2112.00,2022-11-08,2022-12-08,30,paid,0.00,,,Pastry and bread order - Nov 08 2022
+HGW-0132,Copperpot Restaurant Group,USD,1862.00,2022-11-10,2022-12-10,30,paid,0.00,,,Bread and rolls order - Nov 10 2022
+HGW-0133,Greenleaf Grocery Co-op,USD,2525.00,2022-11-14,2022-12-14,30,paid,0.00,,,Weekly bread order - week of Nov 14 2022
+HGW-0134,Alder Hotel Group,USD,2049.00,2022-11-16,2022-12-16,30,paid,0.00,,,Breakfast pastry order - Nov 16 2022
+HGW-0135,Copperpot Restaurant Group,USD,1849.00,2022-11-17,2022-12-17,30,paid,0.00,,,Bread and rolls order - Nov 17 2022
+HGW-0136,Riverbend School District,USD,2709.00,2022-11-18,2022-12-18,30,paid,0.00,,,Catering - school event Nov 18 2022
+HGW-0137,Greenleaf Grocery Co-op,USD,1985.00,2022-11-21,2022-12-21,30,paid,0.00,,,Weekly bread order - week of Nov 21 2022
+HGW-0138,Fernway Cafes,USD,2547.00,2022-11-22,2022-12-22,30,paid,0.00,,,Pastry and bread order - Nov 22 2022
+HGW-0139,Copperpot Restaurant Group,USD,1841.00,2022-11-24,2022-12-24,30,paid,0.00,,,Bread and rolls order - Nov 24 2022
+HGW-0140,Greenleaf Grocery Co-op,USD,2353.00,2022-11-28,2022-12-28,30,paid,0.00,,,Weekly bread order - week of Nov 28 2022
+HGW-0141,Alder Hotel Group,USD,1495.00,2022-11-30,2022-12-30,30,paid,0.00,,,Breakfast pastry order - Nov 30 2022
+HGW-0142,Copperpot Restaurant Group,USD,1496.00,2022-12-01,2022-12-31,30,paid,0.00,,,Bread and rolls order - Dec 01 2022
+HGW-0143,Greenleaf Grocery Co-op,USD,1942.00,2022-12-05,2023-01-04,30,paid,0.00,,,Weekly bread order - week of Dec 05 2022
+HGW-0144,Fernway Cafes,USD,2026.00,2022-12-06,2023-01-05,30,paid,0.00,,,Pastry and bread order - Dec 06 2022
+HGW-0145,Copperpot Restaurant Group,USD,1971.00,2022-12-08,2023-01-07,30,paid,0.00,,,Bread and rolls order - Dec 08 2022
+HGW-0146,Greenleaf Grocery Co-op,USD,1676.00,2022-12-12,2023-01-11,30,paid,0.00,,,Weekly bread order - week of Dec 12 2022
+HGW-0147,Alder Hotel Group,USD,1857.00,2022-12-14,2023-01-13,30,paid,0.00,,,Breakfast pastry order - Dec 14 2022
+HGW-0148,Copperpot Restaurant Group,USD,1231.00,2022-12-15,2023-01-14,30,paid,0.00,,,Bread and rolls order - Dec 15 2022
+HGW-0149,Riverbend School District,USD,3077.00,2022-12-16,2023-01-15,30,paid,0.00,,,Catering - school event Dec 16 2022
+HGW-0150,Greenleaf Grocery Co-op,USD,2491.00,2022-12-19,2023-01-18,30,paid,0.00,,,Weekly bread order - week of Dec 19 2022
+HGW-0151,Fernway Cafes,USD,1842.00,2022-12-20,2023-01-19,30,paid,0.00,,,Pastry and bread order - Dec 20 2022
+HGW-0152,Copperpot Restaurant Group,USD,1663.00,2022-12-22,2023-01-21,30,paid,0.00,,,Bread and rolls order - Dec 22 2022
+HGW-0153,Greenleaf Grocery Co-op,USD,2729.00,2022-12-26,2023-01-25,30,paid,0.00,,,Weekly bread order - week of Dec 26 2022
+HGW-0154,Alder Hotel Group,USD,2185.00,2022-12-28,2023-01-27,30,paid,0.00,,,Breakfast pastry order - Dec 28 2022
+HGW-0155,Copperpot Restaurant Group,USD,1370.00,2022-12-29,2023-01-28,30,paid,0.00,,,Bread and rolls order - Dec 29 2022
+HGW-0156,Greenleaf Grocery Co-op,USD,1913.00,2023-01-02,2023-02-01,30,paid,0.00,,,Weekly bread order - week of Jan 02 2023
+HGW-0157,Fernway Cafes,USD,2401.00,2023-01-03,2023-02-02,30,paid,0.00,,,Pastry and bread order - Jan 03 2023
+HGW-0158,Copperpot Restaurant Group,USD,1623.00,2023-01-05,2023-02-04,30,paid,0.00,,,Bread and rolls order - Jan 05 2023
+HGW-0159,Greenleaf Grocery Co-op,USD,1760.00,2023-01-09,2023-02-08,30,paid,0.00,,,Weekly bread order - week of Jan 09 2023
+HGW-0160,Alder Hotel Group,USD,2285.00,2023-01-11,2023-02-10,30,paid,0.00,,,Breakfast pastry order - Jan 11 2023
+HGW-0161,Copperpot Restaurant Group,USD,1989.00,2023-01-12,2023-02-11,30,paid,0.00,,,Bread and rolls order - Jan 12 2023
+HGW-0162,Riverbend School District,USD,3682.00,2023-01-13,2023-02-12,30,paid,0.00,,,Catering - school event Jan 13 2023
+HGW-0163,Greenleaf Grocery Co-op,USD,1909.00,2023-01-16,2023-02-15,30,paid,0.00,,,Weekly bread order - week of Jan 16 2023
+HGW-0164,Fernway Cafes,USD,2172.00,2023-01-17,2023-02-16,30,paid,0.00,,,Pastry and bread order - Jan 17 2023
+HGW-0165,Copperpot Restaurant Group,USD,1943.00,2023-01-19,2023-02-18,30,paid,0.00,,,Bread and rolls order - Jan 19 2023
+HGW-0166,Greenleaf Grocery Co-op,USD,2131.00,2023-01-23,2023-02-22,30,paid,0.00,,,Weekly bread order - week of Jan 23 2023
+HGW-0167,Alder Hotel Group,USD,1616.00,2023-01-25,2023-02-24,30,paid,0.00,,,Breakfast pastry order - Jan 25 2023
+HGW-0168,Copperpot Restaurant Group,USD,1678.00,2023-01-26,2023-02-25,30,paid,0.00,,,Bread and rolls order - Jan 26 2023
+HGW-0169,Greenleaf Grocery Co-op,USD,2139.00,2023-01-30,2023-03-01,30,paid,0.00,,,Weekly bread order - week of Jan 30 2023
+HGW-0170,Fernway Cafes,USD,1343.00,2023-01-31,2023-03-02,30,paid,0.00,,,Pastry and bread order - Jan 31 2023
+HGW-0171,Copperpot Restaurant Group,USD,1268.00,2023-02-02,2023-03-04,30,paid,0.00,,,Bread and rolls order - Feb 02 2023
+HGW-0172,Greenleaf Grocery Co-op,USD,2267.00,2023-02-06,2023-03-08,30,paid,0.00,,,Weekly bread order - week of Feb 06 2023
+HGW-0173,Alder Hotel Group,USD,1619.00,2023-02-08,2023-03-10,30,paid,0.00,,,Breakfast pastry order - Feb 08 2023
+HGW-0174,Copperpot Restaurant Group,USD,1519.00,2023-02-09,2023-03-11,30,paid,0.00,,,Bread and rolls order - Feb 09 2023
+HGW-0175,Riverbend School District,USD,4100.00,2023-02-10,2023-03-12,30,paid,0.00,,,Catering - school event Feb 10 2023
+HGW-0176,Greenleaf Grocery Co-op,USD,1729.00,2023-02-13,2023-03-15,30,paid,0.00,,,Weekly bread order - week of Feb 13 2023
+HGW-0177,Fernway Cafes,USD,1880.00,2023-02-14,2023-03-16,30,paid,0.00,,,Pastry and bread order - Feb 14 2023
+HGW-0178,Copperpot Restaurant Group,USD,2042.00,2023-02-16,2023-03-18,30,paid,0.00,,,Bread and rolls order - Feb 16 2023
+HGW-0179,Greenleaf Grocery Co-op,USD,2316.00,2023-02-20,2023-03-22,30,paid,0.00,,,Weekly bread order - week of Feb 20 2023
+HGW-0180,Alder Hotel Group,USD,2234.00,2023-02-22,2023-03-24,30,paid,0.00,,,Breakfast pastry order - Feb 22 2023
+HGW-0181,Copperpot Restaurant Group,USD,1492.00,2023-02-23,2023-03-25,30,paid,0.00,,,Bread and rolls order - Feb 23 2023
+HGW-0182,Greenleaf Grocery Co-op,USD,2330.00,2023-02-27,2023-03-29,30,paid,0.00,,,Weekly bread order - week of Feb 27 2023
+HGW-0183,Fernway Cafes,USD,2365.00,2023-02-28,2023-03-30,30,paid,0.00,,,Pastry and bread order - Feb 28 2023
+HGW-0184,Copperpot Restaurant Group,USD,1589.00,2023-03-02,2023-04-01,30,paid,0.00,,,Bread and rolls order - Mar 02 2023
+HGW-0185,Greenleaf Grocery Co-op,USD,2177.00,2023-03-06,2023-04-05,30,paid,0.00,,,Weekly bread order - week of Mar 06 2023
+HGW-0186,Alder Hotel Group,USD,2039.00,2023-03-08,2023-04-07,30,paid,0.00,,,Breakfast pastry order - Mar 08 2023
+HGW-0187,Copperpot Restaurant Group,USD,1331.00,2023-03-09,2023-04-08,30,paid,0.00,,,Bread and rolls order - Mar 09 2023
+HGW-0188,Riverbend School District,USD,3239.00,2023-03-10,2023-04-09,30,paid,0.00,,,Catering - school event Mar 10 2023
+HGW-0189,Greenleaf Grocery Co-op,USD,2037.00,2023-03-13,2023-04-12,30,paid,0.00,,,Weekly bread order - week of Mar 13 2023
+HGW-0190,Fernway Cafes,USD,2069.00,2023-03-14,2023-04-13,30,paid,0.00,,,Pastry and bread order - Mar 14 2023
+HGW-0191,Copperpot Restaurant Group,USD,1040.00,2023-03-16,2023-04-15,30,paid,0.00,,,Bread and rolls order - Mar 16 2023
+HGW-0192,Greenleaf Grocery Co-op,USD,2577.00,2023-03-20,2023-04-19,30,paid,0.00,,,Weekly bread order - week of Mar 20 2023
+HGW-0193,Alder Hotel Group,USD,1352.00,2023-03-22,2023-04-21,30,paid,0.00,,,Breakfast pastry order - Mar 22 2023
+HGW-0194,Copperpot Restaurant Group,USD,1362.00,2023-03-23,2023-04-22,30,paid,0.00,,,Bread and rolls order - Mar 23 2023
+HGW-0195,Greenleaf Grocery Co-op,USD,2130.00,2023-03-27,2023-04-26,30,paid,0.00,,,Weekly bread order - week of Mar 27 2023
+HGW-0196,Fernway Cafes,USD,2154.00,2023-03-28,2023-04-27,30,paid,0.00,,,Pastry and bread order - Mar 28 2023
+HGW-0197,Copperpot Restaurant Group,USD,1180.00,2023-03-30,2023-04-29,30,paid,0.00,,,Bread and rolls order - Mar 30 2023
+HGW-0198,Greenleaf Grocery Co-op,USD,2102.00,2023-04-03,2023-05-03,30,paid,0.00,,,Weekly bread order - week of Apr 03 2023
+HGW-0199,Alder Hotel Group,USD,1623.00,2023-04-05,2023-05-05,30,paid,0.00,,,Breakfast pastry order - Apr 05 2023
+HGW-0200,Copperpot Restaurant Group,USD,1674.00,2023-04-06,2023-05-06,30,paid,0.00,,,Bread and rolls order - Apr 06 2023
+HGW-0201,Riverbend School District,USD,3795.00,2023-04-07,2023-05-07,30,paid,0.00,,,Catering - school event Apr 07 2023
+HGW-0202,Greenleaf Grocery Co-op,USD,2377.00,2023-04-10,2023-05-10,30,paid,0.00,,,Weekly bread order - week of Apr 10 2023
+HGW-0203,Fernway Cafes,USD,1905.00,2023-04-11,2023-05-11,30,paid,0.00,,,Pastry and bread order - Apr 11 2023
+HGW-0204,Copperpot Restaurant Group,USD,1454.00,2023-04-13,2023-05-13,30,paid,0.00,,,Bread and rolls order - Apr 13 2023
+HGW-0205,Greenleaf Grocery Co-op,USD,2872.00,2023-04-17,2023-05-17,30,paid,0.00,,,Weekly bread order - week of Apr 17 2023
+HGW-0206,Alder Hotel Group,USD,2062.00,2023-04-19,2023-05-19,30,paid,0.00,,,Breakfast pastry order - Apr 19 2023
+HGW-0207,Copperpot Restaurant Group,USD,1305.00,2023-04-20,2023-05-20,30,paid,0.00,,,Bread and rolls order - Apr 20 2023
+HGW-0208,Greenleaf Grocery Co-op,USD,2294.00,2023-04-24,2023-05-24,30,paid,0.00,,,Weekly bread order - week of Apr 24 2023
+HGW-0209,Fernway Cafes,USD,2642.00,2023-04-25,2023-05-25,30,paid,0.00,,,Pastry and bread order - Apr 25 2023
+HGW-0210,Copperpot Restaurant Group,USD,2125.00,2023-04-27,2023-05-27,30,paid,0.00,,,Bread and rolls order - Apr 27 2023
+HGW-0211,Greenleaf Grocery Co-op,USD,1691.00,2023-05-01,2023-05-31,30,paid,0.00,,,Weekly bread order - week of May 01 2023
+HGW-0212,Alder Hotel Group,USD,1950.00,2023-05-03,2023-06-02,30,paid,0.00,,,Breakfast pastry order - May 03 2023
+HGW-0213,Copperpot Restaurant Group,USD,1555.00,2023-05-04,2023-06-03,30,paid,0.00,,,Bread and rolls order - May 04 2023
+HGW-0214,Riverbend School District,USD,3442.00,2023-05-05,2023-06-04,30,paid,0.00,,,Catering - school event May 05 2023
+HGW-0215,Greenleaf Grocery Co-op,USD,2059.00,2023-05-08,2023-06-07,30,paid,0.00,,,Weekly bread order - week of May 08 2023
+HGW-0216,Fernway Cafes,USD,2352.00,2023-05-09,2023-06-08,30,paid,0.00,,,Pastry and bread order - May 09 2023
+HGW-0217,Copperpot Restaurant Group,USD,1600.00,2023-05-11,2023-06-10,30,paid,0.00,,,Bread and rolls order - May 11 2023
+HGW-0218,Greenleaf Grocery Co-op,USD,1966.00,2023-05-15,2023-06-14,30,paid,0.00,,,Weekly bread order - week of May 15 2023
+HGW-0219,Alder Hotel Group,USD,1723.00,2023-05-17,2023-06-16,30,paid,0.00,,,Breakfast pastry order - May 17 2023
+HGW-0220,Copperpot Restaurant Group,USD,1649.00,2023-05-18,2023-06-17,30,paid,0.00,,,Bread and rolls order - May 18 2023
+HGW-0221,Greenleaf Grocery Co-op,USD,1928.00,2023-05-22,2023-06-21,30,paid,0.00,,,Weekly bread order - week of May 22 2023
+HGW-0222,Fernway Cafes,USD,2447.00,2023-05-23,2023-06-22,30,paid,0.00,,,Pastry and bread order - May 23 2023
+HGW-0223,Copperpot Restaurant Group,USD,1664.00,2023-05-25,2023-06-24,30,paid,0.00,,,Bread and rolls order - May 25 2023
+HGW-0224,Greenleaf Grocery Co-op,USD,1879.00,2023-05-29,2023-06-28,30,paid,0.00,,,Weekly bread order - week of May 29 2023
+HGW-0225,Alder Hotel Group,USD,1769.00,2023-05-31,2023-06-30,30,paid,0.00,,,Breakfast pastry order - May 31 2023
+HGW-0226,Copperpot Restaurant Group,USD,1671.00,2023-06-01,2023-07-01,30,paid,0.00,,,Bread and rolls order - Jun 01 2023
+HGW-0227,Riverbend School District,USD,4738.00,2023-06-02,2023-07-02,30,paid,0.00,,,Catering - school event Jun 02 2023
+HGW-0228,Greenleaf Grocery Co-op,USD,2037.00,2023-06-05,2023-07-05,30,paid,0.00,,,Weekly bread order - week of Jun 05 2023
+HGW-0229,Fernway Cafes,USD,2834.00,2023-06-06,2023-07-06,30,paid,0.00,,,Pastry and bread order - Jun 06 2023
+HGW-0230,Copperpot Restaurant Group,USD,1469.00,2023-06-08,2023-07-08,30,paid,0.00,,,Bread and rolls order - Jun 08 2023
+HGW-0231,Greenleaf Grocery Co-op,USD,1947.00,2023-06-12,2023-07-12,30,paid,0.00,,,Weekly bread order - week of Jun 12 2023
+HGW-0232,Alder Hotel Group,USD,1466.00,2023-06-14,2023-07-14,30,paid,0.00,,,Breakfast pastry order - Jun 14 2023
+HGW-0233,Copperpot Restaurant Group,USD,1726.00,2023-06-15,2023-07-15,30,paid,0.00,,,Bread and rolls order - Jun 15 2023
+HGW-0234,Greenleaf Grocery Co-op,USD,2336.00,2023-06-19,2023-07-19,30,paid,0.00,,,Weekly bread order - week of Jun 19 2023
+HGW-0235,Fernway Cafes,USD,2614.00,2023-06-20,2023-07-20,30,paid,0.00,,,Pastry and bread order - Jun 20 2023
+HGW-0236,Copperpot Restaurant Group,USD,1700.00,2023-06-22,2023-07-22,30,paid,0.00,,,Bread and rolls order - Jun 22 2023
+HGW-0237,Greenleaf Grocery Co-op,USD,2003.00,2023-06-26,2023-07-26,30,paid,0.00,,,Weekly bread order - week of Jun 26 2023
+HGW-0238,Alder Hotel Group,USD,1816.00,2023-06-28,2023-07-28,30,paid,0.00,,,Breakfast pastry order - Jun 28 2023
+HGW-0239,Copperpot Restaurant Group,USD,1478.00,2023-06-29,2023-07-29,30,paid,0.00,,,Bread and rolls order - Jun 29 2023
+HGW-0240,Riverbend School District,USD,4875.00,2023-06-30,2023-07-30,30,paid,0.00,,,Catering - school event Jun 30 2023
+HGW-0241,Greenleaf Grocery Co-op,USD,2007.00,2023-07-03,2023-08-02,30,paid,0.00,,,Weekly bread order - week of Jul 03 2023
+HGW-0242,Fernway Cafes,USD,2275.00,2023-07-04,2023-08-03,30,paid,0.00,,,Pastry and bread order - Jul 04 2023
+HGW-0243,Copperpot Restaurant Group,USD,1654.00,2023-07-06,2023-08-05,30,paid,0.00,,,Bread and rolls order - Jul 06 2023
+HGW-0244,Greenleaf Grocery Co-op,USD,2438.00,2023-07-10,2023-08-09,30,paid,0.00,,,Weekly bread order - week of Jul 10 2023
+HGW-0245,Alder Hotel Group,USD,1631.00,2023-07-12,2023-08-11,30,paid,0.00,,,Breakfast pastry order - Jul 12 2023
+HGW-0246,Copperpot Restaurant Group,USD,1602.00,2023-07-13,2023-08-12,30,paid,0.00,,,Bread and rolls order - Jul 13 2023
+HGW-0247,Greenleaf Grocery Co-op,USD,2020.00,2023-07-17,2023-08-16,30,paid,0.00,,,Weekly bread order - week of Jul 17 2023
+HGW-0248,Fernway Cafes,USD,1912.00,2023-07-18,2023-08-17,30,paid,0.00,,,Pastry and bread order - Jul 18 2023
+HGW-0249,Copperpot Restaurant Group,USD,1724.00,2023-07-20,2023-08-19,30,paid,0.00,,,Bread and rolls order - Jul 20 2023
+HGW-0250,Greenleaf Grocery Co-op,USD,2482.00,2023-07-24,2023-08-23,30,paid,0.00,,,Weekly bread order - week of Jul 24 2023
+HGW-0251,Alder Hotel Group,USD,2152.00,2023-07-26,2023-08-25,30,paid,0.00,,,Breakfast pastry order - Jul 26 2023
+HGW-0252,Copperpot Restaurant Group,USD,1560.00,2023-07-27,2023-08-26,30,paid,0.00,,,Bread and rolls order - Jul 27 2023
+HGW-0253,Greenleaf Grocery Co-op,USD,2509.00,2023-07-31,2023-08-30,30,paid,0.00,,,Weekly bread order - week of Jul 31 2023
+HGW-0254,Fernway Cafes,USD,2362.00,2023-08-01,2023-08-31,30,paid,0.00,,,Pastry and bread order - Aug 01 2023
+HGW-0255,Copperpot Restaurant Group,USD,1287.00,2023-08-03,2023-09-02,30,paid,0.00,,,Bread and rolls order - Aug 03 2023
+HGW-0256,Greenleaf Grocery Co-op,USD,2095.00,2023-08-07,2023-09-06,30,paid,0.00,,,Weekly bread order - week of Aug 07 2023
+HGW-0257,Alder Hotel Group,USD,1715.00,2023-08-09,2023-09-08,30,paid,0.00,,,Breakfast pastry order - Aug 09 2023
+HGW-0258,Copperpot Restaurant Group,USD,1558.00,2023-08-10,2023-09-09,30,paid,0.00,,,Bread and rolls order - Aug 10 2023
+HGW-0259,Greenleaf Grocery Co-op,USD,2100.00,2023-08-14,2023-09-13,30,paid,0.00,,,Weekly bread order - week of Aug 14 2023
+HGW-0260,Fernway Cafes,USD,2320.00,2023-08-15,2023-09-14,30,paid,0.00,,,Pastry and bread order - Aug 15 2023
+HGW-0261,Copperpot Restaurant Group,USD,1304.00,2023-08-17,2023-09-16,30,paid,0.00,,,Bread and rolls order - Aug 17 2023
+HGW-0262,Greenleaf Grocery Co-op,USD,2215.00,2023-08-21,2023-09-20,30,paid,0.00,,,Weekly bread order - week of Aug 21 2023
+HGW-0263,Alder Hotel Group,USD,1412.00,2023-08-23,2023-09-22,30,paid,0.00,,,Breakfast pastry order - Aug 23 2023
+HGW-0264,Copperpot Restaurant Group,USD,1703.00,2023-08-24,2023-09-23,30,paid,0.00,,,Bread and rolls order - Aug 24 2023
+HGW-0265,Greenleaf Grocery Co-op,USD,2324.00,2023-08-28,2023-09-27,30,paid,0.00,,,Weekly bread order - week of Aug 28 2023
+HGW-0266,Fernway Cafes,USD,2379.00,2023-08-29,2023-09-28,30,paid,0.00,,,Pastry and bread order - Aug 29 2023
+HGW-0267,Copperpot Restaurant Group,USD,1667.00,2023-08-31,2023-09-30,30,paid,0.00,,,Bread and rolls order - Aug 31 2023
+HGW-0268,Greenleaf Grocery Co-op,USD,2239.00,2023-09-04,2023-10-04,30,paid,0.00,,,Weekly bread order - week of Sep 04 2023
+HGW-0269,Alder Hotel Group,USD,1680.00,2023-09-06,2023-10-06,30,paid,0.00,,,Breakfast pastry order - Sep 06 2023
+HGW-0270,Copperpot Restaurant Group,USD,1544.00,2023-09-07,2023-10-07,30,paid,0.00,,,Bread and rolls order - Sep 07 2023
+HGW-0271,Greenleaf Grocery Co-op,USD,2715.00,2023-09-11,2023-10-11,30,paid,0.00,,,Weekly bread order - week of Sep 11 2023
+HGW-0272,Fernway Cafes,USD,1936.00,2023-09-12,2023-10-12,30,paid,0.00,,,Pastry and bread order - Sep 12 2023
+HGW-0273,Copperpot Restaurant Group,USD,1784.00,2023-09-14,2023-10-14,30,paid,0.00,,,Bread and rolls order - Sep 14 2023
+HGW-0274,Greenleaf Grocery Co-op,USD,2332.00,2023-09-18,2023-10-18,30,paid,0.00,,,Weekly bread order - week of Sep 18 2023
+HGW-0275,Alder Hotel Group,USD,1977.00,2023-09-20,2023-10-20,30,paid,0.00,,,Breakfast pastry order - Sep 20 2023
+HGW-0276,Copperpot Restaurant Group,USD,1472.00,2023-09-21,2023-10-21,30,paid,0.00,,,Bread and rolls order - Sep 21 2023
+HGW-0277,Riverbend School District,USD,2666.00,2023-09-22,2023-10-22,30,paid,0.00,,,Catering - school event Sep 22 2023
+HGW-0278,Greenleaf Grocery Co-op,USD,2215.00,2023-09-25,2023-10-25,30,paid,0.00,,,Weekly bread order - week of Sep 25 2023
+HGW-0279,Fernway Cafes,USD,1845.00,2023-09-26,2023-10-26,30,paid,0.00,,,Pastry and bread order - Sep 26 2023
+HGW-0280,Copperpot Restaurant Group,USD,1684.00,2023-09-28,2023-10-28,30,paid,0.00,,,Bread and rolls order - Sep 28 2023
+HGW-0281,Greenleaf Grocery Co-op,USD,2010.00,2023-10-02,2023-11-01,30,paid,0.00,,,Weekly bread order - week of Oct 02 2023
+HGW-0282,Alder Hotel Group,USD,3181.00,2023-10-04,2023-11-03,30,paid,0.00,,,Breakfast pastry order - Oct 04 2023
+HGW-0283,Copperpot Restaurant Group,USD,1780.00,2023-10-05,2023-11-04,30,paid,0.00,,,Bread and rolls order - Oct 05 2023
+HGW-0284,Greenleaf Grocery Co-op,USD,2269.00,2023-10-09,2023-11-08,30,paid,0.00,,,Weekly bread order - week of Oct 09 2023
+HGW-0285,Fernway Cafes,USD,3059.00,2023-10-10,2023-11-09,30,paid,0.00,,,Pastry and bread order - Oct 10 2023
+HGW-0286,Copperpot Restaurant Group,USD,1556.00,2023-10-12,2023-11-11,30,paid,0.00,,,Bread and rolls order - Oct 12 2023
+HGW-0287,Greenleaf Grocery Co-op,USD,2721.00,2023-10-16,2023-11-15,30,paid,0.00,,,Weekly bread order - week of Oct 16 2023
+HGW-0288,Alder Hotel Group,USD,2104.00,2023-10-18,2023-11-17,30,paid,0.00,,,Breakfast pastry order - Oct 18 2023
+HGW-0289,Copperpot Restaurant Group,USD,1965.00,2023-10-19,2023-11-18,30,paid,0.00,,,Bread and rolls order - Oct 19 2023
+HGW-0290,Riverbend School District,USD,2914.00,2023-10-20,2023-11-19,30,paid,0.00,,,Catering - school event Oct 20 2023
+HGW-0291,Greenleaf Grocery Co-op,USD,2751.00,2023-10-23,2023-11-22,30,paid,0.00,,,Weekly bread order - week of Oct 23 2023
+HGW-0292,Fernway Cafes,USD,2436.00,2023-10-24,2023-11-23,30,paid,0.00,,,Pastry and bread order - Oct 24 2023
+HGW-0293,Copperpot Restaurant Group,USD,1867.00,2023-10-26,2023-11-25,30,paid,0.00,,,Bread and rolls order - Oct 26 2023
+HGW-0294,Greenleaf Grocery Co-op,USD,2672.00,2023-10-30,2023-11-29,30,paid,0.00,,,Weekly bread order - week of Oct 30 2023
+HGW-0295,Alder Hotel Group,USD,987.00,2023-11-01,2023-12-01,30,paid,0.00,,,Breakfast pastry order - Nov 01 2023
+HGW-0296,Copperpot Restaurant Group,USD,1357.00,2023-11-02,2023-12-02,30,paid,0.00,,,Bread and rolls order - Nov 02 2023
+HGW-0297,Greenleaf Grocery Co-op,USD,2406.00,2023-11-06,2023-12-06,30,paid,0.00,,,Weekly bread order - week of Nov 06 2023
+HGW-0298,Fernway Cafes,USD,2390.00,2023-11-07,2023-12-07,30,paid,0.00,,,Pastry and bread order - Nov 07 2023
+HGW-0299,Copperpot Restaurant Group,USD,1652.00,2023-11-09,2023-12-09,30,paid,0.00,,,Bread and rolls order - Nov 09 2023
+HGW-0300,Greenleaf Grocery Co-op,USD,2157.00,2023-11-13,2023-12-13,30,paid,0.00,,,Weekly bread order - week of Nov 13 2023
+HGW-0301,Alder Hotel Group,USD,1341.00,2023-11-15,2023-12-15,30,paid,0.00,,,Breakfast pastry order - Nov 15 2023
+HGW-0302,Copperpot Restaurant Group,USD,1306.00,2023-11-16,2023-12-16,30,paid,0.00,,,Bread and rolls order - Nov 16 2023
+HGW-0303,Riverbend School District,USD,4728.00,2023-11-17,2023-12-17,30,paid,0.00,,,Catering - school event Nov 17 2023
+HGW-0304,Greenleaf Grocery Co-op,USD,2177.00,2023-11-20,2023-12-20,30,paid,0.00,,,Weekly bread order - week of Nov 20 2023
+HGW-0305,Fernway Cafes,USD,1527.00,2023-11-21,2023-12-21,30,paid,0.00,,,Pastry and bread order - Nov 21 2023
+HGW-0306,Copperpot Restaurant Group,USD,1619.00,2023-11-23,2023-12-23,30,paid,0.00,,,Bread and rolls order - Nov 23 2023
+HGW-0307,Greenleaf Grocery Co-op,USD,2231.00,2023-11-27,2023-12-27,30,paid,0.00,,,Weekly bread order - week of Nov 27 2023
+HGW-0308,Alder Hotel Group,USD,2188.00,2023-11-29,2023-12-29,30,paid,0.00,,,Breakfast pastry order - Nov 29 2023
+HGW-0309,Copperpot Restaurant Group,USD,1521.00,2023-11-30,2023-12-30,30,paid,0.00,,,Bread and rolls order - Nov 30 2023
+HGW-0310,Greenleaf Grocery Co-op,USD,2394.00,2023-12-04,2024-01-03,30,paid,0.00,,,Weekly bread order - week of Dec 04 2023
+HGW-0311,Fernway Cafes,USD,1837.00,2023-12-05,2024-01-04,30,paid,0.00,,,Pastry and bread order - Dec 05 2023
+HGW-0312,Copperpot Restaurant Group,USD,2172.00,2023-12-07,2024-01-06,30,paid,0.00,,,Bread and rolls order - Dec 07 2023
+HGW-0313,Greenleaf Grocery Co-op,USD,2635.00,2023-12-11,2024-01-10,30,paid,0.00,,,Weekly bread order - week of Dec 11 2023
+HGW-0314,Alder Hotel Group,USD,1589.00,2023-12-13,2024-01-12,30,paid,0.00,,,Breakfast pastry order - Dec 13 2023
+HGW-0315,Copperpot Restaurant Group,USD,1613.00,2023-12-14,2024-01-13,30,paid,0.00,,,Bread and rolls order - Dec 14 2023
+HGW-0316,Riverbend School District,USD,3819.00,2023-12-15,2024-01-14,30,paid,0.00,,,Catering - school event Dec 15 2023
+HGW-0317,Greenleaf Grocery Co-op,USD,2611.00,2023-12-18,2024-01-17,30,paid,0.00,,,Weekly bread order - week of Dec 18 2023
+HGW-0318,Fernway Cafes,USD,2325.00,2023-12-19,2024-01-18,30,paid,0.00,,,Pastry and bread order - Dec 19 2023
+HGW-0319,Copperpot Restaurant Group,USD,1455.00,2023-12-21,2024-01-20,30,paid,0.00,,,Bread and rolls order - Dec 21 2023
+HGW-0320,Greenleaf Grocery Co-op,USD,2356.00,2023-12-25,2024-01-24,30,paid,0.00,,,Weekly bread order - week of Dec 25 2023
+HGW-0321,Alder Hotel Group,USD,1792.00,2023-12-27,2024-01-26,30,paid,0.00,,,Breakfast pastry order - Dec 27 2023
+HGW-0322,Copperpot Restaurant Group,USD,1239.00,2023-12-28,2024-01-27,30,paid,0.00,,,Bread and rolls order - Dec 28 2023
+HGW-0323,Greenleaf Grocery Co-op,USD,1720.00,2024-01-01,2024-01-31,30,paid,0.00,,,Weekly bread order - week of Jan 01 2024
+HGW-0324,Fernway Cafes,USD,1427.00,2024-01-02,2024-02-01,30,paid,0.00,,,Pastry and bread order - Jan 02 2024
+HGW-0325,Copperpot Restaurant Group,USD,1451.00,2024-01-04,2024-02-03,30,paid,0.00,,,Bread and rolls order - Jan 04 2024
+HGW-0326,Greenleaf Grocery Co-op,USD,2723.00,2024-01-08,2024-02-07,30,paid,0.00,,,Weekly bread order - week of Jan 08 2024
+HGW-0327,Alder Hotel Group,USD,2322.00,2024-01-10,2024-02-09,30,paid,0.00,,,Breakfast pastry order - Jan 10 2024
+HGW-0328,Copperpot Restaurant Group,USD,1799.00,2024-01-11,2024-02-10,30,paid,0.00,,,Bread and rolls order - Jan 11 2024
+HGW-0329,Riverbend School District,USD,4317.00,2024-01-12,2024-02-11,30,paid,0.00,,,Catering - school event Jan 12 2024
+HGW-0330,Greenleaf Grocery Co-op,USD,2066.00,2024-01-15,2024-02-14,30,paid,0.00,,,Weekly bread order - week of Jan 15 2024
+HGW-0331,Fernway Cafes,USD,2741.00,2024-01-16,2024-02-15,30,paid,0.00,,,Pastry and bread order - Jan 16 2024
+HGW-0332,Copperpot Restaurant Group,USD,1422.00,2024-01-18,2024-02-17,30,paid,0.00,,,Bread and rolls order - Jan 18 2024
+HGW-0333,Greenleaf Grocery Co-op,USD,2238.00,2024-01-22,2024-02-21,30,paid,0.00,,,Weekly bread order - week of Jan 22 2024
+HGW-0334,Alder Hotel Group,USD,1215.00,2024-01-24,2024-02-23,30,paid,0.00,,,Breakfast pastry order - Jan 24 2024
+HGW-0335,Copperpot Restaurant Group,USD,1709.00,2024-01-25,2024-02-24,30,paid,0.00,,,Bread and rolls order - Jan 25 2024
+HGW-0336,Greenleaf Grocery Co-op,USD,1859.00,2024-01-29,2024-02-28,30,paid,0.00,,,Weekly bread order - week of Jan 29 2024
+HGW-0337,Fernway Cafes,USD,1456.00,2024-01-30,2024-02-29,30,paid,0.00,,,Pastry and bread order - Jan 30 2024
+HGW-0338,Copperpot Restaurant Group,USD,1903.00,2024-02-01,2024-03-02,30,paid,0.00,,,Bread and rolls order - Feb 01 2024
+HGW-0339,Greenleaf Grocery Co-op,USD,2546.00,2024-02-05,2024-03-06,30,paid,0.00,,,Weekly bread order - week of Feb 05 2024
+HGW-0340,Alder Hotel Group,USD,2022.00,2024-02-07,2024-03-08,30,paid,0.00,,,Breakfast pastry order - Feb 07 2024
+HGW-0341,Copperpot Restaurant Group,USD,1561.00,2024-02-08,2024-03-09,30,paid,0.00,,,Bread and rolls order - Feb 08 2024
+HGW-0342,Riverbend School District,USD,3605.00,2024-02-09,2024-03-10,30,paid,0.00,,,Catering - school event Feb 09 2024
+HGW-0343,Greenleaf Grocery Co-op,USD,2941.00,2024-02-12,2024-03-13,30,paid,0.00,,,Weekly bread order - week of Feb 12 2024
+HGW-0344,Fernway Cafes,USD,2426.00,2024-02-13,2024-03-14,30,paid,0.00,,,Pastry and bread order - Feb 13 2024
+HGW-0345,Copperpot Restaurant Group,USD,1536.00,2024-02-15,2024-03-16,30,paid,0.00,,,Bread and rolls order - Feb 15 2024
+HGW-0346,Greenleaf Grocery Co-op,USD,2421.00,2024-02-19,2024-03-20,30,paid,0.00,,,Weekly bread order - week of Feb 19 2024
+HGW-0347,Alder Hotel Group,USD,1929.00,2024-02-21,2024-03-22,30,paid,0.00,,,Breakfast pastry order - Feb 21 2024
+HGW-0348,Copperpot Restaurant Group,USD,1796.00,2024-02-22,2024-03-23,30,paid,0.00,,,Bread and rolls order - Feb 22 2024
+HGW-0349,Greenleaf Grocery Co-op,USD,2091.00,2024-02-26,2024-03-27,30,paid,0.00,,,Weekly bread order - week of Feb 26 2024
+HGW-0350,Fernway Cafes,USD,2100.00,2024-02-27,2024-03-28,30,paid,0.00,,,Pastry and bread order - Feb 27 2024
+HGW-0351,Copperpot Restaurant Group,USD,1741.00,2024-02-29,2024-03-30,30,paid,0.00,,,Bread and rolls order - Feb 29 2024
+HGW-0352,Greenleaf Grocery Co-op,USD,2458.00,2024-03-04,2024-04-03,30,paid,0.00,,,Weekly bread order - week of Mar 04 2024
+HGW-0353,Alder Hotel Group,USD,2160.00,2024-03-06,2024-04-05,30,paid,0.00,,,Breakfast pastry order - Mar 06 2024
+HGW-0354,Copperpot Restaurant Group,USD,1819.00,2024-03-07,2024-04-06,30,paid,0.00,,,Bread and rolls order - Mar 07 2024
+HGW-0355,Riverbend School District,USD,2644.00,2024-03-08,2024-04-07,30,paid,0.00,,,Catering - school event Mar 08 2024
+HGW-0356,Greenleaf Grocery Co-op,USD,2470.00,2024-03-11,2024-04-10,30,paid,0.00,,,Weekly bread order - week of Mar 11 2024
+HGW-0357,Fernway Cafes,USD,2656.00,2024-03-12,2024-04-11,30,paid,0.00,,,Pastry and bread order - Mar 12 2024
+HGW-0358,Copperpot Restaurant Group,USD,1534.00,2024-03-14,2024-04-13,30,paid,0.00,,,Bread and rolls order - Mar 14 2024
+HGW-0359,Greenleaf Grocery Co-op,USD,2247.00,2024-03-18,2024-04-17,30,paid,0.00,,,Weekly bread order - week of Mar 18 2024
+HGW-0360,Alder Hotel Group,USD,1741.00,2024-03-20,2024-04-19,30,paid,0.00,,,Breakfast pastry order - Mar 20 2024
+HGW-0361,Copperpot Restaurant Group,USD,1546.00,2024-03-21,2024-04-20,30,paid,0.00,,,Bread and rolls order - Mar 21 2024
+HGW-0362,Greenleaf Grocery Co-op,USD,2187.00,2024-03-25,2024-04-24,30,paid,0.00,,,Weekly bread order - week of Mar 25 2024
+HGW-0363,Fernway Cafes,USD,2756.00,2024-03-26,2024-04-25,30,paid,0.00,,,Pastry and bread order - Mar 26 2024
+HGW-0364,Copperpot Restaurant Group,USD,1850.00,2024-03-28,2024-04-27,30,paid,0.00,,,Bread and rolls order - Mar 28 2024
+HGW-0365,Greenleaf Grocery Co-op,USD,1997.00,2024-04-01,2024-05-01,30,paid,0.00,,,Weekly bread order - week of Apr 01 2024
+HGW-0366,Harbor & Vine Eatery Group,USD,1708.00,2024-04-02,2024-05-02,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 02 2024
+HGW-0367,Alder Hotel Group,USD,1683.00,2024-04-03,2024-05-03,30,paid,0.00,,,Breakfast pastry order - Apr 03 2024
+HGW-0368,Copperpot Restaurant Group,USD,1523.00,2024-04-04,2024-05-04,30,paid,0.00,,,Bread and rolls order - Apr 04 2024
+HGW-0369,Riverbend School District,USD,4266.00,2024-04-05,2024-05-05,30,paid,0.00,,,Catering - school event Apr 05 2024
+HGW-0370,Greenleaf Grocery Co-op,USD,2213.00,2024-04-08,2024-05-08,30,paid,0.00,,,Weekly bread order - week of Apr 08 2024
+HGW-0371,Fernway Cafes,USD,2497.00,2024-04-09,2024-05-09,30,paid,0.00,,,Pastry and bread order - Apr 09 2024
+HGW-0372,Harbor & Vine Eatery Group,USD,2050.00,2024-04-09,2024-05-09,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 09 2024
+HGW-0373,Copperpot Restaurant Group,USD,1611.00,2024-04-11,2024-05-11,30,paid,0.00,,,Bread and rolls order - Apr 11 2024
+HGW-0374,Greenleaf Grocery Co-op,USD,1920.00,2024-04-15,2024-05-15,30,paid,0.00,,,Weekly bread order - week of Apr 15 2024
+HGW-0375,Harbor & Vine Eatery Group,USD,1577.00,2024-04-16,2024-05-16,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 16 2024
+HGW-0376,Alder Hotel Group,USD,1328.00,2024-04-17,2024-05-17,30,paid,0.00,,,Breakfast pastry order - Apr 17 2024
+HGW-0377,Copperpot Restaurant Group,USD,1661.00,2024-04-18,2024-05-18,30,paid,0.00,,,Bread and rolls order - Apr 18 2024
+HGW-0378,Greenleaf Grocery Co-op,USD,2183.00,2024-04-22,2024-05-22,30,paid,0.00,,,Weekly bread order - week of Apr 22 2024
+HGW-0379,Fernway Cafes,USD,1884.00,2024-04-23,2024-05-23,30,paid,0.00,,,Pastry and bread order - Apr 23 2024
+HGW-0380,Harbor & Vine Eatery Group,USD,1544.00,2024-04-23,2024-05-23,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 23 2024
+HGW-0381,Copperpot Restaurant Group,USD,1564.00,2024-04-25,2024-05-25,30,paid,0.00,,,Bread and rolls order - Apr 25 2024
+HGW-0382,Greenleaf Grocery Co-op,USD,2420.00,2024-04-29,2024-05-29,30,paid,0.00,,,Weekly bread order - week of Apr 29 2024
+HGW-0383,Harbor & Vine Eatery Group,USD,1139.00,2024-04-30,2024-05-30,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 30 2024
+HGW-0384,Alder Hotel Group,USD,2140.00,2024-05-01,2024-05-31,30,paid,0.00,,,Breakfast pastry order - May 01 2024
+HGW-0385,Copperpot Restaurant Group,USD,2225.00,2024-05-02,2024-06-01,30,paid,0.00,,,Bread and rolls order - May 02 2024
+HGW-0386,Riverbend School District,USD,3765.00,2024-05-03,2024-06-02,30,paid,0.00,,,Catering - school event May 03 2024
+HGW-0387,Greenleaf Grocery Co-op,USD,2086.00,2024-05-06,2024-06-05,30,paid,0.00,,,Weekly bread order - week of May 06 2024
+HGW-0388,Fernway Cafes,USD,2741.00,2024-05-07,2024-06-06,30,paid,0.00,,,Pastry and bread order - May 07 2024
+HGW-0389,Harbor & Vine Eatery Group,USD,1349.00,2024-05-07,2024-06-06,30,paid,0.00,,,Restaurant group bread and dessert order - May 07 2024
+HGW-0390,Copperpot Restaurant Group,USD,1444.00,2024-05-09,2024-06-08,30,paid,0.00,,,Bread and rolls order - May 09 2024
+HGW-0391,Greenleaf Grocery Co-op,USD,2189.00,2024-05-13,2024-06-12,30,paid,0.00,,,Weekly bread order - week of May 13 2024
+HGW-0392,Harbor & Vine Eatery Group,USD,1460.00,2024-05-14,2024-06-13,30,paid,0.00,,,Restaurant group bread and dessert order - May 14 2024
+HGW-0393,Alder Hotel Group,USD,1435.00,2024-05-15,2024-06-14,30,paid,0.00,,,Breakfast pastry order - May 15 2024
+HGW-0394,Copperpot Restaurant Group,USD,1643.00,2024-05-16,2024-06-15,30,paid,0.00,,,Bread and rolls order - May 16 2024
+HGW-0395,Greenleaf Grocery Co-op,USD,2442.00,2024-05-20,2024-06-19,30,paid,0.00,,,Weekly bread order - week of May 20 2024
+HGW-0396,Fernway Cafes,USD,2150.00,2024-05-21,2024-06-20,30,paid,0.00,,,Pastry and bread order - May 21 2024
+HGW-0397,Harbor & Vine Eatery Group,USD,1115.00,2024-05-21,2024-06-20,30,paid,0.00,,,Restaurant group bread and dessert order - May 21 2024
+HGW-0398,Copperpot Restaurant Group,USD,1917.00,2024-05-23,2024-06-22,30,paid,0.00,,,Bread and rolls order - May 23 2024
+HGW-0399,Greenleaf Grocery Co-op,USD,1721.00,2024-05-27,2024-06-26,30,paid,0.00,,,Weekly bread order - week of May 27 2024
+HGW-0400,Harbor & Vine Eatery Group,USD,1547.00,2024-05-28,2024-06-27,30,paid,0.00,,,Restaurant group bread and dessert order - May 28 2024
+HGW-0401,Alder Hotel Group,USD,1809.00,2024-05-29,2024-06-28,30,paid,0.00,,,Breakfast pastry order - May 29 2024
+HGW-0402,Copperpot Restaurant Group,USD,1769.00,2024-05-30,2024-06-29,30,paid,0.00,,,Bread and rolls order - May 30 2024
+HGW-0403,Riverbend School District,USD,3618.00,2024-05-31,2024-06-30,30,paid,0.00,,,Catering - school event May 31 2024
+HGW-0404,Greenleaf Grocery Co-op,USD,2753.00,2024-06-03,2024-07-03,30,paid,0.00,,,Weekly bread order - week of Jun 03 2024
+HGW-0405,Fernway Cafes,USD,2366.00,2024-06-04,2024-07-04,30,paid,0.00,,,Pastry and bread order - Jun 04 2024
+HGW-0406,Harbor & Vine Eatery Group,USD,1471.00,2024-06-04,2024-07-04,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 04 2024
+HGW-0407,Copperpot Restaurant Group,USD,1294.00,2024-06-06,2024-07-06,30,paid,0.00,,,Bread and rolls order - Jun 06 2024
+HGW-0408,Greenleaf Grocery Co-op,USD,2033.00,2024-06-10,2024-07-10,30,paid,0.00,,,Weekly bread order - week of Jun 10 2024
+HGW-0409,Harbor & Vine Eatery Group,USD,1327.00,2024-06-11,2024-07-11,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 11 2024
+HGW-0410,Alder Hotel Group,USD,1766.00,2024-06-12,2024-07-12,30,paid,0.00,,,Breakfast pastry order - Jun 12 2024
+HGW-0411,Copperpot Restaurant Group,USD,1892.00,2024-06-13,2024-07-13,30,paid,0.00,,,Bread and rolls order - Jun 13 2024
+HGW-0412,Greenleaf Grocery Co-op,USD,2422.00,2024-06-17,2024-07-17,30,paid,0.00,,,Weekly bread order - week of Jun 17 2024
+HGW-0413,Fernway Cafes,USD,1743.00,2024-06-18,2024-07-18,30,paid,0.00,,,Pastry and bread order - Jun 18 2024
+HGW-0414,Harbor & Vine Eatery Group,USD,1393.00,2024-06-18,2024-07-18,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 18 2024
+HGW-0415,Copperpot Restaurant Group,USD,1570.00,2024-06-20,2024-07-20,30,paid,0.00,,,Bread and rolls order - Jun 20 2024
+HGW-0416,Greenleaf Grocery Co-op,USD,1828.00,2024-06-24,2024-07-24,30,paid,0.00,,,Weekly bread order - week of Jun 24 2024
+HGW-0417,Harbor & Vine Eatery Group,USD,1925.00,2024-06-25,2024-07-25,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 25 2024
+HGW-0418,Alder Hotel Group,USD,1173.00,2024-06-26,2024-07-26,30,paid,0.00,,,Breakfast pastry order - Jun 26 2024
+HGW-0419,Copperpot Restaurant Group,USD,1324.00,2024-06-27,2024-07-27,30,paid,0.00,,,Bread and rolls order - Jun 27 2024
+HGW-0420,Riverbend School District,USD,2472.00,2024-06-28,2024-07-28,30,paid,0.00,,,Catering - school event Jun 28 2024
+HGW-0421,Greenleaf Grocery Co-op,USD,2305.00,2024-07-01,2024-07-31,30,paid,0.00,,,Weekly bread order - week of Jul 01 2024
+HGW-0422,Fernway Cafes,USD,1370.00,2024-07-02,2024-08-01,30,paid,0.00,,,Pastry and bread order - Jul 02 2024
+HGW-0423,Harbor & Vine Eatery Group,USD,1702.00,2024-07-02,2024-08-01,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 02 2024
+HGW-0424,Copperpot Restaurant Group,USD,1374.00,2024-07-04,2024-08-03,30,paid,0.00,,,Bread and rolls order - Jul 04 2024
+HGW-0425,Greenleaf Grocery Co-op,USD,1855.00,2024-07-08,2024-08-07,30,paid,0.00,,,Weekly bread order - week of Jul 08 2024
+HGW-0426,Harbor & Vine Eatery Group,USD,1891.00,2024-07-09,2024-08-08,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 09 2024
+HGW-0427,Alder Hotel Group,USD,1741.00,2024-07-10,2024-08-09,30,paid,0.00,,,Breakfast pastry order - Jul 10 2024
+HGW-0428,Copperpot Restaurant Group,USD,1403.00,2024-07-11,2024-08-10,30,paid,0.00,,,Bread and rolls order - Jul 11 2024
+HGW-0429,Greenleaf Grocery Co-op,USD,2031.00,2024-07-15,2024-08-14,30,paid,0.00,,,Weekly bread order - week of Jul 15 2024
+HGW-0430,Fernway Cafes,USD,1839.00,2024-07-16,2024-08-15,30,paid,0.00,,,Pastry and bread order - Jul 16 2024
+HGW-0431,Harbor & Vine Eatery Group,USD,1703.00,2024-07-16,2024-08-15,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 16 2024
+HGW-0432,Copperpot Restaurant Group,USD,1866.00,2024-07-18,2024-08-17,30,paid,0.00,,,Bread and rolls order - Jul 18 2024
+HGW-0433,Greenleaf Grocery Co-op,USD,1808.00,2024-07-22,2024-08-21,30,paid,0.00,,,Weekly bread order - week of Jul 22 2024
+HGW-0434,Harbor & Vine Eatery Group,USD,1616.00,2024-07-23,2024-08-22,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 23 2024
+HGW-0435,Alder Hotel Group,USD,1453.00,2024-07-24,2024-08-23,30,paid,0.00,,,Breakfast pastry order - Jul 24 2024
+HGW-0436,Copperpot Restaurant Group,USD,1627.00,2024-07-25,2024-08-24,30,paid,0.00,,,Bread and rolls order - Jul 25 2024
+HGW-0437,Greenleaf Grocery Co-op,USD,2242.00,2024-07-29,2024-08-28,30,paid,0.00,,,Weekly bread order - week of Jul 29 2024
+HGW-0438,Fernway Cafes,USD,3701.00,2024-07-30,2024-08-29,30,paid,0.00,,,Pastry and bread order - Jul 30 2024
+HGW-0439,Harbor & Vine Eatery Group,USD,1470.00,2024-07-30,2024-08-29,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 30 2024
+HGW-0440,Copperpot Restaurant Group,USD,1616.00,2024-08-01,2024-08-31,30,paid,0.00,,,Bread and rolls order - Aug 01 2024
+HGW-0441,Greenleaf Grocery Co-op,USD,2581.00,2024-08-05,2024-09-04,30,paid,0.00,,,Weekly bread order - week of Aug 05 2024
+HGW-0442,Harbor & Vine Eatery Group,USD,1540.00,2024-08-06,2024-09-05,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 06 2024
+HGW-0443,Alder Hotel Group,USD,1838.00,2024-08-07,2024-09-06,30,paid,0.00,,,Breakfast pastry order - Aug 07 2024
+HGW-0444,Copperpot Restaurant Group,USD,1526.00,2024-08-08,2024-09-07,30,paid,0.00,,,Bread and rolls order - Aug 08 2024
+HGW-0445,Greenleaf Grocery Co-op,USD,2141.00,2024-08-12,2024-09-11,30,paid,0.00,,,Weekly bread order - week of Aug 12 2024
+HGW-0446,Fernway Cafes,USD,2573.00,2024-08-13,2024-09-12,30,paid,0.00,,,Pastry and bread order - Aug 13 2024
+HGW-0447,Harbor & Vine Eatery Group,USD,1430.00,2024-08-13,2024-09-12,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 13 2024
+HGW-0448,Copperpot Restaurant Group,USD,1506.00,2024-08-15,2024-09-14,30,paid,0.00,,,Bread and rolls order - Aug 15 2024
+HGW-0449,Greenleaf Grocery Co-op,USD,2396.00,2024-08-19,2024-09-18,30,paid,0.00,,,Weekly bread order - week of Aug 19 2024
+HGW-0450,Harbor & Vine Eatery Group,USD,1388.00,2024-08-20,2024-09-19,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 20 2024
+HGW-0451,Alder Hotel Group,USD,2606.00,2024-08-21,2024-09-20,30,paid,0.00,,,Breakfast pastry order - Aug 21 2024
+HGW-0452,Copperpot Restaurant Group,USD,1397.00,2024-08-22,2024-09-21,30,paid,0.00,,,Bread and rolls order - Aug 22 2024
+HGW-0453,Greenleaf Grocery Co-op,USD,2631.00,2024-08-26,2024-09-25,30,paid,0.00,,,Weekly bread order - week of Aug 26 2024
+HGW-0454,Fernway Cafes,USD,2270.00,2024-08-27,2024-09-26,30,paid,0.00,,,Pastry and bread order - Aug 27 2024
+HGW-0455,Harbor & Vine Eatery Group,USD,1198.00,2024-08-27,2024-09-26,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 27 2024
+HGW-0456,Copperpot Restaurant Group,USD,1613.00,2024-08-29,2024-09-28,30,paid,0.00,,,Bread and rolls order - Aug 29 2024
+HGW-0457,Greenleaf Grocery Co-op,USD,2380.00,2024-09-02,2024-10-02,30,paid,0.00,,,Weekly bread order - week of Sep 02 2024
+HGW-0458,Harbor & Vine Eatery Group,USD,1368.00,2024-09-03,2024-10-03,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 03 2024
+HGW-0459,Alder Hotel Group,USD,1489.00,2024-09-04,2024-10-04,30,paid,0.00,,,Breakfast pastry order - Sep 04 2024
+HGW-0460,Copperpot Restaurant Group,USD,1425.00,2024-09-05,2024-10-05,30,paid,0.00,,,Bread and rolls order - Sep 05 2024
+HGW-0461,Greenleaf Grocery Co-op,USD,1986.00,2024-09-09,2024-10-09,30,paid,0.00,,,Weekly bread order - week of Sep 09 2024
+HGW-0462,Fernway Cafes,USD,1841.00,2024-09-10,2024-10-10,30,paid,0.00,,,Pastry and bread order - Sep 10 2024
+HGW-0463,Harbor & Vine Eatery Group,USD,1411.00,2024-09-10,2024-10-10,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 10 2024
+HGW-0464,Copperpot Restaurant Group,USD,2100.00,2024-09-12,2024-10-12,30,paid,0.00,,,Bread and rolls order - Sep 12 2024
+HGW-0465,Greenleaf Grocery Co-op,USD,1929.00,2024-09-16,2024-10-16,30,paid,0.00,,,Weekly bread order - week of Sep 16 2024
+HGW-0466,Harbor & Vine Eatery Group,USD,1609.00,2024-09-17,2024-10-17,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 17 2024
+HGW-0467,Alder Hotel Group,USD,1614.00,2024-09-18,2024-10-18,30,paid,0.00,,,Breakfast pastry order - Sep 18 2024
+HGW-0468,Copperpot Restaurant Group,USD,1501.00,2024-09-19,2024-10-19,30,paid,0.00,,,Bread and rolls order - Sep 19 2024
+HGW-0469,Riverbend School District,USD,4410.00,2024-09-20,2024-10-20,30,paid,0.00,,,Catering - school event Sep 20 2024
+HGW-0470,Greenleaf Grocery Co-op,USD,2322.00,2024-09-23,2024-10-23,30,paid,0.00,,,Weekly bread order - week of Sep 23 2024
+HGW-0471,Fernway Cafes,USD,2341.00,2024-09-24,2024-10-24,30,paid,0.00,,,Pastry and bread order - Sep 24 2024
+HGW-0472,Harbor & Vine Eatery Group,USD,1184.00,2024-09-24,2024-10-24,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 24 2024
+HGW-0473,Copperpot Restaurant Group,USD,1668.00,2024-09-26,2024-10-26,30,paid,0.00,,,Bread and rolls order - Sep 26 2024
+HGW-0474,Greenleaf Grocery Co-op,USD,1970.00,2024-09-30,2024-10-30,30,paid,0.00,,,Weekly bread order - week of Sep 30 2024
+HGW-0475,Harbor & Vine Eatery Group,USD,1982.00,2024-10-01,2024-10-31,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 01 2024
+HGW-0476,Alder Hotel Group,USD,1376.00,2024-10-02,2024-11-01,30,paid,0.00,,,Breakfast pastry order - Oct 02 2024
+HGW-0477,Copperpot Restaurant Group,USD,1110.00,2024-10-03,2024-11-02,30,paid,0.00,,,Bread and rolls order - Oct 03 2024
+HGW-0478,Greenleaf Grocery Co-op,USD,1911.00,2024-10-07,2024-11-06,30,paid,0.00,,,Weekly bread order - week of Oct 07 2024
+HGW-0479,Fernway Cafes,USD,2737.00,2024-10-08,2024-11-07,30,paid,0.00,,,Pastry and bread order - Oct 08 2024
+HGW-0480,Harbor & Vine Eatery Group,USD,1507.00,2024-10-08,2024-11-07,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 08 2024
+HGW-0481,Copperpot Restaurant Group,USD,1956.00,2024-10-10,2024-11-09,30,paid,0.00,,,Bread and rolls order - Oct 10 2024
+HGW-0482,Greenleaf Grocery Co-op,USD,1934.00,2024-10-14,2024-11-13,30,paid,0.00,,,Weekly bread order - week of Oct 14 2024
+HGW-0483,Harbor & Vine Eatery Group,USD,1361.00,2024-10-15,2024-11-14,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 15 2024
+HGW-0484,Alder Hotel Group,USD,1724.00,2024-10-16,2024-11-15,30,paid,0.00,,,Breakfast pastry order - Oct 16 2024
+HGW-0485,Copperpot Restaurant Group,USD,1745.00,2024-10-17,2024-11-16,30,paid,0.00,,,Bread and rolls order - Oct 17 2024
+HGW-0486,Riverbend School District,USD,2929.00,2024-10-18,2024-11-17,30,paid,0.00,,,Catering - school event Oct 18 2024
+HGW-0487,Greenleaf Grocery Co-op,USD,1968.00,2024-10-21,2024-11-20,30,paid,0.00,,,Weekly bread order - week of Oct 21 2024
+HGW-0488,Fernway Cafes,USD,2017.00,2024-10-22,2024-11-21,30,paid,0.00,,,Pastry and bread order - Oct 22 2024
+HGW-0489,Harbor & Vine Eatery Group,USD,1774.00,2024-10-22,2024-11-21,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 22 2024
+HGW-0490,Copperpot Restaurant Group,USD,1704.00,2024-10-24,2024-11-23,30,paid,0.00,,,Bread and rolls order - Oct 24 2024
+HGW-0491,Greenleaf Grocery Co-op,USD,1906.00,2024-10-28,2024-11-27,30,paid,0.00,,,Weekly bread order - week of Oct 28 2024
+HGW-0492,Harbor & Vine Eatery Group,USD,1632.00,2024-10-29,2024-11-28,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 29 2024
+HGW-0493,Alder Hotel Group,USD,1320.00,2024-10-30,2024-11-29,30,paid,0.00,,,Breakfast pastry order - Oct 30 2024
+HGW-0494,Copperpot Restaurant Group,USD,1702.00,2024-10-31,2024-11-30,30,paid,0.00,,,Bread and rolls order - Oct 31 2024
+HGW-0495,Greenleaf Grocery Co-op,USD,2152.00,2024-11-04,2024-12-04,30,paid,0.00,,,Weekly bread order - week of Nov 04 2024
+HGW-0496,Fernway Cafes,USD,2212.00,2024-11-05,2024-12-05,30,paid,0.00,,,Pastry and bread order - Nov 05 2024
+HGW-0497,Harbor & Vine Eatery Group,USD,1555.00,2024-11-05,2024-12-05,30,paid,0.00,,,Restaurant group bread and dessert order - Nov 05 2024
+HGW-0498,Copperpot Restaurant Group,USD,1795.00,2024-11-07,2024-12-07,30,paid,0.00,,,Bread and rolls order - Nov 07 2024
+HGW-0499,Greenleaf Grocery Co-op,USD,1839.00,2024-11-11,2024-12-11,30,paid,0.00,,,Weekly bread order - week of Nov 11 2024
+HGW-0500,Harbor & Vine Eatery Group,USD,1957.00,2024-11-12,2024-12-12,30,paid,0.00,,,Restaurant group bread and dessert order - Nov 12 2024
+HGW-0501,Alder Hotel Group,USD,1498.00,2024-11-13,2024-12-13,30,paid,0.00,,,Breakfast pastry order - Nov 13 2024
+HGW-0502,Copperpot Restaurant Group,USD,1831.00,2024-11-14,2024-12-14,30,paid,0.00,,,Bread and rolls order - Nov 14 2024
+HGW-0503,Riverbend School District,USD,2699.00,2024-11-15,2024-12-15,30,paid,0.00,,,Catering - school event Nov 15 2024
+HGW-0504,Greenleaf Grocery Co-op,USD,1718.00,2024-11-18,2024-12-18,30,paid,0.00,,,Weekly bread order - week of Nov 18 2024
+HGW-0505,Fernway Cafes,USD,1656.00,2024-11-19,2024-12-19,30,paid,0.00,,,Pastry and bread order - Nov 19 2024
+HGW-0506,Harbor & Vine Eatery Group,USD,1412.00,2024-11-19,2024-12-19,30,paid,0.00,,,Restaurant group bread and dessert order - Nov 19 2024
+HGW-0507,Copperpot Restaurant Group,USD,1848.00,2024-11-21,2024-12-21,30,paid,0.00,,,Bread and rolls order - Nov 21 2024
+HGW-0508,Greenleaf Grocery Co-op,USD,2079.00,2024-11-25,2024-12-25,30,paid,0.00,,,Weekly bread order - week of Nov 25 2024
+HGW-0509,Harbor & Vine Eatery Group,USD,1592.00,2024-11-26,2024-12-26,30,paid,0.00,,,Restaurant group bread and dessert order - Nov 26 2024
+HGW-0510,Alder Hotel Group,USD,1914.00,2024-11-27,2024-12-27,30,paid,0.00,,,Breakfast pastry order - Nov 27 2024
+HGW-0511,Copperpot Restaurant Group,USD,1471.00,2024-11-28,2024-12-28,30,paid,0.00,,,Bread and rolls order - Nov 28 2024
+HGW-0512,Greenleaf Grocery Co-op,USD,2023.00,2024-12-02,2025-01-01,30,paid,0.00,,,Weekly bread order - week of Dec 02 2024
+HGW-0513,Fernway Cafes,USD,1834.00,2024-12-03,2025-01-02,30,paid,0.00,,,Pastry and bread order - Dec 03 2024
+HGW-0514,Harbor & Vine Eatery Group,USD,1590.00,2024-12-03,2025-01-02,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 03 2024
+HGW-0515,Copperpot Restaurant Group,USD,1898.00,2024-12-05,2025-01-04,30,paid,0.00,,,Bread and rolls order - Dec 05 2024
+HGW-0516,Greenleaf Grocery Co-op,USD,1914.00,2024-12-09,2025-01-08,30,paid,0.00,,,Weekly bread order - week of Dec 09 2024
+HGW-0517,Harbor & Vine Eatery Group,USD,1871.00,2024-12-10,2025-01-09,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 10 2024
+HGW-0518,Alder Hotel Group,USD,2224.00,2024-12-11,2025-01-10,30,paid,0.00,,,Breakfast pastry order - Dec 11 2024
+HGW-0519,Copperpot Restaurant Group,USD,1615.00,2024-12-12,2025-01-11,30,paid,0.00,,,Bread and rolls order - Dec 12 2024
+HGW-0520,Riverbend School District,USD,3497.00,2024-12-13,2025-01-12,30,paid,0.00,,,Catering - school event Dec 13 2024
+HGW-0521,Greenleaf Grocery Co-op,USD,2271.00,2024-12-16,2025-01-15,30,paid,0.00,,,Weekly bread order - week of Dec 16 2024
+HGW-0522,Fernway Cafes,USD,2789.00,2024-12-17,2025-01-16,30,paid,0.00,,,Pastry and bread order - Dec 17 2024
+HGW-0523,Harbor & Vine Eatery Group,USD,1432.00,2024-12-17,2025-01-16,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 17 2024
+HGW-0524,Copperpot Restaurant Group,USD,2165.00,2024-12-19,2025-01-18,30,paid,0.00,,,Bread and rolls order - Dec 19 2024
+HGW-0525,Greenleaf Grocery Co-op,USD,1950.00,2024-12-23,2025-01-22,30,paid,0.00,,,Weekly bread order - week of Dec 23 2024
+HGW-0526,Harbor & Vine Eatery Group,USD,1381.00,2024-12-24,2025-01-23,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 24 2024
+HGW-0527,Alder Hotel Group,USD,1794.00,2024-12-25,2025-01-24,30,paid,0.00,,,Breakfast pastry order - Dec 25 2024
+HGW-0528,Copperpot Restaurant Group,USD,1487.00,2024-12-26,2025-01-25,30,paid,0.00,,,Bread and rolls order - Dec 26 2024
+HGW-0529,Greenleaf Grocery Co-op,USD,2668.00,2024-12-30,2025-01-29,30,paid,0.00,,,Weekly bread order - week of Dec 30 2024
+HGW-0530,Fernway Cafes,USD,2765.00,2024-12-31,2025-01-30,30,paid,0.00,,,Pastry and bread order - Dec 31 2024
+HGW-0531,Harbor & Vine Eatery Group,USD,1730.00,2024-12-31,2025-01-30,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 31 2024
+HGW-0532,Copperpot Restaurant Group,USD,1419.00,2025-01-02,2025-02-01,30,paid,0.00,,,Bread and rolls order - Jan 02 2025
+HGW-0533,Greenleaf Grocery Co-op,USD,3008.00,2025-01-06,2025-02-05,30,paid,0.00,,,Weekly bread order - week of Jan 06 2025
+HGW-0534,Harbor & Vine Eatery Group,USD,1391.00,2025-01-07,2025-02-06,30,paid,0.00,,,Restaurant group bread and dessert order - Jan 07 2025
+HGW-0535,Alder Hotel Group,USD,2162.00,2025-01-08,2025-02-07,30,paid,0.00,,,Breakfast pastry order - Jan 08 2025
+HGW-0536,Copperpot Restaurant Group,USD,1541.00,2025-01-09,2025-02-08,30,paid,0.00,,,Bread and rolls order - Jan 09 2025
+HGW-0537,Riverbend School District,USD,4036.00,2025-01-10,2025-02-09,30,paid,0.00,,,Catering - school event Jan 10 2025
+HGW-0538,Greenleaf Grocery Co-op,USD,3070.00,2025-01-13,2025-02-12,30,paid,0.00,,,Weekly bread order - week of Jan 13 2025
+HGW-0539,Fernway Cafes,USD,1719.00,2025-01-14,2025-02-13,30,paid,0.00,,,Pastry and bread order - Jan 14 2025
+HGW-0540,Harbor & Vine Eatery Group,USD,1393.00,2025-01-14,2025-02-13,30,paid,0.00,,,Restaurant group bread and dessert order - Jan 14 2025
+HGW-0541,Copperpot Restaurant Group,USD,1905.00,2025-01-16,2025-02-15,30,paid,0.00,,,Bread and rolls order - Jan 16 2025
+HGW-0542,Greenleaf Grocery Co-op,USD,2110.00,2025-01-20,2025-02-19,30,paid,0.00,,,Weekly bread order - week of Jan 20 2025
+HGW-0543,Harbor & Vine Eatery Group,USD,1283.00,2025-01-21,2025-02-20,30,paid,0.00,,,Restaurant group bread and dessert order - Jan 21 2025
+HGW-0544,Alder Hotel Group,USD,1744.00,2025-01-22,2025-02-21,30,paid,0.00,,,Breakfast pastry order - Jan 22 2025
+HGW-0545,Copperpot Restaurant Group,USD,1335.00,2025-01-23,2025-02-22,30,paid,0.00,,,Bread and rolls order - Jan 23 2025
+HGW-0546,Greenleaf Grocery Co-op,USD,2291.00,2025-01-27,2025-02-26,30,paid,0.00,,,Weekly bread order - week of Jan 27 2025
+HGW-0547,Fernway Cafes,USD,2636.00,2025-01-28,2025-02-27,30,paid,0.00,,,Pastry and bread order - Jan 28 2025
+HGW-0548,Harbor & Vine Eatery Group,USD,1652.00,2025-01-28,2025-02-27,30,paid,0.00,,,Restaurant group bread and dessert order - Jan 28 2025
+HGW-0549,Copperpot Restaurant Group,USD,2024.00,2025-01-30,2025-03-01,30,paid,0.00,,,Bread and rolls order - Jan 30 2025
+HGW-0550,Greenleaf Grocery Co-op,USD,2271.00,2025-02-03,2025-03-05,30,paid,0.00,,,Weekly bread order - week of Feb 03 2025
+HGW-0551,Harbor & Vine Eatery Group,USD,1491.00,2025-02-04,2025-03-06,30,paid,0.00,,,Restaurant group bread and dessert order - Feb 04 2025
+HGW-0552,Alder Hotel Group,USD,1358.00,2025-02-05,2025-03-07,30,paid,0.00,,,Breakfast pastry order - Feb 05 2025
+HGW-0553,Copperpot Restaurant Group,USD,2382.00,2025-02-06,2025-03-08,30,paid,0.00,,,Bread and rolls order - Feb 06 2025
+HGW-0554,Riverbend School District,USD,4315.00,2025-02-07,2025-03-09,30,paid,0.00,,,Catering - school event Feb 07 2025
+HGW-0555,Greenleaf Grocery Co-op,USD,2362.00,2025-02-10,2025-03-12,30,paid,0.00,,,Weekly bread order - week of Feb 10 2025
+HGW-0556,Fernway Cafes,USD,2068.00,2025-02-11,2025-03-13,30,paid,0.00,,,Pastry and bread order - Feb 11 2025
+HGW-0557,Harbor & Vine Eatery Group,USD,1614.00,2025-02-11,2025-03-13,30,paid,0.00,,,Restaurant group bread and dessert order - Feb 11 2025
+HGW-0558,Copperpot Restaurant Group,USD,1842.00,2025-02-13,2025-03-15,30,paid,0.00,,,Bread and rolls order - Feb 13 2025
+HGW-0559,Greenleaf Grocery Co-op,USD,2311.00,2025-02-17,2025-03-19,30,paid,0.00,,,Weekly bread order - week of Feb 17 2025
+HGW-0560,Harbor & Vine Eatery Group,USD,1569.00,2025-02-18,2025-03-20,30,paid,0.00,,,Restaurant group bread and dessert order - Feb 18 2025
+HGW-0561,Alder Hotel Group,USD,1502.00,2025-02-19,2025-03-21,30,paid,0.00,,,Breakfast pastry order - Feb 19 2025
+HGW-0562,Copperpot Restaurant Group,USD,1453.00,2025-02-20,2025-03-22,30,paid,0.00,,,Bread and rolls order - Feb 20 2025
+HGW-0563,Greenleaf Grocery Co-op,USD,2487.00,2025-02-24,2025-03-26,30,paid,0.00,,,Weekly bread order - week of Feb 24 2025
+HGW-0564,Fernway Cafes,USD,2105.00,2025-02-25,2025-03-27,30,paid,0.00,,,Pastry and bread order - Feb 25 2025
+HGW-0565,Harbor & Vine Eatery Group,USD,1467.00,2025-02-25,2025-03-27,30,paid,0.00,,,Restaurant group bread and dessert order - Feb 25 2025
+HGW-0566,Copperpot Restaurant Group,USD,1710.00,2025-02-27,2025-03-29,30,paid,0.00,,,Bread and rolls order - Feb 27 2025
+HGW-0567,Greenleaf Grocery Co-op,USD,2036.00,2025-03-03,2025-04-02,30,paid,0.00,,,Weekly bread order - week of Mar 03 2025
+HGW-0568,Harbor & Vine Eatery Group,USD,1416.00,2025-03-04,2025-04-03,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 04 2025
+HGW-0569,Alder Hotel Group,USD,1671.00,2025-03-05,2025-04-04,30,paid,0.00,,,Breakfast pastry order - Mar 05 2025
+HGW-0570,Copperpot Restaurant Group,USD,1716.00,2025-03-06,2025-04-05,30,paid,0.00,,,Bread and rolls order - Mar 06 2025
+HGW-0571,Riverbend School District,USD,3120.00,2025-03-07,2025-04-06,30,paid,0.00,,,Catering - school event Mar 07 2025
+HGW-0572,Greenleaf Grocery Co-op,USD,2466.00,2025-03-10,2025-04-09,30,paid,0.00,,,Weekly bread order - week of Mar 10 2025
+HGW-0573,Fernway Cafes,USD,2567.00,2025-03-11,2025-04-10,30,paid,0.00,,,Pastry and bread order - Mar 11 2025
+HGW-0574,Harbor & Vine Eatery Group,USD,1518.00,2025-03-11,2025-04-10,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 11 2025
+HGW-0575,Copperpot Restaurant Group,USD,1735.00,2025-03-13,2025-04-12,30,paid,0.00,,,Bread and rolls order - Mar 13 2025
+HGW-0576,Greenleaf Grocery Co-op,USD,2400.00,2025-03-17,2025-04-16,30,paid,0.00,,,Weekly bread order - week of Mar 17 2025
+HGW-0577,Harbor & Vine Eatery Group,USD,1988.00,2025-03-18,2025-04-17,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 18 2025
+HGW-0578,Alder Hotel Group,USD,1553.00,2025-03-19,2025-04-18,30,paid,0.00,,,Breakfast pastry order - Mar 19 2025
+HGW-0579,Copperpot Restaurant Group,USD,1455.00,2025-03-20,2025-04-19,30,paid,0.00,,,Bread and rolls order - Mar 20 2025
+HGW-0580,Greenleaf Grocery Co-op,USD,2019.00,2025-03-24,2025-04-23,30,paid,0.00,,,Weekly bread order - week of Mar 24 2025
+HGW-0581,Fernway Cafes,USD,2253.00,2025-03-25,2025-04-24,30,paid,0.00,,,Pastry and bread order - Mar 25 2025
+HGW-0582,Harbor & Vine Eatery Group,USD,2050.00,2025-03-25,2025-04-24,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 25 2025
+HGW-0583,Copperpot Restaurant Group,USD,1427.00,2025-03-27,2025-04-26,30,paid,0.00,,,Bread and rolls order - Mar 27 2025
+HGW-0584,Greenleaf Grocery Co-op,USD,1968.00,2025-03-31,2025-04-30,30,paid,0.00,,,Weekly bread order - week of Mar 31 2025
+HGW-0585,Harbor & Vine Eatery Group,USD,1641.00,2025-04-01,2025-05-01,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 01 2025
+HGW-0586,Alder Hotel Group,USD,1487.00,2025-04-02,2025-05-02,30,paid,0.00,,,Breakfast pastry order - Apr 02 2025
+HGW-0587,Copperpot Restaurant Group,USD,1182.00,2025-04-03,2025-05-03,30,paid,0.00,,,Bread and rolls order - Apr 03 2025
+HGW-0588,Riverbend School District,USD,4698.00,2025-04-04,2025-05-04,30,paid,0.00,,,Catering - school event Apr 04 2025
+HGW-0589,Greenleaf Grocery Co-op,USD,2076.00,2025-04-07,2025-05-07,30,paid,0.00,,,Weekly bread order - week of Apr 07 2025
+HGW-0590,Fernway Cafes,USD,2758.00,2025-04-08,2025-05-08,30,paid,0.00,,,Pastry and bread order - Apr 08 2025
+HGW-0591,Harbor & Vine Eatery Group,USD,1890.00,2025-04-08,2025-05-08,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 08 2025
+HGW-0592,Copperpot Restaurant Group,USD,1989.00,2025-04-10,2025-05-10,30,paid,0.00,,,Bread and rolls order - Apr 10 2025
+HGW-0593,Greenleaf Grocery Co-op,USD,2222.00,2025-04-14,2025-05-14,30,paid,0.00,,,Weekly bread order - week of Apr 14 2025
+HGW-0594,Harbor & Vine Eatery Group,USD,1998.00,2025-04-15,2025-05-15,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 15 2025
+HGW-0595,Alder Hotel Group,USD,2075.00,2025-04-16,2025-05-16,30,paid,0.00,,,Breakfast pastry order - Apr 16 2025
+HGW-0596,Copperpot Restaurant Group,USD,1894.00,2025-04-17,2025-05-17,30,paid,0.00,,,Bread and rolls order - Apr 17 2025
+HGW-0597,Greenleaf Grocery Co-op,USD,2357.00,2025-04-21,2025-05-21,30,paid,0.00,,,Weekly bread order - week of Apr 21 2025
+HGW-0598,Fernway Cafes,USD,2080.00,2025-04-22,2025-05-22,30,paid,0.00,,,Pastry and bread order - Apr 22 2025
+HGW-0599,Harbor & Vine Eatery Group,USD,1517.00,2025-04-22,2025-05-22,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 22 2025
+HGW-0600,Copperpot Restaurant Group,USD,1771.00,2025-04-24,2025-05-24,30,paid,0.00,,,Bread and rolls order - Apr 24 2025
+HGW-0601,Greenleaf Grocery Co-op,USD,2714.00,2025-04-28,2025-05-28,30,paid,0.00,,,Weekly bread order - week of Apr 28 2025
+HGW-0602,Harbor & Vine Eatery Group,USD,1253.00,2025-04-29,2025-05-29,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 29 2025
+HGW-0603,Alder Hotel Group,USD,1536.00,2025-04-30,2025-05-30,30,paid,0.00,,,Breakfast pastry order - Apr 30 2025
+HGW-0604,Copperpot Restaurant Group,USD,1458.00,2025-05-01,2025-05-31,30,paid,0.00,,,Bread and rolls order - May 01 2025
+HGW-0605,Riverbend School District,USD,2984.00,2025-05-02,2025-06-01,30,paid,0.00,,,Catering - school event May 02 2025
+HGW-0606,Greenleaf Grocery Co-op,USD,2111.00,2025-05-05,2025-06-04,30,paid,0.00,,,Weekly bread order - week of May 05 2025
+HGW-0607,Fernway Cafes,USD,2119.00,2025-05-06,2025-06-05,30,paid,0.00,dispute,2025-07-01,Pastry and bread order - May 06 2025
+HGW-0608,Harbor & Vine Eatery Group,USD,1384.00,2025-05-06,2025-06-05,30,paid,0.00,,,Restaurant group bread and dessert order - May 06 2025
+HGW-0609,Copperpot Restaurant Group,USD,1901.00,2025-05-08,2025-06-07,30,paid,0.00,,,Bread and rolls order - May 08 2025
+HGW-0610,Greenleaf Grocery Co-op,USD,2242.00,2025-05-12,2025-06-11,30,paid,0.00,,,Weekly bread order - week of May 12 2025
+HGW-0611,Harbor & Vine Eatery Group,USD,1495.00,2025-05-13,2025-06-12,30,paid,0.00,,,Restaurant group bread and dessert order - May 13 2025
+HGW-0612,Alder Hotel Group,USD,1773.00,2025-05-14,2025-06-13,30,paid,0.00,,,Breakfast pastry order - May 14 2025
+HGW-0613,Copperpot Restaurant Group,USD,2328.00,2025-05-15,2025-06-14,30,paid,0.00,,,Bread and rolls order - May 15 2025
+HGW-0614,Greenleaf Grocery Co-op,USD,2464.00,2025-05-19,2025-06-18,30,paid,0.00,,,Weekly bread order - week of May 19 2025
+HGW-0615,Fernway Cafes,USD,2612.00,2025-05-20,2025-06-19,30,paid,0.00,,,Pastry and bread order - May 20 2025
+HGW-0616,Harbor & Vine Eatery Group,USD,1545.00,2025-05-20,2025-06-19,30,paid,0.00,,,Restaurant group bread and dessert order - May 20 2025
+HGW-0617,Copperpot Restaurant Group,USD,1588.00,2025-05-22,2025-06-21,30,paid,0.00,,,Bread and rolls order - May 22 2025
+HGW-0618,Greenleaf Grocery Co-op,USD,1763.00,2025-05-26,2025-06-25,30,paid,0.00,,,Weekly bread order - week of May 26 2025
+HGW-0619,Harbor & Vine Eatery Group,USD,1983.00,2025-05-27,2025-06-26,30,paid,0.00,,,Restaurant group bread and dessert order - May 27 2025
+HGW-0620,Alder Hotel Group,USD,1805.00,2025-05-28,2025-06-27,30,paid,0.00,,,Breakfast pastry order - May 28 2025
+HGW-0621,Copperpot Restaurant Group,USD,1615.00,2025-05-29,2025-06-28,30,paid,0.00,,,Bread and rolls order - May 29 2025
+HGW-0622,Riverbend School District,USD,4966.00,2025-05-30,2025-06-29,30,paid,0.00,,,Catering - school event May 30 2025
+HGW-0623,Greenleaf Grocery Co-op,USD,2487.00,2025-06-02,2025-07-02,30,paid,0.00,,,Weekly bread order - week of Jun 02 2025
+HGW-0624,Fernway Cafes,USD,2392.00,2025-06-03,2025-07-03,30,paid,0.00,,,Pastry and bread order - Jun 03 2025
+HGW-0625,Harbor & Vine Eatery Group,USD,1373.00,2025-06-03,2025-07-03,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 03 2025
+HGW-0626,Copperpot Restaurant Group,USD,1507.00,2025-06-05,2025-07-05,30,paid,0.00,,,Bread and rolls order - Jun 05 2025
+HGW-0627,Greenleaf Grocery Co-op,USD,2355.00,2025-06-09,2025-07-09,30,paid,0.00,,,Weekly bread order - week of Jun 09 2025
+HGW-0628,Harbor & Vine Eatery Group,USD,2311.00,2025-06-10,2025-07-10,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 10 2025
+HGW-0629,Alder Hotel Group,USD,1825.00,2025-06-11,2025-07-11,30,paid,0.00,,,Breakfast pastry order - Jun 11 2025
+HGW-0630,Copperpot Restaurant Group,USD,1730.00,2025-06-12,2025-07-12,30,written_off,0.00,,,Bread and rolls order - Jun 12 2025
+HGW-0631,Greenleaf Grocery Co-op,USD,2207.00,2025-06-16,2025-07-16,30,paid,0.00,,,Weekly bread order - week of Jun 16 2025
+HGW-0632,Fernway Cafes,USD,2109.00,2025-06-17,2025-07-17,30,paid,0.00,,,Pastry and bread order - Jun 17 2025
+HGW-0633,Harbor & Vine Eatery Group,USD,1154.00,2025-06-17,2025-07-17,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 17 2025
+HGW-0634,Copperpot Restaurant Group,USD,1669.00,2025-06-19,2025-07-19,30,written_off,0.00,,,Bread and rolls order - Jun 19 2025
+HGW-0635,Greenleaf Grocery Co-op,USD,2263.00,2025-06-23,2025-07-23,30,paid,0.00,,,Weekly bread order - week of Jun 23 2025
+HGW-0636,Harbor & Vine Eatery Group,USD,1432.00,2025-06-24,2025-07-24,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 24 2025
+HGW-0637,Alder Hotel Group,USD,1643.00,2025-06-25,2025-07-25,30,paid,0.00,,,Breakfast pastry order - Jun 25 2025
+HGW-0638,Copperpot Restaurant Group,USD,1663.00,2025-06-26,2025-07-26,30,paid,0.00,,,Bread and rolls order - Jun 26 2025
+HGW-0639,Riverbend School District,USD,4202.00,2025-06-27,2025-07-27,30,paid,0.00,,,Catering - school event Jun 27 2025
+HGW-0640,Greenleaf Grocery Co-op,USD,2977.00,2025-06-30,2025-07-30,30,paid,0.00,,,Weekly bread order - week of Jun 30 2025
+HGW-0641,Fernway Cafes,USD,2405.00,2025-07-01,2025-07-31,30,paid,0.00,,,Pastry and bread order - Jul 01 2025
+HGW-0642,Harbor & Vine Eatery Group,USD,2032.00,2025-07-01,2025-07-31,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 01 2025
+HGW-0643,Copperpot Restaurant Group,USD,1985.00,2025-07-03,2025-08-02,30,paid,0.00,,,Bread and rolls order - Jul 03 2025
+HGW-0644,Greenleaf Grocery Co-op,USD,2241.00,2025-07-07,2025-08-06,30,paid,0.00,,,Weekly bread order - week of Jul 07 2025
+HGW-0645,Harbor & Vine Eatery Group,USD,1503.00,2025-07-08,2025-08-07,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 08 2025
+HGW-0646,Alder Hotel Group,USD,1433.00,2025-07-09,2025-08-08,30,paid,0.00,,,Breakfast pastry order - Jul 09 2025
+HGW-0647,Copperpot Restaurant Group,USD,1677.00,2025-07-10,2025-08-09,30,written_off,0.00,,,Bread and rolls order - Jul 10 2025
+HGW-0648,Greenleaf Grocery Co-op,USD,2242.00,2025-07-14,2025-08-13,30,paid,0.00,,,Weekly bread order - week of Jul 14 2025
+HGW-0649,Fernway Cafes,USD,2973.00,2025-07-15,2025-08-14,30,paid,0.00,,,Pastry and bread order - Jul 15 2025
+HGW-0650,Harbor & Vine Eatery Group,USD,1400.00,2025-07-15,2025-08-14,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 15 2025
+HGW-0651,Copperpot Restaurant Group,USD,1837.00,2025-07-17,2025-08-16,30,written_off,0.00,,,Bread and rolls order - Jul 17 2025
+HGW-0652,Greenleaf Grocery Co-op,USD,2055.00,2025-07-21,2025-08-20,30,paid,0.00,,,Weekly bread order - week of Jul 21 2025
+HGW-0653,Harbor & Vine Eatery Group,USD,1776.00,2025-07-22,2025-08-21,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 22 2025
+HGW-0654,Alder Hotel Group,USD,2755.00,2025-07-23,2025-08-22,30,paid,0.00,,,Breakfast pastry order - Jul 23 2025
+HGW-0655,Copperpot Restaurant Group,USD,1219.00,2025-07-24,2025-08-23,30,written_off,0.00,,,Bread and rolls order - Jul 24 2025
+HGW-0656,Greenleaf Grocery Co-op,USD,2288.00,2025-07-28,2025-08-27,30,paid,0.00,,,Weekly bread order - week of Jul 28 2025
+HGW-0657,Fernway Cafes,USD,1624.00,2025-07-29,2025-08-28,30,paid,0.00,,,Pastry and bread order - Jul 29 2025
+HGW-0658,Harbor & Vine Eatery Group,USD,1295.00,2025-07-29,2025-08-28,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 29 2025
+HGW-0659,Copperpot Restaurant Group,USD,1768.00,2025-07-31,2025-08-30,30,written_off,0.00,,,Bread and rolls order - Jul 31 2025
+HGW-0660,Greenleaf Grocery Co-op,USD,2253.00,2025-08-04,2025-09-03,30,paid,0.00,,,Weekly bread order - week of Aug 04 2025
+HGW-0661,Harbor & Vine Eatery Group,USD,1694.00,2025-08-05,2025-09-04,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 05 2025
+HGW-0662,Alder Hotel Group,USD,1565.00,2025-08-06,2025-09-05,30,paid,0.00,,,Breakfast pastry order - Aug 06 2025
+HGW-0663,Copperpot Restaurant Group,USD,1978.00,2025-08-07,2025-09-06,30,written_off,0.00,,,Bread and rolls order - Aug 07 2025
+HGW-0664,Greenleaf Grocery Co-op,USD,2224.00,2025-08-11,2025-09-10,30,paid,0.00,,,Weekly bread order - week of Aug 11 2025
+HGW-0665,Fernway Cafes,USD,2866.00,2025-08-12,2025-09-11,30,paid,0.00,,,Pastry and bread order - Aug 12 2025
+HGW-0666,Harbor & Vine Eatery Group,USD,1875.00,2025-08-12,2025-09-11,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 12 2025
+HGW-0667,Copperpot Restaurant Group,USD,1701.00,2025-08-14,2025-09-13,30,written_off,0.00,,,Bread and rolls order - Aug 14 2025
+HGW-0668,Greenleaf Grocery Co-op,USD,2245.00,2025-08-18,2025-09-17,30,paid,0.00,,,Weekly bread order - week of Aug 18 2025
+HGW-0669,Harbor & Vine Eatery Group,USD,1530.00,2025-08-19,2025-09-18,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 19 2025
+HGW-0670,Alder Hotel Group,USD,1618.00,2025-08-20,2025-09-19,30,paid,0.00,,,Breakfast pastry order - Aug 20 2025
+HGW-0671,Copperpot Restaurant Group,USD,1678.00,2025-08-21,2025-09-20,30,written_off,0.00,,,Bread and rolls order - Aug 21 2025
+HGW-0672,Greenleaf Grocery Co-op,USD,2340.00,2025-08-25,2025-09-24,30,paid,0.00,,,Weekly bread order - week of Aug 25 2025
+HGW-0673,Fernway Cafes,USD,2137.00,2025-08-26,2025-09-25,30,paid,0.00,,,Pastry and bread order - Aug 26 2025
+HGW-0674,Harbor & Vine Eatery Group,USD,1319.00,2025-08-26,2025-09-25,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 26 2025
+HGW-0675,Copperpot Restaurant Group,USD,1277.00,2025-08-28,2025-09-27,30,written_off,0.00,,,Bread and rolls order - Aug 28 2025
+HGW-0676,Greenleaf Grocery Co-op,USD,2070.00,2025-09-01,2025-10-01,30,paid,0.00,,,Weekly bread order - week of Sep 01 2025
+HGW-0677,Harbor & Vine Eatery Group,USD,1430.00,2025-09-02,2025-10-02,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 02 2025
+HGW-0678,Alder Hotel Group,USD,2055.00,2025-09-03,2025-10-03,30,paid,0.00,,,Breakfast pastry order - Sep 03 2025
+HGW-0679,Greenleaf Grocery Co-op,USD,2444.00,2025-09-08,2025-10-08,30,paid,0.00,,,Weekly bread order - week of Sep 08 2025
+HGW-0680,Fernway Cafes,USD,2030.00,2025-09-09,2025-10-09,30,paid,0.00,,,Pastry and bread order - Sep 09 2025
+HGW-0681,Harbor & Vine Eatery Group,USD,1674.00,2025-09-09,2025-10-09,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 09 2025
+HGW-0682,Greenleaf Grocery Co-op,USD,2688.00,2025-09-15,2025-10-15,30,paid,0.00,,,Weekly bread order - week of Sep 15 2025
+HGW-0683,Harbor & Vine Eatery Group,USD,1556.00,2025-09-16,2025-10-16,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 16 2025
+HGW-0684,Alder Hotel Group,USD,1539.00,2025-09-17,2025-10-17,30,paid,0.00,,,Breakfast pastry order - Sep 17 2025
+HGW-0685,Riverbend School District,USD,4223.00,2025-09-19,2025-10-19,30,paid,0.00,,,Catering - school event Sep 19 2025
+HGW-0686,Greenleaf Grocery Co-op,USD,2794.00,2025-09-22,2025-10-22,30,paid,0.00,,,Weekly bread order - week of Sep 22 2025
+HGW-0687,Fernway Cafes,USD,2429.00,2025-09-23,2025-10-23,30,paid,0.00,,,Pastry and bread order - Sep 23 2025
+HGW-0688,Harbor & Vine Eatery Group,USD,1748.00,2025-09-23,2025-10-23,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 23 2025
+HGW-0689,Greenleaf Grocery Co-op,USD,2092.00,2025-09-29,2025-10-29,30,paid,0.00,,,Weekly bread order - week of Sep 29 2025
+HGW-0690,Harbor & Vine Eatery Group,USD,1850.00,2025-09-30,2025-10-30,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 30 2025
+HGW-0691,Alder Hotel Group,USD,1784.00,2025-10-01,2025-10-31,30,paid,0.00,,,Breakfast pastry order - Oct 01 2025
+HGW-0692,Greenleaf Grocery Co-op,USD,2029.00,2025-10-06,2025-11-05,30,paid,0.00,,,Weekly bread order - week of Oct 06 2025
+HGW-0693,Fernway Cafes,USD,1798.00,2025-10-07,2025-11-06,30,paid,0.00,,,Pastry and bread order - Oct 07 2025
+HGW-0694,Harbor & Vine Eatery Group,USD,1540.00,2025-10-07,2025-11-06,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 07 2025
+HGW-0695,Greenleaf Grocery Co-op,USD,1909.00,2025-10-13,2025-11-12,30,paid,0.00,,,Weekly bread order - week of Oct 13 2025
+HGW-0696,Harbor & Vine Eatery Group,USD,1686.00,2025-10-14,2025-11-13,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 14 2025
+HGW-0697,Alder Hotel Group,USD,1801.00,2025-10-15,2025-11-14,30,paid,0.00,,,Breakfast pastry order - Oct 15 2025
+HGW-0698,Riverbend School District,USD,3217.00,2025-10-17,2025-11-16,30,paid,0.00,,,Catering - school event Oct 17 2025
+HGW-0699,Greenleaf Grocery Co-op,USD,2568.00,2025-10-20,2025-11-19,30,paid,0.00,,,Weekly bread order - week of Oct 20 2025
+HGW-0700,Fernway Cafes,USD,2069.00,2025-10-21,2025-11-20,30,paid,0.00,,,Pastry and bread order - Oct 21 2025
+HGW-0701,Harbor & Vine Eatery Group,USD,2069.00,2025-10-21,2025-11-20,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 21 2025
+HGW-0702,Greenleaf Grocery Co-op,USD,2203.00,2025-10-27,2025-11-26,30,paid,0.00,,,Weekly bread order - week of Oct 27 2025
+HGW-0703,Harbor & Vine Eatery Group,USD,1786.00,2025-10-28,2025-11-27,30,paid,0.00,,,Restaurant group bread and dessert order - Oct 28 2025
+HGW-0704,Alder Hotel Group,USD,1438.00,2025-10-29,2025-11-28,30,paid,0.00,,,Breakfast pastry order - Oct 29 2025
+HGW-0705,Greenleaf Grocery Co-op,USD,2476.00,2025-11-03,2025-12-03,30,paid,0.00,,,Weekly bread order - week of Nov 03 2025
+HGW-0706,Fernway Cafes,USD,3247.00,2025-11-04,2025-12-04,30,paid,0.00,,,Pastry and bread order - Nov 04 2025
+HGW-0707,Harbor & Vine Eatery Group,USD,1558.00,2025-11-04,2025-12-04,30,paid,0.00,,,Restaurant group bread and dessert order - Nov 04 2025
+HGW-0708,Greenleaf Grocery Co-op,USD,2303.00,2025-11-10,2025-12-10,30,paid,0.00,,,Weekly bread order - week of Nov 10 2025
+HGW-0709,Harbor & Vine Eatery Group,USD,1411.00,2025-11-11,2025-12-11,30,paid,0.00,,,Restaurant group bread and dessert order - Nov 11 2025
+HGW-0710,Alder Hotel Group,USD,2297.00,2025-11-12,2025-12-12,30,paid,0.00,,,Breakfast pastry order - Nov 12 2025
+HGW-0711,Riverbend School District,USD,4002.00,2025-11-14,2025-12-14,30,paid,0.00,,,Catering - school event Nov 14 2025
+HGW-0712,Greenleaf Grocery Co-op,USD,2465.00,2025-11-17,2025-12-17,30,paid,0.00,,,Weekly bread order - week of Nov 17 2025
+HGW-0713,Fernway Cafes,USD,2431.00,2025-11-18,2025-12-18,30,paid,0.00,,,Pastry and bread order - Nov 18 2025
+HGW-0714,Harbor & Vine Eatery Group,USD,1798.00,2025-11-18,2025-12-18,30,paid,0.00,,,Restaurant group bread and dessert order - Nov 18 2025
+HGW-0715,Greenleaf Grocery Co-op,USD,2653.00,2025-11-24,2025-12-24,30,paid,0.00,,,Weekly bread order - week of Nov 24 2025
+HGW-0716,Harbor & Vine Eatery Group,USD,1449.00,2025-11-25,2025-12-25,30,paid,0.00,,,Restaurant group bread and dessert order - Nov 25 2025
+HGW-0717,Alder Hotel Group,USD,1796.00,2025-11-26,2025-12-26,30,paid,0.00,,,Breakfast pastry order - Nov 26 2025
+HGW-0718,Greenleaf Grocery Co-op,USD,2341.00,2025-12-01,2025-12-31,30,paid,0.00,,,Weekly bread order - week of Dec 01 2025
+HGW-0719,Fernway Cafes,USD,2027.00,2025-12-02,2026-01-01,30,paid,0.00,,,Pastry and bread order - Dec 02 2025
+HGW-0720,Harbor & Vine Eatery Group,USD,1982.00,2025-12-02,2026-01-01,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 02 2025
+HGW-0721,Greenleaf Grocery Co-op,USD,1988.00,2025-12-08,2026-01-07,30,paid,0.00,,,Weekly bread order - week of Dec 08 2025
+HGW-0722,Harbor & Vine Eatery Group,USD,1440.00,2025-12-09,2026-01-08,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 09 2025
+HGW-0723,Alder Hotel Group,USD,2153.00,2025-12-10,2026-01-09,30,paid,0.00,,,Breakfast pastry order - Dec 10 2025
+HGW-0724,Riverbend School District,USD,4391.00,2025-12-12,2026-01-11,30,paid,0.00,,,Catering - school event Dec 12 2025
+HGW-0725,Greenleaf Grocery Co-op,USD,2553.00,2025-12-15,2026-01-14,30,paid,0.00,,,Weekly bread order - week of Dec 15 2025
+HGW-0726,Fernway Cafes,USD,2313.00,2025-12-16,2026-01-15,30,paid,0.00,,,Pastry and bread order - Dec 16 2025
+HGW-0727,Harbor & Vine Eatery Group,USD,1248.00,2025-12-16,2026-01-15,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 16 2025
+HGW-0728,Greenleaf Grocery Co-op,USD,2094.00,2025-12-22,2026-01-21,30,paid,0.00,,,Weekly bread order - week of Dec 22 2025
+HGW-0729,Harbor & Vine Eatery Group,USD,1368.00,2025-12-23,2026-01-22,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 23 2025
+HGW-0730,Alder Hotel Group,USD,2514.00,2025-12-24,2026-01-23,30,paid,0.00,,,Breakfast pastry order - Dec 24 2025
+HGW-0731,Greenleaf Grocery Co-op,USD,2281.00,2025-12-29,2026-01-28,30,paid,0.00,,,Weekly bread order - week of Dec 29 2025
+HGW-0732,Fernway Cafes,USD,3614.00,2025-12-30,2026-01-29,30,paid,0.00,,,Pastry and bread order - Dec 30 2025
+HGW-0733,Harbor & Vine Eatery Group,USD,1829.00,2025-12-30,2026-01-29,30,paid,0.00,,,Restaurant group bread and dessert order - Dec 30 2025
+HGW-0734,Greenleaf Grocery Co-op,USD,2281.00,2026-01-05,2026-02-04,30,paid,0.00,,,Weekly bread order - week of Jan 05 2026
+HGW-0735,Harbor & Vine Eatery Group,USD,1817.00,2026-01-06,2026-02-05,30,paid,0.00,,,Restaurant group bread and dessert order - Jan 06 2026
+HGW-0736,Alder Hotel Group,USD,2155.00,2026-01-07,2026-02-06,30,paid,0.00,,,Breakfast pastry order - Jan 07 2026
+HGW-0737,Riverbend School District,USD,3607.00,2026-01-09,2026-02-08,30,paid,0.00,,,Catering - school event Jan 09 2026
+HGW-0738,Greenleaf Grocery Co-op,USD,2572.00,2026-01-12,2026-02-11,30,paid,0.00,,,Weekly bread order - week of Jan 12 2026
+HGW-0739,Fernway Cafes,USD,2933.00,2026-01-13,2026-02-12,30,paid,0.00,,,Pastry and bread order - Jan 13 2026
+HGW-0740,Harbor & Vine Eatery Group,USD,1358.00,2026-01-13,2026-02-12,30,paid,0.00,,,Restaurant group bread and dessert order - Jan 13 2026
+HGW-0741,Greenleaf Grocery Co-op,USD,2677.00,2026-01-19,2026-02-18,30,paid,0.00,,,Weekly bread order - week of Jan 19 2026
+HGW-0742,Harbor & Vine Eatery Group,USD,1799.00,2026-01-20,2026-02-19,30,paid,0.00,,,Restaurant group bread and dessert order - Jan 20 2026
+HGW-0743,Alder Hotel Group,USD,1888.00,2026-01-21,2026-02-20,30,paid,0.00,,,Breakfast pastry order - Jan 21 2026
+HGW-0744,Greenleaf Grocery Co-op,USD,2298.00,2026-01-26,2026-02-25,30,paid,0.00,,,Weekly bread order - week of Jan 26 2026
+HGW-0745,Fernway Cafes,USD,2395.00,2026-01-27,2026-02-26,30,paid,0.00,,,Pastry and bread order - Jan 27 2026
+HGW-0746,Harbor & Vine Eatery Group,USD,2122.00,2026-01-27,2026-02-26,30,paid,0.00,,,Restaurant group bread and dessert order - Jan 27 2026
+HGW-0747,Greenleaf Grocery Co-op,USD,2213.00,2026-02-02,2026-03-04,30,paid,0.00,,,Weekly bread order - week of Feb 02 2026
+HGW-0748,Harbor & Vine Eatery Group,USD,1321.00,2026-02-03,2026-03-05,30,paid,0.00,,,Restaurant group bread and dessert order - Feb 03 2026
+HGW-0749,Alder Hotel Group,USD,2981.00,2026-02-04,2026-03-06,30,paid,0.00,,,Breakfast pastry order - Feb 04 2026
+HGW-0750,Riverbend School District,USD,3004.00,2026-02-06,2026-03-08,30,paid,0.00,,,Catering - school event Feb 06 2026
+HGW-0751,Greenleaf Grocery Co-op,USD,2526.00,2026-02-09,2026-03-11,30,paid,0.00,,,Weekly bread order - week of Feb 09 2026
+HGW-0752,Fernway Cafes,USD,2708.00,2026-02-10,2026-03-12,30,paid,0.00,,,Pastry and bread order - Feb 10 2026
+HGW-0753,Harbor & Vine Eatery Group,USD,1367.00,2026-02-10,2026-03-12,30,paid,0.00,,,Restaurant group bread and dessert order - Feb 10 2026
+HGW-0754,Greenleaf Grocery Co-op,USD,2304.00,2026-02-16,2026-03-18,30,paid,0.00,,,Weekly bread order - week of Feb 16 2026
+HGW-0755,Harbor & Vine Eatery Group,USD,1902.00,2026-02-17,2026-03-19,30,paid,0.00,,,Restaurant group bread and dessert order - Feb 17 2026
+HGW-0756,Alder Hotel Group,USD,2250.00,2026-02-18,2026-03-20,30,paid,0.00,,,Breakfast pastry order - Feb 18 2026
+HGW-0757,Greenleaf Grocery Co-op,USD,2256.00,2026-02-23,2026-03-25,30,paid,0.00,,,Weekly bread order - week of Feb 23 2026
+HGW-0758,Fernway Cafes,USD,2726.00,2026-02-24,2026-03-26,30,paid,0.00,,,Pastry and bread order - Feb 24 2026
+HGW-0759,Harbor & Vine Eatery Group,USD,1658.00,2026-02-24,2026-03-26,30,paid,0.00,,,Restaurant group bread and dessert order - Feb 24 2026
+HGW-0760,Greenleaf Grocery Co-op,USD,2457.00,2026-03-02,2026-04-01,30,paid,0.00,,,Weekly bread order - week of Mar 02 2026
+HGW-0761,Harbor & Vine Eatery Group,USD,1587.00,2026-03-03,2026-04-02,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 03 2026
+HGW-0762,Alder Hotel Group,USD,1200.00,2026-03-04,2026-04-03,30,paid,0.00,,,Breakfast pastry order - Mar 04 2026
+HGW-0763,Riverbend School District,USD,4687.00,2026-03-06,2026-04-05,30,paid,0.00,,,Catering - school event Mar 06 2026
+HGW-0764,Greenleaf Grocery Co-op,USD,2533.00,2026-03-09,2026-04-08,30,paid,0.00,,,Weekly bread order - week of Mar 09 2026
+HGW-0765,Fernway Cafes,USD,1859.00,2026-03-10,2026-04-09,30,paid,0.00,,,Pastry and bread order - Mar 10 2026
+HGW-0766,Harbor & Vine Eatery Group,USD,1552.00,2026-03-10,2026-04-09,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 10 2026
+HGW-0767,Greenleaf Grocery Co-op,USD,2160.00,2026-03-16,2026-04-15,30,paid,0.00,,,Weekly bread order - week of Mar 16 2026
+HGW-0768,Harbor & Vine Eatery Group,USD,1590.00,2026-03-17,2026-04-16,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 17 2026
+HGW-0769,Alder Hotel Group,USD,1992.00,2026-03-18,2026-04-17,30,paid,0.00,,,Breakfast pastry order - Mar 18 2026
+HGW-0770,Greenleaf Grocery Co-op,USD,1966.00,2026-03-23,2026-04-22,30,paid,0.00,,,Weekly bread order - week of Mar 23 2026
+HGW-0771,Fernway Cafes,USD,2417.00,2026-03-24,2026-04-23,30,paid,0.00,,,Pastry and bread order - Mar 24 2026
+HGW-0772,Harbor & Vine Eatery Group,USD,1682.00,2026-03-24,2026-04-23,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 24 2026
+HGW-0773,Greenleaf Grocery Co-op,USD,2298.00,2026-03-30,2026-04-29,30,paid,0.00,,,Weekly bread order - week of Mar 30 2026
+HGW-0774,Harbor & Vine Eatery Group,USD,1712.00,2026-03-31,2026-04-30,30,paid,0.00,,,Restaurant group bread and dessert order - Mar 31 2026
+HGW-0775,Alder Hotel Group,USD,1857.00,2026-04-01,2026-05-01,30,paid,0.00,,,Breakfast pastry order - Apr 01 2026
+HGW-0776,Riverbend School District,USD,4022.00,2026-04-03,2026-05-03,30,paid,0.00,,,Catering - school event Apr 03 2026
+HGW-0777,Greenleaf Grocery Co-op,USD,2045.00,2026-04-06,2026-05-06,30,paid,0.00,,,Weekly bread order - week of Apr 06 2026
+HGW-0778,Fernway Cafes,USD,2576.00,2026-04-07,2026-05-07,30,paid,0.00,,,Pastry and bread order - Apr 07 2026
+HGW-0779,Harbor & Vine Eatery Group,USD,1928.00,2026-04-07,2026-05-07,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 07 2026
+HGW-0780,Greenleaf Grocery Co-op,USD,2102.00,2026-04-13,2026-05-13,30,paid,0.00,,,Weekly bread order - week of Apr 13 2026
+HGW-0781,Harbor & Vine Eatery Group,USD,1699.00,2026-04-14,2026-05-14,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 14 2026
+HGW-0782,Alder Hotel Group,USD,1306.00,2026-04-15,2026-05-15,30,paid,0.00,,,Breakfast pastry order - Apr 15 2026
+HGW-0783,Greenleaf Grocery Co-op,USD,1993.00,2026-04-20,2026-05-20,30,paid,0.00,,,Weekly bread order - week of Apr 20 2026
+HGW-0784,Fernway Cafes,USD,2388.00,2026-04-21,2026-05-21,30,paid,0.00,,,Pastry and bread order - Apr 21 2026
+HGW-0785,Harbor & Vine Eatery Group,USD,1516.00,2026-04-21,2026-05-21,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 21 2026
+HGW-0786,Greenleaf Grocery Co-op,USD,1991.00,2026-04-27,2026-05-27,30,paid,0.00,,,Weekly bread order - week of Apr 27 2026
+HGW-0787,Harbor & Vine Eatery Group,USD,1431.00,2026-04-28,2026-05-28,30,paid,0.00,,,Restaurant group bread and dessert order - Apr 28 2026
+HGW-0788,Alder Hotel Group,USD,1856.00,2026-04-29,2026-05-29,30,paid,0.00,,,Breakfast pastry order - Apr 29 2026
+HGW-0789,Riverbend School District,USD,3840.00,2026-05-01,2026-05-31,30,paid,0.00,,,Catering - school event May 01 2026
+HGW-0790,Greenleaf Grocery Co-op,USD,2106.00,2026-05-04,2026-06-03,30,paid,0.00,,,Weekly bread order - week of May 04 2026
+HGW-0791,Fernway Cafes,USD,2118.00,2026-05-05,2026-06-04,30,paid,0.00,,,Pastry and bread order - May 05 2026
+HGW-0792,Harbor & Vine Eatery Group,USD,1382.00,2026-05-05,2026-06-04,30,paid,0.00,,,Restaurant group bread and dessert order - May 05 2026
+HGW-0793,Greenleaf Grocery Co-op,USD,2365.00,2026-05-11,2026-06-10,30,paid,0.00,,,Weekly bread order - week of May 11 2026
+HGW-0794,Harbor & Vine Eatery Group,USD,1411.00,2026-05-12,2026-06-11,30,paid,0.00,,,Restaurant group bread and dessert order - May 12 2026
+HGW-0795,Alder Hotel Group,USD,2214.00,2026-05-13,2026-06-12,30,paid,0.00,,,Breakfast pastry order - May 13 2026
+HGW-0796,Greenleaf Grocery Co-op,USD,2401.00,2026-05-18,2026-06-17,30,paid,0.00,,,Weekly bread order - week of May 18 2026
+HGW-0797,Fernway Cafes,USD,2760.00,2026-05-19,2026-06-18,30,paid,0.00,,,Pastry and bread order - May 19 2026
+HGW-0798,Harbor & Vine Eatery Group,USD,1903.00,2026-05-19,2026-06-18,30,paid,0.00,,,Restaurant group bread and dessert order - May 19 2026
+HGW-0799,Greenleaf Grocery Co-op,USD,1969.00,2026-05-25,2026-06-24,30,paid,0.00,,,Weekly bread order - week of May 25 2026
+HGW-0800,Harbor & Vine Eatery Group,USD,1517.00,2026-05-26,2026-06-25,30,paid,0.00,,,Restaurant group bread and dessert order - May 26 2026
+HGW-0801,Alder Hotel Group,USD,2515.00,2026-05-27,2026-06-26,30,paid,0.00,,,Breakfast pastry order - May 27 2026
+HGW-0802,Riverbend School District,USD,3957.00,2026-05-29,2026-06-28,30,paid,0.00,,,Catering - school event May 29 2026
+HGW-0803,Greenleaf Grocery Co-op,USD,2291.00,2026-06-01,2026-07-01,30,paid,0.00,,,Weekly bread order - week of Jun 01 2026
+HGW-0804,Fernway Cafes,USD,2749.00,2026-06-02,2026-07-02,30,paid,0.00,,,Pastry and bread order - Jun 02 2026
+HGW-0805,Harbor & Vine Eatery Group,USD,1332.00,2026-06-02,2026-07-02,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 02 2026
+HGW-0806,Greenleaf Grocery Co-op,USD,2383.00,2026-06-08,2026-07-08,30,paid,0.00,,,Weekly bread order - week of Jun 08 2026
+HGW-0807,Harbor & Vine Eatery Group,USD,1909.00,2026-06-09,2026-07-09,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 09 2026
+HGW-0808,Alder Hotel Group,USD,2128.00,2026-06-10,2026-07-10,30,paid,0.00,,,Breakfast pastry order - Jun 10 2026
+HGW-0809,Greenleaf Grocery Co-op,USD,2244.00,2026-06-15,2026-07-15,30,paid,0.00,,,Weekly bread order - week of Jun 15 2026
+HGW-0810,Fernway Cafes,USD,2199.00,2026-06-16,2026-07-16,30,paid,0.00,,,Pastry and bread order - Jun 16 2026
+HGW-0811,Harbor & Vine Eatery Group,USD,1324.00,2026-06-16,2026-07-16,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 16 2026
+HGW-0812,Greenleaf Grocery Co-op,USD,2041.00,2026-06-22,2026-07-22,30,paid,0.00,,,Weekly bread order - week of Jun 22 2026
+HGW-0813,Harbor & Vine Eatery Group,USD,1980.00,2026-06-23,2026-07-23,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 23 2026
+HGW-0814,Alder Hotel Group,USD,2201.00,2026-06-24,2026-07-24,30,paid,0.00,,,Breakfast pastry order - Jun 24 2026
+HGW-0815,Riverbend School District,USD,3318.00,2026-06-26,2026-07-26,30,paid,0.00,,,Catering - school event Jun 26 2026
+HGW-0816,Greenleaf Grocery Co-op,USD,2295.00,2026-06-29,2026-07-29,30,paid,0.00,,,Weekly bread order - week of Jun 29 2026
+HGW-0817,Fernway Cafes,USD,2646.00,2026-06-30,2026-07-30,30,paid,0.00,,,Pastry and bread order - Jun 30 2026
+HGW-0818,Harbor & Vine Eatery Group,USD,1342.00,2026-06-30,2026-07-30,30,paid,0.00,,,Restaurant group bread and dessert order - Jun 30 2026
+HGW-0819,Greenleaf Grocery Co-op,USD,2489.00,2026-07-06,2026-08-05,30,paid,0.00,,,Weekly bread order - week of Jul 06 2026
+HGW-0820,Harbor & Vine Eatery Group,USD,1510.00,2026-07-07,2026-08-06,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 07 2026
+HGW-0821,Alder Hotel Group,USD,1839.00,2026-07-08,2026-08-07,30,paid,0.00,,,Breakfast pastry order - Jul 08 2026
+HGW-0822,Greenleaf Grocery Co-op,USD,2409.00,2026-07-13,2026-08-12,30,paid,0.00,,,Weekly bread order - week of Jul 13 2026
+HGW-0823,Fernway Cafes,USD,2566.00,2026-07-14,2026-08-13,30,paid,0.00,,,Pastry and bread order - Jul 14 2026
+HGW-0824,Harbor & Vine Eatery Group,USD,1618.00,2026-07-14,2026-08-13,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 14 2026
+HGW-0825,Greenleaf Grocery Co-op,USD,2162.00,2026-07-20,2026-08-19,30,paid,0.00,,,Weekly bread order - week of Jul 20 2026
+HGW-0826,Harbor & Vine Eatery Group,USD,1925.00,2026-07-21,2026-08-20,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 21 2026
+HGW-0827,Alder Hotel Group,USD,1665.00,2026-07-22,2026-08-21,30,paid,0.00,,,Breakfast pastry order - Jul 22 2026
+HGW-0828,Greenleaf Grocery Co-op,USD,2493.00,2026-07-27,2026-08-26,30,paid,0.00,,,Weekly bread order - week of Jul 27 2026
+HGW-0829,Fernway Cafes,USD,1763.00,2026-07-28,2026-08-27,30,paid,0.00,,,Pastry and bread order - Jul 28 2026
+HGW-0830,Harbor & Vine Eatery Group,USD,1756.00,2026-07-28,2026-08-27,30,paid,0.00,,,Restaurant group bread and dessert order - Jul 28 2026
+HGW-0831,Greenleaf Grocery Co-op,USD,2481.00,2026-08-03,2026-09-02,30,paid,0.00,,,Weekly bread order - week of Aug 03 2026
+HGW-0832,Harbor & Vine Eatery Group,USD,1545.00,2026-08-04,2026-09-03,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 04 2026
+HGW-0833,Alder Hotel Group,USD,3290.00,2026-08-05,2026-09-04,30,paid,0.00,,,Breakfast pastry order - Aug 05 2026
+HGW-0834,Greenleaf Grocery Co-op,USD,2385.00,2026-08-10,2026-09-09,30,paid,0.00,,,Weekly bread order - week of Aug 10 2026
+HGW-0835,Fernway Cafes,USD,2998.00,2026-08-11,2026-09-10,30,paid,0.00,,,Pastry and bread order - Aug 11 2026
+HGW-0836,Harbor & Vine Eatery Group,USD,1447.00,2026-08-11,2026-09-10,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 11 2026
+HGW-0837,Greenleaf Grocery Co-op,USD,2851.00,2026-08-17,2026-09-16,30,paid,0.00,,,Weekly bread order - week of Aug 17 2026
+HGW-0838,Harbor & Vine Eatery Group,USD,1643.00,2026-08-18,2026-09-17,30,paid,0.00,,,Restaurant group bread and dessert order - Aug 18 2026
+HGW-0839,Alder Hotel Group,USD,1482.00,2026-08-19,2026-09-18,30,paid,0.00,,,Breakfast pastry order - Aug 19 2026
+HGW-0840,Greenleaf Grocery Co-op,USD,2696.00,2026-08-24,2026-09-23,30,paid,0.00,,,Weekly bread order - week of Aug 24 2026
+HGW-0841,Fernway Cafes,USD,3654.00,2026-08-25,2026-09-24,30,paid,0.00,,,Pastry and bread order - Aug 25 2026
+HGW-0842,Harbor & Vine Eatery Group,USD,1709.00,2026-08-25,2026-09-24,30,open,1709.00,,,Restaurant group bread and dessert order - Aug 25 2026
+HGW-0843,Greenleaf Grocery Co-op,USD,2162.00,2026-08-31,2026-09-30,30,paid,0.00,,,Weekly bread order - week of Aug 31 2026
+HGW-0844,Harbor & Vine Eatery Group,USD,1449.00,2026-09-01,2026-10-01,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 01 2026
+HGW-0845,Alder Hotel Group,USD,1886.00,2026-09-02,2026-10-02,30,paid,0.00,,,Breakfast pastry order - Sep 02 2026
+HGW-0846,Greenleaf Grocery Co-op,USD,2526.00,2026-09-07,2026-10-07,30,paid,0.00,,,Weekly bread order - week of Sep 07 2026
+HGW-0847,Fernway Cafes,USD,2719.00,2026-09-08,2026-10-08,30,paid,0.00,,,Pastry and bread order - Sep 08 2026
+HGW-0848,Harbor & Vine Eatery Group,USD,1703.00,2026-09-08,2026-10-08,30,open,680.00,,,Restaurant group bread and dessert order - Sep 08 2026
+HGW-0849,Greenleaf Grocery Co-op,USD,2133.00,2026-09-14,2026-10-14,30,paid,0.00,,,Weekly bread order - week of Sep 14 2026
+HGW-0850,Pine & Plow Market,USD,1575.00,2026-09-14,2026-10-14,30,paid,0.00,,,New account bread order - Sep 14 2026
+HGW-0851,Harbor & Vine Eatery Group,USD,1709.00,2026-09-15,2026-10-15,30,paid,0.00,,,Restaurant group bread and dessert order - Sep 15 2026
+HGW-0852,Alder Hotel Group,USD,1914.00,2026-09-16,2026-10-16,30,paid,0.00,,,Breakfast pastry order - Sep 16 2026
+HGW-0853,Riverbend School District,USD,5160.00,2026-09-18,2026-10-18,30,paid,0.00,,,Catering - school event Sep 18 2026
+HGW-0854,Greenleaf Grocery Co-op,USD,2521.00,2026-09-21,2026-10-21,30,paid,0.00,,,Weekly bread order - week of Sep 21 2026
+HGW-0855,Fernway Cafes,USD,1930.00,2026-09-22,2026-10-22,30,paid,0.00,,,Pastry and bread order - Sep 22 2026
+HGW-0856,Harbor & Vine Eatery Group,USD,1607.00,2026-09-22,2026-10-22,30,open,1607.00,,,Restaurant group bread and dessert order - Sep 22 2026
+HGW-0857,Greenleaf Grocery Co-op,USD,2451.00,2026-09-28,2026-10-28,30,paid,0.00,,,Weekly bread order - week of Sep 28 2026
+HGW-0858,Harbor & Vine Eatery Group,USD,1466.00,2026-09-29,2026-10-29,30,open,1466.00,,,Restaurant group bread and dessert order - Sep 29 2026
+HGW-0859,Alder Hotel Group,USD,1834.00,2026-09-30,2026-10-30,30,paid,0.00,,,Breakfast pastry order - Sep 30 2026
+HGW-0860,Greenleaf Grocery Co-op,USD,1914.00,2026-10-05,2026-11-04,30,paid,0.00,,,Weekly bread order - week of Oct 05 2026
+HGW-0861,Fernway Cafes,USD,2636.00,2026-10-06,2026-11-05,30,paid,0.00,,,Pastry and bread order - Oct 06 2026
+HGW-0862,Harbor & Vine Eatery Group,USD,1650.00,2026-10-06,2026-11-05,30,open,1650.00,,,Restaurant group bread and dessert order - Oct 06 2026
+HGW-0863,Greenleaf Grocery Co-op,USD,2301.00,2026-10-12,2026-11-11,30,paid,0.00,,,Weekly bread order - week of Oct 12 2026
+HGW-0864,Pine & Plow Market,USD,1484.00,2026-10-12,2026-11-11,30,paid,0.00,,,New account bread order - Oct 12 2026
+HGW-0865,Harbor & Vine Eatery Group,USD,1471.00,2026-10-13,2026-11-12,30,open,1471.00,,,Restaurant group bread and dessert order - Oct 13 2026
+HGW-0866,Alder Hotel Group,USD,1556.00,2026-10-14,2026-11-13,30,open,1556.00,,,Breakfast pastry order - Oct 14 2026
+HGW-0867,Riverbend School District,USD,3569.00,2026-10-16,2026-11-15,30,open,3569.00,,,Catering - school event Oct 16 2026
+HGW-0868,Greenleaf Grocery Co-op,USD,2537.00,2026-10-19,2026-11-18,30,paid,0.00,,,Weekly bread order - week of Oct 19 2026
+HGW-0869,Fernway Cafes,USD,1858.00,2026-10-20,2026-11-19,30,paid,0.00,,,Pastry and bread order - Oct 20 2026
+HGW-0870,Greenleaf Grocery Co-op,USD,2495.00,2026-10-26,2026-11-25,30,paid,0.00,,,Weekly bread order - week of Oct 26 2026
+HGW-0871,Alder Hotel Group,USD,1300.00,2026-10-28,2026-11-27,30,open,1300.00,,,Breakfast pastry order - Oct 28 2026
+HGW-0872,Greenleaf Grocery Co-op,USD,1980.00,2026-11-02,2026-12-02,30,open,1980.00,,,Weekly bread order - week of Nov 02 2026
+HGW-0873,Fernway Cafes,USD,1811.00,2026-11-03,2026-12-03,30,open,1811.00,,,Pastry and bread order - Nov 03 2026
+HGW-0874,Greenleaf Grocery Co-op,USD,2465.00,2026-11-09,2026-12-09,30,open,2465.00,,,Weekly bread order - week of Nov 09 2026
+HGW-0875,Alder Hotel Group,USD,2115.00,2026-11-11,2026-12-11,30,open,2115.00,,,Breakfast pastry order - Nov 11 2026
+HGW-0876,Riverbend School District,USD,3751.00,2026-11-13,2026-12-13,30,open,3751.00,,,Catering - school event Nov 13 2026
+HGW-0877,Greenleaf Grocery Co-op,USD,2364.00,2026-11-16,2026-12-16,30,open,2364.00,,,Weekly bread order - week of Nov 16 2026
+HGW-0878,Fernway Cafes,USD,1413.00,2026-11-17,2026-12-17,30,open,1413.00,,,Pastry and bread order - Nov 17 2026
+HGW-0879,Greenleaf Grocery Co-op,USD,2223.00,2026-11-23,2026-12-23,30,open,2223.00,,,Weekly bread order - week of Nov 23 2026
+HGW-0880,Alder Hotel Group,USD,1686.00,2026-11-25,2026-12-25,30,open,1686.00,,,Breakfast pastry order - Nov 25 2026
+HGW-0881,Greenleaf Grocery Co-op,USD,2253.00,2026-11-30,2026-12-30,30,open,2253.00,,,Weekly bread order - week of Nov 30 2026

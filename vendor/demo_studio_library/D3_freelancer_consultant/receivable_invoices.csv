@@ -1,0 +1,240 @@
+invoice_number,customer_name,currency,amount,issued_on,due_on,terms_days,status_at_as_of,outstanding_at_as_of,hold_reason,collection_hold_until,description
+DR-0001,Brightwave Media,USD,2620.00,2021-12-01,2021-12-31,30,paid,0.00,,,Monthly analytics retainer - December 2021
+DR-0002,Harborview Logistics,USD,4242.00,2021-12-06,2022-01-05,30,paid,0.00,,,Logistics KPI reporting - December 2021
+DR-0003,Brightwave Media,USD,2661.00,2022-01-03,2022-02-02,30,paid,0.00,,,Monthly analytics retainer - January 2022
+DR-0004,Harborview Logistics,USD,3903.00,2022-01-05,2022-02-04,30,paid,0.00,,,Logistics KPI reporting - January 2022
+DR-0005,Tidepool Health,USD,2007.00,2022-01-18,2022-02-17,30,paid,0.00,,,Clinical ops dashboard - January 2022
+DR-0006,Brightwave Media,USD,2913.00,2022-02-01,2022-03-03,30,paid,0.00,,,Monthly analytics retainer - February 2022
+DR-0007,Harborview Logistics,USD,3951.00,2022-02-07,2022-03-09,30,paid,0.00,,,Logistics KPI reporting - February 2022
+DR-0008,Pinecone Pottery,USD,4222.00,2022-02-09,2022-02-24,15,paid,0.00,,,Dashboard design and build - February 2022
+DR-0009,Tidepool Health,USD,2013.00,2022-02-15,2022-03-17,30,paid,0.00,,,Clinical ops dashboard - February 2022
+DR-0010,Brightwave Media,USD,2860.00,2022-03-01,2022-03-31,30,paid,0.00,,,Monthly analytics retainer - March 2022
+DR-0011,Quillon Analytics,USD,1241.00,2022-03-07,2022-04-06,30,paid,0.00,,,Dashboard project milestone - March 2022
+DR-0012,Harborview Logistics,USD,4448.00,2022-03-07,2022-04-06,30,paid,0.00,,,Logistics KPI reporting - March 2022
+DR-0013,Tidepool Health,USD,2019.00,2022-03-15,2022-04-14,30,paid,0.00,,,Clinical ops dashboard - March 2022
+DR-0014,Eastside Bike Co-op,USD,640.00,2022-03-22,2022-04-06,15,paid,0.00,,,Dashboard design and build - March 2022
+DR-0015,Brightwave Media,USD,2704.00,2022-04-01,2022-05-01,30,paid,0.00,,,Monthly analytics retainer - April 2022
+DR-0016,Harborview Logistics,USD,4442.00,2022-04-05,2022-05-05,30,paid,0.00,,,Logistics KPI reporting - April 2022
+DR-0017,Northpass Agency,USD,2158.00,2022-04-06,2022-05-06,30,paid,0.00,,,Campaign reporting - April 2022
+DR-0018,Tidepool Health,USD,2026.00,2022-04-15,2022-05-15,30,paid,0.00,,,Clinical ops dashboard - April 2022
+DR-0019,Brightwave Media,USD,2911.00,2022-05-02,2022-06-01,30,paid,0.00,,,Monthly analytics retainer - May 2022
+DR-0020,Harborview Logistics,USD,4181.00,2022-05-05,2022-06-04,30,paid,0.00,,,Logistics KPI reporting - May 2022
+DR-0021,Pearl Dental Studio,USD,477.00,2022-05-06,2022-05-21,15,paid,0.00,,,Dashboard design and build - May 2022
+DR-0022,Tidepool Health,USD,2032.00,2022-05-16,2022-06-15,30,paid,0.00,,,Clinical ops dashboard - May 2022
+DR-0023,Quillon Analytics,USD,10428.00,2022-05-23,2022-06-22,30,paid,0.00,,,Dashboard project milestone - May 2022
+DR-0024,Brightwave Media,USD,2944.00,2022-06-01,2022-07-01,30,paid,0.00,,,Monthly analytics retainer - June 2022
+DR-0025,Harborview Logistics,USD,3295.00,2022-06-06,2022-07-06,30,paid,0.00,,,Logistics KPI reporting - June 2022
+DR-0026,Tidepool Health,USD,2039.00,2022-06-15,2022-07-15,30,paid,0.00,,,Clinical ops dashboard - June 2022
+DR-0027,Mesa Roofing,USD,300.00,2022-06-21,2022-07-06,15,paid,0.00,,,Dashboard design and build - June 2022
+DR-0028,Brightwave Media,USD,2744.00,2022-07-01,2022-07-31,30,paid,0.00,,,Monthly analytics retainer - July 2022
+DR-0029,Northpass Agency,USD,1320.00,2022-07-05,2022-08-04,30,paid,0.00,,,Campaign reporting - July 2022
+DR-0030,Harborview Logistics,USD,5379.00,2022-07-05,2022-08-04,30,paid,0.00,,,Logistics KPI reporting - July 2022
+DR-0031,Tidepool Health,USD,2045.00,2022-07-15,2022-08-14,30,paid,0.00,,,Clinical ops dashboard - July 2022
+DR-0032,Brightwave Media,USD,2670.00,2022-08-01,2022-08-31,30,paid,0.00,,,Monthly analytics retainer - August 2022
+DR-0033,Harborview Logistics,USD,4247.00,2022-08-05,2022-09-04,30,paid,0.00,,,Logistics KPI reporting - August 2022
+DR-0034,Cedar & Salt Cafe,USD,1237.00,2022-08-12,2022-08-27,15,paid,0.00,,,Dashboard design and build - August 2022
+DR-0035,Tidepool Health,USD,2052.00,2022-08-15,2022-09-14,30,paid,0.00,,,Clinical ops dashboard - August 2022
+DR-0036,Brightwave Media,USD,2914.00,2022-09-01,2022-10-01,30,paid,0.00,,,Monthly analytics retainer - September 2022
+DR-0037,Harborview Logistics,USD,4181.00,2022-09-06,2022-10-06,30,paid,0.00,,,Logistics KPI reporting - September 2022
+DR-0038,Tidepool Health,USD,2059.00,2022-09-15,2022-10-15,30,paid,0.00,,,Clinical ops dashboard - September 2022
+DR-0039,Brightwave Media,USD,2778.00,2022-10-03,2022-11-02,30,paid,0.00,,,Monthly analytics retainer - October 2022
+DR-0040,Harborview Logistics,USD,4692.00,2022-10-05,2022-11-04,30,paid,0.00,,,Logistics KPI reporting - October 2022
+DR-0041,Sunflower Montessori,USD,300.00,2022-10-05,2022-10-20,15,paid,0.00,,,Dashboard design and build - October 2022
+DR-0042,Quillon Analytics,USD,2095.00,2022-10-17,2022-11-16,30,paid,0.00,,,Dashboard project milestone - October 2022
+DR-0043,Tidepool Health,USD,2065.00,2022-10-17,2022-11-16,30,paid,0.00,,,Clinical ops dashboard - October 2022
+DR-0044,Ironwood Energy Group,USD,20395.00,2022-10-21,2022-11-20,30,paid,0.00,,,Grid analytics project milestone - October 2022
+DR-0045,Bluebonnet Realty,USD,1727.00,2022-10-31,2022-11-15,15,paid,0.00,,,Dashboard design and build - October 2022
+DR-0046,Brightwave Media,USD,2749.00,2022-11-01,2022-12-01,30,paid,0.00,,,Monthly analytics retainer - November 2022
+DR-0047,Harborview Logistics,USD,4216.00,2022-11-07,2022-12-07,30,paid,0.00,,,Logistics KPI reporting - November 2022
+DR-0048,Tidepool Health,USD,2072.00,2022-11-15,2022-12-15,30,paid,0.00,,,Clinical ops dashboard - November 2022
+DR-0049,Orbit Fitness,USD,991.00,2022-11-28,2022-12-13,15,paid,0.00,,,Dashboard design and build - November 2022
+DR-0050,Brightwave Media,USD,3019.00,2022-12-01,2022-12-31,30,paid,0.00,,,Monthly analytics retainer - December 2022
+DR-0051,Harborview Logistics,USD,4148.00,2022-12-05,2023-01-04,30,paid,0.00,,,Logistics KPI reporting - December 2022
+DR-0052,Tidepool Health,USD,2079.00,2022-12-15,2023-01-14,30,paid,0.00,,,Clinical ops dashboard - December 2022
+DR-0053,Northpass Agency,USD,2025.00,2022-12-20,2023-01-19,30,paid,0.00,,,Campaign reporting - December 2022
+DR-0054,Brightwave Media,USD,2531.00,2023-01-03,2023-02-02,30,paid,0.00,,,Monthly analytics retainer - January 2023
+DR-0055,Harborview Logistics,USD,3983.00,2023-01-05,2023-02-04,30,paid,0.00,,,Logistics KPI reporting - January 2023
+DR-0056,Quillon Analytics,USD,5624.00,2023-01-17,2023-02-16,30,paid,0.00,,,Dashboard project milestone - January 2023
+DR-0057,Tidepool Health,USD,2084.00,2023-01-17,2023-02-16,30,paid,0.00,,,Clinical ops dashboard - January 2023
+DR-0058,Hilltop Vineyards,USD,1560.00,2023-01-19,2023-02-03,15,paid,0.00,,,Dashboard design and build - January 2023
+DR-0059,Ironwood Energy Group,USD,10180.00,2023-01-30,2023-03-01,30,paid,0.00,,,Grid analytics project milestone - January 2023
+DR-0060,Brightwave Media,USD,2904.00,2023-02-01,2023-03-03,30,paid,0.00,,,Monthly analytics retainer - February 2023
+DR-0061,Harborview Logistics,USD,4712.00,2023-02-06,2023-03-08,30,paid,0.00,,,Logistics KPI reporting - February 2023
+DR-0062,Tidepool Health,USD,2088.00,2023-02-15,2023-03-17,30,paid,0.00,,,Clinical ops dashboard - February 2023
+DR-0063,Ember Yoga,USD,579.00,2023-02-16,2023-03-03,15,paid,0.00,,,Dashboard design and build - February 2023
+DR-0064,Brightwave Media,USD,2858.00,2023-03-01,2023-03-31,30,paid,0.00,,,Monthly analytics retainer - March 2023
+DR-0065,Harborview Logistics,USD,3672.00,2023-03-06,2023-04-05,30,paid,0.00,,,Logistics KPI reporting - March 2023
+DR-0066,Tidepool Health,USD,2091.00,2023-03-15,2023-04-14,30,paid,0.00,,,Clinical ops dashboard - March 2023
+DR-0067,Riverside Veterinary,USD,990.00,2023-03-24,2023-04-08,15,paid,0.00,,,Dashboard design and build - March 2023
+DR-0068,Brightwave Media,USD,2973.00,2023-04-03,2023-05-03,30,paid,0.00,,,Monthly analytics retainer - April 2023
+DR-0069,Harborview Logistics,USD,3421.00,2023-04-05,2023-05-05,30,paid,0.00,,,Logistics KPI reporting - April 2023
+DR-0070,Tidepool Health,USD,2094.00,2023-04-17,2023-05-17,30,paid,0.00,,,Clinical ops dashboard - April 2023
+DR-0071,Northpass Agency,USD,2288.00,2023-04-24,2023-05-24,30,paid,0.00,,,Campaign reporting - April 2023
+DR-0072,Brightwave Media,USD,3005.00,2023-05-01,2023-05-31,30,paid,0.00,,,Monthly analytics retainer - May 2023
+DR-0073,Harborview Logistics,USD,4414.00,2023-05-05,2023-06-04,30,paid,0.00,,,Logistics KPI reporting - May 2023
+DR-0074,Tinsel Toys,USD,1420.00,2023-05-10,2023-05-25,15,paid,0.00,,,Dashboard design and build - May 2023
+DR-0075,Tidepool Health,USD,2098.00,2023-05-15,2023-06-14,30,paid,0.00,,,Clinical ops dashboard - May 2023
+DR-0076,Quillon Analytics,USD,473.00,2023-05-22,2023-06-21,30,paid,0.00,,,Dashboard project milestone - May 2023
+DR-0077,Ironwood Energy Group,USD,706.00,2023-05-30,2023-06-29,30,paid,0.00,,,Grid analytics project milestone - May 2023
+DR-0078,Brightwave Media,USD,2777.00,2023-06-01,2023-07-01,30,paid,0.00,,,Monthly analytics retainer - June 2023
+DR-0079,Harborview Logistics,USD,4463.00,2023-06-05,2023-07-05,30,paid,0.00,,,Logistics KPI reporting - June 2023
+DR-0080,Granite Law Group,USD,874.00,2023-06-07,2023-06-22,15,paid,0.00,,,Dashboard design and build - June 2023
+DR-0081,Tidepool Health,USD,2102.00,2023-06-15,2023-07-15,30,paid,0.00,,,Clinical ops dashboard - June 2023
+DR-0082,Brightwave Media,USD,3028.00,2023-07-03,2023-08-02,30,paid,0.00,,,Monthly analytics retainer - July 2023
+DR-0083,Tidepool Health,USD,2105.00,2023-07-17,2023-08-16,30,paid,0.00,,,Clinical ops dashboard - July 2023
+DR-0084,Juniper Tutors,USD,408.00,2023-07-21,2023-08-05,15,paid,0.00,,,Dashboard design and build - July 2023
+DR-0085,Northpass Agency,USD,817.00,2023-07-24,2023-08-23,30,paid,0.00,,,Campaign reporting - July 2023
+DR-0086,Brightwave Media,USD,3049.00,2023-08-01,2023-08-31,30,paid,0.00,,,Monthly analytics retainer - August 2023
+DR-0087,Tidepool Health,USD,2109.00,2023-08-15,2023-09-14,30,paid,0.00,,,Clinical ops dashboard - August 2023
+DR-0088,Brightwave Media,USD,2979.00,2023-09-01,2023-10-01,30,paid,0.00,,,Monthly analytics retainer - September 2023
+DR-0089,Copper Kettle Brewing,USD,955.00,2023-09-08,2023-09-23,15,paid,0.00,,,Dashboard design and build - September 2023
+DR-0090,Tidepool Health,USD,2112.00,2023-09-15,2023-10-15,30,paid,0.00,,,Clinical ops dashboard - September 2023
+DR-0091,Quillon Analytics,USD,503.00,2023-09-21,2023-10-21,30,paid,0.00,,,Dashboard project milestone - September 2023
+DR-0092,Brightwave Media,USD,2876.00,2023-10-02,2023-11-01,30,paid,0.00,,,Monthly analytics retainer - October 2023
+DR-0093,Tidepool Health,USD,2116.00,2023-10-16,2023-11-15,30,paid,0.00,,,Clinical ops dashboard - October 2023
+DR-0094,Northgate Print Shop,USD,1282.00,2023-10-16,2023-10-31,15,paid,0.00,,,Dashboard design and build - October 2023
+DR-0095,Brightwave Media,USD,3041.00,2023-11-01,2023-12-01,30,paid,0.00,,,Monthly analytics retainer - November 2023
+DR-0096,Wren Architecture,USD,465.00,2023-11-06,2023-11-21,15,paid,0.00,,,Dashboard design and build - November 2023
+DR-0097,Tidepool Health,USD,2119.00,2023-11-15,2023-12-15,30,paid,0.00,,,Clinical ops dashboard - November 2023
+DR-0098,Quillon Analytics,USD,2379.00,2023-11-27,2023-12-27,30,paid,0.00,,,Dashboard project milestone - November 2023
+DR-0099,Brightwave Media,USD,2758.00,2023-12-01,2023-12-31,30,paid,0.00,,,Monthly analytics retainer - December 2023
+DR-0100,Northpass Agency,USD,1909.00,2023-12-06,2024-01-05,30,paid,0.00,,,Campaign reporting - December 2023
+DR-0101,Tidepool Health,USD,2123.00,2023-12-15,2024-01-14,30,paid,0.00,,,Clinical ops dashboard - December 2023
+DR-0102,Maple Street Bakery,USD,300.00,2023-12-19,2024-01-03,15,paid,0.00,,,Dashboard design and build - December 2023
+DR-0103,Brightwave Media,USD,2861.00,2024-01-02,2024-02-01,30,paid,0.00,,,Monthly analytics retainer - January 2024
+DR-0104,Tidepool Health,USD,2126.00,2024-01-16,2024-02-15,30,paid,0.00,,,Clinical ops dashboard - January 2024
+DR-0105,Brightwave Media,USD,3261.00,2024-02-01,2024-03-02,30,paid,0.00,,,Monthly analytics retainer - February 2024
+DR-0106,Quillon Analytics,USD,977.00,2024-02-08,2024-03-09,30,paid,0.00,,,Dashboard project milestone - February 2024
+DR-0107,Atlas Moving,USD,431.00,2024-02-13,2024-02-28,15,paid,0.00,,,Dashboard design and build - February 2024
+DR-0108,Tidepool Health,USD,2129.00,2024-02-15,2024-03-16,30,paid,0.00,,,Clinical ops dashboard - February 2024
+DR-0109,Northpass Agency,USD,2334.00,2024-02-28,2024-03-29,30,paid,0.00,,,Campaign reporting - February 2024
+DR-0110,Brightwave Media,USD,3024.00,2024-03-01,2024-03-31,30,paid,0.00,,,Monthly analytics retainer - March 2024
+DR-0111,Tidepool Health,USD,2131.00,2024-03-15,2024-04-14,30,paid,0.00,,,Clinical ops dashboard - March 2024
+DR-0112,Echo Podcast Network,USD,1017.00,2024-03-28,2024-04-12,15,paid,0.00,,,Dashboard design and build - March 2024
+DR-0113,Brightwave Media,USD,2911.00,2024-04-01,2024-05-01,30,paid,0.00,,,Monthly analytics retainer - April 2024
+DR-0114,Ironwood Energy Group,USD,2296.00,2024-04-08,2024-05-08,30,paid,0.00,,,Grid analytics project milestone - April 2024
+DR-0115,Tidepool Health,USD,2134.00,2024-04-15,2024-05-15,30,paid,0.00,,,Clinical ops dashboard - April 2024
+DR-0116,Kite Coffee Roasters,USD,2119.00,2024-04-26,2024-05-11,15,paid,0.00,,,Dashboard design and build - April 2024
+DR-0117,Northpass Agency,USD,4072.00,2024-04-29,2024-05-29,30,paid,0.00,,,Campaign reporting - April 2024
+DR-0118,Brightwave Media,USD,2982.00,2024-05-01,2024-05-31,30,paid,0.00,,,Monthly analytics retainer - May 2024
+DR-0119,Tidepool Health,USD,2136.00,2024-05-15,2024-06-14,30,paid,0.00,,,Clinical ops dashboard - May 2024
+DR-0120,Brightwave Media,USD,3047.00,2024-06-03,2024-07-03,30,paid,0.00,,,Monthly analytics retainer - June 2024
+DR-0121,Tidepool Health,USD,2139.00,2024-06-17,2024-07-17,30,written_off,0.00,,,Clinical ops dashboard - June 2024
+DR-0122,Prairie Credit Union,USD,396.00,2024-06-20,2024-07-05,15,paid,0.00,,,Dashboard design and build - June 2024
+DR-0123,Brightwave Media,USD,3329.00,2024-07-01,2024-07-31,30,paid,0.00,,,Monthly analytics retainer - July 2024
+DR-0124,Tidepool Health,USD,2142.00,2024-07-15,2024-08-14,30,paid,0.00,,,Clinical ops dashboard - July 2024
+DR-0125,Quillon Analytics,USD,6640.00,2024-07-22,2024-08-21,30,paid,0.00,,,Dashboard project milestone - July 2024
+DR-0126,Northpass Agency,USD,781.00,2024-07-25,2024-08-24,30,paid,0.00,,,Campaign reporting - July 2024
+DR-0127,Brightwave Media,USD,2934.00,2024-08-01,2024-08-31,30,paid,0.00,,,Monthly analytics retainer - August 2024
+DR-0128,Pedernales Solar,USD,593.00,2024-08-12,2024-08-27,15,paid,0.00,,,Dashboard design and build - August 2024
+DR-0129,Tidepool Health,USD,2144.00,2024-08-15,2024-09-14,30,paid,0.00,,,Clinical ops dashboard - August 2024
+DR-0130,Brightwave Media,USD,2729.00,2024-09-03,2024-10-03,30,paid,0.00,,,Monthly analytics retainer - September 2024
+DR-0131,Tidepool Health,USD,2147.00,2024-09-16,2024-10-16,30,written_off,0.00,,,Clinical ops dashboard - September 2024
+DR-0132,Oakline Orthodontics,USD,686.00,2024-09-16,2024-10-01,15,paid,0.00,,,Dashboard design and build - September 2024
+DR-0133,Quillon Analytics,USD,5439.00,2024-09-27,2024-10-27,30,paid,0.00,,,Dashboard project milestone - September 2024
+DR-0134,Brightwave Media,USD,3082.00,2024-10-01,2024-10-31,30,paid,0.00,,,Monthly analytics retainer - October 2024
+DR-0135,Tidepool Health,USD,2149.00,2024-10-15,2024-11-14,30,written_off,0.00,,,Clinical ops dashboard - October 2024
+DR-0136,Folio Books,USD,1538.00,2024-10-25,2024-11-09,15,paid,0.00,,,Dashboard design and build - October 2024
+DR-0137,Brightwave Media,USD,3205.00,2024-11-01,2024-12-01,30,paid,0.00,,,Monthly analytics retainer - November 2024
+DR-0138,Quillon Analytics,USD,2395.00,2024-11-18,2024-12-18,30,paid,0.00,,,Dashboard project milestone - November 2024
+DR-0139,Northpass Agency,USD,1390.00,2024-11-20,2024-12-20,30,paid,0.00,,,Campaign reporting - November 2024
+DR-0140,Brightwave Media,USD,3126.00,2024-12-02,2025-01-01,30,paid,0.00,,,Monthly analytics retainer - December 2024
+DR-0141,Ironwood Energy Group,USD,8545.00,2024-12-20,2025-01-19,30,paid,0.00,,,Grid analytics project milestone - December 2024
+DR-0142,Zenith Auto Group,USD,2209.00,2024-12-23,2025-01-07,15,paid,0.00,,,Dashboard design and build - December 2024
+DR-0143,Brightwave Media,USD,3048.00,2025-01-02,2025-02-01,30,paid,0.00,,,Monthly analytics retainer - January 2025
+DR-0144,Larkspur Foundation,USD,2341.00,2025-01-02,2025-02-01,30,paid,0.00,,,Impact reporting retainer - January 2025
+DR-0145,Birch & Co,USD,308.00,2025-01-30,2025-02-14,15,paid,0.00,,,Dashboard design and build - January 2025
+DR-0146,Brightwave Media,USD,3028.00,2025-02-03,2025-03-05,30,paid,0.00,,,Monthly analytics retainer - February 2025
+DR-0147,Larkspur Foundation,USD,2399.00,2025-02-03,2025-03-05,30,paid,0.00,,,Impact reporting retainer - February 2025
+DR-0148,Northpass Agency,USD,1410.00,2025-02-06,2025-03-08,30,paid,0.00,,,Campaign reporting - February 2025
+DR-0149,Ironwood Energy Group,USD,4436.00,2025-02-27,2025-03-29,30,paid,0.00,,,Grid analytics project milestone - February 2025
+DR-0150,Brightwave Media,USD,3038.00,2025-03-03,2025-04-02,30,paid,0.00,,,Monthly analytics retainer - March 2025
+DR-0151,Larkspur Foundation,USD,2274.00,2025-03-03,2025-04-02,30,paid,0.00,,,Impact reporting retainer - March 2025
+DR-0152,Delta Wedding Films,USD,343.00,2025-03-24,2025-04-08,15,paid,0.00,,,Dashboard design and build - March 2025
+DR-0153,Northpass Agency,USD,4771.00,2025-03-31,2025-04-30,30,paid,0.00,,,Campaign reporting - March 2025
+DR-0154,Brightwave Media,USD,2817.00,2025-04-01,2025-05-01,30,paid,0.00,,,Monthly analytics retainer - April 2025
+DR-0155,Larkspur Foundation,USD,2386.00,2025-04-02,2025-05-02,30,paid,0.00,,,Impact reporting retainer - April 2025
+DR-0156,Lone Star Wellness Co.,USD,3302.00,2025-04-23,2025-05-23,30,paid,0.00,,,Wellness member analytics dashboard - April 2025
+DR-0157,Brightwave Media,USD,3156.00,2025-05-01,2025-05-31,30,paid,0.00,,,Monthly analytics retainer - May 2025
+DR-0158,Larkspur Foundation,USD,2442.00,2025-05-02,2025-06-01,30,paid,0.00,,,Impact reporting retainer - May 2025
+DR-0159,Lone Star Wellness Co.,USD,1882.00,2025-05-05,2025-06-04,30,paid,0.00,,,Wellness member analytics dashboard - May 2025
+DR-0160,Marlowe Design,USD,676.00,2025-05-06,2025-05-21,15,paid,0.00,,,Dashboard design and build - May 2025
+DR-0161,Quillon Analytics,USD,5572.00,2025-05-16,2025-06-15,30,paid,0.00,dispute,2025-07-07,Dashboard project milestone - May 2025
+DR-0162,Lone Star Wellness Co.,USD,1318.00,2025-05-23,2025-06-22,30,paid,0.00,,,Wellness member analytics dashboard - May 2025
+DR-0163,Brightwave Media,USD,3092.00,2025-06-02,2025-07-02,30,paid,0.00,,,Monthly analytics retainer - June 2025
+DR-0164,Larkspur Foundation,USD,2475.00,2025-06-02,2025-07-02,30,paid,0.00,,,Impact reporting retainer - June 2025
+DR-0165,Ironwood Energy Group,USD,6131.00,2025-06-04,2025-07-04,30,paid,0.00,,,Grid analytics project milestone - June 2025
+DR-0166,Quarry Climbing Gym,USD,959.00,2025-06-04,2025-06-19,15,paid,0.00,,,Dashboard design and build - June 2025
+DR-0167,Northpass Agency,USD,4896.00,2025-06-16,2025-07-16,30,paid,0.00,,,Campaign reporting - June 2025
+DR-0168,Lone Star Wellness Co.,USD,4264.00,2025-06-30,2025-07-30,30,paid,0.00,,,Wellness member analytics dashboard - June 2025
+DR-0169,Brightwave Media,USD,3342.00,2025-07-01,2025-07-31,30,paid,0.00,,,Monthly analytics retainer - July 2025
+DR-0170,Larkspur Foundation,USD,2319.00,2025-07-02,2025-08-01,30,paid,0.00,,,Impact reporting retainer - July 2025
+DR-0171,Vireo Landscaping,USD,869.00,2025-07-22,2025-08-06,15,paid,0.00,,,Dashboard design and build - July 2025
+DR-0172,Brightwave Media,USD,3189.00,2025-08-01,2025-08-31,30,paid,0.00,,,Monthly analytics retainer - August 2025
+DR-0173,Larkspur Foundation,USD,2217.00,2025-08-04,2025-09-03,30,paid,0.00,,,Impact reporting retainer - August 2025
+DR-0174,Lone Star Wellness Co.,USD,1936.00,2025-08-11,2025-09-10,30,paid,0.00,,,Wellness member analytics dashboard - August 2025
+DR-0175,Brightwave Media,USD,3347.00,2025-09-02,2025-10-02,30,paid,0.00,,,Monthly analytics retainer - September 2025
+DR-0176,Larkspur Foundation,USD,2358.00,2025-09-02,2025-10-02,30,paid,0.00,,,Impact reporting retainer - September 2025
+DR-0177,Ivory Dental,USD,1544.00,2025-09-08,2025-09-23,15,paid,0.00,,,Dashboard design and build - September 2025
+DR-0178,Northpass Agency,USD,2222.00,2025-09-16,2025-10-16,30,paid,0.00,,,Campaign reporting - September 2025
+DR-0179,Lone Star Wellness Co.,USD,2023.00,2025-09-23,2025-10-23,30,paid,0.00,,,Wellness member analytics dashboard - September 2025
+DR-0180,Brightwave Media,USD,3238.00,2025-10-01,2025-10-31,30,paid,0.00,,,Monthly analytics retainer - October 2025
+DR-0181,Larkspur Foundation,USD,2250.00,2025-10-02,2025-11-01,30,paid,0.00,,,Impact reporting retainer - October 2025
+DR-0182,Brightwave Media,USD,2855.00,2025-11-03,2025-12-03,30,paid,0.00,,,Monthly analytics retainer - November 2025
+DR-0183,Larkspur Foundation,USD,2525.00,2025-11-03,2025-12-03,30,paid,0.00,,,Impact reporting retainer - November 2025
+DR-0184,Halcyon Spa,USD,783.00,2025-11-06,2025-11-21,15,paid,0.00,,,Dashboard design and build - November 2025
+DR-0185,Lone Star Wellness Co.,USD,2322.00,2025-11-07,2025-12-07,30,paid,0.00,,,Wellness member analytics dashboard - November 2025
+DR-0186,Quillon Analytics,USD,7212.00,2025-11-20,2025-12-20,30,paid,0.00,,,Dashboard project milestone - November 2025
+DR-0187,Northpass Agency,USD,910.00,2025-11-20,2025-12-20,30,paid,0.00,,,Campaign reporting - November 2025
+DR-0188,Lone Star Wellness Co.,USD,1579.00,2025-11-20,2025-12-20,30,paid,0.00,,,Wellness member analytics dashboard - November 2025
+DR-0189,Trellis Gardens,USD,581.00,2025-11-28,2025-12-13,15,paid,0.00,,,Dashboard design and build - November 2025
+DR-0190,Brightwave Media,USD,2876.00,2025-12-01,2025-12-31,30,paid,0.00,,,Monthly analytics retainer - December 2025
+DR-0191,Larkspur Foundation,USD,2377.00,2025-12-02,2026-01-01,30,paid,0.00,,,Impact reporting retainer - December 2025
+DR-0192,Beacon Tutoring,USD,572.00,2025-12-22,2026-01-06,15,paid,0.00,,,Dashboard design and build - December 2025
+DR-0193,Lone Star Wellness Co.,USD,1500.00,2025-12-26,2026-01-25,30,paid,0.00,,,Wellness member analytics dashboard - December 2025
+DR-0194,Brightwave Media,USD,3324.00,2026-01-02,2026-02-01,30,paid,0.00,,,Monthly analytics retainer - January 2026
+DR-0195,Larkspur Foundation,USD,2372.00,2026-01-02,2026-02-01,30,paid,0.00,,,Impact reporting retainer - January 2026
+DR-0196,Lone Star Wellness Co.,USD,2299.00,2026-01-08,2026-02-07,30,paid,0.00,,,Wellness member analytics dashboard - January 2026
+DR-0197,Lone Star Wellness Co.,USD,1335.00,2026-01-26,2026-02-25,30,paid,0.00,,,Wellness member analytics dashboard - January 2026
+DR-0198,Brightwave Media,USD,2938.00,2026-02-02,2026-03-04,30,paid,0.00,,,Monthly analytics retainer - February 2026
+DR-0199,Northpass Agency,USD,6536.00,2026-02-02,2026-03-04,30,paid,0.00,,,Campaign reporting - February 2026
+DR-0200,Larkspur Foundation,USD,2510.00,2026-02-02,2026-03-04,30,paid,0.00,,,Impact reporting retainer - February 2026
+DR-0201,Lone Star Wellness Co.,USD,1828.00,2026-02-12,2026-03-14,30,paid,0.00,,,Wellness member analytics dashboard - February 2026
+DR-0202,Lantern Pottery,USD,3326.00,2026-02-12,2026-02-27,15,paid,0.00,,,Dashboard design and build - February 2026
+DR-0203,Quillon Analytics,USD,3757.00,2026-02-13,2026-03-15,30,paid,0.00,,,Dashboard project milestone - February 2026
+DR-0204,Lone Star Wellness Co.,USD,2572.00,2026-02-23,2026-03-25,30,paid,0.00,,,Wellness member analytics dashboard - February 2026
+DR-0205,Brightwave Media,USD,3077.00,2026-03-02,2026-04-01,30,paid,0.00,,,Monthly analytics retainer - March 2026
+DR-0206,Larkspur Foundation,USD,2477.00,2026-03-02,2026-04-01,30,paid,0.00,,,Impact reporting retainer - March 2026
+DR-0207,Lone Star Wellness Co.,USD,2274.00,2026-03-04,2026-04-03,30,paid,0.00,,,Wellness member analytics dashboard - March 2026
+DR-0208,Quillon Analytics,USD,19254.00,2026-03-16,2026-04-15,30,paid,0.00,,,Dashboard project milestone - March 2026
+DR-0209,Northpass Agency,USD,1045.00,2026-03-18,2026-04-17,30,paid,0.00,,,Campaign reporting - March 2026
+DR-0210,Ironwood Energy Group,USD,6812.00,2026-03-30,2026-04-29,30,paid,0.00,,,Grid analytics project milestone - March 2026
+DR-0211,Brightwave Media,USD,3360.00,2026-04-01,2026-05-01,30,paid,0.00,,,Monthly analytics retainer - April 2026
+DR-0212,Larkspur Foundation,USD,2332.00,2026-04-02,2026-05-02,30,paid,0.00,,,Impact reporting retainer - April 2026
+DR-0213,Brightwave Media,USD,2886.00,2026-05-01,2026-05-31,30,paid,0.00,,,Monthly analytics retainer - May 2026
+DR-0214,Larkspur Foundation,USD,2381.00,2026-05-04,2026-06-03,30,paid,0.00,,,Impact reporting retainer - May 2026
+DR-0215,Quillon Analytics,USD,6688.00,2026-05-20,2026-06-19,30,paid,0.00,,,Dashboard project milestone - May 2026
+DR-0216,Northpass Agency,USD,2411.00,2026-05-26,2026-06-25,30,paid,0.00,,,Campaign reporting - May 2026
+DR-0217,Lone Star Wellness Co.,USD,1440.00,2026-05-26,2026-06-25,30,paid,0.00,,,Wellness member analytics dashboard - May 2026
+DR-0218,Brightwave Media,USD,2945.00,2026-06-01,2026-07-01,30,paid,0.00,,,Monthly analytics retainer - June 2026
+DR-0219,Larkspur Foundation,USD,2482.00,2026-06-02,2026-07-02,30,paid,0.00,,,Impact reporting retainer - June 2026
+DR-0220,Brightwave Media,USD,3165.00,2026-07-01,2026-07-31,30,paid,0.00,,,Monthly analytics retainer - July 2026
+DR-0221,Larkspur Foundation,USD,2368.00,2026-07-02,2026-08-01,30,paid,0.00,,,Impact reporting retainer - July 2026
+DR-0222,Lone Star Wellness Co.,USD,801.00,2026-07-16,2026-08-15,30,paid,0.00,,,Wellness member analytics dashboard - July 2026
+DR-0223,Northpass Agency,USD,4269.00,2026-07-27,2026-08-26,30,paid,0.00,,,Campaign reporting - July 2026
+DR-0224,Brightwave Media,USD,2967.00,2026-08-03,2026-09-02,30,paid,0.00,,,Monthly analytics retainer - August 2026
+DR-0225,Larkspur Foundation,USD,2398.00,2026-08-03,2026-09-02,30,paid,0.00,,,Impact reporting retainer - August 2026
+DR-0226,Lone Star Wellness Co.,USD,3056.00,2026-08-10,2026-09-09,30,paid,0.00,,,Wellness member analytics dashboard - August 2026
+DR-0227,Brightwave Media,USD,3524.00,2026-09-01,2026-10-01,30,paid,0.00,,,Monthly analytics retainer - September 2026
+DR-0228,Larkspur Foundation,USD,2406.00,2026-09-02,2026-10-02,30,paid,0.00,,,Impact reporting retainer - September 2026
+DR-0229,Northpass Agency,USD,1260.00,2026-09-08,2026-10-08,30,paid,0.00,,,Campaign reporting - September 2026
+DR-0230,Tallgrass Outdoor Co.,USD,3091.00,2026-09-08,2026-10-08,30,paid,0.00,,,Store traffic dashboard - September 2026
+DR-0231,Lone Star Wellness Co.,USD,1296.00,2026-09-14,2026-10-14,30,open,1296.00,,,Wellness member analytics dashboard - September 2026
+DR-0232,Ironwood Energy Group,USD,1803.00,2026-09-16,2026-10-16,30,paid,0.00,,,Grid analytics project milestone - September 2026
+DR-0233,Brightwave Media,USD,3433.00,2026-10-01,2026-10-31,30,paid,0.00,,,Monthly analytics retainer - October 2026
+DR-0234,Larkspur Foundation,USD,2478.00,2026-10-02,2026-11-01,30,paid,0.00,,,Impact reporting retainer - October 2026
+DR-0235,Quillon Analytics,USD,2761.00,2026-10-07,2026-11-06,30,paid,0.00,,,Dashboard project milestone - October 2026
+DR-0236,Tallgrass Outdoor Co.,USD,2648.00,2026-10-12,2026-11-11,30,paid,0.00,,,Store traffic dashboard - October 2026
+DR-0237,Northpass Agency,USD,2013.00,2026-10-16,2026-11-15,30,paid,0.00,,,Campaign reporting - October 2026
+DR-0238,Brightwave Media,USD,2771.00,2026-11-02,2026-12-02,30,open,2771.00,,,Monthly analytics retainer - November 2026
+DR-0239,Larkspur Foundation,USD,2679.00,2026-11-02,2026-12-02,30,open,2679.00,,,Impact reporting retainer - November 2026

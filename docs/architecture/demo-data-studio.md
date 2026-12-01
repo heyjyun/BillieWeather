@@ -77,6 +77,42 @@ declines), late payment and bad debt (customer behaviours prompt/late/very_late/
 (duplicate charge, spending spike, new large merchant, duplicate supplier bill), recommendation signals
 (negative flow, spending growth, card utilisation).
 
+## Synthetic library import
+
+The Studio page also lists the pre-generated library profiles D1–D7. They come from the BillieWeather
+Synthetic Financial Dataset, generator 1.2.0, and are shipped in `vendor/demo_studio_library` (see its README).
+**Import** creates a workspace, synthetic user included, like a generated workspace. `DemoStudio::LibraryImporter`
+then writes the last 1–24 months up to the library's fixed `as_of` (2026-11-30) through the product's own write paths:
+
+- Bank CSV rows: regrouped into monthly statements with the bank's month-end balance and imported by
+  `Finance::StatementImporter`. The files carry no category, so the product's classifier categorizes them.
+- Accounts: bank and ledger accounts open at the window start. Snapshot-only accounts (brokerage, loans) are
+  balance snapshots.
+- Foreign-currency rows: `financial_ledger.csv` through `Finance::Ledger`. A transfer between two ledger accounts
+  is a two-leg transfer; a single foreign leg is an adjustment.
+- Also imported: invoices with their payments, credit notes and write-offs, recurring bills (from their next
+  date), budgets, and fixed assets with valuations and their linked loan.
+
+The test profiles T1–T6 are not shipped and cannot be imported. Every file is checked against its manifest
+SHA-256. `ground_truth_v1.json` goes only to the workspace's `ground_truth` column. History anomaly labels
+are added there, and `expected_results.csv` is read only by the Evaluator, which adds a **classification**
+section. That section compares the product's category and kind for every imported bank row with the library
+label; ambiguous rows are not scored. The consistency checks read back from the database and compare against
+the library:
+
+- each account's balance at `as_of`;
+- every bank row in the window stored;
+- nothing dated after `as_of`;
+- each invoice's status and outstanding amount;
+- ownership.
+
+The library's `as_of` is fixed. Forecasts start from the real calendar date, so the evaluation is marked
+stale after 2026-11-30. Regenerating for the load date needs the external generator (`--as-of`).
+
+Learning: every learning scope is a single tenant, and the global catalog is the repository-reviewed
+alias list in `Finance::ReviewedKnowledge`. Nothing from a workspace
+user reaches another user or the shared catalog.
+
 ## Ground truth and evaluation
 
 Stored only in `demo_studio_workspaces.ground_truth` (downloadable as JSON; never a ledger row): the 91-day
@@ -105,5 +141,7 @@ history. `DemoStudio::Workspaces.cleanup_orphans!` removes synthetic users whose
 (the workspace's `owner_user_id` is nullified, never cascaded). Routes live in `config/routes/demo_studio.rb`,
 appended by `config/initializers/demo_studio.rb`.
 
+A 24-month library import takes about 1–5 s locally (D4: 2,863 bank rows, 389 invoices).
+
 Tests: `test/services/demo_studio/*`, `test/integration/demo_studio_access_test.rb`,
-`test/integration/demo_studio_workflow_test.rb`. Release and rollback: `docs/operations/DEMO_DATA_STUDIO_RELEASE.md`.
+`test/integration/demo_studio_workflow_test.rb`, `test/integration/demo_studio_library_test.rb`. Release and rollback: `docs/operations/DEMO_DATA_STUDIO_RELEASE.md`.

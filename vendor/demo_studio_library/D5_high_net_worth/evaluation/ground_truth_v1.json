@@ -1,0 +1,2077 @@
+{
+  "dataset": "demo-studio-ground-truth-v1",
+  "dataset_name": "BillieWeather Synthetic Financial Dataset",
+  "synthetic": true,
+  "profile_id": "D5",
+  "as_of": "2026-11-30",
+  "horizon_days": 90,
+  "base_currency": "USD",
+  "foreign_currency": "EUR",
+  "fx_basis": "reference_rates",
+  "reference_rates_usd": {
+    "USD": "1",
+    "EUR": "1.134785"
+  },
+  "liquid_accounts": [
+    "chk",
+    "mm",
+    "nl"
+  ],
+  "primary_account": "chk",
+  "start_liquid_base": "209783.46",
+  "cash_flow": {
+    "30": {
+      "end_balance": "209200.31",
+      "net_change": "-583.15",
+      "min_balance": "104433.52",
+      "min_date": "2026-12-15",
+      "shortfall": false,
+      "primary_min": "31093.38",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    },
+    "60": {
+      "end_balance": "201820.47",
+      "net_change": "-7962.99",
+      "min_balance": "104433.52",
+      "min_date": "2026-12-15",
+      "shortfall": false,
+      "primary_min": "31093.38",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    },
+    "90": {
+      "end_balance": "181123.24",
+      "net_change": "-28660.22",
+      "min_balance": "104433.52",
+      "min_date": "2026-12-15",
+      "shortfall": false,
+      "primary_min": "31093.38",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    }
+  },
+  "daily_path": [
+    {
+      "date": "2026-11-30",
+      "liquid_base": "209783.46",
+      "primary": "134722.56"
+    },
+    {
+      "date": "2026-12-01",
+      "liquid_base": "197319.49",
+      "primary": "126066.08"
+    },
+    {
+      "date": "2026-12-02",
+      "liquid_base": "196958.93",
+      "primary": "125991.79"
+    },
+    {
+      "date": "2026-12-03",
+      "liquid_base": "195613.85",
+      "primary": "124711.79"
+    },
+    {
+      "date": "2026-12-04",
+      "liquid_base": "192755.70",
+      "primary": "122091.79"
+    },
+    {
+      "date": "2026-12-05",
+      "liquid_base": "192755.70",
+      "primary": "122091.79"
+    },
+    {
+      "date": "2026-12-06",
+      "liquid_base": "192738.26",
+      "primary": "122091.79"
+    },
+    {
+      "date": "2026-12-07",
+      "liquid_base": "200073.29",
+      "primary": "126047.79"
+    },
+    {
+      "date": "2026-12-08",
+      "liquid_base": "200047.47",
+      "primary": "126047.79"
+    },
+    {
+      "date": "2026-12-09",
+      "liquid_base": "200047.47",
+      "primary": "126047.79"
+    },
+    {
+      "date": "2026-12-10",
+      "liquid_base": "176861.78",
+      "primary": "102862.10"
+    },
+    {
+      "date": "2026-12-11",
+      "liquid_base": "171093.06",
+      "primary": "97093.38"
+    },
+    {
+      "date": "2026-12-12",
+      "liquid_base": "171030.55",
+      "primary": "97093.38"
+    },
+    {
+      "date": "2026-12-13",
+      "liquid_base": "170857.38",
+      "primary": "97093.38"
+    },
+    {
+      "date": "2026-12-14",
+      "liquid_base": "170433.52",
+      "primary": "97093.38"
+    },
+    {
+      "date": "2026-12-15",
+      "liquid_base": "104433.52",
+      "primary": "31093.38"
+    },
+    {
+      "date": "2026-12-16",
+      "liquid_base": "189433.52",
+      "primary": "174273.68"
+    },
+    {
+      "date": "2026-12-17",
+      "liquid_base": "189433.52",
+      "primary": "174273.68"
+    },
+    {
+      "date": "2026-12-18",
+      "liquid_base": "186516.69",
+      "primary": "171356.85"
+    },
+    {
+      "date": "2026-12-19",
+      "liquid_base": "186516.69",
+      "primary": "171356.85"
+    },
+    {
+      "date": "2026-12-20",
+      "liquid_base": "209200.31",
+      "primary": "194040.47"
+    },
+    {
+      "date": "2026-12-21",
+      "liquid_base": "209200.31",
+      "primary": "194040.47"
+    },
+    {
+      "date": "2026-12-22",
+      "liquid_base": "209200.31",
+      "primary": "194040.47"
+    },
+    {
+      "date": "2026-12-23",
+      "liquid_base": "209200.31",
+      "primary": "194040.47"
+    },
+    {
+      "date": "2026-12-24",
+      "liquid_base": "209200.31",
+      "primary": "194040.47"
+    },
+    {
+      "date": "2026-12-25",
+      "liquid_base": "209200.31",
+      "primary": "194040.47"
+    },
+    {
+      "date": "2026-12-26",
+      "liquid_base": "209200.31",
+      "primary": "194040.47"
+    },
+    {
+      "date": "2026-12-27",
+      "liquid_base": "209200.31",
+      "primary": "194040.47"
+    },
+    {
+      "date": "2026-12-28",
+      "liquid_base": "209200.31",
+      "primary": "160040.47"
+    },
+    {
+      "date": "2026-12-29",
+      "liquid_base": "209200.31",
+      "primary": "160040.47"
+    },
+    {
+      "date": "2026-12-30",
+      "liquid_base": "209200.31",
+      "primary": "160040.47"
+    },
+    {
+      "date": "2026-12-31",
+      "liquid_base": "206682.31",
+      "primary": "157420.47"
+    },
+    {
+      "date": "2027-01-01",
+      "liquid_base": "206682.31",
+      "primary": "157420.47"
+    },
+    {
+      "date": "2027-01-02",
+      "liquid_base": "206682.31",
+      "primary": "157420.47"
+    },
+    {
+      "date": "2027-01-03",
+      "liquid_base": "206682.31",
+      "primary": "157420.47"
+    },
+    {
+      "date": "2027-01-04",
+      "liquid_base": "192814.36",
+      "primary": "147483.99"
+    },
+    {
+      "date": "2027-01-05",
+      "liquid_base": "196770.36",
+      "primary": "151439.99"
+    },
+    {
+      "date": "2027-01-06",
+      "liquid_base": "199651.40",
+      "primary": "151391.45"
+    },
+    {
+      "date": "2027-01-07",
+      "liquid_base": "198908.77",
+      "primary": "150648.82"
+    },
+    {
+      "date": "2027-01-08",
+      "liquid_base": "195721.90",
+      "primary": "147461.95"
+    },
+    {
+      "date": "2027-01-09",
+      "liquid_base": "195721.90",
+      "primary": "147461.95"
+    },
+    {
+      "date": "2027-01-10",
+      "liquid_base": "195721.90",
+      "primary": "147461.95"
+    },
+    {
+      "date": "2027-01-11",
+      "liquid_base": "195721.90",
+      "primary": "147461.95"
+    },
+    {
+      "date": "2027-01-12",
+      "liquid_base": "195494.96",
+      "primary": "147451.47"
+    },
+    {
+      "date": "2027-01-13",
+      "liquid_base": "195494.96",
+      "primary": "147451.47"
+    },
+    {
+      "date": "2027-01-14",
+      "liquid_base": "195494.96",
+      "primary": "147451.47"
+    },
+    {
+      "date": "2027-01-15",
+      "liquid_base": "205274.47",
+      "primary": "157230.98"
+    },
+    {
+      "date": "2027-01-16",
+      "liquid_base": "205274.47",
+      "primary": "157230.98"
+    },
+    {
+      "date": "2027-01-17",
+      "liquid_base": "205274.47",
+      "primary": "157230.98"
+    },
+    {
+      "date": "2027-01-18",
+      "liquid_base": "205274.47",
+      "primary": "157230.98"
+    },
+    {
+      "date": "2027-01-19",
+      "liquid_base": "204968.41",
+      "primary": "156924.92"
+    },
+    {
+      "date": "2027-01-20",
+      "liquid_base": "204968.41",
+      "primary": "156924.92"
+    },
+    {
+      "date": "2027-01-21",
+      "liquid_base": "204968.41",
+      "primary": "156924.92"
+    },
+    {
+      "date": "2027-01-22",
+      "liquid_base": "204968.41",
+      "primary": "156924.92"
+    },
+    {
+      "date": "2027-01-23",
+      "liquid_base": "204968.41",
+      "primary": "156924.92"
+    },
+    {
+      "date": "2027-01-24",
+      "liquid_base": "204447.94",
+      "primary": "156404.45"
+    },
+    {
+      "date": "2027-01-25",
+      "liquid_base": "204447.94",
+      "primary": "156404.45"
+    },
+    {
+      "date": "2027-01-26",
+      "liquid_base": "204447.94",
+      "primary": "156404.45"
+    },
+    {
+      "date": "2027-01-27",
+      "liquid_base": "204447.94",
+      "primary": "156404.45"
+    },
+    {
+      "date": "2027-01-28",
+      "liquid_base": "204440.47",
+      "primary": "156396.98"
+    },
+    {
+      "date": "2027-01-29",
+      "liquid_base": "201820.47",
+      "primary": "153776.98"
+    },
+    {
+      "date": "2027-01-30",
+      "liquid_base": "201820.47",
+      "primary": "153776.98"
+    },
+    {
+      "date": "2027-01-31",
+      "liquid_base": "201922.78",
+      "primary": "153776.98"
+    },
+    {
+      "date": "2027-02-01",
+      "liquid_base": "189573.13",
+      "primary": "145120.50"
+    },
+    {
+      "date": "2027-02-02",
+      "liquid_base": "189334.83",
+      "primary": "145120.50"
+    },
+    {
+      "date": "2027-02-03",
+      "liquid_base": "188054.83",
+      "primary": "143840.50"
+    },
+    {
+      "date": "2027-02-04",
+      "liquid_base": "188027.10",
+      "primary": "143812.77"
+    },
+    {
+      "date": "2027-02-05",
+      "liquid_base": "191880.44",
+      "primary": "147666.11"
+    },
+    {
+      "date": "2027-02-06",
+      "liquid_base": "191796.53",
+      "primary": "147582.20"
+    },
+    {
+      "date": "2027-02-07",
+      "liquid_base": "191796.53",
+      "primary": "147582.20"
+    },
+    {
+      "date": "2027-02-08",
+      "liquid_base": "194288.75",
+      "primary": "147582.20"
+    },
+    {
+      "date": "2027-02-09",
+      "liquid_base": "194288.75",
+      "primary": "147582.20"
+    },
+    {
+      "date": "2027-02-10",
+      "liquid_base": "194257.46",
+      "primary": "147550.91"
+    },
+    {
+      "date": "2027-02-11",
+      "liquid_base": "186921.41",
+      "primary": "140214.86"
+    },
+    {
+      "date": "2027-02-12",
+      "liquid_base": "184085.26",
+      "primary": "137594.86"
+    },
+    {
+      "date": "2027-02-13",
+      "liquid_base": "184085.26",
+      "primary": "137594.86"
+    },
+    {
+      "date": "2027-02-14",
+      "liquid_base": "184085.26",
+      "primary": "137594.86"
+    },
+    {
+      "date": "2027-02-15",
+      "liquid_base": "184085.26",
+      "primary": "137594.86"
+    },
+    {
+      "date": "2027-02-16",
+      "liquid_base": "184085.26",
+      "primary": "137594.86"
+    },
+    {
+      "date": "2027-02-17",
+      "liquid_base": "184085.26",
+      "primary": "137594.86"
+    },
+    {
+      "date": "2027-02-18",
+      "liquid_base": "183741.41",
+      "primary": "137251.01"
+    },
+    {
+      "date": "2027-02-19",
+      "liquid_base": "183741.41",
+      "primary": "137251.01"
+    },
+    {
+      "date": "2027-02-20",
+      "liquid_base": "183741.41",
+      "primary": "137251.01"
+    },
+    {
+      "date": "2027-02-21",
+      "liquid_base": "183741.41",
+      "primary": "137251.01"
+    },
+    {
+      "date": "2027-02-22",
+      "liquid_base": "183741.41",
+      "primary": "137251.01"
+    },
+    {
+      "date": "2027-02-23",
+      "liquid_base": "183741.41",
+      "primary": "137251.01"
+    },
+    {
+      "date": "2027-02-24",
+      "liquid_base": "183741.41",
+      "primary": "137251.01"
+    },
+    {
+      "date": "2027-02-25",
+      "liquid_base": "183741.41",
+      "primary": "137251.01"
+    },
+    {
+      "date": "2027-02-26",
+      "liquid_base": "181020.63",
+      "primary": "134530.23"
+    },
+    {
+      "date": "2027-02-27",
+      "liquid_base": "181020.63",
+      "primary": "134530.23"
+    },
+    {
+      "date": "2027-02-28",
+      "liquid_base": "181123.24",
+      "primary": "134530.23"
+    }
+  ],
+  "future_events": [
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-640.00",
+      "description": "SEACLIFF CONDO HOA DUES",
+      "category": "Housing > Property tax & HOA",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-6008.74",
+      "description": "GOLDEN GATE PRIVATE MORTGAGE PMT 4417",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2007.74",
+      "description": "GOLDEN GATE PRIVATE MORTGAGE PMT 4452",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-51.53",
+      "description": "ALBERT HEIJN 8871 AMSTERDAM NLD",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-49.22",
+      "description": "CAFÉ DE JAREN AMSTERDAM NLD",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-3254.51",
+      "description": "KEIZERSBANK HYPOTHEEK TERMIJN 6603",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-42.61",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-74.29",
+      "description": "POS DEBIT SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-210.00",
+      "description": "VVE BEHEER AMSTERDAM SERVICEKOSTEN",
+      "category": "Housing > Property tax & HOA",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-42.26",
+      "description": "ALBERT HEIJN 7937 AMSTERDAM NLD",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-34.61",
+      "description": "WHOLE FOODS MKT SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-112.46",
+      "description": "TST* BELLA TRATTORIA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-4.71",
+      "description": "STARBUCKS STORE 38207",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-213.35",
+      "description": "AMC THEATRES #7687 SAN FRANCISCO CA",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-1280.00",
+      "description": "PRESIDIO GOLF CLUB DUES",
+      "category": "Entertainment > Sports & outdoors",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-57.35",
+      "description": "DIRK VDBROEK 3442 AMSTERDAM",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-267.32",
+      "description": "TARGET 9364 SAN FRANCISCO CA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-219.91",
+      "description": "TARGET 9364 SAN FRANCISCO CA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2620.00",
+      "description": "BREEZE HOUSEHOLD PAYROLL SVC ACH",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-50.83",
+      "description": "DIRK VDBROEK 3442 AMSTERDAM",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-26.56",
+      "description": "ALBERT HEIJN 8871 AMSTERDAM NLD",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-35.82",
+      "description": "ALBERT HEIJN 8871 AMSTERDAM NLD",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-96.66",
+      "description": "RESTAURANT DE KAS AMSTERDAM",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-06",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-84.06",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-06",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-98.32",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-06",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-15.37",
+      "description": "JUMBO 4880 AMSTERDAM",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-45.32",
+      "description": "AMC THEATRES #7687 SAN FRANCISCO CA",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "3956.00",
+      "description": "ACH CREDIT BAYSIDE PROPERTY MGMT OWNER DISBURSEMENT",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "2977.69",
+      "description": "BOOKING.COM PAYOUT AMSTERDAM STAY",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-273.55",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-48.29",
+      "description": "CHIPOTLE SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-22.76",
+      "description": "GVB OV-CHIPKAART OPWAARDEREN AMSTERDAM",
+      "category": "Transport > Public transit",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-85.00",
+      "description": "SONIC.NET INTERNET",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-139.07",
+      "description": "THE HOME DEPOT #8575 SAN FRANCISCO CA",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-116.81",
+      "description": "OLIVE GARDEN #8337 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-8.84",
+      "description": "STARBUCKS #38207 SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-17444.47",
+      "description": "SF TAX COLLECTOR PROPERTY TAX",
+      "category": "Housing > Property tax & HOA",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-5741.22",
+      "description": "ALAMEDA COUNTY TAX COLLECTOR",
+      "category": "Housing > Property tax & HOA",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "transfer",
+      "from": "chk",
+      "to": "card",
+      "amount": "5768.72",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-38.15",
+      "description": "CHIPOTLE #6204 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-73.72",
+      "description": "OLIVE GARDEN #8337 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-75.15",
+      "description": "SUPERCUTS 8531 SAN FRANCISCO CA",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-43.49",
+      "description": "CVS/PHARMACY #3184 SAN FRANCISCO CA",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-28.34",
+      "description": "CAFÉ DE JAREN AMSTERDAM NLD",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-26.74",
+      "description": "GVB OV-CHIPKAART OPWAARDEREN AMSTERDAM",
+      "category": "Transport > Public transit",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-13",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-152.60",
+      "description": "RESTAURANT DE KAS AMSTERDAM",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-190.00",
+      "description": "AT&T*BILL PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-17.61",
+      "description": "PANERA BREAD #172 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-199.98",
+      "description": "VATTENFALL ENERGIE",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-92.88",
+      "description": "JUMBO 4880 AMSTERDAM",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-80.66",
+      "description": "CAFÉ DE JAREN AMSTERDAM NLD",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-7.61",
+      "description": "DUNKIN #439672 SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-66000.00",
+      "description": "SVCF DONOR ADVISED FUND GIFT",
+      "category": "Financial > Charity",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "transfer",
+      "from": "mm",
+      "to": "chk",
+      "amount": "58180.30",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "85000.00",
+      "description": "PRESIDIO WEALTH WITHDRAWAL ACH",
+      "category": "Transfers > Investment transfer",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-6.55",
+      "description": "STARBUCKS STORE 38207",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-66.48",
+      "description": "AMZN Mktp US*4N4FTELZ",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-163.52",
+      "description": "OLIVE GARDEN #8337 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-47.60",
+      "description": "AMZN Mktp US*07HMWAQB",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2620.00",
+      "description": "BREEZE HOUSEHOLD PAYROLL SVC ACH",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-296.83",
+      "description": "PG&E WEB ONLINE",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-19",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-312.11",
+      "description": "WHOLE FOODS MKT #90218 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-19",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-204.43",
+      "description": "UNIQLO #676 SAN FRANCISCO CA",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-20",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "22683.62",
+      "description": "INVESTMENT DIVIDEND PRESIDIO WEALTH",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-64.28",
+      "description": "AMZN Mktp US*NLRS24C8",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-65.23",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-26",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-140.11",
+      "description": "AMC THEATRES #7687 SAN FRANCISCO CA",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-27",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-199.58",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-27",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-386.72",
+      "description": "TARGET.COM MF95RYLZ",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-54.01",
+      "description": "AMZN Mktp US*2Q6RSSH5",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "transfer",
+      "from": "chk",
+      "to": "mm",
+      "amount": "34000.00",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-35.46",
+      "description": "WALGREENS #8639 SAN FRANCISCO CA",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-458.61",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-208.67",
+      "description": "BI-RITE MARKET SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-76.87",
+      "description": "WHOLE FOODS MKT #90218 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-159.38",
+      "description": "SAFEWAY SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-12.27",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-462.93",
+      "description": "TARGET 9364 SAN FRANCISCO CA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2620.00",
+      "description": "BREEZE HOUSEHOLD PAYROLL SVC ACH",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "mm",
+      "amount": "102.00",
+      "description": "INTEREST PAYMENT",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-01",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-80.87",
+      "description": "TRADER JOE S #72 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-4.21",
+      "description": "STARBUCKS STORE 38207",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-420.79",
+      "description": "TICKETMASTER 90FU308U",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-640.00",
+      "description": "SEACLIFF CONDO HOA DUES",
+      "category": "Housing > Property tax & HOA",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-1280.00",
+      "description": "PRESIDIO GOLF CLUB DUES",
+      "category": "Entertainment > Sports & outdoors",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-6008.74",
+      "description": "GOLDEN GATE PRIVATE MORTGAGE PMT 4417",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2007.74",
+      "description": "GOLDEN GATE PRIVATE MORTGAGE PMT 4452",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-210.00",
+      "description": "VVE BEHEER AMSTERDAM SERVICEKOSTEN",
+      "category": "Housing > Property tax & HOA",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-3254.51",
+      "description": "KEIZERSBANK HYPOTHEEK TERMIJN 6603",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "3956.00",
+      "description": "ACH CREDIT BAYSIDE PROPERTY MGMT OWNER DISBURSEMENT",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-2917.64",
+      "description": "KLM 074 SFO-AMS V2MPGL",
+      "category": "Travel > Flights",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-48.54",
+      "description": "POS DEBIT SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "2581.62",
+      "description": "BOOKING.COM PAYOUT AMSTERDAM STAY",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-144.87",
+      "description": "TST* BELLA TRATTORIA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-605.39",
+      "description": "THE HOME DEPOT #8575 SAN FRANCISCO CA",
+      "category": "Housing > Home maintenance",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-137.24",
+      "description": "AMZN Mktp US*02P3G8ST",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "transfer",
+      "from": "chk",
+      "to": "card",
+      "amount": "3186.87",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-85.00",
+      "description": "SONIC.NET INTERNET",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-213.33",
+      "description": "SUPERCUTS 8531 SAN FRANCISCO CA",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-191.08",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-95.93",
+      "description": "AMC THEATRES #7687 SAN FRANCISCO CA",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-90.79",
+      "description": "OLIVE GARDEN #8337 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-7.70",
+      "description": "DUNKIN #439672 SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-10.48",
+      "description": "INTELLIGENTSIA #988 SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-190.75",
+      "description": "VATTENFALL ENERGIE",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-190.00",
+      "description": "AT&T*BILL PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-8.98",
+      "description": "INTELLIGENTSIA #4907 SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "41000.00",
+      "description": "ACH CREDIT VESTA GROUP BOARD FEES",
+      "category": "Income > Salary",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-21387.00",
+      "description": "IRS USATAXPYMT",
+      "category": "Financial > Taxes",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-7204.00",
+      "description": "FRANCHISE TAX BOARD ESTIMATED TAX PMT",
+      "category": "Financial > Taxes",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2620.00",
+      "description": "BREEZE HOUSEHOLD PAYROLL SVC ACH",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-9.49",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-16",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-37.86",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-17",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-6.34",
+      "description": "STARBUCKS STORE 38207",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-5.76",
+      "description": "STARBUCKS #38207 SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-306.06",
+      "description": "PG&E WEB ONLINE",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-104.98",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-87.42",
+      "description": "CHIPOTLE #6204 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-69.72",
+      "description": "LYFT   *RIDE ANC1A7R1",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-23",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-58.50",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-24",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-520.47",
+      "description": "POS DEBIT OLIVE GARDEN #8337 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-26",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-361.45",
+      "description": "NIKE.COM LF461FX8",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-28",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-7.47",
+      "description": "STARBUCKS STORE 38207",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-53.52",
+      "description": "CHIPOTLE #6204 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2620.00",
+      "description": "BREEZE HOUSEHOLD PAYROLL SVC ACH",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-30",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-22.40",
+      "description": "LYFT   *RIDE 53RRYK5V",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-8.62",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-31",
+      "kind": "entry",
+      "account": "mm",
+      "amount": "102.31",
+      "description": "INTEREST PAYMENT",
+      "category": "Income > Investment income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-640.00",
+      "description": "SEACLIFF CONDO HOA DUES",
+      "category": "Housing > Property tax & HOA",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-6008.74",
+      "description": "GOLDEN GATE PRIVATE MORTGAGE PMT 4417",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2007.74",
+      "description": "GOLDEN GATE PRIVATE MORTGAGE PMT 4452",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-3254.51",
+      "description": "KEIZERSBANK HYPOTHEEK TERMIJN 6603",
+      "category": "Housing > Mortgage",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-4.72",
+      "description": "STARBUCKS #38207 SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-210.00",
+      "description": "VVE BEHEER AMSTERDAM SERVICEKOSTEN",
+      "category": "Housing > Property tax & HOA",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-154.73",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-1280.00",
+      "description": "PRESIDIO GOLF CLUB DUES",
+      "category": "Entertainment > Sports & outdoors",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-317.27",
+      "description": "BI-RITE MARKET SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-89.50",
+      "description": "BI-RITE MARKET SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-74.25",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-41.95",
+      "description": "LYFT   *RIDE XVJ6YRQX",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-27.73",
+      "description": "CHICK-FIL-A #4584 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-6.68",
+      "description": "DUNKIN #439672 SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "3956.00",
+      "description": "ACH CREDIT BAYSIDE PROPERTY MGMT OWNER DISBURSEMENT",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-102.66",
+      "description": "LYFT   *RIDE LP8XS497",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-06",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-12.60",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-06",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-83.91",
+      "description": "OLIVE GARDEN #8337 SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "2196.21",
+      "description": "BOOKING.COM PAYOUT AMSTERDAM STAY",
+      "category": "Income > Side income",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-85.00",
+      "description": "SONIC.NET INTERNET",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-31.29",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-14.75",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "transfer",
+      "from": "chk",
+      "to": "card",
+      "amount": "7336.05",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-57.63",
+      "description": "TARGET.COM T48T0C35",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2620.00",
+      "description": "BREEZE HOUSEHOLD PAYROLL SVC ACH",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "nl",
+      "amount": "-190.48",
+      "description": "VATTENFALL ENERGIE",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-72.68",
+      "description": "CHIPOTLE SAN FRANCISCO CA",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-417.94",
+      "description": "TICKETMASTER JJREVN3J",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-14",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-190.00",
+      "description": "AT&T*BILL PAYMENT",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-25.37",
+      "description": "TRADER JOE S #72 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-55.67",
+      "description": "AMC THEATRES #7687 SAN FRANCISCO CA",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-17",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-10.39",
+      "description": "INTELLIGENTSIA SAN FRANCISCO CA",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-424.70",
+      "description": "UNIQLO #676 SAN FRANCISCO CA",
+      "category": "Shopping > Clothing & shoes",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-343.85",
+      "description": "PG&E WEB ONLINE",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-1720.76",
+      "description": "TICKETMASTER.COM 3V7R5SGG",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-23",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-713.57",
+      "description": "TARGET 9364 SAN FRANCISCO CA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-25",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-316.23",
+      "description": "QUEST DIAGNOSTICS 4PGHFWRY",
+      "category": "Health > Medical",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-162.23",
+      "description": "SAFEWAY #3770 SAN FRANCISCO CA",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-30.89",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-2620.00",
+      "description": "BREEZE HOUSEHOLD PAYROLL SVC ACH",
+      "category": "Housing > Home maintenance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "chk",
+      "amount": "-100.78",
+      "description": "POS DEBIT AMC THEATRES #7687 SAN FRANCISCO CA",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-11.26",
+      "description": "STARBUCKS STORE 38207",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "card",
+      "amount": "-144.17",
+      "description": "IKEA #2927 SAN FRANCISCO CA",
+      "category": "Housing > Furniture & appliances",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-28",
+      "kind": "entry",
+      "account": "mm",
+      "amount": "102.61",
+      "description": "INTEREST PAYMENT",
+      "category": "Income > Investment income",
+      "scheduled": true
+    }
+  ],
+  "invoices": [],
+  "anomalies": [],
+  "signals": {
+    "net_flow_next_90": "-28660.22",
+    "net_flow_last_90": "85318.69",
+    "card_utilisation": "0.0804",
+    "spending_growth_monthly": -0.04,
+    "shortfall_within_90": false,
+    "primary_overdraft_within_90": false
+  },
+  "accounts_at_as_of": {
+    "chk": "134722.56",
+    "mm": "58180.30",
+    "card": "6431.48",
+    "nl": "14875.60",
+    "brk": "3865604.06",
+    "angel": "425000.00",
+    "mort1": "1252016.80",
+    "mort2": "353977.30",
+    "mortnl": "645693.05"
+  }
+}

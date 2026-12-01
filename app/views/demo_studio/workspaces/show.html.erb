@@ -1,7 +1,7 @@
 <% ws = @workspace %>
 <% ev = ws.evaluation || {} %>
 <% truth = ws.ground_truth || {} %>
-<%= render "demo_studio/heading", title: ws.name, intro: DemoStudio::Profiles::ALL.dig(ws.profile_key, :summary) %>
+<%= render "demo_studio/heading", title: ws.name, intro: ws.profile_summary %>
 <p class="bw-demo-studio-back"><%= link_to "← #{t("billie.demo_studio.title")}", demo_studio_root_path %></p>
 
 <div class="bw-demo-studio bw-demo-studio-toolbar" id="demo-studio-toolbar">
@@ -17,7 +17,7 @@
     <%= button_to t("billie.demo_studio.list.activate"), activate_demo_studio_workspace_path(ws), method: :post, class: "bw-button", form: {data: {turbo: false}} %>
   <% end %>
   <%= form_with url: reset_demo_studio_workspace_path(ws), method: :post, data: {turbo: false, turbo_confirm: t("billie.demo_studio.workspace.reset_confirm")}, class: "bw-demo-studio-inline", html: {onsubmit: "return confirm(#{t("billie.demo_studio.workspace.reset_confirm").to_json})"} do |form| %>
-    <%= number_field_tag :seed, nil, min: 0, placeholder: t("billie.demo_studio.workspace.new_seed"), "aria-label": t("billie.demo_studio.workspace.new_seed"), class: "bw-demo-studio-seed" %>
+    <% unless ws.library? %><%= number_field_tag :seed, nil, min: 0, placeholder: t("billie.demo_studio.workspace.new_seed"), "aria-label": t("billie.demo_studio.workspace.new_seed"), class: "bw-demo-studio-seed" %><% end %>
     <%= form.submit t("billie.demo_studio.workspace.reset"), class: "bw-button" %>
   <% end %>
   <%= button_to t("billie.demo_studio.workspace.delete"), demo_studio_workspace_path(ws), method: :delete, class: "bw-button bw-button-danger", form: {data: {turbo: false}, onsubmit: "return confirm(#{t("billie.demo_studio.workspace.delete_confirm").to_json})"} %>
@@ -28,7 +28,7 @@
     <h2 id="ds-summary"><%= t("billie.demo_studio.sections.summary") %> <span class="bw-badge <%= "bw-badge-review" unless ws.ready? %>"><%= ws.status %></span></h2>
     <% if ws.error.present? %><p class="bw-demo-studio-error" role="alert"><%= ws.error %></p><% end %>
     <dl class="bw-demo-studio-facts">
-      <div><dt>Profile</dt><dd><%= DemoStudio::Profiles::ALL.dig(ws.profile_key, :label) %></dd></div>
+      <div><dt>Profile</dt><dd><%= ws.profile_label %></dd></div>
       <div><dt>Seed</dt><dd><%= ws.seed %></dd></div>
       <div><dt>History</dt><dd><%= ws.summary["start_on"] %> → <%= ws.as_of %> (<%= ws.months %> mo)</dd></div>
       <div><dt>Currencies</dt><dd><%= [ws.summary["base_currency"] || ws.base_currency, ws.summary["foreign_currency"]].compact.uniq.join(" + ") %></dd></div>
@@ -83,7 +83,7 @@
   <% if ev.present? %>
     <section class="bw-panel" aria-labelledby="ds-cash" id="evaluation">
       <h2 id="ds-cash"><%= t("billie.demo_studio.sections.cash_flow") %></h2>
-      <p class="bw-caption">Evaluated <%= ws.evaluated_at&.utc&.strftime("%Y-%m-%d %H:%M UTC") %> against ground truth as of <%= ev["as_of"] %><%= " — the calendar has moved past as_of; Reset to regenerate for today." if ev["stale"] %>. Change = projected minus current balance; ground truth converts foreign accounts at reference rates.</p>
+      <p class="bw-caption">Evaluated <%= ws.evaluated_at&.utc&.strftime("%Y-%m-%d %H:%M UTC") %> against ground truth as of <%= ev["as_of"] %><%= (ws.library? ? " — library data ends on its fixed as_of; forecasts run from today's calendar date." : " — the calendar has moved past as_of; Reset to regenerate for today.") if ev["stale"] %>. Change = projected minus current balance; ground truth converts foreign accounts at reference rates.</p>
       <div class="bw-table-wrap"><table class="bw-table bw-demo-studio-table">
         <thead><tr><th>Requested engine</th><th>Ran</th><th>Days</th><th class="is-num">Start</th><th class="is-num">Predicted change</th><th class="is-num">Actual change</th><th class="is-num">Error</th><th class="is-num">Error % of balance</th></tr></thead>
         <tbody>
@@ -119,7 +119,7 @@
     <section class="bw-panel" aria-labelledby="ds-receivables">
       <h2 id="ds-receivables"><%= t("billie.demo_studio.sections.receivables") %></h2>
       <% if rcv["status"] == "no_receivables" %>
-        <p class="bw-muted">This profile has no receivables. Choose Freelance designer or Small business.</p>
+        <p class="bw-muted">This profile has no receivables. Choose Freelance designer or Small business, or library profile D3 or D4.</p>
       <% else %>
         <p class="bw-caption">Engine: <%= rcv.dig("model", "name") %> (<%= rcv.dig("model", "note") %>) · open invoices <%= rcv["open_invoices"] %> · Receivables tabs in the product: <%= rcv["web_tabs_enabled"] ? "on" : "off (flag)" %></p>
         <dl class="bw-demo-studio-facts">
@@ -140,6 +140,30 @@
         </table></div>
       <% end %>
     </section>
+
+    <% if (cl = ev["classification"]) %>
+      <section class="bw-panel" aria-labelledby="ds-classification">
+        <h2 id="ds-classification"><%= t("billie.demo_studio.sections.classification") %></h2>
+        <% if cl["status"] == "ok" %>
+          <p class="bw-caption"><%= cl["matched"] %> of <%= cl["labelled_rows"] %> labelled bank rows matched to imported rows; <%= cl["scored"] %> scored, <%= cl["ambiguous_not_scored"] %> ambiguous (not scored). <%= cl["note"] %></p>
+          <dl class="bw-demo-studio-facts">
+            <div><dt>Category (leaf)</dt><dd><%= cl["category_accuracy"] || "n/a" %></dd></div>
+            <div><dt>Top-level category</dt><dd><%= cl["top_level_accuracy"] || "n/a" %></dd></div>
+            <div><dt>Kind</dt><dd><%= cl["kind_accuracy"] || "n/a" %></dd></div>
+            <div><dt>Left uncategorized</dt><dd><%= cl["uncategorized_share"] || "n/a" %></dd></div>
+            <div><dt>Category source</dt><dd><%= (cl["category_sources"] || {}).map { |source, count| "#{source} #{count}" }.join(" · ") %></dd></div>
+          </dl>
+          <% if cl["top_mistakes"].present? %>
+            <div class="bw-table-wrap"><table class="bw-table bw-demo-studio-table">
+              <thead><tr><th>Library label → product category</th><th class="is-num">Rows</th></tr></thead>
+              <tbody><% cl["top_mistakes"].each do |pair, count| %><tr><td><%= pair %></td><td class="is-num"><%= count %></td></tr><% end %></tbody>
+            </table></div>
+          <% end %>
+        <% else %>
+          <p class="bw-muted"><%= cl["status"].humanize %></p>
+        <% end %>
+      </section>
+    <% end %>
 
     <% an = ev["anomalies"] || {} %>
     <section class="bw-panel" aria-labelledby="ds-anomalies">

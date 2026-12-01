@@ -1,0 +1,4 @@
+transaction_id,date,account_key,kind,description,amount,period
+D2-card-000205,2024-09-17,card,duplicate_charge,same coffee charge posted twice on the card,18.50,history
+D2-card-000441,2025-05-14,card,new_large_merchant,"first purchase at an auction house, far above any ticket",3650.00,history
+D2-card-001001,2026-03-12,card,spending_spike,client dinner far above the usual restaurant ticket,2480.00,history

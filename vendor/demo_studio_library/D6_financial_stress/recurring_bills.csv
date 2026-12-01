@@ -1,0 +1,12 @@
+rule_id,name,account_key,amount,currency,cadence,day_rule,next_date,category,kind
+D6-RS-pay_new,pay_new,chk,1690.00,USD,biweekly,biweekly payroll,2026-12-04,Income > Salary,income
+D6-RS-rent,Rent,chk,1370.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Rent,expense
+D6-RS-electric,AEP Ohio,chk,118.00,USD,monthly,monthly day=14 rule=next,2026-12-14,Utilities > Electricity,expense
+D6-RS-gas,Columbia Gas,chk,58.00,USD,monthly,monthly day=19 rule=next,2026-12-21,Utilities > Gas & heating,expense
+D6-RS-water,Water,chk,46.00,USD,monthly,monthly day=24 rule=next,2026-12-24,Utilities > Water,expense
+D6-RS-internet,Internet,chk,60.00,USD,monthly,monthly day=10 rule=next,2026-12-10,Utilities > Internet & TV,expense
+D6-RS-phone,Phone,chk,78.00,USD,monthly,monthly day=6 rule=next,2026-12-07,Utilities > Mobile phone,expense
+D6-RS-car_ins,Auto insurance,chk,161.00,USD,monthly,monthly day=8 rule=next,2026-12-08,Financial > Insurance,expense
+D6-RS-afterschool2,After-school care,chk,240.00,USD,monthly,monthly day=3 rule=next,2026-12-03,Family & pets > Childcare,expense
+D6-RS-registration,Vehicle registration,chk,102.00,USD,annual,annual day=1 rule=next,2026-12-14,Transport > Vehicle maintenance,expense
+D6-RS-loan-consol,BUCKEYE COMMUNITY CU LOAN PMT 9188,chk,422.53,USD,monthly,monthly day=18 rule=next,2026-12-18,Financial > Loan payments,expense

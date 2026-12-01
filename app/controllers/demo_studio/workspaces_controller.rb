@@ -1,6 +1,7 @@
 module DemoStudio
   # Demo Data Studio: generate, preview, switch, open, reset, evaluate and delete synthetic workspaces.
-  # Generation runs DemoStudioGenerateJob synchronously (perform_now): a workspace takes a few seconds.
+  # Generation runs DemoStudioGenerateJob synchronously (perform_now): a simulated workspace takes a few
+  # seconds, a library import (DemoStudio::LibraryImporter) up to about a minute for 24 months.
   class WorkspacesController < BaseController
     # The sidebar entry opens this page for the eligible address before it is confirmed: it then shows only
     # the confirmation step. Everyone else still gets 404.
@@ -11,6 +12,7 @@ module DemoStudio
       return render("demo_studio/verifications/prompt") unless Access.authorized?(current_user)
       @workspaces = Workspace.owned_by(current_user).order(active: :desc, created_at: :desc).to_a
       @active = @workspaces.find(&:active?)
+      @library = Library.all.values
       @form = Workspace.new(profile_key: Profiles.keys.first, months: 12, base_currency: Profiles.fetch(Profiles.keys.first)[:base_currency])
     end
 
@@ -27,6 +29,7 @@ module DemoStudio
       @form = Workspaces.build(owner: current_user, params: workspace_params)
       unless @form.errors.empty? && @form.save
         @workspaces = Workspace.owned_by(current_user).order(created_at: :desc).to_a
+        @library = Library.all.values
         flash.now[:alert] = t("billie.demo_studio.workspace.invalid", errors: @form.errors.full_messages.to_sentence)
         return render(:index, status: :unprocessable_entity)
       end
@@ -43,7 +46,7 @@ module DemoStudio
       if (user = workspace.workspace_user)
         Workspaces.destroy_user!(user)
       end
-      seed = params[:seed].presence && Integer(params[:seed].to_s, 10, exception: false)
+      seed = !workspace.library? && params[:seed].presence && Integer(params[:seed].to_s, 10, exception: false)
       workspace.update!(seed: seed || workspace.seed, status: "pending", workspace_user_id: nil, summary: {}, ground_truth: {}, evaluation: {}, consistency: {}, error: nil,
         generated_at: nil, evaluated_at: nil)
       Workspaces.provision_user!(workspace, owner: current_user)

@@ -1,0 +1,4 @@
+transaction_id,date,account_key,kind,description,amount,period
+D3-bcard-000227,2024-06-14,bcard,duplicate_charge,Adobe subscription charged twice on the same day on the business card,89.99,history
+D3-bcard-000343,2025-10-22,bcard,spending_spike,"conference registration and travel bundle, ~10x a normal business-card day",3100.00,history
+D3-bcard-000387,2026-04-28,bcard,new_large_merchant,unusually large camera-equipment charge at a rarely used merchant,4200.00,history

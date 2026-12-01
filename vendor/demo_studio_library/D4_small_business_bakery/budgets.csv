@@ -1,0 +1,4 @@
+category,period,amount,currency,alert_percent,start_month
+Business > Office supplies,month,1100.00,USD,90,2021-12-01
+Utilities > Electricity,month,700.00,USD,90,2021-12-01
+Business > Advertising,month,220.00,USD,90,2021-12-01

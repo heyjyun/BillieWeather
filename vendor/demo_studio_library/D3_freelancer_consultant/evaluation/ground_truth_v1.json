@@ -1,0 +1,2172 @@
+{
+  "dataset": "demo-studio-ground-truth-v1",
+  "dataset_name": "BillieWeather Synthetic Financial Dataset",
+  "synthetic": true,
+  "profile_id": "D3",
+  "as_of": "2026-11-30",
+  "horizon_days": 90,
+  "base_currency": "USD",
+  "foreign_currency": null,
+  "fx_basis": "reference_rates",
+  "reference_rates_usd": {
+    "USD": "1"
+  },
+  "liquid_accounts": [
+    "bchk",
+    "pchk",
+    "tsav"
+  ],
+  "primary_account": "bchk",
+  "start_liquid_base": "25868.13",
+  "cash_flow": {
+    "30": {
+      "end_balance": "22529.15",
+      "net_change": "-3338.98",
+      "min_balance": "22529.15",
+      "min_date": "2026-12-29",
+      "shortfall": false,
+      "primary_min": "6207.04",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    },
+    "60": {
+      "end_balance": "16668.90",
+      "net_change": "-9199.23",
+      "min_balance": "13346.66",
+      "min_date": "2027-01-21",
+      "shortfall": false,
+      "primary_min": "2421.62",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    },
+    "90": {
+      "end_balance": "22242.65",
+      "net_change": "-3625.48",
+      "min_balance": "13346.66",
+      "min_date": "2027-01-21",
+      "shortfall": false,
+      "primary_min": "2421.62",
+      "primary_overdraft": false,
+      "primary_overdraft_on": null
+    }
+  },
+  "daily_path": [
+    {
+      "date": "2026-11-30",
+      "liquid_base": "25868.13",
+      "primary": "13696.66"
+    },
+    {
+      "date": "2026-12-01",
+      "liquid_base": "22666.45",
+      "primary": "9847.66"
+    },
+    {
+      "date": "2026-12-02",
+      "liquid_base": "25296.86",
+      "primary": "12618.66"
+    },
+    {
+      "date": "2026-12-03",
+      "liquid_base": "25296.86",
+      "primary": "9279.66"
+    },
+    {
+      "date": "2026-12-04",
+      "liquid_base": "25239.75",
+      "primary": "9289.37"
+    },
+    {
+      "date": "2026-12-05",
+      "liquid_base": "25237.64",
+      "primary": "9289.37"
+    },
+    {
+      "date": "2026-12-06",
+      "liquid_base": "25237.64",
+      "primary": "9289.37"
+    },
+    {
+      "date": "2026-12-07",
+      "liquid_base": "25268.71",
+      "primary": "9320.44"
+    },
+    {
+      "date": "2026-12-08",
+      "liquid_base": "25294.93",
+      "primary": "9346.66"
+    },
+    {
+      "date": "2026-12-09",
+      "liquid_base": "25238.38",
+      "primary": "9365.11"
+    },
+    {
+      "date": "2026-12-10",
+      "liquid_base": "27917.38",
+      "primary": "12044.11"
+    },
+    {
+      "date": "2026-12-11",
+      "liquid_base": "25603.13",
+      "primary": "9656.55"
+    },
+    {
+      "date": "2026-12-12",
+      "liquid_base": "25516.85",
+      "primary": "9656.55"
+    },
+    {
+      "date": "2026-12-13",
+      "liquid_base": "25516.85",
+      "primary": "9656.55"
+    },
+    {
+      "date": "2026-12-14",
+      "liquid_base": "25517.38",
+      "primary": "9707.04"
+    },
+    {
+      "date": "2026-12-15",
+      "liquid_base": "25517.38",
+      "primary": "9707.04"
+    },
+    {
+      "date": "2026-12-16",
+      "liquid_base": "25517.38",
+      "primary": "6207.04"
+    },
+    {
+      "date": "2026-12-17",
+      "liquid_base": "25533.89",
+      "primary": "6223.55"
+    },
+    {
+      "date": "2026-12-18",
+      "liquid_base": "24956.10",
+      "primary": "6223.55"
+    },
+    {
+      "date": "2026-12-19",
+      "liquid_base": "24956.10",
+      "primary": "6223.55"
+    },
+    {
+      "date": "2026-12-20",
+      "liquid_base": "24956.10",
+      "primary": "6223.55"
+    },
+    {
+      "date": "2026-12-21",
+      "liquid_base": "24911.15",
+      "primary": "6261.42"
+    },
+    {
+      "date": "2026-12-22",
+      "liquid_base": "24932.51",
+      "primary": "6282.78"
+    },
+    {
+      "date": "2026-12-23",
+      "liquid_base": "24976.21",
+      "primary": "6326.48"
+    },
+    {
+      "date": "2026-12-24",
+      "liquid_base": "24974.25",
+      "primary": "6361.44"
+    },
+    {
+      "date": "2026-12-25",
+      "liquid_base": "24951.48",
+      "primary": "6361.44"
+    },
+    {
+      "date": "2026-12-26",
+      "liquid_base": "24951.48",
+      "primary": "6361.44"
+    },
+    {
+      "date": "2026-12-27",
+      "liquid_base": "24951.48",
+      "primary": "6361.44"
+    },
+    {
+      "date": "2026-12-28",
+      "liquid_base": "22559.57",
+      "primary": "6476.99"
+    },
+    {
+      "date": "2026-12-29",
+      "liquid_base": "22529.15",
+      "primary": "6476.99"
+    },
+    {
+      "date": "2026-12-30",
+      "liquid_base": "22529.15",
+      "primary": "6476.99"
+    },
+    {
+      "date": "2026-12-31",
+      "liquid_base": "25856.65",
+      "primary": "9863.35"
+    },
+    {
+      "date": "2027-01-01",
+      "liquid_base": "25856.65",
+      "primary": "9863.35"
+    },
+    {
+      "date": "2027-01-02",
+      "liquid_base": "25856.65",
+      "primary": "9863.35"
+    },
+    {
+      "date": "2027-01-03",
+      "liquid_base": "25853.05",
+      "primary": "9863.35"
+    },
+    {
+      "date": "2027-01-04",
+      "liquid_base": "22708.48",
+      "primary": "3715.78"
+    },
+    {
+      "date": "2027-01-05",
+      "liquid_base": "22688.04",
+      "primary": "3729.37"
+    },
+    {
+      "date": "2027-01-06",
+      "liquid_base": "22635.13",
+      "primary": "3729.37"
+    },
+    {
+      "date": "2027-01-07",
+      "liquid_base": "22641.97",
+      "primary": "3749.76"
+    },
+    {
+      "date": "2027-01-08",
+      "liquid_base": "22564.75",
+      "primary": "3749.76"
+    },
+    {
+      "date": "2027-01-09",
+      "liquid_base": "22449.58",
+      "primary": "3749.76"
+    },
+    {
+      "date": "2027-01-10",
+      "liquid_base": "22449.58",
+      "primary": "3749.76"
+    },
+    {
+      "date": "2027-01-11",
+      "liquid_base": "22156.21",
+      "primary": "3531.39"
+    },
+    {
+      "date": "2027-01-12",
+      "liquid_base": "22156.21",
+      "primary": "3531.39"
+    },
+    {
+      "date": "2027-01-13",
+      "liquid_base": "22435.47",
+      "primary": "3531.39"
+    },
+    {
+      "date": "2027-01-14",
+      "liquid_base": "24766.47",
+      "primary": "5862.39"
+    },
+    {
+      "date": "2027-01-15",
+      "liquid_base": "13394.48",
+      "primary": "5862.39"
+    },
+    {
+      "date": "2027-01-16",
+      "liquid_base": "13358.38",
+      "primary": "5862.39"
+    },
+    {
+      "date": "2027-01-17",
+      "liquid_base": "13358.38",
+      "primary": "5862.39"
+    },
+    {
+      "date": "2027-01-18",
+      "liquid_base": "13358.38",
+      "primary": "5862.39"
+    },
+    {
+      "date": "2027-01-19",
+      "liquid_base": "13380.68",
+      "primary": "2421.62"
+    },
+    {
+      "date": "2027-01-20",
+      "liquid_base": "13402.04",
+      "primary": "2442.98"
+    },
+    {
+      "date": "2027-01-21",
+      "liquid_base": "13346.66",
+      "primary": "2442.98"
+    },
+    {
+      "date": "2027-01-22",
+      "liquid_base": "18755.31",
+      "primary": "7851.63"
+    },
+    {
+      "date": "2027-01-23",
+      "liquid_base": "18755.31",
+      "primary": "7851.63"
+    },
+    {
+      "date": "2027-01-24",
+      "liquid_base": "18755.31",
+      "primary": "7851.63"
+    },
+    {
+      "date": "2027-01-25",
+      "liquid_base": "16768.66",
+      "primary": "7907.95"
+    },
+    {
+      "date": "2027-01-26",
+      "liquid_base": "16784.20",
+      "primary": "7923.49"
+    },
+    {
+      "date": "2027-01-27",
+      "liquid_base": "16794.88",
+      "primary": "7934.17"
+    },
+    {
+      "date": "2027-01-28",
+      "liquid_base": "16794.88",
+      "primary": "7934.17"
+    },
+    {
+      "date": "2027-01-29",
+      "liquid_base": "16668.90",
+      "primary": "7934.17"
+    },
+    {
+      "date": "2027-01-30",
+      "liquid_base": "16668.90",
+      "primary": "7934.17"
+    },
+    {
+      "date": "2027-01-31",
+      "liquid_base": "16668.90",
+      "primary": "7934.17"
+    },
+    {
+      "date": "2027-02-01",
+      "liquid_base": "16492.57",
+      "primary": "7146.79"
+    },
+    {
+      "date": "2027-02-02",
+      "liquid_base": "16492.57",
+      "primary": "7146.79"
+    },
+    {
+      "date": "2027-02-03",
+      "liquid_base": "16472.32",
+      "primary": "5845.18"
+    },
+    {
+      "date": "2027-02-04",
+      "liquid_base": "16500.48",
+      "primary": "5873.34"
+    },
+    {
+      "date": "2027-02-05",
+      "liquid_base": "16234.00",
+      "primary": "5886.93"
+    },
+    {
+      "date": "2027-02-06",
+      "liquid_base": "16234.00",
+      "primary": "5886.93"
+    },
+    {
+      "date": "2027-02-07",
+      "liquid_base": "16234.00",
+      "primary": "5886.93"
+    },
+    {
+      "date": "2027-02-08",
+      "liquid_base": "16289.35",
+      "primary": "5942.28"
+    },
+    {
+      "date": "2027-02-09",
+      "liquid_base": "22942.65",
+      "primary": "12670.58"
+    },
+    {
+      "date": "2027-02-10",
+      "liquid_base": "22939.59",
+      "primary": "12670.58"
+    },
+    {
+      "date": "2027-02-11",
+      "liquid_base": "21113.30",
+      "primary": "10844.29"
+    },
+    {
+      "date": "2027-02-12",
+      "liquid_base": "21113.30",
+      "primary": "10844.29"
+    },
+    {
+      "date": "2027-02-13",
+      "liquid_base": "20438.53",
+      "primary": "10844.29"
+    },
+    {
+      "date": "2027-02-14",
+      "liquid_base": "20438.53",
+      "primary": "10844.29"
+    },
+    {
+      "date": "2027-02-15",
+      "liquid_base": "20438.53",
+      "primary": "10844.29"
+    },
+    {
+      "date": "2027-02-16",
+      "liquid_base": "20365.37",
+      "primary": "7357.88"
+    },
+    {
+      "date": "2027-02-17",
+      "liquid_base": "22782.37",
+      "primary": "9777.88"
+    },
+    {
+      "date": "2027-02-18",
+      "liquid_base": "22201.94",
+      "primary": "9777.88"
+    },
+    {
+      "date": "2027-02-19",
+      "liquid_base": "22215.53",
+      "primary": "9791.47"
+    },
+    {
+      "date": "2027-02-20",
+      "liquid_base": "22215.53",
+      "primary": "9791.47"
+    },
+    {
+      "date": "2027-02-21",
+      "liquid_base": "22215.53",
+      "primary": "9791.47"
+    },
+    {
+      "date": "2027-02-22",
+      "liquid_base": "22237.04",
+      "primary": "9847.79"
+    },
+    {
+      "date": "2027-02-23",
+      "liquid_base": "22258.40",
+      "primary": "9869.15"
+    },
+    {
+      "date": "2027-02-24",
+      "liquid_base": "22227.11",
+      "primary": "9879.83"
+    },
+    {
+      "date": "2027-02-25",
+      "liquid_base": "22227.11",
+      "primary": "9879.83"
+    },
+    {
+      "date": "2027-02-26",
+      "liquid_base": "22242.65",
+      "primary": "9895.37"
+    },
+    {
+      "date": "2027-02-27",
+      "liquid_base": "22242.65",
+      "primary": "9895.37"
+    },
+    {
+      "date": "2027-02-28",
+      "liquid_base": "22242.65",
+      "primary": "9895.37"
+    }
+  ],
+  "future_events": [
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "-349.00",
+      "description": "SQ *CAPITOL COWORKING AUSTIN TX",
+      "category": "Business > Office supplies",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "pchk",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-668.00",
+      "description": "BCBS TEXAS PREMIUM PMT",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2180.00",
+      "description": "ZILKER LOFTS RENT ACH PMT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-4.68",
+      "description": "INTELLIGENTSIA #1520 AUSTIN TX",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "2771.00",
+      "description": "ACH CREDIT BRIGHTWAVE MEDIA LLC INV DR-0238",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-59.95",
+      "description": "SQ *TACO LOCO",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-22.13",
+      "description": "AMZN Mktp US*WPXP3HJQ",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-100.94",
+      "description": "POS DEBIT H-E-B #27 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-39.65",
+      "description": "SHELL OIL 83196 AUSTIN TX",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-53.98",
+      "description": "AMAZON WEB SERVICES AWS.AMAZON.CO WA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "tsav",
+      "amount": "3339.00",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "9.71",
+      "description": "STRIPE PAYOUT ST-78958238",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-66.82",
+      "description": "POS DEBIT COSTCO WHSE #8287 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-58.00",
+      "description": "T-MOBILE*AUTOPAY 800-937-8997",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-5.97",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-05",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2.11",
+      "description": "DEBIT CARD PURCHASE DUNKIN AUSTIN TX",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "31.07",
+      "description": "STRIPE PAYOUT ST-60351847",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-07",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-22.30",
+      "description": "H-E-B #27 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "26.22",
+      "description": "STRIPE PAYOUT ST-73108728",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-08",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-14.44",
+      "description": "OLIVE GARDEN #5489 AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-89.99",
+      "description": "ADOBE *CREATIVE CLOUD 408-5366000 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "18.45",
+      "description": "STRIPE PAYOUT ST-95548925",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-75.00",
+      "description": "GOOGLE FIBER AUSTIN",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "2679.00",
+      "description": "ACH CREDIT LARKSPUR FOUNDATION INV DR-0239",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-10",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-21.22",
+      "description": "WHOLE FOODS MKT #83238 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "bcard",
+      "amount": "2421.54",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "33.98",
+      "description": "STRIPE PAYOUT ST-81280756",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "73.31",
+      "description": "ZELLE PAYMENT FROM JAMIE ORTIZ D623RQB4WE",
+      "category": "Income > Refunds & reimbursements",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-11.99",
+      "description": "SPOTIFY USA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-12",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-86.28",
+      "description": "TRADER JOE S #232 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-13",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-47.25",
+      "description": "SUPERCUTS 7732 AUSTIN TX",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-13",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-1044.21",
+      "description": "QUEST DIAGNOSTICS YNZT0ZEN",
+      "category": "Health > Medical",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-60.00",
+      "description": "FIGMA 415-8993030 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "50.49",
+      "description": "STRIPE PAYOUT ST-37383604",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-25.78",
+      "description": "TRADER JOE S #232 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-7.07",
+      "description": "CHICK-FIL-A #8891 AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-4.87",
+      "description": "STARBUCKS STORE 48615",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-15.54",
+      "description": "AMZN Mktp US*5T7WAJ7Q",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-14",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-49.96",
+      "description": "POS DEBIT OLIVE GARDEN #5489 AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-60.73",
+      "description": "WHOLE FOODS MKT #83238 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "pchk",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "16.51",
+      "description": "STRIPE PAYOUT ST-68846865",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-99.31",
+      "description": "MARATHON PETRO7193 AUSTIN",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-227.19",
+      "description": "QUEST DIAGNOSTICS XE2PFTML",
+      "category": "Health > Medical",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "transfer",
+      "from": "pchk",
+      "to": "pcard",
+      "amount": "577.79",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-20",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-9.99",
+      "description": "APPLE.COM/BILL ONE APPLE PARK WAY CA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-14.40",
+      "description": "GOOGLE *GSUITE_RAMIREZD 650-2530000 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "37.87",
+      "description": "STRIPE PAYOUT ST-42095850",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-95.13",
+      "description": "H-E-B AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-82.82",
+      "description": "AUSTIN ENERGY UTILITY PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-22",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "21.36",
+      "description": "STRIPE PAYOUT ST-15879799",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "43.70",
+      "description": "STRIPE PAYOUT ST-91872647",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "34.96",
+      "description": "STRIPE PAYOUT ST-99685719",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-68.60",
+      "description": "TARGET 1280 AUSTIN TX",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-36.92",
+      "description": "CITY OF AUSTIN WATER",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-4.51",
+      "description": "STARBUCKS STORE 48615",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-66.07",
+      "description": "SHELL OIL 83196 AUSTIN TX",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-22.77",
+      "description": "SUPERCUTS 7732 AUSTIN TX",
+      "category": "Health > Personal care",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "115.55",
+      "description": "STRIPE PAYOUT ST-32757477",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-20.75",
+      "description": "AMZN Mktp US*JW8RDDAR",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-7.46",
+      "description": "STARBUCKS STORE 48615",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-28",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2500.00",
+      "description": "BRIGHTPATH BROKERAGE TRANSFER ACH",
+      "category": "Transfers > Investment transfer",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-6.96",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-29",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-30.42",
+      "description": "POS DEBIT AMC THEATRES #9593 AUSTIN TX",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "21.36",
+      "description": "STRIPE PAYOUT ST-99045294",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "3365.00",
+      "description": "ACH CREDIT BRIGHTWAVE MEDIA LLC INV DR-0240",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-65.07",
+      "description": "H-E-B #27 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-13.22",
+      "description": "DEBIT CARD PURCHASE CHIPOTLE AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2026-12-31",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-45.64",
+      "description": "Amazon.com*EDU25MJA Amzn.com/bill WA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-01",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-126.15",
+      "description": "AMZN Mktp US*UMR85Q4H",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-40.61",
+      "description": "AMAZON WEB SERVICES AWS.AMAZON.CO WA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-03",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-3.60",
+      "description": "STARBUCKS STORE 48615",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "52.43",
+      "description": "STRIPE PAYOUT ST-88448319",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "-349.00",
+      "description": "SQ *CAPITOL COWORKING AUSTIN TX",
+      "category": "Business > Office supplies",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "pchk",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "tsav",
+      "amount": "2351.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-668.00",
+      "description": "BCBS TEXAS PREMIUM PMT",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-04",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2180.00",
+      "description": "ZILKER LOFTS RENT ACH PMT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-100.32",
+      "description": "TST* UCHI AUSTIN TX",
+      "category": "Business > Business travel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "13.59",
+      "description": "STRIPE PAYOUT ST-74779607",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-58.00",
+      "description": "T-MOBILE*AUTOPAY 800-937-8997",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-34.03",
+      "description": "BP#3865 AUSTIN TX",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-705.74",
+      "description": "HILTON GARDEN INN 9675",
+      "category": "Business > Business travel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-45.57",
+      "description": "BP#3865 AUSTIN TX",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-06",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-52.91",
+      "description": "POS DEBIT AMC THEATRES #9593 AUSTIN TX",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "20.39",
+      "description": "STRIPE PAYOUT ST-41656128",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-07",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-13.55",
+      "description": "POS DEBIT CHIPOTLE #7415 AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-18.29",
+      "description": "H-E-B #32 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-77.22",
+      "description": "POS DEBIT COSTCO WHSE #8287 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-89.99",
+      "description": "ADOBE *CREATIVE CLOUD 408-5366000 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-66.01",
+      "description": "COSTCO WHSE #8287 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-47.11",
+      "description": "WHOLE FOODS MKT #83238 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-115.17",
+      "description": "TRADER JOE S AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-89.05",
+      "description": "SQ *FRANKLIN BARBECUE AUSTIN",
+      "category": "Business > Business travel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "bcard",
+      "amount": "218.37",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-11",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-75.00",
+      "description": "GOOGLE FIBER AUSTIN",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-12",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-11.99",
+      "description": "SPOTIFY USA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-13",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "300.05",
+      "description": "ZELLE PAYMENT FROM JAMIE ORTIZ P3SS2ME7B8",
+      "category": "Income > Refunds & reimbursements",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-13",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-20.79",
+      "description": "CVS PHARMACY 7791",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-60.00",
+      "description": "FIGMA 415-8993030 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "2331.00",
+      "description": "ACH CREDIT LARKSPUR FOUNDATION INV DR-0241",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "transfer",
+      "from": "tsav",
+      "to": "bchk",
+      "amount": "9315.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "-9315.00",
+      "description": "IRS USATAXPYMT",
+      "category": "Financial > Taxes",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-15",
+      "kind": "transfer",
+      "from": "pchk",
+      "to": "pcard",
+      "amount": "2056.99",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-16",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-36.10",
+      "description": "BP#3865 AUSTIN TX",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-734.92",
+      "description": "SOUTHWEST AIRLINES 5262CKWXF7",
+      "category": "Business > Business travel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "59.23",
+      "description": "STRIPE PAYOUT ST-86655860",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "pchk",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-36.93",
+      "description": "UBER   *TRIP HELP.UBER.COM",
+      "category": "Transport > Taxi & rideshare",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "21.36",
+      "description": "STRIPE PAYOUT ST-68361242",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-9.99",
+      "description": "APPLE.COM/BILL ONE APPLE PARK WAY CA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-20",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-29.90",
+      "description": "OLIVE GARDEN AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-14.40",
+      "description": "GOOGLE *GSUITE_RAMIREZD 650-2530000 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-905.98",
+      "description": "HILTON GARDEN INN 9675",
+      "category": "Business > Business travel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-52.14",
+      "description": "SHELL OIL 83196 AUSTIN TX",
+      "category": "Transport > Fuel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-55.38",
+      "description": "AUSTIN ENERGY UTILITY PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "11.65",
+      "description": "STRIPE PAYOUT ST-75995330",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-22",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "5397.00",
+      "description": "ACH CREDIT QUILLON ANALYTICS INC INV DR-0243",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "56.32",
+      "description": "STRIPE PAYOUT ST-67033338",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-42.97",
+      "description": "CITY OF AUSTIN WATER",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2027-01-25",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2000.00",
+      "description": "BRIGHTPATH BROKERAGE TRANSFER ACH",
+      "category": "Transfers > Investment transfer",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-26",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "15.54",
+      "description": "STRIPE PAYOUT ST-96476627",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-26",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-22.50",
+      "description": "PANERA BREAD #853 AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-27",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "10.68",
+      "description": "STRIPE PAYOUT ST-20811688",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-125.98",
+      "description": "TICKETMASTER.COM 8U2M609A",
+      "category": "Entertainment > Movies & events",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "79.62",
+      "description": "STRIPE PAYOUT ST-55732476",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "2982.00",
+      "description": "ACH CREDIT BRIGHTWAVE MEDIA LLC INV DR-0244",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "-349.00",
+      "description": "SQ *CAPITOL COWORKING AUSTIN TX",
+      "category": "Business > Office supplies",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "pchk",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-668.00",
+      "description": "BCBS TEXAS PREMIUM PMT",
+      "category": "Financial > Insurance",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-2180.00",
+      "description": "ZILKER LOFTS RENT ACH PMT",
+      "category": "Housing > Rent",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-01",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-40.95",
+      "description": "IKEA AUSTIN TX",
+      "category": "Housing > Furniture & appliances",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-39.93",
+      "description": "AMAZON WEB SERVICES AWS.AMAZON.CO WA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "20.39",
+      "description": "STRIPE PAYOUT ST-72592033",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "tsav",
+      "amount": "1322.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-03",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-40.64",
+      "description": "Amazon.com*1SHTSCB0 Amzn.com/bill WA",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "28.16",
+      "description": "STRIPE PAYOUT ST-30025543",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-04",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-6.25",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "13.59",
+      "description": "STRIPE PAYOUT ST-96122389",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-58.00",
+      "description": "T-MOBILE*AUTOPAY 800-937-8997",
+      "category": "Utilities > Mobile phone",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-05",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-280.07",
+      "description": "POS DEBIT H-E-B #27 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-06",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-49.19",
+      "description": "CHIPOTLE #7415 AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-08",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "55.35",
+      "description": "STRIPE PAYOUT ST-40173309",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-89.99",
+      "description": "ADOBE *CREATIVE CLOUD 408-5366000 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "23.30",
+      "description": "STRIPE PAYOUT ST-47246312",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "6705.00",
+      "description": "DEPOSIT CHECK #5543",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-09",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-75.00",
+      "description": "GOOGLE FIBER AUSTIN",
+      "category": "Utilities > Internet & TV",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-10",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-3.06",
+      "description": "DUNKIN #761112 AUSTIN TX",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "bcard",
+      "amount": "1835.03",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "8.74",
+      "description": "STRIPE PAYOUT ST-79915019",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-11",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-28.32",
+      "description": "CVS/PHARMACY #7791 AUSTIN TX",
+      "category": "Health > Pharmacy",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-12",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-11.99",
+      "description": "SPOTIFY USA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-36.22",
+      "description": "TRADER JOE S AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-3.32",
+      "description": "STARBUCKS STORE 48615",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-13",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-674.77",
+      "description": "POS DEBIT COSTCO WHSE #8287 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-14",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-60.00",
+      "description": "FIGMA 415-8993030 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-14",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-8.47",
+      "description": "CHIPOTLE #7415 AUSTIN TX",
+      "category": "Food & dining > Restaurants",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "13.59",
+      "description": "STRIPE PAYOUT ST-14692406",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "transfer",
+      "from": "bchk",
+      "to": "pchk",
+      "amount": "3500.00",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-16",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-86.75",
+      "description": "AUSTIN ENERGY UTILITY PMT",
+      "category": "Utilities > Electricity",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-17",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "2420.00",
+      "description": "ACH CREDIT LARKSPUR FOUNDATION INV DR-0245",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-17",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-3.00",
+      "description": "DEBIT CARD PURCHASE DUNKIN AUSTIN TX",
+      "category": "Food & dining > Coffee & tea",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-1087.82",
+      "description": "UNITED 01627HS31W",
+      "category": "Business > Business travel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-18",
+      "kind": "transfer",
+      "from": "pchk",
+      "to": "pcard",
+      "amount": "580.43",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-19",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "13.59",
+      "description": "STRIPE PAYOUT ST-89998272",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-20",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-9.99",
+      "description": "APPLE.COM/BILL ONE APPLE PARK WAY CA",
+      "category": "Entertainment > Streaming & subscriptions",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-20",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-26.85",
+      "description": "AMZN Mktp US*XTX97AZX",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-21",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-14.40",
+      "description": "GOOGLE *GSUITE_RAMIREZD 650-2530000 CA",
+      "category": "Business > Software & services",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-21",
+      "kind": "entry",
+      "account": "pcard",
+      "amount": "-100.36",
+      "description": "H-E-B #27 AUSTIN TX",
+      "category": "Food & dining > Groceries",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "56.32",
+      "description": "STRIPE PAYOUT ST-66134504",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-22",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-34.81",
+      "description": "AMZN Mktp US*RJNRWS49",
+      "category": "Shopping > Household supplies",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-23",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "21.36",
+      "description": "STRIPE PAYOUT ST-19492964",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-24",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "10.68",
+      "description": "STRIPE PAYOUT ST-26961012",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-24",
+      "kind": "entry",
+      "account": "pchk",
+      "amount": "-41.97",
+      "description": "CITY OF AUSTIN WATER",
+      "category": "Utilities > Water",
+      "scheduled": true
+    },
+    {
+      "date": "2027-02-26",
+      "kind": "entry",
+      "account": "bchk",
+      "amount": "15.54",
+      "description": "STRIPE PAYOUT ST-16412813",
+      "category": "Income > Side income",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-27",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-57.07",
+      "description": "TST* UCHI AUSTIN TX",
+      "category": "Business > Business travel",
+      "scheduled": false
+    },
+    {
+      "date": "2027-02-27",
+      "kind": "entry",
+      "account": "bcard",
+      "amount": "-124.97",
+      "description": "TST* UCHI AUSTIN TX",
+      "category": "Business > Business travel",
+      "scheduled": false
+    }
+  ],
+  "invoices": [
+    {
+      "number": "DR-0231",
+      "customer": "Lone Star Wellness Co.",
+      "behaviour": "deteriorating",
+      "currency": "USD",
+      "amount": "1296.00",
+      "outstanding_at_as_of": "1296.00",
+      "issued_on": "2026-09-14",
+      "due_on": "2026-10-14",
+      "actual_settled_on": null,
+      "never_paid": true,
+      "paid_late": false,
+      "collected_within": {
+        "30": false,
+        "60": false,
+        "90": false
+      }
+    },
+    {
+      "number": "DR-0238",
+      "customer": "Brightwave Media",
+      "behaviour": "reliable",
+      "currency": "USD",
+      "amount": "2771.00",
+      "outstanding_at_as_of": "2771.00",
+      "issued_on": "2026-11-02",
+      "due_on": "2026-12-02",
+      "actual_settled_on": "2026-12-02",
+      "never_paid": false,
+      "paid_late": false,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    },
+    {
+      "number": "DR-0239",
+      "customer": "Larkspur Foundation",
+      "behaviour": "public_slow",
+      "currency": "USD",
+      "amount": "2679.00",
+      "outstanding_at_as_of": "2679.00",
+      "issued_on": "2026-11-02",
+      "due_on": "2026-12-02",
+      "actual_settled_on": "2026-12-10",
+      "never_paid": false,
+      "paid_late": true,
+      "collected_within": {
+        "30": true,
+        "60": true,
+        "90": true
+      }
+    }
+  ],
+  "anomalies": [],
+  "signals": {
+    "net_flow_next_90": "-3625.48",
+    "net_flow_last_90": "7661.84",
+    "card_utilisation": "0.1338",
+    "spending_growth_monthly": -0.0142,
+    "shortfall_within_90": false,
+    "primary_overdraft_within_90": false
+  },
+  "accounts_at_as_of": {
+    "bchk": "13696.66",
+    "pchk": "6211.47",
+    "tsav": "5960.00",
+    "sep": "184129.65",
+    "brk": "164530.27",
+    "bcard": "2435.94",
+    "pcard": "642.53"
+  }
+}

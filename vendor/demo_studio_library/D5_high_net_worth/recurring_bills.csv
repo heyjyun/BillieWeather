@@ -1,0 +1,12 @@
+rule_id,name,account_key,amount,currency,cadence,day_rule,next_date,category,kind
+D5-RS-board_fees,Director fees,chk,41000.00,USD,quarterly,quarterly day=1 rule=next,2027-01-15,Income > Salary,income
+D5-RS-oak_rent,Oakland rent (net of 8% fee),chk,3956.00,USD,monthly,monthly day=5 rule=next,2026-12-07,Income > Side income,income
+D5-RS-loan-mort1,GOLDEN GATE PRIVATE MORTGAGE PMT 4417,chk,6008.74,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Mortgage,expense
+D5-RS-loan-mort2,GOLDEN GATE PRIVATE MORTGAGE PMT 4452,chk,2007.74,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Mortgage,expense
+D5-RS-loan-mortnl,KEIZERSBANK HYPOTHEEK TERMIJN 6603,nl,3254.51,EUR,monthly,monthly day=1 rule=next,2026-12-01,Housing > Mortgage,expense
+D5-RS-hoa,HOA,chk,640.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Property tax & HOA,expense
+D5-RS-staff,Household staff payroll,chk,2620.00,USD,biweekly,biweekly day=1 rule=prev,2026-12-04,Housing > Home maintenance,expense
+D5-RS-club,Club dues,chk,1280.00,USD,monthly,monthly day=3 rule=next,2026-12-03,Entertainment > Sports & outdoors,expense
+D5-RS-electric,PG&E,chk,320.00,USD,monthly,monthly day=18 rule=next,2026-12-18,Utilities > Electricity,expense
+D5-RS-internet,internet,card,85.00,USD,monthly,monthly day=9 rule=none,2026-12-09,Utilities > Internet & TV,expense
+D5-RS-phone,phone,card,190.00,USD,monthly,monthly day=14 rule=none,2026-12-14,Utilities > Mobile phone,expense

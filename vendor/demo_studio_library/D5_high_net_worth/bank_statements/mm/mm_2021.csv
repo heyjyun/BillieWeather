@@ -1,0 +1,4 @@
+Date,Description,Amount,Currency,Balance,Bank,Account Type,Account Mask,Transaction ID
+2021-12-15,ONLINE TRANSFER TO CHK xxxx7720,-14660.00,USD,465340.00,Golden Gate Private Bank,Savings,7781,D5-mm-000001
+2021-12-16,ONLINE TRANSFER TO CHK xxxx7720,-60100.00,USD,405240.00,Golden Gate Private Bank,Savings,7781,D5-mm-000002
+2021-12-31,INTEREST PAYMENT,33.77,USD,405273.77,Golden Gate Private Bank,Savings,7781,D5-mm-000003

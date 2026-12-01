@@ -1,0 +1,14 @@
+rule_id,name,account_key,amount,currency,cadence,day_rule,next_date,category,kind
+D1-RS-payroll,payroll,chk,2588.72,USD,semimonthly,semimonthly payroll,2026-12-15,Income > Salary,income
+D1-RS-rent,Rent,chk,1980.00,USD,monthly,monthly day=1 rule=next,2026-12-01,Housing > Rent,expense
+D1-RS-electric,ComEd electricity,chk,58.00,USD,monthly,monthly day=14 rule=next,2026-12-14,Utilities > Electricity,expense
+D1-RS-gas_heat,Peoples Gas,chk,52.00,USD,monthly,monthly day=18 rule=next,2026-12-21,Utilities > Gas & heating,expense
+D1-RS-internet,Internet,chk,75.00,USD,monthly,monthly day=21 rule=next,2026-12-21,Utilities > Internet & TV,expense
+D1-RS-phone,Phone,card,60.00,USD,monthly,monthly day=6 rule=none,2026-12-06,Utilities > Mobile phone,expense
+D1-RS-spotify,Spotify,card,11.99,USD,monthly,monthly day=11 rule=none,2026-12-11,Entertainment > Streaming & subscriptions,expense
+D1-RS-netflix,Netflix,card,17.99,USD,monthly,monthly day=19 rule=none,2026-12-19,Entertainment > Streaming & subscriptions,expense
+D1-RS-icloud,iCloud,card,2.99,USD,monthly,monthly day=3 rule=none,2026-12-03,Entertainment > Streaming & subscriptions,expense
+D1-RS-equinox,Equinox,card,180.00,USD,monthly,monthly day=8 rule=none,2026-12-08,Health > Fitness,expense
+D1-RS-prime,Amazon Prime,card,139.00,USD,annual,annual day=1 rule=none,2027-02-17,Entertainment > Streaming & subscriptions,expense
+D1-RS-ventra,Ventra pass,card,75.00,USD,monthly,monthly day=2 rule=none,2026-12-03,Transport > Public transit,expense
+D1-RS-loan-sloan,DEPT EDUCATION STUDENT LN PAYMENT,chk,342.46,USD,monthly,monthly day=10 rule=next,2026-12-10,Financial > Loan payments,expense

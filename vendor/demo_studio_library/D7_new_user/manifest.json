@@ -1,0 +1,51 @@
+{
+  "dataset_name": "BillieWeather Synthetic Financial Dataset",
+  "dataset_kind": "demo",
+  "holdout": false,
+  "profile_id": "D7",
+  "display_name": "D7 New User (empty state)",
+  "generator_version": "1.2.0",
+  "spec_version": "1",
+  "base_seed": 20261201,
+  "derived_seeds": {},
+  "as_of": "2026-11-30",
+  "history_start": "2021-12-01",
+  "history_end": "2026-11-30",
+  "future_start": "2026-12-01",
+  "future_end": "2027-02-28",
+  "profile_currency": "USD",
+  "currencies": [
+    "USD"
+  ],
+  "empty": true,
+  "files": [
+    {
+      "path": "profile.md",
+      "role": "documentation",
+      "rows": null,
+      "sha256": "9687aead6aba5c63d447067c8843e48d7e6e09d6a299ce6f48088e1035b561d9",
+      "date_min": null,
+      "date_max": null
+    }
+  ],
+  "counts": {
+    "transactions_history": 0,
+    "transactions_future": 0,
+    "invoices": 0,
+    "accounts": 0
+  },
+  "synthetic": true,
+  "import_order": [],
+  "generation_inputs": {
+    "generator_version": "1.2.0",
+    "spec_version": "1",
+    "spec_sha256": "cdc992f0dd09b1e17838820996d713d416b44525ad0562401ae96b53230ecae3",
+    "calibration_household_sha256": "b9be5c8b136b5d2e8313722d12cb58e7060628ad02e5d5a6e6ca3980eb6adb94",
+    "calibration_business_sha256": "7982d7e40cc5312f85cc33a06a399842b91892e06c0f06e750f4c71c13590767",
+    "base_seed": 20261201,
+    "as_of": "2026-11-30",
+    "engine_sha256": "9b2f8108c4ef163408317b89d6d3c4514bc6c4546cef761a4cdeadd25d7a3893",
+    "profile_source_sha256": "d03666668770c1c751e8fb6824bf853a1c80b21a47e9629cb7df5ed32c9b3e33"
+  },
+  "notes": "Synthetic data for testing. Files under evaluation/ are never imported. Regenerate with --as-of <load date> before loading."
+}

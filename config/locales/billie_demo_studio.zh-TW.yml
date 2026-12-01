@@ -67,6 +67,15 @@ zh-TW:
         recommendations: "AI Insight 建議"
         gaps: "能力缺口"
         truth: "基準資料（未來資料，絕不寫入帳本）"
+        classification: "類別分類與資料庫標籤對照"
+      library:
+        title: "從合成資料庫匯入"
+        intro: "來自 BillieWeather Synthetic Financial Dataset（產生器 1.2.0）的預先產生檔案，隨應用程式提供。每次匯入都會建立獨立的合成工作區，不會寫入你的帳戶。檔案的真實結果另行保存，僅用於評估。"
+        counts: "%{accounts} 個帳戶 · %{rows} 筆銀行明細 · %{invoices} 張發票 · 資料截至 %{as_of}"
+        months: "月數"
+        submit: "匯入"
+        holdouts: "測試檔案 T1–T6（包括保留集 T1 與 T4）未隨應用程式提供，永遠無法匯入。"
+        unavailable: "此版本未包含合成資料庫。"
       mail:
         subject: "確認 Demo Data Studio 存取權限"
         preview: "一個將 Demo Data Studio 綁定到你帳戶的連結。"

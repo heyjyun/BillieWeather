@@ -1,0 +1,5 @@
+category,period,amount,currency,alert_percent,start_month
+Business > Software & services,month,320.00,USD,85,2021-12-01
+Business > Business travel,month,700.00,USD,85,2021-12-01
+Food & dining > Groceries,month,450.00,USD,85,2021-12-01
+Food & dining > Restaurants,month,220.00,USD,85,2021-12-01

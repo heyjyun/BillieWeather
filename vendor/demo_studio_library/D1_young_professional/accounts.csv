@@ -1,0 +1,8 @@
+account_key,name,institution,account_type,currency,mask,opened_on,closed_on,import_path,opening_balance,opening_balance_on,credit_limit,apr_pct,interest_rate_pct,term_months,linked_asset_id,notes
+chk,Lakeshore Federal Checking,Lakeshore Federal,checking,USD,4821,2021-12-01,,bank_csv,3150.00,2021-12-01,,,,,,
+sav,Lakeshore High-Yield Savings,Lakeshore Federal,savings,USD,7730,2021-12-01,,bank_csv,4200.00,2021-12-01,,,4.1,,,rate steps with the market; see simulation_parameters
+card,Northbeam Rewards Visa,Northbeam Bank,credit_card,USD,1156,2021-12-01,,bank_csv,420.00,2021-12-01,10000.00,21.58,,,,"limit raised from 6,000 to 10,000 before the window; pays in full"
+k401,Corvane 401(k),Corvane Retirement Plan,investment,USD,0000,2021-12-01,,snapshot_only,9800.00,2021-12-01,,,,,,payroll deduction 6% with 4% employer match; no cash legs
+roth,Brightpath Roth IRA,Brightpath Brokerage,investment,USD,3306,2021-12-01,,snapshot_only,6500.00,2021-12-01,,,,,,contributions from checking each spring
+brk,Brightpath Taxable Brokerage,Brightpath Brokerage,investment,USD,5207,2021-12-01,,snapshot_only,3000.00,2021-12-01,,,,,,"index funds; funded from surplus savings (sweeps above a 2,500 savings floor)"
+sloan,Federal Student Loan,Dept of Education Servicer,loan,USD,9017,2021-12-01,,snapshot_only,27000.00,2021-12-01,,,5.05,96,,"student loan; 96 months remain at repayment start; forbearance until 2023-09, payments resume Oct 2023"
