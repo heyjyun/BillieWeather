@@ -118,3 +118,21 @@ const DIST = join(HERE, "../../../site/dist");
 test("the local site build passes when it exists", { skip: !existsSync(DIST) && "site/dist not built" }, () => {
   assert.deepEqual(checkDist(DIST), []);
 });
+
+test("public-only builds expose just the preview and its 404 page", () => {
+  const dir = mkdtempSync(join(tmpdir(), "billie-public-preview-"));
+  try {
+    writeFileSync(join(dir, "_headers"), GOOD);
+    writeFileSync(join(dir, "404.html"), '<a href="/">Home</a>');
+    writeFileSync(join(dir, "index.html"), '<a href="#workspace">View sample</a>');
+    assert.deepEqual(checkDist(dir, true), []);
+    writeFileSync(join(dir, "privacy.html"), "Draft policy");
+    writeFileSync(join(dir, "index.html"), "<form></form><a href='/users/sign_up'>Join</a>");
+    const errors = checkDist(dir, true).join("\n");
+    assert.match(errors, /unexpected public page/);
+    assert.match(errors, /unexpected public link/);
+    assert.match(errors, /input control/);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});

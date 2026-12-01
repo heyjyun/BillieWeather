@@ -105,7 +105,7 @@ export function checkHeaders(headersText) {
   return problems;
 }
 
-export function checkDist(dist) {
+export function checkDist(dist, publicOnly = false) {
   if (!existsSync(dist)) return [`build output ${dist} does not exist`];
   const headersPath = join(dist, "_headers");
   if (!existsSync(headersPath)) return ["build has no _headers (site/build.mjs writes it)"];
@@ -113,10 +113,20 @@ export function checkDist(dist) {
   const problems = checkHeaders(headersText);
   if (problems.length) return problems;
   const csp = parseCsp(parseHeaders(headersText).find((r) => r.pattern === "/*").headers["content-security-policy"]);
-  for (const page of REQUIRED_PAGES) if (!pageFile(dist, page)) problems.push(`missing page ${page}`);
+  for (const page of (publicOnly ? ["/"] : REQUIRED_PAGES)) if (!pageFile(dist, page)) problems.push(`missing page ${page}`);
   if (!existsSync(join(dist, "404.html"))) problems.push("missing 404.html (not_found_handling = 404-page)");
   for (const file of htmlFiles(dist)) {
-    for (const problem of scanHtml(readFileSync(file, "utf8"), csp)) problems.push(`${relative(dist, file)}: ${problem}`);
+    const html = readFileSync(file, "utf8");
+    if (publicOnly) {
+      if (!["index.html", "404.html"].includes(relative(dist, file))) problems.push(`unexpected public page ${file}`);
+      if (/<(?:form|input|textarea|button)\b/i.test(html)) problems.push("public preview contains an input control");
+      for (const anchor of html.matchAll(/<a\b[^>]*>/gi)) {
+        const href = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(anchor[0]);
+        const target = href?.slice(1).find(value => value !== undefined);
+        if (target !== "/" && !/^#[\w-]+$/.test(target)) problems.push(`unexpected public link ${target}`);
+      }
+    }
+    for (const problem of scanHtml(html, csp)) problems.push(`${relative(dist, file)}: ${problem}`);
   }
   return problems;
 }
@@ -128,7 +138,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     console.error("usage: node check-dist.mjs <dist-dir>");
     process.exit(2);
   }
-  const problems = checkDist(dist);
+  const problems = checkDist(dist, process.argv.includes("--public-only"));
   if (problems.length) {
     for (const p of problems) console.error(`check-dist: ${p}`);
     process.exit(1);

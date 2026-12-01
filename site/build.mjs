@@ -574,7 +574,31 @@ for (const locale of locales.filter(lang => lang !== "en")) {
   PAGES[locale + "/about.html"] = () => aboutPage(locale);
 }
 
-function build() {
+// This allowlisted edition can be published while account and policy pages are closed.
+function publicPreview(missing = false) {
+  const home = localeCatalog("billie_business_home.yml", "en").business_home;
+  const {features} = localeCatalog("billie_business_pages.en.yml", "en").community;
+  const title = missing ? "Page unavailable" : "Financial workspace preview";
+  const body = missing
+    ? '<section class="container"><h1>Page unavailable</h1><p><a href="/">Return to BillieWeather</a></p></section>'
+    : `<section class="bw-business-hero"><div class="bw-business-hero-inner">
+      <div class="bw-business-copy"><h1>${home.headline} <span>${home.headline_accent}</span></h1>
+      <p class="bw-business-intro">Explore an example of cash flow and outstanding invoices for an independent business.</p>
+      <p>Account access is currently closed.</p>
+      <a class="button bw-button bw-business-primary" href="#workspace-preview-title">View sample workspace</a></div>
+      ${preview(home, features, "en")}</div></section>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${title} · BillieWeather</title><link rel="icon" href="/assets/icon.svg">
+    <link rel="stylesheet" href="/assets/billie-tokens.css"><link rel="stylesheet" href="/assets/site.css">
+    <link rel="stylesheet" href="/assets/billie-business.css"><link rel="stylesheet" href="/assets/billie-business-home.css">
+    </head><body class="site-public"><a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header"><div class="container header-inner"><a class="brand" href="/">
+    <img src="/assets/icon.svg" width="32" height="32" alt=""><span class="brand-name">BillieWeather</span></a></div></header>
+    <main id="main">${body}</main></body></html>`;
+}
+
+function build(publicOnly = false) {
   rmSync(DIST, {recursive: true, force: true});
   mkdirSync(join(DIST, "assets"), {recursive: true});
   const copy = (from, to) => {
@@ -591,15 +615,16 @@ function build() {
   copy("clients/universal/public/icon.svg", "favicon.svg");
   copy("clients/universal/src-tauri/icons/icon.ico", "favicon.ico");
 
-  for (const [name, render] of Object.entries(PAGES)) {
+  const pages = publicOnly ? {"index.html": () => publicPreview(), "404.html": () => publicPreview(true)} : PAGES;
+  for (const [name, render] of Object.entries(pages)) {
     mkdirSync(dirname(join(DIST, name)), {recursive: true});
     writeFileSync(join(DIST, name), render());
   }
   writeFileSync(join(DIST, "_headers"), HEADERS);
   writeFileSync(join(DIST, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
-  const urls = [...locales.flatMap(lang => marketingPaths.map(path => sitePath(path, lang))), "/download", "/support", "/privacy", "/terms"];
+  const urls = publicOnly ? ["/"] : [...locales.flatMap(lang => marketingPaths.map(path => sitePath(path, lang))), "/download", "/support", "/privacy", "/terms"];
   writeFileSync(join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
-  console.log(`built ${Object.keys(PAGES).length} pages into ${DIST} (legal approved: ${readLegalApproval()})`);
+  console.log(`built ${Object.keys(pages).length} pages into ${DIST} (legal approved: ${readLegalApproval()})`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) build();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) build(process.argv.includes("--public-only"));
