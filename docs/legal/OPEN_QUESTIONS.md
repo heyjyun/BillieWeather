@@ -59,8 +59,9 @@ have **not** been reviewed by an attorney or external counsel, and nothing in th
    Production (`BILLIE_WEB_GOOGLE_VERIFIED`) until this is added and released.
 2. **Resolved 2026-12-01 08:16Z:** Production Rails serves `/privacy` and `/terms` on `https://billieweather.com`
    (revision `billie-prod-rails-00006-fk8`, release `6024638`) with `BILLIE_WEB_POLICY_VERSION=d6a95bef…0528`. The
-   website registration form carries the acceptance box, and Identity records the accepted version and time.
-   Registration itself stays closed (`REGISTRATION_ENABLED=false`) until the email-registration release opens it.
+   website registration form states that creating an account accepts the Terms of Service and Privacy Policy (both
+   linked), and Identity records the accepted version and time (verified live on 2026-12-01 08:42Z). Public email
+   registration opened at 08:38Z (`billie-prod-identity-00008-q9t`, `REGISTRATION_ENABLED=true`).
 3. **Operational retention targets** that the policy labels as targets are not enforced controls: AI usage
    metadata, sign-in IP addresses, support mailbox retention, and removal of identity records after account
    deletion. Historical recovery copies (Neon rehearsal branches, an earlier dump, and unencrypted local

@@ -66,8 +66,10 @@ revisions, images and verification. Then append a `deploy` gate line, because la
 the base. Rollback is `update-traffic --to-revisions <previous revision>=100`. The schema is additive, so older
 code runs on it. The database restore point is in the migrate report.
 
-Production Identity always carries `REGISTRATION_ENABLED=false` (`ops/cloud-run/service.py`) unless a release
-deliberately passes `registration_open`. Keep it when rolling out by hand.
+Public email registration is open in Production (owner-authorized launch, 2026-12-01). Every Production Identity
+manifest carries an explicit `REGISTRATION_ENABLED=true` (`ops/cloud-run/service.py`); `registration_closed`
+closes it deliberately. Email verification, Postmark delivery and the rate limits stay required. Keep the value
+when rolling out by hand.
 
 ## Concurrency
 
