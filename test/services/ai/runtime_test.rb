@@ -657,6 +657,22 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_includes http.bodies.first["messages"].first["content"], "untrusted data"
   end
 
+  test "an agent echoes Gemini's thought signature with each function call in the next round" do
+    signed = {id: "c1", type: "function", function: {name: "billie_finance_spending", arguments: "{}"}, extra_content: {google: {thought_signature: "synthetic-signature=="}}}
+    unsigned = {id: "c2", type: "function", function: {name: "billie_finance_spending", arguments: "{}"}}
+    first = ok(choices: [{message: {role: "assistant", content: "", tool_calls: [signed, unsigned]}, finish_reason: "tool_calls"}], usage: {prompt_tokens: 7, completion_tokens: 3})
+    http = Http.new(first, chat_answer("You spent $47.50."))
+    with_managed do
+      stub_method(Net::HTTP, :new, http) do
+        result = Ai::Agent.new(user: @user, tools: tools_for(@user), messages: [{role: "user", content: "How much did I spend?"}]).run
+        assert_equal "You spent $47.50.", result.text
+      end
+    end
+    echoed = http.bodies.last["messages"].find { |message| message["role"] == "assistant" }.fetch("tool_calls")
+    assert_equal({"google" => {"thought_signature" => "synthetic-signature=="}}, echoed.first["extra_content"])
+    refute echoed.second.key?("extra_content"), "a call without a signature is sent back without one"
+  end
+
   test "the AI response language is independent of the interface language" do
     preference = Ai::Preference.for(@user)
     assert_equal "zh-CN", preference.response_language("zh-CN")

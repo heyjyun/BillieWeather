@@ -39,7 +39,11 @@ module Ai
         when "tool" then {role: "tool", tool_call_id: message[:tool_call_id], content: message[:content].to_s}
         when "assistant"
           wire = {role: "assistant", content: message[:content].to_s}
-          calls = Array(message[:tool_calls]).map { |call| {id: call[:id], type: "function", function: {name: call[:name], arguments: JSON.generate(call[:arguments] || {})}} }
+          calls = Array(message[:tool_calls]).map do |call|
+            wire_call = {id: call[:id], type: "function", function: {name: call[:name], arguments: JSON.generate(call[:arguments] || {})}}
+            # Gemini 3 refuses the next turn (HTTP 400) unless each function call's thought_signature comes back unchanged.
+            call[:extra_content] ? wire_call.merge(extra_content: call[:extra_content]) : wire_call
+          end
           calls.any? ? wire.merge(tool_calls: calls) : wire
         else {role: "user", content: message[:content].to_s}
         end
@@ -51,7 +55,10 @@ module Ai
         message = choice["message"]
         calls = Array(message["tool_calls"]).filter_map do |call|
           next unless call.is_a?(Hash) && call["function"].is_a?(Hash)
-          {id: call["id"].to_s, name: call.dig("function", "name").to_s, arguments: parse_arguments(call.dig("function", "arguments"))}
+          parsed = {id: call["id"].to_s, name: call.dig("function", "name").to_s, arguments: parse_arguments(call.dig("function", "arguments"))}
+          # Provider-opaque data that must be echoed back with the call (Gemini: extra_content.google.thought_signature).
+          signature = call.dig("extra_content", "google", "thought_signature") if call["extra_content"].is_a?(Hash) && call["extra_content"]["google"].is_a?(Hash)
+          (signature.is_a?(String) && signature.bytesize <= 65_536) ? parsed.merge(extra_content: {google: {thought_signature: signature}}) : parsed
         end
         usage = result["usage"].is_a?(Hash) ? result["usage"] : {}
         Response.new(text: strip_fences(message["content"].to_s), tool_calls: calls, input_tokens: usage["prompt_tokens"],
