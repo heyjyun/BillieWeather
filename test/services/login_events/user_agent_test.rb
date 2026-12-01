@@ -22,6 +22,19 @@ class LoginEvents::UserAgentTest < ActiveSupport::TestCase
     assert_equal ["other", nil, "BillieWeather app", "unknown"], parse("billie-acceptance/1", path: "/api/client/v1/session")
   end
 
+  test "app requests without a usable User-Agent take the app's own platform label; websites never do" do
+    hinted = ->(agent, hint, path: "/api/client/v1/session") { LoginEvents::UserAgent.parse(agent, path: path, platform_hint: hint).to_h.values }
+    assert_equal ["desktop", "macOS", "BillieWeather app", "macos"], hinted.call("", "macos")
+    assert_equal ["desktop", "Windows", "BillieWeather app", "windows"], hinted.call(nil, "Windows")
+    assert_equal ["desktop", "macOS", "BillieWeather app", "macos"], hinted.call("reqwest/0.12", "macos")
+    assert_equal ["desktop", "Windows", "BillieWeather app", "windows"],
+      hinted.call("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0", "macos"),
+      "an operating system named in the User-Agent wins over the label"
+    assert_equal ["other", nil, "BillieWeather app", "unknown"], hinted.call("billie-acceptance/1", "unknown")
+    assert_equal ["other", nil, "BillieWeather app", "unknown"], hinted.call("billie-acceptance/1", "<script>"), "only allowlisted labels"
+    assert_equal [nil, nil, nil, "web"], hinted.call("", "macos", path: "/users/sign_in"), "the website ignores the header"
+  end
+
   test "link-local front-end addresses are never stored as a client IP" do
     assert_nil LoginEvents::Recorder.ip("169.254.169.126")
     assert_nil LoginEvents::Recorder.ip("fe80::1")
