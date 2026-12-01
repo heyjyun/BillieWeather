@@ -4,7 +4,7 @@ import { fixtureBytes, newStore } from "./helpers";
 import { importDraftFile, importScannedPdf, UNIVERSAL_ACCEPT } from "../src/services/universalImport";
 import { statementExtensions } from "../src/services/documentInput";
 
-vi.mock("../src/services/ocrFeature", () => ({ OCR_ENABLED: false }));
+vi.hoisted(() => vi.stubEnv("VITE_BILLIE_OCR_ENABLED", undefined));
 vi.mock("../src/services/ocrEngine", () => ({
   initOcrEngine: () => { throw new Error("unexpected OCR initialization"); },
   ocrEngine: () => { throw new Error("unexpected OCR engine access"); },

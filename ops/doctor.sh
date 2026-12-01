@@ -37,7 +37,7 @@ if [[ " $* " == *" --tests "* ]]; then
   chk "Rails"            bin/billie-local test
   frontend_tests=(run)
   rust_tests=(test --quiet)
-  if [[ "${BILLIE_OCR_ENABLED:-1}" == 0 ]]; then
+  if [[ "${BILLIE_OCR_ENABLED:-0}" == 0 ]]; then
     echo "OCR disabled for this release; real-engine acceptance deferred"
     frontend_tests+=(--exclude test/ocr/appleVision.real.test.ts --exclude test/ocr/chain.real.test.ts)
     rust_tests+=(-- --skip recognizes_a_synthetic_statement_through_ffi_and_recovers_after_bad_input)

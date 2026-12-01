@@ -172,7 +172,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const result = spawnSync(process.execPath, [tauriCli, ...process.argv.slice(2), ...developer.args, "--config", overridePath], {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, ...developer.env, VITE_BILLIE_OCR_ENABLED: process.env.BILLIE_OCR_ENABLED ?? (variant === "dev" ? "1" : "0"), BILLIE_SOURCE_REVISION: revision, BILLIE_BUILD_NUMBER: process.argv[2] === "build" ? String(commitCount(root)) : "", VITE_BILLIE_API_URL: origin, VITE_BILLIE_IDENTITY_URL: identity },
+    env: { ...process.env, ...developer.env, VITE_BILLIE_OCR_ENABLED: process.env.BILLIE_OCR_ENABLED ?? "0", BILLIE_SOURCE_REVISION: revision, BILLIE_BUILD_NUMBER: process.argv[2] === "build" ? String(commitCount(root)) : "", VITE_BILLIE_API_URL: origin, VITE_BILLIE_IDENTITY_URL: identity },
   });
   process.exit(result.status ?? 1);
 }

@@ -16,8 +16,8 @@
         <%= render "shared/nickname_field", form: form %>
         <div class="bw-form-field"><%= form.label :usage_region, t("billie.region.label") %><%= usage_region_select(form) %><small id="user_usage_region_help"><%= t("billie.region.help") %></small></div>
         <div class="bw-form-field"><%= form.label :email, t("billie.auth.email") %><%= form.email_field :email, required: true, autocomplete: "email" %></div>
-        <div class="bw-form-field"><%= form.label :password, t("billie.auth.password") %><%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 128 %></div>
-        <div class="bw-form-field"><%= form.label :password_confirmation, t("billie.auth.confirm_password") %><%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 128 %></div>
+        <div class="bw-form-field"><%= form.label :password, t("billie.auth.password") %><%= form.password_field :password, required: true, autocomplete: "new-password", minlength: Devise.password_length.min, maxlength: Devise.password_length.max %></div>
+        <div class="bw-form-field"><%= form.label :password_confirmation, t("billie.auth.confirm_password") %><%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", minlength: Devise.password_length.min, maxlength: Devise.password_length.max %></div>
         <%= render "shared/web_policy_acceptance" %>
         <button class="bw-button bw-button-dark" type="submit"><%= t("billie.auth.create_account") %></button>
       </fieldset>

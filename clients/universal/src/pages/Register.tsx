@@ -20,7 +20,7 @@ import { openExternal } from "../services/session";
 import { NICKNAME_MAX, normalizeNickname, validateNickname } from "../services/profile";
 import "./Register.css";
 
-export const PASSWORD_MIN = 6;
+export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 const RESEND_SECONDS = 60;
 const POLL_MS = 2000;
@@ -41,8 +41,8 @@ export function validateSignUp(values: SignUpValues, { email = true, password = 
   }
   if (password) {
     if (!values.password) errors.password = ["blank"];
-    else if (values.password.length < PASSWORD_MIN) errors.password = ["too_short"];
-    else if (values.password.length > PASSWORD_MAX) errors.password = ["too_long"];
+    else if ([...values.password].length < PASSWORD_MIN) errors.password = ["too_short"];
+    else if ([...values.password].length > PASSWORD_MAX) errors.password = ["too_long"];
     if (values.confirmation !== values.password) errors.password_confirmation = ["mismatch"];
   }
   if (!values.region) errors.usage_region = ["blank"];

@@ -1,7 +1,7 @@
 """Server-side validation that matches (or is stricter than) the Rails User model and Devise.
 
 Rails rules reproduced here:
-- Devise: email stripped + downcased, regex /\\A[^@\\s]+@[^@\\s]+\\z/, unique; password 6..128 chars,
+- Devise: email stripped + downcased, regex /\\A[^@\\s]+@[^@\\s]+\\z/, unique; password 8..128 chars,
   confirmation must match.
 - User: nickname squished, required, at most 40 chars, at least one visible character (letter, mark,
   number, punctuation or symbol; any script), no control characters; usage_region required and in
@@ -16,7 +16,7 @@ import unicodedata
 
 from .regions import CODES
 
-PASSWORD_MIN = 6
+PASSWORD_MIN = 8
 PASSWORD_MAX = 128
 NICKNAME_MAX = 40
 EMAIL_MAX = 254

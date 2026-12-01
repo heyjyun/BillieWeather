@@ -93,8 +93,14 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
     users = BillieOfficialAccounts::ACCOUNTS.keys.map do |email|
       create(:two_factor_user, email: email, password: email, password_confirmation: email)
     end
-    report, path = with_target("development") do
-      BillieOfficialAccounts.single_factor("development", prompt: ->(_) { flunk "no prompt with GENERATE" }, generate: true, out: @out, home: @home)
+    candidates = %w[84729615 72916483 39184726 68241973]
+    clean_breach_result = Struct.new(:pwned_count).new(0)
+    report, path = stub_method(Pwned::Password, :new, clean_breach_result) do
+      stub_method(BillieOfficialAccounts, :generate_password, ->(others:) { candidates.fetch(others.length) }) do
+        with_target("development") do
+          BillieOfficialAccounts.single_factor("development", prompt: ->(_) { flunk "no prompt with GENERATE" }, generate: true, out: @out, home: @home)
+        end
+      end
     end
     assert report.all? { |_, status| status.start_with?("single-factor") }
     assert_equal 0o600, File.stat(path).mode & 0o777

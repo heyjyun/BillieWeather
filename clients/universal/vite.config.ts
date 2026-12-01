@@ -62,6 +62,8 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // Exercise the optional OCR paths; ocrDeferral covers the disabled experience.
+    env: { VITE_BILLIE_OCR_ENABLED: "1" },
     // SQL/WASM and real OCR suites each allocate substantial memory. Unbounded workers cause
     // contention, spurious UI timeouts, and slower large-import tests on developer machines.
     maxWorkers: 2,
