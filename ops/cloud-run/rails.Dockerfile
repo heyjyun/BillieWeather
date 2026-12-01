@@ -10,7 +10,7 @@ COPY clients/universal clients/universal
 COPY bin/build-web-ocr bin/build-web-ocr
 RUN bin/build-web-ocr
 
-FROM ruby:4.0.3-slim-bookworm AS base
+FROM ruby:4.0.10-slim-bookworm AS base
 WORKDIR /app
 ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_WITHOUT=development:test \
     RAILS_SERVE_STATIC_FILES=1

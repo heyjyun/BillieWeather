@@ -31,7 +31,7 @@ cp ops/env/mac-mini.env.example ~/.billieweather-dev/env && echo 'source ~/.bill
 ```
 
 The bootstrap installs: Homebrew packages (`git gh mise uv rust postgresql@18 vips redis overmind
-graphviz sqlite tmux jq`; PostgreSQL 18 = CI and production), Ruby 4.0.3 and Node 24 through mise, gems (`vendor/bundle`), root JS (yarn 4
+graphviz sqlite tmux jq`; PostgreSQL 18 = CI and production), Ruby 4.0.10 and Node 24 through mise, gems (`vendor/bundle`), root JS (yarn 4
 via corepack), `clients/universal` (npm ci), identity-api (`uv sync --frozen`), Rust crates, and an
 isolated PostgreSQL cluster with development and test schemas and the identity schema loaded. OCR uses `tesseract.js` from npm:
 nothing extra.

@@ -36,7 +36,8 @@ KEEP_APPS=3; KEEP_RUNTIMES=2
 mkdir -p "$RUNTIMES" "$CACHE" "$LOGS" "$APPS" "$STAGED"; chmod 700 "$BASE"
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 eval "$(mise activate bash 2>/dev/null)" 2>/dev/null || true
-export PATH="$HOME/.local/share/mise/installs/ruby/4.0.3/bin:$PATH"   # Gemfile pins 4.0.3
+ruby_path() { printf '%s' "$HOME/.local/share/mise/installs/ruby/$(tr -d '[:space:]' <"$1/.ruby-version")/bin"; }   # $1 tree; the Ruby its Gemfile pins
+export PATH="$(ruby_path "$REPO"):$PATH"
 
 say() { printf '%s dev-update: %s\n' "$(date '+%F %T')" "$*"; }
 plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null || echo "-"; }
@@ -229,7 +230,7 @@ service_port() { case "$1" in rails) echo 3000 ;; identity) echo 8100 ;; esac; }
 service_session() { case "$1" in rails) echo billie-rails ;; identity) echo billie-id ;; esac; }
 service_command() {  # $1 name, $2 snapshot — the foreground server command (Google sign-in secrets: ops/lib/dev-google-env.sh)
   case "$1" in
-    rails) printf '%s' "cd '$2' && eval \"\$(mise activate bash 2>/dev/null)\"; export PATH=\"\$HOME/.local/share/mise/installs/ruby/4.0.3/bin:\$PATH\"; [ -f ops/lib/dev-google-env.sh ] && . ops/lib/dev-google-env.sh rails 2>>'$LOGS/rails.log'; exec bin/rails server -b 127.0.0.1 -p 3000 >>'$LOGS/rails.log' 2>&1" ;;
+    rails) printf '%s' "cd '$2' && eval \"\$(mise activate bash 2>/dev/null)\"; export PATH=\"$(ruby_path "$2"):\$PATH\"; [ -f ops/lib/dev-google-env.sh ] && . ops/lib/dev-google-env.sh rails 2>>'$LOGS/rails.log'; exec bin/rails server -b 127.0.0.1 -p 3000 >>'$LOGS/rails.log' 2>&1" ;;
     identity) printf '%s' "cd '$2/services/identity-api' && { [ -f ../../ops/lib/dev-google-env.sh ] && . ../../ops/lib/dev-google-env.sh identity 2>>'$LOGS/identity.log'; true; } && UV_PROJECT_ENVIRONMENT='$CACHE/identity-venv' exec uv run --frozen uvicorn identity_api.main:app --host 127.0.0.1 --port 8100 --no-access-log >>'$LOGS/identity.log' 2>&1" ;;
   esac
 }
@@ -304,6 +305,8 @@ run() {
     [[ -f "$REPO/$f" ]] && { cp -p "$REPO/$f" "$rt.partial/$f"; chmod 600 "$rt.partial/$f"; }
   done
   printf '%s\n' "$SHA" >"$rt.partial/REVISION"
+  export PATH="$(ruby_path "$rt.partial"):$PATH"   # this commit's pinned Ruby
+  [[ -x "$(ruby_path "$rt.partial")/ruby" ]] || fail snapshot "Ruby $(cat "$rt.partial/.ruby-version") is not installed (mise install ruby@$(cat "$rt.partial/.ruby-version"))"
   deps "$rt.partial"
   (cd "$rt.partial" && bin/link >/dev/null && yarn build >/dev/null && yarn build:css >/dev/null) || fail snapshot "web asset build failed"
   rm -rf "$rt"; mv "$rt.partial" "$rt"
