@@ -49,7 +49,7 @@ function parsePart(text, screenshot) {
   const date = text.match(/(?:as of|dated?|截至|日期|fecha|基準日)\s*[:：]?\s*(\d{4}-\d{2}-\d{2})/i)?.[1] || "";
   const candidate = screenshot ? text.split("\n").filter(line => currentLabel.test(line) && !nonCurrent.test(line)).join(" ") : text;
   const stripped = candidate.replace(/(?:ending(?: in)?|last (?:four|4)|尾号|尾號|[•*x]{2,})\s*[:：]?\s*\d{4}/gi, "").replace(/\d{4}-\d{2}-\d{2}/g, "");
-  const amounts = [...stripped.matchAll(/(?:([$€£¥￥]|USD|CAD|EUR|GBP|AUD|NZD|SGD|HKD|CNY|JPY)\s*(-?\d[\d,]*(?:\.\d{1,2})?)(?![\d.])|(-?\d[\d,]*(?:\.\d{1,2})?)\s*(元|美元|欧元|USD|CAD|EUR|GBP|CNY|JPY)|(?:balance|owe|余额|餘額|欠款|saldo actual|残高|잔액)\s*[:：]?\s*(-?\d[\d,]*(?:\.\d{1,2})?))/gi)];
+  const amounts = [...stripped.matchAll(/(?:([$€£¥￥]|USD|CAD|EUR|GBP|AUD|NZD|SGD|HKD|CNY|JPY)\s*(-?\d[\d,]*(?:\.\d{1,2})?)(?!\d|[.,]\d)|(-?\d[\d,]*(?:\.\d{1,2})?)\s*(元|美元|欧元|USD|CAD|EUR|GBP|CNY|JPY)|(?:balance|owe|余额|餘額|欠款|saldo actual|残高|잔액)\s*[:：]?\s*(-?\d[\d,]*(?:\.\d{1,2})?))/gi)];
   let amount = "";
   if (!nonCurrent.test(candidate) && amounts.length === 1) {
     const raw = (amounts[0][2] || amounts[0][3] || amounts[0][5]).replace(/,$/, "");

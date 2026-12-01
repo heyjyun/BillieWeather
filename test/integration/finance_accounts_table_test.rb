@@ -46,7 +46,12 @@ class FinanceAccountsTableTest < ActionDispatch::IntegrationTest
     assert_nil row(data, "Collectibles")["balance"]
     assert_equal %w[USD EUR], data["positions"].map { |p| p["currency"] }
     assert_equal [28_000], data["positions"].last["position"]["holdings"].map { |h| h["balance"] }
-    assert_select "#net-worth", /Net worth/
+    assert_select "#net-worth", /Net account assets/
+    # EUR has no rate in this test: what is known is shown, flagged as incomplete, and nothing counts as 0.
+    summary = data["summary"]
+    assert_equal ["USD", "1484.60", "1700.00", "215.40", "1200.00", false], summary.values_at("currency", "net", "financial", "liabilities", "liquid", "complete")
+    assert_equal [1, 1], summary.values_at("unknown", "unconverted")
+    assert_select "#net-worth + .bw-caption", /incomplete/i
     assert_select "#account-#{everyday["id"]}", /Everyday/
   end
 

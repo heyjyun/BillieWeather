@@ -232,10 +232,13 @@ class FinanceSmartCommandTest < ActionDispatch::IntegrationTest
   test "the manifest the executor trusts is the generated web registry, and only reads skip confirmation" do
     manifest = Finance::SmartCommand::Manifest.current
     assert_equal "billieweather-web", manifest.product
-    handled = Finance::SmartCommand::ReadHandlers::ACTIONS + Finance::SmartCommand::WriteHandlers::ACTIONS
+    handled = Finance::SmartCommand::ReadHandlers::ACTIONS + Finance::SmartCommand::WriteHandlers::ACTIONS +
+      Finance::SmartCommand::AccountHandlers::ACTIONS
     assert_equal handled.sort, manifest.action_ids.sort, "every web command has a trusted handler, and nothing else is accepted"
     assert Finance::SmartCommand::ReadHandlers::ACTIONS.all? { |id| manifest.confirmation_for(manifest.action(id)) == "none" }
     assert Finance::SmartCommand::WriteHandlers::ACTIONS.all? { |id| manifest.confirmation_for(manifest.action(id)) == "confirm" }
+    assert Finance::SmartCommand::AccountHandlers::READS.all? { |id| manifest.confirmation_for(manifest.action(id)) == "none" }
+    assert Finance::SmartCommand::AccountHandlers::WRITES.all? { |id| manifest.confirmation_for(manifest.action(id)) == "confirm" }
   end
 
   # ---------- Phase 2: controlled writes ----------

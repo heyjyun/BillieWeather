@@ -1,0 +1,18 @@
+# Accounts & Assets page shell and its contextual Billie assistant (docs/architecture/accounts-contextual-ai.md).
+# Client copy lives in clients/universal/src/accounts/pageMessages.ts; these keys serve the server-rendered page.
+ko:
+  billie:
+    accounts_page:
+      title: "계좌 및 자산"
+      subtitle: "금융 계좌, 자산, 부채를 한곳에서 관리하세요."
+      add: "계좌 추가"
+      net: "계좌 순자산"
+      financial: "금융 자산"
+      liabilities: "부채 합계"
+      liquid: "유동 자산"
+      incomplete: "합계가 완전하지 않음: 알 수 없거나 아직 환산할 수 없는 잔액이 있습니다."
+      empty: "아직 계좌가 없습니다."
+      currency_details: "통화 세부 정보 및 환율"
+    ai:
+      capabilities:
+        accounts: "계좌와 잔액"

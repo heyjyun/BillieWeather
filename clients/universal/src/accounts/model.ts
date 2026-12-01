@@ -40,6 +40,11 @@ export interface AccountRow {
   creditLimit: number | null;
   sortOrder: number;
   canDelete: boolean;
+  /**
+   * Not an account record: "Cash on hand" entered on the website profile. Shown in Liquid assets so all
+   * cash sits in one group; it has no menu actions besides opening it.
+   */
+  readonly?: boolean;
 }
 
 export type Status = "archived" | "unknown" | "differs" | "undated" | "stale" | "manual" | "statement";

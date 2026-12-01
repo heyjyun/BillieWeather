@@ -1,23 +1,23 @@
-// Rails serves the same Accounts & Assets table as the local client (built by scripts/build-overview.mjs).
-// The page renders a plain table first, so it works without JavaScript; this replaces it.
+// Rails serves the same Accounts & Assets page as the local client (built by scripts/build-overview.mjs).
+// The server renders a plain page first, so it works without JavaScript; this replaces it.
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState } from "react";
-import { AccountsTable, openCapture, type TableActions, type TableContext } from "../src/accounts/AccountTable";
-import { summarize, type AccountRow } from "../src/accounts/model";
-import type { Position } from "../src/overview/model";
+import { useState } from "react";
+import { AccountsPage, type PageData } from "../src/accounts/AccountsPage";
+import type { TableActions } from "../src/accounts/AccountTable";
+import { webBackend, type WebEndpoints } from "./accountsBackend";
 
-type Links = Record<"edit" | "transactions" | "entry" | "adjust" | "statements" | "archive" | "unarchive" | "destroy" | "reorder" | "manual", string>;
-interface Data { context: TableContext; rows: AccountRow[]; positions: { currency: string; position: Position }[]; links: Links; addLabel: string }
+type Links = Record<"edit" | "transactions" | "entry" | "adjust" | "statements" | "archive" | "unarchive" | "destroy" | "reorder" | "manual" | "fx" | "profile", string>;
+interface Data extends PageData { links: Links; endpoints: WebEndpoints; ai: { available: boolean; consented: boolean } }
 
 const token = () => document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")?.content ?? "";
 const link = (template: string, id: string) => template.replace("__ID__", encodeURIComponent(id));
 
 /** Sends a Rails form (with method override and CSRF token) so the server's redirect and notice apply. */
-function submit(url: string, method: "patch" | "delete") {
+function submit(url: string, method: "patch" | "delete", fields: Record<string, string> = {}) {
   const form = document.createElement("form");
   form.method = "post";
   form.action = url;
-  for (const [name, value] of [["_method", method], ["authenticity_token", token()]]) {
+  for (const [name, value] of Object.entries({ _method: method, authenticity_token: token(), ...fields })) {
     const input = document.createElement("input");
     input.type = "hidden";
     input.name = name;
@@ -28,26 +28,28 @@ function submit(url: string, method: "patch" | "delete") {
   form.submit();
 }
 
-/** Moves the server-rendered AI / statement / manual entry panel into the table's slot, keeping its listeners. */
-function CaptureSlot() {
-  const slot = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const capture = document.getElementById("accounts-capture");
-    if (capture && slot.current) slot.current.append(capture);
-  }, []);
-  return <div ref={slot} className="at-capture-slot" />;
+/** Re-reads this page's server data (same HTML, no navigation), so totals come from the server again. */
+async function reload(): Promise<Data | null> {
+  const response = await fetch(location.pathname + location.search, { credentials: "same-origin", headers: { Accept: "text/html" }, cache: "no-store" });
+  if (!response.ok) return null;
+  const html = new DOMParser().parseFromString(await response.text(), "text/html");
+  const raw = html.getElementById("accounts-table")?.dataset.table;
+  return raw ? (JSON.parse(raw) as Data) : null;
 }
 
-function WebAccounts({ data }: { data: Data }) {
-  const [rows, setRows] = useState(data.rows);
+function WebAccounts({ initial }: { initial: Data }) {
+  const [data, setData] = useState(initial);
   const { links } = data;
   const go = (url: string) => location.assign(url);
-  const actions: TableActions = {
-    open: (row) => go(link(links.edit, row.id)),
+  const refresh = async () => { const next = await reload(); if (next) setData(next); };
+  const [backend] = useState(() => webBackend(initial.endpoints, initial.ai, async () => {}));
+  backend.refresh = refresh; // always the latest closure
+  const table: TableActions = {
+    open: () => {},
     edit: (row) => go(link(links.edit, row.id)),
     transactions: (row) => go(link(links.transactions, row.id)),
     addTransaction: (row) => go(link(links.entry, row.id)),
-    updateBalance: (row) => go(link(links.adjust, row.id)),
+    updateBalance: (row) => { history.pushState(null, "", `#account-${row.id}`); dispatchEvent(new HashChangeEvent("hashchange")); },
     importStatement: () => go(links.statements),
     archive: (row) => submit(link(links.archive, row.id), "patch"),
     unarchive: (row) => submit(link(links.unarchive, row.id), "patch"),
@@ -56,26 +58,38 @@ function WebAccounts({ data }: { data: Data }) {
       const res = await fetch(links.reorder, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token() },
-        body: JSON.stringify({ ids }),
+        body: JSON.stringify({ ids: ids.filter((id) => !data.rows.find((r) => r.id === id)?.readonly) }),
         credentials: "same-origin",
       });
       if (!res.ok) throw Error(String(res.status));
-      // The server saved exactly this order; mirror it so the table does not need a reload.
-      setRows((old) => old.map((row) => ({ ...row, sortOrder: ids.indexOf(row.id) })));
+      setData((old) => ({ ...old, rows: old.rows.map((row) => ({ ...row, sortOrder: ids.indexOf(row.id) })) }));
     },
   };
-  const summaries = data.positions.map(({ currency, position }) => summarize(currency, position));
+  const form = async (url: string, fields: Record<string, string>) => {
+    const body = new FormData();
+    body.append("_method", "patch");
+    body.append("authenticity_token", token());
+    for (const [k, v] of Object.entries(fields)) body.append(k, v);
+    const res = await fetch(url, { method: "POST", body, credentials: "same-origin", headers: { "X-CSRF-Token": token() } });
+    if (!res.ok) throw Error(String(res.status));
+    await refresh();
+  };
   return (
-    <AccountsTable rows={rows} summaries={summaries} context={data.context} actions={actions}
-      add={<button type="button" className="bw-button bw-button-dark bw-button-small" onClick={() => { if (!openCapture()) go(links.manual); }}>{data.addLabel}</button>}>
-      <CaptureSlot />
-    </AccountsTable>
+    <AccountsPage data={data} platform={{
+      backend, table,
+      statement: () => go(links.statements),
+      edit: (row) => (row.readonly ? undefined : go(link(links.edit, row.id))),
+      transactions: (row) => go(link(links.transactions, row.id)),
+      setBaseCurrency: (code) => form(links.fx, { "fx[base_currency]": code }),
+      updateCashOnHand: (amount) => form(links.profile, { "finance_profile[cash_on_hand]": amount, return_to: "accounts" }),
+    }} />
   );
 }
 
 const node = document.getElementById("accounts-table");
 if (node?.dataset.table) {
   const data: Data = JSON.parse(node.dataset.table);
+  document.querySelectorAll("[data-accounts-fallback]").forEach((el) => el.remove());
   node.replaceChildren();
-  createRoot(node).render(<WebAccounts data={data} />);
+  createRoot(node).render(<WebAccounts initial={data} />);
 }

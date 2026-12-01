@@ -1,0 +1,63 @@
+// The contract between the Accounts & Assets page and a platform. The website implements it with
+// its trusted endpoints (web/accountsBackend.ts: Finance::SmartCommand::Executor, Finance::AccountCapture,
+// Ai::Agent); the local client implements it with its SQLite ledger (localBackend.ts). The page and
+// the assistant never talk to storage directly.
+import type { ActionPlan } from "@nlae/core";
+import type { Proposal } from "./assistantModel";
+
+export interface Msg { code: string; message: string; vars?: Record<string, string | number> }
+export interface Operation { op: string; target: { kind: string; id: string; label: string }; before?: Record<string, unknown> | unknown; after?: Record<string, unknown> | unknown }
+
+export interface PreviewResult {
+  ok: boolean;
+  plan: ActionPlan & { operations?: Operation[]; fingerprint?: string | null; risk?: string; confirmation?: string };
+  summary?: Msg;
+  rejection?: { code: string; summary: Msg };
+}
+
+export interface ExecResult {
+  status: "succeeded" | "rejected" | "failed";
+  code?: string;
+  summary: Msg;
+  data?: unknown;
+  undo?: { token: string; expiresAt: string } | null;
+  operations?: Operation[];
+}
+
+export interface AiProposal { plan: PreviewResult["plan"]; summary?: Msg; action: string }
+export interface AiAnswer { answer: string; proposals: AiProposal[] }
+
+export type CreateSource = "text" | "screenshot" | "ai" | "manual";
+export interface NewAccount {
+  name: string; type: string; currency: string; institution: string; last4: string; amount: string; date: string;
+  creditLimit?: string; include?: boolean;
+}
+
+/** A failure before or outside the trusted side's typed answer. Nothing was changed. */
+export class BackendError extends Error {
+  constructor(readonly kind: "network" | "timeout" | "rate" | "duplicate" | "invalid" | "unavailable" | "aborted" | "failed", readonly status: number | null = null) {
+    super(kind);
+    this.name = "BackendError";
+  }
+}
+
+export interface AccountBackend {
+  preview(plan: ActionPlan, signal?: AbortSignal): Promise<PreviewResult>;
+  execute(plan: PreviewResult["plan"], signal?: AbortSignal): Promise<ExecResult>;
+  undo?(token: string): Promise<ExecResult>;
+  /** Creates reviewed accounts all-or-nothing. `key` makes a retry run once. */
+  createAccounts(rows: NewAccount[], source: CreateSource, key: string): Promise<{ ids: string[] }>;
+  /** Reverses `createAccounts` while nothing uses the new accounts; resolves false when it could not. */
+  undoCreate?(key: string, ids: string[]): Promise<boolean>;
+  /** Billie AI (server-side, website only). */
+  ai?: { available: boolean; consented: boolean; interpret(text: string, signal?: AbortSignal): Promise<AiAnswer> };
+  /** Text lines read from an account screenshot (OCR). */
+  recognize?(file: File): Promise<string>;
+  /** Reloads accounts and the summary after a change. */
+  refresh(): Promise<void>;
+}
+
+export const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`.padEnd(36, "0"));
+
+/** Proposal → the reviewed row the trusted side validates. */
+export const toNewAccount = (p: Proposal): NewAccount => ({ name: p.name.trim(), type: p.type, currency: p.currency, institution: p.institution.trim(), last4: p.last4.trim(), amount: p.amount.replace(/[,，\s]/g, ""), date: p.amount.trim() ? p.date : "" });

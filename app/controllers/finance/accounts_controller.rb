@@ -21,6 +21,8 @@ module Finance
       @net_worth = BankAccount.net_worth_for(current_user)
       @entry_counts = current_user.finance_transactions.live.group(:bank_account_id).count
       @table = AccountTableData.new(user: current_user, profile: @profile, today: finance_today)
+      @consolidated = @table.consolidated
+      @ai = {available: ai_available?, consented: AskBilliePermission.allowed?(current_user)}
     end
 
     def new
@@ -143,6 +145,14 @@ module Finance
     end
 
     private
+
+    # Billie AI on Accounts & Assets runs through Ask Billie's tool agent (Ai::Agent). Whether a model with
+    # tools is allowed for this person is decided by the same policy; nothing is called here.
+    def ai_available?
+      Ai::Router.available?(current_user, Ai::Tasks::AGENT, tools: true)
+    rescue StandardError
+      false
+    end
 
     def load_account
       @account = current_user.finance_bank_accounts.find(params[:id])

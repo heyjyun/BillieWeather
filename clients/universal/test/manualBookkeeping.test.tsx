@@ -52,7 +52,7 @@ it("keeps a complete book by hand: accounts, an expense, edit, trash and restore
 
   // Accounts: choose the book currency, add checking and a card.
   await nav("Accounts");
-  await screen.findByRole("heading", { name: "Accounts" });
+  await screen.findByRole("heading", { name: "Accounts & Assets" });
   const picker = screen.getByLabelText(/^Book currency/) as HTMLSelectElement;
   expect([...picker.options].map((option) => option.value)).toEqual([...CURRENCIES]);
   const search = screen.getByLabelText("Search currencies");
@@ -65,16 +65,15 @@ it("keeps a complete book by hand: accounts, an expense, edit, trash and restore
   fireEvent.keyDown(search, { key: "Enter" });
   expect([...picker.options].map((option) => option.value)).toEqual([...CURRENCIES]);
   for (const [name, type0, opening] of [["ZXQ Checking", "checking", "1000"], ["ZXQ Card", "credit_card", "0"]]) {
-    if (screen.queryByText("Add account", {selector:"summary"})) await click(screen.getByText("Add account", {selector:"summary"}));
-    await click(screen.getByRole("button", { name: "Create manually" }));
-    const form = screen.getByRole("form", { name: "New account" });
-    type("Name", name, form);
-    fireEvent.change(within(form).getByLabelText("Type"), { target: { value: type0 } });
-    type(/^How much/, opening, form);
-    await click(within(form).getByRole("button", { name: "Save" }));
+    await click(screen.getByRole("button", { name: "Add Account" }));
+    const form = screen.getByRole("form", { name: "Quick add account" });
+    type("Account name", name, form);
+    fireEvent.change(within(form).getByLabelText("Account type"), { target: { value: type0 } });
+    type(/^(Current balance|Amount owed)$/, opening, form);
+    await click(within(form).getByRole("button", { name: "Add account" }));
     await screen.findByText(name);
   }
-  expect(screen.getByText("Net worth").parentElement!.textContent).toContain("$1,000.00");
+  await waitFor(() => expect(screen.getByText("Net account assets").parentElement!.textContent).toContain("$1,000.00"));
 
   // A card purchase.
   await nav("All Transactions");
@@ -125,9 +124,9 @@ it("keeps a complete book by hand: accounts, an expense, edit, trash and restore
   await waitFor(async () => expect((await files.get("billieweather.db")!.select("SELECT * FROM transaction_links WHERE link_type = 'card_payment'")).length).toBe(1));
 
   await nav("Accounts");
-  await screen.findByRole("heading", { name: "Accounts" });
+  await screen.findByRole("heading", { name: "Accounts & Assets" });
   // Checking 1000 - 15; card owes 0 after the repayment; net worth 985.
-  expect(screen.getByText("Net worth").parentElement!.textContent).toContain("$985.00");
+  await waitFor(() => expect(screen.getByText("Net account assets").parentElement!.textContent).toContain("$985.00"));
 
   // A monthly food budget shows the spending.
   await nav("Budgets & schedules");
@@ -149,10 +148,11 @@ it("waits for Save after a typed entry preview and opens a blank manual form by 
   render(<App />);
   await screen.findByRole("navigation");
   await nav("Accounts");
-  await click(await screen.findByRole("button", { name: "Create manually" }));
-  const accountForm = screen.getByRole("form", { name: "New account" });
-  type("Name", "Synthetic Quick Add cash", accountForm);
-  await click(within(accountForm).getByRole("button", { name: "Save" }));
+  await click(await screen.findByRole("button", { name: "Add Account" }));
+  const accountForm = screen.getByRole("form", { name: "Quick add account" });
+  type("Account name", "Synthetic Quick Add cash", accountForm);
+  fireEvent.change(within(accountForm).getByLabelText("Account type"), { target: { value: "checking" } });
+  await click(within(accountForm).getByRole("button", { name: "Add account" }));
   await screen.findByText("Synthetic Quick Add cash");
 
   await nav("Import");

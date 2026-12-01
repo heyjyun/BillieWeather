@@ -49,12 +49,57 @@ module Finance
         {
           id: account.id.to_s, name: account.display_name, institution: account.bank_name.presence, last4: account.last4.presence,
           type: account.display_type, liability: account.liability?, currency: currency_of(account),
-          equivalent: (valuation.convert(amount: amount, from: account.currency, to: prefs[:base_currency]) if account.currency != prefs[:base_currency]),
+          # A legacy account with no stated currency stays unconverted until its owner names one (Fx policy).
+          equivalent: (valuation.convert(amount: amount, from: account.currency, to: prefs[:base_currency]) if account.currency.present? && account.currency != prefs[:base_currency] && !amount.nil?),
           balance: (cents(amount) unless amount.nil?), archived: account.archived?, includeInNetWorth: account.include_in_net_worth,
           origin: account.manual? ? "manual" : "imported", confirmedOn: confirmed_on&.iso8601, confirmedBy: confirmed_by,
           lastEntryOn: last_entry[account.id]&.iso8601, statementDiffers: differs.key?(account.id),
           creditLimit: (cents(account.credit_limit) if account.credit_limit), sortOrder: account.sort_order, canDelete: !used.include?(account.id)
         }
+      end
+    end
+
+    # "Cash on hand" entered on the profile (physical cash, on no statement). Net worth and liquid assets
+    # already count it (Fx::Portfolio); listing it with the cash accounts keeps every cash amount in one
+    # place. Read-only here; it is edited through the profile.
+    def cash_on_hand_row(label)
+      return unless @profile.cash_on_hand_on.present? || @profile.cash_on_hand.to_d.positive?
+      {id: "cash-on-hand", name: label, institution: nil, last4: nil, type: "cash", liability: false, currency: @profile.currency, equivalent: nil,
+       balance: cents(@profile.cash_on_hand.to_d), archived: false, includeInNetWorth: true, origin: "manual", confirmedOn: @profile.cash_on_hand_on&.iso8601,
+       confirmedBy: (@profile.cash_on_hand_on ? "manual" : nil), lastEntryOn: nil, statementDiffers: false, creditLimit: nil, sortOrder: 1_000_000, canDelete: false, readonly: true}
+    end
+
+    # One consolidated position in the person's base currency, from the central FX service. Known
+    # balances only; unknown balances and balances without a rate are counted, never treated as 0.
+    def consolidated
+      prefs = Fx::Preferences.new(@user).read
+      base = prefs[:base_currency]
+      result = Fx::Portfolio.new(user: @user, on: @today).value(to: base)
+      rows = Array(result[:rows])
+      # Imported accounts whose currency was never identified stay out of the totals until their owner names one (Fx policy).
+      undenominated = rows.count { |r| r[:converted_amount].nil? && r[:original_currency].blank? }
+      unknown = rows.count { |r| r[:converted_amount].nil? && r[:original_currency].present? && Array(r[:warnings]).include?("missing_amount") }
+      unconverted = rows.count { |r| r[:converted_amount].nil? } - unknown - undenominated
+      # Nothing valued at all is unknown ("—"), never a total of 0.
+      totals = rows.any? { |r| r[:converted_amount] } ? (result[:known_totals] || {}) : {}
+      liquid_missing = result[:liquid_balances_missing].to_i
+      {currency: base, net: totals[:net_worth], financial: totals[:assets], liabilities: totals[:liabilities], liquid: (result[:available_funds] || result[:available_known_funds] if totals.any?),
+       complete: result[:complete] && liquid_missing.zero?, unknown: unknown, unconverted: unconverted, needsCurrency: undenominated,
+       override: (@profile.manual_balance? if @profile.respond_to?(:manual_balance?)) || false,
+       ratesAsOf: result[:effective_on]}
+    rescue ArgumentError
+      nil
+    end
+
+    # The five latest live entries of each account, for the account drawer.
+    def recent(limit: 5)
+      ranked = @user.finance_transactions.live.where.not(bank_account_id: nil)
+        .select("finance_transactions.*, ROW_NUMBER() OVER (PARTITION BY bank_account_id ORDER BY booked_on DESC, id DESC) AS position")
+      by_id = @accounts.index_by(&:id)
+      Transaction.from(ranked, :finance_transactions).where("position <= ?", limit).order(:bank_account_id, booked_on: :desc, id: :desc).each_with_object({}) do |entry, out|
+        account = by_id[entry.bank_account_id]
+        next unless account
+        (out[account.id.to_s] ||= []) << {date: entry.booked_on.iso8601, description: entry.description.to_s.first(80), amount: cents(entry.amount), currency: currency_of(account)}
       end
     end
 

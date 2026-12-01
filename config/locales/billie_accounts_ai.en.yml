@@ -1,0 +1,18 @@
+# Accounts & Assets page shell and its contextual Billie assistant (docs/architecture/accounts-contextual-ai.md).
+# Client copy lives in clients/universal/src/accounts/pageMessages.ts; these keys serve the server-rendered page.
+en:
+  billie:
+    accounts_page:
+      title: "Accounts & Assets"
+      subtitle: "Manage your financial accounts, assets, and liabilities in one place."
+      add: "Add Account"
+      net: "Net account assets"
+      financial: "Financial assets"
+      liabilities: "Total liabilities"
+      liquid: "Liquid assets"
+      incomplete: "Incomplete total: some balances are unknown or could not be converted yet."
+      empty: "No accounts yet."
+      currency_details: "Currency details and exchange rates"
+    ai:
+      capabilities:
+        accounts: "Accounts and balances"

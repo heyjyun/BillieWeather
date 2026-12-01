@@ -89,7 +89,7 @@ it("every built module opens for a new person from Settings, without changing th
   render(<App />);
   await screen.findByRole("navigation");
   const before = await fingerprint();
-  const pages: Array<[string, string]> = [["Accounts & Assets", "Accounts"], ["Categories", "Categories"], ["Reports", "Reports"]];
+  const pages: Array<[string, string]> = [["Accounts & Assets", "Accounts & Assets"], ["Categories", "Categories"], ["Reports", "Reports"]];
   for (const [name, heading] of pages) {
     await click((await sidebar()).getByRole("button", { name: "Settings" }));
     await screen.findByRole("heading", { name: "Settings & Privacy", level: 1 });

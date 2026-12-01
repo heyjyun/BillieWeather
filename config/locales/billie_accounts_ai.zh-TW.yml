@@ -1,0 +1,18 @@
+# Accounts & Assets page shell and its contextual Billie assistant (docs/architecture/accounts-contextual-ai.md).
+# Client copy lives in clients/universal/src/accounts/pageMessages.ts; these keys serve the server-rendered page.
+zh-TW:
+  billie:
+    accounts_page:
+      title: "帳戶與資產"
+      subtitle: "在同一個地方管理你的金融帳戶、資產與負債。"
+      add: "新增帳戶"
+      net: "帳戶淨資產"
+      financial: "金融資產"
+      liabilities: "負債合計"
+      liquid: "流動資產"
+      incomplete: "合計不完整：部分餘額未知或暫時無法換算。"
+      empty: "還沒有帳戶。"
+      currency_details: "幣別明細與匯率"
+    ai:
+      capabilities:
+        accounts: "帳戶與餘額"

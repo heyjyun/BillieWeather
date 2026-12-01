@@ -67,6 +67,8 @@ module Finance
         available = valuation.position(holdings: cash, to: to) if cash.any?
         result[:available_funds] = available&.dig(:totals, :net_worth)
         result[:liquid_balances_missing] = available&.dig(:missing)
+        # What is known of it when some liquid balance could not be valued (callers flag it as incomplete).
+        result[:available_known_funds] = available&.dig(:known_totals, :net_worth)
         if show_change && sheet
           previous = @store.latest(on: sheet.effective_on - 1)
           if previous

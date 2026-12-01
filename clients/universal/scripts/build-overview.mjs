@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const bundles = [
   ["clients/universal/web/overview.tsx", "public/financial-overview.js", "src/overview/overview.css"],
-  ["clients/universal/web/accounts.tsx", "public/accounts-table.js", "src/accounts/accounts.css"],
+  ["clients/universal/web/accounts.tsx", "public/accounts-table.js", "src/accounts/accounts.css + page.css"],
 ];
 for (const [entry, outfile, css] of bundles) await build({
   absWorkingDir: root,
@@ -20,6 +20,8 @@ for (const [entry, outfile, css] of bundles) await build({
     "@billie/finance-core": "./packages/finance-core/src/index.ts",
     "@billie/shared-types": "./packages/shared-types/src/index.ts",
     "@billie/design-tokens": "./packages/design-tokens/src/tokens.ts",
+    "@billie/commands": "./packages/billie-commands/src/index.ts",
+    "@nlae/core": "./packages/nl-action-engine/src/index.ts",
     react: "./clients/universal/node_modules/react",
     "react-dom": "./clients/universal/node_modules/react-dom",
   },
