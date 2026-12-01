@@ -14,6 +14,7 @@ zh-TW:
       password_intro: 輸入目前的密碼後即可設定新密碼。
       current_password: 目前的密碼
       password_changed: 密碼已變更。
+      password_change_failed: "無法寄出確認郵件，因此未能變更密碼。目前的密碼仍可使用。請稍後再試。"
       sessions_heading: "已登入的裝置"
       sessions_intro: "讓使用此帳戶的其他所有瀏覽器和應用程式登出。目前的瀏覽器會保持登入，裝置上儲存的資料不受影響。"
       sessions_sign_out: "登出其他裝置"

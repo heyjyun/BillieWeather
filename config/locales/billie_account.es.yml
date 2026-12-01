@@ -14,6 +14,7 @@ es:
       password_intro: Introduce tu contraseña actual para elegir una nueva.
       current_password: Contraseña actual
       password_changed: Tu contraseña se ha cambiado.
+      password_change_failed: "No se pudo cambiar tu contraseña porque no se pudo enviar el correo de confirmación. Tu contraseña actual sigue funcionando. Inténtalo de nuevo más tarde."
       sessions_heading: "Dispositivos con sesión iniciada"
       sessions_intro: "Cierra la sesión en todos los demás navegadores y aplicaciones que usan esta cuenta. Este navegador sigue conectado y los datos guardados en tus dispositivos se conservan."
       sessions_sign_out: "Cerrar sesión en otros dispositivos"
