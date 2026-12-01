@@ -1,0 +1,220 @@
+# Receivables Risk Analysis (docs/architecture/receivables-risk.md). English only for now; other
+# locales fall back to English (config.i18n.fallbacks = [:en]).
+en:
+  billie:
+    receivables:
+      title: Receivables Risk
+      eyebrow: Money owed to you
+      intro: Invoices you are waiting to be paid for, how overdue they are, and an estimate of what is likely to come in.
+      new_invoice: Add invoice
+      uncalibrated: Uncalibrated estimate
+      insufficient_data: Insufficient data
+      empty: No invoices yet. Add the invoices customers owe you to see aging and collection estimates.
+      insufficient_notice: "Not enough payment history yet: a customer needs at least %{minimum} paid invoices before BillieWeather estimates collection probabilities. Until then, risk is based on how overdue an invoice is."
+      missing_valuations:
+        one: 1 invoice is left out because no exchange rate is known for its currency.
+        other: "%{count} invoices are left out because no exchange rate is known for their currency."
+      tabs:
+        forecast: Cash-flow Forecast
+        receivables: Receivables Risk
+        scenarios: Scenario Analysis
+      kpi:
+        total: Total receivables
+        open_count:
+          one: 1 open invoice
+          other: "%{count} open invoices"
+        overdue: Overdue
+        on_hold: "On hold: %{amount}"
+        expected_90: Expected collections (90 days)
+        expected_30_60: "30 days %{d30} · 60 days %{d60}"
+        estimated_loss: Estimated losses
+        unscored: "not estimated: %{amount}"
+        risk_levels: Risk levels
+        confidence_note: Confidence is at most medium while the model is uncalibrated.
+        written_off: Written off (bad debt)
+        written_off_note: Only invoices you wrote off yourself.
+      aging:
+        title: Aging
+        intro: Open amounts by how many days past due they are.
+        bucket: Days past due
+        count: Invoices
+        amount: Amount
+      buckets:
+        current: Not yet due
+        1_30: 1–30 days
+        31_60: 31–60 days
+        61_90: 61–90 days
+        90_plus: Over 90 days
+      classifications:
+        current: Current
+        overdue: Overdue
+        temporary_non_collection: Temporarily on hold
+        bad_debt: Bad debt (written off)
+        paid: Paid
+      risk_levels:
+        low: Low
+        medium: Medium
+        high: High
+        realized: Written off
+        none: None
+      confidence:
+        insufficient_data: Insufficient data
+        low: Low
+        medium: Medium
+      bad_debt_levels:
+        high: high
+        moderate: moderate
+      hold_reasons:
+        dispute: Dispute
+        payment_plan: Payment plan
+        other: Other
+      factors:
+        aging_bucket: Aging bucket
+        days_overdue: Days overdue
+        payment_history: Payment history
+        on_time_ratio: On-time payments
+        average_days_late: Average days late
+        paid_invoice_count: Paid invoices
+        write_off_history: Earlier write-offs
+        amount_vs_typical: Larger than usual
+        partial_payment: Partly paid
+        collection_hold: Collection hold
+      actions:
+        reminder_before_due: Send a friendly reminder before the due date
+        send_reminder: Send a payment reminder
+        call_customer: Call the customer
+        offer_payment_plan: Offer a payment plan
+        final_notice: Send a final notice
+        review_write_off: Review whether to write it off
+        follow_up_hold: Follow up when the hold ends
+        confirm_payment_schedule: Confirm the remaining payment schedule
+      explain:
+        title: Explanation and next steps
+        intro: A plain-language summary. Suggestions are only suggestions; nothing is sent to your customers.
+        from_ai: "Written by %{provider} from aggregated figures (no customer names)."
+        from_template: Standard explanation (no AI used).
+        consent: Use BillieWeather AI
+        consent_help: Sends only totals, aging and risk factors under anonymous references. No customer names, invoice numbers or notes.
+        button: Explain
+        no_invoices: There are no invoices to explain yet.
+        overview: "You are owed %{total} across %{count} open invoices; %{overdue} of it is overdue."
+        hold: "%{amount} is temporarily on hold (dispute or agreed payment plan) and is not treated as bad debt."
+        expected: "For invoices with enough payment history, about %{amount} is expected within 90 days and about %{loss} may not be collected."
+        unscored: "%{amount} belongs to customers without enough payment history, so no collection estimate is given for it."
+        written_off: "You have written off %{amount} as bad debt."
+        invoice_line: "%{customer}: %{amount}, %{days} days overdue, risk %{risk} (main factor: %{reason})."
+        no_history: not enough payment history
+        uncalibrated: These figures are uncalibrated estimates from a simple rule-based model, not a guarantee.
+      invoices:
+        title: Invoices
+        intro: Probabilities are uncalibrated estimates and appear only for customers with enough payment history.
+        invoice: Customer / invoice
+        amount_due: Amount due
+        due: Due
+        status: Status
+        collect: Chance collected (30 / 60 / 90 days)
+        risk: Risk
+        why: Why
+        actions: Actions
+        paid_of: "%{paid} of %{amount} paid"
+        days_overdue:
+          one: 1 day overdue
+          other: "%{count} days overdue"
+        hold_until: "until %{date} (%{reason})"
+        p_line: "%{p30} / %{p60} / %{p90}"
+        expected_on: "expected around %{date}"
+        no_date: no estimated date
+        confidence: "Confidence: %{level}"
+        aging_only: based on aging only
+        long_term: "Long-term bad-debt risk: %{level}"
+        suggested: "Suggested: %{actions}"
+        record_payment: Record payment
+        save_payment: Save payment
+        write_off: Write off
+        write_off_help: Writing off records the remaining amount as bad debt. This is your decision; BillieWeather never writes anything off on its own.
+        write_off_confirm: I want to write off the remaining amount
+        edit: Edit
+      customers:
+        title: Customers
+        intro: "Payment history counts invoices fully paid. At least %{minimum} are needed before history is used."
+        name: Customer
+        outstanding: Outstanding
+        overdue: Overdue
+        history: Payment history
+        expected_loss: Estimated loss
+        invoices:
+          one: 1 invoice
+          other: "%{count} invoices"
+        history_line: "%{settled} paid · %{on_time} on time · %{late} days late on average"
+        history_insufficient: "Insufficient data (%{settled} of %{minimum} paid invoices)"
+      method:
+        title: How these estimates work
+        uncalibrated: "The model (baseline-heuristic-v1) uses fixed, documented rules. It has not been trained or checked against outcomes, so its numbers are uncalibrated estimates."
+        history: "Collection probabilities, dates and losses are shown only for customers with at least %{minimum} paid invoices. Otherwise you see Insufficient Data and a risk level based on aging."
+        classes: Overdue means past due. Temporarily on hold means you set a hold (a dispute or an agreed payment plan). Neither is bad debt.
+        bad_debt: Bad debt is only what you write off yourself. Long-term bad-debt risk is assessed only for invoices over 90 days overdue with enough payment history.
+        actions: Suggested actions are never carried out automatically.
+      form:
+        new_title: Add invoice
+        edit_title: Edit invoice
+        customer: Customer
+        number: Invoice number
+        amount: Amount
+        currency: Currency
+        issued_on: Issued on
+        due_on: Due on
+        hold_until: On hold until
+        hold_help: Set this when you agreed to wait (dispute or payment plan). The invoice is then shown as temporarily on hold, not as bad debt.
+        hold_reason: Hold reason
+        note: Note
+        cancel: Cancel
+        save: Save invoice
+        delete: Delete invoice
+        delete_confirm: Delete this invoice and its payments? This cannot be undone.
+        payments: Payments received
+        received_on: Received on
+        write_off_reason: Reason (optional)
+      flash:
+        saved: Invoice saved.
+        payment_recorded: Payment recorded.
+        written_off: Invoice written off as bad debt.
+        deleted: Invoice deleted.
+      errors:
+        not_open: This invoice is already paid or written off.
+        invalid_amount: Enter an amount greater than zero and no more than what is still owed.
+        before_issue: The date cannot be before the invoice date.
+        nothing_owed: Nothing is left to write off.
+        invalid_date: Enter a valid date.
+        confirm_write_off: Tick the confirmation box to write off an invoice.
+        generic: That change could not be saved.
+      layer:
+        title: Expected receivable collections
+        intro: Your forecast above, with expected payments from open invoices added on top.
+        base: Forecast without receivables
+        risk_adjusted: With expected collections
+        excludes_unscored: "Leaves out %{amount} without enough payment history."
+        scheduled: If every current invoice is paid on its due date
+        no_balance: Add a starting balance to see the projection with receivables.
+        double_count: Payments from customers may already be part of the income patterns the forecast uses, so this is shown separately.
+      scenarios:
+        title: Scenario Analysis
+        intro: Change income, spending and how your receivables are collected, and compare the projected balance.
+        chart_scenario: Scenario to chart
+        results: Projected balance by scenario
+        results_intro: "At the end of the next %{days} days."
+        scenario: Scenario
+        projected: Projected balance
+        difference: Versus no collections
+        footnote: Receivables scenarios use uncalibrated estimates. Your actual transactions are not changed.
+        chart_label: Projected balance without receivable collections and with the chosen scenario
+        top_risk: Highest-risk invoices
+        top_risk_intro:
+          one: The invoice assumed not to be collected in the "top-risk invoices not collected" scenario.
+          other: "The %{count} invoices assumed not to be collected in the \"top-risk invoices not collected\" scenario."
+        no_invoices: No open invoices.
+        keys:
+          no_collections: No receivable collections
+          expected: Expected collections
+          top_risk_not_collected: Top-risk invoices not collected
+          all_on_time: Every invoice paid on its due date
+          delayed_30: Collections 30 days late
