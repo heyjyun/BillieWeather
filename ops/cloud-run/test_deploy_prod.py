@@ -40,3 +40,16 @@ def test_production_ai_has_no_layer_prerequisite_and_must_be_a_boolean():
     assert env(without_layers["billie-prod-rails"])["BILLIE_PRODUCTION_AI_LIVE"] == "1"
     with pytest.raises(ValueError, match="boolean"):
         deploy_prod.configs(settings(production_ai_live="yes"), IMAGES)
+
+
+def test_public_services_with_the_origin_guard_can_be_redeployed():
+    rails = deploy_prod.configs(settings(), IMAGES)["billie-prod-rails"]
+    existing = {"labels": {"environment": "production"}}
+    public = {"bindings": [{"role": "roles/run.invoker", "members": ["allUsers"]}]}
+    assert deploy_prod.policy_allowed(existing, {"bindings": []}, rails)
+    assert deploy_prod.policy_allowed(existing, public, rails)
+    unguarded = {"template": {"containers": [{"env": []}]}}
+    assert not deploy_prod.policy_allowed(existing, public, unguarded)
+    assert not deploy_prod.policy_allowed(existing, public, rails, private_service="rails")
+    assert not deploy_prod.policy_allowed(existing, {"bindings": [{"role": "roles/run.invoker", "members": ["allAuthenticatedUsers"]}]}, rails)
+    assert not deploy_prod.policy_allowed({"labels": {"environment": "development"}}, {"bindings": []}, rails)

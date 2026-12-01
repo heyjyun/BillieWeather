@@ -107,6 +107,24 @@ def configs(settings, images, private_service=None, policy_version=None):
     return result
 
 
+def policy_allowed(existing, policy, body, private_service=None):
+    """An existing Production service may be updated in place when it is labelled Production and its invokers match
+    its exposure. allUsers is expected once a public service went through `activate_prod.py open-origins`: that is
+    allowed only while the new template keeps the BILLIE_ORIGIN_AUTH_SECRET origin guard (the Cloudflare Worker is
+    then the only caller that gets past the origin). allAuthenticatedUsers and public private-candidates never are."""
+    if existing.get("labels", {}).get("environment") != "production":
+        return False
+    if private_service and existing.get("invokerIamDisabled"):
+        return False
+    members = {member for binding in policy.get("bindings", []) for member in binding.get("members", [])}
+    if "allAuthenticatedUsers" in members:
+        return False
+    if "allUsers" in members:
+        guarded = any(entry.get("name") == "BILLIE_ORIGIN_AUTH_SECRET" for entry in body["template"]["containers"][0].get("env", []))
+        return guarded and not private_service
+    return True
+
+
 def poll(operation, headers):
     deadline = time.monotonic() + 600
     while not operation.get("done"):
@@ -180,12 +198,11 @@ def deploy(settings, images, private_service=None, policy_version=None):
             if error.code != 404:
                 raise
             existing = None
+        public_invoker = False
         if existing:
             policy = request(url + ":getIamPolicy", headers)
-            if (existing.get("labels", {}).get("environment") != "production"
-                    or (private_service and existing.get("invokerIamDisabled"))
-                    or any(member in {"allUsers", "allAuthenticatedUsers"}
-                           for binding in policy.get("bindings", []) for member in binding["members"])):
+            public_invoker = any("allUsers" in binding.get("members", []) for binding in policy.get("bindings", []))
+            if not policy_allowed(existing, policy, body, private_service):
                 raise RuntimeError(f"{name} has an unexpected Production service policy")
             if (existing["template"].get("labels", {}).get("billie-config") !=
                     body["template"]["labels"]["billie-config"] or
@@ -197,7 +214,9 @@ def deploy(settings, images, private_service=None, policy_version=None):
         live = request(url, headers)
         path = "/up" if name.endswith("rails") else "/health"
         auth = {}
-        if not live.get("invokerIamDisabled"):
+        if not live.get("invokerIamDisabled") and not public_invoker:
+            # IAM-private service: an unauthenticated call must be refused. A public service (after open-origins)
+            # is checked below through its origin guard instead.
             smoke(live["uri"], path, {401, 403})
             auth = {"X-Serverless-Authorization": "Bearer " + token("identity")}
         if origin_ref:
