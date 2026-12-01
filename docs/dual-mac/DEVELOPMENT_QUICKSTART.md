@@ -13,7 +13,7 @@ brew install gh && gh auth login           # needed for pushing; cloning works w
 mkdir -p ~/Developer && cd ~/Developer
 git clone https://github.com/heyjyun/BillieWeather.git BillieWeather && cd BillieWeather
 ops/bootstrap-mac-mini.sh --check          # reports what is missing, changes nothing
-ops/bootstrap-mac-mini.sh                  # tools (incl. postgresql@18), Ruby 4.0.3, Node 24, gems,
+ops/bootstrap-mac-mini.sh                  # tools (incl. postgresql@18), Ruby 4.0.10, Node 24, gems,
                                            # JS, identity-api .venv, Rust crates, isolated cluster
 mkdir -p ~/.billieweather-dev && cp ops/env/mac-mini.env.example ~/.billieweather-dev/env
 echo 'source ~/.billieweather-dev/env' >> ~/.zshrc && source ~/.billieweather-dev/env

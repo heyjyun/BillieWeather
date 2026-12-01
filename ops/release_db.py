@@ -326,9 +326,13 @@ def snapshot(commit, into):
     return into
 
 
-def ruby_env(base):
+def ruby_env(base, source):
     env = dict(base)
-    ruby = Path.home() / ".local/share/mise/installs/ruby/4.0.3/bin"
+    # The Ruby the release commit pins (.ruby-version), so each commit runs on its own interpreter.
+    version = (Path(source) / ".ruby-version").read_text().strip().removeprefix("ruby-")
+    ruby = Path.home() / f".local/share/mise/installs/ruby/{version}/bin"
+    if not (ruby / "ruby").exists():
+        raise OperationError(f"Ruby {version} (.ruby-version) is not installed: mise install ruby@{version}")
     env["PATH"] = f"{ruby}:{PG_BIN}:{env.get('PATH', '/usr/bin:/bin')}"
     for key in ("DATABASE_URL", "PRIMARY_DATABASE_URL", "BILLIE_ASSET_BUILD", "RENDER", "BILLIE_MODULE_SYNC"):
         env.pop(key, None)
@@ -399,7 +403,7 @@ def rehearse(path, commit):
         pins = {"BILLIE_DB_ENV": "local", "BILLIE_DB_HOST": str(cluster.socket), "BILLIE_DB_NAME": PROD_DB,
                 "BILLIE_DB_TARGET_ID": target, "RAILS_ENV": "production",
                 "BILLIE_SECRET_KEY_BASE": secrets.token_hex(64), "RAILS_LOG_LEVEL": "warn"}
-        env = ruby_env(os.environ)
+        env = ruby_env(os.environ, source)
         env.update(pins)
         call(["bundle", "check"], cwd=source, env=env, stdout=DEVNULL)
         started = datetime.datetime.now()
@@ -550,7 +554,7 @@ def migrate(commit, approval, path):
             provision(owner_env, source, "production", PROD_TARGET, "marker")
             log("Production marker created (production / pinned target id)")
         report["steps"].append("marker")
-        env = ruby_env(os.environ)
+        env = ruby_env(os.environ, source)
         env.update({"BILLIE_DB_ENV": "production", "BILLIE_DB_HOST": PROD_DIRECT_HOST, "BILLIE_DB_NAME": PROD_DB,
                     "BILLIE_DB_TARGET_ID": PROD_TARGET, "RAILS_ENV": "production", "RAILS_LOG_LEVEL": "warn",
                     "BILLIE_SECRET_KEY_BASE": secrets.token_hex(64), "BILLIE_RELEASE_APPROVAL": approval,

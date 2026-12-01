@@ -8,7 +8,7 @@ which each Mac reaches with its own Neon sign-in. No `.env` file, Keychain item 
 | --- | --- | --- |
 | Purpose | engineering, full tests, builds, DMG packaging, overnight agents | the stable BillieWeather app and the person's own books; small source changes |
 | Source | clone of `main` (main-only; no other branches) | clone of `main` (main-only; no other branches) |
-| Toolchain | Ruby 4.0.3, Node 24, Rust ≥1.94, uv/Python, PostgreSQL 18, CLT | whatever the change needs; the full suite runs on the mini |
+| Toolchain | Ruby 4.0.10, Node 24, Rust ≥1.94, uv/Python, PostgreSQL 18, CLT | whatever the change needs; the full suite runs on the mini |
 | Databases | Neon branch `development` (shared, synthetic) or the isolated cluster (`bin/billie-local`, socket only) + Dev SQLite under `com.billieweather.client.dev` | the app's SQLite under `com.billieweather.client`; development servers on the Neon branch `development` |
 | Apps | the Dev app only (`com.billieweather.client.dev`) | `/Applications/BillieWeather.app` (`com.billieweather.client`) |
 | Servers | Development servers (Rails :3000, identity-api :8100) or the isolated cluster (Rails :38530, identity-api :38531, `ops/dev-services.sh`) | see "Stable servers" |
