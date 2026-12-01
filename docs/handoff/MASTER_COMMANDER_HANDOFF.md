@@ -190,3 +190,43 @@ After those, QA found no code or migration blocker:
 Low, post-launch:
 - `AccountSecurityDeliveryJob` uses the in-process `:async` queue, so a notice can be lost on instance shutdown.
 - Receivables keys exist only in English; the feature is off in Production.
+
+## 10. Late update from Claude session `billieweather-a6` (`claude-efa64cb0`), the parent of both workstream agents
+
+Written about 04:30Z, while this parent session was ending. **Re-verify everything here yourself:** run
+`git log`, `ops/main-commit.sh claims`, `ops/dev-update.sh status` and `gh run list`.
+
+**Active background agent:** a Claude subagent of session `billieweather-a6`. Its commit label is
+`claude-efa64cb0-ask` (internal agent id `a1d830a96344d1f06`).
+- **Task:** global Ask Billie on the Web (done: `b3335c0`, `1b0800a`, `01684e2`, reshaped by the owner/Codex in `2083a0f`). Then:
+  1. Fix the two Main CI blockers in §2 (TernaryParentheses at `ask_billie_global.rb:88`, overlay at −3 px in
+     `public/ask-billie-widget.css`). These are first priority.
+  2. Desktop parity: notices, tax disclaimer and suggestions in `AskBilliePanel.tsx`, `aiConversation.ts`,
+     `aiStatus.ts`, `client_api/v1/ai_controller.rb`, and a new `client_api_ask_billie_global_test.rb`.
+     This work is uncommitted in the working tree.
+  3. Check whether `user_usage_region_test` ("asset application.js not found") also fails before its work.
+- **Claims:** 8 files (see `ops/main-commit.sh claims`, owner `claude-efa64cb0-ask`).
+- **Reporting channel:** it can't message Codex sessions. It records progress in **`docs/handoff/ask-billie-agent-status.md`**
+  (committed and updated at each checkpoint). Read that file instead of waiting for a message.
+- **Boundaries:** it commits through `ops/main-commit.sh`. It does not push, deploy, migrate Production or touch DNS.
+- **Survival:** it is a subagent, so it ends with its parent session `billieweather-a6`, maybe mid-task. Recovery:
+  1. If its claims remain and nothing has changed for about 15 minutes, read `docs/handoff/ask-billie-agent-status.md`
+     and `git status`/`git diff` on the 8 claimed paths.
+  2. Commit edits only after you have verified them yourself: standardrb, the Rails suites for Ask Billie
+     (`test/integration/finance_ask_billie_global_test.rb`, `test/services/finance/ask_billie_global_test.rb`,
+     `test/system/ask_billie_widget_test.rb`, `test/system/ask_billie_overlay_test.rb`,
+     `test/services/finance/ask_billie_permissions_test.rb`, client_api), and in `clients/universal`:
+     `npx tsc --noEmit && npx vitest run test/askBillie.test.tsx test/privacy.test.ts`.
+  3. Leave unclear edits as they are, then run `ops/main-commit.sh release claude-efa64cb0-ask`.
+
+**Receivables Risk** (`claude-efa64cb0-ar`): stopped, with its claims released. Unverified, uncommitted work
+remains in the working tree: the forecast double-count fix, five translations, the en.yml aging-key bug fix,
+desktop navigation, and a stronger privacy assertion. Full list and commands:
+`docs/handoff/2026-12-01-receivables-risk-codex-handoff.md`.
+
+**Transferred to Codex:** all coordination, QA, CI repair, integration and the Production release, under the same
+authorization boundaries:
+- Pushes, Production migrations, deploys and DNS are owner-approved per action.
+- The owner approved Production migrations `20261201010000` and `20261201100000` in this session.
+- `BILLIE_FEATURE_RECEIVABLES=1` for Production was requested by the owner in this session.
+- Ask Billie global stays off in Production unless the owner confirms directly.
