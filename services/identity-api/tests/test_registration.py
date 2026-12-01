@@ -395,3 +395,19 @@ def test_production_retention_requires_approval_and_restricted_runtime(monkeypat
     monkeypatch.setenv("BILLIE_RELEASE_APPROVAL", "synthetic-test-reference")
     with pytest.raises(RuntimeError, match="restricted Identity runtime role"):
         maintenance.main(["--apply"])
+
+
+def test_browser_registration_requires_current_policy_and_retains_acceptance(make_client, mail, sql):
+    version = "a" * 64
+    browser = {"Origin": "https://api.billieweather.com"}
+    client = make_client(billie_web_policy_version=version)
+    for missing in ({}, {"accepted_policy_version": "b" * 64}):
+        result = client.post("/v1/registrations", json={**VALID, **missing}, headers=browser)
+        assert result.status_code == 422
+    assert mail.sent == []
+    started = client.post("/v1/registrations", json={**VALID, "accepted_policy_version": version}, headers=browser)
+    assert started.status_code == 202
+    assert users(sql) == []
+    assert confirm(client, started.json(), code_from(mail)).status_code == 201
+    receipt = sql.execute("SELECT accepted_policy_version, policy_accepted_at FROM identity.email_verifications").fetchone()
+    assert receipt["accepted_policy_version"] == version and receipt["policy_accepted_at"] is not None

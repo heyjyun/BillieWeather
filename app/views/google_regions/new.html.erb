@@ -12,6 +12,7 @@
         <%= usage_region_select(form) %>
         <small id="user_usage_region_help"><%= t("billie.region.help") %></small>
       </div>
+      <%= render "shared/web_policy_acceptance" if Rails.env.production? && WebPolicy.version.present? %>
       <%= form.submit t("billie.google_region.continue"), class: "bw-button bw-button-dark" %>
     <% end %>
     <p class="bw-auth-switch"><%= link_to t("billie.auth.back_to_login"), new_user_session_path %></p>

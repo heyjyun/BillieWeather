@@ -82,6 +82,7 @@ class RegistrationInput:
     usage_region: object
     nickname: object = None
     locale: object = None
+    accepted_policy_version: str | None = None
 
 
 class RegistrationService:
@@ -163,13 +164,13 @@ class RegistrationService:
             existing = accounts.email_exists(conn, email)
             row = conn.execute(
                 "INSERT INTO identity.pending_registrations (id, email, encrypted_password, nickname, usage_region, locale, existing_account, "
-                "secret_digest, code_digest, code_expires_at, last_sent_at, expires_at, created_at, updated_at) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
+                "secret_digest, code_digest, code_expires_at, last_sent_at, expires_at, created_at, updated_at, accepted_policy_version) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
                 (registration_id, email, "" if existing else encrypted, nickname, region, locale, existing,
                  tokens.digest(self._key(), "signup-secret", secret),
                  # An existing address gets an unguessable digest: no code can ever match it.
                  self._code_digest(registration_id, tokens.new_secret() if existing else code),
-                 now + CODE_TTL, now, now + REGISTRATION_TTL, now, now),
+                 now + CODE_TTL, now, now + REGISTRATION_TTL, now, now, data.accepted_policy_version),
             ).fetchone()
         try:
             self._deliver(row, code)
@@ -224,6 +225,8 @@ class RegistrationService:
             row = self._load(conn, registration_id, secret)
             if row["status"] == "confirmed":
                 return {"status": "confirmed", "email": row["email"]}
+            if row["accepted_policy_version"] and row["accepted_policy_version"] != self.settings.billie_web_policy_version:
+                raise ApiError(410, "registration_expired")
             if row["status"] != "pending" or row["expires_at"] <= now:
                 raise ApiError(410, "registration_expired")
             if row["code_attempts"] >= MAX_CODE_ATTEMPTS:
@@ -256,6 +259,11 @@ class RegistrationService:
                     failure = ApiError(409, "email_taken")
                 else:
                     accounts.record_email_verified(conn, created.user_id, created.email, "email_code")
+                    if row["accepted_policy_version"]:
+                        conn.execute(
+                            "UPDATE identity.email_verifications SET accepted_policy_version = %s, policy_accepted_at = %s "
+                            "WHERE user_id = %s", (row["accepted_policy_version"], row["created_at"], created.user_id),
+                        )
                     conn.execute(
                         "UPDATE identity.pending_registrations SET status = 'confirmed', user_id = %s, encrypted_password = '', updated_at = %s WHERE id = %s",
                         (created.user_id, now, row["id"]),

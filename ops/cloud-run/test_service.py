@@ -134,3 +134,29 @@ def test_google_sign_in_bindings_are_all_or_nothing():
                                 "GOOGLE_CLIENT_ID": 1, "GOOGLE_CLIENT_SECRET": 1})
     without = refs(render("dev", "identity", {"DATABASE_URL": 1, "TOKEN_HMAC_KEY": 1}))
     assert not any(name.startswith("GOOGLE_") for name in without)
+
+
+def test_web_policy_is_read_from_pinned_release(monkeypatch, tmp_path):
+    commit = "a" * 40
+    files = {}
+
+    def git(args, cwd):
+        assert cwd == tmp_path
+        if args[1] == "ls-tree":
+            assert args[3] == commit
+            return args[-1].encode() if args[-1] in files else b""
+        revision, filename = args[-1].split(":")
+        assert args[1] == "show" and revision == commit
+        return files[filename]
+
+    monkeypatch.setattr(deploy_prod.subprocess, "check_output", git)
+    assert deploy_prod.approved_web_policy(tmp_path, commit) is None
+    files.update({"site/legal-approved.json": b'{"approved":true}', "docs/legal/TERMS_OF_SERVICE.md": b"Terms",
+                  "docs/legal/PRIVACY_POLICY.md": b"[OWNER: date]"})
+    with pytest.raises(ValueError, match="draft"):
+        deploy_prod.approved_web_policy(tmp_path, commit)
+    files["docs/legal/PRIVACY_POLICY.md"] = b"Policy"
+    version = deploy_prod.approved_web_policy(tmp_path, commit)
+    assert len(version) == 64
+    files["docs/legal/PRIVACY_POLICY.md"] = b"Updated policy"
+    assert deploy_prod.approved_web_policy(tmp_path, commit) != version

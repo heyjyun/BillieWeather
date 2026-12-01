@@ -1,0 +1,4 @@
+<% content_for :title, t("billie.web_registration.#{@policy}") %>
+<article class="bw-marketing-section" lang="en">
+  <%= sanitize Commonmarker.to_html(@document), tags: %w[h1 h2 h3 h4 p ul ol li strong em a table thead tbody tr th td code blockquote hr], attributes: %w[href] %>
+</article>

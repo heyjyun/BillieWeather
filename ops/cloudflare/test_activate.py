@@ -51,7 +51,7 @@ class ActivateTest(unittest.TestCase):
 
     def test_config_has_no_secrets_and_points_at_run_app(self):
         v = self.settings["vars"]
-        self.assertEqual(set(v), {"RAILS_HOST", "IDENTITY_HOST", "RAILS_ORIGIN", "IDENTITY_ORIGIN"})
+        self.assertEqual(set(v), {"RAILS_HOST", "WEBSITE_HOST", "IDENTITY_HOST", "RAILS_ORIGIN", "IDENTITY_ORIGIN"})
         self.assertTrue(v["RAILS_ORIGIN"].endswith(".run.app"))
 
     def test_apply_records_state_uploads_secret_and_creates_records_and_routes(self):
@@ -98,6 +98,20 @@ class ActivateTest(unittest.TestCase):
         self.assertIn(("DELETE", "/zones/zone/dns_records/n1"), [c[:2] for c in cf.calls])
         restore = [c for c in cf.calls if c[0] == "POST"][0]
         self.assertEqual(restore[2]["content"], "x.example")
+
+    def test_apex_switch_restores_previous_route_if_the_dynamic_site_fails(self):
+        pattern = "billieweather.com/*"
+        cf = FakeCloudflare(routes=[{"id": "website", "pattern": pattern, "script": "billieweather-site"}])
+
+        def status(url):
+            if url.startswith("https://billieweather.com/"):
+                return 503, ""
+            return (401 if url.endswith("/api/client/v1/account") else 200), ""
+
+        with mock.patch.object(activate, "fetch_status", side_effect=status), self.assertRaises(RuntimeError):
+            activate.switch_website(cf, self.settings)
+        self.assertEqual([call[2]["script"] for call in cf.calls], ["billie-prod-edge", "billieweather-site"])
+        self.assertTrue(all(call[1] == "/zones/zone/workers/routes/website" for call in cf.calls))
 
     def test_missing_environment_refuses_without_printing(self):
         with mock.patch.dict(os.environ, {"CLOUDFLARE_API_TOKEN": ""}, clear=False), \

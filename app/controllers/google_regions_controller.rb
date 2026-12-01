@@ -19,6 +19,9 @@ class GoogleRegionsController < ApplicationController
     # Only the two fields on this form; email and password come from the verified Google identity.
     (@user.errors.attribute_names - [:usage_region, :nickname]).each { |attribute| @user.errors.delete(attribute) }
     @user.errors.add(:usage_region, region.nil? ? :blank : :inclusion) unless UsageRegion::CODES.include?(region) || @user.errors[:usage_region].any?
+    if Rails.env.production? && (WebPolicy.version.blank? || params[:accepted_policy_version] != WebPolicy.version)
+      @user.errors.add(:base, t("billie.web_registration.accept_required"))
+    end
     return render :new, status: :unprocessable_entity if @user.errors.any?
 
     service = GoogleSignIn.new(auth: @pending_auth, usage_region: region, nickname: @user.nickname,
@@ -50,7 +53,7 @@ class GoogleRegionsController < ApplicationController
     end
 
     @pending_auth = GoogleSignIn.pending_signup_auth(session[:pending_google_signup]) if GoogleSignIn.configured?
-    return if @pending_auth
+    return if @pending_auth && (!Rails.env.production? || WebPolicy.version.present?)
 
     session.delete(:pending_google_signup)
     redirect_to new_user_session_path, alert: t("billie.google_region.expired")

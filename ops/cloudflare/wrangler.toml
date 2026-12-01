@@ -7,6 +7,7 @@ compatibility_date = "2026-11-01"
 workers_dev = false
 
 [vars]
+WEBSITE_HOST = "billieweather.com"
 RAILS_HOST = "api.billieweather.com"
 IDENTITY_HOST = "id.billieweather.com"
 RAILS_ORIGIN = "https://billie-prod-rails-575127624994.us-east5.run.app"

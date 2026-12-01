@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     db_pool_max: int = 5
     # Database pinning (read here so values in .env count too). Production: see docs/audits/
     # render-neon-release-runbook.md. Development on the Neon development branch: BILLIE_DB_ENV=development.
+    billie_web_policy_version: str = Field(default="", pattern=r"^(?:[a-f0-9]{64})?$")
     billie_db_env: str = ""
     billie_db_host: str = ""
     billie_db_name: str = ""

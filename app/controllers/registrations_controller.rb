@@ -3,10 +3,9 @@ class RegistrationsController < Devise::RegistrationsController
 
   layout "billie"
 
-  # Production website sign-up is closed: Devise here has no :confirmable, so an account would exist
-  # without proof that its owner reads the mailbox. New accounts are created in the app through the
-  # Identity service, which requires an emailed code (services/identity-api). Accepting a team
-  # invitation still works: the invitation link was delivered to that mailbox.
+  # Devise cannot prove mailbox ownership. Ordinary Production sign-up uses Identity's
+  # email challenge when the release contains approved policies. An addressed team
+  # invitation keeps the existing flow.
   before_action :refuse_unverified_sign_up, only: [:new, :create]
 
   def self.web_sign_up_open?(rails_env = Rails.env)
@@ -31,6 +30,11 @@ class RegistrationsController < Devise::RegistrationsController
     if invitation && (action_name == "new" || invitation_matches_registration?(invitation))
       session[:invitation_uuid] = invitation.uuid
       return
+    end
+    if action_name == "new" && ENV["BILLIE_DB_ENV"] == "production" &&
+        ENV["BASE_URL"] == "https://billieweather.com" && ENV["BILLIE_WEB_POLICY_VERSION"].to_s.match?(/\A[0-9a-f]{64}\z/)
+      build_resource
+      return render "devise/registrations/verified"
     end
     redirect_to new_user_session_path, status: :see_other,
       alert: t("billie.registration.web_closed", default: "Create your account in the BillieWeather app. It verifies your email address before the account exists.")

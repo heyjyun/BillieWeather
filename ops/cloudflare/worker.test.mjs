@@ -5,7 +5,7 @@ import worker, { originFor, isCacheableAsset, CLIENT_IP_HEADER, ORIGIN_AUTH_HEAD
 
 const SECRET = "s".repeat(48);
 const env = {
-  RAILS_HOST: "api.billieweather.com", IDENTITY_HOST: "id.billieweather.com",
+  WEBSITE_HOST: "billieweather.com", RAILS_HOST: "api.billieweather.com", IDENTITY_HOST: "id.billieweather.com",
   RAILS_ORIGIN: "https://billie-prod-rails-1.us-east5.run.app",
   IDENTITY_ORIGIN: "https://billie-prod-identity-1.us-east5.run.app",
   ORIGIN_AUTH_SECRET: SECRET,
@@ -24,6 +24,7 @@ const req = (url, init = {}) => new Request(url, init);
 test("routes by host and refuses unknown hosts", async () => {
   assert.equal(originFor("API.billieweather.com", env).service, "rails");
   assert.equal(originFor("id.billieweather.com:443", env).service, "identity");
+  assert.equal(originFor("billieweather.com", env).origin, env.RAILS_ORIGIN);
   assert.equal(originFor("evil.example", env), null);
   const res = await worker.fetch(req("https://www.billieweather.com/"), env);
   assert.equal(res.status, 404);

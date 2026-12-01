@@ -24,7 +24,7 @@ const FINGERPRINTED_ASSET = /^\/assets\/[A-Za-z0-9_./-]+-[A-Za-z0-9]{8,}\.(?:js|
 
 export function originFor(host, env) {
   const name = (host || "").toLowerCase().replace(/:\d+$/, "");
-  if (name && name === (env.RAILS_HOST || "").toLowerCase()) return { service: "rails", origin: env.RAILS_ORIGIN };
+  if (name && [env.RAILS_HOST, env.WEBSITE_HOST].some(host => name === host?.toLowerCase())) return { service: "rails", origin: env.RAILS_ORIGIN };
   if (name && name === (env.IDENTITY_HOST || "").toLowerCase()) return { service: "identity", origin: env.IDENTITY_ORIGIN };
   return null;
 }
@@ -102,7 +102,9 @@ export default {
     }
 
     const origin = new URL(route.origin);
-    const target = new URL(incoming.pathname + incoming.search, origin);
+    const target = new URL(origin);
+    target.pathname = incoming.pathname;
+    target.search = incoming.search;
     const websocket = route.service === "rails" && incoming.pathname === "/cable" &&
       (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
     const cacheable = isCacheableAsset(request.method, incoming.pathname);
