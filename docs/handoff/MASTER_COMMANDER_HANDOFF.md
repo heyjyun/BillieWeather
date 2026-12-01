@@ -174,3 +174,19 @@ incident runbook, CAA, and DMARC beyond `p=none`.
   3. Schedule `purge()`.
   4. Update PRIVACY_POLICY.md §9 (claimed by `cloud-ask-billie-disclosure`).
 - All `claude-3923152c-*` claims are released. The QA subagent was told to commit verified work and stop.
+
+## 10. QA final verdict (QA subagent, stopped)
+
+**NO-GO for main until Main CI is green.** The only blockers are the two Ask Billie items in §2, owned by
+`claude-efa64cb0-ask`. The owner must relay them, because neither `billieweather-90` nor this session can message
+that session.
+
+After those, QA found no code or migration blocker:
+- The CI-style suite on `2083a0f` plus fixes: 1264 tests, 0 failures.
+- A fresh PG18 migrate leaves no schema diff.
+- The Production-mode boot works.
+- Migrations `20261129210000` through `20261201100000` are additive and compatible with Render `34a5f6d`.
+
+Low, post-launch:
+- `AccountSecurityDeliveryJob` uses the in-process `:async` queue, so a notice can be lost on instance shutdown.
+- Receivables keys exist only in English; the feature is off in Production.
