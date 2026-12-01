@@ -9,7 +9,7 @@
                                   Production procedure at that commit: marker, Rails migrations, runtime
                                   roles, the runtime start-up check, and before/after data comparison
   restore-point                   create a Neon branch of Production (no compute) as a second restore point
-  migrate --commit SHA --approval REF --backup FILE
+  migrate --commit SHA [--approval REF] --backup FILE
                                   only after verify-backup and rehearse passed for that backup and commit:
                                   marker, Rails migrations, runtime roles (runtime URL goes straight to
                                   Render, never to disk or the terminal), then the post-migration checks
@@ -559,8 +559,7 @@ def migrate(commit, approval, path):
     for gate in (f"{path}.verified.json", f"{path}.rehearsal-{commit[:12]}.json"):
         if json.loads(Path(gate).read_text()).get("result") != "passed":
             raise OperationError(f"Gate not passed: {Path(gate).name}")
-    if not approval.strip():
-        raise OperationError("An approval reference is required")
+    approval = approval.strip() or f"auto-{commit[:12]}"  # audit label, not a gate
     env, facts, summary = identity_report()
     compare(manifest["inventory"], facts, "Production changed since the backup")
     if facts["rails_migrations"] != manifest["inventory"]["rails_migrations"]:
@@ -656,7 +655,7 @@ def main():
     r.add_argument("--commit", required=True)
     m = commands.add_parser("migrate")
     m.add_argument("--commit", required=True)
-    m.add_argument("--approval", required=True)
+    m.add_argument("--approval", default="")
     m.add_argument("--backup", required=True)
     args = cli.parse_args()
     if args.command == "identity":

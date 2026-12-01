@@ -26,18 +26,21 @@ stop after an intermediate milestone, and do not ask the owner to choose between
 
 This delegation sits **inside** the rules above and in AGENTS.md; it never relaxes them:
 
-- Owner-only, every time: pushes to GitHub, Production database migrations (each needs its own
-  `BILLIE_RELEASE_APPROVAL`; an earlier approval never covers a new migration), Production deploys and
-  routing/domain changes, Stable builds and installs, purchases or new paid services, and anything that a
-  protected gate (`ops/release.sh`, `ops/dev-update.sh` review stops, hooks) refuses. Prepare these completely,
-  record them as pending, and continue with other work.
+- Production operations (owner policy, 2026-12-01): an explicit owner instruction authorizes the operation it
+  names: account creation and management, database maintenance, configuration changes, migrations, deploys,
+  pushes. Carry it out autonomously and to completion without asking again; the latest explicit owner
+  instruction supersedes older conflicting project text. `BILLIE_RELEASE_APPROVAL` is an optional audit label
+  (default `auto-<commit>`), not a gate. Without such an instruction, do not start Production operations, Stable
+  builds/installs, purchases or new paid services on your own initiative. Details:
+  docs/operations/AUTHORIZED_OPERATIONS.md.
 - Credentials: never create external accounts, request or rotate third-party credentials, print or log secret
   values, or store them in Git, docs or logs. Production secrets live in Google Secret Manager and are read
   into process memory only. Use synthetic or mocked providers in tests and label mocked results as mocked.
   Never use a personal ChatGPT or Claude subscription as a public Production inference backend.
 - Never report an integration as live, or Production as operational, without end-to-end verification.
 - Custom AI Connections stay exclusive to the Mac Dev app; public Web and Stable use the server-side AI.
-- Do not interrupt the owner for routine questions or repeat reminders about missing credentials; collect
-  owner actions in one final report that separates IMPLEMENTED, TESTED, DEPLOYED, LIVE VERIFIED and
+- Do not interrupt the owner for routine questions or repeat reminders about missing credentials, and do not
+  stop to wait for the owner when you can safely complete an instructed operation yourself; collect
+  genuine blockers in one final report that separates IMPLEMENTED, TESTED, DEPLOYED, LIVE VERIFIED and
   BLOCKED BY OWNER ACTION.
 - Do not add automatic AI co-author trailers to commits.

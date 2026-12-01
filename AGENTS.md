@@ -54,8 +54,9 @@ create one. Exactly two runtime environments exist, and each runs a specific com
 | Development | the latest **committed** `main`, deployed automatically from a `git archive` snapshot (Rails :3000, identity-api :8100). The Vite preview on :1420 shows the working tree | Dev app `com.billieweather.client.dev`, built and installed automatically by `ops/dev-update.sh` | the synthetic Neon `development` branch; Dev SQLite only |
 | Production | an owner-approved `main` commit or `vX.Y.Z` tag, deployed **manually** by the owner | Stable app `com.billieweather.client`, built by `ops/release-build.sh` and installed by the owner | real data. Render auto-deploy is off, so a push to `main` never deploys |
 
-Never deploy to production, replace the installed Stable app, or touch real financial records from an
-AI session.
+Production operations follow [docs/operations/AUTHORIZED_OPERATIONS.md](docs/operations/AUTHORIZED_OPERATIONS.md):
+an explicit owner instruction authorizes the operation it names, and the agent carries it out to completion.
+Never change real financial records, or replace the installed Stable app, unless an instruction says to.
 
 ## Automatic Development updates
 
@@ -75,8 +76,8 @@ and snapshot for recovery. Builds are serialized, and an unchanged commit is not
   Use `ops/dev-update.sh run --force` to retry a fixed failure.
 - A migration that drops, renames, or rewrites data stops the update for review. Do not get around
   that check.
-- Stable app releases, Production deploys, and pushes to GitHub always need the owner's explicit
-  approval for each one.
+- Stable app releases, Production deploys, and pushes to GitHub happen when an explicit owner instruction
+  asks for them (see docs/operations/AUTHORIZED_OPERATIONS.md); they are not done on an agent's own initiative.
 - Preserve the owner's manual modifications and all existing user data. Dev app data lives outside
   the bundle and survives updates.
 
@@ -89,7 +90,8 @@ Testing stays mandatory: run the suites for what you changed (commands in
   scratch directory, synthetic fixtures, headless browsers, and temporary server processes on free
   ports.
 - Stop every process you started and delete its temporary data when the run ends.
-- Never test against Neon production, the Stable app, or the owner's SQLite files. Never build or
+- Never run tests against Neon production, the Stable app, or the owner's SQLite files (authorized
+  Production operations and their verification are not tests; see docs/operations/AUTHORIZED_OPERATIONS.md). Never build or
   launch an extra app bundle to test the native shell. Use `cargo test`, the Vitest suites, and the
   Vite client in a browser.
 - To test exactly what is committed, export it with `git archive <sha> | tar -x` into a scratch

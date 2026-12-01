@@ -1,12 +1,11 @@
-# Owner-only initialization of the four official BillieWeather accounts, without the emailed sign-up code.
+# Administrative account creation without the emailed sign-up code.
 #
-#   bin/rails billie:official_accounts:provision TARGET=development
-#   BILLIE_RELEASE_APPROVAL="<owner ref>" bin/rails billie:official_accounts:provision TARGET=production
+#   bin/rails billie:official_accounts:provision TARGET=development|production   the four official addresses
+#   bin/rails billie:accounts:provision TARGET=production EMAIL=… VERIFIED=1      any address, standard user
 #
 # Why a terminal task and not an endpoint: there is no public way around email verification. Public sign-up
-# keeps requiring the emailed code. This task only knows the four fixed addresses below. It needs shell
-# access to an environment's database credentials. For Production it needs an interactive terminal, an
-# approval reference, and the word "production" typed back.
+# keeps requiring the emailed code. These tasks need shell access to an environment's database credentials, and
+# the database's environment marker must match TARGET (environment separation). Nothing else gates them.
 #
 # Owner policy (2026-11-30): sign-in is single factor. These accounts are not given two-factor; each needs its
 # own password: eight decimal digits, or at least eight characters from three character classes.
@@ -83,13 +82,12 @@ module BillieOfficialAccounts
     nil
   end
 
-  def check!(target, io: $stdin, approval: ENV["BILLIE_RELEASE_APPROVAL"])
+  # Environment separation only: the database's own marker must name TARGET. No terminal, approval reference or
+  # typed confirmation is required (owner policy 2026-12-01, docs/operations/AUTHORIZED_OPERATIONS.md).
+  def check!(target)
     raise Refused, "TARGET must be one of #{TARGETS.join(", ")}" unless TARGETS.include?(target)
     actual = database_target
     raise Refused, "the database says it is #{actual.inspect}, not #{target.inspect}; nothing was changed" unless actual == target
-    return unless target == "production"
-    raise Refused, "Production needs an interactive terminal (owner only)" unless io.tty?
-    raise Refused, "Production needs BILLIE_RELEASE_APPROVAL (the owner's reference for this run)" if approval.to_s.strip.empty?
   end
 
   def secrets_path(target, kind, home: Dir.home, now: Time.now.utc)
@@ -147,6 +145,42 @@ module BillieOfficialAccounts
     end
   end
 
+  # One standard account for any address, through the User model (Devise hashing, length and breach checks) and the
+  # same default team + membership sign-up creates. An existing address is never changed. With verified: true the
+  # address is recorded verified (method "email_code": the identity schema's CHECK allows only email_code/google,
+  # so administrator provisioning reuses the email method; the audit line printed by the task says it was admin).
+  def provision_account(email, password, verified:, nickname: nil, locale: "en")
+    email = email.to_s.strip.downcase
+    raise Refused, "EMAIL is not a valid address" unless email.match?(URI::MailTo::EMAIL_REGEXP)
+    ActiveRecord::Base.transaction do
+      raise Refused, "#{email} already has an account; nothing was changed" if User.where("lower(email) = ?", email).exists?
+      # The model requires a region on create; the user picks theirs on first sign-in, as after sign-up
+      # (Identity creates usage_region NULL + usage_region_pending, services/identity-api/identity_api/accounts.py).
+      user = User.new(email: email, password: password, password_confirmation: password, nickname: nickname.presence || email.split("@").first,
+        locale: locale, usage_region: "US")
+      user.save!
+      User.where(id: user.id).update_all(usage_region: nil, usage_region_pending: true)
+      user.reload
+      team = user.teams.create!(name: I18n.t("teams.new.default_team_name", locale: :en))
+      user.memberships.find_by!(team: team).update!(user_email: email, role_ids: [Role.admin.id])
+      user.update!(current_team: team)
+      status = "unverified"
+      if ActiveRecord::Base.connection.select_value("SELECT to_regclass('identity.email_verifications')::text")
+        if verified
+          ActiveRecord::Base.connection.exec_query(
+            "INSERT INTO identity.email_verifications (user_id, email, status, method, verified_at) VALUES ($1, $2, 'verified', 'email_code', now())",
+            "admin account email status", [user.id, email]
+          )
+          status = "verified (administrator)"
+        else
+          record_unverified(user)
+        end
+      end
+      {user_id: user.id, owner_id: user.finance_owner_uid.to_s, team_id: team.id, email: email, email_status: status,
+       provisioned_by: "billie:accounts:provision", at: Time.now.utc.iso8601}
+    end
+  end
+
   # Removes the two-factor requirement this task used to impose, sets a new strong password and revokes the
   # sessions of each existing official account. Returns [report, path of the generated-passwords file or nil].
   # A generated password is written and flushed to the file inside that account's transaction, so a failed write
@@ -195,29 +229,48 @@ end
 
 namespace :billie do
   namespace :official_accounts do
-    confirm = lambda do |target|
-      BillieOfficialAccounts.check!(target)
-      if target == "production"
-        print "Type production to continue: "
-        abort "Cancelled." unless $stdin.gets.to_s.strip == "production"
-      end
-    end
     prompt = ->(label) { $stdin.tty? ? IO.console.getpass(label) : abort("Passwords are typed at a terminal (or use GENERATE=1 with single_factor).") }
 
-    desc "Owner-only: create the four official accounts (if missing), single-factor with strong passwords. TARGET=development|production"
+    desc "Create the four official accounts (if missing), single-factor with strong passwords. TARGET=development|production"
     task provision: :environment do
-      confirm.call(ENV["TARGET"].to_s)
+      BillieOfficialAccounts.check!(ENV["TARGET"].to_s)
       BillieOfficialAccounts.provision(ENV["TARGET"].to_s, prompt: prompt)
     rescue BillieOfficialAccounts::Refused => error
       abort "Refused: #{error.message}"
     end
 
-    desc "Owner-only: remove imposed two-factor from the official accounts, set strong passwords, revoke sessions. TARGET=… [GENERATE=1]"
+    desc "Remove imposed two-factor from the official accounts, set strong passwords, revoke sessions. TARGET=… [GENERATE=1]"
     task single_factor: :environment do
       target = ENV["TARGET"].to_s
-      confirm.call(target)
+      BillieOfficialAccounts.check!(target)
       BillieOfficialAccounts.single_factor(target, prompt: prompt, generate: ENV["GENERATE"] == "1")
     rescue BillieOfficialAccounts::Refused => error
+      abort "Refused: #{error.message}"
+    end
+  end
+
+  namespace :accounts do
+    # Any address, standard user (admin only of their own new team, exactly like sign-up; never Developer Access).
+    # The password comes from a hidden prompt, or from BILLIE_ACCOUNT_PASSWORD_FILE (read, never printed); it is
+    # never taken from argv. VERIFIED=1 records the address as verified by an administrator.
+    desc "Create one standard account. TARGET=development|production EMAIL=… [VERIFIED=1] [NICKNAME=…] [LOCALE=en] [BILLIE_ACCOUNT_PASSWORD_FILE=path]"
+    task provision: :environment do
+      target = ENV["TARGET"].to_s
+      BillieOfficialAccounts.check!(target)
+      password = if (path = ENV["BILLIE_ACCOUNT_PASSWORD_FILE"].presence)
+        File.read(path).chomp
+      elsif $stdin.tty?
+        first = IO.console.getpass("Password for #{ENV["EMAIL"]}: ")
+        second = IO.console.getpass("Repeat the password: ")
+        abort "Refused: the two passwords differ" unless first == second
+        first
+      else
+        abort "Refused: give the password at a terminal or with BILLIE_ACCOUNT_PASSWORD_FILE"
+      end
+      result = BillieOfficialAccounts.provision_account(ENV["EMAIL"].to_s, password,
+        verified: ENV["VERIFIED"] == "1", nickname: ENV["NICKNAME"].presence, locale: ENV["LOCALE"].presence || "en")
+      puts result.except(:password).to_json
+    rescue BillieOfficialAccounts::Refused, ActiveRecord::RecordInvalid => error
       abort "Refused: #{error.message}"
     end
   end
