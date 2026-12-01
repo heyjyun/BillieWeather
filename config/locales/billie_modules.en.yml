@@ -55,7 +55,7 @@ en:
         forecast: Cash Flow Forecast
         multi_currency: Multi-Currency
       descriptions:
-        fixed_assets: "Fixed asset records."
+        fixed_assets: "Property, vehicles and other assets: value, loans, income and returns."
         overview: "View balances and spending trends."
         import: "Import and review bank statements."
         receipts: "Capture receipts and review matches."
@@ -81,6 +81,8 @@ en:
         hidden: "Hidden"
       library:
         show_in_sidebar: "Show in Sidebar"
+        column_feature: "Feature"
+        availability_note: "Every feature listed here is available. The switch only decides whether it appears in the sidebar."
         management: "Feature Management"
         preview: "Live sidebar preview"
         always_shown: "Always shown"

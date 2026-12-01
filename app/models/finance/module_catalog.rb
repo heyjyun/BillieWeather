@@ -60,6 +60,7 @@ module Finance
       "reviews" => "transactions", "add_sync" => "transactions",
       "insights" => "ai_assistant", "tax_preparation" => "ai_assistant",
       "accounts" => "accounts", "account_captures" => "accounts",
+      "fixed_assets" => "fixed_assets", "fixed_asset_records" => "fixed_assets",
       "categories" => "categories", "category_proposals" => "categories", "dimensions" => "categories",
       "budgets" => "budgets",
       "ledger_reports" => "reports", "reports" => "reports",

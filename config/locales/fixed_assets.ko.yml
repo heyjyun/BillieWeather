@@ -1,0 +1,450 @@
+ko:
+  billie:
+    ledger:
+      subjects:
+        FixedAsset: 고정자산
+        FixedAssetValuation: 자산 평가
+        FixedAssetCashFlow: 자산 수입 또는 비용
+    fixed_assets:
+      title: 고정자산
+      intro: 부동산, 차량, 장비 등 보유한 자산의 가치, 관련 부채, 수익을 관리합니다.
+      unknown: 알 수 없음
+      categories:
+        real_estate: 부동산
+        vehicle: 차량
+        equipment: 장비
+        precious_metals: 귀금속 및 수집품
+        other: 기타 실물자산
+      usages:
+        personal: 개인용
+        income_producing: 수익형
+      statuses:
+        active: 보유 중
+        archived: 보관됨
+        disposed: 매각 또는 처분
+        all: 전체
+      sorts:
+        manual: 내 순서
+        name: 이름
+        value: 가치 높은 순
+        gain: 이익 큰 순
+        acquired: 오래된 순
+      depreciation_methods:
+        none: 감가상각 없음
+        straight_line: 정액법
+        declining_balance: 정률법(이중체감)
+      valuation_sources:
+        manual: 내 추정
+        appraisal: 전문 감정
+        market_estimate: 시장 추정가
+        purchase_price: 매입가
+        tax_assessment: 과세 평가액
+        ai_suggestion: AI 제안(직접 확인함)
+        other: 기타
+      actions:
+        add: 자산 추가
+        add_manually: 직접 입력
+        back: 고정자산으로 돌아가기
+        cancel: 취소
+        delete: 삭제
+        edit: 편집
+        save: 저장
+      overview:
+        title: 자산 개요
+        currency_note: 합계는 %{currency} 기준이며 계좌와 같은 일일 기준 환율로 환산됩니다. 보관하거나 매각한 자산은 포함되지 않습니다.
+        excluded:
+          one: 이 수치가 없는 자산 1개 제외
+          other: 이 수치가 없는 자산 %{count}개 제외
+        no_income_assets: 수익형 자산이 없습니다
+        allocation_empty: 자산에 가치를 추가하면 자산 배분을 확인할 수 있습니다.
+      metrics:
+        title: 자산 수치
+        current_value: 현재 가치
+        cost_basis: 취득원가
+        liabilities: 관련 부채
+        equity: 자산 순지분
+        unrealized_change: 미실현 손익
+        realized_gain: 자본 손익
+        realized_short: 실현
+        noi: 연간 순영업소득
+        investment_return: 투자 수익률
+        total_roi: 총수익률(ROI)
+        cap_rate: 자본환원율
+        cash_on_cash: 현금 수익률
+        irr: 내부수익률(IRR)
+        allocation: 자산 배분
+        book_value: 장부가액
+        accumulated_depreciation: 감가상각누계액
+        annual_depreciation: 향후 12개월 감가상각
+        loan_progress: 대출 상환 진행률
+        missing_intro: '다음 정보를 추가해야 일부 수치를 알 수 있습니다:'
+        non_cash_note: 평가 변동과 감가상각은 현금이 아닙니다. 가치와 순지분만 바뀌며 계좌 잔액이나 현금 흐름은 바뀌지 않습니다.
+        value_as_of:
+          valuation: "%{date} 평가"
+          depreciation: "%{date} 기준 감가상각 후 장부가액"
+        noi_basis:
+          actual: 연결된 거래 기준, 최근 12개월
+          estimated: 내 추정치 기준
+      missing:
+        valuation: 현재 가치
+        purchase_price: 매입가
+        loan_balance: 연결된 각 대출 계좌의 잔액
+        disposal_price: 매각가
+        exchange_rate: 연결된 금액의 환율
+        income: 예상 수입 또는 비용
+        debt_service: 대출 상환액
+        original_principal: 연결된 각 대출의 최초 대출금
+        actual_cash_flows: 연결된 수입 및 비용 거래
+        holding_period: 1년 이상의 보유 기간
+      list:
+        title: 내 자산
+        search: 검색
+        search_placeholder: 이름, 위치 또는 카테고리
+        all: 전체
+        status: 상태
+        sort: 정렬
+        apply: 적용
+        no_match: 이 필터에 맞는 자산이 없습니다.
+        col_asset: 자산
+        share: 비중 %{percent}
+        book_value: 장부가액
+      empty:
+        title: 아직 자산이 없습니다
+        body: 주택, 자동차, 장비 등 가치 있는 모든 것을 추가하세요. 알 수 없는 수치는 비워 두며 임의로 가정하지 않습니다.
+      draft:
+        title: AI 또는 문서로 추가
+        intro: 자산을 한 문장으로 설명하거나 매매 계약서, 감정서 같은 문서를 업로드하세요. BillieWeather가 양식을 채워 주면 직접 확인하세요. 확인하기 전에는 아무것도 저장되지 않습니다.
+        description: 자산 설명
+        placeholder: '예: 2019년에 420,000달러에 매입한 오스틴 콘도, 월 2,400달러에 임대 중'
+        document: 또는 문서 업로드
+        document_help: 텍스트 PDF, TXT 또는 CSV. 웹사이트에서는 사진과 스캔본을 읽지 않으며, 저장한 후 자산에 첨부할 수 있습니다.
+        document_help_ocr: PDF, TXT, CSV 또는 사진.
+        rules_only: 내 계정에서는 BillieWeather AI를 사용할 수 없어 간단한 규칙으로 설명을 읽습니다. 모든 항목을 확인하세요.
+        submit: 양식 채우기
+        working: 처리 중…
+        review: 아래 내용을 확인한 후 저장하세요. 아직 저장되지 않았습니다.
+        review_title: 저장 전 검토
+        confirm: 확인 후 저장
+        include_flow: 포함
+        nothing_found: 읽을 수 있는 내용이 없습니다. 직접 입력하세요.
+        sources:
+          ai: BillieWeather AI가 입력한 텍스트로 채웠습니다. AI는 틀릴 수 있으니 모든 금액과 날짜를 확인하세요.
+          rules: 입력한 텍스트를 간단한 규칙으로 읽어 채웠습니다. 모든 항목을 확인하세요.
+        notes:
+          empty: 읽을 내용이 없습니다.
+          ai_unavailable: BillieWeather AI가 응답하지 않아 간단한 규칙을 사용했습니다.
+          rules: 언급되지 않은 항목은 비워 두었습니다.
+          check_amounts: 어느 금액이 매입가이고 어느 금액이 현재 가치인지 확인하세요.
+        errors:
+          empty: 파일이 비어 있습니다.
+          too_large: 파일이 15MB보다 큽니다.
+          ocr_off: 웹사이트에서는 사진과 스캔본을 읽지 않습니다. 내용을 직접 입력한 후 파일을 자산에 첨부하세요.
+          unsupported: PDF, TXT 또는 CSV 파일을 선택하세요.
+          no_text: 파일에서 텍스트를 찾을 수 없습니다.
+          too_long: PDF가 20페이지를 초과합니다.
+          encrypted: PDF가 암호로 보호되어 있습니다.
+          unreadable: 파일을 읽을 수 없습니다.
+      form:
+        basics: 자산
+        name_placeholder: 예, 우리 집
+        subcategory_help: 내 카테고리와 하위 카테고리는 고정자산 페이지에서 관리합니다.
+        usage_help: 수익형 자산(예, 임대 부동산)은 순영업소득(NOI), 자본환원율, 현금 수익률, 내부수익률(IRR)도 표시합니다.
+        ownership_help: 내 지분, 0.01~100. 가치에 지분을 곱합니다. 대출 계좌와 거래는 이미 내 몫입니다.
+        acquisition: 취득
+        currency_help: 자산 고유의 통화입니다. 나중에 변경할 수 없습니다.
+        acquisition_costs_help: 취득 시 든 중개 수수료, 세금, 수수료 및 이와 비슷한 비용.
+        current_value: 현재 가치
+        current_value_help: 자산 전체(100%)의 가치입니다. 모르면 비워 두세요.
+        depreciation: 감가상각
+        depreciation_help: 선택 사항. 매입가로 장부가액을 추정하며, 평가가 없는 동안에만 가치로 사용합니다.
+        net_worth_help: 자산 가치를 순자산에 더합니다. 관련 대출은 이미 대출 계좌로 순자산에 포함되어 있습니다.
+      fields:
+        name: 이름
+        category: 카테고리
+        subcategory: 내 카테고리
+        usage: 용도
+        location: 위치
+        ownership_percent: 지분(%)
+        currency: 통화
+        acquired_on: 취득일
+        purchase_price: 매입가
+        acquisition_costs: 취득 부대비용
+        current_value: 현재 가치
+        valued_on: 평가일
+        valuation_source: 평가 출처
+        depreciation_method: 감가상각 방법
+        useful_life_months: 내용연수(개월)
+        residual_value: 잔존가치
+        note: 메모
+        include_in_net_worth: 순자산에 포함
+        disposed_on: 매각 또는 처분일
+        disposal_price: 매각가
+        disposal_costs: 매각 비용
+      new:
+        title: 자산 추가
+        intro: 이름, 카테고리, 통화만 필수입니다. 비워 둔 항목은 알 수 없음으로 남습니다.
+      edit:
+        title: "%{name} 편집"
+      valuations:
+        title: 평가 내역
+        amount_full: 가치(100%)
+        add: 평가 추가
+        empty: 아직 평가가 없습니다. 평가가 없으면 가치는 알 수 없음(감가상각을 설정한 경우 감가상각 후 장부가액)으로 표시됩니다.
+        full_value_help: 자산 전체의 가치를 입력하세요. 내 지분은 자동으로 적용됩니다.
+        chart_caption: 시간에 따른 내 지분의 가치(%{currency}).
+        chart_needs_two: 두 번째 평가를 추가하면 가치 변화를 확인할 수 있습니다.
+        confirm_delete: 이 평가를 삭제할까요?
+      depreciation:
+        title: 감가상각
+        months:
+          one: 1개월
+          other: "%{count}개월"
+        non_cash: 감가상각은 회계상 추정치이며 계좌에서 돈이 나가는 것이 아닙니다.
+      loans:
+        title: 관련 부채
+        intro: 이 자산의 자금을 조달한 주택담보대출, 자동차 대출 또는 기타 대출 계좌를 연결하세요. 대출 잔액은 계좌에서 읽어 오므로 두 번 입력하지 않습니다.
+        owed: 잔액
+        repaid: "%{percent} 상환"
+        progress_unknown: 최초 대출금을 추가하면 상환 진행률을 확인할 수 있습니다.
+        original_principal: 최초 대출금
+        account: 대출 계좌
+        link: 대출 연결
+        unlink: 연결 해제
+        add_account: 대출 계좌를 추가하세요
+        no_accounts_html: 연결되지 않은 대출 계좌가 없습니다. 대출을 연결하려면 먼저 계좌 및 자산에서 %{link}.
+      cash_flows:
+        title: 수입 및 비용
+        intro_income: 예상 임대료와 비용입니다. 실제 거래를 연결하기 전까지 순영업소득(NOI)과 현금 수익률 계산에 사용되며, 실제 거래에 더해지지 않습니다.
+        intro_personal: 보험료, 세금, 유지보수 등 예상 비용과 알림입니다.
+        kind: 유형
+        amount: 금액
+        frequency: 주기
+        reminder: 다음 알림
+        reminder_help: 선택 사항. 기한이 되면 고정자산 페이지에 표시됩니다.
+        starts_on: 시작일
+        ends_on: 종료일
+        add: 수입 또는 비용 추가
+        empty: 아직 예상 수입이나 비용이 없습니다.
+        next_due: 다음 알림 %{date}
+        done: 완료로 표시
+        schedule: 정기 거래 및 청구서에 추가
+        schedule_account: 정기 항목에 사용할 계좌
+        scheduled_html: "%{link}(으)로 예약됨"
+        kinds:
+          rental_income: 임대 수입
+          other_income: 기타 수입
+          operating_expense: 운영비
+          maintenance: 유지보수
+          insurance: 보험
+          property_tax: 재산세
+          debt_service: 대출 상환
+          capital_improvement: 자본적 지출
+          other_expense: 기타 비용
+        frequencies:
+          monthly: 매월
+          quarterly: 분기별
+          annually: 매년
+          one_time: 1회
+      transactions:
+        title: 연결된 거래
+        intro: 받은 임대료, 수리비, 대출 상환 또는 매입 거래를 연결하세요. 연결된 거래는 거래에 그대로 남아 한 번만 집계되며, 여기서는 실제 순영업소득(NOI), 총수익률, 내부수익률(IRR) 계산에 사용됩니다.
+        date: 날짜
+        description: 설명
+        role: 집계 항목
+        amount: 금액
+        unlink: 연결 해제
+        empty: 연결된 거래가 없습니다.
+        in_trash: 휴지통에 있음
+        search: 거래 검색
+        choose: 거래
+        auto_role: 부호 기준(입금 = 수입)
+        link: 거래 연결
+        none_to_link: 일치하는 미연결 거래가 없습니다.
+        roles:
+          income: 수입
+          operating_expense: 운영비
+          debt_service: 대출 상환
+          capital_improvement: 자본적 지출(원가에 가산)
+          acquisition: 매입
+          disposal: 매각
+      documents:
+        title: 문서
+        empty: 첨부된 문서가 없습니다.
+        choose: 파일 선택
+        help: PDF, 이미지, TXT 또는 CSV, 파일당 최대 %{size}, 자산당 최대 %{count}개. 내 계정에 비공개로 저장됩니다.
+        upload: 첨부
+        download: 다운로드
+        added:
+          one: 문서 1개를 첨부했습니다.
+          other: 문서 %{count}개를 첨부했습니다.
+        removed: 문서를 삭제했습니다.
+        confirm_delete: 이 문서를 삭제할까요?
+        errors:
+          too_many: 자산당 문서는 최대 %{count}개까지 첨부할 수 있습니다.
+          too_large: 각 파일은 15MB 이하여야 합니다.
+          content_type: PDF, 이미지, TXT 또는 CSV 파일을 선택하세요.
+      insights:
+        title: 인사이트 및 알림
+        none: 확인할 항목이 없습니다.
+        no_value: 아직 가치가 없습니다. 합계에 포함되도록 평가를 추가하세요.
+        stale_value: 마지막 평가가 %{months}개월 이상 지났습니다. 업데이트를 고려하세요.
+        use_book_value: 장부가액 사용(%{amount})
+        book_value_note: 감가상각 후 장부가액
+        negative_equity: 대출 잔액이 자산 가치보다 많습니다.
+        high_ltv: 담보인정비율이 %{ratio}로 80%를 초과합니다.
+        negative_noi: 비용이 수입보다 많습니다(순영업소득(NOI) 마이너스).
+        estimated_noi: 순영업소득(NOI)은 내 추정치를 사용합니다. 실제 수치를 보려면 실제 수입 및 비용 거래를 연결하세요.
+        missing_income: 순영업소득(NOI)을 보려면 예상 임대료와 비용을 추가하거나 거래를 연결하세요.
+        missing_principal: 현금 수익률과 상환 진행률을 보려면 최초 대출금을 추가하세요.
+        missing_cost: 이익과 수익률을 보려면 매입가를 추가하세요.
+        reminder_due: "%{item} 기한은 %{date}입니다."
+        reminder_overdue: "%{item} 기한이 %{date}에 지났습니다."
+        page_title: 고정자산 인사이트
+        open_analysis: 자산 분석하기
+      ai:
+        consent: 이 설명에 BillieWeather AI를 사용합니다. 입력한 텍스트 또는 문서의 텍스트가 전송됩니다.
+        consent_analysis: 이 분석을 위해 자산 수치를 BillieWeather AI에 전송합니다(이름, 위치, 메모, 문서는 제외).
+        analyze: AI로 분석
+        result_title: AI 분석
+        generated_by: "%{provider}에서 생성했습니다."
+        disclaimer: AI는 시장 가격을 알지 못하며 재무 조언이 아닙니다.
+        ready: AI 분석이 준비되었습니다.
+        unavailable: BillieWeather AI가 응답하지 않았습니다. 위의 인사이트는 여전히 최신입니다.
+        not_available: 내 계정에서는 BillieWeather AI를 사용할 수 없습니다. 위의 인사이트는 AI 없이 계산되었습니다.
+      custom_categories:
+        title: 내 카테고리
+        intro: 다섯 가지 자산 카테고리 아래에 나만의 카테고리와 하위 카테고리를 추가하세요.
+        parent: 상위
+        none: 없음
+        name: 이름
+        add: 카테고리 추가
+        confirm_delete: "%{name}을(를) 삭제할까요? 포함된 자산은 기본 카테고리로 돌아갑니다."
+      lifecycle:
+        title: 보관, 매각 또는 삭제
+        archive: 보관
+        unarchive: 보관에서 복원
+        dispose: 매각 또는 처분 기록
+        dispose_help: 자산이 현재 합계에서 빠지며, 내역과 자본 손익은 유지됩니다.
+        dispose_confirm: 매각 기록
+        disposed_on: "%{date}에 매각 또는 처분됨"
+        reinstate: 매각 취소
+        delete: 자산 삭제
+        confirm_delete: "%{name}과(와) 평가, 연결, 문서를 삭제할까요? 연결된 계좌와 거래는 유지됩니다."
+        delete_help: 삭제하면 자산과 자산 자체의 기록이 제거됩니다. 연결된 대출 계좌, 거래, 정기 항목은 변경되지 않습니다.
+      notices:
+        created: "%{name}을(를) 추가했습니다."
+        updated: "%{name}을(를) 저장했습니다."
+        deleted: "%{name}을(를) 삭제했습니다."
+        archive: "%{name}을(를) 보관했습니다."
+        unarchive: "%{name}을(를) 복원했습니다."
+        dispose: "%{name}의 매각을 기록했습니다."
+        reinstate: "%{name}이(가) 다시 보유 중 상태가 되었습니다."
+        valuation_saved: 평가를 저장했습니다.
+        valuation_deleted: 평가를 삭제했습니다.
+        loan_linked: "%{name}을(를) 연결했습니다."
+        loan_updated: 대출을 저장했습니다.
+        loan_unlinked: 대출 연결을 해제했습니다. 계좌는 변경되지 않았습니다.
+        cash_flow_saved: 저장했습니다.
+        cash_flow_deleted: 삭제했습니다.
+        scheduled: 정기 거래 및 청구서에 %{name}(으)로 추가했습니다.
+        reminder_done: 알림을 업데이트했습니다.
+        transaction_linked: 거래를 연결했습니다.
+        transaction_unlinked: 거래 연결을 해제했습니다.
+        category_saved: "%{name}을(를) 추가했습니다."
+        category_deleted: "%{name}을(를) 삭제했습니다."
+      errors:
+        value_invalid: 가치를 250000처럼 숫자로 입력하세요.
+        valued_on_invalid: 평가일은 미래일 수 없습니다.
+        disposal_invalid: 미래가 아닌 매각일을 입력하고 금액은 숫자로 입력하세요.
+        loan_invalid: 대출 계좌를 선택하고 금액을 숫자로 입력하세요.
+        cash_flow_invalid: 금액은 숫자로, 날짜는 올바른 형식으로 입력하세요.
+        already_scheduled: 이미 정기 거래 및 청구서에 있습니다.
+        schedule_invalid: 계좌를 선택하세요. 1회 항목은 반복할 수 없습니다.
+        no_reminder: 완료로 표시할 알림이 없습니다.
+        transaction_invalid: 거래를 선택하세요.
+      summary:
+        title: 고정자산
+        open: 고정자산 열기
+        accounts_net_worth: 순자산(계좌)
+        total_net_worth: 고정자산 포함 순자산
+        no_double_count: 자산 가치는 한 번만 더해집니다. 대출은 이미 계좌 순자산에 포함되어 있어 다시 빼지 않습니다.
+      report:
+        title: 고정자산(비현금)
+        revaluation: 평가액 변동
+        depreciation: 감가상각
+        non_cash: "%{from} ~ %{to}. 현금이 아니며 위의 수입이나 지출에 포함되지 않습니다. 연결된 임대료와 비용은 거래로 위에 표시됩니다."
+      forecast:
+        title: 이 예측에 포함되지 않은 자산 수입과 비용
+        intro: 자산 수입과 비용은 정기 거래 및 청구서로 등록된 뒤에만 예측에 포함되므로 중복 계산되지 않습니다. 다음 예상 항목은 아직 등록되지 않았습니다.
+      recurring:
+        from_asset: "%{name}에서"
+  activerecord:
+    attributes:
+      finance/fixed_asset:
+        name: 이름
+        category: 카테고리
+        custom_category: 내 카테고리
+        usage: 용도
+        currency: 통화
+        ownership_percent: 지분
+        location: 위치
+        acquired_on: 취득일
+        purchase_price: 매입가
+        acquisition_costs: 취득 부대비용
+        depreciation_method: 감가상각 방법
+        useful_life_months: 내용연수
+        residual_value: 잔존가치
+        disposed_on: 매각일
+        disposal_price: 매각가
+        disposal_costs: 매각 비용
+        documents: 문서
+        note: 메모
+      finance/fixed_asset_valuation:
+        amount: 가치
+        valued_on: 평가일
+        source: 출처
+        note: 메모
+      finance/fixed_asset_liability:
+        bank_account: 대출 계좌
+        bank_account_id: 대출 계좌
+        original_principal: 최초 대출금
+      finance/fixed_asset_cash_flow:
+        kind: 유형
+        amount: 금액
+        frequency: 주기
+        ends_on: 종료일
+        note: 메모
+      finance/fixed_asset_transaction:
+        entry: 거래
+        transaction_id: 거래
+        role: 집계 항목
+      finance/fixed_asset_category:
+        name: 이름
+        parent: 기본 카테고리
+        base_category: 카테고리
+    errors:
+      models:
+        finance/fixed_asset:
+          attributes:
+            disposed_on:
+              after_acquisition: 취득일보다 이전일 수 없습니다
+            documents:
+              too_many: 최대 %{count}개까지 가능합니다
+              content_type: PDF, 이미지, TXT 또는 CSV 파일만 가능합니다
+              too_large: 파일당 15MB 이하여야 합니다
+        finance/fixed_asset_valuation:
+          attributes:
+            valued_on:
+              in_future: 미래 날짜일 수 없습니다
+        finance/fixed_asset_cash_flow:
+          attributes:
+            ends_on:
+              before_start: 시작일보다 이전일 수 없습니다
+        finance/fixed_asset_liability:
+          attributes:
+            bank_account_id:
+              taken: 이미 다른 자산에 연결되어 있습니다
+        finance/fixed_asset_transaction:
+          attributes:
+            transaction_id:
+              taken: 이미 자산에 연결되어 있습니다

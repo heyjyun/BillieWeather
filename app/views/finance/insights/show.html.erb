@@ -22,3 +22,4 @@
 <% end %>
 <% if @insight.present? && Array(@insight.content.with_indifferent_access[:limitations]).any? %><div class="bw-analysis-limitations"><strong><%= t("billie.finance.ui.keep_this_analysis_in_perspective") %></strong><ul><% Array(@insight.content.with_indifferent_access[:limitations]).each do |limitation| %><li><%= limitation %></li><% end %></ul></div><% end %>
 <div class="bw-info-line"><%= finance_icon "file", size: 18 %><p><%= t("billie.finance.ui.analysis_can_be_incomplete_or_incorrect_it_is_for_financial_organization_and_gen") %></p></div>
+<%= render "finance/fixed_assets/insight_section" if module_enabled?("fixed_assets") %>

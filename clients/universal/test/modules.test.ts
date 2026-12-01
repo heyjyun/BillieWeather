@@ -48,6 +48,11 @@ describe("module catalog", () => {
     expect(alternateSurface(forecast, "app")).toBe("web");
     expect(isModuleEnabled("forecast", "app")).toBe(false);
     expect(isModuleEnabled("forecast", "web")).toBe(true);
+    const fixedAssets = moduleById("fixed_assets")!;
+    expect(availabilityOf(fixedAssets, "app")).toBe("unsupported");
+    expect(availabilityOf(fixedAssets, "web")).toBe("available");
+    expect(alternateSurface(fixedAssets, "app")).toBe("web");
+    expect(isModuleEnabled("fixed_assets", "web")).toBe(true);
     for (const id of ["ledgers", "goals", "household", "multi_currency"]) {
       const module = moduleById(id)!;
       expect([availabilityOf(module, "app"), availabilityOf(module, "web")], id).toEqual(["coming_soon", "coming_soon"]);

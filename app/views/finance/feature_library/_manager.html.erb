@@ -1,38 +1,54 @@
-<%# Settings › Features & Sidebar › Feature Library (finance_feature_library_path is this tab). %>
+<%# Settings › Features & Sidebar › Feature Library (finance_feature_library_path is this tab).
+    One compact row per module (64 px): icon, name and description, Open (the feature is usable whether or not
+    it is in the sidebar), and the "Show in sidebar" switch, which only changes the sidebar. Availability and
+    sidebar visibility are separate: hiding a module never turns it off. %>
 <% embedded = local_assigns.fetch(:embedded, true) %>
+<% grouped = Finance::ModuleCatalog::GROUPS.to_h { |group| [group, Finance::ModuleCatalog::MODULES.select { |definition| definition.group == group }] } %>
+<% any_unavailable = grouped.values.flatten.any? { |definition| !definition.available? } %>
+<% filters = Finance::FeatureLibraryController::FILTERS.reject { |option| option == "unavailable" && !any_unavailable } %>
 <section class="bw-panel bw-feature-manager" id="settings-feature-library" data-feature-library data-filter="<%= filter %>" aria-labelledby="feature-manager-title">
-  <h2 id="feature-manager-title"><%= t("billie.modules.library.management") %></h2>
-  <p class="bw-muted"><%= t("billie.modules.library.sidebar_intro") %></p>
-  <div class="bw-library-toolbar">
+  <div class="bw-feature-manager-head">
+    <div>
+      <h2 id="feature-manager-title"><%= t("billie.modules.library.management") %></h2>
+      <p class="bw-muted"><%= t("billie.modules.library.sidebar_intro") %></p>
+    </div>
     <nav class="bw-segmented bw-library-filters" aria-label="<%= t("billie.modules.library.filters_label") %>">
-      <% Finance::FeatureLibraryController::FILTERS.each do |option| %>
+      <% filters.each do |option| %>
         <%= link_to t("billie.modules.library.filters.#{option}"), finance_feature_library_path(filter: (option unless option == "all")), class: (option == filter ? "is-active" : nil), "aria-current": ("true" if option == filter), data: {library_filter: option} %>
       <% end %>
     </nav>
   </div>
   <p class="bw-sr-status" role="status" aria-live="polite" data-library-status></p>
-  <div class="bw-caption bw-visibility-heading"><%= t("billie.modules.library.show_in_sidebar") %></div>
+  <div class="bw-feature-columns" aria-hidden="true">
+    <span><%= t("billie.modules.library.column_feature") %></span>
+    <span><%= t("billie.modules.library.show_in_sidebar") %></span>
+  </div>
   <div id="feature-rows">
-    <% Finance::ModuleCatalog::GROUPS.each do |group| %>
+    <% grouped.each do |group, definitions| %>
       <section class="bw-module-group" data-module-group="<%= group %>" aria-labelledby="group-<%= group %>">
-        <h3 id="group-<%= group %>"><%= t("billie.modules.groups.#{group}") %></h3>
+        <h3 id="group-<%= group %>" class="bw-module-group-title"><%= t("billie.modules.groups.#{group}") %></h3>
         <ul class="bw-feature-rows" role="list">
-          <% Finance::ModuleCatalog::MODULES.select { |definition| definition.group == group }.each do |definition| %>
+          <% definitions.each do |definition| %>
             <% available = definition.available? %>
             <% state = definition.availability_on %>
             <% shown = module_in_sidebar?(definition.id) %>
             <% name = t("billie.modules.names.#{definition.id}") %>
+            <% description = t("billie.modules.descriptions.#{definition.id}") %>
             <% hidden = (filter == "sidebar" && !shown) || (filter == "hidden" && (!available || shown)) || (filter == "unavailable" && available) %>
-            <li class="bw-library-card<%= ' is-on' if shown %><%= ' is-coming-soon' unless available %>" id="module-<%= definition.id %>" data-module="<%= definition.id %>" data-availability="<%= state %>" data-available="<%= available %>" data-sidebar="<%= shown %>"<%= ' hidden' if hidden %>>
+            <li class="bw-library-card bw-feature-row<%= ' is-on' if shown %><%= ' is-unavailable' unless available %>" id="module-<%= definition.id %>" data-module="<%= definition.id %>" data-availability="<%= state %>" data-available="<%= available %>" data-sidebar="<%= shown %>"<%= ' hidden' if hidden %>>
               <div class="bw-library-card-head">
-                <span class="bw-library-icon"><%= finance_icon definition.icon, size: 20 %></span>
+                <span class="bw-library-icon"><%= finance_icon definition.icon, size: 18 %></span>
                 <div class="bw-library-title">
                   <strong id="module-<%= definition.id %>-name"><%= name %></strong>
-                  <% unless available %><span class="bw-caption"><%= t("billie.modules.status.#{definition.coming_soon? ? "unimplemented" : state}") %></span><% end %>
+                  <span class="bw-library-desc" id="module-<%= definition.id %>-desc" title="<%= description %>"><%= description %></span>
                 </div>
                 <% if available %>
                   <%= link_to t("billie.modules.library.open"), public_send("#{definition.route}_path"), class: "bw-text-link bw-feature-open",
                     aria: {label: "#{t("billie.modules.library.open")} #{name}"} %>
+                  <span class="bw-feature-state" aria-hidden="true">
+                    <span class="bw-feature-state-on"><%= t("billie.modules.status.in_sidebar") %></span>
+                    <span class="bw-feature-state-off"><%= t("billie.modules.status.hidden") %></span>
+                  </span>
                   <%= form_with url: finance_feature_library_module_path(definition.id), method: :patch, class: "bw-library-toggle", data: {turbo: false, library_toggle: definition.id} do |form| %>
                     <%= hidden_field_tag :filter, filter, id: nil %>
                     <%= hidden_field_tag :settings, "1", id: nil if embedded %>
@@ -43,9 +59,10 @@
                       <span class="bw-switch-track" aria-hidden="true"><span class="bw-switch-thumb"></span></span>
                     </button>
                   <% end %>
+                <% else %>
+                  <span class="bw-feature-state bw-feature-state-static"><%= t("billie.modules.status.#{state}") %></span>
                 <% end %>
               </div>
-              <p id="module-<%= definition.id %>-desc" class="bw-sr-only"><%= t("billie.modules.descriptions.#{definition.id}") %><% unless available %> <span class="bw-library-note"><%= t("billie.modules.library.#{state}_note") %></span><% end %></p>
             </li>
           <% end %>
         </ul>
@@ -54,9 +71,10 @@
   </div>
   <p class="bw-muted bw-library-empty" data-library-empty hidden><%= t("billie.modules.library.empty") %></p>
   <div class="bw-feature-locked">
-    <span><%= t("billie.modules.nav.settings") %></span>
+    <span class="bw-feature-locked-name"><span class="bw-library-icon"><%= finance_icon "settings", size: 18 %></span><%= t("billie.modules.nav.settings") %></span>
     <span><%= finance_icon "lock", size: 16 %> <%= t("billie.modules.library.always_shown") %></span>
   </div>
+  <p class="bw-caption"><%= t("billie.modules.library.availability_note") %></p>
   <%= render "finance/feature_library/sidebar_preview" %>
   <%# Restore defaults lives in Sidebar customization (one button per page). %>
   <p class="bw-caption"><%= t(Finance::ModulePreferenceSync.enabled? ? "billie.modules.library.synced_note" : "billie.modules.library.sync_note") %></p>

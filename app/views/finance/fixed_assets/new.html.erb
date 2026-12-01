@@ -1,0 +1,6 @@
+<% content_for :title, t("billie.fixed_assets.new.title") %>
+<div class="bw-page-heading">
+  <div><span class="bw-eyebrow"><%= t("billie.fixed_assets.title") %></span><h1><%= t("billie.fixed_assets.new.title") %></h1><p><%= t("billie.fixed_assets.new.intro") %></p></div>
+  <%= link_to t("billie.fixed_assets.actions.back"), finance_fixed_assets_path, class: "bw-text-link" %>
+</div>
+<section class="bw-panel"><%= render "form", asset: @asset %></section>

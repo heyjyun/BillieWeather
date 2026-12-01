@@ -1,0 +1,450 @@
+zh-CN:
+  billie:
+    ledger:
+      subjects:
+        FixedAsset: 固定资产
+        FixedAssetValuation: 资产估值
+        FixedAssetCashFlow: 资产收入或成本
+    fixed_assets:
+      title: 固定资产
+      intro: 房产、车辆、设备以及你拥有的其他财物：它们的价值、相关欠款和带来的收益。
+      unknown: 未知
+      categories:
+        real_estate: 房地产
+        vehicle: 车辆
+        equipment: 设备
+        precious_metals: 贵金属与收藏品
+        other: 其他实物资产
+      usages:
+        personal: 自用
+        income_producing: 产生收益
+      statuses:
+        active: 持有中
+        archived: 已归档
+        disposed: 已出售或处置
+        all: 全部
+      sorts:
+        manual: 自定义顺序
+        name: 名称
+        value: 价值最高
+        gain: 增值最多
+        acquired: 最早购入
+      depreciation_methods:
+        none: 不折旧
+        straight_line: 直线法
+        declining_balance: 余额递减法（双倍）
+      valuation_sources:
+        manual: 我的估计
+        appraisal: 专业评估
+        market_estimate: 市场估价
+        purchase_price: 购买价格
+        tax_assessment: 税务评估
+        ai_suggestion: AI 建议，经我确认
+        other: 其他
+      actions:
+        add: 添加资产
+        add_manually: 手动填写
+        back: 返回固定资产
+        cancel: 取消
+        delete: 删除
+        edit: 编辑
+        save: 保存
+      overview:
+        title: 资产总览
+        currency_note: 合计以 %{currency} 显示，按与账户相同的每日参考汇率换算。不包括已归档和已出售的资产。
+        excluded:
+          one: 未计入 1 项缺少此数据的资产
+          other: 未计入 %{count} 项缺少此数据的资产
+        no_income_assets: 没有产生收益的资产
+        allocation_empty: 为资产添加价值后即可查看资产配置。
+      metrics:
+        title: 资产数据
+        current_value: 当前价值
+        cost_basis: 购置成本
+        liabilities: 相关负债
+        equity: 资产净值
+        unrealized_change: 未实现损益
+        realized_gain: 资本损益
+        realized_short: 已实现
+        noi: 年度净营业收入
+        investment_return: 投资回报
+        total_roi: 总回报率（ROI）
+        cap_rate: 资本化率
+        cash_on_cash: 现金回报率
+        irr: 内部收益率（IRR）
+        allocation: 资产配置
+        book_value: 账面价值
+        accumulated_depreciation: 累计折旧
+        annual_depreciation: 未来 12 个月折旧
+        loan_progress: 贷款还款进度
+        missing_intro: 部分数据在你添加以下信息前无法计算：
+        non_cash_note: 估值变动和折旧不涉及现金。它们只改变价值和净值，不会影响账户余额或现金流。
+        value_as_of:
+          valuation: 估值日期 %{date}
+          depreciation: "%{date} 的折旧后账面价值"
+        noi_basis:
+          actual: 来自关联交易，最近 12 个月
+          estimated: 来自你的估计
+      missing:
+        valuation: 当前价值
+        purchase_price: 购买价格
+        loan_balance: 每个关联贷款账户的余额
+        disposal_price: 出售价格
+        exchange_rate: 关联金额的汇率
+        income: 预计收入或成本
+        debt_service: 贷款还款额
+        original_principal: 每笔关联贷款的原始金额
+        actual_cash_flows: 关联的收入和成本交易
+        holding_period: 至少一年的持有期
+      list:
+        title: 你的资产
+        search: 搜索
+        search_placeholder: 名称、位置或类别
+        all: 全部
+        status: 状态
+        sort: 排序方式
+        apply: 应用
+        no_match: 没有符合筛选条件的资产。
+        col_asset: 资产
+        share: 占比 %{percent}
+        book_value: 账面价值
+      empty:
+        title: 还没有资产
+        body: 添加你的住房、汽车、设备或其他有价值的财物。未知数据保持空白，不会做任何假设。
+      draft:
+        title: 用 AI 或文件添加
+        intro: 用一句话描述资产，或上传购房合同、评估报告等文件。BillieWeather 会替你填写表单供你核对；在你确认之前不会保存任何内容。
+        description: 描述资产
+        placeholder: 例如：2019 年以 $420,000 购入的奥斯汀公寓，每月租金 $2,400
+        document: 或上传文件
+        document_help: 文本型 PDF、TXT 或 CSV。网页版不读取照片和扫描件；保存后可将其附加到资产。
+        document_help_ocr: PDF、TXT、CSV 或照片。
+        rules_only: 你的账户无法使用 BillieWeather AI，因此将用简单规则读取描述。请核对每个字段。
+        submit: 填写表单
+        working: 处理中…
+        review: 请核对以下信息，然后保存。目前尚未保存任何内容。
+        review_title: 保存前核对
+        confirm: 确认并保存
+        include_flow: 包含
+        nothing_found: 未能从中读取任何信息。请手动填写。
+        sources:
+          ai: 由 BillieWeather AI 根据你的文字填写。AI 可能出错，请核对每个金额和日期。
+          rules: 由简单规则根据你的文字填写。请核对每个字段。
+        notes:
+          empty: 没有可读取的内容。
+          ai_unavailable: BillieWeather AI 无法响应，已改用简单规则。
+          rules: 未提及的字段保持空白。
+          check_amounts: 请确认哪个金额是购买价格，哪个是当前价值。
+        errors:
+          empty: 文件为空。
+          too_large: 文件大于 15 MB。
+          ocr_off: 网页版不读取照片和扫描件。请输入信息，然后将文件附加到资产。
+          unsupported: 请选择 PDF、TXT 或 CSV 文件。
+          no_text: 文件中未找到文字。
+          too_long: PDF 超过 20 页。
+          encrypted: PDF 受密码保护。
+          unreadable: 无法读取该文件。
+      form:
+        basics: 资产
+        name_placeholder: 例如：自住房
+        subcategory_help: 你的自定义类别和子类别在固定资产页面管理。
+        usage_help: 产生收益的资产（如出租房产）还会显示净营业收入（NOI）、资本化率、现金回报率和内部收益率（IRR）。
+        ownership_help: 你的份额，范围 0.01 到 100。价值会乘以该份额；你的贷款账户和交易本身已属于你。
+        acquisition: 购置
+        currency_help: 资产本身的币种，之后无法更改。
+        acquisition_costs_help: 购买时的过户费、税费、手续费等相关成本。
+        current_value: 当前价值
+        current_value_help: 整项资产（100%）的价值。不清楚可留空。
+        depreciation: 折旧
+        depreciation_help: 可选。根据购买价格估算账面价值；仅在没有估值时作为价值使用。
+        net_worth_help: 将资产价值计入净资产。其贷款已作为贷款账户计入净资产。
+      fields:
+        name: 名称
+        category: 类别
+        subcategory: 自定义类别
+        usage: 用途
+        location: 位置
+        ownership_percent: 持有比例（%）
+        currency: 币种
+        acquired_on: 购置日期
+        purchase_price: 购买价格
+        acquisition_costs: 购置费用
+        current_value: 当前价值
+        valued_on: 估值日期
+        valuation_source: 估值来源
+        depreciation_method: 折旧方法
+        useful_life_months: 使用年限（月）
+        residual_value: 残值
+        note: 备注
+        include_in_net_worth: 计入净资产
+        disposed_on: 出售或处置日期
+        disposal_price: 出售价格
+        disposal_costs: 出售费用
+      new:
+        title: 添加资产
+        intro: 只有名称、类别和币种为必填项。留空的内容将保持未知。
+      edit:
+        title: 编辑%{name}
+      valuations:
+        title: 估值历史
+        amount_full: 价值（100%）
+        add: 添加估值
+        empty: 还没有估值。没有估值时，价值为未知（如已设置折旧，则为折旧后的账面价值）。
+        full_value_help: 请输入整项资产的价值，系统会自动按你的持有比例计算。
+        chart_caption: 你所持份额的价值变化，单位 %{currency}。
+        chart_needs_two: 再添加一次估值即可查看价值变化。
+        confirm_delete: 删除这条估值？
+      depreciation:
+        title: 折旧
+        months:
+          one: 1 个月
+          other: "%{count} 个月"
+        non_cash: 折旧是会计估算，并非从账户中流出的资金。
+      loans:
+        title: 相关负债
+        intro: 关联为该资产融资的房贷、车贷或其他贷款账户。欠款金额直接读取自账户，无需重复录入。
+        owed: 欠款
+        repaid: 已还 %{percent}
+        progress_unknown: 添加原始贷款金额即可查看还款进度。
+        original_principal: 原始贷款金额
+        account: 贷款账户
+        link: 关联贷款
+        unlink: 取消关联
+        add_account: 添加贷款账户
+        no_accounts_html: 没有未关联的贷款账户。如需关联贷款，请先在账户与资产中%{link}。
+      cash_flows:
+        title: 收入与成本
+        intro_income: 预计的租金和成本。在你关联实际交易之前，用于计算净营业收入（NOI）和现金回报率，且不会与实际交易叠加。
+        intro_personal: 保险、税费、维修等预计成本，并附提醒。
+        kind: 类型
+        amount: 金额
+        frequency: 频率
+        reminder: 下次提醒
+        reminder_help: 可选。到期时显示在固定资产页面。
+        starts_on: 开始
+        ends_on: 截止
+        add: 添加收入或成本
+        empty: 还没有预计收入或成本。
+        next_due: 下次提醒 %{date}
+        done: 标记为完成
+        schedule: 添加到周期记账与账单
+        schedule_account: 周期记账使用的账户
+        scheduled_html: 已安排为%{link}
+        kinds:
+          rental_income: 租金收入
+          other_income: 其他收入
+          operating_expense: 运营成本
+          maintenance: 维修保养
+          insurance: 保险
+          property_tax: 房产税
+          debt_service: 贷款还款
+          capital_improvement: 资本性改良
+          other_expense: 其他成本
+        frequencies:
+          monthly: 每月
+          quarterly: 每季度
+          annually: 每年
+          one_time: 一次性
+      transactions:
+        title: 关联交易
+        intro: 关联收到的租金、维修、贷款还款或购买交易。关联的交易仍保留在交易记录中，只在那里计算一次；在这里用于计算实际净营业收入（NOI）、总回报和内部收益率（IRR）。
+        date: 日期
+        description: 描述
+        role: 计为
+        amount: 金额
+        unlink: 取消关联
+        empty: 没有关联交易。
+        in_trash: 在回收站中
+        search: 搜索交易
+        choose: 交易
+        auto_role: 按正负号（流入 = 收入）
+        link: 关联交易
+        none_to_link: 没有匹配的未关联交易。
+        roles:
+          income: 收入
+          operating_expense: 运营成本
+          debt_service: 贷款还款
+          capital_improvement: 改良（计入成本）
+          acquisition: 购买
+          disposal: 出售
+      documents:
+        title: 文件
+        empty: 未附加文件。
+        choose: 选择文件
+        help: PDF、图片、TXT 或 CSV，每个不超过 %{size}，每项资产最多 %{count} 个。私密存储在你的账户中。
+        upload: 附加
+        download: 下载
+        added:
+          one: 已附加 1 个文件。
+          other: 已附加 %{count} 个文件。
+        removed: 文件已移除。
+        confirm_delete: 移除此文件？
+        errors:
+          too_many: 每项资产最多可附加 %{count} 个文件。
+          too_large: 每个文件不得超过 15 MB。
+          content_type: 请选择 PDF、图片、TXT 或 CSV 文件。
+      insights:
+        title: 洞察与提醒
+        none: 暂无需要处理的事项。
+        no_value: 尚无价值。添加估值后才会计入合计。
+        stale_value: 最近一次估值已超过 %{months} 个月，建议更新。
+        use_book_value: 使用账面价值（%{amount}）
+        book_value_note: 折旧后的账面价值
+        negative_equity: 你的欠款高于资产价值。
+        high_ltv: 贷款价值比为 %{ratio}，高于 80%。
+        negative_noi: 成本高于收入（净营业收入 NOI 为负）。
+        estimated_noi: 净营业收入（NOI）基于你的估计。关联实际收入和成本交易可得到实际数据。
+        missing_income: 添加预计租金和成本，或关联交易，即可查看净营业收入（NOI）。
+        missing_principal: 添加原始贷款金额即可查看现金回报率和还款进度。
+        missing_cost: 添加购买价格即可查看收益和回报。
+        reminder_due: "%{item} 将于 %{date} 到期。"
+        reminder_overdue: "%{item} 已于 %{date} 到期。"
+        page_title: 固定资产洞察
+        open_analysis: 分析你的资产
+      ai:
+        consent: 使用 BillieWeather AI 处理此描述。它会收到你输入的文字或文件中的文字。
+        consent_analysis: 将这些资产数据发送给 BillieWeather AI 进行分析（不含名称、位置、备注或文件）。
+        analyze: 用 AI 分析
+        result_title: AI 分析
+        generated_by: 由 %{provider} 生成。
+        disclaimer: AI 不了解市场价格，内容不构成财务建议。
+        ready: AI 分析已完成。
+        unavailable: BillieWeather AI 无法响应。上方的洞察仍是最新的。
+        not_available: 你的账户无法使用 BillieWeather AI。上方的洞察未使用 AI 计算。
+      custom_categories:
+        title: 自定义类别
+        intro: 在五个资产类别下添加你自己的类别和子类别。
+        parent: 所属
+        none: 无
+        name: 名称
+        add: 添加类别
+        confirm_delete: 删除%{name}？其中的资产将移回所属的主类别。
+      lifecycle:
+        title: 归档、出售或删除
+        archive: 归档
+        unarchive: 取消归档
+        dispose: 记录出售或处置
+        dispose_help: 该资产将不再计入当前合计；其历史记录和资本损益会保留。
+        dispose_confirm: 记录出售
+        disposed_on: 于 %{date} 出售或处置
+        reinstate: 撤销出售
+        delete: 删除资产
+        confirm_delete: 删除%{name}及其估值、关联和文件？关联的账户和交易会保留。
+        delete_help: 删除会移除该资产及其自身记录。关联的贷款账户、交易和周期记账不会改变。
+      notices:
+        created: 已添加%{name}。
+        updated: 已保存%{name}。
+        deleted: 已删除%{name}。
+        archive: 已归档%{name}。
+        unarchive: 已恢复%{name}。
+        dispose: 已记录%{name}的出售。
+        reinstate: "%{name}已恢复为持有中。"
+        valuation_saved: 估值已保存。
+        valuation_deleted: 估值已删除。
+        loan_linked: 已关联%{name}。
+        loan_updated: 贷款已保存。
+        loan_unlinked: 已取消关联贷款。账户未作更改。
+        cash_flow_saved: 已保存。
+        cash_flow_deleted: 已删除。
+        scheduled: 已作为%{name}添加到周期记账与账单。
+        reminder_done: 提醒已更新。
+        transaction_linked: 交易已关联。
+        transaction_unlinked: 已取消关联交易。
+        category_saved: 已添加%{name}。
+        category_deleted: 已删除%{name}。
+      errors:
+        value_invalid: 请以数字输入价值，例如 250000。
+        valued_on_invalid: 估值日期不能晚于今天。
+        disposal_invalid: 请输入不晚于今天的出售日期，金额请以数字填写。
+        loan_invalid: 请选择贷款账户，并以数字输入金额。
+        cash_flow_invalid: 请以数字输入金额，并填写有效日期。
+        already_scheduled: 此项已在周期记账与账单中。
+        schedule_invalid: 请选择账户。一次性项目不能重复。
+        no_reminder: 没有可标记为完成的提醒。
+        transaction_invalid: 请选择一笔交易。
+      summary:
+        title: 固定资产
+        open: 打开固定资产
+        accounts_net_worth: 净资产（账户）
+        total_net_worth: 含固定资产的净资产
+        no_double_count: 资产价值只计入一次。相关贷款已包含在账户净资产中，不会重复扣除。
+      report:
+        title: 固定资产（非现金）
+        revaluation: 估值变动
+        depreciation: 折旧
+        non_cash: "%{from} 至 %{to}。这些不是现金，不计入上方的收入或支出。已关联的租金和费用以其交易显示在上方。"
+      forecast:
+        title: 未计入此预测的资产收支
+        intro: 只有设为周期记账与账单后，资产收支才会计入预测，因此不会重复计算。以下预计项目尚未安排。
+      recurring:
+        from_asset: 来自 %{name}
+  activerecord:
+    attributes:
+      finance/fixed_asset:
+        name: 名称
+        category: 类别
+        custom_category: 自定义类别
+        usage: 用途
+        currency: 币种
+        ownership_percent: 持有比例
+        location: 位置
+        acquired_on: 购置日期
+        purchase_price: 购买价格
+        acquisition_costs: 购置费用
+        depreciation_method: 折旧方法
+        useful_life_months: 使用年限
+        residual_value: 残值
+        disposed_on: 出售日期
+        disposal_price: 出售价格
+        disposal_costs: 出售费用
+        documents: 文件
+        note: 备注
+      finance/fixed_asset_valuation:
+        amount: 价值
+        valued_on: 估值日期
+        source: 来源
+        note: 备注
+      finance/fixed_asset_liability:
+        bank_account: 贷款账户
+        bank_account_id: 贷款账户
+        original_principal: 原始贷款金额
+      finance/fixed_asset_cash_flow:
+        kind: 类型
+        amount: 金额
+        frequency: 频率
+        ends_on: 结束日期
+        note: 备注
+      finance/fixed_asset_transaction:
+        entry: 交易
+        transaction_id: 交易
+        role: 计为
+      finance/fixed_asset_category:
+        name: 名称
+        parent: 主类别
+        base_category: 类别
+    errors:
+      models:
+        finance/fixed_asset:
+          attributes:
+            disposed_on:
+              after_acquisition: 不能早于购置日期
+            documents:
+              too_many: 不能超过 %{count} 个
+              content_type: 必须是 PDF、图片、TXT 或 CSV
+              too_large: 每个不得超过 15 MB
+        finance/fixed_asset_valuation:
+          attributes:
+            valued_on:
+              in_future: 不能晚于今天
+        finance/fixed_asset_cash_flow:
+          attributes:
+            ends_on:
+              before_start: 不能早于开始日期
+        finance/fixed_asset_liability:
+          attributes:
+            bank_account_id:
+              taken: 已关联到另一项资产
+        finance/fixed_asset_transaction:
+          attributes:
+            transaction_id:
+              taken: 已关联到某项资产

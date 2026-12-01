@@ -1,0 +1,450 @@
+zh-TW:
+  billie:
+    ledger:
+      subjects:
+        FixedAsset: 固定資產
+        FixedAssetValuation: 資產估值
+        FixedAssetCashFlow: 資產收入或成本
+    fixed_assets:
+      title: 固定資產
+      intro: 房產、車輛、設備及其他你擁有的資產，以及它們的價值、相關欠款與收益。
+      unknown: 未知
+      categories:
+        real_estate: 不動產
+        vehicle: 車輛
+        equipment: 設備
+        precious_metals: 貴金屬與收藏品
+        other: 其他實體資產
+      usages:
+        personal: 自用
+        income_producing: 產生收益
+      statuses:
+        active: 使用中
+        archived: 已歸檔
+        disposed: 已出售或處分
+        all: 全部
+      sorts:
+        manual: 自訂順序
+        name: 名稱
+        value: 價值由高到低
+        gain: 增值由高到低
+        acquired: 取得日期由舊到新
+      depreciation_methods:
+        none: 不提折舊
+        straight_line: 直線法
+        declining_balance: 定率遞減法（雙倍）
+      valuation_sources:
+        manual: 我的估計
+        appraisal: 專業鑑價
+        market_estimate: 市場估價
+        purchase_price: 購入價格
+        tax_assessment: 稅務評定價值
+        ai_suggestion: AI 建議，經我確認
+        other: 其他
+      actions:
+        add: 新增資產
+        add_manually: 手動輸入資料
+        back: 返回固定資產
+        cancel: 取消
+        delete: 刪除
+        edit: 編輯
+        save: 儲存
+      overview:
+        title: 資產總覽
+        currency_note: 總計以 %{currency} 顯示，採用與帳戶相同的每日參考匯率換算。不含已歸檔及已出售的資產。
+        excluded:
+          one: 未計入 1 項缺少此數據的資產
+          other: 未計入 %{count} 項缺少此數據的資產
+        no_income_assets: 沒有產生收益的資產
+        allocation_empty: 為資產填入價值後，即可查看資產配置。
+      metrics:
+        title: 資產數據
+        current_value: 目前價值
+        cost_basis: 取得成本
+        liabilities: 相關負債
+        equity: 資產淨值
+        unrealized_change: 未實現損益
+        realized_gain: 資本利得或損失
+        realized_short: 已實現
+        noi: 年度淨營業收入（NOI）
+        investment_return: 投資報酬
+        total_roi: 總報酬率（ROI）
+        cap_rate: 資本化率
+        cash_on_cash: 現金報酬率
+        irr: 內部報酬率（IRR）
+        allocation: 資產配置
+        book_value: 帳面價值
+        accumulated_depreciation: 累計折舊
+        annual_depreciation: 未來 12 個月折舊
+        loan_progress: 貸款還款進度
+        missing_intro: 部分數據需補上以下資料才能計算：
+        non_cash_note: 估值變動與折舊不是現金，只會影響價值與淨值，不會影響帳戶餘額或現金流。
+        value_as_of:
+          valuation: "%{date} 估值"
+          depreciation: "%{date} 折舊後帳面價值"
+        noi_basis:
+          actual: 依據關聯交易，最近 12 個月
+          estimated: 依據你的估計
+      missing:
+        valuation: 目前價值
+        purchase_price: 購入價格
+        loan_balance: 每個關聯貸款帳戶的餘額
+        disposal_price: 出售價格
+        exchange_rate: 關聯金額的匯率
+        income: 預期收入或成本
+        debt_service: 貸款還款金額
+        original_principal: 每筆關聯貸款的原始金額
+        actual_cash_flows: 關聯的收入與成本交易
+        holding_period: 至少持有一年
+      list:
+        title: 你的資產
+        search: 搜尋
+        search_placeholder: 名稱、地點或分類
+        all: 全部
+        status: 狀態
+        sort: 排序方式
+        apply: 套用
+        no_match: 沒有符合篩選條件的資產。
+        col_asset: 資產
+        share: 占比 %{percent}
+        book_value: 帳面價值
+      empty:
+        title: 還沒有資產
+        body: 新增你的房屋、汽車、設備或任何有價值的物品。未知的數據會留空，不做任何假設。
+      draft:
+        title: 使用 AI 或文件新增
+        intro: 用一句話描述資產，或上傳購買合約、鑑價報告等文件。BillieWeather 會幫你填好表單供你檢查；確認前不會儲存任何內容。
+        description: 描述資產
+        placeholder: 例如：2019 年以 420,000 美元購入的奧斯汀公寓，每月租金 2,400 美元
+        document: 或上傳文件
+        document_help: 文字版 PDF、TXT 或 CSV。網站不會讀取照片和掃描檔；儲存後可以將它們附加到資產。
+        document_help_ocr: PDF、TXT、CSV 或照片。
+        rules_only: 你的帳戶無法使用 BillieWeather AI，因此會以簡單規則讀取描述。請檢查每個欄位。
+        submit: 填寫表單
+        working: 處理中…
+        review: 請檢查以下資料後再儲存。目前尚未儲存任何內容。
+        review_title: 儲存前檢查
+        confirm: 確認並儲存
+        include_flow: 包含
+        nothing_found: 無法從中讀取任何內容，請手動輸入資料。
+        sources:
+          ai: 由 BillieWeather AI 依你的文字填寫。AI 可能出錯，請檢查每筆金額和日期。
+          rules: 依簡單規則從你的文字填寫。請檢查每個欄位。
+        notes:
+          empty: 沒有可讀取的內容。
+          ai_unavailable: BillieWeather AI 無法回應，已改用簡單規則。
+          rules: 未提及的欄位會留空。
+          check_amounts: 請確認哪個金額是購入價格，哪個是目前價值。
+        errors:
+          empty: 檔案是空的。
+          too_large: 檔案超過 15 MB。
+          ocr_off: 網站不會讀取照片和掃描檔。請輸入資料，再將檔案附加到資產。
+          unsupported: 請選擇 PDF、TXT 或 CSV 檔案。
+          no_text: 檔案中找不到文字。
+          too_long: PDF 超過 20 頁。
+          encrypted: PDF 受密碼保護。
+          unreadable: 無法讀取檔案。
+      form:
+        basics: 資產
+        name_placeholder: 例如：自住房屋
+        subcategory_help: 你的自訂分類與子分類在固定資產頁面管理。
+        usage_help: 產生收益的資產（例如出租房產）還會顯示 NOI、資本化率、現金報酬率和 IRR。
+        ownership_help: 你的持分，介於 0.01 到 100。價值會乘以此比例；你的貸款帳戶和交易本來就屬於你。
+        acquisition: 取得
+        currency_help: 資產本身的幣別，之後無法變更。
+        acquisition_costs_help: 過戶費、稅金、手續費等購入時的相關費用。
+        current_value: 目前價值
+        current_value_help: 整項資產（100%）的價值。不知道可以留空。
+        depreciation: 折舊
+        depreciation_help: 選填。依購入價格估算帳面價值；僅在沒有估值時作為價值使用。
+        net_worth_help: 將資產價值計入淨資產。相關貸款已作為貸款帳戶計入。
+      fields:
+        name: 名稱
+        category: 分類
+        subcategory: 自訂分類
+        usage: 用途
+        location: 地點
+        ownership_percent: 持分（%）
+        currency: 幣別
+        acquired_on: 取得日期
+        purchase_price: 購入價格
+        acquisition_costs: 取得費用
+        current_value: 目前價值
+        valued_on: 估值日期
+        valuation_source: 估值來源
+        depreciation_method: 折舊方法
+        useful_life_months: 耐用年限（月）
+        residual_value: 殘值
+        note: 備註
+        include_in_net_worth: 計入淨資產
+        disposed_on: 出售或處分日期
+        disposal_price: 出售價格
+        disposal_costs: 出售費用
+      new:
+        title: 新增資產
+        intro: 只有名稱、分類和幣別為必填。留空的欄位將保持未知。
+      edit:
+        title: 編輯%{name}
+      valuations:
+        title: 估值紀錄
+        amount_full: 價值（100%）
+        add: 新增估值
+        empty: 還沒有估值。沒有估值時，價值為未知（若已設定折舊，則為折舊後帳面價值）。
+        full_value_help: 請輸入整項資產的價值，系統會自動套用你的持分比例。
+        chart_caption: 你的持分價值隨時間的變化，以 %{currency} 計。
+        chart_needs_two: 新增第二筆估值即可查看價值變化。
+        confirm_delete: 刪除這筆估值？
+      depreciation:
+        title: 折舊
+        months:
+          one: 1 個月
+          other: "%{count} 個月"
+        non_cash: 折舊是會計估計，並非從帳戶流出的資金。
+      loans:
+        title: 相關負債
+        intro: 關聯為此資產融資的房貸、車貸或其他貸款帳戶。欠款金額直接讀取自帳戶，不需重複輸入。
+        owed: 欠款
+        repaid: 已還 %{percent}
+        progress_unknown: 新增原始貸款金額即可查看還款進度。
+        original_principal: 原始貸款金額
+        account: 貸款帳戶
+        link: 關聯貸款
+        unlink: 取消關聯
+        add_account: 新增貸款帳戶
+        no_accounts_html: 沒有未關聯的貸款帳戶。若要關聯貸款，請先在帳戶與資產中%{link}。
+      cash_flows:
+        title: 收入與成本
+        intro_income: 預期的租金與成本。在你關聯實際交易前用於計算 NOI 和現金報酬率，且不會與實際交易重複相加。
+        intro_personal: 保險、稅金、維修等預期成本，並附提醒。
+        kind: 類型
+        amount: 金額
+        frequency: 頻率
+        reminder: 下次提醒
+        reminder_help: 選填。到期時會顯示在固定資產頁面。
+        starts_on: 開始
+        ends_on: 結束
+        add: 新增收入或成本
+        empty: 還沒有預期收入或成本。
+        next_due: 下次提醒：%{date}
+        done: 標記為完成
+        schedule: 新增到週期記帳與帳單
+        schedule_account: 週期記帳使用的帳戶
+        scheduled_html: 已排程為%{link}
+        kinds:
+          rental_income: 租金收入
+          other_income: 其他收入
+          operating_expense: 營運成本
+          maintenance: 維修保養
+          insurance: 保險
+          property_tax: 房屋稅與地價稅
+          debt_service: 貸款還款
+          capital_improvement: 資本改良
+          other_expense: 其他成本
+        frequencies:
+          monthly: 每月
+          quarterly: 每季
+          annually: 每年
+          one_time: 一次性
+      transactions:
+        title: 關聯交易
+        intro: 關聯收到的租金、維修、貸款還款或購入交易。關聯的交易仍保留在交易紀錄中，且只計算一次；在這裡用於計算實際 NOI、總報酬率和 IRR。
+        date: 日期
+        description: 描述
+        role: 計為
+        amount: 金額
+        unlink: 取消關聯
+        empty: 沒有關聯交易。
+        in_trash: 在回收站中
+        search: 搜尋交易
+        choose: 交易
+        auto_role: 依正負號判斷（流入 = 收入）
+        link: 關聯交易
+        none_to_link: 沒有符合的未關聯交易。
+        roles:
+          income: 收入
+          operating_expense: 營運成本
+          debt_service: 貸款還款
+          capital_improvement: 資本改良（計入成本）
+          acquisition: 購入
+          disposal: 出售
+      documents:
+        title: 文件
+        empty: 沒有附加文件。
+        choose: 選擇檔案
+        help: PDF、圖片、TXT 或 CSV，每個檔案最大 %{size}，每項資產最多 %{count} 個。以私密方式儲存在你的帳戶中。
+        upload: 附加
+        download: 下載
+        added:
+          one: 已附加 1 份文件。
+          other: 已附加 %{count} 份文件。
+        removed: 已移除文件。
+        confirm_delete: 移除這份文件？
+        errors:
+          too_many: 每項資產最多可有 %{count} 份文件。
+          too_large: 每個檔案不得超過 15 MB。
+          content_type: 請選擇 PDF、圖片、TXT 或 CSV 檔案。
+      insights:
+        title: 洞察與提醒
+        none: 目前沒有需要處理的事項。
+        no_value: 尚無價值。新增估值後才會計入總計。
+        stale_value: 最近一次估值已超過 %{months} 個月，建議更新。
+        use_book_value: 使用帳面價值（%{amount}）
+        book_value_note: 折舊後帳面價值
+        negative_equity: 你的欠款高於資產價值。
+        high_ltv: 貸款成數為 %{ratio}，高於 80%。
+        negative_noi: 成本高於收入（NOI 為負）。
+        estimated_noi: NOI 依據你的估計計算。關聯實際收入與成本交易即可取得實際數據。
+        missing_income: 新增預期租金與成本，或關聯交易，即可查看 NOI。
+        missing_principal: 新增原始貸款金額即可查看現金報酬率和還款進度。
+        missing_cost: 新增購入價格即可查看增值與報酬。
+        reminder_due: "%{item}將於 %{date} 到期。"
+        reminder_overdue: "%{item}已於 %{date} 到期。"
+        page_title: 固定資產洞察
+        open_analysis: 分析你的資產
+      ai:
+        consent: 使用 BillieWeather AI 處理這段描述。它會收到你輸入的文字或文件內容。
+        consent_analysis: 將這些資產數據傳送給 BillieWeather AI 進行分析（不含名稱、地點、備註或文件）。
+        analyze: 使用 AI 分析
+        result_title: AI 分析
+        generated_by: 由 %{provider} 產生。
+        disclaimer: 它不了解市場價格，也不構成理財建議。
+        ready: AI 分析已完成。
+        unavailable: BillieWeather AI 無法回應。上方的洞察仍是最新的。
+        not_available: 你的帳戶無法使用 BillieWeather AI。上方的洞察未使用 AI 計算。
+      custom_categories:
+        title: 自訂分類
+        intro: 在五大資產分類下新增你自己的分類與子分類。
+        parent: 上層分類
+        none: 無
+        name: 名稱
+        add: 新增分類
+        confirm_delete: 刪除%{name}？其中的資產會移回所屬的主分類。
+      lifecycle:
+        title: 歸檔、出售或刪除
+        archive: 歸檔
+        unarchive: 取消歸檔
+        dispose: 記錄出售或處分
+        dispose_help: 資產將不再計入目前總計；其歷史紀錄與資本利得或損失會保留。
+        dispose_confirm: 記錄出售
+        disposed_on: 已於 %{date} 出售或處分
+        reinstate: 撤銷出售
+        delete: 刪除資產
+        confirm_delete: 刪除%{name}及其估值、關聯和文件？關聯的帳戶和交易會保留。
+        delete_help: 刪除會移除資產及其自身紀錄。關聯的貸款帳戶、交易和週期記帳項目不受影響。
+      notices:
+        created: 已新增%{name}。
+        updated: 已儲存%{name}。
+        deleted: 已刪除%{name}。
+        archive: 已歸檔%{name}。
+        unarchive: 已還原%{name}。
+        dispose: 已記錄%{name}的出售。
+        reinstate: "%{name}已恢復為使用中。"
+        valuation_saved: 已儲存估值。
+        valuation_deleted: 已刪除估值。
+        loan_linked: 已關聯%{name}。
+        loan_updated: 已儲存貸款。
+        loan_unlinked: 已取消關聯貸款，帳戶本身未變更。
+        cash_flow_saved: 已儲存。
+        cash_flow_deleted: 已刪除。
+        scheduled: 已新增到週期記帳與帳單，名稱為%{name}。
+        reminder_done: 已更新提醒。
+        transaction_linked: 已關聯交易。
+        transaction_unlinked: 已取消關聯交易。
+        category_saved: 已新增%{name}。
+        category_deleted: 已刪除%{name}。
+      errors:
+        value_invalid: 請以數字輸入價值，例如 250000。
+        valued_on_invalid: 估值日期不能是未來日期。
+        disposal_invalid: 請輸入不晚於今天的出售日期，並以數字輸入金額。
+        loan_invalid: 請選擇貸款帳戶，並以數字輸入金額。
+        cash_flow_invalid: 請以數字輸入金額，並輸入有效日期。
+        already_scheduled: 此項目已在週期記帳與帳單中。
+        schedule_invalid: 請選擇帳戶。一次性項目無法重複。
+        no_reminder: 沒有可標記為完成的提醒。
+        transaction_invalid: 請選擇交易。
+      summary:
+        title: 固定資產
+        open: 開啟固定資產
+        accounts_net_worth: 淨資產（帳戶）
+        total_net_worth: 含固定資產的淨資產
+        no_double_count: 資產價值只計入一次。相關貸款已包含在帳戶淨資產中，不會重複扣除。
+      report:
+        title: 固定資產（非現金）
+        revaluation: 估值變動
+        depreciation: 折舊
+        non_cash: "%{from} 至 %{to}。這些不是現金，不計入上方的收入或支出。已連結的租金和費用以其交易顯示在上方。"
+      forecast:
+        title: 未計入此預測的資產收支
+        intro: 只有設為週期記帳與帳單後，資產收支才會計入預測，因此不會重複計算。以下預計項目尚未排程。
+      recurring:
+        from_asset: 來自 %{name}
+  activerecord:
+    attributes:
+      finance/fixed_asset:
+        name: 名稱
+        category: 分類
+        custom_category: 自訂分類
+        usage: 用途
+        currency: 幣別
+        ownership_percent: 持分
+        location: 地點
+        acquired_on: 取得日期
+        purchase_price: 購入價格
+        acquisition_costs: 取得費用
+        depreciation_method: 折舊方法
+        useful_life_months: 耐用年限
+        residual_value: 殘值
+        disposed_on: 出售日期
+        disposal_price: 出售價格
+        disposal_costs: 出售費用
+        documents: 文件
+        note: 備註
+      finance/fixed_asset_valuation:
+        amount: 價值
+        valued_on: 估值日期
+        source: 來源
+        note: 備註
+      finance/fixed_asset_liability:
+        bank_account: 貸款帳戶
+        bank_account_id: 貸款帳戶
+        original_principal: 原始貸款金額
+      finance/fixed_asset_cash_flow:
+        kind: 類型
+        amount: 金額
+        frequency: 頻率
+        ends_on: 結束日期
+        note: 備註
+      finance/fixed_asset_transaction:
+        entry: 交易
+        transaction_id: 交易
+        role: 計為
+      finance/fixed_asset_category:
+        name: 名稱
+        parent: 主分類
+        base_category: 分類
+    errors:
+      models:
+        finance/fixed_asset:
+          attributes:
+            disposed_on:
+              after_acquisition: 不能早於取得日期
+            documents:
+              too_many: 不能超過 %{count} 份
+              content_type: 必須是 PDF、圖片、TXT 或 CSV
+              too_large: 每個不得超過 15 MB
+        finance/fixed_asset_valuation:
+          attributes:
+            valued_on:
+              in_future: 不能是未來日期
+        finance/fixed_asset_cash_flow:
+          attributes:
+            ends_on:
+              before_start: 不能早於開始日期
+        finance/fixed_asset_liability:
+          attributes:
+            bank_account_id:
+              taken: 已關聯到其他資產
+        finance/fixed_asset_transaction:
+          attributes:
+            transaction_id:
+              taken: 已關聯到某項資產

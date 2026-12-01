@@ -41,6 +41,9 @@ module UntitledApplication
     config.i18n.default_locale = config.i18n.available_locales.first
     config.i18n.fallbacks = [:en]
 
+    # Module route files loaded after config/routes.rb (each one calls routes.draw itself).
+    config.paths["config/routes.rb"] << Rails.root.join("config/routes/finance_fixed_assets.rb").to_s
+
     BulletTrain::Api.set_configuration(self)
   end
 end

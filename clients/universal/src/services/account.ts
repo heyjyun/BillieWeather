@@ -155,7 +155,7 @@ export async function signOutOthers(token: string): Promise<number> {
 }
 
 /** Pages on the BillieWeather website (password reset, account settings, website-only features). Sign-up happens in the app (pages/Register.tsx). */
-export type WebsitePath = "/users/password/new" | "/app/settings" | `/app/settings/${string}` | "/app/ai-connections" | "/app/insights" | "/app/forecast";
+export type WebsitePath = "/users/password/new" | "/app/settings" | `/app/settings/${string}` | "/app/ai-connections" | "/app/insights" | "/app/forecast" | "/app/fixed-assets";
 
 export function websiteUrl(path: WebsitePath, locale?: string): string {
   const url = new URL(path, API_ORIGIN);

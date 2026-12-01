@@ -55,7 +55,7 @@ es:
         forecast: Previsión de flujo de caja
         multi_currency: Varias monedas
       descriptions:
-        fixed_assets: "Registro de activos fijos."
+        fixed_assets: "Inmuebles, vehículos y otros bienes: valor, préstamos, ingresos y rentabilidad."
         overview: "Consulta los saldos y las tendencias de gasto."
         import: "Importa y revisa extractos bancarios."
         receipts: "Captura recibos y revisa las coincidencias."
@@ -81,6 +81,8 @@ es:
         hidden: "Oculto"
       library:
         show_in_sidebar: "Mostrar en la barra lateral"
+        column_feature: "Función"
+        availability_note: "Todas las funciones de esta lista están disponibles. El interruptor solo decide si aparecen en la barra lateral."
         management: "Gestión de funciones"
         preview: "Vista previa de la barra lateral"
         always_shown: "Siempre visible"

@@ -13,7 +13,7 @@ export const modulesEn = {
     forecast: "Cash Flow Forecast", multi_currency: "Multi-Currency",
   },
   descriptions: {
-    fixed_assets: "Fixed asset records.",
+    fixed_assets: "Property, vehicles and other assets: value, loans, income and returns.",
     overview: "View balances and spending trends.",
     import: "Import and review bank statements.",
     receipts: "Capture receipts and review matches.",
@@ -114,7 +114,7 @@ export const modulesZhCN: ModulesMessages = {
     forecast: "现金流预测", multi_currency: "多币种",
   },
   descriptions: {
-    fixed_assets: "固定资产记录。",
+    fixed_assets: "房产、车辆等资产：价值、贷款、收益与回报。",
     overview: "查看余额和支出趋势。",
     import: "导入并核对银行账单。",
     receipts: "采集收据并核对匹配结果。",
@@ -213,7 +213,7 @@ export const modulesZhTW: ModulesMessages = {
     forecast: "現金流預測", multi_currency: "多幣種",
   },
   descriptions: {
-    fixed_assets: "固定資產記錄。",
+    fixed_assets: "房產、車輛等資產：價值、貸款、收益與報酬。",
     overview: "查看餘額及支出趨勢。",
     import: "匯入並核對銀行對帳單。",
     receipts: "擷取收據並核對比對結果。",
@@ -312,7 +312,7 @@ export const modulesJa: ModulesMessages = {
     forecast: "キャッシュフロー予測", multi_currency: "複数通貨",
   },
   descriptions: {
-    fixed_assets: "固定資産の記録。",
+    fixed_assets: "不動産・車両などの資産：評価額、ローン、収益とリターン。",
     overview: "残高と支出の推移を確認します。",
     import: "明細をインポートして確認します。",
     receipts: "レシートを取り込み、照合結果を確認します。",
@@ -411,7 +411,7 @@ export const modulesKo: ModulesMessages = {
     forecast: "현금 흐름 예측", multi_currency: "다중 통화",
   },
   descriptions: {
-    fixed_assets: "고정자산 기록.",
+    fixed_assets: "부동산·차량 등 자산: 가치, 대출, 수익과 수익률.",
     overview: "잔액과 지출 추이를 확인합니다.",
     import: "은행 명세서를 가져와 검토합니다.",
     receipts: "영수증을 촬영하고 일치 결과를 검토합니다.",
@@ -510,7 +510,7 @@ export const modulesEs: ModulesMessages = {
     forecast: "Previsión de flujo de caja", multi_currency: "Varias monedas",
   },
   descriptions: {
-    fixed_assets: "Registro de activos fijos.",
+    fixed_assets: "Inmuebles, vehículos y otros bienes: valor, préstamos, ingresos y rentabilidad.",
     overview: "Consulta los saldos y las tendencias de gasto.",
     import: "Importa y revisa extractos bancarios.",
     receipts: "Captura recibos y revisa las coincidencias.",

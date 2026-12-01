@@ -1,0 +1,96 @@
+# Fixed Assets
+
+Fixed Assets is the Financial Management module for physical things a person owns: real estate, vehicles,
+equipment, precious metals and collectibles, and other physical assets, plus the person's own categories and
+subcategories. It sits after Accounts & Assets in the catalog
+(`packages/shared-types/schema/module-catalog.json`, order 50). It is available on the website
+(`/app/fixed-assets`). The apps list it as website-only (`unsupported`) and open it there, the same way they
+handle Cash Flow Forecast.
+
+## Data model (migration `20261201120000_create_finance_fixed_assets`)
+
+The migration only adds tables, and every table is scoped to its owner. Each reference is a composite foreign
+key on `[id, user_id]`, so the database itself refuses a link to another person's row.
+
+| Table | What it holds |
+| --- | --- |
+| `finance_fixed_assets` | name, category (+ optional own category), use (personal / income-producing), currency (fixed after creation), ownership %, location, acquisition date, purchase price, acquisition costs, depreciation method / useful life / residual value, include-in-net-worth, archived, disposal date / price / costs, note |
+| `finance_fixed_asset_valuations` | dated values (100% of the asset) with a source (my estimate, appraisal, market estimate, purchase price, tax assessment, AI suggestion confirmed by me, other) |
+| `finance_fixed_asset_liabilities` | a link to a **loan account** (`finance_bank_accounts`) and, optionally, its original principal. Unique per account |
+| `finance_fixed_asset_cash_flows` | expected income and costs (rent, operating, maintenance, insurance, property tax, loan payments, improvements) with a frequency, dates, a reminder date and an optional Recurring & Bills rule |
+| `finance_fixed_asset_transactions` | a link from a real transaction to the asset, with a role. Unique per transaction |
+| `finance_fixed_asset_categories` | the person's own categories (two levels) under the five built-in ones |
+
+Documents are Active Storage attachments on the private database service, the same storage receipts use.
+Accepted types are PDF, images, TXT and CSV, with a maximum of 15 MB per file and 20 files per asset. Files are
+served with a sandboxing CSP.
+
+## Single source of truth and no double counting
+
+- **Loans** stay loan accounts. The amount owed is the account's ledger balance, read live. A loan account can
+  belong to only one asset (unique index).
+- **Money** stays in transactions. A link only records which asset a transaction belongs to. A transaction can
+  belong to only one asset (unique index), and it still counts once in Transactions, Reports and the forecast.
+- **Estimates vs actuals.** NOI uses the transactions linked in the last 12 months when there are any. Otherwise
+  it uses the person's estimates. The two are never added together.
+- **Net worth** = the accounts' net worth (which already includes every loan account) + the gross value of held
+  assets marked "include in net worth". Equity is shown on its own and never added, because adding it would
+  subtract the loans a second time.
+- **Forecast.** Asset income and costs enter the Cash-flow Forecast only after they become Recurring & Bills
+  rules. Each one is then counted once, by its rule. The forecast page lists the items that are not scheduled
+  yet.
+- **Non-cash.** Valuation changes and depreciation change value and equity. They never change account
+  balances, income or spending. Reports shows them in a separate "non-cash" section.
+
+## Calculations (`app/services/finance/fixed_assets`)
+
+`Metrics` computes one asset's figures in the asset's own currency. `Portfolio` converts the totals into the
+reporting currency through `Fx::Valuation` (the central daily reference rates). An asset that has no rate is
+counted as `unknown` and left out of the total; it is never converted at 1:1.
+
+- Value = the latest valuation on or before today × ownership share. Without a valuation, the depreciated book
+  value is used and labelled as such. Without either, the value is **unknown**.
+- Cost basis = (purchase price + acquisition costs) × share + capital improvements from linked transactions.
+- Unrealized gain/loss = value − cost basis. Realized gain/loss (after disposal) = (sale price − selling
+  costs) × share − cost basis.
+- Straight-line depreciation: (cost − residual) / life, per whole month. Declining balance: double-declining,
+  2 / life per month, with the residual value as the floor.
+- Income-producing assets only: NOI, cap rate (NOI / value), cash-on-cash ((NOI − debt service) / (cost −
+  original principal)), and IRR (XIRR over the actual dated flows, after at least one year of ownership).
+- Total return = gain + net operating income actually received since acquisition. For an income-producing
+  asset with no linked transactions, the total return is unknown rather than appreciation-only.
+- Loan repayment progress = (original principal − owed) / original principal.
+
+When an input is missing, the figure is `nil`, and the page names what is needed. A missing input is never
+treated as 0.
+
+## AI
+
+- **Drafts** (`Drafting`) turn a sentence or a document into form values. The person always reviews and saves
+  the form; nothing is saved by the draft. BillieWeather AI is used only when the person ticks consent for
+  that request, through `Ai::Gateway`, which applies the policy, the privacy filter and the limits. Otherwise a
+  local rule parser fills in what it can.
+- **Documents.** Text PDFs, TXT and CSV are read on the server. Images are read only when on-server OCR is
+  enabled (`Finance::LocalOcr.available?`), and the OCR setting is never overridden.
+- **Insights** (`Insights`) come in two parts. The observations need no AI: stale valuations (with the book
+  value offered as a valuation), high loan-to-value, negative equity or NOI, missing inputs, and due
+  reminders. The optional AI analysis needs consent and receives a minimized payload: categories, use and
+  figures only, with no names, locations, notes or documents.
+
+## Cross-module integration
+
+| Page | What shows |
+| --- | --- |
+| Financial Overview, Accounts & Assets | Fixed assets summary: value, equity, accounts net worth, net worth including fixed assets |
+| Reports | Non-cash section: valuation change and depreciation in the period |
+| Cash-flow Forecast | Expected asset income and costs not yet scheduled |
+| Recurring & Bills | "From <asset>" on rules created from an asset |
+| AI Insight | Asset observations and a link to the analysis |
+| Delete my financial data | Removes every asset table and purges the documents |
+
+## Feature Management
+
+Settings › Features & Sidebar shows one compact row per module (64 px): icon, name and description, Open, a
+shown/hidden state, and the sidebar switch. Availability and sidebar visibility are separate: every listed
+module is available, and the switch only changes the sidebar. The "Not available yet" filter appears only
+while some grouped module is unavailable.

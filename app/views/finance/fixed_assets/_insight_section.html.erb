@@ -1,0 +1,10 @@
+<%# AI Insight: the asset observations (calculated, no AI) next to the other insights, with the asset analysis
+    one click away. Shown only to people who have assets. %>
+<% portfolio = Finance::FixedAssets::Portfolio.for(current_user) %>
+<% if portfolio.held.any? %>
+  <section class="bw-panel bw-section-gap" id="insights-fixed-assets" aria-labelledby="insights-fixed-assets-title">
+    <h2 id="insights-fixed-assets-title"><%= t("billie.fixed_assets.insights.page_title") %></h2>
+    <%= render "finance/fixed_assets/observations", observations: Finance::FixedAssets::Insights.new(portfolio: portfolio).observations.first(8), link_assets: true %>
+    <%= link_to t("billie.fixed_assets.insights.open_analysis"), finance_fixed_assets_path(anchor: "assets-ai"), class: "bw-text-link" %>
+  </section>
+<% end %>

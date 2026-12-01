@@ -1,0 +1,33 @@
+<%# Deterministic asset observations (Finance::FixedAssets::Insights#observations). No AI involved. %>
+<% if observations.empty? %>
+  <p class="bw-caption" data-observations-empty><%= t("billie.fixed_assets.insights.none") %></p>
+<% else %>
+  <ul class="bw-asset-observations" role="list">
+    <% observations.each do |row| %>
+      <% asset = row[:asset] %>
+      <% params_for = (row[:params] || {}).transform_values { |v| v.is_a?(BigDecimal) ? asset_percent(v) : v } %>
+      <li data-observation="<%= row[:code] %>" class="<%= "is-warning" if %i[negative_equity negative_noi reminder_overdue high_ltv].include?(row[:code]) %>">
+        <span class="bw-asset-observation-text">
+          <% if local_assigns[:link_assets] %><%= link_to asset.name, finance_fixed_asset_path(asset), class: "bw-text-link" %> · <% end %>
+          <% if row[:flow] %>
+            <%= t("billie.fixed_assets.insights.#{row[:code]}", item: t("billie.fixed_assets.cash_flows.kinds.#{row[:flow].kind}"), date: finance_date(row[:flow].next_due_on)) %>
+          <% else %>
+            <%= t("billie.fixed_assets.insights.#{row[:code]}", **params_for) %>
+          <% end %>
+        </span>
+        <% if (s = row[:suggestion]) %>
+          <%= form_with url: finance_fixed_asset_valuations_path(asset), class: "bw-inline-form", data: {turbo: false} do %>
+            <%= hidden_field_tag :amount, s[:amount].to_s("F"), id: nil %>
+            <%= hidden_field_tag :valued_on, s[:valued_on].iso8601, id: nil %>
+            <%= hidden_field_tag :source, s[:source], id: nil %>
+            <%= hidden_field_tag :note, t("billie.fixed_assets.insights.book_value_note"), id: nil %>
+            <%= submit_tag t("billie.fixed_assets.insights.use_book_value", amount: finance_money(s[:amount], asset.currency)), class: "bw-link-button" %>
+          <% end %>
+        <% end %>
+        <% if row[:flow] %>
+          <%= button_to t("billie.fixed_assets.cash_flows.done"), finance_fixed_asset_complete_cash_flow_path(asset, row[:flow]), class: "bw-link-button", form: {class: "bw-inline-form"} %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

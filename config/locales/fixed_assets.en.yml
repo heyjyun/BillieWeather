@@ -1,0 +1,450 @@
+en:
+  billie:
+    ledger:
+      subjects:
+        FixedAsset: Fixed asset
+        FixedAssetValuation: Asset valuation
+        FixedAssetCashFlow: Asset income or cost
+    fixed_assets:
+      title: Fixed Assets
+      intro: Property, vehicles, equipment and other things you own, with what they are worth, what you owe on them and what they earn.
+      unknown: Unknown
+      categories:
+        real_estate: Real Estate
+        vehicle: Vehicles
+        equipment: Equipment
+        precious_metals: Precious Metals & Collectibles
+        other: Other Physical Assets
+      usages:
+        personal: Personal use
+        income_producing: Income-producing
+      statuses:
+        active: Active
+        archived: Archived
+        disposed: Sold or disposed
+        all: All
+      sorts:
+        manual: Your order
+        name: Name
+        value: Highest value
+        gain: Largest gain
+        acquired: Oldest first
+      depreciation_methods:
+        none: No depreciation
+        straight_line: Straight-line
+        declining_balance: Declining balance (double)
+      valuation_sources:
+        manual: My estimate
+        appraisal: Professional appraisal
+        market_estimate: Market estimate
+        purchase_price: Purchase price
+        tax_assessment: Tax assessment
+        ai_suggestion: Suggested by AI, confirmed by me
+        other: Other
+      actions:
+        add: Add asset
+        add_manually: Enter details by hand
+        back: Back to Fixed Assets
+        cancel: Cancel
+        delete: Delete
+        edit: Edit
+        save: Save
+      overview:
+        title: Asset overview
+        currency_note: Totals in %{currency}, converted at the same daily reference rates as your accounts. Archived and sold assets are not included.
+        excluded:
+          one: Leaves out 1 asset without this figure
+          other: Leaves out %{count} assets without this figure
+        no_income_assets: No income-producing assets
+        allocation_empty: Add a value to an asset to see how your assets are allocated.
+      metrics:
+        title: Asset figures
+        current_value: Current value
+        cost_basis: Acquisition cost
+        liabilities: Associated liabilities
+        equity: Net asset equity
+        unrealized_change: Unrealized gain or loss
+        realized_gain: Capital gain or loss
+        realized_short: realized
+        noi: Annual net operating income
+        investment_return: Investment return
+        total_roi: Total return (ROI)
+        cap_rate: Capitalization rate
+        cash_on_cash: Cash-on-cash return
+        irr: Internal rate of return (IRR)
+        allocation: Asset allocation
+        book_value: Book value
+        accumulated_depreciation: Accumulated depreciation
+        annual_depreciation: Depreciation in the next 12 months
+        loan_progress: Loan repayment progress
+        missing_intro: 'Some figures are unknown until you add:'
+        non_cash_note: Valuation changes and depreciation are not cash. They change value and equity, never your account balances or cash flow.
+        value_as_of:
+          valuation: Valued %{date}
+          depreciation: Depreciated book value on %{date}
+        noi_basis:
+          actual: From linked transactions, last 12 months
+          estimated: From your estimates
+      missing:
+        valuation: a current value
+        purchase_price: the purchase price
+        loan_balance: a balance for each linked loan account
+        disposal_price: the sale price
+        exchange_rate: an exchange rate for a linked amount
+        income: expected income or costs
+        debt_service: the loan payments
+        original_principal: the original amount of each linked loan
+        actual_cash_flows: linked income and cost transactions
+        holding_period: at least one year of ownership
+      list:
+        title: Your assets
+        search: Search
+        search_placeholder: Name, location or category
+        all: All
+        status: Status
+        sort: Sort by
+        apply: Apply
+        no_match: No assets match these filters.
+        col_asset: Asset
+        share: "%{percent} share"
+        book_value: book value
+      empty:
+        title: No assets yet
+        body: Add your home, car, equipment or anything else of value. Unknown figures stay blank; nothing is assumed.
+      draft:
+        title: Add with AI or a document
+        intro: Describe an asset in a sentence or upload a document such as a purchase contract or appraisal. BillieWeather fills in the form for you to check; nothing is saved until you confirm.
+        description: Describe the asset
+        placeholder: 'For example: Condo in Austin bought in 2019 for $420,000, rented at $2,400 a month'
+        document: Or upload a document
+        document_help: Text PDF, TXT or CSV. Photos and scans are not read on the website; you can attach them to the asset after saving.
+        document_help_ocr: PDF, TXT, CSV or a photo.
+        rules_only: BillieWeather AI is not available for your account, so the description is read with simple rules. Check every field.
+        submit: Fill in the form
+        working: Working…
+        review: Check the details below, then save. Nothing has been saved yet.
+        review_title: Review before saving
+        confirm: Confirm and save
+        include_flow: Include
+        nothing_found: Nothing could be read from that. Enter the details by hand.
+        sources:
+          ai: Filled in by BillieWeather AI from your text. AI can be wrong; check every amount and date.
+          rules: Filled in by simple rules from your text. Check every field.
+        notes:
+          empty: Nothing to read.
+          ai_unavailable: BillieWeather AI could not answer, so simple rules were used.
+          rules: Fields that were not stated are left blank.
+          check_amounts: Check which amount is the price and which is the current value.
+        errors:
+          empty: The file is empty.
+          too_large: The file is larger than 15 MB.
+          ocr_off: Photos and scans are not read on the website. Type the details, then attach the file to the asset.
+          unsupported: Choose a PDF, TXT or CSV file.
+          no_text: No text was found in the file.
+          too_long: The PDF has more than 20 pages.
+          encrypted: The PDF is password-protected.
+          unreadable: The file could not be read.
+      form:
+        basics: Asset
+        name_placeholder: For example, Family home
+        subcategory_help: Your own categories and subcategories are managed on the Fixed Assets page.
+        usage_help: Income-producing assets (such as a rental property) also show NOI, cap rate, cash-on-cash return and IRR.
+        ownership_help: Your share, from 0.01 to 100. Values are multiplied by it; your loan accounts and transactions are already yours.
+        acquisition: Acquisition
+        currency_help: The asset's own currency. It cannot be changed later.
+        acquisition_costs_help: Closing costs, taxes, fees and similar costs of buying it.
+        current_value: Current value
+        current_value_help: The value of the whole asset (100%). Leave it blank if you don't know it.
+        depreciation: Depreciation
+        depreciation_help: Optional. Estimates a book value from the purchase price; used as the value only while there is no valuation.
+        net_worth_help: Adds the asset's value to your net worth. Its loans are already counted there as loan accounts.
+      fields:
+        name: Name
+        category: Category
+        subcategory: Your category
+        usage: Use
+        location: Location
+        ownership_percent: Ownership (%)
+        currency: Currency
+        acquired_on: Acquisition date
+        purchase_price: Purchase price
+        acquisition_costs: Acquisition costs
+        current_value: Current value
+        valued_on: Valuation date
+        valuation_source: Valuation source
+        depreciation_method: Depreciation method
+        useful_life_months: Useful life (months)
+        residual_value: Residual value
+        note: Note
+        include_in_net_worth: Include in net worth
+        disposed_on: Sale or disposal date
+        disposal_price: Sale price
+        disposal_costs: Selling costs
+      new:
+        title: Add asset
+        intro: Only the name, category and currency are required. Anything you leave blank stays unknown.
+      edit:
+        title: Edit %{name}
+      valuations:
+        title: Valuation history
+        amount_full: Value (100%)
+        add: Add valuation
+        empty: No valuations yet. Without one, the value is unknown (or the depreciated book value, if you set depreciation).
+        full_value_help: Enter the value of the whole asset; your ownership share is applied for you.
+        chart_caption: Value of your share over time, in %{currency}.
+        chart_needs_two: Add a second valuation to see how the value has changed.
+        confirm_delete: Delete this valuation?
+      depreciation:
+        title: Depreciation
+        months:
+          one: 1 month
+          other: "%{count} months"
+        non_cash: Depreciation is an accounting estimate, not money leaving an account.
+      loans:
+        title: Associated liabilities
+        intro: Link the mortgage, vehicle loan or other loan account that finances this asset. The amount owed is read from the account, so it is never entered twice.
+        owed: Owed
+        repaid: "%{percent} repaid"
+        progress_unknown: Add the original loan amount to see repayment progress.
+        original_principal: Original loan amount
+        account: Loan account
+        link: Link loan
+        unlink: Unlink
+        add_account: add a loan account
+        no_accounts_html: No unlinked loan accounts. To link a loan, first %{link} in Accounts & Assets.
+      cash_flows:
+        title: Income and costs
+        intro_income: Expected rent and costs. Used for NOI and cash-on-cash return until you link real transactions, and never added to them.
+        intro_personal: Expected costs such as insurance, tax and maintenance, with reminders.
+        kind: Type
+        amount: Amount
+        frequency: How often
+        reminder: Next reminder
+        reminder_help: Optional. Shown on the Fixed Assets page when it is due.
+        starts_on: From
+        ends_on: Until
+        add: Add income or cost
+        empty: No expected income or costs yet.
+        next_due: Next reminder %{date}
+        done: Mark done
+        schedule: Add to Recurring & Bills
+        schedule_account: Account for the recurring entry
+        scheduled_html: Scheduled as %{link}
+        kinds:
+          rental_income: Rental income
+          other_income: Other income
+          operating_expense: Operating costs
+          maintenance: Maintenance
+          insurance: Insurance
+          property_tax: Property tax
+          debt_service: Loan payments
+          capital_improvement: Improvements
+          other_expense: Other costs
+        frequencies:
+          monthly: Monthly
+          quarterly: Quarterly
+          annually: Yearly
+          one_time: One time
+      transactions:
+        title: Linked transactions
+        intro: Link rent received, repairs, loan payments or the purchase. Linked transactions stay in Transactions and are counted there once; here they make the actual NOI, total return and IRR.
+        date: Date
+        description: Description
+        role: Counts as
+        amount: Amount
+        unlink: Unlink
+        empty: No linked transactions.
+        in_trash: in trash
+        search: Search transactions
+        choose: Transaction
+        auto_role: By sign (money in = income)
+        link: Link transaction
+        none_to_link: No unlinked transactions match.
+        roles:
+          income: Income
+          operating_expense: Operating cost
+          debt_service: Loan payment
+          capital_improvement: Improvement (adds to cost)
+          acquisition: Purchase
+          disposal: Sale
+      documents:
+        title: Documents
+        empty: No documents attached.
+        choose: Choose files
+        help: PDF, images, TXT or CSV, up to %{size} each and %{count} per asset. Stored privately with your account.
+        upload: Attach
+        download: Download
+        added:
+          one: 1 document attached.
+          other: "%{count} documents attached."
+        removed: Document removed.
+        confirm_delete: Remove this document?
+        errors:
+          too_many: An asset can have up to %{count} documents.
+          too_large: Each file must be 15 MB or smaller.
+          content_type: Choose PDF, image, TXT or CSV files.
+      insights:
+        title: Insights and reminders
+        none: Nothing needs your attention.
+        no_value: Has no value yet. Add a valuation so it counts in your totals.
+        stale_value: The last valuation is more than %{months} months old. Consider updating it.
+        use_book_value: Use the book value (%{amount})
+        book_value_note: Depreciated book value
+        negative_equity: You owe more than the asset is worth.
+        high_ltv: Loan-to-value is %{ratio}, above 80%.
+        negative_noi: Costs are higher than income (negative NOI).
+        estimated_noi: NOI uses your estimates. Link real income and cost transactions for actual figures.
+        missing_income: Add expected rent and costs, or link transactions, to see NOI.
+        missing_principal: Add the original loan amount to see cash-on-cash return and repayment progress.
+        missing_cost: Add the purchase price to see gains and returns.
+        reminder_due: "%{item} is due on %{date}."
+        reminder_overdue: "%{item} was due on %{date}."
+        page_title: Fixed asset insights
+        open_analysis: Analyze your assets
+      ai:
+        consent: Use BillieWeather AI for this description. It receives the text you typed or the text of the document.
+        consent_analysis: Send these asset figures to BillieWeather AI for this analysis (no names, locations, notes or documents).
+        analyze: Analyze with AI
+        result_title: AI analysis
+        generated_by: Generated by %{provider}.
+        disclaimer: It does not know market prices and is not financial advice.
+        ready: AI analysis ready.
+        unavailable: BillieWeather AI could not answer. The insights above are still up to date.
+        not_available: BillieWeather AI is not available for your account. The insights above are calculated without AI.
+      custom_categories:
+        title: Your categories
+        intro: Add your own categories and subcategories under the five asset categories.
+        parent: Under
+        none: None
+        name: Name
+        add: Add category
+        confirm_delete: Delete %{name}? Assets in it move back to its main category.
+      lifecycle:
+        title: Archive, sell or delete
+        archive: Archive
+        unarchive: Restore from archive
+        dispose: Record a sale or disposal
+        dispose_help: The asset leaves your current totals; its history and capital gain or loss stay.
+        dispose_confirm: Record sale
+        disposed_on: Sold or disposed on %{date}
+        reinstate: Undo sale
+        delete: Delete asset
+        confirm_delete: Delete %{name} and its valuations, links and documents? Linked accounts and transactions are kept.
+        delete_help: Deleting removes the asset and its own records. Linked loan accounts, transactions and recurring entries are not changed.
+      notices:
+        created: "%{name} was added."
+        updated: "%{name} was saved."
+        deleted: "%{name} was deleted."
+        archive: "%{name} was archived."
+        unarchive: "%{name} was restored."
+        dispose: The sale of %{name} was recorded.
+        reinstate: "%{name} is active again."
+        valuation_saved: Valuation saved.
+        valuation_deleted: Valuation deleted.
+        loan_linked: "%{name} is linked."
+        loan_updated: Loan saved.
+        loan_unlinked: Loan unlinked. The account is unchanged.
+        cash_flow_saved: Saved.
+        cash_flow_deleted: Deleted.
+        scheduled: Added to Recurring & Bills as %{name}.
+        reminder_done: Reminder updated.
+        transaction_linked: Transaction linked.
+        transaction_unlinked: Transaction unlinked.
+        category_saved: "%{name} was added."
+        category_deleted: "%{name} was deleted."
+      errors:
+        value_invalid: Enter the value as a number, such as 250000.
+        valued_on_invalid: The valuation date can't be in the future.
+        disposal_invalid: Enter a sale date that is not in the future, and amounts as numbers.
+        loan_invalid: Choose a loan account and enter the amount as a number.
+        cash_flow_invalid: Enter the amount as a number and valid dates.
+        already_scheduled: This is already in Recurring & Bills.
+        schedule_invalid: Choose an account. One-time items can't repeat.
+        no_reminder: There is no reminder to mark done.
+        transaction_invalid: Choose a transaction.
+      summary:
+        title: Fixed assets
+        open: Open Fixed Assets
+        accounts_net_worth: Net worth (accounts)
+        total_net_worth: Net worth including fixed assets
+        no_double_count: Asset values are added once. Their loans are already in your accounts' net worth, so they are not subtracted again.
+      report:
+        title: Fixed assets (non-cash)
+        revaluation: Valuation change
+        depreciation: Depreciation
+        non_cash: From %{from} to %{to}. These are not cash and are not in income or spending above. Linked rent and costs appear above as their transactions.
+      forecast:
+        title: Asset income and costs not in this forecast
+        intro: The forecast includes asset income and costs only once they are Recurring & Bills entries, so nothing is counted twice. These expected items are not scheduled yet.
+      recurring:
+        from_asset: From %{name}
+  activerecord:
+    attributes:
+      finance/fixed_asset:
+        name: Name
+        category: Category
+        custom_category: Your category
+        usage: Use
+        currency: Currency
+        ownership_percent: Ownership
+        location: Location
+        acquired_on: Acquisition date
+        purchase_price: Purchase price
+        acquisition_costs: Acquisition costs
+        depreciation_method: Depreciation method
+        useful_life_months: Useful life
+        residual_value: Residual value
+        disposed_on: Sale date
+        disposal_price: Sale price
+        disposal_costs: Selling costs
+        documents: Documents
+        note: Note
+      finance/fixed_asset_valuation:
+        amount: Value
+        valued_on: Valuation date
+        source: Source
+        note: Note
+      finance/fixed_asset_liability:
+        bank_account: Loan account
+        bank_account_id: Loan account
+        original_principal: Original loan amount
+      finance/fixed_asset_cash_flow:
+        kind: Type
+        amount: Amount
+        frequency: How often
+        ends_on: End date
+        note: Note
+      finance/fixed_asset_transaction:
+        entry: Transaction
+        transaction_id: Transaction
+        role: Counts as
+      finance/fixed_asset_category:
+        name: Name
+        parent: Main category
+        base_category: Category
+    errors:
+      models:
+        finance/fixed_asset:
+          attributes:
+            disposed_on:
+              after_acquisition: can't be before the acquisition date
+            documents:
+              too_many: can't be more than %{count}
+              content_type: must be PDF, image, TXT or CSV
+              too_large: must be 15 MB or smaller each
+        finance/fixed_asset_valuation:
+          attributes:
+            valued_on:
+              in_future: can't be in the future
+        finance/fixed_asset_cash_flow:
+          attributes:
+            ends_on:
+              before_start: can't be before the start date
+        finance/fixed_asset_liability:
+          attributes:
+            bank_account_id:
+              taken: is already linked to another asset
+        finance/fixed_asset_transaction:
+          attributes:
+            transaction_id:
+              taken: is already linked to an asset

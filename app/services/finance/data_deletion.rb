@@ -1,15 +1,15 @@
 module Finance
   # "Delete my financial data": removes every finance record that belongs to one person and
   # keeps their login. BillieWeather does not store uploaded statement files (they are parsed
-  # in memory and only the extracted rows are saved). Receipt files ARE kept (private database
-  # storage, Finance::Receipt#file) and are purged here first. No background jobs hold finance
+  # in memory and only the extracted rows are saved). Receipt files and fixed-asset documents ARE kept
+  # (private database storage, Finance::Receipt#file, Finance::FixedAsset#documents) and are purged here first. No background jobs hold finance
   # data, so the database rows below, the receipt files and the cached forecast are everything there is.
   #
   # Deletion runs under the same per-user row lock that statement imports and balance
   # syncing take, inside one database transaction: it either removes everything or nothing.
   class DataDeletion
     # Order matters: children before the rows their foreign keys point at.
-    MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, ReceivablePayment, ReceivableInvoice, ReceivableCustomer, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink, Transaction, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
+    MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, FixedAssetTransaction, FixedAssetCashFlow, FixedAssetLiability, FixedAssetValuation, FixedAsset, FixedAssetCategory, ReceivablePayment, ReceivableInvoice, ReceivableCustomer, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink, Transaction, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
       StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, AssistantMessage, Book, Profile].freeze
 
     def self.call(user:)
@@ -31,6 +31,7 @@ module Finance
     # For callers that already hold the user's lock inside their own transaction.
     def delete_records!
       ActiveStorage::Attachment.where(record_type: Receipt.name, record_id: Receipt.where(user_id: @user.id).select(:id)).includes(:blob).find_each(&:purge)
+      ActiveStorage::Attachment.where(record_type: FixedAsset.name, record_id: FixedAsset.where(user_id: @user.id).select(:id)).includes(:blob).find_each(&:purge)
       Ai::Preference.where(user_id: @user.id).update_all(review_cadence: nil, last_review: nil)
       Ai::UsageEvent.where(user_id: @user.id, provider: "baie", route: "local").delete_all
       LearningQueue.where(user_id: @user.id).delete_all

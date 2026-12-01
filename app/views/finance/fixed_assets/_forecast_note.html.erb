@@ -1,0 +1,17 @@
+<%# Cash-flow Forecast: asset income and costs are forecast only through Recurring & Bills rules, so each is
+    counted once. Expected items that are not rules yet are listed here with a way to schedule them. %>
+<% rows = Finance::FixedAssets::Portfolio.for(current_user).unscheduled_cash_flows %>
+<% if rows.any? %>
+  <section class="bw-panel bw-section-gap" id="forecast-fixed-assets" aria-labelledby="forecast-fixed-assets-title">
+    <h2 id="forecast-fixed-assets-title"><%= t("billie.fixed_assets.forecast.title") %></h2>
+    <p class="bw-caption"><%= t("billie.fixed_assets.forecast.intro") %></p>
+    <ul class="bw-asset-list" role="list">
+      <% rows.first(10).each do |row| %>
+        <li data-cash-flow="<%= row[:flow].id %>">
+          <span><strong><%= row[:asset].name %></strong> · <%= t("billie.fixed_assets.cash_flows.kinds.#{row[:flow].kind}") %> · <%= finance_money(row[:flow].amount, row[:asset].currency) %> <%= t("billie.fixed_assets.cash_flows.frequencies.#{row[:flow].frequency}") %></span>
+          <%= link_to t("billie.fixed_assets.cash_flows.schedule"), finance_fixed_asset_path(row[:asset], anchor: "cash-flow-#{row[:flow].id}"), class: "bw-text-link" %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

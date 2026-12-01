@@ -1,0 +1,18 @@
+<%# AI analysis: only after the person ticks consent for this request (Finance::FixedAssets::Insights#explain). %>
+<div class="bw-asset-ai">
+  <% if @ai_result&.text.present? %>
+    <div class="bw-asset-ai-result" data-ai-insight>
+      <h3><%= t("billie.fixed_assets.ai.result_title") %></h3>
+      <%= simple_format(h(@ai_result.text)) %>
+      <p class="bw-caption"><%= t("billie.fixed_assets.ai.generated_by", provider: @ai_result.provider) %> <%= t("billie.fixed_assets.ai.disclaimer") %></p>
+    </div>
+  <% end %>
+  <% if Finance::FixedAssets::Insights.ai_available?(current_user) %>
+    <%= form_with url: url, class: "bw-form bw-asset-ai-form", data: {turbo: false} do %>
+      <label class="bw-checkbox-inline"><%= check_box_tag :consent, "1", false, required: true, id: "ai-consent-#{url.parameterize}" %> <span><%= t("billie.fixed_assets.ai.consent_analysis") %></span></label>
+      <%= submit_tag t("billie.fixed_assets.ai.analyze"), class: "bw-button bw-button-outline bw-button-small", data: {disable_with: t("billie.fixed_assets.draft.working")} %>
+    <% end %>
+  <% else %>
+    <p class="bw-caption"><%= t("billie.fixed_assets.ai.not_available") %></p>
+  <% end %>
+</div>

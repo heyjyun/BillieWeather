@@ -1,0 +1,295 @@
+<% content_for :title, @asset.name %>
+<% m = @metrics %>
+<% cur = @asset.currency %>
+<div class="bw-page-heading bw-page-heading-compact">
+  <div>
+    <span class="bw-eyebrow"><%= link_to t("billie.fixed_assets.title"), finance_fixed_assets_path, class: "bw-text-link" %></span>
+    <h1><%= @asset.name %></h1>
+    <p class="bw-asset-subtitle">
+      <%= [@asset.category_label, t("billie.fixed_assets.usages.#{@asset.usage}"), @asset.location, (t("billie.fixed_assets.list.share", percent: number_to_percentage(@asset.ownership_percent, precision: 2, strip_insignificant_zeros: true)) if @asset.ownership_percent < 100)].compact.join(" · ") %>
+      <% unless @asset.status == "active" %><span class="bw-badge" data-asset-status="<%= @asset.status %>"><%= t("billie.fixed_assets.statuses.#{@asset.status}") %></span><% end %>
+    </p>
+  </div>
+  <div class="bw-heading-actions">
+    <%= link_to t("billie.fixed_assets.actions.edit"), edit_finance_fixed_asset_path(@asset), class: "bw-button bw-button-outline bw-button-small" %>
+  </div>
+</div>
+
+<section class="bw-panel" id="asset-metrics" aria-labelledby="asset-metrics-title">
+  <h2 id="asset-metrics-title" class="bw-sr-only"><%= t("billie.fixed_assets.metrics.title") %></h2>
+  <% tile = ->(key, label, value, hint: nil, tone: nil) { render "finance/fixed_assets/tile", key: key, label: label, value: value, hint: hint, tone: tone } %>
+  <div class="bw-asset-tiles">
+    <% if @asset.disposed? %>
+      <%= tile.call(:realized_gain, t("billie.fixed_assets.metrics.realized_gain"), asset_money(m[:realized_gain], cur, signed: true), tone: asset_tone(m[:realized_gain])) %>
+    <% else %>
+      <%= tile.call(:current_value, t("billie.fixed_assets.metrics.current_value"), asset_money(m[:current_value], cur),
+        hint: (m[:value_on] && t("billie.fixed_assets.metrics.value_as_of.#{m[:value_basis]}", date: finance_date(m[:value_on])))) %>
+      <%= tile.call(:equity, t("billie.fixed_assets.metrics.equity"), asset_money(m[:equity], cur)) %>
+      <%= tile.call(:unrealized_change, t("billie.fixed_assets.metrics.unrealized_change"),
+        m[:unrealized_change] ? "#{asset_money(m[:unrealized_change], cur, signed: true)} · #{asset_percent(m[:unrealized_change_percent], signed: true)}" : asset_unknown, tone: asset_tone(m[:unrealized_change])) %>
+    <% end %>
+    <%= tile.call(:cost_basis, t("billie.fixed_assets.metrics.cost_basis"), asset_money(m[:cost_basis], cur)) %>
+    <%= tile.call(:liabilities, t("billie.fixed_assets.metrics.liabilities"), asset_money(m[:liabilities], cur)) %>
+    <%= tile.call(:total_roi, t("billie.fixed_assets.metrics.total_roi"), m[:total_roi] ? "#{asset_percent(m[:total_roi], signed: true)} · #{asset_money(m[:total_return], cur, signed: true)}" : asset_unknown, tone: asset_tone(m[:total_return])) %>
+    <% if @asset.income_producing? %>
+      <%= tile.call(:noi, t("billie.fixed_assets.metrics.noi"), asset_money(m[:noi], cur, signed: true), hint: (m[:noi_basis] && t("billie.fixed_assets.metrics.noi_basis.#{m[:noi_basis]}")), tone: asset_tone(m[:noi])) %>
+      <%= tile.call(:cap_rate, t("billie.fixed_assets.metrics.cap_rate"), asset_percent(m[:cap_rate])) %>
+      <%= tile.call(:cash_on_cash, t("billie.fixed_assets.metrics.cash_on_cash"), asset_percent(m[:cash_on_cash], signed: true)) %>
+      <%= tile.call(:irr, t("billie.fixed_assets.metrics.irr"), asset_percent(m[:irr], signed: true)) %>
+    <% end %>
+  </div>
+  <% if (hint = asset_missing_hint(m)) %><p class="bw-caption" id="asset-missing"><%= t("billie.fixed_assets.metrics.missing_intro") %> <%= hint %></p><% end %>
+  <p class="bw-caption"><%= t("billie.fixed_assets.metrics.non_cash_note") %></p>
+</section>
+
+<section class="bw-panel bw-section-gap" id="asset-valuations" aria-labelledby="asset-valuations-title">
+  <h2 id="asset-valuations-title"><%= t("billie.fixed_assets.valuations.title") %></h2>
+  <% series = @asset.valuations.map { |v| {on: v.valued_on, amount: v.amount * @asset.share, source: v.source} } %>
+  <% points = asset_chart_points(series, width: 640, height: 180) %>
+  <% if points.any? %>
+    <figure class="bw-asset-chart" aria-labelledby="asset-chart-caption">
+      <svg viewBox="0 0 640 180" role="img" aria-labelledby="asset-chart-caption" preserveAspectRatio="none">
+        <line x1="8" y1="172" x2="632" y2="172" class="bw-asset-chart-axis" />
+        <polyline points="<%= points.map { |p| "#{p[:x]},#{p[:y]}" }.join(" ") %>" class="bw-asset-chart-line" fill="none" />
+        <% points.each do |p| %>
+          <g class="bw-asset-chart-point" tabindex="0">
+            <circle cx="<%= p[:x] %>" cy="<%= p[:y] %>" r="12" class="bw-asset-chart-hit" />
+            <circle cx="<%= p[:x] %>" cy="<%= p[:y] %>" r="4" class="bw-asset-chart-dot" />
+            <title><%= finance_date(p[:row][:on]) %> · <%= finance_money(p[:row][:amount], cur) %> · <%= t("billie.fixed_assets.valuation_sources.#{p[:row][:source]}") %></title>
+          </g>
+        <% end %>
+      </svg>
+      <figcaption id="asset-chart-caption" class="bw-caption"><%= t("billie.fixed_assets.valuations.chart_caption", currency: cur) %></figcaption>
+    </figure>
+  <% elsif series.one? %>
+    <p class="bw-caption"><%= t("billie.fixed_assets.valuations.chart_needs_two") %></p>
+  <% end %>
+  <% if @asset.valuations.any? %>
+    <div class="bw-table-scroll"><table class="bw-table">
+      <thead><tr><th scope="col"><%= t("billie.fixed_assets.fields.valued_on") %></th><th scope="col" class="bw-text-right"><%= t("billie.fixed_assets.valuations.amount_full") %></th><th scope="col"><%= t("billie.fixed_assets.fields.valuation_source") %></th><th scope="col"><span class="bw-sr-only"><%= t("billie.fixed_assets.actions.delete") %></span></th></tr></thead>
+      <tbody>
+        <% @asset.valuations.reverse_each do |valuation| %>
+          <tr id="valuation-<%= valuation.id %>">
+            <td><%= finance_date(valuation.valued_on) %></td>
+            <td class="bw-text-right bw-nowrap"><%= finance_money(valuation.amount, cur) %></td>
+            <td><%= t("billie.fixed_assets.valuation_sources.#{valuation.source}") %><% if valuation.note %> <small class="bw-muted"><%= valuation.note %></small><% end %></td>
+            <td class="bw-text-right"><%= button_to t("billie.fixed_assets.actions.delete"), finance_fixed_asset_valuation_path(@asset, valuation), method: :delete, class: "bw-link-button", form: {data: {turbo_confirm: t("billie.fixed_assets.valuations.confirm_delete")}} %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% else %>
+    <p class="bw-muted" id="asset-no-valuations"><%= t("billie.fixed_assets.valuations.empty") %></p>
+  <% end %>
+  <% unless @asset.disposed? %>
+    <%= form_with url: finance_fixed_asset_valuations_path(@asset), class: "bw-form", data: {turbo: false}, id: "valuation-form" do %>
+      <div class="bw-form-grid">
+        <div class="bw-field"><%= label_tag :amount, t("billie.fixed_assets.valuations.amount_full") %><%= text_field_tag :amount, nil, required: true, inputmode: "decimal" %></div>
+        <div class="bw-field"><%= label_tag :valued_on, t("billie.fixed_assets.fields.valued_on") %><%= date_field_tag :valued_on, finance_today, max: finance_today, required: true %></div>
+        <div class="bw-field"><%= label_tag :source, t("billie.fixed_assets.fields.valuation_source") %><%= select_tag :source, options_for_select((Finance::FixedAssetValuation::SOURCES - ["ai_suggestion"]).map { |s| [t("billie.fixed_assets.valuation_sources.#{s}"), s] }, "manual") %></div>
+        <div class="bw-field"><%= label_tag :note, t("billie.fixed_assets.fields.note") %><%= text_field_tag :note, nil, maxlength: 200 %></div>
+      </div>
+      <p class="bw-caption"><%= t("billie.fixed_assets.valuations.full_value_help") %></p>
+      <%= submit_tag t("billie.fixed_assets.valuations.add"), class: "bw-button bw-button-outline bw-button-small" %>
+    <% end %>
+  <% end %>
+</section>
+
+<% if @asset.depreciating? %>
+  <section class="bw-panel bw-section-gap" id="asset-depreciation" aria-labelledby="asset-depreciation-title">
+    <h2 id="asset-depreciation-title"><%= t("billie.fixed_assets.depreciation.title") %></h2>
+    <dl class="bw-asset-facts">
+      <div><dt><%= t("billie.fixed_assets.fields.depreciation_method") %></dt><dd><%= t("billie.fixed_assets.depreciation_methods.#{@asset.depreciation_method}") %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.fields.useful_life_months") %></dt><dd><%= t("billie.fixed_assets.depreciation.months", count: @asset.useful_life_months) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.metrics.book_value") %></dt><dd><%= asset_money(m[:book_value], cur) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.metrics.accumulated_depreciation") %></dt><dd><%= asset_money(m[:accumulated_depreciation], cur) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.metrics.annual_depreciation") %></dt><dd><%= asset_money(m[:annual_depreciation], cur) %></dd></div>
+    </dl>
+    <p class="bw-caption"><%= t("billie.fixed_assets.depreciation.non_cash") %></p>
+  </section>
+<% end %>
+
+<section class="bw-panel bw-section-gap" id="asset-loans" aria-labelledby="asset-loans-title">
+  <h2 id="asset-loans-title"><%= t("billie.fixed_assets.loans.title") %></h2>
+  <p class="bw-caption"><%= t("billie.fixed_assets.loans.intro") %></p>
+  <% if m[:loans].any? %>
+    <ul class="bw-asset-list" role="list">
+      <% m[:loans].each do |loan| %>
+        <% link = @asset.liability_links.find { |l| l.bank_account_id == loan[:account_id] } %>
+        <li id="loan-<%= loan[:account_id] %>">
+          <div class="bw-asset-loan">
+            <strong><%= link_to loan[:name], edit_finance_account_path(loan[:account_id]), class: "bw-text-link" %></strong>
+            <span><%= t("billie.fixed_assets.loans.owed") %>: <%= asset_money(loan[:owed], cur) %></span>
+            <% if loan[:repaid_percent] %>
+              <span class="bw-asset-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= (loan[:repaid_percent] * 100).round %>" aria-label="<%= t("billie.fixed_assets.metrics.loan_progress") %>"><span style="inline-size: <%= (loan[:repaid_percent] * 100).round(1) %>%"></span></span>
+              <span><%= t("billie.fixed_assets.loans.repaid", percent: asset_percent(loan[:repaid_percent])) %></span>
+            <% else %>
+              <span class="bw-caption"><%= t("billie.fixed_assets.loans.progress_unknown") %></span>
+            <% end %>
+          </div>
+          <%= form_with url: finance_fixed_asset_liability_path(@asset, link), method: :patch, class: "bw-inline-form", data: {turbo: false} do %>
+            <%= label_tag "principal-#{link.id}", t("billie.fixed_assets.loans.original_principal"), class: "bw-sr-only" %>
+            <%= text_field_tag :original_principal, link.original_principal&.to_s("F"), id: "principal-#{link.id}", inputmode: "decimal", placeholder: t("billie.fixed_assets.loans.original_principal"), size: 12 %>
+            <%= submit_tag t("billie.fixed_assets.actions.save"), class: "bw-link-button" %>
+          <% end %>
+          <%= button_to t("billie.fixed_assets.loans.unlink"), finance_fixed_asset_liability_path(@asset, link), method: :delete, class: "bw-link-button", form: {class: "bw-inline-form"} %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if @loan_choices.any? %>
+    <%= form_with url: finance_fixed_asset_liabilities_path(@asset), class: "bw-form", data: {turbo: false}, id: "loan-form" do %>
+      <div class="bw-form-grid">
+        <div class="bw-field"><%= label_tag :bank_account_id, t("billie.fixed_assets.loans.account") %><%= select_tag :bank_account_id, options_for_select(@loan_choices.map { |a| [a.display_name, a.id] }) %></div>
+        <div class="bw-field"><%= label_tag :original_principal, t("billie.fixed_assets.loans.original_principal") %><%= text_field_tag :original_principal, nil, inputmode: "decimal", placeholder: t("billie.fixed_assets.unknown") %></div>
+      </div>
+      <%= submit_tag t("billie.fixed_assets.loans.link"), class: "bw-button bw-button-outline bw-button-small" %>
+    <% end %>
+  <% else %>
+    <p class="bw-caption"><%= t("billie.fixed_assets.loans.no_accounts_html", link: link_to(t("billie.fixed_assets.loans.add_account"), new_finance_account_path(type: "loan"), class: "bw-text-link")) %></p>
+  <% end %>
+</section>
+
+<section class="bw-panel bw-section-gap" id="asset-cash-flows" aria-labelledby="asset-cash-flows-title">
+  <h2 id="asset-cash-flows-title"><%= t("billie.fixed_assets.cash_flows.title") %></h2>
+  <p class="bw-caption"><%= t(@asset.income_producing? ? "billie.fixed_assets.cash_flows.intro_income" : "billie.fixed_assets.cash_flows.intro_personal") %></p>
+  <% if @asset.cash_flows.any? %>
+    <ul class="bw-asset-list" role="list">
+      <% @asset.cash_flows.each do |flow| %>
+        <li id="cash-flow-<%= flow.id %>" data-kind="<%= flow.kind %>">
+          <div>
+            <strong><%= t("billie.fixed_assets.cash_flows.kinds.#{flow.kind}") %></strong>
+            <span class="<%= flow.income? ? "is-up" : nil %>"><%= finance_money(flow.amount, cur) %> · <%= t("billie.fixed_assets.cash_flows.frequencies.#{flow.frequency}") %></span>
+            <% if flow.next_due_on %><small class="bw-caption"><%= t("billie.fixed_assets.cash_flows.next_due", date: finance_date(flow.next_due_on)) %></small><% end %>
+            <% if flow.recurring_rule %><small class="bw-caption"><%= t("billie.fixed_assets.cash_flows.scheduled_html", link: link_to(flow.recurring_rule.name, finance_recurring_rules_path, class: "bw-text-link")) %></small><% end %>
+            <% if flow.note %><small class="bw-muted"><%= flow.note %></small><% end %>
+          </div>
+          <div class="bw-asset-row-actions">
+            <% if flow.next_due_on %><%= button_to t("billie.fixed_assets.cash_flows.done"), finance_fixed_asset_complete_cash_flow_path(@asset, flow), class: "bw-link-button", form: {class: "bw-inline-form"} %><% end %>
+            <% if flow.recurring_rule_id.nil? && flow.frequency != "one_time" && @rule_accounts.any? %>
+              <%= form_with url: finance_fixed_asset_schedule_cash_flow_path(@asset, flow), class: "bw-inline-form", data: {turbo: false} do %>
+                <%= label_tag "schedule-account-#{flow.id}", t("billie.fixed_assets.cash_flows.schedule_account"), class: "bw-sr-only" %>
+                <%= select_tag :account_id, options_for_select(@rule_accounts.map { |a| [a.display_name, a.id] }), id: "schedule-account-#{flow.id}" %>
+                <%= submit_tag t("billie.fixed_assets.cash_flows.schedule"), class: "bw-link-button" %>
+              <% end %>
+            <% end %>
+            <%= button_to t("billie.fixed_assets.actions.delete"), finance_fixed_asset_cash_flow_path(@asset, flow), method: :delete, class: "bw-link-button", form: {class: "bw-inline-form"} %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="bw-muted"><%= t("billie.fixed_assets.cash_flows.empty") %></p>
+  <% end %>
+  <%= form_with url: finance_fixed_asset_cash_flows_path(@asset), class: "bw-form", data: {turbo: false}, id: "cash-flow-form" do %>
+    <div class="bw-form-grid">
+      <div class="bw-field"><%= label_tag :kind, t("billie.fixed_assets.cash_flows.kind") %><%= select_tag :kind, options_for_select(Finance::FixedAssetCashFlow::KINDS.map { |k| [t("billie.fixed_assets.cash_flows.kinds.#{k}"), k] }, @asset.income_producing? ? "rental_income" : "maintenance") %></div>
+      <div class="bw-field"><%= label_tag :cash_flow_amount, t("billie.fixed_assets.cash_flows.amount") %><%= text_field_tag :amount, nil, id: "cash_flow_amount", required: true, inputmode: "decimal" %></div>
+      <div class="bw-field"><%= label_tag :frequency, t("billie.fixed_assets.cash_flows.frequency") %><%= select_tag :frequency, options_for_select(Finance::FixedAssetCashFlow::FREQUENCIES.map { |f| [t("billie.fixed_assets.cash_flows.frequencies.#{f}"), f] }, "monthly") %></div>
+      <div class="bw-field"><%= label_tag :next_due_on, t("billie.fixed_assets.cash_flows.reminder") %><%= date_field_tag :next_due_on, nil %><small><%= t("billie.fixed_assets.cash_flows.reminder_help") %></small></div>
+      <div class="bw-field"><%= label_tag :starts_on, t("billie.fixed_assets.cash_flows.starts_on") %><%= date_field_tag :starts_on, nil %></div>
+      <div class="bw-field"><%= label_tag :ends_on, t("billie.fixed_assets.cash_flows.ends_on") %><%= date_field_tag :ends_on, nil %></div>
+      <div class="bw-field"><%= label_tag :cash_flow_note, t("billie.fixed_assets.fields.note") %><%= text_field_tag :note, nil, id: "cash_flow_note", maxlength: 200 %></div>
+    </div>
+    <%= submit_tag t("billie.fixed_assets.cash_flows.add"), class: "bw-button bw-button-outline bw-button-small" %>
+  <% end %>
+</section>
+
+<section class="bw-panel bw-section-gap" id="asset-transactions" aria-labelledby="asset-transactions-title">
+  <h2 id="asset-transactions-title"><%= t("billie.fixed_assets.transactions.title") %></h2>
+  <p class="bw-caption"><%= t("billie.fixed_assets.transactions.intro") %></p>
+  <% links = @asset.transaction_links.select(&:entry).sort_by { |l| [l.entry.booked_on, l.id] }.reverse %>
+  <% if links.any? %>
+    <div class="bw-table-scroll"><table class="bw-table">
+      <thead><tr><th scope="col"><%= t("billie.fixed_assets.transactions.date") %></th><th scope="col"><%= t("billie.fixed_assets.transactions.description") %></th><th scope="col"><%= t("billie.fixed_assets.transactions.role") %></th><th scope="col" class="bw-text-right"><%= t("billie.fixed_assets.transactions.amount") %></th><th scope="col"><span class="bw-sr-only"><%= t("billie.fixed_assets.transactions.unlink") %></span></th></tr></thead>
+      <tbody>
+        <% links.each do |link| %>
+          <tr id="asset-transaction-<%= link.id %>">
+            <td><%= finance_date(link.entry.booked_on) %></td>
+            <td><%= link_to link.entry.description, edit_finance_transaction_path(link.entry), class: "bw-table-link" %><% if link.entry.deleted_at %> <small class="bw-muted"><%= t("billie.fixed_assets.transactions.in_trash") %></small><% end %></td>
+            <td><%= t("billie.fixed_assets.transactions.roles.#{link.role}") %></td>
+            <td class="bw-text-right bw-nowrap"><%= finance_money(link.entry.amount, link.entry.denominated_currency || cur) %></td>
+            <td class="bw-text-right"><%= button_to t("billie.fixed_assets.transactions.unlink"), finance_fixed_asset_transaction_link_path(@asset, link), method: :delete, class: "bw-link-button" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% else %>
+    <p class="bw-muted"><%= t("billie.fixed_assets.transactions.empty") %></p>
+  <% end %>
+  <%= form_with url: finance_fixed_asset_path(@asset, anchor: "asset-transactions"), method: :get, class: "bw-inline-form", role: "search", data: {turbo: false} do %>
+    <%= label_tag :tq, t("billie.fixed_assets.transactions.search"), class: "bw-sr-only" %>
+    <%= search_field_tag :tq, params[:tq], placeholder: t("billie.fixed_assets.transactions.search") %>
+    <%= submit_tag t("billie.fixed_assets.list.apply"), name: nil, class: "bw-link-button" %>
+  <% end %>
+  <% if @transaction_choices.any? %>
+    <%= form_with url: finance_fixed_asset_transaction_links_path(@asset), class: "bw-form", data: {turbo: false}, id: "transaction-link-form" do %>
+      <div class="bw-form-grid">
+        <div class="bw-field"><%= label_tag :transaction_id, t("billie.fixed_assets.transactions.choose") %><%= select_tag :transaction_id, options_for_select(@transaction_choices.map { |e| ["#{finance_date(e.booked_on)} · #{e.description.truncate(60)} · #{finance_money(e.amount, e.denominated_currency || cur)}", e.id] }) %></div>
+        <div class="bw-field"><%= label_tag :role, t("billie.fixed_assets.transactions.role") %><%= select_tag :role, options_for_select([[t("billie.fixed_assets.transactions.auto_role"), ""]] + Finance::FixedAssetTransaction::ROLES.map { |r| [t("billie.fixed_assets.transactions.roles.#{r}"), r] }) %></div>
+      </div>
+      <%= submit_tag t("billie.fixed_assets.transactions.link"), class: "bw-button bw-button-outline bw-button-small" %>
+    <% end %>
+  <% else %>
+    <p class="bw-caption"><%= t("billie.fixed_assets.transactions.none_to_link") %></p>
+  <% end %>
+</section>
+
+<section class="bw-panel bw-section-gap" id="asset-documents" aria-labelledby="asset-documents-title">
+  <h2 id="asset-documents-title"><%= t("billie.fixed_assets.documents.title") %></h2>
+  <% if @asset.documents.attached? %>
+    <ul class="bw-asset-list" role="list">
+      <% @asset.documents.each do |document| %>
+        <li id="document-<%= document.id %>">
+          <span><%= link_to document.filename.to_s, document_finance_fixed_asset_path(@asset, document), class: "bw-text-link", target: "_blank", rel: "noopener" %> <small class="bw-muted"><%= number_to_human_size(document.byte_size) %></small></span>
+          <span class="bw-asset-row-actions">
+            <%= link_to t("billie.fixed_assets.documents.download"), document_finance_fixed_asset_path(@asset, document, download: 1), class: "bw-link-button" %>
+            <%= button_to t("billie.fixed_assets.actions.delete"), detach_document_finance_fixed_asset_path(@asset, document), method: :delete, class: "bw-link-button", form: {class: "bw-inline-form", data: {turbo_confirm: t("billie.fixed_assets.documents.confirm_delete")}} %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="bw-muted"><%= t("billie.fixed_assets.documents.empty") %></p>
+  <% end %>
+  <%= form_with url: attach_documents_finance_fixed_asset_path(@asset), multipart: true, class: "bw-form", data: {turbo: false}, id: "document-form" do %>
+    <div class="bw-field"><%= label_tag :documents, t("billie.fixed_assets.documents.choose") %><%= file_field_tag "documents[]", multiple: true, id: "documents", accept: Finance::FixedAsset::DOCUMENT_TYPES.join(",") %><small><%= t("billie.fixed_assets.documents.help", count: Finance::FixedAsset::MAX_DOCUMENTS, size: number_to_human_size(Finance::FixedAsset::MAX_DOCUMENT_BYTES)) %></small></div>
+    <%= submit_tag t("billie.fixed_assets.documents.upload"), class: "bw-button bw-button-outline bw-button-small" %>
+  <% end %>
+</section>
+
+<section class="bw-panel bw-section-gap" id="asset-ai" aria-labelledby="asset-ai-title">
+  <h2 id="asset-ai-title"><%= t("billie.fixed_assets.insights.title") %></h2>
+  <%= render "finance/fixed_assets/observations", observations: @observations %>
+  <%= render "finance/fixed_assets/ai_panel", url: insight_finance_fixed_asset_path(@asset) %>
+</section>
+
+<section class="bw-panel bw-section-gap" id="asset-lifecycle" aria-labelledby="asset-lifecycle-title">
+  <h2 id="asset-lifecycle-title"><%= t("billie.fixed_assets.lifecycle.title") %></h2>
+  <% if @asset.disposed? %>
+    <p><%= t("billie.fixed_assets.lifecycle.disposed_on", date: finance_date(@asset.disposed_on)) %> · <%= t("billie.fixed_assets.fields.disposal_price") %>: <%= asset_money(@asset.disposal_price, cur) %></p>
+    <%= button_to t("billie.fixed_assets.lifecycle.reinstate"), reinstate_finance_fixed_asset_path(@asset), method: :patch, class: "bw-button bw-button-outline bw-button-small" %>
+  <% else %>
+    <details id="asset-dispose">
+      <summary class="bw-text-link"><%= t("billie.fixed_assets.lifecycle.dispose") %></summary>
+      <%= form_with url: dispose_finance_fixed_asset_path(@asset), method: :patch, class: "bw-form", data: {turbo: false} do %>
+        <p class="bw-caption"><%= t("billie.fixed_assets.lifecycle.dispose_help") %></p>
+        <div class="bw-form-grid">
+          <div class="bw-field"><%= label_tag :disposed_on, t("billie.fixed_assets.fields.disposed_on") %><%= date_field_tag :disposed_on, finance_today, max: finance_today, required: true %></div>
+          <div class="bw-field"><%= label_tag :disposal_price, t("billie.fixed_assets.fields.disposal_price") %><%= text_field_tag :disposal_price, nil, inputmode: "decimal", placeholder: t("billie.fixed_assets.unknown") %></div>
+          <div class="bw-field"><%= label_tag :disposal_costs, t("billie.fixed_assets.fields.disposal_costs") %><%= text_field_tag :disposal_costs, nil, inputmode: "decimal" %></div>
+        </div>
+        <%= submit_tag t("billie.fixed_assets.lifecycle.dispose_confirm"), class: "bw-button bw-button-outline bw-button-small" %>
+      <% end %>
+    </details>
+  <% end %>
+  <div class="bw-asset-row-actions bw-section-gap">
+    <% if @asset.archived? %>
+      <%= button_to t("billie.fixed_assets.lifecycle.unarchive"), unarchive_finance_fixed_asset_path(@asset), method: :patch, class: "bw-button bw-button-outline bw-button-small" %>
+    <% else %>
+      <%= button_to t("billie.fixed_assets.lifecycle.archive"), archive_finance_fixed_asset_path(@asset), method: :patch, class: "bw-button bw-button-outline bw-button-small" %>
+    <% end %>
+    <%= button_to t("billie.fixed_assets.lifecycle.delete"), finance_fixed_asset_path(@asset), method: :delete, class: "bw-button bw-button-danger bw-button-small", form: {data: {turbo_confirm: t("billie.fixed_assets.lifecycle.confirm_delete", name: @asset.name)}} %>
+  </div>
+  <p class="bw-caption"><%= t("billie.fixed_assets.lifecycle.delete_help") %></p>
+</section>

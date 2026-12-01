@@ -1,0 +1,450 @@
+ja:
+  billie:
+    ledger:
+      subjects:
+        FixedAsset: 固定資産
+        FixedAssetValuation: 資産の評価額
+        FixedAssetCashFlow: 資産の収入・費用
+    fixed_assets:
+      title: 固定資産
+      intro: 不動産、車両、設備など、所有しているものの価値、借入残高、収益をまとめて管理します。
+      unknown: 不明
+      categories:
+        real_estate: 不動産
+        vehicle: 車両
+        equipment: 設備・機器
+        precious_metals: 貴金属・コレクション
+        other: その他の実物資産
+      usages:
+        personal: 個人使用
+        income_producing: 収益用
+      statuses:
+        active: 保有中
+        archived: アーカイブ済み
+        disposed: 売却・処分済み
+        all: すべて
+      sorts:
+        manual: 自分で並べた順
+        name: 名前
+        value: 評価額の高い順
+        gain: 含み益の大きい順
+        acquired: 取得日の古い順
+      depreciation_methods:
+        none: 減価償却なし
+        straight_line: 定額法
+        declining_balance: 定率法（2 倍）
+      valuation_sources:
+        manual: 自分で見積もり
+        appraisal: 専門家による鑑定
+        market_estimate: 市場推定値
+        purchase_price: 購入価格
+        tax_assessment: 課税評価額
+        ai_suggestion: AI の提案を自分で確認
+        other: その他
+      actions:
+        add: 資産を追加
+        add_manually: 手で入力する
+        back: 固定資産に戻る
+        cancel: キャンセル
+        delete: 削除
+        edit: 編集
+        save: 保存
+      overview:
+        title: 資産の概要
+        currency_note: 合計は %{currency} 建てで、口座と同じ日次参考レートで換算しています。アーカイブ済み・売却済みの資産は含みません。
+        excluded:
+          one: この数値のない資産 1 件を除いています
+          other: この数値のない資産 %{count} 件を除いています
+        no_income_assets: 収益用の資産はありません
+        allocation_empty: 資産に評価額を追加すると、資産配分を確認できます。
+      metrics:
+        title: 資産の数値
+        current_value: 現在の評価額
+        cost_basis: 取得原価
+        liabilities: 関連する負債
+        equity: 資産の純持分
+        unrealized_change: 含み損益
+        realized_gain: 譲渡損益
+        realized_short: 実現
+        noi: 年間営業純利益（NOI）
+        investment_return: 投資リターン
+        total_roi: 総合利回り（ROI）
+        cap_rate: 還元利回り
+        cash_on_cash: 自己資金利回り
+        irr: 内部収益率（IRR）
+        allocation: 資産配分
+        book_value: 帳簿価額
+        accumulated_depreciation: 減価償却累計額
+        annual_depreciation: 今後 12 か月の減価償却費
+        loan_progress: ローンの返済状況
+        missing_intro: 次を追加するまで一部の数値は不明です：
+        non_cash_note: 評価額の変動と減価償却は現金の動きではありません。資産価値と純持分は変わりますが、口座残高やキャッシュフローは変わりません。
+        value_as_of:
+          valuation: "%{date} 時点の評価額"
+          depreciation: "%{date} 時点の減価償却後の帳簿価額"
+        noi_basis:
+          actual: 紐付けた取引（直近 12 か月）から算出
+          estimated: 見込み額から算出
+      missing:
+        valuation: 現在の評価額
+        purchase_price: 購入価格
+        loan_balance: 紐付けた各ローン口座の残高
+        disposal_price: 売却価格
+        exchange_rate: 紐付けた金額の為替レート
+        income: 見込みの収入または費用
+        debt_service: ローンの返済額
+        original_principal: 紐付けた各ローンの当初借入額
+        actual_cash_flows: 紐付けた収入・費用の取引
+        holding_period: 1 年以上の保有期間
+      list:
+        title: あなたの資産
+        search: 検索
+        search_placeholder: 名前、所在地、カテゴリ
+        all: すべて
+        status: 状態
+        sort: 並べ替え
+        apply: 適用
+        no_match: この条件に合う資産はありません。
+        col_asset: 資産
+        share: 持分 %{percent}
+        book_value: 帳簿価額
+      empty:
+        title: まだ資産がありません
+        body: 自宅、車、設備など、価値のあるものを追加しましょう。不明な数値は空欄のままで、推測で補うことはありません。
+      draft:
+        title: AI または書類から追加
+        intro: 資産を文章で説明するか、売買契約書や鑑定書などの書類をアップロードします。BillieWeather がフォームに入力するので内容を確認してください。確定するまで何も保存されません。
+        description: 資産の説明
+        placeholder: 例：2019 年に 420,000 ドルで購入したオースティンのコンドミニアム。月 2,400 ドルで賃貸中
+        document: または書類をアップロード
+        document_help: テキスト PDF、TXT、CSV に対応。ウェブサイトでは写真やスキャン画像は読み取りません。保存後に資産へ添付できます。
+        document_help_ocr: PDF、TXT、CSV、または写真。
+        rules_only: お使いのアカウントでは BillieWeather AI を利用できないため、簡易ルールで説明を読み取ります。すべての項目を確認してください。
+        submit: フォームに入力
+        working: 処理中…
+        review: 以下の内容を確認してから保存してください。まだ何も保存されていません。
+        review_title: 保存前の確認
+        confirm: 確定して保存
+        include_flow: 含める
+        nothing_found: 読み取れる内容がありませんでした。手で入力してください。
+        sources:
+          ai: BillieWeather AI が入力内容から記入しました。AI は誤ることがあります。金額と日付をすべて確認してください。
+          rules: 簡易ルールで入力内容から記入しました。すべての項目を確認してください。
+        notes:
+          empty: 読み取る内容がありません。
+          ai_unavailable: BillieWeather AI が応答しなかったため、簡易ルールを使いました。
+          rules: 記載のなかった項目は空欄のままです。
+          check_amounts: どの金額が購入価格で、どれが現在の評価額かを確認してください。
+        errors:
+          empty: ファイルが空です。
+          too_large: ファイルが 15 MB を超えています。
+          ocr_off: ウェブサイトでは写真やスキャン画像は読み取りません。内容を入力してから、ファイルを資産に添付してください。
+          unsupported: PDF、TXT、CSV のいずれかのファイルを選んでください。
+          no_text: ファイルに文字が見つかりませんでした。
+          too_long: PDF が 20 ページを超えています。
+          encrypted: PDF がパスワードで保護されています。
+          unreadable: ファイルを読み取れませんでした。
+      form:
+        basics: 資産
+        name_placeholder: 例：自宅
+        subcategory_help: 独自のカテゴリとサブカテゴリは固定資産ページで管理します。
+        usage_help: 収益用の資産（賃貸物件など）では、NOI、還元利回り、自己資金利回り、IRR も表示されます。
+        ownership_help: あなたの持分（0.01〜100）。評価額にこの割合を掛けます。ローン口座や取引はすでにあなたの分です。
+        acquisition: 取得
+        currency_help: この資産自体の通貨です。あとから変更できません。
+        acquisition_costs_help: 購入時の諸費用、税金、手数料などの費用。
+        current_value: 現在の評価額
+        current_value_help: 資産全体（100%）の価値です。わからない場合は空欄のままにしてください。
+        depreciation: 減価償却
+        depreciation_help: 任意。購入価格から帳簿価額を見積もります。評価額がない間だけ価値として使われます。
+        net_worth_help: 資産の価値を純資産に加えます。資産のローンはローン口座としてすでに純資産に含まれています。
+      fields:
+        name: 名前
+        category: カテゴリ
+        subcategory: 独自のカテゴリ
+        usage: 用途
+        location: 所在地
+        ownership_percent: 持分（%）
+        currency: 通貨
+        acquired_on: 取得日
+        purchase_price: 購入価格
+        acquisition_costs: 取得費用
+        current_value: 現在の評価額
+        valued_on: 評価日
+        valuation_source: 評価の根拠
+        depreciation_method: 償却方法
+        useful_life_months: 耐用年数（月）
+        residual_value: 残存価額
+        note: メモ
+        include_in_net_worth: 純資産に含める
+        disposed_on: 売却・処分日
+        disposal_price: 売却価格
+        disposal_costs: 売却費用
+      new:
+        title: 資産を追加
+        intro: 必須なのは名前、カテゴリ、通貨だけです。空欄の項目は不明のままになります。
+      edit:
+        title: "%{name}を編集"
+      valuations:
+        title: 評価額の履歴
+        amount_full: 評価額（100%）
+        add: 評価額を追加
+        empty: まだ評価額がありません。評価額がない場合、価値は不明です（減価償却を設定している場合は償却後の帳簿価額）。
+        full_value_help: 資産全体の価値を入力してください。持分の割合は自動で適用されます。
+        chart_caption: あなたの持分の価値の推移（%{currency}）。
+        chart_needs_two: 2 件目の評価額を追加すると、価値の変化を確認できます。
+        confirm_delete: この評価額を削除しますか？
+      depreciation:
+        title: 減価償却
+        months:
+          one: 1 か月
+          other: "%{count} か月"
+        non_cash: 減価償却は会計上の見積もりで、口座からお金が出ていくわけではありません。
+      loans:
+        title: 関連する負債
+        intro: この資産の購入資金となった住宅ローン、自動車ローンなどのローン口座を紐付けます。借入残高は口座から読み取るため、二重に入力することはありません。
+        owed: 借入残高
+        repaid: "%{percent} 返済済み"
+        progress_unknown: 当初借入額を追加すると、返済状況を確認できます。
+        original_principal: 当初借入額
+        account: ローン口座
+        link: ローンを紐付け
+        unlink: 紐付けを解除
+        add_account: ローン口座を追加
+        no_accounts_html: 紐付けていないローン口座はありません。ローンを紐付けるには、まず口座と資産で%{link}してください。
+      cash_flows:
+        title: 収入と費用
+        intro_income: 見込みの家賃と費用。実際の取引を紐付けるまで NOI と自己資金利回りに使われ、取引に加算されることはありません。
+        intro_personal: 保険料、税金、維持費などの見込み費用とリマインダー。
+        kind: 種類
+        amount: 金額
+        frequency: 頻度
+        reminder: 次回のリマインダー
+        reminder_help: 任意。期日になると固定資産ページに表示されます。
+        starts_on: 開始
+        ends_on: 終了
+        add: 収入または費用を追加
+        empty: 見込みの収入や費用はまだありません。
+        next_due: 次回のリマインダー %{date}
+        done: 完了にする
+        schedule: 定期取引と請求に追加
+        schedule_account: 定期取引の口座
+        scheduled_html: "%{link} として予定済み"
+        kinds:
+          rental_income: 賃料収入
+          other_income: その他の収入
+          operating_expense: 運営費
+          maintenance: 維持・修繕費
+          insurance: 保険料
+          property_tax: 固定資産税
+          debt_service: ローン返済
+          capital_improvement: 改良費
+          other_expense: その他の費用
+        frequencies:
+          monthly: 毎月
+          quarterly: 四半期ごと
+          annually: 毎年
+          one_time: 1 回のみ
+      transactions:
+        title: 紐付けた取引
+        intro: 受け取った家賃、修繕、ローン返済、購入の取引を紐付けます。紐付けた取引は取引に残り、そこで 1 回だけ計上されます。ここでは実績の NOI、総合利回り、IRR の計算に使われます。
+        date: 日付
+        description: 説明
+        role: 区分
+        amount: 金額
+        unlink: 紐付けを解除
+        empty: 紐付けた取引はありません。
+        in_trash: ごみ箱内
+        search: 取引を検索
+        choose: 取引
+        auto_role: 符号で判定（入金 = 収入）
+        link: 取引を紐付け
+        none_to_link: 条件に合う未紐付けの取引はありません。
+        roles:
+          income: 収入
+          operating_expense: 運営費
+          debt_service: ローン返済
+          capital_improvement: 改良費（取得原価に加算）
+          acquisition: 購入
+          disposal: 売却
+      documents:
+        title: 書類
+        empty: 添付された書類はありません。
+        choose: ファイルを選択
+        help: PDF、画像、TXT、CSV に対応。1 ファイル %{size} まで、1 資産につき %{count} 件まで。アカウントに非公開で保存されます。
+        upload: 添付
+        download: ダウンロード
+        added:
+          one: 書類を 1 件添付しました。
+          other: 書類を %{count} 件添付しました。
+        removed: 書類を削除しました。
+        confirm_delete: この書類を削除しますか？
+        errors:
+          too_many: 1 つの資産に添付できる書類は %{count} 件までです。
+          too_large: 各ファイルは 15 MB 以下にしてください。
+          content_type: PDF、画像、TXT、CSV のファイルを選んでください。
+      insights:
+        title: インサイトとリマインダー
+        none: 対応が必要な項目はありません。
+        no_value: まだ評価額がありません。合計に含めるには評価額を追加してください。
+        stale_value: 最後の評価から %{months} か月以上経っています。更新をご検討ください。
+        use_book_value: 帳簿価額（%{amount}）を使う
+        book_value_note: 減価償却後の帳簿価額
+        negative_equity: 借入残高が資産の価値を上回っています。
+        high_ltv: 借入比率（LTV）が %{ratio} で、80% を超えています。
+        negative_noi: 費用が収入を上回っています（NOI がマイナス）。
+        estimated_noi: NOI は見込み額に基づいています。実績の数値を出すには、実際の収入・費用の取引を紐付けてください。
+        missing_income: NOI を確認するには、見込みの家賃と費用を追加するか、取引を紐付けてください。
+        missing_principal: 自己資金利回りと返済状況を確認するには、当初借入額を追加してください。
+        missing_cost: 損益とリターンを確認するには、購入価格を追加してください。
+        reminder_due: "%{item}の期日は %{date} です。"
+        reminder_overdue: "%{item}の期日（%{date}）を過ぎています。"
+        page_title: 固定資産のインサイト
+        open_analysis: 資産を分析する
+      ai:
+        consent: この説明に BillieWeather AI を使います。入力した文章または書類の文字が BillieWeather AI に送信されます。
+        consent_analysis: この分析のため、資産の数値を BillieWeather AI に送信します（名前、所在地、メモ、書類は送信しません）。
+        analyze: AI で分析
+        result_title: AI 分析
+        generated_by: "%{provider} により生成。"
+        disclaimer: AI は市場価格を把握しておらず、金融アドバイスではありません。
+        ready: AI 分析の準備ができました。
+        unavailable: BillieWeather AI が応答しませんでした。上のインサイトは引き続き最新です。
+        not_available: お使いのアカウントでは BillieWeather AI を利用できません。上のインサイトは AI を使わずに計算しています。
+      custom_categories:
+        title: 独自のカテゴリ
+        intro: 5 つの資産カテゴリの下に、独自のカテゴリとサブカテゴリを追加できます。
+        parent: 親カテゴリ
+        none: なし
+        name: 名前
+        add: カテゴリを追加
+        confirm_delete: "%{name}を削除しますか？含まれる資産は元のメインカテゴリに戻ります。"
+      lifecycle:
+        title: アーカイブ・売却・削除
+        archive: アーカイブ
+        unarchive: アーカイブから戻す
+        dispose: 売却・処分を記録
+        dispose_help: 資産は現在の合計から外れますが、履歴と譲渡損益は残ります。
+        dispose_confirm: 売却を記録
+        disposed_on: "%{date} に売却・処分"
+        reinstate: 売却を取り消す
+        delete: 資産を削除
+        confirm_delete: "%{name}とその評価額、紐付け、書類を削除しますか？紐付けた口座と取引は残ります。"
+        delete_help: 削除すると、資産とその資産固有の記録が消えます。紐付けたローン口座、取引、定期取引は変更されません。
+      notices:
+        created: "%{name}を追加しました。"
+        updated: "%{name}を保存しました。"
+        deleted: "%{name}を削除しました。"
+        archive: "%{name}をアーカイブしました。"
+        unarchive: "%{name}を元に戻しました。"
+        dispose: "%{name}の売却を記録しました。"
+        reinstate: "%{name}を保有中に戻しました。"
+        valuation_saved: 評価額を保存しました。
+        valuation_deleted: 評価額を削除しました。
+        loan_linked: "%{name}を紐付けました。"
+        loan_updated: ローンを保存しました。
+        loan_unlinked: ローンの紐付けを解除しました。口座は変更されていません。
+        cash_flow_saved: 保存しました。
+        cash_flow_deleted: 削除しました。
+        scheduled: "%{name}として定期取引と請求に追加しました。"
+        reminder_done: リマインダーを更新しました。
+        transaction_linked: 取引を紐付けました。
+        transaction_unlinked: 取引の紐付けを解除しました。
+        category_saved: "%{name}を追加しました。"
+        category_deleted: "%{name}を削除しました。"
+      errors:
+        value_invalid: 評価額は 250000 のように数値で入力してください。
+        valued_on_invalid: 評価日に未来の日付は指定できません。
+        disposal_invalid: 売却日は未来でない日付を、金額は数値で入力してください。
+        loan_invalid: ローン口座を選び、金額を数値で入力してください。
+        cash_flow_invalid: 金額を数値で、日付を正しく入力してください。
+        already_scheduled: これはすでに定期取引と請求にあります。
+        schedule_invalid: 口座を選んでください。1 回のみの項目は繰り返せません。
+        no_reminder: 完了にするリマインダーがありません。
+        transaction_invalid: 取引を選んでください。
+      summary:
+        title: 固定資産
+        open: 固定資産を開く
+        accounts_net_worth: 純資産（口座）
+        total_net_worth: 固定資産を含む純資産
+        no_double_count: 資産の評価額は一度だけ加算されます。ローンはすでに口座の純資産に含まれているため、重ねて差し引かれません。
+      report:
+        title: 固定資産（非現金）
+        revaluation: 評価額の変動
+        depreciation: 減価償却
+        non_cash: "%{from}〜%{to}。これらは現金ではなく、上の収入や支出には含まれません。紐付けた家賃や費用は取引として上に表示されます。"
+      forecast:
+        title: この予測に含まれていない資産の収支
+        intro: 資産の収支は定期取引と請求に登録されてから予測に含まれるため、二重に計上されません。次の見込み項目はまだ登録されていません。
+      recurring:
+        from_asset: "%{name} から"
+  activerecord:
+    attributes:
+      finance/fixed_asset:
+        name: 名前
+        category: カテゴリ
+        custom_category: 独自のカテゴリ
+        usage: 用途
+        currency: 通貨
+        ownership_percent: 持分
+        location: 所在地
+        acquired_on: 取得日
+        purchase_price: 購入価格
+        acquisition_costs: 取得費用
+        depreciation_method: 償却方法
+        useful_life_months: 耐用年数
+        residual_value: 残存価額
+        disposed_on: 売却日
+        disposal_price: 売却価格
+        disposal_costs: 売却費用
+        documents: 書類
+        note: メモ
+      finance/fixed_asset_valuation:
+        amount: 評価額
+        valued_on: 評価日
+        source: 評価の根拠
+        note: メモ
+      finance/fixed_asset_liability:
+        bank_account: ローン口座
+        bank_account_id: ローン口座
+        original_principal: 当初借入額
+      finance/fixed_asset_cash_flow:
+        kind: 種類
+        amount: 金額
+        frequency: 頻度
+        ends_on: 終了日
+        note: メモ
+      finance/fixed_asset_transaction:
+        entry: 取引
+        transaction_id: 取引
+        role: 区分
+      finance/fixed_asset_category:
+        name: 名前
+        parent: メインカテゴリ
+        base_category: カテゴリ
+    errors:
+      models:
+        finance/fixed_asset:
+          attributes:
+            disposed_on:
+              after_acquisition: は取得日より前にできません
+            documents:
+              too_many: は %{count} 件までです
+              content_type: は PDF、画像、TXT、CSV のいずれかにしてください
+              too_large: は 1 ファイルあたり 15 MB 以下にしてください
+        finance/fixed_asset_valuation:
+          attributes:
+            valued_on:
+              in_future: に未来の日付は指定できません
+        finance/fixed_asset_cash_flow:
+          attributes:
+            ends_on:
+              before_start: は開始日より前にできません
+        finance/fixed_asset_liability:
+          attributes:
+            bank_account_id:
+              taken: はすでに別の資産に紐付けられています
+        finance/fixed_asset_transaction:
+          attributes:
+            transaction_id:
+              taken: はすでに資産に紐付けられています

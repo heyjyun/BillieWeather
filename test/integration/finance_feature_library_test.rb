@@ -134,10 +134,22 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_response :not_found, "Settings is not a module"
     assert_empty Finance::ModulePreference.where(user: @user)
     get finance_feature_library_path
-    assert_select "#module-fixed_assets .bw-caption", text: "Not implemented"
-    assert_select "#module-fixed_assets form", count: 0
-    assert_select "#module-fixed_assets [role=switch]", count: 0
-    assert_select "#module-fixed_assets a", {count: 0}, "no Open link for something that does not exist"
+    assert_select "#settings-feature-library", {text: /Not implemented|Coming soon|Not available yet|Under development/, count: 0}, "no placeholder labels in Feature Management"
+  end
+
+  test "Fixed Assets is a working module: Open link, a sidebar switch, and its place after Accounts & Assets" do
+    get finance_feature_library_path
+    assert_select "#module-fixed_assets a[href=?]", finance_fixed_assets_path
+    assert_select "#module-fixed_assets [role=switch][aria-checked=false]"
+    assert_select "#module-fixed_assets .bw-library-desc", text: /Property, vehicles/
+    toggle("fixed_assets", true)
+    get finance_settings_path
+    assert_equal ["Financial Overview", "AI Insight", "Fixed Assets", "Settings"], sidebar_labels
+    assert_select "#module-nav a[href=?]", finance_fixed_assets_path
+    toggle("fixed_assets", false)
+    get finance_fixed_assets_path
+    assert_response :success, "a hidden module still opens"
+    assert_not_includes sidebar_labels, "Fixed Assets"
   end
 
   test "all modules can be hidden from the sidebar and still work; Settings always stays" do
@@ -228,18 +240,21 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
   test "the Feature Library is the Features & Sidebar tab, with every module and a filter" do
     get finance_settings_path
     assert_select "#settings-tabs a[aria-current=page][data-settings-category=features]"
-    assert_select "#settings-feature-library .bw-library-filters a[data-library-filter]", 4
+    assert_select "#settings-feature-library .bw-library-filters a[data-library-filter]", 3
+    assert_select "#settings-feature-library .bw-library-filters a[data-library-filter=unavailable]", 0
     get finance_feature_library_path
     assert_select "#settings-tabs a[aria-current=page][data-settings-category=features]"
     assert_select "#settings-feature-library .bw-library-card", count: 13
+    assert_select "#settings-feature-library .bw-library-card [role=switch]", count: 13
+    assert_select "#settings-feature-library .bw-library-card .bw-library-desc", count: 13
     assert_select "#module-transactions [role=switch][aria-checked=false]"
     assert_select "#module-budgets [role=switch][aria-checked=false]"
     get finance_feature_library_path(filter: "unavailable")
-    assert_select "#settings-feature-library .bw-library-card:not([hidden])", count: 1
+    assert_select "#settings-feature-library .bw-library-card:not([hidden])", count: 0
     get finance_feature_library_path(filter: "sidebar")
     assert_select "#settings-feature-library .bw-library-card:not([hidden])", count: 2
     get finance_feature_library_path(filter: "hidden")
-    assert_select "#settings-feature-library .bw-library-card:not([hidden])", {count: 10}, "all available modules outside the default sidebar"
+    assert_select "#settings-feature-library .bw-library-card:not([hidden])", {count: 11}, "all available modules outside the default sidebar"
   end
 
   test "Settings groups stay in catalog order after a cross-group reorder" do
@@ -253,7 +268,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_equal %w[intelligence financial analytics add_sync system], groups.map { |group| group["data-module-group"] }
     assert_equal [%w[overview ai_assistant], %w[transactions accounts fixed_assets categories budgets recurring],
       %w[reports forecast], %w[import receipts], %w[data_management]], groups.map { |group| group.css("[data-module]").map { |row| row["data-module"] } }
-    assert_select "#module-fixed_assets a, #module-fixed_assets button", count: 0
+    assert_select "#module-fixed_assets a[href=?]", finance_fixed_assets_path
   end
 
   test "Settings renders switches, locked Settings, preview, and the Web data manager" do

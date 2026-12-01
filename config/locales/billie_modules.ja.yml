@@ -55,7 +55,7 @@ ja:
         forecast: キャッシュフロー予測
         multi_currency: 複数通貨
       descriptions:
-        fixed_assets: "固定資産の記録。"
+        fixed_assets: "不動産・車両などの資産：評価額、ローン、収益とリターン。"
         overview: "残高と支出の推移を確認します。"
         import: "明細をインポートして確認します。"
         receipts: "レシートを取り込み、照合結果を確認します。"
@@ -81,6 +81,8 @@ ja:
         hidden: "非表示"
       library:
         show_in_sidebar: "サイドバーに表示"
+        column_feature: "機能"
+        availability_note: "ここにある機能はすべて利用できます。スイッチはサイドバーに表示するかどうかだけを切り替えます。"
         management: "機能管理"
         preview: "サイドバーのプレビュー"
         always_shown: "常に表示"

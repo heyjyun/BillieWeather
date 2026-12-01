@@ -53,6 +53,15 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     customer = Finance::ReceivableCustomer.create!(user: user, name: "Synthetic client")
     invoice = Finance::ReceivableInvoice.create!(user: user, customer: customer, amount: "50.00", currency: "USD", issued_on: Date.current - 10, due_on: Date.current)
     invoice.record_payment!(amount: "10.00", received_on: Date.current)
+    # Fixed Assets (docs/architecture/fixed-assets.md): an asset with its own category, a valuation, a linked
+    # loan account, an expected cost and a linked transaction.
+    category = Finance::FixedAssetCategory.create!(user: user, base_category: "real_estate", name: "Synthetic rentals")
+    asset = Finance::FixedAsset.create!(user: user, name: "Synthetic flat", category: "real_estate", custom_category: category, currency: "USD", purchase_price: "100000.00")
+    asset.valuations.create!(user: user, amount: "120000.00", valued_on: Date.current - 1)
+    loan = Finance::BankAccount.create!(user: user, manual: true, name: "Synthetic mortgage", account_type: "loan", currency: "USD", opening_balance: "-50000.00")
+    asset.liability_links.create!(user: user, bank_account: loan)
+    asset.cash_flows.create!(user: user, kind: "insurance", amount: "300.00", frequency: "annually")
+    asset.transaction_links.create!(user: user, entry: refund, role: "income")
     project && entry
   end
 
