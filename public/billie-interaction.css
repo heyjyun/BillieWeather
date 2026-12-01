@@ -33,6 +33,9 @@ button[data-outcome="error"]:not(:focus-visible) { outline: 1px solid var(--bw-c
 
 .bw-flash.bw-inline-feedback { position: static; padding: 0; border: 0; background: transparent; margin: .35rem 0; }
 .bw-flash.bw-inline-feedback::before { position: static; }
+/* The demo banner is a sentence with a bold lead-in and a link: as flex items its words shrank to one letter per line on phones. */
+.bw-flash.bw-demo-banner { display: block; }
+.bw-flash.bw-demo-banner::before { margin-right: .45em; }
 
 .bw-login-toast {
   position: fixed;
