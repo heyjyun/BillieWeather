@@ -23,8 +23,11 @@ class Finance::DataDeletionTest < ActiveSupport::TestCase
       Finance::Profile.create!(user: person, currency: "USD")
       statement = Finance::Statement.create!(user: person, filename: "a.csv", currency: "USD", sha256: index.to_s * 64, transaction_count: 1)
       Finance::Transaction.create!(user: person, statement: statement, booked_on: Date.current, description: "x", amount: 1, category: "Income")
+      person.finance_assistant_messages.create!(role: "user", content: "Will I run out of cash?")
     end
     counts = Finance::DataDeletion.call(user: user)
+    assert_equal 1, counts["finance_assistant_messages"]
+    assert_equal 1, Finance::AssistantMessage.where(user: other).count
     assert_equal 1, counts["finance_transactions"]
     assert_equal 1, counts["finance_statements"]
     assert_equal 1, counts["finance_profiles"]
