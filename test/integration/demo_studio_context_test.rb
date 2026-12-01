@@ -1,11 +1,13 @@
 require "test_helper"
 require "support/billie_method_stub"
+require "support/admin_test_helpers"
 
 # Demo Data Studio's workspace switcher (DemoStudio::Context, DemoStudio::DataContext): the operator stays signed
 # in as admin@ while every finance module reads and writes the selected Demo workspace's synthetic user only.
 class DemoStudioContextTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
   include BillieMethodStub
+  include AdminTestHelpers
 
   PRODUCT_PAGES = %i[finance_dashboard_path finance_transactions_path finance_accounts_path finance_fixed_assets_path finance_budgets_path
     finance_recurring_rules_path finance_ledger_report_path finance_report_path finance_forecast_path finance_insights_path finance_statements_path
@@ -14,7 +16,8 @@ class DemoStudioContextTest < ActionDispatch::IntegrationTest
 
   setup do
     @admin = create(:onboarded_user, email: DemoStudio::Access::EMAIL, nickname: "Admin", usage_region: "US", time_zone: "UTC")
-    DemoStudio::Access.bind!(@admin, DemoStudio::Access.bind_token(@admin))
+    # Demo Data Studio is for administrators (User#developer?, owner policy 2026-12-01); no emailed binding.
+    grant_admin!(@admin)
     @person = create(:onboarded_user, usage_region: "US")
     @admin_account = @admin.finance_bank_accounts.create!(manual: true, name: "Admin Personal Vault", account_type: "checking", currency: "USD", opening_balance: "1234.56")
     @person_account = @person.finance_bank_accounts.create!(manual: true, name: "Someone Else Checking", account_type: "checking", currency: "USD", opening_balance: "10.00")
