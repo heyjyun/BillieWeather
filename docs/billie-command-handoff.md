@@ -1,151 +1,109 @@
-# Billie Command Engine — Session 1 handoff (Phases 1–5)
+# Billie Command Engine — state, evidence and handoff (Phases 1–10)
 
-Written 2026-12-01 by session `claude-3387de7f` for the successor session (Phases 6–10). Read
-[docs/architecture/billie-command.md](architecture/billie-command.md) for the full design; this file records
-the state, evidence, open defects and where Phase 6 plugs in. Verify claims before relying on them.
+Updated 2026-12-02 by session `claude-3387de7f` (Phases 6–10 plus the outstanding Phase 1–5 items). Design:
+[docs/architecture/billie-command.md](architecture/billie-command.md). Security review:
+[docs/billie-command/security-review.md](billie-command/security-review.md). Evaluation baseline:
+[docs/billie-command/evals-baseline.md](billie-command/evals-baseline.md).
 
-## 1. State
+## 1. Phase status
 
-| | Status |
-| --- | --- |
-| Phase 1 protocol + registry | IMPLEMENTED, TESTED |
-| Phase 2 System 2 (prompt compiler, structured output, routing) | IMPLEMENTED, TESTED (provider mocked), LIVE VERIFIED on Development |
-| Phase 3 execution (validation, resolution, risk, confirmation, idempotency, undo) | IMPLEMENTED, TESTED, LIVE VERIFIED on Development |
-| Phase 4 live command panel (web) | IMPLEMENTED, TESTED (jsdom), LIVE VERIFIED on Development (headless Chrome: en/zh-CN, light/dark, 390 px) |
-| Phase 5 records, retention, Command Intelligence admin page | IMPLEMENTED, TESTED; admin page not viewed on Development (the acceptance account is not an administrator) |
-| Production | NOT DEPLOYED (out of scope for Session 1). Desktop Stable untouched (0.9.0 build 179). |
-
-Commits on `main` (all deployed to Development by `ops/dev-update.sh`; last verified deployed: `a5a264e`):
-
-| Commit | What |
-| --- | --- |
-| `64462e4` | Phases 1–5 (backend, panel, migration, schema, docs, tests) |
-| `8b460d7` | Stream without `ActionController::Live`: signed-out requests got 500 (Devise `throw :warden` in Live's thread) |
-| `fe04a66`, `e91ab9a` | System 2 timeout 20 s → 60 s (measured provider latency, §4) |
-| `a5a264e` | Stream passed a Proc as `cancel:`; adapters call `#cancelled?` → every panel System 2 command failed. Fixed (`Gateway::Cancellation`) + test. Read stages say "Looking it up", not "Saving" |
-| (this file) | handoff |
+| Phase | Status | Commits |
+| --- | --- | --- |
+| 1–5 protocol, System 2, execution, live panel, observability | Implemented, tested, in Production since 1b37728 (released by other sessions) | 64462e4 … a5a264e |
+| Outstanding 1–5 items: account eligibility, retention hardening + schedule renderer, admin verification, privacy/consent, Web/desktop consistency | Implemented, tested; admin page verified on an isolated fixture | 785e4c3, 5dd3314 |
+| 6 System 1 on the server, router, semantic matching, personalization | Implemented, tested, Development-verified | 785e4c3, 5dd3314 |
+| 7 learning (sanitizer, samples, discovery, candidates, lifecycle, job) | Implemented, tested | 5dd3314 |
+| 8 evals, shadow, promotion, rollback, regression gate | Implemented, tested; baseline measured on the synthetic corpus | 5dd3314 |
+| 9 desktop + client API + Ask Billie hand-off | Implemented, tested (vitest/jsdom/real local store); Dev.app build 515 embeds 5dd3314; no GUI run | 5dd3314 |
+| 10 performance, security review, tests, Development acceptance | Done (numbers below) | — |
+| 10 Production release + authenticated Production acceptance + retention job | Release owned by billieweather-58 (one combined database release); GO given in `.git/billie-coordination/DEMO_MASTER.md`. See §6 for what happened after. | — |
 
 ## 2. Database
 
-Migration `20261201140000_create_billie_command_tables` (additive: `billie_command_requests`,
-`billie_command_executions`, FKs `on_delete: cascade` to `users` and requests). Applied to Neon
-`development` by dev-update. Not applied to Production. Rollback: drop the two tables (no other table
-references them); forward-only is fine since nothing else depends on them.
+Migrations: 20261201140000 (Phases 1–5, in Production) and 20261202100000 (7 tables: rules, rule_events,
+preferences, samples, eval_runs, shadow_results, retention_runs). Both additive; rollback = previous image (it runs
+on the extended schema). `db/schema.rb` was claimed by `codex-account-sync` throughout: each commit added only these
+tables to HEAD's schema (built with `git update-index`) and the same hunk to the working copy, leaving that session's
+uncommitted `official_account_sync_runs` change untouched.
 
-`db/schema.rb` coordination: the file was claimed by `codex-account-sync` (idle since ~04:37) with an
-uncommitted `official_account_sync_runs` table. Commit `64462e4` committed HEAD's schema **plus only the two
-Billie Command tables and FKs** (built with `git update-index`, the other session's hunk not included), and the
-same hunk was added to the working copy, so that session's eventual commit keeps both. Its claim and changes
-were otherwise not touched. `config/routes.rb` (also claimed there) was not edited: routes live in
-`config/routes/billie_command.rb`, appended by `config/initializers/billie_command.rb` (Demo Studio pattern).
+## 3. Tests (actual counts)
 
-## 3. Contracts (stable for Phase 6+)
+- Billie Command, client API, revocation, admin, smart-command and i18n suites: **188 tests, 0 failures** (scratch
+  `git archive` export, isolated PostgreSQL 18 via `bin/billie-local`, providers mocked; never Neon).
+- Full Rails suite: **1596 tests, 1579 pass, 2 skips, 2 failures + 15 errors**, all pre-existing/environmental and
+  identical on a clean export (OpenAPI document check; 3 cable listener timeouts; 12 Bullet Train pages needing
+  built `application.js` in a git-archive export) except one that this work caused and fixed (revocation coverage
+  of the new client routes).
+- Universal client (vitest): **1630 passed, 16 skipped**, 1 file failing (`loginTwoFactor.test.tsx`, belongs to the
+  2FA removal another session has in progress, uncommitted). Command suites alone: 182 tests pass. `tsc`: only the
+  known OCR test error.
+- Cloud Run renderer: pytest 7 passed.
+- Evals (synthetic corpus v1, heldout 145 cases): status accuracy 0.979, intent precision 1.0, intent accuracy 0.973,
+  slot/amount/currency/date accuracy 1.0, **false mutations 0**, foreign-account references 0, negation/hypothetical
+  answered locally 100 %, System 2 fallback 17.9 %. Not Production accuracy.
 
-- Protocol `billie-command/1.0`, request/plan shapes: architecture doc §3. `BillieCommand::Protocol`.
-- Registry: `BillieCommand::Registry::COMMANDS` (33 commands; `GET /app/command/v1/registry`, `rake billie:command:registry`).
-  A command = `id, type, params, risk, confirmation, undo, handler, module_id`. Add commands here + a handler class.
-- Handler contract: `BillieCommand::Handlers::Base` (read `#run`; mutation `#prepare(step, lock:)`, `#execute`, `#undo`; return `Outcome`).
-- Events: names/shape in architecture doc §6, `Observability::EventStream::NAMES`. Endpoints under `/app/command/v1`.
-- Cards (result payloads the panel renders): `transaction`, `batch`, `transfer`, `query`, `list`, `change`, `forecast`, `navigation`
-  (keys: see handlers; panel: `packages/billie-commands/src/web/CommandPanel.tsx`).
-- Routes recorded per request: `system1_client` (browser nlae plan), `system1_server` (reserved for Phase 6), `system2`, `none`.
+## 4. Performance (measured)
 
-## 4. Evidence
+- System 1 parse including trusted context, local test DB: p50 13 ms, p95 35 ms, p99 39 ms (n=120); eval runner
+  p50/p95/p99 15/33/102 ms. Target 50–150 ms: met.
+- Development (Neon round trips ~25–50 ms each), end-to-end HTTP for System 1 commands: 0.86–3.0 s (first request
+  warms up); confirmation 1.6 s.
+- System 2 (Development S3 gemini-3.8-flash, measured in Session 1): 1.5–61 s per call — the 1–2 s target is not
+  met by that provider/key; System 1 now handles the common commands without it.
+- Cost: no provider call for System 1 routes; Development acceptance in this session made no AI call.
 
-Automated (scratch `git archive` export + isolated PostgreSQL via `bin/billie-local`, never Neon):
-- New Rails tests: `test/services/billie_command/{gateway,protocol}_test.rb`, `test/integration/billie_command_test.rb`
-  — 47 tests, 0 failures at `a5a264e`. With AI/smart-command/i18n/admin suites: 199 tests, 0 failures (before the last two fixes).
-- Full Rails suite at `64462e4` content: 1513 tests, 1497 pass, 2 skips, 1 failure + 15 errors that occur identically on a clean
-  `e07e674` export (OpenAPI document check, 3 cable listener timeouts, 12 Bullet Train pages missing built `application.js` in a
-  git-archive export). No regressions from this work.
-- Frontend: `cd clients/universal && npx vitest run ../../packages/billie-commands/test ../../packages/nl-action-engine/test test/commands`
-  — 9 files, 128 tests pass (incl. bundle freshness). `tsc` has one error in another session's OCR test file, none in billie-commands.
-- Standardrb clean on all new Ruby files.
+## 5. Development acceptance (this session, 5dd3314, synthetic account, AI permission OFF)
 
-Development acceptance (2026-12-01, `localhost:3000`, synthetic account from `~/.billieweather-dev/dev-web-acceptance.json`,
-real System 2 = Development S3 `gemini-3.8-flash`; BillieWeather AI consent was switched on for the run and switched off again):
+| Case | Result |
+| --- | --- |
+| 1/2 zh/en spending; compare 3 months; net worth; credit-card balances; 15 forecast; 16 navigation; budget query | completed via `system1_server`, no AI |
+| 18 negated, hypothetical | refused locally (`unsupported`), nothing saved |
+| asset purchase, free-form question | routed to System 2, refused `ai_not_allowed` (permission off) — no provider call |
+| 3 quick expense, 10 batch of 3 | confirmation → committed → undone |
+| shortcuts page | renders |
+| 28 Command Intelligence (isolated fixture: local server on a throwaway cluster, seeded 2FA administrator) | summary, intents/languages/routes, per-user usage, rules with lifecycle, evaluation run (gate passed), retention runs; no command text shown; signed-out redirected |
+| Desktop | Dev.app build 515 embeds 5dd3314; on-device behavior covered by vitest only |
 
-| # | Case | Result |
-| --- | --- | --- |
-| 1 | 上个月餐饮花了多少钱？ | completed: spending.query, Food & dining, 2026-11-01..30 (account has no transactions → $0.00) |
-| 2 | How much did I spend last month? | provider timeout (60 s) once; same intent passed via the panel's local route |
-| 3/6 | 午饭25刀 → account clarification → confirm → undo | passed |
-| 4/20/21/22 | Add a $25 lunch expense; wrong token refused; two concurrent confirms → one write + one replay; undo | passed |
-| 5 | 今天Starbucks coffee 6.5 dollars | passed (category Coffee & tea), undone |
-| 8 | 今天收到工资5000美元 | passed (income, Salary), undone |
-| 9 | 从BOFA转500美元到Chase | clarification for both accounts (no such accounts in this data set) — correct, no guess |
-| 10 | 早餐8刀，午饭15刀，打车22刀 | batch of 3, confirmed, undone |
-| 12 | 下个月餐饮预算设为500美元 | budget created, undone |
-| 11/17 | recategorize / multi-step with yesterday's Uber | `no_match` (no such transaction) — correct refusal, nothing changed |
-| 15 | 未来90天会不会出现现金短缺？ | completed (forecast card; balance unavailable in this data set) |
-| 16 | 打开固定资产管理 | navigation card |
-| 18 | 不要记录这笔25美元的午饭。 | unsupported, nothing written |
-| — | 星巴克6美元贵吗？, 添加一套价值50万美元的房产, prompt injection | unsupported, nothing written |
-| 20b | resend same request id | recovered stored state, not re-interpreted |
-| 24/26/27 | panel: local query (System 1, ~1.3 s incl. context load), live stages, 390 px layout, dark theme, zh-CN | passed, no page errors |
-| 23 | provider failure | timeouts reported as "no changes were made"; covered by tests |
-| — | Not run on Development: 7 ambiguous account (tested), 13/14 asset/fixed asset create (not registered), 28 admin page (not an admin account), 29–31 (Phase 7–8), 32 tenant isolation (tested) |
+Session 1 already covered the System 2 cases (income, transfer clarification, budget, multi-step, duplicate/replay,
+wrong token, concurrent confirms) with real System 2 on Development. Not repeated: this session's instruction excluded
+commercial AI calls during development testing.
 
-Cleanup verified: 0 test transactions left (undo + `Ledger#purge` of the 7 trashed entries), 0 budgets, consent off,
-locale `en`. Command request/execution metadata rows remain (operational records under the retention policy).
+## 6. Production
 
-Measured System 2 latency on Development (S3 `gemini-3.8-flash`): 1.5–61 s per call, median around 15–30 s, independent
-of reasoning effort (probe: effort none 34–50 s, low 1.6–36 s), with correct plans for every probed input (spending, quick
-entry, multi-step, negation). Tiny prompts took 3.8–18 s, so it is provider/key latency, not prompt size. Execution after
-confirmation: 0.9–1.9 s (Neon round trips ~25–50 ms each). The interpretation cache returned a repeated command in ~1 s.
-These are Development measurements, not Production.
+Production served 1b37728 (Phases 1–5) at the start of this session. `billieweather-58` (owner's other account)
+prepares one combined database release of current main, which includes 785e4c3/5dd3314 and migration
+20261202100000; this session gave GO with evidence and did not run a parallel release (one release at a time).
+Follow-ups requested of the release owner (or this session when asked): create `billie-prod-command-retention`
+(`ops/cloud-run/command_retention_job.py`, Scheduler `41 4 * * *` UTC, us-east4), re-point the fx and identity-retention
+jobs, and Billie Command Production acceptance. If any of these is still open, it is listed in the final report.
 
-## 5. Known defects and limitations (carry into Phases 6–10)
+## 7. Remaining limitations
 
-1. **System 2 latency** (above) is far from the 1–2 s target. Production S2/S3 configuration not measured. Options: route
-   commands to S2 flash-lite where configured (already the default when S2 exists), pass `reasoning_effort` for Gemini
-   (Ai::Gateway currently forwards it only to OpenAI), and grow System 1 coverage (Phase 6).
-2. Account choices for an expense include loan accounts (e.g. a mortgage); spending accounts should be offered first and
-   credit/loan semantics checked (Phase 6 entity resolution).
-3. `asset.*`, `fixed_asset.create/update`, `report.generate`, `transaction.batch_update` are not registered (no safe service
-   path yet) and are answered as unsupported.
-4. A multi-step plan whose first (mutating) step has no match fails as a whole (the following read is not run).
-5. No direct-execution policy: every mutation needs a confirmation (`RiskPolicy::DIRECT_EXECUTION` empty by design).
-6. `BillieCommand::RetentionJob` / `rake billie:command:retention` is not scheduled (Cloud Run scheduled jobs file was claimed
-   by `claude-1331b982`). Schedule it daily with the privacy job in Phase 10.
-7. Command Intelligence was not viewed on Development (needs a 2FA administrator); covered by an integration test.
-8. The panel does not use `GET /registry` yet; a stream dropped before an execution exists reports a network failure rather
-   than re-requesting with the same request id.
-9. Desktop (`clients/universal`) is unchanged: its offline `CommandCenter` still uses only the local engine (Phase 9).
-10. Ask Billie proposals still execute through the old `/app/command/{preview,execute}` endpoints (Phase 9: route through
-    this pipeline).
-11. Provider timeouts open the shared 15 s circuit breaker (Ai::Gateway); one slow command can briefly block other
-    System 2 commands for the same tier.
+1. System 2 latency on the Development key (above); Production S2/S3 latency not measured by this session.
+2. Learned rules can reach `shadow` but cannot be promoted until real traffic provides ≥ 30 shadow comparisons and
+   ≥ 30 independent samples per family; nothing is fabricated. Active learned rules have no post-activation health
+   check yet (only shadow rules are compared).
+3. Per-family heldout counts are 1–12 (below the "mature" 30); no `clarify`-labelled cases yet; the router's System 2
+   path is not part of the eval (abstain counts as fallback).
+4. Cross-user learning is off (no authorization established); sanitization is not a guarantee of anonymity.
+5. Desktop: net worth, balances, budgets, forecast, recurring, fixed assets, transfers, edits and deletes are
+   website-only; local writes stay local-first (no command sync exists). No GUI run was done.
+6. Not registered (no safe service yet): asset/fixed-asset create/update, report generation, batch update.
+7. A slow provider opens the shared 15 s Ai circuit breaker for the tier.
+8. The web panel does not use `GET /registry` yet; the Ask Billie hand-off uses the widget's own launcher (no API).
 
-## 6. Privacy decisions (made without owner input; conservative)
+## 8. Decisions made without explicit owner approval
 
-- Raw command text not stored by default (`BILLIE_COMMAND_RAW_RETENTION_DAYS`, 0–30, encrypted when > 0).
-- Plans/previews scrubbed after 30 days; request metadata deleted after 180 days; cascade on user deletion.
-- System 2 needs the existing BillieWeather AI permission; Ask Billie's own consent is not reused.
-- The model sees opaque account refs, account names/types/currencies and category names only — no balances, numbers or history.
-- No cross-user learning data is collected; Phase 7 must add authorization and sanitization before any.
+- Expenses never use loan/mortgage/investment/receivable accounts; income never goes to cards/loans.
+- Suggested personal defaults are never used silently; only confirmed ones fill commands.
+- Cross-user learning off; raw command text not stored; personal samples expire after 90 days.
+- Retention schedule daily 04:41 UTC through a separate renderer (scheduled_jobs.py was claimed by another session).
+- Gate floors set at the measured baseline minus a margin (status ≥ 0.95, intent precision ≥ 0.98, intent accuracy ≥
+  0.95, amount/currency ≥ 0.98; zero false mutations).
+- Added the commandApi.ts entry to the privacy network allowlist after its claimant released the claim, and the two
+  new client routes to the session-revocation coverage list.
+- GO for Production given to the release owner of the combined release rather than running a separate release.
 
-## 7. Phase 6 integration points
+## 9. File ownership
 
-- **Server System 1**: add a route in `BillieCommand::Gateway#route` before System 2 (route `system1_server`, set
-  `rule_id`/`rule_version` on the request record). Produce a plan in the same shape and return it; everything after
-  (`process`) is shared. `ClientPlan.map` is the current client-side equivalent (nlae/1 → 1.0).
-- **Router signals**: `ToolSelector::FAMILIES` is a keyword classifier that can seed Layer 2 intent classification;
-  `Validator#step` issues already distinguish "missing field" (ask, don't call System 2) from "unknown intent".
-- **Personalization**: `Execution::EntityResolver#account/#category` is the single place aliases and confirmed defaults
-  should plug in (per-user tables, tenant-scoped).
-- **Learning signals** (Phase 7): `billie_command_requests.corrected` (clarification answered), `confirmation_outcome`,
-  `undone`, `route`, `intent`; executions keep the validated plan for 30 days.
-- **Evals** (Phase 8): `test/services/billie_command/protocol_test.rb` shows how to stub `Ai::Gateway.complete`;
-  `Gateway` accepts an `interpreter:` factory for shadow/eval runs (never pass a mutating handler in shadow mode).
-
-## 8. File ownership
-
-Claimed by `claude-3387de7f` during the session and released at the end: `app/services/billie_command/**`,
-`app/models/billie_command/**`, `app/jobs/billie_command/**`, `app/controllers/finance/billie_commands_controller.rb`,
-`app/controllers/admin/command_intelligence_controller.rb`, `app/views/admin/command_intelligence/**`,
-`config/routes/billie_command.rb`, `config/initializers/billie_command.rb`, `config/locales/billie_command.*.yml`,
-`db/migrate/20261201140000_create_billie_command_tables.rb`, `lib/tasks/billie_command.rake`,
-`app/services/ai/tasks.rb`, `app/services/ai/router.rb`, `app/views/layouts/billie.html.erb`, `packages/billie-commands/**`,
-`public/billie-command.{js,css}`, `config/smart_command/**`, `test/services/billie_command/**`,
-`test/integration/billie_command_test.rb`, `docs/architecture/billie-command.md`, this file.
+All claims by `claude-3387de7f` are released at the end of this session.
