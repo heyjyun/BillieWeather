@@ -50,7 +50,14 @@ en:
       email: Email
       password: Password
       remember_me: Keep me signed in
-      authentication_code: Authentication code (if enabled)
+      authentication_code: "Authentication code"
+      two_factor_title: "Enter your verification code"
+      two_factor_description: "Two-factor authentication is on for this account. Enter the 6-digit code from your authenticator app."
+      two_factor_help: "A backup code also works."
+      two_factor_verify: "Verify"
+      two_factor_use_another: "Use a different account"
+      two_factor_invalid: "That code is not valid. Try again."
+      two_factor_expired: "Your sign-in step expired. Please log in again."
       new_here: New to BillieWeather?
       forgot_password: Forgot your password?
       create_your_account: Create your account

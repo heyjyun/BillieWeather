@@ -55,6 +55,14 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
   useEffect(() => {
     if (error && !busy) form.current?.querySelector<HTMLInputElement>(needsOtp ? "[autocomplete=one-time-code]" : "[type=password]")?.focus();
   }, [error, busy, needsOtp]);
+  // Leaves the code step and starts over; the password is not kept.
+  function restart() {
+    setNeedsOtp(false);
+    setOtp("");
+    setPassword("");
+    setError(null);
+    setRejected(false);
+  }
   const ready = Boolean(email.trim() && password && (!needsOtp || otp.trim()));
   const problem = { "aria-describedby": error ? "login-error" : undefined, "aria-invalid": rejected || undefined };
 
@@ -72,7 +80,8 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
       await signIn(email, password, otpAttempt);
     } catch (caught) {
       const code = caught instanceof AccountError ? caught.code : "unknown";
-      if (code === "otp_required") setNeedsOtp(true);
+      // A correct password for an account with two-factor turned on: continue to the separate code step.
+      if (code === "otp_required" && !needsOtp) { setNeedsOtp(true); setOtp(""); return; }
       setRejected(code === "invalid_credentials" || code === "invalid_otp");
       const messages: Record<string, string> = {...m.login.errors, invalid_credentials: copy.invalid, timeout: copy.connection};
       setError(interpolate(messages[code] ?? m.login.errors.unknown, { host: new URL(API_ORIGIN).host }));
@@ -98,6 +107,24 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
               onSignInInstead={(address) => { setFlow(null); setEmail(address); }} />
           </>
         ) : <>
+        {needsOtp ? (
+          <>
+            <button type="button" className="bw-link-button bw-register-back" disabled={busy} onClick={restart}>
+              <span aria-hidden="true">←</span> {m.login.otpBack}
+            </button>
+            <h1>{m.login.otpHeading}</h1>
+            <p className="bw-muted">{interpolate(m.login.otpIntro, { email: email.trim() })}</p>
+            <form ref={form} onSubmit={submit} className="bw-login-form" noValidate>
+              <label className="bw-field"><span>{m.login.otp}</span>
+                <input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} disabled={busy} autoFocus {...problem} />
+                <small>{m.login.otpHelp}</small>
+              </label>
+              {error && <InlineFeedback tone="error" id="login-error">{error}</InlineFeedback>}
+              <AsyncButton type="submit" className="bw-button bw-button-dark" pending={busy} outcome={error ? "error" : undefined} loadingLabel={copy.signIn} disabled={!ready}>{m.login.otpSubmit}</AsyncButton>
+              <SlowFeedback pending={busy} label={copy.signIn} />
+            </form>
+          </>
+        ) : <>
         <span className="bw-eyebrow">{m.login.tagline}</span>
         <h1>{m.login.heading}</h1>
         <p className="bw-muted">{m.login.intro}</p>
@@ -117,12 +144,6 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
           <label className="bw-field"><span>{m.login.password}</span>
             <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} {...problem} />
           </label>
-          {needsOtp && (
-            <label className="bw-field"><span>{m.login.otp}</span>
-              <input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} disabled={busy} autoFocus {...problem} />
-              <small>{m.login.otpHelp}</small>
-            </label>
-          )}
           {error && <InlineFeedback tone="error" id="login-error">{error}</InlineFeedback>}
           <AsyncButton type="submit" className="bw-button bw-button-dark" pending={busy} outcome={error ? "error" : undefined} loadingLabel={copy.signIn} disabled={!ready}>{m.login.submit}</AsyncButton>
           <SlowFeedback pending={busy} label={copy.signIn} />
@@ -131,6 +152,7 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
           {onCreateAccount && <button type="button" className="bw-link-button" disabled={busy} onClick={onCreateAccount}>{m.login.createAccount}</button>}
           <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/users/password/new", locale))}>{m.login.forgot}</button>
         </div>
+        </>}
         </>}
       </div>
       <p className="bw-login-footer">{m.footer}</p>

@@ -12,6 +12,9 @@ devise_scope :user do
   scope :users, as: :users do
     get "session_status", to: "sessions#status"
     post "pre_otp", to: "sessions#pre_otp"
+    # The separate verification-code step for accounts with two-factor authentication turned on.
+    get "sign_in/code", to: "sessions#two_factor", as: :two_factor_sign_in
+    post "sign_in/code", to: "sessions#verify_two_factor"
   end
 end
 

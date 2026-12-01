@@ -28,7 +28,7 @@ export const zhTW: Messages = {
     tagline: "看清財務，從容規劃。",
     heading: "登入 BillieWeather",
     intro: "使用你的 BillieWeather 帳戶登入。只有帳戶資訊保存在網路上；除非你主動同步，帳單和交易紀錄只保存在這台裝置上。",
-    email: "電子郵件", password: "密碼", otp: "兩步驟驗證碼", otpHelp: "請輸入驗證器 App 中的 6 位數驗證碼。",
+    email: "電子郵件", password: "密碼", otp: "兩步驟驗證碼", otpHelp: "請輸入驗證器 App 中的 6 位數驗證碼。", otpHeading: "輸入驗證碼", otpIntro: "{email} 已開啟兩步驟驗證。", otpSubmit: "驗證", otpBack: "使用其他帳戶",
     submit: "登入", submitting: "正在登入…",
     createAccount: "註冊帳戶", forgot: "忘記密碼？", language: "語言",
     errors: {
