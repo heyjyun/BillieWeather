@@ -782,6 +782,7 @@ body.billie-public { min-height: 100vh; min-height: 100dvh; display: flex; flex-
 .bw-google-button:focus-visible { outline: 2px solid #0b57d0; outline-offset: 2px; }
 .bw-google-button:disabled { cursor: default; background: #ffffff; border-color: rgba(31, 31, 31, .12); color: rgba(31, 31, 31, .38); }
 .bw-google-button:disabled .bw-google-logo { opacity: .38; }
+.bw-google-content { display: inline-flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; vertical-align: middle; }
 .bw-google-logo { display: block; width: 20px; height: 20px; flex-shrink: 0; }
 .bw-google-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bw-auth-card .bw-google-unavailable { margin: 8px 0 0; color: var(--bw-color-text-muted); font-size: var(--bw-font-size-xs); line-height: 1.6; text-align: center; }

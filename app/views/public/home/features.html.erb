@@ -16,7 +16,6 @@
       <article class="bw-feature-card" id="feature-<%= key %>">
         <div class="bw-feature-card-top">
           <div class="bw-feature-icon"><%= finance_icon icon, size: 24 %></div>
-          <% if key == "receivables" %><span class="bw-feature-status"><%= t("billie.community.features.receivables_status") %></span><% end %>
         </div>
         <h3><%= t("billie.community.features.#{key}_title") %></h3>
         <p><%= t("billie.community.features.#{key}_body") %></p>
