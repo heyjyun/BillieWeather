@@ -6,12 +6,14 @@ This Privacy Policy explains what information BillieWeather collects, how we use
 
 BillieWeather is operated by [OWNER: legal entity name], [OWNER: registered address] ("we", "us", "our"). If you have any question about this policy or your information, email **support@billieweather.com**.
 
+The public information pages can be read without creating an account. To deliver a page, the network provider processes connection information such as your IP address and the requested URL. The sections on accounts, uploads, Google sign-in and AI apply when those features are available and you use them.
+
 ## The short version
 
-- You can use BillieWeather with a BillieWeather email and password, or sign in with Google. With Google we receive only your verified email address and your Google account ID. We do not keep your Google name or profile photo.
+- When account access is available, the sign-in page shows the supported methods. Google sign-in is optional. With Google we receive only your verified email address and your Google account ID. We do not keep your Google name or profile photo.
 - Financial data you add on the **website** is stored in our cloud database. Financial data you add in a **desktop or mobile app** stays on that device unless you choose to upload it.
 - Receipt text recognition happens on your device (or on our own server). Receipts and bank statements are never sent to an AI provider.
-- Optional AI features use Google Gemini. We send Gemini only what each feature needs, such as cleaned merchant names, category names, totals, and the questions you type. We do not send your name, email address, or account numbers.
+- When a Gemini-backed feature is enabled and you authorize it, it uses Google Gemini. We send Gemini only what each feature needs, such as cleaned merchant names, category names, totals, and the questions you type. We do not send your name, email address, or account numbers.
 - We do not sell your information. We do not show ads. We do not use analytics or advertising trackers.
 - You can export your data and delete your financial data or your whole account at any time from Settings.
 
@@ -235,7 +237,7 @@ We do not use your financial data for advertising or profiling, and we do not ma
 | Cached forecasts | Up to 12 hours |
 | Ask Billie floating-panel history | Until you clear the history, delete your financial data, or delete your account. Backup copies expire on the schedule below. |
 | AI usage records | Until you delete your account |
-| Database backups | Our database provider keeps point-in-time recovery history for 7 days. We also keep daily backups for 30 days. |
+| Database backups | [OWNER: confirm the effective retention periods for point-in-time history, daily dumps, release restore points and historical rehearsal copies.] |
 | Server logs | [OWNER: log retention period] |
 | Support emails | [OWNER: retention period] |
 
@@ -249,7 +251,7 @@ From **Settings** you can:
 - **Delete your financial data**: removes all your transactions, statements, bank accounts, rules, budgets, receipts and receipt files, insights and learned entries from our cloud, while keeping your login.
 - **Delete your account**: removes your account, sign-in methods (including the Google link), your personal workspace and all of the financial data above. If you signed up with a password you must confirm it. If you share a team with other people, you must leave it or remove its other members first, so shared data is never deleted on one person's request.
 
-Deletion takes effect in BillieWeather immediately. Copies in database backups are not erased immediately; they expire on the backup schedule in section 8. Data on your devices is not deleted by these actions: copies an app downloaded from your website account are removed the next time the app syncs, and data you imported directly in an app stays on that device until you delete it there (or uninstall the app and remove its data).
+After successful account deletion, the account and its personal workspace are removed from the application. Identity verification and registration records may persist until maintenance removes them. [OWNER: confirm the running cleanup schedule and retention window before publication.] Recovery copies may contain earlier records for the periods described in section 8. Data on your devices is not deleted by these actions: copies an app downloaded from your website account are removed the next time the app syncs, and data you imported directly in an app stays on that device until you delete it there (or uninstall the app and remove its data).
 
 Depending on where you live, you may have legal rights to access, correct, delete, or receive a copy of your personal information, to object to or restrict some processing, to withdraw consent, and to complain to a data protection authority. To use any of these rights, or if you cannot do something yourself in Settings, email support@billieweather.com. We will respond within [OWNER: response period, e.g. 30 days]. We may need to confirm your identity first.
 

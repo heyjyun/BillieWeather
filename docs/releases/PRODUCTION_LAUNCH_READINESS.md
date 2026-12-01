@@ -2,7 +2,15 @@
 
 **Decision: NO-GO for official public Web launch.** Initial takeover checkpoint, 2026-12-01 UTC. The Web App is the launch priority. Desktop distribution has its own release checklist. This file supersedes the handoff for current status. The [owner-run release runbook](2026-12-01-release-runbook.md) remains the procedure.
 
-## Current candidate update
+## Staged public release directive
+
+The owner authorized infrastructure and permitted public pages while legal approval is pending. The official landing page may ship once the restricted artifact and routes are verified. Public registration, personal-data collection and publication of draft legal text remain gated. Google sign-in may be disabled. The Production operator reports direct scope to defer Ask Billie and Receivables via flags. No increase in spending limits or additional paid services is approved. Full Web App acceptance remains separate from static publication.
+
+Candidate `222e957` passed release preflight, backup and restore rehearsal. The Production executor reports all ten Rails and two Identity migrations applied with existing application rows unchanged, with restore point `br-blue-water-bdtdgxmz`. Local candidate PG18 registration tests passed (55). CI confirmed a separate Web invitation/email-proof issue by code review. Dedicated Bug Fix/CI owns remediation. The domain workstream owns the restricted static artifact, while Production owns cutover. The public apex, API and Identity endpoints still redirected to l.ink at the last direct check.
+
+Review both drafts together: [Privacy Policy](../legal/PRIVACY_POLICY.md) and [Terms of Service](../legal/TERMS_OF_SERVICE.md). Owner facts and decisions are indexed in [Open questions](../legal/OPEN_QUESTIONS.md). No approval or effective date has been recorded here.
+
+## Earlier candidate update
 
 GitHub and local main matched `222e95776654d443dc796134e51952f3c1f9af0e` after the authorized serialized push. Render was on main with auto-deploy off. Candidate [Main CI](https://github.com/heyjyun/BillieWeather/actions/runs/46575321544), [Identity/security](https://github.com/heyjyun/BillieWeather/actions/runs/46575321416), [Secret scan](https://github.com/heyjyun/BillieWeather/actions/runs/46575321422) and [Universal client](https://github.com/heyjyun/BillieWeather/actions/runs/46575321554) have started. The older red run below is historical. CI owns monitoring the pinned SHA.
 
