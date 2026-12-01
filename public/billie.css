@@ -1551,3 +1551,6 @@ details.bw-asset-fieldset > summary { cursor: pointer; }
 .bw-library-icon { background: var(--bw-color-surface-muted); color: var(--bw-color-text-muted); }
 .bw-sidebar .bw-nav { grid-template-columns: minmax(0, 1fr); }
 .bw-feature-state-on { color: var(--bw-color-text-muted); }
+
+/* Disabled primary actions are neutral rather than a faded yellow (which reads as olive on charcoal). */
+.bw-button-dark:disabled, .bw-command .nlae-primary:disabled { opacity: 1; background: var(--bw-color-surface-sunken); border-color: transparent; color: var(--bw-color-text-subtle); box-shadow: none; }

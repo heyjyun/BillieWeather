@@ -1,15 +1,20 @@
 /* Fixed to the viewport so the financial workspace keeps its dimensions on every page. */
 .abw {
-  --abw-accent: #FFE36E;
-  --abw-hover: #FFD94D;
-  --abw-tint: #FFF3BD;
-  --abw-user: #FFF8DC;
-  --abw-ink: #29271e;
-  --abw-muted: #655f53;
-  --abw-line: #e9e5da;
-  --abw-surface: #FFFFFF;
-  --abw-bubble: #f6f5f1;
-  --abw-field: #FFFFFF;
+  /* Brand system (docs/design/BRAND_SYSTEM.md): one Sunshine Yellow family; both themes come from billie-tokens.css. */
+  --abw-accent: var(--bw-color-primary);
+  --abw-hover: var(--bw-color-primary-hover);
+  --abw-accent-border: var(--bw-color-primary-pressed);
+  --abw-accent-ink: var(--bw-color-text-on-primary);
+  --abw-tint: var(--bw-color-primary-subtle);
+  --abw-user: var(--bw-color-primary-subtle);
+  --abw-ink: var(--bw-color-text);
+  --abw-muted: var(--bw-color-text-muted);
+  --abw-line: var(--bw-color-border);
+  --abw-surface: var(--bw-color-surface-raised);
+  --abw-bubble: var(--bw-color-surface-muted);
+  --abw-field: var(--bw-color-surface);
+  --abw-insight: var(--bw-color-mod-ai-surface);
+  --abw-insight-ink: var(--bw-color-mod-ai-text);
   --abw-right: max(20px, env(safe-area-inset-right));
   --abw-bottom: max(20px, env(safe-area-inset-bottom));
   position: fixed;
@@ -24,7 +29,7 @@
 .abw [hidden] { display: none !important; }
 .abw button { font: inherit; cursor: pointer; }
 .abw :is(button, textarea, input, a):focus-visible {
-  outline: 2px solid #705a00;
+  outline: 2px solid var(--bw-color-focus-ring);
   outline-offset: 2px;
 }
 .abw .abw-launcher {
@@ -33,11 +38,11 @@
   width: 56px;
   height: 56px;
   padding: 0;
-  border: 1px solid #e6c654;
+  border: 1px solid var(--abw-accent-border);
   border-radius: 50%;
   background: var(--abw-accent);
   color: var(--abw-ink);
-  box-shadow: 0 5px 16px #392f1826, 0 2px 4px #392f1814;
+  box-shadow: var(--bw-shadow-lg);
   transition: background 160ms, transform 160ms;
 }
 .abw .abw-launcher:hover { background: var(--abw-hover); transform: translateY(-1px); }
@@ -70,18 +75,18 @@
 .abw .abw-icon { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9px; color: var(--abw-muted); background: transparent; }
 .abw .abw-icon:hover { background: var(--abw-tint); }
 .abw .abw-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.abw .abw-consent { flex: none; margin: 12px 14px 4px; padding: 12px 14px; border: 1px solid #e6c654; border-radius: 14px; background: var(--abw-tint); font-size: 13px; line-height: 1.45; }
+.abw .abw-consent { flex: none; margin: 12px 14px 4px; padding: 12px 14px; border: 1px solid var(--abw-accent-border); border-radius: 14px; background: var(--abw-tint); font-size: 13px; line-height: 1.45; }
 .abw .abw-consent h3 { margin: 0 0 6px; color: var(--abw-ink); font-family: inherit; font-size: 14px; font-weight: 650; }
 .abw .abw-consent p { margin: 0 0 6px; }
 .abw .abw-consent-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .abw .abw-consent-actions button { min-height: 34px; padding: 6px 12px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--abw-ink); }
-.abw .abw-consent-allow { border: 1px solid #e6c654; background: var(--abw-accent); }
+.abw .abw-consent-allow { border: 1px solid var(--abw-accent-border); background: var(--abw-accent); }
 .abw .abw-consent-allow:hover:enabled { background: var(--abw-hover); }
 .abw .abw-consent-deny { border: 1px solid var(--abw-line); background: var(--abw-surface); }
 .abw .abw-perm { flex: none; margin: 0; padding: 6px 16px; border-bottom: 1px solid var(--abw-line); color: var(--abw-muted); font-size: 12px; }
-.abw.abw-financial-on .abw-perm::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: 50%; background: #c9a30f; vertical-align: 1px; }
+.abw.abw-financial-on .abw-perm::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: 50%; background: var(--bw-color-accent); vertical-align: 1px; }
 .abw :is(.abw-hint, .abw-status) { margin: 3px 0 0; color: var(--abw-muted); font-size: 12px; line-height: 1.35; }
-.abw .abw-status { color: #8a2c1d; }
+.abw .abw-status { color: var(--bw-color-negative-text); }
 .abw .abw-settings-link { color: var(--abw-muted); text-decoration: underline; font-size: 12px; }
 .abw .abw-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .abw .abw-log { padding: 15px; }
@@ -131,22 +136,12 @@
 }
 @media print { .abw { display: none; } }
 
-/* Dark mode follows the workspace theme (billie-tokens.css): the explicit choice, else the system. */
-:root[data-theme="dark"] .abw {
-  --abw-ink: #F3EEE2; --abw-muted: #B9B1A2; --abw-line: #3A3342; --abw-surface: #211B28; --abw-bubble: #2A2332;
-  --abw-field: #1B1621; --abw-tint: #3A3220; --abw-user: #3B3420;
-  color-scheme: dark;
-}
-:root[data-theme="dark"] .abw .abw-launcher, :root[data-theme="dark"] .abw .abw-consent-allow, :root[data-theme="dark"] .abw .abw-form button { color: #29271e; }
-:root[data-theme="dark"] .abw .abw-status { color: #FFB4A6; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .abw {
-    --abw-ink: #F3EEE2; --abw-muted: #B9B1A2; --abw-line: #3A3342; --abw-surface: #211B28; --abw-bubble: #2A2332;
-    --abw-field: #1B1621; --abw-tint: #3A3220; --abw-user: #3B3420;
-    color-scheme: dark;
-  }
-  :root:not([data-theme="light"]) .abw :is(.abw-launcher, .abw-consent-allow, .abw-form button) { color: #29271e; }
-  :root:not([data-theme="light"]) .abw .abw-status { color: #FFB4A6; }
-}
+/* Dark mode follows the workspace theme through the shared tokens (billie-tokens.css). Text on yellow stays near-black. */
+.abw :is(.abw-launcher, .abw-consent-allow, .abw-form button) { color: var(--abw-accent-ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .abw { color-scheme: dark; } }
+:root[data-theme="dark"] .abw { color-scheme: dark; }
 /* Keep the last controls of every page reachable above the floating launcher (56px + margin). */
 body:has(#ask-billie-widget) #main-content { padding-bottom: max(96px, calc(var(--abw-page-bottom, 0px) + 96px)); }
+
+/* Disabled yellow actions are neutral (brand system). */
+.abw :is(.abw-form button, .abw-consent-allow, .abw-send):disabled { opacity: 1; background: var(--bw-color-surface-sunken); border-color: transparent; color: var(--bw-color-text-subtle); }
