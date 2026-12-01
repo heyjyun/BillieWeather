@@ -109,6 +109,7 @@ Before any request leaves our server, we check it automatically. If it appears t
 | **Insights and tax preparation** | Summary totals: income, expenses and net for the period, per-category totals, monthly totals for up to the last 12 months, transaction counts, the period dates, and your tax country and taxpayer type if set. **No individual transactions, merchants or descriptions.** |
 | **Ask Billie (chat)** | The messages you type (recent conversation only), plus the same kind of summary totals and monthly category spending. |
 | **Ask Billie with Financial Tools** | The messages you type, plus results of read-only lookups the AI asks for to answer you. These can include totals and counts matching a search, your balance, category names, forecast balances, budgets and their labels, recurring payments (including the names you gave them, amounts, categories and next dates), currency totals, and your tax country and profile. Any change the assistant proposes is applied only if you confirm it. |
+| **Ask Billie floating panel** | Your question, recent messages from your conversation, and the type of page you are on. When you choose **Use my financial data**, Gemini may also receive results from the read-only financial lookups needed to answer your question. |
 | **Monthly AI review** (off unless you turn it on) | Only two yes/no facts: whether both of the last two months had negative net cash flow, and whether spending increased. Your authorization expires after 90 days. |
 
 Please do not type personal details you do not want shared (such as other people's names or your address) into Ask Billie. Names you give to categories, budgets and recurring payments are sent as you typed them.
@@ -123,7 +124,7 @@ BillieWeather does not train or fine-tune any AI model with your data, and we do
 
 ### 2.5 What we keep about AI use
 
-- We do **not** store your AI prompts or the AI's replies to Ask Billie. Your chat conversation is kept only in your browser or app.
+- When Ask Billie answers through the floating panel, we save your question and its reply in our cloud database under your account so the conversation can resume across pages. Saved messages can include financial information you type or that appears in the reply. Select **Clear history** in the panel to delete the conversation from your account.
 - We **do** store generated insights so you can read them again, and suggested new categories together with the cleaned merchant descriptions they apply to.
 - For each AI request we keep a usage record: the feature, the model, the result status, token counts, cost, duration and the names of any tools used. These records do not contain your messages or financial details. They are kept until you delete your account.
 
@@ -232,6 +233,7 @@ We do not use your financial data for advertising or profiling, and we do not ma
 | Ended or revoked sessions | 90 days after they end, then removed |
 | iOS Shortcut capture tokens | Up to 1 year, or until you revoke them |
 | Cached forecasts | Up to 12 hours |
+| Ask Billie floating-panel history | Until you clear the history, delete your financial data, or delete your account. Backup copies expire on the schedule below. |
 | AI usage records | Until you delete your account |
 | Database backups | Our database provider keeps point-in-time recovery history for 7 days. We also keep daily backups for 30 days. |
 | Server logs | [OWNER: log retention period] |
