@@ -9,7 +9,7 @@ class GoogleRegionsController < ApplicationController
     @user = User.new
   end
 
-  # The last step of a Google sign-up: the person chooses their usage region and nickname.
+  # The last step of a Google sign-up: the person chooses a nickname and, optionally, a Country / Region.
   # Only these two fields are read from the form; the identity comes from the verified session.
   def create
     attributes = params.require(:user).permit(:usage_region, :nickname)
@@ -18,7 +18,6 @@ class GoogleRegionsController < ApplicationController
     @user.validate
     # Only the two fields on this form; email and password come from the verified Google identity.
     (@user.errors.attribute_names - [:usage_region, :nickname]).each { |attribute| @user.errors.delete(attribute) }
-    @user.errors.add(:usage_region, region.nil? ? :blank : :inclusion) unless UsageRegion::CODES.include?(region) || @user.errors[:usage_region].any?
     if Rails.env.production? && (WebPolicy.version.blank? || params[:accepted_policy_version] != WebPolicy.version)
       @user.errors.add(:base, t("billie.web_registration.accept_required"))
     end

@@ -4,7 +4,7 @@ Rails rules reproduced here:
 - Devise: email stripped + downcased, regex /\\A[^@\\s]+@[^@\\s]+\\z/, unique; password 8..128 chars,
   confirmation must match.
 - User: nickname squished, required, at most 40 chars, at least one visible character (letter, mark,
-  number, punctuation or symbol; any script), no control characters; usage_region required and in
+  number, punctuation or symbol; any script), no control characters; usage_region optional, else in
   UsageRegion::CODES. Same rules as User::NICKNAME_* in app/models/user.rb and
   clients/universal/src/services/profile.ts.
 Stricter here: emails are at most 254 chars and may not contain control characters.
@@ -107,8 +107,9 @@ def validate_profile(nickname: object, usage_region: object) -> tuple[str | None
         problems = nickname_errors(nick)
     if problems:
         errors["nickname"] = problems
-    region = normalize_region(usage_region)
-    if problems := region_errors(region):
+    # Country / Region is optional: '' creates the account with no region (NULL + usage_region_pending).
+    region = normalize_region(usage_region) if isinstance(usage_region, str) or usage_region is None else "?"
+    if region is not None and (problems := region_errors(region)):
         errors["usage_region"] = problems
     return nick, region or "", errors
 
@@ -116,7 +117,7 @@ def validate_profile(nickname: object, usage_region: object) -> tuple[str | None
 def validate_signup_profile(nickname: object, usage_region: object) -> tuple[str | None, str, dict[str, list[str]]]:
     """Email sign-up asks only for an email and a password. A nickname or region the client still sends is
     validated like Rails; when absent, the nickname stays empty (the email is shown instead) and the region
-    is chosen after the first sign-in ('' = pending)."""
+    stays unset ('' = NULL + usage_region_pending). The region is optional and never blocks the app."""
     errors: dict[str, list[str]] = {}
     nick = None
     if nickname is not None:

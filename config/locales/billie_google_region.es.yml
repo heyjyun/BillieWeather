@@ -3,7 +3,7 @@
     "billie": {
       "google_region": {
         "heading": "Termina de configurar tu cuenta",
-        "intro": "Tu identidad de Google está verificada. Dinos cómo quieres que te llamemos y elige una región para terminar de crear tu cuenta.",
+        "intro": "Tu identidad de Google está verificada. Dinos cómo llamarte para terminar de crear tu cuenta. Elegir un país o una región es opcional.",
         "continue": "Crear cuenta",
         "expired": "Tu sesión de registro con Google ha caducado. Vuelve a iniciar sesión con Google.",
         "invalid": "Selecciona una región de la lista."

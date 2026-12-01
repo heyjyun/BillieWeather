@@ -2,21 +2,21 @@
   "zh-CN": {
     "billie": {
       "region": {
-        "label": "使用地区",
+        "label": "国家 / 地区",
         "blank": "请选择地区",
-        "help": "请选择你主要使用本应用的地区，此项为必填。",
+        "help": "可选。仅用于本地化的财务建议、地区默认设置和税务问题。报告货币是单独的设置。",
         "heading": "账户设置",
-        "intro": "选择你主要使用 BillieWeather 的地区。你可以随时修改此选项。",
+        "intro": "可选择你主要使用 BillieWeather 的地区。不设置也能使用所有功能，你可以随时修改或清除。",
         "save": "保存地区",
         "saved": "使用地区已保存。",
         "nav": "设置",
-        "required_notice": "请选择使用地区后继续使用。"
+        "not_set": "未设置"
       }
     },
     "activerecord": {
       "attributes": {
         "user": {
-          "usage_region": "使用地区"
+          "usage_region": "国家 / 地区"
         }
       },
       "errors": {

@@ -130,7 +130,7 @@ def test_rails_accepts_and_signs_in_python_created_accounts(client, make_client,
         assert result["found"] and result["valid"], result
         assert result["valid_password"] and result["wrong_password_rejected"] and result["active_for_authentication"], result
         assert (result["teams"], result["current_team_name"], result["admin"], result["membership_email"]) == (1, "Your Team", True, result["email"])
-        assert result["needs_usage_region"] is False and result["badges"] == ["member"]
+        assert result["usage_region_set"] is True and result["badges"] == ["member"]
         # 10. Login after registration through the EXISTING client endpoint (email is upper-cased in the request).
         assert result["login_status"] == 201 and result["token_authenticates"], result
         assert result["login_owner_id"] == result["db_owner_id"] and result["account_endpoint_email"] == result["email"]

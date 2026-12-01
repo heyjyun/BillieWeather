@@ -3,7 +3,7 @@
     "billie": {
       "google_region": {
         "heading": "完成账户设置",
-        "intro": "你的 Google 身份已验证。告诉我们该怎么称呼你，并选择使用地区，即可完成账户注册。",
+        "intro": "你的 Google 身份已验证。告诉我们如何称呼你即可完成创建账户；国家或地区可以不选。",
         "continue": "创建账户",
         "expired": "Google 注册会话已过期，请重新使用 Google 登录。",
         "invalid": "请从列表中选择地区。"

@@ -14,8 +14,8 @@ import { openExternal } from "../services/session";
 import { savedTheme, setTheme, type ThemeChoice } from "../services/theme";
 import type { SectionProps } from "./registry";
 
-function regionName(code: string | null | undefined, locale: string, globalCitizen: string): string {
-  if (!code) return "—";
+function regionName(code: string | null | undefined, locale: string, globalCitizen: string, notSet: string): string {
+  if (!code) return notSet;
   if (code === "XG") return globalCitizen;
   return regionLabel(code, locale);
 }
@@ -60,7 +60,7 @@ export function AccountSection() {
       <dl className="bw-account-facts">
         <div><dt>{x.email}</dt><dd>{account?.email}</dd></div>
         <div><dt>{x.memberSince}</dt><dd>{memberSince}</dd></div>
-        <div><dt>{x.region}</dt><dd>{regionName(account?.usageRegion, locale, x.globalCitizen)}</dd></div>
+        <div><dt>{x.region}</dt><dd>{regionName(account?.usageRegion, locale, x.globalCitizen, m.register.regionNotSet)}</dd></div>
       </dl>
       <div className="bw-account-form">
         <label className="bw-field"><span>{n.label}<span className="bw-required-mark" aria-hidden="true">*</span><span className="bw-visually-hidden"> ({n.required})</span></span>

@@ -66,7 +66,7 @@ def test_register_then_verify_link_creates_a_complete_rails_account(client, mail
     [user] = users(sql)
     assert user["email"] == "new.person@example.org"
     assert user["nickname"] is None  # not asked at sign-up; the email is shown until one is chosen
-    assert user["usage_region"] is None and user["usage_region_pending"] is True  # chosen in the first onboarding step
+    assert user["usage_region"] is None and user["usage_region_pending"] is True  # optional: no region until the person chooses one
     assert user["locale"] == "ja"
     assert user["encrypted_password"].startswith("$2a$04$")  # Devise format (cost 4 in tests, 11 in production)
     assert verify_password("a unique passphrase", user["encrypted_password"])

@@ -6,7 +6,6 @@ class ApplicationController < ActionController::Base
   before_action :configure_billie_authentication, if: :devise_controller?
 
   def after_sign_in_path_for(resource_or_scope)
-    return finance_settings_category_path("account", anchor: "settings-region") if resource_or_scope.respond_to?(:needs_usage_region?) && resource_or_scope.needs_usage_region?
     destination = url_from(stored_location_for(resource_or_scope))
     return finance_dashboard_path if destination.blank?
 
@@ -60,12 +59,6 @@ class ApplicationController < ActionController::Base
   def configure_billie_authentication
     devise_parameter_sanitizer.permit(:sign_up, keys: [:nickname, :usage_region])
     devise_parameter_sanitizer.permit(:account_update, keys: [:usage_region])
-  end
-
-  def require_usage_region
-    if current_user&.needs_usage_region?
-      redirect_to finance_settings_category_path("account", anchor: "settings-region"), alert: t("billie.region.required_notice")
-    end
   end
 
   def browser_locale

@@ -14,7 +14,7 @@ Account rules are the website's (app/services/google_sign_in.rb):
   two-factor account signs in with email, password and code).
 - An existing account with that email -> linking requires that account's password (and is refused
   for two-factor, locked, agent or differently linked accounts, as on the website).
-- Otherwise a new account is created (nickname and region required). The BillieWeather password is
+- Otherwise a new account is created (nickname required, Country / Region optional). The BillieWeather password is
   optional: without one a random Devise-compatible password is set, as GoogleSignIn does on the website.
   Google profile names are not stored.
 

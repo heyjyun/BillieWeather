@@ -78,10 +78,8 @@ class User < ApplicationRecord
   before_validation :normalize_usage_region
   before_validation :normalize_nickname
   before_validation :normalize_cloud_database_name
-  after_save { @usage_region_selection_attempted = false }
   # In the same transaction as the new password: every app and browser signs in again.
   after_update -> { UserSession.revoke_all!(self, reason: "password_changed") }, if: :saved_change_to_encrypted_password?
-  validates :usage_region, presence: true, if: :usage_region_selection_required?
   validates :usage_region, inclusion: {in: UsageRegion::CODES}, allow_nil: true
   validates :nickname, length: {maximum: NICKNAME_MAX}
   validates :nickname, presence: true, if: :nickname_required?
@@ -98,11 +96,6 @@ class User < ApplicationRecord
   def self.serialize_from_session(key, salt, secret = nil)
     user = super(key, salt)
     user if user && UserSession.active_for(secret, kind: "web", user: user)
-  end
-
-  def usage_region=(value)
-    @usage_region_selection_attempted = true
-    super
   end
 
   # BillieWeather does not ask for a legal name; people choose a nickname instead.
@@ -143,8 +136,10 @@ class User < ApplicationRecord
     email
   end
 
-  def needs_usage_region?
-    platform_agent_of_id.nil? && usage_region.blank?
+  # Country / Region is an optional preference (localized guidance, regional defaults, tax jurisdiction).
+  # It never gates access, and the reporting currency is a separate setting that does not depend on it.
+  def usage_region_set?
+    usage_region.present?
   end
 
   # Every account is a Member; Founding Member and Founding Patron stack on top.
@@ -205,7 +200,9 @@ class User < ApplicationRecord
 
   def normalize_usage_region
     self[:usage_region] = usage_region.to_s.strip.upcase.presence
-    self.usage_region_pending = false if usage_region.present?
+    # "Not set" is stored as NULL + usage_region_pending, which satisfies the users_usage_region_required
+    # check (kept because Identity verifies it) without asking anyone to choose a region.
+    self.usage_region_pending = usage_region.nil?
   end
 
   def normalize_cloud_database_name
@@ -225,11 +222,5 @@ class User < ApplicationRecord
 
   def nickname_has_no_control_characters
     errors.add(:nickname, :invalid) if nickname&.match?(/\p{Cc}/)
-  end
-
-  def usage_region_selection_required?
-    # Legacy accounts can authenticate to complete their region. An explicit
-    # blank selection is always rejected, including for those pending accounts.
-    platform_agent_of_id.nil? && (new_record? || !usage_region_pending? || @usage_region_selection_attempted)
   end
 end

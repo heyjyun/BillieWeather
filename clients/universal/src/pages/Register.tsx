@@ -47,8 +47,8 @@ export function validateSignUp(values: SignUpValues, { email = true, password = 
     else if ([...values.password].length > PASSWORD_MAX) errors.password = ["too_long"];
     if (values.confirmation !== values.password) errors.password_confirmation = ["mismatch"];
   }
-  if (!values.region) errors.usage_region = ["blank"];
-  else if (values.region !== GLOBAL_CITIZEN && values.region !== OTHER && !REGION_CODES.includes(values.region)) errors.usage_region = ["inclusion"];
+  // Country / Region is optional ("" = Not set); only an unknown code is rejected.
+  if (values.region && values.region !== GLOBAL_CITIZEN && values.region !== OTHER && !REGION_CODES.includes(values.region)) errors.usage_region = ["inclusion"];
   // Required for every new account (email and Google alike); any language, not unique.
   const nickname = validateNickname(values.nickname);
   if (nickname) errors.nickname = [nickname];
@@ -82,7 +82,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const r = m.register;
   const { signIn } = useAccount();
   const [step, setStep] = useState<Step>({ kind: "form" });
-  const [values, setValues] = useState<SignUpValues>({ nickname: "", region: GLOBAL_CITIZEN, email: "", password: "", confirmation: "" });
+  const [values, setValues] = useState<SignUpValues>({ nickname: "", region: "", email: "", password: "", confirmation: "" });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -500,8 +500,8 @@ function RegionField({ value, onChange, field, errors, disabled }: Omit<FieldBas
   const { m, locale } = useI18n();
   const r = m.register;
   const id = useId();
-  const options = useMemo(() => regionOptions(locale, r.globalCitizen)
-    .map(({ code, label }) => ({ value: code, label })), [locale, r.globalCitizen]);
+  const options = useMemo(() => [{ value: "", label: r.regionNotSet }, ...regionOptions(locale, r.globalCitizen)
+    .map(({ code, label }) => ({ value: code, label }))], [locale, r.globalCitizen, r.regionNotSet]);
   return (
     <div className="bw-field">
       <label htmlFor={id}>{r.region}</label>
@@ -528,7 +528,7 @@ type FlowStep =
  * connect Google. Each path ends with useAccount().signInWithGoogle (the same session as a password sign-in).
  * Without assertions (older service), the previous password-based flow is used.
  */
-export function GoogleSignInFlow({ flow, passwordless, initialNickname = "", initialRegion = GLOBAL_CITIZEN, onExit, onSignInInstead }: {
+export function GoogleSignInFlow({ flow, passwordless, initialNickname = "", initialRegion = "", onExit, onSignInInstead }: {
   flow: GoogleFlow; passwordless: boolean; initialNickname?: string; initialRegion?: string;
   /** The flow ended without signing in (cancelled, expired, failed); the message explains why. */
   onExit: (message: string | null) => void;

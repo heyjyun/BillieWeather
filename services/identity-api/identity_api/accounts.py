@@ -69,8 +69,8 @@ def create_account(
 ) -> CreatedAccount:
     """Must run inside a transaction; raises EmailTaken / GoogleIdentityTaken on a unique conflict.
 
-    A blank usage_region creates the account with its region still to choose (NULL +
-    usage_region_pending): Rails sends it to the region step right after the first sign-in."""
+    A blank usage_region creates the account with no Country / Region (NULL + usage_region_pending).
+    The region is an optional preference; the account has full access without it."""
     region = usage_region or None
     try:
         with conn.transaction():  # savepoint: a unique violation leaves the outer transaction usable

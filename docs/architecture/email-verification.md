@@ -26,8 +26,8 @@ Google sign-in is unchanged and out of scope.
    It also removes the token from the address bar at once. It then posts `POST /v1/registrations/verify {token}`.
    In one transaction, Identity:
    - locks the row by its unique digest;
-   - creates `users`, `teams` and `memberships` exactly as the website's sign-up does, with the region still
-     to be chosen (`usage_region` NULL, `usage_region_pending`);
+   - creates `users`, `teams` and `memberships` exactly as the website's sign-up does, with no Country / Region
+     (`usage_region` NULL, `usage_region_pending`; the region is optional, see [optional-region.md](optional-region.md));
    - records the address as verified;
    - marks the registration confirmed and supersedes every other pending registration for the address.
 
@@ -35,8 +35,7 @@ Google sign-in is unchanged and out of scope.
 4. **Session.** The tab or app that registered sees `verified` and signs in with the password it still holds in
    memory, through the existing Rails endpoints: Devise `POST /users/sign_in` on the web, and
    `POST /api/client/v1/session` in the apps. Rails therefore issues and rotates the session exactly as for
-   any sign-in. The new user then lands on the region step (the first onboarding screen) and then the
-   Financial Overview. If the page was reloaded, the password is gone. "Get started" then follows an existing
+   any sign-in. The new user then lands on the Financial Overview; no region step blocks it. If the page was reloaded, the password is gone. "Get started" then follows an existing
    session in this browser (`/users/session_status`) or opens the sign-in page, which is the minimum
    remaining step.
 
@@ -104,5 +103,5 @@ Schema: additive migration `services/identity-api/identity_api/migrations/0006_r
   the page signs in at once.
 - **Apps (macOS and every Universal Client target):** the same flow. The link opens in the system browser and
   the app continues by polling.
-- **Region:** the apps have no region editor yet, so a new account chooses its region on the website. The
-  apps work without one, except receipt upload, which asks for it.
+- **Region:** optional everywhere. A new account starts with none, and every feature, receipt upload included,
+  works without it. It can be set or cleared later in Settings → Account on the website.

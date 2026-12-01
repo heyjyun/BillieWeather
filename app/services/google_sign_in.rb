@@ -58,11 +58,10 @@ class GoogleSignIn
     raise Error, I18n.t("billie.auth.google_sign_out_before_signup") if @current_user
     raise Error, I18n.t("billie.auth.registration_unavailable") unless @allow_signup
 
-    # A new account first chooses its usage region and nickname (GoogleRegionsController).
-    unless @usage_region && @nickname
-      raise RegionRequired.new(uid: @uid, email: @email)
-    end
-    raise Error, I18n.t("billie.google_region.invalid") unless UsageRegion::CODES.include?(@usage_region)
+    # A new account first chooses its nickname, and optionally a Country / Region, on the completion
+    # step (GoogleRegionsController). The region may stay unset.
+    raise RegionRequired.new(uid: @uid, email: @email) unless @nickname
+    raise Error, I18n.t("billie.google_region.invalid") if @usage_region && !UsageRegion::CODES.include?(@usage_region)
 
     user = User.transaction do
       password = Devise.friendly_token(48)
