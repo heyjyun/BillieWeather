@@ -244,3 +244,14 @@ authorization boundaries:
   with `ops/main-commit.sh commit claude-efa64cb0-ask …`, or leave them staged. Then release the claims.
 - **The Receivables leftovers are still unstaged and unclaimed** (list in `2026-12-01-receivables-risk-codex-handoff.md`).
 - **Not ours:** `docs/infrastructure/DOMAIN_AND_CLOUDFLARE.md` (modified).
+
+### 10b. Final: all `claude-efa64cb0` agents finished (supersedes 10a)
+
+- The Ask Billie agent finished; all of its claims are released and its staged work is committed.
+  - Commits: `e076e64` (both Main CI blockers + desktop parity, server side), `74f0426` (client side), `3a4ff07`/`7da72eb` (status).
+  - Report: `docs/handoff/ask-billie-agent-status.md`.
+  - Its tests: 126 Rails tests, 0 failures. Full vitest: 1547 passed, 0 failed. tsc and standardrb clean.
+  - **The overlay −3 px fix has been checked only by arithmetic.** It did not reproduce locally because of overlay scrollbars. Confirm on CI.
+- `user_usage_region_test` fails before this work too, at `9dc7a28`. The cause is that `bin/billie-local` skips the JS build. Not a regression.
+- **Reported failing at HEAD:** `session_revocation_test` "every client API route is covered". It is about the receivables client route, even though `afc5658` aimed to fix it. Another session has an uncommitted edit to that test. Verify it and fix it under the release-blocker owner.
+- No `claude-efa64cb0` session or subagent remains active, and no claims remain. The Receivables leftovers are still unstaged in the working tree, unverified.
