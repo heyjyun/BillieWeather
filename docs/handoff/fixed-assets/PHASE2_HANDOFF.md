@@ -56,16 +56,18 @@ display_options, additional_details, accounting_details, accounting_engine, regi
 `financing.{engine, simulation, loan_management, scenarios}`.
 Billie action types: `fixed_asset.create`, `fixed_asset.valuation.create`, `fixed_asset.loan.link`, `financing.open`.
 
-## Open items (not done in this run)
+## Open items (updated 2026-12-02 evening, Phase 3)
 
-| # | Item | Why open / what to do |
+| # | Item | Status |
 | --- | --- | --- |
-| 1 | Register the Billie action types in the global BillieCommand registry (System 1 lexicon, gateway) so the global command bar can create assets, link loans and update values | `app/services/billie_command/registry.rb`, `gateway.rb`, `system_one/lexicon.rb`, `execution/validator.rb` were claimed by `claude-e7c99098` with uncommitted edits. Add commands with risk `low`/`medium`, handler classes calling the same services as `FixedAssetsController#execute` |
-| 2 | Financing Engine entry points in Accounts & Assets (liability rows), Credit Card installments, Recurring & Bills, Cash Flow Forecast | Those pages are owned by other sessions (accounts React app claimed by `claude-e7c99098`). Each needs only a link/button with `data-open-financing data-account-id=…` plus the CSS/JS tags |
-| 3 | Recording actual repayments with principal/interest split | Payments are transactions on the loan account today. A split needs a transaction-level principal/interest allocation in the ledger (the journal from 9c0a2f7 may support it) |
-| 4 | Reports: Depreciation and Disposal reports from the Accounting Engine | `Portfolio#non_cash_changes` still uses the legacy `Depreciation` module; switch it to `Accounting::Engine` |
-| 5 | Market-data providers | All unavailable (see VALUATION_PROVIDERS.md); owner decision + agreements needed |
-| 6 | Scheduling `rake fixed_assets:valuation_reviews` (Cloud Run job) | Infra item, same as `billie:command:retention` |
-| 7 | Desktop apps | Fixed Assets stays website-only (`unsupported` in the module catalog); apps open the web page |
-| 8 | Tax-specific depreciation | Out of scope by design; book accounting only, jurisdiction-neutral |
-| 9 | Units-of-production usage entry UI | The engine supports `units_by_period`; there is no form for monthly units yet |
+| 1 | Global Billie registration | DONE (3fc5d067, fix 6d5ce7c3): 8 commands in BillieCommand::Registry via FixedAssetCommands.build; S1 rules; capabilities.json; page box executes through Gateway#propose/#confirm (e35f500a) |
+| 2 | Financing Engine entry points | DONE for Fixed Assets, Cash-flow Forecast, Recurring & Bills (shared partial `finance/financing/_entry`). OPEN: Accounts & Assets liability rows (React app owned by claude-e7c99098 / claude-acctredesign) and Tax pages (claude-ebdfd0-tax, one-line render offered) |
+| 3 | Principal/interest split | DONE (dc178bbe): RepaymentSplit/RepaymentRecorder, split an existing transfer, undo. OPEN: a recurring rule cannot carry a split (RecurringPoster posts the full payment as principal) — needs a split-capable recurring template in RecurringRule/RecurringPoster (owned by the recurring sessions) |
+| 4 | Reports on the Accounting Engine | DONE (e35f500a): BookValue everywhere; Depreciation is a shim |
+| 5 | Market-data providers | Architecture DONE (Provider/Registry/Evidence/Request); every external provider unavailable pending owner licence decisions |
+| 6 | Scheduling `rake fixed_assets:valuation_reviews` | OPEN (infrastructure; makes no external requests) |
+| 7 | Desktop apps | Unchanged by design: Fixed Assets is website-only (`app: unsupported`); apps open the web page; fixed_asset.* commands are web-client commands |
+| 8 | Tax-specific depreciation | Out of scope by design (book accounting only) |
+| 9 | Units-of-production usage entry UI | OPEN |
+| 10 | Vehicle icon | OPEN: the shared icon set (FinanceHelper#finance_icon) has no car/vehicle glyph; "globe" kept. Needs a new icon (owner/design decision) |
+| 11 | Book value as market value | `Metrics#current_value` falls back to book value (labelled "depreciation") and Insights offers "use book value" as a person-confirmed valuation; product decision whether to remove both |
