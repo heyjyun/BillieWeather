@@ -18,6 +18,8 @@ export interface Institution {
   recommended_currency: string | null;
   category_hint: CategoryHint | null;
   source: string;
+  /** Overrides the institution type's default list (account_types_by_institution_type). */
+  supported_account_types?: string[];
 }
 
 export const INSTITUTIONS: Institution[] = data.institutions as Institution[];
@@ -26,6 +28,20 @@ const BY_ID: Record<string, Institution> = Object.fromEntries(INSTITUTIONS.map((
 
 export function findInstitution(id: string): Institution | undefined {
   return BY_ID[id];
+}
+
+const BY_TYPE = data.account_types_by_institution_type as Record<string, string[] | null>;
+
+/** The account types this institution offers (financial-schema.json account_types), or null when unconstrained.
+ * The same rule as Finance::InstitutionDomain.supported_account_types. */
+export function supportedAccountTypes(institution: Institution): readonly string[] | null {
+  return institution.supported_account_types ?? BY_TYPE[institution.type] ?? null;
+}
+
+/** False only when the institution's list is known and does not include the type (account_subtypes use their base). */
+export function institutionSupports(institution: Institution, accountType: string): boolean {
+  const list = supportedAccountTypes(institution);
+  return list === null || list.includes(accountType);
 }
 
 export function institutionDisplayName(institution: Institution, locale = "en"): string {

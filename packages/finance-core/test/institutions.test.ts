@@ -1,5 +1,5 @@
 import {
-  autoFillFor, findInstitution, institutionDisplayName, INSTITUTIONS, searchInstitutions,
+  autoFillFor, findInstitution, institutionDisplayName, institutionSupports, INSTITUTIONS, searchInstitutions, supportedAccountTypes,
 } from "../src/institutions";
 
 describe("Global Financial Institution Registry (accounts-redesign §4/§5)", () => {
@@ -50,5 +50,35 @@ describe("Global Financial Institution Registry (accounts-redesign §4/§5)", ()
 
   it("MetaMask auto-fills a self-custody wallet", () => {
     expect(autoFillFor(findInstitution("metamask")!).cryptoKind).toBe("self_custody");
+  });
+});
+
+describe("supported account types (one rule, Ruby mirror: Finance::InstitutionDomain.supported_account_types)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const schema = require("../schema/financial-schema.json") as { account_types: Record<string, unknown> };
+  const data = require("../schema/institutions.json") as { institution_types: string[]; account_types_by_institution_type: Record<string, string[] | null> };
+
+  it("every institution type has a list (or null) and every listed type is a platform account type", () => {
+    expect(Object.keys(data.account_types_by_institution_type).sort()).toEqual([...data.institution_types].sort());
+    const known = new Set(Object.keys(schema.account_types));
+    for (const list of Object.values(data.account_types_by_institution_type)) for (const t of list ?? []) expect(known.has(t), t).toBe(true);
+    for (const i of INSTITUTIONS) for (const t of i.supported_account_types ?? []) expect(known.has(t), `${i.id}:${t}`).toBe(true);
+  });
+
+  it("an institution's default type hint is always one of its supported types", () => {
+    for (const i of INSTITUTIONS) if (i.default_account_type_hint) expect(institutionSupports(i, i.default_account_type_hint), i.id).toBe(true);
+  });
+
+  it("banks offer deposit, card and loan accounts; wallets only payment-app balances; card issuers override", () => {
+    expect(supportedAccountTypes(findInstitution("cmb")!)).toEqual(["checking", "savings", "credit_card", "loan"]);
+    expect(institutionSupports(findInstitution("alipay")!, "credit_card")).toBe(false);
+    expect(supportedAccountTypes(findInstitution("amex")!)).toEqual(["credit_card", "savings"]);
+  });
+
+  it("finds Guangfa, Minsheng and Postal Savings Bank by their common English and Chinese names", () => {
+    expect(searchInstitutions("Guangfa")[0]?.id).toBe("cgb");
+    expect(searchInstitutions("Minsheng")[0]?.id).toBe("cmbc");
+    expect(searchInstitutions("Postal Savings Bank")[0]?.id).toBe("psbc");
+    expect(searchInstitutions("邮储", "zh-CN")[0]?.id).toBe("psbc");
   });
 });

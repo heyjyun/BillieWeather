@@ -14,6 +14,9 @@ module Finance
     TYPES = DATA.fetch("institution_types").freeze
     CATEGORY_HINTS = DATA.fetch("category_hints").freeze
     BY_ID = INSTITUTIONS.index_by { |i| i.fetch("id") }.freeze
+    # Supported account types (financial-schema.json account_types) by institution type; nil = unconstrained. An
+    # institution's own "supported_account_types" overrides it. The TS mirror is supportedAccountTypes().
+    ACCOUNT_TYPES_BY_INSTITUTION_TYPE = DATA.fetch("account_types_by_institution_type").freeze
 
     module_function
 
@@ -23,6 +26,16 @@ module Finance
 
     def find(id)
       BY_ID[id.to_s]
+    end
+
+    def supported_account_types(institution)
+      institution["supported_account_types"] || ACCOUNT_TYPES_BY_INSTITUTION_TYPE[institution["type"]]
+    end
+
+    # False only when the institution's list is known and lacks the type (pass the base type for a subtype).
+    def supports?(institution, account_type)
+      list = supported_account_types(institution)
+      list.nil? || list.include?(account_type.to_s)
     end
 
     def display_name(institution, locale: "en")
