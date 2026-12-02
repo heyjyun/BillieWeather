@@ -301,7 +301,9 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
   rowsRef.current = rows;
   const curRef = useRef(cur);
   curRef.current = cur;
-  const [backend] = useState(() => localBackend({ ledger: store.ledger, rows: () => rowsRef.current, today: () => localToday(), primary: () => curRef.current, refresh }));
+  const [backend] = useState(() => localBackend({ ledger: store.ledger, credit: store.credit, rows: () => rowsRef.current, today: () => localToday(), primary: () => curRef.current, refresh }));
+  // Credit lines saved before migration 0019 kept their facts in the note: give them a structured profile (idempotent).
+  useEffect(() => { void store.credit.backfillFromNotes().catch(() => 0); }, [store]);
   const own = summaries.find((s) => s.currency === cur) ?? null;
   const others = accounts.filter((a) => a.currency !== cur && !a.archived && a.includeInNetWorth).length;
   const dec = (cents: number | null) => (cents === null ? null : (cents / 100).toFixed(2));
