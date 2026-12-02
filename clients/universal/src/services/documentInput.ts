@@ -1,4 +1,4 @@
-import { OCR_ENABLED } from "./ocrFeature";
+import { ocrWorkflowEnabled } from "./ocrFeature";
 import { isTauri } from "./platform";
 
 export interface LocalDocument {
@@ -30,7 +30,7 @@ const imageTypes: Record<string, string> = {
 };
 
 export const receiptExtensions = ["png", "jpg", "jpeg", "heic", "heif", "webp", "tif", "tiff", "pdf"];
-export const statementExtensions = ["csv", "tsv", "tab", "txt", "xlsx", "ofx", "qfx", ...(OCR_ENABLED ? receiptExtensions : ["pdf"])];
+export const statementExtensions = ["csv", "tsv", "tab", "txt", "xlsx", "ofx", "qfx", ...(ocrWorkflowEnabled("scanned_pdf") ? receiptExtensions : ["pdf"])];
 
 /** The native picker grants access only to files the person selects. Read them one at a time. */
 export async function browseDocuments(extensions: readonly string[], multiple = false): Promise<LocalDocument[]> {

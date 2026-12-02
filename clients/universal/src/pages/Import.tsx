@@ -1,4 +1,4 @@
-import { OCR_ENABLED } from "../services/ocrFeature";
+import { ocrWorkflowEnabled } from "../services/ocrFeature";
 import { ProgressIndicator, useOperation } from "../components/Interaction";
 import { CURRENCIES, type Currency } from "@billie/shared-types";
 import {
@@ -120,7 +120,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
           if (!mounted.current) break;
           const controller = new AbortController();
           reader.current = controller;
-          if (OCR_ENABLED) setRecognition(controller);
+          if (ocrWorkflowEnabled("scanned_pdf")) setRecognition(controller);
           try {
             if (isPdf(bytes, file.name)) {
               const scanned = await importScannedPdf(store, bytes, file.name, cur, controller.signal, chosenRegion);
@@ -355,7 +355,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
               onRetry={() => { setFailed((list) => list.filter((entry) => entry !== item)); void onFiles([{ name: item.name, type: "", read: async () => item.bytes }]); }}
               onDiscard={() => setFailed((list) => list.filter((entry) => entry !== item))} />
           ))}
-          {OCR_ENABLED && onReceipt && (
+          {ocrWorkflowEnabled("receipt") && onReceipt && (
             <p className="bw-caption">{m.receipt.fromImport}{" "}<button type="button" className="bw-link-button" onClick={onReceipt}>{m.receipt.openFromImport}</button></p>
           )}
         </section>
