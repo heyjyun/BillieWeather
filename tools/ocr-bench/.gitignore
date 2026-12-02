@@ -1,0 +1,15 @@
+.venv*/
+node_modules/
+models/
+build/
+bin/
+cache/
+.cache/
+work/
+results/raw/
+*.pyc
+__pycache__/
+.DS_Store
+onnx/*.mjs
+# PDFs are regenerated from the seed (gen/generate.py); their rasterised pages are committed
+fixtures/*.pdf

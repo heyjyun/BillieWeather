@@ -1,0 +1,20 @@
+# ONNX Runtime 1.31.1 npm binary sizes measured 2026-12-02 before pruning (bytes)
+47552704 onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1
+519712 onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node
+25266408 onnxruntime-node/bin/napi-v6/linux/arm64/libonnxruntime.so.1
+551752 onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node
+45331560 onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.31.1.dylib
+45331560 onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib
+323512 onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node
+18527544 onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll
+17986400 onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll
+31736672 onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll
+358200 onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node
+18444600 onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll
+22285624 onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll
+32835936 onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll
+504160 onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node
+28747738 onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm
+29520971 onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm
+17920659 onnxruntime-web/dist/ort-wasm-simd-threaded.jspi.wasm
+14848852 onnxruntime-web/dist/ort-wasm-simd-threaded.wasm

@@ -1,0 +1,12 @@
+{
+  "name": "billie-ocr-bench",
+  "private": true,
+  "type": "module",
+  "description": "OCR benchmark lab (tools/ocr-bench). Not part of the app build.",
+  "dependencies": {
+    "jpeg-js": "0.4.4",
+    "onnxruntime-node": "1.31.1",
+    "onnxruntime-web": "1.31.1",
+    "pngjs": "7.0.0"
+  }
+}

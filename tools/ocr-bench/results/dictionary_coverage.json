@@ -1,0 +1,72 @@
+{
+ "PP-OCRv6_rec_small.onnx": {
+  "size": 18708,
+  "missing": [
+   "원",
+   "¡"
+  ],
+  "hangul": 0,
+  "kana": 180,
+  "han": 15565,
+  "fullwidth_digits": true
+ },
+ "PP-OCRv6_rec_tiny.onnx": {
+  "size": 6904,
+  "missing": [
+   "円",
+   "원",
+   "¡"
+  ],
+  "hangul": 0,
+  "kana": 0,
+  "han": 6174,
+  "fullwidth_digits": true
+ },
+ "ch_PP-OCRv5_rec_mobile.onnx": {
+  "size": 18383,
+  "missing": [
+   "원",
+   "Œ",
+   "œ",
+   "Ñ",
+   "¡",
+   "¿"
+  ],
+  "hangul": 2,
+  "kana": 180,
+  "han": 15565,
+  "fullwidth_digits": true
+ },
+ "korean_PP-OCRv5_rec_mobile.onnx": {
+  "size": 11945,
+  "missing": [
+   "￥",
+   "₩",
+   "円",
+   "元",
+   "－",
+   "ß",
+   "Œ",
+   "œ"
+  ],
+  "hangul": 11172,
+  "kana": 0,
+  "han": 0,
+  "fullwidth_digits": false
+ },
+ "latin_PP-OCRv5_rec_mobile.onnx": {
+  "size": 502,
+  "missing": [
+   "￥",
+   "₩",
+   "円",
+   "元",
+   "원",
+   "－"
+  ],
+  "hangul": 0,
+  "kana": 0,
+  "han": 0,
+  "fullwidth_digits": false
+ }
+}
