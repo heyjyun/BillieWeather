@@ -23,8 +23,19 @@ export interface OcrElement extends OcrBox {
   confidence: number | null;
 }
 
+export interface OcrPoint {
+  x: number;
+  y: number;
+}
+
 export interface OcrLine extends OcrElement {
   words: OcrElement[];
+  /** Contract v2, optional: the line's outline (3+ points, upright page pixels) when the engine reports rotated or curved text. */
+  polygon?: OcrPoint[];
+  /** Contract v2, optional: language the engine detected for this line (BCP 47), when it reports one. */
+  language?: string;
+  /** Contract v2, optional: the engine's own block (paragraph or region) index for this line. */
+  block?: number;
 }
 
 export interface OcrPage {
@@ -34,6 +45,8 @@ export interface OcrPage {
   /** Clockwise rotation applied to make the page upright (EXIF or detected). Boxes are in the upright frame. */
   rotation: 0 | 90 | 180 | 270;
   lines: OcrLine[];
+  /** Contract v2, optional: the page's dominant language as detected by the engine. */
+  language?: string;
 }
 
 export type OcrErrorCode = "decode_failed" | "recognition_failed" | "too_large" | "cancelled" | "unsupported_format" | "engine_unavailable";
@@ -76,6 +89,10 @@ export interface OcrEngineInfo {
   languages: string[];
 }
 
+/**
+ * Contract v1: what the financial pipeline consumes. Engines written against contract v2
+ * (`OcrEngineV2` in ../ocr/contract.ts) are reached through the orchestrator, whose facade is an `OcrEngine`.
+ */
 export interface OcrEngine {
   info: OcrEngineInfo;
   recognize(input: { images: OcrImage[]; languages: string[]; signal?: AbortSignal }): Promise<OcrResult>;
@@ -97,6 +114,7 @@ export class OcrUnavailableError extends Error {
 export function parseOcrResult(value: unknown): OcrResult {
   const object = (value ?? {}) as Record<string, unknown>;
   const number = (input: unknown) => (typeof input === "number" && Number.isFinite(input) ? input : null);
+  const language = (input: unknown) => (typeof input === "string" && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/.test(input) ? input : null);
   const element = (input: unknown): OcrElement | null => {
     const item = (input ?? {}) as Record<string, unknown>;
     const [x, y, width, height] = [number(item.x), number(item.y), number(item.width), number(item.height)];
@@ -112,10 +130,22 @@ export function parseOcrResult(value: unknown): OcrResult {
     const lines = (Array.isArray(page.lines) ? page.lines : []).flatMap((rawLine): OcrLine[] => {
       const line = element(rawLine);
       if (!line) return [];
-      const words = (Array.isArray((rawLine as Record<string, unknown>).words) ? ((rawLine as Record<string, unknown>).words as unknown[]) : []).map(element).filter((word): word is OcrElement => word !== null);
-      return [{ ...line, words }];
+      const source = rawLine as Record<string, unknown>;
+      const words = (Array.isArray(source.words) ? (source.words as unknown[]) : []).map(element).filter((word): word is OcrElement => word !== null);
+      const polygon = (Array.isArray(source.polygon) ? source.polygon : []).flatMap((raw): OcrPoint[] => {
+        const [x, y] = [number((raw as Record<string, unknown> | null)?.x), number((raw as Record<string, unknown> | null)?.y)];
+        return x === null || y === null ? [] : [{ x, y }];
+      });
+      const block = number(source.block);
+      return [{
+        ...line, words,
+        // Optional contract v2 fields: kept only when well formed, otherwise dropped like everything else.
+        ...(polygon.length >= 3 && polygon.length === (source.polygon as unknown[]).length ? { polygon } : {}),
+        ...(language(source.language) ? { language: language(source.language)! } : {}),
+        ...(block !== null && Number.isInteger(block) && block >= 0 ? { block } : {}),
+      }];
     });
-    return [{ page: index, width, height, rotation, lines }];
+    return [{ page: index, width, height, rotation, lines, ...(language(page.language) ? { language: language(page.language)! } : {}) }];
   });
   const engine = (object.engine ?? {}) as Record<string, unknown>;
   const codes: OcrErrorCode[] = ["decode_failed", "recognition_failed", "too_large", "cancelled", "unsupported_format", "engine_unavailable"];
@@ -269,3 +299,7 @@ export function layoutToTable(pages: readonly OcrPage[], format: "image" | "pdf_
   }
   return { format, rows, rowNumbers, pageNumbers, rowBoxes };
 }
+
+// Contract v2 (engine lifecycle, structured errors, the unified result) lives in ../ocr/contract.ts and
+// is exported from here so it is reachable through the existing `./universal` barrel.
+export * from "../ocr/contract";

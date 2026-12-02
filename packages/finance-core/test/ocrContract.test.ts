@@ -1,0 +1,149 @@
+// OCR engine contract v2: the unified result stays a superset of the v1 result, structured errors
+// carry no free text, and v1 engines keep working through the adapter. Synthetic data only.
+import {
+  adaptLegacyEngine, describeLegacyEngine, OCR_CONFIDENCE_NOTE, OCR_ENGINE_ERROR_CODES, OCR_ENGINE_ID, OcrEngineError, ocrFamilyForId, parseOcrResult,
+  toOcrEngineError, unifyOcrPage, unifyOcrResults, type OcrEngine, type OcrLine, type OcrPage, type OcrResult,
+} from "../src/index";
+
+const line = (text: string, x: number, y: number, extra: Partial<OcrLine> = {}): OcrLine => ({ text, x, y, width: text.length * 10, height: 20, confidence: 0.9, words: [], ...extra });
+const page = (number: number, lines: OcrLine[]): OcrPage => ({ page: number, width: 600, height: 800, rotation: 0, lines });
+const result = (id: string, pages: OcrPage[], extra: Partial<OcrResult> = {}): OcrResult => ({ engine: { id, version: "1" }, languages: ["en"], pages, errors: [], unsupported: [], ...extra });
+
+describe("parseOcrResult and the optional v2 fields", () => {
+  it("keeps well-formed polygons, languages and block indexes and drops malformed ones", () => {
+    const parsed = parseOcrResult({
+      engine: { id: "x", version: "1" }, languages: ["en"], errors: [], unsupported: [],
+      pages: [{
+        page: 1, width: 10, height: 10, rotation: 0, language: "zh-Hans",
+        lines: [
+          { ...line("a", 0, 0), polygon: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }], language: "en", block: 2 },
+          { ...line("b", 0, 30), polygon: [{ x: 0, y: 0 }, { x: "5", y: 0 }, { x: 5, y: 5 }], language: "not a language!", block: -1 },
+        ],
+      }],
+    });
+    expect(parsed.pages[0].language).toBe("zh-Hans");
+    expect(parsed.pages[0].lines[0]).toMatchObject({ polygon: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }], language: "en", block: 2 });
+    expect(Object.keys(parsed.pages[0].lines[1]).sort()).toEqual(["confidence", "height", "text", "width", "words", "x", "y"]);
+  });
+
+  it("leaves a v1 result exactly as it was", () => {
+    const v1 = result("x", [page(1, [line("TOTAL", 10, 10)])]);
+    expect(parseOcrResult(v1)).toEqual(v1);
+  });
+});
+
+describe("unified result", () => {
+  it("derives reading order, blocks and text without reordering or changing the v1 fields", () => {
+    // Engine order is bottom-up and right-to-left; one printed row is two observations.
+    const source = page(1, [line("7.00", 300, 151), line("Croissant", 10, 150), line("SHOP", 10, 10), line("TOTAL", 10, 300), line("7.00", 300, 300)]);
+    const unified = unifyOcrPage(source, "fake");
+    expect(unified.lines.map((item) => item.text)).toEqual(source.lines.map((item) => item.text));
+    expect(unified.lines.map((item) => item.order)).toEqual([2, 1, 0, 3, 4]);
+    expect(unified.blocks.map((block) => block.text)).toEqual(["SHOP", "Croissant\n7.00", "TOTAL\n7.00"]);
+    expect(unified.text).toBe("SHOP\n\nCroissant\n7.00\n\nTOTAL\n7.00");
+    expect(unified.blocks[1]).toMatchObject({ x: 10, y: 150, width: 330, height: 21 });
+    expect(parseOcrResult(result("fake", [unified])).pages[0].lines.map(({ text, x, y }) => ({ text, x, y }))).toEqual(source.lines.map(({ text, x, y }) => ({ text, x, y })));
+  });
+
+  it("uses the engine's own order and blocks when the engine supplies them", () => {
+    const unified = unifyOcrPage(page(1, [line("second", 10, 40, { block: 0 }), line("first", 10, 10, { block: 0 }), line("other", 10, 44, { block: 1 })]), "fake", "engine");
+    expect(unified.lines.map((item) => item.order)).toEqual([0, 1, 2]);
+    expect(unified.blocks.map((block) => block.text)).toEqual(["second\nfirst", "other"]);
+  });
+
+  it("merges engines page by page: the first reader keeps a page, missing pages make the result partial", () => {
+    const vision = result("apple-vision", [page(1, [line("one", 0, 0, { language: "en" })])]);
+    const tesseract = result("tesseract-js", [page(1, [line("dup", 0, 0)]), page(3, [line("three", 0, 0)])], { unsupported: ["word_confidence"], scriptVariants: { "zh-Hans": [], "zh-Hant": [] } });
+    const unified = unifyOcrResults([{ result: vision }, { result: tesseract }], {
+      requestedPages: [1, 2, 3], attempts: [], durationMs: 12, errors: [{ page: 2, code: "recognition_failed", message: "Text recognition failed." }],
+    });
+    expect(unified.contract).toBe(2);
+    expect(unified.engine.id).toBe("apple-vision");
+    expect(unified.pages.map((item) => [item.page, item.engine])).toEqual([[1, "apple-vision"], [3, "tesseract-js"]]);
+    expect(unified.text).toBe("one\fthree");
+    expect(unified.partial).toBe(true);
+    expect(unified.missingPages).toEqual([2]);
+    expect(unified.detectedLanguages).toEqual(["en"]);
+    expect(unified.unsupported).toEqual(["word_confidence"]);
+    expect(unified.scriptVariants).toBeUndefined();
+    expect(unified.warnings).toContain("script_variants_dropped");
+    expect(unified.confidence).toEqual({ calibrated: false, note: OCR_CONFIDENCE_NOTE });
+    // Still a v1 result for everything downstream.
+    expect(parseOcrResult(unified).pages.map((item) => item.page)).toEqual([1, 3]);
+  });
+
+  it("keeps both Chinese readings when one engine read the whole document", () => {
+    const variants = { "zh-Hans": [page(1, [line("简", 0, 0)])], "zh-Hant": [page(1, [line("繁", 0, 0)])] };
+    const unified = unifyOcrResults([{ result: result("tesseract-js", [page(1, [line("简", 0, 0)])], { scriptVariants: variants }) }], { requestedPages: [1], attempts: [], durationMs: 1 });
+    expect(unified.scriptVariants).toEqual(variants);
+    expect(unified.partial).toBe(false);
+  });
+});
+
+describe("structured errors", () => {
+  it("has a code, a phase, a retry hint and the engine, and no free text", () => {
+    for (const code of OCR_ENGINE_ERROR_CODES) {
+      const error = new OcrEngineError(code, { engine: "fake" });
+      expect(error.message).toBe(`ocr_${code}`);
+      expect(["init", "recognize", "cancel"]).toContain(error.phase);
+      expect(typeof error.retryable).toBe("boolean");
+    }
+    expect(new OcrEngineError("recognize_timeout").retryable).toBe(true);
+    expect(new OcrEngineError("disabled").retryable).toBe(false);
+    expect(new OcrEngineError("circuit_open", { retryAfterMs: 500 }).retryAfterMs).toBe(500);
+    expect(new OcrEngineError("cancelled").name).toBe("AbortError");
+    expect(new OcrEngineError("crashed").name).toBe("OcrEngineError");
+  });
+
+  it("wraps whatever an engine throws without copying its message", () => {
+    const wrapped = toOcrEngineError(new Error("/Users/someone/Statements/chase-4521.pdf: 1,234.56"), "fake", "recognize");
+    expect(wrapped).toMatchObject({ code: "recognize_failed", engine: "fake", phase: "recognize", message: "ocr_recognize_failed" });
+    expect(JSON.stringify({ ...wrapped, message: wrapped.message })).not.toMatch(/Statements|1,234/);
+    expect(toOcrEngineError("ocr_timeout", "fake", "init").code).toBe("init_failed");
+    expect(toOcrEngineError(Object.assign(new Error("x"), { name: "AbortError" }), "fake", "recognize").code).toBe("cancelled");
+    expect(toOcrEngineError(new OcrEngineError("crashed"), "fake", "recognize")).toMatchObject({ code: "crashed", engine: "fake" });
+  });
+});
+
+describe("v1 engines through the adapter", () => {
+  it("describes a v1 engine and guesses its family", () => {
+    expect(ocrFamilyForId("apple-vision")).toBe("apple-vision");
+    expect(ocrFamilyForId("apple-vision", "ios")).toBe("mobile");
+    expect(ocrFamilyForId("mlkit-text-v2", "android")).toBe("mobile");
+    expect(ocrFamilyForId("tesseract-js")).toBe("tesseract");
+    expect(ocrFamilyForId("tesseract-js", "web")).toBe("browser");
+    expect(ocrFamilyForId("onnx-ppocr-v5")).toBe("onnx");
+    expect(ocrFamilyForId("fake-device-ocr")).toBe("custom");
+    expect(describeLegacyEngine({ id: "tesseract-js", location: "device", languages: ["en"] }, { version: "7" })).toMatchObject({ id: "tesseract-js", family: "tesseract", version: "7", languages: ["en"] });
+    for (const id of ["apple-vision", "tesseract-js", "mlkit-text-v2", "fake-device-ocr", "test"]) expect(id).toMatch(OCR_ENGINE_ID);
+    expect("Chase statement.pdf").not.toMatch(OCR_ENGINE_ID);
+  });
+
+  it("loads lazily, passes the request through and aborts the engine's signal on cancel", async () => {
+    let loads = 0;
+    let seen: AbortSignal | undefined;
+    const v1: OcrEngine = {
+      info: { id: "fake", location: "device", languages: ["en"] },
+      recognize: ({ signal }) => new Promise((_, reject) => { seen = signal; signal?.addEventListener("abort", () => reject(Object.assign(new Error("stop"), { name: "AbortError" }))); }),
+    };
+    const engine = adaptLegacyEngine(async () => { loads += 1; return v1; }, describeLegacyEngine(v1.info));
+    expect(await engine.available()).toBe(true);
+    expect((await engine.health()).status).toBe("uninitialized");
+    await Promise.all([engine.initialize(), engine.initialize()]);
+    expect(loads).toBe(1);
+    expect((await engine.health()).status).toBe("ready");
+    const pending = engine.recognize({ images: [{ page: 1, bytes: new Uint8Array([1]), kind: "png" }], languages: ["en"], documentType: "receipt" });
+    await Promise.resolve();
+    await Promise.resolve();
+    await engine.cancel?.();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(seen?.aborted).toBe(true);
+    await engine.shutdown();
+    expect((await engine.health()).status).toBe("uninitialized");
+  });
+
+  it("refuses a loader that returns a cloud engine", async () => {
+    const engine = adaptLegacyEngine(async () => ({ info: { id: "cloud", location: "cloud", languages: [] }, recognize: async () => result("cloud", []) }), describeLegacyEngine({ id: "cloud", location: "device", languages: [] }));
+    await expect(engine.initialize()).rejects.toMatchObject({ code: "unavailable" });
+  });
+});
