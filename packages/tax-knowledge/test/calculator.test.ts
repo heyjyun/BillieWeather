@@ -1,6 +1,5 @@
 // The TypeScript engine replays the same independent reference cases as the Ruby engine
 // (test/services/tax/calculator_test.rb), so web and native clients calculate identically.
-import { describe, expect, it } from "vitest";
 import cases from "../fixtures/calculation-cases.json";
 import { calculate, cents, dec, rulePackFor, toMoneyString, UnsupportedFilingStatus } from "../src";
 
