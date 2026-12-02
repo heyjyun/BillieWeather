@@ -34,7 +34,7 @@ async fn prepare() {
         .spawn()
         .unwrap();
     let _open = child.stdin.take();
-    let status = tokio::time::timeout(Duration::from_secs(185), child.wait())
+    let status = tokio::time::timeout(Duration::from_secs(305), child.wait())
         .await
         .expect("preparation exceeded its own limit")
         .unwrap();
@@ -54,6 +54,35 @@ fn preparation_stops_when_the_app_is_gone() {
         let status = tokio::time::timeout(Duration::from_secs(5), child.wait()).await.expect("orphan kept running");
         assert!(!status.unwrap().success());
     });
+}
+
+/// The app quit or crashed while a worker ran: the worker notices its parent is gone and stops
+/// itself (src/ocr/vision_process.rs `stop_after`), although its input stays open.
+#[test]
+fn a_worker_whose_app_is_gone_stops_itself() {
+    use std::io::{BufRead, BufReader};
+    let alive = |pid: &str| std::process::Command::new("/bin/kill").args(["-0", pid]).stderr(Stdio::null()).status().unwrap().success();
+    // The shell stands in for the app: it starts the worker, which inherits this test's open stdin, and waits.
+    let mut app = std::process::Command::new("/bin/sh")
+        .args(["-c", r#""$0" --billie-vision-worker en-US 1 > /dev/null & echo $!; wait"#, env!("CARGO_BIN_EXE_billieweather")])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(app.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    let worker = line.trim().to_owned();
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(alive(&worker), "the worker should still be waiting for its image");
+    app.kill().unwrap(); // the app crashes; the worker's input (this test's pipe) stays open
+    app.wait().unwrap();
+    let started = std::time::Instant::now();
+    while alive(&worker) {
+        assert!(started.elapsed() < Duration::from_secs(2), "an orphaned worker kept running");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    eprintln!("orphaned worker stopped {} ms after its app died", started.elapsed().as_millis());
+    drop(app.stdin.take());
 }
 
 #[test]

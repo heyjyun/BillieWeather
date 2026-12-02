@@ -99,3 +99,20 @@ it("never sends a document to a fallback that is not on this device", async () =
   expect(recognize).not.toHaveBeenCalled();
   expect(result.errors).toHaveLength(3);
 });
+
+it.each(["ocr_busy", "engine_unavailable", "ocr_preparing", "ocr_timeout"])("reads the whole document with the fallback when Vision answers %s, without sending more pages", async (code) => {
+  invoke.mockRejectedValue(code);
+  const fallbackResult = { engine: { id: "tesseract-js", version: "test" }, pages: [pageOf(1), pageOf(2), pageOf(3)], languages: [], errors: [], unsupported: [] };
+  const recognize = vi.fn(async () => fallbackResult);
+  const result = await appleVisionDesktopEngine(async () => ({ info: { id: "tesseract-js", location: "device", languages: [] }, recognize }) as never).recognize(threePages);
+  expect(result).toBe(fallbackResult);
+  expect(recognize).toHaveBeenCalledExactlyOnceWith(threePages);
+  expect(invoke.mock.calls.map(([command]) => command)).toEqual(["ocr_recognize_image"]);
+});
+
+it("treats a crashed worker as one unreadable page and keeps the native code for diagnostics", async () => {
+  invoke.mockResolvedValueOnce(visionPage(1)).mockRejectedValueOnce("ocr_crashed").mockResolvedValueOnce(visionPage(3));
+  const result = await appleVisionDesktopEngine().recognize(threePages);
+  expect(result.pages.map((page) => page.page)).toEqual([1, 3]);
+  expect(result.errors).toEqual([{ page: 2, code: "recognition_failed", message: "Text recognition failed (ocr_crashed)." }]);
+});
