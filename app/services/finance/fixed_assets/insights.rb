@@ -42,7 +42,7 @@ module Finance
         if latest.nil? && m[:value_basis].nil?
           rows << {code: :no_value, asset: asset}
         elsif latest && latest.valued_on < @today << limit
-          book = Depreciation.book_value(asset, on: @today)
+          book = BookValue.book_value(asset, on: @today)
           rows << {code: :stale_value, asset: asset, params: {months: limit},
                    suggestion: (book && {amount: book, valued_on: @today, source: "other"})}
         end

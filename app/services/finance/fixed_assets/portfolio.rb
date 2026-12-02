@@ -132,24 +132,76 @@ module Finance
         assets.flat_map { |asset| asset.liability_links.map { |link| [link.bank_account_id, asset] } }.to_h
       end
 
-      # Non-cash changes in a period, for Reports: depreciation charged and valuation change of held assets,
-      # in the reporting currency. Kept apart from income and expenses.
+      # Non-cash changes in a period, for Reports: book depreciation charged (Accounting Engine via BookValue) and
+      # valuation change of the assets, at the person's share, in the reporting currency. Kept apart from income and
+      # expenses. `depreciation_unknown` counts assets whose charge could not be calculated (incomplete policy,
+      # opening balances, no exchange rate); assets without an accounting policy are not depreciated and not counted.
       def non_cash_changes(from:, to:)
         depreciation = 0.to_d
         revaluation = 0.to_d
         unknown = 0
-        assets.reject(&:archived?).each do |asset|
-          next if asset.acquired_on && asset.acquired_on > to
-          next if asset.disposed? && asset.disposed_on < from
-          charge = Depreciation.charge(asset, from: [from, asset.acquired_on || from].max, to: to)
-          depreciation += converter.convert(charge * asset.share, asset.currency, currency) || 0 if charge
+        depreciation_unknown = 0
+        report_assets(from: from, to: to).each do |asset|
+          row = depreciation_row(asset, from: from, to: to)
+          if row[:depreciation]
+            converted = converter.convert(row[:depreciation], asset.currency, currency)
+            converted ? depreciation += converted : depreciation_unknown += 1
+          elsif row[:configured]
+            depreciation_unknown += 1
+          end
           start, finish = asset.latest_valuation(on: from - 1), asset.latest_valuation(on: to)
           if start && finish && finish.id != start.id
             change = converter.convert((finish.amount - start.amount) * asset.share, asset.currency, currency)
             change ? revaluation += change : unknown += 1
           end
         end
-        {depreciation: depreciation.round(2), revaluation: revaluation.round(2), unknown: unknown, currency: currency}
+        {depreciation: depreciation.round(2), revaluation: revaluation.round(2), unknown: unknown,
+         depreciation_unknown: depreciation_unknown, currency: currency}
+      end
+
+      # Assets that existed in the period: not archived, acquired by its end, not disposed before it.
+      def report_assets(from:, to:)
+        assets.reject(&:archived?).reject do |asset|
+          (asset.acquired_on && asset.acquired_on > to) || (asset.disposed? && asset.disposed_on < from)
+        end
+      end
+
+      # Book depreciation schedule summary for Reports, one row per asset in the period, at the person's share and in
+      # the asset's currency: book value at the start (end of the month before `from`) and end of the period, and the
+      # depreciation in between. Figures are nil (shown as "not specified") without an accounting policy, and nil
+      # with the engine status when the policy is incomplete. Land / non-depreciable rows carry 0 depreciation.
+      def depreciation_schedule(from:, to:)
+        report_assets(from: from, to: to).map { |asset| depreciation_row(asset, from: from, to: to) }
+      end
+
+      # Disposals dated inside the period, at the person's share in the asset's currency (BookValue.disposal →
+      # Accounting::Disposal): method, proceeds, selling costs, carrying amount at disposal and book gain or loss.
+      # Linked loans are never assumed settled, so no cash-after-debt figure is given here.
+      def disposals(from:, to:)
+        assets.select { |asset| asset.disposed? && asset.disposed_on.between?(from, to) }.sort_by(&:disposed_on).map do |asset|
+          {asset: asset, currency: asset.currency, loans_linked: asset.liability_links.any?}
+            .merge(BookValue.disposal(asset, share: asset.share).except(:cash_after_debt))
+        end
+      end
+
+      # Gives the person's share of a book figure.
+      def share_of(asset, amount) = amount && (amount * asset.share).round(2)
+
+      def depreciation_row(asset, from:, to:)
+        @depreciation_rows ||= {}
+        @depreciation_rows[[asset.id, from, to]] ||= begin
+          engine = BookValue.engine(asset)
+          status = engine.status
+          configured = status != :not_configured
+          opening_day = BookValue.month_start(from) - 1
+          started = asset.acquired_on || engine.policy.in_service_date
+          added = started.present? && started > opening_day
+          {asset: asset, currency: asset.currency, status: status, configured: configured, method: engine.depreciation_method,
+           acquired_in_period: added,
+           opening_book_value: added ? nil : share_of(asset, BookValue.book_value(asset, on: opening_day, engine: engine)),
+           depreciation: share_of(asset, BookValue.charge(asset, from: from, to: to, engine: engine)),
+           closing_book_value: share_of(asset, BookValue.book_value(asset, on: to, engine: engine))}
+        end
       end
 
       # Expected asset income and costs that are not yet Recurring & Bills rules (so the forecast does not

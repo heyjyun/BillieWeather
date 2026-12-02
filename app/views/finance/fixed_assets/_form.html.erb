@@ -48,7 +48,7 @@
         <button type="button" class="bw-link-button fa-estimate-link" data-estimate-url="<%= finance_fixed_assets_estimate_path %>" hidden><%= t("billie.fixed_assets.valuation_engine.estimate") %></button>
         <% e = "billie.fixed_assets.valuation_engine" %>
         <div class="fa-estimate-result" data-estimate-result hidden role="status" data-i18n="<%= {suggestion: t("#{e}.suggestion"), range: t("#{e}.range"), method: t("#{e}.method"), confidence: t("#{e}.confidence"), comparables: t("#{e}.comparables"),
-          use: t("#{e}.use"), dismiss: t("#{e}.dismiss"), insufficient: t("#{e}.insufficient"), how: t("#{e}.how"), working: t("billie.fixed_assets.draft.working"),
+          use: t("#{e}.use"), dismiss: t("#{e}.dismiss"), not_verified: t("billie.fixed_assets.valuation_evidence.not_verified"), insufficient: t("#{e}.insufficient"), how: t("#{e}.how"), working: t("billie.fixed_assets.draft.working"),
           methods: Finance::FixedAssetValuation::METHODS.index_with { |m| t("billie.fixed_assets.valuation_methods.#{m}") }, confidences: %w[low medium high].index_with { |c| t("#{e}.confidences.#{c}") },
           references: {book_value: t("billie.fixed_assets.valuation_methods.book_value"), purchase_price: t("billie.fixed_assets.valuation_methods.purchase_price")}}.to_json %>"></div>
       </div>

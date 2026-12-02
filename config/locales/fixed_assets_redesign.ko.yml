@@ -478,3 +478,31 @@ ko:
       investment:
         ltv: 담보인정비율(LTV)
         dscr: 부채상환비율(DSCR)
+      reports_accounting:
+        schedule_title: "이 기간의 장부상 감가상각"
+        disposals_title: "이 기간의 처분"
+        not_specified: "지정되지 않음"
+        acquired_in_period: "기간 중 취득"
+        depreciation_partial: "자산 %{count}개는 감가상각비를 계산할 수 없습니다(회계 정보 불완전, 기초 잔액 또는 환율 없음). 합계에서 제외되었습니다."
+        schedule_note: "회계 정보에 따른 장부상 수치로, 소유 지분을 반영하며 각 자산의 통화로 표시합니다. 회계 정책이 없는 자산은 0이 아니라 '지정되지 않음'으로 표시합니다. 토지는 감가상각하지 않습니다. 시장가치 변동은 따로 표시되며 장부가액을 바꾸지 않습니다."
+        disposals_note: "손익은 처분일의 장부가액 기준이며 소유 지분을 반영합니다. 기장되지 않으며 세무상 수치가 아닙니다."
+        columns:
+          asset: "자산"
+          method: "감가상각 방법"
+          opening_book_value: "기초 장부가액"
+          depreciation: "감가상각비"
+          closing_book_value: "기말 장부가액"
+          disposed_on: "처분일"
+          proceeds: "처분 대금"
+          costs: "매각 비용"
+      valuation_evidence:
+        not_verified: "검증된 시장가치가 아닙니다"
+        observed_at: "최신 근거 날짜"
+        user_estimate_only: "기록된 것은 내 추정치뿐입니다. 검증된 시장가치가 아닙니다."
+        kinds:
+          completed_sale: "완료된 거래"
+          appraisal: "감정평가"
+          asking_price: "호가(거래 아님)"
+          user_estimate: "내 추정치"
+          purchase_price_reference: "구입 가격(참고용)"
+          book_value_reference: "장부가액(참고용)"

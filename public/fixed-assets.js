@@ -140,6 +140,11 @@
     dl.append(line(text.confidence, (text.confidences || {})[result.confidence] || "—"));
     dl.append(line(text.comparables, String(result.comparable_count || 0)));
     box.append(dl);
+    // Asking prices or the person's own estimate are never presented as a verified market value.
+    if (result.verified === false) {
+      var badge = document.createElement("span"); badge.className = "bw-badge"; badge.dataset.unverified = ""; badge.textContent = text.not_verified || "";
+      box.append(badge);
+    }
     var use = document.createElement("button"); use.type = "button"; use.className = "bw-button bw-button-dark bw-button-small"; use.textContent = text.use;
     var dismiss = document.createElement("button"); dismiss.type = "button"; dismiss.className = "bw-link-button"; dismiss.textContent = text.dismiss;
     use.addEventListener("click", function () {

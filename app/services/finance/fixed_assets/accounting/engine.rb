@@ -51,7 +51,12 @@ module Finance
         # Strings explaining why the inputs are invalid (status :invalid / :unsupported).
         def errors = evaluation[:errors]
 
-        def depreciation_method = policy.land? ? "non_depreciable" : policy.method
+        # Land is non-depreciable whatever method is entered, but only once an accounting policy exists: "not_specified"
+        # stays not configured (a personal asset without a policy shows no book figures, land included).
+        def depreciation_method
+          return policy.method if policy.method == "not_specified"
+          policy.land? ? "non_depreciable" : policy.method
+        end
 
         # Monthly rows from the start period through the month of `through` (inclusive), ending at the end of the
         # useful life. [] when the status does not allow a schedule.

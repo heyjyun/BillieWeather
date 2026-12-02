@@ -19,7 +19,7 @@ module Finance
     # Feature Entitlements (FixedAssets::Entitlements): every capability is granted to every authorized account
     # today; the checks exist so a future edition can narrow access without touching the data.
     ENTITLED = {"register" => "fixed_assets.register_export", "estimate_asset" => "fixed_assets.valuation_engine", "estimate" => "fixed_assets.valuation_engine",
-                "execute" => "fixed_assets.billie_actions", "display_options" => "fixed_assets.display_options", "display" => "fixed_assets.display_options"}.freeze
+                "execute" => "fixed_assets.billie_actions", "undo_billie" => "fixed_assets.billie_actions", "display_options" => "fixed_assets.display_options", "display" => "fixed_assets.display_options"}.freeze
     before_action { (capability = ENTITLED[action_name]) && !FixedAssets::Entitlements.granted?(current_user, capability) && head(:forbidden) }
 
     def index
@@ -52,37 +52,43 @@ module Finance
       end
     end
 
-    # Executes a confirmed Billie action. Only allowlisted action types; every value is validated again here
-    # and the change goes through the same models, scoping and audit history as the forms. A repeated
-    # submission with the same idempotency key does nothing the second time.
+    # Executes a Billie action the person confirmed in the page's editable preview, through the shared Billie Command
+    # pipeline (BillieCommand::Gateway#propose + #confirm): the same allowlisted commands, validation, record-version
+    # binding, single transaction, audit and one-shot undo as the command bar and Ask Billie. The idempotency key is the
+    # command request id, so a repeated submission replays the stored result instead of running again.
+    COMMAND_FOR = {"fixed_asset.valuation.create" => "fixed_asset.valuation.record", "fixed_asset.loan.link" => "fixed_asset.loan.link"}.freeze
+
     def execute
       type = params[:action_type].to_s
       asset = current_user_assets.find(params[:asset_id])
-      unless FixedAssets::Assistant::ACTIONS.include?(type) && first_submission?(params[:idempotency_key])
-        redirect_to finance_fixed_assets_path, status: :see_other, notice: t("billie.fixed_assets.billie.already_done")
-        return
-      end
-      case type
-      when "fixed_asset.valuation.create"
-        amount = FixedAssets::Input.money(params[:amount])
-        day = FixedAssets::Input.date(params[:valued_on]) || finance_today
-        if !amount.is_a?(BigDecimal) || day == :invalid || day > finance_today
-          redirect_to finance_fixed_assets_path, status: :see_other, alert: t("billie.fixed_assets.errors.value_invalid")
-          return
-        end
-        valuation = asset.valuations.create!(user: current_user, amount: amount, valued_on: day, source: "manual", method: "user_estimate")
-        audit!("create", valuation, {}, {"amount" => amount.to_s("F"), "valued_on" => day.iso8601, "via" => "billie"})
-      when "fixed_asset.loan.link"
-        FixedAsset.transaction do
-          FixedAssets::FinancingChoice.new(user: current_user, asset: asset, today: finance_today).apply!(choice: "link_existing", loan_account_id: params[:loan_account_id])
-          audit!("update", asset, {}, {"loan_account_id" => params[:loan_account_id].to_s, "via" => "billie"})
-        end
+      intent = COMMAND_FOR[type]
+      return head(:unprocessable_entity) unless intent
+      parameters = {"asset" => asset.id.to_s}
+      if intent == "fixed_asset.valuation.record"
+        parameters.merge!("amount" => params[:amount].to_s.strip, "date" => params[:valued_on].to_s.strip.presence).compact!
       else
-        return head(:unprocessable_entity)
+        parameters["account"] = params[:loan_account_id].to_s
+        parameters["allocation_percent"] = params[:allocation_percent].to_s.strip.presence
+        parameters.compact!
       end
-      redirect_to finance_fixed_asset_path(asset), status: :see_other, notice: t("billie.fixed_assets.billie.done")
-    rescue FixedAssets::FinancingChoice::Invalid, ActiveRecord::RecordInvalid => error
-      redirect_to finance_fixed_assets_path, status: :see_other, alert: financing_error(error)
+      key = params[:idempotency_key].to_s.downcase
+      request_id = key.match?(BillieCommand::Protocol::UUID) ? key : SecureRandom.uuid
+      outcome = run_command(intent, parameters, request_id)
+      if outcome[:status] == :completed
+        flash[:billie_undo] = outcome[:undo_token] if outcome[:undo_token]
+        redirect_to finance_fixed_asset_path(asset), status: :see_other, notice: t("billie.fixed_assets.billie.done")
+      else
+        redirect_to finance_fixed_assets_path, status: :see_other, alert: t("billie.fixed_assets.billie.not_done", default: t("billie.fixed_assets.errors.value_invalid"))
+      end
+    end
+
+    # One-shot undo of the last Billie change (token from the shared pipeline; refused when the records changed since).
+    def undo_billie
+      gateway = BillieCommand::Gateway.new(user: current_user, urls: Ai::CommandTools.default_urls)
+      gateway.undo(params[:token].to_s)
+      undone = gateway.events.log.last&.dig(:event) == "command.undone"
+      redirect_to finance_fixed_assets_path, status: :see_other,
+        **(undone ? {notice: t("billie.fixed_assets.billie.undone")} : {alert: t("billie.fixed_assets.billie.undo_refused")})
     end
 
     # Estimate market value without saving anything (Quick Add): JSON for the "Estimate market value" link.
@@ -380,6 +386,22 @@ module Finance
     end
 
     # Idempotency for confirmed actions: the first submission of a key wins (per person, one day).
+    # Propose + confirm one step through BillieCommand::Gateway. {status: :completed, undo_token:} or {status: :failed, code:}.
+    def run_command(intent, parameters, request_id)
+      urls = Ai::CommandTools.default_urls
+      proposer = BillieCommand::Gateway.new(user: current_user, urls: urls)
+      proposer.propose([{"intent" => intent, "parameters" => parameters}], request_id: request_id, label: intent, locale: I18n.locale.to_s, current_page: "fixed_assets")
+      event = proposer.events.log.last || {}
+      return {status: :failed, code: event.dig(:params, :code)} unless event[:event] == "command.confirmation_required" || event[:event] == "command.completed"
+      if event[:event] == "command.confirmation_required"
+        confirmer = BillieCommand::Gateway.new(user: current_user, urls: urls)
+        confirmer.confirm(event[:execution_id], event.dig(:payload, "token") || event.dig(:payload, :token))
+        event = confirmer.events.log.last || {}
+      end
+      return {status: :failed, code: event.dig(:params, :code)} unless event[:event] == "command.completed"
+      {status: :completed, undo_token: event.dig(:payload, :undo, :token)}
+    end
+
     def first_submission?(key)
       key = key.to_s
       return true unless key.match?(/\A[0-9a-f-]{16,64}\z/)

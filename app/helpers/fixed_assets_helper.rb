@@ -107,8 +107,8 @@ module FixedAssetsHelper
   def asset_accounting_summary(asset)
     @asset_accounting ||= {}
     return @asset_accounting[asset.id] if @asset_accounting.key?(asset.id)
-    engine = Finance::FixedAssets::Accounting::Engine.new(Finance::FixedAssets::Accounting::Policy.from_asset(asset))
-    summary = engine.summary(on: finance_today)
+    # Same figures as Reports and the register: BookValue stops depreciating at the disposal date.
+    summary = Finance::FixedAssets::BookValue.summary(asset, on: finance_today)
     @asset_accounting[asset.id] = %i[ok non_depreciable].include?(summary[:status]) ? summary : nil
   end
 

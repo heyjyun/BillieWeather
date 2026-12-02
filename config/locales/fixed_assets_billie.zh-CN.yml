@@ -60,3 +60,9 @@ zh-CN:
             weekly: 每周还款
             quarterly: 季度还款
             annually: 年度还款
+      billie:
+        undo: 撤销
+        undo_hint: 已通过 Billie 保存。10 分钟内可以撤销此更改。
+        undone: 已撤销更改。
+        undo_refused: 此更改已无法撤销（之后已被修改，或已超过 10 分钟）。
+        not_done: Billie 无法完成此更改，未保存任何内容。

@@ -18,7 +18,7 @@ module BillieCommand
           return Outcome.new(clarifications: [clarification("proceeds", "missing")])
         end
         costs = step.params["costs"] && money(step.params["costs"])
-        preview = operations.disposal_preview(asset, proceeds: proceeds || "0", costs: costs || "0")
+        preview = operations.disposal_preview(asset, disposed_on: day, proceeds: proceeds || "0", costs: costs || "0")
         currency = asset.currency
         rows = [{label: t("fields.disposal_method"), before: nil, after: I18n.t("billie.fixed_assets.disposal.methods.#{method}", default: method.humanize)},
           {label: t("fields.disposed_on"), before: nil, after: day.iso8601},

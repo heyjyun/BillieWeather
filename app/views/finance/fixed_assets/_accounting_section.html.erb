@@ -1,7 +1,7 @@
 <%# Accounting overview (book values, Accounting Engine). Independent of market value: a lower market estimate
     never changes the carrying amount, and impairment is never recognised automatically. %>
-<% engine = Finance::FixedAssets::Accounting::Engine.new(Finance::FixedAssets::Accounting::Policy.from_asset(asset)) %>
-<% summary = engine.summary(on: finance_today) %>
+<% engine = Finance::FixedAssets::BookValue.engine(asset) %>
+<% summary = Finance::FixedAssets::BookValue.summary(asset, on: finance_today, engine: engine) %>
 <section class="bw-panel bw-section-gap" id="asset-accounting" aria-labelledby="asset-accounting-title">
   <h2 id="asset-accounting-title"><%= t("billie.fixed_assets.detail.modules.accounting") %></h2>
   <% if %i[ok non_depreciable].include?(summary[:status]) %>
@@ -15,7 +15,7 @@
       <% if summary[:residual_value] %><div><dt><%= t("billie.fixed_assets.accounting_fields.residual_value") %></dt><dd><%= asset_money(summary[:residual_value], cur) %></dd></div><% end %>
       <% if summary[:business_use_percent] %><div><dt><%= t("billie.fixed_assets.accounting_fields.business_use_percent") %></dt><dd><%= number_to_percentage(summary[:business_use_percent], precision: 2, strip_insignificant_zeros: true) %></dd></div><% end %>
     </dl>
-    <% rows = engine.schedule(through: finance_today >> 12).last(24) %>
+    <% rows = engine.schedule(through: asset.disposed? ? Finance::FixedAssets::BookValue.effective_day(asset, finance_today) : finance_today >> 12).last(24) %>
     <% if rows.any? && summary[:status] == :ok %>
       <details class="fa-optional" id="depreciation-schedule">
         <summary><%= t("billie.fixed_assets.accounting.schedule") %></summary>

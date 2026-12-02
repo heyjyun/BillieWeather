@@ -240,6 +240,25 @@ class FinanceFixedAssetsRedesignTest < ActionDispatch::IntegrationTest
     assert_select "#billie-reply a[data-tool=early_payoff]"
   end
 
+  test "page Billie actions run through the shared Billie Command pipeline: audit, command record and one-shot undo" do
+    asset = Finance::FixedAsset.create!(user: @user, name: "Pipeline Car", category: "vehicle", currency: "USD")
+    loan = @user.finance_bank_accounts.create!(manual: true, name: "Car loan", account_type: "loan", currency: "USD", opening_balance: -9000)
+    post finance_fixed_assets_billie_execute_path, params: {action_type: "fixed_asset.loan.link", asset_id: asset.id, loan_account_id: loan.id, idempotency_key: SecureRandom.uuid}
+    assert_redirected_to finance_fixed_asset_path(asset)
+    assert_equal [loan.id], asset.reload.liability_links.map(&:bank_account_id)
+    request = BillieCommand::CommandRequest.where(user: @user).order(:created_at).last
+    assert_equal ["fixed_asset.loan.link"], request.intents
+    token = flash[:billie_undo]
+    assert token.present?
+    follow_redirect!
+    assert_select "form.fa-undo-bar input[name=token]"
+    post finance_fixed_assets_billie_undo_path, params: {token: token}
+    assert_empty asset.reload.liability_links
+    assert_equal "unspecified", asset.financing_status
+    post finance_fixed_assets_billie_undo_path, params: {token: token}
+    assert_equal I18n.t("billie.fixed_assets.billie.undo_refused"), flash[:alert], "an undo token is one-shot"
+  end
+
   test "Billie execute and every record route are scoped to the signed-in person" do
     other = create(:onboarded_user)
     theirs = Finance::FixedAsset.create!(user: other, name: "Theirs", category: "other", currency: "USD")

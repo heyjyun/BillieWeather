@@ -60,3 +60,9 @@ es:
             weekly: Cuota semanal
             quarterly: Cuota trimestral
             annually: Cuota anual
+      billie:
+        undo: Deshacer
+        undo_hint: Guardado con Billie. Puedes deshacer este cambio durante 10 minutos.
+        undone: Cambio deshecho.
+        undo_refused: Este cambio ya no se puede deshacer (cambió después o pasaron los 10 minutos).
+        not_done: Billie no pudo hacer este cambio. No se guardó nada.
