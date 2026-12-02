@@ -12,7 +12,7 @@ module Finance
     # Fields marked sensitive (serial number, VIN, registration, address) are never sent to an outside
     # valuation provider or an AI model (see ValuationEngine#provider_query).
     module Taxonomy
-      CATEGORY_ICONS = {"real_estate" => "home", "vehicle" => "arrow", "equipment" => "laptop", "precious_metals" => "badge", "other" => "layers"}.freeze
+      CATEGORY_ICONS = {"real_estate" => "home", "vehicle" => "globe", "equipment" => "laptop", "precious_metals" => "badge", "other" => "layers"}.freeze
 
       # type key => [category, search keywords (English; localized labels are searched too)]
       TYPES = {
