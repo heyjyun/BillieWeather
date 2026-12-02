@@ -1,0 +1,62 @@
+{
+ "PP-OCRv6_det_small.onnx": {
+  "bytes": 9929594,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx"
+ },
+ "PP-OCRv6_det_tiny.onnx": {
+  "bytes": 1829618,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "f42c0fbd294d95eac1a550e131b277dac97462c8025fa4b6c3cec1b7894bd3d5",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx"
+ },
+ "PP-OCRv6_rec_small.onnx": {
+  "bytes": 21234383,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx"
+ },
+ "PP-OCRv6_rec_tiny.onnx": {
+  "bytes": 4489813,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "e16e242de5937ad92609223f19bc2aff3727ee40b095f996907c24749bad251b",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx"
+ },
+ "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx": {
+  "bytes": 1018508,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "54379ae5174d026780215fc748a7f31910dee36818e63d49e17dc598ecc82df7",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx"
+ },
+ "ch_PP-OCRv5_det_mobile.onnx": {
+  "bytes": 4819576,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx"
+ },
+ "ch_PP-OCRv5_rec_mobile.onnx": {
+  "bytes": 16631306,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx"
+ },
+ "ch_ppocr_mobile_v2.0_cls_mobile.onnx": {
+  "bytes": 585532,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx"
+ },
+ "korean_PP-OCRv5_rec_mobile.onnx": {
+  "bytes": 13488748,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx"
+ },
+ "latin_PP-OCRv5_rec_mobile.onnx": {
+  "bytes": 7904513,
+  "license": "Apache-2.0 (PaddleOCR weights, ONNX export by RapidAI)",
+  "sha256": "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a",
+  "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.onnx"
+ }
+}

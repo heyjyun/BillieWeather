@@ -1,0 +1,1 @@
+vision first run after fresh swiftc build: 122.8 s wall (ANE model compile), 2026-12-02
