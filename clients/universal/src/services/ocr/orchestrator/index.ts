@@ -6,3 +6,4 @@ export { DEFAULT_DEADLINES, OcrOrchestrator, type OcrDeadlines, type OcrEngineLi
 export { currentPlatformProbe, detectOcrPlatform, type PlatformProbe } from "./platform";
 export { ENGINE_DEADLINES, registerPlatformEngines, VISION_EMBEDS_TESSERACT_FALLBACK, type PlatformEngineDeps } from "./platformEngines";
 export { LATENCY_EDGES_MS, localOcrStatsStorage, MAX_STAT_BUCKETS, MAX_STATS_BYTES, OCR_STATS_STORAGE_KEY, OcrStats, type OcrStatBucket, type OcrStatKey, type OcrStatsStorage, type OcrStatSummary } from "./stats";
+export { visionDesktopEngine, visionHealth, visionOutputHealth, type VisionEngineDeps } from "./visionEngine";

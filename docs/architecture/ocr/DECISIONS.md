@@ -76,7 +76,7 @@ Engines report confidence on their own scales (Vision, Tesseract, ML Kit and PP-
 so (`confidence.calibrated = false`). Selection and fallback never use confidence; review thresholds are a
 per-engine policy owned by the financial layers.
 
-## D-13 Vision with embedded fallback stays one engine until Agent 1 finishes (Accepted, temporary)
+## D-13 Vision with embedded fallback stays one engine until Agent 1 finishes (Superseded by D-18)
 
 `VISION_EMBEDS_TESSERACT_FALLBACK = true` in `platformEngines.ts` registers the existing Vision adapter, which embeds
 its own Tesseract fallback, as one engine. Switching to `false` registers Vision without fallback plus Tesseract as
@@ -107,3 +107,13 @@ builds every event itself; engine-supplied events are reduced to validated page 
 The service worker's cache is named by a manifest version derived from asset hashes, and every asset is verified
 against its SHA-256 before it is cached or served (QA D-04, D-13). Network-first manifest, so a new build is picked up
 on the next load; offline keeps the last verified set.
+
+## D-18 The orchestrator owns fallback on the Mac (Accepted, 2026-12-02, Stage C)
+
+`VISION_EMBEDS_TESSERACT_FALLBACK = false`: Vision is registered without its embedded fallback and Tesseract as a
+separate engine. Vision's `health()` reads the native `ocr_status`, so no request waits behind model preparation or a
+busy system compiler. Not-ready answers hold Vision and are never breaker faults; only a hang (`ocr_timeout`, the
+adapter's 20 s deadline) or a crash is, reported through `OcrEngineOutput.health = "fault"` because the adapter returns
+them inside a result. Trade-off: the fault/unreadable distinction reads the native code from the adapter's page message,
+which a test pins against the real adapter. A fallback event is also emitted when a preferred engine is passed over
+without being tried. A PDF over the page limit is `unsupported` (Agent 5, 1e7f0a9).

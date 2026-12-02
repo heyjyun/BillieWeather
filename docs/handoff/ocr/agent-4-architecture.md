@@ -61,6 +61,27 @@ Behaviour notes for reviewers:
 | `vite build` with the new `ocr/manifest.json` emission | PASS (see follow-ups) |
 | Real engines through the orchestrator | BLOCKED (Vision model preparation failed on this Mac, D-17) |
 
+## Stage C integration (2026-12-02)
+
+- `VISION_EMBEDS_TESSERACT_FALLBACK = false`: macOS registers `apple-vision` (priority 0, `orchestrator/visionEngine.ts`,
+  built on `appleVisionDesktopEngine()` without a fallback) and `tesseract-js` (priority 10). The orchestrator owns fallback.
+- Native code mapping: `ocr_preparing` / `ocr_busy` / `engine_unavailable` → hold, never a breaker fault; `ocr_timeout`,
+  the adapter's own 20 s deadline and `ocr_crashed` → one breaker fault each request (`OcrEngineOutput.health = "fault"`);
+  other page errors are neither. Detail: OCR_ARCHITECTURE.md §5.
+- `visionStatus()` drives Vision's `available()` / `health()`: `preparing`, `failed` or `compilerBusy` → passed over
+  without a request; `idle` → `ocr_prepare` is started and the request is tried; a failing status call → tried.
+- A `fallback` event (and the `fallback_used` warning) is now also emitted when a preferred engine is passed over
+  (held, unhealthy, breaker open) without being tried.
+- Tests (`test/ocrOrchestrator/visionStageC.test.ts`, real adapter, Tauri commands stood in): not ready → whole document
+  by Tesseract with exactly one `fallback`; crash on page 2 → only page 2 re-read; holds are not faults; repeated
+  `ocr_timeout` opens the breaker. OCR off: `ocrDeferral.test.ts` and the "entirely off" test, unchanged and passing.
+- Evidence: `test/ocrOrchestrator` 75 passed, 3 skipped (opt-in real engines); OCR suites + finance-core
+  (44 files) 792 passed, 7 skipped; `tsc --noEmit` clean. NOT TESTED: the installed app (`ocr_status` from a running
+  WebView is untested by Agent 1 too) and real Vision through the orchestrator (Agent 6, Stage D,
+  `BILLIE_OCR_REAL_ORCHESTRATOR=1`).
+- Coupling to watch: the fault/unreadable distinction parses the native code in the adapter's page message
+  (`"... (ocr_crashed)."`). If `nativeEngines.ts` changes that format, `visionStageC.test.ts` fails.
+
 ## Follow-ups of 2026-12-02 (lead decisions)
 
 Decisions recorded: 50 MP is the shared pixel limit; `readLocalDocument.ts` call sites for `checkOcrImage` /

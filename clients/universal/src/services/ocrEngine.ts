@@ -171,6 +171,8 @@ export async function initOcrEngine(workflow?: OcrWorkflow): Promise<OcrEngine |
             return (await invoke<{ engine: string | null }>("ocr_capabilities")).engine === "apple-vision";
           },
           nativeEngines: () => import("./ocr/nativeEngines"),
+          visionStatus: async () => (await import("./ocr/nativeEngines")).visionStatus(),
+          prepareVision: async () => { await (await import("@tauri-apps/api/core")).invoke("ocr_prepare"); },
           tesseract: tesseractForThisApp,
         });
         if (started === generation && next.engines().length > 0) install(next);
