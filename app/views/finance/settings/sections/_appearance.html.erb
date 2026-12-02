@@ -30,5 +30,35 @@
     <p class="bw-sr-status" role="status" aria-live="polite" data-sidebar-layout-status
       data-saved-grouped="<%= t("billie.modules.layout.saved_grouped") %>" data-saved-flat="<%= t("billie.modules.layout.saved_flat") %>"></p>
   </fieldset>
+  <%# Sidebar Appearance: Expanded / Icons Only / Hidden, a width control (Expanded only) and Reset. Kept in
+      this browser only (localStorage "billie.sidebar.mode"/"billie.sidebar.width"), applied at once by
+      /billie.js, and before first paint by /billie-theme.js. Never changes which features are shown, their
+      categories or their order (that is Settings › Sidebar customization, a separate section). %>
+  <% sa = "billie.layout.sidebar_appearance" %>
+  <fieldset class="bw-layout-choice bw-section-gap" id="settings-sidebar-appearance" data-sidebar-appearance hidden>
+    <legend><%= t("#{sa}.title") %></legend>
+    <div class="bw-layout-options" role="radiogroup" aria-label="<%= t("#{sa}.mode_label") %>">
+      <% %w[expanded collapsed hidden].each do |choice| %>
+        <% label = t("#{sa}.mode_#{choice == 'collapsed' ? 'compact' : choice}") %>
+        <label class="bw-layout-option">
+          <input type="radio" name="sidebar_mode" value="<%= choice %>"<%= " checked" if choice == "expanded" %> data-saved-label="<%= label %>">
+          <span class="bw-layout-option-text"><strong><%= label %></strong></span>
+        </label>
+      <% end %>
+    </div>
+    <p class="bw-caption bw-section-gap"><%= t("#{sa}.mode_help") %></p>
+    <label class="bw-field bw-section-gap">
+      <span><%= t("#{sa}.width_label") %></span>
+      <input type="range" min="200" max="420" step="4" value="256" data-sidebar-width-field aria-describedby="sidebar-width-help">
+      <input type="number" min="200" max="420" step="4" value="256" data-sidebar-width-number aria-describedby="sidebar-width-help">
+    </label>
+    <p class="bw-caption" id="sidebar-width-help"><%= t("#{sa}.width_help") %></p>
+    <div class="bw-inline-actions bw-section-gap">
+      <button type="button" class="bw-button bw-button-outline" data-sidebar-reset data-reset-done-label="<%= t("#{sa}.reset_done") %>"><%= t("#{sa}.reset") %></button>
+    </div>
+    <p class="bw-caption bw-section-gap"><strong><%= t("#{sa}.shortcuts_title") %>:</strong> <%= t("#{sa}.shortcuts_toggle", shortcut: "Ctrl+B / ⌘B") %></p>
+    <p class="bw-caption"><%= t("#{sa}.shortcuts_hide", shortcut: "Ctrl+Shift+B / ⌘⇧B") %></p>
+    <p class="bw-sr-status" role="status" aria-live="polite" data-sidebar-appearance-status></p>
+  </fieldset>
   <p class="bw-caption"><%= t("billie.settings_hub.appearance_device") %></p>
 </section>

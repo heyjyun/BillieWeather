@@ -1,7 +1,7 @@
 import { AsyncButton, InlineFeedback, StatusIndicator, useInteractionCopy } from "./components/Interaction";
 import type { QuickEntry } from "./services/quickEntry";
 import { icons } from "@billie/design-tokens";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { emailOwnerKey, ownerKeyFor } from "./services/databases";
 import { AccountProvider, useAccount } from "./hooks/useAccount";
 import { useReceivablesAnalysis } from "./components/receivables/availability";
@@ -18,7 +18,10 @@ import { HistoryControls } from "./components/HistoryControls";
 import { CommandCenter } from "./components/CommandCenter";
 import type { TransactionFilter } from "./commands/handlers";
 import type { TransactionKind } from "@billie/shared-types";
-import { saveSidebarCollapsed, savedSidebarCollapsed, useSidebarLayout } from "./services/theme";
+import {
+  clampSidebarWidth, saveSidebarMode, savedSidebarLastVisibleMode, saveSidebarWidth, useSidebarLayout, useSidebarMode, useSidebarWidth,
+  SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MAX,
+} from "./services/theme";
 import { subscribeDeepLinks, type DeepLinkRoute } from "./services/deepLink";
 import { markWelcomeDone, shouldShowWelcome } from "./services/onboarding";
 import { Welcome } from "./pages/Welcome";
@@ -82,6 +85,50 @@ interface PageLocation { page: Page; part: string | null }
 
 function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+}
+
+// Sidebar panel glyphs for the Hide/Show buttons (Settings › Appearance › Sidebar Appearance, §3): a panel
+// outline with an arrow pointing the direction the sidebar will move. Local to this file, not a shared token,
+// since both are only ever used next to each other in the nav header and the main topline.
+const SIDEBAR_HIDE_ICON = "M3 4h18v16H3z M9 4v16 M14 9l-3 3 3 3";
+const SIDEBAR_SHOW_ICON = "M3 4h18v16H3z M9 4v16 M11 9l3 3-3 3";
+
+/** Shared pointer/keyboard drag logic for the sidebar resize handle (App.tsx §1-2, docs/architecture/sidebar-navigation.md). */
+function useSidebarResize(width: number) {
+  const [liveWidth, setLiveWidth] = useState<number | null>(null);
+  const drag = useRef<{ x: number; width: number } | null>(null);
+  const live = useRef<number | null>(null);
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    drag.current = { x: event.clientX, width };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return;
+    const maxAllowed = Math.min(SIDEBAR_WIDTH_MAX, typeof window === "undefined" ? SIDEBAR_WIDTH_MAX : window.innerWidth - 280);
+    const next = Math.min(maxAllowed, Math.max(SIDEBAR_WIDTH_MIN, drag.current.width + (event.clientX - drag.current.x)));
+    live.current = next;
+    setLiveWidth(next);
+  };
+  const endDrag = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
+    if (live.current != null) saveSidebarWidth(live.current);
+    live.current = null;
+    setLiveWidth(null);
+  };
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? 24 : 8;
+    if (event.key === "ArrowLeft") { event.preventDefault(); saveSidebarWidth(clampSidebarWidth(width - step)); }
+    else if (event.key === "ArrowRight") { event.preventDefault(); saveSidebarWidth(clampSidebarWidth(width + step)); }
+    else if (event.key === "Home") { event.preventDefault(); saveSidebarWidth(SIDEBAR_WIDTH_MIN); }
+    else if (event.key === "End") { event.preventDefault(); saveSidebarWidth(SIDEBAR_WIDTH_MAX); }
+  };
+  return { displayWidth: liveWidth ?? width, dragging: liveWidth != null, onPointerDown, onPointerMove, onPointerUp: endDrag, onPointerCancel: endDrag, onKeyDown, onDoubleClick: () => saveSidebarWidth(SIDEBAR_WIDTH_DEFAULT) };
 }
 
 /** The accounting mode switch. Switching keeps every record and any unfinished form input. */
@@ -173,6 +220,8 @@ function Shell() {
   const goRef = useRef(go);
   const moveInHistoryRef = useRef(moveInHistory);
   moveInHistoryRef.current = moveInHistory;
+  const toggleSidebarRef = useRef<() => void>(() => {});
+  const toggleSidebarHiddenRef = useRef<() => void>(() => {});
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.isComposing) return;
@@ -181,7 +230,15 @@ function Shell() {
         goRef.current("transactions", null, undefined, { entryKind: "expense" });
         return;
       }
-      if (event.shiftKey || event.ctrlKey || (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]"))) return;
+      // §4 Cmd/Ctrl+B (Expanded/Icons Only) and Cmd/Ctrl+Shift+B (Hide/show): never while typing.
+      const inField = event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]");
+      if (!event.altKey && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {
+        if (inField) return;
+        event.preventDefault();
+        (event.shiftKey ? toggleSidebarHiddenRef : toggleSidebarRef).current();
+        return;
+      }
+      if (event.shiftKey || event.ctrlKey || inField) return;
       const macHistory = event.metaKey && !event.altKey;
       const altHistory = event.altKey && !event.metaKey;
       const back = (macHistory && event.key === "[") || (altHistory && event.key === "ArrowLeft");
@@ -218,19 +275,37 @@ function Shell() {
       </li>
     );
   };
-  const [collapsed, setCollapsed] = useState(savedSidebarCollapsed);
+  const sidebarMode = useSidebarMode();
+  const sidebarWidth = useSidebarWidth();
   const sidebarLayout = useSidebarLayout();
-  const toggleSidebar = () => setCollapsed((was) => { saveSidebarCollapsed(!was); return !was; });
+  const collapsed = sidebarMode === "compact";
+  const sidebarHidden = sidebarMode === "hidden";
+  const toggleSidebar = () => saveSidebarMode(sidebarMode === "expanded" ? "compact" : "expanded");
+  const toggleSidebarHidden = () => saveSidebarMode(sidebarHidden ? savedSidebarLastVisibleMode() : "hidden");
+  toggleSidebarRef.current = toggleSidebar;
+  toggleSidebarHiddenRef.current = toggleSidebarHidden;
+  const resize = useSidebarResize(sidebarWidth);
+  const x = m.modules.appearance;
   return (
-    <div className={`bw-app${collapsed ? " is-collapsed" : ""}${manual ? " is-manual-mode" : ""}`} data-mode={mode}>
+    <div className={`bw-app${collapsed ? " is-collapsed" : ""}${sidebarHidden ? " is-hidden" : ""}${resize.dragging ? " is-resizing" : ""}${manual ? " is-manual-mode" : ""}`} data-mode={mode}
+      style={sidebarMode === "expanded" ? ({ "--bw-sidebar-width": `${resize.displayWidth}px` } as CSSProperties) : undefined}>
       <button type="button" className="bw-skip" onClick={() => document.getElementById("main")?.focus()}>{m.nav.skip}</button>
       <nav className="bw-nav" id="bw-nav" aria-label={m.nav.main}>
         <div className="bw-nav-head">
           <div className="bw-brand"><BrandMark /><span className="bw-brand-name">BillieWeather</span></div>
-          <button type="button" className="bw-nav-toggle" aria-controls="bw-nav" aria-expanded={!collapsed} aria-label={collapsed ? m.nav.expand : m.nav.collapse} title={collapsed ? m.nav.expand : m.nav.collapse} onClick={toggleSidebar}>
-            <Icon d={icons.collapse} />
-          </button>
+          <div className="bw-nav-head-actions">
+            <button type="button" className="bw-nav-toggle" aria-controls="bw-nav" aria-expanded={!collapsed} aria-label={collapsed ? m.nav.expand : m.nav.collapse} title={collapsed ? m.nav.expand : m.nav.collapse} onClick={toggleSidebar}>
+              <Icon d={icons.collapse} />
+            </button>
+            <button type="button" className="bw-nav-hide" aria-label={x.hide_sidebar} title={x.hide_sidebar} onClick={toggleSidebarHidden}>
+              <Icon d={SIDEBAR_HIDE_ICON} />
+            </button>
+          </div>
         </div>
+        {sidebarMode === "expanded" && (
+          <div className={resize.dragging ? "bw-nav-resize is-active" : "bw-nav-resize"} role="separator" aria-orientation="vertical" aria-label={x.resize_sidebar} aria-valuenow={Math.round(resize.displayWidth)} aria-valuemin={SIDEBAR_WIDTH_MIN} aria-valuemax={SIDEBAR_WIDTH_MAX}
+            tabIndex={0} onPointerDown={resize.onPointerDown} onPointerMove={resize.onPointerMove} onPointerUp={resize.onPointerUp} onPointerCancel={resize.onPointerCancel} onKeyDown={resize.onKeyDown} onDoubleClick={resize.onDoubleClick} />
+        )}
         {/* Sidebar: the modules the person shows (Feature Library), by category, then Settings (always, last). The
             same in both modes. Modules not listed here still work; they open from Settings and the Feature Library.
             Category headings are labels, not a level; Settings › Appearance › Sidebar layout hides them on this device
@@ -262,7 +337,13 @@ function Shell() {
       </nav>
       <main className="bw-main" id="main" tabIndex={-1}>
         {!persistent && <p className="bw-preview-banner">{m.preview}</p>}
-        <div className="bw-topline"><HistoryControls /><ModeSwitch mode={mode} onChange={setMode} />{manual && <span className="bw-sr-only" id="manual-mode-badge">{m.ledger.mode.manualOn}</span>}</div>
+        <div className="bw-topline">
+          <div className="bw-topline-start">
+            {sidebarHidden && <button type="button" className="bw-sidebar-restore" aria-label={x.show_sidebar} title={x.show_sidebar} onClick={toggleSidebarHidden}><Icon d={SIDEBAR_SHOW_ICON} /></button>}
+            <HistoryControls />
+          </div>
+          <ModeSwitch mode={mode} onChange={setMode} />{manual && <span className="bw-sr-only" id="manual-mode-badge">{m.ledger.mode.manualOn}</span>}
+        </div>
         <CommandCenter go={go} />
         <ConnectionStatus />
         <SyncStatus />

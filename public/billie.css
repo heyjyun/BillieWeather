@@ -113,11 +113,22 @@ html[lang="ko"] :is(h1, h2, h3, p) { word-break: keep-all; overflow-wrap: anywhe
 /* ---------- App shell: neutral sidebar (colors in the brand system block at the end) ---------- */
 .bw-sidebar { position: fixed; inset: 0 auto 0 0; width: var(--bw-sidebar-width); padding: 16px 12px 16px; background: var(--bw-color-sidebar); color: var(--bw-color-sidebar-text); z-index: 30; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; transition: width var(--bw-motion-normal) var(--bw-motion-easing); }
 .bw-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 20px 6px; }
+.bw-sidebar-head-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .bw-sidebar .bw-brand { color: var(--bw-color-sidebar-text); font-size: var(--bw-font-size-lg); }
-.bw-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--bw-radius-md); background: transparent; color: var(--bw-color-sidebar-muted); flex-shrink: 0; }
-.bw-sidebar-toggle:hover { background: var(--bw-color-sidebar-hover); color: var(--bw-color-sidebar-text); }
+.bw-sidebar-toggle, .bw-sidebar-hide { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--bw-radius-md); background: transparent; color: var(--bw-color-sidebar-muted); flex-shrink: 0; }
+.bw-sidebar-toggle:hover, .bw-sidebar-hide:hover { background: var(--bw-color-sidebar-hover); color: var(--bw-color-sidebar-text); }
 .bw-sidebar-toggle svg { transition: transform var(--bw-motion-normal); }
 .bw-sidebar :focus-visible { outline-color: var(--bw-color-accent); }
+/* The draggable boundary on the Expanded sidebar's right edge (resizable sidebar, §2; desktop only, see the
+   761px media query below — below that the sidebar is already a different, non-resizable layout). Stays
+   inside the sidebar's own box since .bw-sidebar clips overflow-x; only a thin accent line shows on
+   hover/focus/drag. */
+.bw-sidebar-resize { display: none; position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; touch-action: none; z-index: 5; }
+.bw-sidebar-resize::after { content: ""; position: absolute; inset: 0 2px; border-radius: 1px; background: transparent; transition: background var(--bw-motion-fast); }
+.bw-sidebar-resize:hover::after, .bw-sidebar-resize:focus-visible::after, .bw-sidebar-resize.is-active::after { background: var(--bw-color-accent); }
+.bw-sidebar-resize:focus-visible { outline: none; }
+.bw-sidebar-restore { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-md); background: var(--bw-color-surface); color: var(--bw-color-text-muted); margin-right: 12px; }
+.bw-sidebar-restore:hover { color: var(--bw-color-text); background: var(--bw-color-surface-muted); }
 .bw-workspace { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: var(--bw-radius-md); background: var(--bw-color-sidebar-hover); margin-bottom: 20px; min-width: 0; }
 .bw-workspace > div { min-width: 0; }
 .bw-workspace-avatar { height: 32px; width: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--bw-color-accent); color: #fff; border-radius: var(--bw-radius-md); font-size: var(--bw-font-size-sm); font-weight: var(--bw-font-weight-bold); }
@@ -152,6 +163,7 @@ html[lang="ko"] :is(h1, h2, h3, p) { word-break: keep-all; overflow-wrap: anywhe
   html[data-sidebar="collapsed"] .bw-sidebar { width: var(--bw-sidebar-collapsed-width); padding-inline: 12px; }
   html[data-sidebar="collapsed"] .bw-main-shell { margin-left: var(--bw-sidebar-collapsed-width); }
   html[data-sidebar="collapsed"] .bw-sidebar-head { flex-direction: column; margin-left: 0; gap: 12px; }
+  html[data-sidebar="collapsed"] .bw-sidebar-head-actions { flex-direction: column; }
   html[data-sidebar="collapsed"] .bw-sidebar-toggle svg { transform: rotate(180deg); }
   html[data-sidebar="collapsed"] :is(.bw-brand-name, .bw-nav-label, .bw-sidebar-note, .bw-user > div, .bw-workspace > div) { display: none; }
   html[data-sidebar="collapsed"]:not([data-sidebar-layout="flat"]) .bw-nav-group + .bw-nav-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--bw-color-sidebar-border); }
@@ -159,6 +171,14 @@ html[lang="ko"] :is(h1, h2, h3, p) { word-break: keep-all; overflow-wrap: anywhe
   html[data-sidebar="collapsed"] .bw-nav-link { justify-content: center; padding: 8px; }
   html[data-sidebar="collapsed"] .bw-nav-link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   html[data-sidebar="collapsed"] .bw-user { justify-content: center; padding-inline: 0; }
+  /* Hidden (new third mode, same attribute as Compact): no sidebar column at all; the main content takes
+     the full width. .bw-sidebar-restore (in the topbar) brings it back. */
+  html[data-sidebar="hidden"] .bw-sidebar { display: none; }
+  html[data-sidebar="hidden"] .bw-main-shell { margin-left: 0; }
+  html[data-sidebar="hidden"] .bw-sidebar-restore { display: inline-flex; }
+  /* Drag-to-resize (§2), Expanded mode only (no data-sidebar attribute at all). */
+  html:not([data-sidebar]) .bw-sidebar-resize { display: block; }
+  html[data-sidebar-resizing] .bw-sidebar, html[data-sidebar-resizing] .bw-main-shell { transition: none; }
 }
 
 .bw-main-shell { margin-left: var(--bw-sidebar-width); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; transition: margin-left var(--bw-motion-normal) var(--bw-motion-easing); }

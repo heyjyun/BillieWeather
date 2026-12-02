@@ -11,7 +11,11 @@ import { websiteUrl } from "../services/account";
 import { NICKNAME_MAX, normalizeNickname, validateNickname, type NicknameProblem } from "../services/profile";
 import { regionLabel } from "../services/regions";
 import { openExternal } from "../services/session";
-import { savedTheme, saveSidebarLayout, setTheme, useSidebarLayout, type ThemeChoice } from "../services/theme";
+import {
+  clampSidebarWidth, resetSidebarLayout, savedTheme, saveSidebarLayout, saveSidebarMode, saveSidebarWidth, setTheme, shortcutModifierLabel,
+  useSidebarLayout, useSidebarMode, useSidebarWidth, type SidebarMode, type ThemeChoice,
+  SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN,
+} from "../services/theme";
 import type { SectionProps } from "./registry";
 
 function regionName(code: string | null | undefined, locale: string, globalCitizen: string, notSet: string): string {
@@ -137,8 +141,69 @@ export function AppearanceSection() {
       </div>
       <p className="bw-caption bw-section-gap">{x.themeHelp}</p>
       <SidebarLayoutChoice />
+      <SidebarAppearanceChoice />
       <p className="bw-caption">{m.settingsHub.center.appearanceDevice}</p>
     </section>
+  );
+}
+
+/**
+ * Settings › Appearance › Sidebar Appearance: Expanded / Icons Only / Hidden, a width control (Expanded
+ * only), and Reset Sidebar Layout. Kept on this device (services/theme.ts) and applied at once, like the
+ * theme and the sidebar layout above. Never touches Feature Library visibility, categories or order.
+ */
+function SidebarAppearanceChoice() {
+  const { m, t } = useI18n();
+  const x = m.modules.appearance;
+  const mode = useSidebarMode();
+  const width = useSidebarWidth();
+  const [widthInput, setWidthInput] = useState(String(width));
+  const [status, setStatus] = useState("");
+  const mac = shortcutModifierLabel() === "⌘";
+  const toggleCombo = mac ? "⌘B" : "Ctrl+B";
+  const hideCombo = mac ? "⌘⇧B" : "Ctrl+Shift+B";
+
+  function changeMode(next: SidebarMode) {
+    saveSidebarMode(next);
+    setStatus(next === "expanded" ? x.mode_expanded : next === "compact" ? x.mode_compact : x.mode_hidden);
+  }
+  function commitWidth(raw: string) {
+    const next = clampSidebarWidth(Number(raw));
+    saveSidebarWidth(next);
+    setWidthInput(String(next));
+  }
+  function reset() {
+    resetSidebarLayout();
+    setWidthInput(String(SIDEBAR_WIDTH_DEFAULT));
+    setStatus(x.reset_done);
+  }
+
+  return (
+    <fieldset className="bw-layout-choice bw-section-gap" id="settings-sidebar-appearance">
+      <legend>{x.title}</legend>
+      <div className="bw-segmented" role="radiogroup" aria-label={x.mode_label} onKeyDown={radioGroupKeys}>
+        {(["expanded", "compact", "hidden"] as const).map((choice) => (
+          <button key={choice} type="button" role="radio" aria-checked={mode === choice} className={mode === choice ? "is-active" : ""} onClick={() => changeMode(choice)}>
+            {choice === "expanded" ? x.mode_expanded : choice === "compact" ? x.mode_compact : x.mode_hidden}
+          </button>
+        ))}
+      </div>
+      <p className="bw-caption bw-section-gap">{x.mode_help}</p>
+      <label className="bw-field bw-section-gap">
+        <span>{x.width_label}</span>
+        <input type="range" min={SIDEBAR_WIDTH_MIN} max={SIDEBAR_WIDTH_MAX} step={4} value={mode === "expanded" ? width : SIDEBAR_WIDTH_DEFAULT} disabled={mode !== "expanded"}
+          aria-describedby="sidebar-width-help" onChange={(e) => { setWidthInput(e.target.value); commitWidth(e.target.value); }} />
+        <input type="number" min={SIDEBAR_WIDTH_MIN} max={SIDEBAR_WIDTH_MAX} step={4} value={widthInput} disabled={mode !== "expanded"} aria-describedby="sidebar-width-help"
+          onChange={(e) => setWidthInput(e.target.value)} onBlur={(e) => commitWidth(e.target.value)} />
+      </label>
+      <p className="bw-caption" id="sidebar-width-help">{x.width_help}</p>
+      <div className="bw-account-actions bw-section-gap">
+        <button type="button" className="bw-button bw-button-outline" onClick={reset}>{x.reset}</button>
+      </div>
+      <p className="bw-caption bw-section-gap"><strong>{x.shortcuts_title}:</strong> {t("modules.appearance.shortcuts_toggle", { shortcut: toggleCombo })}</p>
+      <p className="bw-caption">{t("modules.appearance.shortcuts_hide", { shortcut: hideCombo })}</p>
+      <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
+    </fieldset>
   );
 }
 
