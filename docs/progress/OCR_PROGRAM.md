@@ -120,6 +120,14 @@ Production activation and any Stable build are outside this program's authorizat
   ship all four together. Also ReceiptSuggestion i18n and ImportPreview field marks (def2991).
   Open: 3 account_capture_test errors (origin unknown), Ruby receipt validation for auto-link (A5 next).
 
+- 2026-12-02 12:40: Agent 4 follow-ups done (77767d8, 1658d48c). Per-workflow gating is live for receipts and
+  scanned PDFs. Production web build: manifest hashes match all 7 emitted OCR assets. Verifying service worker
+  in headless Chromium: tampered asset refused (502, not cached), offline reload served from cache.
+  Full Vitest on an export of b3e3e32: 1932 passed, 1 failed, 7 skipped. The failure (pdf.js workerSrc in
+  browser.real) is an artefact of exports with symlinked node_modules and passes 13/13 in the checkout.
+  Gap: account screenshots have no local OCR call site in the universal client (src/accounts/* is owned
+  by other sessions), so the account_screenshot workflow flag has nothing to gate yet.
+
 ## Benchmarks, defects, blockers, commits, release readiness
 
 Filled in as agents report. Sources of truth: `tools/ocr-bench/RESULTS.md`, `docs/qa/ocr/DEFECTS.md`,
