@@ -15,12 +15,17 @@ class EmailVerificationPageTest < ActionDispatch::IntegrationTest
     assert_equal "noindex", response.headers["X-Robots-Tag"]
     assert_select "#email-verification[data-identity=?]", "http://localhost:8100"
     assert_select "script[type=module][src='/billie-email-verification.js']"
+    messages = JSON.parse(css_select("#email-verification").first["data-messages"])
+    assert_equal "We sent a new link. Only the newest link works.", messages["resent"]
+    assert_equal "Switch back to the tab where you started signing up to finish creating your account.", messages["return_to_tab"]
   end
 
   test "every recovery state is rendered with a meaningful action" do
     get user_email_verification_path
     assert_select "[data-state=checking]:not([hidden])"
-    assert_select "[data-state=confirm][hidden] button[data-confirm]", "Verify email & get started"
+    # Verifying here only proves ownership of the address; it never creates the account or signs
+    # anyone in by itself (that still needs the registering tab's own explicit "Sign up" click).
+    assert_select "[data-state=confirm][hidden] button[data-confirm]", "Verify email"
     assert_select "[data-state=done][hidden] h1", "You're all set!"
     {
       "expired" => "This link has expired", "invalid" => "This link isn't valid", "replaced" => "This link is no longer valid",

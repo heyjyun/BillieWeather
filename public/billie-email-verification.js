@@ -6,8 +6,10 @@
 //   page left a marker in localStorage), the token is submitted automatically: one click from the email.
 //   Otherwise (another device, or an email security scanner that opens links) one button press is
 //   needed; scanners load pages but do not press buttons, so they cannot activate an account.
-// - Verifying never signs anyone in here. The registering tab signs in with its password; this page then
-//   follows the session if this browser has one, and otherwise offers sign-in.
+// - Verifying never signs anyone in here, and never creates the account by itself — it only proves
+//   ownership of the address. The registering tab still needs its own explicit "Sign up" click to
+//   create the account and sign in; "Get started" here follows that session if it already exists,
+//   and otherwise offers sign-in.
 import {CHANNEL, clearPending, identityClient, readPending} from "/billie-verified-registration.js";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -36,14 +38,6 @@ function mount(root) {
     } catch { return null; }
   }
 
-  async function followSession(attempts) {
-    for (let i = 0; i < attempts; i += 1) {
-      const destination = await sessionDestination();
-      if (destination) return window.location.replace(destination);
-      await new Promise(resolve => setTimeout(resolve, 1500));
-    }
-  }
-
   async function submit() {
     if (busy) return;
     busy = true;
@@ -56,8 +50,7 @@ function mount(root) {
         if ("BroadcastChannel" in window) new BroadcastChannel(CHANNEL).postMessage({type: "verified", id: pending.id});
       }
       show("done");
-      // The sign-up tab of this browser signs in within a few seconds; follow it if it does.
-      if (pending) { $("[data-done-status]").textContent = text.signing_in; await followSession(6); $("[data-done-status]").textContent = ""; }
+      $("[data-done-status]").textContent = pending ? text.return_to_tab : "";
       return;
     }
     const states = {invalid_link: "invalid", link_expired: "expired", link_replaced: "replaced", link_used: "used", email_taken: "taken",

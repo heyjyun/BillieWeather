@@ -53,42 +53,48 @@ class WebSignUpVerificationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the sign-up page asks only for an email and a password" do
+  test "the sign-up page asks only for an email and a password, with Verify email and Sign up gated until verified" do
     with_identity_sign_up do
       get new_user_registration_path
       assert_response :success
       assert_select "title", text: /Create your account/
       assert_select "#verified-registration[data-identity=?]", "http://localhost:8100"
-      assert_select "[data-state=form] h1", "Create your account"
+      assert_select "#signup-title", "Create your account"
       assert_select ".bw-auth-subtitle", "A clearer picture of your financial future."
       assert_select "form[data-register] input", 2
       assert_select "input#signup-email[type=email][autocomplete=email][placeholder=?]", "you@example.com"
       assert_select "input#signup-password[type=password][autocomplete=new-password][placeholder=?]", "Create a password"
       assert_select "label[for=signup-email]", "Email address"
       assert_select "button[data-password-toggle][aria-controls=signup-password][aria-pressed=false][aria-label=?]", "Show password"
-      assert_select "button[data-submit]", "Create account"
+      # Verifying the address and creating the account are two separate, explicit steps, both disabled
+      # in the rendered markup until the client-side script enables them (server-side checks enforce
+      # the same rule independently of this attribute: see registration.py's verify/complete split).
+      assert_select "button[data-verify-email][disabled]", "Verify email"
+      assert_select "button[data-submit][disabled]", "Sign up"
+      assert_select ".bw-flash[data-email-verified][hidden]", "Email verified successfully"
+      assert_select "[data-pending][hidden]"
+      assert_select "[data-expired][hidden] [data-start-again]", "Start again"
       assert_select ".bw-auth-legal a[href='/terms']", "Terms of Service"
       assert_select ".bw-auth-legal a[href='/privacy']", "Privacy Policy"
       assert_select ".bw-auth-switch a[href=?]", new_user_session_path, text: "Sign in"
       # No confirmation, nickname, region, typed code or unavailable sign-in method.
       assert_select "input[name*=confirmation], input[name*=nickname], select, input[autocomplete=one-time-code]", 0
       assert_select ".bw-google-form, [data-google-sign-in]", 0
-      # Check your email
-      assert_select "[data-state=sent][hidden] h1", "Check your email"
-      assert_select "[data-state=sent] .bw-auth-icon-accent svg"
-      assert_select "[data-state=sent] button.bw-button-outline[data-resend]", "Resend email"
-      assert_select "[data-state=sent] [data-change-email]", "Change email"
-      assert_select "[data-state=sent] a[href=?]", new_user_session_path, text: "Back to sign in"
-      assert_select "[data-state=sent] .bw-auth-hint", "Can't find the email? Check your spam or junk folder."
-      assert_select "[data-state=done][hidden] h1", "You're all set!"
-      assert_select "[data-state=done] button[data-get-started]", "Get started"
-      # Sign-in after verification posts to Devise with the CSRF token; no password is rendered.
+      # Check your email (inline, on the same page — not a separate panel the user is sent to)
+      assert_select "[data-pending] button.bw-button-outline[data-resend]", "Resend email"
+      assert_select "[data-pending] [data-change-email]", "Change email"
+      assert_select "[data-pending] .bw-auth-hint", "Can't find the email? Check your spam or junk folder."
+      # Sign-in after Sign up posts to Devise with the CSRF token; no password is rendered.
       # (CSRF tokens are off in tests; Devise's sessions#create verifies them in development and production.)
       assert_select "form[data-sign-in-form][action=?][method=post]", user_session_path
       assert_select "form[data-sign-in-form] input[name='user[password]'][value='']"
       messages = JSON.parse(css_select("#verified-registration").first["data-messages"])
       assert_equal "Use at least 8 characters.", messages.dig("errors", "password_too_short")
       assert_equal "Resend email ({seconds}s)", messages["resend_in"]
+      assert_equal "Sending…", messages["verifying"]
+      assert_nil messages["sent_to"], "sent_to is rendered inline in the template, not read from data-messages"
+      assert_nil messages["email_verified"], "email_verified is rendered inline in the template, not read from data-messages"
+      assert_nil messages["not_verified"], "not_verified is handled by dedicated JS control flow, not the generic errors fallback"
     end
   end
 
@@ -98,7 +104,7 @@ class WebSignUpVerificationTest < ActionDispatch::IntegrationTest
         get new_user_registration_path(locale: locale)
         assert_response :success
         assert_select "html[lang=?]", locale
-        assert_select "[data-state=form] h1", title
+        assert_select "#signup-title", title
         assert_no_match(/translation missing/i, response.body)
       end
     end
