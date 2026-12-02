@@ -120,10 +120,12 @@ describe("shared category rules", () => {
     expect(normalizeDisplayMode("flat")).toBe("flat");
   });
 
-  it("Tax is an independent category; its planned modules are reserved, never listed", () => {
-    expect(MODULES.find((module) => module.id === "tax_preparation")).toMatchObject({ group: "tax", defaultSidebarVisible: false });
+  it("Tax is an independent category of six modules; its remaining planned ids are reserved, never listed", () => {
+    const tax = MODULES.filter((module) => module.group === "tax");
+    expect(tax.map((module) => module.id)).toEqual(["tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing"]);
+    for (const module of tax) expect(module, module.id).toMatchObject({ defaultSidebarVisible: false, availability: { web: "available", app: "unsupported" } });
     expect(MODULES.filter((module) => module.group === "ai_assistant")).toEqual([]);
-    expect(PLANNED_MODULE_IDS.tax).toHaveLength(7);
+    expect(PLANNED_MODULE_IDS.tax).toHaveLength(4);
     for (const id of PLANNED_MODULE_IDS.tax) expect(MODULES.some((module) => module.id === id), id).toBe(false);
     expect(MODULES.filter((module) => module.defaultSidebarVisible).map((module) => module.id)).toEqual(["overview", "ai_assistant"]);
   });
