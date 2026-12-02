@@ -132,3 +132,103 @@ personal_or_business, note, description, upcoming: [ISO dates], fixed_asset_cash
   handlers/account_create_batch.rb}` claimed by `claude-e7c99098` as of 2026-12-02 — blocks
   registering the new `recurring.*` mutation commands. New handler files proceed regardless; the
   registry entries are written here for drop-in once released.
+
+## Billie Command entries to add once registry.rb is unclaimed
+
+Five handler files exist now (`app/services/billie_command/handlers/{recurring_create,
+recurring_update,recurring_pause,recurring_skip,recurring_confirm}.rb`, plus the
+`SingleRecurringRule` lookup concern), following `BudgetSet`'s `prepare`/`execute`/`undo` shape,
+each writing `Finance::AuditEvent.record!`. Covered by
+`test/services/billie_command/handlers/recurring_handlers_test.rb` (6 tests, run directly against
+the handlers — `Registry`/`Gateway` are bypassed since they're mid-edit elsewhere). Decisions made
+while building them:
+
+- `recurring.pause`/`recurring.resume` are **one handler class, two command ids** — the same shape
+  `budget.create`/`budget.update` already use on `BudgetSet` — so each command keeps its own
+  natural-language `description`/`examples` rather than a single generic `recurring.toggle`.
+- `recurring.create`'s transfer kind refuses cross-currency outright (`raise Refused,
+  "transfer_cross_currency"`), matching `transfer_create.rb`'s existing behavior for one-off
+  transfers, rather than reproducing the pre-existing bug where a cross-currency recurring
+  transfer is accepted and then fails forever on every `post_due` (see "Known pre-existing gaps"
+  above).
+- `recurring.skip` recomputes the date advance itself via `Finance::Domain.next_occurrence`
+  instead of calling a `RecurringRule#skip!` method, because no such method exists yet on `main`
+  and that model file is owned by a different part of this effort while this was written. If a
+  `#skip!` method lands on the model later, this handler should be simplified to call it instead.
+- `recurring.confirm` has **no undo** (`undo: "none"` below) — by the time someone would want to
+  undo a confirmed/posted occurrence it may already be reconciled against an imported statement;
+  `Finance::Ledger`'s own delete (from the Transactions page) is the supported way to remove it.
+- Account/kind are not editable via `recurring.update` — changing either is close enough to "a
+  different rule" that ending the old one and creating a new one is the safer, clearer path via
+  commands; the Recurring & Bills page's own edit form can still change everything.
+- Param naming follows existing precedent exactly: `kind` (not `transaction_type` —
+  `recurring_query.rb`/the model's own `template["kind"]` already use `kind` for the 3-way
+  expense/income/transfer value), `account` for a single-account kind, `from_account`/`to_account`
+  for transfers (matching `transfer_create.rb`), `category_hint` (matching
+  `transaction_create.rb`'s categorizer-eligible hint field, not a bare `category`), `merchant`,
+  and a generic `rule` reference field (resolved by name/merchant text via `SingleRecurringRule`,
+  mirroring `SingleTransaction`'s `transaction_id`/query resolution) for update/pause/resume/skip/confirm.
+
+Ready-to-paste `Registry::Command` entries (append to the command list in `registry.rb`; adjust
+`P`/`Param` constructor usage if that shape has changed since 2026-12-02):
+
+```ruby
+Command.new(id: "recurring.create", type: "mutation", module_id: "recurring",
+  description: "Create a new recurring income, expense, or transfer schedule.",
+  params: [
+    P.new(name: "kind", type: "enum", required: true, values: %w[expense income transfer]),
+    P.new(name: "amount", type: "decimal", required: true),
+    P.new(name: "account", type: "account", description: "Required unless kind is transfer."),
+    P.new(name: "from_account", type: "account", description: "Required when kind is transfer."),
+    P.new(name: "to_account", type: "account", description: "Required when kind is transfer."),
+    P.new(name: "category_hint", type: "text"),
+    P.new(name: "merchant", type: "text"),
+    P.new(name: "frequency", type: "enum", values: Finance::Domain::FREQUENCIES),
+    P.new(name: "interval", type: "integer", min: 1, max: 365),
+    P.new(name: "start_on", type: "date"),
+    P.new(name: "end_on", type: "date"),
+    P.new(name: "name", type: "text", max: 60)
+  ],
+  risk: "medium", confirmation: "confirm", undo: "yes", handler: "RecurringCreate",
+  examples: ["Add my monthly rent of $1,500 on the first day of each month",
+    "I receive $4,000 in salary on the 28th of every month",
+    "Transfer $500 to my savings account every month"])
+
+Command.new(id: "recurring.update", type: "mutation", module_id: "recurring",
+  description: "Change the amount, category, frequency, interval, end date, or name of an existing recurring schedule.",
+  params: [
+    P.new(name: "rule", type: "text", required: true, description: "Name or merchant text identifying the rule."),
+    P.new(name: "new_amount", type: "decimal"),
+    P.new(name: "new_category", type: "category"),
+    P.new(name: "new_frequency", type: "enum", values: Finance::Domain::FREQUENCIES),
+    P.new(name: "new_interval", type: "integer", min: 1, max: 365),
+    P.new(name: "new_end_on", type: "date"),
+    P.new(name: "new_name", type: "text", max: 60)
+  ],
+  risk: "medium", confirmation: "confirm", undo: "yes", handler: "RecurringUpdate",
+  examples: ["Change my internet bill to $65 starting next month", "Rename my Netflix subscription to Streaming"])
+
+Command.new(id: "recurring.pause", type: "mutation", module_id: "recurring",
+  description: "Pause a recurring schedule so it stops posting until resumed.",
+  params: [P.new(name: "rule", type: "text", required: true)],
+  risk: "medium", confirmation: "confirm", undo: "yes", handler: "RecurringPause",
+  examples: ["Pause my gym membership payments", "Pause the Netflix subscription"])
+
+Command.new(id: "recurring.resume", type: "mutation", module_id: "recurring",
+  description: "Resume a paused recurring schedule.",
+  params: [P.new(name: "rule", type: "text", required: true)],
+  risk: "medium", confirmation: "confirm", undo: "yes", handler: "RecurringPause",
+  examples: ["Resume my gym membership", "Unpause the Netflix subscription"])
+
+Command.new(id: "recurring.skip", type: "mutation", module_id: "recurring",
+  description: "Skip the next occurrence of a recurring schedule without posting it.",
+  params: [P.new(name: "rule", type: "text", required: true)],
+  risk: "medium", confirmation: "confirm", undo: "yes", handler: "RecurringSkip",
+  examples: ["Skip next month's gym payment", "Skip the next Netflix charge"])
+
+Command.new(id: "recurring.confirm", type: "mutation", module_id: "recurring",
+  description: "Post the next due occurrence of a recurring schedule now (confirm receipt of income, or mark an expense/transfer as paid).",
+  params: [P.new(name: "rule", type: "text", required: true)],
+  risk: "medium", confirmation: "confirm", undo: "none", handler: "RecurringConfirm",
+  examples: ["Confirm my salary arrived", "Mark my rent as paid"])
+```
