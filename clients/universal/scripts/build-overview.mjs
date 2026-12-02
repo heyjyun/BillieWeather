@@ -6,6 +6,7 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const bundles = [
   ["clients/universal/web/overview.tsx", "public/financial-overview.js", "src/overview/overview.css"],
   ["clients/universal/web/accounts.tsx", "public/accounts-table.js", "src/accounts/accounts.css + page.css"],
+  ["clients/universal/web/recurring.tsx", "public/recurring-bills.js", "src/recurring/recurring.css"],
 ];
 for (const [entry, outfile, css] of bundles) await build({
   absWorkingDir: root,

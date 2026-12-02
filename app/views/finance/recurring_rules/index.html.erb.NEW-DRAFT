@@ -1,0 +1,102 @@
+<%#
+  SCRATCH DRAFT — not wired into the app. app/views/finance/recurring_rules/index.html.erb is claimed
+  by the concurrent backend task (claude-c3d3766f); this is NOT edited directly here, per
+  docs/architecture/recurring-bills-redesign.md's coordination rules. During the integration pass,
+  merge this into the real index.html.erb: keep the existing no-JS fallback table (it already has
+  Skip/Confirm/Pause/Delete wired to the live controller as of this snapshot — reuse that markup,
+  don't regress it) and add the #recurring-bills mount div + script tag shown below.
+
+  TODO (integration pass): the controller needs to expose, in addition to @rules/@due/@profile:
+    - accounts list (id/name/currency) for the quick-add + filter toolbar
+    - categories list (name strings) for the quick-add category datalist
+    - the computed Finance::RecurringSummary for the default period ("this_month")
+    - suggestions_count (Finance::RecurringDetector, cheaply — e.g. a cached count, not a full detect
+      pass on every page load)
+    - hasTransactionHistory (current_user.finance_transactions.exists?)
+    - the real endpoint paths below (list/summary/create/update/destroy/toggle/postDue/skip/confirm/
+      suggestions/confirmSuggestion/dismissSuggestion) — reconcile with whatever the backend task
+      actually implemented; this draft assumes the JSON contract in this doc's "JSON API contract"
+      section, which may have drifted (e.g. the live controller snapshot already uses a PATCH
+      occurrence_action param on the existing update action for skip/confirm, not the dedicated
+      POST :id/skip and :id/confirm routes this draft calls — pick one shape and make the Rails
+      routes/controller and clients/universal/web/recurringBackend.ts agree).
+    - assistantStream: assistant_stream_finance_path (confirmed route, POST, SSE) — already stable,
+      safe to wire as-is.
+    - commandEndpoints: omit entirely until BillieCommand::Registry's recurring.* mutation commands
+      are registered (blocked on claude-e7c99098's claim) — RecurringAssistant.tsx already degrades
+      to Q&A-only when these are absent.
+%>
+<% content_for :title, t("billie.ledger.recurring.title") %>
+
+<div id="recurring-bills" class="rb-host" data-page="<%=
+  {
+    rules: @rules.map { |rule|
+      {
+        id: rule.id, uuid: rule.uuid, name: rule.name, kind: rule.template["kind"],
+        category: rule.template["category"], tags: rule.template["tags"] || [],
+        merchant_name: rule.template["merchant_name"], account_id: rule.template["account_id"],
+        to_account_id: rule.template["to_account_id"], currency: @profile.currency,
+        amount: rule.template["amount"], amount_kind: rule.template["amount_kind"] || "fixed",
+        estimated_min: rule.template["estimated_min"], estimated_max: rule.template["estimated_max"],
+        frequency: rule.frequency, interval: rule.interval, start_on: rule.start_on, end_on: rule.end_on,
+        occurrences_limit: rule.template["occurrences_limit"], next_on: rule.next_on, paused: rule.paused,
+        schedule_status: rule.respond_to?(:schedule_status) ? rule.schedule_status : (rule.paused ? "paused" : "active"),
+        recording_method: rule.template["recording_method"] || "smart_match",
+        personal_or_business: rule.template["personal_or_business"], note: rule.template["note"],
+        description: rule.template["description"],
+        upcoming: rule.paused ? [] : rule.upcoming(6, from: rule.next_on || rule.start_on).map(&:iso8601),
+        fixed_asset_cash_flow_id: nil, # TODO: join Finance::FixedAssetCashFlow as the current view does
+      }
+    },
+    summary: { period: "this_month", from: finance_today.beginning_of_month.iso8601, to: finance_today.end_of_month.iso8601,
+               currency: @profile.currency, income: {total: nil, estimated: false}, expenses: {total: nil, estimated: false},
+               transfers: {total: nil, estimated: false}, net_cash_flow: {total: nil, estimated: false} }, # TODO: Finance::RecurringSummary
+    suggestions_count: 0, # TODO: Finance::RecurringDetector
+    accounts: current_user.finance_bank_accounts.map { |a| {id: a.id, name: a.name, currency: a.currency} },
+    categories: Finance::CategoryTree.new(current_user).options("expense").map(&:first) rescue [],
+    locale: I18n.locale, today: finance_today.iso8601,
+    has_transaction_history: current_user.finance_transactions.exists?,
+    edit_url_template: edit_finance_recurring_rule_path("__ID__"),
+    endpoints: {
+      list: finance_recurring_rules_path(format: :json),
+      summary: summary_finance_recurring_rules_path(format: :json), # TODO route not yet defined
+      create: finance_recurring_rules_path(format: :json),
+      update: finance_recurring_rule_path("__ID__", format: :json),
+      destroy: finance_recurring_rule_path("__ID__", format: :json),
+      toggle: toggle_finance_recurring_rule_path("__ID__", format: :json),
+      post_due: post_due_finance_recurring_rules_path(format: :json),
+      skip: skip_finance_recurring_rule_path("__ID__", format: :json), # TODO route not yet defined
+      confirm: confirm_finance_recurring_rule_path("__ID__", format: :json), # TODO route not yet defined
+      suggestions: suggestions_finance_recurring_rules_path(format: :json), # TODO route not yet defined
+      confirm_suggestion: confirm_suggestion_finance_recurring_rules_path("__SIGNATURE__", format: :json), # TODO
+      dismiss_suggestion: dismiss_suggestion_finance_recurring_rules_path("__SIGNATURE__", format: :json), # TODO
+      assistant_stream: assistant_stream_finance_path,
+    },
+  }.to_json
+%>">
+  <%# No-JS fallback: the existing server-rendered table/empty-state, unchanged from the live view. %>
+  <div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.recurring.eyebrow") %></span><h1><%= t("billie.ledger.recurring.title") %></h1><p><%= t("billie.ledger.recurring.intro") %></p></div>
+    <div class="bw-heading-actions">
+      <%= button_to t("billie.ledger.recurring.post_due", count: @due), post_due_finance_recurring_rules_path, class: "bw-button bw-button-outline", disabled: @due.zero?, form: {data: {turbo: false}} %>
+      <%= link_to t("billie.ledger.recurring.new"), new_finance_recurring_rule_path, class: "bw-button bw-button-dark" %>
+    </div></div>
+  <section class="bw-panel bw-panel-flush">
+    <% if @rules.any? %>
+      <div class="bw-table-scroll"><table class="bw-table" id="recurring-table">
+        <thead><tr><th scope="col"><%= t("billie.ledger.recurring.name") %></th><th scope="col"><%= t("billie.ledger.recurring.frequency") %></th><th scope="col" class="bw-text-right"><%= t("billie.ledger.fields.amount") %></th><th scope="col"><%= t("billie.ledger.recurring.next") %></th><th scope="col"><span class="bw-sr-only"><%= t("billie.finance.ui.action") %></span></th></tr></thead>
+        <tbody>
+          <% @rules.each do |rule| %>
+            <tr><td><strong><%= rule.name %></strong></td>
+              <td><%= t("billie.ledger.recurring.every", count: rule.interval, unit: t("billie.ledger.recurring.frequencies.#{rule.frequency}")) %></td>
+              <td class="bw-text-right bw-nowrap"><%= finance_money(BigDecimal(rule.template["amount"].to_s.presence || "0", exception: false) || 0, @profile.currency) %></td>
+              <td class="bw-nowrap"><%= rule.paused ? "—" : rule.upcoming(3, from: rule.next_on || rule.start_on).map { |d| finance_date(d) }.join(", ") %></td>
+              <td class="bw-text-right bw-nowrap"><%= link_to t("billie.ledger.accounts.edit"), edit_finance_recurring_rule_path(rule), class: "bw-table-link" %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% else %>
+      <div class="bw-empty-state"><h3><%= t("billie.ledger.recurring.empty") %></h3></div>
+    <% end %>
+  </section>
+</div>
+<script src="/recurring-bills.js" defer></script>
