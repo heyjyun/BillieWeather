@@ -26,6 +26,7 @@ LOCK_WAIT="${BILLIE_LOCK_WAIT:-180}"
 
 acquire() {  # $1 owner — mkdir is atomic; a lock whose holder process is gone is reclaimed
   local waited=0 pid
+  export BILLIE_SESSION="$1"  # read by .githooks/pre-commit so wrapper-driven commits self-identify
   while ! mkdir "$LOCK" 2>/dev/null; do
     pid="$(cat "$LOCK/pid" 2>/dev/null || true)"
     if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then

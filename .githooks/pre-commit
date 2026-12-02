@@ -6,7 +6,32 @@
 guard="$(git rev-parse --show-toplevel)/ops/lib/secret-guard.sh"
 if [[ -x "$guard" ]]; then "$guard" staged || exit 1; fi
 branch="$(git symbolic-ref --quiet --short HEAD || true)"
-[[ "$branch" == main ]] && exit 0
+if [[ "$branch" == main ]]; then
+  # File-claims policy (AGENTS.md "Working alongside other sessions"): a commit may not touch a path
+  # another session currently claims. ops/main-commit.sh exports BILLIE_SESSION for its own commits/locks;
+  # a bare `git commit` (bypassing the wrapper) has no session label, so it can never match a claim owner
+  # and is held to the same rule as everyone else.
+  claims="$(git rev-parse --git-common-dir)/billie-coordination/claims.tsv"
+  if [[ -s "$claims" ]]; then
+    conflict=""
+    while IFS= read -r path; do
+      [[ -n "$path" ]] || continue
+      while IFS=$'\t' read -r cpath cowner _; do
+        [[ -n "$cpath" && "$cowner" != "${BILLIE_SESSION:-}" ]] || continue
+        if [[ "$path" == "$cpath" || "$path" == "$cpath"/* || "$cpath" == "$path"/* ]]; then
+          conflict="$path is claimed by $cowner"; break 2
+        fi
+      done <"$claims"
+    done < <(git diff --cached --name-only)
+    if [[ -n "$conflict" ]]; then
+      echo "BillieWeather file-claims policy: refusing this commit — $conflict." >&2
+      echo "Commit via ops/main-commit.sh commit <your-session-label> -m <msg> <paths>, or coordinate and" >&2
+      echo "release the claim first (ops/main-commit.sh release <owner> <path>); see AGENTS.md." >&2
+      exit 1
+    fi
+  fi
+  exit 0
+fi
 allowed="$(git rev-parse --git-common-dir)/billie-coordination/allowed-branches"
 [[ -n "$branch" && -f "$allowed" ]] && grep -qxF "$branch" "$allowed" && exit 0
 echo "BillieWeather main-only policy: refusing to commit on ${branch:-detached HEAD}." >&2
