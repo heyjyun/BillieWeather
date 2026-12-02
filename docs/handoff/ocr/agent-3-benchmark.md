@@ -1,7 +1,7 @@
 # Agent 3 — OCR candidate installation, experimentation and benchmarking
 
 Label `claude-fc3986bc-a3`. Claims: `tools/ocr-bench`, `docs/handoff/ocr/agent-3-benchmark.md`.
-Status: headline results committed (RESULTS.md); configuration sweeps finishing (2026-12-02).
+Status: DONE (2026-12-02).
 
 ## Budget and constraints in force
 
@@ -28,18 +28,28 @@ Status: headline results committed (RESULTS.md); configuration sweeps finishing 
   and the no-Python pipeline `runners/onnx.ts` (onnxruntime-node and onnxruntime-web both work).
 - PaddlePaddle NOT installed (lead decision); PaddleOCR is covered by its official ONNX models.
 
-## In progress
+## Finished (2026-12-02)
 
-- `bench/run_all.sh` running all engines sequentially in the background (log `work/logs/baselines.log`);
-  raw output lands in `results/raw/`. Then `bench/score.py`, robustness checks, RESULTS.md.
+- All engines run and scored: `tools/ocr-bench/RESULTS.md` (recommendation, tables, limitations),
+  `results/` (summary.json/csv, tables.md, metrics per document, parity, robustness, package size,
+  sweeps, Vision garbled-digit evidence). Raw engine output `results/raw/` is gitignored and still on disk.
+- Commits: bd07f5d3 (lab), 866482c6 (scoring + first metrics), 5f9a2fde (RESULTS.md), plus the final
+  sweeps/Vision-labelling commit.
+- Lab size 469 MB. Nothing of mine is running. Vision was always run from the one fixed path
+  `tools/ocr-bench/bin/billie-vision-cli`; a second probe binary I built once under `work/` is deleted.
 
-## How to resume
+## How to resume / extend
 
-`tools/ocr-bench/README.md` has every command. If the background chain was interrupted, re-run
-`bench/run_all.sh <engines missing from results/raw>` then `.venv/bin/python -I bench/score.py`.
-Disk was 4.0–4.9 GB free during the session (other sessions); no further downloads are planned.
+`tools/ocr-bench/README.md` has every command. Not done, in priority order: page-orientation model
+(`PP-LCNet_x1_0_doc_ori`) for sideways photos; bicubic crops in the TypeScript pipeline (closes the
+small Korean/tiny gap to Python); a real WebView/browser run of the WASM route; static INT8;
+other seeds (`gen/generate.py --seed N --out <dir>`, then `run.py --fixtures <dir>`); a quiet-machine
+latency run (`bench/latency.sh`).
 
 ## Requests to the lead
 
 - Agent 6 runs `billie-vision-cli` processes at the same time as my runs; latency numbers carry that
   contention (noted in RESULTS.md).
+
+- Vision returns right-aligned amounts with garbled last digits at confidence 1.0 (`tools/ocr-bench/results/vision-garbled-digits.json`): the financial layer must validate amounts and not trust Vision's confidence.
+- Korean ₩ is never output by any ONNX recogniser (dictionary gap): needs a W→₩ rule under a Korean hint.

@@ -194,7 +194,7 @@ therefore pessimistic, and the full-run numbers taken at load 27–52 are not us
 
 | engine | cold: new process → first result (s) | warm receipt/screenshot median (ms) | P95 (ms) | statement page median (ms) | peak RSS (MB) | cold-start RSS (MB) | CPU cores used | ≤ 2 s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `vision-app` | 0.42 (see note) | 344 | 691 | 594 | 172 | 93 | 0.83 | PASS |
+| `vision-app` | 0.42 (steady state; see note) | 344 | 691 | 594 | 172 | 93 | 0.83 | PASS |
 | `tesseract` | 1.13 | 1059 | 2774 | 2004 | 453 | 204 | 1.19 | PASS median, FAIL P95 |
 | `rapid-v6small` (Python) | 1.27 | 1034 | 1384 | 2281 | 1307 | 462 | 3.73 | PASS |
 | `onnx-node-v6small` (no Python) | 1.21 | 1249 | 1732 | 3443 | 1382 | 453 | 3.43 | PASS |
@@ -206,14 +206,21 @@ therefore pessimistic, and the full-run numbers taken at load 27–52 are not us
 
 Notes that change how these numbers should be read:
 
-- **Apple Vision cold start is bimodal.** With the Neural Engine model cache warm a new process
-  answers in 0.42 s. When macOS decides to recompile the models the first request took 58.6 s,
-  111 s, 122.8 s, 127.9 s, 136.2 s and 171.7 s in six separate observations today, and one whole
-  run of 121 documents returned `recognition_failed` for every page after a 128 s first call
-  (`results/raw/vision-app.failed-run1.jsonl`). The shared cache directory
-  `~/Library/Caches/billie-vision-cli` holds many orphaned `*.tmp.*` bundles from processes killed
-  mid-compile. The app's 20 s desktop timeout will fire in that state; it needs the preparation
-  step and a fallback engine. Vision's RSS excludes the system daemons that do the work.
+- **Apple Vision: steady state versus compile stall.** The 0.42 s cold start and 344 ms warm median
+  are steady-state numbers, taken with the Neural Engine model cache warm. They do not include any
+  model compilation. Separately, a first request that hit a Neural Engine compile took 58.6 s,
+  111 s, 122.8 s, 127.9 s, 136.2 s and 171.7 s in six observations today; that is **compile-stall
+  time, not recognition latency**, and it is not in the table. Agent 1 established the cause: every
+  new executable name or bundle identity that calls Vision starts a compile, and the compile stalls
+  every Vision client on the Mac for about two minutes. This lab used one fixed path and name
+  (`bin/billie-vision-cli`) for all benchmark runs; the stalls it saw coincide with other sessions
+  building their own Vision binaries, and with one probe binary of mine (the app source with
+  language correction switched on, built once under `work/`, since deleted) that I should not
+  have compiled to a second path. During one stall a whole run of 121 documents returned
+  `recognition_failed` for every page after a 128 s first call
+  (`results/raw/vision-app.failed-run1.jsonl`); it was repeated and the repeat is what is scored.
+  Product consequence: the app's 20 s desktop timeout fires during a stall, so Vision needs the
+  preparation step and a fallback reader. Vision's RSS excludes the system daemons that do the work.
 - **Tesseract.js latency depends on the script.** The app creates and destroys a worker per
   document and re-reads Chinese pages with the second model, and re-reads low-confidence pages in
   three more orientations. English receipts take about 1 s; the five slowest documents in the full
@@ -261,7 +268,50 @@ build for these three models would be smaller: **NOT TESTED**. What Rust `ort` l
 ## 7. Configuration sweeps (Python reference, 28 documents)
 
 `bench/sweeps.py`; subset = all clean documents, the six non-Korean multilingual statements and the
-300-dpi PDF pages. See `results/sweeps.json`. Still running when this version was committed; the table follows in the next commit.
+300-dpi PDF pages. See `results/sweeps.json`.
+
+| configuration | CER % | amounts exact % (722) | critical fields % | rows exact % | page median ms | page P95 ms | RSS at end MB | load avg |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| default (min side 736, max side 2000, 4 threads, arena off) | 0.13 | 99.86 | 100.0 | 99.6 | 2077 | 3423 | 512 | 10.6 |
+| threads 2 | 0.13 | 99.86 | 100.0 | 99.6 | 2838 | 4932 | 311 | 9.6 |
+| threads 1 | 0.13 | 99.86 | 100.0 | 99.6 | 5390 | 8918 | 398 | 16.6 |
+| arena on | 0.13 | 99.86 | 100.0 | 99.6 | 1918 | 3759 | 939 | 17.7 |
+| det limit max 960 | 0.18 | 100.0 | 100.0 | 98.8 | 1394 | 1837 | 304 | 15.6 |
+| det limit max 1536 | 0.12 | 100.0 | 100.0 | 100.0 | 1686 | 3210 | 620 | 15.0 |
+| max side 4000 (no page downscale) | 0.18 | 99.86 | 100.0 | 98.8 | 2104 | 3619 | 1183 | 9.3 |
+| no 0/180 classifier | 0.12 | 100.0 | 100.0 | 100.0 | 2511 | 3941 | 519 | 11.5 |
+| INT8 dynamic rec | 1.23 | 98.89 | 92.6 | 97.1 | 2455 | 4895 | 390 | 16.3 |
+| INT8 dynamic det+rec | 1.3 | 98.89 | 91.4 | 97.1 | 2138 | 4054 | 1080 | 18.4 |
+| CoreML execution provider | 0.13 | 99.86 | 100.0 | 99.6 | 3035 | 5731 | 1655 | 15.8 |
+| word boxes on | 0.13 | 99.86 | 100.0 | 99.6 | 2045 | 3436 | 477 | 13.7 |
+
+The machine was at load average 9–18 during the sweeps, and each row ran at a different load, so
+latency differences under about 30 % between rows are not significant. "RSS at end" is the
+process's resident size after the last document, not the peak. What the sweeps do support:
+
+- **Detection size** (shortlist question 7): limiting the long side to 1536 gave the best accuracy
+  of all rows (amounts 722/722, rows 100 %) at less memory than the default; 960 kept every amount
+  but lost statement rows (98.8 %) and is the fastest (1.4 s per page, 304 MB). Feeding 300-dpi
+  pages without the 2000-px cap did not help (rows 98.8 %, 1.2 GB). A long-side limit of about 1536
+  is the better default for A4 pages; tiling was NOT TESTED.
+- **Threads** (question 9): 2 threads cost about 1.4× the 4-thread time, 1 thread about 2.6×;
+  accuracy is identical. The arena setting changed memory (939 MB vs 512 MB at end) and not accuracy.
+- **INT8** (question 10): dynamic quantisation of the recogniser is **not acceptable**: amounts
+  99.86 → 98.89 %, critical fields 100 → 92.6 %, CER 0.13 → 1.23 %, and it was not faster. Static
+  (calibrated) INT8 was NOT TESTED. Ship FP32.
+- **CoreML execution provider** (question 12): same accuracy, slower (3.0 s vs 2.1 s median) and
+  1.66 GB resident. Not worth a provider-specific build for these dynamic-shape models.
+- **Word boxes** (question 8): RapidOCR's CTC-column word boxes cost nothing measurable (3,125 word
+  boxes over the subset, same latency). Their geometric accuracy against truth was NOT TESTED; the
+  TypeScript pipeline does not produce them yet.
+- The 0/180 line classifier is not needed for upright documents (accuracy equal or better without
+  it); it only matters for upside-down lines.
+- **Small versus tiny** (question 4), from the main runs: on clean + multilingual screenshots tiny
+  keeps every amount (100 %) but drops critical fields to 86.7 % (small 93.3 %) and CER rises from
+  2.8 % to 4.7 %. Tiny is usable for English/Chinese screenshots where download size rules; not
+  for Japanese (no kana) and not for statements on poor scans (degraded "scan" amounts 95.6 %).
+- **Simplified versus Traditional** (question 6): PP-OCRv6 small outputs the glyph it sees (CER
+  0.84 % / 0.98 %); no two-pass script workaround is needed.
 
 ## 8. Robustness
 
@@ -288,7 +338,7 @@ build for these three models would be smaller: **NOT TESTED**. What Rust `ort` l
 
 | Platform | Primary | Second reader / fallback | Evidence | Caveats |
 | --- | --- | --- | --- | --- |
-| macOS desktop | **PP-OCRv6 small on native ONNX Runtime**, in a supervised worker process, for statements, tables and receipts | Apple Vision as the fast first answer for screenshots/receipts and as an independent second reading; Tesseract.js only when neither is available | amounts 100 / 99.8 / 99.3 / 100 % vs Vision 93.9 / 95.9 / 93.0 / 92.3 %; rows 100 % vs 81 %; Vision's garbled digits at confidence 1.0; Vision cold start up to 172 s | + ~77 MB package; 1.0–1.4 GB peak RSS at default detection size; needs a page-orientation step |
+| macOS desktop | **PP-OCRv6 small on native ONNX Runtime**, in a supervised worker process, for statements, tables and receipts | Apple Vision as the fast first answer for screenshots/receipts and as an independent second reading; Tesseract.js only when neither is available | amounts 100 / 99.8 / 99.3 / 100 % vs Vision 93.9 / 95.9 / 93.0 / 92.3 %; rows 100 % vs 81 %; Vision's garbled digits at confidence 1.0; Vision stalls for 1–3 minutes when macOS compiles its models | + ~77 MB package; 1.0–1.4 GB peak RSS at default detection size; needs a page-orientation step |
 | Windows, Linux desktop | **PP-OCRv6 small on native ONNX Runtime** | Tesseract.js (existing) | same accuracy evidence (the pipeline is platform-neutral); Tesseract FAILS the amount target and cannot read ja/ko | measured on macOS arm64 only; + 64–79 MB |
 | Browser WebApp | **PP-OCRv6 small on onnxruntime-web in a Web Worker**, models self-hosted and cached | Tesseract.js (existing) | WASM output identical to native on 120/121 documents | 2.3 s (4 threads, needs cross-origin isolation) or 4.9 s (1 thread): FAILS the 2 s target; real browsers and WebGPU NOT TESTED; consider tiny (6.9 MB) for clean screenshots only |
 | iOS | Apple Vision (existing) with numeric validation of every amount | PP-OCRv6 only if validation rejects too much | Vision is the only measured option there | Vision's defect was measured on macOS 27.2 only; iOS NOT TESTED |
@@ -346,7 +396,8 @@ Rules the engine choice implies for the financial layer:
   kor, spa, fra, deu models was NOT TESTED.
 - Apple Vision was run from the app's Swift sources through the test CLI, not through the Tauri
   worker; other sessions were running the same CLI concurrently, which may have contributed to the
-  model-cache recompilations.
+  model-compile stalls (see section 5). Vision's first-ever cold start was not measured in isolation
+  on a quiet machine: NOT TESTED as a clean number.
 - Not measured at all: page-orientation model, word-level boxes for column reconstruction, static
   INT8 quantisation, tiling of very large pages, energy use, 12 MP photos, HEIC, multi-page PDFs
   beyond two pages, memory on a phone.
