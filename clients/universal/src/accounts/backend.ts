@@ -39,7 +39,20 @@ export interface NewAccount {
   cards?: Array<{ currency: string; label: string; settles_into?: string; settlement_mode?: string; last4?: string }>;
   /** Facts the schema has no column for yet, as plain text (desktop stores it; the website rebuilds it server-side). */
   note?: string;
+  /** Accounts & Assets redesign (local client only; absent fields are simply not sent to the website). */
+  globalInstitutionId?: string;
+  institutionPick?: string;
+  accountCategoryId?: number;
+  newCategoryName?: string;
+  tagIds?: number[];
+  newTagName?: string;
+  cryptoKind?: "exchange" | "self_custody" | "other";
+  cryptoHoldings?: Array<{ cryptoAssetId: string; quantity: string; costBasis?: string }>;
 }
+
+/** A category row for the picker: `name` is null for a built-in row (the UI resolves its label from builtInKey). */
+export interface ClassificationCategory { id: number; name: string | null; builtInKey: string | null; parentId: number | null }
+export interface ClassificationTag { id: number; name: string }
 
 /** A failure before or outside the trusted side's typed answer. Nothing was changed. */
 export class BackendError extends Error {
@@ -63,6 +76,16 @@ export interface AccountBackend {
   recognize?(file: File): Promise<string>;
   /** Reloads accounts and the summary after a change. */
   refresh(): Promise<void>;
+  /**
+   * Local-only: lists for the institution/category/tag pickers (localBackend.ts). Its absence is how
+   * QuickAdd knows to hide the classification UI on the website backend, which does not read these
+   * NewAccount fields yet (web/accountsBackend.ts only forwards the fields it already understands).
+   */
+  classification?: {
+    institutionNames(): Promise<string[]>;
+    categories(): Promise<ClassificationCategory[]>;
+    tags(): Promise<ClassificationTag[]>;
+  };
 }
 
 export const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`.padEnd(36, "0"));

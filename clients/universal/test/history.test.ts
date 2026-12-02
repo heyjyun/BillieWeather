@@ -528,6 +528,10 @@ describe("upgrade from version 9", () => {
       fx_snapshots: [],
       fx_currency_balances: [],
       fx_transaction_evidence: [],
+      user_institutions: [],
+      account_categories: [],
+      account_tags: [],
+      crypto_holdings: [],
       transactions: upgraded,
       settings: [...(before.settings as string[]), JSON.stringify({ key: "category_seed", value: "legacy" })].sort(),
     });

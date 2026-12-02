@@ -35,4 +35,8 @@ export const NOT_RECORDED: Readonly<Record<string, string>> = {
   bookUuid: "identity of the book", reportId: "identity of the book", setOwner: "identity of the book", setDatabaseName: "name of the database",
   setCategoryExpanded: "view preference (expanded or collapsed in the tree), never part of an edit", ensureCategorySeed: "first-open setup of the default categories",
   markSynced: "sync state", markWebChecked: "sync state", setWebSyncEnabled: "preference", saveTemplate: "import template", deleteTemplate: "import template",
+  // Accounts-redesign (user_institutions, account_categories, account_tags, crypto_holdings): these tables have
+  // no capture triggers yet (migration 0018 is additive-only), so they are not part of undo/redo.
+  setAccountTags: "account tags are not yet wired into undo/redo", setCryptoHoldings: "crypto holdings are not yet wired into undo/redo",
+  restoreAccountCategoryDefaults: "recreates built-in categories; not yet wired into undo/redo",
 };

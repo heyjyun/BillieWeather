@@ -102,7 +102,10 @@ describe("learned patterns", () => {
 });
 
 describe("device backend", () => {
-  const ledger = () => ({ createAccounts: vi.fn(async () => []), updateAccount: vi.fn(async () => ({}) as never), setAccountArchived: vi.fn(async () => {}), adjustBalance: vi.fn(async () => 1) });
+  const ledger = () => ({
+    createAccounts: vi.fn(async () => []), updateAccount: vi.fn(async () => ({}) as never), setAccountArchived: vi.fn(async () => {}), adjustBalance: vi.fn(async () => 1),
+    userInstitutions: vi.fn(async () => []), accountCategories: vi.fn(async () => []), restoreAccountCategoryDefaults: vi.fn(async () => {}), dimensions: vi.fn(async () => []),
+  });
 
   it("reads report unknown balances as unknown and totals what is owed", () => {
     const owed = readAccounts("accounts.liabilities", {}, rows, today, "USD");
