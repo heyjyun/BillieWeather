@@ -1,3 +1,11 @@
+# 2FA/MFA has been fully removed for both ordinary users and administrators (owner policy; see
+# docs/architecture/email-verification.md). Bullet Train's own `two_factor_authentication_enabled?`
+# (lib/bullet_train.rb) turns on whenever ActiveRecord encryption keys are configured, which
+# ai_credentials.rb always provisions (for unrelated per-user AI secret storage) in every environment.
+# Pin it off here, rather than relying on absent keys, so `Users::Base` never mixes in
+# `:two_factor_authenticatable`/`:two_factor_backupable` regardless of AI credential configuration.
+def two_factor_authentication_enabled? = false
+
 # Use this hook to configure devise mailer, warden hooks and so forth.
 # Many of these configuration options can be set straight in your model.
 Devise.setup do |config|
@@ -17,13 +25,6 @@ Devise.setup do |config|
       strategy.options.client_secret = ENV.fetch("GOOGLE_CLIENT_SECRET").strip
     }
   # 🚅 super scaffolding will insert new oauth providers above this line.
-
-  if two_factor_authentication_enabled?
-    config.warden do |manager|
-      manager.default_strategies(scope: :user).unshift :two_factor_authenticatable
-      manager.default_strategies(scope: :user).unshift :two_factor_backupable
-    end
-  end
 
   # The secret key used by Devise. Devise uses this key to generate
   # random tokens. Changing this key will render invalid all existing

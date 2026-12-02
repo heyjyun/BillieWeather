@@ -1,7 +1,7 @@
 # Sends the informational security emails. Every path is fire-and-forget: a delivery failure is logged (class name
 # only, never the message, which may hold provider details) and the sign-in or account change goes on.
 module AccountSecurityNotice
-  KINDS = %i[two_factor_enabled two_factor_disabled recovery_codes_regenerated google_linked new_sign_in].freeze
+  KINDS = %i[google_linked new_sign_in].freeze
   KNOWN_COOKIE = :bw_known_accounts
   KNOWN_LIMIT = 10
 

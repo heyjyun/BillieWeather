@@ -39,21 +39,6 @@ es:
         cta: "Desbloquear mi cuenta"
         wait: "También puedes esperar un poco. Tu cuenta se desbloquea sola después de una hora."
         not_you: "Si no fuiste tú, alguien podría estar intentando adivinar tu contraseña. Te recomendamos elegir una nueva después de desbloquear tu cuenta."
-      two_factor_enabled:
-        subject: "La verificación en dos pasos está activada en tu cuenta de BillieWeather"
-        preview: "Tu cuenta ahora pide un código al iniciar sesión."
-        heading: "Verificación en dos pasos activada"
-        body: "Se activó la verificación en dos pasos en tu cuenta de BillieWeather. Al iniciar sesión con tu contraseña, también se te pedirá un código de tu app de autenticación."
-      two_factor_disabled:
-        subject: "Se desactivó la verificación en dos pasos de tu cuenta de BillieWeather"
-        preview: "Un aviso de seguridad sobre tu cuenta."
-        heading: "Verificación en dos pasos desactivada"
-        body: "Se desactivó la verificación en dos pasos de tu cuenta de BillieWeather. Ahora solo necesitas tu contraseña para iniciar sesión."
-      recovery_codes_regenerated:
-        subject: "Se crearon nuevos códigos de recuperación para tu cuenta de BillieWeather"
-        preview: "Tus códigos de recuperación anteriores ya no funcionan."
-        heading: "Se crearon nuevos códigos de recuperación"
-        body: "Se creó un nuevo conjunto de códigos de recuperación de la verificación en dos pasos para tu cuenta de BillieWeather. Los códigos anteriores ya no funcionan. Guarda los nuevos en un lugar seguro."
       google_linked:
         subject: "Se conectó el inicio de sesión con Google a tu cuenta de BillieWeather"
         preview: "Ahora puedes iniciar sesión con Google."

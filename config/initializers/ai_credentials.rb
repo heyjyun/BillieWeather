@@ -2,11 +2,10 @@
 # Hosted finance pages must still work when credential storage has not been provisioned.
 Rails.application.config.filter_parameters += [:secret, :api_key, :endpoint]
 
-# The keys are resolved here, at boot, rather than only inside on_load: Bullet Train decides whether
-# two-factor sign-in exists (`two_factor_authentication_enabled?`, read by config/initializers/devise.rb
-# and by Users::Base when User loads) from config.active_record.encryption.primary_key. Before this, the
-# keys reached ActiveRecord::Encryption only, so two-factor sign-in was silently off everywhere and
-# otp_secret could not be stored. Where no keys are provisioned, two-factor stays off exactly as before.
+# The keys are resolved here, at boot, rather than only inside on_load, so ActiveRecord::Encryption is
+# configured as early as other initializers expect. Bullet Train's own `two_factor_authentication_enabled?`
+# would otherwise turn on whenever these keys are present (see config/initializers/devise.rb, which pins
+# it off directly now that 2FA/MFA has been removed); that coupling no longer matters here.
 billie_encryption_keys = begin
   store = Rails.application.credentials
   development = Rails.env.development? || (Rails.env.production? && ENV["BILLIE_DB_ENV"] == "development")

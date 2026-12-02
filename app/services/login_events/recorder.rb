@@ -1,10 +1,10 @@
 # Writes LoginEvent rows for live sign-ins (docs/operations/LOGIN_HISTORY.md).
 #
-# Website: every successful sign-in goes through Devise's trackable hook (password, two-factor, Google, One Tap,
+# Website: every successful sign-in goes through Devise's trackable hook (password, Google, One Tap,
 # remember-me, password reset, demo and Demo Data Studio switches), which calls User#update_tracked_fields!; the
 # LoginEvents::Trackable override hands it to .web_success, so the history and sign_in_count count the same
-# events. Failed website passwords arrive through Warden's before_failure hook (.web_failure); failed two-factor
-# codes and the app API call .failure directly.
+# events. Failed website passwords arrive through Warden's before_failure hook (.web_failure); the app API calls
+# .failure directly.
 #
 # Never raises: a history write must not stop a sign-in. One row per request (request_id is unique), so a
 # retried write updates the row instead of adding another. The client IP is request.remote_ip: behind the
@@ -14,7 +14,6 @@ module LoginEvents
   module Recorder
     WEB_ACTIONS = {
       "sessions#create" => "password",
-      "sessions#verify_two_factor" => "password_two_factor",
       "account/oauth/omniauth_callbacks#google_oauth2" => "google",
       "account/oauth/google_one_tap#create" => "google_one_tap",
       "google_regions#create" => "google_sign_up",
@@ -54,18 +53,6 @@ module LoginEvents
       email = normalize(email || user&.email)
       user ||= User.find_by(email: email, platform_agent_of_id: nil) if email
       record(request: request, user: user, email: email, status: "failure", method: method, failure_reason: reason.to_s[0, 40])
-    end
-
-    # A sign-in that Devise counted but the application then refused in the same request
-    # (SessionsController#refuse_unavailable_two_factor).
-    def refuse(request, reason)
-      return unless request.request_id
-      LoginEvent.transaction(requires_new: true) do
-        LoginEvent.where(request_id: request.request_id, status: "success")
-          .update_all(status: "failure", failure_reason: reason.to_s[0, 40], user_session_id: nil)
-      end
-    rescue => error
-      Rails.logger.warn("Login history refusal not recorded (#{error.class}).")
     end
 
     def record(request:, user:, status:, method:, email: nil, failure_reason: nil, session_id: nil)
