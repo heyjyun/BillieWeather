@@ -14,13 +14,27 @@
 // The Rails port is app/services/billie_command/intelligence/account_description.rb; both are pinned by
 // fixtures/nl-intelligence-cases.json.
 import { field, fromMinor, toMinor, unknownField, derive, type Operation } from "./actionLanguage";
-import institutionData from "../../schema/institutions.json";
+import institutionData from "../../../finance-core/schema/institutions.json";
 
 export interface Institution { id: string; en: string; zh: string; currency: string | null; pattern: RegExp }
 
-/** Institutions recognized by name. `currency` is the usual currency of a deposit account there (an inference the person can edit). */
-/** Institutions recognized by name, from the vocabulary shared with Rails (schema/institutions.json). `currency` is the usual currency of a deposit account there (an inference the person can edit). */
-export const INSTITUTIONS: Institution[] = institutionData.institutions.map((i) => ({ id: i.id, en: i.en, zh: i.zh, currency: i.currency, pattern: new RegExp(i.patterns.join("|"), "i") }));
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Every localized name and alias, longest first; short ASCII names (≤5 chars, e.g. "CMB") only as whole words.
+ * The Rails port (account_description.rb) builds the same pattern from the same file. */
+export function institutionPattern(names: readonly string[]): RegExp {
+  const unique = [...new Set(names.filter((n) => n && n.trim()))].sort((a, b) => b.length - a.length || a.localeCompare(b));
+  return new RegExp(unique.map((n) => (/^[\x20-\x7e]{1,5}$/.test(n) ? `\\b${escapeRe(n)}\\b` : escapeRe(n))).join("|"), "i");
+}
+
+type RegistryInstitution = { id: string; display_name: Record<string, string>; aliases: string[]; recommended_currency: string | null };
+
+/** Institutions recognized by name, from the ONE canonical institution registry (packages/finance-core/schema/
+ * institutions.json, owned by Accounts & Assets; also read by Finance::InstitutionDomain). `currency` is the usual
+ * currency of a deposit account there (an inference the person can edit). */
+export const INSTITUTIONS: Institution[] = (institutionData.institutions as RegistryInstitution[]).map((i) => ({
+  id: i.id, en: i.display_name.en ?? i.id, zh: i.display_name["zh-CN"] ?? i.display_name["zh-TW"] ?? i.display_name.en ?? i.id,
+  currency: i.recommended_currency ?? null, pattern: institutionPattern([...Object.values(i.display_name), ...i.aliases]),
+}));
 
 type AccountType = "savings" | "checking" | "credit_card" | "loan" | "investment" | "cash";
 

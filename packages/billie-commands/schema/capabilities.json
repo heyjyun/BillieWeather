@@ -87,7 +87,11 @@
         "午饭25刀",
         "Add a $25 lunch expense",
         "今天收到工资5000美元"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "transactions.add"
+      }
     },
     {
       "id": "transaction.batch_create",
@@ -119,7 +123,11 @@
       ],
       "examples": [
         "早餐8刀，午饭15刀，打车22刀"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "transactions.add_many"
+      }
     },
     {
       "id": "transaction.query",
@@ -157,7 +165,11 @@
       "examples": [
         "show starbucks last month",
         "查找超过100元的交易"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "transactions.find"
+      }
     },
     {
       "id": "transaction.recategorize",
@@ -190,7 +202,11 @@
       "examples": [
         "把昨天的Uber归类为交通",
         "Move yesterday's Uber transaction to Transportation"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "transactions.categorize"
+      }
     },
     {
       "id": "transaction.update",
@@ -248,7 +264,11 @@
       ],
       "examples": [
         "把昨天星巴克那笔改成7美元"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "transaction.delete",
@@ -289,7 +309,11 @@
       ],
       "examples": [
         "删除昨天的Uber那笔"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "transfer.create",
@@ -337,7 +361,11 @@
       ],
       "examples": [
         "从BOFA转500美元到Chase"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "account.query",
@@ -367,7 +395,11 @@
       ],
       "examples": [
         "Show my credit card balances"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "accounts.find"
+      }
     },
     {
       "id": "balance.query",
@@ -388,7 +420,11 @@
       ],
       "examples": [
         "我现在有多少钱"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "finance.balance"
+      }
     },
     {
       "id": "net_worth.query",
@@ -402,7 +438,11 @@
       "params": [],
       "examples": [
         "我现在有多少净资产？"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "fixed_asset.query",
@@ -416,7 +456,11 @@
       "params": [],
       "examples": [
         "我的房产值多少"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "spending.query",
@@ -459,7 +503,11 @@
       "examples": [
         "上个月餐饮花了多少钱？",
         "Compare my spending over the last three months."
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "finance.spending"
+      }
     },
     {
       "id": "income.query",
@@ -495,7 +543,11 @@
       ],
       "examples": [
         "今年总收入"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "finance.income"
+      }
     },
     {
       "id": "budget.query",
@@ -514,7 +566,11 @@
           "max": 60
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "budget.create",
@@ -549,7 +605,11 @@
       ],
       "examples": [
         "下个月餐饮预算设为500美元"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "budget.update",
@@ -607,7 +667,11 @@
           ]
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "forecast.run",
@@ -629,7 +693,11 @@
       ],
       "examples": [
         "未来90天会不会出现现金短缺？"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "navigation.open",
@@ -665,7 +733,11 @@
       ],
       "examples": [
         "打开固定资产管理"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "app.navigate"
+      }
     },
     {
       "id": "category.query",
@@ -677,7 +749,11 @@
       "confirmation": "none",
       "undo": "none",
       "params": [],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "category.create",
@@ -698,7 +774,11 @@
       ],
       "examples": [
         "新建类别 宠物"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "categories.create"
+      }
     },
     {
       "id": "category.rename",
@@ -723,7 +803,11 @@
           "max": 40
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": "categories.rename"
+      }
     },
     {
       "id": "category.move",
@@ -751,7 +835,11 @@
       "examples": [
         "把Coffee & Tea移到Food & Dining下面",
         "Move Coffee & Tea under Food & Dining"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "transaction.exclude",
@@ -775,7 +863,11 @@
           "required": false
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": "transactions.exclude"
+      }
     },
     {
       "id": "transaction.include",
@@ -799,7 +891,11 @@
           "required": false
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": "transactions.include"
+      }
     },
     {
       "id": "tag.create",
@@ -821,7 +917,11 @@
       "examples": [
         "新建标签 MBA",
         "Create a tag called MBA"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "tag.apply",
@@ -863,7 +963,11 @@
       "examples": [
         "把Study标签加到这个月所有星巴克的交易上",
         "Add the Study tag to all my Starbucks transactions this month"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "account.create",
@@ -913,7 +1017,11 @@
           "required": false
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": "localBackend.createAccounts"
+      }
     },
     {
       "id": "account.create_batch",
@@ -940,7 +1048,11 @@
       ],
       "examples": [
         "招商银行有一个储蓄卡余额是338950.46，一个人民币信用卡和一个美元信用卡共享一个额度"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "localBackend.createAccounts"
+      }
     },
     {
       "id": "account.update_balance",
@@ -969,7 +1081,11 @@
           "required": false
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": "accounts.update_balance"
+      }
     },
     {
       "id": "account.rename",
@@ -994,7 +1110,11 @@
           "max": 60
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": "accounts.rename"
+      }
     },
     {
       "id": "account.archive",
@@ -1013,7 +1133,11 @@
           "max": 80
         }
       ],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": "accounts.archive"
+      }
     },
     {
       "id": "recurring.query",
@@ -1025,7 +1149,11 @@
       "confirmation": "none",
       "undo": "none",
       "params": [],
-      "examples": []
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "recurring.create",
@@ -1121,7 +1249,11 @@
         "每个月1号房租2000美元从Chase支付",
         "Add a recurring $15.99 Netflix subscription every month",
         "每两周发一次工资5000美元"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "recurring.update",
@@ -1183,7 +1315,11 @@
       "examples": [
         "把房租改成2200美元",
         "Change my Netflix subscription to $17.99"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "recurring.pause",
@@ -1205,7 +1341,11 @@
       "examples": [
         "暂停我的健身房会员",
         "Pause my gym membership"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "recurring.resume",
@@ -1227,7 +1367,11 @@
       "examples": [
         "恢复我的健身房会员",
         "Resume my gym membership"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "recurring.skip",
@@ -1249,7 +1393,11 @@
       "examples": [
         "跳过这次的房租",
         "Skip my next Netflix charge"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     },
     {
       "id": "recurring.confirm",
@@ -1271,7 +1419,11 @@
       "examples": [
         "确认收到工资了",
         "Mark my rent as paid"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     }
   ],
   "entities": [
@@ -1291,7 +1443,11 @@
         "name",
         "account_type",
         "currency"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "localBackend.createAccounts"
+      }
     },
     {
       "id": "credit_facility.create",
@@ -1313,7 +1469,11 @@
       "required": [
         "name",
         "currency"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "localBackend.createAccounts"
+      }
     },
     {
       "id": "payment_instrument.create",
@@ -1327,7 +1487,11 @@
       ],
       "required": [
         "currency"
-      ]
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": "localBackend.createAccounts"
+      }
     }
   ],
   "composites": {
@@ -1341,6 +1505,13 @@
     {
       "id": "accounts",
       "executable_writes": [
+        "account.create",
+        "account.create_batch",
+        "account.update_balance",
+        "account.rename",
+        "account.archive"
+      ],
+      "desktop_writes": [
         "account.create",
         "account.create_batch",
         "account.update_balance",
@@ -1361,11 +1532,19 @@
         "transaction.include",
         "tag.create",
         "tag.apply"
+      ],
+      "desktop_writes": [
+        "transaction.create",
+        "transaction.batch_create",
+        "transaction.recategorize",
+        "transaction.exclude",
+        "transaction.include"
       ]
     },
     {
       "id": "fixed_assets",
-      "executable_writes": []
+      "executable_writes": [],
+      "desktop_writes": []
     },
     {
       "id": "categories",
@@ -1373,6 +1552,10 @@
         "category.create",
         "category.rename",
         "category.move"
+      ],
+      "desktop_writes": [
+        "category.create",
+        "category.rename"
       ]
     },
     {
@@ -1380,7 +1563,8 @@
       "executable_writes": [
         "budget.create",
         "budget.update"
-      ]
+      ],
+      "desktop_writes": []
     },
     {
       "id": "recurring",
@@ -1391,31 +1575,58 @@
         "recurring.resume",
         "recurring.skip",
         "recurring.confirm"
-      ]
+      ],
+      "desktop_writes": []
     },
     {
       "id": "installments",
-      "executable_writes": []
+      "executable_writes": [],
+      "desktop_writes": []
+    },
+    {
+      "id": "financing",
+      "executable_writes": [],
+      "desktop_writes": []
     },
     {
       "id": "receivables",
-      "executable_writes": []
+      "executable_writes": [],
+      "desktop_writes": []
     },
     {
       "id": "forecast",
-      "executable_writes": []
+      "executable_writes": [],
+      "desktop_writes": []
     },
     {
       "id": "reports",
-      "executable_writes": []
+      "executable_writes": [],
+      "desktop_writes": []
     },
     {
       "id": "overview",
-      "executable_writes": []
+      "executable_writes": [],
+      "desktop_writes": []
     },
     {
       "id": "insights",
-      "executable_writes": []
+      "executable_writes": [],
+      "desktop_writes": []
+    },
+    {
+      "id": "tax",
+      "executable_writes": [],
+      "desktop_writes": []
     }
-  ]
+  ],
+  "platforms": {
+    "web": {
+      "executor": "BillieCommand::Registry (server, Postgres)"
+    },
+    "desktop": {
+      "executor": "local SQLite ledger (clients/universal); the server only interprets (POST /api/client/v1/commands/interpret)",
+      "multi_step": false,
+      "conversation": "accounts_assistant_local"
+    }
+  }
 }

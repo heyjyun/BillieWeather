@@ -1,0 +1,35 @@
+{
+  "about": "Where each Billie Command operation actually executes, per platform. Hand-maintained and checked by tests: clients/universal/test/desktopCapabilities.test.ts compares the desktop list with the intents the desktop command bar maps (src/commands/desktopController.ts) and with the Accounts assistant's local backend. The server (web) executes every operation registered in BillieCommand::Registry. Merged into capabilities.json by `bin/rails billie_command:capabilities`.",
+  "schema_version": "1",
+  "web": {
+    "executor": "BillieCommand::Registry (server, Postgres)",
+    "operations": "all_registered"
+  },
+  "desktop": {
+    "executor": "local SQLite ledger (clients/universal); the server only interprets (POST /api/client/v1/commands/interpret)",
+    "operations": {
+      "transaction.create": {"surface": "command_bar", "local": "transactions.add"},
+      "transaction.batch_create": {"surface": "command_bar", "local": "transactions.add_many"},
+      "transaction.query": {"surface": "command_bar", "local": "transactions.find"},
+      "transaction.recategorize": {"surface": "command_bar", "local": "transactions.categorize"},
+      "transaction.exclude": {"surface": "command_bar", "local": "transactions.exclude"},
+      "transaction.include": {"surface": "command_bar", "local": "transactions.include"},
+      "spending.query": {"surface": "command_bar", "local": "finance.spending"},
+      "income.query": {"surface": "command_bar", "local": "finance.income"},
+      "category.create": {"surface": "command_bar", "local": "categories.create"},
+      "category.rename": {"surface": "command_bar", "local": "categories.rename"},
+      "navigation.open": {"surface": "command_bar", "local": "app.navigate"},
+      "account.query": {"surface": "accounts_assistant", "local": "accounts.find"},
+      "balance.query": {"surface": "accounts_assistant", "local": "finance.balance"},
+      "account.create": {"surface": "accounts_assistant", "local": "localBackend.createAccounts"},
+      "account.create_batch": {"surface": "accounts_assistant", "local": "localBackend.createAccounts"},
+      "account.update_balance": {"surface": "accounts_assistant", "local": "accounts.update_balance"},
+      "account.rename": {"surface": "accounts_assistant", "local": "accounts.rename"},
+      "account.archive": {"surface": "accounts_assistant", "local": "accounts.archive"},
+      "credit_facility.create": {"surface": "accounts_assistant", "local": "localBackend.createAccounts"},
+      "payment_instrument.create": {"surface": "accounts_assistant", "local": "localBackend.createAccounts"}
+    },
+    "multi_step": false,
+    "conversation": "accounts_assistant_local"
+  }
+}
