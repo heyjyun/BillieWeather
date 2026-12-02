@@ -56,6 +56,12 @@ export interface OcrPageError {
   page: number | null;
   code: OcrErrorCode;
   message: string;
+  /**
+   * Optional: the engine's own short code for what happened (e.g. Apple Vision's "ocr_crashed",
+   * "ocr_timeout", "ocr_preparing"), lowercase letters and underscores. For health tracking and
+   * diagnostics; never document content.
+   */
+  native?: string;
 }
 
 /** What every engine adapter returns (Apple Vision, ML Kit, Tesseract). */
@@ -160,7 +166,10 @@ export function parseOcrResult(value: unknown): OcrResult {
     pages,
     errors: (Array.isArray(object.errors) ? object.errors : []).map((raw) => {
       const item = (raw ?? {}) as Record<string, unknown>;
-      return { page: number(item.page), code: codes.includes(item.code as OcrErrorCode) ? (item.code as OcrErrorCode) : "recognition_failed", message: typeof item.message === "string" ? item.message.slice(0, 200) : "" };
+      return {
+        page: number(item.page), code: codes.includes(item.code as OcrErrorCode) ? (item.code as OcrErrorCode) : "recognition_failed", message: typeof item.message === "string" ? item.message.slice(0, 200) : "",
+        ...(typeof item.native === "string" && /^[a-z_]{1,40}$/.test(item.native) ? { native: item.native } : {}),
+      };
     }),
     unsupported: Array.isArray(object.unsupported) ? object.unsupported.filter((item): item is string => typeof item === "string") : [],
     ...(object.scriptVariants && typeof object.scriptVariants === "object" ? {

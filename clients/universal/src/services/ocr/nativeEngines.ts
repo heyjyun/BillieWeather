@@ -24,10 +24,14 @@ async function each(images: OcrImage[], signal: AbortSignal | undefined, read: (
       results.push(await read(image));
     } catch (error) {
       // The native code (a short fixed string, never document content) is kept in the message for diagnostics.
-      const reason = typeof error === "string" && /^[a-z_]{1,40}$/.test(error) ? ` (${error})` : "";
+      const reported = typeof error === "string" && /^[a-z_]{1,40}$/.test(error) ? error : null;
+      const reason = reported ? ` (${reported})` : "";
+      // The same code as a structured field, so health tracking never parses the message. Errors the adapter
+      // raised itself get a code too: its own deadline counts as a timeout, anything else as a failed call.
+      const native = reported ?? (error instanceof DesktopOcrTimeout ? "ocr_timeout" : "call_failed");
       const code = signal?.aborted ? "cancelled" : pageCode(error);
       const message = code === "cancelled" ? "Cancelled." : code === "engine_unavailable" ? `Apple Vision is not available right now${reason}.` : `Text recognition failed${reason}.`;
-      results.push({ engine, languages: [], pages: [], errors: [{ page: image.page, code, message }], unsupported: [] });
+      results.push({ engine, languages: [], pages: [], errors: [{ page: image.page, code, message, ...(code === "cancelled" ? {} : { native }) }], unsupported: [] });
     }
   }
   const merged = mergeOcrResults(results);

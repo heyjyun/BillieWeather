@@ -114,7 +114,7 @@ it("treats a crashed worker as one unreadable page and keeps the native code for
   invoke.mockResolvedValueOnce(visionPage(1)).mockRejectedValueOnce("ocr_crashed").mockResolvedValueOnce(visionPage(3));
   const result = await appleVisionDesktopEngine().recognize(threePages);
   expect(result.pages.map((page) => page.page)).toEqual([1, 3]);
-  expect(result.errors).toEqual([{ page: 2, code: "recognition_failed", message: "Text recognition failed (ocr_crashed)." }]);
+  expect(result.errors).toEqual([{ page: 2, code: "recognition_failed", message: "Text recognition failed (ocr_crashed).", native: "ocr_crashed" }]);
 });
 
 describe("without an embedded fallback (the orchestrator owns fallback)", () => {

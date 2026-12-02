@@ -23,20 +23,17 @@ export interface VisionEngineDeps {
 }
 
 /**
- * The adapter keeps the native code in the page message, e.g. "Text recognition failed (ocr_crashed).".
- * A failed page without any code was thrown by the adapter itself (its 20 s deadline, a broken IPC call).
+ * The adapter reports what happened in each page error's `native` field: Vision's own code, "ocr_timeout"
+ * also for the adapter's 20 s deadline, "call_failed" when the native call itself broke.
  */
-const NATIVE_CODE = /\(([a-z_]{1,40})\)\.$/;
-const FAULT_CODES = new Set(["ocr_timeout", "ocr_crashed"]);
+const FAULT_CODES = new Set(["ocr_timeout", "ocr_crashed", "call_failed"]);
 
 /** Whether Vision itself misbehaved in this result ("fault"), was not ready ("unavailable"), or neither. */
 export function visionOutputHealth(output: Pick<OcrEngineOutput, "errors">): "fault" | "unavailable" | undefined {
   let unavailable = false;
   for (const error of output.errors) {
     if (error.code === "engine_unavailable") unavailable = true;
-    if (error.code !== "recognition_failed") continue;
-    const native = NATIVE_CODE.exec(error.message)?.[1];
-    if (native === undefined || FAULT_CODES.has(native)) return "fault";
+    if (error.code === "recognition_failed" && error.native !== undefined && FAULT_CODES.has(error.native)) return "fault";
   }
   return unavailable ? "unavailable" : undefined;
 }
