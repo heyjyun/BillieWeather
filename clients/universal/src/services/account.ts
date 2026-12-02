@@ -29,8 +29,8 @@ export interface AccountPreferences {
   time_zone?: string;
 }
 
-export type AccountErrorCode = "invalid_credentials" | "locked" | "otp_required" | "invalid_otp" | "rate_limited" | "unconfirmed" | "unauthorized" | "invalid"
-  | "invalid_assertion" | "assertion_expired" | "authentication_code_required" | "google_unavailable"
+export type AccountErrorCode = "invalid_credentials" | "locked" | "rate_limited" | "unconfirmed" | "unauthorized" | "invalid"
+  | "invalid_assertion" | "assertion_expired" | "google_unavailable"
   | "offline" | "unreachable" | "local_server_down" | "timeout" | "server_error" | "unknown";
 
 /** True when this build talks to a development server on this computer (never a release build; see scripts/tauri.mjs). */
@@ -111,8 +111,8 @@ async function request<T>(path: string, init: { method: string; token?: string; 
   if (response.status >= 500) throw new AccountError("server_error");
   if (response.status === 204) return undefined as T;
   if (!response.ok) {
-    const known: AccountErrorCode[] = ["invalid_credentials", "locked", "otp_required", "invalid_otp", "rate_limited", "unconfirmed", "unauthorized", "invalid",
-      "invalid_assertion", "assertion_expired", "authentication_code_required"];
+    const known: AccountErrorCode[] = ["invalid_credentials", "locked", "rate_limited", "unconfirmed", "unauthorized", "invalid",
+      "invalid_assertion", "assertion_expired"];
     const code: AccountErrorCode = known.find((candidate) => candidate === json.error) ?? (response.status === 401 ? "unauthorized" : "unknown");
     throw new AccountError(code, typeof json.message === "string" ? json.message : code, response.status);
   }
@@ -130,10 +130,10 @@ export function developmentRequest<T>(path: string, init: { method: string; toke
   return request<T>(path, init);
 }
 
-export async function signIn(email: string, password: string, otpAttempt?: string): Promise<{ token: string; expiresAt: string; account: Account }> {
+export async function signIn(email: string, password: string): Promise<{ token: string; expiresAt: string; account: Account }> {
   const json = await request<{ token: string; expires_at: string; account: AccountJson }>("/session", {
     method: "POST",
-    body: { email, password, ...(otpAttempt ? { otp_attempt: otpAttempt } : {}) },
+    body: { email, password },
   });
   return { token: json.token, expiresAt: json.expires_at, account: toAccount(json.account) };
 }
