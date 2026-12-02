@@ -279,7 +279,7 @@ Apple Vision can sit behind a Neural Engine model compile for many minutes. That
 must not open and close around it. The orchestrator recognises "not answering" from:
 
 - an `OcrEngineError("unavailable")` from `initialize`/`recognize`,
-- a result in which every page is `engine_unavailable`,
+- a result with `engine_unavailable` pages, or marked `health: "unavailable"` by the engine,
 - a result in which **another** engine (valid id) read the whole document: the legacy Vision adapter's embedded
   Tesseract fallback after `ocr_preparing`/`ocr_busy`/`ocr_timeout`. The orchestrator then emits `fallback` and
   `engine` events, so the downgrade is no longer silent,
@@ -334,16 +334,25 @@ Registration today (`orchestrator/platformEngines.ts`):
 
 | Detected platform | Registered | Notes |
 | --- | --- | --- |
-| macOS, `ocr_capabilities` says Vision | `apple-vision` (legacy adapter with its own Tesseract fallback, if the `tesseract` family is on) and `tesseract-js` on standby for it | `VISION_EMBEDS_TESSERACT_FALLBACK = true` |
+| macOS, `ocr_capabilities` says Vision | `apple-vision` (priority 0, `visionEngine.ts`: the fallback-free adapter plus the native status probe) and `tesseract-js` (priority 10) | `VISION_EMBEDS_TESSERACT_FALLBACK = false` since Stage C |
 | macOS without Vision, Windows, Linux | `tesseract-js` (family `tesseract`) | |
 | Web (plain browser with Worker) | `tesseract-js` (family `browser`) | |
 | iOS | `apple-vision` via billie-ocr plugin (family `mobile`) | |
 | Android | `mlkit-text-v2` via billie-ocr plugin (family `mobile`) | |
 
-When Agent 1's Vision adapter no longer needs its embedded fallback, set `VISION_EMBEDS_TESSERACT_FALLBACK = false`
-in `platformEngines.ts`: Vision is then registered without a fallback at priority 0 and Tesseract as its own
-engine at priority 1, and the orchestrator does page-level fallback, breaker and statistics for both. No
-consumer changes.
+Since Stage C (2026-12-02) the orchestrator owns all fallback on the Mac. How Vision's native codes are mapped
+(`orchestrator/visionEngine.ts`, pinned against the real adapter in `test/ocrOrchestrator/visionStageC.test.ts`):
+
+| Native answer | Adapter reports | Orchestrator |
+| --- | --- | --- |
+| `ocr_preparing`, `ocr_busy`, `engine_unavailable` | pages `engine_unavailable`, no further page sent | **hold** (10 s, doubling), breaker untouched; Tesseract reads the document; one `fallback` event |
+| `ocr_timeout`, the adapter's own 20 s deadline, `ocr_crashed` | pages `recognition_failed` | output marked `health: "fault"`: **one breaker fault**; the failed pages go to Tesseract |
+| `recognition_failed`, `too_large`, ... | page errors | about the page: no hold, no fault; engine-specific codes still fall back |
+
+`health()` asks `ocr_status` before every attempt: `preparing`, `failed` or `compilerBusy` means Vision is passed over
+at once (no request, no deadline, no hold needed, `fallback` event emitted); `idle` starts `ocr_prepare` and the
+request is still tried; `ready` reads. The previous arrangement (Vision embedding Tesseract, Tesseract on standby) is
+kept behind `VISION_EMBEDS_TESSERACT_FALLBACK = true` for a one-line revert.
 
 The Rails pages' browser bundle (`src/railsOcr.ts`, `bin/build-web-ocr`) still calls Tesseract directly; moving it
 onto the orchestrator is optional and only needs the same registration call with the `browser` family.
@@ -409,7 +418,7 @@ fake-engine tests for cancel and timeout pass; confidences documented as that en
 | Capability controls | `clients/universal/src/services/ocrFeature.ts` | implemented, tested; the two new env names still need wiring in `scripts/tauri.mjs` (lead) |
 | Facade behind `ocrEngine()` / `initOcrEngine()` / `registerOcrEngine()` | `clients/universal/src/services/ocrEngine.ts` | integrated; existing OCR consumer tests pass unchanged |
 | Per-workflow use by consumers (`ocrEngine("receipt")`, `ocrWorkflowEnabled`) | receipt, import, account capture, pages | not yet: consumers still call `ocrEngine()` (generic) and gate UI on `OCR_ENABLED` |
-| Vision and Tesseract as separate engines | `platformEngines.ts` | ready behind `VISION_EMBEDS_TESSERACT_FALLBACK`; waits for Agent 1 |
+| Vision and Tesseract as separate engines (Stage C) | `platformEngines.ts`, `visionEngine.ts` | active; tested with the real adapter and a stand-in for the Tauri commands; not run in the installed app |
 | Size policy | `finance-core/src/ocr/policy.ts`, orchestrator | implemented in the orchestrator; `readLocalDocument`, pdfRaster and engines must call it (owners) |
 | Not-answering hold, standby Tesseract, health gate, explicit fallback events | orchestrator, `platformEngines.ts` | implemented, tested with fake engines |
 | Progress events (`onEvent`) | contract, orchestrator, facade | implemented, tested |

@@ -23,6 +23,8 @@ function deps(platform: PlatformEngineDeps["platform"], options: { off?: OcrEngi
       mobilePluginEngine: (id: "apple-vision" | "mlkit-text-v2") => legacy(id),
     }),
     tesseract: async () => tesseract,
+    visionStatus: async () => ({ phase: "ready", compilerBusy: false }),
+    prepareVision: async () => undefined,
   };
   return { value, fallbacks };
 }
@@ -36,8 +38,8 @@ describe("platform registration", () => {
   };
 
   it("registers what each platform has, as before the orchestrator", async () => {
-    expect(VISION_EMBEDS_TESSERACT_FALLBACK).toBe(true);
-    expect((await ids("macos")).registered).toEqual(["apple-vision", "tesseract-js"]); // Tesseract on standby
+    expect(VISION_EMBEDS_TESSERACT_FALLBACK).toBe(false); // Stage C: the orchestrator owns fallback
+    expect((await ids("macos")).registered).toEqual(["apple-vision", "tesseract-js"]);
     expect((await ids("macos", { off: ["tesseract"] })).registered).toEqual(["apple-vision"]);
     expect((await ids("macos", { vision: false })).registered).toEqual(["tesseract-js"]);
     expect((await ids("macos", { vision: "throws" })).registered).toEqual(["tesseract-js"]);
@@ -49,13 +51,12 @@ describe("platform registration", () => {
     expect((await ids("android")).registered).toEqual(["mlkit-text-v2"]);
   });
 
-  it("gives Vision its embedded Tesseract fallback only when the tesseract family is on", async () => {
+  it("constructs Vision without an embedded fallback: Tesseract is a separate engine", async () => {
     const on = await ids("macos");
-    await on.orchestrator.recognize(request([1]));
-    expect(typeof on.fallbacks[0]).toBe("function");
-    const off = await ids("macos", { off: ["tesseract"] });
-    await off.orchestrator.recognize(request([1]));
-    expect(off.fallbacks).toEqual([undefined]);
+    const result = await on.orchestrator.recognize(request([1]));
+    expect(on.fallbacks).toEqual([undefined]);
+    expect(result.attempts.map((attempt) => attempt.engine.id)).toEqual(["apple-vision"]);
+    expect(on.orchestrator.status().map((status) => [status.descriptor.id, status.priority])).toEqual([["apple-vision", 0], ["tesseract-js", 10]]);
   });
 
   it("follows the engine family switches", async () => {

@@ -159,7 +159,15 @@ export interface OcrRecognizeRequest {
 }
 
 /** What an engine returns: the v1 result; lines and pages may carry the optional v2 fields. */
-export type OcrEngineOutput = OcrResult & { warnings?: string[] };
+export type OcrEngineOutput = OcrResult & {
+  warnings?: string[];
+  /**
+   * The engine's own verdict on this request, for engines that report trouble inside a result:
+   * "fault": the engine misbehaved (hung, crashed) although it returned; counts toward its circuit breaker.
+   * "unavailable": it was not ready for some pages; it is passed over for a while, not counted as a fault.
+   */
+  health?: "fault" | "unavailable";
+};
 
 export interface OcrEngineV2 {
   readonly descriptor: OcrEngineDescriptor;

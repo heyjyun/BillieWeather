@@ -333,6 +333,8 @@ export class OcrOrchestrator {
     let answered = false;
     let lastError: OcrEngineError | null = null;
     let soonestRetry = Number.POSITIVE_INFINITY;
+    let usedFallback = false;
+    let passedOver = false; // a preferred engine was held, unhealthy or cooling down: what runs next is a fallback
     const emit = eventSink(request.onEvent, signal);
 
     for (const { entry, missing } of candidates) {
@@ -340,16 +342,22 @@ export class OcrOrchestrator {
       if (signal.aborted) return fail(this.stopped());
       if (entry.standbyFor && answeredBy.has(entry.standbyFor)) continue; // its primary answered; it is not a page fallback
       if (this.clock.now() < entry.heldUntil || !(await this.healthy(entry))) {
+        passedOver = true;
         attempts.push(this.attemptRecord(entry, "skipped", pending, [], 0, 0, "unavailable"));
         continue;
       }
       if (!entry.breaker.tryAcquire()) {
         soonestRetry = Math.min(soonestRetry, entry.breaker.retryAfterMs);
+        passedOver = true;
         attempts.push(this.attemptRecord(entry, "skipped", pending, [], 0, 0, "circuit_open"));
         continue;
       }
       ran += 1;
-      if (ran > 1) emit({ type: "fallback" });
+      if (ran > 1 || passedOver) {
+        emit({ type: "fallback" });
+        usedFallback = true;
+      }
+      passedOver = false;
       const version = entry.descriptor.version;
       emit({ type: "engine", id: entry.descriptor.id, ...(version !== "unknown" && VERSION.test(version) ? { version } : {}) });
       if (missing.length > 0) for (const language of missing) warnings.add(`language_unsupported:${language}`);
@@ -410,7 +418,12 @@ export class OcrOrchestrator {
       const reader = output.engine.id;
       const switched = reader !== entry.descriptor.id && OCR_ENGINE_ID.test(reader) && readPages.length === images.length;
       const refusedAll = readPages.length === 0 && images.every((image) => output.errors.some((error) => (error.page === image.page || error.page === null) && error.code === "engine_unavailable"));
-      if (switched || refusedAll) {
+      const verdict = run.output?.health;
+      if (verdict === "fault") {
+        // The engine hung or crashed inside a result: a fault for the breaker; its failed pages still go on.
+        entry.lastError = "recognize_failed";
+        entry.breaker.failure();
+      } else if (switched || refusedAll || verdict === "unavailable") {
         this.hold(entry);
         entry.breaker.neutral();
       } else {
@@ -437,7 +450,7 @@ export class OcrOrchestrator {
       if (!lastError && Number.isFinite(soonestRetry)) return fail(new OcrEngineError("circuit_open", { retryAfterMs: soonestRetry }));
       return fail(lastError ?? new OcrEngineError(attempts.some((attempt) => attempt.code === "unavailable") ? "unavailable" : "no_engine"));
     }
-    if (ran > 1) warnings.add("fallback_used");
+    if (usedFallback) warnings.add("fallback_used");
     const errors = [...final, ...retryable.values()].sort((a, b) => (a.page ?? 0) - (b.page ?? 0));
     return unifyOcrResults(contributions, { requestedPages: requested, attempts, durationMs: this.clock.now() - started, queuedMs, warnings: [...warnings], errors });
   }

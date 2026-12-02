@@ -50,10 +50,10 @@ describe.skipIf(!available)("orchestrator with real engines", () => {
   const tesseract = async (): Promise<OcrEngine> => tesseractEngine({ workerPath: join(dirname(require.resolve("tesseract.js/package.json")), "src/worker-script/node/index.js"), corePath: "node:tesseract.js-core", langPath: lang, cacheMethod: "none" });
   const nativeEngines = async () => ({ appleVisionDesktopEngine, mobilePluginEngine: () => { throw new Error("not on macOS"); } });
 
-  it("the app's macOS registration (Vision with its embedded Tesseract fallback) reads every row correctly", async () => {
+  it("the app's macOS registration (Vision, then Tesseract for the page Vision failed) reads every row correctly", async () => {
     failing = new Set([2]);
     const orchestrator = new OcrOrchestrator({ platform: "macos" });
-    expect(await registerPlatformEngines(orchestrator, { platform: "macos", allowed: () => true, hasWorker: false, desktopVision: async () => true, nativeEngines, tesseract })).toEqual(["apple-vision", "tesseract-js"]);
+    expect(await registerPlatformEngines(orchestrator, { platform: "macos", allowed: () => true, hasWorker: false, desktopVision: async () => true, nativeEngines, tesseract, visionStatus: async () => ({ phase: "ready", compilerBusy: false }), prepareVision: async () => undefined })).toEqual(["apple-vision", "tesseract-js"]);
     const result = await orchestratorFacade(orchestrator, "statement").recognize({ images: imagesFor("multipage"), languages: ["en", "zh-Hans", "zh-Hant"] });
     expect(result.pages.map((page) => page.page)).toEqual([1, 2]);
     expect(result.errors).toEqual([]);
