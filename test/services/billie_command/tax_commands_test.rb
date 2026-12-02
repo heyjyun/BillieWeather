@@ -55,6 +55,14 @@ class BillieCommandTaxCommandsTest < ActiveSupport::TestCase
     assert BillieCommand::Registry.fetch("tax.profile.update").mutation?
   end
 
+  test "a surface whose URL allowlist has no Tax page still runs the commands (the card just has no link)" do
+    strict = ->(name, **_params) { raise ArgumentError, "unknown destination" unless name.to_s == "finance_dashboard"; "/app" }
+    g = BillieCommand::Gateway.new(user: @user, urls: strict, interpreter: ->(_u, _c) { MockInterpreter.new(plan("tax.ask", {"question" => "What tax information is missing?"}), 0) }, system_one: nil)
+    g.interpret(body("What tax information is missing?"))
+    assert_equal "command.completed", last(g)[:event], last(g).inspect
+    assert_nil card_of(last(g))[:url]
+  end
+
   test "tax.ask answers from the estimate and never writes" do
     event = preview("tax.ask", {"question" => "What information is missing?"}, "What information is missing?")
     assert_equal "command.completed", event[:event], event.inspect

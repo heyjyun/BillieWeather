@@ -622,20 +622,20 @@ en:
         rate_limited: "Too many requests. Wait a minute and try again."
         summaries:
           profile_update:
-            one: "1 profile change"
+            one: "%{count} profile change"
             other: "%{count} profile changes"
           transaction_review:
-            one: "1 transaction to review"
+            one: "%{count} transaction to review"
             other: "%{count} transactions to review"
           scenario_create:
             one: "1 planning scenario"
             other: "%{count} planning scenario fields"
         applied:
           profile_update:
-            one: "1 profile change confirmed."
+            one: "%{count} profile change confirmed."
             other: "%{count} profile changes confirmed."
           transaction_review:
-            one: "Tax treatment confirmed for 1 transaction."
+            one: "Tax treatment confirmed for %{count} transaction."
             other: "Tax treatment confirmed for %{count} transactions."
           scenario_create:
             one: "Scenario saved in Tax Planning."
@@ -662,19 +662,19 @@ en:
           text: "Calculated step by step with rule pack %{pack}, each step linked to its official source. Assumptions: %{assumptions}."
         obligations:
           required:
-            one: "Estimated payments look required: 1 installment is still upcoming."
+            one: "Estimated payments look required: %{count} installment is still upcoming."
             other: "Estimated payments look required: %{count} installments are still upcoming."
           not_required: "Estimated payments don't look required based on your current estimate."
           unknown: "I can't tell yet whether estimated payments are required; the estimate is incomplete."
         missing:
           none: "Nothing important is missing for the estimate."
           text:
-            one: "1 piece of information is still missing or unknown."
+            one: "%{count} piece of information is still missing or unknown."
             other: "%{count} pieces of information are still missing or unknown."
         deductions:
           none: "No specific deductions or credits stand out from your profile and records yet."
           text:
-            one: "1 item to consider. Only items marked as included are in your estimate."
+            one: "%{count} item to consider. Only items marked as included are in your estimate."
             other: "%{count} items to consider. Only items marked as included are in your estimate."
         readiness:
           text: "You are %{score}% ready. Open items are listed below."
@@ -720,20 +720,20 @@ en:
           title: "Tax Advisor is coming soon"
           body: "Soon you will be able to invite your accountant or tax advisor, share exactly the records you choose for a limited time, and keep every review in one place."
           items:
-            - "Invite an accountant or tax advisor by email"
-            - "Share selected records for a chosen tax year and period"
-            - "Request reviews and keep the advisor's feedback with your records"
-            - "Revoke access at any time, with a record of every access"
+            item_1: "Invite an accountant or tax advisor by email"
+            item_2: "Share selected records for a chosen tax year and period"
+            item_3: "Request reviews and keep the advisor's feedback with your records"
+            item_4: "Revoke access at any time, with a record of every access"
           not_yet: "Nothing is shared with anyone yet, and no advisor is verified by BillieWeather."
           now: "Until then, export an unofficial workpaper from Tax Preparation and send it to your advisor yourself."
         filing:
           title: "Tax Filing is coming soon"
           body: "Soon you will be able to check that your return is ready, preview it, and file through an authorized provider."
           items:
-            - "A filing readiness check before you file"
-            - "A preview of your return from your confirmed records"
-            - "Filing through an IRS-authorized e-file provider"
-            - "A record of what was filed, when, and its status"
+            item_1: "A filing readiness check before you file"
+            item_2: "A preview of your return from your confirmed records"
+            item_3: "Filing through an IRS-authorized e-file provider"
+            item_4: "A record of what was filed, when, and its status"
           not_yet: "BillieWeather does not file tax returns, submit payments or contact tax authorities today."
           now: "Until then, use Tax Overview for deadlines and payments, and export a workpaper from Tax Preparation for your tax software or preparer."
       actions:

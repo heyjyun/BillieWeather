@@ -12,7 +12,7 @@ module BillieCommand
         items = answer["lines"].first(10).map { |row| {label: row["label"].to_s.first(80), sub: row["value"].to_s.first(80)} }
         items += answer["missing"].first(5).map { |label| {label: label.to_s.first(80), sub: I18n.t("billie.tax.common.unknown")} } if answer["topic"] != "missing" && answer["lines"].empty?
         Outcome.new(card: {type: "list", metric: answer["text"].to_s.first(300), count: items.size, items: items, status: answer["status"],
-                           disclaimer: answer["disclaimer"], url: url(:"finance_#{page}")})
+                           disclaimer: answer["disclaimer"], url: tax_url(:"finance_#{page}")})
       end
     end
   end

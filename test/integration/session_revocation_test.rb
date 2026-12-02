@@ -19,7 +19,11 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
     [:get, "/api/client/v1/ai"], [:post, "/api/client/v1/ai/ask"], [:patch, "/api/client/v1/ai/language"], [:patch, "/api/client/v1/ai/ask_billie_permission"],
     [:get, "/api/client/v1/assistant_preferences"], [:patch, "/api/client/v1/assistant_preferences"], [:put, "/api/client/v1/assistant_preferences"],
     [:get, "/api/client/v1/commands/registry"], [:post, "/api/client/v1/commands/interpret"],
-    [:delete, "/api/client/v1/sessions"]
+    [:delete, "/api/client/v1/sessions"],
+    # Tax Department (ClientApi::V1::TaxController, TaxAssistantController).
+    [:get, "/api/client/v1/tax"], [:patch, "/api/client/v1/tax/facts"], [:patch, "/api/client/v1/tax/mappings"],
+    [:post, "/api/client/v1/tax/scenarios"], [:delete, "/api/client/v1/tax/scenarios/1"],
+    [:post, "/api/client/v1/tax/assistant"], [:post, "/api/client/v1/tax/assistant/1/confirm"]
   ].freeze
 
   setup do
