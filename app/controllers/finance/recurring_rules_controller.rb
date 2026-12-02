@@ -57,6 +57,7 @@ module Finance
       when "skip" then return skip_occurrence
       when "confirm" then return confirm_occurrence
       when "confirm_match" then return confirm_match
+      when "unlink_match" then return unlink_match
       end
       before = audit_values(@rule, %w[name template frequency interval start_on end_on auto_post paused])
       @rule.assign_attributes(rule_params)
@@ -162,7 +163,31 @@ module Finance
         end
         return
       end
-      RecurringMatcher.new(current_user).link!(@rule, date, transaction)
+      RecurringMatcher.new(current_user).link!(@rule, date, transaction, source: "user_confirmed")
+      respond_to do |format|
+        format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.saved", name: @rule.name) }
+        format.json { render json: rule_json(@rule.reload) }
+      end
+    end
+
+    # Undoes a confirmed (or auto-linked) smart match: unlinks the transaction so it posts or matches
+    # again normally, and — because this is the person actively saying "that wasn't a match" rather than
+    # a stale link self-healing — revokes the learning evidence it had contributed (Finance::RecurringMatcher#unlink!).
+    def unlink_match
+      date = begin
+        Date.iso8601(params[:date].to_s)
+      rescue ArgumentError, TypeError
+        nil
+      end
+      transaction = date && current_user.finance_transactions.find_by(recurring_rule_id: @rule.id, recurring_on: date)
+      unless transaction
+        respond_to do |format|
+          format.html { redirect_to finance_recurring_rules_path, alert: I18n.t("billie.ledger.recurring.nothing_due") }
+          format.json { render json: {errors: ["match_not_found"]}, status: :unprocessable_entity }
+        end
+        return
+      end
+      RecurringMatcher.new(current_user).unlink!(transaction, source: "user_correction")
       respond_to do |format|
         format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.saved", name: @rule.name) }
         format.json { render json: rule_json(@rule.reload) }
@@ -277,7 +302,7 @@ module Finance
       {signature: suggestion.signature, dismiss_key: suggestion.dismiss_key, rule_id: suggestion.rule_id, rule_name: suggestion.rule_name,
        date: suggestion.date, transaction_id: suggestion.transaction_id, transaction_label: suggestion.transaction_label,
        transaction_amount: suggestion.transaction_amount, currency: suggestion.currency, confidence: suggestion.confidence,
-       alternative_count: suggestion.alternative_count}
+       alternative_count: suggestion.alternative_count, partial_with_ids: suggestion.partial_with_ids}
     end
   end
 end

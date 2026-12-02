@@ -12,16 +12,30 @@ module Finance
   # linking is reversible by nulling them back out, and order-independent — whichever of "the due-date
   # pass runs" or "the statement import lands" happens second simply finds the other's row already
   # committed.
+  #
+  # BAIE integration (Final Closure phase, §4): confirmed matches build per-(rule, merchant key)
+  # evidence the same way Finance::Knowledge treats merchant classification — a single confirmation
+  # proves nothing, a second independent one starts to count, a contradiction (unlinking it) revokes it
+  # immediately. This reuses Finance::Knowledge.merchant's own normalization and Finance::AuditEvent's
+  # existing immutable history as the evidence ledger (no new table, no new engine), and reports
+  # volume through the existing Finance::LearningScope accounting (kinds "user_review"/"correction",
+  # already defined for exactly this "a human affirmed/corrected an inference" purpose). It never
+  # promotes an ambiguous case on its own: the learned boost only raises a single already-scored
+  # candidate's confidence past the floor, never resolves a tie between competing candidates.
   class RecurringMatcher
     MATCH_WINDOW_DAYS = 5
     FIXED_TOLERANCE_PCT = BigDecimal("0.02")
     FIXED_TOLERANCE_FLOOR = BigDecimal("1.00")
     ESTIMATED_RANGE_SLACK = BigDecimal("0.10")
     CONFIDENCE_FLOOR = 0.7
+    LEARNED_EVIDENCE_THRESHOLD = 2
+    LEARNED_CONFIDENCE_BOOST = 0.2
+    LEARNED_CONFIDENCE_CAP = 0.97
+    COMBINATION_SIZE = 2
     Evaluation = Struct.new(:outcome, :link_transaction, :candidates, keyword_init: true)
-    Candidate = Struct.new(:transaction, :confidence, keyword_init: true)
+    Candidate = Struct.new(:transaction, :confidence, :partial_with, keyword_init: true)
     Suggestion = Struct.new(:signature, :dismiss_key, :rule_id, :rule_name, :date, :transaction_id, :transaction_label,
-      :transaction_amount, :currency, :confidence, :alternative_count, keyword_init: true)
+      :transaction_amount, :currency, :confidence, :alternative_count, :partial_with_ids, keyword_init: true)
 
     def initialize(user)
       @user = user
@@ -34,8 +48,9 @@ module Finance
     def evaluate(rule, date)
       candidates = candidates_for(rule, date)
       return Evaluation.new(outcome: :none, candidates: []) if candidates.empty?
+      candidates = candidates.map { |c| apply_learned_boost(rule, c) }
       best, second = candidates.sort_by { |c| -c.confidence }
-      if second.nil? && best.confidence >= CONFIDENCE_FLOOR
+      if second.nil? && best.confidence >= CONFIDENCE_FLOOR && Array(best.partial_with).empty?
         Evaluation.new(outcome: :linked, link_transaction: best.transaction, candidates: candidates)
       else
         Evaluation.new(outcome: :pending, candidates: candidates)
@@ -43,17 +58,29 @@ module Finance
     end
 
     # Links a transaction (already surfaced as a suggestion, or chosen directly) to a rule's occurrence.
-    def link!(rule, date, transaction)
+    # `source: "user_confirmed"` (the controller's confirm_match action) is the only source that builds
+    # learning evidence — RecurringPoster's own automatic links (source "auto") are not a human signal.
+    def link!(rule, date, transaction, source: "auto")
+      key = merchant_key_for(transaction)
       before = {"recurring_rule_id" => transaction.recurring_rule_id, "recurring_on" => transaction.recurring_on&.iso8601}
       transaction.update!(recurring_rule_id: rule.id, recurring_on: date)
-      audit(rule, "update", before, {"recurring_rule_id" => rule.id, "recurring_on" => date.iso8601, "matched_transaction_id" => transaction.id})
+      audit(rule, "update", before, {"recurring_rule_id" => rule.id, "recurring_on" => date.iso8601,
+        "matched_transaction_id" => transaction.id, "merchant_key" => key, "source" => source})
+      LearningScope.for_user(@user).record!("user_review") if source == "user_confirmed"
     end
 
-    def unlink!(transaction)
+    # `source: "user_correction"` (an explicit "this isn't a match" undo) revokes that transaction's own
+    # learning evidence immediately; `source: "auto_reversal"` (self-healing, see resolved?) does not —
+    # a refund or deletion happening elsewhere is not the person correcting the matcher.
+    def unlink!(transaction, source: "user_correction")
       rule = RecurringRule.find_by(id: transaction.recurring_rule_id)
+      key = merchant_key_for(transaction)
       before = {"recurring_rule_id" => transaction.recurring_rule_id, "recurring_on" => transaction.recurring_on&.iso8601}
       transaction.update!(recurring_rule_id: nil, recurring_on: nil)
-      audit(rule, "update", before, {"recurring_rule_id" => nil, "recurring_on" => nil}) if rule
+      return unless rule
+      audit(rule, "update", before, {"recurring_rule_id" => nil, "recurring_on" => nil,
+        "matched_transaction_id" => transaction.id, "merchant_key" => key, "source" => source})
+      LearningScope.for_user(@user).record!("correction") if source == "user_correction"
     end
 
     # Pending matches across every smart_match rule's unresolved due dates, for the review bar. Nothing
@@ -72,8 +99,20 @@ module Finance
 
     private
 
+    # An occurrence is unresolved (worth looking for a match, or re-matching) unless a live transaction
+    # of the rule's own kind is already linked to it. A linked transaction that was later refunded,
+    # reversed, or deleted elsewhere self-heals here: its stale link is released (as an "auto_reversal",
+    # not a learning signal) and the occurrence reopens for a fresh match or a normal post.
     def pending_dates(rule)
-      rule.due_dates(@user.finance_today).reject { |date| @user.finance_transactions.where(recurring_rule_id: rule.id, recurring_on: date).exists? }
+      rule.due_dates(@user.finance_today).reject { |date| resolved?(rule, date) }
+    end
+
+    def resolved?(rule, date)
+      linked = @user.finance_transactions.where(recurring_rule_id: rule.id, recurring_on: date).first
+      return false unless linked
+      stale = linked.deleted_at || linked.superseded_by_id || linked.settled_into_id || linked.kind != rule.template["kind"]
+      unlink!(linked, source: "auto_reversal") if stale
+      !stale
     end
 
     def suggestion_for(rule, date)
@@ -85,7 +124,7 @@ module Finance
       Suggestion.new(signature: signature, dismiss_key: signature.to_i(16) % (10**15) + 1, rule_id: rule.id, rule_name: rule.name,
         date: date.iso8601, transaction_id: t.id, transaction_label: t.merchant&.name.presence || t.description.to_s.first(60),
         transaction_amount: Fx::Registry.fixed(t.amount.abs.to_r, 2), currency: t.bank_account.currency,
-        confidence: best.confidence, alternative_count: evaluation.candidates.size - 1)
+        confidence: best.confidence, alternative_count: evaluation.candidates.size - 1, partial_with_ids: Array(best.partial_with))
     end
 
     def dismissed?(state, dismiss_key)
@@ -95,23 +134,62 @@ module Finance
       entry["status"] == "deferred" && entry["until"].to_i > Time.current.to_i * 1000
     end
 
+    # expense/income match the rule's own account directly; a transfer matches its FROM leg only (the
+    # template's account_id is always the paying side — see BillieCommand::Handlers::RecurringCreate),
+    # which is also how this naturally handles cross-currency transfers without any FX conversion here:
+    # the FROM leg's amount is always denominated in the FROM account's own currency, exactly like the
+    # template's "amount", regardless of what currency the TO leg settles in.
     def candidates_for(rule, date)
       template = rule.template
       kind = template["kind"]
-      return [] unless %w[expense income].include?(kind) # transfers are excluded: see docs/architecture/recurring-bills-redesign.md
+      return [] unless %w[expense income transfer].include?(kind)
       account_id = template["account_id"]
       return [] if account_id.blank?
       pool = @user.finance_transactions.live.where(kind: kind, bank_account_id: account_id, recurring_rule_id: nil)
         .where(booked_on: (date - MATCH_WINDOW_DAYS)..(date + MATCH_WINDOW_DAYS))
-      pool.filter_map { |t| score(template, date, t) }
+      rejected = rejected_transaction_ids(rule)
+      pool = pool.where.not(id: rejected) if rejected.any?
+      pool = pool.to_a
+      singles = pool.filter_map { |t| score(template, date, t) }
+      singles + combination_candidates(template, date, pool, singles)
     end
 
     def score(template, date, transaction)
       amount_score = amount_score(template, transaction.amount.abs)
       return nil unless amount_score
-      day_gap = (transaction.booked_on - date).to_i.abs
-      date_score = 1 - (day_gap.to_f / (MATCH_WINDOW_DAYS + 1))
-      Candidate.new(transaction: transaction, confidence: (amount_score * 0.6 + date_score * 0.4).round(2))
+      Candidate.new(transaction: transaction, confidence: (amount_score * 0.6 + date_score(date, transaction.booked_on) * 0.4).round(2))
+    end
+
+    def date_score(date, booked_on)
+      day_gap = (booked_on - date).to_i.abs
+      1 - (day_gap.to_f / (MATCH_WINDOW_DAYS + 1))
+    end
+
+    # Installment schedules and multiple payments against one obligation: when no single transaction
+    # matches the expected amount, look for exactly two unlinked transactions (same account/kind,
+    # already in the candidate window) whose sum does. The database's own
+    # (recurring_rule_id, recurring_on, bank_account_id) uniqueness means only one row can ever be
+    # linked to this occurrence, so the pair is surfaced together (never auto-linked: a sum match always
+    # stays pending for a human to confirm) and, once confirmed, the one closer to the due date is the
+    # one actually linked — the other stays an ordinary, uncategorized-by-this-rule transaction rather
+    # than a duplicate or a lost record. Representing a true many-transactions-to-one-occurrence link
+    # would need a schema change (see docs/architecture/recurring-bills-redesign.md); this is the
+    # complete capability available without one.
+    def combination_candidates(template, date, pool, singles)
+      return [] unless singles.empty? && pool.size >= COMBINATION_SIZE
+      already = singles.map { |c| c.transaction.id }.to_set
+      candidates = []
+      pool.combination(COMBINATION_SIZE).each do |group|
+        next unless (group.map(&:id).to_set & already).empty?
+        sum = group.sum { |t| t.amount.abs }
+        amount_score = amount_score(template, sum)
+        next unless amount_score
+        latest = group.max_by(&:booked_on)
+        primary, others = group.partition { |t| t.id == latest.id }
+        confidence = (amount_score * 0.6 + date_score(date, latest.booked_on) * 0.4).round(2) * 0.9 # partials score a touch lower than an exact single match
+        candidates << Candidate.new(transaction: primary.first, confidence: confidence.round(2), partial_with: others.map(&:id))
+      end
+      candidates
     end
 
     # Fixed amounts match within a tight tolerance (scored by closeness); variable/estimated amounts
@@ -147,6 +225,62 @@ module Finance
       return nil if value.blank?
       parsed = BigDecimal(value.to_s, exception: false)
       parsed&.finite? ? parsed : nil
+    end
+
+    # S0-style merchant normalization, reused as-is (Finance::Knowledge.merchant) rather than a second,
+    # independently-evolving normalizer: the same canonical key the categorization engine already uses
+    # for this merchant's name is what links its match history across differently-formatted statement
+    # text (a card network's abbreviation one month, a cleaner name the next).
+    def merchant_key_for(transaction)
+      Knowledge.merchant(transaction.merchant&.name.presence || transaction.description.to_s)
+    end
+
+    # A single confirmation is "candidate" evidence (not yet trusted); two or more independent,
+    # still-standing confirmations for the same (rule, merchant key) raise a future candidate's
+    # confidence — never enough on their own to resolve an ambiguous (multi-candidate) occurrence, only
+    # enough to carry an already-plausible lone candidate over the floor. An unlink revokes exactly the
+    # evidence it contributed (keyed by that transaction's id), the same "a contradictory edit revokes
+    # the previous rule" rule Finance::Knowledge itself follows — other, still-confirmed evidence for the
+    # same merchant key stays trusted.
+    def apply_learned_boost(rule, candidate)
+      key = merchant_key_for(candidate.transaction)
+      return candidate unless key && learned_evidence_count(rule, key) >= LEARNED_EVIDENCE_THRESHOLD
+      boosted = [candidate.confidence + LEARNED_CONFIDENCE_BOOST, LEARNED_CONFIDENCE_CAP].min
+      Candidate.new(transaction: candidate.transaction, confidence: boosted.round(2), partial_with: candidate.partial_with)
+    end
+
+    def learned_evidence_count(rule, merchant_key)
+      trusted = {}
+      Finance::AuditEvent.where(user_id: @user.id, subject_type: "RecurringRule", subject_id: rule.id.to_s, action: "update")
+        .order(:created_at, :id).each do |event|
+        after = event.changes_data["after"] || {}
+        next unless after["merchant_key"] == merchant_key
+        tx_id = after["matched_transaction_id"]
+        next unless tx_id
+        if after["recurring_rule_id"].nil?
+          trusted.delete(tx_id)
+        elsif after["source"] == "user_confirmed"
+          trusted[tx_id] = true
+        end
+      end
+      trusted.size
+    end
+
+    # A transaction the person explicitly said "that wasn't a match" for (unlink!, source
+    # "user_correction") never resurfaces as a candidate for that same rule — undoing a match means
+    # going back to posting normally, not immediately re-proposing the exact same rejected transaction.
+    # (auto_reversal — a stale link self-healing after a refund or deletion elsewhere — carries no such
+    # memory: the occurrence is genuinely open again.)
+    def rejected_transaction_ids(rule)
+      latest = {}
+      Finance::AuditEvent.where(user_id: @user.id, subject_type: "RecurringRule", subject_id: rule.id.to_s, action: "update")
+        .order(:created_at, :id).each do |event|
+        after = event.changes_data["after"] || {}
+        tx_id = after["matched_transaction_id"]
+        next unless tx_id
+        latest[tx_id] = after
+      end
+      latest.select { |_, after| after["recurring_rule_id"].nil? && after["source"] == "user_correction" }.keys
     end
 
     def audit(rule, action, before, after)

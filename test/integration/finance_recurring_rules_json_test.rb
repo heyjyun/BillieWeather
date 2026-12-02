@@ -182,4 +182,23 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     get finance_recurring_rules_path, as: :json
     assert_equal [], JSON.parse(response.body)["match_suggestions"], "the occurrence is resolved, so it no longer suggests a match"
   end
+
+  test "unlink_match undoes a confirmed match: the transaction is freed, and does not immediately resurface as a candidate for the same rule" do
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Internet", frequency: "monthly", interval: "1", start_on: today.iso8601,
+                                                                            template: {kind: "expense", amount: "60", account_id: @usd.id, recording_method: "smart_match"}}}
+    rule = @user.finance_recurring_rules.sole
+    t1 = Finance::Transaction.create!(user: @user, bank_account: @usd, booked_on: today, description: "ISP Co", amount: "-60.00",
+      category: Finance::Transaction::UNCATEGORIZED, kind: "expense", entry_origin: "manual")
+    Finance::RecurringMatcher.new(@user).link!(rule, today, t1, source: "user_confirmed")
+
+    patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "unlink_match", date: today.iso8601}
+    assert_response :success
+    assert_nil t1.reload.recurring_rule_id
+
+    get finance_recurring_rules_path, as: :json
+    assert_equal [], JSON.parse(response.body)["match_suggestions"], "undo means posting normally again, not re-proposing the exact same rejected transaction"
+
+    post post_due_finance_recurring_rules_path, as: :json
+    assert_equal 2, @user.finance_transactions.where(bank_account: @usd, booked_on: today).count, "a fresh entry is posted; the rejected transaction is left as an ordinary, uncategorized-by-this-rule entry"
+  end
 end

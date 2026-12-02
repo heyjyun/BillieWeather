@@ -116,9 +116,73 @@ class Finance::RecurringMatcherTest < ActiveSupport::TestCase
     assert_equal 2, Finance::AuditEvent.where(user_id: @user.id, subject_id: r.id.to_s).count
   end
 
-  test "a transfer rule is never matched (excluded outright, like forecast and summary already exclude it)" do
-    r = rule(kind: "transfer")
+  test "a transfer rule matches its FROM leg, including when the TO account is a different currency" do
+    savings = Finance::BankAccount.create!(user: @user, manual: true, name: "EUR Savings", account_type: "savings", currency: "EUR")
+    r = Finance::RecurringRule.create!(user: @user, name: "Savings transfer", frequency: "monthly", interval: 1, start_on: @user.finance_today,
+      template: {"kind" => "transfer", "amount" => "200.00", "account_id" => @account.id.to_s, "to_account_id" => savings.id.to_s,
+                 "amount_kind" => "fixed", "recording_method" => "smart_match"})
+    from_leg = transaction("-200.00", @user.finance_today, kind: "transfer", description: "To EUR Savings")
     evaluation = Finance::RecurringMatcher.new(@user).evaluate(r, @user.finance_today)
-    assert_equal :none, evaluation.outcome
+    assert_equal :linked, evaluation.outcome
+    assert_equal from_leg.id, evaluation.link_transaction.id
+  end
+
+  test "a reversed/deleted link self-heals: the occurrence reopens instead of staying permanently matched" do
+    r = rule
+    t = transaction("-60.00", @user.finance_today)
+    Finance::RecurringMatcher.new(@user).link!(r, @user.finance_today, t, source: "user_confirmed")
+    t.update!(deleted_at: Time.current)
+    suggestions_before = Finance::RecurringMatcher.new(@user).send(:pending_dates, r)
+    assert_includes suggestions_before, @user.finance_today
+    assert_nil t.reload.recurring_rule_id, "the stale link was released automatically"
+    assert_equal 2, Finance::AuditEvent.where(user_id: @user.id, subject_id: r.id.to_s).count, "link + the self-heal unlink"
+  end
+
+  test "two unlinked transactions whose sum matches the expected amount surface as a partial-payment candidate, never auto-linked" do
+    r = rule(amount: "100.00")
+    first = transaction("-60.00", @user.finance_today)
+    second = transaction("-40.00", @user.finance_today)
+    evaluation = Finance::RecurringMatcher.new(@user).evaluate(r, @user.finance_today)
+    assert_equal :pending, evaluation.outcome
+    candidate = evaluation.candidates.first
+    assert_equal [first.id, second.id].sort, ([candidate.transaction.id] + Array(candidate.partial_with)).sort
+  end
+
+  test "learned evidence: two independent user-confirmed matches for the same merchant raise a later lone candidate over the floor" do
+    r = rule(amount: "60.00")
+    2.times do |i|
+      t = transaction("-60.00", @user.finance_today - (i + 1) * 30, description: "ISP Co")
+      Finance::RecurringMatcher.new(@user).link!(r, @user.finance_today - (i + 1) * 30, t, source: "user_confirmed")
+    end
+    # Within the fixed tolerance (diff 0.90 <= 1.20) but 4 days out, which alone scores just under the
+    # 0.7 floor (amount 0.775 * 0.6 + date 0.33 * 0.4 ≈ 0.60) — the +0.2 learned boost carries it over.
+    t3 = transaction("-60.90", @user.finance_today + 4, description: "ISP Co")
+    evaluation = Finance::RecurringMatcher.new(@user).evaluate(r, @user.finance_today)
+    assert_equal :linked, evaluation.outcome, "a below-floor lone candidate from a merchant with 2 prior confirmed matches is trusted"
+    assert_equal t3.id, evaluation.link_transaction.id
+  end
+
+  test "learned evidence never resolves an ambiguous (multi-candidate) occurrence on its own" do
+    r = rule(amount: "60.00")
+    2.times do |i|
+      t = transaction("-60.00", @user.finance_today - (i + 1) * 30, description: "ISP Co")
+      Finance::RecurringMatcher.new(@user).link!(r, @user.finance_today - (i + 1) * 30, t, source: "user_confirmed")
+    end
+    transaction("-60.00", @user.finance_today, description: "ISP Co")
+    transaction("-60.50", @user.finance_today + 1, description: "ISP Co")
+    evaluation = Finance::RecurringMatcher.new(@user).evaluate(r, @user.finance_today)
+    assert_equal :pending, evaluation.outcome
+  end
+
+  test "unlinking a specific transaction only revokes its own learning evidence, not other confirmed evidence for the same merchant" do
+    r = rule(amount: "60.00")
+    t1 = transaction("-60.00", @user.finance_today - 30, description: "ISP Co")
+    t2 = transaction("-60.00", @user.finance_today - 60, description: "ISP Co")
+    Finance::RecurringMatcher.new(@user).link!(r, @user.finance_today - 30, t1, source: "user_confirmed")
+    Finance::RecurringMatcher.new(@user).link!(r, @user.finance_today - 60, t2, source: "user_confirmed")
+    Finance::RecurringMatcher.new(@user).unlink!(t1, source: "user_correction")
+    transaction("-60.90", @user.finance_today + 4, description: "ISP Co")
+    evaluation = Finance::RecurringMatcher.new(@user).evaluate(r, @user.finance_today)
+    assert_equal :pending, evaluation.outcome, "only one confirmed transaction remains trusted for this merchant, below the threshold of 2"
   end
 end
