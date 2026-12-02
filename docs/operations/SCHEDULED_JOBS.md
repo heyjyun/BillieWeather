@@ -70,11 +70,9 @@ It runs as `billie_rails_runtime` (the service's own role and secret), after `bi
 Production database identity. Daily is enough for a period counted in years.
 
 `BillieDatabaseTarget.release_url!` lets only listed Cloud Run job names reach a database, so the job name is in its
-allowlist (`lib/billie_database_target.rb`). State on 2026-12-01 22:10Z: the job and its trigger exist, and the
-`billie-prod-scheduler` invoker binding is in place. A forced run on image 1b37728 was refused by that guard (the
-allowlist entry is in 569284e's follow-up commit), so the trigger is **paused** until a release containing the entry
-is live. After that rollout: re-render the job body from the live service and PATCH it, run it once, then
-`gcloud scheduler jobs resume billie-prod-privacy-retention --project billieweather --location us-east4`.
+allowlist (`lib/billie_database_target.rb`). State on 2026-12-02 00:15Z: the job runs the d963381 Rails image
+(the release that added the allowlist entry). Its first run (execution `-6dfdh`) succeeded and removed nothing, because
+every record is newer than its limit. The trigger is **enabled**; the first scheduled run is 2026-12-02 09:41Z.
 
 ## Billie Command retention (`billie-prod-command-retention`)
 
