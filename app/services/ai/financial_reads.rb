@@ -19,6 +19,7 @@ module Ai
       "billie_tax_records" => ["flagged ledger records for a specified filing period and the user-provided tax profile; record preparation only", :tax_records],
       "billie_settings" => ["AI permissions and configured monthly limits", :settings],
       "billie_memory" => ["counts of confirmed merchant classification rules by category", :memory],
+      "billie_command_capabilities" => ["what Billie Command can actually do (the shared capability registry: executable operations by module, each change needing the person's confirmation) and, for an optional text, how the deterministic Intent Router classifies it (ANSWER / ACTION / HYBRID / CLARIFICATION) with the structured accounts it would propose; never claim an operation that is not listed", :command_capabilities],
       "billie_receivables_risk" => ["receivables risk: open invoices, aging, uncalibrated collection-probability estimates, bad-debt exposure and the risk-adjusted collection forecast (optionally one invoice or customer)", :receivables_risk]
     }.freeze
     # Listed only while Receivables Risk Analysis exists and is switched on (Finance::Receivables.enabled?).
@@ -41,6 +42,7 @@ module Ai
       "billie_account_currencies" => {properties: {to: {type: "string"}}},
       "billie_transaction_amounts" => {properties: {to: {type: "string"}, pending_only: {type: "boolean"}, transaction_id: {type: "integer"}}},
       "billie_receivables_risk" => {properties: {invoice_id: {type: "integer"}, customer_id: {type: "integer"}}},
+      "billie_command_capabilities" => {properties: {text: {type: "string", maxLength: 500}}},
       "billie_tax_records" => {
         properties: {start_date: {type: "string", format: "date"}, end_date: {type: "string", format: "date"}},
         required: %w[start_date end_date]
@@ -80,6 +82,31 @@ module Ai
     end
 
     private
+
+    # The capability contract shared with Billie Command and every client (packages/billie-commands/schema/
+    # capabilities.json, generated from BillieCommand::Registry), plus the deterministic Intent Router's reading of a
+    # text. Nothing is executed or stored; proposals are reviewed and confirmed in Billie Command / Accounts & Assets.
+    def command_capabilities(arguments)
+      caps = JSON.parse(Rails.root.join(BillieCommand::Intelligence::Capabilities::PATH).read)
+      data = {action_language: caps["action_language"],
+              executable: caps["operations"].map { |op| op.slice("id", "module", "kind", "confirmation") },
+              not_executable_modules: caps["modules"].select { |m| m["executable_writes"].empty? }.map { |m| m["id"] },
+              confirm_in: "billie_command"}
+      text = arguments["text"]
+      raise InvalidFxInput if text && !(text.is_a?(String) && text.length <= 500)
+      return data if text.blank?
+      currency = Finance::Fx::Preferences.new(@user).read[:base_currency] rescue (@user.finance_profile&.currency || "USD")
+      router = BillieCommand::Intelligence::IntentRouter.new(entry: "ask_billie", book_currency: currency, locale: I18n.locale.to_s, today: @today.iso8601)
+      route = router.call(text)
+      data[:route] = {kind: route.kind, operation: route.operation, confidence: route.confidence}
+      if route.operation == "account.create_batch"
+        operations, = router.describer.call(text)
+        data[:proposed] = operations.map do |op|
+          {entity: op["entity"], operation: op["operation"], fields: op["fields"].transform_values { |f| {value: f["value"], state: f["state"]} }, unknown: op["unknown"], depends_on: op["depends_on"]}
+        end
+      end
+      data
+    end
 
     def fx_day(arguments)
       day = Date.iso8601(arguments.fetch("on", @today.iso8601))
