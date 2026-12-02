@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "$comment": "Jurisdictions BillieWeather recognizes. Every jurisdiction can hold a Tax Profile; knowing a jurisdiction is not the same as calculating its tax. 'calculation' names the verified rule packs (rules/*.json) that calculate for it; an empty list means Billie explains and organizes but shows no computed tax. Authority links are the official tax-authority home pages, for the person to consult; they are not rule sources.",
+  "jurisdictions": [
+    { "code": "US", "name": "United States (federal)", "authority": "Internal Revenue Service", "authority_url": "https://www.irs.gov", "currency": "USD", "tax_year": "calendar", "calculation": ["us.federal.individual"] },
+    { "code": "US-STATE", "name": "United States (state and local)", "authority": "State tax agencies", "authority_url": "https://www.irs.gov/businesses/small-businesses-self-employed/state-links-1", "currency": "USD", "tax_year": "calendar", "calculation": [] },
+    { "code": "CA", "name": "Canada", "authority": "Canada Revenue Agency", "authority_url": "https://www.canada.ca/en/revenue-agency.html", "currency": "CAD", "tax_year": "calendar", "calculation": [] },
+    { "code": "GB", "name": "United Kingdom", "authority": "HM Revenue & Customs", "authority_url": "https://www.gov.uk/government/organisations/hm-revenue-customs", "currency": "GBP", "tax_year": "06-04", "calculation": [] },
+    { "code": "AU", "name": "Australia", "authority": "Australian Taxation Office", "authority_url": "https://www.ato.gov.au", "currency": "AUD", "tax_year": "07-01", "calculation": [] },
+    { "code": "NZ", "name": "New Zealand", "authority": "Inland Revenue", "authority_url": "https://www.ird.govt.nz", "currency": "NZD", "tax_year": "04-01", "calculation": [] },
+    { "code": "CN", "name": "China (mainland)", "authority": "State Taxation Administration", "authority_url": "https://www.chinatax.gov.cn", "currency": "CNY", "tax_year": "calendar", "calculation": [] },
+    { "code": "TW", "name": "Taiwan", "authority": "Ministry of Finance, Taxation Administration", "authority_url": "https://www.etax.nat.gov.tw", "currency": "TWD", "tax_year": "calendar", "calculation": [] },
+    { "code": "JP", "name": "Japan", "authority": "National Tax Agency", "authority_url": "https://www.nta.go.jp", "currency": "JPY", "tax_year": "calendar", "calculation": [] },
+    { "code": "KR", "name": "South Korea", "authority": "National Tax Service", "authority_url": "https://www.nts.go.kr", "currency": "KRW", "tax_year": "calendar", "calculation": [] },
+    { "code": "MX", "name": "Mexico", "authority": "Servicio de Administración Tributaria", "authority_url": "https://www.sat.gob.mx", "currency": "MXN", "tax_year": "calendar", "calculation": [] },
+    { "code": "ES", "name": "Spain", "authority": "Agencia Tributaria", "authority_url": "https://sede.agenciatributaria.gob.es", "currency": "EUR", "tax_year": "calendar", "calculation": [] },
+    { "code": "OTHER", "name": "Another jurisdiction", "authority": null, "authority_url": null, "currency": null, "tax_year": "unknown", "calculation": [] }
+  ]
+}

@@ -1,0 +1,258 @@
+{
+  "format": 1,
+  "$comment": "The Tax Profile fact catalog. A Tax Profile is a set of facts per tax subject and tax year, each with a status (confirmed, inferred, document_verified, professionally_reviewed, unknown, contradicted) and provenance. 'consequential' facts proposed by AI or derived from records are never applied without the person's confirmation. 'relevant_when' limits follow-up questions to situations where the fact matters.",
+  "statuses": [
+    "confirmed",
+    "inferred",
+    "document_verified",
+    "professionally_reviewed",
+    "unknown",
+    "contradicted"
+  ],
+  "provenance_sources": [
+    "user_input",
+    "financial_records",
+    "document",
+    "ai_inference",
+    "user_confirmation",
+    "professional_review"
+  ],
+  "subject_kinds": [
+    "individual",
+    "household",
+    "business"
+  ],
+  "classifications": [
+    "employee",
+    "self_employed",
+    "business_owner",
+    "employer",
+    "investor",
+    "landlord",
+    "retiree",
+    "cross_border",
+    "household_with_dependents"
+  ],
+  "facts": [
+    {
+      "key": "residency.country",
+      "type": "jurisdiction",
+      "dimension": "residency",
+      "consequential": true
+    },
+    {
+      "key": "residency.region",
+      "type": "string",
+      "dimension": "residency",
+      "consequential": false
+    },
+    {
+      "key": "residency.changed_this_year",
+      "type": "boolean",
+      "dimension": "life_event",
+      "consequential": true
+    },
+    {
+      "key": "residency.previous_country",
+      "type": "jurisdiction",
+      "dimension": "residency",
+      "consequential": false,
+      "relevant_when": {
+        "residency.changed_this_year": true
+      }
+    },
+    {
+      "key": "filing.status",
+      "type": "enum",
+      "dimension": "household",
+      "consequential": true,
+      "values": [
+        "single",
+        "married_filing_jointly",
+        "married_filing_separately",
+        "head_of_household",
+        "qualifying_surviving_spouse"
+      ]
+    },
+    {
+      "key": "household.married",
+      "type": "boolean",
+      "dimension": "household",
+      "consequential": true
+    },
+    {
+      "key": "household.dependents",
+      "type": "integer",
+      "dimension": "household",
+      "consequential": false
+    },
+    {
+      "key": "taxpayer.age_65_or_older",
+      "type": "boolean",
+      "dimension": "household",
+      "consequential": false
+    },
+    {
+      "key": "taxpayer.blind",
+      "type": "boolean",
+      "dimension": "household",
+      "consequential": false
+    },
+    {
+      "key": "income.employment",
+      "type": "boolean",
+      "dimension": "income_source",
+      "consequential": true
+    },
+    {
+      "key": "income.employment.annual_amount",
+      "type": "money",
+      "dimension": "income_source",
+      "consequential": false,
+      "relevant_when": {
+        "income.employment": true
+      }
+    },
+    {
+      "key": "income.employment.withholding_ytd",
+      "type": "money",
+      "dimension": "payments",
+      "consequential": false,
+      "relevant_when": {
+        "income.employment": true
+      }
+    },
+    {
+      "key": "income.self_employment",
+      "type": "boolean",
+      "dimension": "income_source",
+      "consequential": true
+    },
+    {
+      "key": "income.self_employment.annual_net",
+      "type": "money",
+      "dimension": "income_source",
+      "consequential": false,
+      "relevant_when": {
+        "income.self_employment": true
+      }
+    },
+    {
+      "key": "business.owner",
+      "type": "boolean",
+      "dimension": "business",
+      "consequential": true
+    },
+    {
+      "key": "business.entity_type",
+      "type": "enum",
+      "dimension": "business",
+      "consequential": true,
+      "values": [
+        "sole_proprietorship",
+        "partnership",
+        "llc",
+        "s_corporation",
+        "c_corporation",
+        "other"
+      ],
+      "relevant_when": {
+        "business.owner": true
+      }
+    },
+    {
+      "key": "business.employee_count",
+      "type": "integer",
+      "dimension": "business",
+      "consequential": false,
+      "relevant_when": {
+        "business.owner": true
+      }
+    },
+    {
+      "key": "business.accounting_method",
+      "type": "enum",
+      "dimension": "business",
+      "consequential": false,
+      "values": [
+        "cash",
+        "accrual"
+      ],
+      "relevant_when": {
+        "business.owner": true
+      }
+    },
+    {
+      "key": "business.sales_tax_registered",
+      "type": "boolean",
+      "dimension": "business",
+      "consequential": false,
+      "relevant_when": {
+        "business.owner": true
+      }
+    },
+    {
+      "key": "income.investment",
+      "type": "boolean",
+      "dimension": "income_source",
+      "consequential": false
+    },
+    {
+      "key": "income.rental",
+      "type": "boolean",
+      "dimension": "income_source",
+      "consequential": false
+    },
+    {
+      "key": "rental.property_count",
+      "type": "integer",
+      "dimension": "assets",
+      "consequential": false,
+      "relevant_when": {
+        "income.rental": true
+      }
+    },
+    {
+      "key": "income.retirement",
+      "type": "boolean",
+      "dimension": "income_source",
+      "consequential": false
+    },
+    {
+      "key": "income.foreign",
+      "type": "boolean",
+      "dimension": "income_source",
+      "consequential": true
+    },
+    {
+      "key": "life_event.marriage",
+      "type": "boolean",
+      "dimension": "life_event",
+      "consequential": false
+    },
+    {
+      "key": "life_event.new_child",
+      "type": "boolean",
+      "dimension": "life_event",
+      "consequential": false
+    },
+    {
+      "key": "life_event.home_purchase",
+      "type": "boolean",
+      "dimension": "life_event",
+      "consequential": false
+    },
+    {
+      "key": "prior_year.total_tax",
+      "type": "money",
+      "dimension": "history",
+      "consequential": false
+    },
+    {
+      "key": "prior_year.agi",
+      "type": "money",
+      "dimension": "history",
+      "consequential": false
+    }
+  ]
+}
