@@ -7,9 +7,12 @@ module Ai
   #
   # - Read tools (risk "none") run and return deterministic results computed by BillieWeather;
   #   numbers never come from the model.
-  # - Write tools only produce a *preview*. The preview (plan + fingerprint) is returned to the person,
-  #   who confirms it in BillieWeather; execution, idempotency, the audit log and Undo are the
-  #   executor's. An agent cannot confirm on the person's behalf.
+  # - Write tools only produce a *preview*, and since 2026-12-02 they are Billie Command operations (Ai::CommandTools):
+  #   generated from BillieCommand::Registry and run through BillieCommand::Gateway#propose, so Ask Billie, the
+  #   command bar and the contextual assistants share one validation, preview, confirmation, audit and undo path.
+  #   The person confirms in BillieWeather (POST /app/command/v1/executions/:id/confirm); an agent cannot.
+  #   SmartCommand manifest writes are no longer offered to agents (the manifest still serves reads and the
+  #   legacy /app/command/execute endpoint for already-issued plans).
   class Tools
     SUMMARY_TOOL = "billie_financial_summary"
 
@@ -29,11 +32,11 @@ module Ai
 
     def self.tool_name(action_id) = "billie_#{action_id.tr(".", "_")}"
 
-    attr_reader :proposals, :sources, :monthly_summary, :initial_read_tool
+    attr_reader :sources, :monthly_summary, :initial_read_tool
 
     # executor: a Finance::SmartCommand::Executor for this user (built by the controller, which
     # knows the URLs and money format).
-    def initialize(user:, executor:, skill: nil, read_only: false, manifest: Finance::SmartCommand::Manifest.current)
+    def initialize(user:, executor:, skill: nil, read_only: false, manifest: Finance::SmartCommand::Manifest.current, urls: nil, locale: nil, conversation_id: nil)
       @user = user
       @executor = executor
       @manifest = manifest
@@ -50,7 +53,13 @@ module Ai
         @initial_read_tool = @allowed_reads.first
       end
       @actions = (executor.actions & allowed_actions).filter_map { |id| manifest.action(id) }.index_by { |action| self.class.tool_name(action["id"]) }
-      @actions.reject! { |_name, action| action["risk"] != "none" } if read_only || Preference.for(user).agent_read_only?
+      # Writes are Billie Command operations now; the manifest contributes reads only.
+      @actions.reject! { |_name, action| action["risk"] != "none" }
+      writable = !(read_only || Preference.for(user).agent_read_only?)
+      capabilities = CAPABILITIES.select { |_key, capability| (Array(capability[:tools]) & allowed_actions).any? }.keys
+      commands = writable ? CommandTools.writes_for(allowed_actions, capabilities: capabilities) : []
+      @command_tools = CommandTools.new(user: user, commands: commands, urls: urls || CommandTools.default_urls, locale: locale, conversation_id: conversation_id,
+        text_tool: writable && commands.any?)
       # Ask Billie may read records only with the person's account-level permission (checked on every request,
       # so a revocation applies to the next question; docs/architecture/ask-billie-global.md).
       raise Error, :consent_required if Current.purpose == :ask_billie && !Finance::AskBilliePermission.allowed?(user)
@@ -60,6 +69,9 @@ module Ai
     # Labels from read tools that the answer must carry (e.g. "receivables_uncalibrated").
     def notices = @financial_reads.notices.uniq
 
+    # Previews awaiting the person's confirmation (Billie Command executions).
+    def proposals = @proposals + @command_tools.proposals
+
     def definitions
       reads = [{name: SUMMARY_TOOL, description: "Aggregate totals of the person's finances (income, expenses, categories, months). Deterministic.", parameters: {type: "object", properties: {}, additionalProperties: false}}] + FinancialReads.definitions
       reads.select { |tool| @allowed_reads.include?(tool[:name]) } +
@@ -68,11 +80,12 @@ module Ai
           {name: name, description: "#{action["description"]}#{" (only proposes the change; the person must confirm it in BillieWeather)" if write}",
            parameters: {type: "object", properties: action["params"].to_h { |param| [param["name"], schema_for(param)] },
                         required: action["params"].select { |param| param["required"] }.map { |param| param["name"] }, additionalProperties: false}}
-        end
+        end + @command_tools.definitions
     end
 
     # Runs one tool call; returns a JSON-able Hash for the model.
     def call(name, arguments)
+      return @command_tools.call(name, arguments) if @command_tools.handles?(name)
       return {error: "unknown_tool"} unless @allowed_reads.include?(name) || @actions.key?(name)
       if name == SUMMARY_TOOL
         return {error: "invalid_arguments"} unless arguments == {}

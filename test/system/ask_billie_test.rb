@@ -16,7 +16,7 @@ class AskBillieTest < ApplicationSystemTestCase
     call = ->(id, name, arguments) { {role: "assistant", content: "", tool_calls: [{id: id, type: "function", function: {name: name, arguments: JSON.generate(arguments)}}]} }
     answers = [
       call.call("read_1", "billie_financial_summary", {}),
-      call.call("call_1", "billie_transactions_categorize", {query: "SYNTHETIC CAFE", category: "Food & dining"}),
+      call.call("call_1", "billie_command_transaction_recategorize", {query: "SYNTHETIC CAFE", category: "Food & dining"}),
       {role: "assistant", content: "Review this change."}
     ]
     adapter.define_singleton_method(:perform) do |_request, _uri, timeout:|

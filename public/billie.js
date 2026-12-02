@@ -623,7 +623,100 @@
       answer.appendChild(table);
     }
 
+    // A Billie Command preview proposed by the agent (Ai::CommandTools): the same confirmation, audit and undo as the
+    // command bar. The person confirms with the one-time token; the agent never can.
+    var commandBase = root.dataset.commandUrl || "/app/command/v1";
+    function commandEvent(result) {
+      var events = result && result.data && Array.isArray(result.data.events) ? result.data.events : [];
+      return events[events.length - 1] || {};
+    }
+    function cardLines(cards) {
+      var lines = [];
+      (cards || []).forEach(function (card) {
+        var changes = Array.isArray(card.changes) ? card.changes : [];
+        changes.forEach(function (change) {
+          var value = function (v) { return v && typeof v === "object" ? Object.values(v).filter(Boolean).join(" ") : (v == null ? "" : String(v)); };
+          var label = change.label || card.label;
+          lines.push([label, [value(change.before), value(change.after)].filter(Boolean).join(" → ")].filter(Boolean).join(" · "));
+        });
+        if (!changes.length && Array.isArray(card.items)) {
+          card.items.forEach(function (item) {
+            if (item.selected === false) return;
+            var fields = item.fields || {};
+            lines.push([item.entity, fields.name && fields.name.value, fields.currency && fields.currency.value].filter(Boolean).join(" · "));
+          });
+        }
+        if (!changes.length && !Array.isArray(card.items) && card.label) lines.push(card.label);
+        if (card.basis && card.basis.amount) lines.push("= " + card.basis.amount + " " + (card.basis.currency || "") + " × " + card.basis.factor_percent + "%");
+      });
+      return lines;
+    }
+    function showCommandProposal(answer, proposal) {
+      if (typeof proposal.execution_id !== "string" || typeof proposal.token !== "string" || !proposal.preview) return;
+      var panel = document.createElement("div");
+      panel.className = "bw-chat-bubble";
+      panel.dataset.chatProposal = "";
+      var changes = document.createElement("ul");
+      cardLines(proposal.preview.cards).forEach(function (line) {
+        var row = document.createElement("li");
+        row.textContent = line;
+        changes.appendChild(row);
+      });
+      panel.appendChild(changes);
+      var actions = document.createElement("div");
+      actions.className = "bw-inline-form";
+      panel.appendChild(actions);
+      var feedback = document.createElement("p");
+      feedback.setAttribute("role", "status");
+      panel.appendChild(feedback);
+      answer.appendChild(panel);
+      var url = commandBase + "/executions/" + encodeURIComponent(proposal.execution_id);
+      var confirm = appendActionButton(actions, root.dataset.confirm, function () {
+        confirm.disabled = dismiss.disabled = true;
+        post(url + "/confirm", {token: proposal.token, acknowledged: proposal.preview.confirmation === "explicit"}).then(function (result) {
+          var event = commandEvent(result);
+          if (event.event === "command.confirmation_required") {
+            // The data changed since the preview: show the fresh preview and ask again.
+            proposal.token = event.payload && event.payload.token;
+            changes.replaceChildren.apply(changes, cardLines(event.payload && event.payload.cards).map(function (line) { var li = document.createElement("li"); li.textContent = line; return li; }));
+            feedback.textContent = root.dataset.stale;
+            confirm.disabled = dismiss.disabled = false;
+            return;
+          }
+          if (event.event !== "command.completed") {
+            feedback.textContent = root.dataset.changeError;
+            dismiss.disabled = false;
+            return;
+          }
+          actions.replaceChildren();
+          feedback.textContent = cardLines(event.payload && event.payload.cards).join("; ");
+          var undo = event.payload && event.payload.undo && event.payload.undo.token;
+          if (undo) showCommandUndo(actions, feedback, undo);
+        }).catch(function () {
+          feedback.textContent = root.dataset.changeError;
+          confirm.disabled = dismiss.disabled = false;
+        });
+      });
+      var dismiss = appendActionButton(actions, root.dataset.dismiss, function () {
+        post(url + "/cancel", {}).catch(function () {});
+        panel.remove();
+      });
+    }
+    function showCommandUndo(actions, feedback, token) {
+      var undo = appendActionButton(actions, root.dataset.undo, function () {
+        undo.disabled = true;
+        post(commandBase + "/undo", {token: token}).then(function (result) {
+          if (commandEvent(result).event === "command.undone") { undo.remove(); feedback.textContent = ""; }
+          else { feedback.textContent = root.dataset.changeError; undo.disabled = false; }
+        }).catch(function () {
+          feedback.textContent = root.dataset.changeError;
+          undo.disabled = false;
+        });
+      });
+    }
+
     function showProposal(answer, proposal) {
+      if (proposal && proposal.kind === "billie_command") return showCommandProposal(answer, proposal);
       var plan = proposal.plan;
       if (!plan || !plan.fingerprint || !plan.planId || !Array.isArray(plan.operations)) return;
       var panel = document.createElement("div");

@@ -16,12 +16,12 @@ const typeNames = { checking: "支票账户", savings: "储蓄账户", credit_ca
 const groups = { liquid: ["checking", "savings", "cash"], financial: ["investment"], liabilities: ["credit_card", "loan"], other: ["other"] };
 const groupNames = { liquid: "流动资产", financial: "金融资产", liabilities: "负债", other: "其他" };
 
-function setup(text: string, locale = "zh-CN") {
+function setup(text: string, locale = "zh-CN", aiAnswer: unknown = undefined) {
   const backend = {
     preview: vi.fn(), refresh: vi.fn(async () => {}),
     execute: vi.fn(async () => ({ status: "succeeded", summary: { code: "accounts_found", message: "0 account(s).", vars: { count: 0 } }, data: { kind: "accounts", accounts: [], totals: [] } })),
     createAccounts: vi.fn(async (rows: NewAccount[]) => ({ ids: rows.map((_, i) => String(100 + i)) })),
-    ai: { available: true, consented: true, interpret: vi.fn() },
+    ai: { available: true, consented: true, interpret: vi.fn(async () => aiAnswer) },
   };
   let n = 0;
   render(<AccountAssistant copy={pageCopy(locale)} env={{ rows: [], typeNames, typeOrder: Object.keys(typeNames), currency: "USD", locale, product: WEB_PRODUCT, tenant: "t", today: "2026-12-02" }}
@@ -134,5 +134,31 @@ describe("desktop ledger (real SQLite): a shared credit line is one account with
     expect(db.exec("SELECT currency_code, origin FROM account_currency_ledgers WHERE account_id = ? ORDER BY currency_code", [line.id])[0].values).toEqual([["CNY", "primary"], ["USD", "user"]]);
     await expect(store.ledger.createAccounts([{ name: "Savings", type: "savings", currency: "CNY", cards: [{ currency: "CNY", label: "x" }] }])).rejects.toThrow();
     expect(db.exec("SELECT count(*) FROM accounts")[0].values[0][0]).toBe(1);
+  });
+});
+
+describe("Ask Billie proposals are Billie Command previews, confirmed through the command bar's own pipeline", () => {
+  it("renders the server's cards and confirms with the one-time token; nothing is saved through the local plan path", async () => {
+    const proposal = { kind: "billie_command", action: "account.rename", execution_id: "e1", token: "t".repeat(43),
+      preview: { risk: "medium", confirmation: "confirm", undo: "available", cards: [{ type: "change", entity: "account", label: "Everyday", intent: "account.rename", changes: [{ field: "name", before: "Everyday", after: "Daily" }] }] } };
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ events: [{ event: "command.completed", payload: { cards: [], undo: { token: "u".repeat(43) } } }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const backend = setup("请帮我想想该怎么安排", "zh-CN", { answer: "我建议改名。", proposals: [proposal] });
+      await waitFor(() => expect(backend.ai.interpret).toHaveBeenCalled());
+      const review = await waitFor(() => document.querySelector("[data-command-review]") as HTMLElement);
+      expect(within(review).getByText("我建议改名。", { exact: false })).toBeTruthy();
+      expect(review.textContent).toContain("Daily");
+      fireEvent.click(within(review).getByRole("button", { name: z.assistant.confirm }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(url).toBe("/app/command/v1/executions/e1/confirm");
+      expect(JSON.parse(String(init.body))).toEqual({ token: proposal.token, acknowledged: false });
+      await waitFor(() => expect(backend.refresh).toHaveBeenCalled());
+      expect(backend.execute).not.toHaveBeenCalled();
+      expect(backend.createAccounts).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

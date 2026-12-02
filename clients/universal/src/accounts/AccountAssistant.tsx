@@ -10,7 +10,7 @@
 // returned one.
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { ActionPlan, ArgumentValue } from "@nlae/core";
-import { PlanInvalid, type ActionPlan as ActionLanguagePlan, type CaptureRow } from "@billie/commands";
+import { AccountBatchEditor, CardView, PANEL_STRINGS, PlanInvalid, commandProposalClient, isCommandProposal, type ActionPlan as ActionLanguagePlan, type CaptureRow, type CommandProposal } from "@billie/commands";
 import { createEngine, finalRows, interpret, LearningStore, newProposal, parseContext, selectProposal, typeIn, utilizedCredit, type AssistantEnv, type CashUpdate, type Proposal } from "./assistantModel";
 import { BackendError, newKey, toNewAccount, type AccountBackend, type AiProposal, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult } from "./backend";
 import { CurrencySelect, Field, TextInput, TypeSelect, normalizeAmount } from "./fields";
@@ -32,6 +32,8 @@ type View =
   | { kind: "review-create"; proposals: Proposal[]; source: Source; updates: Change[]; note?: string; plan?: ActionLanguagePlan; answer?: { summary: Msg; data: unknown } }
   | { kind: "intent"; text: string }
   | { kind: "review-change"; changes: Change[]; source: Source; note?: string }
+  /** Ask Billie proposed Billie Command changes: confirmed (with edits/selection) through the command bar's own pipeline. */
+  | { kind: "review-command"; proposals: CommandProposal[]; note?: string }
   | { kind: "group"; type: string; group: Group; rows: AccountRow[]; targetTypes: string[] }
   | { kind: "read"; summary: Msg; data: unknown; source: Source; note?: string }
   | { kind: "ai-offer" }
@@ -243,6 +245,15 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
     step("ai");
     const answer = await backend.ai!.interpret(sentence, controller.signal);
     if (controller.signal.aborted) throw new BackendError("aborted");
+    // Billie Command previews (since 2026-12-02 every Ask Billie write is one): the same confirmation, audit and undo
+    // as the command bar; a SmartCommand plan below is only a compatibility path for previews issued before.
+    const commands = (answer.proposals as unknown[]).filter(isCommandProposal);
+    if (commands.length) {
+      finishSteps();
+      setView({ kind: "review-command", proposals: commands, note: answer.answer });
+      setAnnounce(a.state.awaiting);
+      return;
+    }
     const creates = answer.proposals.filter((p) => p.action === "accounts.create");
     const writes = answer.proposals.filter((p) => p.action !== "accounts.create" && p.plan?.operations?.length);
     finishSteps();
@@ -522,6 +533,16 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
           answerText={view.answer ? tr(view.answer.summary) : undefined} answerData={view.answer?.data}
           onConfirm={(proposals) => void confirmCreate(proposals, view.updates, view.source, view.plan)} />
       );
+      case "review-command": return (
+        <CommandReview key={view.proposals.map((p) => p.execution_id).join()} proposals={view.proposals} note={view.note} copy={copy} locale={env.locale}
+          onDone={async (lines, undo) => {
+            await backend.refresh();
+            setView({ kind: "done", tone: "completed", lines, undo: undo ? async () => { const ok = await undo(); await backend.refresh(); setView({ kind: "message", tone: ok ? "info" : "error", text: ok ? a.undone : a.problems.undo_conflict }); } : undefined });
+            setAnnounce(lines.join(" "));
+            setText("");
+          }}
+          onCancel={() => { setView({ kind: "message", tone: "info", text: a.state.cancelled }); setAnnounce(a.state.cancelled); }} />
+      );
       case "review-change": return (
         <div className="ba-review">
           {sourceLabel(view.source)}
@@ -672,6 +693,66 @@ function fromCaptureRow(row: CaptureRow): NewAccount {
   return { name: row.name, type: row.type, currency: row.currency, institution: row.institution, last4: row.last4, amount: row.amount, date: row.date,
     ...(row.credit_limit ? { creditLimit: row.credit_limit } : {}), ...(row.available_credit ? { availableCredit: row.available_credit } : {}),
     ...(row.shared_credit ? { sharedCredit: true } : {}), ...(row.installments ? { installments: true } : {}), ...(row.cards ? { cards: row.cards } : {}), ...(row.note ? { note: row.note } : {}) };
+}
+
+// Billie Command previews proposed by Ask Billie, rendered with the command bar's own cards (account batches are
+// editable: include/exclude and field edits are sent with the confirmation and applied by the server).
+function CommandReview({ proposals, note, copy, locale, onDone, onCancel }: {
+  proposals: CommandProposal[]; note?: string; copy: PageMessages; locale: string;
+  onDone(lines: string[], undo?: () => Promise<boolean>): void | Promise<void>; onCancel(): void;
+}) {
+  const a = copy.assistant;
+  const p = PANEL_STRINGS[locale] ?? PANEL_STRINGS.en;
+  const client = useMemo(() => commandProposalClient(), []);
+  const [edits, setEdits] = useState<Record<string, unknown[]>>({});
+  const [current, setCurrent] = useState(proposals);
+  const [state, setState] = useState<"review" | "saving" | "stale" | "failed">("review");
+  async function confirm() {
+    setState("saving");
+    const lines: string[] = [];
+    const undoTokens: string[] = [];
+    for (const proposal of current) {
+      const events = await client.confirm(proposal.execution_id, proposal.token, proposal.preview.confirmation === "explicit", edits[proposal.execution_id]).catch(() => []);
+      const last = events[events.length - 1];
+      if (last?.event === "command.confirmation_required") {
+        // The data changed since the preview: show the fresh preview and ask again.
+        setCurrent((list) => list.map((item) => (item.execution_id === proposal.execution_id ? { ...item, token: String(last.payload?.token ?? ""), preview: { ...item.preview, cards: (last.payload?.cards as Array<Record<string, unknown>> | undefined) ?? item.preview.cards } } : item)));
+        setState("stale");
+        return;
+      }
+      if (last?.event !== "command.completed") { setState("failed"); return; }
+      lines.push(p.done.saved);
+      const undo = (last.payload?.undo as { token?: string } | undefined)?.token;
+      if (undo) undoTokens.push(undo);
+    }
+    await onDone(lines, undoTokens.length === current.length && undoTokens.length ? async () => {
+      for (const token of [...undoTokens].reverse()) {
+        const events = await client.undo(token).catch(() => []);
+        if (events[events.length - 1]?.event !== "command.undone") return false;
+      }
+      return true;
+    } : undefined);
+  }
+  function cancel() {
+    for (const proposal of current) void client.cancel(proposal.execution_id).catch(() => undefined);
+    onCancel();
+  }
+  return (
+    <div className="ba-review" data-command-review="">
+      {note && <p className="ba-ai-note"><b>{a.aiSaid}:</b> {note}</p>}
+      <div className="bwc-cards">
+        {current.map((proposal) => (proposal.preview.cards ?? []).map((card, index) => (card.type === "account_batch"
+          ? <AccountBatchEditor key={`${proposal.token}-${index}`} card={card} p={p} locale={locale} onChange={(list) => setEdits((all) => ({ ...all, [proposal.execution_id]: list }))} />
+          : <CardView key={`${proposal.token}-${index}`} card={card} p={p} locale={locale} />)))}
+      </div>
+      {state === "stale" && <p role="status">{p.confirm.stale}</p>}
+      {state === "failed" && <p role="alert">{p.failed.committedNo}</p>}
+      <div className="ba-actions">
+        <button type="button" className="bw-button bw-button-dark" disabled={state === "saving"} onClick={() => void confirm()}>{state === "saving" ? p.confirm.saving : a.confirm}</button>
+        <button type="button" className="bw-button bw-button-outline" disabled={state === "saving"} onClick={cancel}>{a.cancel}</button>
+      </div>
+    </div>
+  );
 }
 
 function CreateReview({ proposals: initial, updates, note, copy, env, groups, groupNames, currencies, money, sourceLabel, onCancel, onConfirm, answerText, answerData }: {

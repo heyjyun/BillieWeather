@@ -171,29 +171,31 @@ class FinanceAccountsAssistantTest < ActionDispatch::IntegrationTest
 
   # ---------- Billie AI (the fallback): structured, allow-listed tools that only propose ----------
 
-  test "the accounts skill exposes only account tools, never writes, and its proposals run through the same confirmation" do
+  test "the accounts skill exposes only account tools, never writes, and its proposals run through Billie Command confirmation" do
     executor = Finance::SmartCommand::Executor.new(user: @user, urls: {pages: Hash.new("/app"), transactions: ->(_) { "/app/transactions" }},
       money: ->(amount) { amount.to_s }, category_label: ->(name) { name })
     tools = Ai::Tools.new(user: @user, executor: executor, skill: "billie-accounts")
     names = tools.definitions.pluck(:name)
-    assert_includes names, "billie_accounts_update_balance"
+    assert_includes names, "billie_command_account_update_balance"
+    assert_includes names, "billie_command_text"
     assert_includes names, "billie_accounts_find"
-    refute names.any? { |n| n.start_with?("billie_transactions_", "billie_categories_") }, names.inspect
+    refute_includes names, "billie_accounts_update_balance", "SmartCommand writes are no longer offered to agents"
+    refute names.any? { |n| n.start_with?("billie_transactions_", "billie_categories_", "billie_command_transaction", "billie_command_budget") }, names.inspect
 
     found = tools.call("billie_accounts_find", {"currency" => "USD"})
     assert_equal "succeeded", found[:status]
     refute_includes found.to_json, "Secret"
 
-    proposed = tools.call("billie_accounts_update_balance", {"account" => @checking.id.to_s, "balance" => money(950)})
-    assert_equal "proposed", proposed[:status]
+    proposed = tools.call("billie_command_account_update_balance", {"account" => @checking.name, "balance" => "950"})
+    assert_equal "proposed", proposed[:status], proposed.inspect
     assert_equal BigDecimal("1200"), shown_balance(@checking), "the model's tool call changed nothing"
-    plan = tools.proposals.sole[:plan]
-    post finance_command_execute_path, params: {protocol: "nlae/1", plan: plan, confirmation: {confirmed: true}, idempotencyKey: plan["planId"]}, as: :json
-    assert_equal "succeeded", response.parsed_body["status"]
+    proposal = tools.proposals.sole
+    post finance_billie_command_confirm_path(proposal[:execution_id]), params: {token: proposal[:token]}, as: :json
+    assert_equal "command.completed", response.parsed_body["events"].last["event"], response.parsed_body.inspect
     assert_equal BigDecimal("950"), shown_balance(@checking)
 
-    assert_equal "rejected", tools.call("billie_accounts_rename", {"account" => @foreign.id.to_s, "name" => "Mine"})[:status]
-    assert_equal "invalid_arguments", tools.call("billie_accounts_archive", {"account" => @card.id.to_s, "sql" => "DROP"})[:error]
+    refute_equal "proposed", tools.call("billie_command_account_rename", {"account" => @foreign.name, "name" => "Mine"})[:status], "another person's account is never found"
+    assert_equal "invalid_arguments", tools.call("billie_command_account_archive", {"account" => @card.name, "sql" => "DROP"})[:error]
     assert_equal "unknown_tool", tools.call("eval", {})[:error]
   end
 

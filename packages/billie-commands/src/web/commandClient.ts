@@ -20,6 +20,8 @@ export interface CommandEndpoints {
   undo: string;
   /** Execution URL with "__ID__" in place of the execution id. */
   executionTemplate: string;
+  /** POST: forget one conversation on the server (its turns; its pending preview is cancelled). */
+  reset?: string;
 }
 
 export interface InterpretBody {
@@ -48,6 +50,13 @@ export function conversationId(storage: Pick<Storage, "getItem" | "setItem"> | n
   } catch {
     return crypto.randomUUID();
   }
+}
+
+/** Starts a new conversation in this tab (after the server was asked to forget the old one). */
+export function resetConversationId(storage: Pick<Storage, "getItem" | "setItem"> | null = safeSession(), now = Date.now()): string {
+  const id = crypto.randomUUID();
+  try { storage?.setItem(CONVERSATION_KEY, JSON.stringify({ id, at: now })); } catch { /* storage unavailable: the id still changes */ }
+  return id;
 }
 
 function safeSession() {
@@ -188,6 +197,12 @@ export function createCommandClient(options: { endpoints: CommandEndpoints; csrf
     confirm: async (id: string, token: string, acknowledged: boolean, edits?: unknown[]) => eventsOf(await send(executionUrl(id, "confirm"), "POST", edits?.length ? { token, acknowledged, edits } : { token, acknowledged })),
     cancel: async (id: string) => eventsOf(await send(executionUrl(id, "cancel"), "POST", {})),
     undo: async (token: string) => eventsOf(await send(options.endpoints.undo, "POST", { token })),
+    /** "New conversation": the server forgets this conversation; the caller starts a new id (resetConversationId). */
+    resetConversation: async (conversation: string): Promise<boolean> => {
+      if (!options.endpoints.reset) return false;
+      const response = await send(options.endpoints.reset, "POST", { conversation_id: conversation });
+      return response.ok;
+    },
     recover: async (id: string) => eventsOf(await send(executionUrl(id), "GET")),
   };
 }

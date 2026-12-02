@@ -45,8 +45,32 @@ module BillieCommand
     # ---------------------------------------------------------------- interpret
 
     def interpret(body, cancel: nil)
+      handle(Protocol.parse_request(body), cancel)
+    rescue Protocol::Invalid => error
+      @events.emit("command.failed", status: "rejected", params: {code: error.code, committed: false})
+      nil
+    end
+
+    # ---------------------------------------------------------------- propose (agents)
+
+    # An AI agent's tool call (Ask Billie, contextual assistants) as structured registry steps — the same shape System 2
+    # produces — through the same pipeline as a typed command: allowlist and parameter validation (Execution::Validator),
+    # the person's own records only, the handler's prepare, and a preview the PERSON confirms (an agent never can). The
+    # resulting execution is confirmed, audited and undone exactly like one from the command bar. `label` names the
+    # source for the request log ("ask_billie:budget.create"); no model text is stored as the command.
+    def propose(steps, request_id: SecureRandom.uuid, label:, locale: nil, current_page: "ask_billie", conversation_id: nil)
+      plan = Protocol.sanitize_plan({"kind" => "plan", "steps" => steps})
+      request = Protocol::Request.new(request_id: request_id, input: label.to_s.first(80), normalized: label.to_s.first(80), locale: locale, client: "web",
+        current_page: current_page, client_plan: nil, conversation_id: conversation_id.to_s.match?(Protocol::UUID) ? conversation_id.to_s.downcase : nil)
+      @forced_plan = plan
+      handle(request, nil)
+    rescue Protocol::Invalid => error
+      @events.emit("command.failed", status: "rejected", params: {code: error.code, committed: false})
+      nil
+    end
+
+    def handle(request, cancel)
       started = clock
-      request = Protocol.parse_request(body)
       @events.bind(request_id: request.request_id)
       record, created = Observability::RequestLogger.start(@user, request, now: @now)
       return recover(record) unless created
@@ -57,7 +81,7 @@ module BillieCommand
       @turn = {}
       @shadow_text = request.normalized
       plan = route(request, cancel)
-      @learning = Learning::SampleCollector.sanitize(@user, request.normalized) if plan && plan["kind"] == "plan"
+      @learning = Learning::SampleCollector.sanitize(@user, request.normalized) if plan && plan["kind"] == "plan" && !@forced_plan
       return finish_request(started) unless plan
       intents = plan["steps"].map { |step| step["intent"] }
       @record.update!(intent: intents.first, intents: intents, command_type: plan_type(plan), parse_ms: elapsed(started), status: "interpreted")
@@ -73,9 +97,6 @@ module BillieCommand
       end
       record_turn
       finish_request(started)
-    rescue Protocol::Invalid => error
-      @events.emit("command.failed", status: "rejected", params: {code: error.code, committed: false})
-      nil
     end
 
     # ---------------------------------------------------------------- clarify
@@ -119,6 +140,8 @@ module BillieCommand
         if execution.preview["confirmation"] == "explicit" && acknowledged != true
           raise Stop, "acknowledgement_required"
         end
+        # A change an AI agent proposed is refused once the person has made agents read-only since the preview.
+        raise Stop, "read_only" if execution.command_request&.route == "agent" && Ai::Preference.for(@user).agent_read_only?
         @events.emit("command.executing", status: "executing", execution_id: execution.id)
         steps = validated(execution.plan["steps"])
         mutations = steps.select { |step| step.command.mutation? }
@@ -237,6 +260,11 @@ module BillieCommand
     # The Intelligent Router (Phase 6.7): the browser's own plan, then System 1 on the server, then System 2 only
     # when the local layers cannot understand the command. A negated or hypothetical action is answered locally.
     def route(request, cancel)
+      if @forced_plan
+        @record.update!(route: "agent", rule_id: request.normalized.first(80), rule_version: "agent/1")
+        @events.emit("intent.resolving", status: "interpreting", params: {route: "agent"})
+        return @forced_plan
+      end
       if (followed = conversation_route(request))
         return (followed == :stopped) ? nil : followed
       end
@@ -654,6 +682,7 @@ module BillieCommand
     def handler_for(command)
       @handlers ||= {}
       @handlers[command.handler] ||= Handlers.const_get(command.handler, false).new(user: @user, context: @context, resolver: resolver, urls: @urls)
+      @handlers[command.handler].tap { |h| h.origin = (@forced_plan || @record&.route == "agent") ? "agent" : nil }
     end
 
     # ---------------------------------------------------------------- binding, recovery, failures

@@ -10,7 +10,11 @@ module BillieCommand
         @questions = []
         args = legacy_args(step)
         return Outcome.new(clarifications: @questions) if @questions.any?
-        prepared = writes.prepare(self.class.legacy_action, args, lock: lock)
+        prepared = if self.class.legacy_action == "transactions.categorize"
+          writes.prepare(self.class.legacy_action, args, lock: lock, protect_manual_category: agent?)
+        else
+          writes.prepare(self.class.legacy_action, args, lock: lock)
+        end
         if prepared[:operations].empty?
           code = prepared.dig(:summary, :code) || "no_effect"
           raise Refused, code

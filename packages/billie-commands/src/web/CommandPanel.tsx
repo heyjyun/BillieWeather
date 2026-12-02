@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { CommandMessages } from "../messages";
 import {
-  CommandTransportError, conversationId, createCommandClient, currentPage, newRequestId, sameSitePath, sequencer,
+  CommandTransportError, conversationId, createCommandClient, currentPage, newRequestId, resetConversationId, sameSitePath, sequencer,
   type CommandClient, type CommandEndpoints, type CommandEvent, type InterpretBody,
 } from "./commandClient";
 import { fill, type PanelMessages } from "./panelMessages";
@@ -183,6 +183,7 @@ export function CommandPanel(props: CommandPanelProps) {
   const navigate = props.navigate ?? ((url: string) => window.location.assign(url));
   const askBillie = props.askBillie ?? ((value: string) => void continueInAskBillie(value, navigate));
 
+  const [notice, setNotice] = useState<string | null>(null);
   const client = useMemo(() => props.client ?? createCommandClient({ endpoints: props.endpoints, csrfToken: props.csrfToken, fetch: props.fetch }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const apply = useCallback((event: CommandEvent) => {
@@ -227,6 +228,7 @@ export function CommandPanel(props: CommandPanelProps) {
     const value = raw.trim();
     if (!value || busy) return;
     lastInput.current = value;
+    setNotice(null);
     executionRef.current = null;
     setAnswers({});
     setAcknowledged(false);
@@ -406,6 +408,15 @@ export function CommandPanel(props: CommandPanelProps) {
             </div>
           )}
           {state.phase === "undone" && <p className="bwc-ok" data-undone>{p.done.undone}</p>}
+          {["done", "undone", "cancelled", "failed", "clarify"].includes(state.phase) && (
+            <div className="nlae-actions">
+              <button type="button" className="nlae-button" data-new-conversation disabled={busy} onClick={() => {
+                const old = conversationId();
+                void client.resetConversation(old).catch(() => false).finally(() => { resetConversationId(); setNotice(p.intelligence.conversationReset); });
+              }}>{p.intelligence.newConversation}</button>
+              {notice && <span role="status" className="nlae-muted">{notice}</span>}
+            </div>
+          )}
           {state.phase === "cancelled" && <p data-cancelled>{p.done.cancelled}</p>}
           {state.phase === "failed" && (
             <div className="bwc-failed" role="alert" data-failed={state.code ?? ""}>
@@ -469,7 +480,7 @@ function Clarification(props: { state: PanelState; p: PanelMessages; answers: Re
   if (!state.executionId || state.fields.length === 0) {
     return (
       <div className="bwc-clarify" data-clarify>
-        {state.question && <p className="bwc-title">{state.question === "intent_create_or_query" ? p.intelligence.createOrQuery : state.question}</p>}
+        {state.question && <p className="bwc-title">{state.question === "intent_create_or_query" ? p.intelligence.createOrQuery : (p.intelligence.questions as Record<string, string>)[state.question] ?? state.question}</p>}
         <p>{p.clarify.rephrase}</p>
       </div>
     );
