@@ -76,6 +76,7 @@ export const OCR_ENGINE_ERROR_CODES = [
   "queue_full",
   "circuit_open", // the engine is cooling down after repeated failures
   "invalid_input",
+  "too_large", // the document breaks the size policy (bytes, decoded pixels or pages; ./policy.ts)
   "invalid_result", // the engine returned something that is not an OCR result
   "shutdown",
 ] as const;
@@ -83,12 +84,12 @@ export type OcrEngineErrorCode = (typeof OCR_ENGINE_ERROR_CODES)[number];
 
 const RETRYABLE: Record<OcrEngineErrorCode, boolean> = {
   disabled: false, no_engine: false, unavailable: false, init_failed: false, init_timeout: true, recognize_failed: true, recognize_timeout: true,
-  crashed: true, cancelled: false, cancel_timeout: true, queue_full: true, circuit_open: true, invalid_input: false, invalid_result: false, shutdown: false,
+  crashed: true, cancelled: false, cancel_timeout: true, queue_full: true, circuit_open: true, invalid_input: false, too_large: false, invalid_result: false, shutdown: false,
 };
 
 const PHASE: Record<OcrEngineErrorCode, OcrEnginePhase> = {
   disabled: "init", no_engine: "init", unavailable: "init", init_failed: "init", init_timeout: "init", recognize_failed: "recognize", recognize_timeout: "recognize",
-  crashed: "recognize", cancelled: "cancel", cancel_timeout: "cancel", queue_full: "recognize", circuit_open: "init", invalid_input: "recognize", invalid_result: "recognize", shutdown: "init",
+  crashed: "recognize", cancelled: "cancel", cancel_timeout: "cancel", queue_full: "recognize", circuit_open: "init", invalid_input: "recognize", too_large: "recognize", invalid_result: "recognize", shutdown: "init",
 };
 
 /**
@@ -135,6 +136,17 @@ export interface OcrEngineHealth {
   reason?: string;
 }
 
+/**
+ * Progress events for the UI. They carry ids and numbers only, never document text:
+ * - "engine": an engine starts reading (id matches OCR_ENGINE_ID; meant for technical details only),
+ * - "fallback": the request switches to another engine (once per switch),
+ * - "page": page progress (`page` of `total`), when the engine reports it.
+ */
+export type OcrEvent =
+  | { type: "engine"; id: string; version?: string }
+  | { type: "fallback" }
+  | { type: "page"; page: number; total: number };
+
 export interface OcrRecognizeRequest {
   /** Page images in document order (after Document Input and Preprocessing). */
   images: OcrImage[];
@@ -142,6 +154,8 @@ export interface OcrRecognizeRequest {
   languages: string[];
   documentType: OcrDocumentType;
   signal?: AbortSignal;
+  /** Optional progress events (see OcrEvent). A throwing callback never affects recognition. */
+  onEvent?: (event: OcrEvent) => void;
 }
 
 /** What an engine returns: the v1 result; lines and pages may carry the optional v2 fields. */
@@ -379,7 +393,7 @@ export function adaptLegacyEngine(source: OcrEngine | (() => Promise<OcrEngine>)
       if (request.signal?.aborted) controller.abort();
       running.add(controller);
       try {
-        return await loaded.recognize({ images: request.images, languages: request.languages, signal: controller.signal });
+        return await loaded.recognize({ images: request.images, languages: request.languages, signal: controller.signal, ...(request.onEvent ? { onEvent: request.onEvent } : {}) });
       } finally {
         running.delete(controller);
         request.signal?.removeEventListener("abort", abort);

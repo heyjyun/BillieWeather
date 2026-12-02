@@ -1,7 +1,7 @@
 // OCR engine contract v2: the unified result stays a superset of the v1 result, structured errors
 // carry no free text, and v1 engines keep working through the adapter. Synthetic data only.
 import {
-  adaptLegacyEngine, describeLegacyEngine, OCR_CONFIDENCE_NOTE, OCR_ENGINE_ERROR_CODES, OCR_ENGINE_ID, OcrEngineError, ocrFamilyForId, parseOcrResult,
+  adaptLegacyEngine, checkOcrImage, checkOcrPageCount, describeLegacyEngine, OCR_DOCUMENT_POLICY, ocrImageDimensions, OCR_CONFIDENCE_NOTE, OCR_ENGINE_ERROR_CODES, OCR_ENGINE_ID, OcrEngineError, ocrFamilyForId, parseOcrResult,
   toOcrEngineError, unifyOcrPage, unifyOcrResults, type OcrEngine, type OcrLine, type OcrPage, type OcrResult,
 } from "../src/index";
 
@@ -145,5 +145,45 @@ describe("v1 engines through the adapter", () => {
   it("refuses a loader that returns a cloud engine", async () => {
     const engine = adaptLegacyEngine(async () => ({ info: { id: "cloud", location: "cloud", languages: [] }, recognize: async () => result("cloud", []) }), describeLegacyEngine({ id: "cloud", location: "device", languages: [] }));
     await expect(engine.initialize()).rejects.toMatchObject({ code: "unavailable" });
+  });
+});
+
+describe("document-size policy", () => {
+  const png = (width: number, height: number) => {
+    const bytes = new Uint8Array(33);
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+    new DataView(bytes.buffer).setUint32(16, width);
+    new DataView(bytes.buffer).setUint32(20, height);
+    return bytes;
+  };
+  const jpeg = (width: number, height: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, height >> 8, height & 255, width >> 8, width & 255, 3, 0, 0]);
+  const webpX = (width: number, height: number) => {
+    const bytes = new Uint8Array(30);
+    bytes.set([..."RIFF"].map((c) => c.charCodeAt(0)), 0);
+    bytes.set([..."WEBPVP8X"].map((c) => c.charCodeAt(0)), 8);
+    bytes.set([(width - 1) & 255, ((width - 1) >> 8) & 255, (width - 1) >> 16, (height - 1) & 255, ((height - 1) >> 8) & 255, (height - 1) >> 16], 24);
+    return bytes;
+  };
+  const gif = new Uint8Array([..."GIF89a"].map((c) => c.charCodeAt(0)).concat([0x20, 0x03, 0x58, 0x02]));
+
+  it("reads dimensions from headers without decoding", () => {
+    expect(ocrImageDimensions(png(1200, 1600))).toEqual({ width: 1200, height: 1600 });
+    expect(ocrImageDimensions(jpeg(4032, 3024))).toEqual({ width: 4032, height: 3024 });
+    expect(ocrImageDimensions(webpX(8064, 6048))).toEqual({ width: 8064, height: 6048 });
+    expect(ocrImageDimensions(gif)).toEqual({ width: 800, height: 600 });
+    expect(ocrImageDimensions(new Uint8Array([1, 2, 3]))).toBeNull();
+  });
+
+  it("refuses a decompression bomb from its header, admits a 48 MP photo, and limits bytes and pages", () => {
+    expect(checkOcrImage(png(10_000, 10_000))).toBe("too_many_pixels"); // ~100 KB file, 100 MP decoded
+    expect(checkOcrImage(png(1, 40_000))).toBe("too_many_pixels"); // passes the area check, not the side check
+    expect(checkOcrImage(webpX(8064, 6048))).toBeNull();
+    expect(checkOcrImage(jpeg(4032, 3024))).toBeNull();
+    expect(checkOcrImage(new Uint8Array(OCR_DOCUMENT_POLICY.maxBytes + 1))).toBe("too_large_bytes");
+    expect(checkOcrImage(new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70]))).toBeNull(); // HEIC: engines must check
+    expect(checkOcrPageCount(5, "receipt")).toBeNull();
+    expect(checkOcrPageCount(6, "receipt")).toBe("too_many_pages");
+    expect(checkOcrPageCount(50, "statement")).toBeNull();
+    expect(new OcrEngineError("too_large")).toMatchObject({ retryable: false, phase: "recognize" });
   });
 });
