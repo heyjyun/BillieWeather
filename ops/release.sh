@@ -21,7 +21,8 @@
 #                  Create/deploy it first: POSTMARK_API_TOKEN=… MAIL_FROM=… ops/release_identity.py create --commit <sha>
 #   stable-build   ops/release-build.sh at the release tag (Production origins only, isolation scans)
 #   install        ops/install-stable.sh --check, then install (backs up app + data first)
-#   acceptance     Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS
+#   acceptance     Production smoke: health, auth boundaries, sign-up/verification endpoints, CORS, and the
+#                  approved features in ops/production-features.json (live env + routes; ops/production_features.py)
 #   recovery       records the rollback path for app, backend and database; verifies backups exist
 #   status <commit>   every gate's result for that commit
 #   classify <commit> database or application release, and why (no gate recorded)
@@ -33,7 +34,7 @@ ROOT="$PWD"
 die() { printf 'release: %s\n' "$*" >&2; exit 1; }
 STAGES=(preflight backup rehearse migrate deploy identity stable-build install acceptance recovery)
 STAGE="${1:-}"; COMMIT="${2:-}"; shift 2 2>/dev/null || true
-[[ -n "$STAGE" ]] || { sed -n 2,29p "$0"; exit 2; }
+[[ -n "$STAGE" ]] || { sed -n 2,30p "$0"; exit 2; }
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || die "give the full 40-character release commit"
 git cat-file -e "$COMMIT^{commit}" 2>/dev/null || die "unknown commit $COMMIT"
 source ops/release-targets.env
@@ -137,6 +138,8 @@ stage_deploy() {
       echo "set both BILLIE_CLOUD_RUN_*_IMAGE_COMMIT baseline commits"
       return 1
     }
+    # Approved Production features (ops/production-features.json) must be in the settings before rollout.
+    python3 -B ops/production_features.py settings "$BILLIE_CLOUD_RUN_SETTINGS" || return 1
     python3 -B ops/cloud-run/deploy_prod.py "$COMMIT" "$BILLIE_CLOUD_RUN_SETTINGS" \
       "$BILLIE_CLOUD_RUN_RAILS_IMAGE_COMMIT" "$BILLIE_CLOUD_RUN_IDENTITY_IMAGE_COMMIT" --audit "$(dirname "$AUDIT")"
     return $?
@@ -199,6 +202,9 @@ stage_acceptance() {
   else
     checks+=("identity not deployed"); echo "${checks[*]}"; return 1
   fi
+  # Feature-level acceptance: every approved feature is on in the serving revision and its routes exist.
+  local features; features="$(python3 -B ops/production_features.py check "$BILLIE_PROD_API_URL")" || { echo "${checks[*]}; $features"; return 1; }
+  checks+=("$features")
   echo "${checks[*]}; account-level acceptance (register, verify, sign in/out, reset, sync) is recorded separately in docs/releases"
 }
 

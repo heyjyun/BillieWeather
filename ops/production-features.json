@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "note": "Features the owner has approved for Production. ops/production_features.py checks them at the deploy and acceptance gates: each required env var must be on the live Rails revision (and in deploy settings), and each anonymous probe must show the route exists. Policy: docs/operations/PRODUCTION_FEATURE_FLAGS.md",
+  "required": [
+    {
+      "id": "receivables_risk",
+      "name": "Receivables Risk Prediction and Scenario Analysis",
+      "approved": "owner instruction 2026-12-01 (requested in the Receivables session; reaffirmed 2026-12-02 as an outstanding release requirement)",
+      "service": "rails",
+      "env": {"BILLIE_FEATURE_RECEIVABLES": "1"},
+      "settings": {"receivables": true},
+      "probes": [
+        {"path": "/app/receivables", "expect": "redirect_sign_in"},
+        {"path": "/app/forecast/scenarios", "expect": "redirect_sign_in"},
+        {"path": "/api/client/v1/finance/receivables", "expect": 401}
+      ]
+    },
+    {
+      "id": "ask_billie_global",
+      "name": "Ask Billie (global assistant)",
+      "approved": "owner confirmation recorded in the 9a1690b Production settings",
+      "service": "rails",
+      "env": {"BILLIE_FEATURE_ASK_BILLIE_GLOBAL": "1"},
+      "settings": {"ask_billie_global": true},
+      "probes": []
+    },
+    {
+      "id": "production_ai",
+      "name": "Managed Production AI",
+      "approved": "owner instruction 2026-12-01 (Production AI on by default)",
+      "service": "rails",
+      "env": {"BILLIE_PRODUCTION_AI_LIVE": "1"},
+      "settings": {},
+      "probes": []
+    },
+    {
+      "id": "google_sign_in",
+      "name": "Google sign-in on the website",
+      "approved": "owner-verified OAuth client, live since 2026-12-01",
+      "service": "rails",
+      "env": {"BILLIE_WEB_GOOGLE_VERIFIED": "1"},
+      "settings": {"web_google_verified": true},
+      "probes": []
+    },
+    {
+      "id": "module_sync",
+      "name": "Feature Library / sidebar sync",
+      "approved": "Production baseline",
+      "service": "rails",
+      "env": {"BILLIE_MODULE_SYNC": "1"},
+      "settings": {},
+      "probes": [
+        {"path": "/api/client/v1/module_preferences", "expect": 401}
+      ]
+    }
+  ],
+  "intentionally_off": [
+    {"env": "SUPPORT_PAYMENTS_ENABLED", "reason": "Community payment QR codes: off by design until the owner turns payments on."},
+    {"env": "BILLIE_OCR_ENABLED", "reason": "Server OCR needs the macOS-only billie-vision-cli; Cloud Run is Linux. The OCR program is still in progress (uncommitted)."},
+    {"env": "BILLIE_COMMAND_CROSS_USER_LEARNING", "reason": "Cross-user learning stays off until the owner authorizes it (privacy)."},
+    {"env": "BILLIE_DEV_AI_LIVE", "reason": "Custom AI Connections are Mac Dev app only (owner decision 2026-11-30)."},
+    {"env": "BILLIE_WEB_SIGN_UP", "reason": "Not a feature switch: unset keeps the Identity sign-up path."}
+  ]
+}
