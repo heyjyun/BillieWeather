@@ -151,6 +151,7 @@ module Finance
         run.update!(cost_micros: nil) if source == "local" && accounting == "personal_unmetered"
         if scope.global?
           raise Conflict unless scope.catalog_digest == run.catalog_digest && !proposal.key?("pattern")
+          assessment = ReviewedKnowledge.assess(proposal.fetch("versions"))
           rules = ReviewedKnowledge.validated_rules(proposal.fetch("versions"))
           scope.update!(published_rules: rules, published_until: now + 1.year, knowledge_version: scope.knowledge_version + 1)
         else
@@ -167,8 +168,11 @@ module Finance
           scope.update!(:last_successful_learning_at => time, "last_successful_#{source}_learning_at" => time,
             :last_processed_evidence_cursor => run.to_cursor, :next_cloud_learning_due_at => time + scope.learning_interval_seconds)
         end
+        # Provenance of a public publication: which reviewed entries System 0 already covers or contradicts.
+        stats = statistics(scope, run)
+        stats = stats.merge(reviewed: assessment.map { |entry| entry.slice("id", "status", "system0_key") }) if scope.global?
         run.update!(status: partial ? "partial" : "succeeded", completed_at: time,
-          proposal_digest: digest, statistics: statistics(scope, run), knowledge_version: scope.knowledge_version, published_rules: scope.published_rules)
+          proposal_digest: digest, statistics: stats, knowledge_version: scope.knowledge_version, published_rules: scope.published_rules)
         scope.learning_queue&.update!(checked_at: time, failures: 0, processed_version: scope.knowledge_version)
         clear_active(scope)
         run
@@ -193,8 +197,11 @@ module Finance
         if scope.global?
           old = scope.runs.where(status: %w[succeeded rolled_back], knowledge_version: version).order(:completed_at).last! unless version.zero?
           restored = old&.published_rules || []
+          raise Conflict unless version < scope.knowledge_version
+          # A rule restored from an older version is re-assessed against today's System 0: rules it now covers or
+          # contradicts are not republished (they would only shadow or fight the built-in rules).
           allowed = ReviewedKnowledge.validated_rules(ReviewedKnowledge::CATALOG.keys)
-          raise Conflict unless (restored - allowed).empty? && version < scope.knowledge_version
+          restored &= allowed
           scope.update!(published_rules: restored, published_until: now + 1.year, knowledge_version: scope.knowledge_version + 1)
         else
           Knowledge.restore_through!(user, version)
