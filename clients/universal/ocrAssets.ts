@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
@@ -30,7 +31,14 @@ export function ocrAssets(): Plugin {
     name: "billie-ocr-assets",
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        const path = OCR_ASSETS[(request.url ?? "").split("?")[0].replace(/^\//, "")];
+        const name = (request.url ?? "").split("?")[0].replace(/^\//, "");
+        if (name === OCR_MANIFEST) {
+          response.setHeader("Content-Type", "application/json");
+          response.setHeader("Cache-Control", "no-store");
+          response.end(JSON.stringify(ocrAssetManifest()));
+          return;
+        }
+        const path = OCR_ASSETS[name];
         if (!path) return next();
         response.setHeader("Content-Type", path.endsWith(".js") ? "text/javascript" : "application/octet-stream");
         response.end(readFileSync(path));
@@ -39,6 +47,25 @@ export function ocrAssets(): Plugin {
     generateBundle() {
       if (!needsTesseract(process.env.TAURI_ENV_PLATFORM)) return;
       for (const [fileName, path] of Object.entries(OCR_ASSETS)) this.emitFile({ type: "asset", fileName, source: readFileSync(path) });
+      this.emitFile({ type: "asset", fileName: OCR_MANIFEST, source: JSON.stringify(ocrAssetManifest()) });
     },
   };
+}
+
+/** Published next to the assets; the browser OCR service worker (public/ocr-sw.js) verifies every asset against it. */
+export const OCR_MANIFEST = "ocr/manifest.json";
+
+export interface OcrAssetManifest {
+  /** Changes whenever any asset changes: names the service worker's cache, so a new build never serves old files. */
+  version: string;
+  /** Published path -> "sha256-<base64>" (Subresource Integrity format). */
+  files: Record<string, string>;
+}
+
+/** SHA-256 of every OCR asset (QA D-04, D-13). Computed from the files that are shipped. */
+export function ocrAssetManifest(assets: Record<string, string> = OCR_ASSETS): OcrAssetManifest {
+  const files = Object.fromEntries(Object.entries(assets).sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, path]) => [name, `sha256-${createHash("sha256").update(readFileSync(path)).digest("base64")}`]));
+  const version = createHash("sha256").update(Object.entries(files).map(([name, hash]) => `${name} ${hash}`).join("\n")).digest("hex").slice(0, 16);
+  return { version, files };
 }

@@ -81,3 +81,29 @@ per-engine policy owned by the financial layers.
 `VISION_EMBEDS_TESSERACT_FALLBACK = true` in `platformEngines.ts` registers the existing Vision adapter, which embeds
 its own Tesseract fallback, as one engine. Switching to `false` registers Vision without fallback plus Tesseract as
 a separate engine. Only registration code changes.
+
+## D-14 One size policy, checked before decoding (Accepted, 2026-12-02)
+
+`OCR_DOCUMENT_POLICY` in finance-core is the single source for bytes, decoded pixels (50 MP, to be confirmed with
+Agent 1) and pages per document type. Dimensions come from image headers, so a decompression bomb is refused in
+microseconds instead of after an engine decoded it (QA D-01). The orchestrator enforces it for every engine; the
+input and rendering layers must call it before rendering (QA D-10).
+
+## D-15 "Not answering" is a hold, not a fault (Accepted, 2026-12-02)
+
+An engine that is preparing models, busy or reports itself unavailable is passed over for a hold that doubles while
+it persists (60 s to 10 min), and a standby engine reads at once. The circuit breaker is reserved for faults, so a
+35-minute model compile cannot flap it (QA D-17). A silent engine switch inside an adapter is detected and announced
+with a `fallback` event (QA D-07). Trade-off: one request per hold period still waits for Vision's own deadline until
+the native side offers a cheap preparation-status probe for `health()` (requested from Agent 1).
+
+## D-16 Progress events carry ids and numbers only (Accepted, 2026-12-02)
+
+`onEvent` lets the UI say which engine read a document and when it fell back, without exposing text. The orchestrator
+builds every event itself; engine-supplied events are reduced to validated page numbers.
+
+## D-17 Browser OCR assets are content-addressed and verified (Accepted, 2026-12-02)
+
+The service worker's cache is named by a manifest version derived from asset hashes, and every asset is verified
+against its SHA-256 before it is cached or served (QA D-04, D-13). Network-first manifest, so a new build is picked up
+on the next load; offline keeps the last verified set.

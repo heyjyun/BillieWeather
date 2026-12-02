@@ -1,24 +1,88 @@
-import { OCR_ENABLED } from "./ocrFeature";
-// The on-device OCR engine for this platform, chosen once at start-up:
-// - macOS (Tauri): Apple Vision (native, src-tauri/src/ocr.rs).
+import { OCR_ENABLED, ocrDocumentTypeEnabled, ocrEngineFamilyEnabled, ocrWorkflowEnabled, WORKFLOW_DOCUMENT_TYPE, type OcrWorkflow } from "./ocrFeature";
+// The on-device OCR for this platform, behind the OCR orchestrator
+// (docs/architecture/ocr/OCR_ARCHITECTURE.md). Engines registered per platform
+// (ocr/orchestrator/platformEngines.ts):
+// - macOS (Tauri): Apple Vision (native, src-tauri/src/ocr), with Tesseract as its fallback.
 // - iOS (Tauri): Apple Vision via the billie-ocr mobile plugin.
 // - Android (Tauri): ML Kit Text Recognition v2 (bundled models) via the billie-ocr plugin.
 // - Windows / Linux (Tauri) and browsers: Tesseract compiled to WebAssembly, shipped with the app
 //   (src/services/ocr/tesseractEngine.ts; assets under /ocr/ from vite.config.ts).
-// Only engines that run on the device can be registered; there is no cloud OCR.
-import type { OcrEngine, OcrImage } from "@billie/finance-core";
+// Consumers receive an `OcrEngine` facade; the orchestrator does selection, deadlines, fallback,
+// circuit breaking, cancellation and local statistics. Only on-device engines can be registered.
+import { adaptLegacyEngine, describeLegacyEngine, ocrFamilyForId, OCR_PLATFORMS, type OcrDocumentType, type OcrEngine, type OcrImage, type OcrPlatform } from "@billie/finance-core";
+import { orchestratorFacade } from "./ocr/orchestrator/facade";
+import { OcrOrchestrator } from "./ocr/orchestrator/orchestrator";
+import { currentPlatformProbe, detectOcrPlatform } from "./ocr/orchestrator/platform";
+import { registerPlatformEngines } from "./ocr/orchestrator/platformEngines";
+import { localOcrStatsStorage, OcrStats } from "./ocr/orchestrator/stats";
 import { isTauri } from "./platform";
 
-let engine: OcrEngine | null = null;
+let orchestrator: OcrOrchestrator | null = null;
+const facades = new Map<OcrDocumentType, OcrEngine>();
+let initializing: Promise<void> | null = null;
+/** Bumped whenever the registration is replaced, so a slow initOcrEngine() cannot install a stale one. */
+let generation = 0;
+let stats: OcrStats | null = null;
 
-export function ocrEngine(): OcrEngine | null {
-  return OCR_ENABLED ? engine : null;
+const documentType = (workflow?: OcrWorkflow): OcrDocumentType => (workflow ? WORKFLOW_DOCUMENT_TYPE[workflow] : "generic");
+
+function newOrchestrator(platform: OcrPlatform): OcrOrchestrator {
+  stats ??= new OcrStats(localOcrStatsStorage());
+  return new OcrOrchestrator({
+    platform, stats,
+    allowEngine: (descriptor) => ocrEngineFamilyEnabled(descriptor.family),
+    allowDocumentType: (type) => ocrDocumentTypeEnabled(type),
+  });
 }
 
-/** For platform adapters (and tests). Only on-device engines are accepted. */
+function install(next: OcrOrchestrator | null): void {
+  const previous = orchestrator;
+  generation += 1;
+  orchestrator = next;
+  facades.clear();
+  if (previous && previous !== next) void previous.shutdown();
+}
+
+/**
+ * This platform's OCR as a v1 engine, or null when OCR (or the given workflow) is off in this build
+ * or no engine has been set up yet (call initOcrEngine()).
+ */
+export function ocrEngine(workflow?: OcrWorkflow): OcrEngine | null {
+  if (!OCR_ENABLED || !orchestrator || orchestrator.engines().length === 0) return null;
+  if (workflow && !ocrWorkflowEnabled(workflow)) return null;
+  const type = documentType(workflow);
+  let facade = facades.get(type);
+  if (!facade) {
+    facade = orchestratorFacade(orchestrator, type);
+    facades.set(type, facade);
+  }
+  return facade;
+}
+
+/** The orchestrator behind ocrEngine(), for status and statistics screens and diagnostics. */
+export function ocrOrchestrator(): OcrOrchestrator | null {
+  return orchestrator;
+}
+
+/** Local OCR statistics (counts and timings only), shared by every orchestrator in this session. */
+export function ocrStatistics(): OcrStats | null {
+  return stats;
+}
+
+/**
+ * For platform adapters (and tests): replaces the registration with exactly this engine, or with
+ * nothing. Only on-device engines are accepted.
+ */
 export function registerOcrEngine(next: OcrEngine | null): void {
   if (next && next.info.location !== "device") throw new Error("Only on-device OCR engines can be registered.");
-  engine = next;
+  if (!next) {
+    install(null);
+    return;
+  }
+  const platform = detectOcrPlatform(currentPlatformProbe(isTauri()));
+  const replacement = newOrchestrator(platform);
+  replacement.register(adaptLegacyEngine(next, describeLegacyEngine(next.info, { platforms: [...OCR_PLATFORMS], family: ocrFamilyForId(next.info.id, platform) })));
+  install(replacement);
 }
 
 /** Rotates an image by a quarter turn with a canvas (browsers, WebViews). */
@@ -74,7 +138,7 @@ export async function tesseractForThisApp(): Promise<OcrEngine> {
 export async function prepareOcr(): Promise<void> {
   if (!OCR_ENABLED || !isTauri()) return;
   try {
-    const current = engine ?? (await initOcrEngine());
+    const current = ocrEngine() ?? (await initOcrEngine());
     if (current?.info.id !== "apple-vision" || /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) return;
     const { invoke } = await import("@tauri-apps/api/core");
     await invoke("ocr_prepare");
@@ -83,33 +147,39 @@ export async function prepareOcr(): Promise<void> {
   }
 }
 
-/** Picks and registers this platform's engine. Never throws: without an engine, OCR imports are refused clearly. */
-export async function initOcrEngine(): Promise<OcrEngine | null> {
+/**
+ * Detects the platform and registers its engines in an orchestrator. Never throws: without an
+ * engine, OCR imports are refused clearly. Returns the facade for the workflow (or generic use).
+ */
+export async function initOcrEngine(workflow?: OcrWorkflow): Promise<OcrEngine | null> {
   if (!OCR_ENABLED) return null;
-  try {
-    if (isTauri()) {
-      const userAgent = navigator.userAgent;
-      if (/Android/i.test(userAgent)) {
-        const { mobilePluginEngine } = await import("./ocr/nativeEngines");
-        registerOcrEngine(mobilePluginEngine("mlkit-text-v2"));
-      } else if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && navigator.maxTouchPoints > 1)) {
-        const { mobilePluginEngine } = await import("./ocr/nativeEngines");
-        registerOcrEngine(mobilePluginEngine("apple-vision"));
-      } else {
-        const { invoke } = await import("@tauri-apps/api/core");
-        const capabilities = await invoke<{ engine: string | null }>("ocr_capabilities");
-        if (capabilities.engine === "apple-vision") {
-          const { appleVisionDesktopEngine } = await import("./ocr/nativeEngines");
-          registerOcrEngine(appleVisionDesktopEngine(tesseractForThisApp));
-        } else {
-          registerOcrEngine(await tesseractForThisApp());
-        }
+  if (workflow && !ocrWorkflowEnabled(workflow)) return null;
+  if (!orchestrator) {
+    initializing ??= (async () => {
+      const started = generation;
+      try {
+        const tauri = isTauri();
+        const hasWorker = typeof window !== "undefined" && typeof Worker !== "undefined";
+        if (!tauri && !hasWorker) return;
+        const platform = detectOcrPlatform(currentPlatformProbe(tauri));
+        const next = newOrchestrator(platform);
+        await registerPlatformEngines(next, {
+          platform, hasWorker,
+          allowed: (family) => ocrEngineFamilyEnabled(family),
+          desktopVision: async () => {
+            const { invoke } = await import("@tauri-apps/api/core");
+            return (await invoke<{ engine: string | null }>("ocr_capabilities")).engine === "apple-vision";
+          },
+          nativeEngines: () => import("./ocr/nativeEngines"),
+          tesseract: tesseractForThisApp,
+        });
+        if (started === generation && next.engines().length > 0) install(next);
+        else void next.shutdown();
+      } catch {
+        // No engine: ocrEngine() stays null and readers report "OCR unavailable".
       }
-    } else if (typeof window !== "undefined" && typeof Worker !== "undefined") {
-      registerOcrEngine(await tesseractForThisApp());
-    }
-  } catch {
-    registerOcrEngine(null);
+    })().finally(() => { initializing = null; });
+    await initializing;
   }
-  return engine;
+  return ocrEngine(workflow);
 }

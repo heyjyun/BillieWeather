@@ -1,0 +1,172 @@
+// The orchestrator behind the app's existing OCR entry points: platform registration (with fake
+// adapters), the v1 facade, and ocrEngine()/registerOcrEngine(). Synthetic data only.
+import { OcrUnavailableError, type OcrEngine, type OcrEngineFamily, type OcrResult } from "@billie/finance-core";
+import { orchestratorFacade } from "../../src/services/ocr/orchestrator/facade";
+import { OcrOrchestrator } from "../../src/services/ocr/orchestrator/orchestrator";
+import { registerPlatformEngines, VISION_EMBEDS_TESSERACT_FALLBACK, type PlatformEngineDeps } from "../../src/services/ocr/orchestrator/platformEngines";
+import { fakeEngine, ManualClock, output, page, request } from "./helpers";
+
+function legacy(id: string, result: (pages: number[]) => OcrResult = (pages) => output(id, pages)): OcrEngine & { calls: number[][] } {
+  const calls: number[][] = [];
+  return { info: { id, location: "device", languages: ["en", "zh-Hans", "zh-Hant"] }, calls, recognize: async ({ images }) => { calls.push(images.map((image) => image.page)); return result(images.map((image) => image.page)); } };
+}
+
+function deps(platform: PlatformEngineDeps["platform"], options: { off?: OcrEngineFamily[]; vision?: boolean | "throws"; hasWorker?: boolean } = {}) {
+  const fallbacks: Array<unknown> = [];
+  const tesseract = legacy("tesseract-js");
+  const value: PlatformEngineDeps = {
+    platform, hasWorker: options.hasWorker ?? true,
+    allowed: (family) => !(options.off ?? []).includes(family),
+    desktopVision: async () => { if (options.vision === "throws") throw new Error("no command"); return options.vision ?? true; },
+    nativeEngines: async () => ({
+      appleVisionDesktopEngine: (fallback?: () => Promise<OcrEngine>) => { fallbacks.push(fallback); return legacy("apple-vision"); },
+      mobilePluginEngine: (id: "apple-vision" | "mlkit-text-v2") => legacy(id),
+    }),
+    tesseract: async () => tesseract,
+  };
+  return { value, fallbacks };
+}
+
+describe("platform registration", () => {
+  const ids = async (platform: PlatformEngineDeps["platform"], options: Parameters<typeof deps>[1] = {}) => {
+    const orchestrator = new OcrOrchestrator({ platform });
+    const { value, fallbacks } = deps(platform, options);
+    const registered = await registerPlatformEngines(orchestrator, value);
+    return { registered, orchestrator, fallbacks };
+  };
+
+  it("registers what each platform has, as before the orchestrator", async () => {
+    expect(VISION_EMBEDS_TESSERACT_FALLBACK).toBe(true);
+    expect((await ids("macos")).registered).toEqual(["apple-vision", "tesseract-js"]); // Tesseract on standby
+    expect((await ids("macos", { off: ["tesseract"] })).registered).toEqual(["apple-vision"]);
+    expect((await ids("macos", { vision: false })).registered).toEqual(["tesseract-js"]);
+    expect((await ids("macos", { vision: "throws" })).registered).toEqual(["tesseract-js"]);
+    expect((await ids("windows")).registered).toEqual(["tesseract-js"]);
+    expect((await ids("linux")).registered).toEqual(["tesseract-js"]);
+    expect((await ids("web")).registered).toEqual(["tesseract-js"]);
+    expect((await ids("web", { hasWorker: false })).registered).toEqual([]);
+    expect((await ids("ios")).registered).toEqual(["apple-vision"]);
+    expect((await ids("android")).registered).toEqual(["mlkit-text-v2"]);
+  });
+
+  it("gives Vision its embedded Tesseract fallback only when the tesseract family is on", async () => {
+    const on = await ids("macos");
+    await on.orchestrator.recognize(request([1]));
+    expect(typeof on.fallbacks[0]).toBe("function");
+    const off = await ids("macos", { off: ["tesseract"] });
+    await off.orchestrator.recognize(request([1]));
+    expect(off.fallbacks).toEqual([undefined]);
+  });
+
+  it("follows the engine family switches", async () => {
+    expect((await ids("macos", { off: ["apple-vision"] })).registered).toEqual(["tesseract-js"]);
+    expect((await ids("web", { off: ["browser"] })).registered).toEqual([]);
+    expect((await ids("windows", { off: ["tesseract"] })).registered).toEqual([]);
+    expect((await ids("android", { off: ["mobile"] })).registered).toEqual([]);
+  });
+
+  it("reads through the registered engine lazily and returns the unified result", async () => {
+    const { orchestrator } = await ids("windows");
+    const result = await orchestrator.recognize(request([1, 2]));
+    expect(result).toMatchObject({ contract: 2, engine: { id: "tesseract-js" }, partial: false, confidence: { calibrated: false } });
+    expect(result.pages.map((item) => item.engine)).toEqual(["tesseract-js", "tesseract-js"]);
+  });
+});
+
+describe("facade", () => {
+  it("looks like the first engine to v1 consumers and maps errors to what they expect", async () => {
+    const clock = new ManualClock();
+    const orchestrator = new OcrOrchestrator({ platform: "macos", clock });
+    orchestrator.register(fakeEngine("apple-vision", clock, { languages: ["en"] }).engine, { priority: 0 });
+    orchestrator.register(fakeEngine("tesseract-js", clock, { languages: ["en", "zh-Hans"] }).engine, { priority: 1 });
+    const facade = orchestratorFacade(orchestrator, "receipt");
+    expect(facade.info).toEqual({ id: "apple-vision", location: "device", languages: ["en", "zh-Hans"] });
+    const result = await facade.recognize({ images: request([1]).images, languages: ["en"] });
+    expect(result.pages[0].lines[0].text).toBe(page(1).lines[0].text);
+
+    const empty = orchestratorFacade(new OcrOrchestrator({ platform: "macos", clock }), "receipt");
+    await expect(empty.recognize({ images: request([1]).images, languages: ["en"] })).rejects.toBeInstanceOf(OcrUnavailableError);
+    const disabled = orchestratorFacade(new OcrOrchestrator({ platform: "macos", clock, allowDocumentType: () => false }), "statement");
+    await expect(disabled.recognize({ images: request([1]).images, languages: ["en"] })).rejects.toBeInstanceOf(OcrUnavailableError);
+
+    const controller = new AbortController();
+    const slowFacade = new OcrOrchestrator({ platform: "macos", clock });
+    slowFacade.register(fakeEngine("aa", clock, { recognize: () => new Promise(() => undefined) }).engine);
+    const pending = orchestratorFacade(slowFacade, "receipt").recognize({ images: request([1]).images, languages: ["en"], signal: controller.signal });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("ocrEngine() and registerOcrEngine()", () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+
+  it("serve a registered engine through the orchestrator and clear it again", async () => {
+    const { ocrEngine, ocrOrchestrator, registerOcrEngine } = await import("../../src/services/ocrEngine");
+    const engine = legacy("fake-device-ocr");
+    registerOcrEngine(engine);
+    const facade = ocrEngine("receipt");
+    expect(facade?.info).toMatchObject({ id: "fake-device-ocr", location: "device" });
+    const events: unknown[] = [];
+    // A v1 engine that knows nothing about events still works; the orchestrator reports the engine it used.
+    const result = await facade!.recognize({ images: request([1]).images, languages: ["en"], onEvent: (event: unknown) => events.push(event) });
+    expect(result).toMatchObject({ contract: 2, engine: { id: "fake-device-ocr" } });
+    expect(events).toEqual([{ type: "engine", id: "fake-device-ocr" }]);
+    expect(engine.calls).toEqual([[1]]);
+    expect(ocrOrchestrator()?.status()[0].descriptor).toMatchObject({ id: "fake-device-ocr", family: "custom" });
+    registerOcrEngine(null);
+    expect(ocrEngine()).toBeNull();
+    expect(() => registerOcrEngine({ ...engine, info: { ...engine.info, location: "cloud" } })).toThrow();
+  });
+
+  it("returns nothing for a workflow switched off in this build", async () => {
+    vi.stubEnv("VITE_BILLIE_OCR_ENABLED", "1");
+    vi.stubEnv("VITE_BILLIE_OCR_WORKFLOWS", "receipt");
+    vi.resetModules();
+    const { initOcrEngine, ocrEngine, registerOcrEngine } = await import("../../src/services/ocrEngine");
+    registerOcrEngine(legacy("fake-device-ocr"));
+    expect(ocrEngine("receipt")).not.toBeNull();
+    expect(ocrEngine("scanned_pdf")).toBeNull();
+    expect(ocrEngine("account_screenshot")).toBeNull();
+    expect(await initOcrEngine("scanned_pdf")).toBeNull();
+    await expect(ocrEngine()!.recognize({ images: request([1]).images, languages: ["en"] })).resolves.toMatchObject({ contract: 2 });
+    registerOcrEngine(null);
+  });
+
+  it("is entirely off when the overall switch is not \"1\"", async () => {
+    vi.stubEnv("VITE_BILLIE_OCR_ENABLED", "0");
+    vi.resetModules();
+    const { initOcrEngine, ocrEngine, registerOcrEngine } = await import("../../src/services/ocrEngine");
+    registerOcrEngine(legacy("fake-device-ocr"));
+    expect(ocrEngine()).toBeNull();
+    expect(ocrEngine("receipt")).toBeNull();
+    expect(await initOcrEngine()).toBeNull();
+    registerOcrEngine(null);
+  });
+});
+
+describe("mobile engines get deadlines and cancellation too (QA D-05)", () => {
+  it("a plugin call that never returns is acknowledged on abort, timed out, shut down and counted against the engine", async () => {
+    const clock = new ManualClock();
+    const orchestrator = new OcrOrchestrator({ platform: "android", clock, breaker: { failureThreshold: 2, cooldownMs: 1_000, maxCooldownMs: 1_000 } });
+    const hanging: OcrEngine = { info: { id: "mlkit-text-v2", location: "device", languages: ["en", "zh-Hans", "zh-Hant"] }, recognize: () => new Promise(() => undefined) };
+    await registerPlatformEngines(orchestrator, { ...deps("android").value, nativeEngines: async () => ({ appleVisionDesktopEngine: () => hanging, mobilePluginEngine: () => hanging }) });
+    const facade = orchestratorFacade(orchestrator, "receipt");
+
+    const controller = new AbortController();
+    const cancelled = facade.recognize({ images: request([1]).images, languages: ["en"], signal: controller.signal });
+    await new Promise((resolve) => setImmediate(resolve));
+    controller.abort();
+    await expect(cancelled).rejects.toMatchObject({ name: "AbortError" });
+    expect(clock.now()).toBe(0);
+    await clock.advance(2_000); // the plugin ignored the abort: shut down after the grace period
+    expect(orchestrator.status()[0]).toMatchObject({ lifecycle: "idle", consecutiveFailures: 1 });
+
+    const timedOut = facade.recognize({ images: request([1]).images, languages: ["en"] });
+    const settled = timedOut.catch((error: unknown) => error);
+    await clock.advance(60_000 + 60_000); // ENGINE_DEADLINES.mobile for one page
+    await clock.advance(2_000);
+    expect(await settled).toMatchObject({ code: "recognize_timeout", engine: "mlkit-text-v2" });
+    expect(orchestrator.status()[0].breaker).toBe("open"); // marked unhealthy
+  });
+});

@@ -8,6 +8,7 @@
 // CSV, so every platform produces identical canonical records from identical OCR output.
 // Low-confidence dates, amounts and directions are flagged for review; nothing is invented.
 import type { SourceCell, SourceTable } from "./normalize";
+import type { OcrEvent } from "../ocr/contract";
 
 export interface OcrBox {
   /** Pixels, origin at the top-left of the upright page image. */
@@ -95,7 +96,11 @@ export interface OcrEngineInfo {
  */
 export interface OcrEngine {
   info: OcrEngineInfo;
-  recognize(input: { images: OcrImage[]; languages: string[]; signal?: AbortSignal }): Promise<OcrResult>;
+  /**
+   * `onEvent` (optional) receives progress events (OcrEvent in ../ocr/contract.ts): engine switches and
+   * page progress, never document text. Engines that do not report events simply ignore it.
+   */
+  recognize(input: { images: OcrImage[]; languages: string[]; signal?: AbortSignal; onEvent?: (event: OcrEvent) => void }): Promise<OcrResult>;
 }
 
 export const OCR_LANGUAGES = ["en", "zh-Hans", "zh-Hant"] as const;
@@ -303,3 +308,4 @@ export function layoutToTable(pages: readonly OcrPage[], format: "image" | "pdf_
 // Contract v2 (engine lifecycle, structured errors, the unified result) lives in ../ocr/contract.ts and
 // is exported from here so it is reachable through the existing `./universal` barrel.
 export * from "../ocr/contract";
+export * from "../ocr/policy";

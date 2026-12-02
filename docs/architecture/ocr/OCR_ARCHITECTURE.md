@@ -117,6 +117,7 @@ engine throws.
 | `queue_full` | recognize | yes | the bounded queue is full |
 | `circuit_open` | init | yes | every eligible engine is cooling down (`retryAfterMs` says how long) |
 | `invalid_input` | recognize | no | the request is malformed (no images, bad page numbers) |
+| `too_large` | recognize | no | the document breaks the size policy (2.5): too many pages for its type |
 | `invalid_result` | recognize | no | the engine returned something that is not an OCR result |
 | `shutdown` | init | no | the orchestrator is shutting down |
 
@@ -149,6 +150,28 @@ rows top to bottom, then left to right (the same rule as `receiptLinesFromPages`
 lines in reading order declare `readingOrder: "engine"`. Blocks follow the engine's `block` index when given,
 else a vertical gap larger than the page's median line height.
 
+### 2.5 Document-size policy (QA D-01, D-10)
+
+`packages/finance-core/src/ocr/policy.ts`: one `OCR_DOCUMENT_POLICY` for every path, checked **before anything is
+decoded or rendered**: `maxBytes` 25 MB, `maxImagePixels` 50 MP (admits a 48 MP phone photo; a 300 dpi page is
+24 MP in pdfRaster), `maxImageSide` 16 384 px, `maxPages` receipt 5 / account screenshot 5 / statement 50 / generic 50.
+`ocrImageDimensions(bytes)` reads PNG, JPEG, WebP and GIF headers without decoding; `checkOcrImage` and
+`checkOcrPageCount` return a violation code or null. HEIC and TIFF headers are not parsed: an engine that decodes
+them applies `maxImagePixels` itself.
+
+Where it is enforced: the orchestrator (implemented: an oversized image becomes that page's `too_large` error and
+never reaches an engine; too many pages rejects the request with `too_large`); `readLocalDocument` and the PDF
+rasteriser (requested from their owners: check bytes and page count before rendering, pixels before decoding);
+engines (Agent 1: header check in the Tesseract path).
+
+### 2.6 Progress events
+
+`recognize({ ..., onEvent })` (optional on both the v1 and v2 request) receives `OcrEvent`s: `{ type: "engine", id,
+version? }` when an engine starts (id matches `OCR_ENGINE_ID`; for technical details only), `{ type: "fallback" }`
+once per engine switch, and `{ type: "page", page, total }` when an engine reports page progress. Events are built
+by the orchestrator from ids and numbers; nothing an engine returns as text is forwarded. A throwing callback is
+ignored, and nothing is emitted after the caller cancelled. Engines that ignore `onEvent` keep working.
+
 ## 3. Orchestrator
 
 `OcrOrchestrator` (`clients/universal/src/services/ocr/orchestrator/orchestrator.ts`). All time comes from an
@@ -160,7 +183,9 @@ injected `Clock` (`now`, `setTimeout`, `clearTimeout`), so every test is determi
    (default: 1 running, 8 waiting). A full queue rejects at once with `queue_full`. A job cancelled while
    waiting leaves the queue at once.
 2. **Selection** (3.3) produces an ordered candidate list. None: `no_engine`.
-3. **Per candidate:** skip if its breaker is open (attempt `skipped`, `circuit_open`); otherwise initialise
+3. **Per candidate:** skip a standby engine whose primary already answered; skip an engine that is held as not
+   answering or whose `health()` says `unavailable` (attempt `skipped`, `unavailable`; 3.6); skip if its breaker is
+   open (attempt `skipped`, `circuit_open`); otherwise initialise
    under the **initialisation deadline**, then recognise the still-missing pages under the **recognition
    deadline** (`base + perPage × pages`, per registration).
 4. **Fallback.** Pages the engine returned are kept. Pages it did not return, or returned with an
@@ -214,7 +239,7 @@ Eligible engines, in this order of filters:
 2. allowed by the capability controls (overall switch, the engine's family switch; `custom` follows the overall switch),
 3. `descriptor.platforms` contains the detected platform,
 4. document type: a `generic` request accepts every engine; otherwise the engine must list the type or `generic`,
-5. `available()` is true (probed once, cached until `shutdown()`),
+5. `available()` is true (probed once, bounded by the engine's init deadline, cached for the orchestrator's lifetime),
 6. shares at least one language with the request.
 
 Order: engines covering **all** requested languages before engines covering some (which add a
@@ -247,6 +272,28 @@ are counts and milliseconds only.
 | Tesseract | init 60 s; recognise 60 s + 100 s/page | the adapter has its own 60 s load / 90 s page limits |
 | mobile plugin | init 30 s; recognise 60 s + 60 s/page | |
 | other / tests | init 30 s; recognise 60 s + 60 s/page | |
+
+### 3.6 Engines that are not answering (QA D-16, D-17, D-07)
+
+Apple Vision can sit behind a Neural Engine model compile for many minutes. That is not a fault, and the breaker
+must not open and close around it. The orchestrator recognises "not answering" from:
+
+- an `OcrEngineError("unavailable")` from `initialize`/`recognize`,
+- a result in which every page is `engine_unavailable`,
+- a result in which **another** engine (valid id) read the whole document: the legacy Vision adapter's embedded
+  Tesseract fallback after `ocr_preparing`/`ocr_busy`/`ocr_timeout`. The orchestrator then emits `fallback` and
+  `engine` events, so the downgrade is no longer silent,
+- `health()` reporting `unavailable` (checked before every attempt, bounded to 250 ms).
+
+The engine is then **held**: passed over at once, without waiting for its deadline, for `unavailableHoldMs`
+(default 60 s, doubling while it persists, at most 10 min, reset by a normal answer). The breaker is untouched. While
+Vision is held, the **standby** Tesseract entry (`standbyFor: "apple-vision"`) reads; while Vision answers, the standby
+is never used as a page fallback, because the adapter already embeds one. Concurrent requests queue (concurrency 1)
+instead of hitting Vision's busy refusal.
+
+Mobile plugin engines (QA D-05) run under the same deadlines (`ENGINE_DEADLINES.mobile`) and cancellation: the caller
+is answered at once, a plugin call that never returns is shut down after the grace period and counted as a fault.
+Stopping the native work itself is the plugin's job (open, unassigned).
 
 ## 4. Capability controls (flag model)
 
@@ -287,7 +334,7 @@ Registration today (`orchestrator/platformEngines.ts`):
 
 | Detected platform | Registered | Notes |
 | --- | --- | --- |
-| macOS, `ocr_capabilities` says Vision | `apple-vision` (legacy adapter with its own Tesseract fallback, if the `tesseract` family is on) | `VISION_EMBEDS_TESSERACT_FALLBACK = true` |
+| macOS, `ocr_capabilities` says Vision | `apple-vision` (legacy adapter with its own Tesseract fallback, if the `tesseract` family is on) and `tesseract-js` on standby for it | `VISION_EMBEDS_TESSERACT_FALLBACK = true` |
 | macOS without Vision, Windows, Linux | `tesseract-js` (family `tesseract`) | |
 | Web (plain browser with Worker) | `tesseract-js` (family `browser`) | |
 | iOS | `apple-vision` via billie-ocr plugin (family `mobile`) | |
@@ -300,6 +347,16 @@ consumer changes.
 
 The Rails pages' browser bundle (`src/railsOcr.ts`, `bin/build-web-ocr`) still calls Tesseract directly; moving it
 onto the orchestrator is optional and only needs the same registration call with the `browser` family.
+
+## 5a. OCR asset integrity in browsers (QA D-04, D-13)
+
+The build emits `ocr/manifest.json` next to the Tesseract assets (`ocrAssets.ts`: SHA-256 of every file in
+Subresource Integrity format, and a 16-hex `version` derived from them). `public/ocr-sw.js` reads the manifest
+network-first (last verified copy when offline), names its cache `billie-ocr-assets-<version>`, deletes other
+versions, and caches or serves from the network only assets whose bytes match; a mismatch is refused with 502.
+Unknown files and builds without a manifest are passed through and never cached. The installed apps load bundled
+files and do not use the service worker. Not covered: the very first load in a browser tab before the service
+worker controls the page (the worker fetches directly), which is the browser's normal same-origin trust.
 
 ## 6. Adding an engine (for example ONNX PP-OCR / RapidOCR)
 
@@ -345,4 +402,19 @@ fake-engine tests for cancel and timeout pass; confidences documented as that en
 
 ## 8. Implementation status
 
-See docs/handoff/ocr/agent-4-architecture.md for commits and test evidence.
+| Piece | Where | State |
+| --- | --- | --- |
+| Contract v2, unified result, legacy adapter | `packages/finance-core/src/ocr/contract.ts` | implemented, tested (`packages/finance-core/test/ocrContract.test.ts`) |
+| Orchestrator, queue, breaker, statistics, platform detection | `clients/universal/src/services/ocr/orchestrator/` | implemented, tested with fake engines (`clients/universal/test/ocrOrchestrator/`) |
+| Capability controls | `clients/universal/src/services/ocrFeature.ts` | implemented, tested; the two new env names still need wiring in `scripts/tauri.mjs` (lead) |
+| Facade behind `ocrEngine()` / `initOcrEngine()` / `registerOcrEngine()` | `clients/universal/src/services/ocrEngine.ts` | integrated; existing OCR consumer tests pass unchanged |
+| Per-workflow use by consumers (`ocrEngine("receipt")`, `ocrWorkflowEnabled`) | receipt, import, account capture, pages | not yet: consumers still call `ocrEngine()` (generic) and gate UI on `OCR_ENABLED` |
+| Vision and Tesseract as separate engines | `platformEngines.ts` | ready behind `VISION_EMBEDS_TESSERACT_FALLBACK`; waits for Agent 1 |
+| Size policy | `finance-core/src/ocr/policy.ts`, orchestrator | implemented in the orchestrator; `readLocalDocument`, pdfRaster and engines must call it (owners) |
+| Not-answering hold, standby Tesseract, health gate, explicit fallback events | orchestrator, `platformEngines.ts` | implemented, tested with fake engines |
+| Progress events (`onEvent`) | contract, orchestrator, facade | implemented, tested |
+| Asset manifest and verifying service worker | `ocrAssets.ts`, `public/ocr-sw.js` | implemented, tested in a sandbox (no real browser run) |
+| Statistics-driven selection, correction signal from review | | not started (D-9) |
+| Real-engine runs through the orchestrator on macOS | `test/ocrOrchestrator/realEngines.real.test.ts` (opt-in `BILLIE_OCR_REAL_ORCHESTRATOR=1`) | BLOCKED on this Mac: Vision could not prepare its models (D-17) |
+
+Commits and test evidence: docs/handoff/ocr/agent-4-architecture.md.
