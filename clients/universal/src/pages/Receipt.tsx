@@ -1,4 +1,4 @@
-import { OCR_ENABLED } from "../services/ocrFeature";
+import { ocrWorkflowEnabled } from "../services/ocrFeature";
 import { AsyncButton, StatusIndicator, useInteractionCopy, useOperation } from "../components/Interaction";
 // Receipt capture: Scan (camera) or Upload (photo, screenshot, PDF; drag-and-drop on desktop) ->
 // read on this device -> the person reviews every field (uncertain and missing ones are marked,
@@ -27,6 +27,8 @@ import {
 import { CheckNote, RecognitionDiagnostics, RecognitionFailure, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
 import { advance, START, type RecognitionProgress } from "../components/ocr/progress";
 import { sendReceipt, type WebReceiptResult } from "../services/receiptUpload";
+/** Photos and scans of receipts are read only when the "receipt" OCR workflow is on in this build. */
+const RECEIPT_OCR = ocrWorkflowEnabled("receipt");
 
 /** One capture: what was read, kept in memory only until it is saved or discarded. */
 interface Capture {
@@ -309,15 +311,15 @@ export function Receipt() {
       <PageHeading eyebrow={x.eyebrow} title={x.title} />
       {!capture && (
         <section className="bw-panel bw-import bw-receipt-capture">
-          {OCR_ENABLED && <p>{x.intro}</p>}
-          {OCR_ENABLED && <div className="bw-actions">
+          {RECEIPT_OCR && <p>{x.intro}</p>}
+          {RECEIPT_OCR && <div className="bw-actions">
             <label className={`bw-button bw-button-dark bw-file-button${reading ? " is-busy" : ""}`}>
               {reading ? <StatusIndicator>{copy.scan}</StatusIndicator> : x.scan}
               <input type="file" accept="image/*" capture="environment" aria-label={x.scan} disabled={Boolean(reading)} onChange={(e) => { void onFile(webDocuments(e.target.files)); e.target.value = ""; }} />
             </label>
           </div>}
-          <DocumentPicker extensions={OCR_ENABLED ? receiptExtensions : ["pdf"]} accept={OCR_ENABLED ? "image/*,.heic,.heif,.pdf,application/pdf" : ".pdf,application/pdf"}
-            label={reading ? x.reading : x.upload} help={OCR_ENABLED ? x.drop : "PDF"} busy={Boolean(reading)} onChoose={onFile}
+          <DocumentPicker extensions={RECEIPT_OCR ? receiptExtensions : ["pdf"]} accept={RECEIPT_OCR ? "image/*,.heic,.heif,.pdf,application/pdf" : ".pdf,application/pdf"}
+            label={reading ? x.reading : x.upload} help={RECEIPT_OCR ? x.drop : "PDF"} busy={Boolean(reading)} onChoose={onFile}
             onError={() => setError(x.errors.ocr_failed)} />
           {reading && <RecognitionStatus progress={progress} onCancel={cancelRead} />}
           <p className="bw-caption">{rc.privacy}</p>

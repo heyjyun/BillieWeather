@@ -20,7 +20,7 @@ export type { ReceiptErrorCode, RecognitionEvent, RecognitionListener, Recognize
 export const localToday = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 export function recognizeReceipt(bytes: Uint8Array, filename: string, signal?: AbortSignal, onEvent?: RecognitionListener): Promise<RecognizedReceipt> {
-  return readLocalDocument(bytes, filename, async () => ocrEngine() ?? await initOcrEngine(), 5, signal, undefined, onEvent);
+  return readLocalDocument(bytes, filename, async () => ocrEngine("receipt") ?? await initOcrEngine("receipt"), 5, signal, undefined, onEvent);
 }
 
 /** A capture the person fills in by hand (recognition failed or was not wanted): nothing was read. */

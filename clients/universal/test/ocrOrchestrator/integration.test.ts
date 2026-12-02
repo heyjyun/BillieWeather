@@ -170,3 +170,37 @@ describe("mobile engines get deadlines and cancellation too (QA D-05)", () => {
     expect(orchestrator.status()[0].breaker).toBe("open"); // marked unhealthy
   });
 });
+
+describe("per-workflow switches reach the consumers", () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 10, 0, 0, 0, 10]);
+  const load = async (workflows: string) => {
+    vi.stubEnv("VITE_BILLIE_OCR_ENABLED", "1");
+    vi.stubEnv("VITE_BILLIE_OCR_WORKFLOWS", workflows);
+    vi.resetModules();
+    const [engine, receipt, imports, input] = await Promise.all([import("../../src/services/ocrEngine"), import("../../src/services/receipt"), import("../../src/services/universalImport"), import("../../src/services/documentInput")]);
+    const fake = legacy("fake-device-ocr");
+    engine.registerOcrEngine(fake);
+    return { engine, receipt, imports, input, fake };
+  };
+
+  it("receipts only: statement photos and scanned PDFs are not offered or read; receipts are", async () => {
+    const { engine, receipt, imports, input, fake } = await load("receipt");
+    expect(input.statementExtensions).not.toContain("png");
+    expect(imports.UNIVERSAL_ACCEPT).not.toContain("image/");
+    expect(await imports.importScannedPdf({} as never, new Uint8Array(), "statement.pdf", "USD")).toBeNull();
+    const recognized = await receipt.recognizeReceipt(PNG, "receipt.png");
+    expect(recognized.engine).toBe("fake-device-ocr");
+    expect(fake.calls).toEqual([[1]]);
+    engine.registerOcrEngine(null);
+  });
+
+  it("statements only: a receipt photo is refused as unavailable without reaching the engine; statement inputs are offered", async () => {
+    const { engine, receipt, imports, input, fake } = await load("scanned_pdf");
+    expect(input.statementExtensions).toContain("png");
+    expect(imports.UNIVERSAL_ACCEPT).toContain("image/");
+    await expect(receipt.recognizeReceipt(PNG, "receipt.png")).rejects.toMatchObject({ code: "ocr_unavailable" });
+    expect(fake.calls).toEqual([]);
+    engine.registerOcrEngine(null);
+  });
+});

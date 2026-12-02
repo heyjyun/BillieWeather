@@ -1,4 +1,4 @@
-import { OCR_ENABLED } from "../services/ocrFeature";
+import { ocrWorkflowEnabled } from "../services/ocrFeature";
 // Transactions › Add & Sync: every way to bring transactions in. It opens the existing tools (Import,
 // Receipt, manual entry); it adds no new ingestion path. Connect Financial Accounts is Coming soon:
 // BillieWeather has no bank connection, and nothing here pretends otherwise.
@@ -39,7 +39,7 @@ export function AddSync({ openImport, openReceipt, openEntry, openManual }: { op
           <p>{x.import.body}</p>
           <div className="bw-capability-actions"><button type="button" className="bw-button bw-button-dark" onClick={openImport}>{x.import.open}</button></div>
         </li>
-        {OCR_ENABLED && (
+        {ocrWorkflowEnabled("receipt") && (
           <li className="bw-capability" id="capability-scan">
             <div className="bw-capability-head"><span className="bw-library-icon"><ModuleIcon name="camera" size={22} /></span><h2>{x.scan.title}</h2>{badge(true)}</div>
             <p>{x.scan.body}</p>
