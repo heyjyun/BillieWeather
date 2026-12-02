@@ -90,4 +90,56 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
     assert_equal 1, @user.finance_transactions.where(recurring_rule: rule).count
   end
+
+  test "an installment schedule's occurrence_limit ends it once every payment is posted" do
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Laptop financing", frequency: "monthly", interval: "1", start_on: today.iso8601,
+                                                                            template: {kind: "expense", amount: "100", account_id: @usd.id, occurrence_limit: "2"}}}
+    assert_response :created
+    rule = @user.finance_recurring_rules.sole
+    assert_equal 2, rule.occurrence_limit
+    patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
+    assert_response :success
+    get finance_recurring_rules_path, as: :json
+    row = JSON.parse(response.body)["rules"].sole
+    assert_equal ["active", 2, 1], row.values_at("schedule_status", "occurrence_limit", "occurrences_posted")
+
+    next_due = rule.reload.next_on
+    travel_to(Time.zone.local(next_due.year, next_due.month, next_due.day, 12)) do
+      sign_in @user # the session predates the time jump; Devise needs a fresh one at the traveled time
+      patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
+    end
+    assert_equal 2, @user.finance_transactions.where(recurring_rule: rule).count
+    assert_equal "ended", rule.reload.schedule_status
+    assert_empty rule.due_dates(today.next_month)
+  end
+
+  test "an occurrence_limit of zero or a non-integer is rejected" do
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Bad plan", frequency: "monthly", interval: "1", start_on: today.iso8601,
+                                                                            template: {kind: "expense", amount: "100", account_id: @usd.id, occurrence_limit: "0"}}}
+    assert_response :unprocessable_entity
+  end
+
+  test "amount_min/amount_max, date_from/date_to and currency filter GET recurring.json" do
+    post finance_recurring_rules_path, params: {recurring_rule: {name: "Rent", frequency: "monthly", interval: "1", start_on: today.iso8601,
+                                                                 template: {kind: "expense", amount: "1500", account_id: @usd.id}}}
+    post finance_recurring_rules_path, params: {recurring_rule: {name: "Coffee subscription", frequency: "monthly", interval: "1", start_on: (today + 10).iso8601,
+                                                                 template: {kind: "expense", amount: "12", account_id: @usd.id}}}
+    post finance_recurring_rules_path, params: {recurring_rule: {name: "Paris rent", frequency: "monthly", interval: "1", start_on: today.iso8601,
+                                                                 template: {kind: "expense", amount: "900", account_id: @eur.id}}}
+
+    get finance_recurring_rules_path, as: :json, params: {amount_min: "500"}
+    assert_equal ["Paris rent", "Rent"].sort, JSON.parse(response.body)["rules"].map { |r| r["name"] }.sort
+
+    get finance_recurring_rules_path, as: :json, params: {amount_max: "500"}
+    assert_equal ["Coffee subscription"], JSON.parse(response.body)["rules"].map { |r| r["name"] }
+
+    get finance_recurring_rules_path, as: :json, params: {currency: "EUR"}
+    assert_equal ["Paris rent"], JSON.parse(response.body)["rules"].map { |r| r["name"] }
+
+    get finance_recurring_rules_path, as: :json, params: {date_from: (today + 5).iso8601}
+    assert_equal ["Coffee subscription"], JSON.parse(response.body)["rules"].map { |r| r["name"] }
+
+    get finance_recurring_rules_path, as: :json, params: {date_to: (today + 5).iso8601}
+    assert_equal ["Rent", "Paris rent"].sort, JSON.parse(response.body)["rules"].map { |r| r["name"] }.sort
+  end
 end

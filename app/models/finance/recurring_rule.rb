@@ -29,10 +29,19 @@ module Finance
 
     def never_auto_post? = NEVER_AUTO_POST.include?(recording_method)
 
+    # An installment schedule's total occurrence count (e.g. a 12-payment loan), or nil for an
+    # open-ended schedule. Stored in `template` (no column) alongside amount_kind/recording_method.
+    def occurrence_limit = template["occurrence_limit"].presence&.to_i
+
+    # Entries already posted for this rule (every one carries recurring_on, set only by
+    # Finance::RecurringPoster / the recurring.confirm command).
+    def occurrences_posted = transactions.count
+
     # Schedule status (distinct from an individual occurrence's status): active, paused or ended.
     def schedule_status(today = user.finance_today)
       return "paused" if paused
       return "ended" if end_on && end_on < today
+      return "ended" if occurrence_limit && occurrences_posted >= occurrence_limit
       "active"
     end
 
@@ -42,7 +51,7 @@ module Finance
       last = [today, end_on].compact.min
       # Anchored on start_on so month-end days do not drift (Jan 31 -> Feb 28 -> Mar 31).
       from = next_on || start_on
-      Domain.occurrences(start_on, last, frequency, interval, 5000).select { |date| date >= from }.first(120)
+      cap(Domain.occurrences(start_on, last, frequency, interval, 5000).select { |date| date >= from }.first(120))
     end
 
     def upcoming(count = 3, from: user.finance_today, through: nil)
@@ -54,10 +63,18 @@ module Finance
         dates << current
         current = Domain.next_occurrence(start_on, current, frequency, interval)
       end
-      dates
+      cap(dates)
     end
 
     private
+
+    # An installment schedule never offers (or posts, via due_dates) more occurrences than its limit,
+    # counting ones already posted: a 12-payment plan with 10 posted offers at most 2 more.
+    def cap(dates)
+      return dates unless (limit = occurrence_limit)
+      remaining = limit - occurrences_posted
+      remaining.positive? ? dates.first(remaining) : []
+    end
 
     def end_after_start
       errors.add(:end_on, :invalid) if end_on && start_on && end_on < start_on
