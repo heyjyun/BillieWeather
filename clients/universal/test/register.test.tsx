@@ -202,6 +202,19 @@ describe("email registration", () => {
     expect(signUpButton().disabled).toBe(true);
   });
 
+  it("editing the password after it was verified invalidates the old verification too (its hash was already sent)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    show("en");
+    await verifyAndWait();
+    await becomeVerified();
+    expect(signUpButton().disabled).toBe(false);
+
+    fireEvent.change(screen.getByLabelText(en.password), { target: { value: "a different passphrase" } });
+    expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/cancel`)).toBe(true);
+    expect(screen.queryByText(en.emailVerified)).toBeNull();
+    expect(signUpButton().disabled).toBe(true);
+  });
+
   it("says plainly that the link was not emailed when the identity service writes to a local outbox", async () => {
     fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 8, max: 128 }, mail_delivery: "outbox" } }) });
     show("en");

@@ -312,6 +312,14 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     set("email")(value);
   };
 
+  /** The registration row's password hash was fixed when "Verify Email" was sent (register()); editing
+   * the field afterward must not let Sign Up complete with that old hash while signing in with this new
+   * value. Mirrors onEmailChange: invalidate whatever was pending or verified, the same as changeEmail(). */
+  const onPasswordChange = (value: string) => {
+    if (verification.kind !== "idle" && verification.kind !== "sending") invalidateVerification();
+    set("password")(value);
+  };
+
   // --- Google ----------------------------------------------------------------------------------
 
   async function beginGoogle() {
@@ -417,7 +425,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           {(verification.kind === "pending" || verification.kind === "verified") && (
             <button type="button" className="bw-link-button" disabled={busy} onClick={changeEmail}>{r.check.changeEmail}</button>
           )}
-          <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} placeholder={r.passwordPlaceholder} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy || emailClosed} {...fieldProps("password")} />
+          <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} placeholder={r.passwordPlaceholder} value={values.password} onChange={onPasswordChange} autoComplete="new-password" disabled={busy || emailClosed} {...fieldProps("password")} />
           <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || closed || emailClosed || verification.kind !== "verified"} pending={op.active === "register"} loadingLabel={copy.register}>{r.submit}</AsyncButton>
           <p className="bw-muted bw-register-legal"><LegalText template={r.legal} terms={r.terms} privacy={r.privacyPolicy} /></p>
         </form>
