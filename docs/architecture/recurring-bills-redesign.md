@@ -419,11 +419,101 @@ Shipped on `main` (commit `c6ea2f9`), resolving every item in Phase 3's "Integra
   `config/routes.rb` (claimed by `codex-account-sync` throughout) — needed before
   `RecurringAssistant.tsx`'s NL-action preview/confirm path can ever light up on web, independent of
   the registry entries themselves.
-- **Desktop (Tauri) parity (Phase 4) has not been started.** `clients/universal/src/pages/Planning.tsx`
-  still combines Budgets + Recurring with its own independent SQLite-backed recurrence
-  reimplementation (`ledger.ts`) that doesn't know about `tag_names`/`amount_kind`/
-  `recording_method`/`destination_amount`/`fee` or the new `confirm`/detection behavior. This is real,
-  separately-scoped work, not a quick follow-up.
+### Phase 4 (desktop parity) — status
+
+Desktop (the Tauri `clients/universal` app) now has its own "Recurring & Bills" page, mounting the
+SAME shared `src/recurring/*` components as the website, backed by the local SQLite ledger instead of
+Rails JSON.
+
+- **No new SQLite migration.** `recurring_rules.template` (migration `0007_ledger.sql`) is already a
+  flexible JSON `TEXT` column, exactly like Rails' `jsonb` — the new fields (`amountKind`,
+  `estimatedMinCents`/`estimatedMaxCents`, `recordingMethod`, `personalOrBusiness`,
+  `destinationAmountCents`, `feeCents`) are just new keys inside it.
+- `services/ledger.ts`: extended `RecurringTemplate`, added `recurringRecordingMethod()`/
+  `recurringNeverAutoPosts()` helpers (mirroring `RecurringRule#recording_method`/`#never_auto_post?`),
+  gated `saveRecurringRule()` so an "unknown" amount requires `confirm_before_recording`/
+  `forecast_only` (same two-step as Rails: validates with a placeholder amount, persists the real,
+  possibly-zero one), added `confirmOccurrence(id, today?)` (posts exactly one due occurrence now,
+  bypassing the auto-post gate — the local equivalent of `RecurringPoster.call(..., only_on:)`),
+  excluded never-auto-post schedules from `dueOccurrences()`/`postDue()`, and added `recurringSummary()`
+  — a schedule-aware period summary ported directly from `Finance::RecurringSummary` (same bounds
+  math for `this_month`/`next_month`/`quarter`/`annual`/`custom`, same per-rule "actual occurrence
+  dates × amount, converted once at today's rate" logic, transfers excluded from `net_cash_flow`,
+  paused rules contribute nothing). Uses the existing `fxLedger.ts`/`fxCache.ts`/`convertFx` machinery
+  for the currency conversion, not a new one.
+- `recurring/localBackend.ts` (new): implements `RecurringBackend` against `store.ledger.*`.
+  - `list`/`create`/`update`/`destroy`/`toggle`/`skip`/`confirmOccurrence`/`postDue`/`summary`: full
+    parity with the website's contract, field for field.
+  - **`suggestions()` returns `[]`.** `Finance::RecurringDetector`'s deterministic grouping heuristics
+    (by merchant/amount/category, inferring a schedule from posted history) are **not reimplemented**
+    against the local ledger in this pass — a deliberate scope cut, written down rather than half-built.
+    `confirmSuggestion`/`dismissSuggestion` stay implemented for interface parity but are unreachable
+    while the list is always empty (the review bar never shows on desktop today).
+  - `command` stays `undefined` — same reason as web: `recurring.*` isn't registered in
+    `BillieCommand::Registry` yet, and there is no local command engine on desktop regardless.
+  - `ask()` calls the server's non-streaming `services/aiConversation.ts` (`askWebsiteLedger`) and
+    delivers the whole answer as one `onToken` call (no SSE on desktop). **Gated the same as
+    `components/AskBilliePanel.tsx`'s `Conversation`:** nothing is sent until
+    `status.askBillie.permission === "allowed"` — the first build of this method sent the question
+    unconditionally once a token existed, which would have skipped the one-time consent decision that
+    every other Ask Billie surface requires; caught by `test/privacy.test.ts`'s closed allowlist of
+    `askWebsiteLedger` callers, fixed before shipping, and the allowlist updated to name this file with
+    the reason.
+  - Cross-currency transfer execution (`destinationAmountCents`/`feeCents`) is stored for
+    forward-compatibility only, same as the website — `createEntry`/`EntryInput` has no destination-
+    amount/fee path on desktop at all yet, a larger pre-existing gap affecting every transfer, not
+    specific to recurring rules.
+- `pages/Recurring.tsx` (new): mirrors `pages/Accounts.tsx`'s composition pattern (`localBackend`
+  built once via `useState`, live `accounts`/`getToken` read through refs so the backend closure
+  always sees the current render's values without being recreated).
+- **Retired `pages/Planning.tsx`** (and its test): since Budgets already moved to its own
+  `pages/Budgets.tsx` in an earlier pass, Planning's only remaining content *was* the recurring
+  section — once that moved to `pages/Recurring.tsx`, Planning was dead weight, not a page to keep
+  around split in two. Repointed every reference: `App.tsx`'s `Page` union/`PAGE_MODULES`/page-switch/
+  `NextStep` list, `components/NextStep.tsx`'s `recurring` suggestion and page-name mapping,
+  `pages/Dashboard.tsx`'s `bills`/`budget` quick actions (the latter was a **pre-existing dangling
+  bug**, found while touching this line: `action === "budget"` navigated to `planning`, which has had
+  no budget UI since Budgets got its own page — fixed to `go("budgets")`), `pages/Manual.tsx`'s tool
+  list, and `packages/shared-types/schema/module-catalog.json`'s `recurring` module
+  `destination.app` (was `"planning"`, now `"recurring"`). The `m.ledger.planning`/`m.ledger.nav.planning`
+  i18n keys were left alone (their *text* already correctly says "Recurring & Bills" in every locale;
+  only the internal key name is stale) — renaming an i18n key across 7 locale files for a cosmetic
+  consistency gain wasn't worth doing in this pass; noted here for whoever next touches `i18n/ledger.ts`.
+- **Found and fixed one pre-existing, unrelated-to-recurring bug while verifying the full suite:**
+  `RecurringPage.tsx` (built in Phase 3) used `window.confirm()` for the delete-schedule
+  confirmation. `window.confirm` is asynchronous in the apps (it returns a Promise there, which a bare
+  `if` always takes as "yes" before the person has answered) — `test/accessibility.test.tsx`'s
+  "uses no browser dialogs" scan catches exactly this. Replaced with the same in-page
+  `role="alertdialog"` pattern `accounts/AccountsPage.tsx`/`AccountTable.tsx` already use (local
+  `confirmingDestroy` state, reset when the selected rule changes).
+- **Verified**: `npx tsc --noEmit` clean across `clients/universal`. Full `npx vitest run`: **2053
+  passed, 7 skipped, 1 unrelated pre-existing failure** (`packages/billie-commands/test/webBuild.test.ts`
+  — stale build output against `claude-e7c99098`'s uncommitted, unrelated `packages/billie-commands`
+  changes; not touched by this pass). New `test/recurring/localBackend.test.ts` (5 tests, real
+  disposable in-memory SQLite via `test/helpers.ts`'s `newStore()`, no mocks): amount-kind/estimated-
+  range/recording-method/personal-or-business round-tripping through create+list; the unknown-amount
+  recording-method gate; `confirmOccurrence` posting exactly one occurrence, refusing a not-yet-due
+  one, and never double-posting the same date on repeat confirms; `postDue` posting a `smart_match`
+  schedule while skipping a sibling `confirm_before_recording` one; and the summary invariants (one
+  occurrence's worth for `this_month`, not ×12; a 12-month rolling window producing 13 monthly
+  occurrences, not a naive `×12`; transfers reported but excluded from `net_cash_flow`; a paused rule
+  contributing nothing). Did **not** build or launch the native Tauri app bundle to visually verify —
+  against repo policy; stated plainly rather than claimed.
+
+### Still open after Phase 4
+
+- **`registry.rb`/`gateway.rb` wiring for the five `recurring.*` commands** is still the one remaining
+  hard blocker on both platforms — still claimed/mid-edit by `claude-e7c99098` as of this writing.
+  Everything needed to finish it is in "Billie Command entries to add once registry.rb is unclaimed"
+  above.
+- **Local (desktop) recurring-pattern detection is not implemented** (`suggestions()` always returns
+  `[]]`). Reimplementing `Finance::RecurringDetector`'s grouping heuristics against the local SQLite
+  `transactions` table is real, separately-scoped work if the owner wants desktop parity there too.
+- Cross-currency transfer execution remains unwired on desktop for recurring rules, same as every
+  other transfer — a pre-existing, larger gap, not newly introduced or newly scoped into this task.
+- No end-to-end desktop UI test (RecurringPage mounted with `localBackend`) exists yet — only
+  `localBackend.ts` itself is covered directly; `src/recurring/*`'s own component tests (shared with
+  web) already cover the UI layer generically.
 - No automated test exercises the "twice a month → two linked rules" path end-to-end (unit tests
   cover the pieces it's built from: `isUnknownAmount`/model helpers, and the Rails side's
   `frequency`/`interval` handling generically — but not this specific client-side behavior).

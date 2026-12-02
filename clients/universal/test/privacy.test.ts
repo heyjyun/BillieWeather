@@ -144,8 +144,11 @@ describe("data isolation", () => {
     // Only role and text, plus the server's own signature on a general-mode answer (turn_token), are sent.
     expect(source).toContain("consent: true, route_key: routeKey, messages: messages.slice(-12).map(({role, content, turnToken}) => (turnToken ? {role, content, turn_token: turnToken} : {role, content}))");
     expect(source).not.toMatch(/FinanceStore|localStorage|sessionStorage|useFinance|statement_id|account_id/);
+    // src/recurring/localBackend.ts: the desktop Recurring & Bills page's "Ask Billie" box (shared with
+    // the website's RecurringAssistant). Same gate as AskBilliePanel.tsx's Conversation: nothing is sent
+    // until status.askBillie.permission === "allowed", the same one-time consent decision.
     const callers = all.filter(file => file !== AI_CONVERSATION && /\baskWebsiteLedger\b/.test(readFileSync(file, "utf8")));
-    expect(callers).toEqual([join(ROOT, "src/components/AskBilliePanel.tsx")]);
+    expect(callers).toEqual([join(ROOT, "src/components/AskBilliePanel.tsx"), join(ROOT, "src/recurring/localBackend.ts")]);
   });
 
   it("the dev-server check stays local and read-only: one same-origin GET, development only, no body, no imports", () => {

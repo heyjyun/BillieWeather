@@ -53,6 +53,10 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
   const [saving, setSaving] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  // In-page confirmation, not window.confirm: it is asynchronous in the apps, so an `if` there always
+  // takes the result as "yes" before the person has answered.
+  const [confirmingDestroy, setConfirmingDestroy] = useState(false);
+  useEffect(() => setConfirmingDestroy(false), [selectedId]);
   const reloadToken = useRef(0);
 
   const reloadRules = useCallback(async (next: Filters) => {
@@ -106,7 +110,6 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
 
   const runDetailAction = async (action: "toggle" | "skip" | "confirm" | "destroy") => {
     if (!selected) return;
-    if (action === "destroy" && !window.confirm(c.detail.deleteConfirm)) return;
     if (action === "toggle") await backend.toggle(selected.id);
     else if (action === "skip") await backend.skip(selected.id);
     else if (action === "confirm") await backend.confirmOccurrence(selected.id);
@@ -263,8 +266,16 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
             <button type="button" className="bw-button bw-button-outline" onClick={() => void runDetailAction("confirm")}>
               {selected.kind === "income" ? c.detail.confirmReceipt : c.detail.markPaid}
             </button>
-            <button type="button" className="bw-button bw-button-danger-outline" onClick={() => void runDetailAction("destroy")}>{c.detail.delete}</button>
+            <button type="button" className="bw-button bw-button-danger-outline" onClick={() => setConfirmingDestroy(true)}>{c.detail.delete}</button>
           </div>
+          {confirmingDestroy && (
+            <div className="bw-confirm" role="alertdialog" aria-labelledby="rb-destroy-question" tabIndex={-1}
+              onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setConfirmingDestroy(false); } }}>
+              <p id="rb-destroy-question">{c.detail.deleteConfirm}</p>
+              <button type="button" className="bw-button bw-button-danger" onClick={() => { setConfirmingDestroy(false); void runDetailAction("destroy"); }}>{c.detail.delete}</button>
+              <button type="button" className="bw-link-button" autoFocus onClick={() => setConfirmingDestroy(false)}>{c.quickAdd.cancel}</button>
+            </div>
+          )}
         </section>
       )}
 
