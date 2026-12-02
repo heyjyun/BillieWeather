@@ -117,6 +117,7 @@ const en = {
       not_ready: "Billie still needs an answer before this can run.", handler_error: "The change could not be completed. Nothing was saved.",
     } as Record<string, string>,
   },
+  intelligence: {"creditLine": "Credit line", "sharedBy": "Shared by {count} cards", "creditLimit": "Credit limit", "availableCredit": "Available credit", "utilized": "Utilized credit", "utilizedNote": "Limit minus available credit. This is not the amount owed: instalment plans and pending charges also use credit.", "owed": "Amount owed", "owedUnknown": "Amount owed unknown — it stays unknown, not zero.", "linkedCards": "Cards on this credit line", "card": "Card", "settles": "Settled in {currency}", "settlesPartly": "Partly settled in {currency}", "installments": "Instalment plans: yes. Details unknown — add them when you have them.", "notInvented": "Not given, kept unknown: {fields}", "cardNeedsLine": "A card is saved with its credit line.", "invalidPlan": "Available credit cannot be more than the credit limit.", "intentQuestion": "Do you want to add a new account, or see the accounts you already have?", "intentCreate": "Add a new account", "intentShow": "Show my accounts", "answerTitle": "Answer", "unknownNames": {"installment_principal": "instalment principal", "interest_rate": "interest rate", "repayment_schedule": "repayment schedule", "statement_balance": "statement balance", "card_number": "card number", "outstanding_balance": "amount owed", "last4": "last four digits", "balance": "balance", "credit_limit": "credit limit"}},
   quick: {
     title: "Quick add account",
     subtitle: "Add an account by hand. Nothing is sent to AI.",
@@ -213,6 +214,7 @@ const zhCN: PageMessages = {
       not_ready: "还需要你回答一个问题才能执行。", handler_error: "更改未能完成，没有保存任何内容。",
     },
   },
+  intelligence: {"creditLine": "信用额度账户", "sharedBy": "{count} 张卡共享", "creditLimit": "总额度", "availableCredit": "可用额度", "utilized": "已用额度", "utilizedNote": "总额度减可用额度。这不等于欠款：分期和待入账交易也会占用额度。", "owed": "实际欠款", "owedUnknown": "实际欠款未知，将保持未知，不会记为 0。", "linkedCards": "使用此额度的卡", "card": "卡", "settles": "结算为 {currency}", "settlesPartly": "部分结算为 {currency}", "installments": "有分期付款。明细未知，之后可以补充。", "notInvented": "未提供，保持未知：{fields}", "cardNeedsLine": "卡会随其信用额度账户一起保存。", "invalidPlan": "可用额度不能大于总额度。", "intentQuestion": "你想添加新账户，还是查看已有账户？", "intentCreate": "添加新账户", "intentShow": "查看我的账户", "answerTitle": "回答", "unknownNames": {"installment_principal": "分期本金", "interest_rate": "利率", "repayment_schedule": "还款计划", "statement_balance": "账单金额", "card_number": "卡号", "outstanding_balance": "实际欠款", "last4": "卡号后四位", "balance": "余额", "credit_limit": "总额度"}},
   quick: {
     title: "快速添加账户", subtitle: "手动添加账户，不会发送给 AI。", close: "关闭快速添加",
     name: "账户名称", namePh: "例如：日常储蓄", institution: "银行 / 金融机构", institutionPh: "例如：招商银行、Chase", type: "账户类型", typePh: "请选择账户类型",
@@ -288,6 +290,7 @@ const zhTW: PageMessages = {
       not_ready: "還需要你回答一個問題才能執行。", handler_error: "變更未能完成，沒有儲存任何內容。",
     },
   },
+  intelligence: {"creditLine": "信用額度帳戶", "sharedBy": "{count} 張卡共用", "creditLimit": "總額度", "availableCredit": "可用額度", "utilized": "已用額度", "utilizedNote": "總額度減可用額度。這不等於欠款：分期與待入帳交易也會佔用額度。", "owed": "實際欠款", "owedUnknown": "實際欠款未知，會保持未知，不會記為 0。", "linkedCards": "使用此額度的卡", "card": "卡", "settles": "結算為 {currency}", "settlesPartly": "部分結算為 {currency}", "installments": "有分期付款。明細未知，之後可以補充。", "notInvented": "未提供，保持未知：{fields}", "cardNeedsLine": "卡會與其信用額度帳戶一起儲存。", "invalidPlan": "可用額度不能大於總額度。", "intentQuestion": "你想新增帳戶，還是查看已有帳戶？", "intentCreate": "新增帳戶", "intentShow": "查看我的帳戶", "answerTitle": "回答", "unknownNames": {"installment_principal": "分期本金", "interest_rate": "利率", "repayment_schedule": "還款計畫", "statement_balance": "帳單金額", "card_number": "卡號", "outstanding_balance": "實際欠款", "last4": "卡號末四碼", "balance": "餘額", "credit_limit": "總額度"}},
   quick: {
     title: "快速新增帳戶", subtitle: "手動新增帳戶，不會傳送給 AI。", close: "關閉快速新增",
     name: "帳戶名稱", namePh: "例如：日常儲蓄", institution: "銀行 / 金融機構", institutionPh: "例如：國泰世華、Chase", type: "帳戶類型", typePh: "請選擇帳戶類型",
@@ -363,6 +366,7 @@ const ja: PageMessages = {
       not_ready: "実行する前に回答が必要です。", handler_error: "変更を完了できませんでした。何も保存されていません。",
     },
   },
+  intelligence: {"creditLine": "クレジット枠", "sharedBy": "{count} 枚のカードで共有", "creditLimit": "利用限度額", "availableCredit": "利用可能額", "utilized": "利用中の枠", "utilizedNote": "限度額から利用可能額を引いた額です。分割払いや未確定の利用も枠を使うため、請求額とは限りません。", "owed": "実際の未払い額", "owedUnknown": "未払い額は不明のままです（0 にはしません）。", "linkedCards": "この枠を使うカード", "card": "カード", "settles": "{currency} で決済", "settlesPartly": "一部 {currency} で決済", "installments": "分割払いあり。詳細は不明です。後で追加できます。", "notInvented": "未入力のため不明のまま：{fields}", "cardNeedsLine": "カードはクレジット枠と一緒に保存されます。", "invalidPlan": "利用可能額は限度額を超えられません。", "intentQuestion": "新しい口座を追加しますか？それとも既存の口座を表示しますか？", "intentCreate": "新しい口座を追加", "intentShow": "口座を表示", "answerTitle": "回答", "unknownNames": {"installment_principal": "分割元本", "interest_rate": "金利", "repayment_schedule": "返済計画", "statement_balance": "請求額", "card_number": "カード番号", "outstanding_balance": "未払い額", "last4": "下4桁", "balance": "残高", "credit_limit": "限度額"}},
   quick: {
     title: "口座をすばやく追加", subtitle: "手動で口座を追加します。AI には送信されません。", close: "クイック追加を閉じる",
     name: "口座名", namePh: "例：生活費用の普通預金", institution: "金融機関", institutionPh: "例：三菱UFJ銀行、Chase", type: "口座の種類", typePh: "口座の種類を選択",
@@ -438,6 +442,7 @@ const ko: PageMessages = {
       not_ready: "실행하기 전에 답변이 필요합니다.", handler_error: "변경을 완료하지 못했습니다. 아무것도 저장되지 않았습니다.",
     },
   },
+  intelligence: {"creditLine": "신용 한도 계좌", "sharedBy": "카드 {count}장이 공유", "creditLimit": "총 한도", "availableCredit": "사용 가능 한도", "utilized": "사용 중인 한도", "utilizedNote": "총 한도에서 사용 가능 한도를 뺀 값입니다. 할부와 미확정 거래도 한도를 쓰므로 실제 갚을 금액과 다릅니다.", "owed": "실제 미결제 금액", "owedUnknown": "미결제 금액은 알 수 없는 상태로 유지되며 0으로 기록되지 않습니다.", "linkedCards": "이 한도를 쓰는 카드", "card": "카드", "settles": "{currency}(으)로 결제", "settlesPartly": "일부 {currency}(으)로 결제", "installments": "할부가 있습니다. 세부 내용은 알 수 없으며 나중에 추가할 수 있습니다.", "notInvented": "입력되지 않아 알 수 없음: {fields}", "cardNeedsLine": "카드는 신용 한도 계좌와 함께 저장됩니다.", "invalidPlan": "사용 가능 한도는 총 한도보다 클 수 없습니다.", "intentQuestion": "새 계좌를 추가할까요, 아니면 기존 계좌를 볼까요?", "intentCreate": "새 계좌 추가", "intentShow": "내 계좌 보기", "answerTitle": "답변", "unknownNames": {"installment_principal": "할부 원금", "interest_rate": "이자율", "repayment_schedule": "상환 일정", "statement_balance": "청구 금액", "card_number": "카드 번호", "outstanding_balance": "미결제 금액", "last4": "끝 네 자리", "balance": "잔액", "credit_limit": "총 한도"}},
   quick: {
     title: "빠른 계좌 추가", subtitle: "계좌를 직접 추가합니다. AI로 전송되지 않습니다.", close: "빠른 추가 닫기",
     name: "계좌 이름", namePh: "예: 생활비 저축", institution: "금융기관", institutionPh: "예: 국민은행, Chase", type: "계좌 유형", typePh: "계좌 유형 선택",
@@ -513,6 +518,7 @@ const es: PageMessages = {
       not_ready: "Billie necesita una respuesta antes de ejecutarlo.", handler_error: "No se pudo completar el cambio. No se guardó nada.",
     },
   },
+  intelligence: {"creditLine": "Línea de crédito", "sharedBy": "Compartida por {count} tarjetas", "creditLimit": "Límite de crédito", "availableCredit": "Crédito disponible", "utilized": "Crédito utilizado", "utilizedNote": "Límite menos crédito disponible. No es lo que debes: las compras a plazos y los cargos pendientes también usan crédito.", "owed": "Saldo adeudado", "owedUnknown": "Saldo adeudado desconocido: se mantiene desconocido, no cero.", "linkedCards": "Tarjetas de esta línea", "card": "Tarjeta", "settles": "Se liquida en {currency}", "settlesPartly": "Se liquida en parte en {currency}", "installments": "Hay compras a plazos. Detalles desconocidos: añádelos cuando los tengas.", "notInvented": "No indicado, se mantiene desconocido: {fields}", "cardNeedsLine": "La tarjeta se guarda con su línea de crédito.", "invalidPlan": "El crédito disponible no puede superar el límite.", "intentQuestion": "¿Quieres añadir una cuenta nueva o ver las que ya tienes?", "intentCreate": "Añadir una cuenta", "intentShow": "Ver mis cuentas", "answerTitle": "Respuesta", "unknownNames": {"installment_principal": "capital a plazos", "interest_rate": "tipo de interés", "repayment_schedule": "calendario de pagos", "statement_balance": "saldo del extracto", "card_number": "número de tarjeta", "outstanding_balance": "saldo adeudado", "last4": "últimos cuatro dígitos", "balance": "saldo", "credit_limit": "límite de crédito"}},
   quick: {
     title: "Añadir cuenta rápida", subtitle: "Añade una cuenta a mano. No se envía nada a la IA.", close: "Cerrar añadir rápido",
     name: "Nombre de la cuenta", namePh: "p. ej., Ahorro diario", institution: "Entidad financiera", institutionPh: "p. ej., Chase, HSBC", type: "Tipo de cuenta", typePh: "Selecciona el tipo de cuenta",

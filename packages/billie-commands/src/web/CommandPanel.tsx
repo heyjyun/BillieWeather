@@ -11,6 +11,7 @@ import {
   type CommandClient, type CommandEndpoints, type CommandEvent, type InterpretBody,
 } from "./commandClient";
 import { fill, type PanelMessages } from "./panelMessages";
+import { fromMinor, toMinor } from "../intelligence/actionLanguage";
 
 type Card = Record<string, unknown>;
 type Field = { field: string; code: string; type?: string; options?: Array<{ value: string; label: string }>; value?: string };
@@ -27,6 +28,8 @@ export interface PanelState {
   intent: string | null;
   executionId: string | null;
   cards: Card[];
+  /** HYBRID: what the question part already answered (read-only), shown above the proposed change. */
+  answers: Card[];
   fields: Field[];
   question: string | null;
   confirmation: { risk: string; level: string; undo: string; token: string } | null;
@@ -40,7 +43,7 @@ export interface PanelState {
 }
 
 export const INITIAL: PanelState = {
-  open: false, phase: "idle", stages: [], route: null, intent: null, executionId: null, cards: [], fields: [], question: null,
+  open: false, phase: "idle", stages: [], route: null, intent: null, executionId: null, cards: [], answers: [], fields: [], question: null,
   confirmation: null, stale: false, undoToken: null, committed: null, mutated: false, writes: false, code: null,
 };
 
@@ -89,7 +92,7 @@ export function reduce(state: PanelState, action: Action): PanelState {
         fields: Array.isArray(payload.fields) ? (payload.fields as Field[]) : [], question: typeof params.question === "string" ? params.question : null,
         intent: typeof params.intent === "string" ? params.intent : next.intent };
     case "command.confirmation_required":
-      return { ...next, phase: "confirm", writes: true, stages: setStage(next.stages, "checking", "waiting"), cards: asCards(payload), stale: params.code === "stale_preview",
+      return { ...next, phase: "confirm", writes: true, stages: setStage(next.stages, "checking", "waiting"), cards: asCards(payload), answers: asCards({ cards: payload.answers } as CommandEvent["payload"]), stale: params.code === "stale_preview",
         confirmation: { risk: String(payload.risk ?? "low"), level: String(payload.confirmation ?? "confirm"), undo: String(payload.undo ?? "available"), token: String(payload.token ?? "") } };
     case "command.executing":
       return { ...next, stages: setStage(next.stages, "executing", "active") };
@@ -168,6 +171,9 @@ export function CommandPanel(props: CommandPanelProps) {
   const [busy, setBusy] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [acknowledged, setAcknowledged] = useState(false);
+  /** Preview edits (billie-actions/1): applied by the server to the plan at confirmation, no model call. */
+  const [edits, setEdits] = useState<BatchEdit[]>([]);
+  useEffect(() => { setEdits([]); }, [state.confirmation?.token]);
   const input = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
@@ -357,7 +363,17 @@ export function CommandPanel(props: CommandPanelProps) {
             <div className={`bwc-confirm nlae-risk-${state.confirmation.risk}`} data-confirm>
               <p className="bwc-title">{p.confirm.title}</p>
               {state.stale && <p className="nlae-warning-text" role="alert">{p.confirm.stale}</p>}
-              <Cards cards={state.cards} p={p} locale={props.locale} />
+              {state.answers.length > 0 && (
+                <div className="bwc-answers" data-answers>
+                  <p className="bwc-title">{p.intelligence.answer}</p>
+                  <Cards cards={state.answers} p={p} locale={props.locale} />
+                </div>
+              )}
+              <div className="bwc-cards">
+                {state.cards.map((card, index) => (card.type === "account_batch"
+                  ? <AccountBatchEditor key={`${state.confirmation!.token}-${index}`} card={card} p={p} locale={props.locale} onChange={setEdits} />
+                  : <CardView key={index} card={card} p={p} locale={props.locale} />))}
+              </div>
               {state.confirmation.risk === "high" && <p className="bwc-danger-text">{p.confirm.high}</p>}
               {state.confirmation.undo === "unavailable" && <p className="nlae-muted">{p.confirm.undoUnavailable}</p>}
               {state.confirmation.level === "explicit" && (
@@ -366,7 +382,7 @@ export function CommandPanel(props: CommandPanelProps) {
               <div className="nlae-actions">
                 <button type="button" className={`nlae-button ${state.confirmation.risk === "high" ? "nlae-danger" : "nlae-primary"}`}
                   disabled={busy || (state.confirmation.level === "explicit" && !acknowledged)}
-                  onClick={() => state.executionId && void exchange(() => client.confirm(state.executionId!, state.confirmation!.token, acknowledged), true)}>
+                  onClick={() => state.executionId && void exchange(() => client.confirm(state.executionId!, state.confirmation!.token, acknowledged, edits.length ? edits : undefined), true)}>
                   {busy ? p.confirm.saving : p.confirm.confirm}
                 </button>
                 <button type="button" className="nlae-button" disabled={busy} onClick={() => state.executionId && void exchange(() => client.cancel(state.executionId!), false)}>{p.confirm.cancel}</button>
@@ -453,7 +469,7 @@ function Clarification(props: { state: PanelState; p: PanelMessages; answers: Re
   if (!state.executionId || state.fields.length === 0) {
     return (
       <div className="bwc-clarify" data-clarify>
-        {state.question && <p className="bwc-title">{state.question}</p>}
+        {state.question && <p className="bwc-title">{state.question === "intent_create_or_query" ? p.intelligence.createOrQuery : state.question}</p>}
         <p>{p.clarify.rephrase}</p>
       </div>
     );
@@ -593,6 +609,30 @@ export function CardView({ card, p, locale }: { card: Card; p: PanelMessages; lo
       </section>
     );
   }
+  if (type === "account_batch") {
+    const items = (Array.isArray(card.items) ? card.items : []) as BatchItem[];
+    const chosen = items.filter((item) => item.selected && item.entity !== "payment_instrument");
+    return (
+      <section className="bwc-card" data-card="account_batch">
+        <div className="bwc-card-head"><span className="bwc-name">{p.intelligence.accounts}</span></div>
+        <ul className="bwc-list">
+          {chosen.map((item) => {
+            const f = (name: string) => item.fields[name]?.value ?? null;
+            const amount = item.entity === "credit_facility" ? f("outstanding_balance") : f("balance");
+            const cards = items.filter((c) => c.selected && c.depends_on?.includes(item.ref)).map((c) => c.fields.label?.value).filter(Boolean);
+            return (
+              <li key={item.ref}>
+                <span className="bwc-name">{f("name")}</span>
+                <span className="nlae-muted">{[f("institution"), f("currency"), item.entity === "credit_facility" && f("credit_limit") ? `${p.intelligence.fields.credit_limit} ${money(f("credit_limit"), f("currency"), locale)}` : null, cards.join(", ") || null].filter(Boolean).join(" · ")}</span>
+                <strong className="bwc-amount">{amount === null ? p.intelligence.unknown : money(amount, f("currency"), locale)}</strong>
+              </li>
+            );
+          })}
+        </ul>
+        <DetailsLink card={card} p={p} />
+      </section>
+    );
+  }
   if (type === "list") {
     const items = Array.isArray(card.items) ? (card.items as Card[]) : [];
     const totals = Array.isArray(card.totals) ? (card.totals as Card[]) : [];
@@ -673,5 +713,91 @@ function Sparkline({ values }: { values: number[] }) {
       <line x1="0" x2={width} y1={y(0)} y2={y(0)} className="bwc-spark-zero" />
       <polyline points={points} className="bwc-spark-line" />
     </svg>
+  );
+}
+
+// ---------------------------------------------------------------- editable account.create_batch preview
+
+export type BatchEdit = { ref: string; field: string; value: string } | { ref: string; selected: boolean };
+type BatchField = { value?: string | null; state?: string; editable?: boolean; note?: string };
+type BatchItem = { ref: string; entity: string; selected: boolean; depends_on?: string[]; unknown?: string[]; settles?: { currency?: string; mode?: string } | null; fields: Record<string, BatchField> };
+
+const EDITABLE_BY_ENTITY: Record<string, string[]> = {
+  account: ["name", "institution", "currency", "balance"],
+  credit_facility: ["name", "institution", "currency", "credit_limit", "available_credit", "outstanding_balance"],
+  payment_instrument: ["label", "currency"],
+};
+
+/**
+ * The person's own review of account.create_batch: every proposed record, editable fields, a checkbox per
+ * record (a card follows its credit line: turning the line off turns its cards off; turning a card on turns
+ * its line on), derived utilized credit and the facts kept unknown. Reports the edits as billie-actions/1
+ * edits; the server re-validates the edited plan and executes that, not the original proposal.
+ */
+export function AccountBatchEditor({ card, p, locale, onChange }: { card: Card; p: PanelMessages; locale: string; onChange(edits: BatchEdit[]): void }) {
+  const original = (Array.isArray(card.items) ? card.items : []) as BatchItem[];
+  const [selected, setSelected] = useState<Record<string, boolean>>(() => Object.fromEntries(original.map((i) => [i.ref, i.selected])));
+  const [values, setValues] = useState<Record<string, Record<string, string>>>({});
+  const value = (item: BatchItem, name: string) => values[item.ref]?.[name] ?? item.fields[name]?.value ?? "";
+  const i18n = p.intelligence;
+
+  useEffect(() => {
+    const deselect: BatchEdit[] = [];
+    const select: BatchEdit[] = [];
+    for (const item of original) if (selected[item.ref] !== item.selected) (selected[item.ref] ? select : deselect).push({ ref: item.ref, selected: selected[item.ref] });
+    const fields: BatchEdit[] = Object.entries(values).flatMap(([ref, map]) => Object.entries(map).map(([field, v]) => ({ ref, field, value: v })));
+    onChange([...deselect, ...select, ...fields]);
+  }, [selected, values]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle = (item: BatchItem, on: boolean) => setSelected((old) => {
+    const next = { ...old, [item.ref]: on };
+    if (!on) for (const other of original) if (other.depends_on?.includes(item.ref)) next[other.ref] = false;
+    if (on) for (const dep of item.depends_on ?? []) next[dep] = true;
+    return next;
+  });
+  const edit = (item: BatchItem, name: string, v: string) => setValues((old) => ({ ...old, [item.ref]: { ...(old[item.ref] ?? {}), [name]: v } }));
+  const utilized = (item: BatchItem) => {
+    const limit = toMinor(value(item, "credit_limit"));
+    const available = toMinor(value(item, "available_credit"));
+    return limit !== null && available !== null && available >= 0n && available <= limit ? fromMinor(limit - available) : null;
+  };
+  const top = original.filter((item) => item.entity !== "payment_instrument");
+  return (
+    <section className="bwc-card" data-card="account_batch">
+      <div className="bwc-card-head"><span className="bwc-name">{i18n.accounts}</span></div>
+      {top.map((item) => {
+        const cards = original.filter((c) => c.entity === "payment_instrument" && c.depends_on?.includes(item.ref));
+        const currency = value(item, "currency");
+        const unknowns = (item.unknown ?? []).filter((u) => u !== "last4").map((u) => (i18n.facts as Record<string, string>)[u] ?? u);
+        return (
+          <fieldset key={item.ref} className="bwc-batch-item" data-ref={item.ref} data-entity={item.entity} disabled={false}>
+            <legend><label><input type="checkbox" checked={selected[item.ref]} onChange={(e) => toggle(item, e.target.checked)} /> {i18n.include}: <b>{value(item, "name")}</b></label></legend>
+            <div className="bwc-batch-grid">
+              {EDITABLE_BY_ENTITY[item.entity].map((name) => (
+                <label key={name}>{(i18n.fields as Record<string, string>)[name] ?? name}
+                  <input value={value(item, name)} placeholder={i18n.unknown} disabled={!selected[item.ref]} inputMode={/balance|credit/.test(name) ? "decimal" : undefined}
+                    onChange={(e) => edit(item, name, e.target.value)} />
+                </label>
+              ))}
+              {item.entity === "credit_facility" && (
+                <div className="bwc-derived"><span>{i18n.fields.utilized_credit}</span><strong data-utilized>{utilized(item) === null ? i18n.unknown : money(utilized(item), currency, locale)}</strong><small>{i18n.derived}</small></div>
+              )}
+            </div>
+            {cards.length > 0 && (
+              <ul className="bwc-list" aria-label={i18n.cardOn}>
+                {cards.map((c) => (
+                  <li key={c.ref} data-ref={c.ref}>
+                    <label><input type="checkbox" checked={selected[c.ref]} onChange={(e) => toggle(c, e.target.checked)} /> {value(c, "label")}</label>
+                    {c.settles?.currency && <span className="nlae-muted">{fill(i18n.settles, { mode: c.settles.mode === "partial" ? i18n.partly : i18n.fully, currency: c.settles.currency })}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {cards.length > 0 && <p className="nlae-muted">{i18n.needsLine}</p>}
+            {unknowns.length > 0 && <p className="nlae-muted" data-unknown>{fill(i18n.keptUnknown, { fields: unknowns.join(", ") })}</p>}
+          </fieldset>
+        );
+      })}
+    </section>
   );
 }

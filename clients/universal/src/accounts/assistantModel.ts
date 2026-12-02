@@ -4,15 +4,20 @@
 // 1. Requests the product cannot do (merging accounts) → an explicit "unsupported" result.
 // 2. Cash in one or more currencies ("$300 and RMB 2,000 in cash") → per-currency cash proposals.
 // 3. "Move savings accounts into liquid assets" → a group explanation or type choices.
-// 4. The shared command engine (@nlae/core + @billie/commands accountsRegistry) → a structured plan.
-// 5. Accounts described in a sentence (public/account-capture.mjs) → reviewed account proposals.
+// 4. The unified Intent Router (@billie/commands intelligence): a declarative account description
+//    is an ACTION (account.create_batch) → a billie-actions/1 plan reviewed as editable cards; an explicit
+//    question stays an ANSWER; a bare account word with no signal is a CLARIFICATION.
+// 5. The shared command engine (@nlae/core + @billie/commands accountsRegistry) → a structured plan.
+//    A read plan is used only when the router did not find an action (a description never becomes a query).
+// 6. Accounts described in a sentence (public/account-capture.mjs) → reviewed account proposals.
 // 6. A command shape the person confirmed before after Billie AI interpreted it (learned locally).
 // 7. Nothing matched → the caller may offer Billie AI (server-side, with the person's consent).
 //
 // The AI never runs from here; it only proposes, and its proposals pass the same review, the same
 // trusted-side validation and the same confirmation as any local interpretation.
 import { NaturalLanguageEngine, type ActionPlan, type EntityCandidate, type ParseContext } from "@nlae/core";
-import { ACCOUNT_GROUP_OPTIONS, ACCOUNT_TYPE_OPTIONS, accountsRegistry } from "@billie/commands";
+import { ACCOUNT_GROUP_OPTIONS, ACCOUNT_TYPE_OPTIONS, accountsRegistry, captureRows, editField, planAccounts, routeIntent, toMinor, fromMinor,
+  type ActionPlan as ActionLanguagePlan, type CaptureRow, type Operation, type Route } from "@billie/commands";
 import { proposeAccounts, subtypeBase } from "../../../../public/account-capture.mjs";
 import { suggestedName } from "../../../../public/account-assistant.mjs";
 import { GROUPS, groupOf, shown, type AccountRow, type Group } from "./model";
@@ -30,6 +35,19 @@ export interface Proposal {
   /** Name of an existing account this looks like, when any. */
   duplicateOf: string | null;
   include: boolean;
+  /** Set for proposals that come from a billie-actions/1 plan. */
+  ref?: string;
+  /** "facility": a credit line (the liability); "card": a card drawing on its `parent` line (not a liability). */
+  role?: "account" | "facility" | "card";
+  parent?: string;
+  creditLimit?: string;
+  availableCredit?: string;
+  shared?: boolean;
+  installments?: boolean;
+  settlesInto?: string;
+  settlementMode?: string;
+  /** Facts the person did not give; shown as unknown, never filled in. */
+  unknowns?: string[];
 }
 
 export interface CashUpdate { row: AccountRow; amountMinor: number; currency: string }
@@ -37,7 +55,9 @@ export interface CashUpdate { row: AccountRow; amountMinor: number; currency: st
 export type Interpretation =
   | { kind: "merge" }
   | { kind: "plan"; plan: ActionPlan; source: "text" | "learned" }
-  | { kind: "create"; proposals: Proposal[] }
+  | { kind: "create"; proposals: Proposal[]; plan?: ActionLanguagePlan; question?: ActionPlan }
+  | { kind: "clarify-intent"; route: Route }
+  | { kind: "show"; type: string | null }
   | { kind: "cash"; proposals: Proposal[]; updates: CashUpdate[] }
   | { kind: "group"; type: string; group: Group; rows: AccountRow[]; targetTypes: string[] }
   | { kind: "none" };
@@ -132,6 +152,12 @@ function duplicateOf(proposal: Pick<Proposal, "name" | "institution" | "last4" |
   return same?.name ?? null;
 }
 
+/** A new, editable proposal of one type (Quick-Add-like defaults, duplicate check). */
+export function newProposal(env: AssistantEnv, fields: Partial<Proposal> & { type: string }): Proposal { return proposal(env, fields); }
+
+/** The account type a text names ("信用卡" → credit_card), if any. */
+export function typeIn(text: string): string | null { return optionIn(text, ACCOUNT_TYPE_OPTIONS)?.value ?? null; }
+
 function proposal(env: AssistantEnv, fields: Partial<Proposal> & { type: string }): Proposal {
   const accounts = env.rows.filter((r) => !r.readonly).map((r) => ({ name: r.name, institution: r.institution, type: r.type }));
   const name = fields.name || suggestedName(fields.institution ?? "", fields.type, accounts, env.typeNames) || env.typeNames[fields.type] || fields.type;
@@ -186,6 +212,85 @@ function groupMove(text: string, env: AssistantEnv): Interpretation | null {
   return { kind: "group", type: type.value, group: target, rows, targetTypes };
 }
 
+const ACCOUNT_LIST = /账户|帳戶|账号|accounts?\b|cuentas?|口座|계좌/i;
+const READ_ACTIONS = new Set(["accounts.find", "accounts.liabilities", "accounts.stale", "accounts.duplicates", "finance.balance"]);
+
+// ---------- billie-actions/1 plans ↔ editable proposals ----------
+
+const fv = (op: Operation, name: string) => op.fields[name]?.value ?? "";
+const MONEY = new Set(["balance", "outstanding_balance", "credit_limit", "available_credit"]);
+/** "5000.00" → "5000", as the review shows amounts the person typed. */
+const shownAmount = (value: string) => value.replace(/\.00$/, "");
+
+/** Editable proposals for a plan: one per account or credit line, and one per card under its line. */
+export function proposalsFromPlan(plan: ActionLanguagePlan, env: AssistantEnv): Proposal[] {
+  const keys = new Map(plan.operations.map((op) => [op.ref, env.newKey()]));
+  return plan.operations.map((op) => {
+    const role = op.entity === "credit_facility" ? "facility" : op.entity === "payment_instrument" ? "card" : "account";
+    const parent = op.dependsOn[0] ? keys.get(op.dependsOn[0]) : undefined;
+    const facility = role === "card" ? plan.operations.find((o) => o.ref === op.dependsOn[0]) : undefined;
+    const amount = shownAmount(role === "facility" ? fv(op, "outstanding_balance") : role === "account" ? fv(op, "balance") : "");
+    const fields = {
+      type: role === "account" ? fv(op, "account_type") : "credit_card", name: role === "card" ? fv(op, "label") : fv(op, "name"),
+      institution: role === "card" ? fv(facility!, "institution") : fv(op, "institution"), currency: fv(op, "currency"), amount,
+      date: amount ? fv(op, "balance_date") || env.today : "",
+    };
+    const base = role === "card" ? { key: "", ...fields, last4: "", duplicateOf: null, include: true } as Proposal : proposal(env, fields);
+    return {
+      ...base, key: keys.get(op.ref)!, ref: op.ref, role, parent, include: role === "card" ? true : base.include,
+      ...(role === "facility" ? { creditLimit: shownAmount(fv(op, "credit_limit")), availableCredit: shownAmount(fv(op, "available_credit")), shared: fv(op, "shared") === "true", installments: fv(op, "installments") === "true" } : {}),
+      ...(role === "card" ? { settlesInto: fv(op, "settles_into"), settlementMode: fv(op, "settlement_mode") } : {}),
+      unknowns: op.unknown,
+    };
+  });
+}
+
+/** Utilized credit = limit − available, decimal-safe; null when either is unknown or inconsistent. */
+export function utilizedCredit(limit: string | undefined, available: string | undefined): string | null {
+  const l = toMinor(limit ?? null);
+  const a = toMinor(available ?? null);
+  return l !== null && a !== null && a >= 0n && a <= l ? fromMinor(l - a) : null;
+}
+
+/**
+ * Selection with dependencies: turning a credit line off turns its cards off; turning a card on turns
+ * its line on. Returns the new list.
+ */
+export function selectProposal(list: Proposal[], key: string, include: boolean): Proposal[] {
+  const target = list.find((p) => p.key === key);
+  if (!target) return list;
+  const affected = new Set([key]);
+  if (!include) for (const p of list) if (p.parent === key) affected.add(p.key);
+  if (include && target.parent) affected.add(target.parent);
+  return list.map((p) => (affected.has(p.key) ? { ...p, include } : p));
+}
+
+/**
+ * The person's final, edited proposals applied to the original plan (no model call), then validated and
+ * folded into the rows the trusted side persists. Throws PlanInvalid when the edited plan is not valid.
+ */
+export function finalRows(plan: ActionLanguagePlan, proposals: Proposal[], locale: string): CaptureRow[] {
+  let next = plan;
+  for (const p of proposals) {
+    const op = plan.operations.find((o) => o.ref === p.ref);
+    if (!op) continue;
+    const same = (name: string, value: string) => {
+      const current = op.fields[name]?.value ?? "";
+      return MONEY.has(name) && current && value ? toMinor(current) === toMinor(value) : current === value;
+    };
+    const set = (name: string, value: string | undefined) => { if (value !== undefined && !same(name, value.trim())) next = editField(next, op.ref, name, value); };
+    if (p.role === "card") { set("label", p.name); set("currency", p.currency); set("last4", p.last4); }
+    else {
+      set("name", p.name); set("institution", p.institution); set("currency", p.currency); set("last4", p.last4);
+      if (p.role === "facility") { set("outstanding_balance", p.amount); set("credit_limit", p.creditLimit); set("available_credit", p.availableCredit); }
+      else { set("account_type", p.type); set("balance", p.amount); }
+      if (p.amount.trim()) set("balance_date", p.date || "");
+    }
+    next = { ...next, operations: next.operations.map((o) => (o.ref === p.ref ? { ...o, selected: p.include } : o)) };
+  }
+  return captureRows(next, locale);
+}
+
 /** True when the engine found a real command (not just "show"/"list" with nothing to show). */
 function strong(plan: ActionPlan) {
   if (!plan.intent || plan.status === "unsupported" || plan.status === "cancelled") return false;
@@ -223,8 +328,28 @@ export async function interpret(text: string, env: AssistantEnv, engine = create
   if (money && !(strong(plan) && plan.arguments.account)) return money;
   const move = groupMove(input, env);
   if (move) return move;
-  if (strong(plan)) return { kind: "plan", plan, source: "text" };
-  const described = proposeAccounts(input, false) as Array<{ institution: string; type: string; last4: string; date: string; currency: string; amount: string }>;
+  const route = routeIntent(input, { entry: "accounts", bookCurrency: env.currency, locale: env.locale, today: env.today, typeNames: env.typeNames });
+  if (route.operation === "account.create_batch" && (route.kind === "ACTION" || route.kind === "HYBRID")) {
+    const described = planAccounts(input, { entry: "accounts", bookCurrency: env.currency, locale: env.locale, today: env.today, typeNames: env.typeNames, idempotencyKey: env.newKey() });
+    if (described) {
+      // HYBRID: the question sentence is answered by the engine alongside the editable proposals.
+      let question: ActionPlan | undefined;
+      if (route.kind === "HYBRID") {
+        const asked = route.clauses.filter((c) => c.kind === "question").map((c) => c.text).join(" ");
+        const read = asked ? await engine.interpret(asked, parseContext(env)) : null;
+        if (read?.status === "ready" && read.intent && READ_ACTIONS.has(read.intent.actionId)) question = read;
+      }
+      return { kind: "create", proposals: proposalsFromPlan(described, env), plan: described, question };
+    }
+  }
+  const isRead = Boolean(plan.intent && READ_ACTIONS.has(plan.intent.actionId));
+  if (route.kind === "CLARIFICATION" && !(strong(plan) && !isRead && plan.arguments.account)) return { kind: "clarify-intent", route };
+  if (strong(plan) && (!isRead || route.kind === "ANSWER")) return { kind: "plan", plan, source: "text" };
+  // An explicit question is answered (NL2Answer), never turned into new accounts.
+  const asked = route.kind === "ANSWER" && route.reasons.includes("explicit_question");
+  if (asked && plan.intent && plan.status !== "unsupported") return { kind: "plan", plan, source: "text" };
+  if (asked && (typeIn(input) || ACCOUNT_LIST.test(input))) return { kind: "show", type: typeIn(input) };
+  const described = asked ? [] : proposeAccounts(input, false) as Array<{ institution: string; type: string; last4: string; date: string; currency: string; amount: string }>;
   if (described.length) {
     const explicit = amountsIn(input, env).filter((a) => a.explicit);
     const single = new Set(explicit.map((a) => a.currency)).size === 1 ? explicit[0].currency : "";

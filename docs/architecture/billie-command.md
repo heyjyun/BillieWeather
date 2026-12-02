@@ -155,7 +155,7 @@ locale, entity context and normalized text) avoids duplicate calls; it is never 
  "params": {"code": "stale_preview"}, "payload": {"cards": [...], "risk": "low", "confirmation": "confirm", "undo": "available", "token": "…", "expires_at": "…"}}
 ```
 
-Names: `command.received`, `intent.resolving`, `intent.resolved`, `parameters.resolved`, `entities.resolved`,
+Names: `command.received`, `intent.classified` (Intent Router: ANSWER / ACTION / HYBRID / CLARIFICATION, see nl-intelligence-engine.md), `intent.resolving`, `intent.resolved`, `parameters.resolved`, `entities.resolved`,
 `command.validating`, `command.clarification_required`, `command.confirmation_required`, `command.executing`,
 `command.committed`, `command.completed`, `command.failed`, `command.cancelled`, `command.undone`,
 `command.recovered`. Every event is emitted after the stage it names happened. `payload.committed` on

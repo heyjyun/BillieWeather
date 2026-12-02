@@ -151,7 +151,10 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
         return { name: r.name, type: r.type as never, currency: r.currency, institution: r.institution || null, last4: r.last4 || null,
           openingBalanceCents: cents === null ? null : liability ? -cents : cents, openingBalanceOn: cents === null ? null : r.date || options.today(),
           // Typed by hand (Quick Add): an opening balance that later entries move, like the account form. Read from a document: a dated snapshot.
-          balanceSnapshot: cents !== null && source !== "manual", creditLimitCents: r.creditLimit ? Math.round(Number(r.creditLimit) * 100) : null, includeInNetWorth: r.include !== false };
+          balanceSnapshot: cents !== null && source !== "manual", creditLimitCents: r.creditLimit ? Math.round(Number(r.creditLimit) * 100) : null, includeInNetWorth: r.include !== false,
+          // The device ledger has no payment-instrument table: a shared credit line keeps its cards, available credit and
+          // instalment facts in the account note (one liability, never one per card).
+          ...(r.note ? { note: r.note } : {}) };
       });
       try {
         const created = await options.ledger.createAccounts(inputs, "user", source === "text" || source === "screenshot" ? { key, source } : undefined);
