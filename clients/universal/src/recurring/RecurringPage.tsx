@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RecurringBackend, RuleDraft } from "./backend";
-import { EMPTY_FILTERS, matchesExpenseGroup, type Direction, type Filters, type Frequency, type Period, type RuleRow, type Suggestion, type Summary, type ViewStyle } from "./model";
+import { EMPTY_FILTERS, matchesExpenseGroup, type Direction, type Filters, type Frequency, type MatchSuggestion, type Period, type RuleRow, type Suggestion, type Summary, type ViewStyle } from "./model";
 import { RecurringList, type ListFormats } from "./RecurringList";
 import { RecurringCalendar } from "./RecurringCalendar";
 import { RecurringCharts } from "./RecurringCharts";
@@ -14,6 +14,8 @@ export interface PageData {
   rules: RuleRow[];
   summary: Summary;
   suggestionsCount: number;
+  /** Optional: absent for a backend that doesn't implement smart-match reconciliation yet. */
+  matchSuggestionsCount?: number;
   accounts: AccountOption[];
   categories: string[];
   locale: string;
@@ -43,6 +45,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
   const [rules, setRules] = useState(initial.rules);
   const [summary, setSummary] = useState(initial.summary);
   const [suggestionsCount, setSuggestionsCount] = useState(initial.suggestionsCount);
+  const [matchSuggestionsCount, setMatchSuggestionsCount] = useState(initial.matchSuggestionsCount ?? 0);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [period, setPeriod] = useState<Period>("this_month");
   const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
@@ -53,6 +56,8 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
   const [saving, setSaving] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [matchSuggestions, setMatchSuggestions] = useState<MatchSuggestion[] | null>(null);
+  const [matchReviewOpen, setMatchReviewOpen] = useState(false);
   // In-page confirmation, not window.confirm: it is asynchronous in the apps, so an `if` there always
   // takes the result as "yes" before the person has answered.
   const [confirmingDestroy, setConfirmingDestroy] = useState(false);
@@ -62,7 +67,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
   const reloadRules = useCallback(async (next: Filters) => {
     const token = ++reloadToken.current;
     const result = await backend.list(next);
-    if (token === reloadToken.current) { setRules(result.rules); setSuggestionsCount(result.suggestionsCount); }
+    if (token === reloadToken.current) { setRules(result.rules); setSuggestionsCount(result.suggestionsCount); setMatchSuggestionsCount(result.matchSuggestionsCount ?? 0); }
   }, [backend]);
 
   const reloadSummary = useCallback(async (p: Period, range: { from: string; to: string } | null) => {
@@ -125,6 +130,21 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
   const confirmSuggestion = async (s: Suggestion) => { await backend.confirmSuggestion(s); setSuggestions((list) => list?.filter((x) => x.signature !== s.signature) ?? null); await reloadRules(filters); };
   const dismissSuggestion = async (s: Suggestion) => { await backend.dismissSuggestion(s); setSuggestions((list) => list?.filter((x) => x.signature !== s.signature) ?? null); };
 
+  const openMatchReview = async () => {
+    setMatchReviewOpen(true);
+    if (!matchSuggestions) setMatchSuggestions((await backend.matchSuggestions?.()) ?? []);
+  };
+  const confirmMatchSuggestion = async (s: MatchSuggestion) => {
+    await backend.confirmMatchSuggestion?.(s);
+    setMatchSuggestions((list) => list?.filter((x) => x.signature !== s.signature) ?? null);
+    await reloadRules(filters);
+    await reloadSummary(period, customRange);
+  };
+  const dismissMatchSuggestion = async (s: MatchSuggestion) => {
+    await backend.dismissMatchSuggestion?.(s);
+    setMatchSuggestions((list) => list?.filter((x) => x.signature !== s.signature) ?? null);
+  };
+
   const showEmptyState = rules.length === 0 && filters.direction === "all" && !filters.category && !filters.accountId;
 
   return (
@@ -158,6 +178,34 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
                   <span className="rb-suggestion-actions">
                     <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => void confirmSuggestion(s)}>{c.detection.confirm}</button>
                     <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void dismissSuggestion(s)}>{c.detection.dismiss}</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {matchSuggestionsCount > 0 && (
+        <div className="bw-panel rb-context-bar">
+          <span>{c.matching.reviewBar.replace("{count}", String(matchSuggestionsCount))} — {c.matching.reviewHint}</span>
+          <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={openMatchReview}>{c.matching.review}</button>
+        </div>
+      )}
+
+      {matchReviewOpen && (
+        <section className="bw-panel rb-suggestions">
+          {matchSuggestions === null ? null : matchSuggestions.length === 0 ? <p>{c.matching.noneFound}</p> : (
+            <ul>
+              {matchSuggestions.map((s) => (
+                <li key={s.signature} className="rb-suggestion-row">
+                  <span>
+                    {s.ruleName} — {fmt.date(s.date)} — {fmt.money(s.transactionAmount, s.currency)} ({s.transactionLabel})
+                    {s.alternativeCount > 0 && ` — ${c.matching.alsoFound.replace("{count}", String(s.alternativeCount))}`}
+                  </span>
+                  <span className="rb-suggestion-actions">
+                    <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => void confirmMatchSuggestion(s)}>{c.matching.confirm}</button>
+                    <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void dismissMatchSuggestion(s)}>{c.matching.dismiss}</button>
                   </span>
                 </li>
               ))}

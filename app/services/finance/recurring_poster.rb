@@ -10,12 +10,21 @@ module Finance
       @user = user
       @today = today
       @ledger = Ledger.new(user)
+      @matcher = RecurringMatcher.new(user)
     end
 
     # Returns {posted:, failed: [[rule_name, codes]]}. `only_on` posts exactly that one date for the
     # given rule(s) regardless of recording_method (an explicit "confirm receipt"/"mark as paid" for
-    # one occurrence); without it, rules whose recording_method is confirm_before_recording or
-    # forecast_only are never posted on the person's own initiative (post_due, or auto_post on page open).
+    # one occurrence, which always posts — reconciliation is for the person's own initiative only); without
+    # it, rules whose recording_method is confirm_before_recording or forecast_only are never posted on
+    # the person's own initiative (post_due, or auto_post on page open).
+    #
+    # "smart_match" (RecurringMatcher#evaluate) first looks for a real transaction (a statement import,
+    # manual entry, receipt scan, account sync) the person already has for that date before posting a
+    # new one: a confident, unambiguous match is linked instead of duplicated; a merely plausible-but-
+    # ambiguous one is left pending (never posted, never guessed — surfaced on the page for the person
+    # to resolve) rather than risking a second entry alongside a bill they already recorded themselves;
+    # only when there is no real candidate at all does it post exactly like "auto_record" always does.
     def call(rules = nil, only_on: nil)
       posted = 0
       failed = []
@@ -23,8 +32,21 @@ module Finance
         next if only_on.nil? && rule.never_auto_post?
         dates = rule.due_dates(@today)
         dates = dates.select { |date| date == only_on } if only_on
+        pending = false
         dates.each do |date|
           next if Transaction.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
+          if only_on.nil? && rule.recording_method == "smart_match"
+            evaluation = @matcher.evaluate(rule, date)
+            case evaluation.outcome
+            when :linked
+              @matcher.link!(rule, date, evaluation.link_transaction)
+              posted += 1
+              next
+            when :pending
+              pending = true
+              break
+            end
+          end
           @ledger.create(rule.template.symbolize_keys.merge(booked_on: date.iso8601), actor: "recurring", origin: "recurring", recurring: [rule, date])
           posted += 1
         rescue Ledger::Invalid => error
@@ -34,7 +56,7 @@ module Finance
           next
         end
         last = dates.last || (rule.next_on && rule.next_on - 1)
-        rule.update_columns(next_on: Domain.next_occurrence(rule.start_on, last, rule.frequency, rule.interval), updated_at: Time.current) if last && failed.none? { |name, _| name == rule.name }
+        rule.update_columns(next_on: Domain.next_occurrence(rule.start_on, last, rule.frequency, rule.interval), updated_at: Time.current) if last && !pending && failed.none? { |name, _| name == rule.name }
       end
       {posted: posted, failed: failed}
     end

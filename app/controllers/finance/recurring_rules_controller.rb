@@ -5,13 +5,14 @@ module Finance
   class RecurringRulesController < BaseController
     before_action :load_rule, only: [:edit, :update, :destroy, :toggle]
     before_action :load_form_data, only: [:index, :new, :create, :edit, :update]
-    helper_method :rule_json, :suggestion_json
+    helper_method :rule_json, :suggestion_json, :match_suggestion_json
 
     def index
       @rules = filtered_rules.order(:paused, :next_on, :name).to_a
       @due = @rules.sum { |rule| rule.due_dates(finance_today).count { |date| !current_user.finance_transactions.where(recurring_rule_id: rule.id, recurring_on: date).exists? } }
       @summary = RecurringSummary.new(current_user).call(period: params[:period] || "this_month", from: params[:from], to: params[:to])
       @suggestions = RecurringDetector.new(current_user).call
+      @match_suggestions = RecurringMatcher.new(current_user).suggestions
       @asset_sources = Finance::FixedAssetCashFlow.where(user_id: current_user.id, recurring_rule_id: @rules.map(&:id)).index_by(&:recurring_rule_id)
       respond_to do |format|
         format.html
@@ -20,7 +21,9 @@ module Finance
             rules: @rules.map { |rule| rule_json(rule, asset_source: @asset_sources[rule.id]) },
             summary: @summary,
             suggestions: @suggestions.map { |s| suggestion_json(s) },
-            suggestions_count: @suggestions.size
+            suggestions_count: @suggestions.size,
+            match_suggestions: @match_suggestions.map { |s| match_suggestion_json(s) },
+            match_suggestions_count: @match_suggestions.size
           }
         end
       end
@@ -53,6 +56,7 @@ module Finance
       case params[:occurrence_action]
       when "skip" then return skip_occurrence
       when "confirm" then return confirm_occurrence
+      when "confirm_match" then return confirm_match
       end
       before = audit_values(@rule, %w[name template frequency interval start_on end_on auto_post paused])
       @rule.assign_attributes(rule_params)
@@ -137,6 +141,31 @@ module Finance
           format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.posted", count: result[:posted]) }
           format.json { render json: rule_json(@rule.reload) }
         end
+      end
+    end
+
+    # Confirms a Finance::RecurringMatcher suggestion: links the chosen transaction instead of posting a
+    # new one. Re-evaluates rather than trusting the client's date/transaction_id blindly, so a stale
+    # suggestion (the transaction got reconciled or deleted elsewhere since the page loaded) fails cleanly.
+    def confirm_match
+      date = begin
+        Date.iso8601(params[:date].to_s)
+      rescue ArgumentError, TypeError
+        nil
+      end
+      transaction = date && current_user.finance_transactions.live.find_by(id: params[:transaction_id])
+      candidate = date && RecurringMatcher.new(current_user).evaluate(@rule, date).candidates.find { |c| c.transaction.id == transaction&.id }
+      unless date && transaction && candidate
+        respond_to do |format|
+          format.html { redirect_to finance_recurring_rules_path, alert: I18n.t("billie.ledger.recurring.nothing_due") }
+          format.json { render json: {errors: ["match_not_found"]}, status: :unprocessable_entity }
+        end
+        return
+      end
+      RecurringMatcher.new(current_user).link!(@rule, date, transaction)
+      respond_to do |format|
+        format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.saved", name: @rule.name) }
+        format.json { render json: rule_json(@rule.reload) }
       end
     end
 
@@ -242,6 +271,13 @@ module Finance
        amount_range: suggestion.amount_range, frequency: suggestion.frequency, interval: suggestion.interval,
        next_expected_date: suggestion.next_expected_date, confidence: suggestion.confidence,
        supporting_transaction_ids: suggestion.supporting_transaction_ids}
+    end
+
+    def match_suggestion_json(suggestion)
+      {signature: suggestion.signature, dismiss_key: suggestion.dismiss_key, rule_id: suggestion.rule_id, rule_name: suggestion.rule_name,
+       date: suggestion.date, transaction_id: suggestion.transaction_id, transaction_label: suggestion.transaction_label,
+       transaction_amount: suggestion.transaction_amount, currency: suggestion.currency, confidence: suggestion.confidence,
+       alternative_count: suggestion.alternative_count}
     end
   end
 end
