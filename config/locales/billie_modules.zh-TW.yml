@@ -33,13 +33,33 @@ zh-TW:
         move_up: "將「%{name}」分類上移"
         move_down: "將「%{name}」分類下移"
         hidden_entry: "已隱藏"
-        reset_structure: "恢復預設順序"
+        reset_structure: "恢復預設分類"
         reset_selection: "恢復預設功能"
-        reset_structure_saved: "已恢復預設的分類與功能順序。"
+        reset_structure_saved: "已恢復預設分類與順序。自訂分類已移除，所有功能都回到原本的分類。"
         reset_selection_saved: "已恢復預設功能。"
         saved_shown: "「%{name}」的全部功能已顯示在側邊欄。"
         saved_hidden: "「%{name}」的功能已從側邊欄隱藏，仍然可以使用。"
-        help: "拖曳分類或功能，或使用箭頭，來調整順序。功能始終留在所屬分類中。"
+        help: "拖曳分類或功能，或使用箭頭，來調整順序。使用「移至」可將功能放入其他分類。"
+        create_label: "新分類"
+        create_placeholder: "分類名稱"
+        create: "新增分類"
+        create_saved: "已新增分類「%{name}」。"
+        rename: "重新命名"
+        rename_label: "「%{name}」分類的名稱"
+        rename_hint: "留空可恢復原名稱。"
+        rename_saved: "分類已重新命名為「%{name}」。"
+        save: "儲存"
+        delete: "刪除"
+        delete_label: "刪除「%{name}」分類"
+        delete_confirm: "刪除「%{name}」分類？其中的功能會回到原本的分類，其他內容不受影響。"
+        delete_saved: "已刪除分類「%{name}」。其中的功能已回到原本的分類。"
+        move_to: "移至"
+        move_to_label: "將%{name}移至其他分類"
+        move: "移動"
+        move_module_saved: "功能已移至「%{name}」。"
+        empty: "尚無功能。在功能上使用「移至」即可加入此分類。"
+        custom: "自訂"
+        limit: "最多可新增 %{count} 個自訂分類。"
       nav:
         main: 主導覽
         modules: 你的模組
@@ -143,6 +163,7 @@ zh-TW:
         errors:
           not_available: "%{name}在此處暫不可用。"
           invalid: "請選擇是否在側邊欄顯示%{name}。"
+          category_invalid: "請輸入 1 到 40 個字元的分類名稱。最多可有 12 個自訂分類。"
           unknown: 該模組不存在。
       add_sync:
         title: 新增與同步

@@ -6,7 +6,8 @@
     are in the sidebar, mixed (aria-checked="mixed") when some are, unchecked when none are; pressing it shows
     all of them, or hides all when all are shown. Planned modules that are not built are never listed. %>
 <% embedded = local_assigns.fetch(:embedded, true) %>
-<% grouped = library_categories.to_h %>
+<%# Empty categories (a custom category with no features yet) are managed in Sidebar customization. %>
+<% grouped = library_categories.reject { |_, definitions| definitions.empty? }.to_h %>
 <% any_unavailable = grouped.values.flatten.any? { |definition| !definition.available? } %>
 <% filters = Finance::FeatureLibraryController::FILTERS.reject { |option| option == "unavailable" && !any_unavailable } %>
 <section class="bw-panel bw-feature-manager" id="settings-feature-library" data-feature-library data-filter="<%= filter %>" aria-labelledby="feature-manager-title">
@@ -29,7 +30,7 @@
   <div id="feature-rows">
     <% grouped.each do |group, definitions| %>
       <section class="bw-module-group" data-module-group="<%= group %>" aria-labelledby="group-<%= group %>">
-        <% group_name = t("billie.modules.groups.#{group}") %>
+        <% group_name = category_name(group) %>
         <% usable = definitions.select(&:available?) %>
         <% shown_count = usable.count { |definition| module_in_sidebar?(definition.id) } %>
         <% group_state = if usable.empty? then nil elsif shown_count == usable.length then "true" elsif shown_count.zero? then "false" else "mixed" end %>

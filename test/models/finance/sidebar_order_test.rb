@@ -25,6 +25,10 @@ class Finance::SidebarOrderTest < ActiveSupport::TestCase
     migration.migrate(:down)
     refute Finance::SidebarOrder.connection.table_exists?(:finance_sidebar_orders)
     migration.migrate(:up)
+    # Later additive migrations on the same table bring it back to the current schema.
+    require Rails.root.join("db/migrate/20261202170000_add_layout_to_finance_sidebar_orders.rb").to_s
+    AddLayoutToFinanceSidebarOrders.new.tap { |later| later.verbose = false }.migrate(:up)
+    Finance::SidebarOrder.reset_column_information
     assert_equal false, preference.reload.sidebar_visible
     assert_equal 1, preference.revision
     assert_equal %w[overview ai_assistant], sidebar

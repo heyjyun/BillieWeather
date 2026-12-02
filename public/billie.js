@@ -729,6 +729,7 @@
       old.replaceWith(fresh);
       if (fresh.id === "module-nav") fresh.dataset.revision = String(data.sidebar_revision);
       if (fresh.hasAttribute("data-sidebar-customization")) setupSidebarOrder(fresh);
+      fresh.querySelectorAll("form[data-confirm]").forEach(setupConfirmForm);
       if (fresh.hasAttribute("data-feature-library")) setupFeatureLibrary(fresh);
     });
   }
@@ -923,14 +924,19 @@
       var box = item.getBoundingClientRect();
       return event.clientY < box.top + box.height / 2;
     }
-    function save(keys, form) {
+    // `categoryItems`: the categories in their new order, sent with a category move or drag so that a pinned
+    // category order (custom categories or moved features) is saved too.
+    function save(keys, form, categoryItems) {
       var token = document.querySelector('meta[name="csrf-token"]');
       root.setAttribute("aria-busy", "true");
       fetch(root.dataset.orderUrl, {
         method: "PATCH",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": token ? token.content : "" },
-        body: JSON.stringify({ module_keys: keys, expected_revision: Number(root.dataset.orderRevision || 0) })
+        body: JSON.stringify({
+          module_keys: keys, expected_revision: Number(root.dataset.orderRevision || 0),
+          category_order: (categoryItems || categories()).map(function (item) { return item.dataset.categoryKey; })
+        })
       }).then(function (response) {
         return response.json().then(function (data) { return { ok: response.ok || response.status === 409, data: data }; });
       }).then(function (result) {
@@ -982,7 +988,7 @@
         event.preventDefault();
         if (root.getAttribute("aria-busy") === "true") return;
         var reordered = step(categories(), form.closest("[data-category-key]"), form.dataset.categoryMove);
-        if (reordered) save(keysOf(reordered), form);
+        if (reordered) save(keysOf(reordered), form, reordered);
       });
     });
     // One drag at a time; a feature only lands among the features of its own category, a category only
@@ -1026,7 +1032,7 @@
       });
     }
     categories().forEach(function (category) {
-      draggable(category, categories, function (order) { save(keysOf(order)); });
+      draggable(category, categories, function (order) { save(keysOf(order), null, order); });
       var list = category.querySelector("[data-sidebar-order]");
       features(list).forEach(function (entry) {
         draggable(entry, function () { return features(list); }, function (order) {

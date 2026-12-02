@@ -10,7 +10,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import initSqlJs from "sql.js";
 import {
-  arrangeCategories, MODULES, moveCategory, moveModuleInCategory, normalizeDisplayMode, normalizePreferences, PLANNED_MODULE_IDS, sidebarCategories, sidebarModules, type Surface,
+  arrangeCategories, changeLayout, MODULES, moveCategory, moveModuleInCategory, newCustomCategoryId, normalizeCategoryName, normalizeDisplayMode, normalizeLayout, normalizePreferences,
+  PLANNED_MODULE_IDS, sidebarCategories, sidebarModules, type LayoutChange, type Surface,
 } from "@billie/shared-types";
 import { fixtureBytes, migrate } from "./helpers";
 import { sqljsDriver } from "../src/services/sqljsDriver";
@@ -45,6 +46,9 @@ const { default: App } = await import("../src/App");
 const FIXTURE = JSON.parse(readFileSync(join(__dirname, "../../../packages/shared-types/fixtures/module-preference-cases.json"), "utf8")) as {
   category_cases: Array<{ name: string; surface: Surface; preferences: unknown; categories: Array<[string, string[]]> }>;
   move_category_cases: Array<{ name: string; order: string[]; category: string; index: number; result: string[] }>;
+  layout_normalize_cases: Array<{ name: string; input: unknown; result: unknown }>;
+  layout_category_cases: Array<{ name: string; order: string[]; layout: unknown; categories: Array<[string, string[], string | null]> }>;
+  layout_change_cases: Array<{ name: string; order: string[]; layout: unknown; change: LayoutChange; result: unknown }>;
 };
 
 function mockAccount(region = "US") {
@@ -78,6 +82,26 @@ describe("shared category rules", () => {
 
   it.each(FIXTURE.move_category_cases.map((example) => [example.name, example] as const))("shared move: %s", (_name, example) => {
     expect(moveCategory(example.order, example.category, example.index)).toEqual(example.result);
+  });
+
+  it.each(FIXTURE.layout_normalize_cases.map((example) => [example.name, example] as const))("shared layout normalization: %s", (_name, example) => {
+    expect(normalizeLayout(example.input)).toEqual(example.result);
+  });
+
+  it.each(FIXTURE.layout_category_cases.map((example) => [example.name, example] as const))("shared layout categories: %s", (_name, example) => {
+    expect(arrangeCategories(example.order, normalizeLayout(example.layout)).map((group) => [group.id, group.modules.map((module) => module.id), group.name ?? null])).toEqual(example.categories);
+  });
+
+  it.each(FIXTURE.layout_change_cases.map((example) => [example.name, example] as const))("shared layout change: %s", (_name, example) => {
+    expect(changeLayout(example.order, normalizeLayout(example.layout), example.change)).toEqual(example.result);
+  });
+
+  it("category names and ids: trimmed, 1–40 characters, letters-only ids that fit the website routes", () => {
+    expect(normalizeCategoryName("  Travel \t plans ")).toBe("Travel plans");
+    expect(normalizeCategoryName("é".repeat(40))).toBe("é".repeat(40));
+    expect(normalizeCategoryName("é".repeat(41))).toBeNull();
+    expect(normalizeCategoryName("a\u0000b")).toBeNull();
+    for (let i = 0; i < 20; i += 1) expect(newCustomCategoryId()).toMatch(/^custom_[a-z]{8}$/);
   });
 
   it("moves a feature only inside its category, and keeps features outside the moved set in their slots", () => {
@@ -196,5 +220,78 @@ describe("the app sidebar", () => {
       localStorage.clear();
       localStorage.setItem("billie.locale", "en");
     }
+  });
+
+  it("creates, renames, reorders and deletes custom categories and moves features between categories, keeping records", async () => {
+    mockAccount();
+    render(<App />);
+    await screen.findByRole("navigation");
+    const before = await fingerprint();
+    await openSettings("Features & Sidebar");
+    const section = () => within(document.getElementById("settings-sidebar")!);
+    await click(screen.getByRole("switch", { name: "Show Budget in the sidebar" }));
+
+    // Create.
+    fireEvent.change(section().getByLabelText("New category"), { target: { value: "  Monthly   bills " } });
+    await click(section().getByRole("button", { name: "Add category" }));
+    const custom = () => document.querySelector<HTMLElement>("#settings-sidebar [data-custom-category]")!;
+    expect(custom().dataset.categoryKey).toMatch(/^custom_[a-z]{8}$/);
+    expect(within(custom()).getByText("Monthly bills")).toBeTruthy();
+    expect(within(custom()).getByText(/No features yet/)).toBeTruthy();
+    expect(headings()).toEqual(["Overview & Intelligence", "Financial Management"]);
+
+    // Move Budget into it: it shows under the new heading.
+    fireEvent.change(section().getByRole("combobox", { name: "Move Budget to another category" }), { target: { value: custom().dataset.categoryKey } });
+    await click(section().getByRole("button", { name: "Move Budget to another category" }));
+    expect(headings()).toEqual(["Overview & Intelligence", "Monthly bills"]);
+    expect(entries()).toEqual(["overview", "ai_assistant", "budgets"]);
+
+    // Rename it and a catalog category; move it to the top.
+    await click(within(custom()).getByRole("button", { name: "Name of the Monthly bills category" }));
+    fireEvent.change(within(custom()).getByLabelText("Name of the Monthly bills category"), { target: { value: "Bills" } });
+    await click(within(custom()).getByRole("button", { name: "Save" }));
+    const intelligence = () => document.querySelector<HTMLElement>('#settings-sidebar [data-category-key="intelligence"]')!;
+    await click(within(intelligence()).getByRole("button", { name: "Name of the Overview & Intelligence category" }));
+    fireEvent.change(within(intelligence()).getByLabelText("Name of the Overview & Intelligence category"), { target: { value: "Home base" } });
+    await click(within(intelligence()).getByRole("button", { name: "Save" }));
+    expect(headings()).toEqual(["Home base", "Bills"]);
+    for (let i = 0; i < 6 && custom().previousElementSibling; i += 1) await click(within(custom()).getByRole("button", { name: "Move the Bills category up" }));
+    expect(headings()).toEqual(["Bills", "Home base"]);
+    expect(entries()).toEqual(["budgets", "overview", "ai_assistant"]);
+
+    // The category checkbox covers the custom category; the Feature Library uses the person's names.
+    expect(screen.getByRole("checkbox", { name: "Show all of Bills in the sidebar" }).getAttribute("aria-checked")).toBe("true");
+
+    // Delete it: Budget returns to Financial Management, still shown; nothing else changes.
+    // Delete asks in the page first; Cancel keeps everything.
+    await click(within(custom()).getByRole("button", { name: "Delete the Bills category" }));
+    await click(within(custom()).getByRole("button", { name: "Cancel" }));
+    expect(headings()).toEqual(["Bills", "Home base"]);
+    await click(within(custom()).getByRole("button", { name: "Delete the Bills category" }));
+    expect(within(custom()).getByText(/Delete the Bills category\? Its features return/)).toBeTruthy();
+    await click(within(custom()).getByRole("button", { name: "Delete" }));
+    expect(document.querySelector("#settings-sidebar [data-custom-category]")).toBeNull();
+    expect(headings()).toEqual(["Home base", "Financial Management"]);
+    expect(entries()).toEqual(["overview", "ai_assistant", "budgets"]);
+
+    // Restore default categories removes names and custom categories; the selection stays.
+    await click(section().getByRole("button", { name: "Restore default categories" }));
+    expect(headings()).toEqual(["Overview & Intelligence", "Financial Management"]);
+    expect(await fingerprint()).toEqual(before);
+  });
+
+  it("refuses an empty name and stops at 12 custom categories", async () => {
+    mockAccount();
+    render(<App />);
+    await screen.findByRole("navigation");
+    await openSettings("Features & Sidebar");
+    const section = () => within(document.getElementById("settings-sidebar")!);
+    for (let i = 0; i < 12; i += 1) {
+      fireEvent.change(section().getByLabelText("New category"), { target: { value: `C${i}` } });
+      await click(section().getByRole("button", { name: "Add category" }));
+    }
+    expect(document.querySelectorAll("#settings-sidebar [data-custom-category]")).toHaveLength(12);
+    expect(section().getByLabelText("New category")).toHaveProperty("disabled", true);
+    expect(section().getByRole("button", { name: "Add category" })).toHaveProperty("disabled", true);
   });
 });

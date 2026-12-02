@@ -2,8 +2,9 @@
 // on it (isModuleEnabled: every module available in the app works). Independent of the interface mode
 // and the active ledger.
 import {
-  arrangeCategories, enabledModules, hiddenModules, isAvailable, isInSidebar, isModuleEnabled, setSidebarOrder as orderPreferences, sidebarCategories, sidebarModules,
-  type ModuleCategory, type ModuleDefinition, type ModulePreferences,
+  arrangeCategories, changeLayout, emptyLayout, enabledModules, hiddenModules, isAvailable, isInSidebar, isModuleEnabled, newCustomCategoryId, normalizeLayout,
+  setSidebarOrder as orderPreferences, setSidebarStructure, sidebarCategories, sidebarModules,
+  type LayoutChange, type ModuleCategory, type ModuleDefinition, type ModulePreferences, type SidebarLayout, type SidebarStructure,
 } from "@billie/shared-types";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ModulePreferenceRequestError, fetchModulePreferences, putModulePreferences } from "../services/modulePreferenceApi";
@@ -25,11 +26,23 @@ interface ModulesContextValue {
   sidebarList: ModuleDefinition[];
   /** The sidebar by category: shown modules only, empty categories left out. Flat mode shows the same list without headings. */
   sidebarGroups: ModuleCategory[];
-  /** Every category with its modules usable in the app, in the person's order (Sidebar customization, Feature Library). */
+  /**
+   * Every category with its modules usable in the app, in the person's order (Sidebar customization, Feature
+   * Library). Includes custom categories and emptied catalog categories (possibly without modules).
+   */
   libraryGroups: ModuleCategory[];
+  /** The person's category structure (custom categories, names, moved features). */
+  layout: SidebarLayout;
+  /**
+   * Applies one structure change (create, rename, delete, move a category or move a feature to another
+   * category) and saves it with the order. Returns false when the change is not allowed (nothing saved).
+   */
+  changeStructure: (change: LayoutChange) => boolean;
+  /** A new custom category id, for `changeStructure({ type: "create", ... })`. */
+  newCategoryId: () => string;
   /** Shows or hides every usable feature of a category. */
   setCategoryVisible: (group: string, visible: boolean) => void;
-  /** Restores the default category and feature order; the selection stays. */
+  /** Restores the default categories (no custom ones, original names and assignments) and order; the selection stays. */
   restoreDefaultOrder: () => void;
   /** Restores the default features (Financial Overview and AI Insight); the order stays. */
   restoreDefaultSelection: () => void;
@@ -62,16 +75,17 @@ const usable = (id: string) => isModuleEnabled(id, "app");
 const fallback: ModulesContextValue = {
   preferences: { format: 1, modules: {} }, usable, inSidebar: (id) => isInSidebar(id, null, "app"),
   sidebarList: sidebarModules(null, "app"), hiddenList: hiddenModules(null, "app"),
-  sidebarGroups: sidebarCategories(null, "app"), libraryGroups: usableGroups(null),
+  sidebarGroups: sidebarCategories(null, "app"), libraryGroups: usableGroups(null, null), layout: emptyLayout(), changeStructure: () => false, newCategoryId: () => newCustomCategoryId(),
   setCategoryVisible: () => undefined, restoreDefaultOrder: () => undefined, restoreDefaultSelection: () => undefined,
   setSidebarVisible: () => undefined, setSidebarOrder: () => undefined, restoreSidebarDefaults: () => undefined, status: "local", conflicts: {}, serverInSidebar: (id) => isInSidebar(id, null, "app"), resolve: () => undefined,
 };
 const noToken = () => null;
 
-function usableGroups(order: readonly string[] | null | undefined): ModuleCategory[] {
-  return arrangeCategories(order)
-    .map((group) => ({ id: group.id, modules: group.modules.filter((module) => isAvailable(module, "app")) }))
-    .filter((group) => group.modules.length > 0);
+/** Categories listed in the app: with a feature usable here, custom ones (even empty) and emptied catalog ones. */
+function usableGroups(order: readonly string[] | null | undefined, layout: SidebarLayout | null | undefined): ModuleCategory[] {
+  return arrangeCategories(order, layout)
+    .filter((group) => group.modules.length === 0 || group.modules.some((module) => isAvailable(module, "app")))
+    .map((group) => ({ ...group, modules: group.modules.filter((module) => isAvailable(module, "app")) }));
 }
 const SYNC_BUILD_ENABLED = import.meta.env.VITE_BILLIE_MODULE_SYNC !== "0";
 const POLL_MS = 30_000;
@@ -119,6 +133,32 @@ export function ModulesProvider({ ownerKey, accountId, getToken = noToken, offli
     wake.current?.();
   };
 
+  // Saves an order together with a category structure (custom categories, names, moved features).
+  const saveStructure = (structure: SidebarStructure) => {
+    const state = current.current;
+    const keys = structure.order.filter((id) => usable(id));
+    if (!state) {
+      setLocal((previous) => {
+        const next = setSidebarStructure(previous, { order: keys, layout: structure.layout });
+        saveModulePreferences(ownerKey, next);
+        return next;
+      });
+      return;
+    }
+    const next = enqueueOrder(state, keys, normalizeLayout(structure.layout));
+    if (commit(next)) setStatus(canSyncOrder(next) ? "pending" : status);
+    wake.current?.();
+  };
+
+  const layout = normalizeLayout(preferences.layout);
+  const changeStructure = (change: LayoutChange): boolean => {
+    const result = changeLayout(preferences.order, layout, change);
+    if (change.type !== "move_category" && JSON.stringify(result.layout) === JSON.stringify(layout)
+      && JSON.stringify(result.order) === JSON.stringify(arrangeCategories(preferences.order, layout).flatMap((group) => group.modules.map((module) => module.id)))) return false;
+    saveStructure(result);
+    return true;
+  };
+
   const restoreSidebarDefaults = () => {
     const state = current.current;
     if (!state) {
@@ -137,12 +177,13 @@ export function ModulesProvider({ ownerKey, accountId, getToken = noToken, offli
   };
 
   const setCategoryVisible = (group: string, visible: boolean) => {
-    for (const module of enabledModules("app")) {
-      if (module.group === group && isInSidebar(module.id, preferences, "app") !== visible) setSidebarVisible(module.id, visible);
+    const category = arrangeCategories(preferences.order, layout).find((item) => item.id === group);
+    for (const module of category?.modules ?? []) {
+      if (isAvailable(module, "app") && isInSidebar(module.id, preferences, "app") !== visible) setSidebarVisible(module.id, visible);
     }
   };
 
-  const restoreDefaultOrder = () => setSidebarOrder([]);
+  const restoreDefaultOrder = () => saveStructure({ order: [], layout: emptyLayout() });
 
   const restoreDefaultSelection = () => {
     for (const module of enabledModules("app")) {
@@ -266,7 +307,7 @@ export function ModulesProvider({ ownerKey, accountId, getToken = noToken, offli
   return (
     <ModulesContext.Provider value={{
       preferences, usable, inSidebar, sidebarList: sidebarModules(preferences, "app"), hiddenList: hiddenModules(preferences, "app"),
-      sidebarGroups: sidebarCategories(preferences, "app"), libraryGroups: usableGroups(preferences.order),
+      sidebarGroups: sidebarCategories(preferences, "app"), libraryGroups: usableGroups(preferences.order, layout), layout, changeStructure, newCategoryId: () => newCustomCategoryId(),
       setCategoryVisible, restoreDefaultOrder, restoreDefaultSelection,
       setSidebarVisible, setSidebarOrder, restoreSidebarDefaults, status, conflicts: replica?.conflicts ?? {}, resolve, serverInSidebar,
     }}>

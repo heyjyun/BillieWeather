@@ -279,4 +279,66 @@ class ClientApiModulePreferencesTest < ActionDispatch::IntegrationTest
     assert_nil reply["order_applied"]
     assert reply.key?("sidebar_order")
   end
+
+  # Category structure (2026-12-02): custom categories, names and moved features travel with the order.
+  TRAVEL = "custom_travelaa"
+
+  def layout_body(keys, expected, layout, device: DEVICE_A, id: SecureRandom.uuid)
+    order_body(keys, expected, device: device, id: id).tap { |body| body[:sidebar_order][:layout] = layout }
+  end
+
+  test "category structure: saved with the order under one revision and seen by the website and other devices" do
+    layout = {custom: [{id: TRAVEL, name: "Travel"}], names: {financial: "Money"}, assign: {budgets: TRAVEL}, order: [TRAVEL, "intelligence", "financial"]}
+    reply = send_update(layout_body(%w[overview budgets], 0, layout))
+    assert_equal true, reply["order_applied"]
+    assert_equal 1, reply.dig("sidebar_order", "revision")
+    assert_equal [{"id" => TRAVEL, "name" => "Travel"}], reply.dig("sidebar_order", "layout", "custom")
+    assert_equal({"budgets" => TRAVEL}, reply.dig("sidebar_order", "layout", "assign"))
+
+    get PATH, headers: headers_for(@user)
+    assert_equal "Money", response.parsed_body.dig("sidebar_order", "layout", "names", "financial")
+
+    # The website shows it: Budget under Travel, first; Money renamed.
+    show_in_sidebar!(@user, %w[budgets transactions])
+    sign_in @user
+    get finance_settings_category_path("features")
+    assert_equal [TRAVEL, "intelligence", "financial"], css_select("#module-nav [data-nav-group]").map { |node| node["data-nav-group"] }
+    assert_equal ["Travel", "Money"], css_select("#module-nav .bw-nav-group-title").map(&:text).values_at(0, 2)
+    assert_equal %w[budgets overview ai_assistant transactions], css_select("#module-nav .bw-business-nav a[data-module]").map { |item| item["data-module"] }
+  end
+
+  test "category structure: an order without a layout (older apps) keeps the saved structure; a stale one conflicts" do
+    send_update(layout_body(%w[budgets], 0, {custom: [{id: TRAVEL, name: "Travel"}], assign: {budgets: TRAVEL}}))
+    reply = send_update(order_body(%w[accounts budgets], 1, device: DEVICE_B))
+    assert_equal true, reply["order_applied"]
+    assert_equal({"budgets" => TRAVEL}, reply.dig("sidebar_order", "layout", "assign"))
+
+    stale = send_update(layout_body(%w[accounts], 1, {}))
+    assert_equal false, stale["order_applied"]
+    assert_equal({"custom" => [], "names" => {}, "assign" => {}, "order" => []}, stale.dig("order_conflict", "proposed_layout"))
+    assert_equal({"budgets" => TRAVEL}, Finance::SidebarOrder.layout_for(@user)["assign"])
+  end
+
+  test "category structure: invalid parts are dropped, a non-object is refused, restoring defaults clears it" do
+    reply = send_update(layout_body(%w[budgets], 0, {custom: [{id: "custom_BAD", name: "x"}, {id: TRAVEL, name: "  "}], assign: {budgets: "custom_notthere"}, names: {tax: "x" * 41}}))
+    assert_equal true, reply["order_applied"]
+    assert_equal({"custom" => [], "names" => {}, "assign" => {}, "order" => []}, reply.dig("sidebar_order", "layout"))
+
+    put PATH, params: layout_body(%w[budgets], 1, ["nope"]), as: :json, headers: @auth
+    assert_response :unprocessable_entity
+
+    send_update(layout_body(%w[budgets], 1, {custom: [{id: TRAVEL, name: "Travel"}]}))
+    sign_in @user
+    post finance_reset_feature_library_path, params: {scope: "structure"}
+    assert_equal({}, Finance::SidebarOrder.find_by(user_id: @user.id).layout)
+  end
+
+  test "a mutation stored before the layout existed is still recognized when the app retries it" do
+    id = SecureRandom.uuid
+    # The request hash as servers before 2026-12-02 computed it: the order was [keys, expected_revision].
+    digest = Digest::SHA256.hexdigest(JSON.generate([DEVICE_A, 0, [], [%w[categories], 0]]))
+    Finance::ModulePreferenceMutation.create!(user: @user, mutation_id: id, device_id: DEVICE_A, request_hash: digest, result: {"stored" => true})
+    assert_equal({"stored" => true}, send_update(order_body(%w[categories], 0, id: id)))
+    assert_response :success
+  end
 end

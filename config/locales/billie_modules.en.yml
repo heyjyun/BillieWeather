@@ -33,13 +33,33 @@ en:
         move_up: "Move the %{name} category up"
         move_down: "Move the %{name} category down"
         hidden_entry: "Hidden"
-        reset_structure: "Restore default order"
+        reset_structure: "Restore default categories"
         reset_selection: "Restore default features"
-        reset_structure_saved: "Default category and feature order restored."
+        reset_structure_saved: "Default categories and order restored. Custom categories were removed; every feature is back in its original category."
         reset_selection_saved: "Default features restored."
         saved_shown: "Every %{name} feature is now in the sidebar."
         saved_hidden: "%{name} features are hidden from the sidebar. They still work."
-        help: "Drag a category or a feature, or use the arrows, to change the order. Features stay in their category."
+        help: "Drag a category or a feature, or use the arrows, to change the order. Use Move to to put a feature in another category."
+        create_label: "New category"
+        create_placeholder: "Category name"
+        create: "Add category"
+        create_saved: "%{name} category added."
+        rename: "Rename"
+        rename_label: "Name of the %{name} category"
+        rename_hint: "Leave empty to restore the original name."
+        rename_saved: "Category renamed to %{name}."
+        save: "Save"
+        delete: "Delete"
+        delete_label: "Delete the %{name} category"
+        delete_confirm: "Delete the %{name} category? Its features return to their original categories; nothing else changes."
+        delete_saved: "%{name} category deleted. Its features returned to their original categories."
+        move_to: "Move to"
+        move_to_label: "Move %{name} to another category"
+        move: "Move"
+        move_module_saved: "Feature moved to %{name}."
+        empty: "No features yet. Use Move to on a feature to add it here."
+        custom: "Custom"
+        limit: "You can add up to %{count} custom categories."
       nav:
         main: Main navigation
         modules: Your modules
@@ -64,8 +84,8 @@ en:
         tax_preparation: "Tax Preparation & Review"
         fixed_assets: "Fixed Assets"
         overview: "Financial Overview"
-        import: "Statements Import"
-        receipts: "Receipts Scan"
+        import: "Statement Import"
+        receipts: "Receipt Scan"
         data_management: "Data Management"
         transactions: Transactions
         ai_assistant: "AI Insight"
@@ -77,7 +97,7 @@ en:
         recurring: "Recurring & Bills"
         goals: Goals & Planning
         household: Household
-        forecast: "Cash-flow Forecast"
+        forecast: "Cash Flow Forecast"
         multi_currency: Multi-Currency
       descriptions:
         tax_preparation: "Get tax records ready: review flagged transactions, add your tax context and export evidence."
@@ -143,6 +163,7 @@ en:
         errors:
           not_available: "%{name} is not available here yet."
           invalid: "Choose whether to show %{name} in the sidebar."
+          category_invalid: "Enter a category name of 1 to 40 characters. You can have up to 12 custom categories."
           unknown: That module doesn't exist.
       add_sync:
         title: Add & Sync

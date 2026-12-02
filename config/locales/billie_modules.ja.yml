@@ -33,13 +33,33 @@ ja:
         move_up: "「%{name}」カテゴリを上へ移動"
         move_down: "「%{name}」カテゴリを下へ移動"
         hidden_entry: "非表示"
-        reset_structure: "既定の順序に戻す"
+        reset_structure: "既定のカテゴリに戻す"
         reset_selection: "既定の機能に戻す"
-        reset_structure_saved: "既定のカテゴリと機能の順序に戻しました。"
+        reset_structure_saved: "既定のカテゴリと順序に戻しました。カスタムカテゴリは削除され、すべての機能が元のカテゴリに戻りました。"
         reset_selection_saved: "既定の機能に戻しました。"
         saved_shown: "「%{name}」のすべての機能をサイドバーに表示しました。"
         saved_hidden: "「%{name}」の機能をサイドバーから非表示にしました。引き続き使えます。"
-        help: "カテゴリや機能をドラッグするか、矢印を使って順序を変更します。機能は所属するカテゴリ内に留まります。"
+        help: "カテゴリや機能をドラッグするか、矢印を使って順序を変更します。「移動先」で機能を別のカテゴリに移せます。"
+        create_label: "新しいカテゴリ"
+        create_placeholder: "カテゴリ名"
+        create: "カテゴリを追加"
+        create_saved: "カテゴリ「%{name}」を追加しました。"
+        rename: "名前を変更"
+        rename_label: "カテゴリ「%{name}」の名前"
+        rename_hint: "空欄にすると元の名前に戻ります。"
+        rename_saved: "カテゴリ名を「%{name}」に変更しました。"
+        save: "保存"
+        delete: "削除"
+        delete_label: "カテゴリ「%{name}」を削除"
+        delete_confirm: "カテゴリ「%{name}」を削除しますか？含まれる機能は元のカテゴリに戻り、ほかは何も変わりません。"
+        delete_saved: "カテゴリ「%{name}」を削除しました。含まれていた機能は元のカテゴリに戻りました。"
+        move_to: "移動先"
+        move_to_label: "%{name}を別のカテゴリに移動"
+        move: "移動"
+        move_module_saved: "機能を「%{name}」に移動しました。"
+        empty: "まだ機能がありません。機能の「移動先」でここに追加できます。"
+        custom: "カスタム"
+        limit: "カスタムカテゴリは %{count} 個まで追加できます。"
       nav:
         main: メインナビゲーション
         modules: モジュール
@@ -143,6 +163,7 @@ ja:
         errors:
           not_available: "%{name}はここではまだ利用できません。"
           invalid: "%{name}をサイドバーに表示するか選んでください。"
+          category_invalid: "カテゴリ名は 1〜40 文字で入力してください。カスタムカテゴリは 12 個までです。"
           unknown: そのモジュールはありません。
       add_sync:
         title: 追加と同期

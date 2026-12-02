@@ -131,13 +131,83 @@ module Finance
       choice ? choice["sidebar_visible"] == true : definition.default_sidebar_visible
     end
 
-    # Every grouped module by category: [[group, [definitions]], ...]. Categories in the order their first
+    # A person's category structure (2026-12-02), saved with the sidebar order (Finance::SidebarOrder#layout,
+    # same revision, synchronized). Overrides only; {} or an empty layout means the catalog structure:
+    # "custom" (created categories: stable "custom_" + 8 lowercase letters ids and names), "names" (renamed catalog
+    # categories), "assign" (module id => category id, only where it differs from the catalog) and "order"
+    # (category order, pinned while custom categories or moved features exist). Same as SidebarLayout in
+    # modules.ts. Names are the person's own words, never translated.
+    MAX_CUSTOM_CATEGORIES = 12
+    MAX_CATEGORY_NAME_LENGTH = 40
+    CUSTOM_CATEGORY_ID = /\Acustom_[a-z]{8}\z/
+
+    def empty_layout = {"custom" => [], "names" => {}, "assign" => {}, "order" => []}
+
+    def empty_layout?(layout) = layout.nil? || layout == empty_layout
+
+    # Trimmed, inner whitespace collapsed, 1-40 characters, no control characters; else nil (normalizeCategoryName).
+    def normalize_category_name(value)
+      return nil unless value.is_a?(String)
+      name = value.gsub(/[\t\n\r\f\v ]+/, " ").strip
+      return nil if name.empty? || name.length > MAX_CATEGORY_NAME_LENGTH || name.match?(/[\u0000-\u001f\u007f]/)
+      name
+    end
+
+    # A stored layout of any shape, read safely: invalid parts are dropped (normalizeLayout).
+    def normalize_layout(value)
+      layout = empty_layout
+      return layout unless value.is_a?(Hash)
+      value = value.stringify_keys
+      Array(value["custom"].is_a?(Array) ? value["custom"] : []).each do |item|
+        break if layout["custom"].length >= MAX_CUSTOM_CATEGORIES
+        next unless item.is_a?(Hash)
+        item = item.stringify_keys
+        id, name = item["id"], normalize_category_name(item["name"])
+        layout["custom"] << {"id" => id, "name" => name} if id.is_a?(String) && id.match?(CUSTOM_CATEGORY_ID) && name && layout["custom"].none? { |other| other["id"] == id }
+      end
+      names = value["names"].is_a?(Hash) ? value["names"].stringify_keys : {}
+      GROUPS.each do |group|
+        name = normalize_category_name(names[group])
+        layout["names"][group] = name if name
+      end
+      valid = GROUPS + layout["custom"].map { |item| item["id"] }
+      assign = value["assign"].is_a?(Hash) ? value["assign"].stringify_keys : {}
+      MODULES.each do |definition|
+        target = assign[definition.id]
+        next unless definition.group && target.is_a?(String) && valid.include?(target) && target != definition.group
+        layout["assign"][definition.id] = target
+      end
+      Array(value["order"].is_a?(Array) ? value["order"] : []).each do |id|
+        layout["order"] << id if id.is_a?(String) && valid.include?(id) && !layout["order"].include?(id)
+      end
+      layout
+    end
+
+    # The category a module is in for this person: a reassignment, else its catalog group.
+    def category_of(definition, layout = nil)
+      return nil unless definition.group
+      layout&.dig("assign", definition.id) || definition.group
+    end
+
+    # The person's own name for a category (custom, or a renamed catalog category); nil = the translated label.
+    def category_name(id, layout)
+      return nil unless layout
+      layout["custom"].find { |item| item["id"] == id }&.fetch("name") || layout.dig("names", id)
+    end
+
+    def custom_category?(id, layout) = !!layout && layout["custom"].any? { |item| item["id"] == id }
+
+    # Every grouped module by category: [[category, [definitions]], ...]. Categories in the order their first
     # module takes in `order` (unnamed modules follow in catalog order). Unnamed categories follow the named
     # ones, except one some surface cannot show at all (Tax, website-only today): it follows its catalog
-    # predecessor, since that surface never names it. Same as arrangeCategories in modules.ts.
-    def arrange_categories(order)
-      grouped = order_sidebar(MODULES.select(&:group), order).group_by(&:group)
-      named = normalize_order(order).filter_map { |id| find(id).group }.uniq
+    # predecessor, since that surface never names it. With a layout: modules sit in their assigned category,
+    # categories left without modules are kept (emptied catalog ones, then custom ones) and a pinned
+    # layout order comes first. Same as arrangeCategories in modules.ts.
+    def arrange_categories(order, layout = nil)
+      layout ||= empty_layout
+      custom_ids = layout["custom"].map { |item| item["id"] }
+      grouped = order_sidebar(MODULES.select(&:group), order).group_by { |definition| category_of(definition, layout) }
+      named = normalize_order(order).filter_map { |id| category_of(find(id), layout) }.uniq
       blind = ->(definitions) { SCHEMA.fetch("surfaces").any? { |surface| definitions.none? { |definition| definition.available?(surface) } } }
       ids = grouped.keys.select { |group| named.include?(group) || !blind.call(grouped.fetch(group)) }
       # A category some surface cannot show at all (so that surface never names it) follows its catalog predecessor.
@@ -146,15 +216,20 @@ module Finance
         before = GROUPS.take(GROUPS.index(group)).rfind { |other| ids.include?(other) }
         ids.insert(before ? ids.index(before) + 1 : 0, group)
       end
-      ids.map { |group| [group, grouped.fetch(group)] }
+      grouped.each_key { |group| ids << group unless ids.include?(group) }
+      GROUPS.each { |group| ids << group if !grouped.key?(group) && MODULES.any? { |definition| definition.group == group } }
+      custom_ids.each { |id| ids << id unless ids.include?(id) }
+      pinned = layout["order"].select { |id| ids.include?(id) }
+      ids = pinned + (ids - pinned) if pinned.any?
+      ids.map { |group| [group, grouped.fetch(group, [])] }
     end
 
     # The grouped modules in category order, as one list (what a full saved order looks like).
-    def arranged_modules(order) = arrange_categories(order).flat_map(&:last)
+    def arranged_modules(order, layout = nil) = arrange_categories(order, layout).flat_map(&:last)
 
     # The sidebar by category: shown, available modules only; empty categories left out.
-    def sidebar_categories(choices, surface: SURFACE, order: [])
-      arrange_categories(order).filter_map do |group, definitions|
+    def sidebar_categories(choices, surface: SURFACE, order: [], layout: nil)
+      arrange_categories(order, layout).filter_map do |group, definitions|
         shown = definitions.select { |definition| sidebar_visible?(definition.id, choices, surface: surface) }
         [group, shown] if shown.any?
       end
@@ -162,18 +237,80 @@ module Finance
 
     # The sidebar entries in the person's order, category by category. Same rules as sidebarModules in
     # modules.ts; the Flat display mode shows exactly this list without headings.
-    def sidebar_modules(choices, surface: SURFACE, order: [])
-      sidebar_categories(choices, surface: surface, order: order).flat_map(&:last)
+    def sidebar_modules(choices, surface: SURFACE, order: [], layout: nil)
+      sidebar_categories(choices, surface: surface, order: order, layout: layout).flat_map(&:last)
     end
 
     # The full order after moving category `group` to `index` among the categories (moveCategory).
-    def move_category(order, group, index)
-      categories = arrange_categories(order)
+    def move_category(order, group, index, layout = nil)
+      categories = arrange_categories(order, layout)
       from = categories.index { |id, _| id == group }
-      return arranged_modules(order).map(&:id) unless from
+      return arranged_modules(order, layout).map(&:id) unless from
       moving = categories.delete_at(from)
       categories.insert(index.clamp(0, categories.length), moving)
       categories.flat_map { |_, definitions| definitions.map(&:id) }
+    end
+
+    # One structure change; returns {"order" => [...], "layout" => {...}} to save. A change that is not
+    # allowed returns the structure unchanged. Same rules and cases as changeLayout in modules.ts.
+    def change_layout(order, layout, change)
+      plan = normalize_layout(layout)
+      before = arrange_categories(order, plan)
+      flat = before.flat_map { |_, definitions| definitions.map(&:id) }
+      unchanged = {"order" => flat, "layout" => plan}
+      change = change.stringify_keys
+      nxt = {"custom" => plan["custom"].map(&:dup), "names" => plan["names"].dup, "assign" => plan["assign"].dup, "order" => plan["order"].dup}
+      ids = before.map(&:first)
+      id = change["id"]
+      exists = ids.include?(id)
+      case change["type"]
+      when "create"
+        name = normalize_category_name(change["name"])
+        return unchanged unless id.is_a?(String) && id.match?(CUSTOM_CATEGORY_ID) && !exists && name && nxt["custom"].length < MAX_CUSTOM_CATEGORIES
+        nxt["custom"] << {"id" => id, "name" => name}
+        ids += [id]
+      when "rename"
+        return unchanged unless exists
+        custom = nxt["custom"].find { |item| item["id"] == id }
+        name = normalize_category_name(change["name"])
+        if custom
+          return unchanged unless name
+          custom["name"] = name
+        elsif name
+          nxt["names"][id] = name
+        elsif change["name"].nil? || (change["name"].is_a?(String) && change["name"].strip.empty?)
+          nxt["names"].delete(id)
+        else
+          return unchanged
+        end
+      when "delete"
+        return unchanged unless nxt["custom"].any? { |item| item["id"] == id }
+        nxt["custom"].reject! { |item| item["id"] == id }
+        nxt["assign"].reject! { |_, target| target == id }
+        ids -= [id]
+      when "move_category"
+        index = change["index"]
+        return unchanged unless exists && index.is_a?(Integer)
+        ids -= [id]
+        ids.insert(index.clamp(0, ids.length), id)
+      when "move_module"
+        definition = find(id)
+        target = change["category"]
+        return unchanged unless definition&.group && ids.include?(target)
+        if target == definition.group
+          nxt["assign"].delete(definition.id)
+        else
+          nxt["assign"][definition.id] = target
+        end
+      else
+        return unchanged
+      end
+      structural = nxt["custom"].any? || nxt["assign"].any?
+      nxt["order"] = structural ? ids : []
+      moved = (change["type"] == "move_module") ? id : nil
+      sequence = flat - [moved] + (moved ? [moved] : [])
+      arranged = arrange_categories(sequence, nxt.merge("order" => ids))
+      {"order" => arranged.flat_map { |_, definitions| definitions.map(&:id) }, "layout" => nxt}
     end
 
     def order_sidebar(definitions, order)

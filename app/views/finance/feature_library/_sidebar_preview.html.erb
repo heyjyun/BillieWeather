@@ -4,7 +4,7 @@
   <h3 id="sidebar-preview-title"><%= t("billie.modules.library.preview") %></h3>
   <ul>
     <% sidebar_categories.each do |group, definitions| %>
-      <li class="bw-preview-group-title" data-preview-group="<%= group %>"><%= t("billie.modules.groups.#{group}") %></li>
+      <li class="bw-preview-group-title" data-preview-group="<%= group %>"><%= category_name(group) %></li>
       <% definitions.each do |definition| %>
         <li><%= finance_icon definition.icon, size: 20 %> <%= t("billie.modules.names.#{definition.id}") %></li>
       <% end %>

@@ -3,8 +3,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ModulePreferences } from "@billie/shared-types";
 import {
-  acknowledgeMutation, displayedPreferences, enqueuePreference, freezeMutation, loadReplica, observeSnapshot, resolvePreference, restoreReplicaDefaults, saveReplica,
-  type ModuleSnapshot, type MutationResult, type ServerChoice,
+  acknowledgeMutation, acknowledgeOrder, displayedPreferences, enqueueOrder, enqueuePreference, freezeMutation, freezeOrder, loadReplica, observeSnapshot, resolvePreference, restoreReplicaDefaults, saveReplica,
+  type ModuleSnapshot, type MutationResult, type ServerChoice, type ServerOrder,
 } from "../src/services/moduleSync";
 
 const A = "cc32ddab-f1c4-4598-bc48-1c280a110110";
@@ -144,4 +144,51 @@ describe("module preference replica", () => {
     const state = loadReplica(A, empty);
     expect(observeSnapshot(state, snap({ reports: bad }))).toBe(state);
   });
+
+describe("category structure in the replica (2026-12-02)", () => {
+  const T = "custom_travelaa";
+  const layout = { custom: [{ id: T, name: "Travel" }], names: { financial: "Money" }, assign: { budgets: T }, order: [T, "intelligence", "financial"] };
+  const order = (keys: string[], revision: number, extra: Partial<ServerOrder> = {}): ServerOrder => ({ module_keys: keys, revision, changed_at: null, updated_by_device_id: null, ...extra });
+  const withOrder = (sidebar_order: ServerOrder | null): ModuleSnapshot => ({ ...snap(), server_revision: sidebar_order?.revision ?? 0, sidebar_order });
+
+  it("sends the structure with the order, shows it while pending, survives a restart and a retry byte for byte", () => {
+    let state = observeSnapshot(loadReplica(A, empty), withOrder(null));
+    state = freezeOrder(enqueueOrder(state, ["budgets", "overview"], layout));
+    expect(state.orderPending[0].request?.sidebar_order).toEqual({ module_keys: ["budgets", "overview"], expected_revision: 0, layout });
+    expect(displayedPreferences(state).layout).toEqual(layout);
+    saveReplica(state);
+    const restored = loadReplica(A, empty);
+    expect(restored.orderPending[0].request).toEqual(state.orderPending[0].request);
+    const done = acknowledgeOrder(restored, restored.orderPending[0].id, { ...withOrder(order(["budgets", "overview"], 1, { layout })), applied: [], conflicts: [], order_applied: true });
+    expect(done.orderPending).toEqual([]);
+    expect(displayedPreferences(done).layout).toEqual(layout);
+  });
+
+  it("an order change without a structure keeps the queued structure; the account's newer structure wins a conflict", () => {
+    let state = observeSnapshot(loadReplica(A, empty), withOrder(order([], 1, { layout: { custom: [], names: {}, assign: {}, order: [] } })));
+    state = enqueueOrder(enqueueOrder(state, ["budgets"], layout), ["overview", "budgets"]);
+    expect(state.orderPending).toHaveLength(1);
+    expect(state.orderPending[0].layout).toEqual(layout);
+    state = freezeOrder(state);
+    const theirs = { ...layout, names: {} , custom: [{ id: T, name: "Trips" }] };
+    const next = acknowledgeOrder(state, state.orderPending[0].id, { ...withOrder(order(["accounts"], 2, { layout: theirs })), applied: [], conflicts: [], order_applied: false, order_conflict: { proposed_module_keys: ["overview", "budgets"], current: order(["accounts"], 2) } });
+    expect(next.orderPending).toEqual([]);
+    expect(displayedPreferences(next).layout?.custom).toEqual([{ id: T, name: "Trips" }]);
+  });
+
+  it("a structure made before the first sync is queued when the account has none; restoring defaults clears it", () => {
+    let state = loadReplica(A, { format: 1, modules: {}, layout });
+    state = observeSnapshot(state, withOrder(null));
+    expect(state.orderPending).toMatchObject([{ layout, expected: 0 }]);
+    state = observeSnapshot(loadReplica(B, empty), { ...withOrder(order(["budgets"], 3, { layout })), account_id: B });
+    const restored = restoreReplicaDefaults(state);
+    expect(restored.orderPending.at(-1)).toMatchObject({ keys: [], layout: { custom: [], names: {}, assign: {}, order: [] } });
+    expect(displayedPreferences(restored).layout).toBeUndefined();
+  });
+
+  it("servers before 2026-12-02 report no layout: the structure stays on this device", () => {
+    const state = observeSnapshot(loadReplica(A, { format: 1, modules: {}, layout }), withOrder(order(["budgets"], 1)));
+    expect(displayedPreferences(state).layout).toEqual(layout);
+  });
+});
 });

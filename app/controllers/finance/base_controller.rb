@@ -5,7 +5,7 @@ module Finance
     before_action :load_finance_profile
     before_action :require_available_module
     before_action :refuse_in_demo, if: -> { current_user&.demo? }
-    helper_method :finance_today, :manual_mode?, :module_enabled?, :module_in_sidebar?, :sidebar_modules, :hidden_modules, :current_module_id, :module_revision, :sidebar_order_revision, :sidebar_categories, :library_categories, :sidebar_order
+    helper_method :finance_today, :manual_mode?, :module_enabled?, :module_in_sidebar?, :sidebar_modules, :hidden_modules, :current_module_id, :module_revision, :sidebar_order_revision, :sidebar_categories, :library_categories, :sidebar_order, :sidebar_layout, :category_name, :custom_category?, :customizable_categories
     after_action :prevent_financial_page_caching
     after_action :preserve_flash_for_turbo_reload
 
@@ -47,20 +47,43 @@ module Finance
 
     def module_revision(id) = module_choices.dig(id, "revision") || 0
 
-    def sidebar_order
-      @sidebar_order ||= SidebarOrder.keys_for(current_user)
+    # The saved order, its revision and the category structure come from one row (Finance::SidebarOrder).
+    def sidebar_order_row
+      return @sidebar_order_row if defined?(@sidebar_order_row)
+      @sidebar_order_row = SidebarOrder.find_by(user_id: current_user.id)
     end
 
-    def sidebar_order_revision = @sidebar_order_revision ||= SidebarOrder.revision_for(current_user)
+    def sidebar_order
+      @sidebar_order ||= sidebar_order_row&.module_keys || []
+    end
 
-    def sidebar_modules = ModuleCatalog.sidebar_modules(module_choices, order: sidebar_order)
+    def sidebar_order_revision = @sidebar_order_revision ||= sidebar_order_row&.revision || 0
+
+    # Custom categories, renamed categories and moved features (ModuleCatalog.normalize_layout).
+    def sidebar_layout
+      @sidebar_layout ||= sidebar_order_row&.normalized_layout || ModuleCatalog.empty_layout
+    end
+
+    # The person's name for a category, else its translated catalog label.
+    def category_name(id) = ModuleCatalog.category_name(id, sidebar_layout) || t("billie.modules.groups.#{id}", default: id.to_s)
+
+    def custom_category?(id) = ModuleCatalog.custom_category?(id, sidebar_layout)
+
+    # Categories listed in Sidebar customization here: those with a feature available here, custom ones
+    # (even empty, so features can be moved in) and catalog ones whose features were all moved away.
+    def customizable_categories(arranged = library_categories)
+      arranged.select { |_, definitions| definitions.any?(&:available?) || definitions.empty? }
+    end
+
+    def sidebar_modules = ModuleCatalog.sidebar_modules(module_choices, order: sidebar_order, layout: sidebar_layout)
 
     # The sidebar by category ([[group, definitions]], empty categories left out). Settings › Appearance
     # decides on this device whether the headings show (Grouped, the default) or not (Flat).
-    def sidebar_categories = ModuleCatalog.sidebar_categories(module_choices, order: sidebar_order)
+    def sidebar_categories = ModuleCatalog.sidebar_categories(module_choices, order: sidebar_order, layout: sidebar_layout)
 
     # Every grouped module by category, in the person's order (the Feature Library).
-    def library_categories = ModuleCatalog.arrange_categories(sidebar_order)
+    # Includes custom categories and categories whose features were all moved away (they may be empty).
+    def library_categories = ModuleCatalog.arrange_categories(sidebar_order, sidebar_layout)
 
     def hidden_modules = ModuleCatalog.hidden_modules(module_choices)
 

@@ -428,7 +428,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     sign_out @user
     sign_in @user
     get finance_dashboard_path
-    assert_equal ["Financial Overview", "AI Insight", "Cash-flow Forecast", "Settings"], sidebar_labels
+    assert_equal ["Financial Overview", "AI Insight", "Cash Flow Forecast", "Settings"], sidebar_labels
   end
 
   test "no dead ends: pages that had their own sidebar link are reachable from their module's tabs" do
@@ -516,6 +516,101 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     post finance_reset_feature_library_path, params: {settings: "sidebar"}
     assert_redirected_to finance_settings_category_path("features", anchor: "settings-sidebar")
     follow_redirect!
+    assert_equal ["Financial Overview", "AI Insight", "Settings"], sidebar_labels
+  end
+
+  # Custom categories, renaming, deleting and moving features between categories (2026-12-02).
+  def custom_ids = Finance::SidebarOrder.layout_for(@user)["custom"].map { |item| item["id"] }
+
+  def group_headings = css_select("#module-nav .bw-nav-group-title").map { |node| node.text.strip }
+
+  test "create a custom category, move features into it, rename it and delete it; no feature is lost" do
+    toggle("budgets", true)
+    toggle("recurring", true)
+    patch finance_sidebar_order_path, params: {category_action: "create", name: "  Monthly   bills ", settings: "sidebar", expected_revision: 0}
+    assert_response :see_other
+    assert_match "#settings-sidebar", response.location
+    follow_redirect!
+    assert_match "Monthly bills category added.", response.body
+    id = custom_ids.first
+    assert_match(/\Acustom_[a-z]{8}\z/, id)
+    # An empty custom category is listed in Sidebar customization (so features can be moved in), not in the sidebar.
+    assert_select "#settings-sidebar li[data-category-key='#{id}'][data-custom-category]"
+    assert_select "#settings-sidebar li[data-category-key='#{id}'] .bw-category-empty"
+    assert_select "#module-nav [data-nav-group='#{id}']", 0
+
+    patch finance_sidebar_order_path, params: {move: "budgets", to_category: id, expected_revision: 1}
+    patch finance_sidebar_order_path, params: {move: "recurring", to_category: id, expected_revision: 2}
+    get finance_dashboard_path
+    assert_equal ["Overview & Intelligence", "Monthly bills"], group_headings
+    assert_equal ["Financial Overview", "AI Insight", "Budget", "Recurring & Bills", "Settings"], sidebar_labels
+
+    patch finance_sidebar_order_path, params: {category_action: "rename", category: id, name: "Bills", expected_revision: 3}
+    patch finance_sidebar_order_path, params: {category_action: "rename", category: "intelligence", name: "Home base", expected_revision: 4}
+    get finance_dashboard_path
+    assert_equal ["Home base", "Bills"], group_headings
+    # The Feature Library uses the same names, and its category checkbox covers the custom category.
+    get finance_settings_category_path("features")
+    assert_select "#settings-feature-library [data-module-group='#{id}'] h3", text: "Bills"
+    patch finance_feature_library_module_path(id), params: {scope: "category", sidebar_visible: "0"}
+    assert_equal false, Finance::ModuleCatalog.sidebar_visible?("budgets", Finance::ModuleCatalog.choices_for(@user))
+    toggle("budgets", true)
+
+    # Moving the category up pins the order; deleting returns its features to Financial Management.
+    6.times { patch finance_sidebar_order_path, params: {move_category: id, direction: "up"} }
+    get finance_dashboard_path
+    assert_equal ["Bills", "Home base"], group_headings
+    patch finance_sidebar_order_path, params: {category_action: "delete", category: id, settings: "sidebar"}
+    follow_redirect!
+    assert_match "Bills category deleted.", response.body
+    get finance_dashboard_path
+    assert_equal ["Home base", "Financial Management"], group_headings
+    assert_equal ["Financial Overview", "AI Insight", "Budget", "Settings"], sidebar_labels
+    assert_equal [], custom_ids
+    # An empty name restores the translated label; restoring the default categories clears everything.
+    patch finance_sidebar_order_path, params: {category_action: "rename", category: "intelligence", name: ""}
+    get finance_dashboard_path
+    assert_equal ["Overview & Intelligence", "Financial Management"], group_headings
+  end
+
+  test "category changes are validated: names, the custom limit, catalog categories cannot be deleted, stale forms conflict" do
+    patch finance_sidebar_order_path, params: {category_action: "create", name: "   ", settings: "sidebar"}
+    assert_response :see_other
+    assert_match "#settings-sidebar", response.location
+    assert_equal "Enter a category name of 1 to 40 characters. You can have up to 12 custom categories.", flash[:alert]
+    patch finance_sidebar_order_path, params: {category_action: "create", name: "x" * 41}
+    patch finance_sidebar_order_path, params: {category_action: "delete", category: "financial"}
+    patch finance_sidebar_order_path, params: {category_action: "explode"}
+    assert_equal 0, Finance::SidebarOrder.count
+
+    12.times { |n| patch finance_sidebar_order_path, params: {category_action: "create", name: "C#{n}"} }
+    assert_equal 12, custom_ids.length
+    patch finance_sidebar_order_path, params: {category_action: "create", name: "One more"}
+    assert_equal 12, custom_ids.length
+    get finance_settings_category_path("features")
+    assert_select "#new-category-name[disabled]"
+
+    patch finance_sidebar_order_path, params: {move: "budgets", to_category: "custom_notthere"}
+    assert_equal({}, Finance::SidebarOrder.layout_for(@user)["assign"])
+    revision = Finance::SidebarOrder.revision_for(@user)
+    patch finance_sidebar_order_path, params: {category_action: "rename", category: custom_ids.first, name: "Late", expected_revision: revision - 1}, as: :json
+    assert_response :conflict
+  end
+
+  test "a drag of categories saves the pinned category order; restoring the default categories removes custom ones" do
+    patch finance_sidebar_order_path, params: {category_action: "create", name: "Travel"}
+    id = custom_ids.first
+    shown = %w[intelligence financial analytics tax add_sync system]
+    patch finance_sidebar_order_path, params: {module_keys: Finance::ModuleCatalog.arranged_modules([]).map(&:id), category_order: [id] + shown, expected_revision: 1}, as: :json
+    assert_response :success
+    assert_equal [id] + shown, Finance::SidebarOrder.layout_for(@user)["order"]
+    patch finance_sidebar_order_path, params: {move: "overview", to_category: id, expected_revision: 2}
+    get finance_dashboard_path
+    assert_equal ["Travel", "Overview & Intelligence"], group_headings
+    post finance_reset_feature_library_path, params: {settings: "sidebar", scope: "structure"}
+    assert_equal Finance::ModuleCatalog.empty_layout, Finance::SidebarOrder.layout_for(@user)
+    get finance_dashboard_path
+    assert_equal ["Overview & Intelligence"], group_headings
     assert_equal ["Financial Overview", "AI Insight", "Settings"], sidebar_labels
   end
 end

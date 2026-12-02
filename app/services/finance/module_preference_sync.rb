@@ -12,6 +12,10 @@ module Finance
   # Sidebar order (2026-11-28): the snapshot reports `sidebar_order` (null when none is saved) and a
   # request may carry `sidebar_order: {module_keys, expected_revision}`, with or without module changes.
   # Its revision joins the account revision. Apps that do not know it never send it and ignore it.
+  #
+  # Category structure (2026-12-02): `sidebar_order` also reports `layout` (ModuleCatalog.normalize_layout;
+  # an empty layout is the catalog structure), and a request may carry `sidebar_order.layout` with the
+  # order. Same revision. A request without `layout` (apps that predate it) keeps the saved structure.
   class ModulePreferenceSync
     FORMAT = 2
     MAX_CHANGES = 20
@@ -34,7 +38,8 @@ module Finance
 
     def apply(request)
       device, mutation, base_revision, changes, order = parse(request)
-      digest = Digest::SHA256.hexdigest(JSON.generate([device, base_revision, changes, order].compact))
+      # An order without a layout hashes as before, so a retry from before the layout existed still matches.
+      digest = Digest::SHA256.hexdigest(JSON.generate([device, base_revision, changes, order&.compact].compact))
       @user.with_lock do
         prior = ModulePreferenceMutation.find_by(user_id: @user.id, mutation_id: mutation)
         if prior
@@ -46,12 +51,12 @@ module Finance
         order_row = SidebarOrder.find_by(user_id: @user.id)
         order_result = {}
         if order
-          keys, expected = order
+          keys, expected, layout = order
           if (order_row&.revision || 0) == expected
-            order_row = SidebarOrder.write!(user: @user, record: order_row, module_keys: keys, surface: "app", device_id: device)
+            order_row = SidebarOrder.write!(user: @user, record: order_row, module_keys: keys, surface: "app", device_id: device, layout: layout)
             order_result = {order_applied: true, order_conflict: nil}
           else
-            order_result = {order_applied: false, order_conflict: {proposed_module_keys: keys, current: order_row && order_choice(order_row)}}
+            order_result = {order_applied: false, order_conflict: {proposed_module_keys: keys, proposed_layout: layout, current: order_row && order_choice(order_row)}.compact}
           end
         end
         applied = []
@@ -89,7 +94,7 @@ module Finance
     end
 
     def order_choice(record)
-      {module_keys: record.module_keys, revision: record.revision, changed_at: record.changed_at.utc.iso8601(6), updated_by_device_id: record.updated_by_device_id}
+      {module_keys: record.module_keys, layout: record.normalized_layout, revision: record.revision, changed_at: record.changed_at.utc.iso8601(6), updated_by_device_id: record.updated_by_device_id}
     end
 
     def choice(record)
@@ -127,14 +132,16 @@ module Finance
       [device, mutation, base_revision, changes.sort_by(&:first), order]
     end
 
-    # nil when absent; [keys, expected_revision] when valid. Keys: modules the apps can show, each once.
+    # nil when absent; [keys, expected_revision, layout or nil] when valid. Keys: modules the apps can show,
+    # each once. A layout must be an object; it is stored normalized (invalid parts dropped).
     def parse_order(raw)
       return nil if raw.nil?
       raise Invalid unless raw.is_a?(Hash)
-      keys, expected = raw.values_at("module_keys", "expected_revision")
+      keys, expected, layout = raw.values_at("module_keys", "expected_revision", "layout")
+      raise Invalid unless layout.nil? || layout.is_a?(Hash)
       raise Invalid unless keys.is_a?(Array) && keys.length <= ModuleCatalog::IDS.length && revision?(expected)
       raise Invalid unless keys.all? { |id| id.is_a?(String) && ModuleCatalog.find(id)&.available?("app") } && keys.uniq.length == keys.length
-      [keys, expected]
+      [keys, expected, layout && ModuleCatalog.normalize_layout(layout)]
     end
 
     # `sidebar_visible`, or the legacy `enabled` from older apps. Both present and different: invalid.

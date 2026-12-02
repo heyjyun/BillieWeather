@@ -10,7 +10,13 @@
 // the same mutation format with no module changes. A server that does not report `sidebar_order`
 // predates it: the order then stays on this device only. On a revision conflict the account's order
 // wins (another device reordered first); this device's attempt is dropped, never forced.
-import { enabledModules, isAvailable, moduleById, normalizeOrder, normalizePreferences, type ModulePreferences } from "@billie/shared-types";
+//
+// Category structure (2026-12-02): custom categories, renamed categories and moved features (SidebarLayout)
+// travel with the order as `sidebar_order.layout`, under the same revision. A queued order without a layout
+// leaves the account's structure as it is, which is also what servers before 2026-12-02 do with every order.
+import {
+  emptyLayout, enabledModules, isAvailable, isEmptyLayout, moduleById, normalizeLayout, normalizeOrder, normalizePreferences, type ModulePreferences, type SidebarLayout,
+} from "@billie/shared-types";
 import { randomId } from "./ids";
 
 export interface ServerChoice {
@@ -26,6 +32,8 @@ export interface ServerChoice {
 
 export interface ServerOrder {
   module_keys: string[];
+  /** The category structure (servers since 2026-12-02); absent from older servers. */
+  layout?: unknown;
   revision: number;
   changed_at: string | null;
   updated_by_device_id: string | null;
@@ -55,7 +63,7 @@ export interface ModuleMutation {
   mutation_id: string;
   base_server_revision: number;
   changes: ModuleChange[];
-  sidebar_order?: { module_keys: string[]; expected_revision: number };
+  sidebar_order?: { module_keys: string[]; expected_revision: number; layout?: SidebarLayout };
 }
 
 export interface MutationConflict {
@@ -75,6 +83,8 @@ export interface MutationResult extends ModuleSnapshot {
 interface PendingOrder {
   id: string;
   keys: string[];
+  /** The new category structure; absent = keep the account's. */
+  layout?: SidebarLayout;
   expected: number;
   request?: ModuleMutation;
 }
@@ -137,6 +147,7 @@ function serverOrder(value: unknown): value is ServerOrder {
   if (!value || typeof value !== "object") return false;
   const order = value as ServerOrder;
   return Array.isArray(order.module_keys) && order.module_keys.every((id) => typeof id === "string" && moduleKey.test(id))
+    && (order.layout === undefined || (!!order.layout && typeof order.layout === "object" && !Array.isArray(order.layout)))
     && revision(order.revision) && order.revision > 0
     && (order.changed_at === null || typeof order.changed_at === "string")
     && (order.updated_by_device_id === null || typeof order.updated_by_device_id === "string");
@@ -177,12 +188,15 @@ function readPendingOrder(raw: unknown, deviceId: string): PendingOrder | null {
   if (!raw || typeof raw !== "object") return null;
   const item = raw as PendingOrder;
   if (!uuid.test(item.id) || !Array.isArray(item.keys) || !item.keys.every((id) => typeof id === "string" && moduleKey.test(id)) || !revision(item.expected)) return null;
+  if (item.layout !== undefined && (!item.layout || typeof item.layout !== "object")) return null;
   const pending: PendingOrder = { id: item.id, keys: item.keys, expected: item.expected };
+  if (item.layout !== undefined) pending.layout = normalizeLayout(item.layout);
   if (item.request === undefined) return pending;
   const request = item.request;
   return request && request.format === 2 && request.mutation_id === item.id && request.device_id === deviceId && Array.isArray(request.changes)
     && request.changes.length === 0 && request.sidebar_order?.expected_revision === item.expected
-    && JSON.stringify(request.sidebar_order.module_keys) === JSON.stringify(item.keys) ? { ...pending, request } : null;
+    && JSON.stringify(request.sidebar_order.module_keys) === JSON.stringify(item.keys)
+    && JSON.stringify(request.sidebar_order.layout) === JSON.stringify(item.layout) ? { ...pending, request } : null;
 }
 
 function readConflict(raw: unknown): ModuleConflict | null {
@@ -235,7 +249,20 @@ export function displayedPreferences(state: ModuleReplica): ModulePreferences {
   }
   for (const item of state.pending) modules[item.moduleKey] = { sidebarVisible: item.visible, changedAt: "" };
   const order = displayedOrder(state);
-  return order.length ? { format: 1, modules, order } : { format: 1, modules };
+  const layout = displayedLayout(state);
+  const result: ModulePreferences = { format: 1, modules };
+  if (order.length) result.order = order;
+  if (!isEmptyLayout(layout)) result.layout = layout;
+  return result;
+}
+
+/** The structure to show: the newest queued one, else the account's, else what this device remembered. */
+export function displayedLayout(state: ModuleReplica): SidebarLayout {
+  const queued = [...state.orderPending].reverse().find((item) => item.layout !== undefined);
+  if (queued?.layout) return queued.layout;
+  const server = state.snapshot?.sidebar_order;
+  if (canSyncOrder(state) && (server === null || (server && server.layout !== undefined))) return normalizeLayout(server?.layout);
+  return normalizeLayout(state.initial.layout);
 }
 
 /** The order to show: the newest queued change, else the account's, else what this device remembered. */
@@ -258,7 +285,7 @@ export function observeSnapshot(state: ModuleReplica, snapshot: ModuleSnapshot):
     let next = restoreReplicaDefaults({ ...state, restoreOnFirstSync: false, snapshot, pending: [], orderPending: [], conflicts: {} });
     for (const item of state.pending) next = enqueuePreference(next, item.moduleKey, item.visible);
     const lastOrder = state.orderPending[state.orderPending.length - 1];
-    return lastOrder ? enqueueOrder(next, lastOrder.keys) : next;
+    return lastOrder ? enqueueOrder(next, lastOrder.keys, lastOrder.layout) : next;
   }
   const firstOrder = firstSyncOrder(state, snapshot);
 
@@ -282,15 +309,25 @@ function firstSyncOrder(state: ModuleReplica, snapshot: ModuleSnapshot): Pending
   if (!("sidebar_order" in snapshot)) return state.orderPending;
   if (snapshot.sidebar_order) return [];
   const local = displayedOrder(state).filter(canSyncChoice);
+  const layout = displayedLayout(state);
+  if (!isEmptyLayout(layout)) return [{ id: randomId(), keys: local, layout, expected: 0 }];
   return local.length ? [{ id: randomId(), keys: local, expected: 0 }] : [];
 }
 
-/** Queues a new sidebar order. Unsent earlier orders are replaced; one already sent stays first. */
-export function enqueueOrder(state: ModuleReplica, keys: string[]): ModuleReplica {
+/**
+ * Queues a new sidebar order, with a new category structure when `layout` is given. Unsent earlier orders
+ * are replaced (an unsent structure is carried into the replacement, so it is never lost); one already
+ * sent stays first.
+ */
+export function enqueueOrder(state: ModuleReplica, keys: string[], layout?: SidebarLayout): ModuleReplica {
   const order = normalizeOrder(keys);
   const last = state.orderPending[state.orderPending.length - 1];
   const expected = last ? last.expected + (last.request ? 1 : 0) : state.snapshot?.sidebar_order?.revision ?? 0;
-  return { ...state, orderPending: [...state.orderPending.filter((item) => item.request), { id: randomId(), keys: order, expected }] };
+  const unsent = [...state.orderPending].reverse().find((item) => !item.request && item.layout !== undefined)?.layout;
+  const structure = layout !== undefined ? normalizeLayout(layout) : unsent;
+  const item: PendingOrder = { id: randomId(), keys: order, expected };
+  if (structure !== undefined) item.layout = structure;
+  return { ...state, orderPending: [...state.orderPending.filter((pending) => pending.request), item] };
 }
 
 export function freezeOrder(state: ModuleReplica): ModuleReplica {
@@ -298,7 +335,9 @@ export function freezeOrder(state: ModuleReplica): ModuleReplica {
   if (!state.snapshot || !first || first.request) return state;
   const request: ModuleMutation = {
     format: 2, device_id: state.deviceId, mutation_id: first.id, base_server_revision: state.snapshot.server_revision,
-    changes: [], sidebar_order: { module_keys: first.keys, expected_revision: first.expected },
+    changes: [], sidebar_order: first.layout !== undefined
+      ? { module_keys: first.keys, expected_revision: first.expected, layout: first.layout }
+      : { module_keys: first.keys, expected_revision: first.expected },
   };
   return { ...state, orderPending: [{ ...first, request }, ...state.orderPending.slice(1)] };
 }
@@ -327,7 +366,8 @@ export function restoreReplicaDefaults(state: ModuleReplica): ModuleReplica {
     const order = normalizeOrder(state.initial.order).filter((id) => !canSyncChoice(id));
     return { ...state, initial: { format: 1, modules, order }, restoreOnFirstSync: true, pending: [], orderPending: [], conflicts: {} };
   }
-  const ordered = displayedOrder(state).some(canSyncChoice) ? enqueueOrder(state, []) : state;
+  const structured = !isEmptyLayout(displayedLayout(state));
+  const ordered = displayedOrder(state).some(canSyncChoice) || structured ? enqueueOrder(state, [], structured ? emptyLayout() : undefined) : state;
   return enabledModules("app").reduce((next, module) => {
     const id = module.id;
     const visible = module.defaultSidebarVisible;

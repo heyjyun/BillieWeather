@@ -70,7 +70,9 @@
         <% if controller.is_a?(Finance::BaseController) %>
         <%= render "finance/shared/module_nav" %>
         <% else %>
-        <%= render "finance/shared/module_nav", categories: Finance::ModuleCatalog.sidebar_categories(Finance::ModuleCatalog.choices_for(current_user), order: Finance::SidebarOrder.keys_for(current_user)), active_module: nil %>
+        <% nav_order = Finance::SidebarOrder.find_by(user_id: current_user.id) %>
+        <% nav_layout = nav_order&.normalized_layout || Finance::ModuleCatalog.empty_layout %>
+        <%= render "finance/shared/module_nav", categories: Finance::ModuleCatalog.sidebar_categories(Finance::ModuleCatalog.choices_for(current_user), order: nav_order&.module_keys || [], layout: nav_layout), category_layout: nav_layout, active_module: nil %>
         <% end %>
         <% end %>
         <div class="bw-sidebar-bottom">
