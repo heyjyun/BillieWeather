@@ -2,8 +2,16 @@
 // type and spacing come from the host through --nlae-* custom properties (see commandBar.css).
 
 import { isYes, type ActionPlan, type ArgumentValue, type ClarificationOption, type DateRangeValue, type ExecutionResult, type Message, type MoneyValue, type ParamSpec, type PlanArgument } from "@nlae/core";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { cloneElement, forwardRef, isValidElement, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import type { CommandController } from "./controller";
+
+/** Imperative handle for a host-owned voice input button (see `voiceButton`): it submits exactly
+ *  the way Enter or the submit button would, so dictated text runs through the same preview and
+ *  confirmation flow as typed text. The bar has no voice/microphone code of its own — see
+ *  clients/universal/src/services/voice/voiceInputService.ts. */
+export interface CommandBarHandle {
+  submit(text: string): void;
+}
 
 export interface CommandBarLabels {
   inputLabel: string;
@@ -59,6 +67,10 @@ export interface CommandBarProps {
   hotkey?: boolean;
   onResult?: (result: ExecutionResult, plan: ActionPlan) => void;
   className?: string;
+  /** A host-rendered button placed beside the input (e.g. voice input); this component knows
+   *  nothing about it beyond cloning in a `disabled` prop while there is text to submit or a plan
+   *  is unresolved, so voice can never silently clobber what the person already typed. */
+  voiceButton?: ReactElement<{ disabled?: boolean }>;
 }
 
 type View =
@@ -73,7 +85,7 @@ type View =
 const fill = (text: string, vars: Record<string, string | number> = {}) => text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 const PREVIEW_ROWS = 5;
 
-export function CommandBar(props: CommandBarProps) {
+export const CommandBar = forwardRef<CommandBarHandle, CommandBarProps>(function CommandBar(props, ref) {
   const { controller } = props;
   const labels = useMemo(() => ({ ...DEFAULT_LABELS, ...props.labels }), [props.labels]);
   const format = useCallback((message: Message) => props.format?.(message) ?? fill(message.message, message.vars), [props.format]);
@@ -144,6 +156,8 @@ export function CommandBar(props: CommandBarProps) {
     void run(async () => proceed(await controller.submit(trimmed)));
   };
 
+  useImperativeHandle(ref, () => ({ submit }));
+
   const confirm = (plan: ActionPlan) => void run(async () => {
     const result = await controller.execute(plan, { confirmed: true, typed: plan.confirmation === "typed" ? typed : undefined });
     if (result.status === "rejected" && result.code === "stale_preview") {
@@ -202,6 +216,9 @@ export function CommandBar(props: CommandBarProps) {
             onChange={(e) => { setText(e.target.value); setOpen(true); setActive(-1); }}
             onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)} onKeyDown={onKeyDown}
           />
+          {props.voiceButton && isValidElement(props.voiceButton)
+            ? cloneElement(props.voiceButton, { disabled: Boolean(text.trim()) || view.kind === "busy" })
+            : null}
           <kbd className="nlae-hint" aria-hidden="true">⌘K</kbd>
         </div>
         <button type="submit" className="nlae-button nlae-primary" disabled={!text.trim() || view.kind === "busy"}>{labels.submit}</button>
@@ -252,7 +269,7 @@ export function CommandBar(props: CommandBarProps) {
       </div>
     </div>
   );
-}
+});
 
 function Notes({ plan, labels, format }: { plan: ActionPlan; labels: CommandBarLabels; format: (m: Message) => string }) {
   const notes = plan.notes.filter((n) => n.kind !== "script");

@@ -1,0 +1,9 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = """
+Allows the on-device voice input commands `capability`, `start`, `stop` and `cancel`
+(macOS: Apple Speech framework; iOS/Android: the same framework and SpeechRecognizer through the
+mobile plugin bridge). Windows and Linux have no backend yet; `capability` always reports false there.
+"""
+permissions = ["allow-capability", "allow-start", "allow-stop", "allow-cancel"]

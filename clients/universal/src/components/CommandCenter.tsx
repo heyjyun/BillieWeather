@@ -9,10 +9,11 @@
 
 import { ActionExecutor, DialogueSession, NaturalLanguageEngine } from "@nlae/core";
 import { translateCommandMessage } from "@billie/commands";
-import { CommandBar, createLocalController, type CommandBarLabels } from "@nlae/react";
+import { CommandBar, createLocalController, type CommandBarHandle, type CommandBarLabels } from "@nlae/react";
 import "@nlae/react/commandBar.css";
 import { useMemo, useRef } from "react";
 import type { Page } from "../App";
+import { VoiceInputButton } from "./VoiceInputButton";
 import { billieRegistry, PRODUCT } from "../commands/actions";
 import { createAuthorizer, createEntities, createHandlers, entryAccounts, type TransactionFilter } from "../commands/handlers";
 import { createDesktopController } from "../commands/desktopController";
@@ -87,11 +88,14 @@ export function CommandCenter({ go }: { go: (page: Page, part?: string | null, f
   const c = m.command;
   const actionName = (id: string) => (c.actions as Record<string, string>)[id.replace(".", "_")] ?? id;
   const labels: CommandBarLabels = c.labels;
+  const bar = useRef<CommandBarHandle>(null);
   return (
     <div className="bw-command">
       <CommandBar
+        ref={bar}
         controller={controller}
         labels={labels}
+        voiceButton={<VoiceInputButton className="nlae-voice" onResult={(text) => bar.current?.submit(text)} />}
         format={(message) => translateCommandMessage(c, m.nav as unknown as Record<string, string>, actionName, message)}
         actionName={actionName}
         paramName={(_id, param) => (c.params as Record<string, string>)[param] ?? param}

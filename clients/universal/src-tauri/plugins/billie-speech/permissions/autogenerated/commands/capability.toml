@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-capability"
+description = "Enables the capability command without any pre-configured scope."
+commands.allow = ["capability"]
+
+[[permission]]
+identifier = "deny-capability"
+description = "Denies the capability command without any pre-configured scope."
+commands.deny = ["capability"]

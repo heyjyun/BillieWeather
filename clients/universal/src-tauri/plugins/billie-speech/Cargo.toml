@@ -1,0 +1,25 @@
+[package]
+name = "tauri-plugin-billie-speech"
+version = "0.1.0"
+description = "On-device voice input for BillieWeather: macOS (Apple Speech framework), iOS (Apple Speech) and Android (SpeechRecognizer on-device mode). No audio or transcript ever leaves the device."
+edition = "2021"
+rust-version = "1.77.2"
+publish = false
+# Required by Tauri for plugins with Android/iOS code: the tauri-plugin build helper uses the
+# `links` key to hand the native project paths to the app's build script.
+links = "tauri-plugin-billie-speech"
+build = "build.rs"
+exclude = ["/android/build", "/android/.tauri", "/ios/.build", "/ios/.tauri"]
+
+[lib]
+name = "tauri_plugin_billie_speech"
+path = "src/lib.rs"
+
+[dependencies]
+tauri = { version = "2", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "rt"] }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
