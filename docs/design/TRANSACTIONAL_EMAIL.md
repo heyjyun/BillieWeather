@@ -44,7 +44,7 @@ Font stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Ne
 - Body padding 28px (20px on mobile). H1 22px/600. Paragraph 15px/22px. Muted 13px/20px.
 - Verification code box: muted surface, radius 8px, 28px bold monospace, letter-spacing 6px, centered.
 - Primary button: bulletproof (table cell with bg + <a> padded), radius 8px, 15px/600, min 44px tall; also print the raw URL below in muted small text for clients that strip buttons.
-- Security notice box (password changed, email changed, 2FA off, new sign-in): warning palette, "If this wasn't you" guidance + link to reset password / contact support.
+- Security notice box (password changed, email changed, new sign-in): warning palette, "If this wasn't you" guidance + link to reset password / contact support.
 - Footer: 12px muted, "BillieWeather · billieweather.com · support@billieweather.com", one line "You're receiving this because of activity on your BillieWeather account." (transactional; no unsubscribe).
 - Dark mode via @media (prefers-color-scheme: dark) with classes (.bw-bg, .bw-card, .bw-text, .bw-muted, .bw-btn, .bw-code, .bw-notice) using !important, plus [data-ogsc] variants for Outlook.com.
 - Plain-text alternative for every email: same content, code on its own indented line, URLs bare, "-- " signature with BillieWeather + support address.
@@ -57,7 +57,6 @@ Font stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Ne
 - password changed (security notice)
 - email address changed (to old address, security notice)
 - account unlock
-- two-factor enabled / two-factor disabled / recovery codes regenerated (if that action exists)
 - new sign-in alert only if a reliable hook exists without schema changes (otherwise document as follow-up)
 
 ## Rails implementation
@@ -76,13 +75,11 @@ Font stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Ne
 
 ## Rails account-security notices
 
-Informational only: they never require or change two-step verification, and a delivery failure is logged (error
-class only) without failing the change or sign-in that caused it (`AccountSecurityNotice`).
+Informational only: they never require or change anything about how the account signs in, and a delivery failure
+is logged (error class only) without failing the change or sign-in that caused it (`AccountSecurityNotice`).
 
 | Notice | Trigger (hook) |
 |---|---|
-| Two-step verification on / off | `otp_required_for_login` false→true / true→false (`Users::SecurityNotifications`, after commit) |
-| Recovery codes regenerated | every backup code replaced while two-step is on; consuming one code at sign-in does not count |
 | Google sign-in connected | `google_uid` set on an existing account (the Google link flow); new Google accounts get the welcome email |
 | New sign-in | Devise trackable (`update_tracked_fields!`: web password, Google and remember-me sign-ins) from a browser without the signed `bw_known_accounts` cookie for that account. Not sent for an account's first sign-in or the sign-in that completes a password reset. Shows browser, OS and the Cloudflare `CF-IPCountry` country; never the IP |
 
