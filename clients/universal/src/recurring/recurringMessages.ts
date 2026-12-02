@@ -2,6 +2,8 @@
 // `Record<string, PageMessages>` shape when the other five supported languages (zh-CN, zh-TW, ja, ko,
 // es) are translated; pageCopy() already falls back to English for any locale not listed here, so
 // nothing breaks in the meantime, but non-English users see English text on this page until then.
+import type { Frequency } from "./model";
+
 const en = {
   title: "Recurring & Bills",
   subtitle: "Manage recurring income, expenses, and transfers. Stay ahead of your financial commitments.",
@@ -21,7 +23,7 @@ const en = {
   },
   list: {
     name: "Name", category: "Category", frequency: "Frequency", next: "Next", amount: "Amount", status: "Status", schedule: "Schedule", actions: "Actions",
-    noneMatch: "No recurring entries match these filters.",
+    noneMatch: "No recurring entries match these filters.", every: "Every {count} {unit}",
   },
   status: {
     upcoming: "Upcoming", expected: "Expected", estimated: "Estimated", due: "Due", overdue: "Overdue",
@@ -56,10 +58,17 @@ const en = {
     title: "Add recurring", kind: { expense: "Expense", income: "Income", transfer: "Transfer" },
     name: "Name", amount: "Amount", currency: "Currency", frequency: "Recurrence", nextDate: "Next scheduled date",
     account: "Account", fromAccount: "From account", toAccount: "To account", category: "Category",
-    frequencies: {
+    // UI presets only — each resolves to the server's actual {frequency, interval} (or, for twice_monthly,
+    // two linked monthly rules). Keep in sync with QuickAddRecurring's PRESET_SCHEDULES.
+    presets: {
       daily: "Daily", weekly: "Weekly", biweekly: "Every two weeks", twice_monthly: "Twice a month",
-      monthly: "Monthly", quarterly: "Quarterly", annually: "Annually", custom: "Custom",
+      monthly: "Monthly", quarterly: "Every 3 months", yearly: "Yearly", custom: "Custom",
     },
+    // The server's actual Finance::Domain::FREQUENCIES base units, for list/calendar display via frequencyText().
+    frequencyUnits: { daily: "Daily", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" },
+    frequencyUnitPlural: { daily: "days", weekly: "weeks", monthly: "months", yearly: "years" },
+    customUnit: "Unit", customInterval: "Every",
+    secondOccurrenceNote: "Twice a month is created as two linked monthly entries (day {a} and day {b}).",
     more: "Additional details", amountKind: "Amount type", amountKinds: { fixed: "Fixed", variable: "Variable", estimated: "Estimated", unknown: "Unknown" },
     estimatedRange: "Estimated range", startDate: "Start date", endDate: "End date", occurrencesLimit: "Number of occurrences",
     reminders: "Reminder preferences", remindersSoon: "Coming soon", recordingMethod: "Recording method",
@@ -89,3 +98,9 @@ const en = {
 export type PageMessages = typeof en;
 const pageMessages: Record<string, PageMessages> = { en };
 export const pageCopy = (locale: string): PageMessages => pageMessages[locale] ?? en;
+
+/** "Weekly" for interval 1, "Every 2 weeks" for interval > 1 — the server's frequency+interval, in words. */
+export function frequencyText(c: PageMessages, frequency: Frequency, interval: number): string {
+  if (interval <= 1) return c.quickAdd.frequencyUnits[frequency];
+  return c.list.every.replace("{count}", String(interval)).replace("{unit}", c.quickAdd.frequencyUnitPlural[frequency]);
+}

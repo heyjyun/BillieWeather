@@ -4,19 +4,23 @@ module Finance
   # Transactions page opens); each date is posted once.
   class RecurringRulesController < BaseController
     before_action :load_rule, only: [:edit, :update, :destroy, :toggle]
-    before_action :load_form_data, only: [:new, :create, :edit, :update]
+    before_action :load_form_data, only: [:index, :new, :create, :edit, :update]
+    helper_method :rule_json, :suggestion_json
 
     def index
       @rules = filtered_rules.order(:paused, :next_on, :name).to_a
       @due = @rules.sum { |rule| rule.due_dates(finance_today).count { |date| !current_user.finance_transactions.where(recurring_rule_id: rule.id, recurring_on: date).exists? } }
+      @summary = RecurringSummary.new(current_user).call(period: params[:period] || "this_month", from: params[:from], to: params[:to])
+      @suggestions = RecurringDetector.new(current_user).call
+      @asset_sources = Finance::FixedAssetCashFlow.where(user_id: current_user.id, recurring_rule_id: @rules.map(&:id)).index_by(&:recurring_rule_id)
       respond_to do |format|
         format.html
         format.json do
-          sources = Finance::FixedAssetCashFlow.where(user_id: current_user.id, recurring_rule_id: @rules.map(&:id)).index_by(&:recurring_rule_id)
           render json: {
-            rules: @rules.map { |rule| rule_json(rule, asset_source: sources[rule.id]) },
-            summary: RecurringSummary.new(current_user).call(period: params[:period] || "this_month", from: params[:from], to: params[:to]),
-            suggestions: RecurringDetector.new(current_user).call.map { |s| suggestion_json(s) }
+            rules: @rules.map { |rule| rule_json(rule, asset_source: @asset_sources[rule.id]) },
+            summary: @summary,
+            suggestions: @suggestions.map { |s| suggestion_json(s) },
+            suggestions_count: @suggestions.size
           }
         end
       end
