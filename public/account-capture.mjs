@@ -1,4 +1,7 @@
 // Pure extraction used by both clients. Only structured proposals reach a writer.
+// Which figure on a screenshot is the balance is decided by finance-core's reader (generated into
+// account-screenshot.mjs), the same code the apps run: never a credit limit or available credit.
+import { readAccountScreenshot, screenshotBalanceText } from "./account-screenshot.mjs";
 export const institutions = {
   US: ["Chase", "Capital One", "Bank of America", "Wells Fargo", "Citibank", "U.S. Bank", "Discover", "American Express"],
   CN: ["中国银行", "工商银行", "招商银行", "建设银行", "农业银行", "支付宝", "微信"],
@@ -74,5 +77,10 @@ export function proposeAccounts(input, screenshot = false) {
     if (!groups.length || parsePart(part, false)) groups.push(part);
     else groups[groups.length - 1] += " " + part;
   }
-  return groups.map(part => parsePart(part, screenshot)).filter(Boolean).slice(0, 20);
+  const proposals = groups.map(part => parsePart(part, screenshot)).filter(Boolean).slice(0, 20);
+  if (!screenshot || proposals.length !== 1) return proposals;
+  const reading = readAccountScreenshot(text);
+  const [proposal] = proposals;
+  return [{ ...proposal, amount: screenshotBalanceText(reading), currency: reading.balance?.currency || proposal.currency,
+    last4: proposal.last4 || (reading.identifiers.length === 1 ? reading.identifiers[0].last4 : "") }];
 }
