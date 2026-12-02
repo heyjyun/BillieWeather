@@ -111,7 +111,7 @@ es:
         tax_preparation: "Clasifica ingresos y gastos fiscales, verifica deducciones, reúne documentos y exporta papeles de trabajo."
         tax_advisor: "Trabaja con tu contador: acceso limitado, solicitudes de revisión, vencimiento, revocación y registro de auditoría."
         tax_filing: "Revisa si estás listo para declarar, consulta tus papeles de trabajo, elige el método de presentación y guarda el historial."
-        fixed_assets: "Inmuebles, vehículos y otros bienes: valor, préstamos, ingresos y rentabilidad."
+        fixed_assets: "Inmuebles, vehículos y otros bienes: valor, préstamos, ingresos y rentabilidad, además del motor de financiación (calculadora de préstamos, refinanciación, asequibilidad)."
         overview: "Consulta los saldos y las tendencias de gasto."
         import: "Importa y revisa extractos bancarios."
         receipts: "Captura recibos y revisa las coincidencias."

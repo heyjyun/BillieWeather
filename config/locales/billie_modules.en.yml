@@ -111,7 +111,7 @@ en:
         tax_preparation: "Classify tax income and expenses, verify deductions, collect documents and export workpapers."
         tax_advisor: "Work with your accountant: scoped sharing, review requests, expiry, revocation and an audit log."
         tax_filing: "Check filing readiness, preview your workpapers, choose a filing method and keep filing records."
-        fixed_assets: "Property, vehicles and other assets: value, loans, income and returns."
+        fixed_assets: "Property, vehicles and other assets: value, loans, income and returns, plus the Financing Engine (loan calculator, refinancing, affordability)."
         overview: "View balances and spending trends."
         import: "Import and review bank statements."
         receipts: "Capture receipts and review matches."
