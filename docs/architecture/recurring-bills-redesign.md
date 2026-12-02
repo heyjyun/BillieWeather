@@ -634,3 +634,143 @@ session plus three parallel forks against disjoint file sets (claims checked bef
   `end_on`'s installment-count sibling) and an end-to-end desktop UI test mounting `RecurringPage`
   with `localBackend` — remains open.
 
+## Final Closure and Cross-Platform Parity Phase (2026-12-02, continuing from the Completion and Integration Phase)
+
+A third round, closing most of the remaining-scope list above and the explicit gaps the owner's brief
+named. Ruby work done directly by the coordinating session; independent pieces run as background forks
+against disjoint file sets (claims checked before and after each, same discipline as the prior phases).
+
+- **Localization parity gap found and fixed — done.** A locale-completeness audit (flagged by a peer
+  session's unrelated sweep) found `config/locales/billie_ledger.{zh-CN,zh-TW,ja,ko,es}.yml` were all
+  missing ~20 `billie.ledger.recurring.*` keys (skip/confirm_receipt/mark_paid/nothing_due/
+  additional_details/amount_kind(s)/estimated_min/max/recording_method(s)/personal_or_business(es)/
+  schedule_statuses) — a pre-existing gap from an earlier phase, not introduced by this one, invisible
+  until now because `test/i18n/locale_completeness_test.rb`'s `assert_empty` inside a `.each` over
+  locales stops at the first failing locale per group, so only zh-CN was ever reported even though all
+  5 non-English locales had the identical gap. All 5 filled in, matching each file's existing
+  terminology/register; full 43-test locale suite now passes. Commit `2492224d`.
+- **Advanced statement-level reconciliation — done.** `Finance::RecurringMatcher` extended:
+  - *Refunds, reversals, cancellations*: a linked occurrence now self-heals. `pending_dates` checks the
+    linked transaction is still live and still the rule's own kind; if a refund, deletion, or kind
+    change made it stale, the matcher nulls the link itself (audited as an `"auto_reversal"`, which does
+    *not* count as a learning signal) and the occurrence reopens for a fresh match or a normal post,
+    instead of staying permanently (and wrongly) matched.
+  - *Cross-currency transactions*: recurring `transfer` rules are matched now too (previously excluded
+    outright). Matching is against the FROM leg only — the template's `account_id` is always the paying
+    side — which handles cross-currency transfers for free: the FROM leg's amount is always in the FROM
+    account's own currency, exactly like the template's `amount`, regardless of what currency the TO leg
+    settles in, so no FX conversion is needed in the matcher itself.
+  - *Installment schedules*: already fully covered by the existing `occurrences_limit`/`due_dates` math
+    from the prior phase — confirmed via a dedicated test rather than assumed.
+  - *Partial payments / multiple payments against one obligation*: when no single transaction matches,
+    the matcher now looks for exactly two unlinked transactions (same account/kind, in the date window)
+    whose sum matches the expected amount, and surfaces them together as a suggestion — but this is a
+    hard, confirmed schema limit, not a choice: `finance_transactions`'s own unique index
+    (`recurring_rule_id, recurring_on, bank_account_id`, in `db/schema.rb`) allows only one linked
+    transaction per occurrence, so only one of the pair is ever actually linkable (the one nearer the
+    due date); the other stays an ordinary, uncategorized-by-this-rule transaction — a real record, not
+    a duplicate and not lost, but true many-transactions-to-one-occurrence linking would need a schema
+    change this phase did not attempt (`db/schema.rb` is also the file `codex-account-sync` has held
+    claimed for the entire project duration). A combination match is never auto-linked, regardless of
+    score, for exactly this reason.
+  - *Duplicate statement imports / missing-or-incomplete metadata*: no code change needed — confirmed
+    (not assumed) via the existing order-independence test and the pre-existing nil-safe
+    `.presence`/`blank?` guards throughout scoring.
+  - *Merchant name variations/aliases, conflicting/competing candidates*: see the BAIE item below and
+    the pre-existing best/second-candidate comparison (unchanged, already correct).
+  - An explicit, reversible **undo**: a new `occurrence_action: "unlink_match"` (reusing the existing
+    PATCH .../:id route, no new routes needed — `config/routes.rb` ownership status didn't matter
+    because nothing new was added there) releases a confirmed or auto-linked match. Undoing means
+    posting normally again, not immediately re-proposing the same rejected transaction: an explicit
+    (`source: "user_correction"`) unlink is remembered per (rule, transaction) and that transaction is
+    excluded from that rule's future candidate pool, verified by an integration test.
+  10 new/changed unit tests in `recurring_matcher_test.rb` (27 total incl. pre-existing), 1 new
+  integration test, all independently re-verified by me in an isolated `git archive` export alongside
+  the full pre-existing cash-flow-forecast and Billie-Command-gateway suites (no regressions: 55 tests,
+  then 27 + 12 after the follow-up fixes, all green). `bundle exec standardrb` clean. Commit `4d033beb`.
+- **BAIE integration and adaptive learning — done, reusing existing infrastructure rather than building
+  a new engine.** Studied `Finance::Knowledge`/`Finance::KnowledgeRevision`/`Finance::LearningOrchestrator`
+  first: that pipeline's candidate→shadow→active promotion is schema- and logic-coupled specifically to
+  merchant-to-*category* classification (`finance_knowledge_revisions` has a DB check constraint
+  requiring either a `category_id` + merchant-shaped `match_key`, or a fixed pattern-observation key —
+  reconciliation evidence fits neither, and bending that constraint would need a `db/schema.rb`
+  migration, the same contested file as above). Forcing reconciliation signals through it would be
+  "introducing a second engine in disguise," not reuse — so instead:
+  - `RecurringMatcher` reuses **`Finance::Knowledge.merchant(description)`** directly as its merchant
+    normalization (no second, independently-evolving normalizer), and reuses **`Finance::AuditEvent`**
+    (already written on every link/unlink) as its evidence ledger — no new table. `link!`/`unlink!` now
+    tag each event with `merchant_key`, `matched_transaction_id`, and a `source` (`"auto"` |
+    `"user_confirmed"` | `"user_correction"` | `"auto_reversal"`).
+  - A single user-confirmed match proves nothing by itself; a **second independent, still-standing**
+    user-confirmed match for the same (rule, merchant key) raises a later lone candidate's confidence by
+    +0.2 (capped at 0.97) — enough to carry an already-plausible single candidate over the 0.7 floor,
+    *never* enough to resolve an ambiguous (multi-candidate) occurrence on its own, matching the brief's
+    "prevent unverified or ambiguous feedback from automatically becoming trusted rules." An unlink
+    revokes exactly the evidence that specific transaction contributed — other still-confirmed evidence
+    for the same merchant key stays trusted — mirroring `Finance::Knowledge`'s own "a contradictory edit
+    revokes the previous rule" behavior without touching that table.
+  - Volume accounting reuses **`Finance::LearningScope.for_user(user).record!(...)`** with the
+    already-defined kinds `"user_review"` (a human confirmed) and `"correction"` (a human corrected) —
+    exactly the existing semantics those kinds were defined for, so no change to
+    `Finance::LearningEvent::KINDS` or the orchestrator was needed. Match-suggestion dismissals already
+    produced a `"decision_feedback"` signal for free, via the pre-existing
+    `Finance::AssistantFeedback.apply` → `LearningScope#record!` path the `"recurring:<key>"` dismissal
+    namespace already went through — this phase didn't have to add anything for the "reject" signal.
+  - Tenant isolation: every query is scoped by `user_id`; nothing is promoted globally or across tenants
+    (no change to `ReviewedKnowledge`/the global learning scope at all).
+  - **Not done**: syncing this learned evidence between cloud and local. It derives entirely from
+    `Finance::AuditEvent`, which is Postgres-only server-side history with no local-SQLite counterpart,
+    so there's nothing to sync yet — this is tracked together with desktop smart-match reconciliation
+    below, not a separate gap.
+- **Desktop local smart matching (Section 1) — partially done, hard-blocked on `ledger.ts` for the rest.**
+  A reusable, pure, cross-platform TypeScript port of the matcher's scoring core — `scoreCandidate`/
+  `amountScore`/`dateScore`/`combinationCandidates`/`candidatesFor`/`evaluate`, all deterministic, no
+  I/O — lands in `clients/universal/src/recurring/matching.ts` (no BAIE/self-healing ported: those need
+  `Finance::AuditEvent`/`Finance::Knowledge`, which have no local-SQLite counterpart yet, documented in
+  the file's own header rather than silently omitted). 9 new tests in
+  `clients/universal/test/recurring/matching.test.ts` (21/21 total with the pre-existing suite),
+  `tsc --noEmit` clean, both independently re-verified by me in an isolated `git archive` export.
+  Commit `ebf2b8a5`. What it cannot do yet: desktop Local
+  Mode has no way to *read* which local transactions are already linked (`ledgerEntries()`'s
+  `DenominatedEntry` doesn't expose `recurringRuleId`) or to *write* a link onto an existing transaction
+  row (no such method exists on the local `Ledger` class — every existing write path only sets
+  `recurring_rule_id`/`recurring_on` at INSERT time, via `postDue`'s `recurrence` parameter). Both gaps
+  are in `clients/universal/src/services/ledger.ts`, confirmed still actively claimed by
+  `claude-acctredesign` throughout this phase (a real, live ownership conflict, not a stale claim —
+  coordinated directly with that session, which confirmed and will ping on release). Desktop **Cloud**
+  Mode already has full smart matching today (it talks to the same Rails backend as web), so this gap is
+  Local Mode only. Recommended exact fix for whoever has the claim next: add
+  `linkRecurringOccurrence(transactionId, ruleId, on)` / `unlinkRecurringOccurrence(transactionId)` to
+  `Ledger`, and add `recurringRuleId`/`description` to `DenominatedEntry`/`ledgerEntries()`; then
+  `localBackend.ts` can call the already-built, already-tested scoring module directly.
+- **Desktop cross-currency transfer execution bug (Section 2) — confirmed still real and unfixed, same
+  root cause as before, same blocker.** Re-checked directly against the current working tree (not
+  assumed from the prior phase's note): `ledger.ts`'s `createEntry()` transfer branch still builds both
+  legs from one amount via `transferLegs(input.amountCents)` with no `account.currency === to.currency`
+  check, so a cross-currency transfer still silently records the same cents value under the wrong
+  currency. Confirmed server-side Rails transfers already handle this correctly end-to-end (fee +
+  destination-amount support in `Finance::Ledger#create_transfer`/`#transfer_amounts`, exercised by
+  `finance_recurring_rules_json_test.rb`'s cross-currency transfer tests, both still green) — this is
+  purely a desktop-local gap. Not fixed here, for the same reason as Section 1: `ledger.ts` is actively
+  claimed by `claude-acctredesign`. Coordinated directly (not just documented) this time: pinged that
+  session with the exact two asks (this fix, plus the Section 1 write methods); they confirmed they're
+  mid-edit on an unrelated background fork (local-SQLite CRUD for Accounts & Assets) and asked me to pick
+  both up once they release, rather than racing concurrent edits into the same file. No fixed ETA.
+- **Cross-module integration (Section 5) — verified, no bugs found** (background fork, read-mostly,
+  no edits to any file it doesn't own). Checked against commit `4d033beb`'s actual diff, not assumed:
+  - *Budget Engine*: `Finance::Budget`'s spend query has no `recurring_rule_id` filter at all — a
+    matcher-linked transaction is the same row with the same amount/category/kind, so it counts toward
+    budgets identically before and after linking. 13/13 `budget_engine_test.rb` pass.
+  - *Categories & Tags*: confirmed by direct diff reading that `link!`/`unlink!` only ever touch
+    `recurring_rule_id`/`recurring_on` — never `category`, `tags`, or any classification field.
+  - *Cash-flow Forecast*: 13/13 `cash_flow_forecast_test.rb` pass in an isolated export, including the
+    already-posted/double-counting test; the forecast's dedup check and the matcher's link both read/
+    write the same two columns, so no special-casing was needed and none exists.
+  - *Billie Command / NL*: 32/32 `gateway_test.rb` pass (all `recurring.*` commands, English and
+    Chinese) — nothing from other sessions' Intent Router work broke routing.
+  - *Statement Import*: imported transactions never set `recurring_rule_id` (grep-confirmed zero
+    references across the importer services), so they land with it `NULL` by default and are
+    automatically visible to the matcher's candidate pool — no integration code needed, none exists.
+  - One cosmetic (non-financial) gap it flagged: the `index` action's `@due` badge counter used the old
+    naive existence check instead of the new self-healing-aware one. Fixed in commit `91f77f6d`.
+
