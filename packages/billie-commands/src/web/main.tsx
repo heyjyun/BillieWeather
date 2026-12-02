@@ -37,7 +37,8 @@ function mount(node: HTMLElement) {
       local.reset();
     }
   };
-  const endpoints = { interpret: node.dataset.interpretUrl!, undo: node.dataset.commandUndoUrl!, executionTemplate: node.dataset.executionUrlTemplate! };
+  const endpoints = { interpret: node.dataset.interpretUrl!, undo: node.dataset.commandUndoUrl!, executionTemplate: node.dataset.executionUrlTemplate!,
+    reset: node.dataset.interpretUrl!.replace(/\/interpret$/, "/conversation/reset") };
   createRoot(node).render(
     <CommandPanel locale={locale} strings={STRINGS[locale] ?? commandEn} panel={PANEL_STRINGS[locale] ?? panelEn} endpoints={endpoints} csrfToken={csrfToken} localPlan={localPlan} />,
   );

@@ -33,6 +33,11 @@ module BillieCommand
         @urls = urls
       end
 
+      # Where the plan came from: "agent" for steps an AI agent proposed (Gateway#propose). Handlers apply the agent
+      # safeguards the legacy executor had (e.g. an agent never overrides a category the person set or locked).
+      attr_writer :origin
+      def agent? = @origin == "agent"
+
       private
 
       attr_reader :user, :context, :resolver

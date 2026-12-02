@@ -6,7 +6,8 @@ module BillieCommand
     self.table_name = "billie_command_requests"
 
     STATUSES = %w[received interpreted clarification confirmation completed failed rejected unsupported cancelled].freeze
-    ROUTES = %w[system1_client system1_server system2 none].freeze
+    # "agent": structured steps proposed by an AI agent tool call (Ask Billie; Gateway#propose), validated like any plan.
+    ROUTES = %w[system1_client system1_server system2 agent none].freeze
 
     belongs_to :user
     has_many :executions, class_name: "BillieCommand::CommandExecution", inverse_of: :command_request, dependent: :delete_all

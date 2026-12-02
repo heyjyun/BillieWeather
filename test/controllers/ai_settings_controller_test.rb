@@ -234,6 +234,7 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
       tools = JSON.parse(http.requests.first.body).fetch("tools").map { |tool| tool.dig("function", "name") }
       assert_includes tools, "billie_inbox"
       refute_includes tools, "billie_transactions_categorize"
+      refute tools.any? { |name| name.start_with?("billie_command_") && name != "billie_command_capabilities" }, "the client API conversation is read-only"
       data = JSON.parse(JSON.parse(http.requests.last.body).fetch("messages").last.fetch("content"))
       assert_equal 0, data.dig("data", "statement_drafts")
       assert_equal 0, @other.ai_usage_events.count
@@ -296,12 +297,12 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Ask Billie with tools: proposals change nothing until confirmed through the command executor" do
+  test "Ask Billie with tools: proposals change nothing until the person confirms them through Billie Command" do
     statement = Finance::Statement.create!(user: @user, filename: "s.csv", currency: "USD", sha256: "e" * 64, transaction_count: 1)
     row = Finance::Transaction.create!(user: @user, statement: statement, booked_on: Date.current, description: "SYNTHETIC CAFE", amount: "-5.00", category: "Uncategorized")
     legacy_connection
     answers = [
-      chat_answer("", calls: [{id: "c1", type: "function", function: {name: "billie_transactions_categorize", arguments: JSON.generate(query: "SYNTHETIC CAFE", category: "Food & dining")}}]),
+      chat_answer("", calls: [{id: "c1", type: "function", function: {name: "billie_command_transaction_recategorize", arguments: JSON.generate(query: "SYNTHETIC CAFE", category: "Food & dining")}}]),
       chat_answer("I proposed a change for you to confirm.")
     ]
     http = Http.new(nil)
@@ -319,10 +320,10 @@ class AiSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert http.requests.all? { |sent| sent.uri.host == "generativelanguage.googleapis.com" }
     proposal = response.parsed_body["proposals"].sole
-    assert_equal "transactions.categorize", proposal["action"]
+    assert_equal ["billie_command", "transaction.recategorize"], proposal.values_at("kind", "action")
     assert_equal "Uncategorized", row.reload.category
-    post finance_command_execute_path, params: {protocol: "nlae/1", plan: proposal["plan"], idempotencyKey: "agent-confirm-0001", confirmation: {confirmed: true}}, as: :json
-    assert_equal "succeeded", response.parsed_body["status"]
+    post finance_billie_command_confirm_path(proposal["execution_id"]), params: {token: proposal["token"]}, as: :json
+    assert_equal "command.completed", response.parsed_body["events"].last["event"]
     assert_equal "Food & dining", row.reload.category
     assert_equal %w[ok ok], @user.ai_usage_events.where(task: "agent").pluck(:status)
   end
