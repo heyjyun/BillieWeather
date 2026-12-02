@@ -46,6 +46,7 @@ Behaviour notes for reviewers:
 ## Commits
 
 - `4e485f2` contract v2 + architecture docs
+- `77767d8` per-workflow gating in the consumers (receipt.ts, universalImport.ts, documentInput.ts, Receipt/Import/AddSync pages)
 - `d9007aa` orchestrator, flags, facade, progress events, size policy, not-answering hold, asset manifest + service worker, tests
 
 ## Evidence (run from `clients/universal`, 2026-12-02)
@@ -56,9 +57,33 @@ Behaviour notes for reviewers:
 | OCR-related suites + all finance-core tests (44 files, 793 tests) at load average 66 | 786 PASS, 4 FAIL by timeout (`featureLibrary` ×2, `receiptCapture` ×1, `universalImport` 20,000-row time budget) |
 | The three failing files rerun serially (`--maxWorkers=1 featureLibrary receiptCapture universalImport`) | `receiptCapture`, `universalImport` PASS; `featureLibrary` PASS 11/11 when run alone (it and its page are another session's uncommitted work) |
 | `npx tsc --noEmit` | PASS for everything except `test/_probe/probe.test.ts` (another session's untracked scratch file) |
-| Whole Vitest suite in one run | NOT COMPLETED on 12-02 (machine overloaded by several concurrent full suites); the 12-01 run before the defect work was 1786 passed, 1 load-related failure |
-| `vite build` with the new `ocr/manifest.json` emission | NOT TESTED (disk was at the stop line); the manifest function is unit-tested against the real asset files |
+| Whole Vitest suite, `git archive HEAD` export of `b3e3e32` (node_modules symlinked), `--maxWorkers=2`, load ≈ 2 | 166 files: 163 passed, 1 failed, 2 skipped. 1940 tests: **1932 passed, 1 failed, 7 skipped**, 346.65 s. The failure is `test/ocr/browser.real.test.ts > scanned-statement.pdf` ("Invalid `workerSrc` type" from pdf.js in `pdfRaster.ts`), an artefact of the export: it also fails there with `ocrAssets.ts` and `ocr-sw.js` reverted to their pre-change versions and with the checkout's working OCR sources copied in, while the same file passes 13/13 (1 skipped) in the checkout. The Vite dev server's `?url` import of the pdf.js worker does not survive a symlinked `node_modules` |
+| `vite build` with the new `ocr/manifest.json` emission | PASS (see follow-ups) |
 | Real engines through the orchestrator | BLOCKED (Vision model preparation failed on this Mac, D-17) |
+
+## Follow-ups of 2026-12-02 (lead decisions)
+
+Decisions recorded: 50 MP is the shared pixel limit; `readLocalDocument.ts` call sites for `checkOcrImage` /
+`checkOcrPageCount` are Agent 5's; `VISION_EMBEDS_TESSERACT_FALLBACK` flips in Stage C when the lead says so; statistics
+are kept across sign-out; `realEngines.real.test.ts` stays opt-in (Agent 6 runs it in Stage D).
+
+- **Per-workflow gating (done, `77767d8`).** Receipts: `ocrEngine("receipt")` in `receipt.ts`; Receipt page and the
+  AddSync "scan" card and Import's receipt link gate on `ocrWorkflowEnabled("receipt")`. Statements:
+  `ocrEngine("scanned_pdf")`, `UNIVERSAL_ACCEPT`, `statementExtensions`, `importScannedPdf` and Import's recognition
+  status gate on `ocrWorkflowEnabled("scanned_pdf")`. With defaults (all workflows) and with OCR off nothing changes.
+  **Account screenshots have no client call site to switch**: `src/components/AccountCapture.tsx` no longer exists and
+  `AccountBackend.recognize` has no local implementation; `src/accounts/*` is claimed by `claude-e7c99098` and
+  `claude-6c7adf76-ui`. Whoever implements it should use `ocrEngine("account_screenshot") ?? await initOcrEngine("account_screenshot")`
+  and offer the upload only when `ocrWorkflowEnabled("account_screenshot")`.
+- **Statistics on "delete all local data": not done.** The client has no such hook (only per-key `localStorage` removals in
+  signOut/session/theme/ai router). When one exists it should call `ocrStatistics()?.clear()`.
+- **Build proof (PASS).** `VITE_BILLIE_OCR_ENABLED=1 npx vite build --outDir <scratch>`: `ocr/manifest.json` version
+  `e5f48bbe9139603c`, 7 files, 7/7 SHA-256 match the emitted assets, no emitted `ocr/` file missing from the manifest.
+- **Service worker in headless Chromium 159 (PASS)**, built output served from 127.0.0.1: first load 200 with matching
+  hashes; caches `billie-ocr-assets-meta` + `billie-ocr-assets-e5f48bbe9139603c` hold exactly the two fetched assets; a
+  tampered `chi_tra.traineddata.gz` is answered 502 with 0 bytes and not cached; with the context offline and the server
+  closed, cached assets still load with matching hashes (0 server hits) and an uncached asset fails. Not covered: a
+  service-worker restart while offline (unit-tested in the sandbox only), WebKit/Firefox.
 
 ## Defect status (QA, docs/qa/ocr/DEFECTS.md)
 
@@ -69,7 +94,7 @@ Behaviour notes for reviewers:
 | D-17 / D-16 | Vision is held (60 s doubling to 10 min) when not answering; standby Tesseract reads at once; breaker untouched; `health()` checked before each attempt | A1: a cheap `ocr_vision_status` (ready / preparing / failed) so Vision's adapter can report `health() = unavailable` and no request ever waits for the deadline; in no-fallback mode map not-answering errors to page code `engine_unavailable` instead of `recognition_failed` |
 | D-07 | All requests queue (concurrency 1); an adapter's silent switch to another engine is detected, announced with `fallback` + `engine` events, and holds Vision | none in my files |
 | D-05 | Mobile engines get `ENGINE_DEADLINES.mobile`, immediate cancel acknowledgement, forced shutdown after grace, breaker fault | Plugin owner (unassigned): stop native work on cancel; Android `Tasks.await` with a timeout |
-| D-04 / D-13 | `ocr/manifest.json` (SHA-256 SRI per asset, content-derived version) from `ocrAssets.ts`; `ocr-sw.js` caches per version, verifies every asset, deletes old versions | Real-browser run of the service worker: NOT TESTED (sandbox test only) |
+| D-04 / D-13 | `ocr/manifest.json` (SHA-256 SRI per asset, content-derived version) from `ocrAssets.ts`; `ocr-sw.js` caches per version, verifies every asset, deletes old versions | Verified in headless Chromium 159; WebKit/Firefox not run |
 
 ## Open problems
 
