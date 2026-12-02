@@ -303,7 +303,7 @@ function tokensIn(text, allText) {
       currency = mark === "¥" || mark === "￥" ? yenOrYuan(allText) : mark === "$" ? null : SYMBOL_CODES[mark] ?? SYMBOL_CODES[upper] ?? (KNOWN_CURRENCIES.has(upper) ? upper : null);
     }
     const precision = currency !== null && parsed.decimals > 0 && parsed.minor % minorStep(currency) !== 0;
-    tokens.push({ start, end, minor: parsed.minor, negative: Boolean(match[1] && (match[1].trim() !== "(" || match[3])), currency, ambiguous: parsed.ambiguous, precision });
+    tokens.push({ start, end, minor: parsed.minor, decimals: parsed.decimals, negative: Boolean(match[1] && (match[1].trim() !== "(" || match[3])), currency, ambiguous: parsed.ambiguous, precision });
   }
   return tokens;
 }
@@ -348,7 +348,7 @@ function readAccountScreenshot(input) {
       if (token.precision) check.bad("precision");
       const confidence = line.confidence;
       if (typeof confidence === "number" && confidence < OCR_REVIEW_HINT) check.look("low_ocr_confidence");
-      amounts.push({ role: role ?? "unknown", minor: token.minor, negative: token.negative, currency: token.currency, label, line: index, check: check.done() });
+      amounts.push({ role: role ?? "unknown", minor: token.minor, decimals: token.decimals, negative: token.negative, currency: token.currency, label, line: index, check: check.done() });
     });
   });
   let kind = KIND_WORDS.find(([, pattern]) => pattern.test(allText))?.[0] ?? "unknown";
@@ -381,14 +381,18 @@ function chooseBalance(kind, amounts, notes) {
       if (limit && first.minor === limit.minor) check.look("balance_equals_limit");
       if (limit && available && first.minor + available.minor !== limit.minor && of("pending").length === 0) check.look("limit_mismatch");
     }
-    return { role, minor: first.minor, owed, currency: first.currency, check: check.done() };
+    return { role, minor: first.minor, decimals: first.decimals, owed, currency: first.currency, check: check.done() };
   }
   return null;
 }
-function screenshotBalanceText(reading) {
+var NOT_CURRENT = /* @__PURE__ */ new Set(["statement_balance", "available_balance"]);
+function screenshotBalanceText(reading, options = {}) {
   const balance = reading.balance;
-  if (!balance || NEVER_BALANCE.has(balance.role)) return "";
-  return `${Math.floor(balance.minor / 100)}.${String(balance.minor % 100).padStart(2, "0")}`;
+  if (!balance || NEVER_BALANCE.has(balance.role) || options.currentOnly && NOT_CURRENT.has(balance.role)) return "";
+  const whole = String(Math.floor(balance.minor / 100));
+  if (balance.decimals === 0 && balance.minor % 100 === 0) return whole;
+  const cents = String(balance.minor % 100).padStart(2, "0");
+  return `${whole}.${balance.decimals === 1 ? cents[0] : cents}`;
 }
 export {
   NEVER_BALANCE,

@@ -13,8 +13,8 @@ const CASES: Array<[string, string, string]> = [
   ["Santander tarjeta de crédito\nCrédito: saldo actual 4.200,00 €", "4.20", "4200.00"],
   ["Chase credit card\nCurrent balance\n$800.00\nAvailable credit\n$4,200.00", "", "800.00"],
   ["Chase credit card\nCredit limit $5,000.00\nAvailable credit $4,200.00\nCurrent balance $800.00", "800.00", "800.00"],
-  ["三菱UFJ銀行 クレジットカード\nご利用可能残高 ¥420,000\n現在残高 ¥80,000", "80000", "80000.00"],
-  ["국민은행 신용카드\n사용가능 잔액 4,200,000원\n현재 잔액 800,000원", "800000", "800000.00"],
+  ["三菱UFJ銀行 クレジットカード\nご利用可能残高 ¥420,000\n現在残高 ¥80,000", "80000", "80000"],
+  ["국민은행 신용카드\n사용가능 잔액 4,200,000원\n현재 잔액 800,000원", "800000", "800000"],
 ];
 
 describe("screenshotProposals", () => {
