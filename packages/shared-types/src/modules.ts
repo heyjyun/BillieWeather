@@ -49,9 +49,10 @@ export interface ModuleChoice { sidebarVisible: boolean; changedAt: string }
  * Stored, versioned sidebar preferences: only explicit choices; everything else uses the defaults.
  * Format 1 was first written with the key `enabled`; it meant the same thing (shown in the sidebar)
  * and is still read, so no stored choice is lost. `order` (added 2026-11-28, optional, so format 1
- * still) is the person's saved sidebar order; absent or empty means catalog order.
+ * still) is the person's saved sidebar order; absent or empty means catalog order. `layout` (2026-12-02,
+ * optional) is the person's category structure (SidebarLayout); absent means the catalog structure.
  */
-export interface ModulePreferences { format: 1; modules: Partial<Record<string, ModuleChoice>>; order?: string[] }
+export interface ModulePreferences { format: 1; modules: Partial<Record<string, ModuleChoice>>; order?: string[]; layout?: SidebarLayout }
 
 export const MODULE_CATALOG_VERSION: number = catalog.version;
 export const PREFERENCE_FORMAT = 1 as const;
@@ -131,8 +132,99 @@ export function orderSidebar(modules: readonly ModuleDefinition[], order: readon
   return [...placed, ...modules.filter((module) => byId.has(module.id))];
 }
 
-/** A category of the Feature Library and the sidebar: a catalog group and its modules, in the person's order. */
-export interface ModuleCategory { id: string; modules: ModuleDefinition[] }
+/**
+ * A person's category structure (2026-12-02), saved with the sidebar order (same revision, synchronized).
+ * Overrides only; an empty layout means the catalog structure:
+ *   custom  — categories the person created: stable ids (`custom_` + 8 lowercase letters, so they fit the website routes) and a name;
+ *   names   — renamed catalog categories (catalog id → name). A custom category's name lives in `custom`;
+ *   assign  — features moved to another category (module id → category id), only where it differs from the catalog;
+ *   order   — the category order, pinned while custom categories or moved features exist (else derived from
+ *             the saved module order, so older apps and servers, which read only that list, agree).
+ * Names are the person's own words: shown as typed, never translated. Deleting a custom category returns its
+ * features to their catalog categories; no feature, choice or record is deleted.
+ */
+export interface SidebarLayout {
+  custom: Array<{ id: string; name: string }>;
+  names: Record<string, string>;
+  assign: Record<string, string>;
+  order: string[];
+}
+
+export const MAX_CUSTOM_CATEGORIES = 12;
+export const MAX_CATEGORY_NAME_LENGTH = 40;
+export const CUSTOM_CATEGORY_ID = /^custom_[a-z]{8}$/;
+
+export const emptyLayout = (): SidebarLayout => ({ custom: [], names: {}, assign: {}, order: [] });
+
+export function isEmptyLayout(layout: SidebarLayout | null | undefined): boolean {
+  return !layout || (!layout.custom.length && !Object.keys(layout.names).length && !Object.keys(layout.assign).length && !layout.order.length);
+}
+
+/** A usable category name: trimmed, inner whitespace collapsed, 1–40 characters, no control characters; else null. */
+export function normalizeCategoryName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.replace(/[\t\n\r\f\v ]+/g, " ").trim();
+  // eslint-disable-next-line no-control-regex
+  if (!name || [...name].length > MAX_CATEGORY_NAME_LENGTH || /[\u0000-\u001f\u007f]/.test(name)) return null;
+  return name;
+}
+
+/** A fresh custom category id. */
+export function newCustomCategoryId(random: () => number = Math.random): string {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz";
+  let id = "custom_";
+  for (let i = 0; i < 8; i += 1) id += alphabet[Math.floor(random() * alphabet.length) % alphabet.length];
+  return id;
+}
+
+
+/**
+ * Reads a stored layout of any shape safely: invalid parts are dropped, never an error. Same rules as
+ * ModuleCatalog.normalize_layout. Assignments to the module's own catalog category are dropped (no-ops).
+ */
+export function normalizeLayout(value: unknown): SidebarLayout {
+  const layout = emptyLayout();
+  if (!value || typeof value !== "object" || Array.isArray(value)) return layout;
+  const raw = value as { custom?: unknown; names?: unknown; assign?: unknown; order?: unknown };
+  if (Array.isArray(raw.custom)) {
+    for (const item of raw.custom) {
+      if (layout.custom.length >= MAX_CUSTOM_CATEGORIES) break;
+      if (!item || typeof item !== "object") continue;
+      const { id, name } = item as { id?: unknown; name?: unknown };
+      const clean = normalizeCategoryName(name);
+      if (typeof id === "string" && CUSTOM_CATEGORY_ID.test(id) && clean && !layout.custom.some((other) => other.id === id)) layout.custom.push({ id, name: clean });
+    }
+  }
+  const plain = (field: unknown) => (field && typeof field === "object" && !Array.isArray(field) ? Object.entries(field as Record<string, unknown>) : []);
+  for (const id of MODULE_GROUPS) {
+    const entry = plain(raw.names).find(([key]) => key === id);
+    const clean = entry && normalizeCategoryName(entry[1]);
+    if (clean) layout.names[id] = clean;
+  }
+  const valid = new Set([...MODULE_GROUPS, ...layout.custom.map((item) => item.id)]);
+  for (const module of MODULES) {
+    const entry = plain(raw.assign).find(([key]) => key === module.id);
+    if (!module.group || !entry || typeof entry[1] !== "string" || !valid.has(entry[1]) || entry[1] === module.group) continue;
+    layout.assign[module.id] = entry[1];
+  }
+  if (Array.isArray(raw.order)) {
+    for (const id of raw.order) if (typeof id === "string" && valid.has(id) && !layout.order.includes(id)) layout.order.push(id);
+  }
+  return layout;
+}
+
+/** The category a module is in for this person: a reassignment, else its catalog group. */
+export function categoryOf(module: ModuleDefinition, layout?: SidebarLayout | null): string | null {
+  if (!module.group) return null;
+  return layout?.assign[module.id] ?? module.group;
+}
+
+/**
+ * A category of the Feature Library and the sidebar, with its modules in the person's order. `name` is the
+ * person's own name (a custom category, or a renamed catalog category); without it, show the translated
+ * catalog label for `id`.
+ */
+export interface ModuleCategory { id: string; modules: ModuleDefinition[]; custom?: boolean; name?: string }
 
 /**
  * Every grouped catalog module arranged by category: categories in the order their first module takes in
@@ -140,16 +232,21 @@ export interface ModuleCategory { id: string; modules: ModuleDefinition[] }
  * Categories the order does not name follow the named ones in catalog order, except a category that some
  * surface cannot show at all (Tax is website-only today): a surface saves only the modules it can show, so
  * such a category, when not named, follows its catalog predecessor instead of dropping to the end.
+ * With a layout: modules sit in their assigned category; categories left without modules are kept (catalog
+ * ones whose features were all moved away, then custom ones), so features can be moved back; a pinned
+ * `layout.order` comes first, the rest follow in the derived order.
  * Independent of surface and of sidebar choices, so hiding a module never moves a category.
  */
-export function arrangeCategories(order: readonly string[] | null | undefined): ModuleCategory[] {
+export function arrangeCategories(order: readonly string[] | null | undefined, layout?: SidebarLayout | null): ModuleCategory[] {
+  const plan = layout ?? emptyLayout();
+  const customIds = plan.custom.map((item) => item.id);
   const categories = new Map<string, ModuleDefinition[]>();
   for (const module of orderSidebar(MODULES.filter((item) => item.group), order)) {
-    const group = module.group as string;
+    const group = categoryOf(module, plan) as string;
     if (!categories.has(group)) categories.set(group, []);
     categories.get(group)!.push(module);
   }
-  const named = new Set(normalizeOrder(order).map((id) => moduleById(id)?.group).filter((group): group is string => !!group));
+  const named = new Set(normalizeOrder(order).map((id) => { const module = moduleById(id); return module ? categoryOf(module, plan) : null; }).filter((group): group is string => !!group));
   const ids = [...categories.keys()].filter((id) => named.has(id) || !surfaceBlind(categories.get(id)!));
   // A category some surface cannot show at all (so that surface can never name it) follows its catalog predecessor.
   for (const id of MODULE_GROUPS) {
@@ -157,7 +254,20 @@ export function arrangeCategories(order: readonly string[] | null | undefined): 
     const before = MODULE_GROUPS.slice(0, MODULE_GROUPS.indexOf(id)).reverse().find((group) => ids.includes(group));
     ids.splice(before ? ids.indexOf(before) + 1 : 0, 0, id);
   }
-  return ids.map((id) => ({ id, modules: categories.get(id)! }));
+  for (const id of categories.keys()) if (!ids.includes(id)) ids.push(id);
+  // Emptied catalog categories (only those with catalog modules), then empty custom ones.
+  for (const id of MODULE_GROUPS) if (!categories.has(id) && MODULES.some((module) => module.group === id)) ids.push(id);
+  for (const id of customIds) if (!ids.includes(id)) ids.push(id);
+  const pinned = plan.order.filter((id) => ids.includes(id));
+  const final = pinned.length ? [...pinned, ...ids.filter((id) => !pinned.includes(id))] : ids;
+  return final.map((id) => {
+    const custom = plan.custom.find((item) => item.id === id);
+    const name = custom?.name ?? plan.names[id];
+    const category: ModuleCategory = { id, modules: categories.get(id) ?? [] };
+    if (custom) category.custom = true;
+    if (name) category.name = name;
+    return category;
+  });
 }
 
 const SURFACES: readonly Surface[] = ["web", "app"];
@@ -166,14 +276,14 @@ function surfaceBlind(modules: readonly ModuleDefinition[]): boolean {
 }
 
 /** The grouped catalog modules in category order, as one list (what a full saved order looks like). */
-export function arrangedModules(order: readonly string[] | null | undefined): ModuleDefinition[] {
-  return arrangeCategories(order).flatMap((category) => category.modules);
+export function arrangedModules(order: readonly string[] | null | undefined, layout?: SidebarLayout | null): ModuleDefinition[] {
+  return arrangeCategories(order, layout).flatMap((category) => category.modules);
 }
 
 /** The sidebar by category on this surface: shown, available modules only; empty categories are left out. */
 export function sidebarCategories(preferences: ModulePreferences | null | undefined, surface: Surface): ModuleCategory[] {
-  return arrangeCategories(preferences?.order)
-    .map((category) => ({ id: category.id, modules: category.modules.filter((module) => isInSidebar(module.id, preferences, surface)) }))
+  return arrangeCategories(preferences?.order, preferences?.layout)
+    .map((category) => ({ ...category, modules: category.modules.filter((module) => isInSidebar(module.id, preferences, surface)) }))
     .filter((category) => category.modules.length > 0);
 }
 
@@ -185,11 +295,89 @@ export function sidebarModules(preferences: ModulePreferences | null | undefined
   return sidebarCategories(preferences, surface).flatMap((category) => category.modules);
 }
 
+/** One change to the category structure (Settings › Sidebar customization). */
+export type LayoutChange =
+  | { type: "create"; id: string; name: string }
+  | { type: "rename"; id: string; name: string | null }
+  | { type: "delete"; id: string }
+  | { type: "move_category"; id: string; index: number }
+  | { type: "move_module"; id: string; category: string };
+
+export interface SidebarStructure { order: string[]; layout: SidebarLayout }
+
+/**
+ * Applies one structure change and returns the full order and layout to save. A change that is not
+ * allowed (unknown id, invalid name, too many categories, deleting a catalog category) returns the
+ * structure unchanged. Category order is pinned in the layout while custom categories or moved features
+ * exist, and unpinned otherwise. Same rules as ModuleCatalog.change_layout; shared cases replay both.
+ *   create        — a new custom category, last;
+ *   rename        — a custom category's name, or a catalog category's (an empty name restores its label);
+ *   delete        — a custom category; its features return to their catalog categories;
+ *   move_category — to position `index` among all categories (arrangeCategories);
+ *   move_module   — a feature to the end of another category (back to its own: the reassignment is removed).
+ */
+export function changeLayout(order: readonly string[] | null | undefined, layout: SidebarLayout | null | undefined, change: LayoutChange): SidebarStructure {
+  const plan = normalizeLayout(layout);
+  const before = arrangeCategories(order, plan);
+  const unchanged = { order: before.flatMap((category) => category.modules.map((module) => module.id as string)), layout: plan };
+  const next: SidebarLayout = { custom: plan.custom.map((item) => ({ ...item })), names: { ...plan.names }, assign: { ...plan.assign }, order: plan.order.slice() };
+  let ids = before.map((category) => category.id);
+  const exists = ids.includes(change.id);
+  switch (change.type) {
+    case "create": {
+      const name = normalizeCategoryName(change.name);
+      if (!CUSTOM_CATEGORY_ID.test(change.id) || exists || !name || next.custom.length >= MAX_CUSTOM_CATEGORIES) return unchanged;
+      next.custom.push({ id: change.id, name });
+      ids = [...ids, change.id];
+      break;
+    }
+    case "rename": {
+      if (!exists) return unchanged;
+      const custom = next.custom.find((item) => item.id === change.id);
+      const name = normalizeCategoryName(change.name);
+      if (custom) {
+        if (!name) return unchanged;
+        custom.name = name;
+      } else if (name) next.names[change.id] = name;
+      else if (change.name === null || (typeof change.name === "string" && !change.name.trim())) delete next.names[change.id];
+      else return unchanged;
+      break;
+    }
+    case "delete": {
+      if (!next.custom.some((item) => item.id === change.id)) return unchanged;
+      next.custom = next.custom.filter((item) => item.id !== change.id);
+      for (const [module, target] of Object.entries(next.assign)) if (target === change.id) delete next.assign[module];
+      ids = ids.filter((id) => id !== change.id);
+      break;
+    }
+    case "move_category": {
+      if (!exists || !Number.isInteger(change.index)) return unchanged;
+      ids = ids.filter((id) => id !== change.id);
+      ids.splice(Math.max(0, Math.min(change.index, ids.length)), 0, change.id);
+      break;
+    }
+    case "move_module": {
+      const module = moduleById(change.id);
+      if (!module?.group || !ids.includes(change.category)) return unchanged;
+      if (change.category === module.group) delete next.assign[module.id];
+      else next.assign[module.id] = change.category;
+      break;
+    }
+  }
+  const structural = next.custom.length > 0 || Object.keys(next.assign).length > 0;
+  next.order = structural ? ids : [];
+  // The module order: category by category in the new category order; a moved feature goes last in its new category.
+  const moved = change.type === "move_module" ? change.id : null;
+  const pinned = { ...next, order: ids };
+  const arranged = arrangeCategories(unchanged.order.filter((id) => id !== moved).concat(moved ? [moved] : []), pinned);
+  return { order: arranged.flatMap((category) => category.modules.map((module) => module.id as string)), layout: next };
+}
+
 /** The full order to save after moving category `id` to position `index` among the categories. */
-export function moveCategory(order: readonly string[] | null | undefined, id: string, index: number): string[] {
-  const categories = arrangeCategories(order);
+export function moveCategory(order: readonly string[] | null | undefined, id: string, index: number, layout?: SidebarLayout | null): string[] {
+  const categories = arrangeCategories(order, layout);
   const from = categories.findIndex((category) => category.id === id);
-  if (from < 0) return arrangedModules(order).map((module) => module.id);
+  if (from < 0) return arrangedModules(order, layout).map((module) => module.id);
   const [moving] = categories.splice(from, 1);
   categories.splice(Math.max(0, Math.min(index, categories.length)), 0, moving);
   return categories.flatMap((category) => category.modules.map((module) => module.id));
@@ -199,10 +387,10 @@ export function moveCategory(order: readonly string[] | null | undefined, id: st
  * The full order to save after placing module `id` at position `index` inside its category, counted among
  * `among` (e.g. the category's entries on this surface); other modules keep their slots.
  */
-export function moveModuleInCategory(order: readonly string[] | null | undefined, id: string, index: number, among?: readonly string[]): string[] {
-  const categories = arrangeCategories(order);
+export function moveModuleInCategory(order: readonly string[] | null | undefined, id: string, index: number, among?: readonly string[], layout?: SidebarLayout | null): string[] {
+  const categories = arrangeCategories(order, layout);
   const category = categories.find((item) => item.modules.some((module) => module.id === id));
-  if (!category) return arrangedModules(order).map((module) => module.id);
+  if (!category) return arrangedModules(order, layout).map((module) => module.id);
   const peers = (among ?? category.modules.map((module) => module.id)).filter((peer) => category.modules.some((module) => module.id === peer));
   const without = peers.filter((peer) => peer !== id);
   without.splice(Math.max(0, Math.min(index, without.length)), 0, id);
@@ -254,6 +442,15 @@ export function setSidebarOrder(preferences: ModulePreferences | null | undefine
   return { ...base, order: normalizeOrder(ids) };
 }
 
+/** Saves a new order and category structure together (from changeLayout). An empty layout is left out. */
+export function setSidebarStructure(preferences: ModulePreferences | null | undefined, structure: SidebarStructure): ModulePreferences {
+  const { layout: _previous, ...base } = normalizePreferences(preferences);
+  const layout = normalizeLayout(structure.layout);
+  const result: ModulePreferences = { ...base, order: normalizeOrder(structure.order) };
+  if (!isEmptyLayout(layout)) result.layout = layout;
+  return result;
+}
+
 /** Available modules that are not in the sidebar: still usable, opened from the Feature Library. */
 export function hiddenModules(preferences: ModulePreferences | null | undefined, surface: Surface): ModuleDefinition[] {
   return MODULES.filter((module) => isAvailable(module, surface) && !isInSidebar(module.id, preferences, surface));
@@ -293,5 +490,9 @@ export function normalizePreferences(value: unknown): ModulePreferences {
     modules[id] = { sidebarVisible: visible, changedAt: typeof changedAt === "string" ? changedAt : "" };
   }
   const order = normalizeOrder((value as { order?: unknown }).order);
-  return order.length ? { format: PREFERENCE_FORMAT, modules, order } : { format: PREFERENCE_FORMAT, modules };
+  const layout = normalizeLayout((value as { layout?: unknown }).layout);
+  const result: ModulePreferences = { format: PREFERENCE_FORMAT, modules };
+  if (order.length) result.order = order;
+  if (!isEmptyLayout(layout)) result.layout = layout;
+  return result;
 }

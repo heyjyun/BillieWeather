@@ -33,6 +33,55 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
     end
   end
 
+  # Category structure (2026-12-02): the same cases as clients/universal/test/sidebarLayout.test.tsx.
+  FIXTURE.fetch("layout_normalize_cases").each do |example|
+    test "shared layout normalization: #{example["name"]}" do
+      assert_equal example["result"], Finance::ModuleCatalog.normalize_layout(example["input"])
+    end
+  end
+
+  FIXTURE.fetch("layout_category_cases").each do |example|
+    test "shared layout categories: #{example["name"]}" do
+      layout = Finance::ModuleCatalog.normalize_layout(example["layout"])
+      categories = Finance::ModuleCatalog.arrange_categories(example["order"], layout)
+      assert_equal example["categories"], categories.map { |group, definitions| [group, definitions.map(&:id), Finance::ModuleCatalog.category_name(group, layout)] }
+    end
+  end
+
+  FIXTURE.fetch("layout_change_cases").each do |example|
+    test "shared layout change: #{example["name"]}" do
+      assert_equal example["result"], Finance::ModuleCatalog.change_layout(example["order"], example["layout"], example["change"])
+    end
+  end
+
+  test "Tax Preparation is hidden by default; an existing explicit choice is kept; new accounts see Overview and AI Insight only" do
+    assert_equal %w[overview ai_assistant], Finance::ModuleCatalog::MODULES.select(&:default_sidebar_visible).map(&:id)
+    assert_equal %w[overview ai_assistant], Finance::ModuleCatalog.sidebar_modules({}).map(&:id)
+    refute Finance::ModuleCatalog.sidebar_visible?("tax_preparation", {})
+    shown = {"tax_preparation" => {"sidebar_visible" => true}}
+    assert Finance::ModuleCatalog.sidebar_visible?("tax_preparation", shown), "a saved choice wins over the default"
+    user = create(:onboarded_user, usage_region: "JP")
+    Finance::ModulePreference.set!(user: user, module_key: "tax_preparation", sidebar_visible: true)
+    assert_equal %w[overview ai_assistant tax_preparation], Finance::ModuleCatalog.sidebar_modules(Finance::ModuleCatalog.choices_for(user)).map(&:id)
+  end
+
+  test "category names: trimmed, whitespace collapsed, 1-40 characters, no control characters" do
+    assert_equal "Travel plans", Finance::ModuleCatalog.normalize_category_name("  Travel \t plans ")
+    assert_equal "旅行", Finance::ModuleCatalog.normalize_category_name("旅行")
+    assert_equal "é" * 40, Finance::ModuleCatalog.normalize_category_name("é" * 40)
+    assert_nil Finance::ModuleCatalog.normalize_category_name("é" * 41)
+    assert_nil Finance::ModuleCatalog.normalize_category_name("a\u0000b")
+    assert_nil Finance::ModuleCatalog.normalize_category_name("   ")
+    assert_nil Finance::ModuleCatalog.normalize_category_name(nil)
+  end
+
+  test "at most 12 custom categories are kept and created" do
+    custom = (1..13).map { |n| {"id" => "custom_#{("a".ord + n).chr * 8}", "name" => "C#{n}"} }
+    assert_equal 12, Finance::ModuleCatalog.normalize_layout({"custom" => custom})["custom"].length
+    full = {"custom" => custom.first(12)}
+    assert_equal 12, Finance::ModuleCatalog.change_layout([], full, {"type" => "create", "id" => "custom_zzzzzzzz", "name" => "More"})["layout"]["custom"].length
+  end
+
   test "Tax is an independent category, never part of AI Insight; planned Tax modules are reserved, not listed" do
     assert_equal %w[intelligence financial analytics tax add_sync system], Finance::ModuleCatalog::GROUPS
     tax = Finance::ModuleCatalog.find("tax_preparation")

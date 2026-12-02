@@ -93,7 +93,7 @@ it("adds any available module, hides one without making it unusable, and restore
   expect(entries()).toEqual([...DEFAULT, "settings"]);
   fireEvent.click(screen.getByRole("switch", { name: "Show Budget in the sidebar" }));
   expect(entries()).toEqual(["budgets", ...DEFAULT, "settings"]);
-  fireEvent.click(screen.getByRole("button", { name: "Restore default order" }));
+  fireEvent.click(screen.getByRole("button", { name: "Restore default categories" }));
   expect(entries()).toEqual([...DEFAULT, "budgets", "settings"]);
   expect(loadModulePreferences("id:zxq").order).toBeUndefined();
 });

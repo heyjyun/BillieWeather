@@ -1352,6 +1352,19 @@ html[data-sidebar-layout="flat"] .bw-nav-group + .bw-nav-group { margin-top: 0; 
 .bw-category-order-item > .bw-sidebar-order { margin: 4px 0 0; }
 .bw-sidebar-order-item.is-hidden-entry { background: var(--bw-color-surface-muted); color: var(--bw-color-text-muted); }
 .bw-sidebar-order-fixed { margin-top: 10px; }
+/* Custom categories, renaming, deleting and "Move to" (2026-12-02). Names are the person's own; never uppercased. */
+.bw-category-order-item.is-custom .bw-category-order-name { text-transform: none; letter-spacing: 0; }
+.bw-category-custom { font-weight: var(--bw-font-weight-regular, 400); text-transform: none; letter-spacing: 0; }
+.bw-category-edit { padding: 0 10px; font-size: var(--bw-font-size-xs); }
+.bw-category-edit > summary { cursor: pointer; width: fit-content; min-height: var(--bw-tap-target); display: inline-flex; align-items: center; }
+.bw-category-edit form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.bw-category-edit input[type="text"], .bw-category-create input[type="text"] { min-height: 34px; min-width: 0; flex: 1 1 180px; max-width: 280px; padding: 0 10px; border: 1px solid var(--bw-color-border-strong); border-radius: var(--bw-radius-md); background: var(--bw-color-surface); color: inherit; font: inherit; }
+.bw-category-empty { margin: 4px 10px 0; }
+.bw-move-to { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 auto; }
+.bw-move-to select { min-height: 34px; max-width: 160px; padding: 0 6px; border: 1px solid var(--bw-color-border-strong); border-radius: var(--bw-radius-md); background: var(--bw-color-surface); color: inherit; font: inherit; font-size: var(--bw-font-size-xs); }
+.bw-sidebar-order-item { flex-wrap: wrap; }
+.bw-category-create { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.bw-category-create label { font-weight: var(--bw-font-weight-semibold); }
 .bw-feature-resets { flex-wrap: wrap; gap: 8px; }
 .bw-feature-resets .bw-feature-reset, .bw-feature-resets .bw-feature-reset button { width: auto; }
 /* Feature Library: the category checkbox (checked / mixed / unchecked), a button so it works without JavaScript. */

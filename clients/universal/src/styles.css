@@ -956,3 +956,20 @@ button.bw-subtab.is-active { color: var(--bw-color-sidebar-active-text); border-
 .bw-tristate:focus-visible { outline: 2px solid var(--bw-color-accent); outline-offset: 2px; border-radius: 4px; }
 @media (forced-colors: active) { .bw-tristate[aria-checked="true"] .bw-tristate-box, .bw-tristate[aria-checked="mixed"] .bw-tristate-box { background: Highlight; } }
 .bw-sidebar-preview li.bw-preview-group-title { margin-top: 4px; font-size: 11px; font-weight: var(--bw-font-weight-semibold); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+/* Sidebar customization: custom categories, renaming, deleting and "Move to" (2026-12-02). The person's own
+   category names are shown as typed, never uppercased. Tokens only. */
+.bw-category-order-item.is-custom .bw-category-order-name { text-transform: none; letter-spacing: 0; }
+.bw-category-custom { font-weight: var(--bw-font-weight-regular, 400); text-transform: none; letter-spacing: 0; }
+.bw-category-edit { padding: 0 10px; font-size: var(--bw-font-size-xs); }
+.bw-category-edit form, .bw-category-create { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.bw-category-edit input[type="text"], .bw-category-create input[type="text"] { min-height: 34px; min-width: 0; flex: 1 1 180px; max-width: 280px; padding: 0 10px; border: 1px solid var(--bw-color-border-strong, var(--border)); border-radius: var(--bw-radius-md); background: var(--bw-color-surface, transparent); color: inherit; font: inherit; }
+.bw-category-edit .bw-link-button { min-height: var(--bw-tap-target, 44px); font-size: var(--bw-font-size-xs); }
+.bw-danger-link { color: var(--bw-color-danger, var(--danger, currentColor)); }
+.bw-category-empty { margin: 4px 10px 0; }
+.bw-sidebar-order-item { flex-wrap: wrap; }
+.bw-move-to { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.bw-move-to select { min-height: 34px; max-width: 160px; padding: 0 6px; border: 1px solid var(--bw-color-border-strong, var(--border)); border-radius: var(--bw-radius-md); background: var(--bw-color-surface, transparent); color: inherit; font: inherit; font-size: var(--bw-font-size-xs); }
+.bw-category-create { margin: 12px 0; }
+.bw-category-create label { font-weight: var(--bw-font-weight-semibold); }
+.bw-category-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }

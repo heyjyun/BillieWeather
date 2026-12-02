@@ -1,13 +1,15 @@
 // Settings › Sidebar customization: categories and their features in the person's order. Drag a category or a
 // feature, or use the arrow buttons (which also work from the keyboard); a feature moves only inside its
-// category. Hidden features are listed (muted) so their place is kept for when they are shown again. Only
+// category, and "Move to" puts a feature in another category. Categories can be added (custom), renamed (an
+// empty name restores a catalog category's label) and, when custom, deleted: their features return to their
+// catalog categories and nothing is deleted. Hidden features are listed (muted) so their place is kept for when they are shown again. Only
 // navigation changes: a hidden module keeps working and stays reachable from Settings and the Feature Library;
 // no financial record is touched. Settings is fixed at the bottom and cannot be moved or hidden. One saved
 // order carries category and feature order (packages/shared-types/src/modules.ts, arrangeCategories); it is
 // saved per account and synchronized (hooks/useModules.tsx, services/moduleSync.ts), and is the same in both
 // sidebar layouts. The website has the same section (app/views/finance/feature_library/_sidebar_customization.html.erb).
-import type { ModuleCategory } from "@billie/shared-types";
-import { useRef, useState, type DragEvent } from "react";
+import { arrangeCategories, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_CATEGORIES, type ModuleCategory } from "@billie/shared-types";
+import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import { ModuleIcon } from "../components/ModuleIcon";
 import { useModules } from "../hooks/useModules";
 import { useI18n } from "../i18n";
@@ -30,7 +32,13 @@ function moved<T>(list: T[], from: number, to: number): T[] | null {
 export function SidebarCustomizationSection(_props: SectionProps) {
   const { m, t } = useI18n();
   const x = m.modules;
-  const { libraryGroups, inSidebar, setSidebarOrder, restoreDefaultOrder, restoreDefaultSelection } = useModules();
+  const { preferences, layout, libraryGroups, inSidebar, setSidebarOrder, restoreDefaultOrder, restoreDefaultSelection, changeStructure, newCategoryId } = useModules();
+  const [editing, setEditing] = useState<string | null>(null);
+  // Deleting asks in the page first (the apps use no browser dialogs).
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [newName, setNewName] = useState("");
+  const [targets, setTargets] = useState<Record<string, string>>({});
   const [status, setStatus] = useState("");
   const [dragging, setDragging] = useState<Drag | null>(null);
   // Where the dragged item would land, shown as a line. The list itself is not rearranged during the drag:
@@ -40,7 +48,19 @@ export function SidebarCustomizationSection(_props: SectionProps) {
   // dragstart, and an event that is not prevented means the drop never comes.
   const dragRef = useRef<Drag | null>(null);
   const markerRef = useRef<Marker | null>(null);
-  const groupName = (id: string) => x.groups[id as keyof typeof x.groups] ?? id;
+  const catalogName = (id: string) => x.groups[id as keyof typeof x.groups] ?? id;
+  const groupName = (group: ModuleCategory) => group.name ?? catalogName(group.id);
+  const report = (ok: boolean, message: string) => setStatus(ok ? message : x.categories.error);
+
+  // Places category `id` so that the categories listed here are in `visible` order; categories not listed
+  // here (e.g. Tax, website-only) keep their slots among all categories.
+  const placeCategory = (visible: string[], id: string) => {
+    const all = arrangeCategories(preferences.order, layout).map((group) => group.id);
+    const queue = visible.slice();
+    const next = all.map((item) => (visible.includes(item) ? queue.shift()! : item));
+    changeStructure({ type: "move_category", id, index: next.indexOf(id) });
+    setStatus(x.sidebar.saved);
+  };
 
   const save = (groups: ModuleCategory[]) => {
     setSidebarOrder(flatten(groups));
@@ -49,8 +69,30 @@ export function SidebarCustomizationSection(_props: SectionProps) {
   const moveCategory = (id: string, step: -1 | 1) => {
     const from = libraryGroups.findIndex((group) => group.id === id);
     const next = moved(libraryGroups, from, from + step);
-    if (next) save(next);
+    if (next) placeCategory(next.map((group) => group.id), id);
   };
+  const moveTo = (moduleId: string, category: string) => {
+    const target = libraryGroups.find((group) => group.id === category);
+    if (target) report(changeStructure({ type: "move_module", id: moduleId, category }), t("modules.categories.move_module_saved", { name: groupName(target) }));
+  };
+  const rename = (event: FormEvent, group: ModuleCategory) => {
+    event.preventDefault();
+    const ok = changeStructure({ type: "rename", id: group.id, name: draft });
+    report(ok, t("modules.categories.rename_saved", { name: draft.trim() || catalogName(group.id) }));
+    if (ok) setEditing(null);
+  };
+  const remove = (group: ModuleCategory) => {
+    const name = groupName(group);
+    setConfirming(null);
+    report(changeStructure({ type: "delete", id: group.id }), t("modules.categories.delete_saved", { name }));
+  };
+  const create = (event: FormEvent) => {
+    event.preventDefault();
+    const ok = changeStructure({ type: "create", id: newCategoryId(), name: newName });
+    report(ok, t("modules.categories.create_saved", { name: newName.trim() }));
+    if (ok) setNewName("");
+  };
+  const atLimit = layout.custom.length >= MAX_CUSTOM_CATEGORIES;
   const moveModule = (group: ModuleCategory, id: string, step: -1 | 1) => {
     const from = group.modules.findIndex((module) => module.id === id);
     const modules = moved(group.modules, from, from + step);
@@ -90,7 +132,7 @@ export function SidebarCustomizationSection(_props: SectionProps) {
         const rest = libraryGroups.filter((item) => item.id !== moving.id);
         const at = rest.findIndex((item) => item.id === target.id) + (target.before ? 0 : 1);
         rest.splice(at, 0, libraryGroups.find((item) => item.id === moving.id)!);
-        save(rest);
+        placeCategory(rest.map((item) => item.id), moving.id);
       } else {
         save(libraryGroups.map((item) => {
           if (item.id !== group) return item;
@@ -120,20 +162,45 @@ export function SidebarCustomizationSection(_props: SectionProps) {
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
       <ol className="bw-category-order" aria-describedby="sidebar-order-help" data-category-order>
         {libraryGroups.map((group, groupIndex) => {
-          const name = groupName(group.id);
+          const name = groupName(group);
+          const custom = !!group.custom;
           return (
-            <li key={group.id} className={`bw-category-order-item${dragging?.id === group.id ? " is-dragging" : ""}${markClass("category", group.id)}`} draggable data-category-key={group.id}
+            <li key={group.id} className={`bw-category-order-item${custom ? " is-custom" : ""}${dragging?.id === group.id ? " is-dragging" : ""}${markClass("category", group.id)}`} draggable data-category-key={group.id} data-custom-category={custom || undefined}
               onDragStart={(event) => start(event, { kind: "category", id: group.id, group: group.id })}
               onDragEnter={(event) => { if (accepts("category", group.id)) event.preventDefault(); }}
               onDragOver={(event) => dragOver(event, "category", group.id, group.id)} onDrop={(event) => drop(event, "category", group.id)} onDragEnd={endDrag}>
               <div className="bw-category-order-head">
                 <span className="bw-drag-handle" aria-hidden="true" title={x.sidebar.drag}><ModuleIcon name="grip" size={16} /></span>
-                <strong className="bw-category-order-name" id={`order-group-${group.id}`}>{name}</strong>
+                <strong className="bw-category-order-name" id={`order-group-${group.id}`}>{name}{custom && <span className="bw-caption bw-category-custom"> · {x.categories.custom}</span>}</strong>
                 <span className="bw-sidebar-order-actions">
                   <button type="button" className="bw-icon-button" disabled={groupIndex === 0} aria-label={t("modules.categories.move_up", { name })} title={t("modules.categories.move_up", { name })} onClick={() => moveCategory(group.id, -1)}>↑</button>
                   <button type="button" className="bw-icon-button" disabled={groupIndex === libraryGroups.length - 1} aria-label={t("modules.categories.move_down", { name })} title={t("modules.categories.move_down", { name })} onClick={() => moveCategory(group.id, 1)}>↓</button>
                 </span>
               </div>
+              <div className="bw-category-edit">
+                {editing === group.id ? (
+                  <form onSubmit={(event) => rename(event, group)}>
+                    <label className="bw-sr-only" htmlFor={`rename-${group.id}`}>{t("modules.categories.rename_label", { name })}</label>
+                    <input id={`rename-${group.id}`} type="text" value={draft} maxLength={MAX_CATEGORY_NAME_LENGTH} required={custom} placeholder={custom ? undefined : catalogName(group.id)}
+                      aria-describedby={custom ? undefined : `rename-hint-${group.id}`} autoFocus onChange={(event) => setDraft(event.target.value)}
+                      onKeyDown={(event) => { if (event.key === "Escape") setEditing(null); }} />
+                    <button type="submit" className="bw-button bw-button-outline bw-button-small">{x.categories.save}</button>
+                    {!custom && <span className="bw-caption" id={`rename-hint-${group.id}`}>{x.categories.rename_hint}</span>}
+                  </form>
+                ) : confirming === group.id ? (
+                  <div className="bw-category-confirm" role="group" aria-labelledby={`delete-ask-${group.id}`} onKeyDown={(event) => { if (event.key === "Escape") setConfirming(null); }}>
+                    <span id={`delete-ask-${group.id}`}>{t("modules.categories.delete_confirm", { name })}</span>
+                    <button type="button" className="bw-button bw-button-outline bw-button-small bw-button-danger" autoFocus onClick={() => remove(group)}>{x.categories.delete}</button>
+                    <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => setConfirming(null)}>{x.categories.cancel}</button>
+                  </div>
+                ) : (
+                  <span className="bw-inline-actions">
+                    <button type="button" className="bw-link-button" aria-label={t("modules.categories.rename_label", { name })} onClick={() => { setEditing(group.id); setDraft(custom ? name : group.name ?? ""); }}>{x.categories.rename}</button>
+                    {custom && <button type="button" className="bw-link-button bw-danger-link" aria-label={t("modules.categories.delete_label", { name })} onClick={() => setConfirming(group.id)}>{x.categories.delete}</button>}
+                  </span>
+                )}
+              </div>
+              {group.modules.length === 0 && <p className="bw-caption bw-category-empty">{x.categories.empty}</p>}
               <ol className="bw-sidebar-order" aria-labelledby={`order-group-${group.id}`} data-sidebar-order>
                 {group.modules.map((module, index) => {
                   const label = x.names[module.id];
@@ -149,6 +216,16 @@ export function SidebarCustomizationSection(_props: SectionProps) {
                         <button type="button" className="bw-icon-button" disabled={index === 0} aria-label={t("modules.sidebar.move_up", { name: label })} title={t("modules.sidebar.move_up", { name: label })} onClick={() => moveModule(group, module.id, -1)}>↑</button>
                         <button type="button" className="bw-icon-button" disabled={index === group.modules.length - 1} aria-label={t("modules.sidebar.move_down", { name: label })} title={t("modules.sidebar.move_down", { name: label })} onClick={() => moveModule(group, module.id, 1)}>↓</button>
                       </span>
+                      {libraryGroups.length > 1 && (
+                        <span className="bw-move-to">
+                          <label className="bw-sr-only" htmlFor={`move-to-${module.id}`}>{t("modules.categories.move_to_label", { name: label })}</label>
+                          <select id={`move-to-${module.id}`} value={targets[module.id] ?? group.id} onChange={(event) => setTargets({ ...targets, [module.id]: event.target.value })}>
+                            {libraryGroups.map((option) => <option key={option.id} value={option.id}>{groupName(option)}</option>)}
+                          </select>
+                          <button type="button" className="bw-button bw-button-outline bw-button-small" aria-label={t("modules.categories.move_to_label", { name: label })}
+                            disabled={(targets[module.id] ?? group.id) === group.id} onClick={() => { moveTo(module.id, targets[module.id] ?? group.id); setTargets({}); }}>{x.categories.move}</button>
+                        </span>
+                      )}
                     </li>
                   );
                 })}
@@ -165,6 +242,13 @@ export function SidebarCustomizationSection(_props: SectionProps) {
         </li>
       </ol>
       <p className="bw-caption" id="sidebar-order-help">{x.categories.help}</p>
+      <form className="bw-category-create" onSubmit={create}>
+        <label htmlFor="new-category-name">{x.categories.create_label}</label>
+        <input id="new-category-name" type="text" value={newName} required maxLength={MAX_CATEGORY_NAME_LENGTH} placeholder={x.categories.create_placeholder}
+          aria-describedby="new-category-limit" disabled={atLimit} onChange={(event) => setNewName(event.target.value)} />
+        <button type="submit" className="bw-button bw-button-outline" disabled={atLimit}>{x.categories.create}</button>
+        <span className="bw-caption" id="new-category-limit">{t("modules.categories.limit", { count: MAX_CUSTOM_CATEGORIES })}</span>
+      </form>
       <div className="bw-feature-resets">
         <button type="button" className="bw-button bw-button-outline bw-feature-reset" onClick={() => { restoreDefaultOrder(); setStatus(x.categories.reset_structure_saved); }}>{x.categories.reset_structure}</button>
         <button type="button" className="bw-button bw-button-outline bw-feature-reset" onClick={() => { restoreDefaultSelection(); setStatus(x.categories.reset_selection_saved); }}>{x.categories.reset_selection}</button>

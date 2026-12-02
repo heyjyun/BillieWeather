@@ -1,12 +1,17 @@
 <%# Settings › Sidebar customization: categories and features in the person's order. Drag a category or a
-    feature, or use the arrow buttons, which work without JavaScript; features move inside their category.
+    feature, or use the arrow buttons, which work without JavaScript; features move inside their category, and
+    "Move to" puts a feature in another category. Categories can be added (custom), renamed (an empty name
+    restores a catalog category's label) and, when custom, deleted: their features return to their catalog
+    categories, nothing is deleted. The structure is saved with the order (SidebarOrder#layout).
     Hidden features are listed (muted) so their place is kept when they are shown again. Only navigation
     changes: a hidden module keeps working and stays in Settings and the Feature Library. Settings itself is
     fixed at the bottom. One saved order carries category and feature order (Finance::SidebarOrder,
     ModuleCatalog.arrange_categories), so it is the same on every surface and in both sidebar layouts.
     public/billie.js adds drag and drop and saves without a reload (FeatureLibraryController#reorder returns
     the new sidebar). The apps have the same section (clients/universal/src/settings/SidebarCustomization.tsx). %>
-<% categories = library_categories.filter_map { |group, definitions| here = definitions.select(&:available?); [group, here] if here.any? } %>
+<% arranged = library_categories %>
+<% categories = customizable_categories(arranged).map { |group, definitions| [group, definitions.select(&:available?)] } %>
+<% custom_count = sidebar_layout["custom"].length %>
 <% move_params = ->(extra) { extra.merge(expected_revision: sidebar_order_revision) } %>
 <section class="bw-panel bw-sidebar-customization" id="settings-sidebar" aria-labelledby="sidebar-customization-title"
   data-sidebar-customization data-order-url="<%= finance_sidebar_order_path %>" data-order-revision="<%= sidebar_order_revision %>">
@@ -15,11 +20,12 @@
   <p class="bw-sr-status" role="status" aria-live="polite" data-sidebar-status></p>
   <ol class="bw-category-order" data-category-order aria-describedby="sidebar-order-help">
     <% categories.each_with_index do |(group, definitions), category_index| %>
-      <% group_name = t("billie.modules.groups.#{group}") %>
-      <li class="bw-category-order-item" draggable="true" data-category-key="<%= group %>">
+      <% group_name = category_name(group) %>
+      <% custom = custom_category?(group) %>
+      <li class="bw-category-order-item<%= " is-custom" if custom %>" draggable="true" data-category-key="<%= group %>"<%= ' data-custom-category="true"'.html_safe if custom %>>
         <div class="bw-category-order-head">
           <span class="bw-drag-handle" aria-hidden="true" title="<%= t("billie.modules.sidebar.drag") %>"><%= finance_icon "grip", size: 16 %></span>
-          <strong class="bw-category-order-name" id="order-group-<%= group %>"><%= group_name %></strong>
+          <strong class="bw-category-order-name" id="order-group-<%= group %>"><%= group_name %><% if custom %> <span class="bw-caption bw-category-custom">· <%= t("billie.modules.categories.custom") %></span><% end %></strong>
           <span class="bw-sidebar-order-actions">
             <%= button_to finance_sidebar_order_path, method: :patch, params: move_params.call(move_category: group, direction: "up"),
               form: {data: {turbo: false, category_move: "up"}}, class: "bw-icon-button", disabled: category_index.zero?,
@@ -29,6 +35,27 @@
               aria: {label: t("billie.modules.categories.move_down", name: group_name)}, title: t("billie.modules.categories.move_down", name: group_name) do %>↓<% end %>
           </span>
         </div>
+        <details class="bw-category-edit" data-category-edit>
+          <summary class="bw-text-link"><%= t("billie.modules.categories.rename") %><%= " / #{t("billie.modules.categories.delete")}" if custom %></summary>
+          <%= form_with url: finance_sidebar_order_path, method: :patch, class: "bw-category-rename", data: {turbo: false, category_rename: group} do %>
+            <%= hidden_field_tag :category_action, "rename", id: nil %>
+            <%= hidden_field_tag :category, group, id: nil %>
+            <%= hidden_field_tag :settings, "sidebar", id: nil %>
+            <%= hidden_field_tag :expected_revision, sidebar_order_revision, id: nil %>
+            <label class="bw-sr-only" for="rename-<%= group %>"><%= t("billie.modules.categories.rename_label", name: group_name) %></label>
+            <input type="text" id="rename-<%= group %>" name="name" value="<%= Finance::ModuleCatalog.category_name(group, sidebar_layout) %>" maxlength="<%= Finance::ModuleCatalog::MAX_CATEGORY_NAME_LENGTH %>"
+              placeholder="<%= t("billie.modules.groups.#{group}", default: group_name) %>" <%= "required" if custom %> aria-describedby="<%= "rename-hint-#{group}" unless custom %>">
+            <button type="submit" class="bw-button bw-button-outline bw-button-small"><%= t("billie.modules.categories.save") %></button>
+            <% unless custom %><span class="bw-caption" id="rename-hint-<%= group %>"><%= t("billie.modules.categories.rename_hint") %></span><% end %>
+          <% end %>
+          <% if custom %>
+            <%= button_to t("billie.modules.categories.delete"), finance_sidebar_order_path, method: :patch,
+              params: {category_action: "delete", category: group, settings: "sidebar", expected_revision: sidebar_order_revision},
+              form: {data: {turbo: false, category_delete: group, confirm: t("billie.modules.categories.delete_confirm", name: group_name)}, class: "bw-category-delete"},
+              class: "bw-button bw-button-outline bw-button-small bw-button-danger", aria: {label: t("billie.modules.categories.delete_label", name: group_name)} %>
+          <% end %>
+        </details>
+        <% if definitions.empty? %><p class="bw-caption bw-category-empty"><%= t("billie.modules.categories.empty") %></p><% end %>
         <ol class="bw-sidebar-order" data-sidebar-order aria-labelledby="order-group-<%= group %>">
           <% definitions.each_with_index do |definition, index| %>
             <% name = t("billie.modules.names.#{definition.id}") %>
@@ -44,6 +71,20 @@
                   form: {data: {turbo: false, sidebar_move: "down"}}, class: "bw-icon-button", disabled: index == definitions.length - 1,
                   aria: {label: t("billie.modules.sidebar.move_down", name: name)}, title: t("billie.modules.sidebar.move_down", name: name) do %>↓<% end %>
               </span>
+              <% if categories.length > 1 %>
+                <%= form_with url: finance_sidebar_order_path, method: :patch, class: "bw-move-to", data: {turbo: false, move_to: definition.id} do %>
+                  <%= hidden_field_tag :move, definition.id, id: nil %>
+                  <%= hidden_field_tag :settings, "sidebar", id: nil %>
+                  <%= hidden_field_tag :expected_revision, sidebar_order_revision, id: nil %>
+                  <label class="bw-sr-only" for="move-to-<%= definition.id %>"><%= t("billie.modules.categories.move_to_label", name: name) %></label>
+                  <select name="to_category" id="move-to-<%= definition.id %>" class="bw-select bw-select-small">
+                    <% categories.each do |(target, _)| %>
+                      <option value="<%= target %>"<%= " selected" if target == group %>><%= category_name(target) %></option>
+                    <% end %>
+                  </select>
+                  <button type="submit" class="bw-button bw-button-outline bw-button-small" aria-label="<%= t("billie.modules.categories.move_to_label", name: name) %>"><%= t("billie.modules.categories.move") %></button>
+                <% end %>
+              <% end %>
             </li>
           <% end %>
         </ol>
@@ -58,6 +99,16 @@
     </li>
   </ol>
   <p class="bw-caption" id="sidebar-order-help"><%= t("billie.modules.categories.help") %></p>
+  <%= form_with url: finance_sidebar_order_path, method: :patch, class: "bw-category-create", data: {turbo: false, category_create: true} do %>
+    <%= hidden_field_tag :category_action, "create", id: nil %>
+    <%= hidden_field_tag :settings, "sidebar", id: nil %>
+    <%= hidden_field_tag :expected_revision, sidebar_order_revision, id: nil %>
+    <label for="new-category-name"><%= t("billie.modules.categories.create_label") %></label>
+    <input type="text" id="new-category-name" name="name" required maxlength="<%= Finance::ModuleCatalog::MAX_CATEGORY_NAME_LENGTH %>" placeholder="<%= t("billie.modules.categories.create_placeholder") %>"
+      aria-describedby="new-category-limit" <%= "disabled" if custom_count >= Finance::ModuleCatalog::MAX_CUSTOM_CATEGORIES %>>
+    <button type="submit" class="bw-button bw-button-outline" <%= "disabled" if custom_count >= Finance::ModuleCatalog::MAX_CUSTOM_CATEGORIES %>><%= t("billie.modules.categories.create") %></button>
+    <span class="bw-caption" id="new-category-limit"><%= t("billie.modules.categories.limit", count: Finance::ModuleCatalog::MAX_CUSTOM_CATEGORIES) %></span>
+  <% end %>
   <div class="bw-inline-actions bw-feature-resets">
     <%= button_to t("billie.modules.categories.reset_structure"), finance_reset_feature_library_path, params: {settings: "sidebar", scope: "structure"},
       form: {data: {turbo: false}, class: "bw-feature-reset"}, class: "bw-button bw-button-outline" %>

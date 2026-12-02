@@ -33,13 +33,33 @@ es:
         move_up: "Subir la categoría %{name}"
         move_down: "Bajar la categoría %{name}"
         hidden_entry: "Oculta"
-        reset_structure: "Restaurar el orden predeterminado"
+        reset_structure: "Restaurar las categorías predeterminadas"
         reset_selection: "Restaurar las funciones predeterminadas"
-        reset_structure_saved: "Se restauró el orden predeterminado de categorías y funciones."
+        reset_structure_saved: "Se restauraron las categorías y el orden predeterminados. Se quitaron las categorías personalizadas; cada función volvió a su categoría original."
         reset_selection_saved: "Se restauraron las funciones predeterminadas."
         saved_shown: "Todas las funciones de %{name} están ahora en la barra lateral."
         saved_hidden: "Las funciones de %{name} se ocultaron de la barra lateral. Siguen funcionando."
-        help: "Arrastra una categoría o una función, o usa las flechas, para cambiar el orden. Las funciones se quedan en su categoría."
+        help: "Arrastra una categoría o una función, o usa las flechas, para cambiar el orden. Usa Mover a para poner una función en otra categoría."
+        create_label: "Nueva categoría"
+        create_placeholder: "Nombre de la categoría"
+        create: "Añadir categoría"
+        create_saved: "Se añadió la categoría %{name}."
+        rename: "Cambiar nombre"
+        rename_label: "Nombre de la categoría %{name}"
+        rename_hint: "Déjalo vacío para recuperar el nombre original."
+        rename_saved: "La categoría ahora se llama %{name}."
+        save: "Guardar"
+        delete: "Eliminar"
+        delete_label: "Eliminar la categoría %{name}"
+        delete_confirm: "¿Eliminar la categoría %{name}? Sus funciones vuelven a sus categorías originales; nada más cambia."
+        delete_saved: "Se eliminó la categoría %{name}. Sus funciones volvieron a sus categorías originales."
+        move_to: "Mover a"
+        move_to_label: "Mover %{name} a otra categoría"
+        move: "Mover"
+        move_module_saved: "Función movida a %{name}."
+        empty: "Aún no hay funciones. Usa Mover a en una función para añadirla aquí."
+        custom: "Personalizada"
+        limit: "Puedes añadir hasta %{count} categorías personalizadas."
       nav:
         main: Navegación principal
         modules: Tus módulos
@@ -143,6 +163,7 @@ es:
         errors:
           not_available: "%{name} aún no está disponible aquí."
           invalid: "Elige si mostrar %{name} en la barra lateral."
+          category_invalid: "Escribe un nombre de categoría de 1 a 40 caracteres. Puedes tener hasta 12 categorías personalizadas."
           unknown: Ese módulo no existe.
       add_sync:
         title: Añadir y sincronizar

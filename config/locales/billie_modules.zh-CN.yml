@@ -33,13 +33,33 @@ zh-CN:
         move_up: "将“%{name}”分类上移"
         move_down: "将“%{name}”分类下移"
         hidden_entry: "已隐藏"
-        reset_structure: "恢复默认顺序"
+        reset_structure: "恢复默认分类"
         reset_selection: "恢复默认功能"
-        reset_structure_saved: "已恢复默认的分类和功能顺序。"
+        reset_structure_saved: "已恢复默认分类和顺序。自定义分类已移除，所有功能都回到了原来的分类。"
         reset_selection_saved: "已恢复默认功能。"
         saved_shown: "“%{name}”的全部功能已显示在侧边栏。"
         saved_hidden: "“%{name}”的功能已从侧边栏隐藏，仍然可以使用。"
-        help: "拖动分类或功能，或使用箭头，来调整顺序。功能始终留在所属分类中。"
+        help: "拖动分类或功能，或使用箭头，来调整顺序。使用“移至”可将功能放入其他分类。"
+        create_label: "新分类"
+        create_placeholder: "分类名称"
+        create: "添加分类"
+        create_saved: "已添加分类“%{name}”。"
+        rename: "重命名"
+        rename_label: "“%{name}”分类的名称"
+        rename_hint: "留空可恢复原名称。"
+        rename_saved: "分类已重命名为“%{name}”。"
+        save: "保存"
+        delete: "删除"
+        delete_label: "删除“%{name}”分类"
+        delete_confirm: "删除“%{name}”分类？其中的功能会回到原来的分类，其他内容不受影响。"
+        delete_saved: "已删除分类“%{name}”。其中的功能已回到原来的分类。"
+        move_to: "移至"
+        move_to_label: "将%{name}移至其他分类"
+        move: "移动"
+        move_module_saved: "功能已移至“%{name}”。"
+        empty: "暂无功能。在功能上使用“移至”即可加入此分类。"
+        custom: "自定义"
+        limit: "最多可添加 %{count} 个自定义分类。"
       nav:
         main: 主导航
         modules: 你的模块
@@ -143,6 +163,7 @@ zh-CN:
         errors:
           not_available: "%{name}在此处暂不可用。"
           invalid: "请选择是否在侧边栏显示%{name}。"
+          category_invalid: "请输入 1 到 40 个字符的分类名称。最多可有 12 个自定义分类。"
           unknown: 该模块不存在。
       add_sync:
         title: 添加与同步

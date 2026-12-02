@@ -55,7 +55,7 @@ module Finance
     end
 
     # Settings › Features & Sidebar › Restore defaults. `selection`: the default features (Financial Overview
-    # and AI Insight) and nothing else in the sidebar. `structure`: the default category and feature order.
+    # and AI Insight) and nothing else in the sidebar. `structure`: the default categories and their order.
     # Both by default (the single button of earlier versions). Never touches data or usability.
     def self.restore_sidebar_defaults!(user:, surface: ModuleCatalog::SURFACE, selection: true, structure: true)
       user.with_lock do
@@ -70,8 +70,10 @@ module Finance
         end
         # Restore the order for this surface (categories follow it).
         order = SidebarOrder.find_by(user_id: user.id)
-        if structure && order&.module_keys&.any? { |id| ModuleCatalog.find(id)&.available?(surface) }
-          SidebarOrder.write!(user: user, record: order, module_keys: [], surface: surface)
+        # The default structure also removes custom categories, renames and moved features (features return
+        # to their catalog categories; nothing is deleted).
+        if structure && (order&.module_keys&.any? { |id| ModuleCatalog.find(id)&.available?(surface) } || order&.layout.present?)
+          SidebarOrder.write!(user: user, record: order, module_keys: [], surface: surface, layout: {})
         end
       end
     end

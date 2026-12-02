@@ -238,7 +238,7 @@ function Shell() {
         <ul id="module-nav" data-sidebar-layout={sidebarLayout}>
           {modules.sidebarGroups.map((group) => (
             <li key={group.id} className="bw-nav-group" data-nav-group={group.id}>
-              {sidebarLayout === "grouped" && !collapsed && <span className="bw-nav-group-title" id={`nav-group-${group.id}`}>{m.modules.groups[group.id as keyof typeof m.modules.groups] ?? group.id}</span>}
+              {sidebarLayout === "grouped" && !collapsed && <span className="bw-nav-group-title" id={`nav-group-${group.id}`}>{group.name ?? m.modules.groups[group.id as keyof typeof m.modules.groups] ?? group.id}</span>}
               <ul role="group" aria-labelledby={sidebarLayout === "grouped" && !collapsed ? `nav-group-${group.id}` : undefined}>
                 {group.modules.map(moduleButton)}
               </ul>

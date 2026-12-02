@@ -115,13 +115,13 @@ export function FeatureManager({ open, openLibrary, embedded = false }: {
           <p className="bw-caption bw-visibility-heading">{x.library.showInSidebar}</p>
           {/* Categories in the person's order. The category checkbox covers its features usable in the app:
               checked when all are in the sidebar, mixed when some are; pressing it shows all, or hides all when all are shown. */}
-          {arrangeCategories(preferences.order).map(({ id: group, modules: all }) => {
+          {arrangeCategories(preferences.order, preferences.layout).map(({ id: group, modules: all, name: ownName }) => {
             const members = all.filter((module) => shown.includes(module));
             if (!members.length) return null;
             const usableHere = all.filter((module) => isAvailable(module, "app"));
             const on = usableHere.filter((module) => inSidebar(module.id)).length;
             const state = on === 0 ? "false" : on === usableHere.length ? "true" : "mixed";
-            const groupName = t(`modules.groups.${group}`);
+            const groupName = ownName ?? t(`modules.groups.${group}`);
             return (
               <section key={group} className="bw-module-group" data-module-group={group} aria-labelledby={`group-${group}`}>
                 <div className="bw-module-group-head">
@@ -155,7 +155,7 @@ export function FeatureManager({ open, openLibrary, embedded = false }: {
         <h3 id="sidebar-preview-title">{x.library.preview}</h3>
         <ul>
           {sidebarGroups.map((group) => [
-            layout === "grouped" && <li key={`group-${group.id}`} className="bw-preview-group-title">{t(`modules.groups.${group.id}`)}</li>,
+            layout === "grouped" && <li key={`group-${group.id}`} className="bw-preview-group-title">{group.name ?? t(`modules.groups.${group.id}`)}</li>,
             ...group.modules.map((module) => <li key={module.id}><ModuleIcon name={module.icon} /> {x.names[module.id]}</li>),
           ])}
           <li><ModuleIcon name="settings" /> {x.nav.settings}</li>

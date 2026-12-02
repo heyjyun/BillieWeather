@@ -22,24 +22,26 @@ module Finance
     end
 
     # Settings › Sidebar customization: saves the order of categories and features (one list,
-    # Finance::SidebarOrder; categories follow their first module, ModuleCatalog.arrange_categories).
-    # Either the whole list (`module_keys[]`, from a drag) or one step, with buttons that work without
-    # JavaScript: `move` + `direction` moves a feature inside its category, `move_category` + `direction`
-    # moves a category. Ids must be modules available here, each once; entries left out keep their place
-    # after the named ones (ModuleCatalog.order_sidebar).
+    # Finance::SidebarOrder) and the category structure (custom categories, names, moved features;
+    # SidebarOrder#layout, same revision). Every step has a button that works without JavaScript:
+    #   module_keys[] (+ category_order[])  the whole order, from a drag;
+    #   move + direction                    a feature one step inside its category;
+    #   move + to_category                  a feature to another category (last there);
+    #   move_category + direction           a category one step among the categories shown here;
+    #   category_action=create + name       a new custom category;
+    #   category_action=rename + category + name   rename (an empty name restores a catalog category's label);
+    #   category_action=delete + category   delete a custom category (its features return to their categories).
+    # Ids must be modules available here, each once; entries left out keep their place after the named ones.
     def reorder
-      keys = if params[:move_category].present?
-        moved_category(params[:move_category].to_s, params[:direction].to_s)
-      elsif params[:move].present?
-        moved(params[:move].to_s, params[:direction].to_s)
-      else
-        Array(params[:module_keys]).map(&:to_s)
-      end
-      return refuse(:invalid, :unprocessable_entity) unless keys&.all? { |id| ModuleCatalog.find(id)&.available? } && keys.uniq.length == keys.length
-
       expected = Integer(params[:expected_revision].to_s, exception: false) if params.key?(:expected_revision)
-      SidebarOrder.set!(user: current_user, module_keys: keys, expected_revision: expected)
-      render_order(t("billie.modules.sidebar.saved"))
+      structure = requested_structure
+      return refuse(params[:category_action].present? ? :category_invalid : :invalid, :unprocessable_entity) unless structure
+
+      keys = structure.fetch("order").select { |id| ModuleCatalog.find(id)&.available? }
+      return refuse(:invalid, :unprocessable_entity) unless keys.all? { |id| ModuleCatalog.find(id)&.available? } && keys.uniq.length == keys.length
+
+      SidebarOrder.set!(user: current_user, module_keys: keys, expected_revision: expected, layout: structure["layout"])
+      render_order(t(structure.fetch(:message, "billie.modules.sidebar.saved"), name: structure[:name]))
     rescue ModulePreferenceSync::StaleChoice
       render_order(t("billie.modules.sidebar.stale"), conflict: true)
     end
@@ -100,15 +102,64 @@ module Finance
       end
     end
 
+    # {"order" => [...], "layout" => layout or nil (unchanged), :message, :name} for the request; nil when invalid.
+    def requested_structure
+      if params[:category_action].present?
+        change = case params[:category_action].to_s
+        when "create" then {"type" => "create", "id" => new_category_id, "name" => params[:name].to_s}
+        when "rename" then {"type" => "rename", "id" => params[:category].to_s, "name" => params[:name].to_s}
+        when "delete" then {"type" => "delete", "id" => params[:category].to_s}
+        end
+        return nil unless change
+        changed = layout_change(change)
+        return nil unless changed
+        name = (change["type"] == "delete") ? category_name(change["id"]) : ModuleCatalog.category_name(change["id"], changed["layout"]) || t("billie.modules.groups.#{change["id"]}", default: change["id"])
+        changed.merge(message: "billie.modules.categories.#{change["type"]}_saved", name: name)
+      elsif params[:move].present? && params[:to_category].present?
+        layout_change({"type" => "move_module", "id" => params[:move].to_s, "category" => params[:to_category].to_s})&.merge(message: "billie.modules.categories.move_module_saved",
+          name: category_name(params[:to_category].to_s))
+      elsif params[:move_category].present?
+        moved_category(params[:move_category].to_s, params[:direction].to_s)
+      elsif params[:move].present?
+        keys = moved(params[:move].to_s, params[:direction].to_s)
+        keys && {"order" => keys, "layout" => nil}
+      else
+        keys = Array(params[:module_keys]).map(&:to_s)
+        return nil unless keys.all? { |id| ModuleCatalog.find(id)&.available? } && keys.uniq.length == keys.length
+        {"order" => keys, "layout" => dragged_category_order}
+      end
+    end
+
+    # A structure change applied to the saved structure; nil when it is not allowed (nothing would change).
+    def layout_change(change)
+      result = ModuleCatalog.change_layout(sidebar_order, sidebar_layout, change)
+      return nil if result.fetch("layout") == sidebar_layout && result.fetch("order") == ModuleCatalog.arranged_modules(sidebar_order, sidebar_layout).map(&:id) && change["type"] != "move_category"
+      result
+    end
+
+    # A drag sends the categories in their new order too. While the category order is pinned (custom
+    # categories or moved features exist), it is saved in the layout; categories not shown here keep their slots.
+    def dragged_category_order
+      shown = Array(params[:category_order]).map(&:to_s)
+      return nil if shown.empty? || sidebar_layout["order"].empty?
+      all = ModuleCatalog.arrange_categories(sidebar_order, sidebar_layout).map(&:first)
+      return nil unless shown.all? { |id| all.include?(id) } && shown.uniq.length == shown.length
+      queue = shown.dup
+      sidebar_layout.merge("order" => all.map { |id| shown.include?(id) ? queue.shift : id })
+    end
+
+    def new_category_id = "custom_#{Array.new(8) { ("a".."z").to_a.sample(random: SecureRandom) }.join}"
+
     # The full order on this surface: every available grouped module, category by category.
-    def arranged_here = ModuleCatalog.arranged_modules(sidebar_order).select(&:available?).map(&:id)
+    def arranged_here = ModuleCatalog.arranged_modules(sidebar_order, sidebar_layout).select(&:available?).map(&:id)
 
     # One step up or down inside the feature's category; nil for an unknown id or a bad direction.
     def moved(id, direction)
       current = arranged_here
       definition = ModuleCatalog.find(id)
       return nil unless definition && current.include?(id) && %w[up down].include?(direction)
-      peers = current.select { |key| ModuleCatalog.find(key).group == definition.group }
+      category = ModuleCatalog.category_of(definition, sidebar_layout)
+      peers = current.select { |key| ModuleCatalog.category_of(ModuleCatalog.find(key), sidebar_layout) == category }
       index = peers.index(id)
       target = (direction == "up") ? index - 1 : index + 1
       return current unless target.between?(0, peers.length - 1)
@@ -116,27 +167,29 @@ module Finance
       current.tap { |list| list[a], list[b] = list[b], list[a] }
     end
 
-    # One step up or down for a whole category among the categories shown here.
+    # One step up or down for a whole category among the categories shown here (the customization list).
     def moved_category(group, direction)
-      categories = ModuleCatalog.arrange_categories(sidebar_order).select { |_, definitions| definitions.any?(&:available?) }.map(&:first)
-      index = categories.index(group)
+      arranged = ModuleCatalog.arrange_categories(sidebar_order, sidebar_layout)
+      shown = customizable_categories(arranged).map(&:first)
+      index = shown.index(group)
       return nil unless index && %w[up down].include?(direction)
       target = (direction == "up") ? index - 1 : index + 1
-      return arranged_here unless target.between?(0, categories.length - 1)
-      position = ModuleCatalog.arrange_categories(sidebar_order).index { |id, _| id == categories[target] }
-      ModuleCatalog.move_category(sidebar_order, group, position).select { |key| ModuleCatalog.find(key).available? }
+      return {"order" => arranged_here, "layout" => nil} unless target.between?(0, shown.length - 1)
+      position = arranged.index { |id, _| id == shown[target] }
+      ModuleCatalog.change_layout(sidebar_order, sidebar_layout, {"type" => "move_category", "id" => group, "index" => position})
     end
 
     # Shows or hides every available feature of one category (the category checkbox; partly shown
     # categories display as mixed). Only the sidebar changes, as for a single feature.
     def update_category
       group = params[:id].to_s
-      return refuse(:unknown, :not_found) unless ModuleCatalog::GROUPS.include?(group)
+      category = library_categories.find { |id, _| id == group }
+      return refuse(:unknown, :not_found) unless category
       visible = requested_visibility
       return refuse(:invalid, :unprocessable_entity) if visible.nil?
-      ids = ModuleCatalog::MODULES.select { |definition| definition.group == group && definition.available? }.map(&:id)
+      ids = category.last.select(&:available?).map(&:id)
       ModulePreference.set_many!(user: current_user, module_keys: ids, sidebar_visible: visible)
-      name = t("billie.modules.groups.#{group}")
+      name = category_name(group)
       message = t(visible ? "billie.modules.categories.saved_shown" : "billie.modules.categories.saved_hidden", name: name)
       respond_to do |format|
         format.json do
@@ -165,8 +218,10 @@ module Finance
       current_user.with_lock do
         @module_choices = ModuleCatalog.choices_for(current_user)
         order = SidebarOrder.find_by(user_id: current_user.id)
+        @sidebar_order_row = order
         @sidebar_order = order&.module_keys || []
         @sidebar_order_revision = order&.revision || 0
+        @sidebar_layout = order&.normalized_layout || ModuleCatalog.empty_layout
       end
     end
 

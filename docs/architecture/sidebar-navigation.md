@@ -7,17 +7,19 @@ Android: the same React code). Both read one registry and replay one set of shar
 | --- | --- | --- | --- |
 | Feature registry | `packages/shared-types/schema/module-catalog.json` (v6) | everyone | stable module ids, `group`, availability per surface |
 | Feature visibility | `finance_module_preferences` / app replica (`services/moduleSync.ts`) | account, synchronized | per-module `sidebar_visible` choice; no row = catalog default |
-| Category assignment | catalog `group` | everyone | fixed per module |
-| Category order + feature order | `finance_sidebar_orders.module_keys` / replica `sidebar_order` | account, synchronized | one list of module ids |
+| Default category | catalog `group` | everyone | fixed per module |
+| Category structure (custom categories, names, moved features, pinned category order) | `finance_sidebar_orders.layout` / replica `sidebar_order.layout` | account, synchronized, same revision as the order | overrides only; `{}` = catalog structure |
+| Category order + feature order | `finance_sidebar_orders.module_keys` (+ `layout.order` while pinned) / replica `sidebar_order` | account, synchronized | one list of module ids |
 | Display mode (Grouped / Flat) | `localStorage["billie.sidebarLayout"]` | device (Settings › Appearance) | `"flat"` or absent (= Grouped) |
 
 Rules (code: `arrangeCategories`, `sidebarCategories`, `sidebarModules` in
 `packages/shared-types/src/modules.ts`; `arrange_categories`, `sidebar_categories`, `sidebar_modules` in
 `app/models/finance/module_catalog.rb`; cases: `packages/shared-types/fixtures/module-preference-cases.json`):
 
-- Categories are the catalog groups: Overview & Intelligence, Financial Management, Analysis & Forecast,
-  Tax, Add & Sync, System. Labels are translated (`billie.modules.groups.*`, `modules.groups.*`); ids are
-  stable and never translated.
+- Default categories are the catalog groups: Overview & Intelligence, Financial Management, Analysis &
+  Forecast, Tax, Add & Sync, System. Labels are translated (`billie.modules.groups.*`, `modules.groups.*`);
+  ids are stable and never translated. A person can add custom categories, rename any category and move
+  features between categories (see Category structure below).
 - A category sits where its first module sits in the saved order; modules keep their relative order inside
   it; modules the order does not name follow in catalog order. A category the order does not name follows
   the named ones, except a category some surface cannot show at all (Tax is website-only today): it
@@ -53,15 +55,40 @@ stored or routed until built (no placeholder pages).
   of a category's usable features, or hides all when all are shown. Website: `PATCH
   /app/settings/features/:group?scope=category`.
 - Reorder categories and features by drag and drop or the arrow buttons (no JavaScript needed on the
-  website: `move_category` / `move` + `direction`). A feature moves only inside its category.
-- Restore default order (`scope=structure`) and Restore default features (`scope=selection`) are separate.
+  website: `move_category` / `move` + `direction`). Arrows and drags move a feature inside its category;
+  "Move to" puts it in another category.
+- Restore default categories (`scope=structure`: order and category structure) and Restore default features
+  (`scope=selection`) are separate.
 
-## Not built yet
+## Category structure (2026-12-02)
 
-Custom categories, renaming categories and moving a feature to another category are **not
-implemented**. They need an account-level layout document (proposed: `finance_sidebar_layouts` with
-`user_id`, `document jsonb`, `revision`, plus a `sidebar_layout` field in the `ModulePreferenceSync`
-snapshot/mutation, revision-checked like `sidebar_order`). Planned rules for that document: overrides only
-(custom categories with stable `custom_*` ids, label overrides, module → category reassignments),
-validated against the catalog; deleting a custom category returns its modules to their catalog group;
-"Restore default structure" clears it. Nothing above would change.
+Stored in `finance_sidebar_orders.layout` (migration `20261202170000`, additive, default `{}`), so it shares
+the order's revision and synchronizes with it. Code: `SidebarLayout`, `normalizeLayout`, `changeLayout` in
+`modules.ts`; `normalize_layout`, `change_layout` in `ModuleCatalog`; shared cases `layout_normalize_cases`,
+`layout_category_cases`, `layout_change_cases`.
+
+```json
+{ "custom": [{"id": "custom_abcdefgh", "name": "Bills"}],
+  "names":  {"intelligence": "Home base"},
+  "assign": {"budgets": "custom_abcdefgh"},
+  "order":  ["custom_abcdefgh", "intelligence", "financial", "analytics", "tax", "add_sync", "system"] }
+```
+
+- Overrides only. `custom`: at most 12, ids `custom_` + 8 lowercase letters (letters only, so they fit
+  the website's existing `[a-z_]` route constraint), names 1–40 characters after trimming. `names`:
+  renamed catalog categories; an empty name restores the translated label. `assign`: only modules whose
+  category differs from the catalog. Invalid parts are dropped on read, never an error.
+- `order` is pinned while custom categories or moved features exist; otherwise it is empty and the
+  category order is derived from the module order as before, so older apps and servers agree.
+- Deleting a custom category returns its features to their catalog categories; no feature, choice or
+  record is deleted. Catalog categories cannot be deleted. "Restore default categories" clears the whole
+  layout and the order (the selection stays).
+- Sync: the snapshot reports `sidebar_order.layout`; a request may send `sidebar_order.layout` with the
+  order. A request without it (apps before 2026-12-02) keeps the saved layout. Mutations stored before
+  the layout existed still match their retries (the request hash is unchanged when no layout is sent).
+- Website: `PATCH /app/settings/sidebar` with `category_action=create|rename|delete`, `move` +
+  `to_category`, or `move_category` + `direction`; every control works without JavaScript. A category
+  drag also sends `category_order[]`, saved while the order is pinned.
+- Apps: the same changes in Settings › Sidebar customization (`useModules().changeStructure`), queued
+  with the order in the device replica (`services/moduleSync.ts`). No SQLite migration: the replica lives
+  in localStorage like the order.

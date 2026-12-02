@@ -143,7 +143,7 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   mockAccount();
   render(<App />);
   await openLibrary();
-  for (const name of ["Ledgers", "Goals & Planning", "Household", "Multi-Currency", "Cash-flow Forecast", "Tax Preparation & Review"]) {
+  for (const name of ["Ledgers", "Goals & Planning", "Household", "Multi-Currency", "Cash Flow Forecast", "Tax Preparation & Review"]) {
     expect(screen.queryByRole("switch", { name: `Show ${name} in the sidebar` }), name).toBeNull();
   }
   const forecast = document.querySelector<HTMLElement>('[data-module="forecast"]')!;
