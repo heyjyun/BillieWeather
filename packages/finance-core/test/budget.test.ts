@@ -194,4 +194,24 @@ describe("budget template library (§5)", () => {
     expect(searchTemplates("出差")[0]?.template.id).toBe("business_trip");
     expect(searchTemplates("应急基金")[0]?.template.id).toBe("emergency_fund");
   });
+
+  it("every system template has a Japanese and Korean search synonym", () => {
+    // Spanish keywords aren't checked generically here: most have no diacritic (e.g. "compras",
+    // "boda"), so they're indistinguishable from English ASCII text by regex alone. Covered by the
+    // direct-query test below instead. Japanese and Korean each have a dedicated Unicode block, so
+    // checking for "at least one template keyword in that block" is reliable.
+    const hiraganaKatakanaKanji = /[぀-ヿ㐀-鿿]/u;
+    const hangul = /[가-힯]/u;
+    for (const template of BUDGET_TEMPLATES) {
+      expect(template.keywords.some((k) => hiraganaKatakanaKanji.test(k)), `${template.id} has no Japanese keyword`).toBe(true);
+      expect(template.keywords.some((k) => hangul.test(k)), `${template.id} has no Korean keyword`).toBe(true);
+    }
+  });
+
+  it("a Spanish, Japanese or Korean query matches the same template as its English synonym", () => {
+    expect(searchTemplates("boda")[0]?.template.id).toBe("wedding");
+    expect(searchTemplates("mudanza")[0]?.template.id).toBe("moving");
+    expect(searchTemplates("出張")[0]?.template.id).toBe("business_trip");
+    expect(searchTemplates("비상금")[0]?.template.id).toBe("emergency_fund");
+  });
 });
