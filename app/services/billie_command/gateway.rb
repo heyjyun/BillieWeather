@@ -238,7 +238,7 @@ module BillieCommand
     # when the local layers cannot understand the command. A negated or hypothetical action is answered locally.
     def route(request, cancel)
       if (followed = conversation_route(request))
-        return followed
+        return (followed == :stopped) ? nil : followed
       end
       if (routed = intelligence(request))
         return routed
@@ -290,12 +290,19 @@ module BillieCommand
       return nil unless @conversation.active?
       resolver = Conversation::Resolver.new(user: @user, context: @context, store: @conversation, describer: describer)
       result = resolver.resolve(request.normalized) or return nil
+      # Editing a preview replaces it. Two requests racing to edit (or confirm) the same preview: the first wins under the
+      # row lock; the other is refused rather than producing a second preview from a plan that no longer exists.
       if (superseded = result.supersedes)
-        CommandExecution.transaction do
+        replaced = CommandExecution.transaction do
           superseded.lock!
-          superseded.update!(status: "cancelled") if superseded.status == "awaiting_confirmation"
+          superseded.status == "awaiting_confirmation" && superseded.update!(status: "cancelled")
+        end
+        unless replaced
+          fail!("preview_superseded", status: "rejected", execution: superseded)
+          return :stopped
         end
       end
+      @card_notes = result.notes
       @turn["kind"] = "FOLLOW_UP"
       @events.emit("intent.classified", status: "interpreting", params: {kind: "FOLLOW_UP", rule: result.rule, superseded: superseded&.id}.compact)
       @record.update!(route: "system1_server", rule_id: result.rule.first(80), rule_version: "conversation/1")
@@ -558,7 +565,14 @@ module BillieCommand
 
     def preview_for(prepared, risk, level)
       {"risk" => risk, "confirmation" => level, "undo" => (prepared.all? { |step, _o| step.command.undo == "reversible" }) ? "available" : "unavailable",
-       "cards" => prepared.map { |step, outcome| outcome.card.merge(intent: step.command.id).deep_stringify_keys }}
+       "cards" => prepared.each_with_index.map { |(step, outcome), index| card_note(index).merge(outcome.card).merge(intent: step.command.id).deep_stringify_keys }}
+    end
+
+    # What the conversation established for this step's card (e.g. the answer a budget follow-up is based on). A note
+    # never replaces what the handler computed.
+    def card_note(index)
+      note = Array(@card_notes)[index]
+      note.is_a?(Hash) ? note.transform_keys(&:to_sym).except(:intent, :type, :changes, :operations) : {}
     end
 
     def ask(raw_steps, index, questions, steps, execution)

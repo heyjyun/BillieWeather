@@ -9,6 +9,7 @@ module BillieCommand
     #   billie_command_executions     plan/preview/result/undo data scrubbed after 30 days (rows cascade with requests)
     #   billie_command_samples        personal samples deleted at expires_at
     #   billie_command_shadow_results deleted after 180 days
+    #   billie_command_turns          conversation turns deleted once expired (TTL policy: BillieCommand::Turn.ttl)
     # Rules, rule history, eval runs and personal preferences are kept (the person can delete preferences).
     #
     # Safety: one run at a time (advisory lock; a concurrent run is recorded as "skipped"); each person's rows
@@ -62,6 +63,7 @@ module BillieCommand
         ids = CommandRequest.where(raw_expires_at: ..now).distinct.pluck(:user_id)
         ids |= CommandRequest.where(created_at: ...(now - METADATA_DAYS.days)).distinct.pluck(:user_id)
         ids |= CommandExecution.where(created_at: ...(now - PLAN_DAYS.days)).where.not(plan: {}).distinct.pluck(:user_id)
+        ids |= Turn.where(expires_at: ..now).distinct.pluck(:user_id)
         ids | Sample.where(scope: "personal", expires_at: ..now).distinct.pluck(:user_id)
       end
 
@@ -75,7 +77,8 @@ module BillieCommand
             .update_all(plan: {}, preview: {}, result: nil, undo_payload: nil, record_versions: {}),
           # Executions are removed with their request (foreign key ON DELETE CASCADE).
           requests_deleted: requests.where(created_at: ...(now - METADATA_DAYS.days)).limit(BATCH * 20).delete_all,
-          personal_samples_deleted: Sample.where(scope: "personal", user_id: user_id, expires_at: ..now).delete_all
+          personal_samples_deleted: Sample.where(scope: "personal", user_id: user_id, expires_at: ..now).delete_all,
+          conversation_turns_deleted: Turn.where(user_id: user_id, expires_at: ..now).delete_all
         }
       end
 

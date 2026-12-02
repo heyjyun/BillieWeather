@@ -13,7 +13,10 @@ module BillieCommand
     #   3. a previous answer has an amount: "下个月预算就按这个数的90%" / "set my budget to that" acts on it
     #   4. a previous answer was a read: "交通呢？" / "what about last month?" asks the same with one slot changed
     class Resolver
-      Result = Data.define(:plan, :supersedes, :rule)
+      # notes: per step, extra facts the gateway shows on that step's card (e.g. a budget's basis).
+      Result = Data.define(:plan, :supersedes, :rule, :notes) do
+        def initialize(plan:, supersedes:, rule:, notes: nil) = super
+      end
       L = Intelligence::ActionLanguage
 
       ADD = /再|还有|還有|另外|也有|也加|加一|多一|\b(?:add|also|another|plus)\b/i
@@ -146,10 +149,27 @@ module BillieCommand
 
       # ------------------------------------------------------------------ 3. acting on a previous answer
 
+      # The budget a sentence asks for keeps everything the conversation established, and nothing is silently swapped for
+      # a default (docs/architecture/nl-intelligence-engine.md §Budget follow-ups):
+      # - amount: the NEWEST answer only; an incomplete answer (unvalued foreign rows) is asked about, never replaced by
+      #   an older amount;
+      # - currency: the answer's currency must be the book currency the budget is kept in, else ask;
+      # - scope: a category named now wins, else the answer's category; an answer filtered by merchant text cannot be
+      #   turned into a category budget, so ask;
+      # - period: "下个月/每月/monthly" → the monthly budget, "明年/每年/年度/yearly" → the yearly one; the answer must
+      #   cover one calendar month (monthly) or one calendar year (yearly), otherwise ask instead of rescaling;
+      # - create vs update: budget.update when a budget for that scope and period exists, else budget.create.
+      # The card shows the basis (answer amount, its period, category, factor) and that a monthly budget applies to
+      # every month (Finance::Budget has no single-month budgets).
       def answer_reference(text)
         return nil unless BUDGET.match?(text) && (REFERENCE.match?(text) || RATIO_OF.match?(text) || LESS.match?(text) || MORE.match?(text))
         answer = @store.last_answer or return nil
-        return nil unless answer["metric"] == "spending" && (base = BigDecimal(answer["amount"].to_s, exception: false))
+        return nil unless %w[spending income].include?(answer["metric"])
+        return clarify("budget_basis_incomplete") if answer["amount"].blank?
+        return clarify("budget_basis_currency") if answer["currency"].present? && answer["currency"] != @context.base_currency
+        hint = SystemOne::Extractor.new(categories: @context.categories).call(text).category_hint
+        return clarify("budget_basis_filtered") if answer["filtered"] && hint.nil?
+        base = BigDecimal(answer["amount"].to_s, exception: false) or return clarify("budget_basis_incomplete")
         factor = if (m = text.match(RATIO_OF)) then BigDecimal((m[1] || m[2]).to_s) / 100
         elsif (m = text.match(LESS)) then (100 - (m[1] || m[2]).to_i).to_d / 100
         elsif (m = text.match(MORE)) then (100 + (m[1] || m[2]).to_i).to_d / 100
@@ -158,10 +178,35 @@ module BillieCommand
         return nil unless factor.positive?
         amount = (base * factor).round(2, BigDecimal::ROUND_HALF_UP)
         return nil unless amount.positive?
-        hint = SystemOne::Extractor.new(categories: @context.categories).call(text).category_hint
+        span = self.class.span(answer["period"])
+        budget_period = YEARLY.match?(text) ? "year" : (MONTHLY.match?(text) ? "month" : {"year" => "year"}.fetch(span, "month"))
+        return clarify("budget_basis_period") unless span == budget_period
         category = hint || answer["category"]
-        step = {"intent" => "budget.create", "parameters" => {"amount" => amount.to_s("F"), "category" => category}.compact, "missing_fields" => [], "ambiguities" => []}
-        Result.new(plan: Protocol.sanitize_plan({"kind" => "plan", "steps" => [step]}), supersedes: nil, rule: "conversation:answer_reference")
+        existing = @user.finance_budgets.where(period: budget_period, category: category, project_id: nil).exists?
+        step = {"intent" => existing ? "budget.update" : "budget.create",
+                "parameters" => {"amount" => amount.to_s("F"), "category" => category, "budget_period" => budget_period}.compact, "missing_fields" => [], "ambiguities" => []}
+        basis = {"source" => "conversation", "metric" => answer["metric"], "amount" => answer["amount"], "currency" => answer["currency"], "period" => answer["period"],
+                 "category" => answer["category"], "factor_percent" => (factor * 100).round(2).to_s("F"), "applies" => (budget_period == "month") ? "every_month" : "every_year"}.compact
+        Result.new(plan: Protocol.sanitize_plan({"kind" => "plan", "steps" => [step]}), supersedes: nil, rule: "conversation:answer_reference", notes: [{"basis" => basis}])
+      end
+
+      MONTHLY = /下个月|下個月|每月|每个月|每個月|月度|本月|这个月|這個月|\b(?:monthly|next\s+month|this\s+month|per\s+month|a\s+month)\b/i
+      YEARLY = /明年|每年|年度|全年|今年|\b(?:yearly|annual(?:ly)?|next\s+year|per\s+year|a\s+year)\b/i
+
+      # "month" for one calendar month (or part of one), "year" for one calendar year (or part of one, longer than a
+      # month), "other" for anything else (several months, all time).
+      def self.span(period)
+        period = period.to_h
+        from = Date.iso8601(period["from"].to_s) rescue nil
+        to = Date.iso8601(period["to"].to_s) rescue nil
+        return "other" unless from && to && from <= to
+        return "month" if from.day == 1 && to <= from.end_of_month
+        return "year" if from == from.beginning_of_year && to <= from.end_of_year
+        "other"
+      end
+
+      def clarify(question)
+        Result.new(plan: Protocol.sanitize_plan({"kind" => "clarification", "steps" => [], "question" => question}), supersedes: nil, rule: "conversation:#{question}")
       end
 
       # ------------------------------------------------------------------ 4. ellipsis on a previous read
