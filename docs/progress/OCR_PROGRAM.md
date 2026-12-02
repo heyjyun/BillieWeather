@@ -150,6 +150,44 @@ Production activation and any Stable build are outside this program's authorizat
 - Not ours: clients/universal/test/privacy.test.ts fails on main since 9b0a16c (owner commit added
   /registrations/…/complete to the endpoint list).
 
+## Stage B — engine selection (lead, 2026-12-02 16:05)
+
+Evidence: tools/ocr-bench/RESULTS.md (121 synthetic documents, 2,039 amounts; busy machine, so latency is an upper bound),
+docs/research/ocr/LICENSING_MATRIX.md, Agent 1's root cause.
+
+| Measure (clean / multilingual / degraded / complex) | Apple Vision | Tesseract.js | PP-OCRv6 small (ONNX, no Python) |
+| --- | --- | --- | --- |
+| amounts exact % | 93.9 / 95.9 / 93.0 / 92.3 | 98.8 / 89.3 / 77.9 / 94.7 | 100 / 99.8 / 99.0 / 100 |
+| statement rows (clean) % | 81.2 | 93.8 | 100 |
+| warm receipt median | 0.34 s | 1.06 s (P95 2.8 s; CJK 13–89 s) | 1.25 s native-node; 2.3 s WASM 4 threads; 4.9 s WASM 1 thread |
+| added size | 0 | 18.1 MB (shipped) | 31.8 MB models + 14.9 MB ORT WASM (or 45 MB native lib) |
+| licence | OS | Apache-2.0 | Apache-2.0 code and weights, MIT runtime |
+
+Findings that decide it: Vision replaces the last digits of right-aligned amounts with accented letters
+(`36,237.9łł`) at confidence 1.0 (20 of 21 clean misses), reads multi-column pages column-first (reading order
+71.5 %), stalls 1–3 min whenever macOS compiles its models, and breaks Chinese when given all 8 languages.
+Tesseract loses decimal points (`442.55` → `44255`), the most dangerous error class, and cannot read ja/ko.
+
+Selected:
+1. **PP-OCRv6 small (det + rec + 0/180 cls) on onnxruntime-web, in a dedicated Web Worker, is the qualified
+   accuracy engine for every WebView platform and the WebApp** (family `onnx`, id `ppocr-v6-small`). One
+   TypeScript pipeline, ported from tools/ocr-bench/runners/onnx.ts with bicubic crops, bundled and
+   hash-verified assets, single-threaded (no COOP/COEP), no Python, and no network. The native Rust `ort` route
+   (≈2–4× faster) is deferred: it needs cargo packaging of a 45 MB library and a macOS ≥ 13.4 floor, and speed
+   is secondary to correctness.
+2. **Selection by document type** (orchestrator): statements and scanned PDFs, ONNX first, then Vision, then
+   Tesseract. Receipts and account screenshots, Vision first for speed, then ONNX, then Tesseract. A Vision page
+   with a garbled numeric token (digits mixed with letters) or with an amount that fails numeric validation
+   is re-read by ONNX. Vision gets only the document's or user's languages, never the full list.
+3. **Tesseract.js stays as the last-resort fallback only**, and is not offered for ja/ko.
+4. **Korean is not qualified** (PP-OCRv6 has no Hangul and drops it silently at confidence 1.0; the Korean
+   recogniser needs a language hint and adds 13.5 MB). Korean documents: Vision with ko-KR only, then manual
+   review. ₩ is never inferred from a symbol.
+5. Sideways photos are a known gap (no page-orientation model): rot90 pages fall back to Vision or Tesseract,
+   whose quarter-turn probes exist.
+6. Rejected: Surya, EasyOCR, docTR, OCRmyPDF, VLM OCR (A2), PP-OCRv5 mobile (no advantage), v6 tiny as primary
+   (no kana, weaker on degraded input).
+
 ## Benchmarks, defects, blockers, commits, release readiness
 
 Filled in as agents report. Sources of truth: `tools/ocr-bench/RESULTS.md`, `docs/qa/ocr/DEFECTS.md`,
