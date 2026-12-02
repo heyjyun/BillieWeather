@@ -76,34 +76,81 @@ expansion, a quick-add modal, and AI pattern detection. Full spec: see the task'
 4. No tags on recurring templates. Adding `tags` (array of tag names) to the template is in scope.
 5. No dedicated model test for `Finance::RecurringRule`, no TS test for `ledger.ts` recurrence math.
 
-## JSON API contract (new)
+## JSON API contract — AS BUILT (supersedes the original draft below the line)
 
-All under the existing `resources :recurring_rules, path: "recurring"`. Existing HTML actions keep
-working unchanged for no-JS fallback; add `respond_to :json` alongside.
+Everything lives under the existing `resources :recurring_rules, path: "recurring"` routes — **no
+route was added**, because `config/routes.rb` is still claimed by `codex-account-sync` as of this
+writing (2026-12-02). Existing HTML actions are unchanged; every action gained a `format.json`
+branch alongside.
 
-- `GET /app/recurring.json?direction=all|income|expense|transfer&category=&tag=&account_id=&currency=&frequency=&status=active|paused|ended&date_from=&date_to=&amount_min=&amount_max=&personal_or_business=`
-  → `{ rules: [RuleJSON], suggestions_count: Integer }`
-- `GET /app/recurring/summary.json?period=this_month|next_month|quarter|annual|custom&from=&to=`
-  → `{ period, from, to, currency, income: {total, estimated}, expenses: {total, estimated}, transfers: {total, estimated}, net_cash_flow: {total, estimated} }`
-  (computed from `Domain.occurrences`/`due_dates` over the real window — never `monthly*12`; transfers excluded from `net_cash_flow`)
-- `POST /app/recurring.json`, `PATCH /app/recurring/:id.json`, `DELETE /app/recurring/:id.json` — same
-  params as today's form (`template: kind, amount, account_id, to_account_id, category, tags,
-  merchant_name, project_id, note, description, destination_amount, fee, amount_kind,
-  estimated_min, estimated_max, recording_method, personal_or_business`), plus top-level `frequency,
-  interval, start_on, end_on, occurrences_limit, paused`.
-- `PATCH /app/recurring/:id/toggle.json` — pause/resume (existing action, add JSON response).
-- `POST /app/recurring/post_due.json` — existing action, add JSON response listing per-rule results.
-- `POST /app/recurring/:id/skip.json` — new: advance `next_on` without posting (parity with desktop).
-- `POST /app/recurring/:id/confirm.json` — new: post exactly the next due occurrence now
-  (income "confirm receipt" / expense "mark as paid"), via `RecurringPoster` single-date path.
-- `GET /app/recurring/suggestions.json` / `POST /app/recurring/suggestions/:signature/confirm.json`
-  / `POST /app/recurring/suggestions/:signature/dismiss.json` — AI pattern detection
-  (`Finance::RecurringDetector`, deterministic System 0/1, no LLM call for routine detection).
+- `GET /app/recurring.json?direction=&category=&account_id=&frequency=&status=active|paused|ended&personal_or_business=&tag=&period=this_month|next_month|quarter|annual|custom&from=&to=`
+  → `{ rules: [RuleJSON], summary: SummaryJSON, suggestions: [SuggestionJSON] }`. **The summary and
+  suggestions are embedded directly in the index response** — there is no separate
+  `/summary.json` or `/suggestions.json` route; `period`/`from`/`to` are just query params on the
+  same `index` action. (`currency`/`date_range`/`amount_range` filters from the original draft are
+  not implemented — `direction`/`category`/`account_id`/`frequency`/`status`/`personal_or_business`/`tag` are.)
+- `POST /app/recurring.json`, `PATCH /app/recurring/:id.json`, `DELETE /app/recurring/:id.json` —
+  `template:` permits `kind, amount, account_id, to_account_id, category, tag_names, merchant_name,
+  project_id, note, description, destination_amount, fee, amount_kind, estimated_min,
+  estimated_max, recording_method, personal_or_business` (it's `tag_names`, a comma-separated
+  string exactly like manual-entry's own tag field — **not** a `tags` array; `Ledger#create` reads
+  `tag_names` directly, so this avoids a translation layer at posting time). Top-level:
+  `name, frequency, interval, start_on, end_on, auto_post`. (`occurrences_limit` from the original
+  draft was not implemented — documented as deferred below.)
+- `PATCH /app/recurring/:id/toggle.json` — pause/resume, JSON response added.
+- `POST /app/recurring/post_due.json` — JSON response added: `{posted, failed: [{name, errors}]}`.
+- **Skip/confirm are NOT dedicated routes.** They are `PATCH /app/recurring/:id.json` with a top-level
+  `occurrence_action: "skip"` or `"confirm"` param, handled before the normal update logic in the
+  `update` action. `confirm` posts exactly the next due occurrence (income "confirm receipt" / expense
+  "mark as paid") via `RecurringPoster.call(rules: [rule], only_on: date)`, bypassing the
+  `recording_method` auto-post gate (an explicit confirm always works); calling it again once nothing
+  is due returns `422 {errors: ["nothing_due"]}`. `skip` advances `next_on` past the next due date
+  without posting. **If/when `config/routes.rb` frees up**, promoting these to real
+  `POST :id/skip` / `POST :id/confirm` member routes is a pure refactor (controller logic doesn't
+  change, just how the action is dispatched) — do that then, and update any frontend call site built
+  against this interim shape.
+- **There are no suggestion-mutation routes at all**, by design — both suggested actions reuse
+  existing, already-routed endpoints instead of needing new ones:
+  - *Confirm a suggestion* → `POST /app/recurring.json` (the normal create action) with
+    `recurring_rule[template]` fields populated from the `SuggestionJSON` the client already has
+    (`name`, `kind`, `category`, `account_id`, `estimated_amount` as `amount`, `frequency`,
+    `interval`, `start_on: next_expected_date`). There is nothing rule-specific to call on the
+    suggestion itself.
+  - *Dismiss a suggestion* → `PATCH /app/next_steps` (an existing, unrelated-looking but
+    already-generic AI-Insight endpoint, `Finance::NextStepsController#update`) with body
+    `{key: "discover:<SuggestionJSON.dismiss_key>", value: {status: "dismissed"}}`. This writes into
+    the existing per-profile `assistant_state` jsonb via `Finance::AssistantFeedback` — no new table,
+    no new migration, no new route. `RecurringDetector` reads the same state back out and excludes
+    dismissed (or still-deferred) signatures on its next call.
 
-`RuleJSON`: `{ id, uuid, name, kind, category, tags, merchant_name, account_id, to_account_id,
-currency, amount, amount_kind, estimated_min, estimated_max, frequency, interval, start_on, end_on,
-occurrences_limit, next_on, paused, schedule_status: active|paused|ended, recording_method,
-personal_or_business, note, description, upcoming: [ISO dates], fixed_asset_cash_flow_id }`
+`RuleJSON`: `{ id, uuid, name, kind, category, tag_names, merchant_name, account_id, to_account_id,
+amount, destination_amount, fee, amount_kind, estimated_min, estimated_max, frequency, interval,
+start_on, end_on, next_on, paused, schedule_status: active|paused|ended, recording_method,
+personal_or_business, note, description, auto_post, upcoming: [ISO dates], fixed_asset_cash_flow_id }`.
+No top-level `currency` — it's implied by whichever account the rule posts from, same as the model.
+
+`SummaryJSON`: `{ period, from, to, currency, income: {total, estimated}, expenses: {total, estimated},
+transfers: {total, estimated}, net_cash_flow: {total, estimated} }` — `total` is a decimal string
+already formatted to the reporting currency's places (`Fx::Registry.fixed`), never a raw float.
+
+`SuggestionJSON`: `{ signature, dismiss_key, name, kind, category, account_id, estimated_amount,
+amount_range: {min, max} | null, frequency, interval, next_expected_date, confidence,
+supporting_transaction_ids }`.
+
+### Backend scope not implemented (deferred, not attempted)
+
+- `occurrences_limit` (end a schedule after N occurrences, spec §9) — not added; `end_on` (a date)
+  is the only bound today. Would need a small `RecurringRule` method plus `RecurringPoster`/`due_dates`
+  changes to stop at a count instead of (or in addition to) a date; no migration needed (jsonb).
+- `Finance::CashFlowForecast` still never reads `RecurringRule` (pre-existing gap, noted above) —
+  schedule-aware summary (this doc's `RecurringSummary`) and the forecast remain two separate
+  calculations. Forecast integration is real scope, not a quick follow-up.
+- Amount/date-range filters (`amount_min`/`amount_max`/`date_from`/`date_to`/`currency`) from the
+  original filter draft are not implemented on `GET recurring.json` — only the filters listed above.
+- No automated matching of `smart_match` rules against imported statement rows (spec §13's actual
+  "smart match" behavior) — `smart_match` currently behaves identically to `auto_record` (both post
+  unconditionally on `post_due`/auto-post). This is flagged explicitly rather than silently claimed
+  as working, per the "no mock-only controls" rule.
 
 ## Phasing
 
@@ -124,6 +171,42 @@ personal_or_business, note, description, upcoming: [ISO dates], fixed_asset_cash
    `clients/universal/src/recurring/*` components against the local-SQLite backend, add the missing
    `confirm`/tags/amount_kind support to `ledger.ts`.
 5. **Integration pass + tests** across backend/web/desktop; update this doc with final status.
+
+## Phase 1 (backend) — status
+
+Shipped on `main` (commits `a305fec`, `5ed7180`, `ac3d9bb`, `85abade`):
+
+- Cross-currency transfer gap fixed: `destination_amount`/`fee` permitted and, for a transfer
+  between accounts of different currencies, `destination_amount` is now required at save time
+  (`destination_amount_required` error) rather than accepted and left to fail forever at
+  `post_due`. Form updated to match (`_form.html.erb`).
+- Template extended (jsonb, no migration): `tag_names`, `amount_kind`
+  (`fixed|variable|estimated|unknown`), `estimated_min`/`estimated_max`, `recording_method`
+  (`smart_match|auto_record|confirm_before_recording|forecast_only`), `personal_or_business`.
+  `amount_kind: "unknown"` is never coerced to a $0 transaction or a $0 forecast line — it's
+  excluded from `RecurringSummary` totals (with `estimated: true` on the bucket) and the schedule
+  itself is forced to `confirm_before_recording`/`forecast_only` at save time (an unknown-amount
+  rule can never silently auto-post).
+- `RecurringRule#schedule_status` (active/paused/ended) added.
+- `RecurringPoster` now skips `confirm_before_recording`/`forecast_only` rules on `post_due` and
+  page-open auto-post, but still posts them through the new explicit per-occurrence `confirm`
+  action (`only_on:` param) — matches spec §12/§13's schedule-status vs. occurrence-status and
+  recording-method distinctions.
+- `Finance::RecurringSummary`: schedule-aware per-period totals, see "JSON API contract — AS BUILT"
+  above for the exact shape and "Backend scope not implemented" for what it doesn't do yet.
+- `Finance::RecurringDetector`: deterministic pattern detection (BAIE System 0/1, no LLM call),
+  dismissal via the existing `Finance::AssistantFeedback`/`next_steps` mechanism (no new table).
+- JSON added to every existing action (`index/create/update/destroy/toggle/post_due`) plus the
+  `occurrence_action` skip/confirm multiplex — see "JSON API contract — AS BUILT" for why these
+  aren't dedicated routes (`config/routes.rb` claimed by `codex-account-sync` throughout this work).
+- Tests: `test/services/finance/recurring_summary_test.rb` (8), `recurring_detector_test.rb` (5),
+  `test/integration/finance_recurring_rules_json_test.rb` (6) — all passing, plus confirmed no
+  regressions in `finance_manual_bookkeeping_test.rb`, `finance_fixed_assets_test.rb`,
+  `finance_person_today_test.rb`, and a throwaway all-locales render check on the new/edit forms
+  (not committed — this doc's own passing-test record is the durable evidence). `standardrb` clean
+  on every file touched. Ran against the local test Postgres only; Neon/Production untouched.
+- Scope not implemented: see "Backend scope not implemented" above (`occurrences_limit`,
+  `CashFlowForecast` integration, amount/date-range filters, real `smart_match` statement matching).
 
 ## Blockers
 
