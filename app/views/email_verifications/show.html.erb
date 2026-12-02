@@ -21,7 +21,7 @@
        data-identity="<%= IdentitySignUp.public_url %>"
        data-session-status="<%= users_session_status_path %>"
        data-sign-in="<%= new_user_session_path %>"
-       data-messages="<%= {resent: t("#{w}.check.resent"), signing_in: t("#{w}.done.signing_in")}.to_json %>">
+       data-messages="<%= {resent: t("#{w}.check.resent"), return_to_tab: t("#{w}.done.return_to_tab")}.to_json %>">
     <p class="bw-auth-brand"><%= render "shared/billie_brand_mark" %><span>BillieWeather</span></p>
 
     <div data-state="checking">
