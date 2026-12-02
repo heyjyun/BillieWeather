@@ -1,7 +1,7 @@
 {
-  "$comment": "Replayed by clients/universal/test/modules.test.ts and test/models/finance/module_catalog_test.rb. 'sidebar' is the expected list of module ids in the sidebar, in display order: the saved 'order' first (each id once, only entries that are shown), then the other shown modules in catalog order. 'usable' (enabled) never depends on preferences: it is every module available on the surface, listed once per surface under 'usable_by_surface'. Choices stored with the legacy key 'enabled' mean the same as 'sidebarVisible'.",
+  "$comment": "Replayed by clients/universal/test/modules.test.ts and test/models/finance/module_catalog_test.rb. 'sidebar' is the expected list of module ids in the sidebar, in display order: the saved 'order' first (each id once, only entries that are shown), then the other shown modules in catalog order. 'usable' (enabled) never depends on preferences: it is every module available on the surface, listed once per surface under 'usable_by_surface'. Choices stored with the legacy key 'enabled' mean the same as 'sidebarVisible'. 'category_cases' (2026-12-02) give the sidebar by category ([group, [ids]], empty categories left out): a category sits where its first module sits in the saved order (modules it does not name follow in catalog order); the flat sidebar is the same list without headings. 'move_category_cases' give the full saved order after moving a category.",
   "usable_by_surface": {
-    "web": ["overview", "ai_assistant", "transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports", "forecast", "import", "receipts", "data_management"],
+    "web": ["overview", "ai_assistant", "transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports", "forecast", "tax_preparation", "import", "receipts", "data_management"],
     "app": ["overview", "ai_assistant", "transactions", "accounts", "categories", "budgets", "recurring", "reports", "import", "receipts", "data_management"]
   },
   "cases": [
@@ -42,6 +42,26 @@
     { "name": "showing Overview without a saved order places it before AI Insight", "surface": "app", "preferences": {"format": 1, "modules": {"overview": {"sidebarVisible": true}}},
       "sidebar": ["overview", "ai_assistant"] },
     { "name": "explicit Transactions and hidden Financial Overview survive an upgrade and reorder", "surface": "app", "preferences": {"format": 1, "modules": {"transactions": {"enabled": true}, "overview": {"enabled": false}}, "order": ["transactions", "overview"]},
-      "sidebar": ["transactions", "ai_assistant"] }
+      "sidebar": ["transactions", "ai_assistant"] },
+    { "name": "an interleaved saved order is shown category by category, each category where its first module is", "surface": "web", "preferences": {"format": 1, "modules": {"reports": {"sidebarVisible": true, "changedAt": "x"}, "budgets": {"sidebarVisible": true, "changedAt": "x"}}, "order": ["reports", "overview", "budgets", "ai_assistant"]},
+      "sidebar": ["reports", "overview", "ai_assistant", "budgets"] }
+  ],
+  "category_cases": [
+    { "name": "new person: the two default entries under Overview & Intelligence; empty categories are not shown", "surface": "web", "preferences": null,
+      "categories": [["intelligence", ["overview", "ai_assistant"]]] },
+    { "name": "Tax is its own category after Analysis & Forecast, not part of AI Insight", "surface": "web", "preferences": {"format": 1, "modules": {"reports": {"sidebarVisible": true, "changedAt": "x"}, "tax_preparation": {"sidebarVisible": true, "changedAt": "x"}}},
+      "categories": [["intelligence", ["overview", "ai_assistant"]], ["analytics", ["reports"]], ["tax", ["tax_preparation"]]] },
+    { "name": "Tax Preparation is website-only: the app shows no empty Tax heading", "surface": "app", "preferences": {"format": 1, "modules": {"reports": {"sidebarVisible": true, "changedAt": "x"}, "tax_preparation": {"sidebarVisible": true, "changedAt": "x"}}},
+      "categories": [["intelligence", ["overview", "ai_assistant"]], ["analytics", ["reports"]]] },
+    { "name": "categories follow the saved order; hiding every module of a category hides its heading", "surface": "web", "preferences": {"format": 1, "modules": {"ai_assistant": {"sidebarVisible": false, "changedAt": "x"}, "overview": {"sidebarVisible": false, "changedAt": "x"}, "import": {"sidebarVisible": true, "changedAt": "x"}, "budgets": {"sidebarVisible": true, "changedAt": "x"}}, "order": ["import", "receipts", "budgets"]},
+      "categories": [["add_sync", ["import"]], ["financial", ["budgets"]]] },
+    { "name": "a category the saved order does not name keeps its catalog place (Tax after an order saved in the app)", "surface": "web", "preferences": {"format": 1, "modules": {"reports": {"sidebarVisible": true, "changedAt": "x"}, "tax_preparation": {"sidebarVisible": true, "changedAt": "x"}}, "order": ["transactions", "accounts", "categories", "budgets", "recurring", "overview", "ai_assistant", "reports", "import", "receipts", "data_management"]},
+      "categories": [["intelligence", ["overview", "ai_assistant"]], ["analytics", ["reports"]], ["tax", ["tax_preparation"]]] }
+  ],
+  "move_category_cases": [
+    { "name": "moving Tax to the top", "order": [], "category": "tax", "index": 0,
+      "result": ["tax_preparation", "overview", "ai_assistant", "transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports", "forecast", "import", "receipts", "data_management"] },
+    { "name": "moving Overview & Intelligence below Analysis & Forecast keeps its feature order", "order": ["ai_assistant", "overview"], "category": "intelligence", "index": 2,
+      "result": ["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports", "forecast", "ai_assistant", "overview", "tax_preparation", "import", "receipts", "data_management"] }
   ]
 }

@@ -68,20 +68,26 @@ it("a new person sees the two default entries and Settings, in order; Overview o
   expect(await screen.findByRole("button", { name: "Add & Sync" })).toBeTruthy();
 });
 
-it("keeps Settings groups in catalog order while the sidebar moves across groups", async () => {
+it("categories follow the person's order in the sidebar, Sidebar customization and the Feature Library", async () => {
   mockAccount();
   render(<App />);
   await click((await sidebar()).getByRole("button", { name: "Settings" }));
   await click(await screen.findByRole("switch", { name: "Show Transactions in the sidebar" }));
   const navIds = () => [...document.querySelectorAll<HTMLElement>("#module-nav [data-module]")].map((node) => node.dataset.module);
+  const headings = () => [...document.querySelectorAll<HTMLElement>("#module-nav .bw-nav-group-title")].map((node) => node.textContent);
   expect(navIds()).toEqual(["overview", "ai_assistant", "transactions"]);
-  await click(screen.getByRole("button", { name: "Move Transactions up" }));
-  expect(navIds()).toEqual(["overview", "transactions", "ai_assistant"]);
+  expect(headings()).toEqual(["Overview & Intelligence", "Financial Management"]);
+  // Transactions is first in its category, so it cannot move up; the category moves as a block.
+  expect(screen.getByRole("button", { name: "Move Transactions up" })).toHaveProperty("disabled", true);
+  await click(screen.getByRole("button", { name: "Move the Financial Management category up" }));
+  expect(navIds()).toEqual(["transactions", "overview", "ai_assistant"]);
+  expect(headings()).toEqual(["Financial Management", "Overview & Intelligence"]);
   const groups = [...document.querySelectorAll<HTMLElement>("#settings-feature-library [data-module-group]")];
-  expect(groups.map((group) => group.dataset.moduleGroup)).toEqual(["intelligence", "financial", "analytics", "add_sync", "system"]);
+  expect(groups.map((group) => group.dataset.moduleGroup)).toEqual(["financial", "intelligence", "analytics", "tax", "add_sync", "system"]);
   expect(groups.map((group) => [...group.querySelectorAll<HTMLElement>("[data-module]")].map((row) => row.dataset.module)))
-    .toEqual([["overview", "ai_assistant"], ["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring"],
-      ["reports", "forecast"], ["import", "receipts"], ["data_management"]]);
+    // The app saves the modules it can show; website-only ones follow in their category, and Tax keeps its place.
+    .toEqual([["transactions", "accounts", "categories", "budgets", "recurring", "fixed_assets"], ["overview", "ai_assistant"],
+      ["reports", "forecast"], ["tax_preparation"], ["import", "receipts"], ["data_management"]]);
 });
 
 it("every built module opens for a new person from Settings, without changing the sidebar or any record", async () => {
@@ -137,7 +143,7 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   mockAccount();
   render(<App />);
   await openLibrary();
-  for (const name of ["Ledgers", "Goals & Planning", "Household", "Multi-Currency", "Cash Flow Forecast"]) {
+  for (const name of ["Ledgers", "Goals & Planning", "Household", "Multi-Currency", "Cash-flow Forecast", "Tax Preparation & Review"]) {
     expect(screen.queryByRole("switch", { name: `Show ${name} in the sidebar` }), name).toBeNull();
   }
   const forecast = document.querySelector<HTMLElement>('[data-module="forecast"]')!;
@@ -150,8 +156,12 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   expect(within(fixedAssets).getByRole("button", { name: /Open on the website/ })).toBeTruthy();
   expect(within(fixedAssets).queryByRole("switch")).toBeNull();
   expect(within(fixedAssets).queryByText("Not implemented")).toBeNull();
+  // Tax Preparation & Review is built on the website; the app opens it there (its own Tax category, any region).
+  const tax = document.querySelector<HTMLElement>('[data-module-group="tax"] [data-module="tax_preparation"]')!;
+  expect(tax.dataset.availability).toBe("unsupported");
+  expect(within(tax).getByRole("button", { name: /Open on the website/ })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Not available yet" }));
-  expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(2);
+  expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(3);
   fireEvent.click(screen.getByRole("button", { name: "Hidden" }));
   expect([...document.querySelectorAll<HTMLElement>("#settings-feature-library li[data-module]")].map((item) => item.dataset.module)).toEqual(["transactions", "accounts", "categories", "budgets", "recurring", "reports", "import", "receipts", "data_management"]);
   expect(screen.getByText("Always shown")).toBeTruthy();
@@ -176,16 +186,16 @@ it("keeps Settings open in both modes and restores the sidebar without changing 
   await click(screen.getByRole("button", { name: "Manual Accounting" }));
   expect(sectionIds()).toEqual(initial);
   const preview = within(screen.getByRole("region", { name: "Live sidebar preview" }));
-  expect(preview.getAllByRole("listitem").map((item) => item.textContent?.trim())).toEqual(["Financial Overview", "AI Insight", "Settings"]);
+  expect(preview.getAllByRole("listitem").map((item) => item.textContent?.trim())).toEqual(["Overview & Intelligence", "Financial Overview", "AI Insight", "Settings"]);
   await click(switchFor("Data Management"));
   await click(switchFor("AI Insight"));
   expect(navigation.getByRole("button", { name: "Data Management" })).toBeTruthy();
-  expect(preview.getAllByRole("listitem").map((item) => item.textContent?.trim())).toEqual(["Financial Overview", "Data Management", "Settings"]);
+  expect(preview.getAllByRole("listitem").map((item) => item.textContent?.trim())).toEqual(["Overview & Intelligence", "Financial Overview", "System", "Data Management", "Settings"]);
   expect(navigation.queryByRole("button", { name: "AI Insight" })).toBeNull();
-  await click(screen.getByRole("button", { name: "Restore default sidebar" }));
+  await click(screen.getByRole("button", { name: "Restore default features" }));
   expect(navigation.queryByRole("button", { name: "Data Management" })).toBeNull();
   expect(navigation.getByRole("button", { name: "AI Insight" })).toBeTruthy();
-  expect(preview.getAllByRole("listitem").map((item) => item.textContent?.trim())).toEqual(["Financial Overview", "AI Insight", "Settings"]);
+  expect(preview.getAllByRole("listitem").map((item) => item.textContent?.trim())).toEqual(["Overview & Intelligence", "Financial Overview", "AI Insight", "Settings"]);
   expect(screen.getByRole("button", { name: "Manual Accounting" }).getAttribute("aria-pressed")).toBe("true");
   expect(await fingerprint()).toEqual(before);
 });

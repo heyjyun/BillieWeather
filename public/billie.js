@@ -179,6 +179,28 @@
     });
   }
 
+  // Settings › Appearance › Sidebar layout: Grouped (default) or Flat. Kept in this browser only and applied
+  // at once (html[data-sidebar-layout], also set before first paint by /billie-theme.js). It only shows or
+  // hides the category headings; the sidebar entries, their categories and their order never change.
+  function setupSidebarLayout(root) {
+    if (root.dataset.layoutReady) return;
+    root.dataset.layoutReady = "1";
+    root.hidden = false;
+    var status = root.querySelector("[data-sidebar-layout-status]");
+    var current = storageGet("billie.sidebarLayout") === "flat" ? "flat" : "grouped";
+    root.querySelectorAll("input[name=sidebar_layout]").forEach(function (input) {
+      input.checked = input.value === current;
+      input.addEventListener("change", function () {
+        if (!input.checked) return;
+        var flat = input.value === "flat";
+        storageSet("billie.sidebarLayout", flat ? "flat" : null);
+        if (flat) document.documentElement.setAttribute("data-sidebar-layout", "flat");
+        else document.documentElement.removeAttribute("data-sidebar-layout");
+        if (status) status.textContent = flat ? status.dataset.savedFlat : status.dataset.savedGrouped;
+      });
+    });
+  }
+
   // Collapsible sidebar on wide screens. aria-expanded mirrors the state; the label swaps.
   function setupSidebarToggle(button) {
     if (button.dataset.sidebarReady) return;
@@ -698,7 +720,7 @@
     if (!nav || data.sidebar_revision < Number(nav.dataset.revision || 0)) return;
     var holder = document.createElement("div");
     [["#module-nav", data.nav], ["[data-sidebar-preview]", data.preview],
-      ["[data-sidebar-customization]", data.customization]].forEach(function (fragment) {
+      ["[data-sidebar-customization]", data.customization], ["[data-feature-library]", data.library]].forEach(function (fragment) {
       var old = document.querySelector(fragment[0]);
       if (!old || !fragment[1]) return;
       holder.innerHTML = fragment[1];
@@ -707,6 +729,7 @@
       old.replaceWith(fresh);
       if (fresh.id === "module-nav") fresh.dataset.revision = String(data.sidebar_revision);
       if (fresh.hasAttribute("data-sidebar-customization")) setupSidebarOrder(fresh);
+      if (fresh.hasAttribute("data-feature-library")) setupFeatureLibrary(fresh);
     });
   }
 
@@ -727,6 +750,18 @@
       if (filter === "unavailable") return card.dataset.available !== "true";
       return true;
     }
+    // Each category checkbox mirrors its available features: all shown, some (mixed) or none.
+    function syncCategoryStates() {
+      root.querySelectorAll("[data-module-group]").forEach(function (group) {
+        var form = group.querySelector("form[data-category-toggle]");
+        if (!form) return;
+        var usable = Array.prototype.slice.call(group.querySelectorAll('[data-module][data-available="true"]'));
+        var shown = usable.filter(function (card) { return card.dataset.sidebar === "true"; }).length;
+        var state = shown === usable.length ? "true" : (shown === 0 ? "false" : "mixed");
+        form.querySelector("[role=checkbox]").setAttribute("aria-checked", state);
+        form.querySelector("input[name=sidebar_visible]").value = state === "true" ? "0" : "1";
+      });
+    }
     function applyFilter() {
       var shown = 0;
       cards.forEach(function (card) { var show = visible(card); card.hidden = !show; if (show) shown += 1; });
@@ -745,6 +780,39 @@
         root.dataset.filter = filter;
         if (window.history && window.history.replaceState) window.history.replaceState(null, "", link.href);
         applyFilter();
+      });
+    });
+    // The category checkbox: shows or hides every feature of the category, then the server's sidebar,
+    // Sidebar customization and this library replace the current ones.
+    root.querySelectorAll("form[data-category-toggle]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        if (!window.fetch) return;
+        event.preventDefault();
+        var button = form.querySelector("[role=checkbox]");
+        if (button.getAttribute("aria-busy") === "true") return;
+        var token = document.querySelector('meta[name="csrf-token"]');
+        var group = form.dataset.categoryToggle;
+        button.setAttribute("aria-busy", "true");
+        fetch(form.action, {
+          method: "PATCH",
+          headers: { "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded", "X-CSRF-Token": token ? token.content : "" },
+          body: new URLSearchParams({ scope: "category", sidebar_visible: form.querySelector("input[name=sidebar_visible]").value, filter: filter }).toString(),
+          credentials: "same-origin"
+        }).then(function (response) {
+          return response.json().then(function (data) { return { ok: response.ok, data: data }; });
+        }).then(function (result) {
+          button.removeAttribute("aria-busy");
+          if (!result.ok) { if (status) status.textContent = result.data.message || ""; return; }
+          refreshSidebar(result.data);
+          var fresh = document.querySelector("[data-feature-library]");
+          var freshStatus = fresh && fresh.querySelector("[data-library-status]");
+          if (freshStatus) freshStatus.textContent = result.data.message || "";
+          var again = fresh && fresh.querySelector('form[data-category-toggle="' + group + '"] [role=checkbox]');
+          if (again) again.focus();
+        }).catch(function () {
+          button.removeAttribute("aria-busy");
+          form.submit();
+        });
       });
     });
     root.querySelectorAll("form[data-library-toggle]").forEach(function (form) {
@@ -777,6 +845,7 @@
           input.value = on ? "0" : "1";
           refreshSidebar(result.data);
           if (status) status.textContent = result.data.message || "";
+          syncCategoryStates();
           applyFilter();
         }).catch(function () {
           button.removeAttribute("aria-busy");
@@ -792,6 +861,7 @@
     document.querySelectorAll("form[data-mode-switch]").forEach(setupModeSwitch);
     document.querySelectorAll("[data-dropzone]").forEach(setupDropzone);
     document.querySelectorAll("[data-theme-menu]").forEach(setupThemeMenu);
+    document.querySelectorAll("[data-sidebar-layout-choice]").forEach(setupSidebarLayout);
     document.querySelectorAll("[data-sidebar-toggle]").forEach(setupSidebarToggle);
     setupMenuDismiss();
     setupSearchableSelects();
@@ -824,18 +894,27 @@
     });
   }
 
-  // Settings › Sidebar customization: drag the sidebar entries into a new order. The arrow buttons do
-  // the same without JavaScript. The new order is saved (PATCH, FeatureLibraryController#reorder) and
-  // the sidebar and this section are replaced with what the server returns, so they always agree.
+  // Settings › Sidebar customization: drag categories, or features inside their category, into a new
+  // order. The arrow buttons do the same without JavaScript. The full order (every listed feature,
+  // category by category) is saved (PATCH, FeatureLibraryController#reorder) and the sidebar and this
+  // section are replaced with what the server returns, so they always agree.
   function setupSidebarOrder(root) {
     if (root.dataset.sidebarOrderReady) return;
     root.dataset.sidebarOrderReady = "1";
-    var list = root.querySelector("[data-sidebar-order]");
+    var categoryList = root.querySelector("[data-category-order]");
     var status = root.querySelector("[data-sidebar-status]");
-    if (!list || !window.fetch) return;
+    if (!categoryList || !window.fetch) return;
     var dragged = null;
     var target = null;
-    function items() { return Array.prototype.slice.call(list.querySelectorAll("li[draggable=true]")); }
+    function categories() { return Array.prototype.slice.call(categoryList.querySelectorAll(":scope > li[data-category-key]")); }
+    function features(list) { return Array.prototype.slice.call(list.querySelectorAll(":scope > li[data-module-key]")); }
+    function keysOf(categoryItems) {
+      var keys = [];
+      categoryItems.forEach(function (category) {
+        features(category.querySelector("[data-sidebar-order]")).forEach(function (entry) { keys.push(entry.dataset.moduleKey); });
+      });
+      return keys;
+    }
     function clearTarget() {
       if (target) target.classList.remove("is-drop-before", "is-drop-after");
       target = null;
@@ -859,10 +938,11 @@
         if (!result.ok) { if (status) status.textContent = result.data.message || ""; return; }
         refreshSidebar(result.data);
         if (form) {
-          var focusKey = form.closest("[data-module-key]").dataset.moduleKey;
-          var direction = form.dataset.sidebarMove;
-          var row = document.querySelector('[data-sidebar-order] [data-module-key="' + focusKey + '"]');
-          var next = row && (row.querySelector('[data-sidebar-move="' + direction + '"] button:not(:disabled)') || row.querySelector("button:not(:disabled)"));
+          var holder = form.closest("[data-module-key]") || form.closest("[data-category-key]");
+          var selector = holder.dataset.moduleKey ? '[data-module-key="' + holder.dataset.moduleKey + '"]' : '[data-category-key="' + holder.dataset.categoryKey + '"] > .bw-category-order-head';
+          var direction = form.dataset.sidebarMove || form.dataset.categoryMove;
+          var row = document.querySelector("[data-category-order] " + selector);
+          var next = row && (row.querySelector('[data-sidebar-move="' + direction + '"] button:not(:disabled), [data-category-move="' + direction + '"] button:not(:disabled)') || row.querySelector("button:not(:disabled)"));
           if (next) next.focus();
         }
         var freshStatus = document.querySelector("[data-sidebar-status]");
@@ -872,37 +952,60 @@
         if (form) form.submit();
       });
     }
-    list.querySelectorAll("form[data-sidebar-move]").forEach(function (form) {
+    function step(items, item, direction) {
+      var from = items.indexOf(item);
+      var to = from + (direction === "up" ? -1 : 1);
+      if (from < 0 || to < 0 || to >= items.length) return null;
+      var next = items.slice();
+      next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    }
+    root.querySelectorAll("form[data-sidebar-move]").forEach(function (form) {
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         if (root.getAttribute("aria-busy") === "true") return;
-        var keys = items().map(function (entry) { return entry.dataset.moduleKey; });
-        var id = form.closest("[data-module-key]").dataset.moduleKey;
-        var direction = form.dataset.sidebarMove;
-        var from = keys.indexOf(id);
-        var to = from + (direction === "up" ? -1 : 1);
-        if (from < 0 || to < 0 || to >= keys.length) return;
-        keys.splice(from, 1);
-        keys.splice(to, 0, id);
+        var entry = form.closest("[data-module-key]");
+        var list = entry.parentElement;
+        var reordered = step(features(list), entry, form.dataset.sidebarMove);
+        if (!reordered) return;
+        var keys = [];
+        categories().forEach(function (category) {
+          var items = category.querySelector("[data-sidebar-order]") === list ? reordered : features(category.querySelector("[data-sidebar-order]"));
+          items.forEach(function (item) { keys.push(item.dataset.moduleKey); });
+        });
         save(keys, form);
       });
     });
-    items().forEach(function (item) {
+    root.querySelectorAll("form[data-category-move]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (root.getAttribute("aria-busy") === "true") return;
+        var reordered = step(categories(), form.closest("[data-category-key]"), form.dataset.categoryMove);
+        if (reordered) save(keysOf(reordered), form);
+      });
+    });
+    // One drag at a time; a feature only lands among the features of its own category, a category only
+    // among categories.
+    function draggable(item, siblings, onDrop) {
       item.addEventListener("dragstart", function (event) {
+        event.stopPropagation();
         if (root.getAttribute("aria-busy") === "true") { event.preventDefault(); return; }
         dragged = item;
         item.classList.add("is-dragging");
-        if (event.dataTransfer) { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", item.dataset.moduleKey); }
+        if (event.dataTransfer) { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", item.dataset.moduleKey || item.dataset.categoryKey); }
       });
-      item.addEventListener("dragend", function () {
+      item.addEventListener("dragend", function (event) {
+        event.stopPropagation();
         item.classList.remove("is-dragging");
         dragged = null;
         clearTarget();
       });
-      item.addEventListener("dragenter", function (event) { if (dragged) event.preventDefault(); });
+      item.addEventListener("dragenter", function (event) { if (dragged && siblings().indexOf(dragged) >= 0) event.preventDefault(); });
       item.addEventListener("dragover", function (event) {
-        if (!dragged) return;
+        if (!dragged || siblings().indexOf(dragged) < 0) return;
         event.preventDefault();
+        event.stopPropagation();
         if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
         if (target !== item) clearTarget();
         if (dragged === item) return;
@@ -912,15 +1015,28 @@
         item.classList.toggle("is-drop-after", !before);
       });
       item.addEventListener("drop", function (event) {
-        if (!dragged) return;
+        if (!dragged || siblings().indexOf(dragged) < 0) return;
         event.preventDefault();
+        event.stopPropagation();
         if (dragged === item) return;
-        var original = items();
+        var original = siblings();
         var order = original.filter(function (entry) { return entry !== dragged; });
         order.splice(order.indexOf(item) + (beforeMiddle(event, item) ? 0 : 1), 0, dragged);
-        if (order.some(function (entry, index) { return entry !== original[index]; })) {
-          save(order.map(function (entry) { return entry.dataset.moduleKey; }));
-        }
+        if (order.some(function (entry, index) { return entry !== original[index]; })) onDrop(order);
+      });
+    }
+    categories().forEach(function (category) {
+      draggable(category, categories, function (order) { save(keysOf(order)); });
+      var list = category.querySelector("[data-sidebar-order]");
+      features(list).forEach(function (entry) {
+        draggable(entry, function () { return features(list); }, function (order) {
+          var keys = [];
+          categories().forEach(function (other) {
+            var items = other === category ? order : features(other.querySelector("[data-sidebar-order]"));
+            items.forEach(function (item) { keys.push(item.dataset.moduleKey); });
+          });
+          save(keys);
+        });
       });
     });
   }

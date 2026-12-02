@@ -16,8 +16,41 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
     end
   end
 
-  test "the catalog lists the approved modules; two start in the sidebar (catalog version 5)" do
-    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast import receipts data_management ledgers goals household multi_currency], Finance::ModuleCatalog::IDS
+  FIXTURE.fetch("category_cases").each do |example|
+    test "shared category case: #{example["name"]}" do
+      choices = Finance::ModuleCatalog.normalize(example["preferences"])
+      order = Finance::ModuleCatalog.normalize_preferences_order(example["preferences"])
+      categories = Finance::ModuleCatalog.sidebar_categories(choices, surface: example["surface"], order: order)
+      assert_equal example["categories"], categories.map { |group, definitions| [group, definitions.map(&:id)] }
+      assert_equal categories.flat_map(&:last), Finance::ModuleCatalog.sidebar_modules(choices, surface: example["surface"], order: order),
+        "the flat sidebar is the grouped one without headings"
+    end
+  end
+
+  FIXTURE.fetch("move_category_cases").each do |example|
+    test "shared category move: #{example["name"]}" do
+      assert_equal example["result"], Finance::ModuleCatalog.move_category(example["order"], example["category"], example["index"])
+    end
+  end
+
+  test "Tax is an independent category, never part of AI Insight; planned Tax modules are reserved, not listed" do
+    assert_equal %w[intelligence financial analytics tax add_sync system], Finance::ModuleCatalog::GROUPS
+    tax = Finance::ModuleCatalog.find("tax_preparation")
+    assert_equal "tax", tax.group
+    assert_equal "finance_tax_preparation", tax.route
+    assert tax.available?("web")
+    assert tax.unsupported?("app"), "the app opens Tax Preparation on the website"
+    refute tax.default_sidebar_visible, "new accounts start with Financial Overview and AI Insight only"
+    assert_equal "tax_preparation", Finance::ModuleCatalog.module_for_controller("tax_preparation")
+    refute Finance::ModuleCatalog::WEB_TABS.key?("ai_assistant"), "Tax Preparation is no longer a tab of AI Insight"
+    planned = Finance::ModuleCatalog::PLANNED_MODULE_IDS.fetch("tax")
+    assert_equal 7, planned.length
+    assert_empty planned & Finance::ModuleCatalog::IDS, "planned modules are never listed, stored or routed"
+    assert planned.all? { |id| id.match?(Finance::ModuleCatalog::ID_FORMAT) }
+  end
+
+  test "the catalog lists the approved modules; two start in the sidebar (catalog version 6)" do
+    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast tax_preparation import receipts data_management ledgers goals household multi_currency], Finance::ModuleCatalog::IDS
     assert_equal %w[overview ai_assistant], Finance::ModuleCatalog::MODULES.select(&:default_sidebar_visible).map(&:id)
     refute Finance::ModuleCatalog::MODULES.first.respond_to?(:default_enabled), "sidebar defaults are not called 'enabled'"
     refute_includes Finance::ModuleCatalog::IDS, "settings"
@@ -38,7 +71,7 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
   end
 
   test "platform status: built modules are usable everywhere they are built; Forecast is website-only" do
-    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast import receipts data_management], Finance::ModuleCatalog.enabled_modules.map(&:id)
+    assert_equal %w[overview ai_assistant transactions accounts fixed_assets categories budgets recurring reports forecast tax_preparation import receipts data_management], Finance::ModuleCatalog.enabled_modules.map(&:id)
     forecast = Finance::ModuleCatalog.find("forecast")
     assert forecast.available?("web")
     assert forecast.unsupported?("app"), "not built in the app: 'unsupported', not 'coming soon' and not switched off"

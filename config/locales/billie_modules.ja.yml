@@ -3,7 +3,7 @@ ja:
     modules:
       sidebar:
         title: "サイドバーのカスタマイズ"
-        intro: "サイドバーに表示するモジュールとその順序を選びます。非表示のモジュールも引き続き使えます（設定や機能ライブラリから開けます）。設定は常にいちばん下に表示されます。"
+        intro: "サイドバーはカテゴリで整理されます。表示する機能とその順序を選びます。非表示の機能も引き続き使えます（機能ライブラリから開けます）。設定は常にいちばん下に表示されます。"
         drag: "ドラッグして並べ替え"
         move_up: "%{name}を上へ移動"
         move_down: "%{name}を下へ移動"
@@ -17,6 +17,29 @@ ja:
         nothing_to_add: "利用できるモジュールはすべてサイドバーにあります。"
         saved: "サイドバーの順序を保存しました。"
         stale: "サイドバーの順序が別のデバイスで変更されました。現在の順序を表示しています。もう一度お試しください。"
+      layout:
+        title: "サイドバーのレイアウト"
+        grouped: "グループ"
+        flat: "フラット"
+        default: "既定"
+        grouped_help: "項目の上に小さなカテゴリ見出しを表示します。"
+        flat_help: "同じ項目を見出しなしの一覧で表示します。"
+        note: "このデバイスでのサイドバーの見た目だけが変わります。表示する機能、カテゴリ、順序は変わりません。"
+        saved_grouped: "サイドバーのレイアウト：グループ。"
+        saved_flat: "サイドバーのレイアウト：フラット。"
+      categories:
+        toggle: "「%{name}」のすべての機能をサイドバーに表示"
+        mixed: "一部表示"
+        move_up: "「%{name}」カテゴリを上へ移動"
+        move_down: "「%{name}」カテゴリを下へ移動"
+        hidden_entry: "非表示"
+        reset_structure: "既定の順序に戻す"
+        reset_selection: "既定の機能に戻す"
+        reset_structure_saved: "既定のカテゴリと機能の順序に戻しました。"
+        reset_selection_saved: "既定の機能に戻しました。"
+        saved_shown: "「%{name}」のすべての機能をサイドバーに表示しました。"
+        saved_hidden: "「%{name}」の機能をサイドバーから非表示にしました。引き続き使えます。"
+        help: "カテゴリや機能をドラッグするか、矢印を使って順序を変更します。機能は所属するカテゴリ内に留まります。"
       nav:
         main: メインナビゲーション
         modules: モジュール
@@ -34,9 +57,11 @@ ja:
         intelligence: "概要とインサイト"
         financial: "財務管理"
         analytics: "分析と予測"
+        tax: "税務"
         add_sync: "追加と同期"
         system: "システム管理"
       names:
+        tax_preparation: "税務申告の準備と確認"
         fixed_assets: "固定資産"
         overview: "財務概要"
         import: "明細のインポート"
@@ -55,13 +80,14 @@ ja:
         forecast: キャッシュフロー予測
         multi_currency: 複数通貨
       descriptions:
+        tax_preparation: "申告用の記録を整え、確認が必要な取引に印を付け、証拠資料を書き出します。"
         fixed_assets: "不動産・車両などの資産：評価額、ローン、収益とリターン。"
         overview: "残高と支出の推移を確認します。"
         import: "明細をインポートして確認します。"
         receipts: "レシートを取り込み、照合結果を確認します。"
         data_management: "ローカルデータベース、バックアップ、転送を管理します。"
         transactions: 概要、すべての取引、新しい取引の追加と取り込み。
-        ai_assistant: 分析、お金についての質問、確定申告の準備、記録の整理のお手伝い。
+        ai_assistant: "分析、お金についての質問、記録の整理のお手伝い。"
         ledgers: 個人・事業・共有の支出を別々の帳簿で管理。
         accounts: 口座、残高、資産、負債、純資産。
         categories: カテゴリツリー、取引先、プロジェクト、タグ。

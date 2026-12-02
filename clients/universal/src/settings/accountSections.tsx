@@ -11,7 +11,7 @@ import { websiteUrl } from "../services/account";
 import { NICKNAME_MAX, normalizeNickname, validateNickname, type NicknameProblem } from "../services/profile";
 import { regionLabel } from "../services/regions";
 import { openExternal } from "../services/session";
-import { savedTheme, setTheme, type ThemeChoice } from "../services/theme";
+import { savedTheme, saveSidebarLayout, setTheme, useSidebarLayout, type ThemeChoice } from "../services/theme";
 import type { SectionProps } from "./registry";
 
 function regionName(code: string | null | undefined, locale: string, globalCitizen: string, notSet: string): string {
@@ -136,8 +136,48 @@ export function AppearanceSection() {
         ))}
       </div>
       <p className="bw-caption bw-section-gap">{x.themeHelp}</p>
+      <SidebarLayoutChoice />
       <p className="bw-caption">{m.settingsHub.center.appearanceDevice}</p>
     </section>
+  );
+}
+
+/**
+ * Settings › Appearance › Sidebar layout: Grouped (default, small category headings) or Flat (no headings).
+ * Kept on this device (services/theme.ts) and applied at once. Only the headings change: which features are
+ * shown, their categories and their order stay as they are. Same choice as on the website.
+ */
+function SidebarLayoutChoice() {
+  const { m } = useI18n();
+  const x = m.modules.layout;
+  const mode = useSidebarLayout();
+  const [status, setStatus] = useState("");
+  return (
+    <fieldset className="bw-layout-choice" id="settings-sidebar-layout">
+      <legend>{x.title}</legend>
+      <div className="bw-layout-options">
+        {(["grouped", "flat"] as const).map((choice) => (
+          <label key={choice} className="bw-layout-option">
+            <input type="radio" name="sidebar_layout" value={choice} checked={mode === choice} aria-describedby={`sidebar-layout-${choice}-help`}
+              onChange={() => { saveSidebarLayout(choice); setStatus(choice === "flat" ? x.saved_flat : x.saved_grouped); }} />
+            <span className={`bw-layout-preview bw-layout-preview-${choice}`} aria-hidden="true">
+              {[0, 1].map((block) => (
+                <span key={block} className="bw-layout-preview-block">
+                  {choice === "grouped" && <span className="bw-layout-preview-heading" />}
+                  <span className="bw-layout-preview-item" /><span className="bw-layout-preview-item" />
+                </span>
+              ))}
+            </span>
+            <span className="bw-layout-option-text">
+              <strong>{x[choice]}{choice === "grouped" && <> <span className="bw-caption">({x.default})</span></>}</strong>
+              <span className="bw-caption" id={`sidebar-layout-${choice}-help`}>{choice === "grouped" ? x.grouped_help : x.flat_help}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <p className="bw-caption">{x.note}</p>
+      <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
+    </fieldset>
   );
 }
 

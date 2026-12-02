@@ -3,5 +3,32 @@
   <div class="bw-inline-actions">
     <%= render "shared/billie_theme_switcher" %>
   </div>
+  <%# Sidebar layout: Grouped (default, category headings) or Flat (no headings). Kept in this browser only
+      (localStorage "billie.sidebarLayout", applied before first paint by /billie-theme.js) and applied at once
+      by /billie.js. It never changes which features are shown, their categories or their order. Hidden until
+      the script runs, like the theme menu. %>
+  <fieldset class="bw-layout-choice" id="settings-sidebar-layout" data-sidebar-layout-choice hidden>
+    <legend><%= t("billie.modules.layout.title") %></legend>
+    <div class="bw-layout-options">
+      <% %w[grouped flat].each do |mode| %>
+        <label class="bw-layout-option">
+          <input type="radio" name="sidebar_layout" value="<%= mode %>"<%= " checked" if mode == "grouped" %> aria-describedby="sidebar-layout-<%= mode %>-help">
+          <span class="bw-layout-preview bw-layout-preview-<%= mode %>" aria-hidden="true">
+            <% 2.times do %>
+              <% if mode == "grouped" %><span class="bw-layout-preview-heading"></span><% end %>
+              <span class="bw-layout-preview-item"></span><span class="bw-layout-preview-item"></span>
+            <% end %>
+          </span>
+          <span class="bw-layout-option-text">
+            <strong><%= t("billie.modules.layout.#{mode}") %><% if mode == "grouped" %> <span class="bw-caption">(<%= t("billie.modules.layout.default") %>)</span><% end %></strong>
+            <span class="bw-caption" id="sidebar-layout-<%= mode %>-help"><%= t("billie.modules.layout.#{mode}_help") %></span>
+          </span>
+        </label>
+      <% end %>
+    </div>
+    <p class="bw-caption"><%= t("billie.modules.layout.note") %></p>
+    <p class="bw-sr-status" role="status" aria-live="polite" data-sidebar-layout-status
+      data-saved-grouped="<%= t("billie.modules.layout.saved_grouped") %>" data-saved-flat="<%= t("billie.modules.layout.saved_flat") %>"></p>
+  </fieldset>
   <p class="bw-caption"><%= t("billie.settings_hub.appearance_device") %></p>
 </section>

@@ -3,6 +3,9 @@
  * synced or sent anywhere. The tokens stylesheet reads `<html data-theme>`; without it the
  * operating system's light/dark setting applies.
  */
+import { normalizeDisplayMode, type SidebarDisplayMode } from "@billie/shared-types";
+import { useSyncExternalStore } from "react";
+
 export type ThemeChoice = "system" | "light" | "dark";
 
 const THEME_KEY = "billie.theme";
@@ -47,4 +50,30 @@ export function savedSidebarCollapsed(): boolean {
 
 export function saveSidebarCollapsed(collapsed: boolean) {
   write(SIDEBAR_KEY, collapsed ? "collapsed" : null);
+}
+
+// Settings › Appearance › Sidebar layout: "grouped" (default; small category headings) or "flat" (the same
+// entries without headings). Kept on this device only, like the theme; the key matches the website's.
+// It never changes which features are shown, their categories or their order (useModules). Components
+// subscribe, so a change applies everywhere at once, without a reload.
+const SIDEBAR_LAYOUT_KEY = "billie.sidebarLayout";
+const layoutListeners = new Set<() => void>();
+
+export function savedSidebarLayout(): SidebarDisplayMode {
+  return normalizeDisplayMode(read(SIDEBAR_LAYOUT_KEY));
+}
+
+export function saveSidebarLayout(mode: SidebarDisplayMode) {
+  write(SIDEBAR_LAYOUT_KEY, mode === "flat" ? "flat" : null);
+  layoutListeners.forEach((listener) => listener());
+}
+
+function subscribeSidebarLayout(listener: () => void) {
+  layoutListeners.add(listener);
+  return () => { layoutListeners.delete(listener); };
+}
+
+/** The sidebar layout on this device; re-renders when it changes. */
+export function useSidebarLayout(): SidebarDisplayMode {
+  return useSyncExternalStore(subscribeSidebarLayout, savedSidebarLayout, () => "grouped");
 }

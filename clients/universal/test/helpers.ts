@@ -81,7 +81,7 @@ const SHELL_ROUTES: Record<string, string[]> = {
   // Sidebar items renamed to their Feature Library module names.
   Categories: ["Categories"],
   Accounts: ["Accounts & Assets"],
-  "Budgets & schedules": ["Budgets"],
+  "Budgets & schedules": ["Budget"],
   "Merchants & tags": ["Categories", "Merchants & tags"],
   "Manual home": ["Transactions", "Add & Sync", "Manual bookkeeping"],
   Data: ["Settings", "Data Management", "Open database manager"],

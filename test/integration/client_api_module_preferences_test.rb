@@ -233,8 +233,12 @@ class ClientApiModulePreferencesTest < ActionDispatch::IntegrationTest
     assert_equal true, reply["order_applied"]
     assert_equal %w[categories forecast transactions accounts ai_assistant overview], reply.dig("sidebar_order", "module_keys")
     get finance_settings_category_path("features")
-    assert_select "#settings-sidebar [data-sidebar-order] li", 7
-    assert_equal %w[categories forecast transactions accounts ai_assistant overview settings], css_select("#settings-sidebar [data-sidebar-order] li").map { |item| item["data-module-key"] }
+    # The website shows the same saved order category by category: Forecast's category sits where Forecast is.
+    assert_equal %w[categories transactions accounts forecast ai_assistant overview], css_select("#module-nav .bw-business-nav a[data-module]").map { |item| item["data-module"] }
+    # Tax, which the app cannot show (so never names), follows its catalog predecessor, Analysis & Forecast.
+    assert_equal %w[financial analytics tax intelligence add_sync system], css_select("#settings-sidebar [data-category-order] > li").map { |item| item["data-category-key"] }
+    assert_equal %w[categories transactions accounts fixed_assets budgets recurring forecast reports tax_preparation ai_assistant],
+      css_select("#settings-sidebar li[data-module-key]").map { |item| item["data-module-key"] }.first(10)
 
     reply = send_update(order_body([], 2, device: DEVICE_B))
     assert_equal true, reply["order_applied"]

@@ -54,19 +54,39 @@ module Finance
       end
     end
 
-    def self.restore_sidebar_defaults!(user:, surface: ModuleCatalog::SURFACE)
+    # Settings › Features & Sidebar › Restore defaults. `selection`: the default features (Financial Overview
+    # and AI Insight) and nothing else in the sidebar. `structure`: the default category and feature order.
+    # Both by default (the single button of earlier versions). Never touches data or usability.
+    def self.restore_sidebar_defaults!(user:, surface: ModuleCatalog::SURFACE, selection: true, structure: true)
+      user.with_lock do
+        if selection
+          records = for_sidebar(user).index_by(&:module_key)
+          ModuleCatalog.enabled_modules(surface: surface).each do |definition|
+            record = records[definition.id]
+            next unless record && record.effective_sidebar_visible != definition.default_sidebar_visible
+
+            write_choice!(user: user, record: record, module_key: definition.id, sidebar_visible: definition.default_sidebar_visible)
+          end
+        end
+        # Restore the order for this surface (categories follow it).
+        order = SidebarOrder.find_by(user_id: user.id)
+        if structure && order&.module_keys&.any? { |id| ModuleCatalog.find(id)&.available?(surface) }
+          SidebarOrder.write!(user: user, record: order, module_keys: [], surface: surface)
+        end
+      end
+    end
+
+    # Shows or hides several modules at once (a whole category), under one lock. A module already in the
+    # requested state is left alone, so an untouched default stays "no choice".
+    def self.set_many!(user:, module_keys:, sidebar_visible:, now: Time.current)
       user.with_lock do
         records = for_sidebar(user).index_by(&:module_key)
-        ModuleCatalog.enabled_modules(surface: surface).each do |definition|
-          record = records[definition.id]
-          next unless record && record.effective_sidebar_visible != definition.default_sidebar_visible
+        module_keys.each do |id|
+          record = records[id]
+          current = record ? record.effective_sidebar_visible : ModuleCatalog.find(id).default_sidebar_visible
+          next if current == sidebar_visible
 
-          write_choice!(user: user, record: record, module_key: definition.id, sidebar_visible: definition.default_sidebar_visible)
-        end
-        # Restore the order for this surface along with its visibility choices.
-        order = SidebarOrder.find_by(user_id: user.id)
-        if order&.module_keys&.any? { |id| ModuleCatalog.find(id)&.available?(surface) }
-          SidebarOrder.write!(user: user, record: order, module_keys: [], surface: surface)
+          write_choice!(user: user, record: record, module_key: id, sidebar_visible: sidebar_visible, now: now)
         end
       end
     end

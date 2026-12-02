@@ -3,7 +3,7 @@ en:
     modules:
       sidebar:
         title: "Sidebar customization"
-        intro: "Choose which modules appear in the sidebar and in what order. Hidden modules keep working: open them from Settings or the Feature Library. Settings always stays at the bottom."
+        intro: "Categories organize the sidebar. Choose which features appear and in what order; hidden features keep working and open from the Feature Library. Settings always stays at the bottom."
         drag: "Drag to reorder"
         move_up: "Move %{name} up"
         move_down: "Move %{name} down"
@@ -17,6 +17,29 @@ en:
         nothing_to_add: "Every available module is already in the sidebar."
         saved: "Sidebar order saved."
         stale: "The sidebar order was changed on another device. The current order is shown; try again."
+      layout:
+        title: "Sidebar layout"
+        grouped: "Grouped"
+        flat: "Flat"
+        default: "Default"
+        grouped_help: "Small category headings above the entries."
+        flat_help: "The same entries in one list, without headings."
+        note: "Only changes how the sidebar looks on this device. Which features are shown, their categories and their order stay the same."
+        saved_grouped: "Sidebar layout: Grouped."
+        saved_flat: "Sidebar layout: Flat."
+      categories:
+        toggle: "Show all of %{name} in the sidebar"
+        mixed: "Some shown"
+        move_up: "Move the %{name} category up"
+        move_down: "Move the %{name} category down"
+        hidden_entry: "Hidden"
+        reset_structure: "Restore default order"
+        reset_selection: "Restore default features"
+        reset_structure_saved: "Default category and feature order restored."
+        reset_selection_saved: "Default features restored."
+        saved_shown: "Every %{name} feature is now in the sidebar."
+        saved_hidden: "%{name} features are hidden from the sidebar. They still work."
+        help: "Drag a category or a feature, or use the arrows, to change the order. Features stay in their category."
       nav:
         main: Main navigation
         modules: Your modules
@@ -33,35 +56,38 @@ en:
       groups:
         intelligence: "Overview & Intelligence"
         financial: "Financial Management"
-        analytics: "Analysis & Forecasting"
+        analytics: "Analysis & Forecast"
+        tax: "Tax"
         add_sync: "Add & Sync"
-        system: "System Management"
+        system: "System"
       names:
+        tax_preparation: "Tax Preparation & Review"
         fixed_assets: "Fixed Assets"
         overview: "Financial Overview"
-        import: "Import Statements"
-        receipts: "Scan & Capture"
+        import: "Statements Import"
+        receipts: "Receipts Scan"
         data_management: "Data Management"
         transactions: Transactions
         ai_assistant: "AI Insight"
         ledgers: Ledgers
         accounts: Accounts & Assets
         categories: "Categories"
-        budgets: Budgets
+        budgets: "Budget"
         reports: Reports
-        recurring: "Recurring Transactions & Bills"
+        recurring: "Recurring & Bills"
         goals: Goals & Planning
         household: Household
-        forecast: Cash Flow Forecast
+        forecast: "Cash-flow Forecast"
         multi_currency: Multi-Currency
       descriptions:
+        tax_preparation: "Get tax records ready: review flagged transactions, add your tax context and export evidence."
         fixed_assets: "Property, vehicles and other assets: value, loans, income and returns."
         overview: "View balances and spending trends."
         import: "Import and review bank statements."
         receipts: "Capture receipts and review matches."
         data_management: "Manage local databases, backups and transfers."
         transactions: Your overview, every transaction, and adding or importing new ones.
-        ai_assistant: Insights, questions about your money, tax preparation and help organizing your records.
+        ai_assistant: "Insights, questions about your money and help organizing your records."
         ledgers: Separate books for personal, business or shared spending.
         accounts: Accounts, balances, assets, liabilities and net worth.
         categories: Your category tree, merchants, projects and tags.

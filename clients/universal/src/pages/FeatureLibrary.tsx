@@ -3,7 +3,7 @@
 // opens and keeps working whether it is shown or hidden, and no financial record is touched.
 // Choices are kept on this device for this account and synchronized with the account
 // (services/modulePreferences.ts, services/moduleSync.ts).
-import { availabilityOf, isAvailable, MODULE_GROUPS, MODULES, type ModuleDefinition } from "@billie/shared-types";
+import { arrangeCategories, availabilityOf, isAvailable, MODULES, type ModuleDefinition } from "@billie/shared-types";
 import { useState } from "react";
 import { ModuleIcon } from "../components/ModuleIcon";
 import { websitePathFor } from "../components/ModuleUnavailable";
@@ -11,6 +11,7 @@ import { useModules } from "../hooks/useModules";
 import { useI18n } from "../i18n";
 import { websiteUrl } from "../services/account";
 import { openExternal } from "../services/session";
+import { useSidebarLayout } from "../services/theme";
 
 type Filter = "all" | "sidebar" | "hidden" | "unavailable";
 const FILTERS: Filter[] = ["all", "sidebar", "hidden", "unavailable"];
@@ -25,7 +26,8 @@ export function FeatureManager({ open, openLibrary, embedded = false }: {
   open?: OpenModule; openLibrary?: () => void; embedded?: boolean;
 }) {
   const { m, t, locale } = useI18n();
-  const { sidebarList, inSidebar, setSidebarVisible, restoreSidebarDefaults, status: syncStatus, conflicts, resolve, serverInSidebar } = useModules();
+  const { preferences, sidebarGroups, inSidebar, setSidebarVisible, setCategoryVisible, restoreSidebarDefaults, status: syncStatus, conflicts, resolve, serverInSidebar } = useModules();
+  const layout = useSidebarLayout();
   const [filter, setFilter] = useState<Filter>("all");
   const [status, setStatus] = useState("");
   const x = m.modules;
@@ -111,12 +113,32 @@ export function FeatureManager({ open, openLibrary, embedded = false }: {
       {shown.length === 0 ? <p className="bw-muted">{x.library.empty}</p> : (
         <div id="feature-library">
           <p className="bw-caption bw-visibility-heading">{x.library.showInSidebar}</p>
-          {MODULE_GROUPS.map((group) => {
-            const members = shown.filter((module) => module.group === group);
+          {/* Categories in the person's order. The category checkbox covers its features usable in the app:
+              checked when all are in the sidebar, mixed when some are; pressing it shows all, or hides all when all are shown. */}
+          {arrangeCategories(preferences.order).map(({ id: group, modules: all }) => {
+            const members = all.filter((module) => shown.includes(module));
             if (!members.length) return null;
+            const usableHere = all.filter((module) => isAvailable(module, "app"));
+            const on = usableHere.filter((module) => inSidebar(module.id)).length;
+            const state = on === 0 ? "false" : on === usableHere.length ? "true" : "mixed";
+            const groupName = t(`modules.groups.${group}`);
             return (
               <section key={group} className="bw-module-group" data-module-group={group} aria-labelledby={`group-${group}`}>
-                <h3 id={`group-${group}`}>{t(`modules.groups.${group}`)}</h3>
+                <div className="bw-module-group-head">
+                  <h3 id={`group-${group}`}>{groupName}</h3>
+                  {usableHere.length > 0 && (
+                    <button type="button" className="bw-tristate" role="checkbox" aria-checked={state} data-category-toggle={group}
+                      aria-label={t("modules.categories.toggle", { name: groupName })} title={t("modules.categories.toggle", { name: groupName })}
+                      onClick={() => {
+                        const visible = state !== "true";
+                        setCategoryVisible(group, visible);
+                        setStatus(t(visible ? "modules.categories.saved_shown" : "modules.categories.saved_hidden", { name: groupName }));
+                      }}>
+                      <span className="bw-tristate-box" aria-hidden="true" />
+                      {state === "mixed" && <span className="bw-caption" aria-hidden="true">{x.categories.mixed}</span>}
+                    </button>
+                  )}
+                </div>
                 <ul className="bw-feature-rows">
                   {members.map(renderRow)}
                 </ul>
@@ -132,7 +154,10 @@ export function FeatureManager({ open, openLibrary, embedded = false }: {
       <section className="bw-sidebar-preview" data-sidebar-preview aria-labelledby="sidebar-preview-title">
         <h3 id="sidebar-preview-title">{x.library.preview}</h3>
         <ul>
-          {sidebarList.map((module) => <li key={module.id}><ModuleIcon name={module.icon} /> {x.names[module.id]}</li>)}
+          {sidebarGroups.map((group) => [
+            layout === "grouped" && <li key={`group-${group.id}`} className="bw-preview-group-title">{t(`modules.groups.${group.id}`)}</li>,
+            ...group.modules.map((module) => <li key={module.id}><ModuleIcon name={module.icon} /> {x.names[module.id]}</li>),
+          ])}
           <li><ModuleIcon name="settings" /> {x.nav.settings}</li>
         </ul>
       </section>
