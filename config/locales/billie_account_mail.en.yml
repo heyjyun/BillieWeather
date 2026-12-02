@@ -41,21 +41,6 @@ en:
         cta: "Unlock my account"
         wait: "You can also wait a little while. Your account unlocks on its own after an hour."
         not_you: "If these attempts weren't you, someone may be guessing your password. Consider choosing a new one after you unlock your account."
-      two_factor_enabled:
-        subject: "Two-step verification is on for your BillieWeather account"
-        preview: "Your account now asks for a code when you sign in."
-        heading: "Two-step verification is on"
-        body: "Two-step verification was turned on for your BillieWeather account. Signing in with your password will now also ask for a code from your authenticator app."
-      two_factor_disabled:
-        subject: "Two-step verification was turned off for your BillieWeather account"
-        preview: "A quick security notice about your account."
-        heading: "Two-step verification is off"
-        body: "Two-step verification was turned off for your BillieWeather account. Signing in now needs only your password."
-      recovery_codes_regenerated:
-        subject: "New recovery codes were created for your BillieWeather account"
-        preview: "Your previous recovery codes no longer work."
-        heading: "New recovery codes were created"
-        body: "A new set of two-step verification recovery codes was created for your BillieWeather account. Your previous codes no longer work. Keep the new ones somewhere safe."
       google_linked:
         subject: "Google sign-in was connected to your BillieWeather account"
         preview: "You can now sign in with Google."

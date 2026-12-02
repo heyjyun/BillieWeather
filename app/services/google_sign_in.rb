@@ -132,9 +132,6 @@ class GoogleSignIn
 
   def verify_login_allowed!(user)
     raise Error, I18n.t("billie.auth.account_unavailable") unless user.active_for_authentication?
-    if user.otp_required_for_login?
-      raise Error, I18n.t("billie.auth.authentication_code_required")
-    end
     if user.google_uid.present? && user.google_uid != @uid
       raise Error, I18n.t("billie.auth.google_other_account")
     end

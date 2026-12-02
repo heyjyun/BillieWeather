@@ -148,8 +148,6 @@ gem "bullet_train-super_load_and_authorize_resource", BULLET_TRAIN_VERSION
 gem "bullet_train-themes-tailwind_css", BULLET_TRAIN_VERSION
 
 gem "devise", "~> 5.0"
-gem "devise-two-factor"
-gem "rqrcode"
 
 # Admin panel
 # Stay on the supported 3.33 patch line with both 2026 authorization fixes.

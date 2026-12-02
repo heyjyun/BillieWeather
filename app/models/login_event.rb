@@ -7,9 +7,9 @@ class LoginEvent < ApplicationRecord
   PLATFORM_LABELS = {"web" => "Web", "macos" => "macOS app", "windows" => "Windows app", "linux" => "Linux app",
                      "ios" => "iOS app", "android" => "Android app", "unknown" => "Unknown"}.freeze
   METHOD_LABELS = {
-    "password" => "Password", "password_two_factor" => "Password + two-factor code", "remember_me" => "Remember me",
+    "password" => "Password", "remember_me" => "Remember me",
     "google" => "Google", "google_one_tap" => "Google One Tap", "google_sign_up" => "Google sign-up",
-    "app_password" => "App: password", "app_password_two_factor" => "App: password + two-factor code",
+    "app_password" => "App: password",
     "app_google" => "App: Google", "password_reset" => "Password reset", "registration" => "Registration",
     "email_verification" => "Email verification", "demo" => "Explore Demo",
     "demo_studio_workspace" => "Demo Data Studio workspace", "demo_studio_return" => "Demo Data Studio return",

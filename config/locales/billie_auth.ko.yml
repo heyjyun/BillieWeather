@@ -49,15 +49,6 @@
         "email": "이메일",
         "password": "비밀번호",
         "remember_me": "로그인 상태 유지",
-        "authentication_code": "인증 코드",
-        "two_factor_title": "인증 코드 입력",
-        "two_factor_description": "이 계정은 2단계 인증이 켜져 있습니다. 인증 앱에 표시된 6자리 코드를 입력하세요.",
-        "two_factor_help": "백업 코드도 사용할 수 있습니다.",
-        "two_factor_verify": "확인",
-        "two_factor_use_another": "다른 계정 사용",
-        "two_factor_invalid": "코드가 올바르지 않습니다. 다시 시도하세요.",
-        "two_factor_expired": "로그인 단계가 만료되었습니다. 다시 로그인하세요.",
-        "two_factor_unavailable": "2단계 인증을 일시적으로 사용할 수 없어 지금은 이 계정으로 로그인할 수 없습니다. 잠시 후 다시 시도하세요.",
         "new_here": "BillieWeather가 처음이신가요?",
         "forgot_password": "비밀번호를 잊으셨나요?",
         "create_your_account": "내 계정 만들기",
@@ -102,7 +93,6 @@
         "google_unverified_identity": "Google에서 확인된 신원 정보를 받지 못했습니다. 다시 시도하세요.",
         "google_unverified_email": "Google에서 확인된 이메일 주소를 받지 못했습니다. 다시 시도하세요.",
         "account_unavailable": "현재 이 계정으로 로그인할 수 없습니다. 이메일 로그인 페이지를 사용하세요.",
-        "authentication_code_required": "이 계정은 인증 코드가 필요합니다. 이메일, 비밀번호, 인증 코드로 로그인하세요.",
         "google_other_account": "이 계정은 다른 Google 계정에 연결되어 있습니다. 기존 로그인 방법을 사용하세요."
       }
     },

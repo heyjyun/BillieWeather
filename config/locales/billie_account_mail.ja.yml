@@ -39,21 +39,6 @@ ja:
         cta: "アカウントのロックを解除する"
         wait: "しばらく待つこともできます。1時間後に自動的にロックが解除されます。"
         not_you: "お心当たりがない場合、第三者がパスワードを推測しようとしている可能性があります。ロック解除後に新しいパスワードを設定することをおすすめします。"
-      two_factor_enabled:
-        subject: "BillieWeather アカウントの2段階認証がオンになりました"
-        preview: "ログイン時に確認コードが求められるようになりました。"
-        heading: "2段階認証がオンになりました"
-        body: "BillieWeather アカウントの2段階認証がオンになりました。今後はパスワードでログインする際に、認証アプリのコードも求められます。"
-      two_factor_disabled:
-        subject: "BillieWeather アカウントの2段階認証がオフになりました"
-        preview: "アカウントのセキュリティに関するお知らせです。"
-        heading: "2段階認証がオフになりました"
-        body: "BillieWeather アカウントの2段階認証がオフになりました。ログインにはパスワードのみが必要です。"
-      recovery_codes_regenerated:
-        subject: "BillieWeather アカウントの新しいリカバリーコードが作成されました"
-        preview: "以前のリカバリーコードは使用できなくなりました。"
-        heading: "新しいリカバリーコードが作成されました"
-        body: "BillieWeather アカウントの2段階認証用リカバリーコードが新しく作成されました。以前のコードは使用できません。新しいコードは安全な場所に保管してください。"
       google_linked:
         subject: "BillieWeather アカウントに Google ログインが連携されました"
         preview: "Google でログインできるようになりました。"

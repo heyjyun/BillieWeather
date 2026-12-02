@@ -39,21 +39,6 @@ zh-CN:
         cta: "解锁我的账户"
         wait: "你也可以稍等片刻，账户会在一小时后自动解锁。"
         not_you: "如果这些尝试不是你本人操作，可能有人在猜测你的密码。建议你在解锁后设置一个新密码。"
-      two_factor_enabled:
-        subject: "你的 BillieWeather 账户已开启两步验证"
-        preview: "现在登录时需要输入验证码。"
-        heading: "两步验证已开启"
-        body: "你的 BillieWeather 账户已开启两步验证。今后使用密码登录时，还需要输入身份验证器应用中的验证码。"
-      two_factor_disabled:
-        subject: "你的 BillieWeather 账户已关闭两步验证"
-        preview: "关于你账户的安全提醒。"
-        heading: "两步验证已关闭"
-        body: "你的 BillieWeather 账户已关闭两步验证。现在只需密码即可登录。"
-      recovery_codes_regenerated:
-        subject: "已为你的 BillieWeather 账户生成新的恢复码"
-        preview: "之前的恢复码已失效。"
-        heading: "已生成新的恢复码"
-        body: "已为你的 BillieWeather 账户生成一组新的两步验证恢复码，之前的恢复码已失效。请将新的恢复码妥善保存。"
       google_linked:
         subject: "你的 BillieWeather 账户已关联 Google 登录"
         preview: "现在可以使用 Google 登录。"

@@ -49,15 +49,6 @@
         "email": "電子信箱",
         "password": "密碼",
         "remember_me": "保持登入",
-        "authentication_code": "驗證碼",
-        "two_factor_title": "輸入驗證碼",
-        "two_factor_description": "此帳戶已開啟兩步驟驗證。請輸入驗證器 App 中的 6 位數驗證碼。",
-        "two_factor_help": "也可以使用備用碼。",
-        "two_factor_verify": "驗證",
-        "two_factor_use_another": "使用其他帳戶",
-        "two_factor_invalid": "驗證碼不正確，請重試。",
-        "two_factor_expired": "登入步驟已過期，請重新登入。",
-        "two_factor_unavailable": "兩步驟驗證暫時無法使用，此帳戶目前無法登入。請稍後再試。",
         "new_here": "初次使用 BillieWeather？",
         "forgot_password": "忘記密碼？",
         "create_your_account": "建立你的帳戶",
@@ -102,7 +93,6 @@
         "google_unverified_identity": "未收到 Google 驗證的身份資訊，請重試。",
         "google_unverified_email": "未收到 Google 驗證的電子信箱地址，請重試。",
         "account_unavailable": "此帳戶目前無法登入，請使用電子信箱登入頁面。",
-        "authentication_code_required": "此帳戶需要驗證碼，請使用電子信箱、密碼和驗證碼登入。",
         "google_other_account": "此帳戶已關聯其他 Google 帳戶，請使用現有方式登入。"
       }
     },
