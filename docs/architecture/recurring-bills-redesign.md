@@ -232,3 +232,49 @@ Command.new(id: "recurring.confirm", type: "mutation", module_id: "recurring",
   risk: "medium", confirmation: "confirm", undo: "none", handler: "RecurringConfirm",
   examples: ["Confirm my salary arrived", "Mark my rent as paid"])
 ```
+
+## Phase 3 (web frontend) — status
+
+Shipped on `main` (commits `4c70cc6`, `136491c`, `5f44edb`):
+
+- `clients/universal/src/recurring/{model,backend,recurringMessages}.ts` and
+  `{RecurringPage,RecurringList,RecurringCalendar,RecurringCharts,QuickAddRecurring,
+  RecurringAssistant,RecurringEmptyState}.tsx` + `recurring.css` — the full page: header, docked
+  Billie panel, schedule-aware summary + period selector, All/Income/Expense/Transfer nav with
+  expense sub-groups, independent List/Calendar/Chart view selector, `bw-filter-bar` toolbar,
+  same-page detail panel with kind-aware actions, native-`<dialog>` quick-add modal (segmented
+  kind control — the first in-form one in this repo; `<details>` advanced section), empty state +
+  quick-start template grid. Calendar and charts are new components (no prior pattern existed for
+  either); charts are hand-rolled inline SVG, no new dependency, following
+  `src/overview/charts.tsx`'s convention.
+- `clients/universal/web/recurring.tsx` + `recurringBackend.ts`: the React-mount-point entry and a
+  CSRF-protected fetch adapter against the JSON contract above, plus the **real, verified** Ask
+  Billie SSE stream (`POST assistant/stream`, events `start`/`delta`/`done`/`error`, body
+  `{question, page}` — read directly from `Finance::AssistantController`/`AssistantStreamsController`,
+  not guessed) for Natural-Language-to-Answer. `backend.command` (Natural-Language-to-Action
+  preview/confirm) is wired to accept optional `commandPreview`/`commandConfirm` endpoint URLs from
+  the server payload and is `undefined` when absent — `RecurringAssistant.tsx` already degrades to
+  Q&A-only (works today via `recurring.query` + Ask Billie) and lights up the preview/confirm UI
+  with no further changes once `registry.rb` unblocks and those endpoints exist. **No route for
+  `BillieCommandsController`'s `interpret/clarify/confirm/cancel/undo` actions was found in
+  `config/routes.rb` as of this writing** (the controller exists, mid-edit, but isn't mounted yet) —
+  do not assume a fixed path for it; wire it through the server payload once it's actually routed.
+- `clients/universal/scripts/build-overview.mjs`: new bundle entry, verified it produces
+  `public/recurring-bills.js`/`.css`. `npx tsc --noEmit` and `npx vitest run test/recurring` (2
+  files, 5 tests) both clean.
+- **Not done / stubbed**: reminder preferences (disabled input, "coming soon" — no backend field
+  exists for this anywhere); non-English copy (English only, `pageCopy()` falls back for the other
+  five languages until translated); `fixed_asset_cash_flow_id` is always `null` in the ERB draft's
+  payload (needs the same `Finance::FixedAssetCashFlow` join the live ERB view already does);
+  desktop (Tauri) parity (Phase 4, not started).
+- **Integration TODO** (the real `app/views/finance/recurring_rules/index.html.erb` is owned by the
+  concurrent backend task, so this could only be written as a scratch draft,
+  `index.html.erb.NEW-DRAFT`): merge the `#recurring-bills` mount div + payload into the real view;
+  reconcile skip/confirm — the live controller snapshot observed while building this already
+  implements them via a `PATCH .../:id` `occurrence_action` param on the existing update action,
+  not the dedicated `POST :id/skip`/`POST :id/confirm` routes this draft and `recurringBackend.ts`
+  assume; pick one shape and make the Rails routes and `recurringBackend.ts` agree; confirm the
+  actual `summary`/`suggestions`/`confirmSuggestion`/`dismissSuggestion` route names and JSON key
+  names the backend task landed on match this doc's contract (reconcile any drift here, this
+  section, before closing out Phase 5).
+
