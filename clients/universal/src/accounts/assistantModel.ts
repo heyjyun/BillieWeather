@@ -237,7 +237,7 @@ export function proposalsFromPlan(plan: ActionLanguagePlan, env: AssistantEnv): 
     };
     const base = role === "card" ? { key: "", ...fields, last4: "", duplicateOf: null, include: true } as Proposal : proposal(env, fields);
     return {
-      ...base, key: keys.get(op.ref)!, ref: op.ref, role, parent, include: role === "card" ? true : base.include,
+      ...base, key: keys.get(op.ref)!, ref: op.ref, role, parent, include: op.selected === false ? false : role === "card" ? true : base.include,
       ...(role === "facility" ? { creditLimit: shownAmount(fv(op, "credit_limit")), availableCredit: shownAmount(fv(op, "available_credit")), shared: fv(op, "shared") === "true", installments: fv(op, "installments") === "true" } : {}),
       ...(role === "card" ? { settlesInto: fv(op, "settles_into"), settlementMode: fv(op, "settlement_mode") } : {}),
       unknowns: op.unknown,

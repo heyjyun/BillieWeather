@@ -10,8 +10,8 @@
 // returned one.
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { ActionPlan, ArgumentValue } from "@nlae/core";
-import { AccountBatchEditor, CardView, PANEL_STRINGS, PlanInvalid, commandProposalClient, isCommandProposal, type ActionPlan as ActionLanguagePlan, type CaptureRow, type CommandProposal } from "@billie/commands";
-import { createEngine, finalRows, interpret, LearningStore, newProposal, parseContext, selectProposal, typeIn, utilizedCredit, type AssistantEnv, type CashUpdate, type Proposal } from "./assistantModel";
+import { AccountBatchEditor, CardView, PANEL_STRINGS, PlanInvalid, commandProposalClient, followUp, isCommandProposal, type ActionPlan as ActionLanguagePlan, type CaptureRow, type CommandProposal, type FollowUp } from "@billie/commands";
+import { createEngine, finalRows, interpret, LearningStore, newProposal, parseContext, proposalsFromPlan, selectProposal, typeIn, utilizedCredit, type AssistantEnv, type CashUpdate, type Proposal } from "./assistantModel";
 import { BackendError, newKey, toNewAccount, type AccountBackend, type AiProposal, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult } from "./backend";
 import { CurrencySelect, Field, TextInput, TypeSelect, normalizeAmount } from "./fields";
 import { fill } from "./messages";
@@ -126,6 +126,25 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
   async function run(raw = text, source: Source = "text") {
     const sentence = raw.trim();
     if (!sentence) { input.current?.focus(); return; }
+    // Conversation: while account proposals are open, "可用额度改成10万" / "不要美元卡" / "再加一张工商银行储蓄卡" edit
+    // that same preview instead of starting over (the same rules as the command bar's server-side follow-ups).
+    if (view.kind === "review-create" && view.plan && !busy) {
+      const open = view;
+      let edited: FollowUp | null = null;
+      try {
+        edited = followUp(sentence, open.plan!, { bookCurrency: env.currency, locale: env.locale, today: env.today, typeNames: env.typeNames });
+      } catch {
+        setAnnounce(copy.intelligence.invalidPlan);
+        setView({ ...open, note: copy.intelligence.invalidPlan });
+        return;
+      }
+      if (edited) {
+        setView({ ...open, plan: edited.plan, proposals: proposalsFromPlan(edited.plan, env), note: undefined });
+        setAnnounce(a.state.awaiting);
+        setText("");
+        return;
+      }
+    }
     const controller = begin("interpreting");
     if (!controller) return;
     lastInput.current = sentence;

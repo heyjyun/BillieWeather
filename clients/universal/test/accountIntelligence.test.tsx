@@ -162,3 +162,46 @@ describe("Ask Billie proposals are Billie Command previews, confirmed through th
     }
   });
 });
+
+describe("conversation in the Accounts assistant (desktop and web): follow-ups edit the open preview", () => {
+  const say = (text: string) => {
+    fireEvent.change(document.querySelector("form.ba-input-row textarea, form.ba-input-row input")!, { target: { value: text } });
+    fireEvent.submit(document.querySelector("form.ba-input-row")!);
+  };
+
+  it("'可用额度改成10万' changes available credit; utilized credit is recomputed, the amount owed stays unknown", async () => {
+    const backend = setup(REGRESSION);
+    await screen.findByText(z.intelligence.linkedCards);
+    say("可用额度改成10万");
+    await waitFor(() => expect((screen.getByLabelText(z.intelligence.availableCredit) as HTMLInputElement).value).toBe("100000"));
+    expect(screen.getByLabelText(z.intelligence.utilized).textContent).toBe("CNY 70000.00");
+    expect(screen.getByText(z.intelligence.owedUnknown)).toBeTruthy();
+    expect(backend.ai.interpret).not.toHaveBeenCalled();
+    expect(backend.createAccounts).not.toHaveBeenCalled();
+  });
+
+  it("'不要美元卡' deselects only the USD card; '再加一张工商银行储蓄卡' adds an account and keeps earlier edits", async () => {
+    const backend = setup(REGRESSION);
+    await screen.findByText(z.intelligence.linkedCards);
+    say("不要美元卡");
+    const boxes = () => screen.getAllByRole("checkbox") as HTMLInputElement[];
+    await waitFor(() => expect(boxes().map((b) => b.checked)).toEqual([true, true, true, false]));
+    say("再加一张工商银行储蓄卡");
+    await waitFor(() => expect(screen.getByRole("button", { name: "创建 3 个账户" })).toBeTruthy());
+    expect(boxes().filter((b) => b.checked)).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "创建 3 个账户" }));
+    await waitFor(() => expect(backend.createAccounts).toHaveBeenCalledTimes(1));
+    const rows = backend.createAccounts.mock.calls[0][0] as NewAccount[];
+    expect(rows.map((r) => r.type)).toEqual(["savings", "credit_card", "savings"]);
+    expect(rows[1].cards?.map((c) => c.currency)).toEqual(["CNY"]);
+    expect(rows[2]).toMatchObject({ institution: "工商银行" });
+  });
+
+  it("an edit the plan rejects is reported, not applied", async () => {
+    setup(REGRESSION);
+    await screen.findByText(z.intelligence.linkedCards);
+    say("可用额度改成20万");
+    expect((await screen.findAllByText(z.intelligence.invalidPlan, { exact: false })).length).toBeGreaterThan(0);
+    expect((screen.getByLabelText(z.intelligence.availableCredit) as HTMLInputElement).value).toBe("99251.30");
+  });
+});
