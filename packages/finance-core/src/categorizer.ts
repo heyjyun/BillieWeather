@@ -6,6 +6,11 @@ import type { Category, MerchantRule } from "@billie/shared-types";
 import { resolveDefaultKey, type CategoryTree } from "./categoryTree";
 import { normalizeRegion, regionalCategoryKey, type StatementRegion } from "./regions";
 import { UNCATEGORIZED } from "./taxonomy";
+import { merchantIdentity } from "./receipt/merchant";
+import merchantAliases from "../schema/merchant-aliases.json";
+
+/** Canonical merchant -> default category key, same data and reasoning as categorizer.rb's CATEGORY_DEFAULTS. */
+const CATEGORY_DEFAULTS: Readonly<Record<string, string>> = merchantAliases.category_defaults ?? {};
 
 // Ruby's \b is Unicode-aware on UTF-8 strings ("é" is a word character); JavaScript's
 // \b is ASCII-only, so word boundaries are spelled out with Unicode classes instead.
@@ -82,6 +87,9 @@ export const LEAF_RULES: ReadonlyArray<readonly [string, RegExp]> = [
     "taqueria", "taco", "ramen", "mcdonald", "burger king", "wendy", "taco bell", "chipotle", "panera", "olive garden", "chick-fil-a",
     "potbelly", "kfc", "bar & grill"))],
   ["transport.rideshare", words("uber", "lyft", "taxi", "rideshare")],
+  // Checked before the "transport" parent (same as categorizer.rb). Smaller regional chains stay
+  // region-gated (regions.ts), not matched everywhere.
+  ["transport.fuel", words("fuel", "gas station", "shell", "exxon", "chevron", "bp", "mobil")],
   ["utilities.electricity", anyOf(words("electric", "electricity", "comed", "coned", "pg&e", "edison", "power & light", "power company",
     "austin energy", "duke energy", "xcel energy", "dominion energy"), phrases("con ed"))],
   ["business.software", words("software", "adobe", "notion", "github", "hosting")],
@@ -90,6 +98,11 @@ export const LEAF_RULES: ReadonlyArray<readonly [string, RegExp]> = [
   ["entertainment.streaming", words("netflix", "spotify", "hulu", "disney plus", "disneyplus", "hbo max", "youtube premium", "youtube tv",
     "apple.com/bill", "amazon prime", "prime video", "peacock", "paramount plus", "siriusxm")],
   ["shopping.clothing", words("clothing", "apparel", "shoes", "nike", "adidas", "zara", "h&m", "uniqlo", "nordstrom", "macy", "old navy", "foot locker")],
+  // Hardware/home-goods retailers: checked before the bare "shopping" parent (same as categorizer.rb).
+  ["shopping.household", words("home depot", "lowe's", "lowes", "ikea", "bed bath", "hardware store", "ace hardware", "container store")],
+  // Checked before the "health" parent (same as categorizer.rb). "Duane Reade" stays region-gated
+  // (regions.ts), not matched everywhere.
+  ["health.pharmacy", words("pharmacy", "cvs", "walgreens", "walgreen", "rite aid")],
 ];
 
 const leaf = (key: string) => LEAF_RULES.find(([leafKey]) => leafKey === key)!;
@@ -188,6 +201,9 @@ export class Categorizer {
       if (kind === "income") return decided("income", "income");
       if (kind === "card_payment" || kind === "transfer") return decided("transfers", "transfer");
     }
+    const identity = merchantIdentity(description);
+    const categoryDefault = identity.known && identity.key ? CATEGORY_DEFAULTS[identity.key] : undefined;
+    if (categoryDefault) return decided(categoryDefault, "rule");
     const rule = KEYWORD_RULES.find(([, pattern]) => pattern.test(description));
     // "Uncategorized" is itself a rule (AWS): a deliberate decision the region must not override.
     if (rule) return decided(rule[0], "rule");

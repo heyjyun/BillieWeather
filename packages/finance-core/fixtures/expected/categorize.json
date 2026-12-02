@@ -88,7 +88,7 @@
     "amount": "-12.49",
     "merchant_key": "cvs pharmacy",
     "merchant_title": "Cvs Pharmacy",
-    "category": "Health"
+    "category": "Pharmacy"
   },
   {
     "description": "GITHUB SPONSORS",
@@ -116,7 +116,7 @@
     "amount": "-88.10",
     "merchant_key": "lowe home",
     "merchant_title": "Lowe Home",
-    "category": "Shopping"
+    "category": "Household supplies"
   },
   {
     "description": "POS PURCHASE VISA DEBIT TARGET T-1234",
@@ -130,7 +130,7 @@
     "amount": "-40.00",
     "merchant_key": "shell oil",
     "merchant_title": "Shell Oil",
-    "category": "Transport"
+    "category": "Fuel"
   },
   {
     "description": "BPXYZ HOLDINGS",
@@ -165,7 +165,7 @@
     "amount": "-6.00",
     "merchant_key": "blue bottle",
     "merchant_title": "Blue Bottle",
-    "category": "Uncategorized"
+    "category": "Coffee & tea"
   },
   {
     "description": "Refund AMAZON",
