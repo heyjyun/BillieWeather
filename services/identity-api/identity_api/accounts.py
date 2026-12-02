@@ -37,7 +37,7 @@ class CreatedAccount:
 def find_by_email(conn: psycopg.Connection, email: str, *, lock: bool = False) -> dict | None:
     # Devise downcases on save; lower() also covers any legacy mixed-case row.
     sql = (
-        "SELECT id, email, encrypted_password, google_uid, otp_required_for_login, locked_at, failed_attempts, "
+        "SELECT id, email, encrypted_password, google_uid, locked_at, failed_attempts, "
         "platform_agent_of_id, (locked_at IS NOT NULL AND locked_at > " + UTC_NOW + " - make_interval(secs => %s)) AS locked "
         "FROM public.users WHERE lower(email) = %s ORDER BY id LIMIT 1" + (" FOR UPDATE" if lock else "")
     )
@@ -46,7 +46,7 @@ def find_by_email(conn: psycopg.Connection, email: str, *, lock: bool = False) -
 
 def find_by_google_uid(conn: psycopg.Connection, uid: str, *, lock: bool = False) -> dict | None:
     sql = (
-        "SELECT id, email, google_uid, otp_required_for_login, locked_at, failed_attempts, platform_agent_of_id, "
+        "SELECT id, email, google_uid, locked_at, failed_attempts, platform_agent_of_id, "
         "(locked_at IS NOT NULL AND locked_at > " + UTC_NOW + " - make_interval(secs => %s)) AS locked "
         "FROM public.users WHERE google_uid = %s" + (" FOR UPDATE" if lock else "")
     )

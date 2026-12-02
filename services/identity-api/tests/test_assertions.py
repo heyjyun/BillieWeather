@@ -92,8 +92,8 @@ def test_already_linked_identity_gets_one_assertion(signing, google, sql):
     assert flow.post("status").json()["status"] == "completed"
 
 
-@pytest.mark.parametrize(("columns", "reason"), [({"failed_attempts": 20}, "locked"), ({"otp_required_for_login": True}, "otp_required")])
-def test_locked_and_two_factor_linked_accounts_get_no_assertion(signing, google, sql, columns, reason):
+@pytest.mark.parametrize(("columns", "reason"), [({"failed_attempts": 20}, "locked")])
+def test_locked_linked_accounts_get_no_assertion(signing, google, sql, columns, reason):
     linked_user(sql, **columns)
     flow = AppFlow(signing)
     signed_in_to_google(google, flow)
@@ -103,13 +103,12 @@ def test_locked_and_two_factor_linked_accounts_get_no_assertion(signing, google,
     assert refused.status_code == 409 and refused.json()["error"] == "flow_not_ready"
 
 
-def test_two_factor_turned_on_after_google_returned_is_refused_too(signing, google, sql):
+def test_a_legacy_otp_required_for_login_flag_on_the_column_no_longer_blocks_the_assertion(signing, google, sql):
     linked_user(sql)
     flow = AppFlow(signing)
     signed_in_to_google(google, flow)
     sql.execute("UPDATE public.users SET otp_required_for_login = true")
-    assert flow.post("assertion").json() == {"error": "otp_required"}
-    assert flow.post("status").json()["failure"] == "otp_required"
+    assert flow.post("assertion").status_code == 200
 
 
 def test_assertion_needs_a_ready_linked_flow_and_the_verifier(signing, google, sql, clock):
