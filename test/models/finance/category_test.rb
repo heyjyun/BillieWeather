@@ -264,9 +264,10 @@ class Finance::CategoryTest < ActiveSupport::TestCase
 
   test "the categorizer files rule matches under the person's current name for the key" do
     categorizer = Finance::Categorizer.new(user: @user)
-    assert_equal "Food & dining", categorizer.categorize("STARBUCKS STORE 1", BigDecimal("-4"))
+    # Starbucks has its own leaf (Coffee & tea), so the generic "food" word list is exercised with a bakery instead.
+    assert_equal "Food & dining", categorizer.categorize("ACME BAKERY DOWNTOWN", BigDecimal("-4"))
     category("Food & dining").rename!("Eating")
-    assert_equal "Eating", Finance::Categorizer.new(user: @user).categorize("STARBUCKS STORE 1", BigDecimal("-4"))
+    assert_equal "Eating", Finance::Categorizer.new(user: @user).categorize("ACME BAKERY DOWNTOWN", BigDecimal("-4"))
     category("Transfers").rename!("Moves")
     assert_equal "Moves", Finance::Categorizer.new(user: @user).categorize("ONLINE TRANSFER TO SAVINGS", BigDecimal("-50"))
     assert_equal "Business", Finance::Categorizer.new(user: @user).categorize("BUSINESS INSURANCE CO", BigDecimal("-20"))

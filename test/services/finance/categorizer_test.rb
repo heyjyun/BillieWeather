@@ -23,7 +23,7 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
     assert_equal "Utilities", categorize("COMCAST CABLE", -80)
     assert_equal "Health", categorize("CVS/PHARMACY #1234", -12)
     assert_equal "Rent", categorize("Rent payment", -1400)
-    assert_equal "Food & dining", categorize("STARBUCKS STORE 1234", -6)
+    assert_equal "Coffee & tea", categorize("STARBUCKS STORE 1234", -6)
   end
 
   # Subcategories where the description says precisely what the spending is (Demo Data Studio A-4: budgets are
@@ -33,6 +33,7 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
      "TRADER JOE S 552 CHICAGO IL" => "Groceries", "POS DEBIT H-E-B 0412 AUSTIN TX" => "Groceries", "WHOLE FOODS MKT 10234 AUSTIN TX" => "Groceries",
      "COSTCO WHSE 0679 AUSTIN TX" => "Groceries",
      "TST* BELLA TRATTORIA" => "Restaurants", "OLIVE GARDEN 1187 AUSTIN TX" => "Restaurants", "DOORDASH*SWEETGREEN" => "Takeout & delivery",
+     "STARBUCKS STORE 1234" => "Coffee & tea", "DUNKIN #54321 BOSTON MA" => "Coffee & tea",
      "LYFT *RIDE 8812" => "Taxi & rideshare", "COMED ELECTRIC BILL PMT" => "Electricity", "CON ED OF NY BILL PMT" => "Electricity",
      "NETFLIX.COM" => "Streaming & subscriptions", "APPLE.COM/BILL ONE APPLE PARK WAY CA" => "Streaming & subscriptions",
      "AMAZON PRIME*2K4 AMZN.COM/BILL WA" => "Streaming & subscriptions", "UNIQLO 0021 NEW YORK NY" => "Clothing & shoes",
@@ -41,7 +42,7 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
       assert_equal leaf, categorize(description, -10), description
     end
     tree = @categorizer.tree
-    {"Rent" => "Housing", "Groceries" => "Food & dining", "Taxi & rideshare" => "Transport", "Electricity" => "Utilities",
+    {"Rent" => "Housing", "Groceries" => "Food & dining", "Coffee & tea" => "Food & dining", "Taxi & rideshare" => "Transport", "Electricity" => "Utilities",
      "Streaming & subscriptions" => "Entertainment", "Clothing & shoes" => "Shopping", "Advertising" => "Business"}.each do |leaf, parent|
       assert_includes tree.with_children(parent), leaf
     end

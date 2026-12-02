@@ -153,7 +153,7 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
 
     assert_equal 2, @user.finance_transactions.where(category: "Pets").count
     assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "QWERTY STUDIO 555-123-4567").category
-    assert_equal "Food & dining", @user.finance_transactions.find_by!(description: "STARBUCKS STORE 1234").category
+    assert_equal "Coffee & tea", @user.finance_transactions.find_by!(description: "STARBUCKS STORE 1234").category
     assert_empty @user.finance_merchant_rules
   end
 
