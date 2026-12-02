@@ -2,10 +2,13 @@
 // website, backed by the device's local SQLite ledger (services/ledger.ts) instead of Rails JSON.
 // Field-for-field parity with web/recurringBackend.ts's contract — see
 // docs/architecture/recurring-bills-redesign.md's "Phase 4 (desktop parity)" section for what differs:
-//   - `suggestions()` returns [] today. Finance::RecurringDetector's heuristics (grouping transactions
-//     by merchant/amount/category and inferring a schedule) are not reimplemented against the local
-//     ledger in this pass — a deliberate scope cut, not an oversight. confirmSuggestion/dismissSuggestion
-//     stay implemented for interface parity but are unreachable while suggestions() is always empty.
+//   - `suggestions()` ports Finance::RecurringDetector's grouping heuristic (see detectSuggestions
+//     below) against `ledgerEntries()` rather than ActiveRecord. Two honest divergences, because
+//     ledgerEntries() (deliberately kept out of this file's edit scope — see the comment on
+//     detectSuggestions) exposes neither `description` nor `recurring_rule_id`: the group-by falls
+//     back to category instead of a normalized description when there is no merchant, and "already
+//     has a rule" is approximated by matching a candidate group's (account, kind, merchant-or-category)
+//     signature against existing rules' own templates, rather than a persisted transaction<->rule link.
 //   - `command` stays undefined: there is no local Billie Command engine on desktop (same reason the
 //     website's is undefined today — recurring.* isn't registered in BillieCommand::Registry yet).
 //   - `ask` calls the server's non-streaming website-ledger endpoint (services/aiConversation.ts) and
@@ -16,8 +19,9 @@ import { fetchAiStatus } from "../services/aiStatus";
 import { BackendError, type RecurringBackend, type RuleDraft } from "./backend";
 import type { AccountOption } from "./QuickAddRecurring";
 import { nextOccurrence } from "@billie/finance-core";
-import type { Filters, Kind, Period, RuleRow, ScheduleStatus, Suggestion, Summary } from "./model";
+import type { Filters, Frequency, Kind, Period, RuleRow, ScheduleStatus, Suggestion, Summary } from "./model";
 import { NEVER_AUTO_POST_RECORDING_METHODS, type RecurringRecordingMethod, type RecurringRule, type RecurringSummary, type RecurringSummaryPeriod, type RecurringTemplate } from "../services/ledger";
+import type { DenominatedEntry } from "../services/fxLedger";
 
 type Ledger = {
   recurringRules(): Promise<RecurringRule[]>;
@@ -28,7 +32,123 @@ type Ledger = {
   confirmOccurrence(id: number, today?: string): Promise<boolean>;
   postDue(today?: string, options?: { onlyAuto?: boolean; ruleIds?: number[] }): Promise<number>;
   recurringSummary(period: RecurringSummaryPeriod, from: string | null, to: string | null, today?: string): Promise<RecurringSummary>;
+  // Already public on LedgerStore (services/ledger.ts) — declared here only to keep this file's own
+  // narrow view of what it depends on, not an addition to that file's surface.
+  ledgerEntries(): Promise<DenominatedEntry[]>;
 };
+
+const MIN_OCCURRENCES = 3;
+const LOOKBACK_DAYS = 400;
+
+function isoDaysAgo(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d - days)).toISOString().slice(0, 10);
+}
+
+function daysBetween(a: string, b: string): number {
+  const [ay, am, ad] = a.split("-").map(Number);
+  const [by, bm, bd] = b.split("-").map(Number);
+  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
+}
+
+/** A stable, non-cryptographic identifier (djb2) — these back a dedup/dismiss key, never a security digest. */
+function hashKey(input: string): string {
+  let hash = 5381;
+  for (let i = 0; i < input.length; i += 1) hash = ((hash << 5) + hash + input.charCodeAt(i)) >>> 0;
+  return hash.toString(16).padStart(8, "0");
+}
+
+function groupKey(entry: Pick<DenominatedEntry, "merchant" | "category">): string {
+  const merchant = entry.merchant?.trim();
+  return merchant ? `merchant:${merchant.toLowerCase()}` : `category:${(entry.category ?? "").toLowerCase()}`;
+}
+
+function existingRuleKey(rule: RecurringRule): string {
+  const t = rule.template;
+  return `${t.accountId}\u0000${t.kind}\u0000${groupKey({ merchant: t.merchant ?? null, category: t.category ?? "" })}`;
+}
+
+/** Finance::RecurringDetector#frequency_for, ported (median_gap in whole days). */
+function frequencyFor(medianGap: number): [Frequency, number] | null {
+  if (medianGap <= 2) return ["daily", 1];
+  if (medianGap <= 10) return ["weekly", 1];
+  if (medianGap <= 20) return ["weekly", 2];
+  if (medianGap <= 45) return ["monthly", 1];
+  if (medianGap <= 135) return ["monthly", Math.round(medianGap / 30)];
+  if (medianGap <= 420) return ["yearly", 1];
+  return null;
+}
+
+function suggestionFor(accountId: number, kind: Kind, group: string, rows: DenominatedEntry[]): Suggestion | null {
+  const dates = rows.map((r) => r.occurredOn).sort();
+  const gaps: number[] = [];
+  for (let i = 1; i < dates.length; i += 1) gaps.push(daysBetween(dates[i - 1], dates[i]));
+  if (gaps.length === 0) return null;
+  const sortedGaps = [...gaps].sort((a, b) => a - b);
+  const medianGap = sortedGaps[Math.floor(sortedGaps.length / 2)];
+  if (medianGap <= 0) return null;
+  const tolerance = Math.max(medianGap * 0.3, 4);
+  if (!gaps.every((g) => Math.abs(g - medianGap) <= tolerance)) return null;
+  const frequencyAndInterval = frequencyFor(medianGap);
+  if (!frequencyAndInterval) return null;
+  const [frequency, interval] = frequencyAndInterval;
+
+  const amounts = rows.map((r) => Math.abs(r.amountMinor));
+  const min = Math.min(...amounts);
+  const max = Math.max(...amounts);
+  const mean = amounts.reduce((sum, v) => sum + v, 0) / amounts.length;
+  const variable = max > 0 && (max - min) / max > 0.02;
+
+  const avgDeviation = gaps.reduce((sum, g) => sum + Math.abs(g - medianGap), 0) / gaps.length / Math.max(medianGap, 1);
+  const consistency = Math.min(Math.max(1 - avgDeviation, 0), 1);
+  const confidence = Math.round((consistency * 0.7 + Math.min(rows.length / 6, 1) * 0.3) * 100) / 100;
+
+  const byDateAsc = [...rows].sort((a, b) => a.occurredOn.localeCompare(b.occurredOn));
+  const sample = byDateAsc.at(-1)!;
+  const signature = hashKey(`${accountId}|${kind}|${group}`);
+  return {
+    signature, dismissKey: signature,
+    name: (sample.merchant?.trim() || sample.category || "Recurring").slice(0, 60),
+    kind, category: sample.category ?? null, accountId: String(accountId),
+    estimatedAmount: centsToDecimalString(Math.round(mean)),
+    amountRange: variable ? { min: centsToDecimalString(min), max: centsToDecimalString(max) } : null,
+    frequency, interval,
+    nextExpectedDate: nextOccurrence(dates[0], dates[dates.length - 1], frequency, interval),
+    confidence, supportingTransactionIds: byDateAsc.slice(-10).map((r) => String(r.id)),
+  };
+}
+
+/**
+ * Finance::RecurringDetector, ported: groups live expense/income/transfer entries (not already
+ * matching an existing rule's own template) by (account, kind, merchant-or-category), and proposes a
+ * schedule for any group with >= MIN_OCCURRENCES at a roughly consistent interval. Read-only; never
+ * creates a rule itself (confirmSuggestion below does, through the same validated path as a manual
+ * create).
+ */
+function detectSuggestions(entries: DenominatedEntry[], rules: RecurringRule[], today: string): Suggestion[] {
+  const cutoff = isoDaysAgo(today, LOOKBACK_DAYS);
+  const groups = new Map<string, { accountId: number; kind: Kind; group: string; rows: DenominatedEntry[] }>();
+  for (const entry of entries) {
+    if (entry.deleted || entry.accountId === null) continue;
+    if (entry.kind !== "expense" && entry.kind !== "income" && entry.kind !== "transfer") continue;
+    if (entry.occurredOn < cutoff || entry.occurredOn > today) continue;
+    const accountId = Number(entry.accountId);
+    const group = groupKey(entry);
+    const mapKey = `${accountId}\u0000${entry.kind}\u0000${group}`;
+    const bucket = groups.get(mapKey);
+    if (bucket) bucket.rows.push(entry);
+    else groups.set(mapKey, { accountId, kind: entry.kind, group, rows: [entry] });
+  }
+
+  const existing = new Set(rules.map(existingRuleKey));
+  const suggestions: Suggestion[] = [];
+  for (const [mapKey, { accountId, kind, group, rows }] of groups) {
+    if (rows.length < MIN_OCCURRENCES || existing.has(mapKey)) continue;
+    const suggestion = suggestionFor(accountId, kind, group, rows);
+    if (suggestion) suggestions.push(suggestion);
+  }
+  return suggestions.sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0));
+}
 
 function scheduleStatusOf(rule: RecurringRule, today: string): ScheduleStatus {
   if (rule.paused) return "paused";
@@ -165,10 +285,9 @@ export function localBackend(options: { ledger: Ledger; accounts: () => AccountO
     async postDue() {
       await options.ledger.postDue(options.today());
     },
-    // Finance::RecurringDetector's deterministic pattern detection is not reimplemented against the
-    // local ledger in this pass (see the file header) — an honest empty list rather than a half build.
     async suggestions(): Promise<Suggestion[]> {
-      return [];
+      const [entries, rules] = await Promise.all([options.ledger.ledgerEntries(), options.ledger.recurringRules()]);
+      return detectSuggestions(entries, rules, options.today());
     },
     async confirmSuggestion(suggestion: Suggestion) {
       const accounts = options.accounts();
@@ -186,7 +305,8 @@ export function localBackend(options: { ledger: Ledger; accounts: () => AccountO
       });
       return rowFor(String(id));
     },
-    // No local dismissal store exists (and none is needed while suggestions() is always empty).
+    // No local dismissal store exists yet: a dismissed suggestion is offered again next time
+    // suggestions() runs (same scope cut as before, now that detection itself is real).
     async dismissSuggestion() {},
     async ask(text: string, onToken: (chunk: string) => void, signal?: AbortSignal) {
       const token = options.getToken();
