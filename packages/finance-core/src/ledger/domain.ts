@@ -24,6 +24,8 @@ export type EntryOrigin = "import" | "manual" | "web_copy" | "upload" | "recurri
 export type LockedField = "category" | "kind" | "description" | "excluded" | "merchant" | "project" | "account";
 export type AuditActor = "user" | "import" | "rule" | "ai" | "system" | "sync" | "recurring";
 export type BudgetPeriod = "month" | "year";
+export type BudgetMethod = "simple" | "category" | "envelope" | "percentage" | "zero_based" | "goal" | "revenue_expense" | "hybrid";
+export type BudgetLifecycleStatus = "draft" | "scheduled" | "active" | "paused" | "completed" | "archived";
 export type Frequency = "daily" | "weekly" | "monthly" | "yearly";
 
 export const ACCOUNT_TYPES = Object.keys(schema.account_types) as AccountType[];
@@ -50,6 +52,8 @@ export const LINK_TYPES = Object.keys(schema.link_types) as LinkType[];
 export const ENTRY_ORIGINS = schema.entry_origins as EntryOrigin[];
 export const LOCKED_FIELDS = schema.locked_fields as LockedField[];
 export const BUDGET_PERIODS = schema.budget_periods as BudgetPeriod[];
+export const BUDGET_METHODS = schema.budget_methods as BudgetMethod[];
+export const BUDGET_STATUSES = schema.budget_statuses as BudgetLifecycleStatus[];
 export const FREQUENCIES = schema.recurrence_frequencies as Frequency[];
 /**
  * Categories nest without a depth limit since 2026-11 (docs/architecture/category-hierarchy.md); the

@@ -421,6 +421,10 @@ export const icons = {
   camera: "M3 7h4l2-3h6l2 3h4v13H3z M12 17a4 4 0 100-8 4 4 0 000 8z",
   plus: "M12 5v14 M5 12h14",
   collapse: "M15 18l-6-6 6-6 M4 4v16",
+  plane: "M22 2L11 13 M22 2l-7 20-4-9-9-4z",
+  cart: "M3 3h2l2.4 12.4a2 2 0 002 1.6h9.2a2 2 0 002-1.6L21 8H6 M9 21a1 1 0 100-2 1 1 0 000 2z M19 21a1 1 0 100-2 1 1 0 000 2z",
+  heart: "M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 10-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 000-7.8z",
+  briefcase: "M3 7h18v13H3z M8 7V4a1 1 0 011-1h6a1 1 0 011 1v3 M3 13h18",
 } as const;
 
 export type IconName = keyof typeof icons;

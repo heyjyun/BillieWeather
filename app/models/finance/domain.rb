@@ -29,6 +29,8 @@ module Finance
     AUDIT_ACTORS = SCHEMA.fetch("audit_actor_kinds").freeze
     AUDIT_ACTIONS = SCHEMA.fetch("audit_actions").freeze
     BUDGET_PERIODS = SCHEMA.fetch("budget_periods").freeze
+    BUDGET_METHODS = SCHEMA.fetch("budget_methods").freeze
+    BUDGET_STATUSES = SCHEMA.fetch("budget_statuses").freeze
     FREQUENCIES = SCHEMA.fetch("recurrence_frequencies").freeze
     COUNTED_KINDS = TRANSACTION_KINDS.select { |kind| SCHEMA.dig("transaction_kinds", kind, "counts") }.freeze
     INCOME_KINDS = TRANSACTION_KINDS.select { |kind| SCHEMA.dig("transaction_kinds", kind, "counts") == "income" }.freeze
