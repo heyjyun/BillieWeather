@@ -18,7 +18,7 @@ module Finance
         result = {attached: 0, suggested: 0}
         # Receipt entries follow the receipt workflow (ReceiptReconciler), which carries their original onto the bank row.
         pending = Transaction.live.where(user_id: @user.id).pending_settlement.where.not(bank_posting_status: "cancelled").where.not(entry_origin: "receipt")
-          .where.not(bank_account_id: nil).includes(:statement, :bank_account).to_a
+          .where.not(bank_account_id: nil).includes(:statement, :bank_account).order(:booked_on, :id).to_a # deterministic suggestions and tie-breaks
         return result if pending.empty?
         rows = Transaction.live.where(user_id: @user.id, id: transaction_ids).where(settlement_status: "not_required", bank_posting_status: "posted")
           .includes(:statement, :bank_account).order(:booked_on, :id).to_a
