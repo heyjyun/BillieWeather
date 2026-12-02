@@ -64,6 +64,12 @@ module Tax
 
     def jurisdiction = value("residency.country")
 
+    # Calculation currency: the verified rule pack's, else the jurisdiction's (nil when unknown).
+    def currency
+      pack = jurisdiction && Knowledge.rule_pack_for(jurisdiction, tax_year)
+      pack&.currency || Knowledge.jurisdiction(jurisdiction.to_s)&.fetch("currency", nil)
+    end
+
     # Which facts matter for this subject now: catalog facts whose relevant_when conditions hold.
     def relevant_keys
       Knowledge.fact_definitions.values.select { |definition| relevant?(definition) }.map { |definition| definition["key"] }

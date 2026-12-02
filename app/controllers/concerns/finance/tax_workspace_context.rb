@@ -16,7 +16,7 @@ module Finance
     }.freeze
 
     included do
-      helper_method :tax_workspace, :tax_profile, :tax_year, :tax_subject, :tax_tab, :tax_tabs, :tax_years, :tax_assessment, :tax_summary
+      helper_method :tax_workspace, :tax_profile, :tax_year, :tax_subject, :tax_tab, :tax_tabs, :tax_years, :tax_assessment, :tax_summary, :tax_assistant
       before_action :select_tax_context
     end
 
@@ -44,16 +44,16 @@ module Finance
       tax_tabs.include?(requested) ? requested : tax_tabs.first
     end
 
-    def tax_currency
-      pack = tax_profile.jurisdiction && Tax::Knowledge.rule_pack_for(tax_profile.jurisdiction, tax_year)
-      pack&.currency || Tax::Knowledge.jurisdiction(tax_profile.jurisdiction.to_s)&.fetch("currency", nil)
-    end
+    def tax_currency = tax_profile.currency
 
     def tax_summary
       @tax_summary ||= Tax::Ledger.new(current_user, tax_workspace, subject_id: tax_subject["id"], tax_year: tax_year, currency: tax_currency).summary
     end
 
     def tax_assessment = @tax_assessment ||= Tax::Assessment.new(tax_profile, summary: tax_summary, today: finance_today).call
+
+    # Billie in Tax for the selected subject and year (answers, editable proposals, confirmation).
+    def tax_assistant = @tax_assistant ||= Tax::Assistant.new(user: current_user, store: tax_store, subject_id: tax_subject["id"], tax_year: tax_year, today: finance_today)
 
     def select_tax_context
       year = Integer(params[:year].to_s, exception: false)
@@ -71,13 +71,13 @@ module Finance
       result = tax_store.update(action: action, expected_revision: params[:revision].presence) do |workspace|
         yield workspace, Tax::Profile.new(workspace, subject_id: subject_id, tax_year: tax_year)
       end
-      @tax_workspace = @tax_profile = @tax_summary = @tax_assessment = nil
+      @tax_workspace = @tax_profile = @tax_summary = @tax_assessment = @tax_assistant = nil
       result
     end
 
     def tax_redirect(path, notice: nil, alert: nil)
       respond_to do |format|
-        format.json { render json: {ok: alert.nil?, notice: notice, alert: alert}.compact, status: alert ? :unprocessable_entity : :ok }
+        format.json { render json: {ok: alert.nil?, notice: notice, alert: alert, error: (alert == t("billie.tax.errors.conflict")) ? "conflict" : nil}.compact, status: (alert == t("billie.tax.errors.conflict")) ? :conflict : (alert ? :unprocessable_entity : :ok) }
         format.any { redirect_to path, notice: notice, alert: alert }
       end
     end
@@ -90,6 +90,11 @@ module Finance
       tax_redirect(url_from(request.referer) || finance_tax_overview_path, alert: t("billie.tax.errors.invalid"))
     rescue Tax::Profile::ConfirmationRequired
       tax_redirect(url_from(request.referer) || finance_tax_overview_path, alert: t("billie.tax.errors.confirmation_required"))
+    rescue ActiveRecord::RecordNotFound
+      respond_to do |format|
+        format.json { render json: {error: "not_found"}, status: :not_found }
+        format.any { raise }
+      end
     end
   end
 end

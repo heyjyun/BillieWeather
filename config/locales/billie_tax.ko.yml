@@ -600,6 +600,118 @@ ko:
           residency_dates: "국가별 거주 기간"
           dependent_records: "부양가족 관련 기록"
           mortgage_interest: "주택 담보 대출 이자 명세서"
+      assistant:
+        title: "세금에 대해 Billie에게 묻기"
+        help: "질문(예상 세금, 기한, 부족한 정보, 검토할 공제)을 하거나 바뀐 내용을 알려 주세요. Billie는 예상 세금을 바탕으로 답하고, 변경 사항은 제안으로 만들어져 직접 검토·수정·확인합니다."
+        placeholder: "예: 매달 얼마를 따로 모아 둬야 하나요? · 3월부터 프리랜서를 시작했어요 · 거래를 검토해 줘"
+        ai_consent: "이번 요청에 BillieWeather AI 사용(질문과 계산 결과만 보내며 기록은 보내지 않습니다)"
+        ai_off: "답변은 사용자의 예상 세금을 바탕으로 합니다. 이 계정에서는 AI 설명을 사용할 수 없습니다."
+        examples:
+          estimate: "올해 세금은 얼마나 낼까요?"
+          missing: "아직 부족한 정보는 무엇인가요?"
+          deadlines: "예정 납부 기한은 언제인가요?"
+          deductions: "어떤 공제를 살펴봐야 하나요?"
+          review: "거래의 세금 처리 검토해 줘"
+          scenario: "사업용으로 3,000달러 노트북을 사면 어떻게 되나요?"
+          profile: "저는 기혼이고 자녀가 한 명 있어요"
+        empty: "질문이나 변경할 내용을 입력하세요."
+        clarify: "예상 세금, 납부, 기한, 부족한 정보, 공제, 준비 상태에 대한 질문에 답하거나 세금 프로필·거래·시나리오 변경을 준비할 수 있습니다. 예시를 사용해 보세요."
+        contradiction: "이전에 확인한 내용과 충돌합니다: %{facts}. 확인하기 전에 살펴보세요."
+        ai_unavailable: "지금은 AI 도움을 사용할 수 없습니다. 아무것도 보내지 않았습니다."
+        proposal_ready: "Billie가 변경 사항을 준비했습니다. 아래에서 검토하고 확인하세요."
+        rate_limited: "요청이 너무 많습니다. 1분 후에 다시 시도하세요."
+        summaries:
+          profile_update:
+            one: "프로필 변경 %{count}건"
+            other: "프로필 변경 %{count}건"
+          transaction_review:
+            one: "검토할 거래 %{count}건"
+            other: "검토할 거래 %{count}건"
+          scenario_create:
+            one: "계획 시나리오 1건"
+            other: "계획 시나리오 1건"
+        applied:
+          profile_update:
+            one: "프로필 변경 %{count}건을 확인했습니다."
+            other: "프로필 변경 %{count}건을 확인했습니다."
+          transaction_review:
+            one: "거래 %{count}건의 세금 처리를 확인했습니다."
+            other: "거래 %{count}건의 세금 처리를 확인했습니다."
+          scenario_create:
+            one: "시나리오를 세금 계획에 저장했습니다."
+            other: "시나리오를 세금 계획에 저장했습니다."
+        proposal_title:
+          profile_update: "세금 프로필 변경 제안"
+          transaction_review: "거래 세금 처리 제안"
+          scenario_create: "계획 시나리오 제안"
+        review:
+          none: "올해 세금 검토가 필요한 거래가 없습니다."
+        scenario:
+          which: "어떤 변화를 비교할까요? 예: 사업용 구매, 추가 프리랜서 소득, 급여 인상, 세전 퇴직연금 납입."
+          how_much: "금액은 얼마인가요(%{type})?"
+          not_calculated: "이 변화는 시나리오로 저장되지만 세금 영향은 계산되지 않습니다(예: 자본 이득, 또는 예상 세금이 불완전한 경우)."
+          text: "예상 세금 변화: %{delta}. 올해 현금에 대한 세후 영향: %{after_tax}. 시나리오로 저장하면 비교를 보관할 수 있습니다."
+        estimate:
+          unsupported: "BillieWeather는 아직 %{jurisdiction}의 세금을 계산하지 않습니다. 공식 세무 당국의 정보를 확인하세요."
+          incomplete: "아직 %{year}년 세금을 예상할 수 없습니다: 일부 정보가 부족합니다. 세금 프로필에서 추가하세요."
+          estimate: "%{year}년 연방 소득세와 자영업세 예상액: %{total}. 납부액과 원천징수를 빼면 약 %{remaining}이(가) 남습니다."
+          conditional: "%{year}년 연방세 예상액: %{total}(세금 계획에 나열된 가정 기준). 납부액과 원천징수를 빼면 약 %{remaining}이(가) 남습니다."
+        payments:
+          text: "지금까지 납부(납부 및 원천징수): %{paid}. 남은 금액: %{remaining}. 매달 약 %{reserve}을(를) 따로 모아 두면 충분합니다."
+        calculation:
+          text: "규칙 팩 %{pack}으로 단계별로 계산했으며 각 단계에 공식 출처가 연결되어 있습니다. 가정: %{assumptions}."
+        obligations:
+          required:
+            one: "예정 납부가 필요해 보입니다: 남은 납부가 %{count}회 있습니다."
+            other: "예정 납부가 필요해 보입니다: 남은 납부가 %{count}회 있습니다."
+          not_required: "현재 예상으로는 예정 납부가 필요하지 않아 보입니다."
+          unknown: "예상 세금이 불완전하여 예정 납부가 필요한지 아직 알 수 없습니다."
+        missing:
+          none: "예상 세금에 필요한 중요한 정보는 모두 있습니다."
+          text:
+            one: "아직 %{count}개의 정보가 부족하거나 알 수 없습니다."
+            other: "아직 %{count}개의 정보가 부족하거나 알 수 없습니다."
+        deductions:
+          none: "프로필과 기록에서 아직 눈에 띄는 공제나 세액공제가 없습니다."
+          text:
+            one: "검토할 항목이 %{count}개 있습니다. '예상에 포함'으로 표시된 항목만 예상 세금에 들어갑니다."
+            other: "검토할 항목이 %{count}개 있습니다. '예상에 포함'으로 표시된 항목만 예상 세금에 들어갑니다."
+        readiness:
+          text: "준비 상태는 %{score}%입니다. 남은 항목은 아래와 같습니다."
+        lines:
+          total_tax: "예상 세금"
+          paid: "지금까지 납부"
+          remaining: "남은 금액"
+          monthly_reserve: "매달 모아 둘 금액"
+          marginal_rate: "한계 세율"
+          withholding: "원천징수"
+          installment: "예정 납부"
+          cash_effect: "올해 현금"
+          tax_before: "현재 세금"
+          tax_after: "변경 후 세금"
+          tax_change: "세금 변화"
+          after_tax_effect: "세후 영향"
+        ui:
+          before: "현재"
+          confirm: "확인"
+          dismiss: "닫기"
+          missing: "부족"
+          assumptions: "가정"
+          ai_generated: "AI가 생성한 설명(%{provider}). 금액은 AI가 아니라 BillieWeather의 계산에서 나옵니다."
+          source: "공식 출처"
+          yes: "예"
+          no: "아니요"
+          consequential: "중요 — 꼼꼼히 확인하세요"
+          review_first: "확인하기 전에는 아무것도 바뀌지 않습니다. 잘못된 항목은 수정하거나 선택을 해제하세요."
+          thinking: "Billie가 생각하고 있습니다…"
+          failed: "Billie가 답할 수 없었습니다. 다르게 표현해 보세요."
+          conflict: "다른 창에서 세금 데이터가 바뀌었습니다. 페이지를 새로 고친 후 다시 시도하세요."
+          rate_limited: "요청이 너무 많습니다. 1분 후에 다시 시도하세요."
+          offline: "연결이 없습니다. Billie, 변경 사항 저장, 최신 세금 정보에는 인터넷 연결이 필요합니다."
+          proposal_titles:
+            profile_update: "세금 프로필 변경 제안"
+            transaction_review: "거래 세금 처리 제안"
+            scenario_create: "계획 시나리오 제안"
       coming_soon:
         badge: "출시 예정"
         planned: "계획된 기능"

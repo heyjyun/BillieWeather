@@ -65,22 +65,66 @@ class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
     assert_no_match "tax-ask", response.body, "AI Insight has no Tax workspace"
   end
 
-  test "natural language proposes facts; confirming them makes the overview calculate" do
-    post finance_tax_ask_path, params: {text: "I live in the US, salary $60,000. I'm single and file as single."}
-    assert_redirected_to finance_tax_overview_path(anchor: "tax-ask")
-    assert_nil profile.value("income.employment"), "nothing is applied before confirmation"
+  test "natural language proposes facts; confirming them (with edits) makes the overview calculate" do
+    post finance_tax_ask_path, params: {text: "I live in the US, salary $60,000. I'm married."}, headers: {"Referer" => "http://www.example.com#{finance_tax_overview_path}"}
     proposal = workspace.proposals.last
+    assert_redirected_to "#{finance_tax_overview_path}#proposal-#{proposal["id"]}"
+    assert_nil profile.value("income.employment"), "nothing is applied before confirmation"
     assert_equal "pending", proposal["status"]
     follow_redirect!
-    assert_select "#proposal-#{proposal["id"]}"
-    post finance_apply_tax_proposal_path(proposal["id"]), params: {keys: proposal["changes"].map { |c| c["key"] }, return_to: "overview"}
+    assert_select "#proposal-#{proposal["id"]} select, #proposal-#{proposal["id"]} input[type=text]", minimum: 1
+    items = proposal["changes"].to_h { |c| [c["key"], {selected: "1", value: c["value"].to_s}] }
+    items["household.married"] = {selected: "0", value: "true"}
+    items["filing.status"] = {selected: "1", value: "single"} if items.key?("filing.status")
+    post finance_confirm_tax_assistant_path(proposal["id"]), params: {items: items, revision: workspace.revision}, headers: {"Referer" => "http://www.example.com#{finance_tax_overview_path}"}
     assert_redirected_to finance_tax_overview_path
     assert profile.true?("income.employment")
-    patch finance_tax_profile_facts_path, params: {facts: {"income_self_employment" => "false"}}
+    assert_nil profile.value("household.married"), "an unticked item is not applied"
+    patch finance_tax_profile_facts_path, params: {facts: {"income_self_employment" => "false", "filing_status" => "single"}, confirm: "1"}
     get finance_tax_planning_path
     assert_response :success
     assert_select ".bw-tax-status .bw-badge", text: I18n.t("billie.tax.status.estimate")
     assert_select ".bw-tax-steps li", minimum: 4
+  end
+
+  test "Billie panel is on every Tax page; JSON answers never write; proposals are confirmed or dismissed with edits" do
+    PAGES.each_key do |page|
+      get path_for(page)
+      assert_select "[data-tax-billie] textarea[name=text]", 1, page
+    end
+    post finance_tax_ask_path, params: {text: "What information is still missing?"}, as: :json
+    assert_response :success
+    body = response.parsed_body
+    assert_equal "answer", body["kind"]
+    assert_equal "missing", body.dig("answer", "topic")
+    assert_equal 0, Tax::WorkspaceRevision.where(user_id: @user.id).count, "an answer never writes"
+
+    post finance_tax_ask_path, params: {text: "What if I buy a $2,000 camera for my business?"}, as: :json
+    body = response.parsed_body
+    assert_equal "proposal", body["kind"]
+    assert_equal "scenario.create", body.dig("proposal", "action")
+    id = body.dig("proposal", "id")
+    post finance_confirm_tax_assistant_path(id), params: {revision: body["revision"], items: [{ref: "amount", value: "1800", selected: true}]}, as: :json
+    assert_response :success
+    assert_equal "applied", response.parsed_body["kind"]
+    assert_equal "1800.00", workspace.scenarios.last["amount"]
+
+    post finance_tax_ask_path, params: {text: "I rent out an apartment"}, as: :json
+    id = response.parsed_body.dig("proposal", "id")
+    post finance_dismiss_tax_assistant_path(id), params: {revision: response.parsed_body["revision"]}, as: :json
+    assert_equal "dismissed", response.parsed_body["kind"]
+    assert_nil profile.value("income.rental")
+    post finance_confirm_tax_assistant_path(id), params: {items: []}, as: :json
+    assert_response :not_found
+    post finance_confirm_tax_assistant_path("tx_000000000000"), params: {revision: 0, items: []}, as: :json
+    assert_response :conflict
+  end
+
+  test "without script, an answer renders on a page with the disclaimer" do
+    post finance_tax_ask_path, params: {text: "When are my estimated payments due?"}
+    assert_response :success
+    assert_select "[data-tax-billie-result=answer]"
+    assert_match I18n.t("billie.tax.common.disclaimer"), response.body
   end
 
   test "manual edits validate values, record provenance and history" do
@@ -142,7 +186,7 @@ class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
       feature = page.delete_prefix("tax_")
       assert_select "[data-coming-soon=#{feature}]", 1
       assert_select ".bw-badge-soon", text: I18n.t("billie.tax.coming_soon.badge")
-      assert_select "main form", 0, "#{page} has no forms"
+      assert_select "[data-coming-soon] form", 0, "#{page} has no forms"
       assert_match I18n.t("billie.tax.coming_soon.#{feature}.not_yet"), response.body
     end
     assert_raises(ActionController::RoutingError, NameError) { Rails.application.routes.recognize_path("/app/tax/advisor/grants", method: :post) }

@@ -1,28 +1,5 @@
 <%= render "finance/tax/header" %>
 <% a = tax_assessment; cur = a["currency"]; pos = a["position"] || {} %>
-<section class="bw-panel bw-tax-ask" id="tax-ask" aria-labelledby="tax-ask-title">
-  <h2 id="tax-ask-title"><%= tax_workspace.facts.empty? ? t("billie.tax.ask.title_new") : t("billie.tax.ask.title") %></h2>
-  <p class="bw-caption"><%= t("billie.tax.ask.help") %></p>
-  <%= form_with url: finance_tax_ask_path, method: :post, local: true, data: {turbo: false}, class: "bw-form" do %>
-    <label class="bw-sr-only" for="tax-ask-text"><%= t("billie.tax.ask.label") %></label>
-    <textarea id="tax-ask-text" name="text" rows="2" maxlength="2000" placeholder="<%= t("billie.tax.ask.placeholder") %>" required></textarea>
-    <% if @ai_extraction %>
-      <label class="bw-checkbox-inline"><input type="hidden" name="ai" value="1"><input type="checkbox" name="consent" value="1" id="tax-ask-consent"><span><%= t("billie.tax.ask.ai_consent") %></span></label>
-    <% end %>
-    <div class="bw-inline-actions"><button type="submit" class="bw-button"><%= t("billie.tax.ask.submit") %></button></div>
-  <% end %>
-  <div class="bw-tax-examples"><% %w[job_freelance business rental moved equipment prepare].each do |ex| %><span class="bw-tag"><%= t("billie.tax.ask.examples.#{ex}") %></span><% end %></div>
-  <% if @interpretation %>
-    <div class="bw-tax-interpretation" role="status">
-      <p><strong><%= t("billie.tax.ask.understood") %></strong> <%= t("billie.tax.intents.#{@interpretation["intent"]}") %>.
-        <% if @interpretation["destination"] && @interpretation["destination"] != "tax_overview" %><%= link_to t("billie.tax.ask.go_to", page: t("billie.modules.names.#{@interpretation["destination"]}")), tax_page_path(@interpretation["destination"]), class: "bw-text-link" %><% end %></p>
-      <% if @interpretation["proposal"].nil? && @interpretation["contradictions"].blank? %><p class="bw-caption"><%= t("billie.tax.ask.no_facts") %></p><% end %>
-      <% Array(@interpretation["contradictions"]).each do |c| %><p class="bw-caption bw-tax-review"><%= t("billie.tax.ask.contradiction", fact: tax_fact_label(c["key"])) %></p><% end %>
-      <% if @interpretation["ai_note"] %><p class="bw-caption"><%= t("billie.tax.ask.ai_note.#{@interpretation["ai_note"]}", default: t("billie.tax.ask.ai_note.generic")) %></p><% end %>
-    </div>
-  <% end %>
-</section>
-<%= render "finance/tax/proposals", proposals: @proposals, return_to: "overview" %>
 <% if @questions.any? %>
   <section class="bw-panel bw-section-gap" aria-labelledby="tax-questions-title">
     <h2 id="tax-questions-title"><%= t("billie.tax.questions.title") %></h2>

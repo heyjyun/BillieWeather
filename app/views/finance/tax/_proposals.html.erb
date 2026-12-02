@@ -1,21 +1,34 @@
-<%# Pending profile changes suggested from language/AI; applied only when the person confirms. %>
-<% return_to = local_assigns[:return_to] %>
-<% proposals.each do |proposal| %>
-  <section class="bw-panel bw-tax-proposal" id="proposal-<%= proposal["id"] %>" aria-labelledby="proposal-title-<%= proposal["id"] %>">
-    <div class="bw-panel-heading"><div><h2 id="proposal-title-<%= proposal["id"] %>"><%= t("billie.tax.proposals.title") %></h2><p class="bw-caption"><%= t("billie.tax.proposals.source.#{proposal["source"].tr("+", "_")}", default: proposal["source"]) %></p></div><%= tax_status_badge("suggested") %></div>
-    <%= form_with url: finance_apply_tax_proposal_path(proposal["id"]), method: :post, local: true, data: {turbo: false} do %>
-      <%= hidden_field_tag :return_to, return_to if return_to %>
-      <%= hidden_field_tag :revision, tax_workspace.revision %>
+<%# Pending Billie proposals (profile updates, transaction tax-treatment reviews, planning scenarios): each item can be
+    edited or left out before confirming; nothing changes until the person confirms (Tax::Proposals.confirm!). %>
+<% proposals.each do |raw| %>
+  <% proposal = tax_assistant.present(raw) %>
+  <section class="bw-panel bw-tax-proposal" id="proposal-<%= proposal["id"] %>" aria-labelledby="proposal-title-<%= proposal["id"] %>" data-proposal-action="<%= proposal["action"] %>">
+    <div class="bw-panel-heading"><div><h2 id="proposal-title-<%= proposal["id"] %>"><%= t("billie.tax.assistant.proposal_title.#{proposal["action"].tr(".", "_")}") %></h2><p class="bw-caption"><%= proposal["summary"] %> · <%= t("billie.tax.proposals.source.#{proposal["source"].to_s.tr("+", "_")}", default: proposal["source"].to_s) %></p></div><%= tax_status_badge("suggested") %></div>
+    <%= form_with url: finance_confirm_tax_assistant_path(proposal["id"]), method: :post, local: true, data: {turbo: false} do %>
+      <%= hidden_field_tag :revision, tax_workspace.revision, id: nil %>
       <ul class="bw-tax-changes">
-        <% proposal["changes"].each do |change| %>
-          <li><label class="bw-checkbox-inline"><%= check_box_tag "keys[]", change["key"], true, id: "proposal-#{proposal["id"]}-#{change["key"].tr(".", "_")}" %>
-            <span><strong><%= tax_fact_label(change["key"]) %></strong>: <%= tax_fact_value(change["key"], change["value"]) %>
-            <% if change["consequential"] %> <span class="bw-tag"><%= t("billie.tax.proposals.consequential") %></span><% end %>
-            <% if change["evidence"] %><small class="bw-caption">“<%= change["evidence"] %>”</small><% end %></span></label></li>
+        <% proposal["items"].each do |item| %>
+          <% base = "items[#{item["ref"]}]"; dom = "p-#{proposal["id"]}-#{item["ref"].to_s.parameterize}" %>
+          <li class="bw-tax-proposal-item">
+            <label class="bw-checkbox-inline"><%= hidden_field_tag "#{base}[selected]", "0", id: nil %><%= check_box_tag "#{base}[selected]", "1", item["selected"], id: "#{dom}-on" %><span><strong><%= item["label"] %></strong></span></label>
+            <span class="bw-tax-row-form">
+              <label class="bw-sr-only" for="<%= dom %>"><%= item["label"] %></label>
+              <% case item["type"] when "boolean" %>
+                <%= select_tag "#{base}[value]", options_for_select([[t("billie.tax.common.yes"), "true"], [t("billie.tax.common.no"), "false"]], item["value"].to_s), id: dom %>
+              <% when "enum" %>
+                <%= select_tag "#{base}[value]", options_for_select(item["options"].map { |o| [o["label"], o["value"]] }, item["value"]), id: dom %>
+              <% else %>
+                <%= text_field_tag "#{base}[value]", item["value"], id: dom, inputmode: (%w[decimal integer].include?(item["type"]) ? "decimal" : nil), maxlength: 80 %>
+              <% end %>
+            </span>
+            <% if item["consequential"] %><span class="bw-tag"><%= t("billie.tax.proposals.consequential") %></span><% end %>
+            <% if item["before_display"] %><small class="bw-caption"><%= t("billie.tax.assistant.ui.before") %>: <%= item["before_display"] %></small><% end %>
+            <% if item["evidence"] %><small class="bw-caption">“<%= item["evidence"] %>”</small><% end %>
+          </li>
         <% end %>
       </ul>
-      <div class="bw-inline-actions"><%= submit_tag t("billie.tax.proposals.apply"), class: "bw-button" %></div>
+      <div class="bw-inline-actions"><%= submit_tag t("billie.tax.assistant.ui.confirm"), class: "bw-button" %></div>
     <% end %>
-    <%= button_to t("billie.tax.proposals.dismiss"), finance_dismiss_tax_proposal_path(proposal["id"], return_to: return_to), method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+    <%= button_to t("billie.tax.proposals.dismiss"), finance_dismiss_tax_assistant_path(proposal["id"]), method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}}, params: {revision: tax_workspace.revision} %>
   </section>
 <% end %>

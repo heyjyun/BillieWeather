@@ -600,6 +600,118 @@ es:
           residency_dates: "Fechas en que viviste en cada país"
           dependent_records: "Registros de dependientes"
           mortgage_interest: "Comprobante de intereses hipotecarios"
+      assistant:
+        title: "Pregunta a Billie sobre tus impuestos"
+        help: "Haz una pregunta (cuánto podrías deber, plazos, qué falta, deducciones a considerar) o di qué cambió. Billie responde a partir de tu estimación; los cambios se convierten en una propuesta que revisas, editas y confirmas."
+        placeholder: "p. ej. ¿Cuánto debo apartar cada mes? · Empecé a trabajar por mi cuenta en marzo · Revisa mis transacciones"
+        ai_consent: "Usar la IA de BillieWeather en esta solicitud (envía tu pregunta y la respuesta calculada; nunca tus registros)"
+        ai_off: "Las respuestas se basan en tu propia estimación. Las explicaciones con IA no están disponibles para esta cuenta."
+        examples:
+          estimate: "¿Cuántos impuestos pagaré este año?"
+          missing: "¿Qué información falta todavía?"
+          deadlines: "¿Cuándo vencen mis pagos estimados?"
+          deductions: "¿Qué deducciones debería revisar?"
+          review: "Revisa el tratamiento fiscal de mis transacciones"
+          scenario: "¿Y si compro un portátil de $3,000 para mi negocio?"
+          profile: "Estoy casado y tengo un hijo"
+        empty: "Escribe una pregunta o lo que quieres cambiar."
+        clarify: "Puedo responder preguntas sobre tu estimación, pagos, plazos, información que falta, deducciones y preparación, o preparar cambios en tu Perfil Fiscal, transacciones y escenarios. Prueba uno de los ejemplos."
+        contradiction: "Esto contradice lo que confirmaste antes: %{facts}. Revísalo antes de confirmar."
+        ai_unavailable: "La ayuda de IA no está disponible ahora; no se envió nada."
+        proposal_ready: "Billie preparó un cambio. Revísalo y confírmalo abajo."
+        rate_limited: "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo."
+        summaries:
+          profile_update:
+            one: "1 cambio en el perfil"
+            other: "%{count} cambios en el perfil"
+          transaction_review:
+            one: "1 transacción por revisar"
+            other: "%{count} transacciones por revisar"
+          scenario_create:
+            one: "1 escenario de planificación"
+            other: "1 escenario de planificación"
+        applied:
+          profile_update:
+            one: "1 cambio del perfil confirmado."
+            other: "%{count} cambios del perfil confirmados."
+          transaction_review:
+            one: "Tratamiento fiscal confirmado para 1 transacción."
+            other: "Tratamiento fiscal confirmado para %{count} transacciones."
+          scenario_create:
+            one: "Escenario guardado en Planificación Fiscal."
+            other: "Escenario guardado en Planificación Fiscal."
+        proposal_title:
+          profile_update: "Cambios propuestos en el Perfil Fiscal"
+          transaction_review: "Tratamiento fiscal propuesto para transacciones"
+          scenario_create: "Escenario de planificación propuesto"
+        review:
+          none: "Ninguna transacción necesita revisión fiscal este año."
+        scenario:
+          which: "¿Qué cambio quieres comparar? Por ejemplo una compra para el negocio, más ingresos por cuenta propia, un aumento o una aportación a la jubilación antes de impuestos."
+          how_much: "¿De cuánto es (%{type})?"
+          not_calculated: "Este cambio se guarda como escenario, pero su efecto fiscal no se calcula (por ejemplo ganancias de capital, o la estimación está incompleta)."
+          text: "Cambio estimado del impuesto: %{delta}. Efecto después de impuestos en tu efectivo este año: %{after_tax}. Guárdalo como escenario para conservar la comparación."
+        estimate:
+          unsupported: "BillieWeather todavía no calcula impuestos para %{jurisdiction}. La autoridad fiscal oficial es la fuente fiable."
+          incomplete: "Todavía no puedo estimar %{year}: falta información. Añádela en tu Perfil Fiscal."
+          estimate: "Impuesto federal sobre la renta y de trabajo por cuenta propia estimado para %{year}: %{total}. Quedan unos %{remaining} después de pagos y retenciones."
+          conditional: "Impuesto federal estimado para %{year}: %{total}, según los supuestos de Planificación Fiscal. Quedan unos %{remaining} después de pagos y retenciones."
+        payments:
+          text: "Pagado hasta ahora (pagos y retenciones): %{paid}. Pendiente: %{remaining}. Apartar unos %{reserve} al mes lo cubre."
+        calculation:
+          text: "Calculado paso a paso con el paquete de reglas %{pack}, cada paso enlazado a su fuente oficial. Supuestos: %{assumptions}."
+        obligations:
+          required:
+            one: "Parece que los pagos estimados son necesarios: queda 1 plazo pendiente."
+            other: "Parece que los pagos estimados son necesarios: quedan %{count} plazos pendientes."
+          not_required: "Según tu estimación actual, los pagos estimados no parecen necesarios."
+          unknown: "Todavía no puedo saber si los pagos estimados son necesarios; la estimación está incompleta."
+        missing:
+          none: "No falta nada importante para la estimación."
+          text:
+            one: "Todavía falta o se desconoce 1 dato."
+            other: "Todavía faltan o se desconocen %{count} datos."
+        deductions:
+          none: "Por ahora no destaca ninguna deducción o crédito según tu perfil y registros."
+          text:
+            one: "1 elemento a considerar. Solo los marcados como incluidos están en tu estimación."
+            other: "%{count} elementos a considerar. Solo los marcados como incluidos están en tu estimación."
+        readiness:
+          text: "Estás preparado al %{score}%. Los puntos pendientes aparecen abajo."
+        lines:
+          total_tax: "Impuesto estimado"
+          paid: "Pagado hasta ahora"
+          remaining: "Pendiente"
+          monthly_reserve: "Apartar cada mes"
+          marginal_rate: "Tipo marginal"
+          withholding: "Retenciones"
+          installment: "Pago estimado"
+          cash_effect: "Efectivo este año"
+          tax_before: "Impuesto actual"
+          tax_after: "Impuesto con este cambio"
+          tax_change: "Cambio del impuesto"
+          after_tax_effect: "Efecto después de impuestos"
+        ui:
+          before: "Ahora"
+          confirm: "Confirmar"
+          dismiss: "Descartar"
+          missing: "Falta"
+          assumptions: "Supuestos"
+          ai_generated: "Explicación generada por IA (%{provider}). Los importes proceden del cálculo de BillieWeather, no de la IA."
+          source: "Fuente oficial"
+          yes: "Sí"
+          no: "No"
+          consequential: "Importante: revísalo con cuidado"
+          review_first: "Nada cambia hasta que confirmes. Edita o desmarca lo que no sea correcto."
+          thinking: "Billie está pensando…"
+          failed: "Billie no pudo responder. Prueba a reformularlo."
+          conflict: "Tus datos fiscales cambiaron en otra ventana. Recarga la página e inténtalo de nuevo."
+          rate_limited: "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo."
+          offline: "Sin conexión. Billie, guardar cambios y la información fiscal actualizada necesitan conexión a internet."
+          proposal_titles:
+            profile_update: "Cambios propuestos en el Perfil Fiscal"
+            transaction_review: "Tratamiento fiscal propuesto para transacciones"
+            scenario_create: "Escenario de planificación propuesto"
       coming_soon:
         badge: "Próximamente"
         planned: "Previsto"

@@ -1,0 +1,17 @@
+<%# Billie's answer without script (the panel normally renders it in place). %>
+<%= render "finance/tax/header" %>
+<% r = @result %>
+<section class="bw-panel" aria-labelledby="tax-billie-result-title" data-tax-billie-result="<%= r.kind %>">
+  <h2 id="tax-billie-result-title"><%= finance_icon "insights", size: 18 %> <%= t("billie.tax.assistant.title") %></h2>
+  <% if r.answer %>
+    <% a = r.answer %>
+    <p><%= a["text"] %></p>
+    <% if a["lines"].any? %><dl class="bw-tax-facts"><% a["lines"].each do |row| %><div><dt><%= row["label"] %></dt><dd><%= row["value"] %></dd></div><% end %></dl><% end %>
+    <% if a["missing"].any? && a["topic"] != "missing" %><p class="bw-caption"><%= t("billie.tax.assistant.ui.missing") %>: <%= a["missing"].join(", ") %></p><% end %>
+    <% if a["explanation"] %><div class="bw-tax-interpretation"><p><%= a["explanation"] %></p><p class="bw-caption"><%= t("billie.tax.assistant.ui.ai_generated", provider: a["ai_provider"]) %></p></div><% end %>
+    <% if a["links"].any? %><p class="bw-tax-links"><% a["links"].each do |l| %><%= link_to l["label"], tax_page_path(l["page"], **{tab: l["tab"]}.compact), class: "bw-button bw-button-outline bw-button-small" %><% end %></p><% end %>
+    <p class="bw-caption"><%= a["disclaimer"] %></p>
+  <% end %>
+  <% if r.question %><p><%= r.question %></p><% end %>
+  <% if r.message %><p class="bw-caption"><%= r.message %></p><% end %>
+</section>

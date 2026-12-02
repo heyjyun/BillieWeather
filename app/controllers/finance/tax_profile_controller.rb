@@ -7,7 +7,6 @@ module Finance
     TAB_DIMENSIONS = {"profile" => %w[residency household life_event], "income" => %w[income_source payments], "business" => %w[business assets history]}.freeze
 
     def show
-      @proposals = Tax::Proposals.pending(tax_workspace, tax_subject["id"])
       @questions = Tax::Questions.next_for(tax_profile, limit: 5)
       @history = tax_store.history if tax_tab == "history"
     end

@@ -1,0 +1,28 @@
+<%# Billie in the Tax Department (Tax::Assistant): ask a question or say what to change. Questions are answered from the
+    deterministic estimate; changes become a proposal to review, edit and confirm. Open on Tax Overview, collapsed elsewhere.
+    public/tax-billie.js renders answers in place; without script the form still works (HTML fallback). %>
+<% open = local_assigns.fetch(:open, false) %>
+<% ai = Tax::Language::AiAnswerer.available?(current_user) || Tax::Language::AiExtractor.available?(current_user) %>
+<section class="bw-panel bw-tax-ask bw-tax-billie" id="tax-ask" aria-labelledby="tax-ask-title"
+  data-tax-billie data-i18n="<%= t("billie.tax.assistant.ui").to_json %>" data-revision="<%= tax_workspace.revision %>"
+  data-confirm-url="<%= finance_confirm_tax_assistant_path("__ID__") %>" data-dismiss-url="<%= finance_dismiss_tax_assistant_path("__ID__") %>"
+  data-pages="<%= %w[tax_overview tax_profile tax_planning tax_preparation tax_advisor tax_filing].to_h { |page| [page, tax_page_path(page)] }.to_json %>">
+  <details <%= "open" if open %>>
+    <summary><h2 id="tax-ask-title"><%= finance_icon "insights", size: 18 %> <%= t("billie.tax.assistant.title") %></h2></summary>
+    <p class="bw-caption"><%= t("billie.tax.assistant.help") %></p>
+    <%= form_with url: finance_tax_ask_path, method: :post, local: true, data: {turbo: false, tax_billie_form: true}, class: "bw-form" do %>
+      <%= hidden_field_tag :revision, tax_workspace.revision, id: nil %>
+      <label class="bw-sr-only" for="tax-ask-text"><%= t("billie.tax.ask.label") %></label>
+      <textarea id="tax-ask-text" name="text" rows="2" maxlength="2000" placeholder="<%= t("billie.tax.assistant.placeholder") %>" required></textarea>
+      <% if ai %>
+        <label class="bw-checkbox-inline"><input type="checkbox" name="consent" value="1" id="tax-ask-consent"><span><%= t("billie.tax.assistant.ai_consent") %></span></label>
+      <% else %>
+        <p class="bw-caption"><%= t("billie.tax.assistant.ai_off") %></p>
+      <% end %>
+      <div class="bw-inline-actions"><button type="submit" class="bw-button"><%= t("billie.tax.ask.submit") %></button></div>
+    <% end %>
+    <div class="bw-tax-examples"><% %w[estimate missing deadlines deductions review scenario profile].each do |ex| %><button type="button" class="bw-tag" data-tax-billie-example><%= t("billie.tax.assistant.examples.#{ex}") %></button><% end %></div>
+    <div class="bw-tax-billie-output" data-tax-billie-output aria-live="polite"></div>
+  </details>
+</section>
+<script src="/tax-billie.js" defer></script>
