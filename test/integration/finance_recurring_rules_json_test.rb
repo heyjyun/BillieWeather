@@ -91,9 +91,9 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     assert_equal 1, @user.finance_transactions.where(recurring_rule: rule).count
   end
 
-  test "an installment schedule's occurrence_limit ends it once every payment is posted" do
+  test "an installment schedule's occurrences_limit ends it once every payment is posted" do
     post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Laptop financing", frequency: "monthly", interval: "1", start_on: today.iso8601,
-                                                                            template: {kind: "expense", amount: "100", account_id: @usd.id, occurrence_limit: "2"}}}
+                                                                            template: {kind: "expense", amount: "100", account_id: @usd.id, occurrences_limit: "2"}}}
     assert_response :created
     rule = @user.finance_recurring_rules.sole
     assert_equal 2, rule.occurrence_limit
@@ -101,7 +101,7 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     assert_response :success
     get finance_recurring_rules_path, as: :json
     row = JSON.parse(response.body)["rules"].sole
-    assert_equal ["active", 2, 1], row.values_at("schedule_status", "occurrence_limit", "occurrences_posted")
+    assert_equal ["active", 2, 1], row.values_at("schedule_status", "occurrences_limit", "occurrences_posted")
 
     next_due = rule.reload.next_on
     travel_to(Time.zone.local(next_due.year, next_due.month, next_due.day, 12)) do
@@ -113,9 +113,9 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     assert_empty rule.due_dates(today.next_month)
   end
 
-  test "an occurrence_limit of zero or a non-integer is rejected" do
+  test "an occurrences_limit of zero or a non-integer is rejected" do
     post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Bad plan", frequency: "monthly", interval: "1", start_on: today.iso8601,
-                                                                            template: {kind: "expense", amount: "100", account_id: @usd.id, occurrence_limit: "0"}}}
+                                                                            template: {kind: "expense", amount: "100", account_id: @usd.id, occurrences_limit: "0"}}}
     assert_response :unprocessable_entity
   end
 
