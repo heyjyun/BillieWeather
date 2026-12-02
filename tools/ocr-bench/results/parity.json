@@ -1,0 +1,940 @@
+{
+ "onnx-node-v6small vs rapid-v6small": {
+  "tiers": {
+   "clean": {
+    "docs": 18,
+    "ref_lines": 838,
+    "cand_lines": 838,
+    "paired": 838,
+    "same_text": 838,
+    "edit": 0,
+    "chars": 9892,
+    "identical_docs": 18,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 100.0,
+    "mean_iou": 0.953,
+    "text_cer_vs_reference_pct": 0.0
+   },
+   "multilingual": {
+    "docs": 35,
+    "ref_lines": 1371,
+    "cand_lines": 1370,
+    "paired": 1366,
+    "same_text": 1342,
+    "edit": 45,
+    "chars": 12508,
+    "identical_docs": 24,
+    "paired_pct": 99.64,
+    "same_text_pct_of_paired": 98.24,
+    "mean_iou": 0.957,
+    "text_cer_vs_reference_pct": 0.36
+   },
+   "complex": {
+    "docs": 14,
+    "ref_lines": 892,
+    "cand_lines": 892,
+    "paired": 892,
+    "same_text": 890,
+    "edit": 2,
+    "chars": 9310,
+    "identical_docs": 12,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 99.78,
+    "mean_iou": 0.954,
+    "text_cer_vs_reference_pct": 0.021
+   },
+   "degraded": {
+    "docs": 54,
+    "ref_lines": 1958,
+    "cand_lines": 1959,
+    "paired": 1958,
+    "same_text": 1922,
+    "edit": 113,
+    "chars": 22331,
+    "identical_docs": 31,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 98.16,
+    "mean_iou": 0.961,
+    "text_cer_vs_reference_pct": 0.506
+   }
+  },
+  "sample_differences": [
+   {
+    "doc": "de-receipt-grocery",
+    "ref": "0livenöl",
+    "cand": "Olivenöl"
+   },
+   {
+    "doc": "en-receipt-grocery-lowres",
+    "ref": "Olive Oil 500ml",
+    "cand": "olive Oil 500ml"
+   },
+   {
+    "doc": "en-receipt-grocery-thermal",
+    "ref": "Date: 06/21/2026",
+    "cand": "Date:06/21/2026"
+   },
+   {
+    "doc": "en-receipt-retail-background",
+    "ref": "Receipt #793803",
+    "cand": "Receipt # 793803"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "BRIGHTLANEELECTRONICS",
+    "cand": "BRIGHTLANE ELECTRONICS"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Date: 06/25/2026",
+    "cand": "Date:06/25/2026"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Receipt 122363",
+    "cand": "Receipt122363"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Wall Anchors",
+    "cand": "WallAnchors"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Sales Tax",
+    "cand": "SalesTax"
+   },
+   {
+    "doc": "en-receipt-retail-jpeg",
+    "ref": "4120Larkspur Avenue",
+    "cand": "4120 LarkspurAvenue"
+   },
+   {
+    "doc": "en-receipt-retail-rot90",
+    "ref": "Date:07/16/2026",
+    "cand": "Date: 07/16/2026"
+   },
+   {
+    "doc": "en-receipt-retail-thermal",
+    "ref": "Tel (555) 010-2377",
+    "cand": "Tel(555) 010-2377"
+   },
+   {
+    "doc": "en-receipt-retail-thermal",
+    "ref": "Date:02/16/2026",
+    "cand": "Date: 02/16/2026"
+   },
+   {
+    "doc": "en-screen-bank-lowres",
+    "ref": "Everyday Checking •3519",
+    "cand": "Everyday Checking ·3519"
+   },
+   {
+    "doc": "en-screen-bank-rot180",
+    "ref": "Everyday Checking ••8547",
+    "cand": "Everyday Checking •·8547"
+   },
+   {
+    "doc": "en-screen-bank-rot90",
+    "ref": "Everyday Checking ··3331",
+    "cand": "Everyday Checking ••3331"
+   },
+   {
+    "doc": "en-screen-bank-skew3",
+    "ref": "Everyday Checking •3914",
+    "cand": "Everyday Checking •·3914"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "Account Number: ****7892",
+    "cand": "Account Number:****7892"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "Payroll Deposit Acme Robotics",
+    "cand": "Payroll Deposit Acme Roboties"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "84,265.95",
+    "cand": "84,265-95"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "-43.20",
+    "cand": "-43-20"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "83.543.29",
+    "cand": "83,543-29"
+   },
+   {
+    "doc": "en-statement-damage",
+    "ref": "67/40",
+    "cand": "07/09"
+   },
+   {
+    "doc": "en-statement-lowres",
+    "ref": "0/04",
+    "cand": "02/04"
+   },
+   {
+    "doc": "en-statement-pdf-2p",
+    "ref": "Account Number: ****3435",
+    "cand": "Account Number:****3435"
+   },
+   {
+    "doc": "en-statement-skew3",
+    "ref": "0/0o",
+    "cand": "0/0"
+   },
+   {
+    "doc": "en-statement-skew3",
+    "ref": "04/0o",
+    "cand": "0/0o4"
+   },
+   {
+    "doc": "en-statement-skew3",
+    "ref": "04/07",
+    "cand": "0/07"
+   },
+   {
+    "doc": "es-receipt-blur",
+    "ref": "Tarjeta****4821",
+    "cand": "Tarjeta ****4821"
+   },
+   {
+    "doc": "es-receipt-jpeg",
+    "ref": "IVA21%",
+    "cand": "IVA 21%"
+   },
+   {
+    "doc": "es-receipt-rot180",
+    "ref": "Fecha: 13/06/2026",
+    "cand": "Fecha:13/06/2026"
+   },
+   {
+    "doc": "fr-receipt-grocery",
+    "ref": "Ticket nº 390795",
+    "cand": "Ticket n°390795"
+   },
+   {
+    "doc": "fr-screen-card-dark",
+    "ref": "Carte de crédit Or ••2235",
+    "cand": "Carte de crédit Or •2235"
+   },
+   {
+    "doc": "ja-screen-bank-light",
+    "ref": "普通預金口座·3627",
+    "cand": "普通預金口座・3627"
+   },
+   {
+    "doc": "ja-statement",
+    "ref": "給与振込サンプル工業",
+    "cand": "給与振込 サンプル工業"
+   },
+   {
+    "doc": "ja-statement",
+    "ref": "給与振込サンプル工業",
+    "cand": "給与振込 サンプル工業"
+   },
+   {
+    "doc": "ko-receipt-grocery",
+    "ref": "2x",
+    "cand": "2 x "
+   },
+   {
+    "doc": "ko-receipt-grocery",
+    "ref": "全",
+    "cand": "全川"
+   },
+   {
+    "doc": "ko-receipt-restaurant",
+    "ref": "京686189",
+    "cand": "686189"
+   },
+   {
+    "doc": "ko-receipt-restaurant",
+    "ref": "全",
+    "cand": "全列"
+   }
+  ]
+ },
+ "onnx-wasm-v6small vs rapid-v6small": {
+  "tiers": {
+   "clean": {
+    "docs": 18,
+    "ref_lines": 838,
+    "cand_lines": 838,
+    "paired": 838,
+    "same_text": 838,
+    "edit": 0,
+    "chars": 9892,
+    "identical_docs": 18,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 100.0,
+    "mean_iou": 0.954,
+    "text_cer_vs_reference_pct": 0.0
+   },
+   "multilingual": {
+    "docs": 35,
+    "ref_lines": 1371,
+    "cand_lines": 1370,
+    "paired": 1366,
+    "same_text": 1342,
+    "edit": 45,
+    "chars": 12508,
+    "identical_docs": 24,
+    "paired_pct": 99.64,
+    "same_text_pct_of_paired": 98.24,
+    "mean_iou": 0.957,
+    "text_cer_vs_reference_pct": 0.36
+   },
+   "complex": {
+    "docs": 14,
+    "ref_lines": 892,
+    "cand_lines": 892,
+    "paired": 892,
+    "same_text": 890,
+    "edit": 2,
+    "chars": 9310,
+    "identical_docs": 12,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 99.78,
+    "mean_iou": 0.954,
+    "text_cer_vs_reference_pct": 0.021
+   },
+   "degraded": {
+    "docs": 54,
+    "ref_lines": 1958,
+    "cand_lines": 1959,
+    "paired": 1958,
+    "same_text": 1921,
+    "edit": 114,
+    "chars": 22331,
+    "identical_docs": 31,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 98.11,
+    "mean_iou": 0.961,
+    "text_cer_vs_reference_pct": 0.511
+   }
+  },
+  "sample_differences": [
+   {
+    "doc": "de-receipt-grocery",
+    "ref": "0livenöl",
+    "cand": "Olivenöl"
+   },
+   {
+    "doc": "en-receipt-grocery-lowres",
+    "ref": "Olive Oil 500ml",
+    "cand": "olive Oil 500ml"
+   },
+   {
+    "doc": "en-receipt-grocery-thermal",
+    "ref": "Date: 06/21/2026",
+    "cand": "Date:06/21/2026"
+   },
+   {
+    "doc": "en-receipt-retail-background",
+    "ref": "Receipt #793803",
+    "cand": "Receipt # 793803"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "BRIGHTLANEELECTRONICS",
+    "cand": "BRIGHTLANE ELECTRONICS"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Date: 06/25/2026",
+    "cand": "Date:06/25/2026"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Receipt 122363",
+    "cand": "Receipt122363"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Wall Anchors",
+    "cand": "WallAnchors"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Sales Tax",
+    "cand": "SalesTax"
+   },
+   {
+    "doc": "en-receipt-retail-jpeg",
+    "ref": "4120Larkspur Avenue",
+    "cand": "4120 LarkspurAvenue"
+   },
+   {
+    "doc": "en-receipt-retail-rot90",
+    "ref": "Date:07/16/2026",
+    "cand": "Date: 07/16/2026"
+   },
+   {
+    "doc": "en-receipt-retail-thermal",
+    "ref": "Tel (555) 010-2377",
+    "cand": "Tel(555) 010-2377"
+   },
+   {
+    "doc": "en-receipt-retail-thermal",
+    "ref": "Date:02/16/2026",
+    "cand": "Date: 02/16/2026"
+   },
+   {
+    "doc": "en-screen-bank-lowres",
+    "ref": "Everyday Checking •3519",
+    "cand": "Everyday Checking ·3519"
+   },
+   {
+    "doc": "en-screen-bank-rot180",
+    "ref": "Everyday Checking ••8547",
+    "cand": "Everyday Checking •·8547"
+   },
+   {
+    "doc": "en-screen-bank-rot90",
+    "ref": "Everyday Checking ··3331",
+    "cand": "Everyday Checking ••3331"
+   },
+   {
+    "doc": "en-screen-bank-skew3",
+    "ref": "Everyday Checking •3914",
+    "cand": "Everyday Checking •·3914"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "Account Number: ****7892",
+    "cand": "Account Number:****7892"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "Payroll Deposit Acme Robotics",
+    "cand": "Payroll Deposit Acme Roboties"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "84,265.95",
+    "cand": "84,265-95"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "-43.20",
+    "cand": "-43-20"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "83.543.29",
+    "cand": "83,543-29"
+   },
+   {
+    "doc": "en-statement-damage",
+    "ref": "67/40",
+    "cand": "07/09"
+   },
+   {
+    "doc": "en-statement-lowres",
+    "ref": "0/04",
+    "cand": "02/04"
+   },
+   {
+    "doc": "en-statement-pdf-2p",
+    "ref": "Account Number: ****3435",
+    "cand": "Account Number:****3435"
+   },
+   {
+    "doc": "en-statement-skew3",
+    "ref": "0/0o",
+    "cand": "0/0"
+   },
+   {
+    "doc": "en-statement-skew3",
+    "ref": "04/0o",
+    "cand": "0/0o4"
+   },
+   {
+    "doc": "en-statement-skew3",
+    "ref": "0/0o7",
+    "cand": "0/0o"
+   },
+   {
+    "doc": "en-statement-skew3",
+    "ref": "04/07",
+    "cand": "0/07"
+   },
+   {
+    "doc": "es-receipt-blur",
+    "ref": "Tarjeta****4821",
+    "cand": "Tarjeta ****4821"
+   },
+   {
+    "doc": "es-receipt-jpeg",
+    "ref": "IVA21%",
+    "cand": "IVA 21%"
+   },
+   {
+    "doc": "es-receipt-rot180",
+    "ref": "Fecha: 13/06/2026",
+    "cand": "Fecha:13/06/2026"
+   },
+   {
+    "doc": "fr-receipt-grocery",
+    "ref": "Ticket nº 390795",
+    "cand": "Ticket n°390795"
+   },
+   {
+    "doc": "fr-screen-card-dark",
+    "ref": "Carte de crédit Or ••2235",
+    "cand": "Carte de crédit Or •2235"
+   },
+   {
+    "doc": "ja-screen-bank-light",
+    "ref": "普通預金口座·3627",
+    "cand": "普通預金口座・3627"
+   },
+   {
+    "doc": "ja-statement",
+    "ref": "給与振込サンプル工業",
+    "cand": "給与振込 サンプル工業"
+   },
+   {
+    "doc": "ja-statement",
+    "ref": "給与振込サンプル工業",
+    "cand": "給与振込 サンプル工業"
+   },
+   {
+    "doc": "ko-receipt-grocery",
+    "ref": "2x",
+    "cand": "2 x "
+   },
+   {
+    "doc": "ko-receipt-grocery",
+    "ref": "全",
+    "cand": "全川"
+   },
+   {
+    "doc": "ko-receipt-restaurant",
+    "ref": "京686189",
+    "cand": "686189"
+   }
+  ]
+ },
+ "onnx-node-v6tiny vs rapid-v6tiny": {
+  "tiers": {
+   "clean": {
+    "docs": 18,
+    "ref_lines": 839,
+    "cand_lines": 839,
+    "paired": 839,
+    "same_text": 835,
+    "edit": 5,
+    "chars": 9890,
+    "identical_docs": 14,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 99.52,
+    "mean_iou": 0.95,
+    "text_cer_vs_reference_pct": 0.051
+   },
+   "multilingual": {
+    "docs": 35,
+    "ref_lines": 1399,
+    "cand_lines": 1401,
+    "paired": 1396,
+    "same_text": 1299,
+    "edit": 173,
+    "chars": 12654,
+    "identical_docs": 11,
+    "paired_pct": 99.79,
+    "same_text_pct_of_paired": 93.05,
+    "mean_iou": 0.953,
+    "text_cer_vs_reference_pct": 1.367
+   },
+   "complex": {
+    "docs": 14,
+    "ref_lines": 895,
+    "cand_lines": 895,
+    "paired": 895,
+    "same_text": 872,
+    "edit": 28,
+    "chars": 9303,
+    "identical_docs": 6,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 97.43,
+    "mean_iou": 0.953,
+    "text_cer_vs_reference_pct": 0.301
+   },
+   "degraded": {
+    "docs": 54,
+    "ref_lines": 2002,
+    "cand_lines": 1993,
+    "paired": 1989,
+    "same_text": 1919,
+    "edit": 333,
+    "chars": 22320,
+    "identical_docs": 22,
+    "paired_pct": 99.35,
+    "same_text_pct_of_paired": 96.48,
+    "mean_iou": 0.959,
+    "text_cer_vs_reference_pct": 1.492
+   }
+  },
+  "sample_differences": [
+   {
+    "doc": "de-receipt-restaurant",
+    "ref": "Tel.030 5550 1234",
+    "cand": "Tel. 030 5550 1234"
+   },
+   {
+    "doc": "de-screen-card-dark",
+    "ref": "Kreditkarte Gold .4865",
+    "cand": "Kreditkarte Gold …4865"
+   },
+   {
+    "doc": "de-statement",
+    "ref": "Soll",
+    "cand": "11os"
+   },
+   {
+    "doc": "en-mixed-pdf",
+    "ref": "2 x 0live 0il 500ml",
+    "cand": "2 x 0live 01l 500ml"
+   },
+   {
+    "doc": "en-receipt-grocery-background",
+    "ref": "Date:07/09/2026",
+    "cand": "Date: 07/09/2026"
+   },
+   {
+    "doc": "en-receipt-grocery-background",
+    "ref": "3 × Free Range",
+    "cand": "3 x Free Range"
+   },
+   {
+    "doc": "en-receipt-grocery-background",
+    "ref": "EggS",
+    "cand": "Eggs"
+   },
+   {
+    "doc": "en-receipt-grocery-blur",
+    "ref": "Tel (555)010-2377",
+    "cand": "Tel (555) 010-2377"
+   },
+   {
+    "doc": "en-receipt-grocery-blur",
+    "ref": "3 × Free Range Eggs",
+    "cand": "3× Free Range Eggs"
+   },
+   {
+    "doc": "en-receipt-grocery-blur",
+    "ref": "3x Brown Rice 2ib",
+    "cand": "3 x Brown Rice 2b"
+   },
+   {
+    "doc": "en-receipt-grocery-blur",
+    "ref": "2x Greek Yogurt",
+    "cand": "2× Greek Yogurt"
+   },
+   {
+    "doc": "en-receipt-grocery-blur",
+    "ref": "Thank you for your visit!",
+    "cand": "Thank you for your visit"
+   },
+   {
+    "doc": "en-receipt-grocery-jpeg",
+    "ref": "Tel (555) 010-2377",
+    "cand": "Tel(555) 010-2377"
+   },
+   {
+    "doc": "en-receipt-grocery-jpeg",
+    "ref": "Receipt# 995557",
+    "cand": "Receipt # 995557"
+   },
+   {
+    "doc": "en-receipt-grocery-lowres",
+    "ref": "0live oil ",
+    "cand": "olive oil "
+   },
+   {
+    "doc": "en-receipt-grocery-lowres",
+    "ref": "Rice 2lb",
+    "cand": "Rice 21b"
+   },
+   {
+    "doc": "en-receipt-grocery-lowres",
+    "ref": "vISA ending",
+    "cand": "VISA ending"
+   },
+   {
+    "doc": "en-receipt-grocery-lowres",
+    "ref": "Thank you for your visitl",
+    "cand": "Thank you for your visit!"
+   },
+   {
+    "doc": "en-receipt-grocery-rot180",
+    "ref": "Coupon",
+    "cand": "uodnoo"
+   },
+   {
+    "doc": "en-receipt-grocery-rot180",
+    "ref": "Brown Rice 2Ib",
+    "cand": "Brown Rice 2lb"
+   },
+   {
+    "doc": "en-receipt-grocery-rot180",
+    "ref": "Receipt# 527368",
+    "cand": "Receipt # 527368"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "Te1 (555) 010-2377",
+    "cand": "Tel(555)010-2377"
+   },
+   {
+    "doc": "en-receipt-retail-blur",
+    "ref": "5oft",
+    "cand": "50ft"
+   },
+   {
+    "doc": "en-receipt-retail-jpeg",
+    "ref": "BRIGHTLANE ELECTRONICS",
+    "cand": "BRIGHTLANE  ELECTRONICS"
+   },
+   {
+    "doc": "en-receipt-retail-jpeg",
+    "ref": "Te1(555)010-2377",
+    "cand": "Te1 (555)010-2377"
+   },
+   {
+    "doc": "en-receipt-retail-rot180",
+    "ref": "Date: 10/28/2026",
+    "cand": "Date:10/28/2026"
+   },
+   {
+    "doc": "en-receipt-retail-rot90",
+    "ref": "Date: 07/16/2026",
+    "cand": "Date:07/16/2026"
+   },
+   {
+    "doc": "en-receipt-retail-skew3",
+    "ref": "Tel (555) 010-2377",
+    "cand": "Tel(555) 010-2377"
+   },
+   {
+    "doc": "en-receipt-retail-skew3",
+    "ref": "2 x Wood screws 100pk",
+    "cand": "2 x Wood Screws 100pk"
+   },
+   {
+    "doc": "en-receipt-retail-skew3",
+    "ref": "UsB-C Cable 2m",
+    "cand": "USB-C Cable 2m"
+   },
+   {
+    "doc": "en-receipt-retail-skew3",
+    "ref": "vIsA ending 4821",
+    "cand": "vISA ending 4821"
+   },
+   {
+    "doc": "en-receipt-retail-thermal",
+    "ref": "2 x Wood screws 100pk",
+    "cand": "2 x Wood Screws 100pk"
+   },
+   {
+    "doc": "en-receipt-retail-thermal",
+    "ref": "vIsA ending 4821",
+    "cand": "vISA ending 4821"
+   },
+   {
+    "doc": "en-screen-bank-damage",
+    "ref": "Payroll Deposit Acme Robotics",
+    "cand": "Payroli Deposit Acme Robotics"
+   },
+   {
+    "doc": "en-screen-bank-dark",
+    "ref": "Everyday Checking .6043",
+    "cand": "Everyday Checking …6043"
+   },
+   {
+    "doc": "en-screen-card-dark",
+    "ref": "Platinum Rewards Card 3686",
+    "cand": "Platinum Rewards Card .3686"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "Account Holder: Jordan A Example",
+    "cand": "Account Holder: Jordan A. Example"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "Payroll Deposit Acme Robotics",
+    "cand": "Payroll Deposit Acme Roboties"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "84,889.50",
+    "cand": "84,889-50"
+   },
+   {
+    "doc": "en-statement-blur",
+    "ref": "84.578.76",
+    "cand": "9:8∠S't8"
+   }
+  ]
+ },
+ "onnx-node-v5korean vs rapid-v5korean": {
+  "tiers": {
+   "multilingual": {
+    "docs": 5,
+    "ref_lines": 192,
+    "cand_lines": 186,
+    "paired": 184,
+    "same_text": 171,
+    "edit": 54,
+    "chars": 1357,
+    "identical_docs": 0,
+    "paired_pct": 95.83,
+    "same_text_pct_of_paired": 92.93,
+    "mean_iou": 0.954,
+    "text_cer_vs_reference_pct": 3.979
+   }
+  },
+  "sample_differences": [
+   {
+    "doc": "ko-receipt-grocery",
+    "ref": "W336,000",
+    "cand": "#336,000"
+   },
+   {
+    "doc": "ko-receipt-grocery",
+    "ref": "W369,600",
+    "cand": "W369, 600"
+   },
+   {
+    "doc": "ko-receipt-grocery",
+    "ref": "이용해주셔서감사합니다",
+    "cand": "이용해 주셔서 감사합니다"
+   },
+   {
+    "doc": "ko-receipt-restaurant",
+    "ref": "전화02-5550-1234",
+    "cand": "전화 02-5550-1234"
+   },
+   {
+    "doc": "ko-receipt-restaurant",
+    "ref": "영수증 번호 686189",
+    "cand": "영수증 번호686189"
+   },
+   {
+    "doc": "ko-screen-bank-light",
+    "ref": "긍융구원",
+    "cand": "긍융구원을"
+   },
+   {
+    "doc": "ko-screen-bank-light",
+    "ref": "허궁",
+    "cand": "어궁"
+   },
+   {
+    "doc": "ko-screen-bank-light",
+    "ref": "눌슨 륨유없을",
+    "cand": "늦슨 륨워없을"
+   },
+   {
+    "doc": "ko-screen-card-dark",
+    "ref": "한강약국",
+    "cand": "논허를"
+   },
+   {
+    "doc": "ko-screen-card-dark",
+    "ref": "렇콩 문을",
+    "cand": "렇어 문을"
+   },
+   {
+    "doc": "ko-statement",
+    "ref": "예금주:보기김민수",
+    "cand": "예금주:보기 김민수"
+   },
+   {
+    "doc": "ko-statement",
+    "ref": "입금",
+    "cand": "문"
+   },
+   {
+    "doc": "ko-statement",
+    "ref": "논어",
+    "cand": "한강약국"
+   }
+  ]
+ },
+ "onnx-wasm-v6small vs onnx-node-v6small": {
+  "tiers": {
+   "clean": {
+    "docs": 18,
+    "ref_lines": 838,
+    "cand_lines": 838,
+    "paired": 838,
+    "same_text": 838,
+    "edit": 0,
+    "chars": 9892,
+    "identical_docs": 18,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 100.0,
+    "mean_iou": 1.0,
+    "text_cer_vs_reference_pct": 0.0
+   },
+   "multilingual": {
+    "docs": 35,
+    "ref_lines": 1370,
+    "cand_lines": 1370,
+    "paired": 1370,
+    "same_text": 1370,
+    "edit": 0,
+    "chars": 12502,
+    "identical_docs": 35,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 100.0,
+    "mean_iou": 1.0,
+    "text_cer_vs_reference_pct": 0.0
+   },
+   "complex": {
+    "docs": 14,
+    "ref_lines": 892,
+    "cand_lines": 892,
+    "paired": 892,
+    "same_text": 892,
+    "edit": 0,
+    "chars": 9310,
+    "identical_docs": 14,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 100.0,
+    "mean_iou": 1.0,
+    "text_cer_vs_reference_pct": 0.0
+   },
+   "degraded": {
+    "docs": 54,
+    "ref_lines": 1959,
+    "cand_lines": 1959,
+    "paired": 1959,
+    "same_text": 1958,
+    "edit": 1,
+    "chars": 22332,
+    "identical_docs": 53,
+    "paired_pct": 100.0,
+    "same_text_pct_of_paired": 99.95,
+    "mean_iou": 1.0,
+    "text_cer_vs_reference_pct": 0.004
+   }
+  },
+  "sample_differences": [
+   {
+    "doc": "en-statement-skew3",
+    "ref": "0/0o7",
+    "cand": "0/0o"
+   }
+  ]
+ }
+}

@@ -1,0 +1,352 @@
+# OCR benchmark results
+
+Agent 3 (`claude-fc3986bc-a3`), measured 2026-12-02 on one Mac (Apple Silicon, 10 cores, 24 GB,
+macOS 27.2.1). Reproduction: [README.md](README.md). Every table below is generated from files in
+`results/` (`summary.json`, `tables.md`, `parity.json`, `robustness.json`, `package_size.json`,
+`sweeps.json`, `metrics/<engine>.json` per document). Full tables with every column:
+[results/tables.md](results/tables.md).
+
+Status words: **PASS/FAIL** against the owner's reference targets (amounts ≥ 99 % exact and
+critical fields ≥ 98 % on clean supported fixtures; warm receipt/screenshot ≤ 2 s), **NOT TESTED**
+where nothing was measured. Tiers are never blended.
+
+## 1. Answer in five lines
+
+1. **PP-OCRv6 small on ONNX Runtime is the most accurate reader of amounts in every tier**: 345/345
+   clean amounts exact, 99.8 % multilingual, 99.0–99.3 % degraded, 100 % complex. Apple Vision reads
+   93.9 % of clean amounts and Tesseract.js 98.8 %; both FAIL the 99 % target.
+2. **The no-Python route reproduces the Python reference.** `runners/onnx.ts` (plain TypeScript
+   pre/post-processing, no OpenCV) on onnxruntime-node gives text identical to RapidOCR on all 18 clean
+   documents (838/838 lines) and the same amount accuracy in every tier within 0.3 points;
+   onnxruntime-web (WASM) output is identical to onnxruntime-node on 120 of 121 documents.
+3. **Apple Vision has a defect that matters for money**: on statements and tables it returns
+   right-aligned numbers with the last digits replaced by accented letters (`36,237.9łł`,
+   `52.175,3ą`) at confidence 1.0 — 104 lines in the run, 20 of the 21 clean-tier amount misses.
+   It is independent of the language list, of language correction and of image scale
+   (`results/vision-garbled-digits.json`). Vision also reads multi-column pages column-first
+   (reading order 71.5 % against 100 % for the others).
+4. **Speed**: Vision 0.34 s warm, PP-OCRv6 small native 1.0–1.25 s (PASS), PP-OCRv6 tiny 0.35–0.5 s,
+   Tesseract.js 1.06 s median on English but 13–89 s on CJK pages, WASM 2.3 s with 4 threads and
+   4.9 s with 1 thread (FAIL the 2 s target). All latency was taken with the machine at load
+   average 8–10 from other sessions, so these are upper bounds.
+5. **Cost**: PP-OCRv6 small adds 31.8 MB of models plus an ONNX Runtime library (45.3 MB macOS
+   arm64 as shipped on npm; 14.9 MB WASM for the browser) and 1.0–1.4 GB peak RSS at the default
+   detection size. Korean needs a second 13.5 MB recogniser and a language hint.
+
+## 2. Accuracy by tier
+
+CER after NFKC/whitespace normalisation on engine-neutral reading order; "amounts" = printed
+amounts found with the exact signed value; "critical" = date + currency + total from one simple
+extractor; "rows" = statement rows with date, amount and balance all exact.
+
+| Tier (docs) | Metric | `vision-app` | `tesseract` | `rapid-v6small` (Python) | `onnx-node-v6small` (no Python) | `onnx-wasm-v6small` | `rapid-v6tiny` | `rapid-v5mobile` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| clean (18) | CER % | 0.59 | 0.48 | **0.12** | **0.12** | **0.12** | 0.31 | 0.27 |
+| | amounts exact % (345) | 93.9 FAIL | 98.8 FAIL | **100.0** PASS | **100.0** PASS | **100.0** PASS | 100.0 | 100.0 |
+| | critical fields % | 100.0 | 98.1 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| | statement rows % (80) | 81.2 | 93.8 | 100.0 | 100.0 | 100.0 | 100.0 | 98.8 |
+| | reading order % | 71.5 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| multilingual (35) | CER % | 6.65 | 18.69 | 3.80 (1.54 with Korean route) | 3.81 (1.75) | 3.81 | 6.35 | 4.76 |
+| | amounts exact % (513) | 95.9 | 89.3 | 99.8 | 99.8 | 99.8 | 100.0 | 99.8 |
+| | currency symbol kept % | 85.3 | 95.0 | 85.7 | 85.7 | 85.7 | 85.7 | 85.2 |
+| | critical fields % | 89.5 | 72.4 | 90.5 (93.3) | 90.5 (92.4) | 90.5 | 82.9 | 90.5 |
+| | merchant % | 77.1 | 51.4 | 85.7 (97.1) | 85.7 (97.1) | 85.7 | 71.4 | 80.0 |
+| | statement rows % (112) | 89.3 | 98.2 | 99.1 | 99.1 | 99.1 | 100.0 | 99.1 |
+| degraded (54) | CER % | 19.03 | 17.06 | 20.86 | 21.08 | 21.08 | 21.02 | 21.15 |
+| | amounts exact % (724) | 93.0 | 77.9 | **99.3** | **99.0** | **99.0** | 97.9 | 98.6 |
+| | critical fields % | 96.7 | 86.9 | 92.8 | 92.2 | 92.2 | 90.8 | 92.8 |
+| | statement rows % | 60.4 | 57.6 | 66.0 | 65.3 | 65.3 | 61.8 | 59.7 |
+| complex (14) | CER % | 1.05 | 3.42 | **0.17** | **0.17** | **0.17** | 1.50 | 0.60 |
+| | amounts exact % (457) | 92.3 | 94.7 | **100.0** | **100.0** | **100.0** | 97.4 | 100.0 |
+| | critical fields % | 100.0 | 97.2 | 97.2 | 97.2 | 97.2 | 100.0 | 100.0 |
+| | statement rows % | 80.0 | 88.8 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+
+`vision-app` and `tesseract` are the app's current configurations (languages en, zh-Hans, zh-Hant).
+Detection recall/precision are 99–100 % for every engine on clean and complex tiers
+(`results/tables.md`); detection is not what separates the engines, recognition is.
+
+The degraded-tier CER of about 20 % for every engine is dominated by rot90, rot180 and skew3, where
+the engine-neutral row grouper (axis-aligned boxes, no deskew) puts correct text in the wrong order;
+amounts, which do not depend on order, stay at 97.6–100 % for PP-OCR there. Per degradation
+(CER % / amounts exact %):
+
+| engine | rot90 | rot180 | skew3 | blur | lowres | thermal | crop | damage | jpeg | scan |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vision-app` | 53.4 / 95.1 | 74.2 / 98.7 | 21.1 / 93.8 | 3.5 / 71.1 | 6.9 / 92.3 | 0.4 / 100 | 0.7 / 96.1 | 0.9 / 95.1 | 6.4 / 97.6 | 0.8 / 95.6 |
+| `tesseract` | 31.0 / 85.4 | 81.7 / 42.3 | 16.8 / 97.5 | 8.1 / 39.8 | 3.7 / 62.8 | 4.0 / 79.5 | 3.2 / 96.1 | 1.8 / 100 | 0.8 / 97.6 | 3.3 / 85.3 |
+| `rapid-v6small` | 82.7 / 97.6 | 77.1 / 100 | 18.8 / 100 | 0.5 / 96.4 | 0.3 / 100 | 0.6 / 100 | 0.3 / 100 | 3.0 / 100 | 0.4 / 100 | 0.2 / 100 |
+| `onnx-node-v6small` | 82.8 / 97.6 | 77.1 / 100 | 19.3 / 100 | 0.8 / 94.0 | 0.4 / 100 | 0.7 / 100 | 0.3 / 100 | 3.9 / 100 | 0.4 / 100 | 0.2 / 100 |
+| `rapid-v6tiny` | 82.6 / 97.6 | 77.3 / 100 | 18.0 / 100 | 1.7 / 89.2 | 1.1 / 98.7 | 1.0 / 100 | 0.9 / 100 | 1.2 / 100 | 0.9 / 100 | 1.7 / 95.6 |
+
+Page rotation: the PP-OCR pipeline has no page-orientation step. Upside-down pages are read
+correctly line by line (the 0/180 line classifier) but boxes stay in the rotated frame; sideways
+pages are read through rotated crops whose direction is a guess (CER 83 %). A four-way orientation
+step (the 6.8 MB `PP-LCNet_x1_0_doc_ori` model, or a probe like the app's Tesseract adapter) is
+needed before this engine can take photos: **NOT TESTED**.
+
+### Languages (multilingual tier, CER % / amounts exact %)
+
+| engine | zh-Hans | zh-Hant | ja | ko | es | fr | de |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vision-app` (en, zh-Hans, zh-Hant) | 1.07 / 100 | 22.77 / 91.7 | 1.44 / 92.1 | 35.93 / 98.7 | 0.52 / 95.9 | 0.24 / 97.3 | 0.36 / 95.8 |
+| `vision-all` (8 languages) | 70.71 / 26.4 | 100 / 0 | 1.44 / 92.1 | 77.96 / 41.3 | 0.52 / 95.9 | 0.24 / 97.3 | 0.36 / 95.8 |
+| `tesseract` (eng + chi_sim + chi_tra) | 4.52 / 93.1 | 2.62 / 97.2 | 72.34 / 73.7 | 78.04 / 70.7 | 2.97 / 94.5 | 2.00 / 97.3 | 2.43 / 100 |
+| `rapid-v6small` | 0.84 / 100 | 0.98 / 98.6 | 0.57 / 100 | 30.74 / 100 | 0.28 / 100 | 0.20 / 100 | 0.20 / 100 |
+| `rapid-v6small+ko` (Korean hint) | 0.84 / 100 | 0.98 / 98.6 | 0.57 / 100 | 10.46 / 100 | 0.28 / 100 | 0.20 / 100 | 0.20 / 100 |
+| `onnx-node-v6small+ko` | 0.84 / 100 | 0.98 / 98.6 | 0.57 / 100 | 12.35 / 98.7 | 0.28 / 100 | 0.24 / 100 | 0.16 / 100 |
+| `rapid-v6tiny` | 1.15 / 100 | 4.50 / 100 | 16.95 / 100 | 32.42 / 100 | 0.56 / 100 | 0.84 / 100 | 0.40 / 100 |
+| `rapid-v5mobile` | 1.38 / 100 | 1.23 / 98.6 | 0.86 / 100 | 31.02 / 100 | 1.84 / 100 | 1.60 / 100 | 1.46 / 100 |
+
+- One PP-OCRv6 small recogniser covers Simplified and Traditional Chinese, Japanese and the three
+  Latin languages with accents; no script switching and no second pass is needed (Tesseract needs
+  two passes for Chinese and still mixes them up).
+- **Vision's language list is not additive.** Adding ja-JP, ko-KR, es, fr, de to the app's three
+  languages destroys Chinese (zh-Hans CER 1.07 → 70.71 %, zh-Hant → 100 %) and does not make Korean
+  usable. Vision must be given the document's language(s), not "everything".
+- With the app's list, Vision outputs Simplified characters for Traditional text (zh-Hant CER 22.8 %).
+- **Korean**: PP-OCRv6 has no Hangul in its dictionary. On Korean pages it does not fail loudly:
+  it returns 157 lines for 205 truth segments, digits intact, Hangul silently dropped, median line
+  confidence 1.0 (only 15 % of lines below 0.8). A language hint is therefore mandatory; confidence
+  cannot be used to detect Korean. The Korean recogniser (PP-OCRv5) reads Hangul at CER 10.5 %
+  (12.4 % in the TypeScript pipeline), amounts 100 % / 98.7 %.
+- Tesseract.js as shipped cannot read Japanese or Korean (CER 72–78 %) and loses accents
+  (`CAFETERIA DONA ALBA`, `Briicke`), which costs it the merchant field (51.4 %).
+
+## 3. Money: errors by kind
+
+Counts of truth amounts that were not found with the exact signed value. "digit" = a number with
+the same length but different digits was found instead; "decimal" = same digits, decimal point
+lost; "sign" = right magnitude, wrong sign; "dropped" = nothing close.
+
+| Tier | engine | amounts | exact % | sign | decimal | digit | dropped | printed with symbol | symbol kept % |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| clean | `vision-app` | 345 | 93.9 | 0 | 0 | 20 | 1 | 70 | 100 |
+| clean | `tesseract` | 345 | 98.8 | 0 | 2 | 0 | 2 | 70 | 100 |
+| clean | `rapid-v6small` / `onnx-node-v6small` / `onnx-wasm-v6small` | 345 | 100.0 | 0 | 0 | 0 | 0 | 70 | 100 |
+| clean | `rapid-v6tiny` / `rapid-v5mobile` | 345 | 100.0 | 0 | 0 | 0 | 0 | 70 | 100 |
+| multilingual | `vision-app` | 513 | 95.9 | 3 | 0 | 4 | 14 | 184 | 85.3 |
+| multilingual | `tesseract` | 513 | 89.3 | 1 | 7 | 0 | 47 | 140 | 95.0 |
+| multilingual | `rapid-v6small` (+ko the same) | 513 | 99.8 | 0 | 0 | 0 | 1 | 189 | 85.7 |
+| multilingual | `onnx-node-v6small+ko` | 513 | 99.6 | 0 | 0 | 0 | 2 | 188 | 86.2 |
+| degraded | `vision-app` | 724 | 93.0 | 4 | 0 | 25 | 22 | 179 | 99.4 |
+| degraded | `tesseract` | 724 | 77.9 | 19 | 29 | 19 | 93 | 143 | 97.9 |
+| degraded | `rapid-v6small` | 724 | 99.3 | 2 | 0 | 0 | 3 | 180 | 98.9 |
+| degraded | `onnx-node-v6small` | 724 | 99.0 | 2 | 0 | 0 | 5 | 180 | 98.9 |
+| complex | `vision-app` | 457 | 92.3 | 0 | 0 | 20 | 15 | 27 | 100 |
+| complex | `tesseract` | 457 | 94.7 | 0 | 0 | 0 | 24 | 27 | 100 |
+| complex | `rapid-v6small` / `onnx-node-v6small` | 457 | 100.0 | 0 | 0 | 0 | 0 | 28 | 100 |
+
+"printed with symbol" counts only amounts whose value was found. What the misses are:
+
+- **Negative styles** `-12.30`, `(12.30)`, `12.30-`, `45.00 DR/CR` and debit/credit columns: PP-OCRv6
+  read every one of them on the clean statements (80/80 rows, sign included). Thin isolated minus
+  signs were not dropped on clean input. In the degraded tier PP-OCRv6 small misses 5 of 724: 3 amounts
+  dropped on the blurred statement and 2 "sign" errors on the sideways bank screenshot, where a
+  neighbouring `-$` lands next to a `+$` amount in the rotated reading order (an ordering artefact).
+- **Tesseract** loses decimal points (`442.55` → `44255`, `85,495.64` → `8549564`) — the most
+  dangerous error class because the result is still a plausible number — 2 on clean, 7 on
+  multilingual, 29 on degraded input.
+- **Apple Vision**: 20 of 21 clean misses are the garbled-last-digits defect (section 1, item 3).
+  The value is not silently wrong (letters appear in the number), so a numeric validator catches
+  it, but the amount is lost and confidence gives no warning.
+- **Currency symbols.** Every engine that was given Korean text returned `W` or `$` for `₩`
+  (the Korean recogniser's dictionary has no ₩ ￥ 円 元; `MODELS.md`): 0 of 27 won signs survive.
+  That is the whole 85.7 % "symbol kept" figure for PP-OCR in the multilingual tier — ¥, NT$, €, £
+  and $ were kept 100 % of the time. A post-rule "W before digits in a Korean document is ₩" is
+  required, and currency must never be inferred from the symbol alone for Korean.
+- Number formats `1.234,56 €`, `1 234,56 €`, `¥3,280`, `NT$1,280` were read exactly by PP-OCRv6
+  (es/fr/de/ja/zh 100 %, zh-Hant 98.6 %: one dropped 3-digit amount).
+
+## 4. Does the no-Python route match Python? Yes
+
+`runners/onnx.ts` + `runners/image.ts` are 413 lines of TypeScript with no native image
+library: PNG/JPEG decode (pngjs, jpeg-js), bilinear resize, DB post-processing by connected
+components + convex hull + rotating-calipers rectangle + analytic unclip, rotated crops, 0/180
+classifier, batched CTC recognition with greedy decoding. Same models, same constants as RapidOCR.
+
+| Comparison (candidate vs reference) | tier | documents identical | lines paired (IoU ≥ 0.5) | paired lines with identical text | mean IoU | text CER vs reference |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| onnx-node-v6small vs rapid-v6small | clean | 18/18 | 100 % (838) | 100 % | 0.953 | 0.000 % |
+| | multilingual | 24/35 | 99.64 % | 98.24 % | 0.957 | 0.360 % |
+| | complex | 12/14 | 100 % | 99.78 % | 0.954 | 0.021 % |
+| | degraded | 31/54 | 100 % | 98.16 % | 0.961 | 0.506 % |
+| onnx-wasm-v6small vs onnx-node-v6small | all tiers | 120/121 | 100 % | 99.95–100 % | 1.000 | ≤ 0.004 % |
+| onnx-node-v6tiny vs rapid-v6tiny | clean | 14/18 | 100 % | 99.52 % | 0.950 | 0.051 % |
+| onnx-node-v5korean vs rapid-v5korean | Korean (5) | 0/5 | 95.83 % | 92.93 % | 0.954 | 3.979 % |
+
+The remaining differences are spaces inside a line (`Date:06/21/2026` / `Date: 06/21/2026`,
+`WallAnchors` / `Wall Anchors`) on blurred or low-contrast input and they go both ways; they come
+from bilinear instead of bicubic crops. Amount accuracy is the same within 0.3 points in every
+tier (section 2). Two things are weaker and should be fixed in the product port, not accepted:
+the Korean recogniser is more sensitive to the crop interpolation (CER 12.4 % vs 10.5 %, one more
+dropped amount), and PP-OCRv6 tiny likewise (multilingual text identical on 93 % of lines). Use
+bicubic crops in the Rust/WebView implementation.
+
+Not covered by the spike: vertical padding for extreme aspect ratios, inner contours of the
+detection map, word boxes, page orientation, a real browser (see limitations).
+
+## 5. Latency, memory, CPU
+
+Dedicated latency run (`bench/latency.sh`): 18 fixed documents (12 clean receipts/screenshots, 4
+multilingual, 2 statements), one engine at a time, 3 cold starts, networking denied, 4 threads.
+Load average during these runs was 7.7–10.5 because other sessions were building; every number is
+therefore pessimistic, and the full-run numbers taken at load 27–52 are not used.
+
+| engine | cold: new process → first result (s) | warm receipt/screenshot median (ms) | P95 (ms) | statement page median (ms) | peak RSS (MB) | cold-start RSS (MB) | CPU cores used | ≤ 2 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `vision-app` | 0.42 (see note) | 344 | 691 | 594 | 172 | 93 | 0.83 | PASS |
+| `tesseract` | 1.13 | 1059 | 2774 | 2004 | 453 | 204 | 1.19 | PASS median, FAIL P95 |
+| `rapid-v6small` (Python) | 1.27 | 1034 | 1384 | 2281 | 1307 | 462 | 3.73 | PASS |
+| `onnx-node-v6small` (no Python) | 1.21 | 1249 | 1732 | 3443 | 1382 | 453 | 3.43 | PASS |
+| `onnx-wasm-v6small`, 4 threads | 2.88 | 2272 | 3015 | 5448 | 1032 | 586 | 3.71 | FAIL |
+| `onnx-wasm-v6small`, 1 thread | 4.57 | 4876 | 6439 | 10659 | 950 | 545 | 1.02 | FAIL |
+| `rapid-v6tiny` | 0.71 | 350 | 427 | 753 | 1167 | 267 | 3.59 | PASS |
+| `onnx-node-v6tiny` | 0.44 | 496 | 680 | 1139 | 1231 | 284 | 3.17 | PASS |
+| `rapid-v5mobile` | 1.34 | 923 | 1180 | 2161 | 1304 | 396 | 3.74 | PASS |
+
+Notes that change how these numbers should be read:
+
+- **Apple Vision cold start is bimodal.** With the Neural Engine model cache warm a new process
+  answers in 0.42 s. When macOS decides to recompile the models the first request took 58.6 s,
+  111 s, 122.8 s, 127.9 s, 136.2 s and 171.7 s in six separate observations today, and one whole
+  run of 121 documents returned `recognition_failed` for every page after a 128 s first call
+  (`results/raw/vision-app.failed-run1.jsonl`). The shared cache directory
+  `~/Library/Caches/billie-vision-cli` holds many orphaned `*.tmp.*` bundles from processes killed
+  mid-compile. The app's 20 s desktop timeout will fire in that state; it needs the preparation
+  step and a fallback engine. Vision's RSS excludes the system daemons that do the work.
+- **Tesseract.js latency depends on the script.** The app creates and destroys a worker per
+  document and re-reads Chinese pages with the second model, and re-reads low-confidence pages in
+  three more orientations. English receipts take about 1 s; the five slowest documents in the full
+  run took 53–89 s each (Japanese and Korean statements, the Japanese PDF, a Traditional Chinese scan and
+  the two rotated English statements), all on one core.
+- The no-Python pipeline spends its time in the recogniser (receipt: detection 116 ms, recognition
+  699 ms, TypeScript post-processing 86 ms, classifier 33 ms on onnxruntime-node). Hand-written
+  pre/post-processing is not the bottleneck.
+- WASM multi-threading needs cross-origin isolation (SharedArrayBuffer). Without it the browser
+  gets the 1-thread row.
+- Peak RSS of 1.0–1.4 GB for PP-OCR comes from the detector running on the full 1170×2532
+  screenshot and 1654×2339 statement with the memory arena disabled; section 7 measures what a
+  smaller detection size costs in accuracy.
+
+## 6. Size
+
+Measured files (`results/package_size.json`, `results/ort-binary-sizes.txt`):
+
+| Component | MB | gzip -9 MB |
+| --- | ---: | ---: |
+| Tesseract.js assets the app ships today (worker, 3 WASM cores, eng + chi_sim + chi_tra) | 18.1 | 10.7 |
+| PP-OCRv6 small: det 9.9 + rec 21.2 + 0/180 classifier 0.6 + dictionary 0.07 | 31.8 | 27.1 |
+| PP-OCRv6 tiny: det 1.8 + rec 4.5 + classifier + dictionary | 6.9 | 6.2 |
+| Korean recogniser add-on (`korean_PP-OCRv5_mobile_rec` + dictionary) | 13.5 | 8.3 |
+| ONNX Runtime 1.31.1 WASM (SIMD, threaded) + JS | 14.9 | 3.8 |
+| ONNX Runtime 1.31.1 native library, macOS arm64 | 45.3 | 12.6 |
+| same, Windows x64 `onnxruntime.dll` / arm64 | 31.7 / 32.8 | not measured |
+| same, Linux x64 / arm64 `libonnxruntime.so` | 47.6 / 25.3 | not measured |
+| Pipeline code (TypeScript bundle) | 0.02 | 0.005 |
+| Apple Vision | 0 (part of the OS; 0.1 MB of Swift glue) | – |
+
+Estimated package impact (sum of measured files; the app's own compression is not applied):
+
+| Route | Added to the package | With Korean |
+| --- | ---: | ---: |
+| macOS/Windows/Linux, PP-OCRv6 small + native ORT (stock full build) | 77 / 64 / 79 MB | + 13.5 MB |
+| Browser, PP-OCRv6 small + ORT WASM (downloaded and cached, not in the first load) | 46.7 MB (30.9 gzip) | + 13.5 MB (8.3 gzip) |
+| Browser, PP-OCRv6 tiny + ORT WASM | 21.8 MB (10.0 gzip) | n/a (tiny has no Hangul or kana) |
+| Lab runtime that will NOT ship: Python venv 253 MB (RapidOCR, OpenCV, NumPy) | – | – |
+
+The native library sizes are the stock builds from the onnxruntime-node package. A reduced-operator
+build for these three models would be smaller: **NOT TESTED**. What Rust `ort` links: **NOT TESTED**
+(cargo was not allowed for this agent).
+
+## 7. Configuration sweeps (Python reference, 28 documents)
+
+`bench/sweeps.py`; subset = all clean documents, the six non-Korean multilingual statements and the
+300-dpi PDF pages. See `results/sweeps.json`. Still running when this version was committed; the table follows in the next commit.
+
+## 8. Robustness
+
+| engine | zero-byte file | random bytes | PNG truncated to half | valid file read afterwards | process exit | SIGTERM → gone (ms) | SIGKILL needed | orphan processes |
+| --- | --- | --- | --- | --- | --- | ---: | --- | ---: |
+| `tesseract` (app adapter) | `recognition_failed` | `recognition_failed` | `recognition_failed` | yes | 0 | 5.3 | no | 0 |
+| `vision-app` | `decode_failed` | `decode_failed` | reads the decodable upper part (4 lines) | yes | 0 | 0.1 | no | 0 |
+| `rapid-v6small` | exception caught | exception caught | exception caught | yes | 0 | 22.6 | no | 0 |
+| `onnx-node-v6small` | `decode_failed` | `decode_failed` | `recognition_failed` | yes | 0 | 36.2 | no | 0 |
+| `onnx-wasm-v6small` | `decode_failed` | `decode_failed` | `recognition_failed` | yes | 0 | 22.7 | no | 0 |
+
+- **Offline**: every run in this report was made with `sandbox-exec … (deny network*)`; all engines
+  produced their results with no network and with models loaded from local files only. PASS.
+- **Cancellation**: no engine offers a cooperative cancel inside one inference call.
+  `InferenceSession.run` (node and web) cannot be aborted; Tesseract.js stops by terminating its
+  worker (what the app's adapter does); Vision has `VNRequest.cancel()` but the app's wrapper is
+  synchronous. Every engine stopped within 40 ms of SIGTERM with no orphans, so the reliable
+  cancel/timeout design is "one supervised worker process (or Web Worker) per engine, kill it",
+  checked between pages.
+- A truncated image is not an error for Vision: it returns the text of the part that decoded. The
+  caller cannot tell a damaged file from a short one.
+
+## 9. Recommendation
+
+| Platform | Primary | Second reader / fallback | Evidence | Caveats |
+| --- | --- | --- | --- | --- |
+| macOS desktop | **PP-OCRv6 small on native ONNX Runtime**, in a supervised worker process, for statements, tables and receipts | Apple Vision as the fast first answer for screenshots/receipts and as an independent second reading; Tesseract.js only when neither is available | amounts 100 / 99.8 / 99.3 / 100 % vs Vision 93.9 / 95.9 / 93.0 / 92.3 %; rows 100 % vs 81 %; Vision's garbled digits at confidence 1.0; Vision cold start up to 172 s | + ~77 MB package; 1.0–1.4 GB peak RSS at default detection size; needs a page-orientation step |
+| Windows, Linux desktop | **PP-OCRv6 small on native ONNX Runtime** | Tesseract.js (existing) | same accuracy evidence (the pipeline is platform-neutral); Tesseract FAILS the amount target and cannot read ja/ko | measured on macOS arm64 only; + 64–79 MB |
+| Browser WebApp | **PP-OCRv6 small on onnxruntime-web in a Web Worker**, models self-hosted and cached | Tesseract.js (existing) | WASM output identical to native on 120/121 documents | 2.3 s (4 threads, needs cross-origin isolation) or 4.9 s (1 thread): FAILS the 2 s target; real browsers and WebGPU NOT TESTED; consider tiny (6.9 MB) for clean screenshots only |
+| iOS | Apple Vision (existing) with numeric validation of every amount | PP-OCRv6 only if validation rejects too much | Vision is the only measured option there | Vision's defect was measured on macOS 27.2 only; iOS NOT TESTED |
+| Android | NOT TESTED (ML Kit not available in this lab) | PP-OCRv6 small via ONNX Runtime is the measured alternative | – | – |
+
+Configuration for the PP-OCRv6 route, as measured: det `PP-OCRv6_det_small`, rec
+`PP-OCRv6_rec_small`, 0/180 classifier `ch_ppocr_mobile_v2.0_cls`, thresholds 0.3 / 0.5, unclip
+1.6, dilation on, min side 736 / max side 2000, rec height 48, batch 6, text score 0.5, 4 intra-op
+threads, memory arena off. Korean documents: swap the recogniser for
+`korean_PP-OCRv5_mobile_rec` on a language hint and map a leading `W` to `₩`.
+
+Rules the engine choice implies for the financial layer:
+
+1. Never trust Vision's confidence for amounts; validate every amount as a number and re-read with
+   PP-OCRv6 when validation fails or the two readers disagree.
+2. Give Vision only the document's languages. The eight-language list breaks Chinese.
+3. Do not offer Tesseract.js for Japanese, Korean or dark-mode screenshots (amounts 76.9 % on
+   clean + multilingual screenshots, CER 22 %).
+4. Treat `PP-OCRv6 tiny` as a download-size option for clean rendered text only: clean amounts
+   100 %, but Japanese CER 17 % (no kana), degraded amounts 97.9 %, complex 97.4 %.
+5. PP-OCRv5 mobile has no advantage over v6 small (same size class, worse Latin accents:
+   WER 15 % vs 1.4 % on es/fr/de because its dictionary lacks Ñ Œ ¿ ¡).
+
+## 10. Limitations of this benchmark
+
+- **Synthetic documents only**, rendered with macOS fonts by one generator. Real receipts (thermal
+  dot-matrix fonts, curl, perspective, glare, handwriting, stamps, logos) and real bank layouts are
+  not represented. Clean-tier numbers are an upper bound for real documents.
+- **Small sample**: 121 documents (18 clean, 35 multilingual, 54 degraded, 14 complex), 2,039
+  amounts. One document is 3–7 % of a tier; 100 % here means "no error in 345 amounts", not 99.9 %.
+  No confidence intervals were computed. Only seed 20261201 was run; larger tiers from other seeds
+  were NOT TESTED.
+- One simple, engine-neutral extractor and row grouper. They are deliberately not the app's
+  `finance-core` logic; field and row numbers measure OCR quality through a fixed lens, not what the
+  app will finally extract. Skewed and rotated pages are scored in whatever frame the engine
+  reports, which penalises order-dependent metrics for all engines.
+- Amount matching is a multiset match over the whole page (a value found anywhere counts), which is
+  lenient; amounts printed without a symbol are not checked for currency.
+- Detection precision/recall use a coverage rule that tolerates merged and split boxes; it cannot
+  see over-segmentation.
+- **Latency was measured on a busy machine** (load average 7.7–10.5; the first full runs at 27–52
+  are not reported). Expect faster numbers on an idle machine; relative order is reliable, absolute
+  values are upper bounds. One machine, one OS version, Apple Silicon only. No Windows, Linux, iOS
+  or Android device was measured.
+- ONNX Runtime versions differ slightly: Python 1.32.0, Node/WASM 1.31.1.
+- The no-Python route was measured in **Node**, not in WKWebView, WebView2, WebKitGTK or a browser,
+  and not through Rust `ort`. WebGPU, CoreML and DirectML providers through the shipping route:
+  NOT TESTED. Image decoding in the spike uses pngjs/jpeg-js; a WebView would use the platform
+  decoder; HEIC is not handled.
+- **PaddlePaddle was not installed** (lead decision under the disk limit): "PaddleOCR" here means its
+  official PP-OCR models exported to ONNX and run by ONNX Runtime (through RapidOCR and through the
+  TypeScript pipeline), not the Paddle inference library.
+- Tesseract.js was run in Node with the app's adapter; the quarter-turn probe uses a pngjs rotation
+  in place of the WebView canvas. Only the app's three languages were loaded; Tesseract with jpn,
+  kor, spa, fra, deu models was NOT TESTED.
+- Apple Vision was run from the app's Swift sources through the test CLI, not through the Tauri
+  worker; other sessions were running the same CLI concurrently, which may have contributed to the
+  model-cache recompilations.
+- Not measured at all: page-orientation model, word-level boxes for column reconstruction, static
+  INT8 quantisation, tiling of very large pages, energy use, 12 MP photos, HEIC, multi-page PDFs
+  beyond two pages, memory on a phone.

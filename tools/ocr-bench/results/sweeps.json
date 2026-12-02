@@ -1,0 +1,32 @@
+{
+ "default (min side 736, max side 2000, 4 threads, arena off)": {
+  "docs": 28,
+  "load_s": 1.47,
+  "cer_pct": 0.13,
+  "amount_exact_pct": 99.86,
+  "amounts": 722,
+  "critical_fields_pct": 100.0,
+  "rows_exact_pct": 99.6,
+  "page_ms_median": 2077,
+  "page_ms_p95": 3423,
+  "page_ms_max": 3636,
+  "rss_mb_after": 512,
+  "word_boxes": null,
+  "loadavg_1m": 10.6
+ },
+ "threads 2": {
+  "docs": 28,
+  "load_s": 0.56,
+  "cer_pct": 0.13,
+  "amount_exact_pct": 99.86,
+  "amounts": 722,
+  "critical_fields_pct": 100.0,
+  "rows_exact_pct": 99.6,
+  "page_ms_median": 2838,
+  "page_ms_p95": 4932,
+  "page_ms_max": 5582,
+  "rss_mb_after": 311,
+  "word_boxes": null,
+  "loadavg_1m": 9.6
+ }
+}

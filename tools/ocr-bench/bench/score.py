@@ -185,6 +185,14 @@ def main():
             summary[e]["perf"]["loadavg_1m_before_after"] = [round(lp["loadavg_before"][0], 1), round(lp["loadavg_after"][0], 1)]
         else:
             summary[e]["perf"] = summary[e]["perf_full_run"]
+    for f in sorted(os.listdir(RAW)):  # latency-only configurations (no full accuracy run)
+        if f.endswith("@latency.jsonl") and f[:-len("@latency.jsonl")] not in summary and not a.engines:
+            e = f[:-len("@latency.jsonl")]
+            lat = load(f"{e}@latency")
+            lp = json.load(open(os.path.join(RAW, f"{e}@latency.perf.json")))
+            perf = latency([(truth[k], {"ms": v.get("ms")}) for k, v in lat.items() if k in truth], lp)
+            perf["loadavg_1m_before_after"] = [round(lp["loadavg_before"][0], 1), round(lp["loadavg_after"][0], 1)]
+            summary[e] = {"tiers": {}, "perf": perf}
     json.dump(summary, open(os.path.join(HERE, "results", "summary.json"), "w"), indent=1)
     cols = ["docs", "cer", "wer_latin", "det_recall", "det_precision", "reading_order", "amount_exact", "amount_err_sign", "amount_err_decimal", "amount_err_digit", "amount_err_dropped", "symbol_ok",
             "field_merchant", "field_date", "field_currency", "field_total", "critical_fields", "rows_exact"]
