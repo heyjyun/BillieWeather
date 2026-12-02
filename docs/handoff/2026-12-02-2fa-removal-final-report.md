@@ -184,3 +184,41 @@ origin），其中包含了上面这些提交，也包含了其他会话这段�
 
 以上两点都是"需要owner授权/操作"的真正阻塞，其余部分（2FA移除、邮箱验证改造、跨平台同步、
 文档、自动化测试、Development环境部署验证）已经全部完成。
+
+## 10. 复查补记（2026-12-02 13:25，使用限额恢复后）
+
+收到owner继续任务的指示后，没有重新发起整个发布流程，而是直接核实了现状，确认以下几点仍然
+成立、没有需要重做的工作：
+
+- **发布阶段不变**：`~/BillieWeather-Releases/audit/eff071481482.../gates.jsonl`显示
+  `preflight`、`backup`已通过，`rehearse`仍然卡在同一个GPG解锁点，解锁命令没有变化（见上面
+  第9节）。GPG解锁之后，直接对同一个commit重跑`ops/release.sh rehearse eff07148...`即可，
+  不需要重新`classify`/`preflight`/`backup`。
+- **`db/schema.rb`认领重新核实为"真忙"而非"失效"**：`claude-ca67ea63`（Budget Engine会话）
+  在13:25刚提交的`docs/progress/BUDGET_ENGINE.md`里独立记录了同样的结论——这个认领从
+  2026-12-01 14:18持续到现在，期间反复确认过有多个会话（`claude-ebdfd0-tax`的tax表、
+  `codex-account-sync`自己的`official_account_sync_runs`）在它上面有真实变化中的未提交
+  改动，外加commit `0ce2ee4e`这类通过正常认领/锁流程落地的迁移。这不是一个可以回收的废弃
+  认领，是一个负载很重、正常工作中的共享文件。因此otp列删除这项清理继续按兵不动，不去碰它。
+- **Production的迁移流程本身没有Dev环境那个bug**：核对了`ops/release_db.py`的`migrate()`，
+  它对Rails迁移（`bin/billie-release rails`）和Identity迁移（独立的`identity_migrate()`→
+  `bin/billie-release identity`）是两个分开、各自记录日志的步骤，`rehearse()`里也有一步
+  专门跑`identity_api.schema check`校验演练数据库的Identity schema。所以本次发布到`migrate`
+  这一步时，Identity的0007迁移会被正确应用，不会重现Development那次"迁移文件已提交但数据库
+  没真正执行"的问题。
+- **2FA移除和邮箱验证的改动没有被任何其他会话动过**：逐一核对了核心文件（两边的
+  registration/sessions控制器、`identity_api/registration.py`、`main.py`、
+  `clients/universal/src/pages/Register.tsx`及其`registration.ts`、网站端三个文件、
+  `email_verifications/show.html.erb`、架构文档）最近一次提交都还是Phase 1/2当时的
+  commit，没有被后续任何并行会话覆盖或冲突。`app/controllers/account/two_factors_controller.rb`
+  （拦截Bullet Train自带2FA路由返回404）和`app/services/login_events/recovery.rb`里的
+  `verify_two_factor`映射（仅用于恢复2FA移除之前的历史登录事件）这两处保留的"2FA字样"
+  仍然是唯一、且有合理理由保留的残留，结论和第6节一致，没有变化。
+- **Development环境**：持续健康，`ops/dev-update.sh status`显示web/identity均为200，
+  recovery failures为0；期间持续吸收其他会话的无关迁移（多币种账本、信用额度、tax模块等），
+  自动部署流程正常工作，不需要人工干预。
+- **Stable（生产端App）**：仍是0.9.0 build 179，未变——与生产环境发布仍卡在GPG解锁这一事实
+  一致，没有矛盾。
+
+结论：本次复查没有发现需要重做或修正的地方，两个真正阻塞（GPG解锁、`db/schema.rb`认领）
+原样保留，继续等待owner操作。
