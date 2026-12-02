@@ -16,9 +16,35 @@ export class ReceiptError extends Error {
 
 export interface RecognizedReceipt {
   lines: ReceiptLine[];
-  /** OCR engine id ("apple-vision", "mlkit-text-v2", "tesseract-…"), or "pdf-text" for a PDF's text layer. */
+  /** OCR engine id ("apple-vision", "mlkit-text-v2", "tesseract-…"), "pdf-text" for a PDF's text layer, "manual" when typed. */
   engine: string;
-  source: "image" | "pdf_text" | "pdf_scanned";
+  source: "image" | "pdf_text" | "pdf_scanned" | "manual";
+  /** Pages read (1 for an image). */
+  pages?: number;
+}
+
+/**
+ * Progress of one recognition, for an honest status line. Emitted by this module (stages, pages) and
+ * forwarded from the OCR layer when it reports them: an engine (or Agent 4's orchestrator facade) may
+ * call `onEvent` from the `recognize` request with `{ type: "fallback" }` when it switches to another
+ * engine, and `{ type: "engine", id, version }` for the diagnostics disclosure. Engines that do not
+ * know `onEvent` simply ignore it. Never carries document content.
+ */
+export type RecognitionEvent =
+  | { type: "stage"; stage: "reading" | "identifying" | "preparing" }
+  | { type: "page"; page: number; total: number }
+  | { type: "fallback" }
+  | { type: "engine"; id: string; version?: string };
+export type RecognitionListener = (event: RecognitionEvent) => void;
+
+/** Accepts only well-formed events from an engine; anything else is dropped. */
+function forwardEngineEvent(onEvent: RecognitionListener | undefined, raw: unknown): void {
+  if (!onEvent || !raw || typeof raw !== "object") return;
+  const event = raw as Record<string, unknown>;
+  if (event.type === "fallback") onEvent({ type: "fallback" });
+  else if (event.type === "engine" && typeof event.id === "string" && /^[a-z0-9][a-z0-9._-]{0,39}$/.test(event.id)) {
+    onEvent({ type: "engine", id: event.id, ...(typeof event.version === "string" ? { version: event.version.slice(0, 40) } : {}) });
+  }
 }
 
 /**
@@ -53,11 +79,13 @@ export function receiptLinesFromPages(pages: readonly OcrPage[]): ReceiptLine[] 
   return out;
 }
 
-async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; kind: "png" | "jpeg" | "heic" | "webp" | "tiff" }>, engine: OcrEngine | null, signal?: AbortSignal): Promise<{ lines: ReceiptLine[]; engine: string }> {
+async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; kind: "png" | "jpeg" | "heic" | "webp" | "tiff" }>, engine: OcrEngine | null, signal?: AbortSignal, onEvent?: RecognitionListener): Promise<{ lines: ReceiptLine[]; engine: string }> {
   if (!engine || engine.info.location !== "device") throw new ReceiptError("ocr_unavailable");
   let raw: unknown;
   try {
-    raw = await engine.recognize({ images, languages: [...OCR_LANGUAGES], signal });
+    // `onEvent` is optional for engines: today's adapters ignore it (see RecognitionEvent).
+    const request = { images, languages: [...OCR_LANGUAGES], signal, onEvent: (event: unknown) => forwardEngineEvent(onEvent, event) };
+    raw = await engine.recognize(request);
   } catch (error) {
     if (signal?.aborted || (error as { name?: string } | null)?.name === "AbortError") throw new ReceiptError("cancelled");
     throw new ReceiptError("ocr_failed");
@@ -73,12 +101,14 @@ async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; 
 
 /** Reads only the pages without a usable text layer. Page order survives mixed PDFs. */
 export async function readLocalDocument(bytes: Uint8Array, filename: string, getEngine: () => Promise<OcrEngine | null>,
-  pageLimit: number, signal?: AbortSignal, onPage?: (page: number, total: number) => void): Promise<RecognizedReceipt> {
+  pageLimit: number, signal?: AbortSignal, onPage?: (page: number, total: number) => void, onEvent?: RecognitionListener): Promise<RecognizedReceipt> {
   if (bytes.byteLength > MAX_DOCUMENT_BYTES) throw new ReceiptError("too_large");
   const image = detectImage(bytes);
+  onEvent?.({ type: "stage", stage: "reading" });
+  const page = (number: number, total: number) => { onPage?.(number, total); onEvent?.({ type: "page", page: number, total }); };
   if (image) {
-    onPage?.(1, 1);
-    return { ...(await recognizeImages([{ page: 1, bytes, kind: image }], await getEngine(), signal)), source: "image" };
+    page(1, 1);
+    return { ...(await recognizeImages([{ page: 1, bytes, kind: image }], await getEngine(), signal, onEvent)), source: "image", pages: 1 };
   }
   if (!isPdf(bytes, filename)) throw new ReceiptError("unsupported");
   let pages: string[];
@@ -94,7 +124,7 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
   let engine = "pdf-text";
   for (const [index, text] of pages.entries()) {
     if (signal?.aborted) throw new ReceiptError("cancelled");
-    onPage?.(index + 1, pages.length);
+    page(index + 1, pages.length);
     if (text.replace(/\s/g, "").length >= MIN_PDF_TEXT) {
       lines.push(...text.split("\n").filter(line => line.trim()).map(line => ({ text: line, confidence: null })));
       continue;
@@ -109,10 +139,10 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
       if (signal?.aborted || (error as Error)?.name === "AbortError") throw new ReceiptError("cancelled");
       throw new ReceiptError("pdf_unreadable");
     }
-    const result = await recognizeImages(images, pageEngine, signal);
+    const result = await recognizeImages(images, pageEngine, signal, onEvent);
     lines.push(...result.lines);
     engine = result.engine;
   }
   if (!lines.length) throw new ReceiptError("no_text");
-  return { lines, engine, source: engine === "pdf-text" ? "pdf_text" : "pdf_scanned" };
+  return { lines, engine, source: engine === "pdf-text" ? "pdf_text" : "pdf_scanned", pages: pages.length };
 }

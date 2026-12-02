@@ -6,21 +6,26 @@
 // Nothing in this module uses the network. Sending a receipt to the website is a separate,
 // explicit action (receiptUpload.ts). No receipt table is written: the saved entry is the record.
 import {
-  matchReceipt, parseMinor, parseReceiptText,
-  type MatchCandidate, type MatchResult, type ReceiptExtraction, type ReceiptLine, type ReceiptForMatch,
+  matchReceipt, parseMinor, parseReceiptText, validateReceipt,
+  type MatchCandidate, type MatchResult, type ReceiptCheckField, type ReceiptExtraction, type ReceiptLine, type ReceiptForMatch, type ReceiptValidation,
 } from "@billie/finance-core";
 import type { Transaction } from "@billie/shared-types";
 import type { Account, EntryInput } from "./ledger";
 import { initOcrEngine, ocrEngine } from "./ocrEngine";
 
-import { readLocalDocument, type RecognizedReceipt } from "./ocr/readLocalDocument";
+import { readLocalDocument, type RecognitionListener, type RecognizedReceipt } from "./ocr/readLocalDocument";
 export { MAX_DOCUMENT_BYTES as MAX_RECEIPT_BYTES, ReceiptError, receiptLinesFromPages } from "./ocr/readLocalDocument";
-export type { ReceiptErrorCode, RecognizedReceipt } from "./ocr/readLocalDocument";
+export type { ReceiptErrorCode, RecognitionEvent, RecognitionListener, RecognizedReceipt } from "./ocr/readLocalDocument";
 
 export const localToday = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-export function recognizeReceipt(bytes: Uint8Array, filename: string, signal?: AbortSignal): Promise<RecognizedReceipt> {
-  return readLocalDocument(bytes, filename, async () => ocrEngine() ?? await initOcrEngine(), 5, signal);
+export function recognizeReceipt(bytes: Uint8Array, filename: string, signal?: AbortSignal, onEvent?: RecognitionListener): Promise<RecognizedReceipt> {
+  return readLocalDocument(bytes, filename, async () => ocrEngine() ?? await initOcrEngine(), 5, signal, undefined, onEvent);
+}
+
+/** A capture the person fills in by hand (recognition failed or was not wanted): nothing was read. */
+export function manualRecognition(): RecognizedReceipt {
+  return { lines: [], engine: "manual", source: "manual", pages: 0 };
 }
 
 export function extractReceipt(lines: readonly ReceiptLine[] | string, options: { currency: string | null; today?: string }): ReceiptExtraction {
@@ -29,8 +34,8 @@ export function extractReceipt(lines: readonly ReceiptLine[] | string, options: 
 
 // ------------------------------------------------------------------------------ review values
 
-export type ReceiptFieldKey = "merchant" | "date" | "time" | "total" | "currency" | "tax" | "tip" | "paymentMethod" | "cardLast4" | "receiptNumber";
-export const REVIEW_FIELDS: readonly ReceiptFieldKey[] = ["merchant", "date", "time", "total", "currency", "tax", "tip", "paymentMethod", "cardLast4", "receiptNumber"];
+export type ReceiptFieldKey = "merchant" | "date" | "time" | "total" | "currency" | "subtotal" | "tax" | "discount" | "tip" | "paymentMethod" | "cardLast4" | "receiptNumber";
+export const REVIEW_FIELDS: readonly ReceiptFieldKey[] = ["merchant", "date", "time", "total", "currency", "subtotal", "tax", "discount", "tip", "paymentMethod", "cardLast4", "receiptNumber"];
 
 /** What the review form holds: strings as typed. Empty string = nothing. */
 export type ReceiptValues = Record<ReceiptFieldKey, string> & { direction: "purchase" | "refund" };
@@ -61,6 +66,43 @@ export function amountCents(text: string, allowZero = false): number | null {
 }
 
 const decimal = (cents: number | null) => (cents === null ? null : `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`);
+
+// ------------------------------------------------------------------------------ financial checks
+
+const CHECKED: Partial<Record<ReceiptFieldKey, ReceiptCheckField>> = { merchant: "merchant", date: "date", currency: "currency", total: "total", subtotal: "subtotal", tax: "tax", tip: "tip", discount: "discount" };
+
+/** Amount text as typed ("48,60", "$1,234.56") -> the plain decimal the validator reads; unreadable text is passed through. */
+function plainAmount(text: string): string {
+  const clean = text.replace(/\s/g, "").replace(/^[+$€£¥]/, "");
+  if (clean === "") return "";
+  return /^-?\d+,\d{1,2}$/.test(clean) ? clean.replace(",", ".") : clean.replace(/,(?=\d{3}(\D|$))/g, "");
+}
+
+/**
+ * The review form's values checked by the shared financial rules: per field ok / needs review /
+ * invalid with reasons. Confidences are only a hint, and only for fields the person has not edited.
+ */
+export function checkReceipt(values: ReceiptValues, extraction: ReceiptExtraction, options: { edited: ReadonlySet<ReceiptFieldKey>; bookCurrency: string | null; today?: string; manual?: boolean }): ReceiptValidation {
+  const edited = new Set<ReceiptCheckField>([...options.edited].flatMap((key) => (CHECKED[key] ? [CHECKED[key]!] : [])));
+  return validateReceipt({
+    merchant: values.merchant, date: values.date, currency: values.currency, total: plainAmount(values.total), subtotal: plainAmount(values.subtotal),
+    tax: plainAmount(values.tax), tip: plainAmount(values.tip), discount: plainAmount(values.discount),
+    lineItems: options.manual ? [] : extraction.lineItems, taxIncluded: extraction.taxIncluded === true,
+  }, {
+    today: options.today ?? localToday(), bookCurrency: options.bookCurrency, edited,
+    issues: options.manual ? [] : extraction.issues, currenciesSeen: options.manual ? [] : extraction.currenciesSeen ?? [],
+    confidences: options.manual ? {} : {
+      merchant: extraction.merchant.confidence, date: extraction.date.confidence, total: extraction.total.confidence, subtotal: extraction.subtotal.confidence,
+      tax: extraction.tax.confidence, tip: extraction.tip.confidence, discount: extraction.discount.confidence,
+    },
+  });
+}
+
+/** The check of a review field, or null for fields the financial rules do not cover (time, card, number). */
+export function fieldCheck(validation: ReceiptValidation, key: ReceiptFieldKey) {
+  const name = CHECKED[key];
+  return name ? validation.fields[name] : null;
+}
 
 // ------------------------------------------------------------------------------ duplicate guard
 

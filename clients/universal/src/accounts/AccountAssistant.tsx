@@ -16,7 +16,7 @@ import { CurrencySelect, Field, TextInput, TypeSelect, normalizeAmount } from ".
 import { fill } from "./messages";
 import type { PageMessages } from "./pageMessages";
 import { BankIcon } from "./QuickAdd";
-import { proposeAccounts } from "../../../../public/account-capture.mjs";
+import { screenshotProposals } from "../services/accountScreenshot";
 import { groupOf, type AccountRow, type Group } from "./model";
 
 type StepKey = keyof PageMessages["assistant"]["steps"];
@@ -393,7 +393,8 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
       step("ocr");
       const lines = await backend.recognize(selected);
       step("identify");
-      const found = proposeAccounts(lines, true) as Array<{ institution: string; type: string; last4: string; date: string; currency: string; amount: string }>;
+      // The balance is chosen by the financial reader: never a credit limit or available credit.
+      const found = screenshotProposals(lines).proposals;
       finishSteps();
       if (!found.length) { setView({ kind: "message", tone: "info", text: a.notUnderstood }); return; }
       const proposals = (await interpret(found.map((f) => [f.institution, f.type.replace("_", " "), f.last4 ? `ending in ${f.last4}` : "", f.amount].filter(Boolean).join(" ")).join("; "), env, engine));

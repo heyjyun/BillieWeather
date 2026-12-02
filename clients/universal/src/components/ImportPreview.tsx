@@ -1,3 +1,4 @@
+import { RecognitionDiagnostics } from "./ocr/Recognition";
 import { AsyncButton } from "./Interaction";
 // Preview -> Confirm for the universal import. Shows how the file was read, every setting that
 // changes financial results (highlighted when the person must choose), the rows with their
@@ -140,7 +141,7 @@ export function ImportPreview(props: {
       {ocr && (
         <section className="bw-panel bw-ocr-original" aria-label={u.ocr.title}>
           <h2>{u.ocr.title}</h2>
-          <p className="bw-muted">{t(u.ocr.engine, { engine: `${ocr.engine.id} (${ocr.engine.version})` })}</p>
+          <RecognitionDiagnostics engine={`${ocr.engine.id} (${ocr.engine.version})`} source={draft.format === "pdf_scanned" ? "pdf_scanned" : "image"} pages={ocr.pageSizes.length} />
           {ocr.images.length > 1 && (
             <div className="bw-segmented" role="group" aria-label={u.ocr.title}>
               {ocr.images.map((image) => (

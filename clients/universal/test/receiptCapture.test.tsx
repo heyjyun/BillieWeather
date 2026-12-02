@@ -139,7 +139,9 @@ it("reads a receipt on the device and marks uncertain and missing fields instead
   // The total was hard to read: shown, but marked for checking.
   expect(value("Total")).toBe("12.50");
   expect(certainty("Total")).toBe("uncertain");
-  expect(within(form).getByLabelText("Total").getAttribute("aria-describedby")).toBe("receipt-total-certainty");
+  expect(within(form).getByLabelText("Total").getAttribute("aria-describedby")).toBe("receipt-total-certainty receipt-total-check");
+  // The financial check says why: hard to read (a hint only; the amounts themselves add up).
+  expect(document.getElementById("receipt-total-check")!.textContent).toBe("Needs your review: Hard to read: please compare with the document.");
   expect(document.getElementById("receipt-total-certainty")!.textContent).toBe("Uncertain, please check");
   // No currency on the receipt: the book's is assumed and said so.
   expect(value("Currency")).toBe("USD");
@@ -318,4 +320,115 @@ describe("deep links", () => {
     await click(await screen.findByRole("button", { name: "Scan or upload a receipt" }));
     expect(await screen.findByRole("heading", { name: "Capture a receipt" })).toBeTruthy();
   });
+});
+
+describe("one recognition experience: progress, cancel, fallback, retry, manual completion", () => {
+  function deferredEngine() {
+    const pending: Array<{ resolve: (value: OcrResult) => void; reject: (error: unknown) => void; request: { onEvent?: (event: unknown) => void; signal?: AbortSignal } }> = [];
+    const recognize = vi.fn((request: { onEvent?: (event: unknown) => void; signal?: AbortSignal }) => new Promise<OcrResult>((resolve, reject) => {
+      pending.push({ resolve, reject, request });
+      request.signal?.addEventListener("abort", () => reject(new DOMException("Cancelled", "AbortError")), { once: true });
+    }));
+    registerOcrEngine({ info: { id: "fake-device-ocr", location: "device", languages: ["en"] }, recognize: recognize as never });
+    return { recognize, pending };
+  }
+  const resultOf = (lines: OcrLine[]): OcrResult => ({ engine: { id: "fake-device-ocr", version: "1" }, languages: ["en"], pages: [{ page: 1, width: 400, height: 300, rotation: 0, lines }], errors: [], unsupported: [] });
+  async function choose() {
+    const input = await screen.findByLabelText("Upload receipt") as HTMLInputElement;
+    const file = new File([PNG as BlobPart], "receipt.png", { type: "image/png" });
+    Object.defineProperty(file, "arrayBuffer", { value: async () => PNG.buffer.slice(0) });
+    await act(async () => { fireEvent.change(input, { target: { files: [file] } }); });
+  }
+
+  it("shows an honest status, cancels with Escape, keeps the document and retries without choosing it again", async () => {
+    const { recognize, pending } = deferredEngine();
+    const { driver } = await seed();
+    await openReceipts();
+    await choose();
+    expect(await screen.findByText("Reading your document…")).toBeTruthy();
+    // Escape cancels; the document stays and nothing is saved.
+    await act(async () => { fireEvent.keyDown(document, { key: "Escape" }); });
+    expect(await screen.findByText("Cancelled. Nothing was saved. Your document is still here.")).toBeTruthy();
+    expect(screen.getByText(/Document: receipt\.png/)).toBeTruthy();
+    expect(await entries(driver)).toEqual([]);
+
+    // Retry reads the kept bytes again: no file picker.
+    await click(screen.getByRole("button", { name: "Try again" }));
+    await act(async () => { pending[1].resolve(resultOf(RECEIPT_LINES)); });
+    const form = await screen.findByRole("form", { name: "Check the receipt" });
+    expect(recognize).toHaveBeenCalledTimes(2);
+    // The engine is only in the optional technical details.
+    expect(form.textContent).not.toContain("Read on this device by");
+    const details = form.querySelector("details.bw-diagnostics")!;
+    expect(details.textContent).toContain("Recognition: fake-device-ocr");
+    expect(await entries(driver)).toEqual([]);
+  });
+
+  it("after a failed read the person can finish by hand; invalid values are refused, nothing is written before confirmation", async () => {
+    const { pending } = deferredEngine();
+    const { driver } = await seed();
+    await openReceipts();
+    await choose();
+    await act(async () => { pending[0].reject(new Error("engine crashed")); });
+    expect(await screen.findByText("The receipt couldn't be read. Try a sharper, well-lit photo.")).toBeTruthy();
+    await click(screen.getByRole("button", { name: "Fill in by hand" }));
+    const form = await screen.findByRole("form", { name: "Check the receipt" });
+    // Nothing was read, so nothing typed by hand is sent to the website.
+    expect(within(form).queryByRole("button", { name: "Send to BillieWeather web" })).toBeNull();
+    const type = (label: string, value: string) => fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+    type("Merchant", "Corner Store"); type("Date", "2026-11-14"); type("Total", "10.00"); type("Tax", "-1.00");
+    // Everything was typed by the person: no "uncertain" reading to confirm.
+    expect(within(form).queryByLabelText("I checked the fields marked Uncertain or Missing")).toBeNull();
+    await click(within(form).getByRole("button", { name: "Check for duplicates and save" }));
+    expect(within(form).getByText("Tax: Can't be negative.")).toBeTruthy();
+    expect(within(form).getByLabelText("Tax").getAttribute("aria-invalid")).toBe("true");
+    expect(await entries(driver)).toEqual([]);
+    type("Tax", "0.80");
+    await click(within(form).getByRole("button", { name: "Check for duplicates and save" }));
+    expect(await screen.findByText("Saved as an expense: Corner Store, $10.00.")).toBeTruthy();
+    expect(await entries(driver)).toHaveLength(1);
+  });
+
+  it("a receipt whose amounts do not add up is marked and needs the person's confirmation", async () => {
+    fakeEngine([
+      line("CORNER STORE", 10, 10), line("Date: 2026-11-14", 10, 40), line("Subtotal", 10, 70), line("11.50", 300, 70),
+      line("Tax", 10, 100), line("1.00", 300, 100), line("TOTAL", 10, 130), line("13.00", 300, 130), line("CASH", 10, 160), line("13.00", 300, 160),
+    ]);
+    const { driver } = await seed();
+    await openReceipts();
+    const form = await uploadReceipt();
+    expect(within(form).getByText("Subtotal + tax − discount + tip = $12.50, but the total is $13.00.")).toBeTruthy();
+    expect(within(form).getByLabelText("Total").getAttribute("data-status")).toBe("needs_review");
+    expect(within(form).getByText("Some details need your review.")).toBeTruthy();
+    await click(within(form).getByRole("button", { name: "Check for duplicates and save" }));
+    expect(within(form).getByText("Confirm that you checked the uncertain fields.")).toBeTruthy();
+    expect(await entries(driver)).toEqual([]);
+    // Correcting the total settles it: the check passes and the person confirms.
+    fireEvent.change(within(form).getByLabelText("Total"), { target: { value: "12.50" } });
+    expect(within(form).getByText("Subtotal, tax, discount and tip add up to the total.")).toBeTruthy();
+  });
+});
+
+it("a statement photo that fails to read is kept and retried without choosing it again; nothing is imported before confirmation", async () => {
+  const header = [line("Date", 10, 10), line("Description", 160, 10), line("Amount", 360, 10)];
+  const statement: OcrResult = { engine: { id: "fake-device-ocr", version: "1" }, languages: ["en"], errors: [], unsupported: [],
+    pages: [{ page: 1, width: 600, height: 300, rotation: 0, lines: [...header, line("2026-11-01", 10, 40), line("Coffee", 160, 40), line("-4.50", 360, 40)] }] };
+  let calls = 0;
+  registerOcrEngine({ info: { id: "fake-device-ocr", location: "device", languages: ["en"] }, recognize: async () => { calls += 1; if (calls === 1) throw new Error("engine crashed"); return statement; } });
+  const { driver } = await seed();
+  render(<App />);
+  await screen.findByRole("navigation");
+  await nav("Import");
+  const input = await screen.findByLabelText("Choose statement files") as HTMLInputElement;
+  const file = new File([PNG as BlobPart], "statement.png", { type: "image/png" });
+  Object.defineProperty(file, "arrayBuffer", { value: async () => PNG.buffer.slice(0) });
+  await act(async () => { fireEvent.change(input, { target: { files: [file] } }); });
+  expect(await screen.findByText(/Document: statement\.png/, {}, { timeout: 5000 })).toBeTruthy();
+  const count = async () => (await driver.select<{ n: number }>("SELECT COUNT(*) AS n FROM transactions"))[0].n;
+  expect(await count()).toBe(0);
+  await click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(calls).toBe(2));
+  // The draft is shown for review; the engine is named only in the technical details.
+  expect(await screen.findByText("Technical details", {}, { timeout: 5000 })).toBeTruthy();
+  expect(await count()).toBe(0);
 });
