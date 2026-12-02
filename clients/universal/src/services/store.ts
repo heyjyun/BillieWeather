@@ -1,6 +1,7 @@
 // All reads and writes of local financial data. Talks only to the on-device SQLite
 // database through `SqlDriver` (Tauri's SQL plugin in the app, sql.js in tests and the
 // browser preview). Nothing here touches the network.
+import { CreditFacilityStore } from "./creditFacilities";
 import { parseKnowledge } from "./knowledge";
 import type { Category, Currency, MerchantRule, ParsedStatement, Statement, Transaction } from "@billie/shared-types";
 import { CURRENCIES } from "@billie/shared-types";
@@ -228,9 +229,13 @@ export class FinanceStore {
   /** Undo and Redo of the edits made through `record` (the interface's store records every edit, history/recorded.ts). */
   readonly history: History;
 
+  /** Structured credit lines (migration 0019): what is known about a credit account beyond its row. */
+  readonly credit: CreditFacilityStore;
+
   /** `base`: the plain connection under a recording store (setup such as seeding categories is never part of an edit). */
   constructor(private db: SqlDriver, private recording = false, base: SqlDriver = db) {
     this.ledger = new LedgerStore(db, base);
+    this.credit = new CreditFacilityStore(db);
     this.history = new History(db, (action, entry) => this.ledger.auditStatement({ action, subjectType: "history", subjectId: entry.id, summary: entry.description }));
   }
 

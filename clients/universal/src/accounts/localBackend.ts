@@ -8,6 +8,7 @@ import { BackendError, type AccountBackend, type ClassificationCategory, type Cl
 import { groupOf, shown, statusOf, daysBetween, type AccountRow } from "./model";
 import { INSTITUTIONS, institutionDisplayName } from "../../../../packages/finance-core/src/institutions";
 import type { Account, AccountInput, UserInstitutionRow } from "../services/ledger";
+import type { CreditFacilityStore } from "../services/creditFacilities";
 
 type Ledger = {
   createAccounts(inputs: AccountInput[], actor?: string, batch?: { key: string; source: "text" | "screenshot" }): Promise<Account[]>;
@@ -77,7 +78,10 @@ export function readAccounts(actionId: string, args: Record<string, unknown>, ro
   }
 }
 
-export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]; today: () => string; primary: () => string; refresh: () => Promise<void> }): AccountBackend {
+/** A credit card account described with credit-line facts (the Accounts assistant's account.create_batch rows). */
+const isCreditLine = (r: NewAccount) => r.type === "credit_card" && Boolean(r.availableCredit || r.sharedCredit || r.installments || r.cards?.length);
+
+export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]; today: () => string; primary: () => string; refresh: () => Promise<void>; credit?: Pick<CreditFacilityStore, "save"> }): AccountBackend {
   const find = (id: unknown) => options.rows().find((r) => r.id === String(id) && !r.readonly);
   function prepare(plan: ActionPlan): { operations: Operation[]; problem?: Msg } {
     const id = plan.intent?.actionId ?? "";
@@ -157,10 +161,10 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
           openingBalanceCents: cents === null ? null : liability ? -cents : cents, openingBalanceOn: cents === null ? null : r.date || options.today(),
           // Typed by hand (Quick Add): an opening balance that later entries move, like the account form. Read from a document: a dated snapshot.
           balanceSnapshot: cents !== null && source !== "manual", creditLimitCents: r.creditLimit ? Math.round(Number(r.creditLimit) * 100) : null, includeInNetWorth: r.include !== false,
-          // One liability per credit line: its cards become payment instruments with their currency subledgers (structured).
-          // The device ledger has no credit-line profile table yet, so available credit, instalments and settlement stay
-          // in the account note (temporary; the website stores them in finance_credit_facility_profiles).
-          ...(r.note ? { note: r.note } : {}),
+          // One liability per credit line: its cards become payment instruments with their currency subledgers, and what is
+          // known about the line is saved as a structured profile below (credit_facility_profiles, migration 0019). The
+          // note is written only when there is no profile store, or the structured save fails (then nothing is lost).
+          ...(r.note && !(options.credit && isCreditLine(r)) ? { note: r.note } : {}),
           ...(r.cards?.length ? { cards: r.cards.map((c) => ({ currency: c.currency, label: c.label, ...(c.last4 ? { last4: c.last4 } : {}) })) } : {}),
           globalInstitutionId: r.globalInstitutionId ?? null, institutionPick: r.institutionPick ?? null,
           accountCategoryId: r.accountCategoryId ?? null, newCategoryName: r.newCategoryName ?? null,
@@ -168,6 +172,20 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
       });
       try {
         const created = await options.ledger.createAccounts(inputs, "user", source === "text" || source === "screenshot" ? { key, source } : undefined);
+        if (options.credit) {
+          for (const [index, row] of rows.entries()) {
+            const account = created[index];
+            if (!account || !isCreditLine(row)) continue;
+            try {
+              await options.credit.save({ accountId: account.id, shared: Boolean(row.sharedCredit) || (row.cards?.length ?? 0) > 1, availableCredit: row.availableCredit || null,
+                availableCreditOn: row.availableCredit ? row.date || options.today() : null, outstandingKnown: Boolean(row.amount), installments: row.installments ? "present" : "unknown",
+                source: source === "screenshot" ? "screenshot" : source === "ai" ? "ai" : source === "manual" ? "manual" : "text",
+                cards: (row.cards ?? []).map((c) => ({ currency: c.currency, label: c.label, settlesInto: c.settles_into ?? null, settlementMode: (c.settlement_mode as "full" | "partial" | undefined) ?? null })) });
+            } catch {
+              if (row.note) await options.ledger.updateAccount(account.id, { note: row.note }).catch(() => undefined);
+            }
+          }
+        }
         return { ids: created.map((a) => String(a.id)) };
       } catch (error) {
         throw new BackendError((error as { code?: string }).code === "name_taken" ? "duplicate" : "invalid");
