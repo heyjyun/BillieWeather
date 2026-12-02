@@ -43,6 +43,13 @@ if [[ " $* " == *" --tests "* ]]; then
     rust_tests+=(-- --skip recognizes_a_synthetic_statement_through_ffi_and_recovers_after_bad_input)
   fi
   chk "frontend (vitest)" bash -c 'cd clients/universal && npx vitest "$@"' _ "${frontend_tests[@]}"
+  if [[ "${BILLIE_OCR_ENABLED:-0}" != 0 ]]; then
+    # A build that enables OCR must prove its real engines: a skipped real-engine test is a failure here,
+    # because a missing engine or browser makes these suites skip, which would otherwise read as a pass.
+    chk "OCR real engines ran (none skipped)" bash -c 'cd clients/universal && R="$(mktemp -t billie-ocr-real).json" && trap "rm -f \"$R\"" EXIT &&
+      npx vitest run test/ocr/appleVision.real.test.ts test/ocr/chain.real.test.ts test/ocr/tesseract.real.test.ts test/ocr/browser.real.test.ts --reporter=json --outputFile="$R" >/dev/null 2>&1;
+      node -e "const r=require(process.argv[1]); const s=r.numPendingTests+r.numTodoTests; if (r.numTotalTests===0||s>0||r.numFailedTests>0){console.error(\`ran \${r.numTotalTests}, failed \${r.numFailedTests}, skipped \${s}\`);process.exit(1)}" "$R"'
+  fi
   chk "typecheck"        bash -c 'cd clients/universal && npm run -s typecheck'
   chk "Rust (cargo test)" bash -c 'cd clients/universal/src-tauri && cargo "$@"' _ "${rust_tests[@]}"
   U="postgresql:///billie_isolated_test?host=$BILLIE_LOCAL_ROOT/socket&port=35531&user=billie_isolated"
