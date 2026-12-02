@@ -1,16 +1,31 @@
 use serde::de::DeserializeOwned;
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+use tauri::Manager;
 use tauri::{plugin::PluginApi, AppHandle, Runtime};
 
-use crate::{Error, PollResult, Result};
+#[cfg(target_os = "macos")]
+use crate::Error;
+use crate::{PollResult, Result};
+
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+#[path = "whisper_engine.rs"]
+mod whisper_engine;
 
 pub fn init<R: Runtime, C: DeserializeOwned>(
     app: &AppHandle<R>,
     _api: PluginApi<R, C>,
 ) -> Result<BillieSpeech<R>> {
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    whisper_engine::ensure_model_downloaded(model_dir(app));
     Ok(BillieSpeech(app.clone()))
 }
 
-pub struct BillieSpeech<R: Runtime>(#[allow(dead_code)] AppHandle<R>);
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn model_dir<R: Runtime>(app: &AppHandle<R>) -> std::path::PathBuf {
+    app.path().app_data_dir().unwrap_or_else(|_| std::env::temp_dir()).join("speech-models")
+}
+
+pub struct BillieSpeech<R: Runtime>(#[cfg_attr(target_os = "macos", allow(dead_code))] AppHandle<R>);
 
 impl<R: Runtime> Clone for BillieSpeech<R> {
     fn clone(&self) -> Self {
@@ -81,12 +96,11 @@ impl<R: Runtime> BillieSpeech<R> {
         apple::capability(locale)
     }
 
-    #[cfg(not(target_os = "macos"))]
-    pub fn capability(&self, _locale: &str) -> bool {
-        // Windows / Linux: no on-device engine wired up yet (docs/architecture/voice-input.md).
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    pub fn capability(&self, locale: &str) -> bool {
         // The frontend never shows the mic button when this is false; it does not fall back to a
-        // cloud speech service to make the button appear everywhere.
-        false
+        // cloud speech service to make the button appear everywhere (docs/architecture/voice-input.md).
+        whisper_engine::capability(&model_dir(&self.0), locale)
     }
 
     #[cfg(target_os = "macos")]
@@ -94,9 +108,9 @@ impl<R: Runtime> BillieSpeech<R> {
         apple::start(locale)
     }
 
-    #[cfg(not(target_os = "macos"))]
-    pub fn start(&self, _locale: &str) -> Result<()> {
-        Err(Error::Unsupported)
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    pub fn start(&self, locale: &str) -> Result<()> {
+        whisper_engine::start(&model_dir(&self.0), locale)
     }
 
     #[cfg(target_os = "macos")]
@@ -104,9 +118,9 @@ impl<R: Runtime> BillieSpeech<R> {
         apple::poll()
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     pub fn poll(&self) -> PollResult {
-        PollResult { state: "unsupported".into(), ..Default::default() }
+        whisper_engine::poll()
     }
 
     #[cfg(target_os = "macos")]
@@ -114,16 +128,20 @@ impl<R: Runtime> BillieSpeech<R> {
         apple::stop();
     }
 
-    #[cfg(not(target_os = "macos"))]
-    pub fn stop(&self) {}
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    pub fn stop(&self) {
+        whisper_engine::stop();
+    }
 
     #[cfg(target_os = "macos")]
     pub fn cancel(&self) {
         apple::cancel();
     }
 
-    #[cfg(not(target_os = "macos"))]
-    pub fn cancel(&self) {}
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    pub fn cancel(&self) {
+        whisper_engine::cancel();
+    }
 }
 
 #[cfg(all(test, target_os = "macos"))]
