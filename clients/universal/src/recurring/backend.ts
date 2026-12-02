@@ -1,0 +1,71 @@
+// The Recurring & Bills backend contract. The website (web/recurringBackend.ts) implements this against
+// Rails JSON endpoints; a future desktop implementation backs it with local SQLite (store.ledger.*),
+// same split as clients/universal/src/accounts/backend.ts vs web/accountsBackend.ts.
+import type { Filters, Frequency, Kind, PersonalOrBusiness, Period, RecordingMethod, RuleRow, Suggestion, Summary } from "./model";
+
+export class BackendError extends Error {
+  constructor(readonly code: "network" | "timeout" | "invalid" | "failed" | "not_found" | "unavailable", readonly status?: number) {
+    super(code);
+    this.name = "BackendError";
+  }
+}
+
+export interface RuleDraft {
+  name: string;
+  kind: Kind;
+  amount: string | null;
+  currency: string;
+  accountId: string;
+  toAccountId?: string | null;
+  category?: string | null;
+  tags?: string[];
+  merchantName?: string | null;
+  note?: string | null;
+  description?: string | null;
+  destinationAmount?: string | null;
+  fee?: string | null;
+  amountKind: "fixed" | "variable" | "estimated" | "unknown";
+  estimatedMin?: string | null;
+  estimatedMax?: string | null;
+  recordingMethod: RecordingMethod;
+  personalOrBusiness?: PersonalOrBusiness | null;
+  frequency: Frequency;
+  interval: number;
+  startOn: string;
+  endOn?: string | null;
+  occurrencesLimit?: number | null;
+}
+
+/** A generic, not-yet-committed action preview from the Billie Command engine (see RecurringAssistant). */
+export interface CommandPreview {
+  executionId: string;
+  card: { type: string; label?: string; changes?: Array<{ field: string; before?: unknown; after?: unknown }>; [key: string]: unknown } | null;
+  requiresConfirmation: boolean;
+}
+
+export interface RecurringBackend {
+  list(filters: Filters): Promise<{ rules: RuleRow[]; suggestionsCount: number }>;
+  summary(period: Period, from?: string, to?: string): Promise<Summary>;
+  create(draft: RuleDraft): Promise<RuleRow>;
+  update(id: string, draft: Partial<RuleDraft>): Promise<RuleRow>;
+  destroy(id: string): Promise<void>;
+  toggle(id: string): Promise<RuleRow>;
+  skip(id: string): Promise<RuleRow>;
+  confirmOccurrence(id: string): Promise<RuleRow>;
+  postDue(): Promise<void>;
+  suggestions(): Promise<Suggestion[]>;
+  confirmSuggestion(signature: string): Promise<RuleRow>;
+  dismissSuggestion(signature: string): Promise<void>;
+  /**
+   * Natural-language action preview/execute, through the same Billie Command engine as the global
+   * assistant. `null` when this deployment hasn't wired recurring.* commands into the registry yet
+   * (BillieCommand::Registry entries pending — see docs/architecture/recurring-bills-redesign.md) —
+   * RecurringAssistant must degrade to Q&A-only when this is absent, not throw.
+   */
+  command?: {
+    preview(text: string): Promise<CommandPreview>;
+    confirm(executionId: string): Promise<void>;
+  };
+  /** Plain-language Q&A (Ask Billie), always available. */
+  ask(text: string, onToken: (chunk: string) => void, signal?: AbortSignal): Promise<void>;
+}
