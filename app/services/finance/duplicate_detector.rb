@@ -24,7 +24,10 @@ module Finance
     # Existing stored rows of a user, in the shape the detector reads.
     def self.stored_rows(user, dates: nil, account_id: nil)
       # Receipt entries are matched by Finance::ReceiptReconciler (merchant identity, posting delay), not here.
+      # Entries awaiting the bank's settlement are matched by Finance::Settlements::Reconciler, which attaches the
+      # bank row as their settlement instead of discarding it as a duplicate.
       scope = Transaction.live.where(user_id: user.id).where.not(entry_origin: "receipt")
+        .where(settlement_status: "not_required").where.not(bank_posting_status: "pending")
       scope = scope.where(booked_on: dates) if dates
       # An unknown account must remain a review candidate; a different known account cannot match.
       scope = scope.where(bank_account_id: [account_id, nil]) if account_id

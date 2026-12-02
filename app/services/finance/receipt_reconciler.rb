@@ -331,9 +331,21 @@ module Finance
         own.update_columns(superseded_by_id: bank.id, updated_at: now)
         audit("update", own, before, {"superseded_by_id" => bank.id})
         carry_category(own, bank)
+        carry_original(own, bank, receipt.currency)
       end
       audit("link", receipt, {}, {"transaction_ids" => entries.map(&:id), "decided_by" => decided_by, "level" => matches.first.level, "reasons" => matches.first.reason_codes})
       touch
+    end
+
+    # The receipt is evidence of the original purchase (docs/architecture/multi-currency-ledger.md §5): a bank row
+    # without a stated original keeps the receipt's amount and currency as its original; the bank amount stays the
+    # confirmed posting. Never overwrites an original the bank row already has.
+    def carry_original(from, to, receipt_currency)
+      return unless to.original_currency.nil?
+      amount = from.original_amount || from.amount
+      currency = from.original_currency || from.denominated_currency || receipt_currency
+      return if currency.nil?
+      to.update_columns(original_amount: amount, original_currency: currency, reconciliation_status: "reconciled", updated_at: Time.current)
     end
 
     # A category a person chose on the receipt entry moves to the bank row unless the bank row has its own.

@@ -1,0 +1,8 @@
+# Validation messages of the unified multi-currency ledger (docs/architecture/multi-currency-ledger.md).
+"zh-TW":
+  errors:
+    messages:
+      immutable: "記錄後不可更改，請記錄沖銷"
+      unbalanced: "必須借貸平衡"
+      same_account: "必須屬於同一帳戶"
+      currency: "必須與記帳本位幣金額一致"

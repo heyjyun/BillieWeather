@@ -1,0 +1,8 @@
+# Validation messages of the unified multi-currency ledger (docs/architecture/multi-currency-ledger.md).
+"ko":
+  errors:
+    messages:
+      immutable: "기록 후에는 변경할 수 없습니다. 역분개를 기록하세요"
+      unbalanced: "차변과 대변이 일치해야 합니다"
+      same_account: "같은 계좌에 속해야 합니다"
+      currency: "기능 통화 금액과 일치해야 합니다"

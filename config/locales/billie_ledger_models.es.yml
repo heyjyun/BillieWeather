@@ -1,0 +1,8 @@
+# Validation messages of the unified multi-currency ledger (docs/architecture/multi-currency-ledger.md).
+"es":
+  errors:
+    messages:
+      immutable: "no se puede cambiar una vez registrado; registra una reversión"
+      unbalanced: "debe cuadrar (débitos igual a créditos)"
+      same_account: "debe pertenecer a la misma cuenta"
+      currency: "debe coincidir con el importe en la moneda funcional"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -496,6 +496,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'generating'::character varying, 'ready'::character varying, 'failed'::character varying]::text[])", name: "demo_studio_workspaces_status"
   end
 
+  create_table "finance_account_currency_ledgers", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "bank_account_id", null: false
+    t.string "currency_code", limit: 3, null: false
+    t.string "status", default: "active", null: false
+    t.string "origin", null: false
+    t.bigint "ledger_account_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bank_account_id", "currency_code"], name: "index_finance_currency_ledgers_one_per_currency", unique: true
+    t.index ["id", "user_id"], name: "index_finance_currency_ledgers_on_id_and_owner", unique: true
+    t.index ["uuid"], name: "index_finance_account_currency_ledgers_on_uuid", unique: true
+    t.check_constraint "currency_code::text ~ '^[A-Z]{3}$'::text", name: "finance_currency_ledgers_code"
+    t.check_constraint "origin::text = ANY (ARRAY['primary'::character varying, 'posting'::character varying, 'observation'::character varying, 'user'::character varying]::text[])", name: "finance_currency_ledgers_origin"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'closed'::character varying]::text[])", name: "finance_currency_ledgers_status"
+  end
+
+  create_table "finance_account_display_preferences", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "bank_account_id", null: false
+    t.string "currency_display_mode", default: "single", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bank_account_id"], name: "index_finance_account_display_preferences_on_bank_account_id"
+    t.index ["user_id", "bank_account_id"], name: "index_finance_account_display_prefs_unique", unique: true
+    t.index ["user_id"], name: "index_finance_account_display_preferences_on_user_id"
+    t.check_constraint "currency_display_mode::text = ANY (ARRAY['single'::character varying, 'multi'::character varying]::text[])", name: "finance_account_display_mode"
+  end
+
   create_table "finance_assistant_messages", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "role", limit: 16, null: false
@@ -856,6 +886,51 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.index ["user_id", "kind", "generated_at"], name: "index_finance_insights_on_user_id_and_kind_and_generated_at"
   end
 
+  create_table "finance_journal_entries", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "book_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.string "functional_currency", limit: 3, null: false
+    t.date "recognition_date", null: false
+    t.date "posting_date", null: false
+    t.string "entry_type", null: false
+    t.string "status", default: "posted", null: false
+    t.string "source_type", limit: 60
+    t.bigint "source_id"
+    t.string "source_key", limit: 120, null: false
+    t.bigint "reverses_entry_id"
+    t.string "memo", limit: 300
+    t.string "created_by", default: "system", null: false
+    t.datetime "created_at", null: false
+    t.index ["book_id", "source_key"], name: "index_finance_journal_entries_on_book_id_and_source_key", unique: true
+    t.index ["book_id"], name: "index_finance_journal_entries_on_book_id"
+    t.index ["id", "user_id"], name: "index_finance_journal_entries_on_id_and_owner", unique: true
+    t.index ["reverses_entry_id"], name: "index_finance_journal_entries_on_reverses_entry_id", unique: true, where: "(reverses_entry_id IS NOT NULL)"
+    t.index ["source_type", "source_id"], name: "index_finance_journal_entries_on_source_type_and_source_id"
+    t.index ["uuid"], name: "index_finance_journal_entries_on_uuid", unique: true
+    t.check_constraint "entry_type::text = ANY (ARRAY['transaction'::character varying, 'settlement'::character varying, 'repayment'::character varying, 'transfer'::character varying, 'accrual'::character varying, 'receipt'::character varying, 'revaluation'::character varying, 'adjustment'::character varying, 'reversal'::character varying, 'opening'::character varying]::text[])", name: "finance_journal_entries_type"
+    t.check_constraint "reverses_entry_id IS NULL OR reverses_entry_id <> id", name: "finance_journal_entries_reverses_other"
+    t.check_constraint "status::text = ANY (ARRAY['posted'::character varying, 'reversed'::character varying]::text[])", name: "finance_journal_entries_status"
+  end
+
+  create_table "finance_journal_lines", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "journal_entry_id", null: false
+    t.bigint "ledger_account_id", null: false
+    t.bigint "account_currency_ledger_id"
+    t.decimal "functional_amount", precision: 28, scale: 4, null: false
+    t.decimal "native_amount", precision: 28, scale: 4, null: false
+    t.string "native_currency", limit: 3, null: false
+    t.decimal "accounting_exchange_rate", precision: 30, scale: 12
+    t.string "exchange_rate_reference", limit: 160
+    t.string "memo", limit: 200
+    t.datetime "created_at", null: false
+    t.index ["journal_entry_id"], name: "index_finance_journal_lines_on_journal_entry_id"
+    t.index ["ledger_account_id"], name: "index_finance_journal_lines_on_ledger_account_id"
+    t.check_constraint "accounting_exchange_rate IS NULL OR accounting_exchange_rate > 0::numeric", name: "finance_journal_lines_rate"
+    t.check_constraint "functional_amount <> 0::numeric OR native_amount <> 0::numeric", name: "finance_journal_lines_nonzero"
+  end
+
   create_table "finance_knowledge_revisions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "version", null: false
@@ -953,6 +1028,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.check_constraint "active_learning_run_id IS NULL AND active_learning_source IS NULL AND learning_lease_expires_at IS NULL OR active_learning_run_id IS NOT NULL AND active_learning_source IS NOT NULL AND (active_learning_source::text = ANY (ARRAY['local'::character varying::text, 'cloud'::character varying::text])) AND learning_lease_expires_at IS NOT NULL", name: "finance_learning_lease_shape"
     t.check_constraint "learning_interval_seconds >= 3600 AND learning_interval_seconds <= 7776000 AND last_processed_evidence_cursor >= 0 AND last_processed_evidence_cursor <= evidence_cursor", name: "finance_learning_cursor_limits"
     t.check_constraint "scope_key::text = 'global'::text AND learning_queue_id IS NULL OR scope_key::text ~~ 'tenant/%'::text AND learning_queue_id IS NOT NULL", name: "finance_learning_scope_owner"
+  end
+
+  create_table "finance_ledger_accounts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "book_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.string "code", limit: 20, null: false
+    t.string "name", limit: 120, null: false
+    t.string "account_class", null: false
+    t.string "system_key", limit: 80
+    t.bigint "bank_account_id"
+    t.string "currency", limit: 3
+    t.bigint "parent_id"
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id", "code"], name: "index_finance_ledger_accounts_on_book_id_and_code", unique: true
+    t.index ["book_id", "system_key"], name: "index_finance_ledger_accounts_on_book_id_and_system_key", unique: true, where: "(system_key IS NOT NULL)"
+    t.index ["book_id"], name: "index_finance_ledger_accounts_on_book_id"
+    t.index ["id", "user_id"], name: "index_finance_ledger_accounts_on_id_and_owner", unique: true
+    t.index ["uuid"], name: "index_finance_ledger_accounts_on_uuid", unique: true
+    t.check_constraint "account_class::text = ANY (ARRAY['asset'::character varying, 'liability'::character varying, 'equity'::character varying, 'income'::character varying, 'expense'::character varying]::text[])", name: "finance_ledger_accounts_class"
   end
 
   create_table "finance_local_database_audits", force: :cascade do |t|
@@ -1066,6 +1163,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.index ["user_id"], name: "index_finance_organize_runs_on_user_id"
     t.index ["uuid"], name: "index_finance_organize_runs_on_uuid", unique: true
     t.check_constraint "status::text = ANY (ARRAY['preview'::character varying::text, 'applied'::character varying::text, 'undone'::character varying::text, 'discarded'::character varying::text])", name: "finance_organize_runs_status"
+  end
+
+  create_table "finance_payment_instruments", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "bank_account_id", null: false
+    t.string "instrument_type", default: "physical_card", null: false
+    t.string "label", limit: 60
+    t.string "last4", limit: 4
+    t.string "identity_key"
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bank_account_id"], name: "index_finance_payment_instruments_on_bank_account_id"
+    t.index ["id", "user_id"], name: "index_finance_payment_instruments_on_id_and_owner", unique: true
+    t.index ["user_id", "identity_key"], name: "index_finance_payment_instruments_identity", unique: true, where: "(identity_key IS NOT NULL)"
+    t.index ["uuid"], name: "index_finance_payment_instruments_on_uuid", unique: true
+    t.check_constraint "identity_key IS NULL OR identity_key::text ~ '^[0-9a-f]{64}$'::text", name: "finance_payment_instruments_identity_key"
+    t.check_constraint "instrument_type::text = ANY (ARRAY['physical_card'::character varying, 'virtual_card'::character varying, 'digital_wallet'::character varying, 'other'::character varying]::text[])", name: "finance_payment_instruments_type"
+    t.check_constraint "last4 IS NULL OR last4::text ~ '^[0-9]{4}$'::text", name: "finance_payment_instruments_last4"
   end
 
   create_table "finance_profiles", force: :cascade do |t|
@@ -1267,6 +1384,58 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.check_constraint "frequency::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'monthly'::character varying::text, 'yearly'::character varying::text])", name: "finance_recurring_frequency"
   end
 
+  create_table "finance_settlement_allocations", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "settlement_id", null: false
+    t.bigint "transaction_id", null: false
+    t.decimal "settled_amount", precision: 28, scale: 4, null: false
+    t.decimal "original_amount", precision: 28, scale: 4
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["settlement_id", "transaction_id"], name: "index_finance_settlement_allocations_pair", unique: true
+    t.index ["transaction_id"], name: "index_finance_settlement_allocations_on_transaction_id"
+    t.check_constraint "settled_amount <> 0::numeric", name: "finance_settlement_allocations_nonzero"
+  end
+
+  create_table "finance_settlements", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "bank_account_id", null: false
+    t.bigint "account_currency_ledger_id", null: false
+    t.decimal "settled_amount", precision: 28, scale: 4, null: false
+    t.string "settled_currency", limit: 3, null: false
+    t.date "settlement_date", null: false
+    t.decimal "effective_fx_rate", precision: 30, scale: 12
+    t.string "rate_from_currency", limit: 3
+    t.string "rate_source", default: "none", null: false
+    t.decimal "fee_amount", precision: 28, scale: 4
+    t.string "status", default: "confirmed", null: false
+    t.bigint "reverses_settlement_id"
+    t.string "bank_reference", limit: 120
+    t.bigint "source_statement_id"
+    t.bigint "source_transaction_id"
+    t.string "source_document_reference", limit: 200
+    t.string "decided_by", default: "user", null: false
+    t.string "fingerprint", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_currency_ledger_id"], name: "index_finance_settlements_on_account_currency_ledger_id"
+    t.index ["bank_account_id"], name: "index_finance_settlements_on_bank_account_id"
+    t.index ["id", "user_id"], name: "index_finance_settlements_on_id_and_owner", unique: true
+    t.index ["reverses_settlement_id"], name: "index_finance_settlements_on_reverses_settlement_id", unique: true, where: "(reverses_settlement_id IS NOT NULL)"
+    t.index ["source_transaction_id"], name: "index_finance_settlements_one_per_source_row", unique: true, where: "((source_transaction_id IS NOT NULL) AND ((status)::text = 'confirmed'::text))"
+    t.index ["user_id", "fingerprint"], name: "index_finance_settlements_fingerprint", unique: true
+    t.index ["uuid"], name: "index_finance_settlements_on_uuid", unique: true
+    t.check_constraint "(rate_source::text = 'none'::text) = (effective_fx_rate IS NULL)", name: "finance_settlements_rate_presence"
+    t.check_constraint "decided_by::text = ANY (ARRAY['user'::character varying, 'rule'::character varying, 'auto'::character varying, 'import'::character varying]::text[])", name: "finance_settlements_decided_by"
+    t.check_constraint "effective_fx_rate IS NULL OR effective_fx_rate > 0::numeric AND rate_from_currency IS NOT NULL", name: "finance_settlements_rate_value"
+    t.check_constraint "fee_amount IS NULL OR fee_amount >= 0::numeric", name: "finance_settlements_fee"
+    t.check_constraint "rate_source::text = ANY (ARRAY['disclosed'::character varying, 'derived'::character varying, 'none'::character varying]::text[])", name: "finance_settlements_rate_source"
+    t.check_constraint "reverses_settlement_id IS NULL OR reverses_settlement_id <> id", name: "finance_settlements_reverses_other"
+    t.check_constraint "settled_amount <> 0::numeric", name: "finance_settlements_nonzero"
+    t.check_constraint "status::text = ANY (ARRAY['confirmed'::character varying, 'reversed'::character varying]::text[])", name: "finance_settlements_status"
+  end
+
   create_table "finance_sidebar_orders", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.jsonb "module_keys", default: [], null: false
@@ -1396,25 +1565,47 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.string "source_currency", limit: 3
     t.jsonb "settlement_fx"
     t.jsonb "confirmed_fx"
+    t.decimal "original_amount", precision: 28, scale: 4
+    t.string "original_currency", limit: 3
+    t.string "bank_posting_status", default: "posted", null: false
+    t.string "settlement_status", default: "not_required", null: false
+    t.string "reconciliation_status", default: "unreconciled", null: false
+    t.decimal "settled_amount", precision: 28, scale: 4
+    t.string "settled_currency", limit: 3
+    t.date "settled_on"
+    t.bigint "settled_into_id"
+    t.bigint "payment_instrument_id"
+    t.bigint "reverses_transaction_id"
     t.index ["bank_account_id", "booked_on", "amount"], name: "index_finance_transactions_on_account_date_amount"
     t.index ["id", "user_id"], name: "index_finance_transactions_on_id_and_owner", unique: true
     t.index ["merchant_id"], name: "index_finance_transactions_on_merchant", where: "(merchant_id IS NOT NULL)"
+    t.index ["payment_instrument_id"], name: "index_finance_transactions_on_payment_instrument_id", where: "(payment_instrument_id IS NOT NULL)"
     t.index ["project_id"], name: "index_finance_transactions_on_project", where: "(project_id IS NOT NULL)"
     t.index ["recurring_rule_id", "recurring_on", "bank_account_id"], name: "index_finance_transactions_recurring_once", unique: true, where: "(recurring_rule_id IS NOT NULL)"
+    t.index ["reverses_transaction_id"], name: "index_finance_transactions_one_reversal", unique: true, where: "(reverses_transaction_id IS NOT NULL)"
+    t.index ["settled_into_id"], name: "index_finance_transactions_on_settled_into_id", where: "(settled_into_id IS NOT NULL)"
     t.index ["statement_id"], name: "index_finance_transactions_on_statement_id"
     t.index ["superseded_by_id"], name: "index_finance_transactions_on_superseded_by", where: "(superseded_by_id IS NOT NULL)"
+    t.index ["user_id", "bank_posting_status"], name: "index_finance_transactions_not_posted", where: "((bank_posting_status)::text <> 'posted'::text)"
     t.index ["user_id", "booked_on", "id"], name: "index_finance_transactions_on_live_recent", order: { booked_on: :desc, id: :desc }, where: "(deleted_at IS NULL)"
     t.index ["user_id", "deleted_at"], name: "index_finance_transactions_on_trash", where: "(deleted_at IS NOT NULL)"
     t.index ["user_id", "kind"], name: "index_finance_transactions_on_user_id_and_kind"
     t.index ["uuid"], name: "index_finance_transactions_on_uuid", unique: true
+    t.check_constraint "(settled_amount IS NULL) = (settled_currency IS NULL)", name: "finance_transactions_settled_denominated"
     t.check_constraint "amount > '-10000000000000'::bigint::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_transactions_amount_range"
+    t.check_constraint "bank_posting_status::text = ANY (ARRAY['pending'::character varying, 'posted'::character varying, 'cancelled'::character varying, 'reversed'::character varying]::text[])", name: "finance_transactions_bank_posting_status"
     t.check_constraint "category::text <> ''::text", name: "finance_transactions_category_present"
     t.check_constraint "category_source::text = ANY (ARRAY['user'::character varying::text, 'rule'::character varying::text, 'file'::character varying::text, 'auto'::character varying::text, 'region'::character varying::text, 'ai'::character varying::text, 'legacy'::character varying::text])", name: "finance_transactions_category_source"
     t.check_constraint "entry_origin::text = ANY (ARRAY['import'::character varying::text, 'manual'::character varying::text, 'web_copy'::character varying::text, 'upload'::character varying::text, 'recurring'::character varying::text, 'legacy'::character varying::text, 'receipt'::character varying::text])", name: "finance_transactions_entry_origin"
     t.check_constraint "jsonb_typeof(user_locked_fields) = 'array'::text", name: "finance_transactions_locked_fields_array"
     t.check_constraint "kind::text = ANY (ARRAY['expense'::character varying::text, 'income'::character varying::text, 'refund'::character varying::text, 'transfer'::character varying::text, 'card_payment'::character varying::text, 'opening_balance'::character varying::text, 'adjustment'::character varying::text, 'ignored'::character varying::text])", name: "finance_transactions_kind"
     t.check_constraint "occurred_at_time IS NULL OR occurred_at_time::text ~ '^[0-2][0-9]:[0-5][0-9]$'::text", name: "finance_transactions_time"
+    t.check_constraint "original_amount IS NULL OR original_currency IS NOT NULL", name: "finance_transactions_original_denominated"
     t.check_constraint "original_description::text <> ''::text", name: "finance_transactions_original_present"
+    t.check_constraint "reconciliation_status::text = ANY (ARRAY['unreconciled'::character varying, 'suggested'::character varying, 'reconciled'::character varying]::text[])", name: "finance_transactions_reconciliation_status"
+    t.check_constraint "reverses_transaction_id IS NULL OR reverses_transaction_id <> id", name: "finance_transactions_reverses_other"
+    t.check_constraint "settled_into_id IS NULL OR settled_into_id <> id", name: "finance_transactions_settled_into_other"
+    t.check_constraint "settlement_status::text = ANY (ARRAY['not_required'::character varying, 'unsettled'::character varying, 'partially_settled'::character varying, 'settled'::character varying]::text[])", name: "finance_transactions_settlement_status"
     t.check_constraint "statement_id IS NOT NULL OR (entry_origin::text = ANY (ARRAY['manual'::character varying::text, 'recurring'::character varying::text, 'receipt'::character varying::text]))", name: "finance_transactions_statement_or_manual"
     t.check_constraint "superseded_by_id IS NULL OR superseded_by_id <> id AND entry_origin::text = 'receipt'::text", name: "finance_transactions_superseded_receipt_only"
   end
@@ -1799,6 +1990,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   add_foreign_key "demo_studio_operators", "users", on_delete: :cascade
   add_foreign_key "demo_studio_workspaces", "users", column: "owner_user_id", on_delete: :nullify
   add_foreign_key "demo_studio_workspaces", "users", column: "workspace_user_id", on_delete: :nullify
+  add_foreign_key "finance_account_currency_ledgers", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_currency_ledgers_account_owner", on_delete: :cascade
+  add_foreign_key "finance_account_currency_ledgers", "finance_ledger_accounts", column: ["ledger_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_currency_ledgers_ledger_account_owner"
+  add_foreign_key "finance_account_currency_ledgers", "users"
+  add_foreign_key "finance_account_display_preferences", "finance_bank_accounts", column: "bank_account_id", on_delete: :cascade
+  add_foreign_key "finance_account_display_preferences", "users"
   add_foreign_key "finance_assistant_messages", "users", on_delete: :cascade
   add_foreign_key "finance_audit_events", "users"
   add_foreign_key "finance_bank_accounts", "users"
@@ -1832,11 +2028,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   add_foreign_key "finance_fixed_assets", "finance_fixed_asset_categories", column: ["custom_category_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_assets_custom_category_owner"
   add_foreign_key "finance_fixed_assets", "users", on_delete: :cascade
   add_foreign_key "finance_insights", "users"
+  add_foreign_key "finance_journal_entries", "finance_books", column: "book_id"
+  add_foreign_key "finance_journal_entries", "finance_journal_entries", column: ["reverses_entry_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_journal_entries_reverses_owner"
+  add_foreign_key "finance_journal_entries", "users"
+  add_foreign_key "finance_journal_lines", "finance_account_currency_ledgers", column: ["account_currency_ledger_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_journal_lines_currency_ledger_owner"
+  add_foreign_key "finance_journal_lines", "finance_journal_entries", column: ["journal_entry_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_journal_lines_entry_owner", on_delete: :cascade
+  add_foreign_key "finance_journal_lines", "finance_ledger_accounts", column: ["ledger_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_journal_lines_ledger_account_owner"
+  add_foreign_key "finance_journal_lines", "users"
   add_foreign_key "finance_knowledge_revisions", "users", on_delete: :cascade
   add_foreign_key "finance_learning_events", "finance_learning_scopes", column: "learning_scope_id", on_delete: :cascade
   add_foreign_key "finance_learning_queues", "users", on_delete: :cascade
   add_foreign_key "finance_learning_runs", "finance_learning_scopes", column: "learning_scope_id", on_delete: :cascade
   add_foreign_key "finance_learning_scopes", "finance_learning_queues", column: "learning_queue_id", on_delete: :cascade
+  add_foreign_key "finance_ledger_accounts", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_ledger_accounts_bank_account_owner"
+  add_foreign_key "finance_ledger_accounts", "finance_books", column: "book_id"
+  add_foreign_key "finance_ledger_accounts", "finance_ledger_accounts", column: "parent_id"
+  add_foreign_key "finance_ledger_accounts", "users"
   add_foreign_key "finance_local_database_audits", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_reports", "users", on_delete: :cascade
   add_foreign_key "finance_local_devices", "users", on_delete: :cascade
@@ -1845,6 +2052,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   add_foreign_key "finance_module_preference_mutations", "users", on_delete: :cascade
   add_foreign_key "finance_module_preferences", "users", on_delete: :cascade
   add_foreign_key "finance_organize_runs", "users"
+  add_foreign_key "finance_payment_instruments", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_payment_instruments_account_owner", on_delete: :cascade
+  add_foreign_key "finance_payment_instruments", "users"
   add_foreign_key "finance_profiles", "users"
   add_foreign_key "finance_projects", "users"
   add_foreign_key "finance_receipt_matches", "finance_receipts", column: ["receipt_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receipt_matches_receipt_id_owner", on_delete: :cascade
@@ -1858,6 +2067,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   add_foreign_key "finance_receivable_payments", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_payments_invoice_id_owner", on_delete: :cascade
   add_foreign_key "finance_receivable_payments", "finance_transactions", column: "ledger_transaction_id", on_delete: :nullify
   add_foreign_key "finance_recurring_rules", "users"
+  add_foreign_key "finance_settlement_allocations", "finance_settlements", column: ["settlement_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlement_allocations_settlement_owner", on_delete: :cascade
+  add_foreign_key "finance_settlement_allocations", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlement_allocations_transaction_owner", on_delete: :cascade
+  add_foreign_key "finance_settlement_allocations", "users"
+  add_foreign_key "finance_settlements", "finance_account_currency_ledgers", column: ["account_currency_ledger_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlements_currency_ledger_owner"
+  add_foreign_key "finance_settlements", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlements_account_owner"
+  add_foreign_key "finance_settlements", "finance_settlements", column: ["reverses_settlement_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlements_reverses_owner"
+  add_foreign_key "finance_settlements", "finance_statements", column: "source_statement_id", on_delete: :nullify
+  add_foreign_key "finance_settlements", "finance_transactions", column: ["source_transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlements_source_row_owner"
+  add_foreign_key "finance_settlements", "users"
   add_foreign_key "finance_sidebar_orders", "users", on_delete: :cascade
   add_foreign_key "finance_statement_drafts", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_statement_drafts_bank_account_owner"
   add_foreign_key "finance_statement_drafts", "users"
@@ -1873,11 +2091,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   add_foreign_key "finance_transactions", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_transactions_bank_account_owner"
   add_foreign_key "finance_transactions", "finance_merchants", column: "merchant_id", on_delete: :nullify
   add_foreign_key "finance_transactions", "finance_merchants", column: ["merchant_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_transactions_merchant_owner"
+  add_foreign_key "finance_transactions", "finance_payment_instruments", column: ["payment_instrument_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_transactions_instrument_owner"
   add_foreign_key "finance_transactions", "finance_projects", column: "project_id", on_delete: :nullify
   add_foreign_key "finance_transactions", "finance_projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_transactions_project_owner"
   add_foreign_key "finance_transactions", "finance_recurring_rules", column: "recurring_rule_id", on_delete: :nullify
   add_foreign_key "finance_transactions", "finance_recurring_rules", column: ["recurring_rule_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_transactions_recurring_rule_owner"
   add_foreign_key "finance_transactions", "finance_statements", column: ["statement_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_transactions_statement_owner"
+  add_foreign_key "finance_transactions", "finance_transactions", column: ["reverses_transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_transactions_reverses_owner"
+  add_foreign_key "finance_transactions", "finance_transactions", column: ["settled_into_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_transactions_settled_into_owner", on_delete: :nullify
   add_foreign_key "finance_transactions", "finance_transactions", column: ["superseded_by_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_transactions_superseded_by_id_owner"
   add_foreign_key "finance_transactions", "users"
   add_foreign_key "integrations_stripe_installations", "oauth_stripe_accounts"

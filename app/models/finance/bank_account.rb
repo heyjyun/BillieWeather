@@ -13,6 +13,10 @@ module Finance
     has_many :statements, class_name: "Finance::Statement", dependent: :nullify
     has_many :statement_drafts, class_name: "Finance::StatementDraft", dependent: :nullify
     has_many :transactions, class_name: "Finance::Transaction", dependent: :restrict_with_error
+    # Every account is natively multi-currency: one subledger per currency it actually holds (no capability flag).
+    has_many :currency_ledgers, class_name: "Finance::AccountCurrencyLedger", inverse_of: :bank_account, dependent: :destroy
+    has_many :payment_instruments, class_name: "Finance::PaymentInstrument", inverse_of: :bank_account, dependent: :destroy
+    has_many :display_preferences, class_name: "Finance::AccountDisplayPreference", dependent: :delete_all
 
     validates :identity_key, format: {with: /\A[0-9a-f]{64}\z/}, uniqueness: {scope: :user_id}, if: -> { !manual? || identity_key.present? }
     validates :bank_name, presence: true, length: {maximum: 100}, unless: :manual?
@@ -56,6 +60,10 @@ module Finance
 
     def self.resolve(user:, identity:)
       return unless identity && identity[:account_key].present?
+      # A card registered as an instrument of an existing account (several cards, one credit line) resolves to
+      # that account, so its statements never open a second account or a second liability.
+      instrument = PaymentInstrument.find_by(user_id: user.id, identity_key: identity[:account_key], archived_at: nil)
+      return instrument.bank_account if instrument
       find_or_create_by!(user_id: user.id, identity_key: identity[:account_key]) do |account|
         account.balance_pending = true
         account.bank_name = identity[:bank_name]
@@ -124,19 +132,29 @@ module Finance
       archived_at.present?
     end
 
-    # Opening balance plus every live entry up to `as_of` (inclusive). Excluded rows still move money.
+    # Native balance of the primary currency: opening balance plus every confirmed posting in that currency up to
+    # `as_of` (inclusive). Excluded rows still move money; pending entries do not (multi-currency-ledger.md §4).
+    # Postings in other currencies belong to their own subledgers: see #native_balances.
     def balance(as_of: nil)
       return if balance_pending? || (balance_snapshot? && as_of && opening_balance_on > as_of)
-      scope = transactions.live
+      scope = transactions.live.left_outer_joins(:statement, :bank_account)
       scope = scope.where("booked_on > ?", opening_balance_on) if balance_snapshot?
       scope = scope.where("booked_on <= ?", as_of) if as_of
-      opening_balance + scope.sum(:amount)
+      scope = scope.where("#{Amounts::Sql.currency} = ?", currency) if currency
+      opening_balance + scope.sum(Amounts::Sql.posted_amount)
+    end
+
+    # [{currency:, amount:, primary:, observed_on:}] for every currency subledger with a known position.
+    def native_balances(as_of: nil)
+      Amounts::NativeBalances.new(user: user, as_of: as_of, account_ids: [id]).for_account(self).map(&:to_h)
     end
 
     def self.balances_for(user, as_of: nil)
-      sums = Transaction.live.joins(:bank_account).where(user_id: user.id).where("NOT finance_bank_accounts.balance_snapshot OR booked_on > finance_bank_accounts.opening_balance_on")
+      sums = Transaction.live.left_outer_joins(:statement, :bank_account).where(user_id: user.id).where.not(bank_account_id: nil)
+        .where("NOT finance_bank_accounts.balance_snapshot OR booked_on > finance_bank_accounts.opening_balance_on")
+        .where("finance_bank_accounts.currency IS NULL OR #{Amounts::Sql.currency} = finance_bank_accounts.currency")
       sums = sums.where("booked_on <= ?", as_of) if as_of
-      totals = sums.group(:bank_account_id).sum(:amount)
+      totals = sums.group(:bank_account_id).sum(Amounts::Sql.posted_amount)
       where(user_id: user.id).to_h { |account| [account.id, ((account.balance_pending? || (account.balance_snapshot? && as_of && account.opening_balance_on > as_of)) ? nil : account.opening_balance + (totals[account.id] || 0))] }
     end
 
