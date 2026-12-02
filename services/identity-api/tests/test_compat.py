@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import VALID, token_from, verify
+from conftest import VALID, complete, token_from, verify
 from identity_api import regions
 from identity_api.passwords import hash_password, verify_password
 from identity_api.schema import compatibility_problems
@@ -63,8 +63,9 @@ def test_devise_password_format():
 def test_python_rows_match_the_shape_rails_writes(client, mail, sql):
     """Column-by-column comparison with a row created by `User.create!` + `create_default_team`
     (captured from Rails 8 / Bullet Train 1.45 on this schema)."""
-    client.post("/v1/registrations", json={**VALID, "nickname": "Ref", "usage_region": "XG", "locale": None})
+    started = client.post("/v1/registrations", json={**VALID, "nickname": "Ref", "usage_region": "XG", "locale": None}).json()
     verify(client, token_from(mail))
+    complete(client, started)
     user = sql.execute("SELECT * FROM public.users").fetchone()
     rails_defaults = {
         "reset_password_token": None, "reset_password_sent_at": None, "remember_created_at": None, "sign_in_count": 0,
