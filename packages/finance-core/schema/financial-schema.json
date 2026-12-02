@@ -262,6 +262,24 @@
     "month",
     "year"
   ],
+  "budget_methods": [
+    "simple",
+    "category",
+    "envelope",
+    "percentage",
+    "zero_based",
+    "goal",
+    "revenue_expense",
+    "hybrid"
+  ],
+  "budget_statuses": [
+    "draft",
+    "scheduled",
+    "active",
+    "paused",
+    "completed",
+    "archived"
+  ],
   "recurrence_frequencies": [
     "daily",
     "weekly",
