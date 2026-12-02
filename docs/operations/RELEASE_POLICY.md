@@ -71,6 +71,14 @@ manifest carries an explicit `REGISTRATION_ENABLED=true` (`ops/cloud-run/service
 closes it deliberately. Email verification, Postmark delivery and the rate limits stay required. Keep the value
 when rolling out by hand.
 
+## Feature-level acceptance
+
+Approved Production features are listed in `ops/production-features.json`. The deploy gate refuses Cloud Run
+settings that lack them, and the acceptance gate refuses a release whose serving Rails revision lacks a required
+flag, or whose feature routes answer 404. After an in-place rollout, run
+`python3 -B ops/production_features.py check https://api.billieweather.com`. Details and the flag audit:
+[PRODUCTION_FEATURE_FLAGS.md](PRODUCTION_FEATURE_FLAGS.md).
+
 ## Concurrency
 
 One Production release at a time. Before preflight, check `ls -t ~/BillieWeather-Releases/audit` for another
@@ -84,6 +92,6 @@ restored into. Development and Production stay isolated (database marker and pin
 evidence without secrets. The Neon restore point is created by every migrate gate. Desktop Stable is built and
 installed only on its own instruction, never by this pipeline.
 
-Tests: `python3 -m unittest ops/test_release_policy.py` (classification, evidence reuse, migrate-gate selection
+Tests: `python3 -m unittest ops/test_release_policy.py ops/test_production_features.py` (classification, evidence reuse, migrate-gate selection
 and pending-migration detection, all on scratch repositories) and `pytest ops/cloud-run/test_service.py` (closed
 registration default).
