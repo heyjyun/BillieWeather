@@ -42,6 +42,12 @@ module BillieCommand
         raise Refused, "already_posted"
       end
 
+      # The handler contract (prepare/execute/undo) still answers undo: never offered (Registry undo "none", so no undo
+      # payload is stored), and refused if ever reached.
+      def undo(_payload)
+        raise Refused, "undo_unavailable"
+      end
+
       private
 
       def audit(rule, date, amount)

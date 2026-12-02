@@ -5,6 +5,7 @@ module Finance
   # permission. Responses are the events of BillieCommand::Gateway:
   #   POST interpret  text/event-stream when the client asks for it (live progress), else {events: [...]}
   #   POST clarify / confirm / cancel / undo, GET executions/:id (recovery after a lost connection)
+  #   POST conversation/reset  forget one conversation (Conversation::Store#reset!)
   class BillieCommandsController < ApplicationController
     MAX_BODY = 16.kilobytes
     URLS = %w[finance_dashboard finance_transactions finance_accounts finance_fixed_assets finance_categories finance_budgets finance_recurring_rules
@@ -17,7 +18,7 @@ module Finance
     before_action { response.headers["Cache-Control"] = "no-store, private" }
     rate_limit to: 40, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: :interpret, scope: "billie_command/interpret",
       with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
-    rate_limit to: 120, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: %i[clarify confirm cancel undo show registry], scope: "billie_command/other",
+    rate_limit to: 120, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: %i[clarify confirm cancel undo show registry reset_conversation], scope: "billie_command/other",
       with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
 
     def interpret
@@ -43,6 +44,13 @@ module Finance
 
     def show
       render json: {events: run { |gateway| gateway.show(params[:id]) }}
+    end
+
+    # "Start a new conversation": forgets what this person's conversation established and cancels the preview it left
+    # awaiting confirmation. Only the signed-in person's own turns can be reached (the id is a key within them).
+    def reset_conversation
+      result = BillieCommand::Conversation::Store.new(current_user, @body["conversation_id"]).reset!
+      render json: {reset: true}.merge(result)
     end
 
     # The allowlisted commands this person can use (for clients and documentation). No data.

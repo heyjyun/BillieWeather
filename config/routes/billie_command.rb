@@ -9,6 +9,7 @@ Rails.application.routes.draw do
     post "executions/:id/clarify", action: :clarify, as: :clarify
     post "executions/:id/confirm", action: :confirm, as: :confirm
     post "executions/:id/cancel", action: :cancel, as: :cancel
+    post "conversation/reset", action: :reset_conversation, as: :reset_conversation
   end
   # The person's own command shortcuts (aliases and defaults): list, confirm a suggestion, add, delete.
   scope "app/command/preferences", module: "finance", controller: "billie_command_preferences", as: "finance_billie_command_preferences" do
