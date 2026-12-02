@@ -21,7 +21,7 @@ export const RECORDED_LEDGER: Recorded<LedgerStore> = {
   setCategoryMeta: "category_list", reorderCategories: "category_list", moveCategoryStep: "category_list",
   createEntry: "create", updateEntry: "edit", duplicateEntry: "duplicate", deleteEntries: "delete", restoreEntries: "restore",
   batchUpdate: "batch_edit", setTags: "edit", setKind: "kind", linkRefund: "link", linkTransfer: "link", markDuplicate: "link", undoBatch: "organize_undo",
-  saveBudget: "budget", deleteBudget: "budget", saveRecurringRule: "schedule", setRecurringPaused: "schedule", deleteRecurringRule: "schedule", skipOccurrence: "schedule",
+  saveBudget: "budget", deleteBudget: "budget", saveRecurringRule: "schedule", setRecurringPaused: "schedule", deleteRecurringRule: "schedule", skipOccurrence: "schedule", confirmOccurrence: "schedule",
   // Posting by schedule when the book opens is not an edit of the person.
   postDue: (_today?: string, options?: { onlyAuto?: boolean }) => (options?.onlyAuto ? null : "post_schedule"),
   setBookCurrency: "settings", setMonthStartDay: "settings",

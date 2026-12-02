@@ -14,12 +14,14 @@ import {
   occurrences, periodBounds, signedAmount, totals, transferKind, transferLegs, type AccountType, type BudgetPeriod, type BudgetStatus, type CategoryKind,
   type EntryProblem, type Frequency, type LedgerAccount, type LedgerEntry, type TransactionKind, FREQUENCIES,
   normalizeCategoryName, CategoryTree, flatDefaultCategories, rollUpGroup, rollUpName, SYSTEM_KEYS, UNCATEGORIZED, type CategoryKindName, type CategoryNode, type CategoryRow,
+  convertFx, decimalToMinor, minorToDecimalString, centsToDecimalString,
 } from "@billie/finance-core";
 import { CURRENCIES } from "@billie/shared-types";
 import { randomId } from "./ids";
 import type { SqlDriver, SqlStatement } from "./store";
 
 import { decimalToStorageCents, liveSql, nativeBalanceEntries, postedMovements, valueEntries, valueLocalPosition, type DenominatedEntry } from "./fxLedger";
+import { FxCache } from "./fxCache";
 
 type Row = Record<string, unknown>;
 const now = () => new Date().toISOString();
@@ -189,6 +191,11 @@ export interface Budget {
   status: BudgetStatus;
 }
 
+export type RecurringAmountKind = "fixed" | "variable" | "estimated" | "unknown";
+export type RecurringRecordingMethod = "smart_match" | "auto_record" | "confirm_before_recording" | "forecast_only";
+/** Schedules that never post on their own (postDue or page-open auto-post) — only via confirmOccurrence. Mirrors Finance::RecurringRule::NEVER_AUTO_POST. */
+export const NEVER_AUTO_POST_RECORDING_METHODS: ReadonlySet<RecurringRecordingMethod> = new Set(["confirm_before_recording", "forecast_only"]);
+
 export interface RecurringTemplate {
   kind: TransactionKind;
   amountCents: number;
@@ -200,6 +207,77 @@ export interface RecurringTemplate {
   merchant?: string | null;
   project?: string | null;
   tags?: string[];
+  // Field parity with Finance::RecurringRule's template (Rails side): same keys, same meaning — no
+  // schema migration needed on either platform, since both store this as a flexible JSON blob.
+  amountKind?: RecurringAmountKind;
+  estimatedMinCents?: number | null;
+  estimatedMaxCents?: number | null;
+  recordingMethod?: RecurringRecordingMethod;
+  personalOrBusiness?: "personal" | "business" | null;
+  /**
+   * Cross-currency transfer support. NOT YET WIRED into createEntry/postDue on desktop — the local
+   * ledger's createEntry has no destination-amount/fee path at all today (a larger, pre-existing gap
+   * affecting every transfer, not specific to recurring rules). Stored for forward-compatibility only;
+   * see docs/architecture/recurring-bills-redesign.md's Phase 4 status for why this isn't posted yet.
+   */
+  destinationAmountCents?: number | null;
+  feeCents?: number | null;
+}
+
+export function recurringRecordingMethod(rule: Pick<RecurringRule, "template">): RecurringRecordingMethod {
+  return rule.template.recordingMethod ?? "smart_match";
+}
+
+export function recurringNeverAutoPosts(rule: Pick<RecurringRule, "template">): boolean {
+  return NEVER_AUTO_POST_RECORDING_METHODS.has(recurringRecordingMethod(rule));
+}
+
+export type RecurringSummaryPeriod = "this_month" | "next_month" | "quarter" | "annual" | "custom";
+export interface RecurringSummaryBucket { total: string | null; estimated: boolean }
+export interface RecurringSummary {
+  period: RecurringSummaryPeriod;
+  from: string;
+  to: string;
+  currency: string;
+  income: RecurringSummaryBucket;
+  expenses: RecurringSummaryBucket;
+  transfers: RecurringSummaryBucket;
+  netCashFlow: RecurringSummaryBucket;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+/** `on` plus `months` (negative allowed), clamping the day to the target month's length. */
+function addMonths(on: string, months: number): string {
+  const [y, m, d] = on.split("-").map(Number);
+  const total = m - 1 + months;
+  const year = y + Math.floor(total / 12);
+  const month = ((total % 12) + 12) % 12 + 1;
+  return `${year}-${pad2(month)}-${pad2(Math.min(d, daysInMonth(year, month)))}`;
+}
+
+/** Mirrors Finance::RecurringSummary#bounds: quarter/annual are rolling windows from today, not calendar-aligned. */
+function recurringSummaryBounds(period: RecurringSummaryPeriod, from: string | null, to: string | null, today: string): { from: string; to: string } {
+  const [y, m] = today.split("-").map(Number);
+  switch (period) {
+    case "this_month": return { from: `${y}-${pad2(m)}-01`, to: `${y}-${pad2(m)}-${pad2(daysInMonth(y, m))}` };
+    case "next_month": { const first = addMonths(`${y}-${pad2(m)}-01`, 1); const [ny, nm] = first.split("-").map(Number); return { from: first, to: `${ny}-${pad2(nm)}-${pad2(daysInMonth(ny, nm))}` }; }
+    case "quarter": return { from: today, to: addMonths(today, 3) };
+    case "annual": return { from: today, to: addMonths(today, 12) };
+    case "custom": return { from: from && isIsoDate(from) ? from : today, to: to && isIsoDate(to) ? to : today };
+  }
+}
+
+/** [per-occurrence amountCents, estimated?] or [null, true] when there is genuinely nothing to total. */
+function recurringOccurrenceAmountCents(template: RecurringTemplate): [number | null, boolean] {
+  const kind = template.amountKind ?? "fixed";
+  if (kind === "unknown") return [null, true];
+  if (kind === "estimated") {
+    if (template.estimatedMinCents != null && template.estimatedMaxCents != null) return [Math.round((template.estimatedMinCents + template.estimatedMaxCents) / 2), true];
+    return [template.amountCents ?? null, true];
+  }
+  return [template.amountCents, kind === "variable"];
 }
 
 export interface RecurringRule {
@@ -1661,7 +1739,16 @@ export class LedgerStore {
     if (!name) throw new LedgerError("invalid_name", "Give the schedule a name.");
     if (!FREQUENCIES.includes(input.frequency) || !/^\d{4}-\d{2}-\d{2}$/.test(input.startOn) || (input.endOn && input.endOn < input.startOn)) throw new LedgerError("invalid_schedule", "Check the dates and frequency.");
     const interval = Math.min(365, Math.max(1, Math.trunc(input.interval ?? 1)));
-    const problems = await this.validate({ ...input.template, occurredOn: input.startOn, refundOf: undefined });
+    // An unknown amount is never a confirmed $0 transaction: validate with a placeholder so the
+    // schedule can be saved, but the real template keeps whatever amountCents the caller gave (0, by
+    // convention) so postDue/confirmOccurrence's own entry validation refuses to post it until a real
+    // amount is set — same two-step as Finance::RecurringRulesController#valid_template?.
+    const unknownAmount = (input.template.amountKind ?? "fixed") === "unknown";
+    if (unknownAmount && !NEVER_AUTO_POST_RECORDING_METHODS.has(input.template.recordingMethod ?? "smart_match" as RecurringRecordingMethod)) {
+      throw new LedgerError("invalid_schedule", "An unknown amount needs Confirm Before Recording or Forecast Only.");
+    }
+    const validationTemplate = unknownAmount ? { ...input.template, amountCents: 1 } : input.template;
+    const problems = await this.validate({ ...validationTemplate, occurredOn: input.startOn, refundOf: undefined });
     if (problems.length > 0) throw new LedgerError("invalid_entry", `Cannot save: ${problems.join(", ")}`, problems);
     const stamp = now();
     const template = JSON.stringify({ ...input.template, tags: input.template.tags ?? [] });
@@ -1700,13 +1787,23 @@ export class LedgerStore {
     ]);
   }
 
-  /** Occurrences due up to `today` that have not been posted yet. */
+  /** A rule's own due dates, ignoring recording_method (used by confirmOccurrence, which bypasses the auto-post gate explicitly). */
+  private dueDatesForRule(rule: RecurringRule, today: string): string[] {
+    if (rule.paused || !rule.nextOn || rule.nextOn > today) return [];
+    const until = rule.endOn && rule.endOn < today ? rule.endOn : today;
+    return occurrences(rule.startOn, until, rule.frequency, rule.interval, 400).filter((date) => date >= rule.nextOn!);
+  }
+
+  /**
+   * Occurrences due up to `today` that have not been posted yet and are eligible to auto-post —
+   * excludes confirm_before_recording/forecast_only schedules, same as Finance::RecurringPoster
+   * without `only_on:`. Used by postDue() and the "N due" badge; confirmOccurrence() bypasses this.
+   */
   async dueOccurrences(today = localToday()): Promise<Array<{ rule: RecurringRule; on: string }>> {
     const due: Array<{ rule: RecurringRule; on: string }> = [];
     for (const rule of await this.recurringRules()) {
-      if (rule.paused || !rule.nextOn || rule.nextOn > today) continue;
-      const until = rule.endOn && rule.endOn < today ? rule.endOn : today;
-      for (const on of occurrences(rule.startOn, until, rule.frequency, rule.interval, 400).filter((date) => date >= rule.nextOn!)) due.push({ rule, on });
+      if (recurringNeverAutoPosts(rule)) continue;
+      for (const on of this.dueDatesForRule(rule, today)) due.push({ rule, on });
     }
     return due.sort((a, b) => a.on.localeCompare(b.on));
   }
@@ -1759,6 +1856,91 @@ export class LedgerStore {
       { sql: "UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ?", params: [rule.endOn && next > rule.endOn ? null : next, now(), id] },
       this.auditStatement({ action: "update", subjectType: "recurring_rule", subjectId: id, summary: `skipped ${rule.nextOn}` }),
     ]);
+  }
+
+  /**
+   * Posts exactly the next due occurrence of one schedule now — "Confirm receipt" (income) / "Mark as
+   * paid" (expense/transfer) — bypassing the confirm_before_recording/forecast_only auto-post gate
+   * (an explicit confirm always works, same as Finance::RecurringPoster's `only_on:` path). Idempotent:
+   * the (recurring_rule_id, recurring_on, account_id) unique index, same as postDue, makes a second
+   * call either a no-op (next_on already advanced past today) or a legitimate next occurrence, never a
+   * duplicate of the same date. Returns false when nothing was due or the entry failed validation (e.g.
+   * amountCents is still 0 for an "unknown" amount schedule — it is never posted as a $0 transaction).
+   */
+  async confirmOccurrence(id: number, today = localToday()): Promise<boolean> {
+    const rule = (await this.recurringRules()).find((item) => item.id === id);
+    if (!rule) return false;
+    const [on] = this.dueDatesForRule(rule, today);
+    if (!on) return false;
+    const exists = await this.db.select<Row>("SELECT 1 FROM transactions WHERE recurring_rule_id = ? AND recurring_on = ?", [rule.id, on]);
+    if (exists.length === 0) {
+      try {
+        await this.createEntry({ ...rule.template, occurredOn: on, refundOf: undefined }, "recurring", "recurring", { ruleId: rule.id, on });
+      } catch (error) {
+        if (!(error instanceof LedgerError)) throw error;
+        return false;
+      }
+    }
+    const next = nextOccurrence(rule.startOn, on, rule.frequency, rule.interval);
+    await this.db.transaction([
+      { sql: "UPDATE recurring_rules SET next_on = ?, updated_at = ? WHERE id = ?", params: [rule.endOn && next > rule.endOn ? null : next, now(), id] },
+      this.auditStatement({ action: "update", subjectType: "recurring_rule", subjectId: id, summary: `confirmed ${on}` }),
+    ]);
+    return true;
+  }
+
+  /**
+   * Schedule-aware recurring income/expense/transfer totals for a period (Recurring & Bills page) —
+   * mirrors Finance::RecurringSummary exactly: every bucket sums the ACTUAL occurrence dates a rule
+   * has within the window (never a monthly amount × 12), converted to the reporting currency at
+   * today's rate, counted once per occurrence. Transfers never count toward income/expenses/netCashFlow.
+   * A paused rule contributes nothing; "unknown" amounts contribute nothing but still mark the bucket
+   * `estimated`.
+   */
+  async recurringSummary(period: RecurringSummaryPeriod, from: string | null, to: string | null, today = localToday()): Promise<RecurringSummary> {
+    const { from: fromDate, to: toDate } = recurringSummaryBounds(period, from, to, today);
+    const rules = (await this.recurringRules()).filter((rule) => !rule.paused);
+    const accounts = await this.accounts({ includeArchived: true });
+    const accountById = new Map(accounts.map((account) => [account.id, account]));
+    const reportingCurrency = accounts[0]?.currency ?? "USD";
+    const exponent = currencyExponent(reportingCurrency);
+    const sheet = await new FxCache(this.db).asOf(today);
+    const buckets: Record<"income" | "expenses" | "transfers", { totalMinor: number; estimated: boolean }> = {
+      income: { totalMinor: 0, estimated: false },
+      expenses: { totalMinor: 0, estimated: false },
+      transfers: { totalMinor: 0, estimated: false },
+    };
+    const bucketKey: Record<TransactionKind, "income" | "expenses" | "transfers" | undefined> = {
+      income: "income", expense: "expenses", transfer: "transfers",
+    } as Record<TransactionKind, "income" | "expenses" | "transfers" | undefined>;
+
+    for (const rule of rules) {
+      const windowEnd = rule.endOn && rule.endOn < toDate ? rule.endOn : toDate;
+      const windowStart = rule.startOn > fromDate ? rule.startOn : fromDate;
+      if (windowEnd < windowStart) continue;
+      const dates = occurrences(rule.startOn, windowEnd, rule.frequency, rule.interval, 5000).filter((date) => date >= fromDate);
+      if (dates.length === 0) continue;
+
+      const key = bucketKey[rule.template.kind];
+      if (!key) continue;
+      const account = accountById.get(rule.template.accountId);
+      const [amountCents, estimated] = recurringOccurrenceAmountCents(rule.template);
+      buckets[key].estimated ||= estimated;
+      if (amountCents === null || !account) continue;
+
+      const result = convertFx(centsToDecimalString(Math.abs(amountCents)), account.currency, reportingCurrency, today, sheet);
+      if (result.converted_amount === null) { buckets[key].estimated = true; continue; }
+      const parsed = decimalToMinor(result.converted_amount, exponent);
+      if (!parsed.ok) continue;
+      buckets[key].totalMinor += parsed.minor * dates.length;
+    }
+
+    const format = (bucket: { totalMinor: number; estimated: boolean }): RecurringSummaryBucket => ({ total: minorToDecimalString(bucket.totalMinor, exponent), estimated: bucket.estimated });
+    return {
+      period, from: fromDate, to: toDate, currency: reportingCurrency,
+      income: format(buckets.income), expenses: format(buckets.expenses), transfers: format(buckets.transfers),
+      netCashFlow: { total: minorToDecimalString(buckets.income.totalMinor - buckets.expenses.totalMinor, exponent), estimated: buckets.income.estimated || buckets.expenses.estimated },
+    };
   }
 
   // ------------------------------------------------------------------------------- review lists
