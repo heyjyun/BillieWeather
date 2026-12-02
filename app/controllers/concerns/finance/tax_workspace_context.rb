@@ -10,8 +10,9 @@ module Finance
       "tax_profile" => %w[profile income business history],
       "tax_planning" => %w[forecast opportunities scenarios],
       "tax_preparation" => %w[income_expenses deductions documents review],
-      "tax_advisor" => %w[advisors reviews shared permissions],
-      "tax_filing" => %w[readiness preview methods history]
+      # Coming soon: placeholder pages without tabs.
+      "tax_advisor" => [],
+      "tax_filing" => []
     }.freeze
 
     included do

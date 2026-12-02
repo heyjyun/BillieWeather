@@ -52,3 +52,8 @@ tr.is-past td { color: var(--bw-color-text-muted); }
   .bw-tax-facts dd { text-align: left; }
   .bw-tax-facts > div { flex-direction: column; gap: 2px; }
 }
+/* Coming soon pages (Tax Advisor, Tax Filing). */
+.bw-tax-soon-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+.bw-tax-soon-head h2 { margin: 0 0 4px; }
+.bw-tax-soon-head p { margin: 0; color: var(--bw-color-text-muted); }
+.bw-tax-soon-list li { color: var(--bw-color-text-muted); }

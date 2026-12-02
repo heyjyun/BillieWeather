@@ -5,11 +5,12 @@ Rails.application.routes.draw do
   namespace :finance, path: "app" do
     scope "tax" do
       get "overview", to: "tax_overview#show", as: :tax_overview
-      post "ask", to: "tax_overview#ask", as: :tax_ask
       post "payments", to: "tax_overview#create_payment", as: :tax_payments
       delete "payments/:id", to: "tax_overview#destroy_payment", as: :tax_payment
       post "obligations", to: "tax_overview#create_obligation", as: :tax_obligations
       patch "obligations/:id", to: "tax_overview#update_obligation", as: :tax_obligation
+
+      post "ask", to: "tax_overview#ask", as: :tax_ask
 
       get "profile", to: "tax_profile#show", as: :tax_profile
       patch "profile/facts", to: "tax_profile#update_facts", as: :tax_profile_facts
@@ -27,18 +28,21 @@ Rails.application.routes.draw do
       patch "documents", to: "tax_preparation#update_document", as: :tax_documents
       get "export", to: "tax_preparation#export", as: :tax_export
 
+      # Coming soon: placeholder pages only (no invitations, sharing, payments or e-filing).
       get "advisor", to: "tax_advisor#show", as: :tax_advisor
-      post "advisor/advisors", to: "tax_advisor#create_advisor", as: :tax_advisors
-      delete "advisor/advisors/:id", to: "tax_advisor#destroy_advisor", as: :tax_advisor_entry
-      post "advisor/grants", to: "tax_advisor#create_grant", as: :tax_grants
-      post "advisor/grants/:id/revoke", to: "tax_advisor#revoke_grant", as: :revoke_tax_grant
-      get "advisor/grants/:id/package", to: "tax_advisor#export_package", as: :tax_grant_package
-      post "advisor/reviews", to: "tax_advisor#create_review", as: :tax_reviews
-      patch "advisor/reviews/:id", to: "tax_advisor#update_review", as: :tax_review
-
       get "filing", to: "tax_filing#show", as: :tax_filing
-      post "filing/records", to: "tax_filing#create_record", as: :tax_filing_records
-      patch "filing/records/:id", to: "tax_filing#update_record", as: :tax_filing_record
     end
+  end
+
+  # Apps (macOS/Windows): the Tax snapshot the native pages render and cache for offline use, the same
+  # validated writes as the website, and Billie in Tax. Bearer token, JSON only.
+  scope "api/client/v1", module: "client_api/v1", as: "client_api_v1", defaults: {format: :json} do
+    get "tax", to: "tax#show", as: :tax
+    patch "tax/facts", to: "tax#update_facts", as: :tax_facts
+    patch "tax/mappings", to: "tax#map", as: :tax_mappings
+    post "tax/scenarios", to: "tax#create_scenario", as: :tax_scenarios
+    delete "tax/scenarios/:id", to: "tax#destroy_scenario", as: :tax_scenario
+    post "tax/assistant", to: "tax_assistant#create", as: :tax_assistant
+    post "tax/assistant/:id/confirm", to: "tax_assistant#confirm", as: :confirm_tax_assistant
   end
 end

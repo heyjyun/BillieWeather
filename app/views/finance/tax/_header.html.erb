@@ -8,13 +8,18 @@
     <h1><%= t("billie.modules.names.#{page}") %></h1>
     <p><%= t("billie.tax.pages.#{page}.intro") %></p>
   </div>
+  <% if tax_tabs.any? %>
   <%= form_with url: tax_page_path(page), method: :get, local: true, class: "bw-tax-context", data: {turbo: false} do %>
     <%= hidden_field_tag :tab, tax_tab %>
     <label><span><%= t("billie.tax.context.year") %></span><%= select_tag :year, options_for_select(tax_years, tax_year), id: "tax-year" %></label>
     <label><span><%= t("billie.tax.context.subject") %></span><%= select_tag :subject, options_for_select(tax_workspace.subjects.map { |row| [tax_subject_label(row), row["id"]] }, tax_subject["id"]), id: "tax-subject" %></label>
     <button type="submit" class="bw-button bw-button-outline bw-button-small"><%= t("billie.tax.context.apply") %></button>
   <% end %>
+  <% else %>
+    <span class="bw-badge bw-badge-soon"><%= t("billie.tax.coming_soon.badge") %></span>
+  <% end %>
 </div>
+<% if tax_tabs.any? %>
 <div class="bw-section-tabs" id="tax-tabs" data-module="<%= page %>">
   <nav class="bw-tabs" aria-label="<%= t("billie.modules.names.#{page}") %>">
     <% tax_tabs.each do |tab| %>
@@ -22,3 +27,4 @@
     <% end %>
   </nav>
 </div>
+<% end %>

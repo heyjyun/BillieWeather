@@ -2,7 +2,7 @@ require "test_helper"
 
 # The Tax Department on the website (docs/architecture/tax-department.md): six pages, every tab renders (with
 # missing translations raising in tests), the natural-language flow only proposes, confirmed facts calculate,
-# transaction mapping, exports, advisor permissions, filing gates, independence from AI Insight and isolation.
+# transaction mapping, exports, Tax Advisor / Tax Filing as coming-soon placeholders, independence from AI Insight and isolation.
 class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
@@ -27,10 +27,10 @@ class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
 
   test "every Tax page and tab renders for a new account without writing anything" do
     PAGES.each do |page, tabs|
-      tabs.each do |tab|
+      (tabs.presence || [nil]).each do |tab|
         get path_for(page, tab: tab)
         assert_response :success, "#{page}/#{tab}"
-        assert_select "#tax-tabs .bw-tab.is-active", 1
+        assert_select "#tax-tabs .bw-tab.is-active", tabs.any? ? 1 : 0
       end
     end
     assert_equal 0, Tax::WorkspaceRevision.where(user_id: @user.id).count, "visiting Tax never writes"
@@ -42,11 +42,12 @@ class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
   test "every Tax page and tab renders in every supported language" do
     (YAML.safe_load_file(Rails.root.join("config/locales/locales.yml"), aliases: true).fetch("locales").keys - ["en"]).each do |locale|
       PAGES.each do |page, tabs|
-        tabs.each do |tab|
+        (tabs.presence || [nil]).each do |tab|
           get path_for(page, tab: tab, locale: locale)
           assert_response :success, "#{locale} #{page}/#{tab}"
         end
       end
+      get finance_tax_overview_path(locale: locale)
       assert_match I18n.t("billie.tax.common.disclaimer", locale: locale), response.body
     end
   end
@@ -134,55 +135,32 @@ class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
     refute_match(/^=HYPERLINK/, response.body)
   end
 
-  test "advisor access needs consent, is scoped, expires, and stops at revocation" do
-    post finance_tax_advisors_path, params: {name: "Pat Lee", role: "cpa", email: "pat@example.com"}
-    advisor = workspace.advisors.last
-    assert_equal "unverified", advisor["verification"]
-    post finance_tax_grants_path, params: {advisor_id: advisor["id"], scopes: ["profile"], tax_years: [@year], days: 30}
-    assert_empty workspace.grants, "no permission without explicit consent"
-    post finance_tax_grants_path, params: {advisor_id: advisor["id"], scopes: ["profile"], tax_years: [@year], days: 30, consent: "1"}
-    grant = workspace.grants.last
-    get finance_tax_grant_package_path(grant["id"])
-    assert_response :success
-    package = JSON.parse(response.body)
-    assert_equal ["profile"], package["scopes"]
-    refute package.key?("transactions"), "only granted scopes are included"
-    get finance_tax_grant_package_path(grant["id"], year: @year - 1)
-    assert_redirected_to finance_tax_advisor_path(tab: "shared")
-    post finance_revoke_tax_grant_path(grant["id"])
-    get finance_tax_grant_package_path(grant["id"], year: @year)
-    assert_redirected_to finance_tax_advisor_path(tab: "shared")
-    travel_to 40.days.from_now do
-      assert_equal "expired", Tax::Advisors.state({"expires_at" => grant["expires_at"]})
+  test "Tax Advisor and Tax Filing are coming-soon placeholders: no forms, sharing, invitations or filing" do
+    %w[tax_advisor tax_filing].each do |page|
+      get path_for(page)
+      assert_response :success
+      feature = page.delete_prefix("tax_")
+      assert_select "[data-coming-soon=#{feature}]", 1
+      assert_select ".bw-badge-soon", text: I18n.t("billie.tax.coming_soon.badge")
+      assert_select "main form", 0, "#{page} has no forms"
+      assert_match I18n.t("billie.tax.coming_soon.#{feature}.not_yet"), response.body
     end
-    actions = Tax::Advisors.audit_trail(workspace).map { |event| event["action"] }
-    assert_includes actions, "advisor_package_exported"
-    assert_includes actions, "access_revoked"
-    get finance_tax_advisor_path
-    assert_select "button[disabled]", text: I18n.t("billie.tax.advisor.invite")
+    assert_raises(ActionController::RoutingError, NameError) { Rails.application.routes.recognize_path("/app/tax/advisor/grants", method: :post) }
+    refute Rails.application.routes.url_helpers.respond_to?(:finance_tax_filing_records_path), "no filing records endpoint"
+    assert_equal 0, Tax::WorkspaceRevision.where(user_id: @user.id).count
+    Finance::ModulePreference.set!(user: @user, module_key: "tax_filing", sidebar_visible: true)
+    get finance_tax_filing_path
+    assert_response :success
   end
 
-  test "filing never simulates submission: native e-file is refused and records are labelled as reported" do
-    post finance_tax_filing_records_path, params: {method: "native_efile", status: "filed_reported"}
-    assert_empty workspace.filings
-    post finance_tax_filing_records_path, params: {method: "tax_software", status: "accepted_reported", reference: "ABC-123456789", filed_on: "#{@year}-04-10"}
-    record = workspace.filings.last
-    assert_equal "•••6789", record["reference"], "only the last four characters are kept"
-    assert_equal "user", record["reported_by"]
-    get finance_tax_filing_path(tab: "history")
-    assert_match I18n.t("billie.tax.filing.reported_by_you"), response.body
-    get finance_tax_filing_path(tab: "preview")
-    assert_match I18n.t("billie.tax.filing.watermark"), response.body
-  end
-
-  test "another account's transactions and grants are not reachable" do
+  test "another account's transactions and Tax workspace are not reachable" do
     other = create(:onboarded_user)
     statement = Finance::Statement.create!(user: other, filename: "o.csv", currency: "USD", sha256: "c" * 64, transaction_count: 1)
     theirs = Finance::Transaction.create!(user: other, statement: statement, booked_on: Date.new(@year, 2, 1), description: "Theirs", amount: 10, category: "Side income", kind: "income")
-    Tax::WorkspaceStore.new(other).update(action: "x") { |ws| ws.grants << {"id" => "tx_000000000001", "advisor_id" => "a", "subject_id" => ws.active_subject["id"], "scopes" => ["profile"], "tax_years" => [@year], "expires_at" => 1.day.from_now.utc.iso8601} }
+    Tax::WorkspaceStore.new(other).update(action: "x") { |ws| Tax::Profile.new(ws, tax_year: @year).set!("income.rental", true, source: "user_input") }
     get finance_tax_overview_path # (a first request that 404s would not persist the test sign-in cookie)
-    get finance_tax_grant_package_path("tx_000000000001")
-    assert_response :not_found
+    get finance_tax_profile_path
+    assert_nil profile.value("income.rental"), "another account's workspace is never loaded"
     patch finance_tax_mappings_path, params: {transaction_id: theirs.id, tax_class: "business_income"}
     assert_response :not_found
     assert_empty workspace.mappings

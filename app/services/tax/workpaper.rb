@@ -4,7 +4,7 @@ module Tax
   # The exportable tax preparation package (Tax Preparation › Review & Export, Tax Filing, advisor packages).
   # It is an unofficial workpaper for the person or their tax professional: never a return, never filed.
   # Every figure carries its provenance, rule pack and sources so it can be checked and reproduced. Scopes limit
-  # what an advisor package contains (Tax::Advisors). Personal identifiers are never included (BillieWeather
+  # what a future advisor package would contain. Personal identifiers are never included (BillieWeather
   # does not store SSN/TIN).
   module Workpaper
     SCOPES = %w[profile transactions documents calculations payments filings].freeze
