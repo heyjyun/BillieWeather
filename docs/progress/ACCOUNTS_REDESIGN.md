@@ -153,7 +153,7 @@ See `git log --oneline` for what has actually landed on `main` — nothing has l
 - **GLEIF/FDIC/NCUA bulk-import pipeline**: not built. Only the curated JSON seed + a pipeline-ready
   shape (stable id, `source` field) exist. FDIC/NCUA public-domain status was researched but not
   confirmed by the owner; GLEIF (confirmed CC0) lacks consumer brand names so is lower priority than
-  it first appears.
+  it first appears. Full writeup: [docs/research/institution-registry-sources.md](../research/institution-registry-sources.md).
 - **Kraken / Binance**: excluded from the live provider chain (see above) pending owner/legal
   decisions, not a technical gap.
 - **client_api/v1 counterparts** for user_institutions/account_categories/account_tags (native-app
