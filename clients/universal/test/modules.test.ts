@@ -33,12 +33,14 @@ describe("module catalog", () => {
   });
 
   it("every built module is usable for a new account, in the sidebar or not", () => {
-    expect(ids(enabledModules("app"))).toEqual(["overview", "ai_assistant", "transactions", "accounts", "categories", "budgets", "recurring", "reports", "import", "receipts", "data_management"]);
+    expect(ids(enabledModules("app"))).toEqual(["overview", "ai_assistant", "transactions", "accounts", "categories", "budgets", "recurring", "reports",
+      "tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing", "import", "receipts", "data_management"]);
     for (const id of ["import", "receipts", "budgets", "reports", "recurring", "data_management"]) {
       expect(isModuleEnabled(id, "app"), id).toBe(true);
       expect(isInSidebar(id, null, "app"), id).toBe(false);
     }
-    expect(ids(hiddenModules(null, "app"))).toEqual(["transactions", "accounts", "categories", "budgets", "recurring", "reports", "import", "receipts", "data_management"]);
+    expect(ids(hiddenModules(null, "app"))).toEqual(["transactions", "accounts", "categories", "budgets", "recurring", "reports",
+      "tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing", "import", "receipts", "data_management"]);
   });
 
   it("platform status: Forecast is website-only, not 'coming soon' and not switched off", () => {

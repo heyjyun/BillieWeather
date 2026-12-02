@@ -52,12 +52,19 @@ const AddSync = lazy(() => import("./pages/AddSync").then((module) => ({ default
 const Assistant = lazy(() => import("./pages/Assistant").then((module) => ({ default: module.Assistant })));
 // Receivables Risk (read-only, docs/architecture/receivables-risk.md): a tab of Reports, shown only when the server has the feature on.
 const Receivables = lazy(() => import("./pages/Receivables").then((module) => ({ default: module.Receivables })));
+// Tax Department (docs/architecture/tax-department.md): native pages on the tax-snapshot/1 API, cached per account for offline use.
+const TaxOverview = lazy(() => import("./pages/tax/TaxOverview").then((module) => ({ default: module.TaxOverview })));
+const TaxProfile = lazy(() => import("./pages/tax/TaxProfile").then((module) => ({ default: module.TaxProfile })));
+const TaxPlanning = lazy(() => import("./pages/tax/TaxPlanning").then((module) => ({ default: module.TaxPlanning })));
+const TaxPreparation = lazy(() => import("./pages/tax/TaxPreparation").then((module) => ({ default: module.TaxPreparation })));
+const TaxComingSoon = lazy(() => import("./pages/tax/TaxComingSoon").then((module) => ({ default: module.TaxComingSoon })));
 // AI Connections exists only in BillieWeather Mac Dev App (docs/architecture/ai-architecture-v2.md §2). DEVELOPER_AI is
 // replaced at build time, so public builds have neither the page nor its sidebar entry, not even as a chunk.
 const AiConnections = DEVELOPER_AI ? lazy(() => import("./pages/AiConnections").then((module) => ({ default: module.AiConnections }))) : null;
 const DevAiNavItem = DEVELOPER_AI ? lazy(() => import("./components/ai/DevNavItem")) : null;
 
-export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "recurring" | "budgets" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables";
+export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "recurring" | "budgets" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables"
+  | "taxOverview" | "taxProfile" | "taxPlanning" | "taxPreparation" | "taxAdvisor" | "taxFiling";
 
 /**
  * Which Feature Library module each page belongs to (packages/shared-types/schema/module-catalog.json).
@@ -69,6 +76,7 @@ export const PAGE_MODULES: Record<Page, readonly ModuleId[]> = {
   dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["import"], receipt: ["receipts"], addSync: ["transactions"],
   assistant: ["ai_assistant"], accounts: ["accounts"], categories: ["categories"], lists: ["categories"], recurring: ["recurring"], budgets: ["budgets"], reports: ["reports"],
   data: ["data_management"], settings: [], features: [], "ai-connections": [], receivables: ["reports"],
+  taxOverview: ["tax_overview"], taxProfile: ["tax_profile"], taxPlanning: ["tax_planning"], taxPreparation: ["tax_preparation"], taxAdvisor: ["tax_advisor"], taxFiling: ["tax_filing"],
 };
 
 /** Transactions › Overview / All Transactions / Add & Sync, and the pages under each. */
@@ -409,6 +417,12 @@ function Shell() {
         {page === "features" && <FeatureLibrary open={openModule} />}
         {page === "addSync" && <AddSync openImport={() => go("import")} openReceipt={() => go("receipt")} openEntry={(entryDraft) => go("transactions", null, undefined, { entryKind: entryDraft?.kind ?? "expense", entryDraft })} openManual={() => go("manual")} />}
         {page === "assistant" && <Assistant />}
+        {page === "taxOverview" && <TaxOverview open={(target) => go(target)} />}
+        {page === "taxProfile" && <TaxProfile />}
+        {page === "taxPlanning" && <TaxPlanning />}
+        {page === "taxPreparation" && <TaxPreparation />}
+        {page === "taxAdvisor" && <TaxComingSoon module="tax_advisor" />}
+        {page === "taxFiling" && <TaxComingSoon module="tax_filing" />}
         {page === "ai-connections" && AiConnections && <AiConnections openSettings={(category) => go("settings", category)} />}
         {["dashboard","transactions","accounts","categories","recurring","budgets","reports","assistant","settings","import"].includes(page) && <NextStep page={page} focus={focus} go={go} />}
         </>

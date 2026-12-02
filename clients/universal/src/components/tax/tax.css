@@ -1,0 +1,41 @@
+/* Native Tax pages: layout only, on the app's design tokens (src/styles.css). */
+.bw-tax { display: grid; gap: 16px; min-width: 0; }
+.bw-tax-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.bw-tax-header h1 { margin: 0 0 4px; }
+.bw-tax-context { display: flex; flex-wrap: wrap; gap: 12px; }
+.bw-tax-context .bw-field { display: grid; gap: 4px; font-size: var(--bw-font-size-sm); }
+.bw-tax-offline { border: 1px solid var(--bw-color-warning-border); background: var(--bw-color-warning-soft); color: var(--bw-color-warning-text); border-radius: var(--bw-radius-md); padding: 10px 14px; margin: 0; }
+.bw-tax-updated { margin: 0; }
+.bw-tax-notice { border-radius: var(--bw-radius-md); padding: 8px 12px; margin: 0; border: 1px solid var(--line); }
+.bw-tax-notice.is-error { border-color: var(--bw-color-warning-border); background: var(--bw-color-warning-soft); color: var(--bw-color-warning-text); }
+.bw-tax-notice.is-success { background: var(--bw-color-positive-soft); color: var(--positive); }
+.bw-tax-status { display: grid; gap: 4px; border-left: 3px solid var(--line-strong); padding: 4px 0 4px 12px; }
+.bw-tax-status.is-estimate { border-left-color: var(--positive); }
+.bw-tax-status.is-conditional, .bw-tax-status.is-incomplete { border-left-color: var(--bw-color-warning); }
+.bw-tax-status p { margin: 0; }
+.bw-tax-badge.is-good { color: var(--positive); background: var(--bw-color-positive-soft); }
+.bw-tax-badge.is-review { color: var(--bw-color-warning-text); background: var(--bw-color-warning-soft); }
+.bw-tax-badge.is-bad { color: var(--negative, #b42318); background: var(--soft); border: 1px solid currentColor; }
+.bw-tax-badge.is-neutral { color: var(--muted); background: var(--soft); }
+.bw-tax-review { color: var(--bw-color-warning-text); }
+.bw-tax-link { color: inherit; text-decoration: underline; }
+.bw-tax-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.bw-tax-facts { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.bw-tax-fact { display: grid; gap: 4px; }
+.bw-tax-fact select, .bw-tax-fact input, .bw-tax-billie textarea, .bw-tax-proposal select, .bw-tax-proposal input { width: 100%; box-sizing: border-box; }
+.bw-tax-fact-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--muted); }
+.bw-tax-include { display: inline-flex; gap: 8px; align-items: flex-start; }
+.bw-tax-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bw-tax-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.bw-tax-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.bw-tax-lines { display: grid; gap: 4px; margin: 8px 0; }
+.bw-tax-lines div { display: flex; justify-content: space-between; gap: 12px; }
+.bw-tax-lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.bw-tax-proposal-items { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 12px; }
+.bw-tax-proposal-items li { display: grid; gap: 4px; }
+.bw-tax-answer { margin-top: 8px; }
+.bw-tax-disclaimer { color: var(--muted); font-size: var(--bw-font-size-xs); margin: 0; }
+.bw-tax-coming { display: grid; gap: 8px; }
+.bw-tax-coming ul { margin: 0; padding-left: 20px; }
+.bw-table td.is-number, .bw-table th.is-number { text-align: right; font-variant-numeric: tabular-nums; }
+tr.is-past td { color: var(--muted); }

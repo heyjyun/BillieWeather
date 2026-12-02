@@ -123,7 +123,7 @@ describe("shared category rules", () => {
   it("Tax is an independent category of six modules; its remaining planned ids are reserved, never listed", () => {
     const tax = MODULES.filter((module) => module.group === "tax");
     expect(tax.map((module) => module.id)).toEqual(["tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing"]);
-    for (const module of tax) expect(module, module.id).toMatchObject({ defaultSidebarVisible: false, availability: { web: "available", app: "unsupported" } });
+    for (const module of tax) expect(module, module.id).toMatchObject({ defaultSidebarVisible: false, availability: { web: "available", app: "available" } });
     expect(MODULES.filter((module) => module.group === "ai_assistant")).toEqual([]);
     expect(PLANNED_MODULE_IDS.tax).toHaveLength(4);
     for (const id of PLANNED_MODULE_IDS.tax) expect(MODULES.some((module) => module.id === id), id).toBe(false);
@@ -206,16 +206,16 @@ describe("the app sidebar", () => {
     expect(await fingerprint()).toEqual(before);
   });
 
-  it("lists Tax as its own category for every region, opened on the website from the app", async () => {
+  it("lists Tax as its own category for every region, as native pages hidden until the person shows them", async () => {
     for (const region of ["US", "JP", "BR"]) {
       mockAccount(region);
       render(<App />);
       await screen.findByRole("navigation");
       await openSettings("Features & Sidebar");
       const tax = await waitFor(() => document.querySelector<HTMLElement>('[data-module-group="tax"] [data-module="tax_preparation"]')!);
-      expect(tax.dataset.availability, region).toBe("unsupported");
-      expect(within(tax).getByRole("button", { name: /Open on the website/ })).toBeTruthy();
-      // The app cannot show it, so the app sidebar never gets an empty Tax heading.
+      expect(tax.dataset.availability, region).toBe("available");
+      expect(within(tax).queryByRole("button", { name: /Open on the website/ })).toBeNull();
+      // Hidden by default: no Tax heading in the sidebar until the person shows a Tax module.
       expect(nav().querySelector('[data-nav-group="tax"]')).toBeNull();
       cleanup();
       vi.restoreAllMocks();
