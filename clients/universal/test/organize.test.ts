@@ -48,7 +48,7 @@ describe("Organize my finances", () => {
     expect((await store.ledger.entry(ids.refund)).refundOf?.id).toBe(ids.purchase);
     expect((await store.ledger.entry(ids.dupB)).deletedAt).not.toBeNull();
     const starbucks = (await store.transactions()).filter((t) => t.description.startsWith("STARBUCKS"));
-    expect(starbucks.every((t) => t.category === "Food & dining" && t.categorySource === "ai")).toBe(true);
+    expect(starbucks.every((t) => t.category === "Coffee & tea" && t.categorySource === "ai")).toBe(true);
     // Income no longer counts the refund or the card payment.
     const after = await store.ledger.report("category");
     expect(after.incomeMinor).toBe(beforeTotals.incomeMinor - 3000 - 17000);

@@ -155,7 +155,7 @@ it("reads a receipt on the device and marks uncertain and missing fields instead
   expect(value("Card (last 4 digits)")).toBe("1234");
   // Line items are listed read-only; the categorizer suggests a category from the merchant.
   expect(within(form).getByText("Latte")).toBeTruthy();
-  expect((within(form).getByLabelText("Category") as HTMLSelectElement).value).toBe("Food & dining");
+  expect((within(form).getByLabelText("Category") as HTMLSelectElement).value).toBe("Coffee & tea");
   expect(within(form).getByText(/Suggested from the merchant name/)).toBeTruthy();
 
   // The person must confirm the uncertain fields before anything is saved.
