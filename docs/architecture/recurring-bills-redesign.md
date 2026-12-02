@@ -580,10 +580,50 @@ session plus three parallel forks against disjoint file sets (claims checked bef
   `EntryInput`, require it via a new `entryProblems` code when the two accounts' currencies differ,
   and use it for the `to` leg instead of `legs.to` — no new migration, since each leg already has its
   own `amount_cents`/`currency` columns.
-- **Smart Matching / reconciliation** — in progress as of this writing (background fork, session
-  label `claude-c3d3766f-sm`): `Finance::RecurringMatcher`, reusing `Finance::Transaction`'s existing
-  `recurring_rule_id`/`recurring_on` columns (no new table) to link an already-existing real
-  transaction to an expected occurrence instead of posting a duplicate, with `smart_match` trying this
-  before falling back to today's unconditional-post behavior and `auto_record` left untouched. See the
-  next update to this document (or the session's final report) for its outcome.
+- **Smart Matching / reconciliation — done** (background fork). `Finance::RecurringMatcher` reuses
+  `Finance::Transaction`'s existing `recurring_rule_id`/`recurring_on` columns (no new table): before
+  `RecurringPoster` posts a `smart_match` rule's due occurrence, it asks the matcher for a real
+  transaction (statement import, manual entry, receipt scan, account sync) that plausibly already is
+  that bill. A confident, unambiguous candidate is linked instead of posting a duplicate; an ambiguous
+  or merely-plausible one is held pending (nothing posted, `next_on` not advanced past it) and
+  surfaced as a dismissable match suggestion on the page (confirmed via a new `confirm_match`
+  occurrence action, which re-evaluates server-side rather than trusting the client's chosen
+  transaction id blindly); a true zero-candidate case posts normally, identical to `auto_record`
+  (which the matcher never touches). Scoring: exact account match required; tight tolerance (2%, $1
+  floor) for `amount_kind: "fixed"`, the template's estimated range (with slack) for
+  `variable`/`estimated`, a flat score for `unknown`; a 5-day date window. Dismissal reuses
+  `Finance::AssistantFeedback` under a `"recurring:<key>"` namespace, distinct from
+  `RecurringDetector`'s `"discover:<id>"` so the two review bars' dismissals never collide. Frontend:
+  a second review bar on `RecurringPage.tsx` mirroring the existing pattern-suggestions one;
+  `RecurringBackend`'s match-suggestion methods are deliberately optional so `localBackend.ts` (not
+  touched by this fork) still satisfies the interface until desktop reconciliation is built as a
+  follow-up. 34/34 tests pass (10 new matcher unit tests + 2 new integration tests + the full existing
+  detector/summary/integration regression set), independently re-verified by me in an isolated
+  `git archive` export; `tsc --noEmit` and `vitest run test/recurring` (12/12) both clean. Order-
+  independence (regardless of whether the recurring due-date pass or the real transaction's import
+  happens first) comes from scanning the live pool of unlinked transactions on demand rather than
+  hooking any import/sync write path, so none of those other sessions' files needed to be touched.
+  Commit `ec5f8ea0`.
+
+### Remaining scope after the Completion and Integration Phase
+
+- **Localization.** All Recurring & Bills UI copy (`recurringMessages.ts`, including this round's
+  filter/match-suggestion additions) and the two new forecast assumption keys
+  (`config/locales/billie_finance_backend.en.yml`) are English-only; the other 5 supported locales
+  (zh-CN, zh-TW, ja, ko, es) fall back to English rather than showing broken text, but are not yet
+  translated. Tracked as the one still-open item from the brief's "Implement... Complete localization"
+  ask; translating it is a well-scoped, mechanical-but-careful follow-up (the project has precedent —
+  see `billie_tax.*.yml` — for doing this per-feature).
+- **Real bank-statement-level reconciliation heuristics beyond amount/date/account scoring** (e.g.
+  counterparty name normalization across statement formats) were intentionally not built — the
+  `RecurringMatcher` scoring above is deliberately simple and auditable rather than a second
+  classification model, consistent with "no unnecessary LLM calls for routine processing."
+- **Desktop smart-match reconciliation** is not built (`localBackend.ts`'s interface accepts it
+  optionally; desktop pattern *detection* is done, reconciliation is not — a separate, larger piece of
+  work on top of the already-documented local-ledger read limitations).
+- **Desktop cross-currency transfer execution** remains the pre-existing, documented gap above —
+  blocked on `ledger.ts` ownership, not on anything in this phase.
+- Everything listed as "Still open after Phase 4" that isn't called out as done above (NL support for
+  installment/occurrences_limit creation, non-English locales generally, an end-to-end desktop UI
+  test mounting `RecurringPage` with `localBackend`) remains open.
 
