@@ -612,6 +612,41 @@
       }
     },
     {
+      "id": "budget.delete",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Delete one budget (overall or one category; optionally its month/year period). Spending history is not affected.",
+      "risk": "high",
+      "confirmation": "explicit",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "category",
+          "type": "category",
+          "required": false,
+          "max": 60
+        },
+        {
+          "name": "budget_period",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "month",
+            "year"
+          ]
+        }
+      ],
+      "examples": [
+        "删除餐饮预算",
+        "Remove my dining budget"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
       "id": "budget.update",
       "type": "action",
       "module": "budgets",
@@ -1709,6 +1744,7 @@
       "id": "budgets",
       "executable_writes": [
         "budget.create",
+        "budget.delete",
         "budget.update"
       ],
       "desktop_writes": []
