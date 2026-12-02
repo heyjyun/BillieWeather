@@ -102,6 +102,11 @@ def aggregate(items):
     return agg
 
 
+LATENCY_IDS = ["en-receipt-retail-1", "en-receipt-retail-2", "en-receipt-restaurant-1", "en-receipt-restaurant-2", "en-receipt-grocery-1", "en-receipt-grocery-2",
+               "en-screen-bank-light", "en-screen-bank-dark", "en-screen-card-light", "en-screen-card-dark", "en-screen-invest-light", "en-screen-invest-dark",
+               "zh-Hans-receipt-grocery", "zh-Hans-screen-bank-light", "es-receipt-grocery", "ja-screen-card-dark", "en-statement-columns", "en-statement-minus"]
+
+
 def latency(items, perf):
     ms = [x["ms"] for d, x in items if x.get("ms") is not None and d["kind"].startswith(("receipt", "screen")) and d["tier"] in ("clean", "multilingual")]
     ms_all = [x["ms"] for d, x in items[1:] if x.get("ms") is not None]
@@ -135,7 +140,7 @@ def main():
     ap.add_argument("--fixtures", default=os.path.join(HERE, "fixtures"))
     a = ap.parse_args()
     truth = json.load(open(os.path.join(a.fixtures, "truth.json")))["documents"]
-    engines = a.engines or sorted({f[:-6] for f in os.listdir(RAW) if f.endswith(".jsonl")}) + [c for c, (x, y) in COMPOSITES.items() if os.path.exists(os.path.join(RAW, f"{x}.jsonl")) and os.path.exists(os.path.join(RAW, f"{y}.jsonl"))]
+    engines = a.engines or sorted({f[:-6] for f in os.listdir(RAW) if f.endswith(".jsonl") and "@" not in f and ".failed" not in f}) + [c for c, (x, y) in COMPOSITES.items() if os.path.exists(os.path.join(RAW, f"{x}.jsonl")) and os.path.exists(os.path.join(RAW, f"{y}.jsonl"))]
     os.makedirs(os.path.join(HERE, "results", "metrics"), exist_ok=True)
     summary = {}
     for e in engines:
@@ -160,7 +165,8 @@ def main():
             sc = score_doc(truth[k], raw[k])
             per_doc[k] = sc
             items.append((truth[k], sc))
-        json.dump(per_doc, open(os.path.join(HERE, "results", "metrics", f"{e}.json"), "w"), ensure_ascii=False, indent=1, default=str)
+        with open(os.path.join(HERE, "results", "metrics", f"{e}.json"), "w") as fh:  # one document per line
+            fh.write("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v, ensure_ascii=False, default=str)}" for k, v in per_doc.items()) + "\n}\n")
         groups = {"clean": [], "multilingual": [], "degraded": [], "complex": []}
         for d, sc in items:
             groups[d["tier"]].append((d, sc))
@@ -170,7 +176,15 @@ def main():
                 groups.setdefault(f"lang:{d['lang']}", []).append((d, sc))
             if d["tier"] in ("clean", "multilingual"):
                 groups.setdefault(f"kind:{d['kind'].split('_')[0]}", []).append((d, sc))
-        summary[e] = {"tiers": {g: aggregate(v) for g, v in groups.items() if v}, "perf": latency(items, perf)}
+        summary[e] = {"tiers": {g: aggregate(v) for g, v in groups.items() if v}, "perf_full_run": latency(items, perf)}
+        lat = load(f"{e}@latency")
+        if lat:  # dedicated latency run on a fixed subset (bench/latency.sh), taken when the machine was quieter
+            lp = json.load(open(os.path.join(RAW, f"{e}@latency.perf.json")))
+            litems = [(truth[k], {"ms": v.get("ms")}) for k, v in lat.items() if k in truth]
+            summary[e]["perf"] = latency(litems, lp)
+            summary[e]["perf"]["loadavg_1m_before_after"] = [round(lp["loadavg_before"][0], 1), round(lp["loadavg_after"][0], 1)]
+        else:
+            summary[e]["perf"] = summary[e]["perf_full_run"]
     json.dump(summary, open(os.path.join(HERE, "results", "summary.json"), "w"), indent=1)
     cols = ["docs", "cer", "wer_latin", "det_recall", "det_precision", "reading_order", "amount_exact", "amount_err_sign", "amount_err_decimal", "amount_err_digit", "amount_err_dropped", "symbol_ok",
             "field_merchant", "field_date", "field_currency", "field_total", "critical_fields", "rows_exact"]

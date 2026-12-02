@@ -1,0 +1,164 @@
+{
+ "tesseract_js_app_assets": {
+  "files": {
+   "worker.min.js": {
+    "bytes": 111307,
+    "gzip": 33611
+   },
+   "tesseract-core-lstm.wasm.js": {
+    "bytes": 3896484,
+    "gzip": 1460861
+   },
+   "tesseract-core-simd-lstm.wasm.js": {
+    "bytes": 3899472,
+    "gzip": 1461519
+   },
+   "tesseract-core-relaxedsimd-lstm.wasm.js": {
+    "bytes": 3905767,
+    "gzip": 1462723
+   },
+   "eng.traineddata.gz": {
+    "bytes": 2952873,
+    "gzip": 2948789
+   },
+   "chi_sim.traineddata.gz": {
+    "bytes": 1718768,
+    "gzip": 1708363
+   },
+   "chi_tra.traineddata.gz": {
+    "bytes": 1656239,
+    "gzip": 1644360
+   }
+  },
+  "bytes": 18140910,
+  "gzip": 10720226,
+  "missing": []
+ },
+ "ppocr_v6_small_models": {
+  "files": {
+   "PP-OCRv6_det_small.onnx": {
+    "bytes": 9929594,
+    "gzip": 8013832
+   },
+   "PP-OCRv6_rec_small.onnx": {
+    "bytes": 21234383,
+    "gzip": 18529517
+   },
+   "ch_ppocr_mobile_v2.0_cls_mobile.onnx": {
+    "bytes": 585532,
+    "gzip": 509637
+   },
+   "PP-OCRv6_rec_small.dict.txt": {
+    "bytes": 74946,
+    "gzip": 39653
+   }
+  },
+  "bytes": 31824455,
+  "gzip": 27092639,
+  "missing": []
+ },
+ "ppocr_v6_tiny_models": {
+  "files": {
+   "PP-OCRv6_det_tiny.onnx": {
+    "bytes": 1829618,
+    "gzip": 1595416
+   },
+   "PP-OCRv6_rec_tiny.onnx": {
+    "bytes": 4489813,
+    "gzip": 4123647
+   },
+   "ch_ppocr_mobile_v2.0_cls_mobile.onnx": {
+    "bytes": 585532,
+    "gzip": 509637
+   },
+   "PP-OCRv6_rec_tiny.dict.txt": {
+    "bytes": 27155,
+    "gzip": 15174
+   }
+  },
+  "bytes": 6932118,
+  "gzip": 6243874,
+  "missing": []
+ },
+ "korean_rec_addon": {
+  "files": {
+   "korean_PP-OCRv5_rec_mobile.onnx": {
+    "bytes": 13488748,
+    "gzip": 8314459
+   },
+   "korean_PP-OCRv5_rec_mobile.dict.txt": {
+    "bytes": 47450,
+    "gzip": 22584
+   }
+  },
+  "bytes": 13536198,
+  "gzip": 8337043,
+  "missing": []
+ },
+ "textline_ori_cls_v5_alt": {
+  "files": {
+   "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx": {
+    "bytes": 1018508,
+    "gzip": 927973
+   }
+  },
+  "bytes": 1018508,
+  "gzip": 927973,
+  "missing": []
+ },
+ "onnxruntime_web_wasm": {
+  "files": {
+   "ort-wasm-simd-threaded.wasm": {
+    "bytes": 14848852,
+    "gzip": 3792479
+   },
+   "ort-wasm-simd-threaded.mjs": {
+    "bytes": 24738,
+    "gzip": 9159
+   },
+   "ort.wasm.min.mjs": {
+    "bytes": 53725,
+    "gzip": 17161
+   }
+  },
+  "bytes": 14927315,
+  "gzip": 3818799,
+  "missing": []
+ },
+ "onnxruntime_native_macos_arm64": {
+  "files": {
+   "libonnxruntime.1.31.1.dylib": {
+    "bytes": 45331560,
+    "gzip": 12629112
+   }
+  },
+  "bytes": 45331560,
+  "gzip": 12629112,
+  "missing": []
+ },
+ "lab_pipeline_js_bundle": {
+  "files": {
+   "onnx-runner.mjs": {
+    "bytes": 18155,
+    "gzip": 5595
+   }
+  },
+  "bytes": 18155,
+  "gzip": 5595,
+  "missing": []
+ },
+ "apple_vision_cli_binary": {
+  "files": {
+   "billie-vision-cli": {
+    "bytes": 115312,
+    "gzip": 26439
+   }
+  },
+  "bytes": 115312,
+  "gzip": 26439,
+  "missing": []
+ },
+ "notes": {
+  "other_platforms_measured_from_npm_1.31.1": "# ONNX Runtime 1.31.1 npm binary sizes measured 2026-12-02 before pruning (bytes)\n47552704 onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1\n519712 onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node\n25266408 onnxruntime-node/bin/napi-v6/linux/arm64/libonnxruntime.so.1\n551752 onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node\n45331560 onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.31.1.dylib\n45331560 onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib\n323512 onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node\n18527544 onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll\n17986400 onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll\n31736672 onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll\n358200 onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node\n18444600 onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll\n22285624 onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll\n32835936 onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll\n504160 onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node\n28747738 onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm\n29520971 onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm\n17920659 onnxruntime-web/dist/ort-wasm-simd-threaded.jspi.wasm\n14848852 onnxruntime-web/dist/ort-wasm-simd-threaded.wasm\n"
+ }
+}

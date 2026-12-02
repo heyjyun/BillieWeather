@@ -114,11 +114,16 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--langs", default="")
     ap.add_argument("--cold", type=int, default=3, help="extra fresh processes on one receipt for cold-start latency")
+    ap.add_argument("--suffix", default="", help="write results/raw/<engine>@<suffix>.* (e.g. a separate latency run)")
+    ap.add_argument("--ids", default="", help="comma-separated document ids (exact)")
     a = ap.parse_args()
     truth = json.load(open(os.path.join(a.fixtures, "truth.json")))["documents"]
     tiers = set(a.tiers.split(","))
     langs = set(a.langs.split(",")) if a.langs else None
-    docs = [(k, d) for k, d in sorted(truth.items()) if d["tier"] in tiers and (not a.only or a.only in k) and (not langs or d["lang"] in langs)]
+    ids = set(a.ids.split(",")) if a.ids else None
+    docs = [(k, d) for k, d in sorted(truth.items()) if d["tier"] in tiers and (not a.only or a.only in k) and (not langs or d["lang"] in langs) and (not ids or k in ids)]
+    name = a.engine + (f"@{a.suffix}" if a.suffix else "")
+    load_before = os.getloadavg()
     # a fixed, engine-independent order: clean receipts first so the first (cold) document is comparable
     docs.sort(key=lambda kd: (kd[0] != "en-receipt-retail-1", kd[0]))
     jobs = [{"id": k, "files": [os.path.join(a.fixtures, f) for f in d["files"]]} for k, d in docs]
@@ -153,7 +158,7 @@ def main():
                     ms += (t - prev) * 1000
                     prev = t
                 records.append({"id": j["id"], "ms": ms, "arrival_ms": ms, "pages": pages, "errors": errors})
-        with open(os.path.join(outdir, f"{a.engine}.jsonl"), "w") as fh:
+        with open(os.path.join(outdir, f"{name}.jsonl"), "w") as fh:
             for rec in records:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         cold = []
@@ -167,8 +172,9 @@ def main():
         perf = {"engine": a.engine, "documents": len(records), "expected": len(jobs), "wall_s": r["wall_s"], "cpu_s": r["cpu_s"],
                 "cpu_utilisation": r["cpu_s"] / r["wall_s"] if r["wall_s"] else None, "peak_rss_mb": r["peak_rss_mb"],
                 "returncode": r["returncode"], "stderr_tail": r["stderr_tail"], "cold": cold, "network": "denied (sandbox-exec deny network*)",
-                "threads": "OMP_NUM_THREADS=4; ORT intra-op 4 where configurable", "when": time.strftime("%Y-%m-%dT%H:%M:%S")}
-        json.dump(perf, open(os.path.join(outdir, f"{a.engine}.perf.json"), "w"), indent=1)
+                "threads": "OMP_NUM_THREADS=4; ORT intra-op 4 where configurable", "when": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                "loadavg_before": load_before, "loadavg_after": os.getloadavg()}
+        json.dump(perf, open(os.path.join(outdir, f"{name}.perf.json"), "w"), indent=1)
         print(json.dumps({k: perf[k] for k in ("engine", "documents", "expected", "wall_s", "cpu_utilisation", "peak_rss_mb", "returncode")}), "cold:", [round(c["first_result_s"] or -1, 2) for c in cold])
         if r["returncode"]:
             print(r["stderr_tail"], file=sys.stderr)

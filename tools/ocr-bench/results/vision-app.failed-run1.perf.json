@@ -1,0 +1,31 @@
+{
+ "engine": "vision-app",
+ "documents": 121,
+ "expected": 121,
+ "wall_s": 135.2372911249986,
+ "cpu_s": 33.969429,
+ "cpu_utilisation": 0.2511838910511921,
+ "peak_rss_mb": 146.849792,
+ "returncode": 0,
+ "stderr_tail": "",
+ "cold": [
+  {
+   "first_result_s": 171.68349870899692,
+   "wall_s": 171.68421949999174,
+   "peak_rss_mb": 61.915136
+  },
+  {
+   "first_result_s": 58.59059195799637,
+   "wall_s": 58.59575545799453,
+   "peak_rss_mb": 106.971136
+  },
+  {
+   "first_result_s": 0.909465500008082,
+   "wall_s": 0.9272951660095714,
+   "peak_rss_mb": 93.749248
+  }
+ ],
+ "network": "denied (sandbox-exec deny network*)",
+ "threads": "OMP_NUM_THREADS=4; ORT intra-op 4 where configurable",
+ "when": "2026-12-02T01:10:12"
+}
