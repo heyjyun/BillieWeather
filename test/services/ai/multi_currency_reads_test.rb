@@ -1,0 +1,47 @@
+require "test_helper"
+
+# BAIE reads of the unified multi-currency ledger are deterministic projections; estimates stay labelled.
+class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
+  setup do
+    @user = create(:user)
+    @today = @user.finance_today
+    Finance::Fx::Store.new.save(Finance::Fx::Snapshot.new(base: "USD", rates: {"USD" => "1", "CNY" => "7.2"}, provider: "Fixture",
+      effective_on: @today - 1, fetched_at: Time.now.utc.iso8601), synchronized_at: Time.now.utc)
+    @card = Finance::BankAccount.create!(user: @user, manual: true, name: "Card", currency: "CNY", account_type: "credit_card")
+    @pending = Finance::Transaction.create!(user: @user, bank_account: @card, booked_on: @today - 1, description: "AMAZON", amount: -100,
+      source_currency: "USD", kind: "expense", category: "Shopping", entry_origin: "manual")
+    @reads = Ai::FinancialReads.new(@user)
+  end
+
+  test "pending purchases are estimates in their original currency and never inside a native balance" do
+    data = @reads.call("billie_transaction_amounts", {"to" => "CNY", "pending_only" => true})[:data]
+    row = data[:transactions].sole
+    assert_nil row[:confirmed_settlement]
+    assert_equal({amount: "-100.00", currency: "USD"}, row[:pending_estimate])
+    assert_equal ["-720.00", true], row[:display].values_at(:amount, :estimated)
+    account = @reads.call("billie_account_currencies", {"to" => "CNY"})[:data][:accounts].sole
+    assert_equal [{currency: "CNY", native_balance: "0.0", primary: true, observed_on: nil}], account[:currencies]
+    assert_equal [{amount: "-100.00", currency: "USD", estimated: true}], account[:pending_estimates]
+  end
+
+  test "settled purchases expose the bank settlement and its rate source" do
+    Finance::Settlements::Recorder.attach!(transaction: @pending, amount: -725, currency: "CNY", on: @today)
+    row = @reads.call("billie_transaction_amounts", {"transaction_id" => @pending.id})[:data][:transactions].sole
+    assert_equal({amount: "-725.00", currency: "CNY"}, row[:confirmed_settlement])
+    assert_equal "derived", row.dig(:settlement_rate, :source)
+    assert_equal({amount: "-100.00", currency: "USD", basis: "original"}, row[:original])
+  end
+
+  test "other owners' transactions are not readable and arguments are validated" do
+    other = create(:user)
+    assert_empty Ai::FinancialReads.new(other).call("billie_transaction_amounts", {"transaction_id" => @pending.id})[:data][:transactions]
+    assert_equal "invalid_arguments", @reads.call("billie_transaction_amounts", {"to" => "XXX"})[:error]
+    assert_equal "invalid_arguments", @reads.call("billie_account_currencies", {"surprise" => 1})[:error]
+  end
+
+  test "both reads are part of the financial query capability" do
+    assert_includes Ai::Tools::CAPABILITIES.dig("financial_query", :tools), "billie_account_currencies"
+    names = Ai::FinancialReads.definitions.map { |d| d[:name] }
+    assert_includes names, "billie_transaction_amounts"
+  end
+end

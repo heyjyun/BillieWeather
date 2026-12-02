@@ -28,17 +28,32 @@ module Finance
     has_many :superseded_entries, class_name: "Finance::Transaction", foreign_key: :superseded_by_id, inverse_of: :superseded_by
     has_many :receipt_matches, class_name: "Finance::ReceiptMatch", foreign_key: :transaction_id, inverse_of: :finance_transaction
     has_one :recorded_receipt, class_name: "Finance::Receipt", foreign_key: :transaction_id, inverse_of: :entry
+    # Multi-currency lifecycle (docs/architecture/multi-currency-ledger.md §3). A bank row that became the settlement
+    # evidence of an existing entry is `settled_into` that entry: kept for audit and undo, no longer live.
+    belongs_to :settled_into, class_name: "Finance::Transaction", optional: true
+    belongs_to :payment_instrument, class_name: "Finance::PaymentInstrument", optional: true
+    belongs_to :reverses_transaction, class_name: "Finance::Transaction", optional: true
+    has_many :settlement_allocations, class_name: "Finance::SettlementAllocation", foreign_key: :transaction_id, inverse_of: :finance_transaction
 
     def denominated_currency = source_currency.presence || statement&.currency.presence || bank_account&.currency
 
     attr_readonly :original_description, :source_currency
     before_validation(on: :create) { self.source_currency ||= statement&.currency.presence || bank_account&.currency }
+    before_validation :default_lifecycle, on: :create
+    before_validation :follow_unsettled_original, on: :update
+
+    # Set by a writer that holds the bank's own posting for this row (statement evidence typed in, a device copy):
+    # the entry is posted as recorded instead of waiting for a settlement.
+    attr_accessor :bank_confirmed
+    BANK_POSTING_STATUSES = Amounts::Resolver::POSTING_STATUSES
+    SETTLEMENT_STATUSES = Amounts::Resolver::SETTLEMENT_STATUSES
 
     # Live rows: everything not in the trash and not set aside for the bank's row of the same purchase.
     # `included` rows count in income/expense totals. Every total, balance, report and forecast reads one of these.
-    scope :live, -> { where(deleted_at: nil, superseded_by_id: nil) }
+    scope :live, -> { where(deleted_at: nil, superseded_by_id: nil, settled_into_id: nil) }
     scope :trashed, -> { where.not(deleted_at: nil) }
-    scope :included, -> { live.where(excluded: false, kind: Domain::COUNTED_KINDS) }
+    scope :included, -> { live.where(excluded: false, kind: Domain::COUNTED_KINDS).where.not(bank_posting_status: "cancelled") }
+    scope :pending_settlement, -> { where(bank_posting_status: "pending").or(where(settlement_status: %w[unsettled partially_settled])) }
     scope :income_kind, -> { where(kind: Domain::INCOME_KINDS) }
     scope :expense_kind, -> { where(kind: Domain::EXPENSE_KINDS) }
     scope :recent_first, -> { order(booked_on: :desc, id: :desc) }
@@ -64,6 +79,13 @@ module Finance
     validate :amount_has_cent_precision
     validate :locked_fields_are_known
     validate :only_receipt_entries_superseded
+    validates :bank_posting_status, inclusion: {in: BANK_POSTING_STATUSES}
+    validates :settlement_status, inclusion: {in: SETTLEMENT_STATUSES}
+    validates :reconciliation_status, inclusion: {in: %w[unreconciled suggested reconciled]}
+    validates :original_currency, inclusion: {in: Fx::Registry::UNITS.keys}, allow_nil: true
+    validate { errors.add(:original_currency, :blank) if original_amount && original_currency.nil? }
+    validate { errors.add(:payment_instrument, :same_account) if payment_instrument && bank_account_id && payment_instrument.bank_account_id != bank_account_id }
+    validate :original_facts_immutable, on: :update
 
     # The category a transfer-like kind carries: the given one when it is already in the person's
     # transfer subtree, otherwise the current name of their Transfers category (system_key "transfers").
@@ -95,8 +117,15 @@ module Finance
     end
 
     def counted?
-      deleted_at.nil? && !excluded && Domain::COUNTED_KINDS.include?(kind)
+      deleted_at.nil? && !excluded && Domain::COUNTED_KINDS.include?(kind) && bank_posting_status != "cancelled"
     end
+
+    def pending_settlement?
+      bank_posting_status == "pending" || %w[unsettled partially_settled].include?(settlement_status)
+    end
+
+    # Original, confirmed and estimated components (Finance::Amounts::Resolver).
+    def resolved_amounts(allocations: nil) = Amounts::Facts.resolve(self, allocations: allocations)
 
     def transfer_like?
       TRANSFER_LIKE.include?(kind)
@@ -138,6 +167,40 @@ module Finance
     end
 
     private
+
+    # A new entry on a bank-held account in a currency other than the account's primary currency waits for the
+    # bank's settlement (the bank decides the posted amount). Cash wallets and same-currency entries post at once.
+    def default_lifecycle
+      account = bank_account || statement&.bank_account
+      currency = source_currency.presence || account&.currency
+      if manual? && original_currency.nil? && !amount.nil? && currency.present?
+        self.original_amount = amount
+        self.original_currency = currency
+      end
+      return unless manual? && account && account.currency.present? && currency.present? && currency != account.currency
+      return unless bank_posting_status == "posted" && settlement_status == "not_required" # explicit choices win
+      return if bank_confirmed || account.account_type == "cash"
+      self.bank_posting_status = "pending"
+      self.settlement_status = "unsettled"
+    end
+
+    # A person may still correct what they typed until the bank has settled any part of it.
+    def follow_unsettled_original
+      return unless manual? && will_save_change_to_amount? && settlement_allocations.none?
+      currency = original_currency || denominated_currency
+      return if currency.nil? || currency != denominated_currency
+      self.original_amount = amount
+      self.original_currency = currency
+    end
+
+    # Original economic facts are set once settlement evidence exists, and for bank evidence always.
+    # Corrections go through a reversal or a new entry.
+    def original_facts_immutable
+      return if manual? && settlement_allocations.none?
+      %w[original_amount original_currency].each do |field|
+        errors.add(field, :immutable) if will_save_change_to_attribute?(field) && attribute_in_database(field).present?
+      end
+    end
 
     def fill_original_description
       self.original_description = description if original_description.blank?

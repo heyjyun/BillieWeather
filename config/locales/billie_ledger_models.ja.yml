@@ -1,0 +1,8 @@
+# Validation messages of the unified multi-currency ledger (docs/architecture/multi-currency-ledger.md).
+"ja":
+  errors:
+    messages:
+      immutable: "記録後は変更できません。取消仕訳を記録してください"
+      unbalanced: "貸借が一致している必要があります"
+      same_account: "同じ口座に属している必要があります"
+      currency: "機能通貨の金額と一致している必要があります"

@@ -1,0 +1,8 @@
+# Validation messages of the unified multi-currency ledger (docs/architecture/multi-currency-ledger.md).
+"en":
+  errors:
+    messages:
+      immutable: "cannot be changed once recorded; record a reversal instead"
+      unbalanced: "must balance (debits equal credits)"
+      same_account: "must belong to the same account"
+      currency: "must match the functional amount in the functional currency"

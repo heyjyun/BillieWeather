@@ -10,15 +10,15 @@ module Finance
     end
 
     def self.in_currency(rows, currency, base_currency)
-      rows.left_outer_joins(:statement, :bank_account).where(
-        "COALESCE(finance_transactions.source_currency, finance_statements.currency, finance_bank_accounts.currency, ?) = ?", base_currency, currency
-      )
+      # Denomination of the row's basis amount: the bank's confirmed settlement currency when there is one
+      # (docs/architecture/multi-currency-ledger.md §4), else the recorded currency.
+      rows.left_outer_joins(:statement, :bank_account).where("#{Amounts::Sql.currency("?")} = ?", base_currency, currency)
     end
 
     def flow
       scope = @period.filtered? ? rows.where(booked_on: @period.previous_start..@period.end_date) : rows
       dates = scope.distinct.pluck(:booked_on).sort
-      sums = scope.included.group(:booked_on, :kind).sum(:amount)
+      sums = scope.included.group(:booked_on, :kind).sum(Amounts::Sql.basis_amount)
       dates.map do |date|
         {date: date, income: cents(sums[[date, "income"]]), expenses: -cents(sums[[date, "expense"]]) - cents(sums[[date, "refund"]]),
          counted: Domain::COUNTED_KINDS.any? { |kind| sums.key?([date, kind]) }}
@@ -41,7 +41,7 @@ module Finance
 
     def spending
       tree = CategoryTree.new(@user)
-      in_period.included.expense_kind.group(:category).sum(:amount).map do |name, amount|
+      in_period.included.expense_kind.group(:category).sum(Amounts::Sql.basis_amount).map do |name, amount|
         {path: tree.path_names(name).map { |key| {name: key, label: DefaultCategories.label(key)} }, amount: -cents(amount)}
       end
     end
@@ -49,7 +49,7 @@ module Finance
     def recent
       in_period.recent_first.includes(:bank_account).limit(6).map do |r|
         {id: r.id, date: r.booked_on, name: r.description, category: DefaultCategories.label(r.category),
-         account: r.bank_account&.display_name, amount: cents(r.amount)}
+         account: r.bank_account&.display_name, amount: cents(r.settled_amount || r.amount), pending: r.pending_settlement?}
       end
     end
 
@@ -73,7 +73,7 @@ module Finance
       limits = @user.finance_budgets.where(category: [nil, ""], project_id: nil, period: "month").limit(2).to_a
       return unless limits.one?
       from, to = Domain.period_bounds(@today, "month", @user.finance_books.find_by(default_book: true)&.month_start_day || 1)
-      cents(limits.first.amount + rows.included.expense_kind.where(booked_on: from..to).sum(:amount))
+      cents(limits.first.amount + rows.included.expense_kind.where(booked_on: from..to).sum(Amounts::Sql.basis_amount))
     end
 
     def insight
@@ -90,7 +90,7 @@ module Finance
       history = rows.included.where(booked_on: (@today - 89)..@today)
       days = history.distinct.pluck(:booked_on).sort
       return [] if days.size < 3 || days.last - days.first < 13
-      daily = history.sum(:amount) / ((@today - days.first).to_i + 1)
+      daily = history.sum(Amounts::Sql.basis_amount) / ((@today - days.first).to_i + 1)
       CashFlowForecast.linear_points(@today, 90, 0, daily).map { |p| {date: p[:date], balance: cents(p[:balance])} }
     end
 
@@ -99,7 +99,8 @@ module Finance
     def balances
       @balances ||= begin
         scoped = scoped_accounts
-        movements = rows.where(booked_on: ..@today).group(:bank_account_id).sum(:amount)
+        # Native balances move only with confirmed postings; pending estimates never count (§4).
+        movements = rows.where(booked_on: ..@today).group(:bank_account_id).sum(Amounts::Sql.posted_amount)
         mixed_accounts = @user.finance_transactions.live.joins(:statement, :bank_account)
           .where("finance_statements.currency <> COALESCE(finance_bank_accounts.currency, ?)", @profile.currency)
           .distinct.pluck(:bank_account_id)
@@ -151,7 +152,7 @@ module Finance
         return unless row[:status] == "known"
         opening = row[:balance]
       end
-      opening + rows.where(bank_account_id: account.id, booked_on: (row[:as_of] + 1)..@today).sum(:amount)
+      opening + rows.where(bank_account_id: account.id, booked_on: (row[:as_of] + 1)..@today).sum(Amounts::Sql.posted_amount)
     end
   end
 end

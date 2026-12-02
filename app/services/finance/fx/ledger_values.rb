@@ -1,9 +1,12 @@
 module Finance
   module Fx
-    # Source priority is immutable transaction evidence, statement, then explicitly denominated account.
+    # Source priority is the confirmed bank settlement, then immutable transaction evidence, statement, then the
+    # explicitly denominated account. The amount basis is the confirmed settlement when there is one, else the
+    # recorded amount (a pending entry's estimate): Finance::Amounts::Sql, docs/architecture/multi-currency-ledger.md §4.
     # Aggregate posted amounts rounded at the individual transaction accounting boundary.
     class LedgerValues
-      SOURCE = "COALESCE(finance_transactions.source_currency, finance_statements.currency, finance_bank_accounts.currency)"
+      SOURCE = Amounts::Sql.currency
+      AMOUNT = Amounts::Sql::BASIS_AMOUNT
       attr_reader :missing_ids, :evidence
 
       def initialize(currency:, store: Store.new, assumption_on: nil, snapshot: nil)
@@ -15,9 +18,12 @@ module Finance
       def grouped(scope, *keys)
         grouped = Hash.new(0.to_d)
         relation = scope.left_outer_joins(:statement, :bank_account)
-        columns = keys + [:id, :booked_on, :amount, Arel.sql(SOURCE), :settlement_fx, :confirmed_fx]
+        columns = keys + [:id, :booked_on, Arel.sql(AMOUNT), Arel.sql(SOURCE), :settlement_fx, :confirmed_fx, Arel.sql("finance_transactions.settled_currency IS NOT NULL")]
         relation.pluck(*columns).each do |values|
-          id, date, amount, from, settlement, confirmed = values.last(6)
+          id, date, amount, from, settlement, confirmed, settled = values.last(7)
+          # A transaction-specific quote describes the recorded denomination; once the bank settled in its own
+          # currency, the settlement is the fact and the older quote no longer applies to this pair.
+          settlement = confirmed = nil if settled
           labels = values.first(keys.size)
           key = keys.one? ? labels.first : labels
           converted = convert(date, amount, from, settlement, confirmed)

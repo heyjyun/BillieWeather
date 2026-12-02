@@ -8,6 +8,8 @@ module Ai
       "billie_fx_convert" => ["a currency conversion using an exact decimal amount and a dated reference rate", :fx_convert],
       "billie_fx_status" => ["shared reference-rate coverage, freshness and synchronization status", :fx_status],
       "billie_fx_position" => ["consolidated assets, liabilities, net worth, exposure and valuation changes", :fx_position],
+      "billie_account_currencies" => ["native balance of every currency held by each account (confirmed postings only), pending estimates listed separately, and the consolidated market value", :account_currencies],
+      "billie_transaction_amounts" => ["original amount, confirmed bank settlement, pending estimate, bank settlement rate and display conversion of recent or pending transactions", :transaction_amounts],
       "billie_forecast" => ["linear cash-flow projection at 30, 60 or 90 days", :forecast],
       "billie_budgets" => ["current budget periods, spending and remaining amounts", :budgets],
       "billie_recurring" => ["next dates and amounts of upcoming configured recurring entries", :recurring],
@@ -36,6 +38,8 @@ module Ai
       "billie_fx_convert" => {properties: FX_PAIR.merge(amount: {type: "string", maxLength: 62}), required: %w[from to amount]},
       "billie_fx_position" => {properties: {on: {type: "string", format: "date"}, to: {type: "string"}}},
       "billie_forecast" => {properties: {days: {type: "integer", enum: [30, 60, 90]}}},
+      "billie_account_currencies" => {properties: {to: {type: "string"}}},
+      "billie_transaction_amounts" => {properties: {to: {type: "string"}, pending_only: {type: "boolean"}, transaction_id: {type: "integer"}}},
       "billie_receivables_risk" => {properties: {invoice_id: {type: "integer"}, customer_id: {type: "integer"}}},
       "billie_tax_records" => {
         properties: {start_date: {type: "string", format: "date"}, end_date: {type: "string", format: "date"}},
@@ -103,6 +107,49 @@ module Ai
       raise InvalidFxInput unless Finance::Fx::Registry::UNITS.key?(to)
       position = Finance::Fx::Portfolio.new(user: @user, on: fx_day(arguments)).value(to: to, show_change: true)
       position.except(:rows).merge(components: position[:rows].map { |r| r.except(:account) })
+    end
+
+    # Native subledger balances come from Finance::Amounts::NativeBalances; the consolidated value uses the market
+    # reference (an estimate of value, not a bank fact). Pending entries never appear inside a balance.
+    def account_currencies(arguments)
+      to = arguments.fetch("to") { Finance::Fx::Preferences.new(@user).read[:base_currency] }
+      raise InvalidFxInput unless Finance::Fx::Registry::UNITS.key?(to)
+      balances = Finance::Amounts::NativeBalances.new(user: @user, as_of: @today)
+      sheet = Finance::Fx::Store.new.latest(on: @today)
+      valuation = Finance::Fx::Valuation.new(snapshot: sheet, on: @today)
+      pending = balances.pending.group_by { |p| p[:account_id] }
+      accounts = balances.accounts.reject(&:archived?).first(LIMIT).map do |a|
+        rows = balances.for_account(a).map { |r| {currency: r.currency, native_balance: r.amount&.to_s("F"), primary: r.primary, observed_on: r.observed_on&.iso8601} }
+        holdings = rows.reject { |r| r[:native_balance].nil? }.map { |r| {account: a.id.to_s, currency: r[:currency], amount: r[:native_balance], liability: a.liability?} }
+        value = valuation.position(holdings: holdings, to: to)
+        {name: a.custom_name.presence || a.name, type: a.display_type, liability: a.liability?, currencies: rows,
+         consolidated: {currency: to, net: value.dig(:totals, :net_worth), complete: value[:complete] && rows.none? { |r| r[:native_balance].nil? }, basis: "market_reference"},
+         pending_estimates: pending.fetch(a.id, []).map { |p| p[:estimated]&.merge(estimated: true) || {estimated: true, amount: nil, incomplete: true} }}
+      end
+      {as_of: @today.iso8601, display_currency: to, snapshot_id: sheet&.id, accounts: accounts,
+       rules: "native balances are confirmed bank postings; pending_estimates are not confirmed and are excluded from balances"}
+    end
+
+    def transaction_amounts(arguments)
+      to = arguments.fetch("to") { Finance::Fx::Preferences.new(@user).read[:base_currency] }
+      raise InvalidFxInput unless Finance::Fx::Registry::UNITS.key?(to)
+      scope = Finance::Transaction.live.where(user_id: @user.id).includes(:statement, :bank_account).recent_first
+      scope = scope.pending_settlement if arguments["pending_only"] == true
+      if (id = arguments["transaction_id"])
+        raise InvalidFxInput unless id.is_a?(Integer)
+        scope = scope.where(id: id)
+      end
+      rows = scope.limit(LIMIT).to_a
+      allocations = Finance::Amounts::Facts.allocations_for(rows.map(&:id))
+      valuation = Finance::Fx::Valuation.new(snapshot: Finance::Fx::Store.new.latest(on: @today), on: @today)
+      {display_currency: to, transactions: rows.map do |t|
+        r = t.resolved_amounts(allocations: allocations.fetch(t.id, []))
+        display = Finance::Amounts::Display.convert(r, to: to, valuation: valuation)
+        {id: t.id, date: t.booked_on.iso8601, description: t.description, kind: t.kind,
+         original: r[:original], confirmed_settlement: r[:confirmed], pending_estimate: r[:estimated], estimate_incomplete: r[:estimate_incomplete],
+         bank_posting_status: r[:bank_posting_status], settlement_status: r[:settlement_status], settlement_rate: r[:effective_rate],
+         display: display.slice(:amount, :currency, :estimated, :market, :complete), warnings: r[:warnings]}
+      end, rules: "Never present pending_estimate or display amounts as confirmed. settlement_rate is the bank's (disclosed) or derived from bank amounts; it is not a market rate."}
     end
 
     def fx_status(_arguments)

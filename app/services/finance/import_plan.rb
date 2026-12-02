@@ -86,6 +86,11 @@ module Finance
       # captured from a receipt are matched; exact matches set the receipt entry aside, others wait for a person.
       open_receipts = @batch ? @batch.open_receipts? : Receipt.where(user_id: @user.id, status: Receipt::OPEN_STATUSES).exists?
       ReceiptReconciler.new(@user, actor: "import").after_import(ids) if ids.any? && open_receipts
+      # Entries awaiting the bank's settlement (foreign-currency purchases recorded before the statement) get their
+      # confirmed settlement attached instead of a second expense (docs/architecture/multi-currency-ledger.md §5).
+      if ids.any? && Transaction.live.where(user_id: @user.id).pending_settlement.exists?
+        Settlements::Reconciler.new(@user, actor: "import").after_import(ids)
+      end
       @batch&.inserted!(statement, @rows, ids)
       ids
     end
