@@ -60,3 +60,9 @@ zh-TW:
             weekly: 每週還款
             quarterly: 季度還款
             annually: 年度還款
+      billie:
+        undo: 復原
+        undo_hint: 已透過 Billie 儲存。10 分鐘內可以復原此變更。
+        undone: 已復原變更。
+        undo_refused: 此變更已無法復原（之後已被修改，或已超過 10 分鐘）。
+        not_done: Billie 無法完成此變更，未儲存任何內容。

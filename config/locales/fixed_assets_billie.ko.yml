@@ -60,3 +60,9 @@ ko:
             weekly: 주간 상환액
             quarterly: 분기 상환액
             annually: 연간 상환액
+      billie:
+        undo: 실행 취소
+        undo_hint: Billie로 저장했습니다. 10분 안에 이 변경을 취소할 수 있습니다.
+        undone: 변경을 취소했습니다.
+        undo_refused: 이 변경은 더 이상 취소할 수 없습니다(이후 변경되었거나 10분이 지났습니다).
+        not_done: Billie가 이 변경을 할 수 없었습니다. 저장된 내용이 없습니다.

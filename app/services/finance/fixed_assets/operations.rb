@@ -156,15 +156,16 @@ module Finance
       end
 
       # Book figures from the Accounting Engine (book value is never the market value).
-      def accounting_summary(asset)
-        Accounting::Engine.new(Accounting::Policy.from_asset(asset)).summary(on: @today)
-      end
+      def accounting_summary(asset) = BookValue.summary(asset, on: @today)
 
-      def disposal_preview(asset, proceeds:, costs:)
-        carrying = accounting_summary(asset)[:net_book_value]
+      # Book gain/loss of a disposal that is not saved yet, through the same BookValue.disposal the asset page and
+      # Reports use (carrying amount at the disposal date, the person's ownership share; loans never assumed settled).
+      def disposal_preview(asset, disposed_on:, proceeds:, costs:)
+        draft = asset.dup
+        draft.assign_attributes(disposed_on: date!(disposed_on) || @today, disposal_price: money!(proceeds, allow_zero: true),
+          disposal_costs: money!(costs, allow_zero: true) || BigDecimal(0))
         debt = Portfolio.for(@user).metrics_for(asset)[:liabilities]
-        Accounting::Disposal.calculate(carrying_amount: carrying, proceeds: money!(proceeds, allow_zero: true), costs: money!(costs, allow_zero: true) || BigDecimal(0),
-          remaining_debt: debt).merge(carrying_amount: carrying, remaining_debt: debt)
+        BookValue.disposal(draft, share: asset.share, remaining_debt: debt).merge(remaining_debt: debt)
       end
 
       def values(asset)

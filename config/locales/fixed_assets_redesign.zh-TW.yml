@@ -478,3 +478,31 @@ zh-TW:
       investment:
         ltv: 貸款成數（LTV）
         dscr: 償債保障比率（DSCR）
+      reports_accounting:
+        schedule_title: "本期帳面折舊"
+        disposals_title: "本期處分"
+        not_specified: "未指定"
+        acquired_in_period: "本期購入"
+        depreciation_partial: "有 %{count} 項資產無法計算折舊（會計資訊不完整、期初餘額或缺少匯率），合計未包含它們。"
+        schedule_note: "帳面數字來自你的會計資訊，按你的持有比例、以各資產的幣別顯示。沒有會計政策的資產顯示「未指定」，而不是 0。土地不提列折舊。市場價值變動另外顯示，絕不改變帳面價值。"
+        disposals_note: "利益或損失按處分日的帳面價值、以你的持有比例計算。不會記帳，也不是稅務數字。"
+        columns:
+          asset: "資產"
+          method: "折舊方法"
+          opening_book_value: "期初帳面價值"
+          depreciation: "折舊"
+          closing_book_value: "期末帳面價值"
+          disposed_on: "處分日期"
+          proceeds: "處分收入"
+          costs: "出售費用"
+      valuation_evidence:
+        not_verified: "不是經過驗證的市場價值"
+        observed_at: "最新證據日期"
+        user_estimate_only: "目前只有你自己的估值。這不是經過驗證的市場價值。"
+        kinds:
+          completed_sale: "已成交"
+          appraisal: "專業鑑價"
+          asking_price: "開價（不是成交）"
+          user_estimate: "你的估值"
+          purchase_price_reference: "購入價格（僅供參考）"
+          book_value_reference: "帳面價值（僅供參考）"

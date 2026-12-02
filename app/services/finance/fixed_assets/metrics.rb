@@ -40,9 +40,10 @@ module Finance
             unrealized_change: (!asset.disposed? && value && cost) ? value - cost : nil,
             unrealized_change_percent: (!asset.disposed? && value && cost&.positive?) ? ((value - cost) / cost) : nil,
             realized_gain: realized_gain,
-            book_value: share(Depreciation.book_value(asset, on: today)),
-            accumulated_depreciation: share(Depreciation.accumulated(asset, on: today)),
-            annual_depreciation: share(Depreciation.charge(asset, from: today, to: today + 1.year)),
+            book_value: share(book_value),
+            accumulated_depreciation: share(BookValue.accumulated(asset, on: today, engine: book_engine)),
+            annual_depreciation: share(BookValue.next_twelve_months(asset, today: today, engine: book_engine)),
+            book_status: book_engine.status,
             loans: loan_progress,
             total_return: total_return, total_roi: total_roi
           }
@@ -54,12 +55,13 @@ module Finance
 
       def [](key) = to_h[key]
 
-      # Latest valuation × share; without one, the depreciated book value × share; otherwise unknown.
+      # Latest valuation × share; without one, the depreciated book value × share (value_basis "depreciation", labelled
+      # as such on every page); otherwise unknown. Book value itself never reads valuations.
       def current_value
         return if asset.disposed?
         if (valuation = asset.latest_valuation(on: today))
           share(valuation.amount)
-        elsif (book = Depreciation.book_value(asset, on: today))
+        elsif (book = book_value)
           share(book)
         else
           @missing << :valuation
@@ -70,8 +72,16 @@ module Finance
       def value_basis
         return if asset.disposed?
         return "valuation" if asset.latest_valuation(on: today)
-        "depreciation" if Depreciation.book_value(asset, on: today)
+        "depreciation" if book_value
       end
+
+      # Book value (Accounting Engine via BookValue) for 100% of the asset; nil without an accounting policy.
+      def book_value
+        return @book_value if defined?(@book_value)
+        @book_value = BookValue.book_value(asset, on: today, engine: book_engine)
+      end
+
+      def book_engine = @book_engine ||= BookValue.engine(asset)
 
       def value_on
         return if asset.disposed?

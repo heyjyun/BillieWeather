@@ -60,3 +60,9 @@ ja:
             weekly: 毎週の返済額
             quarterly: 四半期ごとの返済額
             annually: 年間返済額
+      billie:
+        undo: 元に戻す
+        undo_hint: Billie で保存しました。10 分以内なら元に戻せます。
+        undone: 変更を元に戻しました。
+        undo_refused: この変更はもう元に戻せません（その後変更されたか、10 分を過ぎました）。
+        not_done: Billie はこの変更を行えませんでした。何も保存されていません。

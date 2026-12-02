@@ -60,3 +60,9 @@ en:
             weekly: Weekly payment
             quarterly: Quarterly payment
             annually: Annual payment
+      billie:
+        undo: Undo
+        undo_hint: Saved through Billie. You can undo this change for 10 minutes.
+        undone: Change undone.
+        undo_refused: This change can no longer be undone (it was changed since, or the 10 minutes passed).
+        not_done: Billie could not make this change. Nothing was saved.

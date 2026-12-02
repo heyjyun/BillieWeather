@@ -9,6 +9,7 @@ Rails.application.routes.draw do
     post "fixed-assets/insight", to: "fixed_assets#portfolio_insight", as: :fixed_assets_insight
     post "fixed-assets/billie", to: "fixed_assets#billie", as: :fixed_assets_billie
     post "fixed-assets/billie/execute", to: "fixed_assets#execute", as: :fixed_assets_billie_execute
+    post "fixed-assets/billie/undo", to: "fixed_assets#undo_billie", as: :fixed_assets_billie_undo
     post "fixed-assets/estimate", to: "fixed_assets#estimate", as: :fixed_assets_estimate
     patch "fixed-assets/display", to: "fixed_assets#display_options", as: :fixed_assets_display
     get "fixed-assets/register", to: "fixed_assets#register", as: :fixed_assets_register
@@ -18,6 +19,11 @@ Rails.application.routes.draw do
     post "financing/scenarios", to: "financing#create_scenario", as: :financing_scenarios
     delete "financing/scenarios/:id", to: "financing#destroy_scenario", as: :financing_scenario
     patch "financing/loans/:account_id/terms", to: "financing#update_terms", as: :financing_loan_terms
+    # Repayments (principal / interest split) and the loan's recurring payment (docs/handoff/fixed-assets/REPAYMENTS.md).
+    post "financing/loans/:account_id/repayments", to: "financing#create_repayment", as: :financing_loan_repayments
+    post "financing/loans/:account_id/repayments/split", to: "financing#split_repayment", as: :financing_loan_repayment_split
+    post "financing/loans/:account_id/repayments/:event_id/undo", to: "financing#undo_repayment", as: :financing_loan_repayment_undo
+    post "financing/loans/:account_id/recurring", to: "financing#create_recurring", as: :financing_loan_recurring
     resources :fixed_assets, path: "fixed-assets" do
       member do
         patch :archive

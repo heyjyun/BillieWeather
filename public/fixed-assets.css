@@ -109,3 +109,7 @@
   .fa-comparable-row { grid-template-columns: 1fr 1fr; }
   .fa-quick-add-dialog { width: 100vw; max-height: 100vh; border-radius: 0; }
 }
+
+/* One-shot undo of a change made through Billie (shared Billie Command pipeline). */
+.fa-undo-bar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .5rem .75rem; margin-bottom: .75rem;
+  border: 1px solid var(--bw-border, #e5e7eb); border-radius: 8px; background: var(--bw-surface-muted, #f8fafc); font-size: .875rem; }

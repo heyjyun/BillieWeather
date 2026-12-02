@@ -7,13 +7,17 @@
   <% suggestions.each do |v| %>
     <div class="fa-suggestion" id="suggestion-<%= v.id %>" role="group" aria-label="<%= t("billie.fixed_assets.valuation_engine.suggestion") %>">
       <strong><%= t("billie.fixed_assets.valuation_engine.suggestion") %>: <%= finance_money(v.amount, cur) %></strong>
+      <% unless %w[completed_sales professional_appraisal provider_estimate].include?(v.method) %><span class="bw-badge" data-unverified><%= t("billie.fixed_assets.valuation_evidence.not_verified") %></span><% end %>
       <dl class="fa-facts">
         <% if v.range_low && v.range_high %><div><dt><%= t("billie.fixed_assets.valuation_engine.range") %></dt><dd><%= finance_money(v.range_low, cur) %> – <%= finance_money(v.range_high, cur) %></dd></div><% end %>
         <div><dt><%= t("billie.fixed_assets.valuation_engine.date") %></dt><dd><%= finance_date(v.valued_on) %></dd></div>
         <div><dt><%= t("billie.fixed_assets.valuation_engine.method") %></dt><dd><%= t("billie.fixed_assets.valuation_methods.#{v.method}", default: v.method.to_s) %></dd></div>
         <div><dt><%= t("billie.fixed_assets.valuation_engine.comparables") %></dt><dd><%= v.comparable_count || 0 %></dd></div>
         <div><dt><%= t("billie.fixed_assets.valuation_engine.confidence") %></dt><dd><%= v.confidence ? t("billie.fixed_assets.valuation_engine.confidences.#{v.confidence}") : "—" %></dd></div>
-        <div><dt><%= t("billie.fixed_assets.valuation_engine.sources") %></dt><dd><%= Array(v.evidence).map { |e| e["label"].presence || t("billie.fixed_assets.valuation_engine.kinds.#{e["kind"]}", default: e["kind"].to_s) }.uniq.first(5).join(", ").presence || "—" %></dd></div>
+        <% evidence = Array(v.evidence).filter_map { |e| Finance::FixedAssets::Valuation::Evidence.from_h(e.to_h.merge("fallback_currency" => v.currency || cur)) } %>
+        <div><dt><%= t("billie.fixed_assets.valuation_engine.sources") %></dt><dd><%= evidence.map { |e| [e.attribution || e.label, t("billie.fixed_assets.valuation_evidence.kinds.#{e.kind}")].compact.join(" · ") }.uniq.first(5).join(", ").presence || "—" %></dd></div>
+        <% latest_seen = evidence.filter_map(&:observed_at).max %>
+        <% if latest_seen %><div><dt><%= t("billie.fixed_assets.valuation_evidence.observed_at") %></dt><dd><%= finance_date(latest_seen) %></dd></div><% end %>
         <% if v.condition_assumption %><div><dt><%= t("billie.fixed_assets.valuation_engine.condition") %></dt><dd><%= v.condition_assumption %></dd></div><% end %>
       </dl>
       <div class="fa-action-buttons">

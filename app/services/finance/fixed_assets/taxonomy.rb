@@ -10,7 +10,7 @@ module Finance
     # Additional Details (`details`) adapt to the category; Accounting Details (`accounting`) are the same for
     # every asset. Both are optional jsonb objects; only the keys below are kept, as short strings or decimals.
     # Fields marked sensitive (serial number, VIN, registration, address) are never sent to an outside
-    # valuation provider or an AI model (see ValuationEngine#provider_query).
+    # valuation provider or an AI model (enforced by Valuation::Request).
     module Taxonomy
       CATEGORY_ICONS = {"real_estate" => "home", "vehicle" => "globe", "equipment" => "laptop", "precious_metals" => "badge", "other" => "layers"}.freeze
 

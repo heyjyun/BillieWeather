@@ -478,3 +478,31 @@ es:
       investment:
         ltv: Relación préstamo-valor (LTV)
         dscr: Cobertura del servicio de la deuda (DSCR)
+      reports_accounting:
+        schedule_title: "Depreciación contable en este período"
+        disposals_title: "Bajas en este período"
+        not_specified: "Sin especificar"
+        acquired_in_period: "Adquirido en el período"
+        depreciation_partial: "No se pudo calcular la depreciación de %{count} activo(s) (datos contables incompletos, saldos de apertura o sin tipo de cambio); el total no los incluye."
+        schedule_note: "Cifras contables de tus Datos contables, según tu porcentaje de propiedad, en la moneda de cada activo. Los activos sin política contable muestran «Sin especificar», no cero. El terreno no se deprecia. Los cambios de valor de mercado se muestran aparte y nunca cambian el valor contable."
+        disposals_note: "La ganancia o pérdida se calcula frente al valor contable en la fecha de baja, según tu porcentaje de propiedad. No se contabiliza y no es una cifra fiscal."
+        columns:
+          asset: "Activo"
+          method: "Método de depreciación"
+          opening_book_value: "Valor contable al inicio"
+          depreciation: "Depreciación"
+          closing_book_value: "Valor contable al final"
+          disposed_on: "Fecha de baja"
+          proceeds: "Importe obtenido"
+          costs: "Costos de venta"
+      valuation_evidence:
+        not_verified: "No es un valor de mercado verificado"
+        observed_at: "Fecha de la evidencia más reciente"
+        user_estimate_only: "Solo hay tu propia estimación. No es un valor de mercado verificado."
+        kinds:
+          completed_sale: "Venta realizada"
+          appraisal: "Tasación"
+          asking_price: "Precio pedido (no es una venta)"
+          user_estimate: "Tu estimación"
+          purchase_price_reference: "Precio de compra (solo referencia)"
+          book_value_reference: "Valor contable (solo referencia)"

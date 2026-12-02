@@ -4,6 +4,13 @@
 <%= stylesheet_link_tag "/fixed-assets.css" %>
 <%= stylesheet_link_tag "/financing-engine.css" %>
 <% shown = Finance::FixedAssets::DisplayOptions.for_asset(@asset, @display[:columns]) %>
+<% if (undo_token = flash[:billie_undo]).present? %>
+  <%= form_with url: finance_fixed_assets_billie_undo_path, class: "fa-undo-bar", data: {turbo: false} do %>
+    <%= hidden_field_tag :token, undo_token %>
+    <span><%= t("billie.fixed_assets.billie.undo_hint") %></span>
+    <%= submit_tag t("billie.fixed_assets.billie.undo"), class: "bw-button bw-button-secondary bw-button-small", name: nil %>
+  <% end %>
+<% end %>
 <div class="bw-page-heading bw-page-heading-compact">
   <div>
     <span class="bw-eyebrow"><%= link_to t("billie.fixed_assets.title"), finance_fixed_assets_path, class: "bw-text-link" %></span>
@@ -233,9 +240,11 @@
   <h2 id="asset-lifecycle-title"><%= t("billie.fixed_assets.lifecycle.title") %></h2>
   <% if @asset.disposed? %>
     <p><%= t("billie.fixed_assets.lifecycle.disposed_on", date: finance_date(@asset.disposed_on)) %> · <%= t("billie.fixed_assets.fields.disposal_price") %>: <%= asset_money(@asset.disposal_price, cur) %><% if @asset.disposal_method %> · <%= t("billie.fixed_assets.disposal.methods.#{@asset.disposal_method}") %><% end %></p>
-    <% carrying = Finance::FixedAssets::Accounting::Engine.new(Finance::FixedAssets::Accounting::Policy.from_asset(@asset)).carrying_amount(on: @asset.disposed_on) %>
+    <%# Same figures as the Reports disposals table: BookValue.disposal at the person's share (carrying amount = book
+        value at the disposal date from the Accounting Engine). Loans are never assumed settled. %>
     <% owed = m[:loans].map { |l| l[:allocated_owed] } %>
-    <% calc = Finance::FixedAssets::Accounting::Disposal.calculate(carrying_amount: carrying, proceeds: @asset.disposal_price, costs: @asset.disposal_costs || 0, remaining_debt: (owed.any? && owed.none?(&:nil?)) ? owed.sum : nil) %>
+    <% calc = Finance::FixedAssets::BookValue.disposal(@asset, share: @asset.share, remaining_debt: (owed.any? && owed.none?(&:nil?)) ? owed.sum : nil) %>
+    <% carrying = calc[:carrying_amount] %>
     <dl class="bw-asset-facts" id="disposal-summary">
       <div><dt><%= t("billie.fixed_assets.disposal.net_proceeds") %></dt><dd><%= asset_money(calc[:net_proceeds], cur) %></dd></div>
       <div><dt><%= t("billie.fixed_assets.disposal.carrying_amount") %></dt><dd><%= asset_money(carrying, cur) %></dd></div>

@@ -478,3 +478,31 @@ en:
       investment:
         ltv: Loan-to-value (LTV)
         dscr: Debt service coverage (DSCR)
+      reports_accounting:
+        schedule_title: "Book depreciation in this period"
+        disposals_title: "Disposals in this period"
+        not_specified: "Not specified"
+        acquired_in_period: "Acquired in period"
+        depreciation_partial: "Depreciation could not be calculated for %{count} asset(s) (incomplete Accounting Details, opening balances or no exchange rate); the total leaves them out."
+        schedule_note: "Book figures from your Accounting Details, at your ownership share, in each asset's currency. Assets without an accounting policy show \"Not specified\", not zero. Land is not depreciated. Market value changes are shown separately and never change book value."
+        disposals_note: "Gain or loss is against book value at the disposal date, at your ownership share. It is not posted and is not a tax figure."
+        columns:
+          asset: "Asset"
+          method: "Depreciation method"
+          opening_book_value: "Book value at start"
+          depreciation: "Depreciation"
+          closing_book_value: "Book value at end"
+          disposed_on: "Disposal date"
+          proceeds: "Proceeds"
+          costs: "Selling costs"
+      valuation_evidence:
+        not_verified: "Not a verified market value"
+        observed_at: "Latest evidence date"
+        user_estimate_only: "Only your own estimate is on record. This is not a verified market value."
+        kinds:
+          completed_sale: "Completed sale"
+          appraisal: "Appraisal"
+          asking_price: "Asking price (not a sale)"
+          user_estimate: "Your estimate"
+          purchase_price_reference: "Purchase price (reference only)"
+          book_value_reference: "Book value (reference only)"

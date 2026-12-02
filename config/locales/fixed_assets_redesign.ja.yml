@@ -478,3 +478,31 @@ ja:
       investment:
         ltv: 借入比率（LTV）
         dscr: 債務返済カバー率（DSCR）
+      reports_accounting:
+        schedule_title: "この期間の帳簿上の減価償却"
+        disposals_title: "この期間の処分"
+        not_specified: "未指定"
+        acquired_in_period: "期間中に取得"
+        depreciation_partial: "%{count}件の資産は減価償却費を計算できませんでした（会計情報が不完全、期首残高、または為替レートなし）。合計には含まれていません。"
+        schedule_note: "会計情報に基づく帳簿上の数値で、持分割合を反映し、各資産の通貨で表示します。会計方針のない資産は0ではなく「未指定」と表示します。土地は減価償却しません。市場価値の変動は別に表示され、帳簿価額を変えることはありません。"
+        disposals_note: "損益は処分日の帳簿価額に対するもので、持分割合を反映しています。記帳はされず、税務上の数値でもありません。"
+        columns:
+          asset: "資産"
+          method: "減価償却方法"
+          opening_book_value: "期首帳簿価額"
+          depreciation: "減価償却費"
+          closing_book_value: "期末帳簿価額"
+          disposed_on: "処分日"
+          proceeds: "売却額"
+          costs: "売却費用"
+      valuation_evidence:
+        not_verified: "検証済みの市場価値ではありません"
+        observed_at: "最新の根拠の日付"
+        user_estimate_only: "記録されているのはあなた自身の見積もりだけです。検証済みの市場価値ではありません。"
+        kinds:
+          completed_sale: "成約済みの売買"
+          appraisal: "鑑定"
+          asking_price: "売出価格（成約ではありません）"
+          user_estimate: "あなたの見積もり"
+          purchase_price_reference: "購入価格（参考のみ）"
+          book_value_reference: "帳簿価額（参考のみ）"

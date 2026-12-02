@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Fixed Assets calculations (Finance::FixedAssets::Metrics, Depreciation, Irr, Portfolio). Every expected value
+# Fixed Assets calculations (Finance::FixedAssets::Metrics, BookValue / Depreciation shim, Irr, Portfolio). Every expected value
 # is worked out by hand in the comment next to it. Synthetic data only.
 class Finance::FixedAssets::MetricsTest < ActiveSupport::TestCase
   TODAY = Date.new(2026, 11, 15)
@@ -80,23 +80,26 @@ class Finance::FixedAssets::MetricsTest < ActiveSupport::TestCase
     assert_equal 150, metrics(a)[:current_value]
   end
 
-  test "straight-line depreciation: (cost − residual) / life per whole month, then the residual" do
+  test "straight-line depreciation (Accounting Engine, full-month convention): (cost − residual) / life per month, then the residual" do
     a = asset(category: "vehicle", purchase_price: 36_000, residual_value: 6_000, depreciation_method: "straight_line", useful_life_months: 60, acquired_on: Date.new(2024, 11, 15))
-    # 24 whole months: 36,000 − 30,000 × 24 / 60 = 24,000
-    assert_equal 24_000, Finance::FixedAssets::Depreciation.book_value(a, on: TODAY)
-    assert_equal 12_000, Finance::FixedAssets::Depreciation.accumulated(a, on: TODAY)
+    # 500 a month (30,000 / 60) from the in-service month 2024-11 through the month of TODAY (2026-11): 25 months.
+    # 36,000 − 25 × 500 = 23,500.
+    assert_equal 23_500, Finance::FixedAssets::Depreciation.book_value(a, on: TODAY)
+    assert_equal 12_500, Finance::FixedAssets::Depreciation.accumulated(a, on: TODAY)
     assert_equal 6_000, Finance::FixedAssets::Depreciation.book_value(a, on: Date.new(2031, 1, 1))
-    assert_equal 36_000, Finance::FixedAssets::Depreciation.book_value(a, on: Date.new(2024, 12, 10)), "no whole month yet"
+    assert_equal 35_000, Finance::FixedAssets::Depreciation.book_value(a, on: Date.new(2024, 12, 10)), "2024-11 and 2024-12 charged"
     m = metrics(a)
-    assert_equal 24_000, m[:current_value], "no valuation: the book value is used and labelled"
+    assert_equal 23_500, m[:book_value]
+    assert_equal 23_500, m[:current_value], "no valuation: the book value is used and labelled"
     assert_equal "depreciation", m[:value_basis]
-    assert_equal 6_000, m[:annual_depreciation]               # 30,000 / 5 years
+    assert_equal 6_000, m[:annual_depreciation]               # 12 months × 500 (2026-12 … 2027-11)
   end
 
   test "double-declining depreciation never goes below the residual value" do
     a = asset(category: "equipment", purchase_price: 10_000, residual_value: 1_000, depreciation_method: "declining_balance", useful_life_months: 48, acquired_on: Date.new(2025, 11, 15))
-    # 12 months at 2/48 a month: 10,000 × (1 − 1/24)^12 = 10,000 × 0.600066 = 6,000.66
-    assert_in_delta 6000.66, Finance::FixedAssets::Depreciation.book_value(a, on: TODAY).to_f, 0.01
+    # Legacy "declining_balance" is double-declining. 13 months (2025-11 … 2026-11) at 2/48 of the opening NBV:
+    # 10,000 × (23/24)^13 = 5,750.62 (charges rounded to cents each month; no switch to straight-line yet).
+    assert_in_delta 5750.62, Finance::FixedAssets::Depreciation.book_value(a, on: TODAY).to_f, 0.02
     assert_equal 1_000, Finance::FixedAssets::Depreciation.book_value(a, on: Date.new(2029, 11, 15))
   end
 
@@ -220,6 +223,7 @@ class Finance::FixedAssets::MetricsTest < ActiveSupport::TestCase
     portfolio = Finance::FixedAssets::Portfolio.new(user: @user, today: TODAY, currency: "USD", converter: FakeConverter.new)
     changes = portfolio.non_cash_changes(from: Date.new(2026, 1, 1), to: Date.new(2026, 12, 1))
     assert_equal(-1_000, changes[:revaluation])                # 8,000 − 9,000
-    assert_equal 1_100, changes[:depreciation]                # 11 whole months × 100
+    # Blank legacy residual = 0: 12,000 / 120 = 100 a month; the period touches 2026-01 … 2026-12 = 12 months.
+    assert_equal 1_200, changes[:depreciation]
   end
 end

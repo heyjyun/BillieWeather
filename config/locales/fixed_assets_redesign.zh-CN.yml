@@ -478,3 +478,31 @@ zh-CN:
       investment:
         ltv: 贷款价值比（LTV）
         dscr: 偿债覆盖率（DSCR）
+      reports_accounting:
+        schedule_title: "本期账面折旧"
+        disposals_title: "本期处置"
+        not_specified: "未指定"
+        acquired_in_period: "本期购入"
+        depreciation_partial: "有 %{count} 项资产无法计算折旧（会计信息不完整、期初余额或缺少汇率），合计未包含它们。"
+        schedule_note: "账面数字来自你的会计信息，按你的持有比例、以各资产的币种显示。没有会计政策的资产显示“未指定”，而不是 0。土地不计提折旧。市场价值变动单独显示，绝不改变账面价值。"
+        disposals_note: "收益或损失按处置日的账面价值、以你的持有比例计算。不会记账，也不是税务数字。"
+        columns:
+          asset: "资产"
+          method: "折旧方法"
+          opening_book_value: "期初账面价值"
+          depreciation: "折旧"
+          closing_book_value: "期末账面价值"
+          disposed_on: "处置日期"
+          proceeds: "处置收入"
+          costs: "出售费用"
+      valuation_evidence:
+        not_verified: "不是经过验证的市场价值"
+        observed_at: "最新证据日期"
+        user_estimate_only: "目前只有你自己的估值。这不是经过验证的市场价值。"
+        kinds:
+          completed_sale: "已成交"
+          appraisal: "专业评估"
+          asking_price: "挂牌价（不是成交）"
+          user_estimate: "你的估值"
+          purchase_price_reference: "购入价格（仅供参考）"
+          book_value_reference: "账面价值（仅供参考）"

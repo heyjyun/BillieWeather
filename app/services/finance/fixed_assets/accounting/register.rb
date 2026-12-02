@@ -4,7 +4,7 @@ require "bigdecimal"
 module Finance
   module FixedAssets
     module Accounting
-      # Fixed asset register: one row per asset with its book figures at a day. Assets are duck-typed (id, name,
+      # Fixed asset register: one row per asset with its book figures at a day (100% of the asset, asset currency). Assets are duck-typed (id, name,
       # accounting hash or the legacy columns, acquired_on, status, currency).
       module Register
         COLUMNS = %i[asset_ref name classification acquisition_date in_service_date capitalized_cost method
@@ -23,7 +23,8 @@ module Finance
           accounting = accounting.respond_to?(:to_h) ? accounting.to_h.transform_keys(&:to_s) : {}
           policy = Policy.from_asset(asset)
           engine = Engine.new(policy)
-          summary = engine.summary(on: on)
+          # A disposed asset's figures stop at its disposal date (same rule as BookValue everywhere else).
+          summary = BookValue.summary(asset, on: on, engine: engine)
           {
             asset_ref: presence(accounting["asset_ref"]),
             name: read(asset, :name),

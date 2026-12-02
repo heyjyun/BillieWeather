@@ -13,7 +13,9 @@ module Finance
         :business_use_percent, :opening_accumulated_depreciation, :opening_as_of, :convention, :currency,
         :unparseable
       )
-        CLASSIFICATIONS = %w[ppe investment_property inventory_like_other not_classified].freeze
+        # Includes every classification the form offers (Taxonomy::CLASSIFICATIONS), so a personal-use asset with an
+        # explicit accounting policy is depreciated like any other instead of being reported as invalid.
+        CLASSIFICATIONS = %w[ppe investment_property inventory_like_other not_classified personal_use_asset other].freeze
         METHODS = %w[straight_line declining_balance double_declining units_of_production non_depreciable
           not_specified].freeze
         CONVENTIONS = %w[full_month mid_month].freeze
@@ -47,6 +49,11 @@ module Finance
 
           # Reads `asset.accounting` and falls back to the legacy columns for keys that are blank there.
           # Duck-typed: any object answering some of these methods works (tests pass a Struct/OpenStruct).
+          #
+          # Legacy residual: the old depreciation fields treated a blank residual value as 0 (the legacy form made it
+          # optional). Only when the method itself comes from the legacy column, a blank residual is read as 0 so
+          # existing assets keep a book value. A method set in Accounting Details still requires the residual.
+          # The asset's own `asset_type` (Taxonomy key) is the fallback for land detection.
           def from_asset(asset)
             accounting = read(asset, :accounting)
             accounting = accounting.respond_to?(:to_h) ? accounting.to_h.transform_keys(&:to_s) : {}
@@ -58,9 +65,13 @@ module Finance
               "useful_life_months" => read(asset, :useful_life_months),
               "residual_value" => read(asset, :residual_value),
               "method" => legacy_method.nil? ? nil : LEGACY_METHODS.fetch(legacy_method.to_s, legacy_method.to_s),
-              "currency" => read(asset, :currency)
+              "currency" => read(asset, :currency),
+              "asset_type" => read(asset, :asset_type)
             }
             merged = accounting.dup
+            legacy_method_used = blank?(merged["method"]) && LEGACY_METHODS.key?(legacy_method.to_s) &&
+              legacy_method.to_s != "none"
+            fallback["residual_value"] = 0 if legacy_method_used && blank?(fallback["residual_value"])
             fallback.each { |key, value| merged[key] = value if blank?(merged[key]) }
             from_hash(merged)
           end
