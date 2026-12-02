@@ -622,20 +622,20 @@ es:
         rate_limited: "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo."
         summaries:
           profile_update:
-            one: "1 cambio en el perfil"
+            one: "%{count} cambio en el perfil"
             other: "%{count} cambios en el perfil"
           transaction_review:
-            one: "1 transacción por revisar"
+            one: "%{count} transacción por revisar"
             other: "%{count} transacciones por revisar"
           scenario_create:
             one: "1 escenario de planificación"
             other: "1 escenario de planificación"
         applied:
           profile_update:
-            one: "1 cambio del perfil confirmado."
+            one: "%{count} cambio del perfil confirmado."
             other: "%{count} cambios del perfil confirmados."
           transaction_review:
-            one: "Tratamiento fiscal confirmado para 1 transacción."
+            one: "Tratamiento fiscal confirmado para %{count} transacción."
             other: "Tratamiento fiscal confirmado para %{count} transacciones."
           scenario_create:
             one: "Escenario guardado en Planificación Fiscal."
@@ -662,19 +662,19 @@ es:
           text: "Calculado paso a paso con el paquete de reglas %{pack}, cada paso enlazado a su fuente oficial. Supuestos: %{assumptions}."
         obligations:
           required:
-            one: "Parece que los pagos estimados son necesarios: queda 1 plazo pendiente."
+            one: "Parece que los pagos estimados son necesarios: queda %{count} plazo pendiente."
             other: "Parece que los pagos estimados son necesarios: quedan %{count} plazos pendientes."
           not_required: "Según tu estimación actual, los pagos estimados no parecen necesarios."
           unknown: "Todavía no puedo saber si los pagos estimados son necesarios; la estimación está incompleta."
         missing:
           none: "No falta nada importante para la estimación."
           text:
-            one: "Todavía falta o se desconoce 1 dato."
+            one: "Todavía falta o se desconoce %{count} dato."
             other: "Todavía faltan o se desconocen %{count} datos."
         deductions:
           none: "Por ahora no destaca ninguna deducción o crédito según tu perfil y registros."
           text:
-            one: "1 elemento a considerar. Solo los marcados como incluidos están en tu estimación."
+            one: "%{count} elemento a considerar. Solo los marcados como incluidos están en tu estimación."
             other: "%{count} elementos a considerar. Solo los marcados como incluidos están en tu estimación."
         readiness:
           text: "Estás preparado al %{score}%. Los puntos pendientes aparecen abajo."
@@ -720,20 +720,20 @@ es:
           title: "El Asesor Fiscal llegará pronto"
           body: "Pronto podrás invitar a tu contador o asesor fiscal, compartir solo los registros que elijas durante un tiempo limitado y guardar cada revisión en un mismo lugar."
           items:
-            - "Invitar a un contador o asesor fiscal por correo electrónico"
-            - "Compartir registros seleccionados de un año fiscal y un periodo elegidos"
-            - "Solicitar revisiones y guardar los comentarios del asesor junto a tus registros"
-            - "Revocar el acceso en cualquier momento, con un registro de cada acceso"
+            item_1: "Invitar a un contador o asesor fiscal por correo electrónico"
+            item_2: "Compartir registros seleccionados de un año fiscal y un periodo elegidos"
+            item_3: "Solicitar revisiones y guardar los comentarios del asesor junto a tus registros"
+            item_4: "Revocar el acceso en cualquier momento, con un registro de cada acceso"
           not_yet: "Por ahora no se comparte nada con nadie y BillieWeather no verifica a ningún asesor."
           now: "Mientras tanto, exporta una hoja de trabajo no oficial desde Preparación de Impuestos y envíala tú mismo a tu asesor."
         filing:
           title: "La Presentación de Impuestos llegará pronto"
           body: "Pronto podrás comprobar que tu declaración está lista, previsualizarla y presentarla a través de un proveedor autorizado."
           items:
-            - "Una comprobación de preparación antes de presentar"
-            - "Una vista previa de tu declaración a partir de tus registros confirmados"
-            - "La presentación a través de un proveedor de e-file autorizado por el IRS"
-            - "Un registro de lo presentado, cuándo y su estado"
+            item_1: "Una comprobación de preparación antes de presentar"
+            item_2: "Una vista previa de tu declaración a partir de tus registros confirmados"
+            item_3: "La presentación a través de un proveedor de e-file autorizado por el IRS"
+            item_4: "Un registro de lo presentado, cuándo y su estado"
           not_yet: "Hoy BillieWeather no presenta declaraciones, no realiza pagos ni contacta con las autoridades fiscales."
           now: "Mientras tanto, usa Resumen Fiscal para plazos y pagos, y exporta una hoja de trabajo desde Preparación de Impuestos para tu programa o preparador de impuestos."
       actions:

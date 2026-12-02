@@ -12,7 +12,7 @@
   </div>
   <h3><%= t("billie.tax.coming_soon.planned") %></h3>
   <ul class="bw-tax-checklist bw-tax-soon-list">
-    <% t("#{k}.items").each do |item| %><li><%= finance_icon "target", size: 14 %> <span><%= item %></span></li><% end %>
+    <% t("#{k}.items").values.each do |item| %><li><%= finance_icon "target", size: 14 %> <span><%= item %></span></li><% end %>
   </ul>
   <p class="bw-caption"><%= t("#{k}.not_yet") %></p>
 </section>

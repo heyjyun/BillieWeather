@@ -36,7 +36,7 @@ module BillieCommand
           workspace.audit!("billie_command_review", {"count" => entries.size})
           nil
         end
-        Outcome.new(card: prepared.card.merge(saved: true, url: url(:finance_tax_preparation)), undo: tax_undo_payload(before))
+        Outcome.new(card: prepared.card.merge(saved: true, url: tax_url(:finance_tax_preparation)), undo: tax_undo_payload(before))
       end
     end
   end

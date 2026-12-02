@@ -26,6 +26,14 @@ module BillieCommand
 
       def tax_store = @tax_store ||= Tax::WorkspaceStore.new(user)
 
+      # A link to a Tax page, or nil when the surface's URL builder does not offer that destination (each surface
+      # allowlists its destinations; a missing link must never fail the command).
+      def tax_url(name, **params)
+        url(name, **params)
+      rescue ArgumentError, NoMethodError
+        nil
+      end
+
       def tax_year_for(step)
         year = step.params["tax_year"].to_i
         ((today.year - 4)..(today.year + 1)).cover?(year) ? year : today.year

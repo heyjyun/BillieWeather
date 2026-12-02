@@ -33,7 +33,7 @@ module BillieCommand
           raise Refused, "tax_no_facts" unless proposal
           Tax::Proposals.apply!(workspace, proposal["id"])
         end
-        Outcome.new(card: prepared.card.merge(saved: true, url: url(:finance_tax_profile)), undo: tax_undo_payload(before))
+        Outcome.new(card: prepared.card.merge(saved: true, url: tax_url(:finance_tax_profile)), undo: tax_undo_payload(before))
       rescue Tax::Profile::ConfirmationRequired, Tax::Profile::InvalidValue
         raise Refused, "tax_invalid"
       end
