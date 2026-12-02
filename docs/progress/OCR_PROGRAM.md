@@ -135,6 +135,21 @@ Production activation and any Stable build are outside this program's authorizat
   Lead accepted the Production behaviour change: a receipt with a printed tip outside its total is now suggested
   for confirmation instead of auto-linked (financial correctness over automation).
 
+- 2026-12-02 12:55: Agent 1 done (e4c0416, 23fbcfa, 254e7d1d). Root cause of the Vision "hang": every Vision read
+  makes a synchronous call to the single system ANECompilerService. While it compiles for any process
+  (106–146 s cold, seen at 99 % CPU for 40+ min), every Vision client waits, and our 20 s worker limit killed
+  the compile each time (43 abandoned bundles), so it never finished. Fixed: one long-lived preparation per
+  run that is not killed while compiling; requests answer `ocr_preparing` in < 0.5 s while the compiler is
+  busy; bounded reap; process-group kill; orphan race; queueing (2 workers, 8 queued); structured errors;
+  50 MP header check; truncated PNG/JPEG refused; missing Tesseract model fails in ~90 ms instead of 60 s;
+  `ocr_status`. Warm Vision: p50 0.72 s sequential, 1.01 s with 3 concurrent, 0 hangs. Tesseract completes
+  with Vision unavailable and the network denied (8/8). D-15: no newer tesseract.js-core exists, so the risk
+  is accepted as decided. A6 binary: $TMPDIR/billie-a1-qa/billieweather (254e7d1d). Lead released A1's claims.
+- Stage C started: A4 flips VISION_EMBEDS_TESSERACT_FALLBACK to false and maps `ocr_preparing`/`ocr_busy`/
+  `engine_unavailable` to hold (not breaker faults) using visionStatus().
+- Not ours: clients/universal/test/privacy.test.ts fails on main since 9b0a16c (owner commit added
+  /registrations/…/complete to the endpoint list).
+
 ## Benchmarks, defects, blockers, commits, release readiness
 
 Filled in as agents report. Sources of truth: `tools/ocr-bench/RESULTS.md`, `docs/qa/ocr/DEFECTS.md`,
