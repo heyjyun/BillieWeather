@@ -56,7 +56,10 @@ The requirement digest is in the "Requirements digest" section at the end of thi
       next commit (until then test/models/finance/module_catalog_test.rb lists "financing" as unmapped)
 - [x] Disposal workflow (method, gain/loss vs carrying amount, debt not auto-settled), LTV/DSCR, Entitlements
 - [x] Docs: architecture § Redesign, handoff/fixed-assets/PHASE2_HANDOFF.md, VALUATION_PROVIDERS.md
-- [ ] Commit (schema.rb own-hunk method) → Dev update check → final Chinese report
+- [x] Commit d1c0c52 (schema.rb own-hunk method) → Dev deployed d1c0c52, both migrations applied to Neon development
+- [x] Headless smoke test (test server :3100, synthetic user deleted afterwards) — passed, no JS errors
+- [x] Final Chinese report: docs/progress/FIXED_ASSETS_REDESIGN_REPORT_zh.md
+- Remaining open items: docs/handoff/fixed-assets/PHASE2_HANDOFF.md § Open items
 - [ ] Phase 2 integration (net worth, forecast, reports), tests, commit
 - [ ] Final Chinese report
 

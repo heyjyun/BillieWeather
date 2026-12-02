@@ -69,3 +69,7 @@
   .bw-financing-grid, .bw-financing-offers { grid-template-columns: 1fr; }
   .bw-financing-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Fields keep their natural height when a neighbour in the row has help text. */
+.bw-financing-grid { align-items: start; }
+.bw-financing-grid .bw-field { align-content: start; }
+.bw-financing-grid .bw-field > :is(input, select) { block-size: auto; align-self: start; }

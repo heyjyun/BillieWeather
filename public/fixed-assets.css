@@ -98,6 +98,10 @@
 .fa-summary-row { cursor: pointer; font-weight: 600; }
 
 @media (max-width: 720px) {
+  .fa-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .fa-summary .bw-metric { padding: 8px 10px; }
+  .fa-summary .bw-metric strong { font-size: var(--bw-font-size-md); overflow-wrap: anywhere; }
+  .fa-summary .bw-metric span { font-size: var(--bw-font-size-xs); }
   .fa-core-grid { grid-template-columns: minmax(0, 1fr); }
   .fa-card > details > summary { grid-template-columns: auto minmax(0, 1fr); }
   .fa-card-figures { grid-column: 1 / -1; justify-content: flex-start; }
