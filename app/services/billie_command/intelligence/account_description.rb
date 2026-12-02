@@ -12,9 +12,19 @@ module BillieCommand
     class AccountDescription
       Institution = Data.define(:id, :en, :zh, :currency, :pattern)
 
-      # Shared with the TypeScript extractor: packages/billie-commands/schema/institutions.json (one vocabulary).
-      INSTITUTIONS = JSON.parse(Rails.root.join("packages/billie-commands/schema/institutions.json").read)["institutions"].map do |i|
-        Institution.new(i["id"], i["en"], i["zh"], i["currency"], Regexp.new(i["patterns"].join("|"), Regexp::IGNORECASE))
+      # Every localized name and alias, longest first; short ASCII names (<= 5 chars, e.g. "CMB") only as whole words.
+      # The TypeScript extractor (institutionPattern) builds the same pattern from the same file.
+      def self.institution_pattern(names)
+        unique = names.compact.map(&:to_s).reject { |n| n.strip.empty? }.uniq.sort_by { |n| [-n.length, n] }
+        Regexp.new(unique.map { |n| n.match?(/\A[\x20-\x7e]{1,5}\z/) ? "\\b#{Regexp.escape(n)}\\b" : Regexp.escape(n) }.join("|"), Regexp::IGNORECASE)
+      end
+
+      # The ONE canonical institution registry (packages/finance-core/schema/institutions.json, owned by Accounts &
+      # Assets, also read by Finance::InstitutionDomain and the TypeScript extractor). No separate vocabulary here.
+      INSTITUTIONS = JSON.parse(Rails.root.join("packages/finance-core/schema/institutions.json").read)["institutions"].map do |i|
+        names = i["display_name"].to_h
+        Institution.new(i["id"], names["en"] || i["id"], names["zh-CN"] || names["zh-TW"] || names["en"] || i["id"], i["recommended_currency"],
+          institution_pattern(names.values + Array(i["aliases"])))
       end.freeze
 
       TYPE_WORDS = [

@@ -4,8 +4,9 @@
 // hand-maintained, so the platforms cannot drift apart and a future backend (e.g. Python) reads the same file.
 // Only operations with a registered handler appear; a module whose writes have no handler offers no change.
 import capabilities from "../../schema/capabilities.json";
+import platforms from "../../schema/platforms.json";
 
-export type ModuleId = "accounts" | "transactions" | "fixed_assets" | "categories" | "budgets" | "recurring" | "installments" | "receivables" | "forecast" | "reports" | "overview" | "insights";
+export type ModuleId = "accounts" | "transactions" | "fixed_assets" | "categories" | "budgets" | "recurring" | "installments" | "financing" | "receivables" | "forecast" | "reports" | "overview" | "insights" | "tax";
 export type Confirmation = "none" | "confirm" | "explicit";
 
 export interface OperationSpec {
@@ -23,12 +24,10 @@ export interface OperationSpec {
   handlers: { web: string | null; desktop: string | null };
 }
 
-/** Operations the desktop runs on its own trusted ledger (the Accounts assistant's local backend). */
-const DESKTOP: Record<string, string> = {
-  "account.query": "accounts.find", "balance.query": "finance.balance", "account.create_batch": "localBackend.createAccounts",
-  "account.update_balance": "accounts.update_balance", "account.rename": "accounts.rename", "account.archive": "accounts.archive", "navigation.open": "app.navigate",
-  "account.create": "localBackend.createAccounts", "credit_facility.create": "localBackend.createAccounts", "payment_instrument.create": "localBackend.createAccounts",
-};
+/** Operations the desktop runs on its own trusted ledger (command bar + Accounts assistant), from schema/platforms.json —
+ * the same file the server merges into capabilities.json; a test checks it against the desktop's real executors. */
+const DESKTOP: Record<string, string> = Object.fromEntries(Object.entries(platforms.desktop.operations).map(([id, spec]) => [id, spec.local]));
+export const DESKTOP_SURFACES: Record<string, string> = Object.fromEntries(Object.entries(platforms.desktop.operations).map(([id, spec]) => [id, spec.surface]));
 
 const previewFor = (id: string, type: string, kind: string): OperationSpec["preview"] =>
   type === "navigation" ? "navigation" : kind === "read" ? "answer_card" : id === "account.create_batch" ? "account_cards" : id.startsWith("budget.") ? "budget_card" : "change_diff";
@@ -58,3 +57,6 @@ const BY_ID = new Map(OPERATIONS.map((op) => [op.id, op]));
 export const operation = (id: string) => BY_ID.get(id) ?? null;
 export const requiredFields = (id: string) => BY_ID.get(id)?.required ?? [];
 export const executable = (id: string, platform: "web" | "desktop") => Boolean(BY_ID.get(id)?.handlers[platform]);
+/** The writes a module offers on one platform (empty = answer or explain only, never offer a change there). */
+export const moduleWrites = (module: string, platform: "web" | "desktop"): readonly string[] =>
+  OPERATIONS.filter((op) => op.module === module && op.kind === "write" && op.handlers[platform]).map((op) => op.id);

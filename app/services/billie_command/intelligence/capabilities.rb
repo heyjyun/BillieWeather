@@ -8,7 +8,9 @@ module BillieCommand
     module Capabilities
       PATH = "packages/billie-commands/schema/capabilities.json"
       # Product modules (module-catalog.json). A module without registered writes never offers a change.
-      MODULES = %w[accounts transactions fixed_assets categories budgets recurring installments receivables forecast reports overview insights].freeze
+      MODULES = %w[accounts transactions fixed_assets categories budgets recurring installments financing receivables forecast reports overview insights tax].freeze
+      # Where each operation executes (hand-maintained, test-checked against the desktop's own executors).
+      PLATFORMS_PATH = "packages/billie-commands/schema/platforms.json"
       ENTITY_FIELDS = {
         "account.create" => %w[name institution account_type currency balance balance_date last4],
         "credit_facility.create" => %w[name institution account_type currency credit_limit available_credit utilized_credit outstanding_balance balance_date shared installments last4],
@@ -17,12 +19,16 @@ module BillieCommand
 
       module_function
 
+      def platforms = JSON.parse(File.read(Rails.root.join(PLATFORMS_PATH)))
+
       def build
+        desktop = platforms.dig("desktop", "operations")
         operations = Registry::COMMANDS.map do |command|
           {id: command.id, type: command.type, module: command.module_id, kind: command.read? ? "read" : "write", description: command.description,
            risk: command.risk, confirmation: Execution::RiskPolicy.confirmation_for(command), undo: command.undo,
            params: command.params.map { |p| {name: p.name, type: p.type, required: p.required, values: p.values, min: p.min, max: p.max}.compact },
-           examples: command.examples}
+           examples: command.examples,
+           platforms: {web: "server", desktop: desktop.dig(command.id, "local")}}
         end
         writes = operations.select { |op| op[:kind] == "write" }.group_by { |op| op[:module] }
         {
@@ -32,9 +38,14 @@ module BillieCommand
           field_states: ActionLanguage::STATES,
           operations: operations,
           # Plan-level entity operations inside a composite (account.create_batch); each maps to one persisted record.
-          entities: ENTITY_FIELDS.map { |id, fields| {id: id, entity: ActionLanguage.operation_for_inverse(id), fields: fields, required: ActionLanguage::REQUIRED.fetch(id)} },
+          entities: ENTITY_FIELDS.map { |id, fields| {id: id, entity: ActionLanguage.operation_for_inverse(id), fields: fields, required: ActionLanguage::REQUIRED.fetch(id), platforms: {web: "server", desktop: desktop.dig(id, "local")}} },
           composites: {"account.create_batch" => ENTITY_FIELDS.keys},
-          modules: MODULES.map { |id| {id: id, executable_writes: Array(writes[id]).map { |op| op[:id] }} }
+          # executable_writes: on the server (web); desktop_writes: on the desktop's local ledger.
+          modules: MODULES.map do |id|
+            ids = Array(writes[id]).map { |op| op[:id] }
+            {id: id, executable_writes: ids, desktop_writes: ids.select { |op| desktop.key?(op) }}
+          end,
+          platforms: {web: platforms["web"].except("operations"), desktop: platforms["desktop"].except("operations")}
         }
       end
 
