@@ -47,13 +47,21 @@ module Finance
       end
       balance_available = !balance.nil?
       current_balance = balance || BigDecimal(0)
-      transactions = Transaction.where(user_id: @user.id).included.where(booked_on: (today - 89)..today)
+      # Transactions already posted from a recurring rule are excluded from the statistical baseline
+      # (linear average, Prophet, Chronos-2): their future occurrences are added back deterministically
+      # below, from the schedule itself, instead of being double-counted through a smoothed average.
+      transactions = Transaction.where(user_id: @user.id).included.where(booked_on: (today - 89)..today, recurring_rule_id: nil)
       first_date = transactions.minimum(:booked_on)
       # Historical average: normally the last 90 days up to today. If the data is stale (nothing in
       # those 90 days), use the 90 days ending at the latest transaction instead, so a gap with no
       # uploaded statements is never counted as zero income and spending.
-      known = Transaction.where(user_id: @user.id).included.where(booked_on: ..today)
+      known = Transaction.where(user_id: @user.id).included.where(booked_on: ..today, recurring_rule_id: nil)
       last_known = known.maximum(:booked_on)
+      # Whether there is any ledger history at all (for has_history/no_transactions/stale-history
+      # messaging) still looks at every transaction, recurring-posted ones included: those rows are
+      # real history, only excluded above from the statistical average itself.
+      last_known_overall = Transaction.where(user_id: @user.id).included.where(booked_on: ..today).maximum(:booked_on)
+      first_date_overall = Transaction.where(user_id: @user.id).included.where(booked_on: (today - 89)..today).minimum(:booked_on)
       window_end = (last_known && last_known >= today - 89) ? today : last_known
       avg_scope = window_end ? known.where(booked_on: (window_end - 89)..window_end) : known.none
       avg_first = avg_scope.minimum(:booked_on)
@@ -89,6 +97,9 @@ module Finance
         @model_notice = Array(projection["warnings"]).map { |warning| localized_model_warning(warning) }.join(" ").presence
       end
 
+      recurring = recurring_projection(today: today, currency: currency, sheet: sheet, income_factor: income_factor, expense_factor: expense_factor)
+      points = apply_recurring_projection(points, recurring[:deltas]) if points.any? && recurring[:deltas].any?
+
       assumptions = [
         I18n.t("billie.backend.forecast_balance_assumption"),
         I18n.t("billie.backend.forecast_snapshot_assumption"),
@@ -105,12 +116,14 @@ module Finance
         I18n.t("billie.backend.forecast_unknowns")
       ]
       assumptions << I18n.t("billie.fx.known_only") if @fx_values.missing_ids.any?
-      assumptions << I18n.t("billie.backend.forecast_no_transactions") unless last_known
-      if method == :linear && last_known && last_known < today - 89
-        assumptions << I18n.t("billie.backend.forecast_stale_history", date: I18n.l(last_known, format: I18n.t("billie.helpers.date_format")))
+      assumptions << I18n.t("billie.backend.forecast_no_transactions") unless last_known_overall
+      if method == :linear && last_known_overall && last_known_overall < today - 89
+        assumptions << I18n.t("billie.backend.forecast_stale_history", date: I18n.l(last_known_overall, format: I18n.t("billie.helpers.date_format")))
       end
       assumptions << I18n.t("billie.backend.forecast_no_balance") unless balance_available
       assumptions << I18n.t("billie.backend.forecast_partial_balance") if balance_available && !profile.manual_balance? && !balance_summary[:complete]
+      assumptions << I18n.t("billie.backend.forecast_recurring_included", count: recurring[:included_count]) if recurring[:included_count].positive?
+      assumptions << I18n.t("billie.backend.forecast_recurring_unknown_excluded", count: recurring[:unknown_count]) if recurring[:unknown_count].positive?
 
       {
         currency: currency, fx_snapshot_id: sheet&.id, missing_valuations: @fx_values.missing_ids.size,
@@ -122,7 +135,7 @@ module Finance
         daily_expenses: daily_expenses.round(2),
         history_days: history_days,
         days: @days,
-        has_history: last_known.present? || first_date.present?,
+        has_history: last_known_overall.present? || first_date_overall.present?,
         method: method,
         requested_engine: @engine.to_sym,
         model_notice: @model_notice,
@@ -140,6 +153,82 @@ module Finance
       scope.income_kind.where.not(id: @excluded_income_ids)
     end
 
+    # Known future occurrences of the person's own active recurring rules, added deterministically on
+    # top of whichever statistical method produced `points` (never a second forecasting engine). An
+    # internal transfer rule is excluded outright: both legs already sit inside the one tracked balance,
+    # so it nets to zero there and must not inflate projected income or expenses.
+    def recurring_projection(today:, currency:, sheet:, income_factor:, expense_factor:)
+      deltas = Hash.new { BigDecimal(0) }
+      included = 0
+      unknown = 0
+      RecurringRule.where(user_id: @user.id, paused: false).find_each do |rule|
+        next unless rule.schedule_status(today) == "active"
+        kind = rule.kind
+        next unless %w[expense income].include?(kind)
+        dates = occurrence_dates(rule, today)
+        next if dates.empty?
+        if rule.amount_kind == "unknown"
+          unknown += 1
+          next
+        end
+        amount = recurring_amount(rule)
+        next unless amount
+        template = rule.template.is_a?(Hash) ? rule.template : {}
+        account = @user.finance_bank_accounts.find_by(id: template["account_id"])
+        next unless account
+        converted = (account.currency == currency) ? amount : Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: amount, from: account.currency, to: currency)[:converted_amount]&.to_d
+        next unless converted
+        signed = (kind == "income") ? converted * income_factor : -converted * expense_factor
+        included += 1
+        dates.each { |date| deltas[[date, today].max] += signed }
+      end
+      {deltas: deltas, included_count: included, unknown_count: unknown}
+    end
+
+    # Occurrences within the forecast window that have no posted transaction yet: overdue-but-unposted
+    # (due_dates) and still-future ones (upcoming, bounded to the window). RecurringRule#due_dates and
+    # #upcoming already skip posted dates via next_on, so the existence check here is a defensive
+    # second guard against ever double-adding a date that was in fact already posted.
+    def occurrence_dates(rule, today)
+      future = rule.upcoming(@days + 2, from: today + 1, through: today + @days)
+      (rule.due_dates(today) + future).uniq.reject do |date|
+        Transaction.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
+      end
+    end
+
+    # The midpoint of the estimated range for a variable/estimated amount, else the template's amount
+    # (never coerced to zero when it cannot be parsed — the caller skips the occurrence instead). Mirrors
+    # RecurringSummary#occurrence_amount's parsing, kept separate rather than shared to stay in scope.
+    def recurring_amount(rule)
+      template = rule.template.is_a?(Hash) ? rule.template : {}
+      if %w[variable estimated].include?(rule.amount_kind)
+        min = BigDecimal(template["estimated_min"].to_s, exception: false)
+        max = BigDecimal(template["estimated_max"].to_s, exception: false)
+        return (min + max) / 2 if min&.finite? && max&.finite?
+      end
+      value = BigDecimal(template["amount"].to_s, exception: false)
+      value&.finite? ? value : nil
+    end
+
+    # The cumulative known-recurring delta as of each point's date, added to its balance (and its
+    # band, for engines that project one) — the same point-in-time correction regardless of method.
+    def apply_recurring_projection(points, deltas)
+      sorted = deltas.keys.sort
+      cumulative = BigDecimal(0)
+      index = 0
+      points.map do |point|
+        while index < sorted.size && sorted[index] <= point[:date]
+          cumulative += deltas[sorted[index]]
+          index += 1
+        end
+        next point if cumulative.zero?
+        adjusted = point.merge(balance: point[:balance] + cumulative)
+        adjusted[:lower] = point[:lower] + cumulative if point.key?(:lower)
+        adjusted[:upper] = point[:upper] + cumulative if point.key?(:upper)
+        adjusted
+      end
+    end
+
     def localized_model_warning(warning)
       key = {
         "Fewer than 30 days of history; recurring monthly patterns may be missed." => "chronos_short_month",
@@ -150,7 +239,7 @@ module Finance
     end
 
     def prophet_projection(today)
-      scope = Transaction.where(user_id: @user.id).included.where(booked_on: ..today)
+      scope = Transaction.where(user_id: @user.id).included.where(booked_on: ..today, recurring_rule_id: nil)
       daily_income = @fx_values.grouped(forecast_income(scope), :booked_on)
       daily_expenses = @fx_values.grouped(scope.expense_kind, :booked_on).transform_values(&:-@)
       unless ProphetProjector.eligible?(daily_income, daily_expenses, today: today)
