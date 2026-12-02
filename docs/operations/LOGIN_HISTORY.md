@@ -19,11 +19,9 @@ session row that already has an event. Rows go with the account (`ON DELETE CASC
 
 | Path | Hook |
 | --- | --- |
-| Website success, every method (password, two-factor, Google, One Tap, remember-me, password reset, demo, Demo Data Studio) | `LoginEvents::Trackable` wraps `User#update_tracked_fields!`, the call Devise's trackable hook makes once per sign-in, so the history and `sign_in_count` count the same events |
+| Website success, every method (password, Google, One Tap, remember-me, password reset, demo, Demo Data Studio) | `LoginEvents::Trackable` wraps `User#update_tracked_fields!`, the call Devise's trackable hook makes once per sign-in, so the history and `sign_in_count` count the same events |
 | Website wrong password / locked / unknown address | Warden `before_failure`, only for `POST /users/sign_in` |
-| Website wrong two-factor code | `SessionsController#verify_two_factor` |
-| Website two-factor refused because codes cannot be verified | `SessionsController#refuse_unavailable_two_factor` turns that request's event into a failure |
-| App password, app two-factor, app Google (success and failure) | `ClientApi::V1::SessionsController` |
+| App password, app Google (success and failure) | `ClientApi::V1::SessionsController` |
 
 A failed history write is logged (class name only) and never blocks a sign-in. Identity API never signs anyone in
 (it hands Rails a single-use assertion), so it needs no hook.
