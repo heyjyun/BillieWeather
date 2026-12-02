@@ -8,6 +8,14 @@
     <div class="bw-field"><%= form.label :bank_name, assistant_copy["institution"] %><%= form.text_field :bank_name, list: "account-institutions", maxlength: 60 %><datalist id="account-institutions"></datalist></div>
     <div class="bw-field"><%= form.label :opening_balance, (account.liability? ? assistant_copy["owed"] : assistant_copy["balance"]), data: {amount_label: true} %><%= form.text_field :opening_balance, value: ((account.liability? ? -account.opening_balance : account.opening_balance).to_s("F") if account.persisted? && !account.balance_pending?), placeholder: assistant_copy["unknown"], inputmode: "decimal", pattern: "-?[0-9,]+(\\.[0-9]{1,2})?" %></div>
   </div>
+  <%# Currency Display (multi-currency-ledger.md §7): this viewer's presentation choice only; every account can hold any currency. %>
+  <% display_mode = account.persisted? ? Finance::AccountDisplayPreference.modes_for(current_user, [account.id])[account.id] : Finance::AccountDisplayPreference::DEFAULT %>
+  <fieldset class="bw-field" id="currency-display">
+    <legend><%= t("billie.multi_currency.display.label") %></legend>
+    <% Finance::AccountDisplayPreference::MODES.each do |mode| %>
+      <label class="bw-checkbox-card"><%= radio_button_tag :currency_display, mode, display_mode == mode, id: "currency_display_#{mode}" %><span><strong><%= t("billie.multi_currency.display.#{mode}") %></strong><small><%= t("billie.multi_currency.display.#{mode}_help") %></small></span></label>
+    <% end %>
+  </fieldset>
   <details><summary><%= assistant_copy["advanced"] %></summary><div class="bw-form-grid">
     <div class="bw-field"><%= form.label :last4, assistant_copy["last4"] %><%= form.text_field :last4, maxlength: 4, pattern: "[0-9]{4}" %></div>
     <div class="bw-field"><%= form.label :opening_balance_on, t("billie.ledger.accounts.opening_balance_on") %><%= form.date_field :opening_balance_on %></div>

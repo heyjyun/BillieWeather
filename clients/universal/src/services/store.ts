@@ -89,12 +89,12 @@ const toTransaction = (row: Row): Transaction => ({
   } : {}),
 });
 
-/** Live (not trashed) entries with their dimensions, newest first. */
+/** Live entries (not trashed, not set aside as another entry's settlement evidence) with their dimensions, newest first. */
 const TRANSACTIONS_SQL = `SELECT t.*, CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS source_currency, m.name AS merchant_name, p.name AS project_name,
   (SELECT group_concat(g.name, char(31)) FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id = t.id) AS tag_names
   FROM transactions t LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id
   LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id
-  WHERE t.deleted_at IS NULL ORDER BY t.booked_on DESC, t.id DESC`;
+  WHERE t.deleted_at IS NULL AND t.settled_into_id IS NULL ORDER BY t.booked_on DESC, t.id DESC`;
 /** Imported statements only: the hidden manual-entries container (ledger.ts) is not a statement to people. */
 const REAL_STATEMENTS = "COALESCE(source_format, '') <> 'manual'";
 
@@ -103,12 +103,24 @@ export interface WebData {
   knowledge?: unknown;
   currency: Currency | null;
   statements: Array<{ remoteId: number; filename: string; currency: Currency; sha256: string; transactionCount: number; closingBalanceCents: number | null; closingBalanceOn: string | null; importedAt: string }>;
-  transactions: Array<{ remoteId: number; remoteStatementId: number; bookedOn: string; description: string; amountCents: number; category: Category; taxReview: boolean; excluded: boolean; kind?: string; originalDescription?: string; sourceCurrency?: string | null; fx?: FxEvidence }>;
+  transactions: Array<{ remoteId: number; remoteStatementId: number; bookedOn: string; description: string; amountCents: number; category: Category; taxReview: boolean; excluded: boolean; kind?: string; originalDescription?: string; sourceCurrency?: string | null; fx?: FxEvidence; lifecycle?: WebLifecycle }>;
   rules: MerchantRule[];
   /** The person's own categories on the website (older servers send none). */
   categories?: string[];
   /** Every website category, parents before children (servers from 2026-11; older ones send none). */
   tree?: WebCategory[];
+}
+
+/** Multi-currency lifecycle of a downloaded row (migration 0017 columns). Decimals are exact strings. */
+export interface WebLifecycle {
+  originalAmount: string | null;
+  originalCurrency: string | null;
+  bankPostingStatus: "pending" | "posted" | "cancelled" | "reversed";
+  settlementStatus: "not_required" | "unsettled" | "partially_settled" | "settled";
+  reconciliationStatus: "unreconciled" | "suggested" | "reconciled";
+  settledAmount: string | null;
+  settledCurrency: string | null;
+  settledOn: string | null;
 }
 
 /** One category of the website's tree (GET …/finance/categories `tree`). */
@@ -1533,6 +1545,7 @@ export class FinanceStore {
     const seen = new Set<number>();
     const inserts: unknown[][] = [];
     const evidence: unknown[][] = [];
+    const lifecycles: unknown[][] = [];
     for (const transaction of incoming) {
       seen.add(transaction.remoteId);
       const row = existingTx.get(transaction.remoteId);
@@ -1540,6 +1553,8 @@ export class FinanceStore {
         result.duplicateTransactionsSkipped += 1;
         continue;
       }
+      const l = transaction.lifecycle;
+      if (l) lifecycles.push([transaction.remoteId, l.originalAmount, l.originalCurrency, l.bankPostingStatus, l.settlementStatus, l.reconciliationStatus, l.settledAmount, l.settledCurrency, l.settledOn]);
       if (transaction.sourceCurrency !== undefined) {
         evidence.push([transaction.remoteId, transaction.sourceCurrency,
           transaction.fx?.settlement ? JSON.stringify(transaction.fx.settlement) : null,
@@ -1591,6 +1606,19 @@ export class FinanceStore {
           ON CONFLICT(transaction_id) DO UPDATE SET currency=excluded.currency,
             settlement=coalesce(fx_transaction_evidence.settlement,excluded.settlement),
             confirmed=coalesce(fx_transaction_evidence.confirmed,excluded.confirmed)`,
+        params: batch.flat(),
+      });
+    }
+    // The bank's lifecycle facts are the website's (settlements are recorded there); older servers send none.
+    for (let start = 0; start < lifecycles.length; start += 100) {
+      const batch = lifecycles.slice(start, start + 100);
+      statements.push({
+        sql: `WITH incoming(remote_id,original_amount,original_currency,bank_posting_status,settlement_status,reconciliation_status,settled_amount,settled_currency,settled_on)
+          AS (VALUES ${batch.map(() => "(?,?,?,?,?,?,?,?,?)").join(",")})
+          UPDATE transactions SET original_amount=i.original_amount, original_currency=i.original_currency, bank_posting_status=i.bank_posting_status,
+            settlement_status=i.settlement_status, reconciliation_status=i.reconciliation_status, settled_amount=i.settled_amount,
+            settled_currency=i.settled_currency, settled_on=i.settled_on
+          FROM incoming i WHERE transactions.remote_id=i.remote_id`,
         params: batch.flat(),
       });
     }

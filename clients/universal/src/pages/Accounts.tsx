@@ -28,6 +28,9 @@ import { parseAmount } from "../components/EntryForm";
 import { useFinance } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
 import { LedgerError, type Account, type AccountInput } from "../services/ledger";
+import { CurrencyDisplayChoice } from "../accounts/CurrencyBalances";
+import { consolidate, DEFAULT_CURRENCY_DISPLAY, localNativeBalances, readCurrencyDisplayModes, setCurrencyDisplayMode } from "../services/currencyDisplay";
+import type { CurrencyBalance, CurrencyDisplayMode } from "../accounts/model";
 
 const bookCurrencies = currencyOptions(CURRENCIES);
 
@@ -76,6 +79,15 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
   const [dueDay, setDueDay] = useDraftState(draftKey, "dueDay", account?.dueDay ? String(account.dueDay) : "");
   const [include, setInclude] = useDraftState(draftKey, "include", account?.includeInNetWorth ?? true);
   const [note, setNote] = useDraftState(draftKey, "note", account?.note ?? "");
+  // Currency Display: this device's presentation choice for the account (account_display_preferences), never an account field.
+  const [display, setDisplay] = useDraftState<CurrencyDisplayMode | null>(draftKey, "currencyDisplay", null);
+  const [savedDisplay, setSavedDisplay] = useState<CurrencyDisplayMode>(DEFAULT_CURRENCY_DISPLAY);
+  useEffect(() => {
+    if (!account) return;
+    let live = true;
+    void readCurrencyDisplayModes(store.sql).then((modes) => { if (live) setSavedDisplay(modes.get(account.id) ?? DEFAULT_CURRENCY_DISPLAY); });
+    return () => { live = false; };
+  }, [store, account]);
   const [error, setError] = useState("");
 
   const op = useOperation();
@@ -93,8 +105,8 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
     };
     if (!op.begin("save")) return;
     try {
-      if (account) await store.ledger.updateAccount(account.id, input);
-      else await store.ledger.createAccount({ ...input, currency });
+      const saved = account ? await store.ledger.updateAccount(account.id, input) : await store.ledger.createAccount({ ...input, currency });
+      if (display && (display !== savedDisplay || !account)) await setCurrencyDisplayMode(store.sql, saved.id, display);
       await refresh();
       onDone(m.ledger.common.saved);
     } catch (caught) {
@@ -116,7 +128,9 @@ function AccountFormFields({ account, currency, onDone, onCancel, draftKey }: Ac
         <label className="bw-field"><span>{x.institution} <small>({m.ledger.common.optional})</small></span><input list="manual-account-banks" value={institution} onChange={(e) => setInstitution(e.target.value)} maxLength={60} /><datalist id="manual-account-banks">{(institutions[owner?.usageRegion || ""] || []).map(bank => <option key={bank} value={bank} />)}</datalist></label>
         <label className="bw-field"><span>{x.last4} <small>({m.ledger.common.optional})</small></span><input value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" /></label>
         <label className="bw-field"><span>{isLiability(baseType) ? text.owed : type === "cash" ? text.cash : text.balance}</span><input inputMode="decimal" placeholder={text.unknown} value={opening} onChange={(e) => setOpening(e.target.value)} /></label>
-      </div><details><summary>{text.advanced}</summary><div className="bw-form-grid">
+      </div>
+      <CurrencyDisplayChoice locale={locale} value={display ?? savedDisplay} onChange={setDisplay} name={`currency-display-${account?.id ?? "new"}`} />
+      <details><summary>{text.advanced}</summary><div className="bw-form-grid">
         <label className="bw-field"><span>{x.openingOn} <small>({m.ledger.common.optional})</small></span><input type="date" value={openingOn} onChange={(e) => setOpeningOn(e.target.value)} /></label>
         {isLiability(baseType) && <label className="bw-field"><span>{x.creditLimit} <small>({m.ledger.common.optional})</small></span><input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} /></label>}
         {type === "credit_card" && <label className="bw-field"><span>{x.statementDay} <small>({m.ledger.common.optional})</small></span><input type="number" min={1} max={31} value={statementDay} onChange={(e) => setStatementDay(e.target.value)} /></label>}
@@ -233,12 +247,27 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
       .catch(() => {});
     return () => { live = false; };
   }, [finance, accounts, cur, today]);
+  // Currency subledgers and the Currency Display choice (multi-currency-ledger.md §7), read from this device's book.
+  const [subledgers, setSubledgers] = useState<{ natives: Map<number, CurrencyBalance[]>; modes: Map<number, CurrencyDisplayMode> }>({ natives: new Map(), modes: new Map() });
+  useEffect(() => {
+    let live = true;
+    const known = accounts.map((a) => ({ id: a.id, currency: a.currency, balanceCents: a.unassigned || a.openingBalanceSource === "unknown" ? null : a.balanceCents }));
+    void Promise.all([localNativeBalances(store.sql, known, today), readCurrencyDisplayModes(store.sql)])
+      .then(([natives, modes]) => { if (live) setSubledgers({ natives, modes }); }).catch(() => {});
+    return () => { live = false; };
+  }, [store, accounts, today, editing]);
   const rows = accounts.map((account) => {
     const row = toRow(account, evidence.dates.get(account.id), evidence.differs.has(account.id), today);
     if (fx && account.currency !== fx.preferences.base_currency) {
       row.equivalent = convertFx(row.balance === null ? null : centsToDecimalString(row.balance), account.currency,
         fx.preferences.base_currency, today, fx.sheet);
     }
+    const natives = subledgers.natives.get(account.id);
+    if (natives) {
+      row.currencies = natives;
+      row.consolidated = fx ? consolidate(natives, fx.preferences.base_currency, today, fx.sheet) : null;
+    }
+    row.currency_display = subledgers.modes.get(account.id) ?? DEFAULT_CURRENCY_DISPLAY;
     return account.unassigned ? { ...row, name: x.unassigned } : row;
   });
   const byId = new Map(accounts.map((a) => [String(a.id), a]));

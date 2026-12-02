@@ -1,0 +1,47 @@
+# Unified multi-currency ledger: Currency Display, amounts and lifecycle (docs/architecture/multi-currency-ledger.md §7).
+en:
+  billie:
+    multi_currency:
+      display:
+        label: Currency Display
+        single: Single Currency
+        single_help: Display a consolidated value in the selected currency.
+        multi: Multi-Currency
+        multi_help: Display individual currency balances and a consolidated value.
+        saved: Currency Display saved.
+      status:
+        pending: Pending
+        posted: Posted
+        partially_settled: Partially settled
+        cancelled: Cancelled
+        reversed: Reversed
+      posting:
+        pending: Pending
+        posted: Posted
+        cancelled: Cancelled
+        reversed: Reversed
+      settlement:
+        not_required: Not required
+        unsettled: Not settled
+        partially_settled: Partially settled
+        settled: Settled
+      details:
+        title: Amounts
+        original: Original amount
+        settlement: Bank settlement
+        estimated: Estimated
+        confirmed: Confirmed
+        converted: Converted
+        bank_rate: Bank rate
+        effective_rate: Effective rate
+        advanced: More detail
+        recorded: Recorded amount
+        posting_status: Bank status
+        settlement_status: Settlement
+        original_unknown: Not stated on the source; shown as recorded.
+        estimate_incomplete: Not known until the bank settles it.
+      balance:
+        native: Native balance
+        converted: Converted
+        currencies: Currency balances
+        more: "+%{count} currencies"

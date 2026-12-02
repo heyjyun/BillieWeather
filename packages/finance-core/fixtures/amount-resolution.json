@@ -1,0 +1,1675 @@
+{
+  "cases": [
+    {
+      "name": "same_currency_manual_posted",
+      "facts": {
+        "recorded": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "original": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "not_required",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "-58.20",
+          "currency": "CNY",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "confirmed": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-58.20",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "posted",
+        "settlement_status": "not_required",
+        "warnings": []
+      }
+    },
+    {
+      "name": "pending_usd_on_cny_card",
+      "facts": {
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "confirmed": null,
+        "estimated": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "estimate_incomplete": false,
+        "posting": null,
+        "display_basis": [
+          {
+            "amount": "-100.00",
+            "currency": "USD",
+            "kind": "estimated"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": null,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "usd_settled_in_cny_derived_rate",
+      "facts": {
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-725.00",
+            "settled_currency": "CNY",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-03",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-725.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "7.25",
+          "from": "USD",
+          "to": "CNY",
+          "source": "derived"
+        },
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "usd_settled_in_usd_dual_currency_card",
+      "facts": {
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-100.00",
+            "settled_currency": "USD",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-03",
+            "rate": null,
+            "rate_from": null,
+            "rate_source": "none"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "display_basis": [
+          {
+            "amount": "-100.00",
+            "currency": "USD",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "partial_settlement_known_portion",
+      "facts": {
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "partially_settled",
+        "allocations": [
+          {
+            "settled_amount": "-725.00",
+            "settled_currency": "CNY",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-03",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "estimated": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-725.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          },
+          {
+            "amount": "-100.00",
+            "currency": "USD",
+            "kind": "estimated"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": {
+          "rate": "7.25",
+          "from": "USD",
+          "to": "CNY",
+          "source": "derived"
+        },
+        "bank_posting_status": "pending",
+        "settlement_status": "partially_settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "partial_settlement_unknown_portion",
+      "facts": {
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "partially_settled",
+        "allocations": [
+          {
+            "settled_amount": "-725.00",
+            "settled_currency": "CNY",
+            "original_amount": null,
+            "settlement_date": "2026-11-03",
+            "rate": null,
+            "rate_from": null,
+            "rate_source": "none"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": true,
+        "posting": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-725.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": null,
+        "bank_posting_status": "pending",
+        "settlement_status": "partially_settled",
+        "warnings": [
+          "allocation_original_unknown",
+          "settlement_rate_unknown"
+        ]
+      }
+    },
+    {
+      "name": "partial_settlement_fully_allocated_original",
+      "facts": {
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "partially_settled",
+        "allocations": [
+          {
+            "settled_amount": "-1450.00",
+            "settled_currency": "CNY",
+            "original_amount": "-200.00",
+            "settlement_date": "2026-11-03",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-1450.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-1450.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-1450.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "7.25",
+          "from": "USD",
+          "to": "CNY",
+          "source": "derived"
+        },
+        "bank_posting_status": "pending",
+        "settlement_status": "partially_settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "two_settlements_one_transaction",
+      "facts": {
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-725.00",
+            "settled_currency": "CNY",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-03",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          },
+          {
+            "settled_amount": "-730.00",
+            "settled_currency": "CNY",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-05",
+            "rate": "7.3",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-1455.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-1455.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-1455.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "7.275",
+          "from": "USD",
+          "to": "CNY",
+          "source": "derived"
+        },
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "one_settlement_two_transactions_first",
+      "facts": {
+        "recorded": {
+          "amount": "-120.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-120.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-870.00",
+            "settled_currency": "CNY",
+            "original_amount": "-120.00",
+            "settlement_date": "2026-11-04",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-120.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-120.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-870.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-870.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-870.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "7.25",
+          "from": "USD",
+          "to": "CNY",
+          "source": "derived"
+        },
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "one_settlement_two_transactions_second",
+      "facts": {
+        "recorded": {
+          "amount": "-80.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-80.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-580.00",
+            "settled_currency": "CNY",
+            "original_amount": "-80.00",
+            "settlement_date": "2026-11-04",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-80.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-80.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-580.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-580.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-580.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "7.25",
+          "from": "USD",
+          "to": "CNY",
+          "source": "derived"
+        },
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "refund_settled_in_cny",
+      "facts": {
+        "recorded": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "362.50",
+            "settled_currency": "CNY",
+            "original_amount": "50.00",
+            "settlement_date": "2026-11-10",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "50.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "362.50",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "362.50",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "362.50",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "7.25",
+          "from": "USD",
+          "to": "CNY",
+          "source": "derived"
+        },
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "refund_pending_foreign",
+      "facts": {
+        "recorded": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "50.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "confirmed": null,
+        "estimated": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "estimate_incomplete": false,
+        "posting": null,
+        "display_basis": [
+          {
+            "amount": "50.00",
+            "currency": "USD",
+            "kind": "estimated"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": null,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "imported_row_original_unknown",
+      "facts": {
+        "recorded": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "original": null,
+        "user_entered": false,
+        "bank_posting_status": "posted",
+        "settlement_status": "not_required",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": null,
+          "currency": null,
+          "basis": "unknown"
+        },
+        "recorded": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "confirmed": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-725.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "posted",
+        "settlement_status": "not_required",
+        "warnings": [
+          "original_unknown"
+        ]
+      }
+    },
+    {
+      "name": "imported_row_foreign_column_original",
+      "facts": {
+        "recorded": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "user_entered": false,
+        "bank_posting_status": "posted",
+        "settlement_status": "not_required",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "confirmed": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-725.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "posted",
+        "settlement_status": "not_required",
+        "warnings": []
+      }
+    },
+    {
+      "name": "original_currency_without_amount",
+      "facts": {
+        "recorded": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "original": {
+          "amount": null,
+          "currency": "USD"
+        },
+        "user_entered": false,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": null,
+          "currency": "USD",
+          "basis": "unknown"
+        },
+        "recorded": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "confirmed": null,
+        "estimated": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "estimate_incomplete": false,
+        "posting": null,
+        "display_basis": [
+          {
+            "amount": "-725.00",
+            "currency": "CNY",
+            "kind": "estimated"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": null,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "warnings": [
+          "original_unknown"
+        ]
+      }
+    },
+    {
+      "name": "recorded_amount_unknown_unsettled",
+      "facts": {
+        "recorded": {
+          "amount": null,
+          "currency": "USD"
+        },
+        "original": null,
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": null,
+          "currency": null,
+          "basis": "unknown"
+        },
+        "recorded": {
+          "amount": null,
+          "currency": "USD"
+        },
+        "confirmed": null,
+        "estimated": null,
+        "estimate_incomplete": true,
+        "posting": null,
+        "display_basis": [],
+        "estimated_display": true,
+        "effective_rate": null,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "warnings": [
+          "original_unknown"
+        ]
+      }
+    },
+    {
+      "name": "disclosed_bank_rate",
+      "facts": {
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-724.81",
+            "settled_currency": "CNY",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-03",
+            "rate": "7.2481",
+            "rate_from": "USD",
+            "rate_source": "disclosed"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-724.81",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-724.81",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-724.81",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "7.2481",
+          "from": "USD",
+          "to": "CNY",
+          "source": "disclosed"
+        },
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "settled_without_rate_foreign",
+      "facts": {
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-731.40",
+            "settled_currency": "CNY",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-03",
+            "rate": null,
+            "rate_from": null,
+            "rate_source": "none"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-731.40",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-731.40",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-731.40",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": [
+          "settlement_rate_unknown"
+        ]
+      }
+    },
+    {
+      "name": "cancelled_unsettled",
+      "facts": {
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "cancelled",
+        "settlement_status": "unsettled",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "confirmed": null,
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": null,
+        "display_basis": [],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "cancelled",
+        "settlement_status": "unsettled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "cancelled_not_required",
+      "facts": {
+        "recorded": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "original": null,
+        "user_entered": false,
+        "bank_posting_status": "cancelled",
+        "settlement_status": "not_required",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": null,
+          "currency": null,
+          "basis": "unknown"
+        },
+        "recorded": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "confirmed": null,
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": null,
+        "display_basis": [],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "cancelled",
+        "settlement_status": "not_required",
+        "warnings": [
+          "original_unknown"
+        ]
+      }
+    },
+    {
+      "name": "pending_not_required_same_currency",
+      "facts": {
+        "recorded": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "original": null,
+        "user_entered": false,
+        "bank_posting_status": "pending",
+        "settlement_status": "not_required",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": null,
+          "currency": null,
+          "basis": "unknown"
+        },
+        "recorded": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "confirmed": null,
+        "estimated": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "estimate_incomplete": false,
+        "posting": null,
+        "display_basis": [
+          {
+            "amount": "-58.20",
+            "currency": "CNY",
+            "kind": "estimated"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": null,
+        "bank_posting_status": "pending",
+        "settlement_status": "not_required",
+        "warnings": [
+          "original_unknown"
+        ]
+      }
+    },
+    {
+      "name": "reversed_not_required",
+      "facts": {
+        "recorded": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "original": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "user_entered": true,
+        "bank_posting_status": "reversed",
+        "settlement_status": "not_required",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "-58.20",
+          "currency": "CNY",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "confirmed": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-58.20",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-58.20",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "reversed",
+        "settlement_status": "not_required",
+        "warnings": []
+      }
+    },
+    {
+      "name": "reversed_after_settlement",
+      "facts": {
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "reversed",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-725.00",
+            "settled_currency": "CNY",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-03",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-100.00",
+          "currency": "USD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-100.00",
+          "currency": "USD"
+        },
+        "confirmed": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-725.00",
+          "currency": "CNY"
+        },
+        "display_basis": [
+          {
+            "amount": "-725.00",
+            "currency": "CNY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "7.25",
+          "from": "USD",
+          "to": "CNY",
+          "source": "derived"
+        },
+        "bank_posting_status": "reversed",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "jpy_zero_decimals_half_even_down",
+      "facts": {
+        "recorded": {
+          "amount": "-1234.50",
+          "currency": "JPY"
+        },
+        "original": {
+          "amount": "-1234.50",
+          "currency": "JPY"
+        },
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "-1234",
+          "currency": "JPY",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-1234",
+          "currency": "JPY"
+        },
+        "confirmed": null,
+        "estimated": {
+          "amount": "-1234",
+          "currency": "JPY"
+        },
+        "estimate_incomplete": false,
+        "posting": null,
+        "display_basis": [
+          {
+            "amount": "-1234",
+            "currency": "JPY",
+            "kind": "estimated"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": null,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "jpy_zero_decimals_half_even_up",
+      "facts": {
+        "recorded": {
+          "amount": "-1235.50",
+          "currency": "JPY"
+        },
+        "original": {
+          "amount": "-1235.50",
+          "currency": "JPY"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "not_required",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "-1236",
+          "currency": "JPY",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-1236",
+          "currency": "JPY"
+        },
+        "confirmed": {
+          "amount": "-1236",
+          "currency": "JPY"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-1236",
+          "currency": "JPY"
+        },
+        "display_basis": [
+          {
+            "amount": "-1236",
+            "currency": "JPY",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": null,
+        "bank_posting_status": "posted",
+        "settlement_status": "not_required",
+        "warnings": []
+      }
+    },
+    {
+      "name": "jpy_settled_in_usd",
+      "facts": {
+        "recorded": {
+          "amount": "-1500",
+          "currency": "JPY"
+        },
+        "original": {
+          "amount": "-1500",
+          "currency": "JPY"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-10.05",
+            "settled_currency": "USD",
+            "original_amount": "-1500",
+            "settlement_date": "2026-11-06",
+            "rate": "0.0067",
+            "rate_from": "JPY",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-1500",
+          "currency": "JPY",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-1500",
+          "currency": "JPY"
+        },
+        "confirmed": {
+          "amount": "-10.05",
+          "currency": "USD"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-10.05",
+          "currency": "USD"
+        },
+        "display_basis": [
+          {
+            "amount": "-10.05",
+            "currency": "USD",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "0.0067",
+          "from": "JPY",
+          "to": "USD",
+          "source": "derived"
+        },
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "kwd_three_decimals_settled_in_usd",
+      "facts": {
+        "recorded": {
+          "amount": "-12.3455",
+          "currency": "KWD"
+        },
+        "original": {
+          "amount": "-12.3455",
+          "currency": "KWD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-40.17",
+            "settled_currency": "USD",
+            "original_amount": "-12.3455",
+            "settlement_date": "2026-11-06",
+            "rate": "3.253816370337",
+            "rate_from": "KWD",
+            "rate_source": "derived"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-12.346",
+          "currency": "KWD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-12.346",
+          "currency": "KWD"
+        },
+        "confirmed": {
+          "amount": "-40.17",
+          "currency": "USD"
+        },
+        "estimated": null,
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-40.17",
+          "currency": "USD"
+        },
+        "display_basis": [
+          {
+            "amount": "-40.17",
+            "currency": "USD",
+            "kind": "confirmed"
+          }
+        ],
+        "estimated_display": false,
+        "effective_rate": {
+          "rate": "3.253817180349",
+          "from": "KWD",
+          "to": "USD",
+          "source": "derived"
+        },
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "bhd_three_decimals_pending",
+      "facts": {
+        "recorded": {
+          "amount": "-7.2505",
+          "currency": "BHD"
+        },
+        "original": {
+          "amount": "-7.2505",
+          "currency": "BHD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "allocations": []
+      },
+      "expected": {
+        "original": {
+          "amount": "-7.250",
+          "currency": "BHD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-7.250",
+          "currency": "BHD"
+        },
+        "confirmed": null,
+        "estimated": {
+          "amount": "-7.250",
+          "currency": "BHD"
+        },
+        "estimate_incomplete": false,
+        "posting": null,
+        "display_basis": [
+          {
+            "amount": "-7.250",
+            "currency": "BHD",
+            "kind": "estimated"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": null,
+        "bank_posting_status": "pending",
+        "settlement_status": "unsettled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "bhd_partial_settlement_remaining",
+      "facts": {
+        "recorded": {
+          "amount": "-10.000",
+          "currency": "BHD"
+        },
+        "original": {
+          "amount": "-10.000",
+          "currency": "BHD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "pending",
+        "settlement_status": "partially_settled",
+        "allocations": [
+          {
+            "settled_amount": "-10.64",
+            "settled_currency": "USD",
+            "original_amount": "-4.0005",
+            "settlement_date": "2026-11-06",
+            "rate": "2.66",
+            "rate_from": "BHD",
+            "rate_source": "disclosed"
+          }
+        ]
+      },
+      "expected": {
+        "original": {
+          "amount": "-10.000",
+          "currency": "BHD",
+          "basis": "original"
+        },
+        "recorded": {
+          "amount": "-10.000",
+          "currency": "BHD"
+        },
+        "confirmed": {
+          "amount": "-10.64",
+          "currency": "USD"
+        },
+        "estimated": {
+          "amount": "-6.000",
+          "currency": "BHD"
+        },
+        "estimate_incomplete": false,
+        "posting": {
+          "amount": "-10.64",
+          "currency": "USD"
+        },
+        "display_basis": [
+          {
+            "amount": "-10.64",
+            "currency": "USD",
+            "kind": "confirmed"
+          },
+          {
+            "amount": "-6.000",
+            "currency": "BHD",
+            "kind": "estimated"
+          }
+        ],
+        "estimated_display": true,
+        "effective_rate": {
+          "rate": "2.66",
+          "from": "BHD",
+          "to": "USD",
+          "source": "disclosed"
+        },
+        "bank_posting_status": "pending",
+        "settlement_status": "partially_settled",
+        "warnings": []
+      }
+    },
+    {
+      "name": "mixed_settlement_currencies",
+      "facts": {
+        "recorded": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "original": {
+          "amount": "-200.00",
+          "currency": "USD"
+        },
+        "user_entered": true,
+        "bank_posting_status": "posted",
+        "settlement_status": "settled",
+        "allocations": [
+          {
+            "settled_amount": "-725.00",
+            "settled_currency": "CNY",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-03",
+            "rate": "7.25",
+            "rate_from": "USD",
+            "rate_source": "derived"
+          },
+          {
+            "settled_amount": "-100.00",
+            "settled_currency": "USD",
+            "original_amount": "-100.00",
+            "settlement_date": "2026-11-04",
+            "rate": null,
+            "rate_from": null,
+            "rate_source": "none"
+          }
+        ]
+      },
+      "error": "mixed_settlement"
+    }
+  ]
+}

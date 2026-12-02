@@ -517,6 +517,10 @@ describe("upgrade from version 9", () => {
         (1, 1, '2026-11-20', 'Synthetic Coffee', -450, 'Food & dining', '2026-11-20', 'u1'), (2, 1, '2026-11-21', 'Synthetic Store', -1025, 'Shopping', '2026-11-21', 'u2');`);
     const withoutTree = async (sql: SqlDriver) => { const { categories: _tree, ...rest } = await dump(sql); return rest; };
     const before = await withoutTree(sqljsDriver(db));
+    // Migration 0017 adds the multi-currency lifecycle columns with their defaults.
+    const lifecycle = { original_amount: null, original_currency: null, bank_posting_status: "posted", settlement_status: "not_required", reconciliation_status: "unreconciled",
+      settled_amount: null, settled_currency: null, settled_on: null, settled_into_id: null, payment_instrument_id: null, reverses_transaction_id: null };
+    const upgraded = (before.transactions as string[]).map((row) => JSON.stringify({ ...JSON.parse(row), ...lifecycle })).sort();
     migrate(db);
     const now = await open(db);
     expect(await withoutTree(now.sql)).toEqual({
@@ -524,6 +528,7 @@ describe("upgrade from version 9", () => {
       fx_snapshots: [],
       fx_currency_balances: [],
       fx_transaction_evidence: [],
+      transactions: upgraded,
       settings: [...(before.settings as string[]), JSON.stringify({ key: "category_seed", value: "legacy" })].sort(),
     });
     // The nine old built-ins became ordinary categories with their legacy keys; nothing new was added.
@@ -532,6 +537,6 @@ describe("upgrade from version 9", () => {
     const [{ id }] = await now.store.transactions();
     await now.store.setExcluded(id, true);
     expect(await step(now, "undo")).toBe("done");
-    expect((await withoutTree(now.sql)).transactions).toEqual(before.transactions);
+    expect((await withoutTree(now.sql)).transactions).toEqual(upgraded);
   });
 });

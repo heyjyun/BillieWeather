@@ -19,7 +19,7 @@ import { CURRENCIES } from "@billie/shared-types";
 import { randomId } from "./ids";
 import type { SqlDriver, SqlStatement } from "./store";
 
-import { valueEntries, valueLocalPosition, type DenominatedEntry } from "./fxLedger";
+import { decimalToStorageCents, liveSql, nativeBalanceEntries, postedMovements, valueEntries, valueLocalPosition, type DenominatedEntry } from "./fxLedger";
 
 type Row = Record<string, unknown>;
 const now = () => new Date().toISOString();
@@ -436,10 +436,11 @@ export class LedgerStore {
 
   async accounts(options: { includeArchived?: boolean } = {}): Promise<Account[]> {
     const rows = await this.db.select<Row>(`SELECT a.*,
-        (SELECT COALESCE(SUM(t.amount_cents), 0) FROM transactions t WHERE t.account_id = a.id AND t.deleted_at IS NULL AND (a.balance_snapshot=0 OR t.booked_on>a.opening_balance_on)) AS movement,
-        (SELECT COUNT(*) FROM transactions t WHERE t.account_id = a.id AND t.deleted_at IS NULL) AS entry_count
+        (SELECT COUNT(*) FROM transactions t WHERE t.account_id = a.id AND ${liveSql()}) AS entry_count
       FROM accounts a ${options.includeArchived ? "" : "WHERE a.archived_at IS NULL"} ORDER BY a.archived_at IS NOT NULL, a.sort_order, a.id`);
-    return rows.map(toAccount);
+    // Native balance: only the posted component of rows in the account's currency (multi-currency-ledger.md §4).
+    const movement = await postedMovements(this.db);
+    return rows.map((row) => toAccount({ ...row, movement: movement.get(Number(row.id)) ?? 0 }));
   }
 
   async account(id: number): Promise<Account> {
@@ -599,10 +600,8 @@ export class LedgerStore {
       await this.updateAccount(accountId, {openingBalanceCents: targetCents, openingBalanceOn: occurredOn, balanceSnapshot: true}, actor);
       return null;
     }
-    const [movement] = await this.db.select<{total:number}>(
-      "SELECT COALESCE(SUM(amount_cents),0) AS total FROM transactions WHERE account_id=? AND deleted_at IS NULL AND booked_on<=? AND (? IS NULL OR booked_on>?)",
-      [accountId,occurredOn,account.balanceSnapshot ? account.openingBalanceOn : null,account.balanceSnapshot ? account.openingBalanceOn : null]);
-    const delta = adjustmentFor(account.openingBalanceCents + movement.total, Math.trunc(targetCents));
+    const movement = (await postedMovements(this.db, accountId, occurredOn)).get(accountId) ?? 0;
+    const delta = adjustmentFor(account.openingBalanceCents + movement, Math.trunc(targetCents));
     if (delta === 0) return null;
     const [id] = await this.createEntry({ kind: "adjustment", amountCents: delta, occurredOn, accountId, category: await this.transferCategory(), description: "Balance adjustment", note }, actor);
     return id;
@@ -1506,15 +1505,27 @@ export class LedgerStore {
 
   /** Entries for the pure domain functions (live and trashed; trashed are marked deleted). */
   async ledgerEntries(): Promise<DenominatedEntry[]> {
-    const rows = await this.db.select<Row>(`SELECT t.id, t.account_id, t.booked_on, t.amount_cents, t.kind, t.category, t.excluded, t.deleted_at, CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS source_currency, e.settlement, e.confirmed, m.name AS merchant, p.name AS project,
+    const rows = await this.db.select<Row>(`SELECT t.id, t.account_id, t.booked_on, t.amount_cents, t.kind, t.category, t.excluded, t.deleted_at,
+        t.settled_into_id, t.bank_posting_status, t.settlement_status, t.settled_amount, t.settled_currency, CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency,a.currency) END AS source_currency, e.settlement, e.confirmed, m.name AS merchant, p.name AS project,
         (SELECT group_concat(g.name, char(31)) FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id = t.id) AS tag_names
       FROM transactions t LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN merchants m ON m.id = t.merchant_id LEFT JOIN projects p ON p.id = t.project_id`);
-    return rows.map((row) => ({
+    return rows.map((row) => {
+      // multi-currency-ledger.md §4: spending basis = COALESCE(settled_amount, amount) in its currency; the posted
+      // component alone moves balances; settled_into rows are not live; cancelled rows are not counted.
+      const settled = row.settled_amount == null ? null : decimalToStorageCents(String(row.settled_amount));
+      const notRequired = (row.settlement_status ?? "not_required") === "not_required";
+      const posting = String(row.bank_posting_status ?? "posted");
+      const posts = notRequired ? posting === "posted" || posting === "reversed" : settled !== null;
+      const currency = row.settled_amount == null ? str(row.source_currency) : str(row.settled_currency);
+      return {
       fx: {settlement: row.settlement ? JSON.parse(String(row.settlement)) : null, confirmed: row.confirmed ? JSON.parse(String(row.confirmed)) : null},
-      currency: str(row.source_currency), id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: Number(row.amount_cents),
-      kind: (isTransactionKind(row.kind) ? row.kind : "expense") as TransactionKind, category: String(row.category), excluded: Number(row.excluded) === 1, deleted: row.deleted_at !== null,
+      currency, postingCurrency: currency, posts, postedMinor: notRequired ? (posts ? Number(row.amount_cents) : 0) : settled ?? 0,
+      id: Number(row.id), accountId: row.account_id === null ? null : Number(row.account_id), occurredOn: String(row.booked_on), amountMinor: settled ?? Number(row.amount_cents),
+      kind: (isTransactionKind(row.kind) ? row.kind : "expense") as TransactionKind, category: String(row.category),
+      excluded: Number(row.excluded) === 1 || posting === "cancelled", deleted: row.deleted_at !== null || row.settled_into_id != null,
       merchant: str(row.merchant), project: str(row.project), tags: row.tag_names ? String(row.tag_names).split("\u001f") : [],
-    }));
+      };
+    });
   }
 
   async ledgerAccounts(): Promise<LedgerAccount[]> {
@@ -1522,7 +1533,8 @@ export class LedgerStore {
   }
 
   async netWorth(asOf?: string | null) {
-    return netWorth(await this.ledgerAccounts(), await this.ledgerEntries(), asOf);
+    const accounts = await this.accounts({ includeArchived: true });
+    return netWorth(await this.ledgerAccounts(), nativeBalanceEntries(await this.ledgerEntries(), accounts), asOf);
   }
 
   async valuedNetWorth(currency: string, day = localToday()) {

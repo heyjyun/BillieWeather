@@ -37,6 +37,7 @@ module Finance
       @account.identity_key = BankAccount.statement_key(@account.bank_name, @account.last4, @account.account_type)
       if @account.save
         audit!("create", @account, {}, audit_values(@account, FIELDS))
+        save_currency_display(@account)
         redirect_to finance_accounts_path, notice: I18n.t("billie.ledger.accounts.created", name: @account.display_name)
       else
         render :new, status: :unprocessable_entity
@@ -55,10 +56,24 @@ module Finance
       # Imported accounts keep the type their statements were read with unless the person changes it.
       if @account.update(attributes)
         audit!("update", @account, before, audit_values(@account, FIELDS))
+        save_currency_display(@account)
         redirect_to finance_accounts_path, notice: I18n.t("billie.ledger.accounts.updated", name: @account.display_name)
       else
         @balance = @account.balance
         render :edit, status: :unprocessable_entity
+      end
+    end
+
+    # Currency Display (single | multi) for this viewer and account (multi-currency-ledger.md §7). Writes only
+    # the preference row: the account, its subledgers and every financial record stay as they are. Another
+    # owner's account is not found (404) through load_account.
+    def currency_display
+      mode = params[:mode].to_s
+      return head :unprocessable_entity unless AccountDisplayPreference::MODES.include?(mode)
+      AccountDisplayPreference.set!(user: current_user, account: @account, mode: mode)
+      respond_to do |format|
+        format.json { render json: {account_id: @account.id.to_s, currency_display: mode} }
+        format.html { redirect_to finance_accounts_path, notice: I18n.t("billie.multi_currency.display.saved") }
       end
     end
 
@@ -152,6 +167,12 @@ module Finance
       Ai::Router.available?(current_user, Ai::Tasks::AGENT, tools: true)
     rescue StandardError
       false
+    end
+
+    # The Currency Display choice from the account form, when one was submitted. Preference only.
+    def save_currency_display(account)
+      mode = params[:currency_display].to_s
+      AccountDisplayPreference.set!(user: current_user, account: account, mode: mode) if AccountDisplayPreference::MODES.include?(mode)
     end
 
     def load_account

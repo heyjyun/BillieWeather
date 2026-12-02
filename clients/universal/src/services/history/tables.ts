@@ -68,7 +68,10 @@ export const HISTORY_TABLES: readonly HistoryTable[] = [
     columns: ["id", "statement_id", "booked_on", "description", "amount_cents", "category", "tax_review", "excluded", "remote_id", "locally_modified", "posted_on", "normalized_merchant",
       "currency", "direction", "balance_cents", "bank_reference", "account_key", "category_source", "pending", "kind_hints", "source_ref", "parse_confidence", "validation_status",
       "source_raw", "uuid", "kind", "account_id", "original_description", "entry_origin", "merchant_id", "project_id", "note", "occurred_at_time", "deleted_at", "user_locked_fields",
-      "category_confidence", "category_model", "recurring_rule_id", "recurring_on"],
+      "category_confidence", "category_model", "recurring_rule_id", "recurring_on",
+      // Migration 0017 (multi-currency lifecycle).
+      "original_amount", "original_currency", "bank_posting_status", "settlement_status", "reconciliation_status", "settled_amount", "settled_currency", "settled_on",
+      "settled_into_id", "payment_instrument_id", "reverses_transaction_id"],
     excluded: ["updated_at", "link_group", "link_hint", "link_target_id"],
   },
   { name: "transaction_tags", key: ["transaction_id", "tag_id"], integer: false, columns: ["transaction_id", "tag_id"], excluded: [] },

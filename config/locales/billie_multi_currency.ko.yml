@@ -1,0 +1,47 @@
+# Unified multi-currency ledger: Currency Display, amounts and lifecycle (docs/architecture/multi-currency-ledger.md §7).
+ko:
+  billie:
+    multi_currency:
+      display:
+        label: 통화 표시
+        single: 단일 통화
+        single_help: 선택한 통화로 합산 금액을 표시합니다.
+        multi: 다중 통화
+        multi_help: 통화별 잔액과 합산 금액을 표시합니다.
+        saved: 통화 표시를 저장했습니다.
+      status:
+        pending: 대기 중
+        posted: 반영됨
+        partially_settled: 부분 결제
+        cancelled: 취소됨
+        reversed: 취소 처리됨
+      posting:
+        pending: 대기 중
+        posted: 반영됨
+        cancelled: 취소됨
+        reversed: 취소 처리됨
+      settlement:
+        not_required: 결제 불필요
+        unsettled: 미결제
+        partially_settled: 부분 결제
+        settled: 결제 완료
+      details:
+        title: 금액
+        original: 원래 금액
+        settlement: 은행 결제
+        estimated: 예상
+        confirmed: 확정
+        converted: 환산
+        bank_rate: 은행 환율
+        effective_rate: 실효 환율
+        advanced: 자세히
+        recorded: 기록 금액
+        posting_status: 은행 상태
+        settlement_status: 결제
+        original_unknown: 원본에 표시되지 않아 기록 금액으로 표시합니다.
+        estimate_incomplete: 은행 결제 후 확정됩니다.
+      balance:
+        native: 원통화 잔액
+        converted: 환산
+        currencies: 통화별 잔액
+        more: 외 %{count}개 통화

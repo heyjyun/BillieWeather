@@ -32,6 +32,9 @@ module Finance
 
       prefs = Fx::Preferences.new(@user).read
       valuation = Fx::Valuation.new(snapshot: Fx::Store.new.latest(on: @today), on: @today)
+      # Currency subledgers (multi-currency-ledger.md §7): one batch for every account, never per row.
+      natives = Amounts::NativeBalances.new(user: @user, as_of: @today, account_ids: @accounts.map(&:id)).by_account
+      modes = AccountDisplayPreference.modes_for(@user, @accounts.map(&:id))
       @accounts.map do |account|
         row = amounts[account.id] || {}
         amount = row[:amount]
@@ -54,7 +57,9 @@ module Finance
           balance: (cents(amount) unless amount.nil?), archived: account.archived?, includeInNetWorth: account.include_in_net_worth,
           origin: account.manual? ? "manual" : "imported", confirmedOn: confirmed_on&.iso8601, confirmedBy: confirmed_by,
           lastEntryOn: last_entry[account.id]&.iso8601, statementDiffers: differs.key?(account.id),
-          creditLimit: (cents(account.credit_limit) if account.credit_limit), sortOrder: account.sort_order, canDelete: !used.include?(account.id)
+          creditLimit: (cents(account.credit_limit) if account.credit_limit), sortOrder: account.sort_order, canDelete: !used.include?(account.id),
+          currencies: currency_rows(natives.fetch(account.id, [])), currency_display: modes.fetch(account.id, AccountDisplayPreference::DEFAULT),
+          consolidated: consolidate(natives.fetch(account.id, []), prefs[:base_currency], valuation)
         }
       end
     end
@@ -106,6 +111,44 @@ module Finance
     private
 
     def currency_of(account) = account.currency.presence || @profile.currency
+
+    # [{currency:, native_balance:, primary:, observed_on:}], primary first. native_balance is a ledger-signed
+    # decimal string in the currency's own precision, or nil when it is not known (never "0").
+    def currency_rows(natives)
+      natives.map do |n|
+        {currency: n.currency, native_balance: (native_text(n.amount, n.currency) unless n.amount.nil?), primary: n.primary, observed_on: n.observed_on&.iso8601}
+      end
+    end
+
+    # The account's subledgers valued in the display currency with the existing market valuation. Derived and
+    # presentation only. `amount` is nil when any balance is unknown or has no rate (shown as a dash, never 0);
+    # `market` says a conversion was applied (shown with "≈").
+    def consolidate(natives, to, valuation)
+      return {amount: nil, currency: to, complete: false, market: false} if natives.empty? || to.blank?
+      total = 0.to_r
+      complete = true
+      market = false
+      natives.each do |n|
+        if n.amount.nil?
+          complete = false
+        elsif n.currency == to
+          total += Fx::Registry.decimal(n.amount)
+        else
+          converted = valuation.convert(amount: native_text(n.amount, n.currency), from: n.currency, to: to)[:converted_amount]
+          if converted
+            market = true
+            total += Fx::Registry.decimal(converted)
+          else
+            complete = false
+          end
+        end
+      end
+      {amount: (Fx::Registry.fixed(total, Fx::Registry::UNITS.fetch(to, 2)) if complete), currency: to, complete: complete, market: market}
+    rescue ArgumentError
+      {amount: nil, currency: to, complete: false, market: false}
+    end
+
+    def native_text(amount, currency) = Fx::Registry.fixed(Fx::Registry.decimal(amount.to_d), Fx::Registry::UNITS.fetch(currency, 2))
 
     def overview(code)
       (@overviews ||= {})[code] ||= OverviewData.new(user: @user, profile: @profile, accounts: @accounts, account: nil, currency: code, period: nil, today: @today)

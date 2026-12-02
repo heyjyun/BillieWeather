@@ -1,0 +1,47 @@
+# Unified multi-currency ledger: Currency Display, amounts and lifecycle (docs/architecture/multi-currency-ledger.md §7).
+zh-CN:
+  billie:
+    multi_currency:
+      display:
+        label: 货币显示
+        single: 单一货币
+        single_help: 以所选货币显示合并金额。
+        multi: 多币种
+        multi_help: 分别显示各币种余额以及合并金额。
+        saved: 货币显示已保存。
+      status:
+        pending: 待入账
+        posted: 已入账
+        partially_settled: 部分结算
+        cancelled: 已取消
+        reversed: 已冲正
+      posting:
+        pending: 待入账
+        posted: 已入账
+        cancelled: 已取消
+        reversed: 已冲正
+      settlement:
+        not_required: 无需结算
+        unsettled: 未结算
+        partially_settled: 部分结算
+        settled: 已结算
+      details:
+        title: 金额
+        original: 原始金额
+        settlement: 银行结算
+        estimated: 估算
+        confirmed: 已确认
+        converted: 折算
+        bank_rate: 银行汇率
+        effective_rate: 实际汇率
+        advanced: 更多详情
+        recorded: 记录金额
+        posting_status: 银行状态
+        settlement_status: 结算
+        original_unknown: 来源未注明，按记录金额显示。
+        estimate_incomplete: 银行结算后才能确定。
+      balance:
+        native: 原币余额
+        converted: 折算
+        currencies: 各币种余额
+        more: 另有 %{count} 种货币

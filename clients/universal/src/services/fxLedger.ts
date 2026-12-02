@@ -4,7 +4,61 @@ import { FxCache } from "./fxCache";
 import type { Account } from "./ledger";
 import type { SqlDriver } from "./store";
 
-export type DenominatedEntry = LedgerEntry & {currency: string | null; fx?: FxEvidence};
+/**
+ * `amountMinor`/`currency` are the spending basis (COALESCE(settled_amount, amount), multi-currency-ledger.md §4).
+ * `postedMinor`/`postingCurrency` are the confirmed component that moves a native balance (Amounts::Sql::POSTED_AMOUNT);
+ * `posts` is false when the row has no confirmed component (pending, unsettled, cancelled).
+ */
+export type DenominatedEntry = LedgerEntry & {currency: string | null; fx?: FxEvidence; postedMinor?: number; postingCurrency?: string | null; posts?: boolean};
+
+/** Live rows: not in the trash and not set aside as the settlement evidence of another entry (`settled_into_id`). */
+export const liveSql = (t = "t") => `${t}.deleted_at IS NULL AND ${t}.settled_into_id IS NULL`;
+
+/** A decimal string in the local ledger's scale of 100 (the cents columns), half-even, exact (bigint). */
+export function decimalToStorageCents(text: string): number {
+  if (!/^[+-]?\d{1,30}(?:\.\d{1,30})?$/.test(text)) throw new Error("invalid_decimal");
+  const negative = text.startsWith("-");
+  const [whole, fraction = ""] = text.replace(/^[+-]/, "").split(".");
+  const d = 10n ** BigInt(fraction.length);
+  const scaled = BigInt(whole + fraction) * 100n;
+  let cents = scaled / d;
+  const twice = 2n * (scaled % d);
+  if (twice > d || (twice === d && cents % 2n !== 0n)) cents++;
+  const value = Number(negative ? -cents : cents);
+  if (!Number.isSafeInteger(value)) throw new Error("invalid_decimal");
+  return value === 0 ? 0 : value;
+}
+
+/** Entries for native balances: the posted component, only rows denominated in their account's currency. */
+export function nativeBalanceEntries(entries: DenominatedEntry[], accounts: Array<{id: number; currency: string | null}>): DenominatedEntry[] {
+  const codes = new Map(accounts.map(a => [a.id, a.currency]));
+  return entries.map(e => {
+    const code = e.accountId === null ? null : codes.get(Number(e.accountId)) ?? null;
+    const currency = e.postingCurrency === undefined ? e.currency : e.postingCurrency;
+    const foreign = code !== null && currency !== null && currency !== code;
+    return {...e, amountMinor: e.postedMinor ?? e.amountMinor, currency, deleted: e.deleted || foreign};
+  });
+}
+
+/**
+ * Σ posted movement per account in cents, for `accounts.balance` (opening balance + movement): live rows only,
+ * after the balance snapshot date, denominated in the account's currency. Settled rows add their settled amount.
+ */
+export async function postedMovements(db: SqlDriver, accountId: number | null = null, asOf: string | null = null): Promise<Map<number, number>> {
+  const currency = "COALESCE(t.settled_currency, CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''),s.currency) END, a.currency)";
+  const from = `FROM transactions t JOIN accounts a ON a.id=t.account_id LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id
+    WHERE ${liveSql()} AND (a.balance_snapshot=0 OR t.booked_on>a.opening_balance_on) AND (a.currency IS NULL OR ${currency}=a.currency)
+      AND (? IS NULL OR t.account_id=?) AND (? IS NULL OR t.booked_on<=?)`;
+  const params = [accountId, accountId, asOf, asOf];
+  const result = new Map<number, number>();
+  for (const row of await db.select<{account_id: number; total: number}>(`SELECT t.account_id, SUM(CASE WHEN t.bank_posting_status IN ('posted','reversed') THEN t.amount_cents ELSE 0 END) AS total
+      ${from} AND t.settlement_status='not_required' GROUP BY t.account_id`, params)) result.set(Number(row.account_id), Number(row.total ?? 0));
+  for (const row of await db.select<{account_id: number; settled_amount: string}>(`SELECT t.account_id, t.settled_amount ${from} AND t.settlement_status<>'not_required' AND t.settled_amount IS NOT NULL`, params)) {
+    const id = Number(row.account_id);
+    result.set(id, (result.get(id) ?? 0) + decimalToStorageCents(String(row.settled_amount)));
+  }
+  return result;
+}
 
 // The input uses the local ledger's scale of 100. Grouping consumes integers in the
 // reporting currency's minor unit, including for JPY and KWD.
@@ -51,9 +105,11 @@ export async function recordPocket(db: SqlDriver, accountId: number, currency: s
 
 export async function valueLocalPosition(db: SqlDriver, accounts: Account[], entries: DenominatedEntry[], currency: string, day: string) {
   const amounts = balances(accounts.map(a => ({id: a.id, type: a.type, openingBalanceMinor: a.openingBalanceCents,
-    observedOn: a.balanceSnapshot ? a.openingBalanceOn : null})), entries, day);
+    observedOn: a.balanceSnapshot ? a.openingBalanceOn : null})), nativeBalanceEntries(entries, accounts), day);
   const codes = new Map(accounts.map(a => [a.id, a.currency]));
-  const mixed = new Set(entries.filter(e => !e.deleted && e.occurredOn <= day && e.currency !== codes.get(Number(e.accountId))).map(e => e.accountId));
+  // A posted row in another currency belongs to a subledger the local ledger cannot value yet: the account is unknown.
+  const mixed = new Set(entries.filter(e => !e.deleted && e.posts !== false && e.occurredOn <= day
+    && (e.postingCurrency === undefined ? e.currency : e.postingCurrency) !== codes.get(Number(e.accountId))).map(e => e.accountId));
   const holdings = accounts.filter(a => a.includeInNetWorth).map(a => {
     const amount = amounts.get(a.id);
     const unknown = a.unassigned || a.openingBalanceSource === "unknown" || (a.openingBalanceOn && a.openingBalanceOn > day) || mixed.has(a.id);

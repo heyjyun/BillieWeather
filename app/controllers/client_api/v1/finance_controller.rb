@@ -31,7 +31,7 @@ module ClientApi
         render json: {
           currency: profile&.currency,
           name: current_user.cloud_database_name,
-          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", current_user.finance_knowledge_version, Finance::LearningScope.where(scope_key: "global").pick(:knowledge_version).to_i]).to_json),
+          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", "multi-currency-v1", current_user.finance_knowledge_version, Finance::LearningScope.where(scope_key: "global").pick(:knowledge_version).to_i]).to_json),
           statement_count: parts[0], transaction_count: parts[2], rule_count: parts[4],
           bank_account_count: overview.bank_account_count,
           pending_import_count: overview.pending_import_count,
@@ -183,12 +183,14 @@ module ClientApi
         limit = params[:limit].to_i.clamp(1, PAGE_SIZE)
         limit = PAGE_SIZE if params[:limit].blank?
         page = Finance::Transaction.live.where(user_id: current_user.id).where.not(statement_id: nil).where("id > ?", after_id).order(:id).limit(limit).preload(:statement, :bank_account).to_a
+        allocations = Finance::Amounts::Facts.allocations_for(page.map(&:id))
         render json: {
           transactions: page.map do |transaction|
             {id: transaction.id, uuid: transaction.uuid, statement_id: transaction.statement_id, booked_on: transaction.booked_on.iso8601,
              description: transaction.description, original_description: transaction.original_description, amount: decimal(transaction.amount),
              source_currency: transaction.denominated_currency, settlement_fx: transaction.settlement_fx.presence, confirmed_fx: transaction.confirmed_fx.presence,
-             category: transaction.category, kind: transaction.kind, tax_review: transaction.tax_review, excluded: transaction.excluded}
+             category: transaction.category, kind: transaction.kind, tax_review: transaction.tax_review, excluded: transaction.excluded,
+             **lifecycle_payload(transaction, allocations.fetch(transaction.id, []))}
           end,
           next_after_id: (page.length == limit) ? page.last.id : nil
         }
@@ -309,6 +311,23 @@ module ClientApi
         parent = Finance::Category.name_for_key(current_user, Finance::DefaultCategories::TRANSFERS_KEY) if parent.nil? && item[:kind] == "transfer"
         parent = nil if parent == Finance::Category::UNCATEGORIZED || (parent && Finance::Category.lookup(current_user, parent).nil?)
         Finance::Category.ensure_for!(current_user, item[:name], parent: parent, kind: item[:kind])
+      end
+
+      # Multi-currency lifecycle (docs/architecture/multi-currency-ledger.md §3–4): decimals as exact strings, and the
+      # Resolver's summary of the confirmed settlements (the rate is the bank's or derived from them, never a market rate).
+      def lifecycle_payload(transaction, allocations)
+        resolution = begin
+          Finance::Amounts::Facts.resolve(transaction, allocations: allocations)
+        rescue ArgumentError
+          nil
+        end
+        {original_amount: decimal(transaction.original_amount), original_currency: transaction.original_currency,
+         bank_posting_status: transaction.bank_posting_status, settlement_status: transaction.settlement_status,
+         reconciliation_status: transaction.reconciliation_status, settled_amount: decimal(transaction.settled_amount),
+         settled_currency: transaction.settled_currency, settled_on: transaction.settled_on&.iso8601,
+         settlement: resolution && {confirmed: resolution[:confirmed], estimated: resolution[:estimated],
+           estimate_incomplete: resolution[:estimate_incomplete], effective_rate: resolution[:effective_rate],
+           allocation_count: allocations.size}}
       end
 
       # Exact decimal as text ("-12.50"), never a float.

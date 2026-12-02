@@ -17,6 +17,7 @@
     </dl>
   </aside>
 </div>
+<%= render "finance/shared/amount_details", entry: @entry %>
 
 <% if @entry.denominated_currency && !Finance::Transaction::TRANSFER_LIKE.include?(@entry.kind) %>
   <details class="bw-panel"><summary><%= t("billie.fx.evidence") %></summary>

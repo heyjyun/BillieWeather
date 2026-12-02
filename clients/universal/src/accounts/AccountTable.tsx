@@ -8,6 +8,7 @@ import {
 } from "./model";
 import { accountMessages, fill, type AccountMessages } from "./messages";
 import { InstitutionIcon } from "./InstitutionIcon";
+import { CurrencyBalanceCell, holdsSeveral } from "./CurrencyBalances";
 import "./accounts.css";
 
 export interface TableContext {
@@ -240,8 +241,10 @@ export function AccountsTable({ rows, summaries, context, actions, add, children
         const title = [row.liability && value !== null && value < 0 ? c.creditBalance : row.liability ? c.owedNote : "", !row.includeInNetWorth ? c.notInNetWorth : "",
           row.creditLimit !== null && row.balance !== null ? fill(c.availableCredit, { amount: f.money(row.creditLimit + row.balance, row.currency) }) : ""].filter(Boolean).join(" · ");
         return <td key={column} className="at-col-balance at-num" title={title || undefined}>
+          {holdsSeveral(row) ? <CurrencyBalanceCell row={row} locale={context.locale} hidden={masked} /> : <>
           <Amount value={value} currency={row.currency} hidden={masked} f={f} c={c} />
           {row.equivalent?.converted_amount && !masked && <small title={[row.equivalent.effective_on, row.equivalent.freshness].filter(Boolean).join(" · ")}>≈ {f.money(Math.round(Number(row.equivalent.converted_amount) * 100), row.equivalent.converted_currency)}</small>}
+          </>}
           {!row.includeInNetWorth && <span className="at-flag" aria-label={c.notInNetWorth}>◌</span>}
         </td>;
       }
