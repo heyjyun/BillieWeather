@@ -26,7 +26,28 @@ DONE / IN PROGRESS / BLOCKED / NOT STARTED
      is not done for es/ja/ko, and template display names aren't yet wired into the i18n `Messages`
      objects (that's part of item 5, the UI phase).
 5. Budgets page redesign (own page, persistent Billie panel, My Budgets, template browser, empty
-   state) against today's `Budget` fields — **NOT STARTED**.
+   state) against today's `Budget` fields — **DONE** (2026-12-02, commit `a12d73e`). New
+   `clients/universal/src/pages/Budgets.tsx`: own nav entry (`budgets`, separated from
+   `recurring` in `App.tsx`/`module-catalog.json`), persistent "Plan with Billie" panel
+   (`components/PlanWithBillie.tsx`, embeds the *existing* Ask Billie `Conversation` — no second
+   assistant), "My Budgets" list, searchable/filterable 33-template browser (search box +
+   per-category buttons, "view all"/"show less"), and a first-time empty state with the three
+   creation paths (Billie / templates / manual). `Planning.tsx` now holds only Recurring & Bills.
+   `clients/universal/test/budgets.test.tsx` and `test/planning.test.tsx` added;
+   `test/manualBookkeeping.test.tsx` updated for the new layout (old combined-page assertions no
+   longer matched). Full client suite green except two pre-existing failures that are other
+   sessions' uncommitted work (`RecurringPage.tsx` window.confirm check, billie-commands stale-build
+   check) — not touched by this session.
+   - Not done, by design (still blocked on item 7): the 8 budgeting methods, periods beyond
+     month/year, lifecycle states, and multi-allocation/envelope/goal UI. A template's recommended
+     method/period are shown as a hint only; "Use this template" still creates today's single
+     category-or-project spending-limit `Budget`. `x.templates.methodPending` says so in the UI.
+   - Billie AI wiring here is informational only (existing Ask Billie conversation, e.g. "How much
+     can I afford to spend?"); it does not yet turn a reply into a budget draft via
+     `billie_command`'s `budget.create`/`budget.update` handlers (that pipeline is still being built
+     by `claude-e7c99098`, see Blockers).
+   - Still imports `packages/finance-core/src/budget/{engine,templates}` by relative path, not
+     `@billie/finance-core` — `src/index.ts` is still claimed by `claude-fc3986bc` as of this update.
 6. Rails test coverage for existing `Finance::Budget`/`Finance::BudgetsController` — **NOT STARTED**.
 7. Schema/migration design for new tables (§3 of plan) — **DONE** (design only, not applied).
 8. Billie AI handler design for budget actions (§7 of plan) — **DONE** (design only, not applied).
@@ -48,13 +69,16 @@ DONE / IN PROGRESS / BLOCKED / NOT STARTED
 - `packages/finance-core/schema/financial-schema.json`, `packages/finance-core/src/ledger/domain.ts`,
   `app/models/finance/domain.rb`, `packages/finance-core/src/budget`,
   `packages/finance-core/test/budget.test.ts`, `test/services/finance/domain_contract_test.rb`
-- `packages/design-tokens/src/tokens.ts`
+
+All Phase 5 (UI) paths were released after committing `a12d73e`: `clients/universal/src/pages/{Planning,Budgets}.tsx`,
+`App.tsx`, `components/{PlanWithBillie,AskBilliePanel,NextStep}.tsx`, `pages/Manual.tsx`, `styles.css`,
+`i18n/{ledger,ledgerLocales}.ts`, `packages/shared-types/schema/module-catalog.json`,
+`packages/design-tokens/src/tokens.ts`, and the three `clients/universal/test/*.tsx` files above.
 
 ## Next action if resuming
 
-Pick up at item 5 (Budgets page redesign): own page under `clients/universal/src/pages`, persistent
-"Plan with Billie" panel (reuse the existing Ask Billie component — do not build a second assistant),
-My Budgets list, template browser wired to `searchTemplates`, empty state (§4). Build against today's
-`Budget` type in `clients/universal/src/services/ledger.ts` (not claimed as of 2026-12-02) — do not
-fake method/lifecycle UI that has nowhere real to write to yet. Then item 6 (Rails test coverage for
-the existing model/controller, currently zero).
+Item 6 (Rails test coverage for `Finance::Budget`/`Finance::BudgetsController`, currently zero) is the
+next genuinely unblocked item — add request/model specs against today's schema. Items 3 (Ruby port of
+the calc engine), the full budgeting-methods data model, and Billie NL-to-budget-draft action wiring
+all still wait on `db/schema.rb` and `app/services/billie_command/*` (see Blockers) — re-check
+`ops/main-commit.sh claims` before retrying those.
