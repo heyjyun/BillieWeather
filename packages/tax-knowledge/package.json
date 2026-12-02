@@ -1,0 +1,9 @@
+{
+  "name": "@billie/tax-knowledge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "description": "BillieWeather Tax Department contract: fact catalog, jurisdictions, versioned rule packs, and the deterministic calculator shared with the native clients. Ported from app/services/tax/calculator.rb; no runtime dependencies, no I/O."
+}
