@@ -1,7 +1,7 @@
 # Receivables Risk Analysis
 
-Status: Development only. Production stays unchanged unless the owner sets `BILLIE_FEATURE_RECEIVABLES=1`
-(see [Feature flag](#feature-flag)). The scoring model is an **uncalibrated heuristic**: no accuracy,
+Status: live in Production since 2026-12-02 00:16Z (`BILLIE_FEATURE_RECEIVABLES=1` on billie-prod-rails-00017-klt,
+owner instruction; required by the feature gate in `ops/production-features.json`, see [Feature flag](#feature-flag)). The scoring model is an **uncalibrated heuristic**: no accuracy,
 calibration or backtest figure exists yet, and none may be stated.
 
 ## What it is
