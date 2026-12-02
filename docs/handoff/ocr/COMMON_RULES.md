@@ -47,6 +47,17 @@ Six agents share this Mac with the owner. Stay inside your share:
 - Check `df -h .` before and during large downloads or builds. If free space drops below 6 GB, stop
   the disk-consuming work, clean up your own artefacts and note it in your handoff.
 
+### Update 2026-12-02 (resume after the owner's pause)
+
+- Free disk is down to about 6 GB because of other sessions' work. The stop line is now **4 GB free**.
+  Agent 3's lab may grow by at most 1.5 GB more in total, and no one else downloads models or
+  reinstalls `node_modules`. Export committed snapshots with `git archive HEAD <paths>` (only the
+  directories a test needs) and delete them right after the run.
+- Other sessions release `main` to Production several times a day, so **every commit you make on
+  `main` will ship to Production**. OCR must stay off by default in Production builds, existing
+  receipt/statement/CSV/manual-entry behaviour with OCR off must stay unchanged, and nothing may break
+  the general build or test suites. Never take part in a Production release.
+
 ## Evidence and handoff
 
 - Verify claims against the current code and real runs. Label every result PASS, FAIL, BLOCKED or
