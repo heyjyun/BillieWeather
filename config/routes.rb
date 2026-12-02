@@ -91,6 +91,7 @@ Rails.application.routes.draw do
         patch :unarchive
         patch :move
         post :adjust
+        patch :currency_display
       end
     end
     resources :entries, only: [:new, :create, :edit, :update, :destroy] do

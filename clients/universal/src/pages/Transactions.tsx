@@ -1,11 +1,13 @@
 import type { Category, Transaction, TransactionKind } from "@billie/shared-types";
-import { allCategories, isCounted, kindOf, formatMoney, merchantKey, subtreeMatcher } from "@billie/finance-core";
+import { allCategories, isCounted, kindOf, formatMoney, localToday, merchantKey, subtreeMatcher } from "@billie/finance-core";
 import { formatRange } from "@nlae/core";
 import { currencyLookup } from "../overview/local";
 import { matchTransactions, type TransactionFilter } from "../commands/handlers";
 import { useEffect, useMemo, useState } from "react";
 import { categoryChoices, CategorySelect, ConfirmDelete, Empty, indented, Money, PageHeading } from "../components/common";
 import { EntryForm } from "../components/EntryForm";
+import { StatusChip, TransactionAmounts } from "../components/TransactionAmounts";
+import { unpostedEntries, type EntryStatus } from "../services/transactionAmounts";
 import { OrganizePanel } from "../components/OrganizePanel";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
@@ -27,7 +29,7 @@ const KIND_FILTERS: TransactionKind[] = ["expense", "income", "refund", "transfe
  * Manual Mode; Default Mode keeps the simple list (search, category, include/exclude).
  */
 export function Transactions({ preset, intent }: { preset?: TransactionFilter; intent?: TransactionIntent } = {}) {
-  const { m, t } = useI18n();
+  const { m, t, locale } = useI18n();
   const { manual } = useMode();
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const manualTools = manual || toolsExpanded;
@@ -63,6 +65,9 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
   const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.unassigned ? m.ledger.accounts.unassigned : a.name])), [accounts, m]);
 
   useEffect(() => { void store.ledger.suspectIncome().then(setSuspects); }, [store, transactions]);
+  // Entries the bank has not posted (or settled) yet carry a small marker (multi-currency-ledger.md §7).
+  const [unposted, setUnposted] = useState<Map<number, EntryStatus>>(new Map());
+  useEffect(() => { void unpostedEntries(store.sql).then(setUnposted); }, [store, transactions]);
   useEffect(() => { if (view === "trash") void store.ledger.trash().then(setTrash); }, [view, store, transactions]);
 
   const visible = useMemo(() => {
@@ -147,9 +152,10 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
       {status.error && <p className="bw-message bw-message-error" role="alert">{status.text}</p>}
     </>
   );
-  const formPanel = form && (
+  const formPanel = form && (<>
     <EntryForm key={form.draftId ?? form.entry?.id ?? "new"} entry={form.entry} initialKind={form.kind} prefill={form.prefill} initialAccountId={form.accountId} draftId={form.draftId} onCancel={() => setForm(null)} onDone={(message) => { setForm(null); setStatus(message); }} />
-  );
+    {form.entry && <div className="bw-panel"><TransactionAmounts db={store.sql} id={form.entry.id} locale={locale} fallbackCurrency={cur} today={localToday()} /></div>}
+  </>);
 
   if (view === "organize") return <>{heading}{statusLine}<OrganizePanel onClose={() => setView("list")} /></>;
 
@@ -288,7 +294,7 @@ export function Transactions({ preset, intent }: { preset?: TransactionFilter; i
           <li key={transaction.id} className={transaction.excluded ? "is-excluded" : ""}>
             {manualTools && <input type="checkbox" aria-label={t("ledger.list.select", { description: transaction.description })} checked={selected.has(transaction.id)} onChange={() => toggle(transaction.id)} />}
             <div className="bw-tx-main">
-              <strong>{transaction.description}</strong>
+              <strong>{transaction.description}{unposted.has(transaction.id) && <span className="mc-pending-marker"><StatusChip status={unposted.get(transaction.id)!} locale={locale} /></span>}</strong>
               <small>
                 {transaction.bookedOn}{transaction.time ? ` ${transaction.time}` : ""}
                 {transaction.kind && transaction.kind !== "expense" && transaction.kind !== "income" ? ` · ${m.ledger.kinds[transaction.kind]}` : ""}

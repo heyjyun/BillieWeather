@@ -45,7 +45,20 @@ export interface AccountRow {
    * cash sits in one group; it has no menu actions besides opening it.
    */
   readonly?: boolean;
+  /**
+   * Native balance of every currency subledger (multi-currency-ledger.md §4), primary first. Ledger-signed
+   * decimal strings; null when not known. Absent on platforms that do not report subledgers.
+   */
+  currencies?: CurrencyBalance[];
+  /** This viewer's Currency Display choice for the account (presentation only). */
+  currency_display?: CurrencyDisplayMode;
+  /** Every subledger valued in the display currency (derived; `market` = a conversion was applied). */
+  consolidated?: Consolidated | null;
 }
+
+export type CurrencyDisplayMode = "single" | "multi";
+export interface CurrencyBalance { currency: string; native_balance: string | null; primary: boolean; observed_on: string | null }
+export interface Consolidated { amount: string | null; currency: string; complete: boolean; market: boolean }
 
 export type Status = "archived" | "unknown" | "differs" | "undated" | "stale" | "manual" | "statement";
 /** Days after which a confirmed balance is called out of date, by how it is kept up to date. */

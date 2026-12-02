@@ -1,0 +1,55 @@
+<%# Original amount, bank settlement, lifecycle and the converted display amount of one entry
+    (docs/architecture/multi-currency-ledger.md §4, §7). Read-only: every value comes from Transaction#resolved_amounts
+    and Finance::Amounts::Display, nothing here is stored. Advanced detail stays in the expandable section. %>
+<% mc = "billie.multi_currency" %>
+<% resolution = entry.resolved_amounts %>
+<% status = if %w[cancelled reversed].include?(resolution[:bank_posting_status]) then resolution[:bank_posting_status]
+           elsif resolution[:settlement_status] == "partially_settled" then "partially_settled"
+           elsif resolution[:bank_posting_status] == "pending" || resolution[:settlement_status] == "unsettled" then "pending"
+           else "posted" end %>
+<% to = Finance::Fx::Preferences.new(current_user).read[:base_currency] rescue nil %>
+<% shown = begin
+     Finance::Amounts::Display.convert(resolution, to: to, valuation: Finance::Fx::Valuation.new(snapshot: Finance::Fx::Store.new.latest(on: finance_today), on: finance_today)) if to.present?
+   rescue ArgumentError, KeyError
+     nil
+   end %>
+<% money = ->(amount, currency) { amount.nil? ? "—" : (currency ? finance_money(BigDecimal(amount.to_s), currency) : BigDecimal(amount.to_s).to_s("F")) } %>
+<% original = resolution[:original] %>
+<% settlement = resolution[:confirmed] if resolution[:settlement_status] != "not_required" %>
+<% rate = resolution[:effective_rate] %>
+<section class="bw-panel bw-section-gap" id="amount-details" aria-labelledby="amount-details-title">
+  <h2 id="amount-details-title"><%= t("#{mc}.details.title") %> <span class="bw-badge<%= " bw-badge-review" unless status == "posted" %><%= " bw-badge-failed" if status == "cancelled" %>" id="entry-status"><%= t("#{mc}.status.#{status}") %></span></h2>
+  <dl class="bw-db-facts">
+    <dt><%= t("#{mc}.details.original") %></dt>
+    <dd id="original-amount"><%= original[:basis] == "unknown" ? money.call(resolution[:recorded][:amount], resolution[:recorded][:currency]) : money.call(original[:amount], original[:currency]) %><% if original[:currency] || resolution[:recorded][:currency] %> <small class="bw-muted"><%= original[:currency] || resolution[:recorded][:currency] %></small><% end %></dd>
+    <% if settlement %>
+      <dt><%= t("#{mc}.details.settlement") %></dt>
+      <dd id="bank-settlement"><%= money.call(settlement[:amount], settlement[:currency]) %> <small class="bw-muted"><%= settlement[:currency] %><%= " · #{finance_date(entry.settled_on)}" if entry.settled_on %></small></dd>
+    <% end %>
+    <% if resolution[:estimated] %>
+      <dt><%= t("#{mc}.details.estimated") %></dt>
+      <dd id="estimated-amount"><%= money.call(resolution[:estimated][:amount], resolution[:estimated][:currency]) %></dd>
+    <% end %>
+    <% if shown && (shown[:market] || shown[:estimated]) %>
+      <dt><%= t("#{mc}.details.converted") %></dt>
+      <dd id="converted-amount"><%= shown[:amount] ? "≈ #{money.call(shown[:amount], shown[:currency])}" : "—" %></dd>
+    <% end %>
+    <% if rate %>
+      <dt><%= t("#{mc}.details.#{rate[:source] == "disclosed" ? "bank_rate" : "effective_rate"}") %></dt>
+      <dd id="settlement-rate">1 <%= rate[:from] %> = <%= rate[:rate] %> <%= rate[:to] %></dd>
+    <% end %>
+  </dl>
+  <details><summary><%= t("#{mc}.details.advanced") %></summary>
+    <dl class="bw-db-facts">
+      <dt><%= t("#{mc}.details.recorded") %></dt><dd><%= money.call(resolution[:recorded][:amount], resolution[:recorded][:currency]) %></dd>
+      <dt><%= t("#{mc}.details.posting_status") %></dt><dd><%= t("#{mc}.posting.#{resolution[:bank_posting_status]}") %></dd>
+      <dt><%= t("#{mc}.details.settlement_status") %></dt><dd><%= t("#{mc}.settlement.#{resolution[:settlement_status]}") %></dd>
+      <% if original[:basis] == "unknown" %><dt><%= t("#{mc}.details.original") %></dt><dd><%= t("#{mc}.details.original_unknown") %></dd><% end %>
+      <% if resolution[:estimate_incomplete] %><dt><%= t("#{mc}.details.estimated") %></dt><dd><%= t("#{mc}.details.estimate_incomplete") %></dd><% end %>
+      <% shown&.dig(:components)&.each do |c| %>
+        <dt><%= t("#{mc}.details.#{c[:kind] == "estimated" ? "estimated" : "confirmed"}") %></dt>
+        <dd><%= money.call(c[:amount], c[:currency]) %><% if c[:converted_amount] && c[:currency] != c[:converted_currency] %> · ≈ <%= money.call(c[:converted_amount], c[:converted_currency]) %><% end %></dd>
+      <% end %>
+    </dl>
+  </details>
+</section>

@@ -5,7 +5,7 @@ import { expandKnowledge, type KnowledgeSnapshot } from "./knowledge";
 import type { Category, Currency, MerchantRule } from "@billie/shared-types";
 import { decimalToCents, type FxTransactionQuote } from "@billie/finance-core";
 import { API_ORIGIN, AccountError } from "./account";
-import type { FinanceStore, WebCategory, WebData, WebSyncResult } from "./store";
+import type { FinanceStore, WebCategory, WebData, WebLifecycle, WebSyncResult } from "./store";
 
 const FINANCE = `${API_ORIGIN}/api/client/v1/finance`;
 
@@ -35,6 +35,27 @@ async function get<T>(path: string, token: string, options: { missing?: () => T;
 export const fetchReceivablesData = (token: string, signal?: AbortSignal): Promise<unknown> =>
   get<unknown>("/receivables", token, { missing: () => null, signal });
 
+// Multi-currency lifecycle of a downloaded row (docs/architecture/multi-currency-ledger.md §3), from servers since
+// 2026-12. Decimals stay exact strings (never cents); a value this build does not know is dropped, not guessed.
+const DECIMAL = /^[+-]?\d{1,30}(?:\.\d{1,30})?$/;
+const text = (value: unknown, valid: (v: string) => boolean) => typeof value === "string" && valid(value) ? value : null;
+const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => typeof value === "string" && (allowed as readonly string[]).includes(value) ? value as T : fallback;
+export function webLifecycle(row: Record<string, unknown>): WebLifecycle | undefined {
+  if (!("bank_posting_status" in row) && !("settlement_status" in row)) return undefined;
+  const code = (v: string) => /^[A-Z]{3}$/.test(v);
+  const settledAmount = text(row.settled_amount, (v) => DECIMAL.test(v));
+  const settledCurrency = text(row.settled_currency, code);
+  return {
+    originalAmount: text(row.original_amount, (v) => DECIMAL.test(v)), originalCurrency: text(row.original_currency, code),
+    bankPostingStatus: oneOf(row.bank_posting_status, ["pending", "posted", "cancelled", "reversed"] as const, "posted"),
+    settlementStatus: oneOf(row.settlement_status, ["not_required", "unsettled", "partially_settled", "settled"] as const, "not_required"),
+    reconciliationStatus: oneOf(row.reconciliation_status, ["unreconciled", "suggested", "reconciled"] as const, "unreconciled"),
+    // An amount without its currency (or the reverse) cannot be placed in a subledger.
+    settledAmount: settledAmount && settledCurrency ? settledAmount : null, settledCurrency: settledAmount && settledCurrency ? settledCurrency : null,
+    settledOn: text(row.settled_on, (v) => /^\d{4}-\d\d-\d\d$/.test(v)),
+  };
+}
+
 interface Summary { currency: Currency | null; version: string; statement_count: number; transaction_count: number }
 
 export async function fetchWebData(token: string, knownSummary?: Summary, cached?: KnowledgeSnapshot | null): Promise<WebData & { version: string }> {
@@ -59,7 +80,7 @@ export async function fetchWebData(token: string, knownSummary?: Summary, cached
       transactions.push({ remoteId: row.id, remoteStatementId: row.statement_id, bookedOn: row.booked_on, description: row.description,
         amountCents: decimalToCents(row.amount), category: row.category, taxReview: row.tax_review, excluded: row.excluded,
         sourceCurrency: row.source_currency, fx: {settlement: row.settlement_fx, confirmed: row.confirmed_fx},
-        kind: row.kind, originalDescription: row.original_description });
+        kind: row.kind, originalDescription: row.original_description, lifecycle: webLifecycle(row as unknown as Record<string, unknown>) });
     }
     if (!body.next_after_id) break;
     // applyWebData removes absent copies. Never let a truncated or looping page sequence reach

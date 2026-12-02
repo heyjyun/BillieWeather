@@ -8,6 +8,7 @@ import { AccountsTable, type TableActions, type TableContext } from "./AccountTa
 import { AccountAssistant } from "./AccountAssistant";
 import { QuickAdd, type QuickDraft } from "./QuickAdd";
 import { InstitutionIcon } from "./InstitutionIcon";
+import { NativeBalanceList } from "./CurrencyBalances";
 import { BackendError, newKey, type AccountBackend } from "./backend";
 import { normalizeAmount } from "./fields";
 import { accountMessages, fill } from "./messages";
@@ -311,6 +312,7 @@ function AccountDrawer({ row, copy, t, f, context, env, recent, platform, hidden
           {row.equivalent && !hidden && row.equivalent.converted_amount && <small>≈ {f.decimal(row.equivalent.converted_amount, row.equivalent.converted_currency)}</small>}
           <span className={"at-status at-status-" + status}>{t.status[status]}</span>
         </div>
+        <NativeBalanceList row={row} locale={context.locale} hidden={hidden} date={f.date} />
         <dl className="aa-facts">
           <div><dt>{d.institution}</dt><dd>{row.institution ?? "—"}</dd></div>
           <div><dt>{d.suffix}</dt><dd>{row.last4 ? `•••• ${row.last4}` : "—"}</dd></div>

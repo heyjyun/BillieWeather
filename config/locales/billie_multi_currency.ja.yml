@@ -1,0 +1,47 @@
+# Unified multi-currency ledger: Currency Display, amounts and lifecycle (docs/architecture/multi-currency-ledger.md §7).
+ja:
+  billie:
+    multi_currency:
+      display:
+        label: 通貨表示
+        single: 単一通貨
+        single_help: 選択した通貨で合算額を表示します。
+        multi: 複数通貨
+        multi_help: 通貨ごとの残高と合算額を表示します。
+        saved: 通貨表示を保存しました。
+      status:
+        pending: 保留中
+        posted: 計上済み
+        partially_settled: 一部決済
+        cancelled: 取消済み
+        reversed: 取消計上済み
+      posting:
+        pending: 保留中
+        posted: 計上済み
+        cancelled: 取消済み
+        reversed: 取消計上済み
+      settlement:
+        not_required: 決済不要
+        unsettled: 未決済
+        partially_settled: 一部決済
+        settled: 決済済み
+      details:
+        title: 金額
+        original: 元の金額
+        settlement: 銀行決済
+        estimated: 見込み
+        confirmed: 確定
+        converted: 換算
+        bank_rate: 銀行レート
+        effective_rate: 実効レート
+        advanced: 詳細
+        recorded: 記録金額
+        posting_status: 銀行ステータス
+        settlement_status: 決済
+        original_unknown: 元資料に記載がないため、記録金額を表示しています。
+        estimate_incomplete: 銀行の決済後に確定します。
+      balance:
+        native: 現地通貨残高
+        converted: 換算
+        currencies: 通貨別残高
+        more: ほか %{count} 通貨
