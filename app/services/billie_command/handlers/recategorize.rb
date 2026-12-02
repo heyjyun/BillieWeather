@@ -14,9 +14,14 @@ module BillieCommand
         {"query" => step.params["query"], "category" => category, "period" => legacy_period(step.params["period"])}.compact
       end
 
+      # The legacy operation's `before` is {category: name} (or a bare name); never show the hash itself.
+      def before_category(before)
+        before.is_a?(Hash) ? (before[:category] || before["category"]).to_s : before.to_s
+      end
+
       def card(args, prepared)
         {type: "change", entity: "transactions", count: prepared[:operations].size, query: args["query"], category: args["category"], category_label: category_label(args["category"]),
-         changes: prepared[:operations].first(20).map { |op| {field: "category", label: op.dig(:target, :label), before: category_label(op[:before].to_s), after: category_label(args["category"])} },
+         changes: prepared[:operations].first(20).map { |op| {field: "category", label: op.dig(:target, :label), before: category_label(before_category(op[:before])), after: category_label(args["category"])} },
          url: url(:finance_transactions, search: args["query"])}
       end
     end

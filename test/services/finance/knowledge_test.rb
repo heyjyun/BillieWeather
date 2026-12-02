@@ -72,6 +72,7 @@ class Finance::KnowledgeTest < ActiveSupport::TestCase
     assert_equal @entries.map(&:id), active.evidence
     assert_equal active.version, @user.reload.finance_knowledge_version
     cached = Finance::Knowledge.snapshot(@user)
+    assert_equal [["zorblax atelier", "personal"]], cached[:rules].map { |r| r.values_at(:merchant, :source) }, "synchronized with its source, so the desktop ranks it like the server"
     unchanged = Finance::Knowledge.snapshot(@user, since: cached[:version], digest: cached[:digest])
     assert_equal cached[:version], unchanged[:base]
     assert_empty unchanged[:rules]

@@ -1,0 +1,16 @@
+{
+  "$comment": "Context-aware classification precedence, run by BOTH Finance::Categorizer (test/services/finance/classification_precedence_test.rb) and finance-core Categorizer#explain (packages/finance-core/test/classificationPrecedence.test.ts): explicit person rules > structural recognition > approved personal learning > reviewed public override > built-in System 0 > public gap-filling knowledge > Uncategorized. Knowledge rules are server-approved (synchronized snapshot); expected values are default category keys, or a person's rule category name.",
+  "cases": [
+    {"name": "personal learning overrides a built-in merchant rule", "description": "starbucks", "amount": -15, "knowledge": [{"merchant": "starbucks", "key": "shopping", "source": "personal"}], "key": "shopping"},
+    {"name": "public knowledge does not override System 0 without a reviewed decision", "description": "starbucks", "amount": -15, "knowledge": [{"merchant": "starbucks", "key": "shopping", "source": "public"}], "key": "food.coffee"},
+    {"name": "a legacy rule without a source ranks as public", "description": "starbucks", "amount": -15, "knowledge": [{"merchant": "starbucks", "key": "shopping"}], "key": "food.coffee"},
+    {"name": "a reviewed public override outranks System 0", "description": "starbucks", "amount": -15, "knowledge": [{"merchant": "starbucks", "key": "shopping", "source": "public", "override": true}], "key": "shopping"},
+    {"name": "public knowledge fills a System 0 gap", "description": "qorvex lane", "amount": -40, "knowledge": [{"merchant": "qorvex lane", "key": "food", "source": "public"}], "key": "food"},
+    {"name": "personal learning fills a gap too", "description": "qorvex lane", "amount": -40, "knowledge": [{"merchant": "qorvex lane", "key": "food", "source": "personal"}], "key": "food"},
+    {"name": "structural recognition is never re-filed by personal learning (transfer)", "description": "transfer to savings", "amount": -100, "knowledge": [{"merchant": "transfer to savings", "key": "shopping", "source": "personal"}], "key": "transfers"},
+    {"name": "money in is never re-filed by merchant knowledge", "description": "acme corp payroll", "amount": 2500, "knowledge": [{"merchant": "acme corp payroll", "key": "shopping", "source": "personal"}], "key": "income"},
+    {"name": "an explicit person rule beats personal learning", "description": "starbucks", "amount": -15, "merchant_rules": [{"merchant_key": "starbucks", "income": false, "category": "Coffee & tea"}], "knowledge": [{"merchant": "starbucks", "key": "shopping", "source": "personal"}], "category": "Coffee & tea"},
+    {"name": "an expired personal rule no longer applies", "description": "starbucks", "amount": -15, "knowledge": [{"merchant": "starbucks", "key": "shopping", "source": "personal", "expired": true}], "key": "food.coffee"},
+    {"name": "no rule and no knowledge stays Uncategorized", "description": "qorvex lane", "amount": -40, "knowledge": [], "key": null}
+  ]
+}

@@ -43,6 +43,41 @@ class Finance::ReviewedKnowledgeTest < ActiveSupport::TestCase
     end
   end
 
+  test "a conflict enters the review queue; a reviewed override decision publishes it, syncs it and outranks System 0" do
+    user = create(:onboarded_user)
+    global = Finance::LearningOrchestrator.scope_for(user, "global")
+    conflict = {2 => ["sbux", "starbucks", "food"]}
+    fake = Object.new
+    def fake.category_key(description, _amount, **) = (description == "starbucks") ? "food.coffee" : "shopping"
+    run = lambda do
+      claimed = Finance::LearningOrchestrator.claim(global, source: "local", actor: user, request_id: SecureRandom.uuid)
+      Finance::LearningOrchestrator.complete(global, claimed.id, source: "local", actor: user, proposal: Finance::LearningOrchestrator.proposal_for(claimed))
+    end
+    with_catalog(conflict) do
+      K.refresh!
+      stub_method(Finance::Categorizer, :new, fake) { run.call }
+      assert_equal [{"id" => 2, "status" => "conflict", "system0_key" => "shopping"}], K.review_queue(global.reload)
+      assert_empty global.published_rules, "an undecided conflict is not published"
+    end
+    # The governed decision is a versioned catalog change (new digest -> reviewed_catalog event -> new cycle).
+    with_catalog({2 => ["sbux", "starbucks", "food", {"decision" => "override", "reviewed" => "2026-12-02", "reason" => "synthetic review"}]}) do
+      K.refresh!
+      stub_method(Finance::Categorizer, :new, fake) { run.call }
+      assert_equal [{"merchant" => "sbux", "key" => "food", "override" => true}], global.reload.published_rules
+      assert_empty K.review_queue(global)
+      rule = Finance::Knowledge.snapshot(user)[:rules].find { |r| r[:merchant] == "sbux" }
+      assert_equal [true, "public"], rule.values_at(:override, :source)
+      assert_equal "Food & dining", Finance::Categorizer.new(user: user).categorize("sbux", BigDecimal("-5")), "the reviewed override outranks System 0's Coffee & tea"
+      Finance::LearningOrchestrator.rollback(global, 0, user)
+      assert_empty global.reload.published_rules
+      assert_equal "Coffee & tea", Finance::Categorizer.new(user: user).categorize("sbux", BigDecimal("-5"))
+    end
+  end
+
+  test "a malformed review decision refuses the publication" do
+    with_catalog({2 => ["sbux", "starbucks", "food", {"decision" => "maybe"}]}) { assert_raises(ArgumentError) { K.assess([2]) } }
+  end
+
   test "integrity failures still refuse the publication" do
     with_catalog({9 => ["not an alias", "starbucks", "food"]}) { assert_raises(ArgumentError) { K.assess([9]) } }
     with_catalog({9 => ["sbux", "starbucks", "income"]}) { assert_raises(ArgumentError) { K.assess([9]) } }
