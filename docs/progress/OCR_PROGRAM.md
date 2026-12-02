@@ -109,6 +109,17 @@ Production activation and any Stable build are outside this program's authorizat
   (ten cargo target dirs, node_modules, venvs) from three idle sessions' scratchpads; 64 GiB free (9f67373,
   docs/operations/DISK_CLEANUP_2026-12-02.md). Pause lifted; stop line now 15 GB; no new cargo target dirs.
 
+- 2026-12-02: Agent 4 committed the orchestrator (d9007aa; contract v2 4e485f2): registry, selection, bounded
+  queue, init/recognition deadlines, page fallback, circuit breaker, immediate cancel, local statistics,
+  granular flags, onEvent, shared size policy (50 MP / 16 384 px / 25 MB; pages: receipt 5,
+  screenshot 5, statement 50), Vision hold + standby Tesseract, hashed asset manifest + verifying
+  service worker. 68 + 9 new tests pass. Full suite, vite build and real-engine run through the
+  orchestrator are not yet verified (real run BLOCKED by D-17). Lead wired the flags and the doctor gate (ef1b2b1).
+- 2026-12-02: Agent 5 Stage C: website screenshot reader generated from finance-core (c20578f, 89a13cd).
+  Two regressions in that pair were fixed by d765567 and 02812ff, and the release session was told to
+  ship all four together. Also ReceiptSuggestion i18n and ImportPreview field marks (def2991).
+  Open: 3 account_capture_test errors (origin unknown), Ruby receipt validation for auto-link (A5 next).
+
 ## Benchmarks, defects, blockers, commits, release readiness
 
 Filled in as agents report. Sources of truth: `tools/ocr-bench/RESULTS.md`, `docs/qa/ocr/DEFECTS.md`,
