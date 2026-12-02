@@ -405,6 +405,10 @@ en:
         auto: automatic
         pause: Pause
         resume: Resume
+        skip: Skip next occurrence
+        confirm_receipt: Confirm receipt
+        mark_paid: Mark as paid
+        nothing_due: Nothing is due yet for this entry.
         post_due: "Post due entries (%{count})"
         posted:
           one: "%{count} recurring entry posted."
@@ -413,6 +417,29 @@ en:
         deleted: "%{name} deleted. Entries it already posted stay."
         delete_confirm: Delete this recurring entry? Entries it already posted stay.
         empty: No recurring entries yet.
+        additional_details: Additional details
+        amount_kind: Amount
+        amount_kinds:
+          fixed: Fixed amount
+          variable: Variable amount
+          estimated: Estimated range
+          unknown: Unknown amount
+        estimated_min: Estimated minimum
+        estimated_max: Estimated maximum
+        recording_method: Recording method
+        recording_methods:
+          smart_match: "Smart match (recommended)"
+          auto_record: Auto record
+          confirm_before_recording: Confirm before recording
+          forecast_only: Forecast only
+        personal_or_business: Purpose
+        personal_or_businesses:
+          personal: Personal
+          business: Business
+        schedule_statuses:
+          active: Active
+          paused: Paused
+          ended: Ended
       report:
         title: Reports
         eyebrow: BY TYPE, NOT BY SIGN

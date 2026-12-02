@@ -17,6 +17,10 @@
             <td class="bw-nowrap"><%= rule.paused ? "—" : rule.upcoming(3, from: rule.next_on || rule.start_on).map { |d| finance_date(d) }.join(", ") %></td>
             <td class="bw-text-right bw-nowrap">
               <%= link_to t("billie.ledger.accounts.edit"), edit_finance_recurring_rule_path(rule), class: "bw-table-link" %>
+              <% unless rule.paused || rule.due_dates(finance_today).empty? %>
+                <%= button_to t("billie.ledger.recurring.skip"), finance_recurring_rule_path(rule), method: :patch, params: {occurrence_action: "skip"}, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+                <%= button_to (rule.template["kind"] == "income" ? t("billie.ledger.recurring.confirm_receipt") : t("billie.ledger.recurring.mark_paid")), finance_recurring_rule_path(rule), method: :patch, params: {occurrence_action: "confirm"}, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+              <% end %>
               <%= button_to rule.paused ? t("billie.ledger.recurring.resume") : t("billie.ledger.recurring.pause"), toggle_finance_recurring_rule_path(rule), method: :patch, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
               <%= button_to t("billie.ledger.lists.delete"), finance_recurring_rule_path(rule), method: :delete, class: "bw-button bw-button-small bw-button-danger-outline", form: {class: "bw-inline-edit", data: {turbo: false, confirm: t("billie.ledger.recurring.delete_confirm")}} %>
             </td></tr>
