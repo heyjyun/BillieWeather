@@ -111,6 +111,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_billie_ocr::init())
+        .plugin(tauri_plugin_billie_speech::init())
         .invoke_handler(tauri::generate_handler![
             // Developer-only AI Connections. Without the developer-ai feature only chatgpt_status (answering
             // supported:false) is registered, so a Stable binary carries none of these command names
