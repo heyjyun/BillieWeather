@@ -604,16 +604,22 @@ session plus three parallel forks against disjoint file sets (claims checked bef
   happens first) comes from scanning the live pool of unlinked transactions on demand rather than
   hooking any import/sync write path, so none of those other sessions' files needed to be touched.
   Commit `ec5f8ea0`.
+- **Localization — done** (background fork, resumed once after an account-level rate limit interrupted
+  it mid-task; no work was redone). `recurringMessages.ts` now follows `accounts/pageMessages.ts`'s
+  `Record<locale, PageMessages>` pattern with full parallel translations for zh-CN, zh-TW, ja, ko, es
+  (title/nav/filters/list/status/detail/empty-state/pattern-detection/smart-match review
+  bar/quick-add/assistant/context bar), all `{placeholder}` tokens preserved; `pageCopy()` now looks up
+  by locale instead of always returning English, with no caller changes needed since
+  `RecurringPage.tsx` already threaded the user's locale through. The two new forecast assumption keys
+  (`forecast_recurring_included`/`forecast_recurring_unknown_excluded`) are now translated in all 5
+  `config/locales/billie_finance_backend.*.yml` files, matching the register of their existing
+  `forecast_*` neighbors. Terminology grounded against `billie_tax.*.yml` and
+  `accounts/pageMessages.ts`'s own translations. 12/12 `test/recurring` tests and `tsc --noEmit`
+  independently re-verified clean in an isolated `git archive` export. Commit `2dd8fa23`, deployed to
+  Development (build 660).
 
 ### Remaining scope after the Completion and Integration Phase
 
-- **Localization.** All Recurring & Bills UI copy (`recurringMessages.ts`, including this round's
-  filter/match-suggestion additions) and the two new forecast assumption keys
-  (`config/locales/billie_finance_backend.en.yml`) are English-only; the other 5 supported locales
-  (zh-CN, zh-TW, ja, ko, es) fall back to English rather than showing broken text, but are not yet
-  translated. Tracked as the one still-open item from the brief's "Implement... Complete localization"
-  ask; translating it is a well-scoped, mechanical-but-careful follow-up (the project has precedent —
-  see `billie_tax.*.yml` — for doing this per-feature).
 - **Real bank-statement-level reconciliation heuristics beyond amount/date/account scoring** (e.g.
   counterparty name normalization across statement formats) were intentionally not built — the
   `RecurringMatcher` scoring above is deliberately simple and auditable rather than a second
@@ -623,7 +629,8 @@ session plus three parallel forks against disjoint file sets (claims checked bef
   work on top of the already-documented local-ledger read limitations).
 - **Desktop cross-currency transfer execution** remains the pre-existing, documented gap above —
   blocked on `ledger.ts` ownership, not on anything in this phase.
-- Everything listed as "Still open after Phase 4" that isn't called out as done above (NL support for
-  installment/occurrences_limit creation, non-English locales generally, an end-to-end desktop UI
-  test mounting `RecurringPage` with `localBackend`) remains open.
+- Everything listed as "Still open after Phase 4" that isn't called out as done above — NL support for
+  installment/occurrences_limit creation (the registry's `recurring.create` params don't yet expose
+  `end_on`'s installment-count sibling) and an end-to-end desktop UI test mounting `RecurringPage`
+  with `localBackend` — remains open.
 
