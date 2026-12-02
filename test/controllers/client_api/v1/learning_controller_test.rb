@@ -13,7 +13,7 @@ class ClientApi::V1::LearningControllerTest < ActionController::TestCase
       post "/learning/start" => "client_api/v1/learning#start"
       post "/learning/complete" => "client_api/v1/learning#complete"
     end
-    @operator = create(:onboarded_user, :with_managed_ai_consent, otp_secret: User.generate_otp_secret, otp_required_for_login: true) # developers need two-factor
+    @operator = create(:onboarded_user, :with_managed_ai_consent)
     request.env["HTTPS"] = "on"
   end
 

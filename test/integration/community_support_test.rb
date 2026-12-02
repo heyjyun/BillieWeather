@@ -6,7 +6,7 @@ class CommunitySupportTest < ActionDispatch::IntegrationTest
   include CommunitySupportHelpers
 
   setup do
-    @admin = create(:two_factor_user, nickname: "admin", email: "admin-#{SecureRandom.hex(4)}@example.com") # developers need two-factor
+    @admin = create(:onboarded_user, nickname: "admin", email: "admin-#{SecureRandom.hex(4)}@example.com")
     @friend = create(:user, nickname: "jyun")
     @stranger = create(:user, nickname: "stranger")
     Community::PAYMENT_METHODS.each { |key| store_qr(key) }

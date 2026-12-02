@@ -105,7 +105,8 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
 
   test "single_factor removes imposed two-factor, sets generated strong passwords once in a private file and revokes sessions" do
     users = BillieOfficialAccounts::ACCOUNTS.keys.map do |email|
-      create(:two_factor_user, email: email, password: email, password_confirmation: email)
+      create(:onboarded_user, email: email, password: email, password_confirmation: email)
+        .tap { |user| user.update_columns(otp_required_for_login: true, otp_secret: "synthetic-legacy-otp-secret") }
     end
     candidates = %w[84729615 72916483 39184726 68241973]
     clean_breach_result = Struct.new(:pwned_count).new(0)
@@ -145,7 +146,8 @@ class BillieOfficialAccountsTaskTest < ActiveSupport::TestCase
   end
 
   test "single_factor with typed passwords refuses a weak one and leaves that account unchanged" do
-    user = create(:two_factor_user, email: "support@billieweather.com", password: "Old-Strong-Value-55-x", password_confirmation: "Old-Strong-Value-55-x")
+    user = create(:onboarded_user, email: "support@billieweather.com", password: "Old-Strong-Value-55-x", password_confirmation: "Old-Strong-Value-55-x")
+    user.update_columns(otp_required_for_login: true, otp_secret: "synthetic-legacy-otp-secret")
     weak = ->(_) { "support-password" }
     with_target("development") do
       assert_raises(BillieOfficialAccounts::Refused) { BillieOfficialAccounts.single_factor("development", prompt: weak, out: @out, home: @home) }

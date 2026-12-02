@@ -204,14 +204,11 @@ class GoogleSignInTest < ActionDispatch::IntegrationTest
     assert user.reload.access_locked?
   end
 
-  test "Google login cannot bypass a local authentication code requirement" do
+  test "a legacy otp_required_for_login flag on the column no longer blocks Google sign-in" do
     user = existing_user(google_uid: "google-subject-123")
     user.update!(otp_required_for_login: true)
     google_callback
-    assert_redirected_to new_user_session_path
-    get finance_dashboard_path
-    assert_redirected_to new_user_session_path
-    assert user.reload.otp_required_for_login
+    assert_redirected_to finance_dashboard_path
   end
 
   test "unverified and mismatched Google claims never create accounts" do

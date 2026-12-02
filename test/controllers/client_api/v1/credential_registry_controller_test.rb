@@ -12,7 +12,7 @@ class ClientApi::V1::CredentialRegistryControllerTest < ActionController::TestCa
       put "/registry/:tier" => "client_api/v1/credential_registry#assign"
       get "/registry" => "client_api/v1/credential_registry#show"
     end
-    @developer = create(:onboarded_user, :with_managed_ai_consent, otp_secret: User.generate_otp_secret, otp_required_for_login: true) # developers need two-factor
+    @developer = create(:onboarded_user, :with_managed_ai_consent)
     request.headers["Authorization"] = "Bearer #{ClientApi::SessionToken.issue(@developer).first}"
     request.env["HTTPS"] = "on"
   end

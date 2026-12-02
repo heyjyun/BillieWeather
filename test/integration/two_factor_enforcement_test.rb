@@ -22,16 +22,6 @@ class TwoFactorEnforcementTest < ActionDispatch::IntegrationTest
     with_admins(",,") { refute user.developer? }
   end
 
-  test "two-factor does not change administrator status either way" do
-    user = FactoryBot.create(:two_factor_user)
-    with_admins(user.finance_owner_uid) do
-      assert user.developer?
-      user.update!(otp_required_for_login: false)
-      assert user.reload.developer?
-    end
-    refute FactoryBot.create(:two_factor_user).developer?, "two-factor without being listed grants nothing"
-  end
-
   test "an address, a partial id, a demo account or an app agent is never an administrator" do
     named = FactoryBot.create(:onboarded_user, email: "admin@billieweather.com")
     other = FactoryBot.create(:onboarded_user)

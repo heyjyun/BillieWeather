@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../support/billie_method_stub"
 
 # Informational security notices (Users::SecurityNotifications, AccountSecurityNotice), end to end through the
-# production Postmark delivery with HTTP stubbed. None of them requires two-factor or can fail a sign-in.
+# production Postmark delivery with HTTP stubbed. None of them can fail a sign-in.
 class AccountSecurityNotificationsTest < ActionDispatch::IntegrationTest
   include BillieMethodStub
   include Devise::Test::IntegrationHelpers
@@ -39,50 +39,24 @@ class AccountSecurityNotificationsTest < ActionDispatch::IntegrationTest
       mailer.default_url_options = {host: "api.billieweather.com", protocol: "https"}
     end
     @http = HttpDouble.new
-    @user = create(:two_factor_user, email: "reader@example.com", nickname: "Rainy", password: PASSWORD, password_confirmation: PASSWORD, otp_required_for_login: false)
+    @user = create(:onboarded_user, email: "reader@example.com", nickname: "Rainy", password: PASSWORD, password_confirmation: PASSWORD)
   end
 
   teardown do
     @original.each { |mailer, values| values.each { |key, value| mailer.public_send(:"#{key}=", value) } }
   end
 
-  test "turning two-step verification on, then off, sends one informational notice each" do
-    with_postmark { @user.update!(otp_required_for_login: true) }
-    assert_notice @http.payloads.sole, "two_factor_enabled", "Two-step verification is on for your BillieWeather account"
-
-    with_postmark { @user.update!(otp_required_for_login: false, otp_secret: nil) }
-    assert_equal 2, @http.payloads.length
-    assert_notice @http.payloads.last, "two_factor_disabled", "Two-step verification was turned off for your BillieWeather account"
-  end
-
-  test "the account page's two-step flow notifies on verify and on removal, never while setting up" do
+  test "the account two-factor routes are gone now that 2FA has been removed" do
     sign_in @user
     with_postmark { get finance_dashboard_path }
     @http.payloads.clear # the test sign-in counts as a new browser
     with_postmark { post account_two_factor_path }
-    assert_empty @http.payloads, "generating a secret and codes before verification is not a change yet"
-
-    with_postmark { post verify_account_two_factor_path, params: {user: {otp_attempt: @user.reload.otp.now}} }
-    assert @user.reload.otp_required_for_login
-    assert_equal ["two_factor_enabled"], @http.payloads.pluck("Tag")
-
+    assert_response :not_found
+    with_postmark { post verify_account_two_factor_path, params: {user: {otp_attempt: "000000"}} }
+    assert_response :not_found
     with_postmark { delete account_two_factor_path }
-    assert_equal %w[two_factor_enabled two_factor_disabled], @http.payloads.pluck("Tag")
-  end
-
-  test "new recovery codes are announced without the codes; using one code is not" do
-    @user.update_columns(otp_required_for_login: true)
-    codes = nil
-    with_postmark do
-      codes = @user.generate_otp_backup_codes!
-      @user.save!
-    end
-    payload = @http.payloads.sole
-    assert_notice payload, "recovery_codes_regenerated", "New recovery codes were created for your BillieWeather account"
-    codes.each { |code| refute_includes payload.to_json, code }
-
-    with_postmark { assert @user.reload.invalidate_otp_backup_code!(codes.first) }
-    assert_equal 1, @http.payloads.length
+    assert_response :not_found
+    assert_empty @http.payloads, "a closed route never fires a security notice"
   end
 
   test "connecting Google sign-in is announced" do
@@ -138,8 +112,8 @@ class AccountSecurityNotificationsTest < ActionDispatch::IntegrationTest
   end
 
   test "Japanese notices use Japanese copy" do
-    with_postmark { I18n.with_locale(:ja) { @user.update!(otp_required_for_login: true) } }
-    assert_equal "BillieWeather アカウントの2段階認証がオンになりました", @http.payloads.sole.fetch("Subject")
+    with_postmark { I18n.with_locale(:ja) { @user.update!(google_uid: "google-subject-123") } }
+    assert_equal "BillieWeather アカウントに Google ログインが連携されました", @http.payloads.sole.fetch("Subject")
     assert_includes @http.payloads.sole.fetch("TextBody"), "Rainyさん"
   end
 
