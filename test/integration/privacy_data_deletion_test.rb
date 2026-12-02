@@ -73,6 +73,8 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     Finance::Settlements::Recorder.attach!(transaction: foreign, amount: "-10.80", currency: "USD", on: Date.current, source_row: row)
     book = Finance::Book.default_for(user)
     Finance::Accounting::Poster.new(book).post_opening_balance(loan)
+    # Tax Department (docs/architecture/tax-department.md): the workspace and one revision of its history.
+    Tax::WorkspaceStore.new(user).update(action: "privacy_seed") { |ws| Tax::Profile.new(ws, tax_year: Date.current.year).set!("income.employment", true, source: "user_input") }
     project && entry
   end
 

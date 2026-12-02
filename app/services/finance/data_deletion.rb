@@ -9,9 +9,9 @@ module Finance
   # syncing take, inside one database transaction: it either removes everything or nothing.
   class DataDeletion
     # Order matters: children before the rows their foreign keys point at.
-    MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, FixedAssetTransaction, FixedAssetCashFlow, FixedAssetLiability, FixedAssetValuation, FixedAsset, FixedAssetCategory, FixedAssetPreference, FinancingScenario, LoanTerms, ReceivablePayment, ReceivableInvoice, ReceivableCustomer, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink,
-      JournalLine, JournalEntry, SettlementAllocation, Settlement, Transaction, PaymentInstrument, AccountDisplayPreference, AccountCurrencyLedger, LedgerAccount, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
-      StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, AssistantMessage, Book, Profile].freeze
+    MODELS = [::Tax::WorkspaceRevision, ::Tax::WorkspaceRecord, ::BillieCommand::Turn, KnowledgeRevision, CommandExecution, AuditEvent, FixedAssetTransaction, FixedAssetCashFlow, FixedAssetLiability, FixedAssetValuation, FixedAsset, FixedAssetCategory, FixedAssetPreference, FinancingScenario, LoanTerms, ReceivablePayment, ReceivableInvoice, ReceivableCustomer, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink,
+      JournalLine, JournalEntry, SettlementAllocation, Settlement, Transaction, CreditFacilityInstrument, PaymentInstrument, AccountDisplayPreference, AccountCurrencyLedger, LedgerAccount, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
+      CreditFacilityProfile, StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, AssistantMessage, Book, Profile].freeze
 
     def self.call(user:)
       new(user: user).call

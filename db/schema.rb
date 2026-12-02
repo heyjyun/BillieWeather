@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_091000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1952,6 +1952,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_091000) do
     t.index ["tangible_thing_id"], name: "index_tangible_things_assignments_on_tangible_thing_id"
   end
 
+  create_table "tax_workspace_revisions", force: :cascade do |t|
+    t.bigint "tax_workspace_id", null: false
+    t.bigint "user_id", null: false
+    t.integer "revision", null: false
+    t.integer "format", default: 1, null: false
+    t.string "action", limit: 60, null: false
+    t.string "origin", limit: 20, default: "app", null: false
+    t.jsonb "document", null: false
+    t.string "document_digest", limit: 64, null: false
+    t.string "parent_chain_digest", limit: 64
+    t.string "chain_digest", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.index ["tax_workspace_id", "revision"], name: "index_tax_workspace_revisions_on_workspace_and_revision", unique: true
+    t.index ["user_id", "revision"], name: "index_tax_workspace_revisions_on_user_and_revision"
+    t.check_constraint "origin::text = ANY (ARRAY['app'::character varying, 'migration'::character varying, 'restore'::character varying]::text[])", name: "tax_workspace_revisions_origin"
+    t.check_constraint "revision > 0", name: "tax_workspace_revisions_revision_positive"
+  end
+
+  create_table "tax_workspaces", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.integer "format", default: 1, null: false
+    t.integer "revision", default: 0, null: false
+    t.jsonb "document", default: {}, null: false
+    t.string "document_digest", limit: 64, null: false
+    t.string "chain_digest", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_tax_workspaces_on_user_id", unique: true
+    t.check_constraint "revision >= 0", name: "tax_workspaces_revision_non_negative"
+  end
+
   create_table "teams", id: :serial, force: :cascade do |t|
     t.string "name"
     t.string "slug"
@@ -2278,6 +2309,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_091000) do
   add_foreign_key "scaffolding_completely_concrete_tangible_things", "scaffolding_absolutely_abstract_creative_concepts", column: "absolutely_abstract_creative_concept_id"
   add_foreign_key "scaffolding_completely_concrete_tangible_things_assignments", "memberships"
   add_foreign_key "scaffolding_completely_concrete_tangible_things_assignments", "scaffolding_completely_concrete_tangible_things", column: "tangible_thing_id"
+  add_foreign_key "tax_workspace_revisions", "tax_workspaces", on_delete: :cascade
+  add_foreign_key "tax_workspace_revisions", "users", on_delete: :cascade
+  add_foreign_key "tax_workspaces", "users", on_delete: :cascade
   add_foreign_key "user_sessions", "users", on_delete: :cascade
   add_foreign_key "users", "oauth_applications", column: "platform_agent_of_id"
   add_foreign_key "webhooks_outgoing_endpoints", "scaffolding_absolutely_abstract_creative_concepts"
