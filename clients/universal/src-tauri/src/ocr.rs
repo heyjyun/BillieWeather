@@ -7,6 +7,8 @@ use serde_json::{json, Value};
 use tauri::ipc::{InvokeBody, Request};
 
 #[cfg(target_os = "macos")]
+mod ane;
+#[cfg(target_os = "macos")]
 mod preparation;
 #[cfg(target_os = "macos")]
 mod vision_process;

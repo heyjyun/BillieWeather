@@ -1,21 +1,54 @@
 // REAL Tesseract WebAssembly OCR in a real Chromium (the engine used on the Web and in Windows
 // WebView2 builds), including pdf.js rendering of an image-only PDF. Every request the page and
 // its workers make is recorded, and DNS for every host except localhost is disabled: OCR must
-// work with only the app's own origin. Skipped if Playwright's Chromium is not installed.
+// work with only the app's own origin. Uses Playwright's own Chromium, else any other installed
+// Playwright Chromium revision, else Google Chrome; with none of them it FAILS as BLOCKED (it never
+// skips silently, which would read as a pass). BILLIE_TEST_CHROMIUM_CHANNEL forces a channel.
 import { createServer, type ViteDevServer } from "vite";
-import { chromium, type Browser } from "playwright-core";
-import { writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chromium, type Browser, type LaunchOptions } from "playwright-core";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { table, TRUTH, type Score } from "./realEngine";
 
-const channel = process.env.BILLIE_TEST_CHROMIUM_CHANNEL;
-let browserAvailable = true;
-try {
-  await (await chromium.launch({ channel })).close();
-} catch {
-  browserAvailable = false;
+/** Chromium executables of every Playwright revision installed on this machine, newest first. */
+function installedChromiums(): string[] {
+  const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, join(homedir(), "Library/Caches/ms-playwright"), join(homedir(), ".cache/ms-playwright"),
+    process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "ms-playwright")].filter((root): root is string => Boolean(root) && existsSync(root as string));
+  const names = ["chrome-headless-shell", "chrome-headless-shell.exe", "chrome", "chrome.exe", "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"];
+  const found: Array<[number, string]> = [];
+  for (const root of roots) {
+    for (const entry of readdirSync(root)) {
+      const revision = Number(/^chromium(?:_headless_shell)?-(\d+)$/.exec(entry)?.[1]);
+      if (!revision) continue;
+      for (const platform of readdirSync(join(root, entry))) {
+        for (const name of names) if (existsSync(join(root, entry, platform, name))) found.push([revision, join(root, entry, platform, name)]);
+      }
+    }
+  }
+  return found.sort((a, b) => b[0] - a[0]).map(([, path]) => path);
 }
+
+const forced = process.env.BILLIE_TEST_CHROMIUM_CHANNEL;
+const candidates: LaunchOptions[] = forced ? [{ channel: forced }] : [{}, ...installedChromiums().map((executablePath) => ({ executablePath })), { channel: "chrome" }];
+let launch: LaunchOptions | null = null;
+const failures: string[] = [];
+for (const candidate of candidates) {
+  try {
+    await (await chromium.launch(candidate)).close();
+    launch = candidate;
+    break;
+  } catch (error) {
+    failures.push(`${candidate.channel ?? candidate.executablePath ?? "playwright default"}: ${String(error).split("\n")[0].slice(0, 160)}`);
+  }
+}
+const browserAvailable = launch !== null;
+
+describe.runIf(!browserAvailable)("Tesseract WebAssembly in Chromium (real engine)", () => {
+  it("BLOCKED: no Chromium could be started, so the browser OCR path is NOT TESTED", () => {
+    throw new Error(`BLOCKED: install Playwright's Chromium (npx playwright-core install chromium-headless-shell) or Google Chrome. Tried:\n${failures.join("\n")}`);
+  });
+});
 
 type Run = { milliseconds: number; engine: { id: string; version: string }; unsupported: string[]; pages: Array<{ rotation: number }>; scanned: number[] | null; needs: string[]; committable: boolean;
   rows: Array<{ date: string | null; amount: number | null; status: string; decision: string; description: string; page?: number }> };
@@ -56,7 +89,8 @@ describe.skipIf(!browserAvailable)("Tesseract WebAssembly in Chromium (real engi
     await server.listen();
     origin = `http://localhost:${(server.httpServer!.address() as { port: number }).port}`;
     // Any host other than localhost fails to resolve, for the page and all of its workers.
-    browser = await chromium.launch({ channel, args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"] });
+    browser = await chromium.launch({ ...launch, args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"] });
+    console.info(`[browser OCR] ${launch?.channel ?? launch?.executablePath ?? "playwright default"}, ${browser.version()}`);
     context = await browser.newContext();
     context.on("request", (request) => requests.push(request.url()));
     page = await context.newPage();

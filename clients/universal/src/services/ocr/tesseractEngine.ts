@@ -28,6 +28,21 @@ const LOAD_LIMIT_MS = 60_000;
 /** One reading of one page. A page takes a few seconds; a stuck worker would otherwise wait forever. */
 const PAGE_LIMIT_MS = 90_000;
 export const TESSERACT_LIMITS = { load: LOAD_LIMIT_MS, page: PAGE_LIMIT_MS };
+/**
+ * Images with more pixels than this are refused from their header, before anything decodes them: a
+ * ~100 KB PNG can declare 100 MP and take ~700 MB and tens of seconds to decode. Same limit as Apple
+ * Vision (src-tauri/ocr-apple/BillieVisionOCR.swift `maxPixels`); pdfRaster.ts uses it for images inside PDFs.
+ * TODO(Agent 4): replace with the shared OCR policy constant once it exists in @billie/finance-core.
+ */
+export const OCR_MAX_PIXELS = 60_000_000;
+
+/**
+ * Asset sets (model path + languages) whose models failed to load in this run. tesseract.js reports a
+ * missing or corrupt model only to `errorHandler` and never settles `createWorker`, so the worker it
+ * started cannot be stopped; remembering the failure keeps that to one stuck worker per run, and
+ * later documents are refused at once instead of after the load limit.
+ */
+const brokenAssets = new Set<string>();
 
 /** Cancelled or out of time: the worker is stopped, and the promises it still owes never settle. */
 class Stopped extends Error {
@@ -102,11 +117,20 @@ export function tesseractEngine(assets: TesseractAssets): OcrEngine {
   if (!assets.corePath || !assets.langPath || !assets.workerPath) throw new Error("Tesseract assets must be local paths; refusing to fall back to a CDN.");
   return {
     info: { id: "tesseract-js", location: "device", languages: [...OCR_LANGUAGES] },
-    async recognize({ images, languages, signal }): Promise<OcrResult> {
+    async recognize({ images: requested, languages, signal }): Promise<OcrResult> {
+      let images = requested;
       const codes = languages.map((language) => LANGUAGE_DATA[language]).filter(Boolean);
       const unsupported = languages.filter((language) => !LANGUAGE_DATA[language]).map((language) => `language:${language}`);
       const result: OcrResult = { engine: { id: "tesseract-js", version: TESSERACT_VERSION }, languages, pages: [], errors: [], unsupported };
       if (!assets.rotate) result.unsupported.push("rotation_detection");
+      // Refused from the header, before the engine starts or anything is decoded.
+      const oversized = new Set(images.filter((image) => {
+        const size = imageSize(image.bytes);
+        return size !== null && size.width * size.height > OCR_MAX_PIXELS;
+      }).map((image) => image.page));
+      for (const page of oversized) result.errors.push({ page, code: "too_large", message: "The image has too many pixels." });
+      images = images.filter((image) => !oversized.has(image.page));
+      if (images.length === 0) return result;
       const { createWorker, OEM } = await import("tesseract.js");
       // Loading chi_sim and chi_tra together makes Tesseract mix the scripts (美团 read as 美團), so
       // each page is read with English + one Chinese model, and re-read with the other only when
@@ -116,9 +140,19 @@ export function tesseractEngine(assets: TesseractAssets): OcrEngine {
       const sets = chinese.length > 0 ? chinese.map((code) => [...latin, code]) : [latin.length > 0 ? latin : ["eng"]];
       let loaded = sets[0];
       const traditional = new Map<number, OcrPage>();
+      const assetKey = `${assets.corePath}|${assets.langPath}|${sets.flat().join("+")}`;
+      const unavailable = (page: number) => result.errors.push({ page, code: "engine_unavailable", message: "The text recognition files could not be loaded." });
+      if (brokenAssets.has(assetKey)) {
+        for (const image of images) unavailable(image.page);
+        return result;
+      }
+      // A model that is missing or corrupt is reported only here (see brokenAssets).
+      let failStart: (error: Error) => void = () => undefined;
+      const startFailed = new Promise<never>((_resolve, reject) => { failStart = reject; });
+      startFailed.catch(() => undefined);
       const starting = createWorker(loaded, OEM.LSTM_ONLY, {
         workerPath: assets.workerPath, corePath: assets.corePath, langPath: assets.langPath, workerBlobURL: false, gzip: true,
-        cacheMethod: assets.cacheMethod, logger: () => undefined, errorHandler: () => undefined,
+        cacheMethod: assets.cacheMethod, logger: () => undefined, errorHandler: () => failStart(new Error("load_failed")),
       });
       /** Why nothing more can be read: the worker is stopped once, and the remaining pages say so. */
       let stopped: Stopped["reason"] | null = null;
@@ -126,10 +160,15 @@ export function tesseractEngine(assets: TesseractAssets): OcrEngine {
         ? { page, code: "cancelled", message: "Cancelled." } : { page, code: "recognition_failed", message: "Text recognition failed." });
       let worker: Awaited<typeof starting>;
       try {
-        worker = await bounded(starting, LOAD_LIMIT_MS, signal);
+        worker = await bounded(Promise.race([starting, startFailed]), LOAD_LIMIT_MS, signal);
       } catch (error) {
         // Whenever it does start, it is not left running.
         starting.then((late) => late.terminate(), () => undefined).catch(() => undefined);
+        if (error instanceof Error && error.message === "load_failed") {
+          brokenAssets.add(assetKey);
+          for (const image of images) unavailable(image.page);
+          return result;
+        }
         stopped = error instanceof Stopped ? error.reason : "timeout";
         for (const image of images) refuse(image.page);
         return result;

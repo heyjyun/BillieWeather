@@ -1,6 +1,6 @@
 # Agent 1: OCR failure recovery (macOS Vision worker, Tesseract fallback)
 
-Label `claude-fc3986bc-a1`. Status: **Stage A done**, fixes committed (hash in "Commits").
+Label `claude-fc3986bc-a1`. Status: **Stage A done**, plus the lead's defects D-01, D-08, D-15, D-16, D-17, D-18 (section 7). Commits in "Commits".
 OCR stays off by default (`VITE_BILLIE_OCR_ENABLED`); nothing here changes behaviour with OCR off.
 
 Claimed: `clients/universal/src-tauri/src/ocr.rs`, `src-tauri/src/ocr/`, `src-tauri/ocr-apple/`,
@@ -98,12 +98,10 @@ Commands for the app-binary rows: `python3 $S/worker_bench.py src-tauri/target/d
   returns after at most deadline + 2.25 s even if the kernel holds the process.
 - 2 concurrent workers, 8 accepted requests; `ocr_busy` beyond that; cancel works before dispatch,
   while waiting for the preparation, while queued and while running.
-- Preparation: stopped the same bounded way. Its limit went from 180 s to 300 s, because the
-  slowest compiles measured (146 s today, 226 s once) come close to or exceed 180 s, and a compile
-  stopped near its end is lost and the second attempt starts from zero. The preparation never blocks
-  recognition beyond the request's deadline (`ocr_preparing`, then Tesseract), so a longer limit costs
-  only an idle process. A failed preparation now returns `engine_unavailable` at once instead of
-  `recognition_failed` on every page.
+- Preparation (first commit): stopped the same bounded way, limit 180 s → 300 s. **Superseded by
+  the D-17 redesign in section 7**: one long-lived preparation per run, stopped only when it shows no
+  progress. A failed preparation returns `engine_unavailable` at once instead of `recognition_failed`
+  on every page.
 - Worker watchdog: `_exit`, and a parent of 1 counts as "app gone".
 - Adapter: `VISION_NOT_ANSWERING = ocr_timeout | ocr_preparing | ocr_busy | engine_unavailable`.
   Any of them sends the whole document to the fallback once, and no further page goes to Vision.
@@ -151,15 +149,107 @@ implemented but NOT TESTED against a real stuck process.
   0 CSP violations, 0 requests outside the origin. This is the app's configuration in WebKit, not the
   installed app.
 
+- Receipt, account-screenshot and scanned-PDF flows: the full client suite passed on the working tree
+  (150 files, 1747 tests; 1 failure, the privacy rule against print macros, caused by my `eprintln!` in
+  unit tests, then fixed: 36/36). `test/ocr/browser.real.test.ts` (real Tesseract in Chromium, pdf.js
+  scanned PDF, synthetic receipt, network guarded, offline) **skips itself on this Mac**:
+  playwright-core 1.65 wants Chromium revision 1254, and only 1243/1255 are installed. With
+  `BILLIE_TEST_CHROMIUM_CHANNEL=chrome` (installed Chrome, headless, throwaway profile): 13/13 PASS,
+  including scanned-statement.pdf (3.8 s) and the receipt.
+
+## 7. Lead's defects from Agent 6's baseline (docs/qa/ocr/DEFECTS.md)
+
+**D-17 / D-16, ANE compile stalls and 18-25 s Vision timeouts under load: FIXED (design), PASS (deterministic tests).**
+More measurements first:
+
+- A real cold preparation of the app binary (`target/debug/billieweather --billie-vision-prepare`,
+  identity `billieweather` with one model missing) took 108 s and compiled all three models
+  (`1D23F4B0`, `66F0912A`, `B3F99F6F`), **but exited 1: its read came back with no text**. With a fresh CLI
+  name, the cold `prepare.png` read also returned 0 lines (106 s), while the next process read the
+  3 lines in 0.42-0.54 s. A second read *inside the same process* also returned nothing (tried, then
+  reverted). So after a cold compile the preparation must be retried in a **new process**.
+- `prepare.png` alone warms all three models that the statement, receipt, rotated and Chinese fixtures use.
+  The models are not the gap; the killing was.
+- My cargo-built identity showed the loop in action: 43 abandoned `*.tmp.<pid>_*.bundle` entries for
+  one model, each pid one of my benchmark workers that started the compile and died at its 20 s limit.
+  The model never finished until an uninterrupted preparation ran (108 s). My benchmark had bypassed the
+  app's preparation; the app itself waits for its preparation.
+
+Design now (`src-tauri/src/ocr/preparation.rs`, `ane.rs`, `vision_process.rs`):
+
+- One preparation per app run, never stopped by request deadlines. It is stopped only when it makes
+  **no progress for 60 s** (`STALL_LIMIT`), or at a hard **20 min** (`PREPARE_LIMIT`). The worker's
+  own self-limit is the same 20 min, and it still stops at once when the app is gone. After a failure
+  the second process starts at once (`MAX_ATTEMPTS = 2`); after two failures, `engine_unavailable`
+  for this run.
+- **How "compiling" is told from "hung"** (`ane.rs`, checked every 2 s): *compiling* = a
+  `~/Library/Caches/*/com.apple.e5rt.e5bundlecache/<build>/<model>/<hash>.tmp.<our pid>_*.bundle` exists (the
+  e5rt cache names partial compiles after the client pid; verified against live worker pids), *or*
+  `ANECompilerService` is above 20% CPU in `ps` (the system compiler is working, and every Vision call
+  queues behind it). *Hung* = neither, for 60 s. The 20% threshold, 60 s stall and 2 s period are
+  judgement calls, not measurements.
+- Requests wait for a running preparation at most **2 s** (`PREPARE_GRACE`; warm takes 0.4-0.6 s), then
+  answer `ocr_preparing` and Tesseract reads the document. While the system compiler is busy no worker
+  is started at all (`ocr_preparing` in < 0.5 s). A worker that times out while the compiler is
+  busy is reported as `ocr_preparing`; one that times out with the compiler idle as `ocr_timeout`
+  (Vision itself hung). The orchestrator can count only the latter toward a circuit breaker.
+- Tests: `a_hung_preparation_is_stopped_after_the_stall_limit_and_nothing_is_left`,
+  `a_preparation_that_makes_progress_is_never_stopped_by_the_stall_limit` (progress for 4x the stall
+  limit → Ready; hard limit still applies), `a_failed_attempt_is_retried_at_once_in_a_new_process…`,
+  `requests_fall_back_at_once_while_the_system_compiler_is_busy` (no worker started),
+  `a_timeout_while_the_compiler_is_busy_is_reported_as_preparing_not_hung`, and the updated stuck-preparation
+  test (request answered within the grace, preparation killed at its hard limit, nothing left).
+  Whole crate: 61 lib + 4 integration PASS (real Vision included, 104 s, with the compiler busy part of the time).
+- NOT TESTED: the full app path with the real compiler (VisionJobs spawns `current_exe`, which in
+  `cargo test` is the test harness). The probes were exercised on this Mac (`ane::tests`), and the tmp naming
+  was checked against live pids by hand.
+
+**D-01, no pixel limit: FIXED, PASS.** `tesseractEngine.ts` refuses pages whose PNG/JPEG header declares more than
+`OCR_MAX_PIXELS = 60_000_000` (Vision's `maxPixels`) with `too_large`, before the engine starts or anything
+decodes. Test: a 29-byte PNG declaring 20000x20000 is refused and `createWorker` is never called.
+`pdfRaster.ts` passes `maxImageSize: OCR_MAX_PIXELS` to pdf.js, so an oversized image inside a PDF is skipped,
+not decoded; the page canvas was already capped at 24 MP. Regression: the scanned PDF still reads 8/8 in
+Chromium. An oversized image inside a PDF is NOT TESTED (no fixture). **For Agent 4:** replace the local
+constant with the shared policy constant when it exists (TODO in `tesseractEngine.ts`). Other document
+paths (`readLocalDocument.ts`, not mine) still need the same header check.
+
+**D-18, missing or corrupt model fails only at the 60 s limit: FIXED, PASS.** Cause: tesseract.js
+reports a failed `initialize` only to `errorHandler` and never settles `createWorker` (its init chain ends in
+`.catch(() => {})`). `errorHandler` now fails the start at once with `engine_unavailable`, and the asset set is remembered,
+so later documents are refused without starting another worker. The stuck worker is unreachable, so at most
+one stays per run. Real engine, empty model folder: **60.0 s → 90 ms**; corrupt `eng.traineddata.gz`:
+**60.0 s → 89 ms**. Unit test with the tesseract.js behaviour mocked.
+
+**D-08, browser.real silently skipped: FIXED, PASS.** It now tries Playwright's revision, then every installed
+Playwright Chromium revision (newest first), then Google Chrome. With none it FAILS with
+`BLOCKED: … NOT TESTED` and the reasons. Here it uses `chromium-1255` (Chrome for Testing 159): 13/13 in
+three runs. One earlier run right after the edit failed all 13 in under 110 ms each, consistent with the dev server's first
+dependency optimisation; it was not reproduced.
+
+**D-15, Tesseract inside tesseract.js-core: NO NEWER RELEASE EXISTS.** The shipped core reports
+`TessBaseAPI.Version()` = `5.1.0-288-g2a9c1` (read from the 7.0.0 package itself). npm (read only, 2026-12-02):
+tesseract.js-core versions end at **7.0.0** (2025-12-15, the one we ship); `latest` is a 6.1.2 backport
+(published 10 minutes after 7.0.0, 30.6 MB unpacked); tesseract.js ends at 7.0.0. No package.json change to
+request. Mitigations in place: D-01 pixel limit, load and page time limits, worker isolation.
+
+**BILLIE_QA_APP_BINARY for Agent 6:** `/var/folders/vt/gh45v9hj5gs3zdd_qv1t2nyc0000gn/T/billie-a1-qa/billieweather`
+(cargo debug build of this commit's tree, sha256 prefix `15cfa720613d3f01`, executable name `billieweather`,
+so it shares the `~/Library/Caches/billieweather` e5rt cache, which is warm now). Not deleted. `src-tauri/target/debug/billieweather`
+is the same build but is rebuilt by anyone who runs cargo.
+
 ## 6. Open items and requests
 
-- **Cold first use still costs one deadline.** After a first install or an OS update, the first
-  documents wait 18 s for `ocr_preparing`, then go to Tesseract, until the compile finishes (about
-  1-2.5 min). Shortening that wait risks failing warm preparations under load (a warm read took up to 8 s
-  at load ~25). Proposal for the orchestrator: remember `ocr_preparing` and skip Vision for a while.
+- Cold first use now costs 2 s per document (`PREPARE_GRACE`), not 18 s. Under heavy load a warm
+  preparation can take longer than 2 s (a warm read took up to 8 s at load ~25); the first document then
+  goes to Tesseract.
+- Abandoned `*.tmp.<pid>_*.bundle` folders in the e5rt caches are never cleaned, by macOS or by us
+  (`billieweather` had 155 MB). We now rarely kill a compiling process, but I did not add cleanup of a
+  system cache folder.
 - **One process per page.** Each page pays process start and model load (~0.3-1 s warm). A long-lived
   worker would be faster, but it would need a protocol and its own hang handling. Not done.
-- **For Agent 4 (orchestrator):** map native codes as `ocr_timeout`→`recognize_timeout`,
+- **For Agent 4 (orchestrator):** `ocr_preparing` now also means "the system compiler is busy"; do not
+  count it toward a circuit breaker, count `ocr_timeout`. Tesseract now returns `engine_unavailable` (assets
+  missing or corrupt, permanent for the run) and `too_large`. Map native codes as `ocr_timeout`→`recognize_timeout`,
   `ocr_preparing`→`init_timeout`, `ocr_busy`→`queue_full`, `engine_unavailable`→`unavailable`,
   `ocr_crashed`→`crashed`, `cancelled`→`cancelled`, others→`recognize_failed`. `VISION_NOT_ANSWERING`
   is exported from `nativeEngines.ts`. When the orchestrator takes over fallback, construct
@@ -171,8 +261,20 @@ implemented but NOT TESTED against a real stuck process.
 - Lead: the shared `src-tauri/target` held build-script outputs pointing to a deleted snapshot
   (`/private/tmp/billie-roadmap.*`), which broke `cargo test`. I ran `cargo clean -p tauri-plugin-billie-ocr`
   and `-p tauri-plugin-sql` (rebuilt fine). Whoever builds from snapshots should use their own `CARGO_TARGET_DIR`.
+- Lead / Agent 6: the Chromium real suite reports "skipped" rather than failing when Playwright's
+  browser revision is missing. Run it with `BILLIE_TEST_CHROMIUM_CHANNEL=chrome` here, or have the
+  acceptance matrix treat a skip as NOT TESTED.
+- `ANECompilerService` stalls are system-wide. Agents 3 and 6 running Vision benchmarks with new
+  executable names start cold compiles that stall every Vision client on this Mac, including the Dev
+  app and other agents' tests, for minutes. Reuse one executable name (as `test/ocr/realEngine.ts`
+  does with `billie-vision-cli`) and do not read Vision latency taken during such a window as a
+  regression.
 - Disk: free space stayed between 4.9 and 5.7 GB during my builds (watchdog at 4.4 GB, never triggered).
 
 ## Commits
 
-COMMITS
+- `e4c0416`: bounded stop and reap, process groups, queueing, structured codes, orphan race, `_exit`,
+  Vision-unavailable real test (sections 3-5).
+- The next commit after it (message starting "OCR D-17"): long-lived preparation with progress
+  detection, compiler-busy fast fallback, Tesseract pixel limit and fail-fast model load, pdf.js image
+  limit, browser.real BLOCKED instead of a silent skip, this note.

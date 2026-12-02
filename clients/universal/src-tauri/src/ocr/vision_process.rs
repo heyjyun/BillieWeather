@@ -5,8 +5,10 @@
 //!
 //! Errors returned to the frontend (src/services/ocr/nativeEngines.ts), all plain strings:
 //! - `cancelled`: the caller cancelled (before dispatch, while queued, or while running);
-//! - `ocr_timeout`: the deadline passed (queue wait, preparation wait and reading all count);
-//! - `ocr_preparing`: the one-time model preparation was still running at the deadline;
+//! - `ocr_timeout`: the deadline passed with the compiler idle: Vision itself did not answer (hung);
+//! - `ocr_preparing`: the models are being compiled: the one-time preparation is still running after
+//!   PREPARE_GRACE, or the system Neural Engine compiler is busy (src/ocr/ane.rs), so Vision would only
+//!   queue; also a worker that timed out while that compiler was busy;
 //! - `ocr_busy`: too many requests are already running or queued;
 //! - `engine_unavailable`: Vision could not be prepared in this run (preparation failed twice);
 //! - `ocr_crashed`: the worker died from a signal (Vision crashed);
@@ -21,6 +23,7 @@ use super::{
 use serde_json::Value;
 use std::{
     collections::{HashMap, VecDeque},
+    sync::Arc,
     io::{self, Read},
     os::unix::process::ExitStatusExt,
     process::{ExitStatus, Stdio},
@@ -35,6 +38,9 @@ use tokio::{
 };
 
 const DEADLINE: Duration = Duration::from_secs(18);
+/// How long a request waits for a preparation that is still running. A warm preparation takes
+/// 0.4-0.6 s; one still running after this is compiling, and the request is read by the fallback.
+const PREPARE_GRACE: Duration = Duration::from_secs(2);
 /// Orphan protection: a worker stops itself shortly after the app would have stopped it.
 const WORKER_LIMIT: Duration = Duration::from_secs(20);
 /// Exit status of a worker that stopped itself at WORKER_LIMIT or because the app was gone.
@@ -90,17 +96,26 @@ struct Limits {
     pending: usize,
 }
 
+/// Whether the system Neural Engine compiler is busy (src/ocr/ane.rs `compiler_busy`).
+type Busy = Arc<dyn Fn() -> bool + Send + Sync>;
+
 pub struct VisionJobs {
     jobs: Mutex<Jobs>,
     slots: Semaphore,
     preparation: Preparation,
     launcher: Launcher,
     limits: Limits,
+    compiler_busy: Busy,
 }
 
 impl Default for VisionJobs {
     fn default() -> Self {
-        Self::new(Launcher::CurrentExe, Preparation::default(), Limits { deadline: DEADLINE, workers: MAX_WORKERS, pending: MAX_PENDING })
+        Self::new(
+            Launcher::CurrentExe,
+            Preparation::default(),
+            Limits { deadline: DEADLINE, workers: MAX_WORKERS, pending: MAX_PENDING },
+            Arc::new(super::ane::compiler_busy),
+        )
     }
 }
 
@@ -124,8 +139,13 @@ fn valid_job(id: &str) -> bool {
 }
 
 impl VisionJobs {
-    fn new(launcher: Launcher, preparation: Preparation, limits: Limits) -> Self {
-        Self { jobs: Mutex::default(), slots: Semaphore::new(limits.workers), preparation, launcher, limits }
+    fn new(launcher: Launcher, preparation: Preparation, limits: Limits, compiler_busy: Busy) -> Self {
+        Self { jobs: Mutex::default(), slots: Semaphore::new(limits.workers), preparation, launcher, limits, compiler_busy }
+    }
+
+    async fn compiler_busy(&self) -> bool {
+        let busy = self.compiler_busy.clone();
+        tauri::async_runtime::spawn_blocking(move || busy()).await.unwrap_or(false)
     }
 
     pub fn cancel(&self, id: &str) {
@@ -168,7 +188,8 @@ impl VisionJobs {
 
     /// Starts preparing the models if that has not happened in this run. Returns at once.
     pub fn prepare(&self) -> tokio::sync::watch::Receiver<Phase> {
-        self.preparation.ensure(|| self.launcher.command(&["--billie-vision-prepare"]))
+        let launcher = self.launcher.clone();
+        self.preparation.ensure(move || launcher.command(&["--billie-vision-prepare"]))
     }
 
     pub async fn recognize(&self, id: &str, bytes: &[u8], languages: &str, page: i32) -> Result<Value, String> {
@@ -176,7 +197,11 @@ impl VisionJobs {
         // One deadline covers waiting for the preparation, for a free worker slot, and reading.
         let deadline = Instant::now() + self.limits.deadline;
         let left = || deadline.saturating_duration_since(Instant::now());
-        ready(self.prepare(), &mut cancelled, left()).await?;
+        ready(self.prepare(), &mut cancelled, PREPARE_GRACE.min(left())).await?;
+        // A worker started now would only queue behind the system compiler (minutes, at times).
+        if self.compiler_busy().await {
+            return Err("ocr_preparing".into());
+        }
         let _slot = tokio::select! {
             biased;
             _ = &mut cancelled => return Err("cancelled".into()),
@@ -195,7 +220,11 @@ impl VisionJobs {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|_| "recognition_failed")?;
-        let result = supervise(&mut child, bytes, cancelled, left()).await?;
+        let result = match supervise(&mut child, bytes, cancelled, left()).await {
+            // Waiting behind a compile is not a hung Vision; the caller may count them differently.
+            Err("ocr_timeout") if self.compiler_busy().await => return Err("ocr_preparing".into()),
+            result => result?,
+        };
         serde_json::from_slice(&result).map_err(|_| "recognition_failed".into())
     }
 }
@@ -319,6 +348,8 @@ pub fn run_worker() -> Result<(), String> {
 /// Preparation entry point of the same signed app: reads one synthetic image and reports by exit code.
 pub fn run_prepare() -> Result<(), String> {
     stop_after(super::preparation::PREPARE_LIMIT, true);
+    // A read that triggered a cold compile has come back without any text; the preparation then
+    // starts a second process, which reads the cached models (src/ocr/preparation.rs).
     let value = recognize(PREPARE_IMAGE, PREPARE_LANGUAGES, 1)?;
     let lines = value["pages"][0]["lines"].as_array().map_or(0, Vec::len);
     if lines > 0 { Ok(()) } else { Err("recognition_failed".into()) }
@@ -396,7 +427,15 @@ mod tests {
     /// A stand-in worker: `--billie-vision-prepare` succeeds at once; the worker runs `body`.
     fn jobs(body: &str, limits: Limits) -> VisionJobs {
         let script = format!("case \"$1\" in --billie-vision-prepare) exit 0;; esac\n{body}");
-        VisionJobs::new(Launcher::Shell(script), Preparation::default(), limits)
+        VisionJobs::new(Launcher::Shell(script), quiet_preparation(), limits, idle())
+    }
+
+    fn quiet_preparation() -> Preparation {
+        Preparation::with_limits(Duration::from_secs(60), Duration::from_secs(60), Arc::new(|_| false))
+    }
+
+    fn idle() -> Busy {
+        Arc::new(|| false)
     }
 
     fn limits(deadline_ms: u64) -> Limits {
@@ -533,9 +572,42 @@ mod tests {
     }
 
     #[test]
+    fn requests_fall_back_at_once_while_the_system_compiler_is_busy() {
+        tauri::async_runtime::block_on(async {
+            let scratch = Scratch::new("busy");
+            let script = format!("case \"$1\" in --billie-vision-prepare) exit 0;; esac; echo $$ >> {}", scratch.0.join("pids").display());
+            let jobs = VisionJobs::new(Launcher::Shell(script), quiet_preparation(), limits(5_000), Arc::new(|| true));
+            jobs.prepare();
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            let started = Instant::now();
+            assert_eq!(jobs.recognize(FIRST, b"x", "en-US", 1).await, Err("ocr_preparing".into()));
+            assert!(started.elapsed() < Duration::from_millis(500), "took {:?}", started.elapsed());
+            assert!(scratch.pids().is_empty(), "no worker may start while the compiler is busy");
+        });
+    }
+
+    #[test]
+    fn a_timeout_while_the_compiler_is_busy_is_reported_as_preparing_not_hung() {
+        tauri::async_runtime::block_on(async {
+            use std::sync::atomic::{AtomicBool, Ordering};
+            let busy = Arc::new(AtomicBool::new(false));
+            let flag = busy.clone();
+            let script = "case \"$1\" in --billie-vision-prepare) exit 0;; esac; exec sleep 30".to_owned();
+            let jobs = VisionJobs::new(Launcher::Shell(script), quiet_preparation(), limits(400), Arc::new(move || flag.load(Ordering::SeqCst)));
+            let (result, ()) = tokio::join!(jobs.recognize(FIRST, b"x", "en-US", 1), async {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                busy.store(true, Ordering::SeqCst); // the system compiler starts working for someone else
+            });
+            assert_eq!(result, Err("ocr_preparing".into()));
+            busy.store(false, Ordering::SeqCst);
+            assert_eq!(jobs.recognize(SECOND, b"x", "en-US", 1).await, Err("ocr_timeout".into()), "idle compiler: Vision itself is hung");
+        });
+    }
+
+    #[test]
     fn a_failed_preparation_reports_vision_unavailable_at_once() {
         tauri::async_runtime::block_on(async {
-            let jobs = VisionJobs::new(Launcher::Shell("exit 1".into()), Preparation::default(), limits(5_000));
+            let jobs = VisionJobs::new(Launcher::Shell("exit 1".into()), quiet_preparation(), limits(5_000), idle());
             let started = Instant::now();
             assert_eq!(jobs.recognize(FIRST, b"x", "en-US", 1).await, Err("engine_unavailable".into()));
             assert_eq!(jobs.recognize(SECOND, b"x", "en-US", 1).await, Err("engine_unavailable".into()));
@@ -546,7 +618,7 @@ mod tests {
     #[test]
     fn a_request_never_stops_the_preparation_it_waits_for() {
         tauri::async_runtime::block_on(async {
-            let preparation = Preparation::default();
+            let preparation = quiet_preparation();
             let sleeping = || {
                 let mut command = Command::new("/bin/sleep");
                 command.arg("0.6");
@@ -564,7 +636,7 @@ mod tests {
             let (_keep, mut open) = oneshot::channel();
             assert_eq!(ready(preparation.ensure(sleeping), &mut open, DEADLINE).await, Ok(()));
 
-            let failing = Preparation::default();
+            let failing = quiet_preparation();
             let (_keep, mut open) = oneshot::channel();
             assert_eq!(ready(failing.ensure(|| None), &mut open, DEADLINE).await, Err("engine_unavailable"));
         });
@@ -575,13 +647,16 @@ mod tests {
         tauri::async_runtime::block_on(async {
             let scratch = Scratch::new("stuck-prepare");
             let script = format!("case \"$1\" in --billie-vision-prepare) {};; esac; cat > /dev/null; printf '%s' '{RESULT}'", hang(&scratch.0));
-            let jobs = VisionJobs::new(Launcher::Shell(script), Preparation::with_limit(Duration::from_millis(1500)), limits(300));
+            // It looks busy (progress) the whole time, so only the hard limit stops it, once per attempt.
+            let preparation = Preparation::with_limits(Duration::from_millis(1500), Duration::from_secs(60), Arc::new(|_| true));
+            let jobs = VisionJobs::new(Launcher::Shell(script), preparation, limits(5_000), idle());
             let started = Instant::now();
             assert_eq!(jobs.recognize(FIRST, b"x", "en-US", 1).await, Err("ocr_preparing".into()));
-            assert!(started.elapsed() < Duration::from_millis(800));
-            // At its own limit the preparation is stopped (TERM ignored, so killed) and reaped.
+            // The request waited only PREPARE_GRACE, not its 5 s deadline.
+            assert!(started.elapsed() < PREPARE_GRACE + Duration::from_millis(500), "took {:?}", started.elapsed());
+            // At its hard limit the preparation is stopped (TERM ignored, so killed) and reaped.
             while jobs.preparation.ensure(|| None).borrow().eq(&Phase::Running) {
-                assert!(started.elapsed() < Duration::from_secs(5), "the stuck preparation was never stopped");
+                assert!(started.elapsed() < Duration::from_secs(8), "the stuck preparation was never stopped");
                 tokio::time::sleep(Duration::from_millis(50)).await;
             }
             assert!(gone(&scratch.pids()), "the stuck preparation left processes behind");
