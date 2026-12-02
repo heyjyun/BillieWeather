@@ -36,7 +36,10 @@ are met), **NO** (do not ship in the app).
 | OCRmyPDF | nothing | Code MPL-2.0 (CONDITIONS); **requires Ghostscript, AGPL-3.0 → NO** |
 | MuPDF (`mupdf` crate) | nothing | **NO** — AGPL-3.0 |
 | PaddleOCR-VL 1.6 weights | nothing (too heavy) | Licence OK (Apache-2.0); rejected on size |
-| GOT-OCR 2.0, TrOCR and other transformer OCR | nothing | UNVERIFIED in detail; rejected on size before licence matters |
+| Datalab Indra OCR 1.2.0 weights | nothing | **NO** — `datalab-openrail-m`, same $5M threshold model as Surya |
+| GOT-OCR 2.0 weights | nothing | Model card says Apache-2.0 (HF `stepfun-ai/GOT-OCR2_0`); rejected on size (≈1.4 GB) |
+| TrOCR weights | nothing | Model cards carry **no licence field** (HF `microsoft/trocr-*-printed`) → UNVERIFIED; rejected on size |
+| `ocrs` models | nothing | HF `robertknight/ocrs` declares CC-BY-SA-4.0 (trained on HierText CC-BY-SA-4.0): share-alike on the model; rejected on capability |
 
 ## Detail per item
 
@@ -87,6 +90,7 @@ package; **Redistribution** = what must accompany the app.
 | Traineddata | `tessdata_best` README: "All data in the repository are licensed under the Apache-2.0 License, see file LICENSE." `tessdata_fast` and `tessdata` carry the same Apache-2.0 `LICENSE` file. | <https://github.com/tesseract-ocr/tessdata_best>, <https://github.com/tesseract-ocr/tessdata_fast/blob/main/LICENSE> |
 | `@tesseract.js-data/*` npm packages | `package.json` declares `MIT` for the wrapper; the payload is Tesseract traineddata (Apache-2.0). Treat the data as Apache-2.0. | npm registry metadata for `@tesseract.js-data/eng` 1.0.0 |
 | Dependencies | Leptonica (BSD-2-Clause) is compiled into the WASM core. **UNVERIFIED** from its licence file in this review; it is long-established and unchanged. | — |
+| Security note (not licensing) | Tesseract 5.5.4 (2026-10-28) and 5.5.5 (2026-11-26) fix 17 and 9 security advisories for crafted images/models. Whether `tesseract.js-core` 7.0.0 (2025-12) contains them is **UNVERIFIED**; probably not, given the dates. Raised as an open question for Agents 3 and 6. | Tesseract releases API |
 | Verdict | **OK.** Already shipped; make sure Apache-2.0 text and the Tesseract/Leptonica notices are in the third-party notices. |
 
 ### Platform OCR APIs
@@ -106,6 +110,7 @@ package; **Redistribution** = what must accompany the app.
 | Pass-through | Section 4(a): the use restrictions "MUST be included as an enforceable provision by You in any type of legal agreement … governing the use and/or distribution of the Model", and section 5: "You shall require all of Your users who use the Model or a Derivative of the Model to comply". Shipping the weights would put these terms into our end-user licence. | same file |
 | Output | Section 8 "Share-a-Like": "You agree to apply this License (to the exclusion of all others) to any and all copies of the Model, Derivatives of the Model, … and to the Output and any derivatives, changes or improvements to or of the Output." The output here is the user's own financial text. Section 9 reserves a right to "restrict (remotely or otherwise) usage of the Model". | same file |
 | Verdict | **NO.** Even under the revenue threshold, the pass-through, share-alike-on-output and competition clauses are incompatible with a personal-finance product. A paid licence from Datalab would be a purchase, which is outside this program. |
+| Indra OCR | Datalab's CPU-first ONNX reader (`datalab-to/indra-ocr` 1.2.0, updated 2026-11-24). Model card: `license: other`, `license_name: datalab-openrail-m`; "Code is Apache-2.0; model terms are in LICENSE. The model license is free for research, personal use, and qualifying startups below the $5M threshold". Full LICENSE text not read (**UNVERIFIED** whether identical to Surya's). Verdict **NO** for the same reasons. Note: `oar-ocr` can load Indra by name; that path must never be enabled. |
 
 ### EasyOCR
 
@@ -152,7 +157,8 @@ package; **Redistribution** = what must accompany the app.
 | `clipper-lib` 6.4.2 (polygon offset used by DB post-processing in JS) | Boost Software License 1.0 (`BSL` in npm metadata) | npm registry | OK |
 | MNN 3.6.2 | Apache-2.0 | GitHub API | OK |
 | ncnn 20261020 | BSD-3-Clause plus zlib-licensed parts | <https://github.com/Tencent/ncnn/blob/master/LICENSE.txt> | OK |
-| `oar-ocr` 0.11.1 (Rust PP-OCR pipeline on `ort`) | Apache-2.0 | crates.io | OK |
+| `oar-ocr` 0.11.1 (Rust PP-OCR pipeline on `ort`) | Apache-2.0 | crates.io | OK; keep `auto-download` off (it fetches from ModelScope) and do not enable its Datalab/VLM model paths |
+| `@paddleocr/paddleocr-js` 0.4.2 | Apache-2.0 | npm | OK as code; its dependencies `@techstark/opencv-js` (Apache-2.0), `clipper-lib` (BSL-1.0), `js-yaml` (MIT), `onnxruntime-web` (MIT) are all permissive |
 | `ocr-rs` 2.4.1 (Rust PP-OCR on MNN) | Apache-2.0 | crates.io | OK |
 | `ocrs` 0.14.0 / `rten` 0.28.0 | MIT OR Apache-2.0; models trained on HierText (CC-BY-SA 4.0) | <https://github.com/robertknight/ocrs-models> | Code OK; model licence **UNVERIFIED**; rejected on capability |
 | `tract-onnx` 0.23.11 | MIT OR Apache-2.0 | crates.io | OK |
@@ -177,4 +183,8 @@ package; **Redistribution** = what must accompany the app.
 - docTR per-model licence cards.
 - Exact Ghostscript licence wording (well known to be AGPL-3.0; page not fetched).
 - DirectML redistributable terms.
-- GOT-OCR 2.0 and TrOCR weight licences.
+- TrOCR weight licence (no licence field on the model cards); GOT-OCR 2.0 only from its card.
+- Indra OCR full licence text.
+- Whether PaddlePaddle's `*_onnx` repositories carry their own `LICENSE` file (the API licence field
+  is Apache-2.0; the file list shows only `inference.json`, `inference.onnx`, `inference.yml`).
+  Ship the Apache-2.0 text ourselves either way.
