@@ -726,6 +726,34 @@
       "examples": []
     },
     {
+      "id": "category.move",
+      "type": "action",
+      "module": "categories",
+      "kind": "write",
+      "description": "Move a category (and its subcategories) under another category, or to the top level when new_parent is omitted.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "category",
+          "type": "category",
+          "required": true,
+          "max": 60
+        },
+        {
+          "name": "new_parent",
+          "type": "category",
+          "required": false,
+          "max": 60
+        }
+      ],
+      "examples": [
+        "把Coffee & Tea移到Food & Dining下面",
+        "Move Coffee & Tea under Food & Dining"
+      ]
+    },
+    {
       "id": "transaction.exclude",
       "type": "action",
       "module": "transactions",
@@ -772,6 +800,70 @@
         }
       ],
       "examples": []
+    },
+    {
+      "id": "tag.create",
+      "type": "action",
+      "module": "transactions",
+      "kind": "write",
+      "description": "Create a new tag (shared between transactions and accounts).",
+      "risk": "low",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "max": 60
+        }
+      ],
+      "examples": [
+        "新建标签 MBA",
+        "Create a tag called MBA"
+      ]
+    },
+    {
+      "id": "tag.apply",
+      "type": "action",
+      "module": "transactions",
+      "kind": "write",
+      "description": "Add a tag to the transactions matching a merchant/description text (and optional period). Only a bounded, concrete request (a tag, a match, and when relevant a period) qualifies; a bare preference statement about future transactions is not this command.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "tag",
+          "type": "text",
+          "required": true,
+          "max": 60
+        },
+        {
+          "name": "query",
+          "type": "text",
+          "required": true,
+          "max": 80
+        },
+        {
+          "name": "period",
+          "type": "period",
+          "required": false
+        },
+        {
+          "name": "create_tag",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "yes",
+            "no"
+          ]
+        }
+      ],
+      "examples": [
+        "把Study标签加到这个月所有星巴克的交易上",
+        "Add the Study tag to all my Starbucks transactions this month"
+      ]
     },
     {
       "id": "account.create",
@@ -1266,7 +1358,9 @@
         "transaction.delete",
         "transfer.create",
         "transaction.exclude",
-        "transaction.include"
+        "transaction.include",
+        "tag.create",
+        "tag.apply"
       ]
     },
     {
@@ -1277,7 +1371,8 @@
       "id": "categories",
       "executable_writes": [
         "category.create",
-        "category.rename"
+        "category.rename",
+        "category.move"
       ]
     },
     {

@@ -151,12 +151,31 @@ module BillieCommand
       Command.new(id: "category.rename", type: "action", risk: "medium", undo: "reversible", handler: "CategoryRename", module_id: "categories",
         description: "Rename a category everywhere it is used.",
         params: [P.new(name: "from", type: "category", required: true, max: 60), P.new(name: "to", type: "text", required: true, max: 40)]),
+      Command.new(id: "category.move", type: "action", risk: "medium", undo: "reversible", handler: "CategoryMove", module_id: "categories",
+        description: "Move a category (and its subcategories) under another category, or to the top level when new_parent is omitted.",
+        params: [P.new(name: "category", type: "category", required: true, max: 60), P.new(name: "new_parent", type: "category", max: 60,
+          description: "the category it moves under; omit to move it to the top level")],
+        examples: ["把Coffee & Tea移到Food & Dining下面", "Move Coffee & Tea under Food & Dining"]),
       Command.new(id: "transaction.exclude", type: "action", risk: "medium", undo: "reversible", handler: "TransactionExclude", module_id: "transactions",
         description: "Stop counting matching transactions in totals (they are kept).",
         params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "period", type: "period")]),
       Command.new(id: "transaction.include", type: "action", risk: "medium", undo: "reversible", handler: "TransactionInclude", module_id: "transactions",
         description: "Count previously excluded matching transactions again.",
         params: [P.new(name: "query", type: "text", required: true, max: 80), P.new(name: "period", type: "period")]),
+      # Tags (Finance::Tag, shared between transactions and accounts). A command never silently
+      # creates a tag: create_tag must be "yes" only when the person explicitly asked for a new tag.
+      # Always a one-off edit of the transactions matching right now, same as transaction.recategorize;
+      # there is no standing "always tag future X as Y" rule to persist (see tag_apply.rb).
+      Command.new(id: "tag.create", type: "action", risk: "low", undo: "reversible", handler: "TagCreate", module_id: "transactions",
+        description: "Create a new tag (shared between transactions and accounts).",
+        params: [P.new(name: "name", type: "text", required: true, max: 60)], examples: ["新建标签 MBA", "Create a tag called MBA"]),
+      Command.new(id: "tag.apply", type: "action", risk: "medium", undo: "reversible", handler: "TagApply", module_id: "transactions",
+        description: "Add a tag to the transactions matching a merchant/description text (and optional period). Only a bounded, concrete request " \
+          "(a tag, a match, and when relevant a period) qualifies; a bare preference statement about future transactions is not this command.",
+        params: [P.new(name: "tag", type: "text", required: true, max: 60), P.new(name: "query", type: "text", required: true, max: 80),
+          P.new(name: "period", type: "period"),
+          P.new(name: "create_tag", type: "enum", values: %w[yes no], description: "yes only when the person explicitly asked to create this tag")],
+        examples: ["把Study标签加到这个月所有星巴克的交易上", "Add the Study tag to all my Starbucks transactions this month"]),
       Command.new(id: "account.create", type: "action", risk: "low", undo: "reversible", handler: "AccountCreate", module_id: "accounts",
         description: "Add a manual account (bank, card, cash, loan...).",
         params: [P.new(name: "name", type: "text", required: true, max: 60), P.new(name: "account_type", type: "enum", values: ACCOUNT_TYPES),
