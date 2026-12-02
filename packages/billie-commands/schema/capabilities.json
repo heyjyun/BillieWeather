@@ -727,7 +727,8 @@
             "receipts",
             "data_management",
             "insights",
-            "settings"
+            "settings",
+            "tax"
           ]
         }
       ],
@@ -1150,6 +1151,152 @@
       "undo": "none",
       "params": [],
       "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "tax.ask",
+      "type": "query",
+      "module": "tax_overview",
+      "kind": "read",
+      "description": "Answer a question about the person's own taxes from BillieWeather's deterministic estimate: estimated tax, payments and amount to set aside, how it was calculated, estimated-payment deadlines, missing information, deductions to consider, readiness. Never tax advice.",
+      "risk": "read",
+      "confirmation": "none",
+      "undo": "none",
+      "params": [
+        {
+          "name": "question",
+          "type": "text",
+          "required": true,
+          "max": 500
+        },
+        {
+          "name": "tax_year",
+          "type": "integer",
+          "required": false,
+          "min": 2000,
+          "max": 2100
+        }
+      ],
+      "examples": [
+        "今年我要交多少税？",
+        "How much should I set aside for taxes each month?",
+        "What tax information am I missing?"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "tax.profile.update",
+      "type": "action",
+      "module": "tax_profile",
+      "kind": "write",
+      "description": "Update the person's Tax Profile from facts they state about their own tax situation (residence, marriage, dependents, employment, self-employment, business, rental, investments). Never guesses facts that are not stated.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "statement",
+          "type": "text",
+          "required": true,
+          "max": 500
+        },
+        {
+          "name": "tax_year",
+          "type": "integer",
+          "required": false,
+          "min": 2000,
+          "max": 2100
+        }
+      ],
+      "examples": [
+        "我结婚了，有一个孩子",
+        "I started freelancing this year",
+        "I live in the US and rent out an apartment"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "tax.transactions.review",
+      "type": "action",
+      "module": "tax_preparation",
+      "kind": "write",
+      "description": "Confirm the suggested tax treatment of this year's transactions that still need a tax review (tax treatment only; categories and amounts are untouched).",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "tax_year",
+          "type": "integer",
+          "required": false,
+          "min": 2000,
+          "max": 2100
+        }
+      ],
+      "examples": [
+        "帮我审核交易的税务分类",
+        "Review my transactions for tax"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "tax.scenario.create",
+      "type": "action",
+      "module": "tax_planning",
+      "kind": "write",
+      "description": "Create a Tax Planning what-if scenario and show its estimated tax effect.",
+      "risk": "low",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "scenario_type",
+          "type": "enum",
+          "required": true,
+          "values": [
+            "extra_self_employment_income",
+            "business_expense",
+            "extra_wages",
+            "pretax_deferral",
+            "defer_income",
+            "asset_sale"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "max": 80
+        },
+        {
+          "name": "tax_year",
+          "type": "integer",
+          "required": false,
+          "min": 2000,
+          "max": 2100
+        }
+      ],
+      "examples": [
+        "如果我为生意买一台3000美元的电脑，税会怎样？",
+        "What if I contribute $6,000 to my 401k?"
+      ],
       "platforms": {
         "web": "server",
         "desktop": null
