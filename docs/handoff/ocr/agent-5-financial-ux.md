@@ -1,0 +1,138 @@
+# Agent 5 — financial semantic intelligence and cross-platform UX
+
+Label `claude-fc3986bc-a5`. Status and evidence are at the end; the audit below was written before any
+code changed (2026-12-01, `main` at `246d66c`).
+
+## 1. Audit of the existing workflows
+
+Legend: **L** = a path where an unconfirmed or misclassified value could reach the ledger,
+**P** = a privacy claim, **U** = a UX gap. Severity in brackets.
+
+### 1.1 Receipt Scan (`pages/Receipt.tsx`, `services/receipt.ts`, `receiptUpload.ts`, `finance-core/src/receipt/`)
+
+- Extracted: merchant, date, time, currency, total, subtotal, tax, tip, discount, payment method, card
+  last four, receipt number, direction, line items (description, quantity, unit price, amount), issues.
+  The parser is shared with Rails (`app/services/finance/receipt_parser.rb`) through
+  `fixtures/receipts/parse-cases.json` (17 cases).
+- Validation before this work: the parser cross-checks subtotal/tax/tip/discount against the total and lowers
+  the total's confidence; the page requires a date, a positive total, an account, the book's currency, and a
+  check box when merchant/date/total/currency are missing or below 0.8.
+- Ledger writes: one `LedgerStore.createEntry` and only from `save()`, reached from the submit button (after
+  the duplicate guard) or from "add anyway". Nothing is written while reading. **No unconfirmed write found.**
+- Duplicate detection: `matchReceipt` against the local ledger (exact / probable / ambiguous); idempotency is
+  an in-memory set of saved capture ids plus an in-flight flag; the website upload carries a stable
+  `client_request_id`.
+- **L1 [medium]** Subtotal and discount are extracted but never shown or editable, and "totals don't add up"
+  is only a sentence in a list: the amount fields themselves are not marked, and a receipt whose arithmetic
+  fails can be saved without the person acknowledging it when the OCR confidence of the total line is high
+  (confidence 0.95 × 0.6 = 0.57 marks the total, but 1.0 × 0.6 on a PDF text layer with `textConfidence`
+  0.9 → 0.54; the gate works only by accident of the multiplier, not by a rule).
+- **L2 [medium]** OCR confidence is used as the gate (`certaintyOf` ≥ 0.8 → "Read from the receipt"). A
+  confidently misread amount in a zero-decimal currency, a total that is not the sum, or two currencies on one
+  receipt is presented as read. Confidence is engine-specific and uncalibrated.
+- **L3 [low]** JPY/KRW amounts typed with decimals ("1200.50") are accepted by `amountCents`.
+- **U1 [high]** A failed read discards everything: `reset()` runs first, the bytes are dropped in `catch`, the
+  person must pick the file again, and there is no way to finish by hand.
+- **U2** The only progress text is "Reading the receipt on this device…"; page counts are known
+  (`onPage`) but not shown; Stop is a button only (no keyboard cancel); no preview of the document.
+- **U3** The review names the engine in the main text ("Read on this device by apple-vision").
+- **P1 [low]** "Nothing is uploaded unless you press Send to BillieWeather web" omits the AI category
+  suggestion (`ReceiptSuggestion.tsx`), which sends the merchant name to the chosen AI route after its own
+  two-step confirmation. Recognition itself is device-only by construction: `readLocalDocument` refuses any
+  engine whose `info.location` is not `"device"`, and `registerOcrEngine` refuses to register one.
+- `ReceiptSuggestion.tsx` has untranslated English strings (not changed here).
+
+### 1.2 Account Screenshot Capture (`components/AccountCapture.tsx`, `public/account-assistant.mjs`, `public/account-capture.mjs`)
+
+- Extracted: account type, institution, last four, "as of" date, currency, one amount (the balance).
+- Confirmation: a review form with per-field origin; `createAccounts` requires `confirmed`, a UUID batch key
+  (idempotent: the key is stored in `settings` in the same transaction) and refuses duplicates. **No
+  unconfirmed write found.**
+- **L4 [high, misclassification]** `proposeAccounts(text, true)` prefills the balance from any line matching
+  a "current" label that is not on a short deny list. Reproduced on `246d66c`:
+  - `招商银行 信用卡 / 可透支余额 ¥50,000.00` → owed 50000.00 (an overdraft/credit line read as debt);
+  - `授信余额 50,000.00元`, `信用餘額 50,000.00元` → owed 50000.00 (remaining credit line read as debt);
+  - `Santander tarjeta de crédito / Crédito: saldo actual 4.200,00 €` → **4.20** (European decimals read as
+    thousands: a 1000× error, labelled "from the screenshot").
+  The person still has to confirm, but the wrong figure arrives labelled as read from the image.
+- **L5 [medium]** Lines with OCR confidence below 0.65 are silently dropped before parsing: confidence is used
+  as proof that a line does not exist. A dropped "Credit limit" label leaves its amount without a label.
+- Stacked layouts (label on one line, amount on the next — what most banking apps show) yield no amount.
+- **U4** Every failure, including a cancelled or failed read, shows "Local screenshot recognition is
+  unavailable here"; there is no progress, cancel or retry.
+- `AccountCapture.tsx` and `src/accounts/` are claimed by `claude-94defd`: not edited. See §4.
+
+### 1.3 Statement Import and Scanned PDF Import (`pages/Import.tsx`, `services/universalImport.ts`, `importFile.ts`, `finance-core/src/universal/`, `finance-core/src/pdf.ts`)
+
+- Extracted (canonical schema v1): transaction and posting dates, description, signed amount in minor units,
+  debit/credit columns, running balance, currency, account reference (institution + last four), bank
+  reference, page/row/box provenance.
+- Validation: per-row issues with severity; `commitPlan` refuses while a convention is unconfirmed or a row is
+  undecided; OCR rows are marked `ocr_unverified` unless the statement's own balances prove them
+  (`balanceVerified`); missing pages need an explicit acknowledgement; `store.commitImport` is one transaction;
+  file hash and account-scoped duplicate detection with occurrence counting. **No unconfirmed write found**
+  on the Import page (it always uses `previewPdfFile`, never the auto-importing `importFile`, which has no
+  caller in `src/`).
+- PDFs: `findScannedPages` → text pages keep the text extraction, only pages under 8 characters are rendered
+  and recognised; page numbers survive into `source.page` and `sourceRef`.
+- **L6 [low]** A row repeated across a page break of an OCR'd statement is only recognised when the statement
+  has a balance column (`markRepeatedRows` needs a balance). Without one, overlapping photos produce the same
+  row twice. Both copies are `ocr_unverified`, so a person sees them, but nothing says "this is the same line".
+- **U5 [high]** A file that fails to read is reported in one concatenated error and dropped; retry means
+  choosing it again. The page limit of the picker is the only progress shown.
+- **U6** Engine id and version are in the main review text.
+- **P2** "Read on this device. Nothing is uploaded." (`ImportPreview`) holds for the import pipeline (no
+  network use; `test/privacy.test.ts` pins it). It is shown for every format, which is correct.
+
+### 1.4 Ask Billie document input
+
+None: `AskBilliePanel.tsx` and `CommandCenter.tsx` have no file input and call no recognition code.
+
+### 1.5 Rails equivalents (read only in this stage)
+
+- `receipt_parser.rb` mirrors `parse.ts`; the new validation, tax-inclusive flag and item reconstruction in §2
+  exist only in TypeScript. The shared fixture file is unchanged, so the Rails contract test is unaffected.
+- `account_capture.rb` (has another session's uncommitted changes) validates the confirmed batch; the label
+  confusions of L4 come from the shared `public/account-capture.mjs`, which the Rails page also loads.
+- `pdf_statement_extractor.rb` ↔ `finance-core/src/pdf.ts` (text PDFs). Rails has no canonical-schema OCR
+  pipeline; `app/views/finance/accounts/_capture.html.erb` states honestly that screenshots are uploaded to
+  the server when server OCR is on.
+
+## 2. Implemented (shared core, `packages/finance-core`)
+
+Exported through the existing `src/receipt/index.ts` barrel (`export * from "../financial"`), because
+`src/index.ts` is lead-owned. **Request to the lead:** add `export * from "./financial";` to
+`packages/finance-core/src/index.ts` and then drop the line from `src/receipt/index.ts`.
+
+- `src/financial/status.ts` — `FieldStatus` (`ok | needs_review | invalid`) with reasons; exact money at the
+  ledger's scale with per-currency precision (`moneyAtScale2`: JPY/KRW refuse decimals); `OCR_REVIEW_HINT`
+  (0.8) used only to *add* a review hint.
+- `src/financial/receiptValidation.ts` — `validateReceipt` / `validateReceiptExtraction` / `receiptProven`:
+  subtotal + tax − discount + tip = total exactly in the smallest unit (tax skipped when the receipt says it
+  is included), named near misses (`tip_not_in_total`, `discount_not_in_total`), precision, sign, real
+  calendar date, future/old dates, unknown currency, two currencies on one receipt, book-currency mismatch,
+  line items vs subtotal, quantity × unit price. Parser doubts and OCR hints stop applying to a field once a
+  person edits it; a high confidence never clears anything.
+- `src/receipt/parse.ts` (improved, not replaced) — tax-inclusive receipts (`taxIncluded`: 内税, 含税, incl.
+  VAT) accepted by the cross-check; `currenciesSeen`; line items whose quantity line sits under the
+  description ("BANANAS" / "3 x 0.59 1.77"), suffix quantities (×2, 2個, 2개, pcs), `quantityCheck`.
+  `fixtures/receipts/parse-cases.json` is unchanged and all 17 cases still pass, so the Rails contract test
+  is unaffected; the new fields exist only in TypeScript (Rails parity is listed under §5).
+- `src/financial/accountScreenshot.ts` — `readAccountScreenshot(lines)`: every amount is tied to its label
+  (same line before/after, or the label stacked on the line above) and classified as current balance,
+  available balance, statement balance, available credit, credit limit, outstanding debt, pending, market
+  value, minimum payment or unknown, in en / zh-CN / zh-TW / ja / ko / es. On cards and loans "available"
+  is available credit. The balance is chosen by account kind and is **never** a limit, available credit, a
+  minimum payment, a pending or an unlabelled amount (`NEVER_BALANCE`). Screen arithmetic (balance +
+  available = limit), European decimals, yen/won precision, masked identifiers (`•••• 1234`; a full number is
+  dropped and noted), several accounts on one screen → no proposal.
+- `src/financial/statementChecks.ts` — `markPageBoundaryRepeats` (a row repeated at the top of the next page
+  of an OCR'd statement without balances is marked `repeated_row_in_file` for review; wired into
+  `pipeline.ts` for OCR drafts only, so CSV/XLSX/OFX/text-PDF behaviour is unchanged) and
+  `statementFieldChecks` (row issues → per-field status for the review screen).
+
+Tests: `packages/finance-core/test/financial/` (accountScreenshot 28, receiptValidation 30, statementChecks 6),
+including the limit-is-not-debt and available-credit-is-not-balance confusions in all six languages and a
+"nothing committable before a decision" check on an OCR draft.
+
+Reproduce: `cd clients/universal && npx vitest run --maxWorkers=2 ../../packages/finance-core/test`

@@ -27,6 +27,7 @@ import {
   type AccountKind, type BalanceObservation, type CanonicalTransaction, type Issue, type KindHint, type Reconciliation, type SourceFormat,
 } from "./schema";
 import { readXlsx, XlsxError, type XlsxCell } from "./xlsx";
+import { markPageBoundaryRepeats } from "../financial/statementChecks";
 import { merchantKey, titleizeMerchant } from "../categorizer";
 import { accountTypeFromLegacy, kindForCategorized, type TransactionKind } from "../ledger/domain";
 
@@ -422,6 +423,8 @@ function build(draft: ImportDraft, context: ImportContext): ImportDraft {
   markBalanceBreaks(draft.rows, draft.reconciliation);
   markRepeatedRows(draft.rows);
   if (draft.ocr) {
+    // Photos of consecutive pages often overlap: a row repeated across a page break is shown for review.
+    markPageBoundaryRepeats(draft.rows);
     // Recognition confidence is not financial validation: an OCR row is only accepted as read when
     // the statement's own balances prove its amount and direction. Everything else is reviewed.
     const verified = new Set(draft.reconciliation.flatMap((item) => item.balanceVerified));
