@@ -18,7 +18,10 @@ en:
         password_hint: At least %{count} characters.
         show_password: Show password
         hide_password: Hide password
-        submit: Create account
+        verify_email: Verify email
+        verifying: Sending…
+        email_verified: Email verified successfully
+        submit: Sign up
         submitting: Creating your account…
         legal_html: By creating an account, you agree to our %{terms} and %{privacy}.
         have_account: Already have an account?
@@ -41,7 +44,7 @@ en:
       check:
         title: Check your email
         sent_to: We've sent a verification link to
-        instructions: Click the link in your email to activate your account and get started.
+        instructions: Click the link in your email to verify your address, then come back here and select Sign up.
         resend: Resend email
         resend_in: Resend email (%{seconds}s)
         resending: Sending…
@@ -60,12 +63,13 @@ en:
         cta: Get started
         other_device: Verified on another device.
         signing_in: Signing you in…
+        return_to_tab: Switch back to the tab where you started signing up to finish creating your account.
         icon: Verified
       verify:
         checking: Verifying your email…
         confirm_title: Confirm your email
-        confirm_body: Press the button to activate your BillieWeather account.
-        confirm_cta: Verify email & get started
+        confirm_body: Press the button to verify your email address. You'll finish creating your account in the tab where you started signing up.
+        confirm_cta: Verify email
         confirm_note: This step keeps automated email scanners from activating accounts.
         expired_title: This link has expired
         expired_body: Verification links work for 24 hours. Create your account again to get a new one.
@@ -74,7 +78,7 @@ en:
         replaced_title: This link is no longer valid
         replaced_body: A newer email was sent, or the sign-up was changed. Use the link in the newest email.
         used_title: This link was already used
-        used_body: Your email is already verified. Sign in to continue.
+        used_body: This link was already used. Return to the tab where you started signing up, or sign in if you've already finished creating your account.
         taken_title: This email already has an account
         taken_body: Sign in with your password, or reset it if you've forgotten it.
         limited_title: Too many attempts
@@ -105,7 +109,10 @@ es:
         password_hint: Al menos %{count} caracteres.
         show_password: Mostrar contraseña
         hide_password: Ocultar contraseña
-        submit: Crear cuenta
+        verify_email: Verificar correo
+        verifying: Enviando…
+        email_verified: Correo verificado correctamente
+        submit: Registrarse
         submitting: Creando tu cuenta…
         legal_html: Al crear una cuenta, aceptas nuestros %{terms} y nuestra %{privacy}.
         have_account: "¿Ya tienes una cuenta?"
@@ -128,7 +135,7 @@ es:
       check:
         title: Revisa tu correo
         sent_to: Enviamos un enlace de verificación a
-        instructions: Haz clic en el enlace del correo para activar tu cuenta y empezar.
+        instructions: Haz clic en el enlace del correo para verificar tu dirección y luego vuelve aquí y selecciona Registrarse.
         resend: Reenviar correo
         resend_in: Reenviar correo (%{seconds} s)
         resending: Enviando…
@@ -147,12 +154,13 @@ es:
         cta: Empezar
         other_device: Verificado en otro dispositivo.
         signing_in: Iniciando sesión…
+        return_to_tab: Vuelve a la pestaña donde empezaste a registrarte para terminar de crear tu cuenta.
         icon: Verificado
       verify:
         checking: Verificando tu correo…
         confirm_title: Confirma tu correo
-        confirm_body: Pulsa el botón para activar tu cuenta de BillieWeather.
-        confirm_cta: Verificar correo y empezar
+        confirm_body: Pulsa el botón para verificar tu dirección de correo. Terminarás de crear tu cuenta en la pestaña donde empezaste el registro.
+        confirm_cta: Verificar correo
         confirm_note: Este paso evita que los analizadores automáticos de correo activen cuentas.
         expired_title: Este enlace caducó
         expired_body: Los enlaces de verificación funcionan durante 24 horas. Vuelve a crear tu cuenta para recibir uno nuevo.
@@ -161,7 +169,7 @@ es:
         replaced_title: Este enlace ya no es válido
         replaced_body: Se envió un correo más reciente o el registro cambió. Usa el enlace del correo más reciente.
         used_title: Este enlace ya se usó
-        used_body: Tu correo ya está verificado. Inicia sesión para continuar.
+        used_body: Este enlace ya se usó. Vuelve a la pestaña donde empezaste a registrarte, o inicia sesión si ya terminaste de crear tu cuenta.
         taken_title: Este correo ya tiene una cuenta
         taken_body: Inicia sesión con tu contraseña o restablécela si la olvidaste.
         limited_title: Demasiados intentos
@@ -192,7 +200,10 @@ zh-CN:
         password_hint: 至少 %{count} 个字符。
         show_password: 显示密码
         hide_password: 隐藏密码
-        submit: 创建账户
+        verify_email: 验证邮箱
+        verifying: 发送中…
+        email_verified: 邮箱验证成功
+        submit: 注册
         submitting: 正在创建账户…
         legal_html: 创建账户即表示你同意我们的%{terms}和%{privacy}。
         have_account: 已有账户？
@@ -215,7 +226,7 @@ zh-CN:
       check:
         title: 查收你的邮箱
         sent_to: 我们已将验证链接发送至
-        instructions: 点击邮件中的链接即可激活账户并开始使用。
+        instructions: 点击邮件中的链接验证你的邮箱地址，然后返回此页面并点击「注册」。
         resend: 重新发送邮件
         resend_in: 重新发送邮件（%{seconds} 秒）
         resending: 正在发送…
@@ -234,12 +245,13 @@ zh-CN:
         cta: 开始使用
         other_device: 已在另一台设备上完成验证。
         signing_in: 正在登录…
+        return_to_tab: 请返回你开始注册的标签页，以完成账户创建。
         icon: 已验证
       verify:
         checking: 正在验证你的邮箱…
         confirm_title: 确认你的邮箱
-        confirm_body: 点击下方按钮，激活你的 BillieWeather 账户。
-        confirm_cta: 验证邮箱并开始使用
+        confirm_body: 点击按钮验证你的邮箱地址。你需要返回开始注册的标签页，完成账户创建。
+        confirm_cta: 验证邮箱
         confirm_note: 这一步可防止邮件安全扫描程序自动激活账户。
         expired_title: 链接已过期
         expired_body: 验证链接的有效期为 24 小时。请重新创建账户以获取新链接。
@@ -248,7 +260,7 @@ zh-CN:
         replaced_title: 链接已失效
         replaced_body: 已发送了更新的邮件，或注册信息已更改。请使用最新邮件中的链接。
         used_title: 链接已被使用
-        used_body: 你的邮箱已验证，请登录继续。
+        used_body: 此链接已被使用。请返回你开始注册的标签页；如果你已经完成账户创建，请直接登录。
         taken_title: 这个邮箱已有账户
         taken_body: 请用密码登录；如果忘记了，可以重设密码。
         limited_title: 尝试次数过多
@@ -279,7 +291,10 @@ zh-TW:
         password_hint: 至少 %{count} 個字元。
         show_password: 顯示密碼
         hide_password: 隱藏密碼
-        submit: 建立帳戶
+        verify_email: 驗證信箱
+        verifying: 傳送中…
+        email_verified: 信箱驗證成功
+        submit: 註冊
         submitting: 正在建立帳戶…
         legal_html: 建立帳戶即表示你同意我們的%{terms}及%{privacy}。
         have_account: 已經有帳戶？
@@ -302,7 +317,7 @@ zh-TW:
       check:
         title: 查看你的信箱
         sent_to: 我們已將驗證連結寄到
-        instructions: 點選郵件中的連結即可啟用帳戶並開始使用。
+        instructions: 點選郵件中的連結驗證你的信箱地址，然後回到此頁面並點選「註冊」。
         resend: 重新寄送郵件
         resend_in: 重新寄送郵件（%{seconds} 秒）
         resending: 正在寄送…
@@ -321,12 +336,13 @@ zh-TW:
         cta: 開始使用
         other_device: 已在另一台裝置上完成驗證。
         signing_in: 正在登入…
+        return_to_tab: 請返回你開始註冊的分頁，以完成帳戶建立。
         icon: 已驗證
       verify:
         checking: 正在驗證你的信箱…
         confirm_title: 確認你的信箱
-        confirm_body: 點選下方按鈕，啟用你的 BillieWeather 帳戶。
-        confirm_cta: 驗證信箱並開始使用
+        confirm_body: 點選按鈕驗證你的信箱地址。你需要返回開始註冊的分頁，完成帳戶建立。
+        confirm_cta: 驗證信箱
         confirm_note: 這個步驟可防止郵件安全掃描程式自動啟用帳戶。
         expired_title: 連結已過期
         expired_body: 驗證連結的有效期為 24 小時。請重新建立帳戶以取得新連結。
@@ -335,7 +351,7 @@ zh-TW:
         replaced_title: 連結已失效
         replaced_body: 已寄出更新的郵件，或註冊資料已變更。請使用最新郵件中的連結。
         used_title: 連結已被使用
-        used_body: 你的信箱已驗證，請登入繼續。
+        used_body: 此連結已被使用。請返回你開始註冊的分頁；如果你已經完成帳戶建立，請直接登入。
         taken_title: 這個信箱已有帳戶
         taken_body: 請用密碼登入；如果忘記了，可以重設密碼。
         limited_title: 嘗試次數過多
@@ -366,7 +382,10 @@ ja:
         password_hint: "%{count} 文字以上。"
         show_password: パスワードを表示
         hide_password: パスワードを隠す
-        submit: アカウントを作成
+        verify_email: メールアドレスを確認
+        verifying: 送信中…
+        email_verified: メールアドレスが確認されました
+        submit: 登録する
         submitting: アカウントを作成しています…
         legal_html: アカウントを作成すると、%{terms}と%{privacy}に同意したものとみなされます。
         have_account: すでにアカウントをお持ちですか？
@@ -389,7 +408,7 @@ ja:
       check:
         title: メールを確認してください
         sent_to: 確認用リンクを次のアドレスに送信しました
-        instructions: メール内のリンクをクリックすると、アカウントが有効になり、すぐに始められます。
+        instructions: メール内のリンクをクリックしてメールアドレスを確認し、この画面に戻って「登録する」を選択してください。
         resend: メールを再送信
         resend_in: メールを再送信（%{seconds} 秒）
         resending: 送信しています…
@@ -408,12 +427,13 @@ ja:
         cta: 始める
         other_device: 別のデバイスで確認されました。
         signing_in: ログインしています…
+        return_to_tab: 登録を始めたタブに戻って、アカウント作成を完了してください。
         icon: 確認済み
       verify:
         checking: メールアドレスを確認しています…
         confirm_title: メールアドレスの確認
-        confirm_body: ボタンを押して、BillieWeather アカウントを有効にしてください。
-        confirm_cta: メールを確認して始める
+        confirm_body: ボタンを押してメールアドレスを確認してください。アカウント作成は、登録を始めたタブで完了します。
+        confirm_cta: メールアドレスを確認
         confirm_note: この手順により、メールの自動スキャンでアカウントが有効になるのを防ぎます。
         expired_title: リンクの有効期限が切れています
         expired_body: 確認用リンクの有効期限は 24 時間です。もう一度アカウントを作成して、新しいリンクを受け取ってください。
@@ -422,7 +442,7 @@ ja:
         replaced_title: このリンクはもう使えません
         replaced_body: 新しいメールが送信されたか、登録内容が変更されました。最新のメールのリンクを使ってください。
         used_title: このリンクはすでに使用されています
-        used_body: メールアドレスは確認済みです。ログインして続けてください。
+        used_body: このリンクはすでに使用されています。登録を始めたタブに戻るか、すでにアカウント作成が完了している場合はログインしてください。
         taken_title: このメールアドレスにはアカウントがあります
         taken_body: パスワードでログインするか、お忘れの場合は再設定してください。
         limited_title: 試行回数が多すぎます
@@ -453,7 +473,10 @@ ko:
         password_hint: "%{count}자 이상."
         show_password: 비밀번호 표시
         hide_password: 비밀번호 숨기기
-        submit: 계정 만들기
+        verify_email: 이메일 인증
+        verifying: 보내는 중…
+        email_verified: 이메일 인증이 완료되었습니다
+        submit: 가입하기
         submitting: 계정을 만드는 중…
         legal_html: 계정을 만들면 %{terms} 및 %{privacy}에 동의하게 됩니다.
         have_account: 이미 계정이 있으신가요?
@@ -476,7 +499,7 @@ ko:
       check:
         title: 이메일을 확인하세요
         sent_to: 다음 주소로 인증 링크를 보냈습니다
-        instructions: 이메일의 링크를 클릭하면 계정이 활성화되고 바로 시작할 수 있습니다.
+        instructions: 이메일의 링크를 클릭해 주소를 인증한 다음, 이 화면으로 돌아와 '가입하기'를 선택하세요.
         resend: 이메일 다시 보내기
         resend_in: 이메일 다시 보내기 (%{seconds}초)
         resending: 보내는 중…
@@ -495,12 +518,13 @@ ko:
         cta: 시작하기
         other_device: 다른 기기에서 인증되었습니다.
         signing_in: 로그인하는 중…
+        return_to_tab: 가입을 시작한 탭으로 돌아가 계정 만들기를 완료하세요.
         icon: 인증됨
       verify:
         checking: 이메일을 인증하는 중…
         confirm_title: 이메일 확인
-        confirm_body: 버튼을 눌러 BillieWeather 계정을 활성화하세요.
-        confirm_cta: 이메일 인증하고 시작하기
+        confirm_body: 버튼을 눌러 이메일 주소를 인증하세요. 계정 만들기는 가입을 시작한 탭에서 완료됩니다.
+        confirm_cta: 이메일 인증
         confirm_note: 이 단계는 자동 이메일 검사기가 계정을 활성화하는 것을 막아 줍니다.
         expired_title: 링크가 만료되었습니다
         expired_body: 인증 링크는 24시간 동안 유효합니다. 계정을 다시 만들어 새 링크를 받으세요.
@@ -509,7 +533,7 @@ ko:
         replaced_title: 더 이상 유효하지 않은 링크입니다
         replaced_body: 새 이메일이 발송되었거나 가입 정보가 변경되었습니다. 가장 최근 이메일의 링크를 사용하세요.
         used_title: 이미 사용된 링크입니다
-        used_body: 이메일은 이미 인증되었습니다. 로그인해 계속하세요.
+        used_body: 이 링크는 이미 사용되었습니다. 가입을 시작한 탭으로 돌아가거나, 이미 계정 만들기를 완료했다면 로그인하세요.
         taken_title: 이 이메일로 된 계정이 이미 있습니다
         taken_body: 비밀번호로 로그인하거나, 잊으셨다면 재설정하세요.
         limited_title: 시도 횟수가 너무 많습니다

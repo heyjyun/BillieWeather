@@ -11,6 +11,9 @@
 .bw-auth-subtitle { margin: -4px 0 4px; text-align: center; color: var(--bw-color-text-muted); font-size: var(--bw-font-size-md); }
 .bw-signup-card form { display: grid; gap: 16px; margin-top: 8px; }
 .bw-signup-card .bw-form-field { display: grid; gap: 6px; }
+.bw-signup-card .bw-field-row { display: flex; gap: 8px; align-items: flex-start; }
+.bw-signup-card .bw-field-row .bw-form-field { flex: 1; min-width: 0; }
+.bw-signup-card .bw-field-row .bw-button { width: auto; white-space: nowrap; flex-shrink: 0; align-self: flex-end; }
 .bw-signup-card input[type="email"], .bw-signup-card input[type="password"], .bw-signup-card input[type="text"] {
   width: 100%; min-height: var(--bw-tap-target); padding: 0 12px; border-radius: var(--bw-radius-md);
   border: 1px solid var(--bw-color-border-strong); background: var(--bw-color-surface); color: var(--bw-color-text); font-size: var(--bw-font-size-lg);
