@@ -185,6 +185,8 @@ export const en = {
     eyebrow: "ORGANIZE YOUR SPENDING",
     title: "Categories",
     intro: "See what each category holds, add categories of your own, and let AI sort the transactions that still need one.",
+    manage: "Manage Categories & Tags",
+    manageTitle: "Manage categories & tags",
     aiTitle: "Categorize with AI",
     aiBody: "{count} transaction(s) are Uncategorized. AI can suggest a category for each; categories you chose are never changed.",
     aiNone: "Every transaction has a category.",

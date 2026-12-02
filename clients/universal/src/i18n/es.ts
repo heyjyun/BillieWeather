@@ -184,6 +184,8 @@ export const es: Messages = {
     eyebrow: "ORGANIZA TUS GASTOS",
     title: "Categorías",
     intro: "Mira qué contiene cada categoría, añade categorías propias y deja que la IA ordene las transacciones que aún no tienen una.",
+    manage: "Gestionar categorías y etiquetas",
+    manageTitle: "Gestionar categorías y etiquetas",
     aiTitle: "Categorizar con IA",
     aiBody: "{count} transacción(es) sin categoría. La IA puede sugerir una para cada una; las categorías que elegiste nunca se cambian.",
     aiNone: "Todas las transacciones tienen categoría.",

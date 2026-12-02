@@ -184,6 +184,8 @@ export const zhTW: Messages = {
     eyebrow: "整理你的支出",
     title: "分類",
     intro: "查看每個分類包含哪些交易，新增你自己的分類，並讓 AI 整理仍未分類的交易。",
+    manage: "管理分類與標籤",
+    manageTitle: "管理分類與標籤",
     aiTitle: "AI 一鍵分類",
     aiBody: "有 {count} 筆交易未分類。AI 可以為每筆建議分類；你自己選擇的分類永遠不會被更改。",
     aiNone: "所有交易都已分類。",

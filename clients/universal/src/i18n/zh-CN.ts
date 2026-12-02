@@ -184,6 +184,8 @@ export const zhCN: Messages = {
     eyebrow: "整理你的支出",
     title: "分类",
     intro: "查看每个分类包含哪些交易，添加你自己的分类，并让 AI 整理仍未分类的交易。",
+    manage: "管理分类和标签",
+    manageTitle: "管理分类和标签",
     aiTitle: "AI 一键分类",
     aiBody: "有 {count} 笔交易未分类。AI 可以为每笔推荐分类；你自己选择的分类永远不会被更改。",
     aiNone: "所有交易都已分类。",

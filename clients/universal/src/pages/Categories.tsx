@@ -1,7 +1,7 @@
 import type { Category, Transaction } from "@billie/shared-types";
 import { allCategories, CATEGORY_MAX, CATEGORY_NAME_MAX, categoryTrend, type CategoryTree as CategoryIndex, formatMoney, inSubtree, merchantKey, rollUp, spendingByMonth, spendingMix, spendingPalette, spendingTone, SYSTEM_KEYS, topMerchants, UNCATEGORIZED } from "@billie/finance-core";
 import { useMemo, useState, type FormEvent } from "react";
-import { CategoryBadge, CategorySelect, indented, Money, PageHeading } from "../components/common";
+import { CategoryBadge, CategorySelect, indented, InlineDialog, Money, PageHeading } from "../components/common";
 import { CategoryInsights, MonthlySpendingChart, SpendingMixChart } from "../components/SpendingCharts";
 import { CategoryTree } from "../components/CategoryTree";
 import { AiCategorizePanel } from "../components/AiCategorizePanel";
@@ -62,6 +62,7 @@ export function Categories({ focus = null }: { focus?: string | null } = {}) {
   const [newName, setNewName] = useState("");
   const [renameTo, setRenameTo] = useState(() => focus ?? "");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [managing, setManaging] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   // Charts group by top-level category (subcategories roll up into them).
@@ -210,20 +211,30 @@ export function Categories({ focus = null }: { focus?: string | null } = {}) {
 
   return (
     <>
-      <PageHeading eyebrow={x.eyebrow} title={x.title} />
+      <PageHeading eyebrow={x.eyebrow} title={x.title}>
+        <button type="button" className="bw-button bw-button-outline" onClick={() => setManaging(true)}>{x.manage}</button>
+      </PageHeading>
       <p className="bw-muted">{x.intro}</p>
       {messages}
-      <div className="bw-db-grid">
-        <AiCategorizePanel uncategorized={uncategorized} say={say} />
-        <section className="bw-panel" aria-labelledby="custom-heading">
-          <h2 id="custom-heading">{x.customTitle}</h2>
-          <p>{t("categoryPage.customBody", { max: CATEGORY_MAX })}</p>
-          <form className="bw-cat-form" onSubmit={add}>
-            <label className="bw-field bw-grow"><span>{x.newName}</span><input value={newName} maxLength={CATEGORY_NAME_MAX} placeholder={x.newPlaceholder} required onChange={(e) => setNewName(e.target.value)} /></label>
-            <button type="submit" className="bw-button">{x.add}</button>
-          </form>
-        </section>
-      </div>
+      {managing && (
+        <InlineDialog label={x.manageTitle} className="bw-panel bw-cat-manage-dialog" onCancel={() => setManaging(false)}>
+          <div className="bw-dialog-head">
+            <h2>{x.manageTitle}</h2>
+            <button type="button" className="bw-link-button" onClick={() => setManaging(false)}>{m.ledger.common.close}</button>
+          </div>
+          <div className="bw-db-grid">
+            <AiCategorizePanel uncategorized={uncategorized} say={say} />
+            <section className="bw-panel" aria-labelledby="custom-heading">
+              <h2 id="custom-heading">{x.customTitle}</h2>
+              <p>{t("categoryPage.customBody", { max: CATEGORY_MAX })}</p>
+              <form className="bw-cat-form" onSubmit={add}>
+                <label className="bw-field bw-grow"><span>{x.newName}</span><input value={newName} maxLength={CATEGORY_NAME_MAX} placeholder={x.newPlaceholder} required onChange={(e) => setNewName(e.target.value)} /></label>
+                <button type="submit" className="bw-button">{x.add}</button>
+              </form>
+            </section>
+          </div>
+        </InlineDialog>
+      )}
       {manual ? <CategoryTree /> : (
         <details className="bw-panel bw-section-gap">
           <summary>{m.ledger.categoriesTree.title}</summary>

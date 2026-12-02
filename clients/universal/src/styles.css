@@ -322,6 +322,9 @@ h1[tabindex]:focus, h2[tabindex]:focus, .bw-main:focus, .bw-message[tabindex]:fo
 /* ---------- Categories ---------- */
 .bw-cat-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .bw-cat-manage { display: grid; gap: 12px; margin-bottom: 16px; }
+.bw-cat-manage-dialog { margin: 12px 0 16px; display: grid; gap: 14px; }
+.bw-dialog-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.bw-dialog-head h2 { margin: 0; }
 .bw-cat-kind { color: var(--muted); font-size: var(--bw-font-size-xs); text-transform: uppercase; letter-spacing: .06em; }
 .bw-table-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .bw-cat-table { width: 100%; border-collapse: collapse; font-size: var(--bw-font-size-sm); }

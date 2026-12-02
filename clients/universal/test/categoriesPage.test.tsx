@@ -101,6 +101,9 @@ it("adds a category, categorizes with AI after consent, and manages the category
   await screen.findByRole("heading", { name: "All categories" });
   expect(screen.getByRole("heading", { name: "Spending month by month" })).toBeTruthy();
   expect(screen.getByRole("list", { name: "Monthly spending by category" }).children).toHaveLength(6);
+  // Category and tag administration lives in a management dialog, opened from the page header.
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Manage Categories & Tags" })));
+  await screen.findByRole("dialog", { name: "Manage categories & tags" });
   expect(screen.getByText("2 transaction(s) are Uncategorized. AI can suggest a category for each; categories you chose are never changed.")).toBeTruthy();
 
   fireEvent.change(screen.getByLabelText("New category"), { target: { value: "Cloud" } });
@@ -192,6 +195,8 @@ it("explains a server without AI and an offline device, and changes nothing", as
   await screen.findByText(/9 transactions imported/);
 
   await nav("Categories");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Manage Categories & Tags" })));
+  await screen.findByRole("dialog", { name: "Manage categories & tags" });
   for (const [next, message] of [["not_configured", "AI categorization isn't connected on the BillieWeather server yet."], ["offline", "Can't reach BillieWeather. AI categorization needs an internet connection; nothing was changed."]] as const) {
     mode = next;
     const start = await screen.findByRole("button", { name: "Categorize with AI" });
