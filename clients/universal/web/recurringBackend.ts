@@ -79,6 +79,7 @@ function draftToBody(draft: Partial<RuleDraft>) {
         note: draft.note ?? null, description: draft.description ?? null, destination_amount: draft.destinationAmount ?? null,
         fee: draft.fee ?? null, amount_kind: draft.amountKind, estimated_min: draft.estimatedMin ?? null,
         estimated_max: draft.estimatedMax ?? null, recording_method: draft.recordingMethod, personal_or_business: draft.personalOrBusiness ?? null,
+        occurrences_limit: draft.occurrencesLimit ?? null,
       },
     },
   };
@@ -90,7 +91,7 @@ function ruleFromJson(j: any): RuleRow {
     merchantName: j.merchant_name ?? null, accountId: String(j.account_id), toAccountId: j.to_account_id ? String(j.to_account_id) : null,
     currency: j.currency, amount: j.amount ?? null, amountKind: j.amount_kind ?? "fixed", estimatedMin: j.estimated_min ?? null,
     estimatedMax: j.estimated_max ?? null, frequency: j.frequency, interval: j.interval ?? 1, startOn: j.start_on, endOn: j.end_on ?? null,
-    occurrencesLimit: j.occurrences_limit ?? null, nextOn: j.next_on ?? null, paused: !!j.paused, scheduleStatus: j.schedule_status ?? "active",
+    occurrencesLimit: j.occurrences_limit ?? null, occurrencesPosted: j.occurrences_posted ?? null, nextOn: j.next_on ?? null, paused: !!j.paused, scheduleStatus: j.schedule_status ?? "active",
     recordingMethod: j.recording_method ?? "smart_match", personalOrBusiness: j.personal_or_business ?? null, note: j.note ?? null,
     description: j.description ?? null, upcoming: j.upcoming ?? [], fixedAssetCashFlowId: j.fixed_asset_cash_flow_id ? String(j.fixed_asset_cash_flow_id) : null,
   };

@@ -36,6 +36,8 @@ export interface RuleRow {
   startOn: string;
   endOn: string | null;
   occurrencesLimit: number | null;
+  /** Entries already posted toward occurrencesLimit; null (or absent) when the schedule is open-ended. */
+  occurrencesPosted?: number | null;
   nextOn: string | null;
   paused: boolean;
   scheduleStatus: ScheduleStatus;

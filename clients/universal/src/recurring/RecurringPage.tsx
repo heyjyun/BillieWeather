@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RecurringBackend, RuleDraft } from "./backend";
-import { EMPTY_FILTERS, matchesExpenseGroup, type Direction, type Filters, type Period, type RuleRow, type Suggestion, type Summary, type ViewStyle } from "./model";
+import { EMPTY_FILTERS, matchesExpenseGroup, type Direction, type Filters, type Frequency, type Period, type RuleRow, type Suggestion, type Summary, type ViewStyle } from "./model";
 import { RecurringList, type ListFormats } from "./RecurringList";
 import { RecurringCalendar } from "./RecurringCalendar";
 import { RecurringCharts } from "./RecurringCharts";
@@ -219,6 +219,35 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
           {initial.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
         <input placeholder={c.filters.category} value={filters.category ?? ""} onChange={(e) => setFilters((f) => ({ ...f, category: e.target.value || null }))} />
+        <details className="rb-filter-more">
+          <summary>{c.filters.toggle}</summary>
+          <div className="rb-filter-more-grid">
+            <input placeholder={c.filters.tag} value={filters.tag ?? ""} onChange={(e) => setFilters((f) => ({ ...f, tag: e.target.value || null }))} />
+            <select value={filters.currency ?? ""} onChange={(e) => setFilters((f) => ({ ...f, currency: e.target.value || null }))} aria-label={c.filters.currency}>
+              <option value="">{c.filters.currency}</option>
+              {[...new Set(initial.accounts.map((a) => a.currency))].map((cur) => <option key={cur} value={cur}>{cur}</option>)}
+            </select>
+            <select value={filters.frequency ?? ""} onChange={(e) => setFilters((f) => ({ ...f, frequency: (e.target.value || null) as Filters["frequency"] }))} aria-label={c.filters.frequency}>
+              <option value="">{c.filters.frequency}</option>
+              {(["daily", "weekly", "monthly", "yearly"] as Frequency[]).map((freq) => <option key={freq} value={freq}>{c.quickAdd.frequencyUnits[freq]}</option>)}
+            </select>
+            <select value={filters.personalOrBusiness ?? ""} onChange={(e) => setFilters((f) => ({ ...f, personalOrBusiness: (e.target.value || null) as Filters["personalOrBusiness"] }))}
+              aria-label={c.filters.personalOrBusiness}>
+              <option value="">{c.filters.personalOrBusiness}</option>
+              <option value="personal">{c.filters.personalOrBusiness}: personal</option>
+              <option value="business">{c.filters.personalOrBusiness}: business</option>
+            </select>
+            <label>{c.filters.dateFrom}<input type="date" value={filters.dateFrom ?? ""} onChange={(e) => setFilters((f) => ({ ...f, dateFrom: e.target.value || null }))} /></label>
+            <label>{c.filters.dateTo}<input type="date" value={filters.dateTo ?? ""} onChange={(e) => setFilters((f) => ({ ...f, dateTo: e.target.value || null }))} /></label>
+            <label>{c.filters.amountMin}<input inputMode="decimal" placeholder={c.filters.amountMin} value={filters.amountMin ?? ""}
+              onChange={(e) => setFilters((f) => ({ ...f, amountMin: e.target.value || null }))} /></label>
+            <label>{c.filters.amountMax}<input inputMode="decimal" placeholder={c.filters.amountMax} value={filters.amountMax ?? ""}
+              onChange={(e) => setFilters((f) => ({ ...f, amountMax: e.target.value || null }))} /></label>
+            <button type="button" onClick={() => setFilters((f) => ({
+              ...f, tag: null, currency: null, frequency: null, personalOrBusiness: null, dateFrom: null, dateTo: null, amountMin: null, amountMax: null,
+            }))}>{c.filters.reset}</button>
+          </div>
+        </details>
       </div>
 
       <nav className="bw-segmented rb-view-nav" aria-label="View">
@@ -252,6 +281,9 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
             <dt>{c.list.next}</dt><dd>{fmt.date(selected.nextOn)}</dd>
             <dt>{c.list.amount}</dt><dd>{selected.amount === null ? "—" : fmt.money(selected.amount, selected.currency)}</dd>
             <dt>{c.detail.accounts}</dt><dd>{initial.accounts.find((a) => a.id === selected.accountId)?.name ?? selected.accountId}{selected.toAccountId ? ` → ${initial.accounts.find((a) => a.id === selected.toAccountId)?.name ?? selected.toAccountId}` : ""}</dd>
+            {selected.occurrencesLimit != null && (
+              <><dt>{c.quickAdd.occurrencesLimit}</dt><dd>{selected.occurrencesPosted ?? 0} / {selected.occurrencesLimit}</dd></>
+            )}
             {selected.tags.length > 0 && <><dt>{c.detail.tags}</dt><dd>{selected.tags.join(", ")}</dd></>}
             {selected.note && <><dt>{c.detail.notes}</dt><dd>{selected.note}</dd></>}
           </dl>

@@ -191,7 +191,7 @@ module Finance
     def rule_params
       permitted = params.require(:recurring_rule).permit(:name, :frequency, :interval, :start_on, :end_on, :auto_post,
         template: %i[kind amount account_id to_account_id category tag_names merchant_name project_id note description
-          destination_amount fee amount_kind estimated_min estimated_max recording_method personal_or_business occurrence_limit])
+          destination_amount fee amount_kind estimated_min estimated_max recording_method personal_or_business occurrences_limit])
       template = permitted.delete(:template).to_h.compact_blank
       permitted.merge(template: template, end_on: permitted[:end_on].presence)
     end
@@ -209,7 +209,7 @@ module Finance
       codes << "kind_invalid" unless %w[expense income transfer].include?(t[:kind].to_s)
       codes << "amount_kind_invalid" if t[:amount_kind].present? && !RecurringRule::AMOUNT_KINDS.include?(t[:amount_kind].to_s)
       codes << "recording_method_invalid" if t[:recording_method].present? && !RecurringRule::RECORDING_METHODS.include?(t[:recording_method].to_s)
-      codes << "occurrence_limit_invalid" if t[:occurrence_limit].present? && !t[:occurrence_limit].to_s.match?(/\A[1-9]\d*\z/)
+      codes << "occurrences_limit_invalid" if t[:occurrences_limit].present? && !t[:occurrences_limit].to_s.match?(/\A[1-9]\d*\z/)
       if unknown_amount && !%w[confirm_before_recording forecast_only].include?(t[:recording_method].to_s)
         codes << "recording_method_required_for_unknown_amount"
       end
@@ -233,7 +233,7 @@ module Finance
        frequency: rule.frequency, interval: rule.interval, start_on: rule.start_on, end_on: rule.end_on,
        next_on: rule.next_on, paused: rule.paused, schedule_status: rule.schedule_status(finance_today), auto_post: rule.auto_post,
        upcoming: rule.upcoming(3, from: finance_today), fixed_asset_cash_flow_id: asset_source&.id,
-       occurrence_limit: rule.occurrence_limit, occurrences_posted: rule.occurrence_limit ? rule.occurrences_posted : nil}
+       occurrences_limit: rule.occurrence_limit, occurrences_posted: rule.occurrence_limit ? rule.occurrences_posted : nil}
     end
 
     def suggestion_json(suggestion)

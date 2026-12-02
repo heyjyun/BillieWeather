@@ -31,7 +31,7 @@ module Finance
 
     # An installment schedule's total occurrence count (e.g. a 12-payment loan), or nil for an
     # open-ended schedule. Stored in `template` (no column) alongside amount_kind/recording_method.
-    def occurrence_limit = template["occurrence_limit"].presence&.to_i
+    def occurrence_limit = template["occurrences_limit"].presence&.to_i
 
     # Entries already posted for this rule (every one carries recurring_on, set only by
     # Finance::RecurringPoster / the recurring.confirm command).
