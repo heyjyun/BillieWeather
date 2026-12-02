@@ -46,7 +46,7 @@ Behaviour notes for reviewers:
 ## Commits
 
 - `4e485f2` contract v2 + architecture docs
-- (pending) orchestrator, flags, facade, tests
+- `d9007aa` orchestrator, flags, facade, progress events, size policy, not-answering hold, asset manifest + service worker, tests
 
 ## Evidence (run from `clients/universal`, 2026-12-02)
 
