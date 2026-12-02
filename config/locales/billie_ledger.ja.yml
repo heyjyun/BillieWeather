@@ -405,6 +405,10 @@ ja:
         auto: 自動
         pause: 一時停止
         resume: 再開
+        skip: 次回をスキップ
+        confirm_receipt: 受け取りを確認
+        mark_paid: 支払い済みにする
+        nothing_due: この定期入力には現在期日の項目がありません。
         post_due: "期日の記録を追加（%{count}）"
         posted:
           one: "定期入力を %{count} 件記録しました。"
@@ -413,6 +417,29 @@ ja:
         deleted: "%{name} を削除しました。すでに記録された取引は残ります。"
         delete_confirm: この定期入力を削除しますか？すでに記録された取引は残ります。
         empty: まだ定期入力はありません。
+        additional_details: 詳細設定
+        amount_kind: 金額
+        amount_kinds:
+          fixed: 固定金額
+          variable: 変動金額
+          estimated: 予想範囲
+          unknown: 不明な金額
+        estimated_min: 予想最小額
+        estimated_max: 予想最大額
+        recording_method: 記録方法
+        recording_methods:
+          smart_match: "スマートマッチ（推奨）"
+          auto_record: 自動記録
+          confirm_before_recording: 記録前に確認
+          forecast_only: 予測のみ
+        personal_or_business: 用途
+        personal_or_businesses:
+          personal: 個人
+          business: 事業
+        schedule_statuses:
+          active: 有効
+          paused: 一時停止中
+          ended: 終了
       report:
         title: レポート
         eyebrow: 符号ではなく種類で集計
