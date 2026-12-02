@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-// Appearance preferences (theme, collapsed sidebar) stay on this device: they change <html data-theme>
+// Appearance preferences (theme, sidebar mode/width) stay on this device: they change <html data-theme>
 // and localStorage only, never the account or the network.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { I18nProvider } from "../src/i18n";
-import { applyTheme, saveSidebarCollapsed, savedSidebarCollapsed, savedTheme, setTheme } from "../src/services/theme";
+import {
+  applyTheme, resetSidebarLayout, savedSidebarMode, savedSidebarWidth, savedTheme, saveSidebarMode, saveSidebarWidth, setTheme,
+  SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN,
+} from "../src/services/theme";
 
 const savePreferences = vi.fn();
 vi.mock("../src/hooks/useAccount", () => ({
@@ -50,11 +53,40 @@ describe("theme preference", () => {
 });
 
 describe("sidebar preference", () => {
-  it("remembers a collapsed sidebar on this device", () => {
-    expect(savedSidebarCollapsed()).toBe(false);
-    saveSidebarCollapsed(true);
-    expect(savedSidebarCollapsed()).toBe(true);
-    saveSidebarCollapsed(false);
+  it("defaults to Expanded and remembers Compact/Hidden on this device", () => {
+    expect(savedSidebarMode()).toBe("expanded");
+    saveSidebarMode("compact");
+    expect(savedSidebarMode()).toBe("compact");
+    saveSidebarMode("hidden");
+    expect(savedSidebarMode()).toBe("hidden");
+    saveSidebarMode("expanded");
+    expect(localStorage.getItem("billie.sidebar.mode")).toBe("expanded");
+  });
+
+  it("reads the old boolean key once, as Compact, without ever writing it again", () => {
+    localStorage.setItem("billie.sidebar", "collapsed");
+    expect(savedSidebarMode()).toBe("compact");
+    saveSidebarMode("expanded");
     expect(localStorage.getItem("billie.sidebar")).toBeNull();
+  });
+
+  it("clamps a saved width to the 200-420 range and defaults to 256", () => {
+    expect(savedSidebarWidth()).toBe(SIDEBAR_WIDTH_DEFAULT);
+    saveSidebarWidth(600);
+    expect(savedSidebarWidth()).toBe(SIDEBAR_WIDTH_MAX);
+    saveSidebarWidth(10);
+    expect(savedSidebarWidth()).toBe(SIDEBAR_WIDTH_MIN);
+    saveSidebarWidth(300);
+    expect(savedSidebarWidth()).toBe(300);
+  });
+
+  it("Reset Sidebar Layout restores Expanded at the default width, without touching Feature Library keys", () => {
+    localStorage.setItem("billie.sidebarOrder", "custom-order-not-touched");
+    saveSidebarMode("compact");
+    saveSidebarWidth(400);
+    resetSidebarLayout();
+    expect(savedSidebarMode()).toBe("expanded");
+    expect(savedSidebarWidth()).toBe(SIDEBAR_WIDTH_DEFAULT);
+    expect(localStorage.getItem("billie.sidebarOrder")).toBe("custom-order-not-touched");
   });
 });

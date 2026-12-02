@@ -52,14 +52,23 @@ h1[tabindex]:focus, h2[tabindex]:focus, .bw-main:focus, .bw-message[tabindex]:fo
 
 /* ---------- Shell: neutral sidebar (brand colors in the block at the end) ---------- */
 .bw-app { display: grid; grid-template-columns: var(--bw-sidebar-width) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns var(--bw-motion-normal) var(--bw-motion-easing); }
+/* While dragging the resize handle (§2), apply width changes immediately: no transition lag chasing the pointer. */
+.bw-app.is-resizing { transition: none; }
 .bw-nav { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: calc(16px + env(safe-area-inset-top)) 12px 16px; background: var(--bw-color-sidebar); color: var(--bw-color-sidebar-text); overflow-y: auto; overflow-x: hidden; }
 .bw-nav :focus-visible { outline-color: var(--bw-color-accent); }
 .bw-nav-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 4px; }
+.bw-nav-head-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .bw-brand { display: flex; align-items: center; gap: 10px; font-weight: var(--bw-font-weight-bold); font-size: var(--bw-font-size-lg); white-space: nowrap; min-width: 0; }
 .bw-brand-mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; background: var(--bw-color-primary); color: var(--bw-color-text-on-primary); }
-.bw-nav-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: var(--bw-radius-md); background: none; color: var(--bw-color-sidebar-muted); cursor: pointer; }
-.bw-nav-toggle:hover { background: var(--bw-color-sidebar-hover); color: var(--bw-color-sidebar-text); }
+.bw-nav-toggle, .bw-nav-hide { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: var(--bw-radius-md); background: none; color: var(--bw-color-sidebar-muted); cursor: pointer; }
+.bw-nav-toggle:hover, .bw-nav-hide:hover { background: var(--bw-color-sidebar-hover); color: var(--bw-color-sidebar-text); }
 .bw-nav-toggle svg { transition: transform var(--bw-motion-normal); }
+/* The draggable boundary on the Expanded sidebar's right edge (§2). Sits inside .bw-nav's own box (not
+   overflowing it) since .bw-nav clips overflow-x; only a thin accent line shows on hover/focus/drag. */
+.bw-nav-resize { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; touch-action: none; z-index: 5; }
+.bw-nav-resize::after { content: ""; position: absolute; inset: 0 2px; border-radius: 1px; background: transparent; transition: background var(--bw-motion-fast); }
+.bw-nav-resize:hover::after, .bw-nav-resize:focus-visible::after, .bw-nav-resize.is-active::after { background: var(--bw-color-accent); }
+.bw-nav-resize:focus-visible { outline: none; }
 .bw-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .bw-nav button.bw-nav-item { position: relative; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--bw-radius-md); background: none; cursor: pointer; color: var(--bw-color-sidebar-muted); font-size: var(--bw-font-size-sm); font-weight: var(--bw-font-weight-medium); text-align: left; white-space: nowrap; transition: background var(--bw-motion-fast), color var(--bw-motion-fast); }
 .bw-nav button.bw-nav-item > span { overflow: hidden; text-overflow: ellipsis; }
@@ -82,11 +91,18 @@ h1[tabindex]:focus, h2[tabindex]:focus, .bw-main:focus, .bw-message[tabindex]:fo
 @media (min-width: 761px) {
   .bw-app.is-collapsed { grid-template-columns: var(--bw-sidebar-collapsed-width) minmax(0, 1fr); }
   .bw-app.is-collapsed .bw-nav-head { flex-direction: column; padding-left: 0; }
+  .bw-app.is-collapsed .bw-nav-head-actions { flex-direction: column; }
   .bw-app.is-collapsed .bw-nav-toggle svg { transform: rotate(180deg); }
   .bw-app.is-collapsed :is(.bw-brand-name, .bw-nav-note, .bw-nav-user) { display: none; }
   .bw-app.is-collapsed .bw-nav button.bw-nav-item { justify-content: center; padding: 0; }
   .bw-app.is-collapsed #module-nav:not([data-sidebar-layout="flat"]) .bw-nav-group + .bw-nav-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--bw-color-sidebar-border); }
   .bw-app.is-collapsed .bw-nav button.bw-nav-item > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* Hidden (§1): the sidebar leaves no column at all; main content takes the full width. A restore
+     button appears in the main header instead (.bw-sidebar-restore). Below this width the sidebar is
+     already a bottom tab bar (see the phone media query) and Hidden has no visible effect, by design:
+     a desktop-only preference never changes the phone layout. */
+  .bw-app.is-hidden { grid-template-columns: minmax(0, 1fr); }
+  .bw-app.is-hidden .bw-nav { display: none; }
 }
 
 .bw-main { min-width: 0; padding: calc(28px + env(safe-area-inset-top)) clamp(16px, 3vw, 40px) 40px; display: grid; gap: 20px; align-content: start; max-width: var(--bw-content-max-width); width: 100%; margin: 0 auto; }
@@ -432,7 +448,7 @@ h1[tabindex]:focus, h2[tabindex]:focus, .bw-main:focus, .bw-message[tabindex]:fo
 @media (max-width: 760px) {
   .bw-app { grid-template-columns: 1fr; }
   .bw-nav { position: fixed; z-index: 10; inset: auto 0 0 0; height: auto; flex-direction: row; gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--bw-color-sidebar-border); overflow: visible; }
-  .bw-nav-head, .bw-nav-user { display: none; }
+  .bw-nav-head, .bw-nav-user, .bw-nav-resize { display: none; }
   .bw-nav-bottom { display: contents; }
   .bw-nav ul { grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; gap: 0; }
   /* Bottom tab bar: one row of entries, so categories carry no heading or gap here. */
@@ -538,6 +554,12 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 
 /* Default Mode / Manual Mode (progressive disclosure). */
 .bw-topline { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.bw-topline-start { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* Shown only while the sidebar is Hidden (§1); restores it to the last Expanded/Icons Only mode. Hidden has
+   no effect below the 761px breakpoint (phone bottom tab bar), so the button stays out of the way there too. */
+.bw-sidebar-restore { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--bw-radius-md); background: var(--card); color: var(--muted); cursor: pointer; }
+.bw-sidebar-restore:hover { color: var(--ink); background: var(--soft); }
+@media (max-width: 760px) { .bw-sidebar-restore { display: none; } }
 .bw-history { display: flex; flex: 1 1 260px; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .bw-history-buttons { display: inline-flex; gap: 2px; }
 .bw-history-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--bw-radius-sm); background: none; color: var(--ink); cursor: pointer; font: inherit; font-size: var(--bw-font-size-sm); white-space: nowrap; }

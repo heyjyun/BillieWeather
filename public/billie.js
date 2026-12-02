@@ -201,24 +201,172 @@
     });
   }
 
-  // Collapsible sidebar on wide screens. aria-expanded mirrors the state; the label swaps.
+  // Sidebar display mode: Expanded (default, resizable), Compact (html[data-sidebar="collapsed"], the
+  // existing attribute value — kept so the collapsed CSS never needed a rename) or Hidden
+  // (html[data-sidebar="hidden"], new). Settings › Appearance › Sidebar Appearance and the Expanded sidebar's
+  // resize handle read and write the same state; a "billie:sidebarmode" event keeps every control in sync,
+  // since the toggle button, the hide button and the settings radios can all be on the same page at once.
+  var SIDEBAR_WIDTH_MIN = 200, SIDEBAR_WIDTH_MAX = 420, SIDEBAR_WIDTH_DEFAULT = 256;
+  function clampSidebarWidth(width) { return Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(width) || SIDEBAR_WIDTH_DEFAULT)); }
+  function currentSidebarMode() {
+    var attr = document.documentElement.getAttribute("data-sidebar");
+    return attr === "collapsed" || attr === "hidden" ? attr : "expanded";
+  }
+  function applySidebarMode(mode) {
+    if (mode === "collapsed" || mode === "hidden") document.documentElement.setAttribute("data-sidebar", mode);
+    else document.documentElement.removeAttribute("data-sidebar");
+    storageSet("billie.sidebar.mode", mode);
+    storageSet("billie.sidebar", null); // retire the legacy boolean once the mode is explicitly saved
+    if (mode !== "hidden") storageSet("billie.sidebar.lastVisibleMode", mode);
+    document.dispatchEvent(new CustomEvent("billie:sidebarmode"));
+  }
+  function setSidebarWidth(width) {
+    var next = clampSidebarWidth(width);
+    document.documentElement.style.setProperty("--bw-sidebar-width", next + "px");
+    storageSet("billie.sidebar.width", String(next));
+    document.dispatchEvent(new CustomEvent("billie:sidebarwidth"));
+    return next;
+  }
+  function currentSidebarWidth() {
+    var saved = parseInt(storageGet("billie.sidebar.width"), 10);
+    return clampSidebarWidth(saved || SIDEBAR_WIDTH_DEFAULT);
+  }
+
+  // Clicking the sidebar toggle switches Expanded ↔ Compact only (§3); Hide/Restore are separate controls.
   function setupSidebarToggle(button) {
     if (button.dataset.sidebarReady) return;
     button.dataset.sidebarReady = "1";
     button.hidden = false;
     function sync() {
-      var collapsed = document.documentElement.getAttribute("data-sidebar") === "collapsed";
+      var collapsed = currentSidebarMode() === "collapsed";
       button.setAttribute("aria-expanded", collapsed ? "false" : "true");
       var label = collapsed ? button.dataset.expandLabel : button.dataset.collapseLabel;
       button.setAttribute("aria-label", label);
       button.setAttribute("title", label);
     }
     sync();
-    button.addEventListener("click", function () {
-      var collapsed = document.documentElement.getAttribute("data-sidebar") === "collapsed";
-      if (collapsed) document.documentElement.removeAttribute("data-sidebar"); else document.documentElement.setAttribute("data-sidebar", "collapsed");
-      storageSet("billie.sidebar", collapsed ? null : "collapsed");
-      sync();
+    document.addEventListener("billie:sidebarmode", sync);
+    button.addEventListener("click", function () { applySidebarMode(currentSidebarMode() === "collapsed" ? "expanded" : "collapsed"); });
+  }
+
+  // Hide sidebar (inside the sidebar itself, next to the toggle) and Show sidebar (in the main header,
+  // visible only while hidden via CSS: html[data-sidebar="hidden"] .bw-sidebar-restore). §1, §3.
+  function setupSidebarHide(button) {
+    if (button.dataset.hideReady) return;
+    button.dataset.hideReady = "1";
+    button.hidden = false;
+    button.addEventListener("click", function () { applySidebarMode("hidden"); });
+  }
+  function setupSidebarRestore(button) {
+    if (button.dataset.restoreReady) return;
+    button.dataset.restoreReady = "1";
+    button.addEventListener("click", function () { applySidebarMode(storageGet("billie.sidebar.lastVisibleMode") === "collapsed" ? "collapsed" : "expanded"); });
+  }
+
+  // Drag-to-resize the Expanded sidebar (§2: 200-420px, default 256). Width applies live via the CSS custom
+  // property while dragging and is written to storage only on pointer-up/keyup, never mid-drag.
+  function setupSidebarResize(handle) {
+    if (handle.dataset.resizeReady) return;
+    handle.dataset.resizeReady = "1";
+    var drag = null;
+    function reflect(width) { handle.setAttribute("aria-valuenow", String(width)); }
+    reflect(currentSidebarWidth());
+    handle.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) return;
+      drag = { x: event.clientX, width: currentSidebarWidth() };
+      handle.setPointerCapture(event.pointerId);
+      handle.classList.add("is-active");
+      document.documentElement.setAttribute("data-sidebar-resizing", "1");
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+    });
+    handle.addEventListener("pointermove", function (event) {
+      if (!drag) return;
+      var maxAllowed = Math.min(SIDEBAR_WIDTH_MAX, window.innerWidth - 280);
+      var next = Math.min(maxAllowed, Math.max(SIDEBAR_WIDTH_MIN, drag.width + (event.clientX - drag.x)));
+      document.documentElement.style.setProperty("--bw-sidebar-width", next + "px");
+      reflect(next);
+    });
+    function endDrag() {
+      if (!drag) return;
+      drag = null;
+      handle.classList.remove("is-active");
+      document.documentElement.removeAttribute("data-sidebar-resizing");
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      var computed = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--bw-sidebar-width"), 10);
+      reflect(setSidebarWidth(computed || currentSidebarWidth()));
+    }
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
+    handle.addEventListener("dblclick", function () { reflect(setSidebarWidth(SIDEBAR_WIDTH_DEFAULT)); });
+    handle.addEventListener("keydown", function (event) {
+      var width = currentSidebarWidth(), step = event.shiftKey ? 24 : 8;
+      if (event.key === "ArrowLeft") { event.preventDefault(); reflect(setSidebarWidth(width - step)); }
+      else if (event.key === "ArrowRight") { event.preventDefault(); reflect(setSidebarWidth(width + step)); }
+      else if (event.key === "Home") { event.preventDefault(); reflect(setSidebarWidth(SIDEBAR_WIDTH_MIN)); }
+      else if (event.key === "End") { event.preventDefault(); reflect(setSidebarWidth(SIDEBAR_WIDTH_MAX)); }
+    });
+  }
+
+  // Settings › Appearance › Sidebar Appearance: mode radios, a width control (Expanded only) and Reset.
+  function setupSidebarAppearance(root) {
+    if (root.dataset.appearanceReady) return;
+    root.dataset.appearanceReady = "1";
+    root.hidden = false;
+    var status = root.querySelector("[data-sidebar-appearance-status]");
+    var widthField = root.querySelector("[data-sidebar-width-field]");
+    var widthNumber = root.querySelector("[data-sidebar-width-number]");
+    function syncWidthField() {
+      var expanded = currentSidebarMode() === "expanded";
+      var width = currentSidebarWidth();
+      if (widthField) { widthField.disabled = !expanded; widthField.value = String(expanded ? width : SIDEBAR_WIDTH_DEFAULT); }
+      if (widthNumber) { widthNumber.disabled = !expanded; widthNumber.value = String(expanded ? width : SIDEBAR_WIDTH_DEFAULT); }
+    }
+    function syncMode() {
+      var mode = currentSidebarMode();
+      root.querySelectorAll("input[name=sidebar_mode]").forEach(function (input) { input.checked = input.value === mode; });
+      syncWidthField();
+    }
+    syncMode();
+    document.addEventListener("billie:sidebarmode", syncMode);
+    document.addEventListener("billie:sidebarwidth", syncWidthField);
+    root.querySelectorAll("input[name=sidebar_mode]").forEach(function (input) {
+      input.addEventListener("change", function () {
+        if (!input.checked) return;
+        applySidebarMode(input.value);
+        if (status) status.textContent = input.dataset.savedLabel || "";
+      });
+    });
+    [widthField, widthNumber].forEach(function (field) {
+      if (!field) return;
+      field.addEventListener("input", function () { document.documentElement.style.setProperty("--bw-sidebar-width", clampSidebarWidth(field.value) + "px"); });
+      field.addEventListener("change", function () { setSidebarWidth(field.value); syncWidthField(); });
+    });
+    var reset = root.querySelector("[data-sidebar-reset]");
+    if (reset) reset.addEventListener("click", function () {
+      storageSet("billie.sidebar.mode", null);
+      storageSet("billie.sidebar.width", null);
+      storageSet("billie.sidebar.lastVisibleMode", null);
+      storageSet("billie.sidebar", null);
+      document.documentElement.removeAttribute("data-sidebar");
+      document.documentElement.style.removeProperty("--bw-sidebar-width");
+      document.dispatchEvent(new CustomEvent("billie:sidebarmode"));
+      document.dispatchEvent(new CustomEvent("billie:sidebarwidth"));
+      if (status) status.textContent = reset.dataset.resetDoneLabel || "";
+    });
+  }
+
+  // Cmd/Ctrl+B (Expanded ↔ Icons Only) and Cmd/Ctrl+Shift+B (Hide ↔ Restore), never while typing (§4).
+  function setupSidebarShortcuts() {
+    if (document.documentElement.dataset.sidebarShortcutsReady) return;
+    document.documentElement.dataset.sidebarShortcutsReady = "1";
+    document.addEventListener("keydown", function (event) {
+      if (event.defaultPrevented || event.repeat || event.altKey || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "b") return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+      event.preventDefault();
+      if (event.shiftKey) applySidebarMode(currentSidebarMode() === "hidden" ? (storageGet("billie.sidebar.lastVisibleMode") === "collapsed" ? "collapsed" : "expanded") : "hidden");
+      else applySidebarMode(currentSidebarMode() === "collapsed" ? "expanded" : "collapsed");
     });
   }
 
@@ -864,6 +1012,11 @@
     document.querySelectorAll("[data-theme-menu]").forEach(setupThemeMenu);
     document.querySelectorAll("[data-sidebar-layout-choice]").forEach(setupSidebarLayout);
     document.querySelectorAll("[data-sidebar-toggle]").forEach(setupSidebarToggle);
+    document.querySelectorAll("[data-sidebar-hide]").forEach(setupSidebarHide);
+    document.querySelectorAll("[data-sidebar-restore]").forEach(setupSidebarRestore);
+    document.querySelectorAll("[data-sidebar-resize]").forEach(setupSidebarResize);
+    document.querySelectorAll("[data-sidebar-appearance]").forEach(setupSidebarAppearance);
+    setupSidebarShortcuts();
     setupMenuDismiss();
     setupSearchableSelects();
     document.querySelectorAll("[data-dialog-open]").forEach(setupDialogTrigger);
