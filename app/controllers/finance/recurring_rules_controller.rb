@@ -12,8 +12,9 @@ module Finance
       respond_to do |format|
         format.html
         format.json do
+          sources = Finance::FixedAssetCashFlow.where(user_id: current_user.id, recurring_rule_id: @rules.map(&:id)).index_by(&:recurring_rule_id)
           render json: {
-            rules: @rules.map { |rule| rule_json(rule) },
+            rules: @rules.map { |rule| rule_json(rule, asset_source: sources[rule.id]) },
             summary: RecurringSummary.new(current_user).call(period: params[:period] || "this_month", from: params[:from], to: params[:to]),
             suggestions: RecurringDetector.new(current_user).call.map { |s| suggestion_json(s) }
           }
@@ -198,8 +199,9 @@ module Finance
       false
     end
 
-    def rule_json(rule)
+    def rule_json(rule, asset_source: :lookup)
       t = rule.template
+      asset_source = Finance::FixedAssetCashFlow.find_by(user_id: current_user.id, recurring_rule_id: rule.id) if asset_source == :lookup
       {id: rule.id, uuid: rule.uuid, name: rule.name, kind: t["kind"], category: t["category"], tag_names: t["tag_names"],
        merchant_name: t["merchant_name"], account_id: t["account_id"], to_account_id: t["to_account_id"],
        amount: t["amount"], destination_amount: t["destination_amount"], fee: t["fee"], amount_kind: rule.amount_kind,
@@ -207,7 +209,7 @@ module Finance
        personal_or_business: t["personal_or_business"], note: t["note"], description: t["description"],
        frequency: rule.frequency, interval: rule.interval, start_on: rule.start_on, end_on: rule.end_on,
        next_on: rule.next_on, paused: rule.paused, schedule_status: rule.schedule_status(finance_today), auto_post: rule.auto_post,
-       upcoming: rule.upcoming(3, from: finance_today)}
+       upcoming: rule.upcoming(3, from: finance_today), fixed_asset_cash_flow_id: asset_source&.id}
     end
 
     def suggestion_json(suggestion)
