@@ -144,6 +144,38 @@ after 30 minutes and are scoped to the signed-in person.
 Every result is an ordinary plan: validation, editable preview, confirmation, execution, undo. A superseded preview is
 cancelled and can no longer be confirmed. Without a conversation id every request stands alone.
 
+**Budget follow-ups** ("下个月预算就按这个数的90%"), audited 2026-12-02. Nothing is silently replaced by a default:
+
+- amount: the **newest** answer only. If it is incomplete (unvalued foreign rows → no amount), Billie asks
+  (`budget_basis_incomplete`) instead of falling back to an older amount;
+- currency: the answer's currency must be the book currency budgets are kept in, else `budget_basis_currency`;
+- scope: a category named in the follow-up wins, else the answer's category. An answer narrowed by merchant text
+  (`filtered`, the text itself is not kept) is not turned into a whole-category budget: `budget_basis_filtered`;
+- period: 下个月/每月/monthly → the monthly budget, 明年/每年/年度/yearly → the yearly one. The answer must cover one
+  calendar month (or part of one) for a monthly budget, or one calendar year for a yearly one. Anything else asks
+  (`budget_basis_period`) and is never rescaled;
+- create vs update: `budget.update` when a budget for that scope and period exists, else `budget.create`;
+- the card carries `basis` (answer amount, currency, period, category, factor) and `applies: every_month|every_year`.
+  `Finance::Budget` has no single-month budgets, so "下个月" sets the recurring monthly budget, which also applies to
+  the current month. The preview says so.
+
+**Lifecycle and privacy.**
+
+- TTL is a policy: `BILLIE_COMMAND_CONVERSATION_TTL_MINUTES`, default 30, clamped to 1..1440. Expired turns are never
+  read. They are pruned on the person's next write and deleted by the daily retention job (`Observability::Retention`,
+  Cloud Scheduler `billie-prod-command-retention`).
+- Data epoch: a turn is readable only under the person's current finance data epoch (`finance_categories_seeded_at`,
+  cleared by "Delete my financial data"). `Finance::DataDeletion` also deletes the rows (`BillieCommand::Turn` in
+  `MODELS` since c882cfbc), and full account deletion cascades.
+- Reset: `POST /app/command/v1/conversation/reset {conversation_id}` (the command bar's "New conversation") deletes that
+  conversation's turns and cancels its pending preview. Only the signed-in person's own turns are reachable.
+- Concurrency: an edit racing a confirmation (or another edit) of the same preview is refused with `preview_superseded`
+  under the row lock, so a second preview is never built. Turn positions retry on a unique-index clash.
+
+**Accounts assistant (desktop and web).** It keeps its conversation locally. While account proposals are open, a new
+sentence is tried as a follow-up first: `followUp()` in `@billie/commands` applies the same pending-edit rules (change
+a field, remove a card/account, add accounts). An edit that would make the plan invalid is reported, never applied.
+
 ## Capabilities (one contract)
 
 `packages/billie-commands/schema/capabilities.json` is generated from `BillieCommand::Registry`, the executable
@@ -153,10 +185,32 @@ operation (kind, module, risk, confirmation, undo, parameters, examples), the ac
 `operationRegistry.ts` derives from it; Ask Billie reads it through `billie_command_capabilities`; a Python backend would
 read the same file. `schema/institutions.json` is the one institution vocabulary of both extractors.
 
-Ask Billie (`Ai::FinancialReads` tool `billie_command_capabilities`, in the `accounts` agent capability): returns
-the executable operations, the modules with no registered write, and for a text the Intent Router's classification
-and the structured operations Billie Command would propose (unknowns kept unknown). It executes nothing; changes
-are confirmed in Billie Command / Accounts & Assets.
+`schema/platforms.json` is the platform matrix: the web (server) executes every registered operation. The desktop runs
+only what its command bar maps to local actions (`desktopController.ts`) and what the Accounts assistant runs on the
+local ledger. `capabilities.json` carries `platforms.{web,desktop}` per operation and `desktop_writes` per module;
+`desktopCapabilities.test.ts` checks the matrix against the desktop's real executors, so a server-only operation
+(budget.*, recurring.*, transfer.create, transaction.delete, forecast.run, …) is never advertised as desktop-executable.
+
+Institutions: both extractors read the ONE canonical registry `packages/finance-core/schema/institutions.json`
+(owned by Accounts & Assets; also `Finance::InstitutionDomain`). All localized names and aliases go into one pattern,
+with short ASCII names matched as whole words.
+
+**Ask Billie executes through Billie Command** (`Ai::CommandTools`, since 9a89aab2). Agent write tools are generated
+from the registry (`billie_command_<id>`, the shape System 2 produces). `billie_command_text` hands the person's own
+words to the deterministic engine (account descriptions → `account.create_batch`); System 2 is off there. Every call
+goes through `Gateway#propose` (route `agent`):
+
+- validation and the shared handlers;
+- a preview with a one-time token that only the person's client receives, confirmed at
+  `/app/command/v1/executions/:id/confirm` (edits and selection included);
+- audit and undo.
+
+Agent safeguards are kept: an agent never overrides a category the person set or locked, and a pending agent preview
+is refused once agents are made read-only. SmartCommand manifest writes are no longer offered to agents. The
+compatibility map is `SMART_WRITES`, and `accounts.set_type` has no registry operation, so it is not offered. The web
+Insights chat and the Accounts assistant render these previews with the command bar's own cards. Read-only
+conversations (global widget, client API) offer no write tools. `billie_command_capabilities` still answers "what can
+be done".
 
 ## BAIE systems
 
@@ -182,19 +236,23 @@ model call. Tests use no provider: System 2 is a mock that fails the test if it 
 
 `operationRegistry.ts` derives every operation from `capabilities.json` (above): fields, required fields, permission,
 confirmation, preview component and handler per platform. Only operations with a handler are executable. Modules
-without a registered write (currently fixed assets, installments, receivables, forecast, reports, overview,
-insights) are `NOT_EXECUTABLE` and are never offered as changes.
+without a registered write (currently fixed assets, installments, financing, receivables, forecast, reports, overview,
+insights; tax until its commands land) are `NOT_EXECUTABLE` and are never offered as changes. `moduleWrites(module,
+platform)` gives the writes per platform.
 
 ## Limits (2026-12-02)
 
 - No Installment & Financing Engine exists yet; `installment_status = present` and the unknown facts are recorded so
   that engine can pick them up. No instalment records are created.
-- Desktop: no SQLite credit-line profile table yet (the migrations folder is held by another session); available
-  credit, instalments and settlement stay in the desktop note. Cards and subledgers are structured on both platforms.
-- Conversation follow-ups are resolved on the server (command bar). The Accounts assistant's review is single-turn
-  (its cards are edited directly); Ask Billie keeps its own conversation and reaches the contract through its tool.
-- Ask Billie still executes changes through `Finance::SmartCommand` (the older nlae manifest); it does not yet hand
-  an `account.create_batch` proposal to Billie Command for confirmation.
+- Desktop credit lines are structured since e21a45d1 (SQLite 0019, `CreditFacilityStore`; legacy notes backfilled once).
+  They are not synchronized: there is no desktop→web upload, and the web→desktop download does not carry payment
+  instruments or profiles.
+- Conversation: server-side turns for the command bar and Ask Billie's text tool; local follow-ups in the Accounts
+  assistant. The desktop global command bar is single-turn (local executor, no Gateway).
+- Desktop Ask Billie is read-only (`/api/client/v1/ai/ask`): its writes would need a local executor bridge.
+- Ask Billie's legacy SmartCommand plans already issued before 9a89aab2 still confirm through `/app/command/execute`.
+- `public/accounts-table.js` is rebuilt by its owner session; until then the web Accounts page bundle predates the
+  Billie Command review and the follow-up support (the desktop app builds from source and has both).
 - The desktop ledger keeps one book currency: a description whose deposit account is in another currency is refused
   there (existing limitation); cards are not accounts and are not affected.
 - The desktop global command bar does not use the Gateway; account creation from text on the desktop goes through the
