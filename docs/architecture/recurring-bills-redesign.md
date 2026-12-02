@@ -361,3 +361,72 @@ Shipped on `main` (commits `4c70cc6`, `136491c`, `5f44edb`):
   names the backend task landed on match this doc's contract (reconcile any drift here, this
   section, before closing out Phase 5).
 
+## Phase 5 (integration pass) — status
+
+Shipped on `main` (commit `c6ea2f9`), resolving every item in Phase 3's "Integration TODO":
+
+- Merged the `#recurring-bills` mount div into the real `index.html.erb`/controller: `index` now
+  computes `@summary`/`@suggestions`/`@asset_sources` once and the controller exposes
+  `rule_json`/`suggestion_json` as `helper_method`s, so the SSR payload and every later AJAX
+  response are built from the exact same code — they cannot drift from each other by construction.
+  Deleted the scratch `index.html.erb.NEW-DRAFT`.
+- Rewrote `recurringBackend.ts` against what the backend actually shipped (not the original draft):
+  `summary()`/`suggestions()` re-fetch the `list` endpoint (no dedicated routes exist);
+  `skip()`/`confirmOccurrence()` are `PATCH update` with `occurrence_action`; `confirmSuggestion()`
+  builds a `RuleDraft` from the suggestion's own fields and calls the normal `create`;
+  `dismissSuggestion()` PATCHes `finance_next_steps_path` with `{key: "discover:<dismissKey>",
+  value: {status: "dismissed"}}`. Removed the now-nonexistent endpoint URLs from
+  `RecurringEndpoints` (`summary`, `skip`, `confirm`, `suggestions`, `confirmSuggestion`,
+  `dismissSuggestion`) — all folded into `list`/`update`/`nextSteps`.
+- Fixed a real request-body bug: `create`/`update` now nest the payload under `recurring_rule` (Rails'
+  `params.require(:recurring_rule)`) instead of posting it flat, and use `tag_names` (the field the
+  backend actually persists and reads at posting time) instead of `tags`. The original draft would
+  have 422'd on every single create/update call.
+- Fixed `Suggestion`'s shape to match `suggestion_json` exactly: `amount_range` is a `{min, max}`
+  object (not split `amount_range_min`/`amount_range_max` fields), dismissal needs the separate
+  numeric `dismiss_key` (not `signature` — added `dismissKey`/`accountId` to the `Suggestion` type,
+  since confirming a suggestion into a real rule needs the account to resolve its currency).
+- **Fixed a frequency-semantics gap that would have broken every save**: `Finance::RecurringRule`
+  only stores one of `Finance::Domain::FREQUENCIES` (`daily|weekly|monthly|yearly`) plus a plain
+  integer `interval` — there is no `biweekly`/`twice_monthly`/`quarterly`/`annually`/`custom` value
+  anywhere server-side. `QuickAddRecurring.tsx` (built independently, against the product brief's
+  prose list of recurrence options rather than the server's actual enum) had invented exactly those
+  five extra values as its `Frequency` type. Fixed by narrowing `Frequency` to the canonical four and
+  turning the richer wording into **UI-only presets** (`PRESET_SCHEDULES` in `QuickAddRecurring.tsx`)
+  that resolve to a real `{frequency, interval}` pair — e.g. "Every two weeks" → `{weekly, 2}`,
+  "Quarterly" → `{monthly, 3}` — plus a "Custom" mode exposing the unit/interval directly. "Twice a
+  month" has no single-rule representation at all (frequency+interval produces one date per cycle,
+  never two), so choosing it creates **two linked monthly rules** (day 1 and day 15) instead of
+  silently saving something that doesn't do what it says; `RecurringList`'s frequency column now
+  renders `frequencyText()` (e.g. "Every 2 weeks") instead of the raw server value.
+- Passed `accounts` into `webRecurringBackend()` (needed for the suggestion-confirm currency lookup)
+  and rebuilt `public/recurring-bills.js`/`.css`.
+- **Verified**: `npx tsc --noEmit` clean; `node clients/universal/scripts/build-overview.mjs`
+  rebuilds the bundle; `npx vitest run test/recurring` (2 files, 5 tests) passes unchanged (the
+  "twice a month" double-create path is exercised by `RecurringPage`, not the existing
+  `QuickAddRecurring` unit tests — not separately covered yet, noted below); the Rails suite
+  (`finance_recurring_rules_json_test.rb`, `recurring_summary_test.rb`, `recurring_detector_test.rb`,
+  plus `finance_manual_bookkeeping_test.rb`/`finance_fixed_assets_test.rb` for regressions) —
+  **46 tests, 850 assertions, 0 failures**; `standardrb` clean.
+
+### Still open after Phase 5
+
+- **`registry.rb`/`gateway.rb` wiring for the five `recurring.*` commands** is the one remaining
+  hard blocker — still claimed/mid-edit by `claude-e7c99098` as of this writing. Everything needed
+  to finish it is above ("Billie Command entries to add once registry.rb is unclaimed"); it's a
+  paste-in plus a handler-name lookup registration, not new design work.
+  `app/controllers/finance/billie_commands_controller.rb`'s routes also still don't exist in
+  `config/routes.rb` (claimed by `codex-account-sync` throughout) — needed before
+  `RecurringAssistant.tsx`'s NL-action preview/confirm path can ever light up on web, independent of
+  the registry entries themselves.
+- **Desktop (Tauri) parity (Phase 4) has not been started.** `clients/universal/src/pages/Planning.tsx`
+  still combines Budgets + Recurring with its own independent SQLite-backed recurrence
+  reimplementation (`ledger.ts`) that doesn't know about `tag_names`/`amount_kind`/
+  `recording_method`/`destination_amount`/`fee` or the new `confirm`/detection behavior. This is real,
+  separately-scoped work, not a quick follow-up.
+- No automated test exercises the "twice a month → two linked rules" path end-to-end (unit tests
+  cover the pieces it's built from: `isUnknownAmount`/model helpers, and the Rails side's
+  `frequency`/`interval` handling generically — but not this specific client-side behavior).
+- Everything else listed in "Backend scope not implemented" and Phase 3's "Not done / stubbed" above
+  is unchanged by this pass.
+
