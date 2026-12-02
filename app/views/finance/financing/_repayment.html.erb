@@ -1,0 +1,150 @@
+<% fe = "billie.financing_engine" %>
+<% rp = "#{fe}.repayments" %>
+<% account = loan[:account]; form = loan[:repayment]; inputs = form[:inputs]; split = form[:split] %>
+<% currency = account.currency.presence || @currency %>
+<% fid = ->(field) { "repayment-#{account.id}-#{field}" } %>
+<% open_record = form[:error] || (@repayment_drafts || {}).key?(account.id) %>
+<details class="bw-financing-terms bw-financing-repayment" id="repayment-<%= account.id %>" <%= "open" if open_record %>>
+  <summary><%= t("#{rp}.title") %></summary>
+  <% if form[:error] %><div class="bw-flash bw-flash-error" role="alert" id="financing-repayment-error"><%= form[:error] %></div><% end %>
+  <p class="bw-caption"><%= t("#{rp}.intro") %></p>
+  <% if loan[:paying_accounts].empty? %>
+    <p class="bw-muted"><%= t("#{rp}.no_paying_account") %></p>
+  <% else %>
+    <%= form_with url: finance_financing_loan_repayments_path(account.id), class: "bw-form", id: "repayment-form-#{account.id}", data: {turbo: false, financing_form: true, repayment_form: true} do %>
+      <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
+      <%= hidden_field_tag :frame, 1, id: nil if framed? %>
+      <%= hidden_field_tag "repayment[client_key]", inputs["client_key"], id: nil %>
+      <%= hidden_field_tag "repayment[estimated_interest]", inputs["estimated_interest"], id: nil %>
+      <div class="bw-form-grid bw-financing-grid">
+        <div class="bw-field"><%= label_tag fid.call(:from_account_id), t("#{rp}.from_account") %><%= select_tag "repayment[from_account_id]", options_for_select(loan[:paying_accounts].map { |a| [a.display_name, a.id] }, inputs["from_account_id"]), id: fid.call(:from_account_id) %></div>
+        <div class="bw-field"><%= label_tag fid.call(:booked_on), t("#{rp}.booked_on") %><%= date_field_tag "repayment[booked_on]", inputs["booked_on"], id: fid.call(:booked_on), required: true %></div>
+        <div class="bw-field"><%= label_tag fid.call(:payment), t("#{rp}.payment") %><%= text_field_tag "repayment[payment]", inputs["payment"], id: fid.call(:payment), inputmode: "decimal", autocomplete: "off", required: true, data: {repayment_part: "payment"} %></div>
+        <div class="bw-field">
+          <%= label_tag fid.call(:interest), t("#{rp}.interest") %>
+          <%= text_field_tag "repayment[interest]", inputs["interest"], id: fid.call(:interest), inputmode: "decimal", autocomplete: "off", required: true, data: {repayment_part: "interest"}, aria: {describedby: fid.call(:interest_basis)} %>
+          <small class="bw-caption" id="<%= fid.call(:interest_basis) %>" data-interest-basis="<%= form[:basis] %>">
+            <% if form[:basis] == :schedule %><span class="bw-tag bw-financing-estimated"><%= t("#{rp}.estimated") %></span> <%= t("#{rp}.estimated_help") %>
+            <% elsif form[:basis] == :incomplete %><%= t("#{rp}.interest_required") %>
+            <% else %><%= t("#{rp}.stated") %>
+            <% end %>
+          </small>
+        </div>
+        <div class="bw-field"><%= label_tag fid.call(:fees), t("#{rp}.fees") %><%= text_field_tag "repayment[fees]", inputs["fees"], id: fid.call(:fees), inputmode: "decimal", autocomplete: "off", data: {repayment_part: "fees"} %></div>
+        <div class="bw-field"><%= label_tag fid.call(:escrow), t("#{rp}.escrow") %><%= text_field_tag "repayment[escrow]", inputs["escrow"], id: fid.call(:escrow), inputmode: "decimal", autocomplete: "off", data: {repayment_part: "escrow"} %><small class="bw-caption"><%= t("#{rp}.escrow_help") %></small></div>
+        <div class="bw-field"><%= label_tag fid.call(:note), t("#{rp}.note") %><%= text_field_tag "repayment[note]", inputs["note"], id: fid.call(:note), maxlength: 500 %></div>
+      </div>
+      <div class="bw-financing-repayment-preview" id="repayment-preview-<%= account.id %>" aria-live="polite" data-split-status="<%= split&.status || "none" %>">
+        <% if split.nil? %>
+          <p class="bw-caption"><%= t("#{rp}.enter_payment") %></p>
+        <% elsif split.ok? %>
+          <% v = split.value %>
+          <%= render "finance/financing/figures", items: [
+            [:principal, t("#{rp}.principal"), tag.output(asset_money(v.principal, currency), data: {repayment_principal: true}, for: [fid.call(:payment), fid.call(:interest), fid.call(:fees), fid.call(:escrow)].join(" ")), nil],
+            [:interest, t("#{rp}.interest"), asset_money(v.interest, currency), nil],
+            [:fees, t("#{rp}.fees_and_escrow"), asset_money(v.fees + v.escrow, currency), nil],
+            [:owed_after, t("#{rp}.owed_after"), asset_money(v.owed_after, currency), nil]
+          ] %>
+          <% if v.extra_principal.positive? %><p class="bw-caption" data-extra-principal><%= t("#{rp}.extra_principal", amount: asset_money(v.extra_principal, currency)) %></p><% end %>
+          <% if v.final_payment %><p class="bw-caption" data-final-payment><%= t("#{rp}.final_payment") %></p><% end %>
+        <% elsif split.incomplete? %>
+          <div class="bw-financing-status" role="status" data-status="incomplete"><strong><%= t("#{fe}.status.incomplete") %></strong> <%= t("#{rp}.interest_required") %></div>
+        <% else %>
+          <div class="bw-financing-status" role="status" data-status="unsupported" data-reason="<%= split.reason %>"><%= t("#{rp}.errors.#{split.reason}", default: :"#{rp}.errors.generic") %></div>
+        <% end %>
+        <p class="bw-caption" data-principal-live hidden><%= t("#{rp}.principal") %>: <output data-repayment-principal-live data-currency="<%= currency %>"></output></p>
+      </div>
+      <% if loan[:recurring_rule] %><p class="bw-caption"><%= t("#{rp}.counts_for_rule", name: loan[:recurring_rule].name) %></p><% end %>
+      <div class="bw-financing-loan-actions">
+        <%= button_tag t("#{rp}.preview"), type: "submit", name: "commit", value: "preview", formnovalidate: true, class: "bw-button bw-button-outline bw-button-small", id: nil %>
+      </div>
+      <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: fid.call(:confirm) %> <%= t("#{rp}.confirm_label", name: account.display_name) %></label>
+      <%= button_tag t("#{rp}.submit"), type: "submit", name: "commit", value: "record", class: "bw-button bw-button-dark bw-button-small", id: nil %>
+    <% end %>
+  <% end %>
+</details>
+
+<details class="bw-financing-terms bw-financing-split" id="split-<%= account.id %>" <%= "open" if loan[:split_error] %>>
+  <summary><%= t("#{rp}.split_title") %></summary>
+  <% if loan[:split_error] %><div class="bw-flash bw-flash-error" role="alert" id="financing-split-error"><%= loan[:split_error] %></div><% end %>
+  <p class="bw-caption"><%= t("#{rp}.split_intro") %></p>
+  <% if loan[:splits].empty? %>
+    <p class="bw-muted"><%= t("#{rp}.split_none") %></p>
+  <% else %>
+    <ul class="bw-financing-loans" role="list">
+      <% loan[:splits].each do |candidate| %>
+        <% entry = candidate[:transaction]; sid = ->(field) { "split-#{entry.id}-#{field}" } %>
+        <li class="bw-financing-split-item" data-transaction-id="<%= entry.id %>">
+          <p><strong><%= finance_date(entry.booked_on) %></strong> · <%= entry.bank_account.display_name %> · <%= asset_money(candidate[:amount], currency) %></p>
+          <%= form_with url: finance_financing_loan_repayment_split_path(account.id), class: "bw-form", data: {turbo: false, financing_form: true} do %>
+            <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
+            <%= hidden_field_tag :frame, 1, id: nil if framed? %>
+            <%= hidden_field_tag "split[transaction_id]", entry.id, id: nil %>
+            <%= hidden_field_tag "split[client_key]", SecureRandom.uuid, id: nil %>
+            <div class="bw-form-grid bw-financing-grid">
+              <div class="bw-field">
+                <%= label_tag sid.call(:interest), t("#{rp}.interest") %>
+                <%= text_field_tag "split[interest]", candidate[:estimated_interest]&.to_s("F"), id: sid.call(:interest), inputmode: "decimal", autocomplete: "off", required: true %>
+                <small class="bw-caption"><% if candidate[:estimated_interest] %><span class="bw-tag bw-financing-estimated"><%= t("#{rp}.estimated") %></span> <%= t("#{rp}.estimated_help") %><% else %><%= t("#{rp}.interest_required") %><% end %></small>
+              </div>
+              <div class="bw-field"><%= label_tag sid.call(:fees), t("#{rp}.fees") %><%= text_field_tag "split[fees]", nil, id: sid.call(:fees), inputmode: "decimal", autocomplete: "off" %></div>
+            </div>
+            <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: sid.call(:confirm) %> <%= t("#{rp}.split_confirm_label", amount: asset_money(candidate[:amount], currency)) %></label>
+            <%= submit_tag t("#{rp}.split_submit"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</details>
+
+<% if loan[:history].any? %>
+  <details class="bw-financing-terms bw-financing-history" id="repayment-history-<%= account.id %>">
+    <summary><%= t("#{rp}.history_title") %></summary>
+    <ul class="bw-financing-scenario-list" role="list">
+      <% loan[:history].each do |item| %>
+        <% event = item[:event]; after = event.changes_data["after"] || {} %>
+        <li data-repayment-event="<%= event.id %>">
+          <span><%= finance_date(Date.iso8601(after["booked_on"])) if after["booked_on"] %></span>
+          <span><%= t("#{rp}.history_#{event.action == "update" ? "split" : "record"}") %></span>
+          <span><%= t("#{rp}.principal") %> <%= asset_money(BigDecimal(after["principal"].to_s), currency) %> · <%= t("#{rp}.interest") %> <%= asset_money(BigDecimal(after["interest"].to_s), currency) %><% if after["basis"] == "schedule" %> (<%= t("#{rp}.estimated") %>)<% end %></span>
+          <% if item[:undone] %>
+            <span class="bw-tag"><%= t("#{rp}.undone") %></span>
+          <% else %>
+            <%= form_with url: finance_financing_loan_repayment_undo_path(account.id, event.id), class: "bw-inline-form", data: {turbo: false, financing_form: true} do %>
+              <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
+              <%= hidden_field_tag :frame, 1, id: nil if framed? %>
+              <%= submit_tag t("#{rp}.undo"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </details>
+<% end %>
+
+<% rc = "#{fe}.recurring" %>
+<div class="bw-financing-recurring" id="recurring-<%= account.id %>">
+  <% if loan[:recurring_error] %><div class="bw-flash bw-flash-error" role="alert" id="financing-recurring-error"><%= loan[:recurring_error] %></div><% end %>
+  <% if (rule = loan[:recurring_rule]) %>
+    <p class="bw-caption" data-recurring-rule="<%= rule.id %>"><%= t("#{rc}.existing", name: rule.name, status: t("#{rc}.statuses.#{rule.schedule_status(finance_today)}", default: rule.schedule_status(finance_today))) %>
+      <%= link_to t("#{rc}.open_recurring"), finance_recurring_rules_path, class: "bw-text-link", data: {turbo: false} %></p>
+    <p class="bw-caption"><%= t("#{rc}.hint") %></p>
+  <% elsif loan[:recurring_plan].is_a?(Finance::Financing::LoanRecurringSync::Plan) %>
+    <% plan = loan[:recurring_plan] %>
+    <details class="bw-financing-terms" <%= "open" if loan[:recurring_error] %>>
+      <summary><%= t("#{rc}.create") %></summary>
+      <%= form_with url: finance_financing_loan_recurring_path(account.id), class: "bw-form", data: {turbo: false, financing_form: true} do %>
+        <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
+        <%= hidden_field_tag :frame, 1, id: nil if framed? %>
+        <div class="bw-field"><%= label_tag "recurring-#{account.id}-from", t("#{rp}.from_account") %><%= select_tag :from_account_id, options_for_select(loan[:paying_accounts].map { |a| [a.display_name, a.id] }), id: "recurring-#{account.id}-from" %></div>
+        <p class="bw-caption"><%= t("#{rc}.summary", amount: asset_money(plan.amount, currency), frequency: t("#{fe}.frequencies.#{loan[:saved_terms].payment_frequency}"), date: finance_date(plan.start_on)) %></p>
+        <p class="bw-caption"><%= t("#{rc}.hint") %></p>
+        <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: "recurring-#{account.id}-confirm" %> <%= t("#{rc}.confirm_label", amount: asset_money(plan.amount, currency), name: account.display_name) %></label>
+        <%= submit_tag t("#{rc}.create"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+      <% end %>
+    </details>
+  <% elsif loan[:recurring_plan] %>
+    <p class="bw-caption" data-recurring-unavailable="<%= loan[:recurring_plan] %>"><%= t("#{rc}.errors.#{loan[:recurring_plan]}", default: :"#{rc}.errors.generic") %></p>
+  <% end %>
+</div>

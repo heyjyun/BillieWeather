@@ -4,6 +4,8 @@ module Finance
   class CashFlowForecast
     class InvalidScenario < StandardError; end
     ENGINES = %w[prophet chronos linear].freeze
+    # Accounts whose balance is the tracked cash (same set as Fx::Portfolio's available funds).
+    LIQUID_TYPES = %w[cash checking savings payment_app].freeze
 
     def initialize(user:, days: 30, income_adjustment: 0, expense_adjustment: 0, engine: nil, fx_snapshot: nil, excluded_income_ids: [])
       @user = user
@@ -157,6 +159,13 @@ module Finance
     # top of whichever statistical method produced `points` (never a second forecasting engine). An
     # internal transfer rule is excluded outright: both legs already sit inside the one tracked balance,
     # so it nets to zero there and must not inflate projected income or expenses.
+    #
+    # Exception: a transfer from a liquid account to a loan account (a loan repayment rule, e.g. the one
+    # My Loans creates) leaves the tracked cash balance, so it is projected as an outflow, once, at its
+    # full amount and without the expense scenario factor (a contractual payment does not scale with
+    # spending). Loan terms themselves are never projected: the rule is the only source of the payment
+    # (docs/handoff/fixed-assets/REPAYMENTS.md). A credit-card payment rule stays excluded: the card's
+    # purchases are already expenses in the statistical baseline, so its payment would count them twice.
     def recurring_projection(today:, currency:, sheet:, income_factor:, expense_factor:)
       deltas = Hash.new { BigDecimal(0) }
       included = 0
@@ -164,7 +173,8 @@ module Finance
       RecurringRule.where(user_id: @user.id, paused: false).find_each do |rule|
         next unless rule.schedule_status(today) == "active"
         kind = rule.kind
-        next unless %w[expense income].include?(kind)
+        repayment = (kind == "transfer") && liquid_to_loan?(rule)
+        next unless %w[expense income].include?(kind) || repayment
         dates = occurrence_dates(rule, today)
         next if dates.empty?
         if rule.amount_kind == "unknown"
@@ -178,11 +188,21 @@ module Finance
         next unless account
         converted = (account.currency == currency) ? amount : Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: amount, from: account.currency, to: currency)[:converted_amount]&.to_d
         next unless converted
-        signed = (kind == "income") ? converted * income_factor : -converted * expense_factor
+        signed = if repayment then -converted
+        elsif kind == "income" then converted * income_factor
+        else -converted * expense_factor
+        end
         included += 1
         dates.each { |date| deltas[[date, today].max] += signed }
       end
       {deltas: deltas, included_count: included, unknown_count: unknown}
+    end
+
+    def liquid_to_loan?(rule)
+      template = rule.template.is_a?(Hash) ? rule.template : {}
+      from = @user.finance_bank_accounts.find_by(id: template["account_id"])
+      to = @user.finance_bank_accounts.find_by(id: template["to_account_id"])
+      !!(from && to && LIQUID_TYPES.include?(from.account_type) && to.account_type == "loan")
     end
 
     # Occurrences within the forecast window that have no posted transaction yet: overdue-but-unposted

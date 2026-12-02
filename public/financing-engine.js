@@ -9,6 +9,9 @@
 //   underneath is untouched.
 // - Escape (native dialog cancel) or [data-financing-close] closes; focus returns to the opener.
 // - Loading / error text: data-loading-text / data-error-text on the dialog or the opener, else English.
+// - Record repayment forms ([data-repayment-form], dialog or full page): the principal is recomputed live as
+//   payment - interest - fees - escrow (in cents) while the person edits the split; the server recomputes and
+//   validates everything again on preview / record, so this is display only.
 (function () {
   "use strict";
 
@@ -97,7 +100,7 @@
         heading.focus();
       }
     }
-    var result = dialog.querySelector("#financing-result, #financing-notice, #financing-terms-error, #financing-scenario-error");
+    var result = dialog.querySelector("#financing-result, #financing-notice, #financing-terms-error, #financing-scenario-error, #financing-repayment-error, #financing-split-error, #financing-recurring-error");
     if (!focusHeading && result) {
       result.setAttribute("tabindex", "-1");
       result.focus();
@@ -175,6 +178,48 @@
       event.preventDefault();
       load(nav.closest("dialog"), withFrame(nav.href), { method: "GET" }, false);
     }
+  });
+
+  // "1,234.56" / "1.234,56" / "1234.5" -> integer cents, "" -> 0, anything else -> null.
+  function cents(value) {
+    var text = String(value || "").replace(/[\s\u00a0'’]/g, "");
+    if (!text) return 0;
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(text) || /^\d+,\d{1,2}$/.test(text)) text = text.replace(/\./g, "").replace(",", ".");
+    else text = text.replace(/,/g, "");
+    if (!/^\d+(\.\d{1,2})?$/.test(text)) return null;
+    var parts = text.split(".");
+    return parseInt(parts[0], 10) * 100 + (parts[1] ? parseInt((parts[1] + "0").slice(0, 2), 10) : 0);
+  }
+
+  function updatePrincipal(form) {
+    var live = form.querySelector("[data-repayment-principal-live]");
+    if (!live) return;
+    var values = {};
+    ["payment", "interest", "fees", "escrow"].forEach(function (part) {
+      var input = form.querySelector('[data-repayment-part="' + part + '"]');
+      values[part] = input ? cents(input.value) : 0;
+    });
+    var wrapper = live.closest("[data-principal-live]");
+    var invalid = Object.keys(values).some(function (key) { return values[key] === null; });
+    var principal = invalid ? null : values.payment - values.interest - values.fees - values.escrow;
+    if (principal === null || values.payment <= 0) { if (wrapper) wrapper.hidden = true; return; }
+    var currency = live.getAttribute("data-currency") || "USD";
+    var formatted;
+    try {
+      formatted = new Intl.NumberFormat(document.documentElement.lang || undefined, { style: "currency", currency: currency }).format(principal / 100);
+    } catch (error) {
+      formatted = (principal / 100).toFixed(2);
+    }
+    live.textContent = formatted;
+    live.setAttribute("data-negative", principal < 0 ? "true" : "false");
+    if (wrapper) wrapper.hidden = false;
+  }
+
+  document.addEventListener("input", function (event) {
+    var target = event.target;
+    if (!(target instanceof Element) || !target.matches("[data-repayment-part]")) return;
+    var form = target.closest("form[data-repayment-form]");
+    if (form) updatePrincipal(form);
   });
 
   document.addEventListener("submit", function (event) {

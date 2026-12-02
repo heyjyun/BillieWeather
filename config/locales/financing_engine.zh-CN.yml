@@ -4,6 +4,7 @@ zh-CN:
       subjects:
         LoanTerms: 贷款条款
         FinancingScenario: 融资方案
+        LoanRepayment: "贷款还款"
     financing_engine:
       title: 融资引擎
       back_to_assets: 固定资产
@@ -28,7 +29,7 @@ zh-CN:
         simulation: 模拟
         simulation_note: 不会向你的账户保存任何内容。
         management: 管理
-        management_note: 保存会更新某个贷款账户记录的条款。不会创建交易或付款，也不会转出资金。
+        management_note: "保存条款只会更新某个贷款账户的记录。“记录还款”只在你确认后，为你已经完成的付款创建记录。这里永远不会转出资金。"
       blank_is_unknown: 不知道的字段请留空。系统不会代为假设任何数值。
       calculate: 计算
       result_title: 结果
@@ -275,3 +276,104 @@ zh-CN:
         not_started: 未开始
         in_term: 期限内
         past_maturity: 已过到期日
+      repayments:
+        title: 记录还款
+        intro: 记录一笔你已经完成的付款。本金是一笔减少欠款的转账；利息、手续费和代管款记为支出。不会付款或转出资金。
+        no_paying_account: 请先添加一个相同币种的付款账户。
+        from_account: 付款账户
+        booked_on: 付款日期
+        payment: 付款总额
+        interest: 利息
+        fees: 手续费
+        escrow: 代管款（税费、保险）
+        escrow_help: 贷款机构为税费或保险代为保管的部分，不会减少贷款余额。
+        note: 备注
+        principal: 本金
+        fees_and_escrow: 手续费和代管款
+        owed_after: 还款后欠款
+        estimated: 估算
+        estimated_help: 根据贷款利率和还款频率计算。如与贷款机构账单上的利息不同，请改为账单金额。
+        stated: 按你输入的金额。
+        interest_required: 贷款条款中没有利率，因此利息未知。请输入贷款机构账单上的利息（确实没有利息时才填 0）。
+        enter_payment: 输入付款总额后即可看到拆分。
+        extra_principal: 其中包含超出计划还款额的额外本金 %{amount}。
+        final_payment: 这笔付款将还清贷款。
+        counts_for_rule: 这笔付款会计为周期规则“%{name}”的下一期计划还款，因此预测中不会重复计算。
+        preview: 更新预览
+        confirm_label: 我确认已向 %{name} 完成这笔付款。本金减少贷款；利息、手续费和代管款记为支出。
+        submit: 记录还款
+        saved: 已为 %{name} 记录还款。
+        replayed: 这笔还款已记录过，没有重复添加。
+        split_title: 拆分已有付款
+        split_intro: 以一笔转账记录到此贷款的付款会全部计为本金。可将其拆分为本金和利息；日期和付款账户保持不变，并且可以撤销。
+        split_none: 没有可拆分的、手动记录的向此贷款全额转账。从银行对账单导入的付款不能在这里修改。
+        split_confirm_label: 我确认：将这笔 %{amount} 的付款拆分为本金和利息。
+        split_submit: 拆分付款
+        split_saved: 已为 %{name} 拆分付款。
+        history_title: 最近的还款
+        history_record: 已记录
+        history_split: 已拆分
+        undo: 撤销
+        undone: 已撤销
+        undone_notice: 还款已撤销。
+        entries:
+          principal: 贷款本金 · %{loan}
+          interest: 贷款利息 · %{loan}
+          fees: 贷款手续费 · %{loan}
+          escrow: 贷款代管款 · %{loan}
+          summary: 贷款还款 · %{loan}
+        errors:
+          generic: 无法记录还款。请检查金额后重试。
+          confirm_required: 请勾选确认框以记录这笔还款。
+          loan_invalid: 此贷款账户不可用。
+          from_account_invalid: 请选择其他付款账户。
+          currency_mismatch: 付款账户和贷款必须使用相同币种。
+          interest_required: 请输入利息（确实没有利息时才填 0）。
+          interest_invalid: 利息必须是 0 或以上的金额，精确到分。
+          fees_invalid: 手续费必须是 0 或以上的金额，精确到分。
+          escrow_invalid: 代管款必须是 0 或以上的金额，精确到分。
+          payment_invalid: 付款总额必须是大于 0 的金额，精确到分。
+          amount_required: 请输入付款总额。
+          client_key_missing: 表单已过期，请刷新后重试。
+          non_positive_payment: 付款总额必须大于 0。
+          negative_amount: 金额不能为负数。
+          invalid_number: 有金额不是数字。
+          unknown_frequency: 不支持此贷款的还款频率。
+          nothing_owed: 此贷款没有欠款。
+          parts_exceed_payment: 利息、手续费和代管款超过了付款总额。请输入贷款机构实际入账的金额。
+          payment_exceeds_balance: 本金将超过欠款。最后一期请输入欠款加利息的金额。
+          date_invalid: 请输入有效的付款日期。
+          transfer_invalid: 这笔付款不是向此贷款的转账。
+          imported_entry: 从银行对账单导入的付款不能在这里拆分。
+          already_split: 这笔付款已经拆分过。
+          changed_since: 此还款记录的内容之后已被修改或删除，无法自动撤销。
+          already_undone: 这笔还款已撤销。
+          not_found: 找不到这笔还款。
+      recurring:
+        rule_name: "%{loan} 还款"
+        create: 创建周期还款
+        summary: "%{amount}，%{frequency}，从 %{date} 开始，若已记录到期日则至到期日为止。"
+        hint: 周期还款用于现金流预测（只计算一次），本身不会记录任何内容。请在这里记录每笔实际付款，以便拆分为本金和利息。在“周期与账单”中标记为已付会把全额记为本金；可用“拆分已有付款”更正。
+        confirm_label: 我确认：创建一笔向 %{name} 转账 %{amount} 的周期转账。
+        created: 已创建周期还款“%{name}”。
+        existing: 周期还款：%{name}（%{status}）。
+        open_recurring: 打开周期与账单
+        statuses:
+          active: 进行中
+          paused: 已暂停
+          ended: 已结束
+        errors:
+          generic: 无法创建周期还款。
+          rule_exists: 此贷款已有周期还款。
+          terms_missing: 要创建周期还款，请先保存贷款条款。
+          scheduled_payment_missing: 要创建周期还款，请在贷款条款中保存计划还款额。
+          frequency_missing: 要创建周期还款，请在贷款条款中保存还款频率。
+          frequency_unsupported: 每月两次的还款暂时无法在“周期与账单”中设置。
+          next_payment_missing: 要创建周期还款，请在贷款条款中保存下次还款日期。
+          from_account_invalid: 请选择其他付款账户。
+          currency_mismatch: 付款账户和贷款必须使用相同币种。
+          confirm_required: 请勾选确认框以创建周期还款。
+          recurring_rule_invalid: 无法保存周期还款。
+          loan_invalid: 此贷款账户不可用。
+          amount_precision: 计划还款额必须精确到分。
+          amount_zero: 计划还款额必须大于 0。
