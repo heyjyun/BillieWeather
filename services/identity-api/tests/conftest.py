@@ -185,3 +185,10 @@ def token_from(mail: MemoryMailer) -> str:
 
 def verify(client, token: str):
     return client.post("/v1/registrations/verify", json={"token": token})
+
+
+def complete(client, started):
+    """The registering client's own explicit "Sign Up" click: creates the account. Only valid
+    after `verify`."""
+    return client.post(f"/v1/registrations/{started['registration_id']}/complete",
+                       json={"registration_secret": started["registration_secret"]})

@@ -4,30 +4,42 @@ Lifecycle (docs/architecture/email-verification.md):
   1. register -> a pending registration (identity schema). A single-use verification link is emailed
                  and the client receives a registration secret. No Rails user exists yet, so an
                  unverified address can never sign in.
-  2. verify   -> the token from the link (POST only; the website reads it from the URL fragment). In one
-                 transaction: the token is consumed and the users + teams + memberships rows are
-                 created exactly as the website's sign-up does. Works from any device or browser.
-  3. status   -> the registering client (holding the secret) polls; once verified it signs in through
-                 the existing Rails endpoints with the password it still holds in memory, so the
-                 session is rotated and issued by Rails as for any sign-in.
-  4. resend   -> a new link (60 s apart, capped); only the newest link works.
-     cancel   -> "Change email": the pending registration ends and its link stops working.
+  2. verify   -> the token from the link (POST only; the website reads it from the URL fragment).
+                 Proves ownership of the address and nothing else: the row moves pending -> verified.
+                 No Rails user exists yet. Works from any device or browser.
+  3. status   -> the registering client (holding the secret) polls; once `verified` it shows a
+                 checkmark and enables its own "Sign Up" action, but creates nothing by itself.
+  4. complete -> only when the registering client explicitly asks to finish (its own "Sign Up"
+                 click, never automatic). Requires the row to be `verified`. In one transaction,
+                 creates the users + teams + memberships rows exactly as the website's sign-up
+                 does, moves the row verified -> confirmed, and erases the password hash. The
+                 client then signs in through the existing Rails endpoints with the password it
+                 still holds in memory, so the session is rotated and issued by Rails as for any
+                 sign-in; this module never touches sessions.
+  5. resend   -> a new link (60 s apart, capped); only the newest link works. Stops once verified.
+     cancel   -> "Change email": the pending (or already-verified) registration ends and its link
+                 stops working, before or after the link was used, as long as the account was not
+                 created yet.
 
 Development default (see config.py): for eligible addresses, register creates the account immediately
 (201, no email, no pending registration) and records its address as `unverified`.
 
 Security properties:
 - The link token has 256 bits of entropy, is stored only as an HMAC digest, expires after 24 hours and
-  is consumed atomically with account creation (row lock + unique digest), so a replay or a race
-  between two clicks can create at most one account.
+  is consumed exactly once (row lock + unique digest + status transition), so a replay or a race
+  between two clicks can mark the row verified at most once. Completing the account is a second,
+  separately-locked step, so a race between two "Sign Up" clicks for the same address can still create
+  at most one account.
 - Following the link with GET changes nothing: the website page shows a button unless the same browser
   started this registration (link scanners never hold that marker and never press buttons).
-- Clicking the link never signs anyone in. A session needs the password, so a third party who starts a
-  sign-up for someone else's address can at most create an account they cannot hand over, and the
-  person clicking is never placed inside an account whose password someone else chose.
+- Clicking the link never signs anyone in, and never creates an account by itself. A session needs the
+  password and an explicit "Sign Up" click, so a third party who starts a sign-up for someone else's
+  address can at most mark that pending registration's link used; they still cannot create the account
+  (they don't hold its registration secret) or sign in as anyone.
 - Responses are identical whether or not the address already has an account (the existing owner
   receives a notice email instead of a link), so sign-up cannot be used to discover accounts.
-- The password hash is erased once the registration ends; no secret, token or password is logged.
+- The password hash is erased once the registration ends (completed, failed or expired); no secret,
+  token or password is logged.
 """
 from __future__ import annotations
 
@@ -227,20 +239,18 @@ class RegistrationService:
         log.warning("signup_unverified_email user_id=%s", created.user_id)
         return {"status": "created", "email": email, "nickname": nickname, "email_verified": False}
 
-    # -- 2. verify (the emailed link) ----------------------------------------------------------
+    # -- 2. verify (the emailed link): proves ownership only, creates nothing -------------------
 
     def verify(self, token: object) -> dict:
         if not tokens.valid_link_token(token):
             raise ApiError(404, "invalid_link")
         digest = self._link_digest(token)
         now = self.clock()
-        failure: ApiError | None = None
-        result: dict | None = None
         with self.db.transaction() as conn:
             row = conn.execute("SELECT * FROM identity.pending_registrations WHERE link_digest = %s FOR UPDATE", (digest,)).fetchone()
             if row is None:
                 raise ApiError(404, "invalid_link")
-            if row["status"] == "confirmed":
+            if row["status"] in ("verified", "confirmed"):
                 raise ApiError(409, "link_used", email=row["email"])
             if row["status"] != "pending":
                 raise ApiError(410, "link_replaced")
@@ -248,7 +258,53 @@ class RegistrationService:
                 raise ApiError(410, "link_expired")
             if row["accepted_policy_version"] and row["accepted_policy_version"] != self.settings.billie_web_policy_version:
                 raise ApiError(410, "link_expired")
-            # Serialize with register/_create_unverified for this address.
+            conn.execute(
+                "UPDATE identity.pending_registrations SET status = 'verified', verified_at = %s, updated_at = %s WHERE id = %s",
+                (now, now, row["id"]),
+            )
+            # An older pending attempt for the same address can never complete now; end it cleanly.
+            conn.execute(
+                "UPDATE identity.pending_registrations SET status = 'superseded', encrypted_password = '', updated_at = %s "
+                "WHERE email = %s AND status = 'pending' AND id <> %s",
+                (now, row["email"], row["id"]),
+            )
+        log.info("signup_link_verified registration_id=%s", row["id"])
+        return {"status": "verified", "email": row["email"]}
+
+    # -- 3. status (polled by the registering client) -------------------------------------------
+
+    def status(self, registration_id: str, secret: object) -> dict:
+        now = self.clock()
+        with self.db.transaction() as conn:
+            row = self._load(conn, registration_id, secret)
+        if row["status"] == "confirmed":
+            return {"status": "completed", "email": row["email"]}
+        if row["status"] == "verified":
+            return {"status": "verified", "email": row["email"]}
+        if row["status"] != "pending" or row["expires_at"] <= now:
+            return {"status": "expired", "email": row["email"]}
+        # An address that already has an account stays "pending" exactly like a new one (no enumeration).
+        return {"status": "pending", "email": row["email"], **self._pending_view(row, now)}
+
+    # -- 4. complete (the registering client's own explicit "Sign Up" click) --------------------
+
+    def complete(self, registration_id: str, secret: object) -> dict:
+        """Creates the account. Only the client holding the registration secret can call this, and
+        only after `verify` has proven the address — never automatically, and never from the link
+        page itself."""
+        now = self.clock()
+        failure: ApiError | None = None
+        result: dict | None = None
+        created = None
+        with self.db.transaction() as conn:
+            row = self._load(conn, registration_id, secret)
+            if row["status"] == "confirmed":
+                raise ApiError(409, "already_completed", email=row["email"])
+            if row["status"] == "pending":
+                raise ApiError(409, "not_verified")
+            if row["status"] != "verified" or row["expires_at"] <= now:
+                raise ApiError(410, "registration_expired")
+            # Serialize with register/_create_unverified/another complete() for this address.
             conn.execute("SELECT pg_advisory_xact_lock(hashtext('identity-signup:' || %s))", (row["email"],))
             try:
                 created = accounts.create_account(
@@ -273,36 +329,23 @@ class RegistrationService:
                 )
                 conn.execute(
                     "UPDATE identity.pending_registrations SET status = 'superseded', encrypted_password = '', updated_at = %s "
-                    "WHERE email = %s AND status = 'pending' AND id <> %s",
+                    "WHERE email = %s AND status IN ('pending', 'verified') AND id <> %s",
                     (now, row["email"], row["id"]),
                 )
-                result = {"status": "verified", "email": created.email}
+                result = {"status": "completed", "email": created.email}
         if failure:  # raised after commit, so the failed state is saved
             raise failure
-        assert result is not None
-        log.info("signup_verified user_id=%s", created.user_id)
+        assert result is not None and created is not None
+        log.info("signup_completed user_id=%s", created.user_id)
         return result
 
-    # -- 3. status (polled by the registering client) -------------------------------------------
-
-    def status(self, registration_id: str, secret: object) -> dict:
-        now = self.clock()
-        with self.db.transaction() as conn:
-            row = self._load(conn, registration_id, secret)
-        if row["status"] == "confirmed":
-            return {"status": "verified", "email": row["email"]}
-        if row["status"] != "pending" or row["expires_at"] <= now:
-            return {"status": "expired", "email": row["email"]}
-        # An address that already has an account stays "pending" exactly like a new one (no enumeration).
-        return {"status": "pending", "email": row["email"], **self._pending_view(row, now)}
-
-    # -- 4. resend / cancel ---------------------------------------------------------------------
+    # -- 5. resend / cancel ---------------------------------------------------------------------
 
     def resend(self, registration_id: str, secret: object) -> dict:
         now = self.clock()
         with self.db.transaction() as conn:
             row = self._load(conn, registration_id, secret)
-            if row["status"] == "confirmed":
+            if row["status"] in ("verified", "confirmed"):
                 raise ApiError(409, "already_confirmed")
             if row["status"] != "pending" or row["expires_at"] <= now:
                 raise ApiError(410, "registration_expired")
@@ -322,11 +365,12 @@ class RegistrationService:
         return self._pending_view(row, now)
 
     def cancel(self, registration_id: str, secret: object) -> None:
-        """"Change email": this registration ends and its emailed link stops working."""
+        """"Change email": this registration ends and its emailed link stops working, whether or
+        not the link was already used — as long as the account was not created yet."""
         now = self.clock()
         with self.db.transaction() as conn:
             row = self._load(conn, registration_id, secret)
-            if row["status"] == "pending":
+            if row["status"] in ("pending", "verified"):
                 conn.execute("UPDATE identity.pending_registrations SET status = 'superseded', encrypted_password = '', updated_at = %s "
                              "WHERE id = %s", (now, row["id"]))
 

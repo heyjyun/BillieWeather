@@ -11,7 +11,7 @@ import logging
 import httpx
 import pytest
 
-from conftest import VALID, token_from, verify
+from conftest import VALID, complete, token_from, verify
 from identity_api import accounts
 from identity_api.config import Settings
 from identity_api.google import GoogleClient
@@ -110,10 +110,12 @@ def test_config_reports_the_mode(make_client):
 # Re-enabling email verification -------------------------------------------------------------
 
 def test_flag_on_restores_the_link_flow_and_records_a_verified_address(client, mail, sql):
-    started = register(client)
-    assert started.status_code == 202 and "registration_secret" in started.json()
+    response = register(client)
+    started = response.json()
+    assert response.status_code == 202 and "registration_secret" in started
     assert users(sql) == [] and len(mail.sent) == 1
     assert verify(client, token_from(mail)).status_code == 201
+    assert complete(client, started).status_code == 201
     [user] = users(sql)
     assert verification(sql, user["id"]) == {"status": "verified", "method": "email_code", "has_time": True}
 

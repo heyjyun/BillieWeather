@@ -282,6 +282,15 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         limit(request, "status_ip")
         return svc().registrations.status(registration_id, body.registration_secret)
 
+    @app.post("/v1/registrations/{registration_id}/complete", status_code=201)
+    def complete(registration_id: str, body: SecretBody, request: Request):
+        """The registering client's own explicit "Sign Up" action, never automatic and never
+        reachable from the emailed link page: creates the account once the address is verified."""
+        require_ready()
+        require_email_registration()
+        limit(request, "status_ip")
+        return svc().registrations.complete(registration_id, body.registration_secret)
+
     @app.post("/v1/registrations/{registration_id}/confirmation")
     def confirm_retired(registration_id: str):
         # Typed sign-up codes were replaced by the emailed link; older clients get a clear answer.

@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from conftest import VALID, token_from, verify
+from conftest import VALID, complete, token_from, verify
 from identity_api import maintenance
 from identity_api.config import Settings
 from identity_api.passwords import verify_password
@@ -37,7 +37,7 @@ def users(sql):
 
 # 1. Successful email registration --------------------------------------------------------------
 
-def test_register_then_verify_link_creates_a_complete_rails_account(client, mail, sql):
+def test_register_then_verify_link_only_proves_ownership_then_complete_creates_the_account(client, mail, sql):
     response = register_minimal(client)
     assert response.status_code == 202
     started = response.json()
@@ -62,6 +62,21 @@ def test_register_then_verify_link_creates_a_complete_rails_account(client, mail
     response = verify(client, token)
     assert response.status_code == 201, response.text
     assert response.json() == {"status": "verified", "email": "new.person@example.org"}
+    # The link alone creates nothing and signs no one in: no account exists yet.
+    assert users(sql) == []
+    verified_row = sql.execute("SELECT status, verified_at, confirmed_at, encrypted_password FROM identity.pending_registrations").fetchone()
+    assert verified_row["status"] == "verified" and verified_row["verified_at"] is not None and verified_row["confirmed_at"] is None
+    assert verified_row["encrypted_password"] != ""  # still needed by complete()
+    assert status(client, started).json()["status"] == "verified"
+
+    # Re-following the same link again does nothing further (single use).
+    assert verify(client, token).status_code == 409
+
+    # Only the registering client's own explicit "Sign Up" (complete) creates the account.
+    response = complete(client, started)
+    assert response.status_code == 201, response.text
+    assert response.json() == {"status": "completed", "email": "new.person@example.org"}
+    assert status(client, started).json()["status"] == "completed"
 
     [user] = users(sql)
     assert user["email"] == "new.person@example.org"
@@ -78,29 +93,26 @@ def test_register_then_verify_link_creates_a_complete_rails_account(client, mail
     assert (membership["user_id"], membership["team_id"], membership["user_email"], membership["role_ids"]) == (user["id"], team["id"], user["email"], ["admin"])
     row = sql.execute("SELECT status, encrypted_password, confirmed_at, user_id FROM identity.pending_registrations").fetchone()
     assert row["status"] == "confirmed" and row["encrypted_password"] == "" and row["confirmed_at"] is not None and row["user_id"] == user["id"]
-    assert sql.execute("SELECT status, method FROM identity.email_verifications").fetchone() == {"status": "verified", "method": "email_code"}
-    # The registering client (another tab, device or the app) learns it through status, then signs in itself.
-    assert status(client, started).json() == {"status": "verified", "email": "new.person@example.org"}
 
 
-def test_optional_profile_fields_from_older_clients_are_still_validated_and_kept(client, mail, sql):
-    started = register(client)  # nickname, region and confirmation, as the 0.9 app sends them
-    assert started.status_code == 202
-    assert verify(client, token_from(mail)).status_code == 201
+def test_complete_requires_verification_first_and_is_single_use(client, mail, sql):
+    started = register_minimal(client).json()
+    # Calling Sign Up before the link has ever been clicked is refused.
+    not_yet = complete(client, started)
+    assert not_yet.status_code == 409 and not_yet.json() == {"error": "not_verified"}
+    assert users(sql) == []
+
+    verify(client, token_from(mail))
+    assert complete(client, started).status_code == 201
     [user] = users(sql)
-    assert (user["nickname"], user["usage_region"], user["usage_region_pending"]) == ("Billie Fan", "JP", False)
+
+    # A second "Sign Up" click (double submit, or another tab) does not create a second account.
+    again = complete(client, started)
+    assert again.status_code == 409 and again.json() == {"error": "already_completed", "email": "new.person@example.org"}
+    assert len(users(sql)) == 1 and users(sql)[0]["id"] == user["id"]
 
 
-def test_a_link_works_once_and_a_replay_creates_nothing(client, mail, sql):
-    register_minimal(client)
-    token = token_from(mail)
-    assert verify(client, token).status_code == 201
-    again = verify(client, token)
-    assert again.status_code == 409 and again.json() == {"error": "link_used", "email": "new.person@example.org"}
-    assert len(users(sql)) == 1
-
-
-def test_concurrent_clicks_create_exactly_one_account(client, mail, sql):
+def test_concurrent_link_clicks_verify_exactly_once(client, mail, sql):
     from concurrent.futures import ThreadPoolExecutor
 
     register_minimal(client)
@@ -108,6 +120,37 @@ def test_concurrent_clicks_create_exactly_one_account(client, mail, sql):
     with ThreadPoolExecutor(max_workers=4) as pool:
         codes = sorted(response.status_code for response in pool.map(lambda _: verify(client, token), range(4)))
     assert codes == [201, 409, 409, 409]
+    assert users(sql) == []  # still nothing to sign in to
+
+
+def test_concurrent_sign_up_clicks_create_exactly_one_account(client, mail, sql):
+    from concurrent.futures import ThreadPoolExecutor
+
+    started = register_minimal(client).json()
+    verify(client, token_from(mail))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        codes = sorted(response.status_code for response in pool.map(lambda _: complete(client, started), range(4)))
+    assert codes == [201, 409, 409, 409]
+    assert len(users(sql)) == 1
+
+
+def test_optional_profile_fields_from_older_clients_are_still_validated_and_kept(client, mail, sql):
+    started = register(client)  # nickname, region and confirmation, as the 0.9 app sends them
+    assert started.status_code == 202
+    assert verify(client, token_from(mail)).status_code == 201
+    assert complete(client, started.json()).status_code == 201
+    [user] = users(sql)
+    assert (user["nickname"], user["usage_region"], user["usage_region_pending"]) == ("Billie Fan", "JP", False)
+
+
+def test_a_link_works_once_and_a_replay_creates_nothing(client, mail, sql):
+    started = register_minimal(client).json()
+    token = token_from(mail)
+    assert verify(client, token).status_code == 201
+    again = verify(client, token)
+    assert again.status_code == 409 and again.json() == {"error": "link_used", "email": "new.person@example.org"}
+    assert users(sql) == []  # a verified link alone still creates nothing
+    assert complete(client, started).status_code == 201
     assert len(users(sql)) == 1
 
 
@@ -139,6 +182,7 @@ def test_following_the_link_with_get_changes_nothing(client, mail, sql):
 def test_existing_address_gets_an_identical_response_and_a_notice_instead_of_a_link(client, mail, sql):
     started = register_minimal(client).json()
     assert verify(client, token_from(mail)).status_code == 201
+    assert complete(client, started).status_code == 201
     mail.sent.clear()
 
     second = register_minimal(client, email="NEW.person@example.org", password="another passphrase")
@@ -154,11 +198,13 @@ def test_existing_address_gets_an_identical_response_and_a_notice_instead_of_a_l
     assert row == {"encrypted_password": "", "link_digest": None}
 
 
-def test_account_created_elsewhere_while_pending_is_reported_on_the_link(client, mail, sql):
-    register_minimal(client)
-    # Google sign-up (or an invitation) creates the same address before the link is used.
+def test_account_created_elsewhere_while_pending_is_reported_on_complete(client, mail, sql):
+    started = register_minimal(client).json()
+    # Google sign-up (or an invitation) creates the same address before "Sign Up" is clicked.
     sql.execute("INSERT INTO public.users (email, usage_region, created_at, updated_at) VALUES ('new.person@example.org', 'US', now(), now())")
-    response = verify(client, token_from(mail))
+    # The link itself only proves ownership; it does not touch the users table, so it still succeeds.
+    assert verify(client, token_from(mail)).status_code == 201
+    response = complete(client, started)
     assert response.status_code == 409 and response.json() == {"error": "email_taken", "email": "new.person@example.org"}
     assert len(users(sql)) == 1
 
@@ -212,6 +258,7 @@ def test_unicode_nicknames_are_kept_as_typed(client, mail, sql, nickname):
     started = register(client, nickname=f"  {nickname} ")
     assert started.status_code == 202, started.text
     assert verify(client, token_from(mail)).status_code == 201
+    assert complete(client, started.json()).status_code == 201
     [user] = users(sql)
     assert user["nickname"] == nickname
 
@@ -221,16 +268,18 @@ def test_unicode_nicknames_are_kept_as_typed(client, mail, sql, nickname):
     ("ja", "メールアドレスの確認 · BillieWeather"), ("ko", "이메일 인증 · BillieWeather"), ("es", "Verifica tu correo · BillieWeather"),
 ])
 def test_the_email_is_in_the_registration_language(client, mail, sql, locale, subject):
-    register_minimal(client, locale=locale)
+    started = register_minimal(client, locale=locale).json()
     assert mail.sent[0].subject == subject and f'lang="{locale}"' in mail.sent[0].html
     verify(client, token_from(mail))
+    complete(client, started)
     assert users(sql)[0]["locale"] == locale
 
 
 def test_unknown_locale_falls_back_to_english_mail_and_no_saved_locale(client, mail, sql):
-    register_minimal(client, locale="fr")
+    started = register_minimal(client, locale="fr").json()
     assert mail.sent[0].subject == "Verify your email · BillieWeather" and 'lang="en"' in mail.sent[0].html
     verify(client, token_from(mail))
+    complete(client, started)
     assert users(sql)[0]["locale"] is None
 
 
@@ -294,14 +343,29 @@ def test_change_email_cancels_the_pending_registration_and_its_link(client, mail
     assert verify(client, token).json() == {"error": "link_replaced"}
     assert status(client, started).json()["status"] == "expired"
     # The corrected address starts a new registration.
-    register_minimal(client, email="corrected@example.org")
+    corrected = register_minimal(client, email="corrected@example.org").json()
     assert verify(client, token_from(mail)).json()["email"] == "corrected@example.org"
+    assert complete(client, corrected).status_code == 201
     assert [user["email"] for user in users(sql)] == ["corrected@example.org"]
 
 
-def test_the_secret_is_required_for_status_resend_and_cancel(client, mail):
+def test_change_email_also_invalidates_an_already_verified_registration(client, mail, sql):
+    """Changing the address after the link was already clicked (but before "Sign Up") must still
+    invalidate that verification: nothing short of re-verifying the new address can complete it."""
     started = register_minimal(client).json()
-    for action in ("status", "resend", "cancel"):
+    assert verify(client, token_from(mail)).status_code == 201
+    assert status(client, started).json()["status"] == "verified"
+    cancelled = client.post(f"/v1/registrations/{started['registration_id']}/cancel", json={"registration_secret": started["registration_secret"]})
+    assert cancelled.status_code == 204
+    assert status(client, started).json()["status"] == "expired"
+    not_verified = complete(client, started)
+    assert not_verified.status_code == 410 and not_verified.json() == {"error": "registration_expired"}
+    assert users(sql) == []
+
+
+def test_the_secret_is_required_for_status_resend_cancel_and_complete(client, mail):
+    started = register_minimal(client).json()
+    for action in ("status", "resend", "cancel", "complete"):
         for secret in ("wrong", "", None):
             response = client.post(f"/v1/registrations/{started['registration_id']}/{action}", json={"registration_secret": secret})
             assert response.status_code == 404 and response.json() == {"error": "not_found"}, action
@@ -319,6 +383,7 @@ def test_someone_else_starting_a_signup_for_my_address_never_gets_my_session(cli
     victim_link = token_from(mail)
     assert attacker_link != victim_link
     assert verify(client, victim_link).status_code == 201
+    assert complete(client, victim).status_code == 201
     [user] = users(sql)
     assert verify_password("a unique passphrase", user["encrypted_password"])
     assert not verify_password("attacker password", user["encrypted_password"])
@@ -390,10 +455,12 @@ def test_logs_never_contain_secrets_tokens_passwords_or_addresses(client, mail, 
     token = token_from(mail)
     verify(client, token)
     status(client, started)
+    complete(client, started)
     text = "\n".join(record.getMessage() for record in caplog.records)
     for secret in ("a unique passphrase", started["registration_secret"], token, "new.person@example.org", "example.org"):
         assert secret not in text
     assert "route=/v1/registrations" in text and "route=/v1/registrations/verify" in text
+    assert "route=/v1/registrations/{registration_id}/complete" in text
 
 
 def test_security_headers_and_cors(client):
@@ -452,8 +519,9 @@ def test_purge_erases_expired_password_hashes(client, mail, clock, sql):
 
 def test_purge_removes_deleted_user_records_and_keeps_live_and_unlinked_records(client, mail, clock, sql):
     for address in ("removed@example.org", "active@example.org"):
-        register_minimal(client, email=address)
+        started = register_minimal(client, email=address).json()
         assert verify(client, token_from(mail)).status_code == 201
+        assert complete(client, started).status_code == 201
     assert register_minimal(client, email="unlinked@example.org").status_code == 202
     removed, active = (user["id"] for user in users(sql))
     for digest, user_id in (("a" * 64, removed), ("b" * 64, active), ("c" * 64, None)):
@@ -504,6 +572,7 @@ def test_browser_registration_requires_current_policy_and_retains_acceptance(mak
     assert started.status_code == 202
     assert users(sql) == []
     assert verify(client, token_from(mail)).status_code == 201
+    assert complete(client, started.json()).status_code == 201
     receipt = sql.execute("SELECT accepted_policy_version, policy_accepted_at FROM identity.email_verifications").fetchone()
     assert receipt["accepted_policy_version"] == version and receipt["policy_accepted_at"] is not None
 
