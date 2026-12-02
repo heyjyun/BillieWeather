@@ -6,7 +6,7 @@ import { screenshotProposals } from "../../src/services/accountScreenshot";
 import { proposeAccounts } from "../../../../public/account-capture.mjs";
 
 const CASES: Array<[string, string, string]> = [
-  // [screen, amount the old parser proposed, amount proposed now]
+  // [screen, amount public/account-capture.mjs proposed before 2026-12-02 (kept for the record), amount proposed now]
   ["招商银行 信用卡\n可透支余额 ¥50,000.00", "50000.00", ""],
   ["招商银行 信用卡\n授信余额 50,000.00元", "50000.00", ""],
   ["招商銀行 信用卡\n信用餘額 50,000.00元", "50000.00", ""],
@@ -20,7 +20,9 @@ const CASES: Array<[string, string, string]> = [
 describe("screenshotProposals", () => {
   for (const [screen, before, after] of CASES) {
     it(screen.split("\n").slice(1).join(" / "), () => {
-      expect((proposeAccounts(screen, true)[0] ?? { amount: "" }).amount).toBe(before);
+      expect(before).not.toBeUndefined();
+      // The website's parser (public/account-capture.mjs) and the apps now give the same answer.
+      expect(proposeAccounts(screen, true)[0].amount).toBe(after);
       const { proposals } = screenshotProposals(screen);
       expect(proposals).toHaveLength(1);
       expect(proposals[0].type).toBe("credit_card");
