@@ -1,7 +1,7 @@
 // The Recurring & Bills backend contract. The website (web/recurringBackend.ts) implements this against
 // Rails JSON endpoints; a future desktop implementation backs it with local SQLite (store.ledger.*),
 // same split as clients/universal/src/accounts/backend.ts vs web/accountsBackend.ts.
-import type { Filters, Frequency, Kind, PersonalOrBusiness, Period, RecordingMethod, RuleRow, Suggestion, Summary } from "./model";
+import type { Filters, Frequency, Kind, MatchSuggestion, PersonalOrBusiness, Period, RecordingMethod, RuleRow, Suggestion, Summary } from "./model";
 
 export class BackendError extends Error {
   constructor(readonly code: "network" | "timeout" | "invalid" | "failed" | "not_found" | "unavailable", readonly status?: number) {
@@ -50,7 +50,9 @@ export interface CommandPreview {
 }
 
 export interface RecurringBackend {
-  list(filters: Filters): Promise<{ rules: RuleRow[]; suggestionsCount: number }>;
+  /** matchSuggestionsCount is optional so a backend that doesn't implement smart-match reconciliation
+   * yet (e.g. clients/universal/src/recurring/localBackend.ts) stays a valid RecurringBackend. */
+  list(filters: Filters): Promise<{ rules: RuleRow[]; suggestionsCount: number; matchSuggestionsCount?: number }>;
   summary(period: Period, from?: string, to?: string): Promise<Summary>;
   create(draft: RuleDraft): Promise<RuleRow>;
   update(id: string, draft: Partial<RuleDraft>): Promise<RuleRow>;
@@ -62,6 +64,13 @@ export interface RecurringBackend {
   suggestions(): Promise<Suggestion[]>;
   confirmSuggestion(suggestion: Suggestion): Promise<RuleRow>;
   dismissSuggestion(suggestion: Suggestion): Promise<void>;
+  /** Finance::RecurringMatcher's pending reconciliation candidates — a separate review bar from the
+   * pattern-detection `suggestions()` above (different feature, different dismissal namespace). Optional
+   * for the same reason as list()'s matchSuggestionsCount: not every backend implements this yet. */
+  matchSuggestions?(): Promise<MatchSuggestion[]>;
+  /** Links the suggested transaction to that occurrence instead of posting a new one. */
+  confirmMatchSuggestion?(suggestion: MatchSuggestion): Promise<RuleRow>;
+  dismissMatchSuggestion?(suggestion: MatchSuggestion): Promise<void>;
   /**
    * Natural-language action preview/execute, through the same Billie Command engine as the global
    * assistant. `null` when this deployment hasn't wired recurring.* commands into the registry yet

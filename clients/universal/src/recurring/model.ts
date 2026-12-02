@@ -79,6 +79,25 @@ export interface Suggestion {
   supportingTransactionIds: string[];
 }
 
+/** A Finance::RecurringMatcher suggestion: a real transaction that plausibly already is a due occurrence,
+ * but not confidently/unambiguously enough to link automatically (Recurring & Bills §13, "smart_match"). */
+export interface MatchSuggestion {
+  signature: string;
+  /** Opaque key for the dismissal endpoint (Finance::AssistantFeedback "recurring:<dismissKey>") — a
+   * different namespace than Suggestion.dismissKey ("discover:<dismissKey>"), so the two never collide. */
+  dismissKey: string;
+  ruleId: string;
+  ruleName: string;
+  date: string;
+  transactionId: string;
+  transactionLabel: string;
+  transactionAmount: string;
+  currency: string;
+  confidence: number;
+  /** How many other, less-confident candidates also exist for this same occurrence. */
+  alternativeCount: number;
+}
+
 export interface Filters {
   direction: Direction;
   expenseGroup?: "bills" | "subscriptions" | "insurance" | "loans" | "taxes" | null;

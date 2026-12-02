@@ -54,6 +54,11 @@ const en = {
     review: "Review suggestions", dismiss: "Dismiss", confirm: "Confirm", bulkConfirm: "Confirm selected", confidence: "Confidence",
     noneFound: "No new recurring patterns found.",
   },
+  matching: {
+    reviewBar: "{count} transactions may match your recurring bills", reviewHint: "Confirm a match to link it instead of recording a new entry.",
+    review: "Review matches", dismiss: "Not a match", confirm: "Confirm match", confidence: "Confidence",
+    noneFound: "No pending matches right now.", alsoFound: "+{count} other possible match",
+  },
   quickAdd: {
     title: "Add recurring", kind: { expense: "Expense", income: "Income", transfer: "Transfer" },
     name: "Name", amount: "Amount", currency: "Currency", frequency: "Recurrence", nextDate: "Next scheduled date",

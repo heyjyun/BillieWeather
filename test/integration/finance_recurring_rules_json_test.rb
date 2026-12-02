@@ -142,4 +142,44 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     get finance_recurring_rules_path, as: :json, params: {date_to: (today + 5).iso8601}
     assert_equal ["Rent", "Paris rent"].sort, JSON.parse(response.body)["rules"].map { |r| r["name"] }.sort
   end
+
+  test "a smart_match rule with an existing transaction links it instead of posting a duplicate, and does not surface as a match suggestion" do
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Internet", frequency: "monthly", interval: "1", start_on: today.iso8601,
+                                                                            template: {kind: "expense", amount: "60", account_id: @usd.id, recording_method: "smart_match"}}}
+    rule = @user.finance_recurring_rules.sole
+    Finance::Transaction.create!(user: @user, bank_account: @usd, booked_on: today, description: "ISP Co", amount: "-60.00",
+      category: Finance::Transaction::UNCATEGORIZED, kind: "expense", entry_origin: "manual")
+
+    get finance_recurring_rules_path, as: :json
+    assert_equal [], JSON.parse(response.body)["match_suggestions"]
+
+    post post_due_finance_recurring_rules_path, as: :json
+    assert_equal 1, @user.finance_transactions.where(recurring_rule: rule).count, "the existing transaction was linked, not duplicated"
+  end
+
+  test "an ambiguous smart_match pair surfaces as a match suggestion, confirming links it, and a confirmed match does not double-link" do
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Internet", frequency: "monthly", interval: "1", start_on: today.iso8601,
+                                                                            template: {kind: "expense", amount: "60", account_id: @usd.id, recording_method: "smart_match"}}}
+    rule = @user.finance_recurring_rules.sole
+    t1 = Finance::Transaction.create!(user: @user, bank_account: @usd, booked_on: today, description: "ISP Co", amount: "-60.00",
+      category: Finance::Transaction::UNCATEGORIZED, kind: "expense", entry_origin: "manual")
+    Finance::Transaction.create!(user: @user, bank_account: @usd, booked_on: today + 1, description: "ISP Co", amount: "-60.50",
+      category: Finance::Transaction::UNCATEGORIZED, kind: "expense", entry_origin: "manual")
+
+    get finance_recurring_rules_path, as: :json
+    body = JSON.parse(response.body)
+    suggestion = body["match_suggestions"].sole
+    assert_equal rule.id, suggestion["rule_id"]
+    assert_equal 1, body["match_suggestions_count"]
+
+    post post_due_finance_recurring_rules_path, as: :json
+    assert_equal 0, @user.finance_transactions.where(recurring_rule: rule).count, "an ambiguous match is never posted as a fallback duplicate"
+
+    patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm_match", date: today.iso8601, transaction_id: t1.id}
+    assert_response :success
+    assert_equal rule.id, t1.reload.recurring_rule_id
+
+    get finance_recurring_rules_path, as: :json
+    assert_equal [], JSON.parse(response.body)["match_suggestions"], "the occurrence is resolved, so it no longer suggests a match"
+  end
 end

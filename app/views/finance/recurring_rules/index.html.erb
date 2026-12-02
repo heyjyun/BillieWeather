@@ -6,6 +6,7 @@
     summary: @summary,
     suggestions: @suggestions.map { |s| suggestion_json(s) },
     suggestions_count: @suggestions.size,
+    match_suggestions_count: @match_suggestions.size,
     accounts: @accounts.map { |a| {id: a.id, name: a.name, currency: a.currency} },
     categories: @tree.names,
     locale: I18n.locale, today: finance_today.iso8601,

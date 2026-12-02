@@ -14,7 +14,7 @@
 // degrades to Q&A-only, by design.
 import { BackendError, type CommandPreview, type RecurringBackend, type RuleDraft } from "../src/recurring/backend";
 import type { AccountOption } from "../src/recurring/QuickAddRecurring";
-import type { Filters, Period, RuleRow, Suggestion, Summary } from "../src/recurring/model";
+import type { Filters, MatchSuggestion, Period, RuleRow, Suggestion, Summary } from "../src/recurring/model";
 
 export interface RecurringEndpoints {
   list: string; // GET (rules+summary+suggestions), POST (create)
@@ -114,14 +114,23 @@ function suggestionFromJson(j: any): Suggestion {
   };
 }
 
+function matchSuggestionFromJson(j: any): MatchSuggestion {
+  return {
+    signature: j.signature, dismissKey: String(j.dismiss_key), ruleId: String(j.rule_id), ruleName: j.rule_name,
+    date: j.date, transactionId: String(j.transaction_id), transactionLabel: j.transaction_label,
+    transactionAmount: String(j.transaction_amount), currency: j.currency, confidence: j.confidence,
+    alternativeCount: j.alternative_count ?? 0,
+  };
+}
+
 export function webRecurringBackend(endpoints: RecurringEndpoints, accounts: AccountOption[]): RecurringBackend {
   const currencyOf = (accountId: string | null) => accounts.find((a) => a.id === accountId)?.currency ?? accounts[0]?.currency ?? "USD";
 
   return {
     async list(filters: Filters) {
       const q = query(filters);
-      const result = await jsonCall<{ rules: unknown[]; suggestions: unknown[] }>(`${endpoints.list}${q ? `?${q}` : ""}`);
-      return { rules: result.rules.map(ruleFromJson), suggestionsCount: result.suggestions.length };
+      const result = await jsonCall<{ rules: unknown[]; suggestions: unknown[]; match_suggestions: unknown[] }>(`${endpoints.list}${q ? `?${q}` : ""}`);
+      return { rules: result.rules.map(ruleFromJson), suggestionsCount: result.suggestions.length, matchSuggestionsCount: result.match_suggestions.length };
     },
     async summary(period: Period, from?: string, to?: string) {
       const extra: Record<string, string> = { period };
@@ -170,6 +179,22 @@ export function webRecurringBackend(endpoints: RecurringEndpoints, accounts: Acc
       await jsonCall<void>(endpoints.nextSteps, {
         method: "PATCH",
         body: JSON.stringify({ key: `discover:${suggestion.dismissKey}`, value: { status: "dismissed" } }),
+      });
+    },
+    async matchSuggestions() {
+      const result = await jsonCall<{ match_suggestions: unknown[] }>(endpoints.list);
+      return result.match_suggestions.map(matchSuggestionFromJson);
+    },
+    async confirmMatchSuggestion(suggestion: MatchSuggestion) {
+      return ruleFromJson(await jsonCall(withId(endpoints.update, suggestion.ruleId), {
+        method: "PATCH",
+        body: JSON.stringify({ occurrence_action: "confirm_match", date: suggestion.date, transaction_id: suggestion.transactionId }),
+      }));
+    },
+    async dismissMatchSuggestion(suggestion: MatchSuggestion) {
+      await jsonCall<void>(endpoints.nextSteps, {
+        method: "PATCH",
+        body: JSON.stringify({ key: `recurring:${suggestion.dismissKey}`, value: { status: "dismissed" } }),
       });
     },
     command: endpoints.commandPreview && endpoints.commandConfirm ? {
