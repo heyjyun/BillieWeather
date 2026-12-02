@@ -91,9 +91,26 @@ value is a string (batch `items` is an array of string maps). Amounts are decima
 | account.create (low) / update_balance / rename / archive (medium) | | confirm | yes | `SmartCommand::AccountHandlers` |
 | transaction.query, spending.query, income.query, balance.query, net_worth.query, account.query, fixed_asset.query, budget.query, forecast.run, category.query, recurring.query, navigation.open | read | none | — | existing read services |
 
-Not registered (no safe underlying service yet): `asset.create/update`, `fixed_asset.create/update`
-("添加一套价值50万美元的房产" is answered as unsupported), `report.generate` (navigation to Reports works),
-`transaction.batch_update`. Commands of modules not available on the web are filtered out.
+Fixed Assets and the Financing Engine (defined in `app/services/billie_command/fixed_asset_commands.rb`, spliced
+into `COMMANDS`; writes through `Finance::FixedAssets::Operations`, the same models/services as the Fixed Assets forms):
+
+| Command | Risk | Undo | Notes |
+| --- | --- | --- | --- |
+| fixed_asset.create | low | yes (while nothing else is attached) | unstated values stay unknown; financing "add later" = debt unknown, never 0; a stated worth is a confirmed valuation, a price paid is the purchase price |
+| fixed_asset.update | medium | yes | name, type, use, purchase price, acquisition date |
+| fixed_asset.valuation.record | medium | yes | the person's value or an appraisal; earlier valuations kept |
+| fixed_asset.valuation.estimate | low | yes | Valuation Engine evidence only; saved as a *suggestion*; insufficient evidence is refused, never invented |
+| fixed_asset.loan.link | medium | yes | loan accounts only; shared loans with optional allocation; nothing is paid |
+| fixed_asset.dispose | high (acknowledge) | yes | preview shows carrying amount, book gain/loss, remaining debt; loans are never settled by a disposal |
+| fixed_asset.depreciation.query | read | — | Accounting Engine book figures; "not calculated" instead of 0 |
+| financing.simulate | read | — | Financing Engine amortization; nothing saved |
+
+System 1 seed rules: `fixed_asset_create_value` ("添加一套价值50万美元的房产", "add a house worth $500,000"),
+`fixed_asset_create_bought`, `fixed_asset_depreciation_query`. Corpus v1 cases t069/h121/h122 were relabelled from
+`unsupported` to `fixed_asset.create` (a confirmed preview, not a silent change) on 2026-12-02.
+
+Not registered: `report.generate` (navigation to Reports works), `transaction.batch_update`. Commands of modules not
+available on the web are filtered out.
 
 The protocol cannot express SQL, Ruby, shell, JavaScript, file access, URLs (navigation names a registry page;
 the server builds the same-site path), authorization changes or another person's records.

@@ -253,7 +253,9 @@ module BillieCommand
       Command.new(id: "recurring.confirm", type: "action", risk: "low", undo: "none", handler: "RecurringConfirm", module_id: "recurring",
         description: "Post the next due occurrence of a recurring rule right now (confirm receipt of income, or mark an expense/transfer as paid) identified by name/merchant text.",
         params: [P.new(name: "rule", type: "text", max: 80, description: "name or merchant text identifying the rule; omit to list candidates")],
-        examples: ["确认收到工资了", "Mark my rent as paid"])
+        examples: ["确认收到工资了", "Mark my rent as paid"]),
+      # Fixed Assets and the Financing Engine (owned by that module: app/services/billie_command/fixed_asset_commands.rb).
+      *FixedAssetCommands::COMMANDS
     ].freeze
 
     BY_ID = COMMANDS.index_by(&:id).freeze

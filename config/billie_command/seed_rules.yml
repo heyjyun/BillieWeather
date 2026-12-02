@@ -155,6 +155,41 @@ rules:
     emit: {}
     examples: ["我的房产值多少", "fixed assets summary"]
 
+  # Fixed Assets and the Financing Engine (BillieCommand::FixedAssetCommands). Creation needs an amount and an asset
+  # word; a stated worth/value is the current value, otherwise the price paid. Hypotheticals go to the simulator rule.
+  - rule_key: fixed_asset_create_value
+    intent: fixed_asset.create
+    priority: 64
+    require: [single_amount]
+    forbid: [negation, question, hypothetical, correction, quoted_only, transfer_accounts]
+    any_keywords: ["价值", "價值", "worth", "valued at"]
+    none_keywords: ["预算", "budget", "贷款", "貸款", "loan", "月供", "利率", "rate", "现在值", "now worth", "is worth", "appraised", "估值", "评估"]
+    none_verbs: [income, transfer, recategorize, delete, navigate, query]
+    max_remainder: 40
+    emit: {amount: "$amount", currency: "$currency", amount_role: "=current_value", description: "$description", acquired_on: "$date"}
+    examples: ["添加一套价值50万美元的房产", "Add my MacBook Pro worth $2,000", "添加一辆价值3万美元的车"]
+
+  - rule_key: fixed_asset_create_bought
+    intent: fixed_asset.create
+    priority: 63
+    require: [single_amount]
+    forbid: [negation, question, hypothetical, correction, quoted_only, transfer_accounts, period]
+    any_keywords: ["买了一套", "買了一套", "买了一辆", "買了一輛", "买了一台", "買了一台", "买了套房", "买了辆车", "买了房", "买了车", "bought a house", "bought a car", "bought a tesla", "bought an apartment", "bought a condo", "bought a truck", "bought a boat", "purchased a house", "purchased a car", "bought a property"]
+    none_keywords: ["预算", "budget", "贷款", "貸款", "loan", "月供", "利率", "rate"]
+    none_verbs: [income, transfer, recategorize, delete, navigate, query]
+    max_remainder: 40
+    emit: {amount: "$amount", currency: "$currency", amount_role: "=purchase_price", description: "$description", acquired_on: "$date"}
+    examples: ["我买了一辆特斯拉，花了4万美元", "I bought a car for $30,000", "今天买了一套房子100万"]
+
+  - rule_key: fixed_asset_depreciation_query
+    intent: fixed_asset.depreciation.query
+    priority: 49
+    forbid: [negation, hypothetical, amount]
+    any_keywords: ["折旧", "折舊", "账面价值", "帳面價值", "账面净值", "depreciation", "depreciate", "book value", "減価償却", "감가상각"]
+    none_verbs: [navigate]
+    emit: {}
+    examples: ["我的资产折旧了多少", "show depreciation", "What's the book value of my equipment?"]
+
   - rule_key: category_query
     intent: category.query
     priority: 46

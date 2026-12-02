@@ -1,0 +1,62 @@
+# Billie Command cards for Fixed Assets and the Financing Engine (BillieCommand::Handlers::FixedAsset*, FinancingSimulate).
+ja:
+  billie:
+    fixed_assets:
+      command:
+        unknown: 不明
+        not_specified: 未指定
+        suggestion_only: 提案です。使用を選ぶまで資産価値にはなりません
+        loans_not_settled: 紐付いたローンはそのまま残ります
+        allocation_unknown: 未設定（共有ローン）
+        fields:
+          type: 資産タイプ
+          category: カテゴリ
+          purchase_price: 購入価格
+          current_value: 現在価値
+          asset_use: 用途
+          financing: 資金調達
+          acquired_on: 取得日
+          name: 名前
+          asset_type: 資産タイプ
+          valued_on: 評価日
+          source: 情報源
+          suggested_value: 提案価値
+          method: 方法
+          confidence: 信頼度
+          range: 範囲
+          status: 状態
+          loan: ローン
+          allocation: 配分
+          disposal_method: 処分方法
+          disposed_on: 処分日
+          proceeds: 売却収入
+          costs: 売却費用
+          remaining_debt: 残債
+        financing:
+          unspecified: 後で追加（負債不明）
+          fully_owned: 完全所有
+          financed: ローンあり
+        sources:
+          manual: ご自身の見積もり
+          appraisal: 鑑定
+        confidence:
+          low: 低
+          medium: 中
+          high: 高
+        depreciation:
+          title: 帳簿上の減価償却
+          accumulated: 累計額
+          this_year: 今年
+          book_value: 帳簿価額
+          not_calculated: 計算できません（会計情報が不足）
+        simulation:
+          title: ローンシミュレーション（保存されません）
+          total_interest: 利息合計
+          total_paid: 支払総額
+          payoff_date: 完済日
+          payment:
+            monthly: 月々の返済額
+            biweekly: 隔週の返済額
+            weekly: 毎週の返済額
+            quarterly: 四半期ごとの返済額
+            annually: 年間返済額

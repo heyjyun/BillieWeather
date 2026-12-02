@@ -1,0 +1,62 @@
+# Billie Command cards for Fixed Assets and the Financing Engine (BillieCommand::Handlers::FixedAsset*, FinancingSimulate).
+es:
+  billie:
+    fixed_assets:
+      command:
+        unknown: Desconocido
+        not_specified: Sin especificar
+        suggestion_only: 'Sugerencia: no se guarda como valor hasta que la uses'
+        loans_not_settled: los préstamos vinculados siguen abiertos
+        allocation_unknown: Sin definir (préstamo compartido)
+        fields:
+          type: Tipo de activo
+          category: Categoría
+          purchase_price: Precio de compra
+          current_value: Valor actual
+          asset_use: Uso
+          financing: Financiación
+          acquired_on: Fecha de adquisición
+          name: Nombre
+          asset_type: Tipo de activo
+          valued_on: Fecha del valor
+          source: Fuente
+          suggested_value: Valor sugerido
+          method: Método
+          confidence: Confianza
+          range: Rango
+          status: Estado
+          loan: Préstamo
+          allocation: Asignación
+          disposal_method: Forma de baja
+          disposed_on: Fecha de baja
+          proceeds: Ingresos
+          costs: Costes de venta
+          remaining_debt: Deuda restante
+        financing:
+          unspecified: Añadir más tarde (deuda desconocida)
+          fully_owned: Totalmente pagado
+          financed: Financiado
+        sources:
+          manual: Tu estimación
+          appraisal: Tasación
+        confidence:
+          low: Baja
+          medium: Media
+          high: Alta
+        depreciation:
+          title: Amortización contable
+          accumulated: Acumulada
+          this_year: Este año
+          book_value: valor contable
+          not_calculated: no calculada (faltan datos contables)
+        simulation:
+          title: Simulación de préstamo (no se guarda nada)
+          total_interest: Intereses totales
+          total_paid: Total pagado
+          payoff_date: Fecha de liquidación
+          payment:
+            monthly: Cuota mensual
+            biweekly: Cuota quincenal
+            weekly: Cuota semanal
+            quarterly: Cuota trimestral
+            annually: Cuota anual
