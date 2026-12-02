@@ -17,8 +17,11 @@ import ImageIO
 import Vision
 
 public enum BillieVision {
-    /// Images larger than this are refused instead of exhausting memory.
-    public static let maxPixels = 60_000_000
+    /// Images larger than this are refused, from the image's properties, before they are decoded
+    /// (any format ImageIO reads, HEIC and TIFF included). Same values as the shared document policy,
+    /// packages/finance-core/src/ocr/policy.ts `OCR_DOCUMENT_POLICY`.
+    public static let maxPixels = 50_000_000
+    public static let maxSide = 16_384
 
     public static func recognize(data: Data, languages requested: [String], page: Int) -> [String: Any] {
         var result: [String: Any] = [
@@ -28,16 +31,25 @@ public enum BillieVision {
             "errors": [],
             "unsupported": ["word_confidence"],
         ]
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0,
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-            result["errors"] = [["page": page, "code": "decode_failed", "message": "The image could not be decoded."]]
+        let tooLarge = { (width: Int, height: Int) in width * height > maxPixels || width > maxSide || height > maxSide }
+        let refuse = { (code: String, message: String) -> [String: Any] in
+            result["errors"] = [["page": page, "code": code, "message": message]]
             return result
         }
-        if image.width * image.height > maxPixels {
-            result["errors"] = [["page": page, "code": "too_large", "message": "The image has too many pixels."]]
-            return result
+        guard isComplete(data), let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0 else {
+            return refuse("decode_failed", "The image could not be decoded.")
         }
+        // The header's size, read without decoding a pixel.
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        if tooLarge((properties?[kCGImagePropertyPixelWidth] as? Int) ?? 0, (properties?[kCGImagePropertyPixelHeight] as? Int) ?? 0) {
+            return refuse("too_large", "The image has too many pixels.")
+        }
+        guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            return refuse("decode_failed", "The image could not be decoded.")
+        }
+        if tooLarge(image.width, image.height) {
+            return refuse("too_large", "The image has too many pixels.")
+        }
         let exif = CGImagePropertyOrientation(rawValue: (properties?[kCGImagePropertyOrientation] as? UInt32) ?? 1) ?? .up
         let supported = supportedLanguages(requested)
         // Vision weighs languages by order. Orientation is probed with the requested order
@@ -106,6 +118,32 @@ public enum BillieVision {
             result["unsupported"] = ["word_confidence"] + requested.filter { !languages.contains($0) }.map { "language:\($0)" }
         }
         return result
+    }
+
+    /// False for a PNG or JPEG cut short (a truncated upload or copy). ImageIO decodes such a file to a
+    /// partly blank image and reports it complete, so a statement would silently lose its lower rows
+    /// (measured: 22 of 31 lines from a JPEG cut at 70%). PNG must end with its IEND chunk; JPEG must have
+    /// an end-of-image marker after its first scan (thumbnails live inside header segments, which are
+    /// skipped; FF D9 cannot occur inside scan data). Other formats are left to ImageIO.
+    static func isComplete(_ data: Data) -> Bool {
+        let bytes = [UInt8](data.prefix(4))
+        if bytes == [0x89, 0x50, 0x4E, 0x47] {
+            return data.suffix(1024).range(of: Data([0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82])) != nil
+        }
+        guard bytes.count == 4, bytes[0] == 0xFF, bytes[1] == 0xD8 else { return true }
+        var offset = 2
+        while offset + 4 <= data.count {
+            guard data[data.startIndex + offset] == 0xFF else { return false }
+            let marker = data[data.startIndex + offset + 1]
+            if marker == 0xFF { offset += 1; continue } // fill byte
+            if marker == 0xDA { // start of scan: the rest is image data up to the end-of-image marker
+                return data.suffix(from: data.startIndex + offset).range(of: Data([0xFF, 0xD9])) != nil
+            }
+            let length = Int(data[data.startIndex + offset + 2]) << 8 | Int(data[data.startIndex + offset + 3])
+            guard length >= 2 else { return false }
+            offset += 2 + length
+        }
+        return false
     }
 
     /// JSON for the C entry point and the CLI.

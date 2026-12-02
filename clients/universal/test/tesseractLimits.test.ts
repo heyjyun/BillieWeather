@@ -1,5 +1,7 @@
 // The WebAssembly engine's worker can stop answering (crash, missing file, killed by the system). Every wait
 // on it ends: by its result, by a deadline, or by the person's cancellation.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { TESSERACT_LIMITS, tesseractEngine } from "../src/services/ocr/tesseractEngine";
 
 const { createWorker } = vi.hoisted(() => ({ createWorker: vi.fn() }));
@@ -91,4 +93,12 @@ it("fails at once on a missing or corrupt model, and refuses later documents wit
   const second = await broken().recognize({ images, languages: ["en"] });
   expect(second.errors.map((error) => error.code)).toEqual(["engine_unavailable", "engine_unavailable"]);
   expect(createWorker).toHaveBeenCalledOnce();
+});
+
+it.each(["oversized-60mp.png", "oversized-side.png"])("refuses %s (shared document policy: 50 MP, 16 384 px a side) from its header", async (file) => {
+  const bytes = new Uint8Array(readFileSync(join(__dirname, "ocr", file)));
+  createWorker.mockResolvedValue({ recognize: vi.fn(good), reinitialize: never, terminate: async () => undefined });
+  const result = await engine().recognize({ images: [{ page: 1, bytes, kind: "png" }, { page: 2, bytes: png, kind: "png" }], languages: ["en"] });
+  expect(result.errors[0]).toEqual({ page: 1, code: "too_large", message: "The image has too many pixels." });
+  expect(createWorker).toHaveBeenCalledOnce(); // started for page 2 only
 });

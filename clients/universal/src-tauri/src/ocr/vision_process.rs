@@ -192,6 +192,18 @@ impl VisionJobs {
         self.preparation.ensure(move || launcher.command(&["--billie-vision-prepare"]))
     }
 
+    /// For `ocr_status`: the preparation's phase ("idle" before it was started) and whether the system
+    /// compiler is busy. Starts nothing; costs one `ps` (~10-20 ms).
+    pub async fn status(&self) -> (&'static str, bool) {
+        let phase = match self.preparation.phase() {
+            None => "idle",
+            Some(Phase::Running) => "preparing",
+            Some(Phase::Ready) => "ready",
+            Some(Phase::Failed) => "failed",
+        };
+        (phase, self.compiler_busy().await)
+    }
+
     pub async fn recognize(&self, id: &str, bytes: &[u8], languages: &str, page: i32) -> Result<Value, String> {
         let (_pending, mut cancelled) = self.start(id)?;
         // One deadline covers waiting for the preparation, for a free worker slot, and reading.
@@ -568,6 +580,23 @@ mod tests {
             assert_eq!(flood.recognize(FIRST, b"x", "en-US", 1).await, Err("recognition_failed".into()));
             assert!(started.elapsed() < Duration::from_secs(8));
             assert!(gone(&scratch.pids()));
+        });
+    }
+
+    #[test]
+    fn status_reports_the_preparation_and_the_compiler_without_starting_anything() {
+        tauri::async_runtime::block_on(async {
+            let jobs = VisionJobs::new(Launcher::Shell("sleep 0.3".into()), quiet_preparation(), limits(5_000), Arc::new(|| true));
+            assert_eq!(jobs.status().await, ("idle", true));
+            jobs.prepare();
+            assert_eq!(jobs.status().await.0, "preparing");
+            let mut phase = jobs.prepare();
+            phase.wait_for(|phase| *phase != Phase::Running).await.unwrap();
+            assert_eq!(jobs.status().await.0, "ready");
+            let failed = VisionJobs::new(Launcher::Shell("exit 1".into()), quiet_preparation(), limits(5_000), idle());
+            let mut phase = failed.prepare();
+            phase.wait_for(|phase| *phase != Phase::Running).await.unwrap();
+            assert_eq!(failed.status().await, ("failed", false));
         });
     }
 

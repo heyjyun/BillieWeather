@@ -177,6 +177,7 @@ pub fn run() {
             ocr::ocr_prepare,
             ocr::ocr_recognize_image,
             ocr::ocr_cancel_image,
+            ocr::ocr_status,
             session::session_load,
             session::session_save,
             session::session_clear,

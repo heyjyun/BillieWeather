@@ -1,8 +1,7 @@
 // Scanned PDFs: find the pages without a usable text layer and render ONLY those to PNG images
 // on this device (pdf.js + canvas), in page order, for the OCR engine. Text pages keep the
 // regular text extraction. OCR engines are never given a PDF file.
-import { checkPdfPageCount, type OcrImage } from "@billie/finance-core";
-import { OCR_MAX_PIXELS } from "./tesseractEngine";
+import { checkPdfPageCount, OCR_DOCUMENT_POLICY, type OcrImage } from "@billie/finance-core";
 
 /** Pages with fewer non-space characters than this have no usable text layer. */
 export const MIN_TEXT_CHARS = 8;
@@ -23,7 +22,7 @@ async function loadPdf(bytes: Uint8Array) {
   }
   // maxImageSize: an image inside the PDF that declares more pixels than this is skipped by pdf.js instead
   // of being decoded (a small file can declare an enormous image). The page canvas is capped separately.
-  return lib.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, maxImageSize: OCR_MAX_PIXELS, verbosity: lib.VerbosityLevel.ERRORS });
+  return lib.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, maxImageSize: OCR_DOCUMENT_POLICY.maxImagePixels, verbosity: lib.VerbosityLevel.ERRORS });
 }
 
 export async function findScannedPages(bytes: Uint8Array): Promise<ScannedPages> {

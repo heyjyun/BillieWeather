@@ -56,6 +56,11 @@ impl Preparation {
         Self { phase: Arc::default(), limit, stall, progress }
     }
 
+    /// The phase without starting anything; None until the first `ensure` of this run.
+    pub fn phase(&self) -> Option<Phase> {
+        self.phase.lock().unwrap().as_ref().map(|phase| *phase.borrow())
+    }
+
     /// Starts the preparation, or joins the one that runs or finished in this run. `command` makes
     /// one preparation process and is called once per attempt.
     pub fn ensure(&self, command: impl Fn() -> Option<Command> + Send + 'static) -> watch::Receiver<Phase> {

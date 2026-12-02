@@ -1,4 +1,4 @@
-import { appleVisionDesktopEngine } from "../src/services/ocr/nativeEngines";
+import { appleVisionDesktopEngine, visionStatus } from "../src/services/ocr/nativeEngines";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
@@ -115,4 +115,28 @@ it("treats a crashed worker as one unreadable page and keeps the native code for
   const result = await appleVisionDesktopEngine().recognize(threePages);
   expect(result.pages.map((page) => page.page)).toEqual([1, 3]);
   expect(result.errors).toEqual([{ page: 2, code: "recognition_failed", message: "Text recognition failed (ocr_crashed)." }]);
+});
+
+describe("without an embedded fallback (the orchestrator owns fallback)", () => {
+  it.each(["ocr_preparing", "ocr_busy", "engine_unavailable"])("reports every page as engine_unavailable when Vision answers %s, and sends no further page", async (code) => {
+    invoke.mockRejectedValue(code);
+    const result = await appleVisionDesktopEngine().recognize(threePages);
+    expect(result.pages).toEqual([]);
+    expect(result.errors.map((error) => [error.page, error.code])).toEqual([[1, "engine_unavailable"], [2, "engine_unavailable"], [3, "engine_unavailable"]]);
+    expect(result.errors[0].message).toBe(`Apple Vision is not available right now (${code}).`);
+    expect(invoke.mock.calls.map(([command]) => command)).toEqual(["ocr_recognize_image"]);
+  });
+
+  it("reports a deadline as failed pages (a fault, not a pause), and sends no further page", async () => {
+    invoke.mockRejectedValue("ocr_timeout");
+    const result = await appleVisionDesktopEngine().recognize(threePages);
+    expect(result.errors.map((error) => error.code)).toEqual(["recognition_failed", "recognition_failed", "recognition_failed"]);
+    expect(invoke.mock.calls.map(([command]) => command)).toEqual(["ocr_recognize_image"]);
+  });
+});
+
+it("reads the native Vision status without starting anything", async () => {
+  invoke.mockResolvedValue({ phase: "preparing", compilerBusy: true });
+  expect(await visionStatus()).toEqual({ phase: "preparing", compilerBusy: true });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("ocr_status");
 });
