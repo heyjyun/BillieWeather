@@ -26,7 +26,7 @@ on an agent's say-so alone; Agent 6 verifies independently in Stage D.
 | --- | --- | --- | --- | --- | --- |
 | Lead | `claude-fc3986bc` | coordination, shared files, flags, Development release | `docs/progress/OCR_PROGRAM.md`, `packages/finance-core/src/index.ts`, `clients/universal/vite.config.ts`, `clients/universal/scripts/tauri.mjs`, `clients/universal/package.json` | this file | running |
 | 1 | `claude-fc3986bc-a1` | Vision worker reliability, Tesseract fallback | Rust and Swift OCR files, `nativeEngines.ts`, `tesseractEngine.ts`, `pdfRaster.ts`, `clients/universal/test/ocr/` | `docs/handoff/ocr/agent-1-recovery.md` | running |
-| 2 | `claude-fc3986bc-a2` | open-source research, licensing | `docs/research/ocr/` | `docs/handoff/ocr/agent-2-research.md` | running |
+| 2 | `claude-fc3986bc-a2` | open-source research, licensing | `docs/research/ocr/` | `docs/handoff/ocr/agent-2-research.md` | DONE (0f86870, f06e23c) |
 | 3 | `claude-fc3986bc-a3` | benchmark lab and synthetic dataset | `tools/ocr-bench/` | `docs/handoff/ocr/agent-3-benchmark.md` | running |
 | 4 | `claude-fc3986bc-a4` | engine contract, orchestrator, flags | `packages/finance-core/src/universal/ocr.ts`, `ocrEngine.ts`, `ocrFeature.ts`, `clients/universal/src/services/ocr/orchestrator/`, `docs/architecture/ocr/` | `docs/handoff/ocr/agent-4-architecture.md` | running |
 | 5 | `claude-fc3986bc-a5` | financial extraction, validation, OCR UI | `packages/finance-core/src/receipt/`, new `financial/`, client pages and components for receipt, capture and import | `docs/handoff/ocr/agent-5-financial-ux.md` | running |
@@ -62,6 +62,11 @@ Production activation and any Stable build are outside this program's authorizat
 | --- | --- | --- |
 | 2026-12-01 | Orchestration lives in TypeScript above the existing `OcrEngine` contract | every current engine (Vision via IPC, mobile plugin, Tesseract WASM) already meets there, and the WebApp has no Rust |
 | 2026-12-01 | Any ONNX candidate must be proven without Python at run time before it can be selected | end users must not need a Python runtime |
+| 2026-12-02 | Agent 2 complete (0f86870, f06e23c). The ONNX candidate is PP-OCRv6 small (plus korean_PP-OCRv5_mobile_rec) on ONNX Runtime, still subject to Agent 3's measurements. Surya/Indra, EasyOCR, OCRmyPDF/Ghostscript, MuPDF and VLM OCR are rejected | licensing (OpenRAIL-M revenue cap, AGPL, unverified weights), size, invented digits |
+| 2026-12-02 | macOS minimum stays 11.0; any ONNX Runtime engine is gated to macOS ≥ 13.4 by capability detection, and Apple Vision + Tesseract.js remain the path below that | ORT's macOS floor; do not drop existing users for an optional engine |
+| 2026-12-02 | No COOP/COEP headers for now: browser/WebView WASM OCR runs single-threaded in our own Worker; revisit only if Agent 3 shows threads are needed to meet targets | cross-origin isolation can break existing embeds and the Rails pages |
+| 2026-12-02 | ML Kit is not the default Android engine while it sends usage metrics to Google; Android prefers an on-device ORT engine, and ML Kit needs a disclosure before it can be enabled | the "stays on this device" promise must be literally true |
+| 2026-12-02 | Any shipped ONNX engine adds Apache-2.0 + PaddleOCR attribution and ONNX Runtime MIT + ThirdPartyNotices to the app's third-party notices | licence conditions |
 
 ## Benchmarks, defects, blockers, commits, release readiness
 
