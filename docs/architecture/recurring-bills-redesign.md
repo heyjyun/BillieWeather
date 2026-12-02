@@ -520,3 +520,70 @@ Rails JSON.
 - Everything else listed in "Backend scope not implemented" and Phase 3's "Not done / stubbed" above
   is unchanged by this pass.
 
+## Completion and Integration Phase (2026-12-02, continuing from Phase 4)
+
+A second round closing most of the "Still open after Phase 4" list above, run as one coordinating
+session plus three parallel forks against disjoint file sets (claims checked before and after each).
+
+- **Billie Command registry wiring — done.** `registry.rb`/`gateway.rb` were unclaimed by the time
+  this round started. The five `recurring.*` entries (plus the already-registered `recurring.query`)
+  are now in `Registry::COMMANDS`, pointing at the Phase 2 handlers unchanged — the handler/gateway
+  contract held steady, so no handler code needed to change, and `recurring.resume` reuses the
+  `RecurringPause` handler (same two-ids-one-handler pattern as `budget.create`/`budget.update` →
+  `BudgetSet`). System 2's prompt compiler reads `Registry.available_for(user)` dynamically, so no
+  prompt/gateway change was needed either. Gateway-level tests exercise the full preview → confirm →
+  execute → audit → undo lifecycle for all six commands through the real pipeline (System 2 mocked,
+  same convention as every other command), in both English and Chinese input text. Commit `a14b58bf`.
+- **occurrences_limit (installment schedules) and amount/date/currency filters — done.**
+  `RecurringRule#occurrence_limit` (stored in the existing `template` jsonb as `occurrences_limit` —
+  no migration) caps `due_dates`/`upcoming`, and `schedule_status` reports `"ended"` once reached, the
+  same mechanism serving both open-ended (`end_on`) and fixed-count (`occurrences_limit`) schedules.
+  `GET recurring.json` now honors `amount_min`/`amount_max`/`date_from`/`date_to`/`currency` (sent by
+  the frontend since Phase 3, silently ignored server-side until now). The frontend's compact filter
+  bar gained a "More filters" `<details>` for these plus `tag`/`frequency`/`personal_or_business` —
+  copy for all of these was already provisioned in `recurringMessages.ts` since Phase 3 but never
+  rendered. `occurrencesLimit`/`occurrencesPosted` are now shown in the rule detail panel. Commits
+  `1c293e8c`, `6399e761` (the latter also renames the wire key `occurrence_limit` → `occurrences_limit`
+  to match the frontend's pre-existing plural naming instead of the other way around).
+- **Cash-flow forecast integration — done** (background fork). `Finance::CashFlowForecast`'s three
+  engines (linear/Prophet/Chronos) now exclude `recurring_rule_id`-tagged transactions from their
+  statistical baseline and add a deterministic layer on top for each active rule's known future
+  occurrences (skipping already-posted dates, excluding transfers outright, never coercing an unknown
+  amount to zero, using the estimated range's midpoint for variable/estimated amounts, converting
+  through the forecast's existing FX snapshot). `has_history`/stale-history messaging still looks at
+  all transactions, recurring-sourced included. New assumption lines name the inclusion and any
+  excluded unknown-amount rules. 14/14 tests pass (6 new + 8 pre-existing), independently re-verified
+  in an isolated `git archive` export. English-only new locale keys; the other 5 locales fall back to
+  English (follow-up). Commit `f6efa1d5`.
+- **Desktop recurring-pattern detection — done** (background fork). `localBackend.ts`'s
+  `suggestions()` no longer always returns `[]`: it ports the Ruby detector's grouping heuristic
+  (median-gap/tolerance interval detection, frequency mapping, variable-amount/confidence scoring)
+  against the local ledger's existing `ledgerEntries()`/`recurringRules()` reads, with no changes to
+  `ledger.ts` (claimed and being actively committed to by another session throughout). Two honest,
+  documented divergences forced by `ledgerEntries()` not exposing `description`/`recurring_rule_id`:
+  grouping falls back to category (not a normalized description) when there's no merchant name, and
+  "already has a rule" is approximated by matching a candidate's signature against existing rules'
+  templates rather than a persisted transaction↔rule link. 7/7 `localBackend.test.ts` tests pass (5
+  pre-existing + 2 new); a full-suite run confirmed the 24 pre-existing unrelated failures elsewhere
+  (module-catalog/sidebar-ordering and `packages/billie-commands/test/webBuild.test.ts`, all tied to
+  other sessions' concurrent/uncommitted work) do not touch recurring code. Commit `6064e9fa`.
+- **Desktop cross-currency transfer execution — still a confirmed, documented gap, not fixed.** The
+  same fork re-verified this is real and unchanged: `ledger.ts`'s `createEntry()` transfer branch
+  (around line 1142–1176) builds both legs from one amount via `transferLegs(input.amountCents)`
+  (equal-magnitude, opposite-signed) and never checks `account.currency === to.currency`, so a
+  cross-currency transfer is silently accepted and records the *same* cents value under both
+  currencies (e.g. 100.00 USD becomes a +100.00 "EUR" leg) — a value-correctness bug affecting every
+  transfer type on desktop, not specific to recurring rules, and pre-existing rather than introduced
+  by this task. Not fixed here: `ledger.ts` is actively claimed and being committed to by
+  `claude-e7c99098` throughout this round, a live ownership conflict rather than a stale claim.
+  Recommended smallest fix for whoever owns that file next: add `toAmountCents?: number | null` to
+  `EntryInput`, require it via a new `entryProblems` code when the two accounts' currencies differ,
+  and use it for the `to` leg instead of `legs.to` — no new migration, since each leg already has its
+  own `amount_cents`/`currency` columns.
+- **Smart Matching / reconciliation** — in progress as of this writing (background fork, session
+  label `claude-c3d3766f-sm`): `Finance::RecurringMatcher`, reusing `Finance::Transaction`'s existing
+  `recurring_rule_id`/`recurring_on` columns (no new table) to link an already-existing real
+  transaction to an expected occurrence instead of posting a duplicate, with `smart_match` trying this
+  before falling back to today's unconditional-post behavior and `auto_record` left untouched. See the
+  next update to this document (or the session's final report) for its outcome.
+
