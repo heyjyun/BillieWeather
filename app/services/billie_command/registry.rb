@@ -29,12 +29,12 @@ module BillieCommand
       "fixed_assets" => "finance_fixed_assets", "categories" => "finance_categories", "budgets" => "finance_budgets",
       "recurring" => "finance_recurring_rules", "reports" => "finance_ledger_report", "forecast" => "finance_forecast",
       "import" => "finance_statements", "receipts" => "finance_receipts", "data_management" => "finance_data_management",
-      "insights" => "finance_insights", "settings" => "finance_settings"
+      "insights" => "finance_insights", "settings" => "finance_settings", "tax" => "finance_tax_overview"
     }.freeze
     # Modules (packages/shared-types/schema/module-catalog.json) a page belongs to, for availability checks.
     PAGE_MODULES = {"overview" => "overview", "transactions" => "transactions", "accounts" => "accounts", "fixed_assets" => "fixed_assets",
                     "categories" => "categories", "budgets" => "budgets", "recurring" => "recurring", "reports" => "reports", "forecast" => "forecast",
-                    "import" => "import", "receipts" => "receipts", "data_management" => "data_management", "insights" => "ai_assistant"}.freeze
+                    "import" => "import", "receipts" => "receipts", "data_management" => "data_management", "insights" => "ai_assistant", "tax" => "tax_overview"}.freeze
     TRANSACTION_TYPES = %w[expense income].freeze
     GROUP_BY = %w[none month category].freeze
     ACCOUNT_TYPES = %w[checking savings credit_card cash loan investment payment_app other].freeze
@@ -197,6 +197,27 @@ module BillieCommand
         description: "Archive one account (its history is kept).", params: [P.new(name: "account", type: "account", required: true, max: 80)]),
       Command.new(id: "recurring.query", type: "query", risk: "read", handler: "RecurringQuery", module_id: "recurring",
         description: "List recurring bills and incomes with their next dates.", params: []),
+      # Tax Department (docs/architecture/tax-department.md, "Billie in Tax"): answers from the deterministic estimate;
+      # changes to the Tax workspace (never to ledger records or categories), each undoable.
+      Command.new(id: "tax.ask", type: "query", risk: "read", handler: "TaxAsk", module_id: "tax_overview",
+        description: "Answer a question about the person's own taxes from BillieWeather's deterministic estimate: estimated tax, payments and amount to set aside, how it was calculated, estimated-payment deadlines, missing information, deductions to consider, readiness. Never tax advice.",
+        params: [P.new(name: "question", type: "text", required: true, max: 500, description: "the person's question, as written"),
+          P.new(name: "tax_year", type: "integer", min: 2000, max: 2100, description: "only when the person named a year")],
+        examples: ["今年我要交多少税？", "How much should I set aside for taxes each month?", "What tax information am I missing?"]),
+      Command.new(id: "tax.profile.update", type: "action", risk: "medium", undo: "reversible", handler: "TaxProfileUpdate", module_id: "tax_profile",
+        description: "Update the person's Tax Profile from facts they state about their own tax situation (residence, marriage, dependents, employment, self-employment, business, rental, investments). Never guesses facts that are not stated.",
+        params: [P.new(name: "statement", type: "text", required: true, max: 500, description: "the person's own words describing their situation"),
+          P.new(name: "tax_year", type: "integer", min: 2000, max: 2100)],
+        examples: ["我结婚了，有一个孩子", "I started freelancing this year", "I live in the US and rent out an apartment"]),
+      Command.new(id: "tax.transactions.review", type: "action", risk: "medium", undo: "reversible", handler: "TaxTransactionsReview", module_id: "tax_preparation",
+        description: "Confirm the suggested tax treatment of this year's transactions that still need a tax review (tax treatment only; categories and amounts are untouched).",
+        params: [P.new(name: "tax_year", type: "integer", min: 2000, max: 2100)],
+        examples: ["帮我审核交易的税务分类", "Review my transactions for tax"]),
+      Command.new(id: "tax.scenario.create", type: "action", risk: "low", undo: "reversible", handler: "TaxScenarioCreate", module_id: "tax_planning",
+        description: "Create a Tax Planning what-if scenario and show its estimated tax effect.",
+        params: [P.new(name: "scenario_type", type: "enum", required: true, values: Tax::Planning::SCENARIO_TYPES.keys),
+          P.new(name: "amount", type: "decimal", required: true), P.new(name: "name", type: "text", max: 80), P.new(name: "tax_year", type: "integer", min: 2000, max: 2100)],
+        examples: ["如果我为生意买一台3000美元的电脑，税会怎样？", "What if I contribute $6,000 to my 401k?"]),
       Command.new(id: "recurring.create", type: "action", risk: "low", undo: "reversible", handler: "RecurringCreate", module_id: "recurring",
         description: "Create a new recurring bill, income or transfer (a schedule plus a template; nothing is posted yet).",
         params: [P.new(name: "kind", type: "enum", required: true, values: %w[expense income transfer]), P.new(name: "amount", type: "decimal", required: true),

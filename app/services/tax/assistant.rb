@@ -87,6 +87,13 @@ module Tax
       Result.new(kind: "clarification", question: t("clarify"), message: ai_note && t("ai_unavailable"))
     end
 
+    # Natural Language to Answer only (never writes, never uses AI): for read-only callers such as the command bar.
+    def answer_only(text)
+      text = text.to_s.strip.first(MAX_TEXT)
+      intent = topic_intent(text) || Language::Interpreter.new(text, profile: profile).call.intent
+      answer_for((intent == "analyze_situation") ? nil : intent, text, ai_consent: false)
+    end
+
     # Confirms a pending proposal with the person's edits ({ref => {"value", "selected"}}). Returns the applied proposal.
     def confirm(proposal_id, edits: {}, expected_revision: nil)
       persist("assistant_confirmed", expected_revision) { |workspace| Proposals.confirm!(workspace, proposal_id, edits: edits, user: @user) }
