@@ -69,3 +69,26 @@ it("one failing page does not stop the others", async () => {
   const { pages, errors } = await read();
   expect([pages.map((page) => page.page), errors.map((error) => error.page)]).toEqual([[2], [1]]);
 });
+
+it("refuses an image whose header declares too many pixels without starting the engine", async () => {
+  const huge = png.slice();
+  new DataView(huge.buffer).setUint32(16, 20_000); // 20000 x 20000 = 400 MP, in a 29-byte file
+  new DataView(huge.buffer).setUint32(20, 20_000);
+  const result = await engine().recognize({ images: [{ page: 1, bytes: huge, kind: "png" }], languages: ["en"] });
+  expect(result.errors).toEqual([{ page: 1, code: "too_large", message: "The image has too many pixels." }]);
+  expect(createWorker).not.toHaveBeenCalled();
+});
+
+it("fails at once on a missing or corrupt model, and refuses later documents without starting again", async () => {
+  // tesseract.js reports a failed model load only to errorHandler; createWorker never settles.
+  createWorker.mockImplementation((_langs: unknown, _oem: unknown, options: { errorHandler: (error: unknown) => void }) => {
+    queueMicrotask(() => options.errorHandler("initialization failed"));
+    return never();
+  });
+  const broken = () => tesseractEngine({ workerPath: "w", corePath: "c", langPath: "broken-models", cacheMethod: "none" });
+  const first = await broken().recognize({ images, languages: ["en"] });
+  expect(first.errors.map((error) => error.code)).toEqual(["engine_unavailable", "engine_unavailable"]);
+  const second = await broken().recognize({ images, languages: ["en"] });
+  expect(second.errors.map((error) => error.code)).toEqual(["engine_unavailable", "engine_unavailable"]);
+  expect(createWorker).toHaveBeenCalledOnce();
+});
