@@ -129,4 +129,4 @@
 - **生产可见（LIVE VERIFIED）**：无——未执行、也未被授权执行生产部署，等待 owner/Release Master 决策。
 - **被阻塞（BLOCKED BY OWNER ACTION / 其他会话）**：`db/schema.rb` 的 otp 列删除迁移，等 `codex-account-sync` 释放 claim 或 owner 协调；生产部署的时机和范围需要 owner 或指定的 Release Master 决定。
 
-最终提交：`fc45e64`（本会话最后一次提交，`main` 当前 HEAD 为 `7cfd6f0`，其间夹杂其他并行 session 的提交）。
+最终提交：`23b2040`。补充说明：写完本报告初稿（当时最后一次提交是 `fc45e64`）之后，复查 `git status` 时发现 `app/views/email_verifications/show.html.erb` 里一处 `data-messages` 的改动（`signing_in`→`return_to_tab`，对应第 3.2 节里说的"验证成功后不再暗示马上自动登录"那处文案调整）当时漏提交了（忘了先 claim 这个文件），测试之所以仍然通过是因为跑测试时用的是工作区里未提交的版本——已经补上 claim 并提交（`23b2040`），重新跑过 `test/integration/email_verification_page_test.rb` 确认提交后的版本依然通过。这一条本身提醒了一件事：下次做完改动后，提交前务必用 `git status`/`git diff` 核对"所有被编辑过的文件是否都在本次提交的文件列表里"，不能只看测试是否通过——测试跑的是工作区当前内容，不是已提交的内容。
