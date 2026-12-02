@@ -122,3 +122,17 @@ describe("explicit intent beats context", () => {
     expect(rows.map((r) => [r.type, r.currency, r.amount])).toEqual([["checking", "USD", "5200.50"], ["savings", "USD", "12000.00"]]);
   });
 });
+
+describe("desktop ledger (real SQLite): a shared credit line is one account with structured cards", () => {
+  it("saves cards as payment instruments with their currency subledgers, never as accounts", async () => {
+    const { newStore } = await import("./helpers");
+    const { db, store } = await newStore();
+    const [line] = await store.ledger.createAccounts([{ name: "招商银行信用卡", type: "credit_card", currency: "CNY", creditLimitCents: 17_000_000,
+      openingBalanceCents: null, cards: [{ currency: "CNY", label: "CNY 信用卡" }, { currency: "USD", label: "USD 信用卡" }] }]);
+    expect(db.exec("SELECT count(*) FROM accounts")[0].values[0][0]).toBe(1);
+    expect(db.exec("SELECT label FROM payment_instruments WHERE account_id = ? ORDER BY id", [line.id])[0].values).toEqual([["CNY 信用卡"], ["USD 信用卡"]]);
+    expect(db.exec("SELECT currency_code, origin FROM account_currency_ledgers WHERE account_id = ? ORDER BY currency_code", [line.id])[0].values).toEqual([["CNY", "primary"], ["USD", "user"]]);
+    await expect(store.ledger.createAccounts([{ name: "Savings", type: "savings", currency: "CNY", cards: [{ currency: "CNY", label: "x" }] }])).rejects.toThrow();
+    expect(db.exec("SELECT count(*) FROM accounts")[0].values[0][0]).toBe(1);
+  });
+});

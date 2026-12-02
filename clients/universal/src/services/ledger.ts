@@ -91,6 +91,8 @@ export interface AccountInput {
   dueDay?: number | null;
   includeInNetWorth?: boolean;
   note?: string | null;
+  /** Cards drawing on this (credit) account: saved as payment instruments with their currency subledger, never as accounts. */
+  cards?: Array<{ currency: string; label: string; last4?: string }>;
 }
 
 export interface EntryInput {
@@ -586,6 +588,20 @@ export class LedgerStore {
           input.dueDay ?? null, input.includeInNetWorth === false ? 0 : 1, input.note?.trim() || null, stamp, stamp, input.openingBalanceOn && (batch || input.balanceSnapshot) && input.openingBalanceCents != null ? 1 : 0, subtype] },
         this.auditStatement({ actor, action: "create", subjectType: "account", subjectId: uuids[i], batchId: batch?.key, summary: name,
           changes: { name: [null, name], type: [null, input.type], openingBalanceCents: [null,input.openingBalanceCents], source: [null,batch?.source ?? "manual"], ...(origins ? {origins:[null,origins[i]]} : {}) } }));
+      if (input.cards?.length) {
+        if (baseType !== "credit_card" || input.cards.length > 6) throw new LedgerError("invalid_entry", "Only a credit account carries cards.");
+        // The account's own currency subledger, then one per card currency, then each card as a payment instrument.
+        const ledger = (code: string, origin: string): SqlStatement => ({ sql: `INSERT INTO account_currency_ledgers (account_id,currency_code,origin,created_at,updated_at)
+          SELECT id,?,?,?,? FROM accounts WHERE uuid=? ON CONFLICT(account_id,currency_code) DO NOTHING`, params: [code, origin, stamp, stamp, uuids[i]] });
+        plan.push(ledger(currency, "primary"));
+        for (const card of input.cards) {
+          const label = card.label.trim();
+          if (!(CURRENCIES as readonly string[]).includes(card.currency) || !label || label.length > 60 || (card.last4 && !/^\d{4}$/.test(card.last4))) throw new LedgerError("invalid_entry", "Check the card.");
+          if (card.currency !== currency) plan.push(ledger(card.currency, "user"));
+          plan.push({ sql: `INSERT INTO payment_instruments (uuid,account_id,instrument_type,label,last4,created_at,updated_at)
+            SELECT ?,id,'physical_card',?,?,?,? FROM accounts WHERE uuid=?`, params: [randomId(), label, card.last4 || null, stamp, stamp, uuids[i]] });
+        }
+      }
     }
     plan.push({ sql: "INSERT INTO settings (key,value) VALUES ('currency',?) ON CONFLICT(key) DO UPDATE SET value=CASE WHEN value=excluded.value THEN value ELSE NULL END", params: [currency] });
     try { await this.db.transaction(plan); }

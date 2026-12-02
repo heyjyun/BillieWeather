@@ -152,9 +152,11 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
           openingBalanceCents: cents === null ? null : liability ? -cents : cents, openingBalanceOn: cents === null ? null : r.date || options.today(),
           // Typed by hand (Quick Add): an opening balance that later entries move, like the account form. Read from a document: a dated snapshot.
           balanceSnapshot: cents !== null && source !== "manual", creditLimitCents: r.creditLimit ? Math.round(Number(r.creditLimit) * 100) : null, includeInNetWorth: r.include !== false,
-          // The device ledger has no payment-instrument table: a shared credit line keeps its cards, available credit and
-          // instalment facts in the account note (one liability, never one per card).
-          ...(r.note ? { note: r.note } : {}) };
+          // One liability per credit line: its cards become payment instruments with their currency subledgers (structured).
+          // The device ledger has no credit-line profile table yet, so available credit, instalments and settlement stay
+          // in the account note (temporary; the website stores them in finance_credit_facility_profiles).
+          ...(r.note ? { note: r.note } : {}),
+          ...(r.cards?.length ? { cards: r.cards.map((c) => ({ currency: c.currency, label: c.label, ...(c.last4 ? { last4: c.last4 } : {}) })) } : {}) };
       });
       try {
         const created = await options.ledger.createAccounts(inputs, "user", source === "text" || source === "screenshot" ? { key, source } : undefined);
