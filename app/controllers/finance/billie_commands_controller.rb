@@ -30,7 +30,7 @@ module Finance
     end
 
     def confirm
-      render json: {events: run { |gateway| gateway.confirm(params[:id], @body["token"], acknowledged: @body["acknowledged"] == true) }}
+      render json: {events: run { |gateway| gateway.confirm(params[:id], @body["token"], acknowledged: @body["acknowledged"] == true, edits: @body["edits"].is_a?(Array) ? @body["edits"].first(100) : nil) }}
     end
 
     def cancel

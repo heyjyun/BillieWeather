@@ -9,7 +9,7 @@ module BillieCommand
     # params carry only display-safe values (codes, intents, counts); payload carries the typed result
     # cards. Never: prompts, model output, credentials, SQL, stack traces.
     class EventStream
-      NAMES = %w[command.received intent.resolving intent.resolved parameters.resolved entities.resolved command.validating
+      NAMES = %w[command.received intent.classified intent.resolving intent.resolved parameters.resolved entities.resolved command.validating
         command.clarification_required command.confirmation_required command.executing command.committed command.completed
         command.failed command.cancelled command.undone command.recovered].freeze
 

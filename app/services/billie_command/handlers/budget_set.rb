@@ -15,13 +15,27 @@ module BillieCommand
         scope = user.finance_budgets.where(period: period, category: category, project_id: nil)
         scope = scope.lock if lock
         existing = scope.first
-        if step.command.id == "budget.update" && existing.nil?
+        relative = step.params["change_percent"]
+        from_spending = relative && existing.nil? && step.params["base"] == "last_month_spending"
+        if step.command.id == "budget.update" && existing.nil? && !from_spending
           return Outcome.new(clarifications: [clarification("category", "budget_not_found", options: budget_options)])
         end
-        amount = money(step.params["amount"])
+        basis = nil
+        amount = if step.params["amount"]
+          money(step.params["amount"])
+        elsif relative
+          base, basis = relative_base(existing, category, from_spending)
+          return Outcome.new(clarifications: [clarification("amount", "amount_missing")]) unless base
+          factor = (step.params["change_direction"] == "decrease") ? 100 - relative : 100 + relative
+          raise Refused, "budget_invalid" unless factor.positive?
+          money((BigDecimal(base.to_s) * factor / 100).round(2, BigDecimal::ROUND_HALF_UP))
+        else
+          return Outcome.new(clarifications: [clarification("amount", "missing")])
+        end
         label = category ? category_label(category) : I18n.t("billie_command.cards.all_spending")
         card = {type: "change", entity: "budget", label: label, period: period, currency: base_currency,
-                changes: [{field: "amount", before: existing && money(existing.amount), after: amount}]}
+                changes: [{field: "amount", before: existing && money(existing.amount), after: amount}], basis: basis,
+                change: relative && {percent: relative, direction: step.params["change_direction"]}}.compact
         Outcome.new(card: card, operations: [{op: existing ? "update" : "create", target: {kind: "budget", id: existing&.id&.to_s || "new", label: label}, before: existing && {amount: money(existing.amount)}, after: {amount: amount}}],
           versions: existing ? {"budget:#{existing.id}" => version_of(existing)} : {"budget:new" => "#{period}:#{category}"},
           data: {budget_id: existing&.id, period: period, category: category, amount: amount})
@@ -60,6 +74,17 @@ module BillieCommand
       end
 
       private
+
+      # [base amount, basis card] for a relative change: the budget itself, or last month's spending in its category.
+      def relative_base(existing, category, from_spending)
+        return [existing.amount, {source: "budget", amount: money(existing.amount)}] if existing
+        return [nil, nil] unless from_spending
+        period = Values.period("period", "last_month", today)
+        query = Execution::Validator::Step.new(command: Registry.fetch("spending.query"), params: {"period" => period, "category" => category}.compact, issues: [], ambiguities: [])
+        card = SpendingQuery.new(user: user, context: context, resolver: resolver, urls: @urls).run(query).card
+        return [nil, nil] unless card && card[:amount]
+        [BigDecimal(card[:amount]), {source: "spending.query", period: "last_month", amount: card[:amount], depends_on: "spending.query"}]
+      end
 
       def budget_options
         user.finance_budgets.where(project_id: nil).map { |b| {value: b.category.to_s, label: b.category ? category_label(b.category) : I18n.t("billie_command.cards.all_spending")} }

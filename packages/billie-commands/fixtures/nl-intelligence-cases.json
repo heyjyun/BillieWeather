@@ -1,0 +1,101 @@
+{
+  "about": "Shared NL2Answer / NL2Action routing and extraction cases. Run by packages/billie-commands/test/intelligence.test.ts (TypeScript) and test/services/billie_command/intelligence/fixtures_parity_test.rb (Rails) so both platforms classify and extract identically. `ops` lists the expected operations in order with the fields that must match exactly; a field given as null must be UNKNOWN (never 0).",
+  "context": { "bookCurrency": "USD", "locale": "en", "today": "2026-12-02" },
+  "cases": [
+    {
+      "id": "regression-cmb-shared-credit",
+      "input": "招商银行有一个储蓄卡现在余额是338950.46，一个人民币信用卡和一个美元信用卡，有些美元它自动结算成人民币，信用卡里面是共享一个账户，我只能看到每月账单和可用额度，实际欠款不知道咋说，因为每个月有分期付款，总额度是170,000，可用额度是99251.3。",
+      "entry": "accounts",
+      "kind": "ACTION",
+      "operation": "account.create_batch",
+      "ops": [
+        { "operation": "account.create", "entity": "account", "fields": { "institution": "China Merchants Bank", "account_type": "savings", "currency": "CNY", "balance": "338950.46" }, "states": { "currency": "inferred", "balance": "stated" } },
+        { "operation": "credit_facility.create", "entity": "credit_facility", "fields": { "institution": "China Merchants Bank", "currency": "CNY", "credit_limit": "170000.00", "available_credit": "99251.30", "utilized_credit": "70748.70", "outstanding_balance": null, "shared": "true", "installments": "true" }, "states": { "utilized_credit": "derived", "outstanding_balance": "unknown" } },
+        { "operation": "payment_instrument.create", "entity": "payment_instrument", "fields": { "currency": "CNY", "settles_into": null }, "dependsOn": ["op2"] },
+        { "operation": "payment_instrument.create", "entity": "payment_instrument", "fields": { "currency": "USD", "settles_into": "CNY", "settlement_mode": "partial" }, "dependsOn": ["op2"] }
+      ],
+      "unknown_includes": { "op2": ["outstanding_balance", "installment_principal", "interest_rate", "repayment_schedule", "statement_balance", "card_number"] }
+    },
+    {
+      "id": "regression-cmb-on-command-bar",
+      "input": "招商银行有一个储蓄卡现在余额是338950.46，一个人民币信用卡和一个美元信用卡，有些美元它自动结算成人民币，信用卡里面是共享一个账户，我只能看到每月账单和可用额度，实际欠款不知道咋说，因为每个月有分期付款，总额度是170,000，可用额度是99251.3。",
+      "entry": "command_bar",
+      "kind": "ACTION",
+      "operation": "account.create_batch"
+    },
+    { "id": "explicit-question-in-create-ui-zh", "input": "我有哪些信用卡？", "entry": "accounts", "kind": "ANSWER", "operation": null },
+    { "id": "explicit-question-in-create-ui-en", "input": "How much do I owe on my credit cards?", "entry": "accounts", "kind": "ANSWER", "operation": null },
+    { "id": "liability-question", "input": "我欠了多少钱", "entry": "accounts", "kind": "ANSWER", "operation": null },
+    {
+      "id": "english-two-accounts",
+      "input": "I have a Chase checking account with a balance of 5,200.50 and a savings account at Chase with 12000.",
+      "entry": "accounts",
+      "kind": "ACTION",
+      "operation": "account.create_batch",
+      "ops": [
+        { "operation": "account.create", "entity": "account", "fields": { "institution": "Chase", "account_type": "checking", "currency": "USD", "balance": "5200.50" } },
+        { "operation": "account.create", "entity": "account", "fields": { "institution": "Chase", "account_type": "savings", "currency": "USD", "balance": "12000.00" } }
+      ]
+    },
+    {
+      "id": "english-shared-line",
+      "input": "I also have a USD credit card and a CNY credit card that share one credit line with a credit limit of 50000 and available credit of 42000.",
+      "entry": "accounts",
+      "kind": "ACTION",
+      "operation": "account.create_batch",
+      "ops": [
+        { "operation": "credit_facility.create", "entity": "credit_facility", "fields": { "credit_limit": "50000.00", "available_credit": "42000.00", "utilized_credit": "8000.00", "outstanding_balance": null, "shared": "true" } },
+        { "operation": "payment_instrument.create", "entity": "payment_instrument", "fields": { "currency": "USD" }, "dependsOn": ["op1"] },
+        { "operation": "payment_instrument.create", "entity": "payment_instrument", "fields": { "currency": "CNY" }, "dependsOn": ["op1"] }
+      ]
+    },
+    {
+      "id": "unknown-balance-stays-unknown",
+      "input": "我在工商银行还有一个储蓄卡",
+      "entry": "accounts",
+      "kind": "ACTION",
+      "operation": "account.create_batch",
+      "ops": [
+        { "operation": "account.create", "entity": "account", "fields": { "institution": "ICBC", "account_type": "savings", "currency": "CNY", "balance": null }, "states": { "balance": "unknown" } }
+      ]
+    },
+    {
+      "id": "two-separate-cards",
+      "input": "我有一张招商银行信用卡和一张工商银行信用卡",
+      "entry": "accounts",
+      "kind": "ACTION",
+      "operation": "account.create_batch",
+      "ops": [
+        { "operation": "credit_facility.create", "entity": "credit_facility", "fields": { "institution": "China Merchants Bank", "outstanding_balance": null, "shared": "false" } },
+        { "operation": "credit_facility.create", "entity": "credit_facility", "fields": { "institution": "ICBC", "outstanding_balance": null, "shared": "false" } }
+      ]
+    },
+    {
+      "id": "hybrid-zh",
+      "input": "上个月餐饮花了多少钱？下个月餐饮预算减少10%",
+      "entry": "command_bar",
+      "kind": "HYBRID",
+      "operation": null
+    },
+    {
+      "id": "hybrid-en",
+      "input": "How much did I spend on restaurants last month? Reduce next month's restaurant budget by 10%.",
+      "entry": "command_bar",
+      "kind": "HYBRID",
+      "operation": null
+    },
+    {
+      "id": "hybrid-describe-and-ask",
+      "input": "我有一个建设银行储蓄卡余额是2000。我现在的净资产是多少？",
+      "entry": "accounts",
+      "kind": "HYBRID",
+      "operation": "account.create_batch"
+    },
+    { "id": "pure-answer", "input": "上个月餐饮花了多少钱？", "entry": "command_bar", "kind": "ANSWER", "operation": null },
+    { "id": "pure-action", "input": "Add a $25 lunch expense", "entry": "command_bar", "kind": "ACTION", "operation": null },
+    { "id": "context-decides-bare-account", "input": "招商银行信用卡", "entry": "accounts", "kind": "ACTION", "operation": "account.create_batch" },
+    { "id": "ambiguous-account-word", "input": "信用卡", "entry": "accounts", "kind": "CLARIFICATION", "operation": null },
+    { "id": "bare-description-on-bar", "input": "我有一个储蓄卡", "entry": "command_bar", "kind": "CLARIFICATION", "operation": "account.create_batch" },
+    { "id": "uncertainty-is-not-a-question", "input": "我有一张招商银行信用卡，总额度是50000，不知道欠多少", "entry": "accounts", "kind": "ACTION", "operation": "account.create_batch" }
+  ]
+}

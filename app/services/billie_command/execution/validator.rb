@@ -63,6 +63,12 @@ module BillieCommand
           text
         when "text", "category", "account" then Values.text(spec.name, value, max: spec.max)
         when "items" then items(spec, value)
+        when "operations"
+          begin
+            Intelligence::ActionLanguage.expand(value)
+          rescue Intelligence::ActionLanguage::Invalid => error
+            raise Values::Invalid.new(spec.name, error.code)
+          end
         when "record_id"
           text = value.to_s.strip
           raise Values::Invalid.new(spec.name, "value_invalid") unless text.match?(/\A\d{1,18}\z/)

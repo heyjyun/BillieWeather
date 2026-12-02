@@ -9,8 +9,14 @@ module BillieCommand
   #   interpret(body)            request → route (System 1 client plan, else System 2) → validate →
   #                              resolve → risk → read: run / mutation: clarification or confirmation
   #   clarify(id, answers)       fills only the fields that were asked, then continues
-  #   confirm(id, token, ack)    re-validates under row locks, refuses a changed plan (stale_preview),
-  #                              executes every mutation step in ONE database transaction, then reads
+  #   confirm(id, token, ack, edits:)  re-validates under row locks, refuses a changed plan (stale_preview),
+  #                              applies the person's preview edits (billie-actions/1, no model call) and
+  #                              executes the FINAL edited plan's mutation steps in ONE database transaction, then reads
+  #
+  # Routing starts with the unified Intent Router (Intelligence::IntentRouter, docs/architecture/nl-intelligence-engine.md):
+  # ANSWER / ACTION / HYBRID / CLARIFICATION. An account description becomes account.create_batch; a HYBRID request is
+  # composed clause by clause (answers run at once, changes wait for confirmation); everything else continues to the
+  # client plan, System 1 and System 2 as before.
   #   cancel(id) / undo(token) / show(id)
   class Gateway
     CONFIRMATION_TTL = 10.minutes
@@ -53,7 +59,7 @@ module BillieCommand
       return finish_request(started) unless plan
       intents = plan["steps"].map { |step| step["intent"] }
       @record.update!(intent: intents.first, intents: intents, command_type: plan_type(plan), parse_ms: elapsed(started), status: "interpreted")
-      @events.emit("intent.resolved", status: "interpreted", params: {intents: intents, route: @record.route})
+      @events.emit("intent.resolved", status: "interpreted", params: {intents: intents, route: @record.route, kind: @intent&.kind}.compact)
       case plan["kind"]
       when "unsupported"
         fail!("unsupported", status: "unsupported", params: {reason: plan["reason"]}.compact)
@@ -90,7 +96,7 @@ module BillieCommand
 
     # ---------------------------------------------------------------- confirm
 
-    def confirm(execution_id, token, acknowledged: false)
+    def confirm(execution_id, token, acknowledged: false, edits: nil)
       started = clock
       execution = find_execution(execution_id)
       attach(execution)
@@ -119,6 +125,16 @@ module BillieCommand
           reissue(execution, prepared)
           next
         end
+        # What the person saw still holds; now apply their edits to the plan and execute the edited version.
+        unless edits.nil?
+          @feedback = edit_feedback(execution.plan["steps"], edits)
+          edited_steps = apply_edits(execution.plan["steps"], edits)
+          execution.update!(plan: execution.plan.merge("steps" => edited_steps, "edited" => true))
+          steps = validated(edited_steps)
+          prepared = steps.select { |step| step.command.mutation? }.map { |step| [step, handler(step).prepare(step, lock: true)] }
+          raise Stop, "edits_invalid" if prepared.any? { |_step, outcome_| outcome_.clarify? }
+          execution.update!(plan_digest: binding_digest(execution, prepared))
+        end
         results = prepared.map { |step, preview| [step, handler(step).execute(preview)] }
         undo_token = SecureRandom.urlsafe_base64(32) if results.all? { |step, result| step.command.undo == "reversible" && result.undo }
         execution.update!(status: "committed", committed_at: @now,
@@ -143,6 +159,7 @@ module BillieCommand
       @record.update!(status: "completed", execution_outcome: "committed", execution_ms: elapsed(started))
       @events.emit("command.completed", status: "completed", execution_id: execution.id, payload: {cards: cards, undo: @undo, committed: true})
       Learning::SampleCollector.record_stashed(request: @record, execution: execution, outcome: :confirmed)
+      Learning::SampleCollector.record_stashed(request: @record, execution: execution, outcome: :correction, feedback: @feedback) if @feedback
       finish_request(started)
     rescue Stop => stop
       fail!(stop.message, execution: execution, committed: false)
@@ -217,6 +234,9 @@ module BillieCommand
     # The Intelligent Router (Phase 6.7): the browser's own plan, then System 1 on the server, then System 2 only
     # when the local layers cannot understand the command. A negated or hypothetical action is answered locally.
     def route(request, cancel)
+      if (routed = intelligence(request))
+        return routed
+      end
       if request.client_plan && (mapped = ClientPlan.map(request.client_plan, today: @context.today))
         plan, rule = mapped
         @record.update!(route: "system1_client", rule_id: rule.first(80), rule_version: ClientPlan::RULE_VERSION)
@@ -254,6 +274,118 @@ module BillieCommand
       end
       fail!(code, status: "failed", committed: false)
       nil
+    end
+
+    # ---------------------------------------------------------------- intent router (NL2Answer / NL2Action)
+
+    # The router's plan when it can decide deterministically; nil continues with the existing route.
+    def intelligence(request)
+      entry = (request.current_page == "accounts") ? "accounts" : "command_bar"
+      router = Intelligence::IntentRouter.new(entry: entry, book_currency: @context.base_currency, locale: @context.locale, today: @context.today.iso8601,
+        type_names: Registry::ACCOUNT_TYPES.to_h { |type| [type, I18n.t("billie.ledger.account_types.#{type}", default: type.humanize)] })
+      @intent = router.call(request.normalized)
+      @events.emit("intent.classified", status: "interpreting", params: {kind: @intent.kind, operation: @intent.operation, confidence: @intent.confidence, reasons: @intent.reasons})
+      plan = if @intent.operation == "account.create_batch" && @intent.action?
+        account_batch_plan(router, request.normalized)
+      elsif @intent.kind == "CLARIFICATION" && @intent.operation == "account.create_batch"
+        Protocol.sanitize_plan({"kind" => "clarification", "steps" => [], "question" => "intent_create_or_query"})
+      elsif @intent.kind == "HYBRID"
+        hybrid_plan
+      elsif @intent.kind == "ANSWER" && @intent.reasons.include?("explicit_question")
+        answer_plan(request.normalized)
+      end
+      return nil unless plan
+      @record.update!(route: "system1_server", rule_id: "intent:#{@intent.kind.downcase}:#{@intent.operation || "composed"}".first(80), rule_version: Intelligence::ActionLanguage::LANGUAGE)
+      @events.emit("intent.resolving", status: "interpreting", params: {route: "system1_server", kind: @intent.kind})
+      shadow(plan, "system1_server")
+      plan
+    end
+
+    # The described accounts as ONE editable account.create_batch step (after any answered question steps). An
+    # operation that would duplicate an existing account starts deselected; the person may still choose it.
+    def account_batch_plan(router, text)
+      operations, = router.describer.call(text)
+      return nil if operations.empty?
+      existing = @user.finance_bank_accounts.flat_map { |a| [a.custom_name, a.name] }.compact.map(&:downcase).to_set
+      operations.each do |op|
+        next if op["entity"] == "payment_instrument" || !existing.include?(op.dig("fields", "name", "value").to_s.downcase)
+        operations = Intelligence::ActionLanguage.set_selected(operations, op["ref"], false)
+      end
+      batch = {"intent" => "account.create_batch", "parameters" => {"operations" => Intelligence::ActionLanguage.flatten(operations), "batch_key" => SecureRandom.uuid},
+               "missing_fields" => [], "ambiguities" => []}
+      questions = (@intent.kind == "HYBRID") ? (question_steps || []) : []
+      Protocol.sanitize_plan({"kind" => "plan", "steps" => questions + [batch]})
+    end
+
+    # NL2Answer: a question System 1 does not cover but the answer planner does (account questions). When System 1
+    # understands it, nil lets the usual route answer it.
+    def answer_plan(text)
+      return nil if system_one&.parse(text)&.plan?
+      step = Intelligence::AnswerPlanner.step(text) or return nil
+      Protocol.sanitize_plan({"kind" => "plan", "steps" => [step]})
+    end
+
+    # Read steps for the question sentences (System 1, else the answer planner); nil when one is not understood.
+    def question_steps
+      @intent.questions.flat_map do |text|
+        parsed = system_one&.parse(text)
+        reads = parsed&.plan? ? parsed.plan["steps"].select { |step| Registry.fetch(step["intent"])&.read? } : []
+        reads = [Intelligence::AnswerPlanner.step(text)].compact if reads.empty?
+        return nil if reads.empty?
+        reads
+      end
+    end
+
+    # HYBRID: each sentence on its own (questions → reads, changes → actions), composed into one plan whose reads
+    # are answered before the changes are previewed. A relative budget change after a spending question in the same
+    # category uses that spending as its base when no budget exists yet (a declared dependency).
+    def hybrid_plan
+      steps = question_steps or return nil
+      @intent.clauses.reject { |clause| clause.kind == "question" }.each do |clause|
+        hint = SystemOne::Extractor.new(categories: @context.categories).call(clause.text).category_hint
+        if (budget = Intelligence::BudgetAdjustment.step(clause.text, category_hint: hint))
+          steps << budget
+        else
+          parsed = system_one&.parse(clause.text)
+          return nil unless parsed&.plan?
+          steps.concat(parsed.plan["steps"])
+        end
+      end
+      return nil if steps.empty? || steps.size > Protocol::MAX_STEPS || steps.none? { |step| Registry.fetch(step["intent"])&.mutation? }
+      steps.each_with_index do |step, index|
+        next unless step["intent"] == "budget.update" && step.dig("parameters", "change_percent")
+        spending = steps.first(index).find { |s| s["intent"] == "spending.query" && s.dig("parameters", "category") == step.dig("parameters", "category") }
+        step["parameters"]["base"] = "last_month_spending" if spending && spending.dig("parameters", "period").to_s.then { |p| p.empty? || p.include?("last_month") || p == last_month_range }
+      end
+      Protocol.sanitize_plan({"kind" => "plan", "steps" => steps})
+    end
+
+    def last_month_range
+      from, to, = Values.period("period", "last_month", @context.today)
+      "#{from.iso8601}..#{to.iso8601}"
+    end
+
+    # Preview edits (billie-actions/1: field values and selections) applied to the account.create_batch step.
+    def apply_edits(raw_steps, edits)
+      index = raw_steps.index { |step| step["intent"] == "account.create_batch" }
+      raise Stop, "edits_unsupported" unless index
+      operations = Intelligence::ActionLanguage.expand(raw_steps[index].dig("parameters", "operations"))
+      edited = Intelligence::ActionLanguage.apply_edits(operations, edits)
+      raw_steps.each_with_index.map do |step, i|
+        (i == index) ? step.merge("parameters" => step["parameters"].merge("operations" => Intelligence::ActionLanguage.flatten(edited))) : step
+      end
+    rescue Intelligence::ActionLanguage::Invalid
+      raise Stop, "edits_invalid"
+    end
+
+    # Learning signal of an edit: field names and entity kinds only (never values).
+    def edit_feedback(raw_steps, edits)
+      return nil unless edits.is_a?(Array) && edits.any?
+      batch = raw_steps.find { |step| step["intent"] == "account.create_batch" }
+      entities = Array(batch&.dig("parameters", "operations")).to_h { |item| [item["ref"], item["entity"]] }
+      {"edited_fields" => edits.filter_map { |e| e["field"] if e.is_a?(Hash) && Intelligence::ActionLanguage::FIELDS.include?(e["field"]) }.uniq.sort,
+       "deselected" => edits.filter_map { |e| entities[e["ref"]] if e.is_a?(Hash) && e["selected"] == false }.uniq.sort,
+       "intent_kind" => @record&.rule_id.to_s.split(":")[1]}
     end
 
     def system_one
@@ -297,6 +429,12 @@ module BillieCommand
         @events.emit("command.completed", status: "completed", payload: {cards: cards, committed: false})
         return
       end
+      # HYBRID: the question part is answered now (read-only, no confirmation); the change waits for confirmation.
+      answers = []
+      if steps.any? { |step| step.command.read? }
+        answers = run_reads(steps.select { |step| step.command.read? }, raw_steps)
+        return if answers.nil?
+      end
       mutations = steps.select { |step| step.command.mutation? }
       prepared = []
       mutations.each do |step|
@@ -306,7 +444,7 @@ module BillieCommand
       end
       @events.emit("entities.resolved", status: "validating", params: {count: prepared.size})
       @events.emit("command.validating", status: "validating")
-      offer_confirmation(raw_steps, steps, prepared, execution)
+      offer_confirmation(raw_steps, steps, prepared, execution, answers)
     rescue Handlers::Base::Refused => refused
       fail!(refused.code, status: "rejected", execution: execution, committed: false)
     end
@@ -327,7 +465,7 @@ module BillieCommand
       nil
     end
 
-    def offer_confirmation(raw_steps, steps, prepared, execution)
+    def offer_confirmation(raw_steps, steps, prepared, execution, answers = [])
       commands = steps.map(&:command)
       risk = Execution::RiskPolicy.plan_risk(commands)
       level = Execution::RiskPolicy.plan_confirmation(commands)
@@ -340,7 +478,7 @@ module BillieCommand
       execution.update!(plan_digest: binding_digest(execution, prepared))
       @record.update!(status: "confirmation", validation_outcome: "valid", confirmation_outcome: "pending")
       @events.emit("command.confirmation_required", status: "confirmation", execution_id: execution.id,
-        payload: execution.preview.merge("token" => token, "expires_at" => execution.expires_at.iso8601))
+        payload: execution.preview.merge("token" => token, "expires_at" => execution.expires_at.iso8601, "answers" => answers.presence).compact)
     end
 
     # The plan changed between preview and confirmation: show the new preview and ask again.
