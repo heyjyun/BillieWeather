@@ -111,6 +111,8 @@
         "forecast_average_assumption": "Uses average daily income and spending over %{days} calendar days of your most recent available data (maximum 90 days), including quiet days within that period.",
         "forecast_adjustments": "Income adjustment: %{income}%; spending adjustment: %{expense}%.",
         "forecast_stale_history": "Your latest transaction is on %{date}. The average comes from the data ending then; upload newer statements for a current estimate.",
+        "forecast_recurring_included": "%{count} upcoming recurring bill(s)/income item(s) are added to this projection from their own schedule, not from the average.",
+        "forecast_recurring_unknown_excluded": "%{count} upcoming recurring item(s) with an unknown amount are not reflected in this projection.",
         "prophet_short_history": "Prophet needs at least %{history_days} days of history and %{active_days} days with transactions. Showing the historical average instead.",
         "batch_file_limit": "Choose at most %{count} files per upload. No files from this batch were imported.",
         "currency_mismatch": "This account uses %{currency}. Convert the statement before importing another currency.",

@@ -96,7 +96,75 @@ class Finance::CashFlowForecastTest < ActiveSupport::TestCase
     ENV.delete("FORECAST_ENGINE")
   end
 
+  test "a recurring expense rule projects into the future on top of the linear average" do
+    today = @user.finance_today
+    checking = Finance::BankAccount.create!(user: @user, manual: true, name: "Checking", account_type: "checking", currency: "USD")
+    rule(kind: "expense", amount: "100", account: checking, start_on: today + 5, frequency: "monthly")
+    result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
+    assert_equal BigDecimal(1000), result[:points].find { |p| p[:date] == today + 4 }[:balance]
+    assert_equal BigDecimal(900), result[:points].find { |p| p[:date] == today + 5 }[:balance]
+    assert_equal BigDecimal(900), result[:points].last[:balance]
+    assert result[:assumptions].any? { |a| a.include?("1 upcoming recurring") }
+  end
+
+  test "an already-posted occurrence is not double-counted in the projection" do
+    today = @user.finance_today
+    checking = Finance::BankAccount.create!(user: @user, manual: true, name: "Checking", account_type: "checking", currency: "USD")
+    posted = rule(kind: "expense", amount: "100", account: checking, start_on: today, frequency: "monthly")
+    Finance::Ledger.new(@user).create(kind: "expense", amount: "100", account_id: checking.id, booked_on: today, description: "Rent",
+      actor: "recurring", origin: "recurring", recurring: [posted, today])
+    posted.update_columns(next_on: Finance::Domain.next_occurrence(posted.start_on, today, posted.frequency, posted.interval))
+    result = Finance::CashFlowForecast.new(user: @user, days: 40, engine: "linear").to_h
+    next_month = Finance::Domain.next_occurrence(posted.start_on, today, posted.frequency, posted.interval)
+    assert_equal BigDecimal(900), result[:points].find { |p| p[:date] == next_month }[:balance]
+    refute_equal BigDecimal(800), result[:points].last[:balance]
+  end
+
+  test "a paused rule and a rule ended before its next occurrence are excluded from the projection" do
+    today = @user.finance_today
+    checking = Finance::BankAccount.create!(user: @user, manual: true, name: "Checking", account_type: "checking", currency: "USD")
+    rule(kind: "expense", amount: "50", account: checking, start_on: today + 2, paused: true)
+    rule(kind: "expense", amount: "75", account: checking, start_on: today - 30, end_on: today - 1)
+    result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
+    assert_equal BigDecimal(1000), result[:points].last[:balance]
+  end
+
+  test "an unknown-amount rule is excluded from the balance, never coerced to zero, and is named in the assumptions" do
+    today = @user.finance_today
+    checking = Finance::BankAccount.create!(user: @user, manual: true, name: "Checking", account_type: "checking", currency: "USD")
+    rule(kind: "expense", amount: nil, account: checking, start_on: today + 1, template: {"amount_kind" => "unknown", "recording_method" => "forecast_only"})
+    result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
+    assert_equal BigDecimal(1000), result[:points].last[:balance]
+    assert result[:assumptions].any? { |a| a.include?("1 upcoming recurring") && a.include?("unknown amount") }
+  end
+
+  test "a cross-currency recurring rule is converted into the reporting currency" do
+    today = @user.finance_today
+    eur = Finance::BankAccount.create!(user: @user, manual: true, name: "Euro wallet", account_type: "cash", currency: "EUR")
+    Finance::Fx::Store.new.save(
+      Finance::Fx::Snapshot.new(base: "USD", effective_on: today, rates: {"USD" => "1", "EUR" => "0.8"}, provider: "Test", fetched_at: Time.current.iso8601),
+      synchronized_at: Time.current
+    )
+    rule(kind: "expense", amount: "80", account: eur, start_on: today + 1)
+    result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
+    assert_equal BigDecimal(900), result[:points].last[:balance] # 80 EUR / 0.8 = 100 USD
+  end
+
+  test "a transfer rule has no net effect on the single tracked balance" do
+    today = @user.finance_today
+    checking = Finance::BankAccount.create!(user: @user, manual: true, name: "Checking", account_type: "checking", currency: "USD")
+    savings = Finance::BankAccount.create!(user: @user, manual: true, name: "Savings", account_type: "savings", currency: "USD")
+    rule(kind: "transfer", amount: "200", account: checking, to_account: savings, start_on: today + 1)
+    result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
+    assert_equal BigDecimal(1000), result[:points].last[:balance]
+  end
+
   private
+
+  def rule(kind:, amount:, account:, start_on:, frequency: "monthly", interval: 1, end_on: nil, to_account: nil, paused: false, template: {})
+    Finance::RecurringRule.create!(user: @user, name: "R", frequency: frequency, interval: interval, start_on: start_on, end_on: end_on, paused: paused,
+      template: {"kind" => kind, "amount" => amount, "account_id" => account.id.to_s, "to_account_id" => to_account&.id&.to_s}.merge(template))
+  end
 
   def transaction(amount, date, category: "Income", excluded: false)
     Finance::Transaction.create!(user: @user, statement: @statement, booked_on: date,
