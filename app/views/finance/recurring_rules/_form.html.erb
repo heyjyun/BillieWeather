@@ -8,6 +8,8 @@
       <div class="bw-field"><%= tf.label :amount, t("billie.ledger.fields.amount") %><%= tf.text_field :amount, value: t_data["amount"], required: true, inputmode: "decimal" %></div>
       <div class="bw-field"><%= tf.label :account_id, t("billie.ledger.fields.account") %><%= tf.select :account_id, accounts.map { |a| [a.display_name, a.id] }, {selected: t_data["account_id"], include_blank: t("billie.ledger.fields.choose_account")}, required: true %></div>
       <div class="bw-field"><%= tf.label :to_account_id, t("billie.ledger.recurring.to_account") %><%= tf.select :to_account_id, accounts.map { |a| [a.display_name, a.id] }, {selected: t_data["to_account_id"], include_blank: t("billie.ledger.fields.none")} %></div>
+      <div class="bw-field"><%= tf.label :destination_amount, t("billie.fx.received") %><%= tf.text_field :destination_amount, value: t_data["destination_amount"], inputmode: "decimal" %><small><%= t("billie.ledger.recurring.destination_amount_help", default: "Required when the two accounts use different currencies.") %></small></div>
+      <div class="bw-field"><%= tf.label :fee, t("billie.fx.fee") %><%= tf.text_field :fee, value: t_data["fee"], inputmode: "decimal" %></div>
       <div class="bw-field"><%= tf.label :category, t("billie.ledger.fields.category") %><%= tf.select :category, (tree.options("expense", include: t_data["category"], label: method(:finance_label)) + tree.options("income", label: method(:finance_label))).uniq, selected: t_data["category"] || Finance::Transaction::UNCATEGORIZED %></div>
       <div class="bw-field"><%= tf.label :merchant_name, t("billie.ledger.fields.merchant") %><%= tf.text_field :merchant_name, value: t_data["merchant_name"], maxlength: 60 %></div>
       <div class="bw-field"><%= tf.label :project_id, t("billie.ledger.fields.project") %><%= tf.select :project_id, projects.map { |p| [p.name, p.id] }, {selected: t_data["project_id"], include_blank: t("billie.ledger.fields.none")} %></div>
@@ -19,5 +21,19 @@
     <div class="bw-field"><%= form.label :end_on, t("billie.ledger.recurring.end_on") %><%= form.date_field :end_on %></div>
   </div>
   <label class="bw-checkbox-card"><%= form.check_box :auto_post %><span><strong><%= t("billie.ledger.recurring.auto_post") %></strong><small><%= t("billie.ledger.recurring.auto_post_help") %></small></span></label>
+  <details class="bw-asset-fieldset">
+    <summary><%= t("billie.ledger.recurring.additional_details") %></summary>
+    <div class="bw-form-grid">
+      <%= form.fields_for :template do |tf| %>
+        <div class="bw-field"><%= tf.label :amount_kind, t("billie.ledger.recurring.amount_kind") %><%= tf.select :amount_kind, Finance::RecurringRule::AMOUNT_KINDS.map { |k| [t("billie.ledger.recurring.amount_kinds.#{k}"), k] }, selected: t_data["amount_kind"] || "fixed" %></div>
+        <div class="bw-field"><%= tf.label :estimated_min, t("billie.ledger.recurring.estimated_min") %><%= tf.text_field :estimated_min, value: t_data["estimated_min"], inputmode: "decimal" %></div>
+        <div class="bw-field"><%= tf.label :estimated_max, t("billie.ledger.recurring.estimated_max") %><%= tf.text_field :estimated_max, value: t_data["estimated_max"], inputmode: "decimal" %></div>
+        <div class="bw-field"><%= tf.label :recording_method, t("billie.ledger.recurring.recording_method") %><%= tf.select :recording_method, Finance::RecurringRule::RECORDING_METHODS.map { |k| [t("billie.ledger.recurring.recording_methods.#{k}"), k] }, selected: t_data["recording_method"] || "smart_match" %></div>
+        <div class="bw-field"><%= tf.label :personal_or_business, t("billie.ledger.recurring.personal_or_business") %><%= tf.select :personal_or_business, Finance::RecurringRule::PERSONAL_OR_BUSINESS.map { |k| [t("billie.ledger.recurring.personal_or_businesses.#{k}"), k] }, {selected: t_data["personal_or_business"], include_blank: t("billie.ledger.fields.none")} %></div>
+        <div class="bw-field"><%= tf.label :tag_names, t("billie.ledger.fields.tags") %><%= tf.text_field :tag_names, value: t_data["tag_names"], placeholder: t("billie.ledger.fields.tags_placeholder") %></div>
+        <div class="bw-field"><%= tf.label :note, t("billie.ledger.fields.note") %><%= tf.text_field :note, value: t_data["note"], maxlength: 200 %></div>
+      <% end %>
+    </div>
+  </details>
   <div class="bw-form-footer"><%= link_to t("billie.finance.ui.cancel"), finance_recurring_rules_path, class: "bw-text-link" %><%= form.submit t("billie.ledger.save"), class: "bw-button bw-button-dark" %></div>
 <% end %>

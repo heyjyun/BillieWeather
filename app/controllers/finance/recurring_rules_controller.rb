@@ -7,8 +7,18 @@ module Finance
     before_action :load_form_data, only: [:new, :create, :edit, :update]
 
     def index
-      @rules = current_user.finance_recurring_rules.order(:paused, :next_on, :name).to_a
+      @rules = filtered_rules.order(:paused, :next_on, :name).to_a
       @due = @rules.sum { |rule| rule.due_dates(finance_today).count { |date| !current_user.finance_transactions.where(recurring_rule_id: rule.id, recurring_on: date).exists? } }
+      respond_to do |format|
+        format.html
+        format.json do
+          render json: {
+            rules: @rules.map { |rule| rule_json(rule) },
+            summary: RecurringSummary.new(current_user).call(period: params[:period] || "this_month", from: params[:from], to: params[:to]),
+            suggestions: RecurringDetector.new(current_user).call.map { |s| suggestion_json(s) }
+          }
+        end
+      end
     end
 
     def new
@@ -19,9 +29,15 @@ module Finance
       @rule = current_user.finance_recurring_rules.new(rule_params)
       if valid_template?(@rule) && @rule.save
         audit!("create", @rule, {}, audit_values(@rule, %w[name template frequency interval start_on end_on auto_post paused]))
-        redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.saved", name: @rule.name)
+        respond_to do |format|
+          format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.saved", name: @rule.name) }
+          format.json { render json: rule_json(@rule), status: :created }
+        end
       else
-        render :new, status: :unprocessable_entity
+        respond_to do |format|
+          format.html { render :new, status: :unprocessable_entity }
+          format.json { render json: {errors: @rule.errors.full_messages}, status: :unprocessable_entity }
+        end
       end
     end
 
@@ -29,14 +45,24 @@ module Finance
     end
 
     def update
+      case params[:occurrence_action]
+      when "skip" then return skip_occurrence
+      when "confirm" then return confirm_occurrence
+      end
       before = audit_values(@rule, %w[name template frequency interval start_on end_on auto_post paused])
       @rule.assign_attributes(rule_params)
       @rule.next_on = @rule.start_on if @rule.start_on_changed? && !current_user.finance_transactions.where(recurring_rule_id: @rule.id).exists?
       if valid_template?(@rule) && @rule.save
         audit!("update", @rule, before, audit_values(@rule, %w[name template frequency interval start_on end_on auto_post paused]))
-        redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.saved", name: @rule.name)
+        respond_to do |format|
+          format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.saved", name: @rule.name) }
+          format.json { render json: rule_json(@rule) }
+        end
       else
-        render :edit, status: :unprocessable_entity
+        respond_to do |format|
+          format.html { render :edit, status: :unprocessable_entity }
+          format.json { render json: {errors: @rule.errors.full_messages}, status: :unprocessable_entity }
+        end
       end
     end
 
@@ -44,23 +70,70 @@ module Finance
       before = {"paused" => @rule.paused}
       @rule.update!(paused: !@rule.paused)
       audit!("update", @rule, before, {"paused" => @rule.paused})
-      redirect_to finance_recurring_rules_path
+      respond_to do |format|
+        format.html { redirect_to finance_recurring_rules_path }
+        format.json { render json: rule_json(@rule) }
+      end
     end
 
     def destroy
       before = audit_values(@rule, %w[name template frequency interval start_on end_on])
       @rule.destroy!
       audit!("delete", @rule, before, {})
-      redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.deleted", name: @rule.name)
+      respond_to do |format|
+        format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.deleted", name: @rule.name) }
+        format.json { head :no_content }
+      end
     end
 
     def post_due
       result = RecurringPoster.call(user: current_user, today: finance_today)
       flash[:alert] = result[:failed].map { |name, codes| "#{name}: #{ledger_errors(codes)}" }.join(" ") if result[:failed].any?
-      redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.posted", count: result[:posted])
+      respond_to do |format|
+        format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.posted", count: result[:posted]) }
+        format.json { render json: {posted: result[:posted], failed: result[:failed].map { |name, codes| {name: name, errors: ledger_errors(codes)} }} }
+      end
     end
 
     private
+
+    # Not a dedicated route (config/routes.rb is claimed by another session as of 2026-12-02 — see
+    # docs/architecture/recurring-bills-redesign.md). PATCH .../:id with occurrence_action=skip|confirm
+    # reuses the existing `update` route instead of adding new member routes; switch to real routes
+    # (POST .../:id/skip, POST .../:id/confirm) once that claim releases.
+    def skip_occurrence
+      date = @rule.due_dates(finance_today).first
+      before = {"next_on" => @rule.next_on}
+      if date
+        @rule.update_columns(next_on: Domain.next_occurrence(@rule.start_on, date, @rule.frequency, @rule.interval), updated_at: Time.current)
+        audit!("update", @rule, before, {"next_on" => @rule.next_on, "skipped" => date.iso8601})
+      end
+      respond_to do |format|
+        format.html { redirect_to finance_recurring_rules_path }
+        format.json { render json: rule_json(@rule.reload) }
+      end
+    end
+
+    def confirm_occurrence
+      date = @rule.due_dates(finance_today).first
+      unless date
+        respond_to do |format|
+          format.html { redirect_to finance_recurring_rules_path, alert: I18n.t("billie.ledger.recurring.nothing_due") }
+          format.json { render json: {errors: ["nothing_due"]}, status: :unprocessable_entity }
+        end
+        return
+      end
+      result = RecurringPoster.call(user: current_user, today: finance_today, rules: [@rule], only_on: date)
+      respond_to do |format|
+        if result[:failed].any?
+          format.html { redirect_to finance_recurring_rules_path, alert: ledger_errors(result[:failed].first.last) }
+          format.json { render json: {errors: result[:failed].first.last}, status: :unprocessable_entity }
+        else
+          format.html { redirect_to finance_recurring_rules_path, notice: I18n.t("billie.ledger.recurring.posted", count: result[:posted]) }
+          format.json { render json: rule_json(@rule.reload) }
+        end
+      end
+    end
 
     def load_rule
       @rule = current_user.finance_recurring_rules.find(params[:id])
@@ -72,9 +145,30 @@ module Finance
       @projects = current_user.finance_projects.active.ordered.to_a
     end
 
+    def filtered_rules
+      scope = current_user.finance_recurring_rules
+      case params[:direction].presence
+      when "income", "expense", "transfer" then scope = scope.where("template ->> 'kind' = ?", params[:direction])
+      end
+      scope = scope.where("template ->> 'category' = ?", params[:category]) if params[:category].present?
+      scope = scope.where("template ->> 'account_id' = ?", params[:account_id]) if params[:account_id].present?
+      scope = scope.where(frequency: params[:frequency]) if params[:frequency].present?
+      case params[:status].presence
+      when "active" then scope = scope.where(paused: false).where("end_on IS NULL OR end_on >= ?", finance_today)
+      when "paused" then scope = scope.where(paused: true)
+      when "ended" then scope = scope.where(paused: false).where("end_on IS NOT NULL AND end_on < ?", finance_today)
+      end
+      scope = scope.where("template ->> 'personal_or_business' = ?", params[:personal_or_business]) if params[:personal_or_business].present?
+      if params[:tag].present?
+        scope = scope.where("template ->> 'tag_names' ILIKE ?", "%#{params[:tag]}%")
+      end
+      scope
+    end
+
     def rule_params
       permitted = params.require(:recurring_rule).permit(:name, :frequency, :interval, :start_on, :end_on, :auto_post,
-        template: %i[kind amount account_id to_account_id category merchant_name project_id note description])
+        template: %i[kind amount account_id to_account_id category tag_names merchant_name project_id note description
+          destination_amount fee amount_kind estimated_min estimated_max recording_method personal_or_business])
       template = permitted.delete(:template).to_h.compact_blank
       permitted.merge(template: template, end_on: permitted[:end_on].presence)
     end
@@ -85,12 +179,43 @@ module Finance
       account = current_user.finance_bank_accounts.find_by(id: t[:account_id])
       to = current_user.finance_bank_accounts.find_by(id: t[:to_account_id])
       tree = CategoryTree.new(current_user)
-      codes = Domain.entry_problems(kind: t[:kind].to_s, amount: t[:amount], occurred_on: rule.start_on || finance_today, account_id: account&.id,
-        to_account_id: (t[:kind] == "transfer") ? to&.id : nil, category_kind: t[:category].present? ? tree.kind_of(t[:category]) : nil)
+      unknown_amount = t[:amount_kind].to_s == "unknown"
+      codes = Domain.entry_problems(kind: t[:kind].to_s, amount: unknown_amount ? "0.01" : t[:amount], occurred_on: rule.start_on || finance_today,
+        account_id: account&.id, to_account_id: (t[:kind] == "transfer") ? to&.id : nil, category_kind: t[:category].present? ? tree.kind_of(t[:category]) : nil)
+      codes.delete("amount_zero") if unknown_amount
       codes << "kind_invalid" unless %w[expense income transfer].include?(t[:kind].to_s)
+      codes << "amount_kind_invalid" if t[:amount_kind].present? && !RecurringRule::AMOUNT_KINDS.include?(t[:amount_kind].to_s)
+      codes << "recording_method_invalid" if t[:recording_method].present? && !RecurringRule::RECORDING_METHODS.include?(t[:recording_method].to_s)
+      if unknown_amount && !%w[confirm_before_recording forecast_only].include?(t[:recording_method].to_s)
+        codes << "recording_method_required_for_unknown_amount"
+      end
+      if t[:kind].to_s == "transfer" && account && to && account.currency != to.currency
+        value = t[:destination_amount].presence && BigDecimal(t[:destination_amount].to_s, exception: false)
+        codes << "destination_amount_required" unless value&.finite? && value.positive?
+      end
       return true if codes.empty?
       rule.errors.add(:base, ledger_errors(codes))
       false
+    end
+
+    def rule_json(rule)
+      t = rule.template
+      {id: rule.id, uuid: rule.uuid, name: rule.name, kind: t["kind"], category: t["category"], tag_names: t["tag_names"],
+       merchant_name: t["merchant_name"], account_id: t["account_id"], to_account_id: t["to_account_id"],
+       amount: t["amount"], destination_amount: t["destination_amount"], fee: t["fee"], amount_kind: rule.amount_kind,
+       estimated_min: t["estimated_min"], estimated_max: t["estimated_max"], recording_method: rule.recording_method,
+       personal_or_business: t["personal_or_business"], note: t["note"], description: t["description"],
+       frequency: rule.frequency, interval: rule.interval, start_on: rule.start_on, end_on: rule.end_on,
+       next_on: rule.next_on, paused: rule.paused, schedule_status: rule.schedule_status(finance_today), auto_post: rule.auto_post,
+       upcoming: rule.upcoming(3, from: finance_today)}
+    end
+
+    def suggestion_json(suggestion)
+      {signature: suggestion.signature, dismiss_key: suggestion.dismiss_key, name: suggestion.name, kind: suggestion.kind,
+       category: suggestion.category, account_id: suggestion.account_id, estimated_amount: suggestion.estimated_amount,
+       amount_range: suggestion.amount_range, frequency: suggestion.frequency, interval: suggestion.interval,
+       next_expected_date: suggestion.next_expected_date, confidence: suggestion.confidence,
+       supporting_transaction_ids: suggestion.supporting_transaction_ids}
     end
   end
 end

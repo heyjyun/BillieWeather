@@ -3,6 +3,13 @@ module Finance
   class RecurringRule < ActiveRecord::Base
     self.table_name = "finance_recurring_rules"
 
+    AMOUNT_KINDS = %w[fixed variable estimated unknown].freeze
+    RECORDING_METHODS = %w[smart_match auto_record confirm_before_recording forecast_only].freeze
+    PERSONAL_OR_BUSINESS = %w[personal business].freeze
+    # Never post a transaction for these on the person's own initiative (post_due or page-open auto-post):
+    # forecast_only is informational only, confirm_before_recording needs an explicit #confirm per occurrence.
+    NEVER_AUTO_POST = %w[confirm_before_recording forecast_only].freeze
+
     belongs_to :user
     has_many :transactions, class_name: "Finance::Transaction", dependent: :nullify
 
@@ -13,6 +20,21 @@ module Finance
     validate :end_after_start
 
     before_save { self.next_on ||= start_on }
+
+    def kind = template["kind"]
+
+    def amount_kind = template["amount_kind"].presence || "fixed"
+
+    def recording_method = template["recording_method"].presence || "smart_match"
+
+    def never_auto_post? = NEVER_AUTO_POST.include?(recording_method)
+
+    # Schedule status (distinct from an individual occurrence's status): active, paused or ended.
+    def schedule_status(today = user.finance_today)
+      return "paused" if paused
+      return "ended" if end_on && end_on < today
+      "active"
+    end
 
     # Dates on or before `today` that still need an entry.
     def due_dates(today = user.finance_today)
