@@ -4,6 +4,7 @@ zh-TW:
       subjects:
         LoanTerms: 貸款條件
         FinancingScenario: 融資方案
+        LoanRepayment: "貸款還款"
     financing_engine:
       title: 融資引擎
       back_to_assets: 固定資產
@@ -28,7 +29,7 @@ zh-TW:
         simulation: 模擬
         simulation_note: 不會儲存任何內容到你的帳戶。
         management: 管理
-        management_note: 儲存會更新某個貸款帳戶記錄的條件。不會建立交易或付款，也不會轉出資金。
+        management_note: "儲存條件只會更新某個貸款帳戶的記錄。「記錄還款」只在你確認後，為你已完成的付款建立記錄。這裡永遠不會轉出資金。"
       blank_is_unknown: 不知道的欄位請留白。系統不會替你假設任何數值。
       calculate: 計算
       result_title: 結果
@@ -275,3 +276,104 @@ zh-TW:
         not_started: 未開始
         in_term: 期限內
         past_maturity: 已過到期日
+      repayments:
+        title: 記錄還款
+        intro: 記錄一筆你已經完成的付款。本金是一筆減少欠款的轉帳；利息、手續費和代管款記為支出。不會付款或轉出資金。
+        no_paying_account: 請先新增一個相同幣別的付款帳戶。
+        from_account: 付款帳戶
+        booked_on: 付款日期
+        payment: 付款總額
+        interest: 利息
+        fees: 手續費
+        escrow: 代管款（稅費、保險）
+        escrow_help: 貸款機構為稅費或保險代為保管的部分，不會減少貸款餘額。
+        note: 備註
+        principal: 本金
+        fees_and_escrow: 手續費和代管款
+        owed_after: 還款後欠款
+        estimated: 估算
+        estimated_help: 依貸款利率和還款頻率計算。如與貸款機構帳單上的利息不同，請改為帳單金額。
+        stated: 依你輸入的金額。
+        interest_required: 貸款條件中沒有利率，因此利息未知。請輸入貸款機構帳單上的利息（確實沒有利息時才填 0）。
+        enter_payment: 輸入付款總額後即可看到拆分。
+        extra_principal: 其中包含超出計畫還款額的額外本金 %{amount}。
+        final_payment: 這筆付款將還清貸款。
+        counts_for_rule: 這筆付款會計為週期規則「%{name}」的下一期計畫還款，因此預測中不會重複計算。
+        preview: 更新預覽
+        confirm_label: 我確認已向 %{name} 完成這筆付款。本金減少貸款；利息、手續費和代管款記為支出。
+        submit: 記錄還款
+        saved: 已為 %{name} 記錄還款。
+        replayed: 這筆還款已記錄過，沒有重複新增。
+        split_title: 拆分既有付款
+        split_intro: 以一筆轉帳記錄到此貸款的付款會全部計為本金。可將其拆分為本金和利息；日期和付款帳戶保持不變，而且可以復原。
+        split_none: 沒有可拆分的、手動記錄的向此貸款全額轉帳。從銀行對帳單匯入的付款不能在這裡修改。
+        split_confirm_label: 我確認：將這筆 %{amount} 的付款拆分為本金和利息。
+        split_submit: 拆分付款
+        split_saved: 已為 %{name} 拆分付款。
+        history_title: 最近的還款
+        history_record: 已記錄
+        history_split: 已拆分
+        undo: 復原
+        undone: 已復原
+        undone_notice: 還款已復原。
+        entries:
+          principal: 貸款本金 · %{loan}
+          interest: 貸款利息 · %{loan}
+          fees: 貸款手續費 · %{loan}
+          escrow: 貸款代管款 · %{loan}
+          summary: 貸款還款 · %{loan}
+        errors:
+          generic: 無法記錄還款。請檢查金額後重試。
+          confirm_required: 請勾選確認框以記錄這筆還款。
+          loan_invalid: 此貸款帳戶無法使用。
+          from_account_invalid: 請選擇其他付款帳戶。
+          currency_mismatch: 付款帳戶和貸款必須使用相同幣別。
+          interest_required: 請輸入利息（確實沒有利息時才填 0）。
+          interest_invalid: 利息必須是 0 或以上的金額，精確到分。
+          fees_invalid: 手續費必須是 0 或以上的金額，精確到分。
+          escrow_invalid: 代管款必須是 0 或以上的金額，精確到分。
+          payment_invalid: 付款總額必須是大於 0 的金額，精確到分。
+          amount_required: 請輸入付款總額。
+          client_key_missing: 表單已過期，請重新整理後重試。
+          non_positive_payment: 付款總額必須大於 0。
+          negative_amount: 金額不能為負數。
+          invalid_number: 有金額不是數字。
+          unknown_frequency: 不支援此貸款的還款頻率。
+          nothing_owed: 此貸款沒有欠款。
+          parts_exceed_payment: 利息、手續費和代管款超過了付款總額。請輸入貸款機構實際入帳的金額。
+          payment_exceeds_balance: 本金將超過欠款。最後一期請輸入欠款加利息的金額。
+          date_invalid: 請輸入有效的付款日期。
+          transfer_invalid: 這筆付款不是向此貸款的轉帳。
+          imported_entry: 從銀行對帳單匯入的付款不能在這裡拆分。
+          already_split: 這筆付款已經拆分過。
+          changed_since: 此還款記錄的內容之後已被修改或刪除，無法自動復原。
+          already_undone: 這筆還款已復原。
+          not_found: 找不到這筆還款。
+      recurring:
+        rule_name: "%{loan} 還款"
+        create: 建立週期還款
+        summary: "%{amount}，%{frequency}，自 %{date} 起，若已記錄到期日則至到期日為止。"
+        hint: 週期還款用於現金流預測（只計算一次），本身不會記錄任何內容。請在這裡記錄每筆實際付款，以便拆分為本金和利息。在「週期與帳單」中標記為已付會把全額記為本金；可用「拆分既有付款」更正。
+        confirm_label: 我確認：建立一筆向 %{name} 轉帳 %{amount} 的週期轉帳。
+        created: 已建立週期還款「%{name}」。
+        existing: 週期還款：%{name}（%{status}）。
+        open_recurring: 開啟週期與帳單
+        statuses:
+          active: 進行中
+          paused: 已暫停
+          ended: 已結束
+        errors:
+          generic: 無法建立週期還款。
+          rule_exists: 此貸款已有週期還款。
+          terms_missing: 要建立週期還款，請先儲存貸款條件。
+          scheduled_payment_missing: 要建立週期還款，請在貸款條件中儲存計畫還款額。
+          frequency_missing: 要建立週期還款，請在貸款條件中儲存還款頻率。
+          frequency_unsupported: 每月兩次的還款暫時無法在「週期與帳單」中設定。
+          next_payment_missing: 要建立週期還款，請在貸款條件中儲存下次還款日期。
+          from_account_invalid: 請選擇其他付款帳戶。
+          currency_mismatch: 付款帳戶和貸款必須使用相同幣別。
+          confirm_required: 請勾選確認框以建立週期還款。
+          recurring_rule_invalid: 無法儲存週期還款。
+          loan_invalid: 此貸款帳戶無法使用。
+          amount_precision: 計畫還款額必須精確到分。
+          amount_zero: 計畫還款額必須大於 0。

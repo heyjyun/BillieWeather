@@ -73,3 +73,14 @@
 .bw-financing-grid { align-items: start; }
 .bw-financing-grid .bw-field { align-content: start; }
 .bw-financing-grid .bw-field > :is(input, select) { block-size: auto; align-self: start; }
+
+/* Record repayment / split / recurring payment (My Loans). */
+.bw-financing-repayment .bw-form, .bw-financing-split .bw-form { margin-top: 8px; display: grid; gap: 10px; }
+.bw-financing-repayment .bw-form > .bw-button, .bw-financing-split .bw-form > .bw-button { justify-self: start; }
+.bw-financing-repayment-preview { display: grid; gap: 6px; }
+.bw-financing-repayment-preview p { margin: 0; }
+.bw-financing-estimated { font-size: var(--bw-font-size-xs); }
+.bw-financing-repayment-preview output[data-negative="true"] { color: var(--bw-color-negative-text, inherit); }
+.bw-financing-split-item { padding: 8px 10px; border: 1px dashed var(--bw-color-border); border-radius: var(--bw-radius-md); display: grid; gap: 6px; }
+.bw-financing-recurring { display: grid; gap: 6px; }
+.bw-financing-recurring p { margin: 0; }

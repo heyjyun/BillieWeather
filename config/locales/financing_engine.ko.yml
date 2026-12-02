@@ -4,6 +4,7 @@ ko:
       subjects:
         LoanTerms: 대출 조건
         FinancingScenario: 금융 시나리오
+        LoanRepayment: "대출 상환"
     financing_engine:
       title: 파이낸싱 엔진
       back_to_assets: 고정 자산
@@ -28,7 +29,7 @@ ko:
         simulation: 시뮬레이션
         simulation_note: 계정에는 아무것도 저장되지 않습니다.
         management: 관리
-        management_note: 저장하면 대출 계정 하나에 기록된 조건이 업데이트됩니다. 거래나 결제를 만들지 않으며 돈을 보내지 않습니다.
+        management_note: "조건 저장은 대출 계정 하나에 기록된 내용만 업데이트합니다. 상환 기록은 이미 한 결제에 대한 거래를 확인한 후에만 만듭니다. 여기서는 절대 돈을 보내지 않습니다."
       blank_is_unknown: 모르는 항목은 비워 두세요. 대신 어떤 값도 가정하지 않습니다.
       calculate: 계산
       result_title: 결과
@@ -275,3 +276,104 @@ ko:
         not_started: 시작 전
         in_term: 기간 중
         past_maturity: 만기 경과
+      repayments:
+        title: 상환 기록
+        intro: 이미 한 결제를 기록합니다. 원금은 갚을 금액을 줄이는 이체이고, 이자·수수료·에스크로는 비용으로 기록됩니다. 결제나 송금은 하지 않습니다.
+        no_paying_account: 먼저 같은 통화의 출금 계정을 추가하세요.
+        from_account: 출금 계정
+        booked_on: 결제일
+        payment: 총 결제액
+        interest: 이자
+        fees: 수수료
+        escrow: 에스크로(세금, 보험)
+        escrow_help: 대출 기관이 세금이나 보험을 위해 보관하는 부분입니다. 대출 잔액을 줄이지 않습니다.
+        note: 메모
+        principal: 원금
+        fees_and_escrow: 수수료 및 에스크로
+        owed_after: 상환 후 잔액
+        estimated: 추정
+        estimated_help: 대출 금리와 결제 주기로 계산했습니다. 대출 기관 명세서의 이자와 다르면 바꿔 입력하세요.
+        stated: 입력한 그대로입니다.
+        interest_required: 대출 조건에 금리가 없어 이자를 알 수 없습니다. 대출 기관 명세서의 이자를 입력하세요(정말 이자가 없었을 때만 0).
+        enter_payment: 총 결제액을 입력하면 내역이 표시됩니다.
+        extra_principal: 예정 결제액을 넘는 추가 원금 %{amount}이 포함되어 있습니다.
+        final_payment: 이 결제로 대출이 완납됩니다.
+        counts_for_rule: 이 결제는 반복 규칙 “%{name}”의 다음 예정 결제로 처리되므로 예측에서 다시 계산되지 않습니다.
+        preview: 미리보기 업데이트
+        confirm_label: "%{name}에 이 결제를 했음을 확인합니다. 원금은 대출을 줄이고 이자·수수료·에스크로는 비용으로 기록됩니다."
+        submit: 상환 기록
+        saved: "%{name}의 상환을 기록했습니다."
+        replayed: 이 상환은 이미 기록되어 있어 중복으로 추가되지 않았습니다.
+        split_title: 기존 결제 나누기
+        split_intro: 이 대출로의 이체 한 건으로 기록된 결제는 전액이 원금으로 계산됩니다. 원금과 이자로 나누세요. 날짜와 출금 계정은 그대로이며 되돌릴 수 있습니다.
+        split_none: 나눌 수 있는 이 대출로의 수동 전액 이체가 없습니다. 은행 명세서에서 가져온 결제는 여기서 변경할 수 없습니다.
+        split_confirm_label: '확인: 이 %{amount} 결제를 원금과 이자로 나눕니다.'
+        split_submit: 결제 나누기
+        split_saved: "%{name}의 결제를 나눴습니다."
+        history_title: 최근 상환
+        history_record: 기록됨
+        history_split: 나눔
+        undo: 되돌리기
+        undone: 되돌림
+        undone_notice: 상환을 되돌렸습니다.
+        entries:
+          principal: 대출 원금 · %{loan}
+          interest: 대출 이자 · %{loan}
+          fees: 대출 수수료 · %{loan}
+          escrow: 대출 에스크로 · %{loan}
+          summary: 대출 상환 · %{loan}
+        errors:
+          generic: 상환을 기록할 수 없습니다. 금액을 확인하고 다시 시도하세요.
+          confirm_required: 이 상환을 기록하려면 확인란을 선택하세요.
+          loan_invalid: 이 대출 계정은 사용할 수 없습니다.
+          from_account_invalid: 다른 출금 계정을 선택하세요.
+          currency_mismatch: 출금 계정과 대출은 같은 통화여야 합니다.
+          interest_required: 이자를 입력하세요(정말 이자가 없었을 때만 0).
+          interest_invalid: 이자는 0 이상의 금액(최소 단위까지)이어야 합니다.
+          fees_invalid: 수수료는 0 이상의 금액(최소 단위까지)이어야 합니다.
+          escrow_invalid: 에스크로는 0 이상의 금액(최소 단위까지)이어야 합니다.
+          payment_invalid: 총 결제액은 0보다 큰 금액(최소 단위까지)이어야 합니다.
+          amount_required: 총 결제액을 입력하세요.
+          client_key_missing: 양식이 만료되었습니다. 새로 고친 후 다시 시도하세요.
+          non_positive_payment: 총 결제액은 0보다 커야 합니다.
+          negative_amount: 금액은 음수일 수 없습니다.
+          invalid_number: 숫자가 아닌 금액이 있습니다.
+          unknown_frequency: 이 대출의 결제 주기는 지원되지 않습니다.
+          nothing_owed: 이 대출에는 갚을 금액이 없습니다.
+          parts_exceed_payment: 이자·수수료·에스크로가 총 결제액보다 많습니다. 대출 기관이 실제로 적용한 금액을 입력하세요.
+          payment_exceeds_balance: 원금이 잔액보다 커집니다. 마지막 결제는 잔액에 이자를 더한 금액을 입력하세요.
+          date_invalid: 올바른 결제일을 입력하세요.
+          transfer_invalid: 그 결제는 이 대출로의 이체가 아닙니다.
+          imported_entry: 은행 명세서에서 가져온 결제는 여기서 나눌 수 없습니다.
+          already_split: 그 결제는 이미 나뉘었습니다.
+          changed_since: 이 상환이 기록한 내용이 이후 변경되거나 삭제되어 자동으로 되돌릴 수 없습니다.
+          already_undone: 이 상환은 이미 되돌려졌습니다.
+          not_found: 그 상환을 찾을 수 없습니다.
+      recurring:
+        rule_name: "%{loan} 상환"
+        create: 반복 결제 만들기
+        summary: "%{amount}(%{frequency}), %{date}부터, 만기일이 기록되어 있으면 그날까지."
+        hint: 반복 결제는 현금 흐름 예측에 사용되며(한 번만 계산) 스스로 아무것도 기록하지 않습니다. 실제 결제는 여기서 기록해 원금과 이자로 나누세요. 반복 및 청구서에서 결제 완료로 표시하면 전액이 원금으로 기록되며, “기존 결제 나누기”로 바로잡을 수 있습니다.
+        confirm_label: '확인: %{name}(으)로 %{amount}의 반복 이체를 하나 만듭니다.'
+        created: 반복 결제 “%{name}”을(를) 만들었습니다.
+        existing: '반복 결제: %{name}(%{status}).'
+        open_recurring: 반복 및 청구서 열기
+        statuses:
+          active: 활성
+          paused: 일시 중지
+          ended: 종료
+        errors:
+          generic: 반복 결제를 만들 수 없습니다.
+          rule_exists: 이 대출에는 이미 반복 결제가 있습니다.
+          terms_missing: 반복 결제를 만들려면 먼저 대출 조건을 저장하세요.
+          scheduled_payment_missing: 반복 결제를 만들려면 대출 조건에 예정 결제액을 저장하세요.
+          frequency_missing: 반복 결제를 만들려면 대출 조건에 결제 주기를 저장하세요.
+          frequency_unsupported: 월 2회 결제는 아직 반복 및 청구서에서 예약할 수 없습니다.
+          next_payment_missing: 반복 결제를 만들려면 대출 조건에 다음 결제일을 저장하세요.
+          from_account_invalid: 다른 출금 계정을 선택하세요.
+          currency_mismatch: 출금 계정과 대출은 같은 통화여야 합니다.
+          confirm_required: 반복 결제를 만들려면 확인란을 선택하세요.
+          recurring_rule_invalid: 반복 결제를 저장할 수 없습니다.
+          loan_invalid: 이 대출 계정은 사용할 수 없습니다.
+          amount_precision: 예정 결제액은 최소 단위까지 입력하세요.
+          amount_zero: 예정 결제액은 0보다 커야 합니다.

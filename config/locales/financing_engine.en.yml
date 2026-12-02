@@ -4,6 +4,7 @@ en:
       subjects:
         LoanTerms: Loan terms
         FinancingScenario: Financing scenario
+        LoanRepayment: "Loan repayment"
     financing_engine:
       title: Financing Engine
       back_to_assets: Fixed Assets
@@ -28,7 +29,7 @@ en:
         simulation: Simulation
         simulation_note: nothing is saved to your accounts.
         management: Management
-        management_note: saving updates the terms recorded for one loan account. It never creates transactions or payments and never sends money.
+        management_note: "saving terms only updates what is recorded for one loan account. Record repayment writes entries for a payment you already made, only after you confirm. Nothing here ever sends money."
       blank_is_unknown: Leave a field blank when you don't know it. Nothing is assumed in its place.
       calculate: Calculate
       result_title: Result
@@ -275,3 +276,104 @@ en:
         not_started: not started
         in_term: in term
         past_maturity: past maturity
+      repayments:
+        title: Record repayment
+        intro: Record a payment you already made. The principal is a transfer that reduces what you owe; interest, fees and escrow are recorded as expenses. Nothing is paid or sent.
+        no_paying_account: Add an account in the same currency to pay from first.
+        from_account: Paid from
+        booked_on: Payment date
+        payment: Total paid
+        interest: Interest
+        fees: Fees
+        escrow: Escrow (taxes, insurance)
+        escrow_help: Part of the payment the lender holds for taxes or insurance. It never reduces the loan.
+        note: Note
+        principal: Principal
+        fees_and_escrow: Fees and escrow
+        owed_after: Owed after
+        estimated: Estimated
+        estimated_help: Calculated from the loan's rate and payment frequency. Replace it with the interest on your lender's statement if it differs.
+        stated: As you entered it.
+        interest_required: The interest is unknown because the loan terms have no rate. Enter the interest from your lender's statement (0 only if there really was none).
+        enter_payment: Enter the total paid to see the split.
+        extra_principal: Includes %{amount} of extra principal above the scheduled payment.
+        final_payment: This payment pays off the loan.
+        counts_for_rule: This payment counts as the next scheduled payment of the recurring rule “%{name}”, so the forecast does not count it again.
+        preview: Update preview
+        confirm_label: I confirm I made this payment on %{name}. The principal reduces the loan; interest, fees and escrow are recorded as expenses.
+        submit: Record repayment
+        saved: Repayment recorded for %{name}.
+        replayed: This repayment was already recorded; nothing was added twice.
+        split_title: Split an existing payment
+        split_intro: A payment already recorded as one transfer to this loan counts all of it as principal. Split it into principal and interest; its date and paying account stay the same, and you can undo it.
+        split_none: No manual full-payment transfers to this loan to split. Payments imported from a bank statement cannot be changed here.
+        split_confirm_label: 'I confirm: split this %{amount} payment into principal and interest.'
+        split_submit: Split payment
+        split_saved: Payment split for %{name}.
+        history_title: Recent repayments
+        history_record: Recorded
+        history_split: Split
+        undo: Undo
+        undone: Undone
+        undone_notice: Repayment undone.
+        entries:
+          principal: Loan principal · %{loan}
+          interest: Loan interest · %{loan}
+          fees: Loan fees · %{loan}
+          escrow: Loan escrow · %{loan}
+          summary: Loan repayment · %{loan}
+        errors:
+          generic: The repayment could not be recorded. Check the figures and try again.
+          confirm_required: Tick the confirmation box to record this repayment.
+          loan_invalid: This loan account is not available.
+          from_account_invalid: Choose another account to pay from.
+          currency_mismatch: The paying account and the loan must use the same currency.
+          interest_required: Enter the interest (0 only if there really was none).
+          interest_invalid: The interest must be an amount of 0 or more, in cents.
+          fees_invalid: The fees must be an amount of 0 or more, in cents.
+          escrow_invalid: The escrow must be an amount of 0 or more, in cents.
+          payment_invalid: The total paid must be an amount above 0, in cents.
+          amount_required: Enter the total paid.
+          client_key_missing: The form expired. Reload it and try again.
+          non_positive_payment: The total paid must be above 0.
+          negative_amount: Amounts cannot be negative.
+          invalid_number: One of the amounts is not a number.
+          unknown_frequency: The loan's payment frequency is not supported.
+          nothing_owed: Nothing is owed on this loan.
+          parts_exceed_payment: Interest, fees and escrow are more than the total paid. Enter what the lender actually applied.
+          payment_exceeds_balance: The principal would be more than what is owed. For the final payment, enter what is owed plus the interest.
+          date_invalid: Enter a valid payment date.
+          transfer_invalid: That payment is not a transfer to this loan.
+          imported_entry: Payments imported from a bank statement cannot be split here.
+          already_split: That payment has already been split.
+          changed_since: Something this repayment recorded was changed or deleted since, so it cannot be undone automatically.
+          already_undone: This repayment was already undone.
+          not_found: That repayment was not found.
+      recurring:
+        rule_name: "%{loan} repayment"
+        create: Create recurring payment
+        summary: "%{amount} %{frequency}, starting %{date}, until the maturity date when one is recorded."
+        hint: The recurring payment is used by the cash-flow forecast (counted once) and never records anything by itself. Record each actual payment here so it is split into principal and interest. Marking it as paid on Recurring & Bills records the whole amount as principal; use “Split an existing payment” to correct that.
+        confirm_label: 'I confirm: create one recurring transfer of %{amount} to %{name}.'
+        created: Recurring payment “%{name}” created.
+        existing: 'Recurring payment: %{name} (%{status}).'
+        open_recurring: Open Recurring & Bills
+        statuses:
+          active: active
+          paused: paused
+          ended: ended
+        errors:
+          generic: The recurring payment could not be created.
+          rule_exists: This loan already has a recurring payment.
+          terms_missing: To create a recurring payment, save the loan terms first.
+          scheduled_payment_missing: To create a recurring payment, save the scheduled payment in the loan terms.
+          frequency_missing: To create a recurring payment, save the payment frequency in the loan terms.
+          frequency_unsupported: Twice-monthly payments cannot be scheduled in Recurring & Bills yet.
+          next_payment_missing: To create a recurring payment, save the next payment date in the loan terms.
+          from_account_invalid: Choose another account to pay from.
+          currency_mismatch: The paying account and the loan must use the same currency.
+          confirm_required: Tick the confirmation box to create the recurring payment.
+          recurring_rule_invalid: The recurring payment could not be saved.
+          loan_invalid: This loan account is not available.
+          amount_precision: The scheduled payment must be in cents.
+          amount_zero: The scheduled payment must be above 0.

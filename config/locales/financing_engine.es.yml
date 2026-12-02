@@ -4,6 +4,7 @@ es:
       subjects:
         LoanTerms: Condiciones del préstamo
         FinancingScenario: Escenario de financiación
+        LoanRepayment: "Pago de préstamo"
     financing_engine:
       title: Motor de financiación
       back_to_assets: Activos fijos
@@ -28,7 +29,7 @@ es:
         simulation: Simulación
         simulation_note: no se guarda nada en tus cuentas.
         management: Gestión
-        management_note: al guardar se actualizan las condiciones registradas de una cuenta de préstamo. Nunca crea transacciones ni pagos y nunca envía dinero.
+        management_note: "guardar condiciones solo actualiza lo registrado para una cuenta de préstamo. Registrar pago crea movimientos de un pago que ya hiciste, solo después de que lo confirmes. Aquí nunca se envía dinero."
       blank_is_unknown: Deja un campo en blanco si no lo sabes. No se supone ningún valor en su lugar.
       calculate: Calcular
       result_title: Resultado
@@ -275,3 +276,104 @@ es:
         not_started: sin empezar
         in_term: en plazo
         past_maturity: vencido
+      repayments:
+        title: Registrar pago
+        intro: Registra un pago que ya hiciste. El capital es una transferencia que reduce lo que debes; los intereses, comisiones y depósito en garantía se registran como gastos. No se paga ni se envía nada.
+        no_paying_account: Primero añade una cuenta en la misma moneda desde la que pagar.
+        from_account: Pagado desde
+        booked_on: Fecha del pago
+        payment: Total pagado
+        interest: Intereses
+        fees: Comisiones
+        escrow: Depósito en garantía (impuestos, seguro)
+        escrow_help: Parte del pago que el prestamista retiene para impuestos o seguros. Nunca reduce el préstamo.
+        note: Nota
+        principal: Capital
+        fees_and_escrow: Comisiones y depósito
+        owed_after: Deuda después
+        estimated: Estimado
+        estimated_help: Calculado con la tasa y la frecuencia de pago del préstamo. Sustitúyelo por el interés del extracto del prestamista si es distinto.
+        stated: Tal como lo introdujiste.
+        interest_required: El interés es desconocido porque las condiciones del préstamo no tienen tasa. Introduce el interés del extracto del prestamista (0 solo si realmente no hubo).
+        enter_payment: Introduce el total pagado para ver el desglose.
+        extra_principal: Incluye %{amount} de capital adicional sobre el pago programado.
+        final_payment: Este pago liquida el préstamo.
+        counts_for_rule: Este pago cuenta como el próximo pago programado de la regla recurrente «%{name}», así que la previsión no lo vuelve a contar.
+        preview: Actualizar vista previa
+        confirm_label: Confirmo que hice este pago de %{name}. El capital reduce el préstamo; los intereses, comisiones y depósito se registran como gastos.
+        submit: Registrar pago
+        saved: Pago registrado para %{name}.
+        replayed: Este pago ya estaba registrado; no se añadió nada dos veces.
+        split_title: Desglosar un pago existente
+        split_intro: Un pago ya registrado como una sola transferencia a este préstamo cuenta todo como capital. Desglósalo en capital e intereses; la fecha y la cuenta de pago se mantienen, y puedes deshacerlo.
+        split_none: No hay transferencias manuales de pago completo a este préstamo para desglosar. Los pagos importados de un extracto bancario no se pueden cambiar aquí.
+        split_confirm_label: 'Confirmo: desglosar este pago de %{amount} en capital e intereses.'
+        split_submit: Desglosar pago
+        split_saved: Pago desglosado para %{name}.
+        history_title: Pagos recientes
+        history_record: Registrado
+        history_split: Desglosado
+        undo: Deshacer
+        undone: Deshecho
+        undone_notice: Pago deshecho.
+        entries:
+          principal: Capital del préstamo · %{loan}
+          interest: Intereses del préstamo · %{loan}
+          fees: Comisiones del préstamo · %{loan}
+          escrow: Depósito en garantía del préstamo · %{loan}
+          summary: Pago de préstamo · %{loan}
+        errors:
+          generic: No se pudo registrar el pago. Revisa las cifras e inténtalo de nuevo.
+          confirm_required: Marca la casilla de confirmación para registrar este pago.
+          loan_invalid: Esta cuenta de préstamo no está disponible.
+          from_account_invalid: Elige otra cuenta desde la que pagar.
+          currency_mismatch: La cuenta de pago y el préstamo deben usar la misma moneda.
+          interest_required: Introduce el interés (0 solo si realmente no hubo).
+          interest_invalid: El interés debe ser un importe de 0 o más, en céntimos.
+          fees_invalid: Las comisiones deben ser un importe de 0 o más, en céntimos.
+          escrow_invalid: El depósito en garantía debe ser un importe de 0 o más, en céntimos.
+          payment_invalid: El total pagado debe ser un importe mayor que 0, en céntimos.
+          amount_required: Introduce el total pagado.
+          client_key_missing: El formulario caducó. Vuelve a cargarlo e inténtalo de nuevo.
+          non_positive_payment: El total pagado debe ser mayor que 0.
+          negative_amount: Los importes no pueden ser negativos.
+          invalid_number: Uno de los importes no es un número.
+          unknown_frequency: La frecuencia de pago del préstamo no es compatible.
+          nothing_owed: No se debe nada en este préstamo.
+          parts_exceed_payment: Los intereses, comisiones y depósito superan el total pagado. Introduce lo que el prestamista aplicó realmente.
+          payment_exceeds_balance: El capital superaría lo que se debe. Para el pago final, introduce lo que se debe más los intereses.
+          date_invalid: Introduce una fecha de pago válida.
+          transfer_invalid: Ese pago no es una transferencia a este préstamo.
+          imported_entry: Los pagos importados de un extracto bancario no se pueden desglosar aquí.
+          already_split: Ese pago ya está desglosado.
+          changed_since: Algo que registró este pago se cambió o eliminó después, así que no se puede deshacer automáticamente.
+          already_undone: Este pago ya se deshizo.
+          not_found: No se encontró ese pago.
+      recurring:
+        rule_name: Pago de %{loan}
+        create: Crear pago recurrente
+        summary: "%{amount} %{frequency}, desde el %{date}, hasta la fecha de vencimiento si está registrada."
+        hint: El pago recurrente lo usa la previsión de flujo de caja (se cuenta una vez) y nunca registra nada por sí solo. Registra aquí cada pago real para que se desglose en capital e intereses. Marcarlo como pagado en Recurrentes y facturas registra todo el importe como capital; usa «Desglosar un pago existente» para corregirlo.
+        confirm_label: 'Confirmo: crear una transferencia recurrente de %{amount} a %{name}.'
+        created: Pago recurrente «%{name}» creado.
+        existing: 'Pago recurrente: %{name} (%{status}).'
+        open_recurring: Abrir Recurrentes y facturas
+        statuses:
+          active: activo
+          paused: en pausa
+          ended: finalizado
+        errors:
+          generic: No se pudo crear el pago recurrente.
+          rule_exists: Este préstamo ya tiene un pago recurrente.
+          terms_missing: Para crear un pago recurrente, guarda primero las condiciones del préstamo.
+          scheduled_payment_missing: Para crear un pago recurrente, guarda el pago programado en las condiciones del préstamo.
+          frequency_missing: Para crear un pago recurrente, guarda la frecuencia de pago en las condiciones del préstamo.
+          frequency_unsupported: Los pagos quincenales (dos al mes) todavía no se pueden programar en Recurrentes y facturas.
+          next_payment_missing: Para crear un pago recurrente, guarda la fecha del próximo pago en las condiciones del préstamo.
+          from_account_invalid: Elige otra cuenta desde la que pagar.
+          currency_mismatch: La cuenta de pago y el préstamo deben usar la misma moneda.
+          confirm_required: Marca la casilla de confirmación para crear el pago recurrente.
+          recurring_rule_invalid: No se pudo guardar el pago recurrente.
+          loan_invalid: Esta cuenta de préstamo no está disponible.
+          amount_precision: El pago programado debe estar en céntimos.
+          amount_zero: El pago programado debe ser mayor que 0.

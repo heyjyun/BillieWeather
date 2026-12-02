@@ -6,6 +6,11 @@ module Finance
   # - Management: My Loans. `update_terms` creates or updates the LoanTerms row of one of the person's own
   #   liability accounts after a confirmation checkbox. It never creates transactions or payments and never
   #   initiates a payment anywhere.
+  #   `create_repayment` records an actual repayment the person made, split into principal (transfer to the loan)
+  #   and interest / fees / escrow (expenses), only after a confirmation (Financing::RepaymentRecorder);
+  #   `split_repayment` splits an existing full-payment transfer; `undo_repayment` reverses either;
+  #   `create_recurring` creates the loan's one recurring payment rule (Financing::LoanRecurringSync).
+  #   None of them moves money anywhere: they record what already happened (docs/handoff/fixed-assets/REPAYMENTS.md).
   #
   # The Fixed Assets page loads the engine into a <dialog> (frame=1 or XHR -> the `_engine` fragment without
   # layout, public/financing-engine.js); without JavaScript it is a normal page. Every lookup goes through
@@ -38,6 +43,7 @@ module Finance
     TERM_TEXT = %w[lender loan_type rate_type payment_frequency prepayment_terms collateral status note].freeze
     TERM_FIELDS = (TERM_TEXT + TERM_MONEY + TERM_RATES + TERM_INTEGERS + TERM_DATES).freeze
     SCHEDULE_PREVIEW_ROWS = 24
+    REPAYMENT_FIELDS = %w[from_account_id booked_on payment interest fees escrow estimated_interest client_key note].freeze
 
     helper_method :framed?, :financing_field_kind, :engine_params
 
@@ -118,7 +124,137 @@ module Finance
       redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
     end
 
+    # Record repayment (Management). commit=preview (or no confirmation) re-renders the editable split preview;
+    # commit=record with confirm=1 writes it through RepaymentRecorder.
+    def create_repayment
+      prepare_loan_action
+      draft = repayment_inputs
+      recorder = Financing::RepaymentRecorder.new(current_user)
+      if params[:commit] != "record" || params[:confirm] != "1"
+        @repayment_drafts = {@account.id => draft}
+        @repayment_errors = {@account.id => t("billie.financing_engine.repayments.errors.confirm_required")} if params[:commit] == "record"
+        return render_engine(status: (params[:commit] == "record") ? :unprocessable_entity : :ok)
+      end
+      result = recorder.record(loan_account_id: @account.id, from_account_id: draft["from_account_id"], booked_on: draft["booked_on"],
+        payment: amount_param(draft["payment"]), interest: amount_param(draft["interest"]), fees: amount_param(draft["fees"]),
+        escrow: amount_param(draft["escrow"]), estimated_interest: draft["estimated_interest"], client_key: draft["client_key"], note: draft["note"])
+      flash[:notice] = result.replayed ? t("billie.financing_engine.repayments.replayed") : t("billie.financing_engine.repayments.saved", name: @account.display_name)
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
+    rescue Ledger::Invalid => error
+      @repayment_drafts = {@account.id => draft}
+      @repayment_errors = {@account.id => repayment_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
+    # Split an existing full-payment transfer into principal + interest (+ fees). Needs confirm=1.
+    def split_repayment
+      prepare_loan_action
+      raw = params[:split].respond_to?(:to_unsafe_h) ? params[:split].to_unsafe_h : {}
+      Financing::RepaymentRecorder.new(current_user).split_existing(transaction_id: raw["transaction_id"], interest: amount_param(raw["interest"].to_s.first(40)),
+        fees: amount_param(raw["fees"].to_s.first(40)), client_key: raw["client_key"].to_s.first(80), confirmed: params[:confirm] == "1")
+      flash[:notice] = t("billie.financing_engine.repayments.split_saved", name: @account.display_name)
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
+    rescue Ledger::Invalid => error
+      @split_errors = {@account.id => repayment_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
+    def undo_repayment
+      prepare_loan_action
+      Financing::RepaymentRecorder.new(current_user).undo(params[:event_id])
+      flash[:notice] = t("billie.financing_engine.repayments.undone_notice")
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
+    rescue Ledger::Invalid => error
+      @repayment_errors = {@account.id => repayment_error(error.codes)}
+      render_engine(status: :unprocessable_entity)
+    end
+
+    # Creates the loan's one recurring repayment rule from its terms, after confirm=1.
+    def create_recurring
+      prepare_loan_action
+      from = current_user.finance_bank_accounts.find_by(id: params[:from_account_id])
+      sync = Financing::LoanRecurringSync.new(current_user)
+      rule = sync.create!(@account, @terms, from, confirmed: params[:confirm] == "1")
+      flash[:notice] = t("billie.financing_engine.recurring.created", name: rule.name)
+      redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
+    rescue Financing::LoanRecurringSync::Refused => error
+      @recurring_errors = {@account.id => t("billie.financing_engine.recurring.errors.#{error.code}", default: :"billie.financing_engine.recurring.errors.generic")}
+      render_engine(status: :unprocessable_entity)
+    end
+
     private
+
+    def prepare_loan_action
+      @account = loan_account!(params[:account_id])
+      @asset = params[:asset_id].present? ? current_user.finance_fixed_assets.find(params[:asset_id]) : nil
+      @tool = "loans"
+      @inputs = {}
+      @terms = LoanTerms.find_by(user_id: current_user.id, bank_account_id: @account.id)
+      balance = BankAccount.balances_for(current_user)[@account.id]
+      @outstanding = balance && -balance.to_d
+    end
+
+    def repayment_inputs
+      raw = params[:repayment].respond_to?(:to_unsafe_h) ? params[:repayment].to_unsafe_h : {}
+      REPAYMENT_FIELDS.to_h { |field| [field, raw[field].to_s.strip.first((field == "note") ? 500 : 80)] }
+    end
+
+    def repayment_error(codes)
+      Array(codes).map { |code|
+        t("billie.financing_engine.repayments.errors.#{code}", default: [:"billie.ledger.errors.#{code}", :"billie.financing_engine.repayments.errors.generic"])
+      }.uniq.to_sentence
+    end
+
+    # The Record repayment form of one loan: the person's draft (after a preview or a refusal) or defaults from the
+    # terms, plus RepaymentSplit on those figures (interest blank -> estimated from the terms, or incomplete).
+    def repayment_form(account, terms, owed)
+      draft = (@repayment_drafts || {})[account.id]
+      inputs = draft || {"booked_on" => finance_today.iso8601, "payment" => terms&.scheduled_payment&.then { |v| v.to_s("F").sub(/\.0\z/, "") },
+                         "from_account_id" => paying_accounts(account).first&.id&.to_s}
+      inputs = inputs.merge("client_key" => SecureRandom.uuid) if inputs["client_key"].blank?
+      estimate = Financing::RepaymentSplit.estimated_interest(terms: terms, owed: owed)
+      estimated_interest = estimate.ok? ? estimate.value : nil
+      # A blank interest field takes the estimate (shown as Estimated); a typed one is the person's.
+      interest = inputs["interest"].presence
+      if interest.nil? && estimated_interest
+        interest = estimated_interest.to_s("F")
+        inputs = inputs.merge("interest" => interest)
+      end
+      inputs = inputs.merge("estimated_interest" => estimated_interest&.to_s("F"))
+      split = if inputs["payment"].present?
+        Financing::RepaymentSplit.call(terms: terms, owed: owed, payment: money_or_nil(inputs["payment"]), interest: money_or_nil(interest),
+          fees: money_or_nil(inputs["fees"]), escrow: money_or_nil(inputs["escrow"]), on: date_or_nil(inputs["booked_on"]))
+      end
+      basis = if interest.nil? then :incomplete
+      elsif estimated_interest && money_or_nil(interest) == estimated_interest then :schedule
+      else :stated
+      end
+      {inputs: inputs, split: split, basis: basis, estimate_status: estimate.status, error: (@repayment_errors || {})[account.id]}
+    rescue Financing::Decimals::InvalidNumber
+      {inputs: inputs, split: nil, basis: :stated, estimate_status: :unsupported, error: (@repayment_errors || {})[account.id]}
+    end
+
+    # A typed amount in any accepted notation (1,234.56 / 1.234,56) as BigDecimal; unparseable text is passed on
+    # as is so the recorder refuses it with its own field code.
+    def amount_param(text)
+      value = FixedAssets::Input.money(text)
+      value.is_a?(BigDecimal) ? value : text.to_s.strip.presence
+    end
+
+    def date_or_nil(text)
+      value = FixedAssets::Input.date(text)
+      value.is_a?(Date) ? value : nil
+    end
+
+    def money_or_nil(text)
+      value = FixedAssets::Input.money(text)
+      value.is_a?(BigDecimal) ? value : nil
+    end
+
+    def paying_accounts(loan)
+      @bank_accounts.reject { |account| account.id == loan.id || account.archived? || account.currency != loan.currency }
+        .sort_by { |account| [Finance::CashFlowForecast::LIQUID_TYPES.include?(account.account_type) ? 0 : 1, account.liability? ? 1 : 0] }
+    end
 
     def framed? = params[:frame] == "1" || request.xhr?
 
@@ -302,7 +438,30 @@ module Finance
         progress = Financing::RepaymentProgress.for(original_principal: original, outstanding_principal: owed, on: finance_today,
           origination_on: loan_terms&.origination_on, maturity_on: loan_terms&.maturity_on)
         {account: account, owed: owed, terms: loan_terms, saved_terms: terms[account.id], assets: account_links.map(&:fixed_asset), progress: progress}
+          .merge(repayment_context(account, terms[account.id], owed))
       end
+    end
+
+    # Record repayment / split / history / recurring rule of one loan (only the person's own records).
+    def repayment_context(account, terms, owed)
+      recorder = Financing::RepaymentRecorder.new(current_user)
+      sync = Financing::LoanRecurringSync.new(current_user)
+      rule = sync.rule_for(account)
+      recurring_plan = if rule.nil? && (from = paying_accounts(account).first)
+        begin
+          sync.plan(account, terms, from)
+        rescue Financing::LoanRecurringSync::Refused => error
+          error.code
+        end
+      end
+      splits = recorder.splittable_transfers(account, limit: 5).map do |from_leg, _to|
+        amount = from_leg.amount.to_d.abs
+        estimate = Financing::RepaymentSplit.estimated_interest(terms: terms, owed: (owed ? owed + amount : nil))
+        {transaction: from_leg, amount: amount, estimated_interest: (estimate.value if estimate.ok?)}
+      end
+      {repayment: repayment_form(account, terms, owed), paying_accounts: paying_accounts(account), history: recorder.history(account, limit: 5),
+       splits: splits, split_error: (@split_errors || {})[account.id], recurring_rule: rule, recurring_plan: recurring_plan,
+       recurring_error: (@recurring_errors || {})[account.id]}
     end
 
     def term_attributes

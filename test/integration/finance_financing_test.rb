@@ -245,4 +245,154 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
       assert_no_match(/>\s*(Simulation|Loan calculator|Save scenario)\s*</, response.body, "#{locale} shows English")
     end
   end
+
+  # Record repayment / split / recurring payment (docs/handoff/fixed-assets/REPAYMENTS.md).
+  def repayment_setup(rate: 6)
+    account = loan_account(owed: 200_000)
+    checking = @user.finance_bank_accounts.create!(manual: true, name: "Synthetic checking", account_type: "checking", currency: "USD",
+      opening_balance: 5000, opening_balance_on: @user.finance_today - 10)
+    Finance::LoanTerms.create!(user: @user, bank_account: account, contractual_rate: rate, payment_frequency: "monthly", scheduled_payment: "1199.10",
+      next_payment_on: @user.finance_today + 3, status: "active")
+    [account, checking]
+  end
+
+  test "record repayment: estimated split preview, confirmation, principal transfer + interest expense" do
+    account, checking = repayment_setup
+    get finance_financing_path(account_id: account.id, frame: 1)
+    assert_response :success
+    assert_select "#repayment-form-#{account.id}" do
+      assert_select "input[name='repayment[payment]'][value='1199.1']"
+      assert_select "input[name='repayment[interest]'][value='1000.0']"
+      assert_select "[data-interest-basis=schedule]", /Estimated/
+      assert_select "[data-figure=principal] dd", "$199.10"
+      assert_select "button[value=preview][formnovalidate]"
+    end
+    key = css_select("#repayment-form-#{account.id} input[name='repayment[client_key]']").first["value"]
+    form = {from_account_id: checking.id, booked_on: @user.finance_today.iso8601, payment: "1,299.10", interest: "1000.0", fees: "", escrow: "",
+            estimated_interest: "1000.0", client_key: key}
+
+    assert_no_difference -> { Finance::Transaction.count } do
+      post finance_financing_loan_repayments_path(account.id), params: {repayment: form, commit: "preview", frame: 1}
+    end
+    assert_response :success
+    assert_select "#repayment-#{account.id}[open]"
+    assert_select "#repayment-preview-#{account.id} [data-figure=principal] dd", "$299.10"
+    assert_select "[data-extra-principal]", /\$100\.00/
+
+    assert_no_difference -> { Finance::Transaction.count } do
+      post finance_financing_loan_repayments_path(account.id), params: {repayment: form, commit: "record"}
+    end
+    assert_response :unprocessable_entity
+    assert_select "#financing-repayment-error", /confirmation box/
+
+    assert_difference -> { Finance::Transaction.count } => 3, -> { Finance::AuditEvent.where(subject_type: "LoanRepayment").count } => 1 do
+      post finance_financing_loan_repayments_path(account.id), params: {repayment: form, commit: "record", confirm: "1", frame: 1}
+    end
+    assert_redirected_to finance_financing_path(account_id: account.id, frame: 1, tool: "loans")
+    assert_equal BigDecimal("-199700.90"), Finance::BankAccount.balances_for(@user)[account.id]
+    assert_equal ["Interest charges"], Finance::Transaction.where(user_id: @user.id, kind: "expense").pluck(:category)
+    follow_redirect!
+    assert_select "#financing-notice", /Repayment recorded/
+    assert_select "#repayment-history-#{account.id} [data-repayment-event]", 1
+
+    # Same client key again (double submit): nothing new.
+    assert_no_difference -> { Finance::Transaction.count } do
+      post finance_financing_loan_repayments_path(account.id), params: {repayment: form, commit: "record", confirm: "1"}
+    end
+    follow_redirect!
+    assert_select ".bw-flash, #financing-notice", /already recorded/
+  end
+
+  test "record repayment without a rate asks for the interest and never posts zero" do
+    account, checking = repayment_setup(rate: nil)
+    get finance_financing_path(account_id: account.id)
+    assert_select "input[name='repayment[interest]']:not([value])"
+    assert_select "[data-interest-basis=incomplete]", /interest is unknown/
+    assert_no_difference -> { Finance::Transaction.count } do
+      post finance_financing_loan_repayments_path(account.id), params: {repayment: {from_account_id: checking.id, booked_on: @user.finance_today.iso8601,
+                                                                                    payment: "1199.10", interest: "", client_key: "abc"}, commit: "record", confirm: "1"}
+    end
+    assert_response :unprocessable_entity
+    assert_select "#financing-repayment-error", /Enter the interest/
+  end
+
+  test "repayments are user-scoped" do
+    other = create(:onboarded_user, usage_region: "US")
+    foreign = loan_account(other)
+    _account, checking = repayment_setup
+    get finance_financing_path(tool: "loans") # establishes the session cookie (a 404 first would not)
+    assert_no_difference -> { Finance::Transaction.count } do
+      post finance_financing_loan_repayments_path(foreign.id), params: {repayment: {from_account_id: checking.id, payment: "10", interest: "1", client_key: "x"}, commit: "record", confirm: "1"}
+    end
+    assert_response :not_found
+    post finance_financing_loan_recurring_path(foreign.id), params: {from_account_id: checking.id, confirm: "1"}
+    assert_response :not_found
+    post finance_financing_loan_repayment_split_path(checking.id), params: {split: {transaction_id: 1, interest: "1", client_key: "y"}, confirm: "1"}
+    assert_response :not_found
+  end
+
+  test "split an existing full payment and undo it from My Loans" do
+    account, checking = repayment_setup
+    transfer = Finance::Ledger.new(@user).create(kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "1199.10", booked_on: (@user.finance_today - 1).iso8601)
+    get finance_financing_path(account_id: account.id)
+    assert_select "#split-#{account.id} [data-transaction-id='#{transfer.id}'] input[name='split[interest]'][value='1000.0']" # estimated on 200,000 owed before it
+    post finance_financing_loan_repayment_split_path(account.id), params: {split: {transaction_id: transfer.id, interest: "1000", client_key: "s1"}}
+    assert_response :unprocessable_entity
+    assert_select "#financing-split-error", /confirmation/
+    post finance_financing_loan_repayment_split_path(account.id), params: {split: {transaction_id: transfer.id, interest: "1000", client_key: "s1"}, confirm: "1"}
+    assert_redirected_to finance_financing_path(account_id: account.id, tool: "loans")
+    assert_equal BigDecimal("-199.10"), transfer.reload.amount
+    event = Finance::AuditEvent.where(subject_type: "LoanRepayment").last
+    post finance_financing_loan_repayment_undo_path(account.id, event.id)
+    assert_redirected_to finance_financing_path(account_id: account.id, tool: "loans")
+    assert_equal BigDecimal("-1199.10"), transfer.reload.amount
+  end
+
+  test "create recurring payment once from the loan terms" do
+    account, checking = repayment_setup
+    get finance_financing_path(account_id: account.id)
+    assert_select "#recurring-#{account.id} form[action=?]", finance_financing_loan_recurring_path(account.id)
+    assert_select "#recurring-#{account.id}", /never records anything by itself/
+    assert_no_difference -> { Finance::RecurringRule.count } do
+      post finance_financing_loan_recurring_path(account.id), params: {from_account_id: checking.id}
+    end
+    assert_response :unprocessable_entity
+    assert_difference -> { Finance::RecurringRule.count } => 1 do
+      post finance_financing_loan_recurring_path(account.id), params: {from_account_id: checking.id, confirm: "1"}
+    end
+    follow_redirect!
+    assert_select "#recurring-#{account.id} [data-recurring-rule]", /Synthetic mortgage repayment/
+    assert_no_difference -> { Finance::RecurringRule.count } do
+      post finance_financing_loan_recurring_path(account.id), params: {from_account_id: checking.id, confirm: "1"}
+    end
+    assert_response :unprocessable_entity
+    assert_select "#financing-recurring-error", /already has a recurring payment/
+  end
+
+  test "repayment, split, history and recurring UI render in every interface language" do
+    account, checking = repayment_setup
+    Finance::Ledger.new(@user).create(kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "1199.10", booked_on: @user.finance_today.iso8601)
+    Finance::Financing::RepaymentRecorder.new(@user).record(loan_account_id: account.id, from_account_id: checking.id, booked_on: @user.finance_today,
+      payment: "1199.10", interest: "1000", client_key: "lang")
+    I18n.available_locales.map(&:to_s).each do |locale|
+      get finance_financing_path(locale: locale, account_id: account.id, frame: 1)
+      assert_response :success, locale
+      assert_no_match(/translation[ _]missing|Translation missing/i, response.body, locale)
+      assert_select "#repayment-form-#{account.id}"
+      assert_select "#split-#{account.id}"
+      assert_select "#repayment-history-#{account.id}"
+      assert_select "#recurring-#{account.id}"
+    end
+  end
+
+  test "financing_engine locale files have the same keys in every language" do
+    flatten = lambda do |hash, prefix = nil|
+      hash.flat_map { |key, value| value.is_a?(Hash) ? flatten.call(value, [prefix, key].compact.join(".")) : [[prefix, key].compact.join(".")] }
+    end
+    keys = %w[en es ja ko zh-CN zh-TW].to_h do |locale|
+      data = YAML.load_file(Rails.root.join("config/locales/financing_engine.#{locale}.yml"))
+      [locale, flatten.call(data.fetch(locale)).sort]
+    end
+    keys.each { |locale, list| assert_equal keys["en"], list, "#{locale} differs: #{(keys["en"] - list).first(5)} / #{(list - keys["en"]).first(5)}" }
+  end
 end

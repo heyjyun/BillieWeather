@@ -4,6 +4,7 @@ ja:
       subjects:
         LoanTerms: ローン条件
         FinancingScenario: 資金計画シナリオ
+        LoanRepayment: "ローン返済"
     financing_engine:
       title: ファイナンスエンジン
       back_to_assets: 固定資産
@@ -28,7 +29,7 @@ ja:
         simulation: シミュレーション
         simulation_note: 口座には何も保存されません。
         management: 管理
-        management_note: 保存すると 1 つのローン口座に記録された条件が更新されます。取引や支払いは作成されず、送金も行われません。
+        management_note: "条件の保存は 1 つのローン口座の記録だけを更新します。「返済を記録」は、すでに行った支払いの取引を確認後にのみ作成します。ここから送金されることはありません。"
       blank_is_unknown: わからない項目は空欄のままにしてください。代わりの値は推定しません。
       calculate: 計算する
       result_title: 結果
@@ -275,3 +276,104 @@ ja:
         not_started: 開始前
         in_term: 期間中
         past_maturity: 満期経過
+      repayments:
+        title: 返済を記録
+        intro: すでに行った支払いを記録します。元金は借入残高を減らす振替、利息・手数料・エスクローは費用として記録されます。支払いや送金は行われません。
+        no_paying_account: 先に同じ通貨の支払元口座を追加してください。
+        from_account: 支払元
+        booked_on: 支払日
+        payment: 支払総額
+        interest: 利息
+        fees: 手数料
+        escrow: エスクロー（税金・保険）
+        escrow_help: 貸し手が税金や保険のために預かる部分です。借入残高は減りません。
+        note: メモ
+        principal: 元金
+        fees_and_escrow: 手数料とエスクロー
+        owed_after: 返済後の残高
+        estimated: 推定
+        estimated_help: ローンの金利と支払頻度から計算しました。貸し手の明細の利息と異なる場合は置き換えてください。
+        stated: 入力したとおりです。
+        interest_required: ローン条件に金利がないため利息は不明です。貸し手の明細の利息を入力してください（本当に利息がなかった場合のみ 0）。
+        enter_payment: 支払総額を入力すると内訳が表示されます。
+        extra_principal: 予定返済額を超える追加元金 %{amount} を含みます。
+        final_payment: この支払いでローンは完済されます。
+        counts_for_rule: この支払いは定期ルール「%{name}」の次回予定分として扱われるため、予測で二重に数えられません。
+        preview: プレビューを更新
+        confirm_label: "%{name} にこの支払いを行ったことを確認します。元金はローンを減らし、利息・手数料・エスクローは費用として記録されます。"
+        submit: 返済を記録
+        saved: "%{name} の返済を記録しました。"
+        replayed: この返済はすでに記録されています。二重には追加されていません。
+        split_title: 既存の支払いを分割
+        split_intro: このローンへの 1 件の振替として記録された支払いは、全額が元金として扱われます。元金と利息に分割できます。日付と支払元はそのままで、元に戻せます。
+        split_none: 分割できる、このローンへの手入力の全額振替はありません。銀行明細から取り込んだ支払いはここでは変更できません。
+        split_confirm_label: 確認：この %{amount} の支払いを元金と利息に分割します。
+        split_submit: 支払いを分割
+        split_saved: "%{name} の支払いを分割しました。"
+        history_title: 最近の返済
+        history_record: 記録
+        history_split: 分割
+        undo: 元に戻す
+        undone: 取り消し済み
+        undone_notice: 返済を取り消しました。
+        entries:
+          principal: ローン元金 · %{loan}
+          interest: ローン利息 · %{loan}
+          fees: ローン手数料 · %{loan}
+          escrow: ローンエスクロー · %{loan}
+          summary: ローン返済 · %{loan}
+        errors:
+          generic: 返済を記録できませんでした。金額を確認してもう一度お試しください。
+          confirm_required: この返済を記録するには確認ボックスにチェックを入れてください。
+          loan_invalid: このローン口座は利用できません。
+          from_account_invalid: 別の支払元口座を選んでください。
+          currency_mismatch: 支払元口座とローンは同じ通貨である必要があります。
+          interest_required: 利息を入力してください（本当に利息がなかった場合のみ 0）。
+          interest_invalid: 利息は 0 以上の金額（最小単位まで）で入力してください。
+          fees_invalid: 手数料は 0 以上の金額（最小単位まで）で入力してください。
+          escrow_invalid: エスクローは 0 以上の金額（最小単位まで）で入力してください。
+          payment_invalid: 支払総額は 0 より大きい金額（最小単位まで）で入力してください。
+          amount_required: 支払総額を入力してください。
+          client_key_missing: フォームの有効期限が切れました。再読み込みしてもう一度お試しください。
+          non_positive_payment: 支払総額は 0 より大きくしてください。
+          negative_amount: 金額をマイナスにすることはできません。
+          invalid_number: 数値でない金額があります。
+          unknown_frequency: このローンの支払頻度には対応していません。
+          nothing_owed: このローンに残高はありません。
+          parts_exceed_payment: 利息・手数料・エスクローが支払総額を超えています。貸し手が実際に充当した額を入力してください。
+          payment_exceeds_balance: 元金が残高を超えてしまいます。最終回は残高に利息を加えた額を入力してください。
+          date_invalid: 有効な支払日を入力してください。
+          transfer_invalid: その支払いはこのローンへの振替ではありません。
+          imported_entry: 銀行明細から取り込んだ支払いはここでは分割できません。
+          already_split: その支払いはすでに分割されています。
+          changed_since: この返済で記録した内容がその後変更または削除されたため、自動では元に戻せません。
+          already_undone: この返済はすでに取り消されています。
+          not_found: その返済が見つかりません。
+      recurring:
+        rule_name: "%{loan} の返済"
+        create: 定期支払いを作成
+        summary: "%{amount}（%{frequency}）、%{date} から、満期日が記録されていればその日まで。"
+        hint: 定期支払いはキャッシュフロー予測に使われ（1 回だけ数えます）、それ自体は何も記録しません。実際の支払いはここで記録して元金と利息に分割してください。「定期・請求」で支払済みにすると全額が元金として記録されます。「既存の支払いを分割」で修正できます。
+        confirm_label: 確認：%{name} への %{amount} の定期振替を 1 件作成します。
+        created: 定期支払い「%{name}」を作成しました。
+        existing: 定期支払い：%{name}（%{status}）。
+        open_recurring: 定期・請求を開く
+        statuses:
+          active: 有効
+          paused: 一時停止
+          ended: 終了
+        errors:
+          generic: 定期支払いを作成できませんでした。
+          rule_exists: このローンにはすでに定期支払いがあります。
+          terms_missing: 定期支払いを作成するには、先にローン条件を保存してください。
+          scheduled_payment_missing: 定期支払いを作成するには、ローン条件に予定返済額を保存してください。
+          frequency_missing: 定期支払いを作成するには、ローン条件に支払頻度を保存してください。
+          frequency_unsupported: 月 2 回の支払いは、まだ「定期・請求」で設定できません。
+          next_payment_missing: 定期支払いを作成するには、ローン条件に次回支払日を保存してください。
+          from_account_invalid: 別の支払元口座を選んでください。
+          currency_mismatch: 支払元口座とローンは同じ通貨である必要があります。
+          confirm_required: 定期支払いを作成するには確認ボックスにチェックを入れてください。
+          recurring_rule_invalid: 定期支払いを保存できませんでした。
+          loan_invalid: このローン口座は利用できません。
+          amount_precision: 予定返済額は最小単位までで入力してください。
+          amount_zero: 予定返済額は 0 より大きくしてください。
