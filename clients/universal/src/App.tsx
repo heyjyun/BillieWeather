@@ -43,6 +43,7 @@ const Settings = lazy(() => import("./pages/Settings").then((module) => ({ defau
 const Transactions = lazy(() => import("./pages/Transactions").then((module) => ({ default: module.Transactions })));
 const Accounts = lazy(() => import("./pages/Accounts").then((module) => ({ default: module.Accounts })));
 const Planning = lazy(() => import("./pages/Planning").then((module) => ({ default: module.Planning })));
+const Budgets = lazy(() => import("./pages/Budgets").then((module) => ({ default: module.Budgets })));
 const Lists = lazy(() => import("./pages/Lists").then((module) => ({ default: module.Lists })));
 const Manual = lazy(() => import("./pages/Manual").then((module) => ({ default: module.Manual })));
 const Receipt = lazy(() => import("./pages/Receipt").then((module) => ({ default: module.Receipt })));
@@ -56,7 +57,7 @@ const Receivables = lazy(() => import("./pages/Receivables").then((module) => ({
 const AiConnections = DEVELOPER_AI ? lazy(() => import("./pages/AiConnections").then((module) => ({ default: module.AiConnections }))) : null;
 const DevAiNavItem = DEVELOPER_AI ? lazy(() => import("./components/ai/DevNavItem")) : null;
 
-export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "planning" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables";
+export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "planning" | "budgets" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables";
 
 /**
  * Which Feature Library module each page belongs to (packages/shared-types/schema/module-catalog.json).
@@ -66,7 +67,7 @@ export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categ
  */
 export const PAGE_MODULES: Record<Page, readonly ModuleId[]> = {
   dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["import"], receipt: ["receipts"], addSync: ["transactions"],
-  assistant: ["ai_assistant"], accounts: ["accounts"], categories: ["categories"], lists: ["categories"], planning: ["budgets", "recurring"], reports: ["reports"],
+  assistant: ["ai_assistant"], accounts: ["accounts"], categories: ["categories"], lists: ["categories"], planning: ["recurring"], budgets: ["budgets"], reports: ["reports"],
   data: ["data_management"], settings: [], features: [], "ai-connections": [], receivables: ["reports"],
 };
 
@@ -192,13 +193,9 @@ function Shell() {
     const target = module.destination.app as Page | null;
     if (target) go(target, module.id === "recurring" ? "schedules" : null);
   };
-  // Budgets and Recurring & Bills both live on the Planning page; the highlighted one follows the section opened.
   const moduleActive = (module: ModuleDefinition) => {
     if (module.id === "transactions" && section && PAGE_MODULES[page].every((id) => !modules.inSidebar(id))) return true;
-    if (!PAGE_MODULES[page].includes(module.id)) return false;
-    if (page !== "planning") return true;
-    const both = modules.inSidebar("budgets") && modules.inSidebar("recurring");
-    return !both || (module.id === "recurring") === (focus === "schedules");
+    return PAGE_MODULES[page].includes(module.id);
   };
   const settingsActive = page === "settings" || page === "features" || (page === "data" && !modules.inSidebar("data_management"));
   const section = blocked ? null : TRANSACTION_SECTIONS.find((item) => item.pages.includes(page)) ?? null;
@@ -206,7 +203,7 @@ function Shell() {
   // sidebar is highlighted, so say where this is and lead back. The sidebar itself is never changed.
   // Pages under Transactions keep their section tabs instead.
   const offSidebar: ModuleDefinition | null = blocked || section || PAGE_MODULES[page].length === 0 || PAGE_MODULES[page].some((id) => modules.inSidebar(id)) ? null
-    : moduleById(page === "planning" && focus === "schedules" ? "recurring" : PAGE_MODULES[page][0]) ?? null;
+    : moduleById(PAGE_MODULES[page][0]) ?? null;
   const { persistent, ownerKey, transactions, statements } = useFinance();
   const [welcome, setWelcome] = useState(() => shouldShowWelcome({
     ownerKey, registeredAt: account?.registeredAt ?? null, hasData: transactions.length > 0 || statements.length > 0,
@@ -401,6 +398,7 @@ function Shell() {
           navigate={(target, accountId) => go("transactions", null, { accountId }, target === "entry" ? { entryKind: "expense" } : undefined)} />}
         {page === "categories" && <Categories key={focus ?? ""} focus={focus} />}
         {page === "planning" && <Planning key={focus ?? ""} focus={focus} />}
+        {page === "budgets" && <Budgets key={focus ?? ""} focus={focus} />}
         {page === "lists" && <Lists />}
         {page === "import" && <Import onReceipt={() => go("receipt")} />}
         {page === "receipt" && <Receipt />}
@@ -412,7 +410,7 @@ function Shell() {
         {page === "addSync" && <AddSync openImport={() => go("import")} openReceipt={() => go("receipt")} openEntry={(entryDraft) => go("transactions", null, undefined, { entryKind: entryDraft?.kind ?? "expense", entryDraft })} openManual={() => go("manual")} />}
         {page === "assistant" && <Assistant />}
         {page === "ai-connections" && AiConnections && <AiConnections openSettings={(category) => go("settings", category)} />}
-        {["dashboard","transactions","accounts","categories","planning","reports","assistant","settings","import"].includes(page) && <NextStep page={page} focus={focus} go={go} />}
+        {["dashboard","transactions","accounts","categories","planning","budgets","reports","assistant","settings","import"].includes(page) && <NextStep page={page} focus={focus} go={go} />}
         </>
         )}
         </Suspense>

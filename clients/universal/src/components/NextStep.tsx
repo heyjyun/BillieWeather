@@ -88,14 +88,14 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
           case "reconcile": return open("accounts","adjust-" + target);
           case "classify": return open("transactions", null, {category:"Uncategorized"});
           case "duplicates": case "matches": return open("transactions",null,undefined,{view:"organize"});
-          case "budget": return open("planning","budget-" + target);
+          case "budget": return open("budgets","budget-" + target);
           case "recurring": return open("planning","schedules");
           case "forecast": return open("dashboard","forecast");
           case "report": return open("reports");
           case "import": return open("import");
         }
       };
-      mountNext(node, {facts, page:page === "dashboard" && focus === "forecast" ? "forecast" : page === "planning" ? (focus === "schedules" ? "recurring" : "budgets") : page, state, copy:labels[locale], choose,
+      mountNext(node, {facts, page:page === "dashboard" && focus === "forecast" ? "forecast" : page === "planning" ? "recurring" : page, state, copy:labels[locale], choose,
         save: async (key,value,expected) => { await saveAssistantChoice(store,key,value,expected); void sync().catch(() => {}); }});
     }
     void render().catch(() => {});

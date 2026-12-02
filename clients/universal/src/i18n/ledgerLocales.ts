@@ -8,7 +8,7 @@ export const ledgerZhCN: LedgerMessages = {
     claimNotMine: "不是，不要动它",
     noRoom: "这台设备上没有可用的空数据库给当前账号。请登录拥有现有数据库的账号，再删除其中一个。",
   },
-  nav: { accounts: "账户", planning: "预算与周期", lists: "商家与标签" },
+  nav: { accounts: "账户", planning: "周期记账与账单", budgets: "预算", lists: "商家与标签" },
   kinds: { expense: "支出", income: "收入", refund: "退款", transfer: "转账", card_payment: "还款", opening_balance: "期初余额", adjustment: "余额调整", ignored: "不计入" },
   accountTypes: { checking: "活期账户", savings: "储蓄账户", cash: "现金", payment_app: "电子钱包", term_deposit: "定期存款", investment: "投资账户", receivable: "应收款与债权", retirement: "退休账户", credit_card: "信用卡", mortgage: "房贷", auto_loan: "车贷", personal_loan: "个人贷款", loan: "其他负债", other: "其他资产", custom: "自定义账户" },
   accountGroups: { liquid: "流动资产", financial: "金融资产", liabilities: "负债", other: "其他" },
@@ -61,13 +61,30 @@ export const ledgerZhCN: LedgerMessages = {
     merchant: "商家", project: "项目", tag: "标签", newName: "新名称", empty: "还没有。", mergeInto: "合并到", deleteHelp: "流水的其他信息不变，只会移除这个标记。",
   },
   planning: {
-    eyebrow: "提前规划", title: "预算与周期",
-    budgets: "预算", budgetsIntro: "按月或按年设定支出上限，可针对全部支出，或某个分类或项目。达到提醒比例时会提示你。", addBudget: "添加预算", period: "周期", month: "每月", year: "每年",
-    scope: "范围", everything: "全部支出", alert: "提醒比例（%）", spent: "{spent} / {limit}", left: "剩余 {amount}", over: "超支 {amount}", periodRange: "{from} – {to}", noBudgets: "还没有预算。",
-    monthStart: "每月起始日", monthStartHelp: "用于预算和按月查看，例如你的发薪日。",
+    eyebrow: "提前规划", title: "周期记账与账单",
     schedules: "周期记账", schedulesIntro: "房租、工资、订阅。到期的流水由你决定何时入账；如果允许，也可以在打开应用时自动入账。", addSchedule: "添加周期记账",
     name: "名称", frequency: "重复", frequencies: { daily: "每天", weekly: "每周", monthly: "每月", yearly: "每年" }, every: "每隔", startOn: "起始日期", endOn: "结束日期",
     autoPost: "到期自动入账", next: "下次：{date}", ended: "已结束", paused: "已暂停", pause: "暂停", resume: "继续", skip: "跳过下一次", postDue: "入账 {count} 笔到期流水", posted: "已入账 {count} 笔流水。", preview: "接下来的日期：{dates}", noSchedules: "还没有周期记账。",
+  },
+  budgets: {
+    eyebrow: "预算", title: "预算", subtitle: "围绕你真正在乎的事情，规划你的钱。", newBudget: "新建预算", cancel: "取消",
+    billie: {
+      heading: "和 Billie 一起规划", placeholder: "你在为什么做打算？我可以帮你搭建一份预算。",
+      suggestionsEmpty: ["帮我创建一份预算", "分析我的支出", "规划我的每月支出", "为一次旅行做预算", "我能负担多少支出？", "帮我多存一点钱"],
+      suggestionsActive: ["我的预算正常吗？", "我在哪里超支了？", "调整我的预算", "我负担得起这笔支出吗？", "回顾我本月的支出"],
+    },
+    myBudgets: "我的预算",
+    empty: { title: "创建你的第一份预算", body: "从你真正在乎的事情开始。剩下的交给 Billie 帮你想清楚。", withBillie: "和 Billie 一起创建", exploreTemplates: "浏览模板", manually: "手动创建" },
+    templates: {
+      heading: "模板", search: "搜索旅行、购物、婚礼、生意，或任何你正在计划的事……", all: "全部", viewAll: "查看全部模板", showLess: "收起", noMatch: "没有匹配的模板。", createCustom: "和 Billie 一起创建自定义预算", use: "使用此模板",
+      hint: "建议方式：{method} · {period}", methodPending: "完整的预算方式支持即将推出——目前会先创建一份简单的支出限额预算。",
+      categories: { personal_household: "个人与家庭", travel: "旅行", shopping: "购物", life_events: "人生大事", financial_goals: "财务目标", education: "教育", health_wellness: "健康与养生", transportation: "交通", business_freelance: "生意与自由职业", projects: "项目", custom: "自定义" },
+      methods: { simple: "简单限额", category: "按分类", envelope: "信封法", percentage: "按比例", zero_based: "零基预算", goal: "目标导向", revenue_expense: "收入与支出", hybrid: "混合方式" },
+      periods: { daily: "每天", weekly: "每周", biweekly: "每两周", month: "每月", quarter: "每季度", year: "每年", custom_range: "自定义日期范围", one_time: "一次性", until_goal_reached: "直到达成目标" },
+    },
+    budgetsIntro: "按月或按年设定支出上限，可针对全部支出，或某个分类或项目。达到提醒比例时会提示你。", addBudget: "添加预算", period: "周期", month: "每月", year: "每年",
+    scope: "范围", everything: "全部支出", alert: "提醒比例（%）", spent: "{spent} / {limit}", left: "剩余 {amount}", over: "超支 {amount}", periodRange: "{from} – {to}", noBudgets: "还没有预算。",
+    monthStart: "每月起始日", monthStartHelp: "用于预算和按月查看，例如你的发薪日。",
   },
   reports: {
     direct: "{name}（直接）", drill: "查看 {name} 内部", drillUp: "所有一级分类",
@@ -100,7 +117,7 @@ export const ledgerZhCN: LedgerMessages = {
     autoRules: "同时记住每个已接受的分类对应的商家", recurringCreate: "创建周期记账",
   },
   mode: { label: "界面模式", default: "AI 自动", manual: "手动记账", defaultHelp: "简洁、以自动化为主的界面", manualHelp: "完整的手动记账工作区", manualOn: "手动记账模式", draftRestored: "已恢复你未完成的输入。", draftDiscard: "放弃草稿", groups: { record: "记账", organize: "账户与列表", plan: "计划与报表", automatic: "自动功能" } },
-  manual: { nav: "手动记账首页", eyebrow: "手动记账模式", title: "手动记账", intro: "手动记账的全部工具，按任务分组。这些就是你在默认模式中看到的同一份记录。", quickAdd: "记一笔", quickAddBody: "选择类型开始记账。", recent: "最近手动记录", recentEmpty: "还没有手动记录。", sameRecords: "默认模式和手动记账模式显示同一份记录。切换模式不会复制、修改或删除任何内容。", tools: { entry: "支出、收入、转账、信用卡还款、退款或余额调整。", transactions: "搜索，按类型、账户、商家、项目或标签筛选；编辑、复制、批量编辑。", accounts: "账户：{count} 个。资产、负债与借贷；填写实际余额即可对账。", categories: "两级收入与支出分类，可排序、隐藏、合并。", lists: "商家、项目和标签：新建、重命名、合并、归档。", planning: "带提醒的预算，以及可入账、跳过或暂停的周期记账。", reports: "按分类、账户、商家、项目、标签或月份统计，含净资产走势。", reviewTitle: "核对与回收站", review: "待核对的收入、回收站，以及用 AI 整理。", bookTitle: "账本、备份与操作日志", book: "新建和重命名账本（数据库）、备份与恢复，查看每一次修改。" } },
+  manual: { nav: "手动记账首页", eyebrow: "手动记账模式", title: "手动记账", intro: "手动记账的全部工具，按任务分组。这些就是你在默认模式中看到的同一份记录。", quickAdd: "记一笔", quickAddBody: "选择类型开始记账。", recent: "最近手动记录", recentEmpty: "还没有手动记录。", sameRecords: "默认模式和手动记账模式显示同一份记录。切换模式不会复制、修改或删除任何内容。", tools: { entry: "支出、收入、转账、信用卡还款、退款或余额调整。", transactions: "搜索，按类型、账户、商家、项目或标签筛选；编辑、复制、批量编辑。", accounts: "账户：{count} 个。资产、负债与借贷；填写实际余额即可对账。", categories: "两级收入与支出分类，可排序、隐藏、合并。", lists: "商家、项目和标签：新建、重命名、合并、归档。", budgets: "和 Billie 一起规划预算、用模板，或手动创建，再对照你的支出进行追踪。", planning: "可入账、跳过或暂停的周期记账。", reports: "按分类、账户、商家、项目、标签或月份统计，含净资产走势。", reviewTitle: "核对与回收站", review: "待核对的收入、回收站，以及用 AI 整理。", bookTitle: "账本、备份与操作日志", book: "新建和重命名账本（数据库）、备份与恢复，查看每一次修改。" } },
 };
 
 export const ledgerZhTW: LedgerMessages = {
@@ -111,7 +128,7 @@ export const ledgerZhTW: LedgerMessages = {
     claimNotMine: "不是，不要動它",
     noRoom: "這台裝置上沒有可供此帳號使用的空資料庫。請登入擁有現有資料庫的帳號，再刪除其中一個。",
   },
-  nav: { accounts: "帳戶", planning: "預算與週期", lists: "商家與標籤" },
+  nav: { accounts: "帳戶", planning: "週期記帳與帳單", budgets: "預算", lists: "商家與標籤" },
   kinds: { expense: "支出", income: "收入", refund: "退款", transfer: "轉帳", card_payment: "還款", opening_balance: "期初餘額", adjustment: "餘額調整", ignored: "不計入" },
   accountTypes: { checking: "活期帳戶", savings: "儲蓄帳戶", cash: "現金", payment_app: "電子錢包", term_deposit: "定期存款", investment: "投資帳戶", receivable: "應收款與債權", retirement: "退休帳戶", credit_card: "信用卡", mortgage: "房貸", auto_loan: "車貸", personal_loan: "個人貸款", loan: "其他負債", other: "其他資產", custom: "自訂帳戶" },
   accountGroups: { liquid: "流動資產", financial: "金融資產", liabilities: "負債", other: "其他" },
@@ -164,13 +181,30 @@ export const ledgerZhTW: LedgerMessages = {
     merchant: "商家", project: "專案", tag: "標籤", newName: "新名稱", empty: "還沒有。", mergeInto: "合併到", deleteHelp: "紀錄的其他資料不變，只會移除這個標記。",
   },
   planning: {
-    eyebrow: "提前規劃", title: "預算與週期",
-    budgets: "預算", budgetsIntro: "依月或依年設定支出上限，可針對全部支出，或某個分類或專案。達到提醒比例時會通知你。", addBudget: "新增預算", period: "週期", month: "每月", year: "每年",
-    scope: "範圍", everything: "全部支出", alert: "提醒比例（%）", spent: "{spent} / {limit}", left: "剩餘 {amount}", over: "超支 {amount}", periodRange: "{from} – {to}", noBudgets: "還沒有預算。",
-    monthStart: "每月起始日", monthStartHelp: "用於預算和月檢視，例如你的發薪日。",
+    eyebrow: "提前規劃", title: "週期記帳與帳單",
     schedules: "週期記帳", schedulesIntro: "房租、薪水、訂閱。到期的紀錄由你決定何時入帳；如果允許，也可以在開啟 App 時自動入帳。", addSchedule: "新增週期記帳",
     name: "名稱", frequency: "重複", frequencies: { daily: "每天", weekly: "每週", monthly: "每月", yearly: "每年" }, every: "每隔", startOn: "開始日期", endOn: "結束日期",
     autoPost: "到期自動入帳", next: "下次：{date}", ended: "已結束", paused: "已暫停", pause: "暫停", resume: "繼續", skip: "跳過下一次", postDue: "入帳 {count} 筆到期紀錄", posted: "已入帳 {count} 筆紀錄。", preview: "接下來的日期：{dates}", noSchedules: "還沒有週期記帳。",
+  },
+  budgets: {
+    eyebrow: "預算", title: "預算", subtitle: "圍繞你真正在乎的事情，規劃你的錢。", newBudget: "新增預算", cancel: "取消",
+    billie: {
+      heading: "和 Billie 一起規劃", placeholder: "你在為什麼打算？我可以幫你搭建一份預算。",
+      suggestionsEmpty: ["幫我建立一份預算", "分析我的支出", "規劃我的每月支出", "為一趟旅行做預算", "我能負擔多少支出？", "幫我多存一點錢"],
+      suggestionsActive: ["我的預算正常嗎？", "我在哪裡超支了？", "調整我的預算", "我負擔得起這筆支出嗎？", "回顧我本月的支出"],
+    },
+    myBudgets: "我的預算",
+    empty: { title: "建立你的第一份預算", body: "從你真正在乎的事情開始。剩下的交給 Billie 幫你想清楚。", withBillie: "和 Billie 一起建立", exploreTemplates: "瀏覽範本", manually: "手動建立" },
+    templates: {
+      heading: "範本", search: "搜尋旅行、購物、婚禮、生意，或任何你正在規劃的事……", all: "全部", viewAll: "查看全部範本", showLess: "收合", noMatch: "沒有符合的範本。", createCustom: "和 Billie 一起建立自訂預算", use: "使用此範本",
+      hint: "建議方式：{method} · {period}", methodPending: "完整的預算方式支援即將推出——目前會先建立一份簡單的支出限額預算。",
+      categories: { personal_household: "個人與家庭", travel: "旅行", shopping: "購物", life_events: "人生大事", financial_goals: "財務目標", education: "教育", health_wellness: "健康與養生", transportation: "交通", business_freelance: "生意與自由工作", projects: "專案", custom: "自訂" },
+      methods: { simple: "簡單限額", category: "依分類", envelope: "信封法", percentage: "依比例", zero_based: "零基預算", goal: "目標導向", revenue_expense: "收入與支出", hybrid: "混合方式" },
+      periods: { daily: "每天", weekly: "每週", biweekly: "每兩週", month: "每月", quarter: "每季", year: "每年", custom_range: "自訂日期範圍", one_time: "一次性", until_goal_reached: "直到達成目標" },
+    },
+    budgetsIntro: "依月或依年設定支出上限，可針對全部支出，或某個分類或專案。達到提醒比例時會通知你。", addBudget: "新增預算", period: "週期", month: "每月", year: "每年",
+    scope: "範圍", everything: "全部支出", alert: "提醒比例（%）", spent: "{spent} / {limit}", left: "剩餘 {amount}", over: "超支 {amount}", periodRange: "{from} – {to}", noBudgets: "還沒有預算。",
+    monthStart: "每月起始日", monthStartHelp: "用於預算和月檢視，例如你的發薪日。",
   },
   reports: {
     direct: "{name}（直接）", drill: "查看 {name} 內部", drillUp: "所有最上層分類",
@@ -203,7 +237,7 @@ export const ledgerZhTW: LedgerMessages = {
     autoRules: "同時記住每個已接受的分類對應的商家", recurringCreate: "建立週期記帳",
   },
   mode: { label: "介面模式", default: "AI 自動", manual: "手動記帳", defaultHelp: "簡潔、以自動化為主的介面", manualHelp: "完整的手動記帳工作區", manualOn: "手動記帳模式", draftRestored: "已還原你未完成的輸入。", draftDiscard: "捨棄草稿", groups: { record: "記帳", organize: "帳戶與清單", plan: "計畫與報表", automatic: "自動功能" } },
-  manual: { nav: "手動記帳首頁", eyebrow: "手動記帳模式", title: "手動記帳", intro: "手動記帳的所有工具，依工作分組。這些就是你在預設模式中看到的同一份紀錄。", quickAdd: "記一筆", quickAddBody: "選擇類型開始記帳。", recent: "最近手動紀錄", recentEmpty: "還沒有手動紀錄。", sameRecords: "預設模式和手動記帳模式顯示同一份紀錄。切換模式不會複製、修改或刪除任何內容。", tools: { entry: "支出、收入、轉帳、信用卡還款、退款或餘額調整。", transactions: "搜尋，依類型、帳戶、商家、專案或標籤篩選；編輯、複製、批次編輯。", accounts: "帳戶：{count} 個。資產、負債與借貸；輸入實際餘額即可對帳。", categories: "兩層收入與支出分類，可排序、隱藏、合併。", lists: "商家、專案和標籤：新增、重新命名、合併、封存。", planning: "帶提醒的預算，以及可入帳、略過或暫停的週期記帳。", reports: "依分類、帳戶、商家、專案、標籤或月份統計，含淨資產走勢。", reviewTitle: "核對與回收站", review: "待核對的收入、回收站，以及用 AI 整理。", bookTitle: "帳本、備份與操作紀錄", book: "新增和重新命名帳本（資料庫）、備份與還原，查看每一次變更。" } },
+  manual: { nav: "手動記帳首頁", eyebrow: "手動記帳模式", title: "手動記帳", intro: "手動記帳的所有工具，依工作分組。這些就是你在預設模式中看到的同一份紀錄。", quickAdd: "記一筆", quickAddBody: "選擇類型開始記帳。", recent: "最近手動紀錄", recentEmpty: "還沒有手動紀錄。", sameRecords: "預設模式和手動記帳模式顯示同一份紀錄。切換模式不會複製、修改或刪除任何內容。", tools: { entry: "支出、收入、轉帳、信用卡還款、退款或餘額調整。", transactions: "搜尋，依類型、帳戶、商家、專案或標籤篩選；編輯、複製、批次編輯。", accounts: "帳戶：{count} 個。資產、負債與借貸；輸入實際餘額即可對帳。", categories: "兩層收入與支出分類，可排序、隱藏、合併。", lists: "商家、專案和標籤：新增、重新命名、合併、封存。", budgets: "和 Billie 一起規劃預算、用範本，或手動建立，再對照你的支出追蹤。", planning: "可入帳、略過或暫停的週期記帳。", reports: "依分類、帳戶、商家、專案、標籤或月份統計，含淨資產走勢。", reviewTitle: "核對與回收站", review: "待核對的收入、回收站，以及用 AI 整理。", bookTitle: "帳本、備份與操作紀錄", book: "新增和重新命名帳本（資料庫）、備份與還原，查看每一次變更。" } },
 };
 
 export const ledgerJa: LedgerMessages = {
@@ -214,7 +248,7 @@ export const ledgerJa: LedgerMessages = {
     claimNotMine: "いいえ、触らない",
     noRoom: "この端末には、このアカウント用の空きデータベースがありません。既存のデータベースの持ち主のアカウントでログインして、1 つ削除してください。",
   },
-  nav: { accounts: "口座", planning: "予算と定期", lists: "店舗とタグ" },
+  nav: { accounts: "口座", planning: "定期取引と請求", budgets: "予算", lists: "店舗とタグ" },
   kinds: { expense: "支出", income: "収入", refund: "返金", transfer: "振替", card_payment: "カード返済", opening_balance: "開始残高", adjustment: "残高調整", ignored: "集計対象外" },
   accountTypes: { checking: "普通預金口座", savings: "貯蓄預金口座", cash: "現金", payment_app: "デジタルウォレット", term_deposit: "定期預金", investment: "投資口座", receivable: "貸付金・債権", retirement: "退職金口座", credit_card: "クレジットカード", mortgage: "住宅ローン", auto_loan: "自動車ローン", personal_loan: "個人ローン", loan: "その他の負債", other: "その他の資産", custom: "カスタム口座" },
   accountGroups: { liquid: "流動資産", financial: "金融資産", liabilities: "負債", other: "その他" },
@@ -267,13 +301,30 @@ export const ledgerJa: LedgerMessages = {
     merchant: "店舗", project: "プロジェクト", tag: "タグ", newName: "新しい名前", empty: "まだありません。", mergeInto: "統合先", deleteHelp: "記録のほかの内容はそのままで、このラベルだけが外れます。",
   },
   planning: {
-    eyebrow: "先を見て計画", title: "予算と定期",
-    budgets: "予算", budgetsIntro: "月または年ごとの支出の上限です。すべての支出、または特定のカテゴリやプロジェクトに設定できます。警告ラインに達すると知らせます。", addBudget: "予算を追加", period: "期間", month: "毎月", year: "毎年",
-    scope: "対象", everything: "すべての支出", alert: "警告ライン（%）", spent: "{spent} / {limit}", left: "残り {amount}", over: "{amount} 超過", periodRange: "{from} – {to}", noBudgets: "予算がありません。",
-    monthStart: "月の開始日", monthStartHelp: "予算や月別の表示に使います。たとえば給料日です。",
+    eyebrow: "先を見て計画", title: "定期取引と請求",
     schedules: "定期記帳", schedulesIntro: "家賃、給料、サブスクなど。期日になった記録は、あなたが選んだときに計上されます。許可すれば、アプリを開いたときに自動で計上もできます。", addSchedule: "定期記帳を追加",
     name: "名前", frequency: "繰り返し", frequencies: { daily: "毎日", weekly: "毎週", monthly: "毎月", yearly: "毎年" }, every: "間隔", startOn: "開始日", endOn: "終了日",
     autoPost: "期日に自動で計上", next: "次回：{date}", ended: "終了", paused: "一時停止中", pause: "一時停止", resume: "再開", skip: "次回をスキップ", postDue: "期日の {count} 件を計上", posted: "{count} 件を計上しました。", preview: "今後の日付：{dates}", noSchedules: "定期記帳がありません。",
+  },
+  budgets: {
+    eyebrow: "予算", title: "予算", subtitle: "大切なことを中心に、お金を計画しましょう。", newBudget: "新しい予算", cancel: "キャンセル",
+    billie: {
+      heading: "Billie と計画する", placeholder: "何のために計画していますか？予算づくりをお手伝いします。",
+      suggestionsEmpty: ["予算の作成を手伝って", "支出を分析して", "毎月の支出を計画して", "旅行の予算を立てて", "いくらまで使える？", "もっと貯金できるように手伝って"],
+      suggestionsActive: ["予定どおり進んでいる？", "どこで使いすぎている？", "予算を調整して", "この支出は負担できる？", "今月の支出を振り返って"],
+    },
+    myBudgets: "マイ予算",
+    empty: { title: "最初の予算を作成しましょう", body: "大切なことから始めましょう。あとは Billie が一緒に考えます。", withBillie: "Billie と作成する", exploreTemplates: "テンプレートを見る", manually: "手動で作成する" },
+    templates: {
+      heading: "テンプレート", search: "旅行、買い物、結婚式、ビジネスなど、計画していることを検索…", all: "すべて", viewAll: "すべてのテンプレートを見る", showLess: "閉じる", noMatch: "一致するテンプレートがありません。", createCustom: "Billie とカスタム予算を作成する", use: "このテンプレートを使う",
+      hint: "おすすめ：{method} · {period}", methodPending: "すべての予算方式への対応は近日公開予定です — 今はシンプルな支出上限の予算として作成されます。",
+      categories: { personal_household: "個人・家庭", travel: "旅行", shopping: "ショッピング", life_events: "人生のイベント", financial_goals: "財務目標", education: "教育", health_wellness: "健康・ウェルネス", transportation: "交通", business_freelance: "ビジネス・フリーランス", projects: "プロジェクト", custom: "カスタム" },
+      methods: { simple: "シンプルな上限", category: "カテゴリ別", envelope: "封筒方式", percentage: "割合方式", zero_based: "ゼロベース", goal: "目標ベース", revenue_expense: "収支計画", hybrid: "ハイブリッド" },
+      periods: { daily: "毎日", weekly: "毎週", biweekly: "隔週", month: "毎月", quarter: "四半期ごと", year: "毎年", custom_range: "カスタム期間", one_time: "一回限り", until_goal_reached: "目標達成まで" },
+    },
+    budgetsIntro: "月または年ごとの支出の上限です。すべての支出、または特定のカテゴリやプロジェクトに設定できます。警告ラインに達すると知らせます。", addBudget: "予算を追加", period: "期間", month: "毎月", year: "毎年",
+    scope: "対象", everything: "すべての支出", alert: "警告ライン（%）", spent: "{spent} / {limit}", left: "残り {amount}", over: "{amount} 超過", periodRange: "{from} – {to}", noBudgets: "予算がありません。",
+    monthStart: "月の開始日", monthStartHelp: "予算や月別の表示に使います。たとえば給料日です。",
   },
   reports: {
     direct: "{name}（直接）", drill: "{name} の内訳を表示", drillUp: "すべての最上位カテゴリ",
@@ -306,7 +357,7 @@ export const ledgerJa: LedgerMessages = {
     autoRules: "承認したカテゴリを、その店舗用に覚えておく", recurringCreate: "定期記帳を作成",
   },
   mode: { label: "表示モード", default: "AI 自動", manual: "手動記帳", defaultHelp: "シンプルで自動化中心の表示", manualHelp: "手動記帳のすべての機能", manualOn: "手動記帳モード", draftRestored: "入力途中の内容を復元しました。", draftDiscard: "下書きを破棄", groups: { record: "記帳", organize: "口座とリスト", plan: "計画とレポート", automatic: "自動ツール" } },
-  manual: { nav: "手動記帳ホーム", eyebrow: "手動記帳モード", title: "手動記帳", intro: "手で帳簿をつけるための機能を、作業ごとにまとめています。標準モードと同じ記録です。", quickAdd: "記帳する", quickAddBody: "種類を選んで始めましょう。", recent: "最近の手動記帳", recentEmpty: "まだ手動記帳はありません。", sameRecords: "標準モードと手動記帳モードは同じ記録を表示します。モードを切り替えても、記録がコピー・変更・削除されることはありません。", tools: { entry: "支出、収入、振替、カード返済、返金、残高調整。", transactions: "検索、種類・口座・取引先・プロジェクト・タグでの絞り込み、編集・複製・一括編集。", accounts: "口座: {count}。資産・負債・借入。実際の残高を入力して照合できます。", categories: "並べ替え・非表示・統合ができる 2 階層の収入・支出カテゴリ。", lists: "取引先・プロジェクト・タグの作成、名前変更、統合、アーカイブ。", planning: "警告つきの予算と、記帳・スキップ・一時停止できる定期記帳。", reports: "カテゴリ・口座・取引先・プロジェクト・タグ・月別、純資産の推移つき。", reviewTitle: "確認とごみ箱", review: "確認が必要な収入、ごみ箱、AI による整理。", bookTitle: "帳簿・バックアップ・履歴", book: "帳簿（データベース）の作成と名前変更、バックアップと復元、すべての変更履歴。" } },
+  manual: { nav: "手動記帳ホーム", eyebrow: "手動記帳モード", title: "手動記帳", intro: "手で帳簿をつけるための機能を、作業ごとにまとめています。標準モードと同じ記録です。", quickAdd: "記帳する", quickAddBody: "種類を選んで始めましょう。", recent: "最近の手動記帳", recentEmpty: "まだ手動記帳はありません。", sameRecords: "標準モードと手動記帳モードは同じ記録を表示します。モードを切り替えても、記録がコピー・変更・削除されることはありません。", tools: { entry: "支出、収入、振替、カード返済、返金、残高調整。", transactions: "検索、種類・口座・取引先・プロジェクト・タグでの絞り込み、編集・複製・一括編集。", accounts: "口座: {count}。資産・負債・借入。実際の残高を入力して照合できます。", categories: "並べ替え・非表示・統合ができる 2 階層の収入・支出カテゴリ。", lists: "取引先・プロジェクト・タグの作成、名前変更、統合、アーカイブ。", budgets: "Billie と一緒に、テンプレートから、または手動で予算を計画し、支出と照らし合わせて追跡します。", planning: "記帳・スキップ・一時停止できる定期記帳。", reports: "カテゴリ・口座・取引先・プロジェクト・タグ・月別、純資産の推移つき。", reviewTitle: "確認とごみ箱", review: "確認が必要な収入、ごみ箱、AI による整理。", bookTitle: "帳簿・バックアップ・履歴", book: "帳簿（データベース）の作成と名前変更、バックアップと復元、すべての変更履歴。" } },
 };
 
 export const ledgerKo: LedgerMessages = {
@@ -317,7 +368,7 @@ export const ledgerKo: LedgerMessages = {
     claimNotMine: "아니요, 건드리지 않기",
     noRoom: "이 기기에는 이 계정에 쓸 수 있는 빈 데이터베이스가 없습니다. 기존 데이터베이스를 가진 계정으로 로그인해서 하나를 삭제하세요.",
   },
-  nav: { accounts: "계좌", planning: "예산 및 반복", lists: "거래처 및 태그" },
+  nav: { accounts: "계좌", planning: "정기 거래 및 청구서", budgets: "예산", lists: "거래처 및 태그" },
   kinds: { expense: "지출", income: "수입", refund: "환불", transfer: "이체", card_payment: "카드 대금", opening_balance: "시작 잔액", adjustment: "잔액 조정", ignored: "집계 제외" },
   accountTypes: { checking: "입출금 계좌", savings: "저축 계좌", cash: "현금", payment_app: "디지털 지갑", term_deposit: "정기예금", investment: "투자 계좌", receivable: "받을 돈·채권", retirement: "퇴직연금 계좌", credit_card: "신용카드", mortgage: "주택담보대출", auto_loan: "자동차 대출", personal_loan: "개인 대출", loan: "기타 부채", other: "기타 자산", custom: "사용자 지정 계좌" },
   accountGroups: { liquid: "유동자산", financial: "금융자산", liabilities: "부채", other: "기타" },
@@ -370,13 +421,30 @@ export const ledgerKo: LedgerMessages = {
     merchant: "거래처", project: "프로젝트", tag: "태그", newName: "새 이름", empty: "아직 없습니다.", mergeInto: "다음으로 병합", deleteHelp: "내역의 다른 정보는 그대로 두고, 이 라벨만 제거됩니다.",
   },
   planning: {
-    eyebrow: "미리 계획하기", title: "예산 및 반복",
-    budgets: "예산", budgetsIntro: "월별 또는 연별 지출 한도입니다. 전체 지출이나 특정 카테고리, 프로젝트에 설정할 수 있습니다. 알림 기준에 도달하면 알려 드립니다.", addBudget: "예산 추가", period: "기간", month: "매월", year: "매년",
-    scope: "대상", everything: "전체 지출", alert: "알림 기준 (%)", spent: "{limit} 중 {spent}", left: "{amount} 남음", over: "{amount} 초과", periodRange: "{from} – {to}", noBudgets: "아직 예산이 없습니다.",
-    monthStart: "월 시작일", monthStartHelp: "예산과 월별 보기에 적용됩니다. 예를 들어 월급날로 설정하세요.",
+    eyebrow: "미리 계획하기", title: "정기 거래 및 청구서",
     schedules: "반복 거래", schedulesIntro: "월세, 월급, 구독 등. 기한이 된 내역은 원하는 때에 기록하거나, 허용하면 앱을 열 때 자동으로 기록됩니다.", addSchedule: "반복 거래 추가",
     name: "이름", frequency: "반복", frequencies: { daily: "매일", weekly: "매주", monthly: "매월", yearly: "매년" }, every: "간격", startOn: "첫 날짜", endOn: "마지막 날짜",
     autoPost: "기한이 되면 자동 기록", next: "다음: {date}", ended: "종료됨", paused: "일시중지됨", pause: "일시중지", resume: "재개", skip: "다음 건너뛰기", postDue: "기한 도래 내역 {count}건 기록", posted: "내역 {count}건을 기록했습니다.", preview: "다음 날짜: {dates}", noSchedules: "아직 반복 거래가 없습니다.",
+  },
+  budgets: {
+    eyebrow: "예산", title: "예산", subtitle: "당신에게 중요한 것을 중심으로 돈을 계획하세요.", newBudget: "새 예산", cancel: "취소",
+    billie: {
+      heading: "Billie와 함께 계획하기", placeholder: "무엇을 계획하고 계신가요? 예산 세우는 걸 도와드릴게요.",
+      suggestionsEmpty: ["예산 만드는 것 도와줘", "내 지출 분석해줘", "매달 지출 계획해줘", "여행 예산 짜줘", "얼마까지 쓸 수 있을까?", "더 저축하도록 도와줘"],
+      suggestionsActive: ["예산대로 잘 가고 있어?", "어디서 초과 지출했어?", "내 예산 조정해줘", "이 지출 감당할 수 있어?", "이번 달 지출 검토해줘"],
+    },
+    myBudgets: "내 예산",
+    empty: { title: "첫 예산을 만들어 보세요", body: "당신에게 중요한 것부터 시작하세요. 나머지는 Billie가 함께 정리해 드립니다.", withBillie: "Billie와 함께 만들기", exploreTemplates: "템플릿 둘러보기", manually: "직접 만들기" },
+    templates: {
+      heading: "템플릿", search: "여행, 쇼핑, 결혼식, 사업 등 계획 중인 것을 검색하세요…", all: "전체", viewAll: "모든 템플릿 보기", showLess: "접기", noMatch: "일치하는 템플릿이 없습니다.", createCustom: "Billie와 함께 맞춤 예산 만들기", use: "이 템플릿 사용하기",
+      hint: "추천: {method} · {period}", methodPending: "모든 예산 방식 지원은 곧 제공될 예정입니다 — 지금은 간단한 지출 한도 예산으로 만들어집니다.",
+      categories: { personal_household: "개인 및 가정", travel: "여행", shopping: "쇼핑", life_events: "인생의 중요한 순간", financial_goals: "재정 목표", education: "교육", health_wellness: "건강 및 웰빙", transportation: "교통", business_freelance: "사업 및 프리랜서", projects: "프로젝트", custom: "맞춤" },
+      methods: { simple: "단순 한도", category: "카테고리별", envelope: "봉투 방식", percentage: "비율 방식", zero_based: "제로베이스", goal: "목표 기반", revenue_expense: "수입 및 지출", hybrid: "혼합 방식" },
+      periods: { daily: "매일", weekly: "매주", biweekly: "격주", month: "매월", quarter: "분기별", year: "매년", custom_range: "사용자 지정 기간", one_time: "일회성", until_goal_reached: "목표 달성 시까지" },
+    },
+    budgetsIntro: "월별 또는 연별 지출 한도입니다. 전체 지출이나 특정 카테고리, 프로젝트에 설정할 수 있습니다. 알림 기준에 도달하면 알려 드립니다.", addBudget: "예산 추가", period: "기간", month: "매월", year: "매년",
+    scope: "대상", everything: "전체 지출", alert: "알림 기준 (%)", spent: "{limit} 중 {spent}", left: "{amount} 남음", over: "{amount} 초과", periodRange: "{from} – {to}", noBudgets: "아직 예산이 없습니다.",
+    monthStart: "월 시작일", monthStartHelp: "예산과 월별 보기에 적용됩니다. 예를 들어 월급날로 설정하세요.",
   },
   reports: {
     direct: "{name} (직접)", drill: "{name} 안 보기", drillUp: "모든 최상위 카테고리",
@@ -409,7 +477,7 @@ export const ledgerKo: LedgerMessages = {
     autoRules: "승인한 카테고리를 해당 거래처에 대해 기억하기", recurringCreate: "반복 거래 만들기",
   },
   mode: { label: "화면 모드", default: "AI 자동 기록", manual: "수동 기록", defaultHelp: "간단하고 자동화 중심의 화면", manualHelp: "수동 가계부의 모든 기능", manualOn: "수동 기록 모드", draftRestored: "작성 중이던 내용을 복원했습니다.", draftDiscard: "임시 저장 삭제", groups: { record: "기록", organize: "계좌 및 목록", plan: "계획 및 보고서", automatic: "자동 도구" } },
-  manual: { nav: "수동 기록 홈", eyebrow: "수동 기록 모드", title: "수동 가계부", intro: "직접 가계부를 쓰는 데 필요한 모든 도구를 작업별로 모았습니다. 기본 모드와 같은 기록입니다.", quickAdd: "기록하기", quickAddBody: "유형을 골라 시작하세요.", recent: "최근 수동 기록", recentEmpty: "아직 수동 기록이 없습니다.", sameRecords: "기본 모드와 수동 기록 모드는 같은 기록을 보여 줍니다. 모드를 바꿔도 기록이 복사·변경·삭제되지 않습니다.", tools: { entry: "지출, 수입, 이체, 카드 대금 결제, 환불 또는 잔액 조정.", transactions: "검색, 유형·계좌·가맹점·프로젝트·태그로 필터, 편집·복사·일괄 편집.", accounts: "계좌: {count}개. 자산, 부채, 대출. 실제 잔액을 입력해 맞출 수 있습니다.", categories: "정렬·숨기기·병합할 수 있는 2단계 수입·지출 카테고리.", lists: "가맹점, 프로젝트, 태그: 만들기, 이름 바꾸기, 병합, 보관.", planning: "경고가 있는 예산과, 기록·건너뛰기·일시 중지할 수 있는 반복 기록.", reports: "카테고리·계좌·가맹점·프로젝트·태그·월별, 순자산 추이 포함.", reviewTitle: "검토 및 휴지통", review: "확인할 수입, 휴지통, AI 정리.", bookTitle: "가계부, 백업 및 기록", book: "가계부(데이터베이스) 만들기와 이름 바꾸기, 백업과 복원, 모든 변경 기록." } },
+  manual: { nav: "수동 기록 홈", eyebrow: "수동 기록 모드", title: "수동 가계부", intro: "직접 가계부를 쓰는 데 필요한 모든 도구를 작업별로 모았습니다. 기본 모드와 같은 기록입니다.", quickAdd: "기록하기", quickAddBody: "유형을 골라 시작하세요.", recent: "최근 수동 기록", recentEmpty: "아직 수동 기록이 없습니다.", sameRecords: "기본 모드와 수동 기록 모드는 같은 기록을 보여 줍니다. 모드를 바꿔도 기록이 복사·변경·삭제되지 않습니다.", tools: { entry: "지출, 수입, 이체, 카드 대금 결제, 환불 또는 잔액 조정.", transactions: "검색, 유형·계좌·가맹점·프로젝트·태그로 필터, 편집·복사·일괄 편집.", accounts: "계좌: {count}개. 자산, 부채, 대출. 실제 잔액을 입력해 맞출 수 있습니다.", categories: "정렬·숨기기·병합할 수 있는 2단계 수입·지출 카테고리.", lists: "가맹점, 프로젝트, 태그: 만들기, 이름 바꾸기, 병합, 보관.", budgets: "Billie와 함께, 템플릿으로, 또는 직접 예산을 계획하고 지출과 비교해 추적하세요.", planning: "기록·건너뛰기·일시 중지할 수 있는 반복 기록.", reports: "카테고리·계좌·가맹점·프로젝트·태그·월별, 순자산 추이 포함.", reviewTitle: "검토 및 휴지통", review: "확인할 수입, 휴지통, AI 정리.", bookTitle: "가계부, 백업 및 기록", book: "가계부(데이터베이스) 만들기와 이름 바꾸기, 백업과 복원, 모든 변경 기록." } },
 };
 
 export const ledgerEs: LedgerMessages = {
@@ -420,7 +488,7 @@ export const ledgerEs: LedgerMessages = {
     claimNotMine: "No, déjala como está",
     noRoom: "Este dispositivo no tiene ninguna base de datos libre para esta cuenta. Inicia sesión con la cuenta propietaria de las bases de datos existentes para eliminar una.",
   },
-  nav: { accounts: "Cuentas", planning: "Presupuestos y recurrentes", lists: "Comercios y etiquetas" },
+  nav: { accounts: "Cuentas", planning: "Movimientos recurrentes", budgets: "Presupuestos", lists: "Comercios y etiquetas" },
   kinds: { expense: "Gasto", income: "Ingreso", refund: "Reembolso", transfer: "Transferencia", card_payment: "Pago de tarjeta", opening_balance: "Saldo inicial", adjustment: "Ajuste de saldo", ignored: "No cuenta" },
   accountTypes: { checking: "Cuenta corriente", savings: "Cuenta de ahorro", cash: "Efectivo", payment_app: "Billetera digital", term_deposit: "Depósito a plazo", investment: "Cuenta de inversión", receivable: "Cuenta por cobrar / crédito", retirement: "Cuenta de jubilación", credit_card: "Tarjeta de crédito", mortgage: "Hipoteca", auto_loan: "Préstamo de auto", personal_loan: "Préstamo personal", loan: "Otro pasivo", other: "Otro activo", custom: "Cuenta personalizada" },
   accountGroups: { liquid: "Activos líquidos", financial: "Activos financieros", liabilities: "Pasivos", other: "Otros" },
@@ -473,13 +541,30 @@ export const ledgerEs: LedgerMessages = {
     merchant: "Comercios", project: "Proyectos", tag: "Etiquetas", newName: "Nombre nuevo", empty: "Aún no hay ninguno.", mergeInto: "Combinar con", deleteHelp: "Los movimientos conservan todo lo demás; solo se les quita esta etiqueta.",
   },
   planning: {
-    eyebrow: "PLANIFICA", title: "Presupuestos y recurrentes",
-    budgets: "Presupuestos", budgetsIntro: "Un límite de gasto por mes o año, para todo o para una categoría o proyecto. Te avisamos al llegar al nivel de alerta.", addBudget: "Añadir presupuesto", period: "Periodo", month: "Mensual", year: "Anual",
-    scope: "Para", everything: "Todos los gastos", alert: "Avisar al (%)", spent: "{spent} de {limit}", left: "Quedan {amount}", over: "{amount} de más", periodRange: "{from} – {to}", noBudgets: "Aún no hay presupuestos.",
-    monthStart: "El mes empieza el día", monthStartHelp: "Para presupuestos y vistas mensuales, por ejemplo el día de cobro.",
+    eyebrow: "PLANIFICA", title: "Movimientos recurrentes",
     schedules: "Movimientos recurrentes", schedulesIntro: "Alquiler, nómina, suscripciones. Los movimientos pendientes se registran cuando tú decides, o automáticamente al abrir la app si lo permites.", addSchedule: "Añadir recurrente",
     name: "Nombre", frequency: "Se repite", frequencies: { daily: "Diario", weekly: "Semanal", monthly: "Mensual", yearly: "Anual" }, every: "Cada", startOn: "Primera fecha", endOn: "Última fecha",
     autoPost: "Registrar automáticamente al vencer", next: "Siguiente: {date}", ended: "Terminado", paused: "En pausa", pause: "Pausar", resume: "Reanudar", skip: "Omitir el siguiente", postDue: "Registrar {count} movimientos pendientes", posted: "{count} movimientos registrados.", preview: "Próximas fechas: {dates}", noSchedules: "Aún no hay movimientos recurrentes.",
+  },
+  budgets: {
+    eyebrow: "PRESUPUESTOS", title: "Presupuestos", subtitle: "Planifica tu dinero en torno a lo que te importa.", newBudget: "Nuevo presupuesto", cancel: "Cancelar",
+    billie: {
+      heading: "Planifica con Billie", placeholder: "¿Para qué estás planificando? Te ayudo a crear un presupuesto.",
+      suggestionsEmpty: ["Ayúdame a crear un presupuesto", "Analiza mis gastos", "Planifica mis gastos mensuales", "Presupuesto para un viaje", "¿Cuánto puedo gastar?", "Ayúdame a ahorrar más"],
+      suggestionsActive: ["¿Voy bien?", "¿Dónde me estoy pasando?", "Ajusta mi presupuesto", "¿Puedo permitirme esta compra?", "Revisa mi gasto del mes"],
+    },
+    myBudgets: "Mis presupuestos",
+    empty: { title: "Crea tu primer presupuesto", body: "Empieza por lo que te importa. Billie te ayuda a resolver el resto.", withBillie: "Crear con Billie", exploreTemplates: "Explorar plantillas", manually: "Crear manualmente" },
+    templates: {
+      heading: "Plantillas", search: "Busca viajes, compras, boda, negocio, o lo que estés planeando…", all: "Todas", viewAll: "Ver todas las plantillas", showLess: "Mostrar menos", noMatch: "No hay plantillas que coincidan.", createCustom: "Crear un presupuesto personalizado con Billie", use: "Usar esta plantilla",
+      hint: "Sugerido: {method} · {period}", methodPending: "El soporte completo para métodos de presupuesto llega pronto — por ahora esto crea un presupuesto de límite simple.",
+      categories: { personal_household: "Personal y hogar", travel: "Viajes", shopping: "Compras", life_events: "Eventos de vida", financial_goals: "Metas financieras", education: "Educación", health_wellness: "Salud y bienestar", transportation: "Transporte", business_freelance: "Negocio y freelance", projects: "Proyectos", custom: "Personalizado" },
+      methods: { simple: "Límite simple", category: "Por categoría", envelope: "Sobres", percentage: "Por porcentaje", zero_based: "Base cero", goal: "Basado en metas", revenue_expense: "Ingresos y gastos", hybrid: "Híbrido" },
+      periods: { daily: "Diario", weekly: "Semanal", biweekly: "Quincenal", month: "Mensual", quarter: "Trimestral", year: "Anual", custom_range: "Rango de fechas personalizado", one_time: "Una sola vez", until_goal_reached: "Hasta alcanzar la meta" },
+    },
+    budgetsIntro: "Un límite de gasto por mes o año, para todo o para una categoría o proyecto. Te avisamos al llegar al nivel de alerta.", addBudget: "Añadir presupuesto", period: "Periodo", month: "Mensual", year: "Anual",
+    scope: "Para", everything: "Todos los gastos", alert: "Avisar al (%)", spent: "{spent} de {limit}", left: "Quedan {amount}", over: "{amount} de más", periodRange: "{from} – {to}", noBudgets: "Aún no hay presupuestos.",
+    monthStart: "El mes empieza el día", monthStartHelp: "Para presupuestos y vistas mensuales, por ejemplo el día de cobro.",
   },
   reports: {
     direct: "{name} (directo)", drill: "Ver dentro de {name}", drillUp: "Todas las categorías superiores",
@@ -512,5 +597,5 @@ export const ledgerEs: LedgerMessages = {
     autoRules: "Recordar también cada categoría aceptada para su comercio", recurringCreate: "Crear recurrente",
   },
   mode: { label: "Modo de la interfaz", default: "Contabilidad automática con IA", manual: "Contabilidad manual", defaultHelp: "Vista sencilla y automática", manualHelp: "El espacio completo de contabilidad manual", manualOn: "Modo manual", draftRestored: "Se recuperó lo que dejaste sin terminar.", draftDiscard: "Descartar borrador", groups: { record: "Registrar", organize: "Cuentas y listas", plan: "Planificar e informar", automatic: "Herramientas automáticas" } },
-  manual: { nav: "Inicio manual", eyebrow: "MODO MANUAL", title: "Contabilidad manual", intro: "Todas las herramientas para llevar tus cuentas a mano, agrupadas por tarea. Son los mismos registros que ves en el modo predeterminado.", quickAdd: "Registrar un movimiento", quickAddBody: "Elige un tipo para empezar.", recent: "Movimientos manuales recientes", recentEmpty: "Aún no hay movimientos manuales.", sameRecords: "El modo predeterminado y el modo manual muestran los mismos registros. Cambiar de modo nunca copia, modifica ni borra nada.", tools: { entry: "Gasto, ingreso, transferencia, pago de tarjeta, reembolso o ajuste de saldo.", transactions: "Busca y filtra por tipo, cuenta, comercio, proyecto o etiqueta; edita, copia y edita en lote.", accounts: "Cuentas: {count}. Activos, pasivos y deudas; fija el saldo real para conciliar.", categories: "Categorías de ingresos y gastos en dos niveles que puedes ordenar, ocultar y combinar.", lists: "Comercios, proyectos y etiquetas: crea, renombra, combina y archiva.", planning: "Presupuestos con aviso y movimientos periódicos que puedes registrar, omitir o pausar.", reports: "Por categoría, cuenta, comercio, proyecto, etiqueta o mes, con la evolución del patrimonio neto.", reviewTitle: "Revisión y papelera", review: "Ingresos por revisar, la papelera y la organización con IA.", bookTitle: "Libros, copias y actividad", book: "Crea y renombra libros (bases de datos), haz y restaura copias, y consulta cada cambio." } },
+  manual: { nav: "Inicio manual", eyebrow: "MODO MANUAL", title: "Contabilidad manual", intro: "Todas las herramientas para llevar tus cuentas a mano, agrupadas por tarea. Son los mismos registros que ves en el modo predeterminado.", quickAdd: "Registrar un movimiento", quickAddBody: "Elige un tipo para empezar.", recent: "Movimientos manuales recientes", recentEmpty: "Aún no hay movimientos manuales.", sameRecords: "El modo predeterminado y el modo manual muestran los mismos registros. Cambiar de modo nunca copia, modifica ni borra nada.", tools: { entry: "Gasto, ingreso, transferencia, pago de tarjeta, reembolso o ajuste de saldo.", transactions: "Busca y filtra por tipo, cuenta, comercio, proyecto o etiqueta; edita, copia y edita en lote.", accounts: "Cuentas: {count}. Activos, pasivos y deudas; fija el saldo real para conciliar.", categories: "Categorías de ingresos y gastos en dos niveles que puedes ordenar, ocultar y combinar.", lists: "Comercios, proyectos y etiquetas: crea, renombra, combina y archiva.", budgets: "Planifica un presupuesto con Billie, desde una plantilla o manualmente, y síguelo frente a tu gasto real.", planning: "Movimientos periódicos que puedes registrar, omitir o pausar.", reports: "Por categoría, cuenta, comercio, proyecto, etiqueta o mes, con la evolución del patrimonio neto.", reviewTitle: "Revisión y papelera", review: "Ingresos por revisar, la papelera y la organización con IA.", bookTitle: "Libros, copias y actividad", book: "Crea y renombra libros (bases de datos), haz y restaura copias, y consulta cada cambio." } },
 };

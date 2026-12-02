@@ -130,11 +130,13 @@ it("keeps a complete book by hand: accounts, an expense, edit, trash and restore
 
   // A monthly food budget shows the spending.
   await nav("Budgets & schedules");
-  const budgets = (await screen.findByRole("heading", { name: "Budgets" })).closest("section")! as HTMLElement;
-  fireEvent.change(within(budgets).getByLabelText("For"), { target: { value: "c:Food & dining" } });
-  type("Amount", "100", budgets);
-  await click(within(budgets).getByRole("button", { name: "Add budget" }));
-  await waitFor(() => expect(within(budgets).getByText(/\$15\.00 of \$100\.00/)).toBeTruthy());
+  await screen.findByRole("heading", { name: "Budgets" });
+  await click(await screen.findByRole("button", { name: "Create manually" }));
+  fireEvent.change(await screen.findByLabelText("For"), { target: { value: "c:Food & dining" } });
+  type("Amount", "100");
+  await click(screen.getByRole("button", { name: "Add budget" }));
+  const myBudgets = (await screen.findByRole("heading", { name: "My Budgets" })).closest("section")! as HTMLElement;
+  await waitFor(() => expect(within(myBudgets).getByText(/\$15\.00 of \$100\.00/)).toBeTruthy());
 
   // Every step is in the activity log.
   await nav("Data");

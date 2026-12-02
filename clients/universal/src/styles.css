@@ -669,6 +669,10 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 .abw .abw-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 15px 8px; }
 .abw :is(.abw-clear, .abw-settings-link) { background: none; border: 0; padding: 0; color: var(--bw-color-text-muted); font-size: 12px; text-decoration: underline; }
 .abw :is(button, textarea):focus-visible { outline: 2px solid var(--bw-color-focus-ring); outline-offset: 2px; }
+/* "Plan with Billie" (Budgets page, spec §3.2): the same Ask Billie conversation, embedded inline in
+   the page instead of floating. Reuses every .abw-* rule above; only positioning/sizing changes. */
+.abw.bw-plan-with-billie { position: static; }
+.abw.bw-plan-with-billie .abw-panel { position: static; width: 100%; height: min(320px, 50vh); opacity: 1; visibility: visible; pointer-events: auto; transform: none; box-shadow: none; }
 /* Keep the last controls of every page reachable above the launcher. */
 .bw-app:has(> .abw) .bw-main { padding-bottom: 112px; }
 @media (max-width: 760px) { .abw { --abw-right: max(12px, env(safe-area-inset-right)); } }

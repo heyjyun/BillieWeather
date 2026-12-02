@@ -51,9 +51,9 @@
       "depends_on": []
     },
     {
-      "id": "budgets", "group": "financial", "default_sidebar_visible": false, "order": 70, "icon": "check",
+      "id": "budgets", "group": "financial", "default_sidebar_visible": false, "order": 70, "icon": "wallet",
       "availability": { "web": "available", "app": "available" },
-      "destination": { "web": "finance_budgets", "app": "planning" },
+      "destination": { "web": "finance_budgets", "app": "budgets" },
       "depends_on": []
     },
     {
