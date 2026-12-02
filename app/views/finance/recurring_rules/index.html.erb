@@ -32,6 +32,8 @@
   <div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.recurring.eyebrow") %></span><h1><%= t("billie.ledger.recurring.title") %></h1><p><%= t("billie.ledger.recurring.intro") %></p></div>
     <div class="bw-heading-actions">
       <%= button_to t("billie.ledger.recurring.post_due", count: @due), post_due_finance_recurring_rules_path, class: "bw-button bw-button-outline", disabled: @due.zero?, form: {data: {turbo: false}} %>
+      <%# Loan payments: My Loans in the shared Financing Engine creates one recurring payment per loan (docs/handoff/fixed-assets/REPAYMENTS.md). %>
+      <% if Finance::FixedAssets::Entitlements.granted?(current_user, "financing.engine") %><%= render "finance/financing/entry", tool: "loans", css_class: "bw-button bw-button-outline" %><% end %>
       <%= link_to t("billie.ledger.recurring.new"), new_finance_recurring_rule_path, class: "bw-button bw-button-dark" %>
     </div></div>
   <section class="bw-panel bw-panel-flush">
