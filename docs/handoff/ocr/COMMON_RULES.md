@@ -58,6 +58,16 @@ Six agents share this Mac with the owner. Stay inside your share:
   receipt/statement/CSV/manual-entry behaviour with OCR off must stay unchanged, and nothing may break
   the general build or test suites. Never take part in a Production release.
 
+### Update 2026-12-02 01:50 (disk recovered)
+
+- An owner-authorized cleanup freed 40 GiB (docs/operations/DISK_CLEANUP_2026-12-02.md); 64 GiB is free.
+  The pause on builds, downloads and fixture tiers is lifted. New limits: stop line **15 GB free**;
+  Agent 3's lab may total 4 GB; Agent 6 may run cargo.
+- Do not create new cargo target directories: build in the checkout's existing
+  `clients/universal/src-tauri/target`, or point `CARGO_TARGET_DIR` at it for exports. Symlink
+  `node_modules` into exports instead of reinstalling, and delete exports, venvs and temporary
+  Postgres clusters as soon as the run ends.
+
 ## Evidence and handoff
 
 - Verify claims against the current code and real runs. Label every result PASS, FAIL, BLOCKED or

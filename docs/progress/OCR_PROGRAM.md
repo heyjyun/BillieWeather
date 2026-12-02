@@ -68,6 +68,47 @@ Production activation and any Stable build are outside this program's authorizat
 | 2026-12-02 | ML Kit is not the default Android engine while it sends usage metrics to Google; Android prefers an on-device ORT engine, and ML Kit needs a disclosure before it can be enabled | the "stays on this device" promise must be literally true |
 | 2026-12-02 | Any shipped ONNX engine adds Apache-2.0 + PaddleOCR attribution and ONNX Runtime MIT + ThirdPartyNotices to the app's third-party notices | licence conditions |
 
+## Log
+
+- 2026-12-02: Agent 5 finished its Stage A/C first pass: 2725bf5 (financial validation, account-screenshot
+  roles, statement continuity, 64 tests) and 0488d5e (shared recognition panels, document kept on
+  failure, zero-ledger-write tests). Reported 1808 Vitest tests passing on the working tree; Agent 6
+  re-verifies independently. Lead: c1d3b87 exports `financial` from the package barrel.
+- Live defect found by Agent 5 (on the website, so already in Production, OCR flag not involved):
+  `public/account-capture.mjs` reads credit-still-available as debt, `4.200,00 €` as 4.20, and misses
+  labels on the line above. Assigned back to Agent 5 as the first Stage C item.
+
+- 2026-12-02: Agent 6 Stage A complete (4267926 harness, 0872827 docs; baseline 5a4af45). 19 defects in
+  docs/qa/ocr/DEFECTS.md. Highest: D-17 ANE compile ran 35+ min and stalls every Vision process; D-01 no
+  pixel limit on the Tesseract/shared path (100 MP bomb); D-15 shipped Tesseract core is 5.1.0 (2022),
+  missing the 5.5.4/5.5.5 advisory fixes. Owners: A1 D-01/08/15/16/17/18; A4 D-01 policy, D-04/05/07/10/13/17;
+  A2 (reassigned) Rails D-02/03/11. iOS, Android, Windows, Linux and in-app runs are BLOCKED (no SDKs or
+  devices; launching the app is not allowed).
+- Lead decisions: D-09: real-engine tests may stay excluded from OCR-off release builds but are mandatory,
+  failing rather than skipping, for any OCR-on build (wired in Stage E). D-15: accept the risk with the
+  D-01 and time-limit mitigations unless A1 finds a newer core; Tesseract becomes fallback-only once an
+  ONNX engine qualifies. A6 may use cargo in Stage D with A1's binary.
+
+- 2026-12-02: Agent 6 re-test (c4a0e0d) of 2725bf5, 0488d5e, c1d3b87, e4c0416: noLedgerWrite 4/4, documentLimits
+  22/24 (both D-01), 579/579 A1+A5 tests on an export, Vision-unavailable fallback 4/4 with network denied,
+  new visionFallback acceptance 9/9. D-07 fixed in code (native queue awaits Stage D); D-17 partly mitigated.
+- 2026-12-02: free disk fell to 3.4–3.8 GB. Lead deleted the stale build cache in
+  `clients/universal/src-tauri/target/release` (last used 11-26, not used by dev-update, which builds in
+  ~/.billieweather-dev/dev-update/cache); kept `release/bundle` and the binary. Free: 4.9 GB. The checkout's
+  `target/debug` (11 GB) is live (Agent 1's cargo) and was not touched.
+
+- 2026-12-02: Agent 2 fixed Rails D-02 (PDF inflate guard + 8 s receipt limit), D-03 (LocalOcr concurrent
+  pipe reads, process-group kill) and D-11 (413 above ~14.3 MB receipt API bodies; the universal client already
+  maps 413 to too_large, so the status stays 413) in 41fc795: 14 new tests, 188 related Rails tests green.
+  Agent 5 fixed the website screenshot misreads (c20578f, 89a13cd).
+- 2026-12-02 01:20: free disk 2.7 GB. 44 GB sits in three other sessions' scratchpads under
+  /private/tmp/claude-501 (35628a2c 25 GB, 9b2e18d2 11 GB, d154b8cf 8 GB; last modified 11-29/11-30).
+  Not ours, so not deleted; raised with the owner. Disk-growing work (cargo builds, model downloads) paused.
+
+- 2026-12-02 01:50: owner-authorized Disk Audit & Cleanup Agent deleted 40.6 GiB of reproducible build output
+  (ten cargo target dirs, node_modules, venvs) from three idle sessions' scratchpads; 64 GiB free (9f67373,
+  docs/operations/DISK_CLEANUP_2026-12-02.md). Pause lifted; stop line now 15 GB; no new cargo target dirs.
+
 ## Benchmarks, defects, blockers, commits, release readiness
 
 Filled in as agents report. Sources of truth: `tools/ocr-bench/RESULTS.md`, `docs/qa/ocr/DEFECTS.md`,
