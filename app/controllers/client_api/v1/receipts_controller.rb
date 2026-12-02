@@ -12,7 +12,11 @@ module ClientApi
     # same client_request_id (or the same file) return the stored receipt instead of adding another.
     class ReceiptsController < BaseController
       MAX_BASE64 = (Finance::Receipt::MAX_BYTES * 4 / 3) + 16
+      # One receipt file (10 MB, as base64 or multipart) plus up to 400 OCR lines and the fields. Larger
+      # bodies are refused before they are parsed (docs/qa/ocr/DEFECTS.md D-11).
+      MAX_BODY = MAX_BASE64 + 1024 * 1024
 
+      before_action :refuse_large_body
       before_action :authenticate_capture!
       rate_limit to: 30, within: 1.minute, by: -> { request.remote_ip },
         with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
@@ -34,6 +38,10 @@ module ClientApi
       end
 
       private
+
+      def refuse_large_body
+        render json: {error: "too_large"}, status: :content_too_large if request.content_length.to_i > MAX_BODY
+      end
 
       def authenticate_capture!
         token = request.authorization.to_s[/\ABearer (.+)\z/, 1].to_s

@@ -16,6 +16,11 @@ module Finance
     MAX_TEXT = 20_000
     MAX_LINES = 400
     PDF_PAGES = 5
+    # pdf-reader's text extraction is Ruby code, so Timeout interrupts it. Oversized decompression is
+    # refused before it starts (PdfInflateGuard); this bounds what remains (docs/qa/ocr/DEFECTS.md D-02).
+    PDF_SECONDS = 8
+
+    class PdfTimeout < StandardError; end
 
     def self.call(**) = new(**).call
 
@@ -141,10 +146,15 @@ module Finance
       [ReceiptParser.parse([], **options).merge("issues" => ["text_unavailable"]), nil, nil]
     end
 
-    def pdf_text(bytes)
-      reader = PDF::Reader.new(StringIO.new(bytes))
-      reader.pages.first(PDF_PAGES).map(&:text).join("\n").gsub(/[ \t]{3,}/, "  ").strip.first(MAX_TEXT)
-    rescue PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError, PDF::Reader::EncryptedPDFError, ArgumentError
+    # nil when the text cannot be read safely: the receipt is then kept with "text_unavailable" and the
+    # person types the details, exactly as for any other unreadable PDF.
+    def pdf_text(bytes, seconds: PDF_SECONDS)
+      return nil unless PdfInflateGuard.within_limit?(bytes)
+      Timeout.timeout(seconds, PdfTimeout) do
+        reader = PDF::Reader.new(StringIO.new(bytes))
+        reader.pages.first(PDF_PAGES).map(&:text).join("\n").gsub(/[ \t]{3,}/, "  ").strip.first(MAX_TEXT)
+      end
+    rescue PdfTimeout, PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError, PDF::Reader::EncryptedPDFError, ArgumentError
       nil
     end
 

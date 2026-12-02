@@ -16,6 +16,36 @@ model weights downloaded. Every commit is documentation under `docs/`, so it is 
 All results are desk research: labels are VERIFIED-FROM-SOURCE (licence texts, model cards,
 registry metadata, dictionaries) or UNVERIFIED; no accuracy/speed claims are ours (NOT TESTED).
 
+## Stage C task (2026-12-02): Rails hardening for Agent 6's D-02, D-03, D-11
+
+| Defect | Change | Files |
+| --- | --- | --- |
+| D-03 LocalOcr deadlock above 64 KB | `run` uses `Open3.popen3(..., pgroup: true)`, drains stdout and stderr in reader threads, caps stdout at 8 MB (stderr kept to 64 KB, rest dropped), and on timeout kills the whole process group and reaps the child. If the command exits but something it started keeps stdout open, the group is killed after 1 s. `timeout:`/`max_output:` keywords for tests. | `app/services/finance/local_ocr.rb` |
+| D-02 PDF inflate bomb | New `Finance::PdfInflateGuard.within_limit?`: inflates every non-image Flate stream in 4 KB chunks and stops once the total passes 32 MB, before pdf-reader sees the file (pdf-reader inflates whole streams, so a 10 MB upload could become ~10 GB). Receipt `pdf_text` now runs the guard plus an 8 s `Timeout` (pdf-reader's text extraction is Ruby code, measured: `Timeout` interrupts it). Statement extractor runs the guard before its existing 12 s timeout. | `app/services/finance/pdf_inflate_guard.rb` (new), `receipt_ingestion.rb`, `pdf_statement_extractor.rb` |
+| D-11 receipt API body cap | `before_action :refuse_large_body` (first): `Content-Length` above `MAX_BASE64 + 1 MB` (≈ 14.3 MB) → 413 `{"error":"too_large"}` before parsing. | `app/controllers/client_api/v1/receipts_controller.rb` |
+
+User-visible changes:
+- Receipt PDF over the inflate limit or the 8 s limit: no new message; the receipt is stored with
+  `text_unavailable` and the person types the details, as for any unreadable PDF.
+- Statement PDF over the inflate limit: the existing "This PDF could not be read…" message
+  (`billie.backend.pdf_unreadable`).
+- Receipt API body above ≈ 14.3 MB: HTTP 413 `too_large` instead of a 422 `file_too_large` after
+  parsing. Bodies below the cap behave as before.
+
+Residual risk (not fixed, documented): streams that are not plain zlib before decryption (encrypted
+PDFs with an empty user password) or that use another filter before Flate are skipped by the guard;
+the time limits still bound CPU, but not memory, for those.
+
+Tests: `test/services/finance/local_ocr_test.rb`, `test/services/finance/pdf_inflate_guard_test.rb`,
+`test/integration/client_api_receipt_limits_test.rb`. They run from a `git archive HEAD` snapshot with
+my files on top, against a separate local test database `untitled_application_test_a2ocr`
+(`TEST_ENV_NUMBER=_a2ocr`), because the shared checkout holds other sessions' uncommitted migrations
+(`db/migrate/20261202150000_unified_multi_currency_ledger.rb`, `20261201100300_…`, `db/schema.rb`), so
+`bin/rails test` there stops with "Migrations are pending". Never Neon.
+
+Disk: free space was 3.2–3.6 GB during this task, below the 4 GB stop line. This task downloads and
+builds nothing; the snapshot (~70 MB) and the test database are removed at the end.
+
 ## Files claimed
 
 `docs/research/ocr/`, `docs/handoff/ocr/agent-2-research.md`. Released at the end of this work.
