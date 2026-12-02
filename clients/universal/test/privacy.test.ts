@@ -311,12 +311,12 @@ describe("data isolation", () => {
     expect(paths).toEqual([
       '"/config"', '"/google/flows"', '"/registrations"',
       "`/google/flows/${segment(flow.id)}/assertion`", "`/google/flows/${segment(flow.id)}/cancel`", "`/google/flows/${segment(flow.id)}/complete`", "`/google/flows/${segment(flow.id)}/link`",
-      "`/google/flows/${segment(flow.id)}/status`", "`/registrations/${segment(pending.id)}/cancel`", "`/registrations/${segment(pending.id)}/resend`",
-      "`/registrations/${segment(pending.id)}/status`",
+      "`/google/flows/${segment(flow.id)}/status`", "`/registrations/${segment(pending.id)}/cancel`", "`/registrations/${segment(pending.id)}/complete`",
+      "`/registrations/${segment(pending.id)}/resend`", "`/registrations/${segment(pending.id)}/status`",
     ].sort());
     // Every key any request body may carry.
     const bodies = [...source.matchAll(/"POST",\s*\{([^}]*)\}/g)].map((match) => match[1]);
-    expect(bodies.length).toBe(10);
+    expect(bodies.length).toBe(11);
     const keys = new Set(bodies.flatMap((body) => body.split(",").map((part) => part.split(":")[0].trim()).filter(Boolean)));
     expect([...keys].sort()).toEqual(["code_challenge", "code_challenge_method", "code_verifier", "email", "locale", "nickname", "password", "password_confirmation", "registration_secret", "usage_region"].sort());
     // Only the Create Account and Sign In screens use it (Sign In: "Sign in with Google").
