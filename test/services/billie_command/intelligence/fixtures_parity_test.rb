@@ -31,13 +31,13 @@ module BillieCommand
         end
       end
 
-      test "the TypeScript operation registry and the Rails registry agree on executable web operations" do
-        source = Rails.root.join("packages/billie-commands/src/intelligence/operationRegistry.ts").read
-        ids = source.scan(/(?:read|write)\("([a-z_]+\.[a-z_]+)"/).flatten.uniq
-        composite = %w[account.create credit_facility.create payment_instrument.create]
-        missing = ids - composite - Registry::IDS
-        assert_empty missing, "registered in TypeScript but not executable on the server"
-        assert Registry.known?("account.create_batch")
+      test "capabilities.json (read by every TypeScript surface and future backends) is generated from the Rails registry and fresh" do
+        assert Capabilities.fresh?, "packages/billie-commands/schema/capabilities.json is stale: run `bin/rails billie_command:capabilities`"
+        caps = JSON.parse(Rails.root.join(Capabilities::PATH).read)
+        assert_equal Registry::IDS.sort, caps["operations"].map { |op| op["id"] }.sort
+        assert caps["operations"].select { |op| op["kind"] == "write" }.none? { |op| op["confirmation"] == "none" }, "every change needs confirmation"
+        refute_includes caps["operations"].map { |op| op["id"] }, "installment.create", "no installment engine: never offered"
+        assert_equal [], caps["modules"].find { |m| m["id"] == "installments" }["executable_writes"]
       end
 
       test "edits, selection and validation are deterministic" do

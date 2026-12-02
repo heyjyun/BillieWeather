@@ -12,28 +12,10 @@ module BillieCommand
     class AccountDescription
       Institution = Data.define(:id, :en, :zh, :currency, :pattern)
 
-      INSTITUTIONS = [
-        Institution.new("cmb", "China Merchants Bank", "招商银行", "CNY", /招商银行|招商銀行|招行|china merchants bank|\bcmb\b/i),
-        Institution.new("icbc", "ICBC", "工商银行", "CNY", /工商银行|工商銀行|工行|\bicbc\b/i),
-        Institution.new("ccb", "China Construction Bank", "建设银行", "CNY", /建设银行|建設銀行|建行|china construction bank|\bccb\b/i),
-        Institution.new("boc", "Bank of China", "中国银行", "CNY", /中国银行|中國銀行|中行|bank of china/i),
-        Institution.new("abc", "Agricultural Bank of China", "农业银行", "CNY", /农业银行|農業銀行|农行|agricultural bank of china/i),
-        Institution.new("bocom", "Bank of Communications", "交通银行", "CNY", /交通银行|交通銀行|交行|bank of communications/i),
-        Institution.new("spdb", "SPD Bank", "浦发银行", "CNY", /浦发银行|浦發銀行|浦发|\bspdb\b/i),
-        Institution.new("citic", "China CITIC Bank", "中信银行", "CNY", /中信银行|中信銀行|citic/i),
-        Institution.new("pingan", "Ping An Bank", "平安银行", "CNY", /平安银行|平安銀行|ping an bank/i),
-        Institution.new("cgb", "China Guangfa Bank", "广发银行", "CNY", /广发银行|廣發銀行|广发|guangfa/i),
-        Institution.new("cmbc", "China Minsheng Bank", "民生银行", "CNY", /民生银行|民生銀行|minsheng/i),
-        Institution.new("cib", "Industrial Bank", "兴业银行", "CNY", /兴业银行|興業銀行|industrial bank/i),
-        Institution.new("psbc", "Postal Savings Bank of China", "邮储银行", "CNY", /邮储银行|郵儲銀行|邮政储蓄|postal savings bank/i),
-        Institution.new("hsbc", "HSBC", "汇丰银行", nil, /汇丰|滙豐|\bhsbc\b/i),
-        Institution.new("chase", "Chase", "大通银行", "USD", /\bchase\b|大通银行/i),
-        Institution.new("bofa", "Bank of America", "美国银行", "USD", /bank of america|\bbofa\b|\bboa\b|美国银行/i),
-        Institution.new("wells", "Wells Fargo", "富国银行", "USD", /wells fargo|富国银行/i),
-        Institution.new("citi", "Citibank", "花旗银行", nil, /citibank|\bciti\b|花旗/i),
-        Institution.new("capone", "Capital One", "第一资本", "USD", /capital one/i),
-        Institution.new("amex", "American Express", "美国运通", "USD", /american express|\bamex\b|美国运通/i)
-      ].freeze
+      # Shared with the TypeScript extractor: packages/billie-commands/schema/institutions.json (one vocabulary).
+      INSTITUTIONS = JSON.parse(Rails.root.join("packages/billie-commands/schema/institutions.json").read)["institutions"].map do |i|
+        Institution.new(i["id"], i["en"], i["zh"], i["currency"], Regexp.new(i["patterns"].join("|"), Regexp::IGNORECASE))
+      end.freeze
 
       TYPE_WORDS = [
         [/信用卡|credit\s*cards?/i, "credit_card"],

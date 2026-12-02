@@ -14,32 +14,13 @@
 // The Rails port is app/services/billie_command/intelligence/account_description.rb; both are pinned by
 // fixtures/nl-intelligence-cases.json.
 import { field, fromMinor, toMinor, unknownField, derive, type Operation } from "./actionLanguage";
+import institutionData from "../../schema/institutions.json";
 
 export interface Institution { id: string; en: string; zh: string; currency: string | null; pattern: RegExp }
 
 /** Institutions recognized by name. `currency` is the usual currency of a deposit account there (an inference the person can edit). */
-export const INSTITUTIONS: Institution[] = [
-  { id: "cmb", en: "China Merchants Bank", zh: "招商银行", currency: "CNY", pattern: /招商银行|招商銀行|招行|china merchants bank|\bcmb\b/i },
-  { id: "icbc", en: "ICBC", zh: "工商银行", currency: "CNY", pattern: /工商银行|工商銀行|工行|\bicbc\b/i },
-  { id: "ccb", en: "China Construction Bank", zh: "建设银行", currency: "CNY", pattern: /建设银行|建設銀行|建行|china construction bank|\bccb\b/i },
-  { id: "boc", en: "Bank of China", zh: "中国银行", currency: "CNY", pattern: /中国银行|中國銀行|中行|bank of china/i },
-  { id: "abc", en: "Agricultural Bank of China", zh: "农业银行", currency: "CNY", pattern: /农业银行|農業銀行|农行|agricultural bank of china/i },
-  { id: "bocom", en: "Bank of Communications", zh: "交通银行", currency: "CNY", pattern: /交通银行|交通銀行|交行|bank of communications/i },
-  { id: "spdb", en: "SPD Bank", zh: "浦发银行", currency: "CNY", pattern: /浦发银行|浦發銀行|浦发|\bspdb\b/i },
-  { id: "citic", en: "China CITIC Bank", zh: "中信银行", currency: "CNY", pattern: /中信银行|中信銀行|citic/i },
-  { id: "pingan", en: "Ping An Bank", zh: "平安银行", currency: "CNY", pattern: /平安银行|平安銀行|ping an bank/i },
-  { id: "cgb", en: "China Guangfa Bank", zh: "广发银行", currency: "CNY", pattern: /广发银行|廣發銀行|广发|guangfa/i },
-  { id: "cmbc", en: "China Minsheng Bank", zh: "民生银行", currency: "CNY", pattern: /民生银行|民生銀行|minsheng/i },
-  { id: "cib", en: "Industrial Bank", zh: "兴业银行", currency: "CNY", pattern: /兴业银行|興業銀行|industrial bank/i },
-  { id: "psbc", en: "Postal Savings Bank of China", zh: "邮储银行", currency: "CNY", pattern: /邮储银行|郵儲銀行|邮政储蓄|postal savings bank/i },
-  { id: "hsbc", en: "HSBC", zh: "汇丰银行", currency: null, pattern: /汇丰|滙豐|\bhsbc\b/i },
-  { id: "chase", en: "Chase", zh: "大通银行", currency: "USD", pattern: /\bchase\b|大通银行/i },
-  { id: "bofa", en: "Bank of America", zh: "美国银行", currency: "USD", pattern: /bank of america|\bbofa\b|\bboa\b|美国银行/i },
-  { id: "wells", en: "Wells Fargo", zh: "富国银行", currency: "USD", pattern: /wells fargo|富国银行/i },
-  { id: "citi", en: "Citibank", zh: "花旗银行", currency: null, pattern: /citibank|\bciti\b|花旗/i },
-  { id: "capone", en: "Capital One", zh: "第一资本", currency: "USD", pattern: /capital one/i },
-  { id: "amex", en: "American Express", zh: "美国运通", currency: "USD", pattern: /american express|\bamex\b|美国运通/i },
-];
+/** Institutions recognized by name, from the vocabulary shared with Rails (schema/institutions.json). `currency` is the usual currency of a deposit account there (an inference the person can edit). */
+export const INSTITUTIONS: Institution[] = institutionData.institutions.map((i) => ({ id: i.id, en: i.en, zh: i.zh, currency: i.currency, pattern: new RegExp(i.patterns.join("|"), "i") }));
 
 type AccountType = "savings" | "checking" | "credit_card" | "loan" | "investment" | "cash";
 
