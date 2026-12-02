@@ -81,7 +81,12 @@ zh-CN:
         add_sync: "添加与同步"
         system: "系统管理"
       names:
-        tax_preparation: "报税准备与复核"
+        tax_overview: "税务概览"
+        tax_profile: "税务档案"
+        tax_planning: "税务规划"
+        tax_preparation: "报税准备"
+        tax_advisor: "税务顾问"
+        tax_filing: "税务申报"
         fixed_assets: "固定资产"
         overview: "财务总览"
         import: "账单导入"
@@ -100,7 +105,12 @@ zh-CN:
         forecast: 现金流预测
         multi_currency: 多币种
       descriptions:
-        tax_preparation: "整理报税记录、标记待复核的交易并导出证明材料。"
+        tax_overview: "一处查看税务全貌：预估税额、已缴税款、待办义务、准备度与下一步。"
+        tax_profile: "用日常语言描述你的税务情况，Billie 会生成有来源、由你确认的结构化档案。"
+        tax_planning: "预测全年税额，规划税款储备和预缴，并比较不同方案。"
+        tax_preparation: "归类应税收入与支出、核实扣除项、收集文件并导出工作底稿。"
+        tax_advisor: "与会计师协作：按范围共享、复核请求、到期、撤销和审计记录。"
+        tax_filing: "检查申报准备度、预览工作底稿、选择申报方式并保存申报记录。"
         fixed_assets: "房产、车辆等资产：价值、贷款、收益与回报。"
         overview: "查看余额和支出趋势。"
         import: "导入并核对银行账单。"

@@ -1,10 +1,83 @@
-<% content_for :title, t("billie.finance.ui.tax_preparation") %>
+<%= render "finance/tax/header" %>
 <% ai_service_name = Finance::InsightGenerator.ai_service_name(current_user, Ai::Tasks::ADVANCED_INSIGHTS) %>
-<div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.finance.ui.u_s_personal_tax_preparation") %></span><h1><%= t("billie.finance.ui.tax_preparation") %></h1><p><%= t("billie.finance.ui.billie_reviews_your_financial_summary_and_your_saved_tax_context_to_help_you_org") %></p></div><span class="bw-pill"><%= finance_icon "file", size: 16 %> <%= t("billie.finance.ui.billie_insights") %></span></div>
-<%= render "finance/shared/analysis_summary" %>
-<p><%= link_to t("billie.fx.tax_source"), finance_tax_preparation_path(format: :json) %> · <%= t("billie.fx.tax_note") %></p>
-<% if @tax_insight.present? && @tax_insight_stale %><div class="bw-stale-notice" role="status"><%= t("billie.finance.ui.your_records_or_profile_changed_since_billie_prepared_these_tax_insights_ask_bil") %></div><% end %>
-<section class="bw-panel bw-section-gap" id="billie-tax-insights">
+<% a = tax_assessment; cur = a["currency"] %>
+<% if tax_tab == "income_expenses" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-map-title">
+    <div class="bw-panel-heading"><div><h2 id="tax-map-title"><%= t("billie.tax.preparation.mapping_title", year: tax_year) %></h2><p class="bw-caption"><%= t("billie.tax.preparation.mapping_help") %></p></div></div>
+    <nav class="bw-tax-filters" aria-label="<%= t("billie.tax.preparation.filter") %>">
+      <% %w[relevant suggested needs_review confirmed all].each do |f| %><%= link_to t("billie.tax.preparation.filters.#{f}"), finance_tax_preparation_path(tab: "income_expenses", filter: f), class: "bw-pill#{' is-active' if f == @filter}", "aria-current": ("true" if f == @filter) %><% end %>
+    </nav>
+    <% if tax_summary.truncated %><p class="bw-caption bw-tax-review"><%= t("billie.tax.preparation.truncated", limit: Tax::Ledger::LIMIT) %></p><% end %>
+    <% if @rows.empty? %><p class="bw-caption"><%= t("billie.tax.preparation.no_rows") %></p><% else %>
+      <%= form_with url: finance_tax_mappings_path, method: :patch, local: true, data: {turbo: false}, id: "tax-bulk" do %>
+        <%= hidden_field_tag :filter, @filter %><%= hidden_field_tag :page, @page %>
+        <div class="bw-inline-actions"><button type="submit" class="bw-button bw-button-outline bw-button-small"><%= t("billie.tax.preparation.confirm_selected") %></button><span class="bw-caption"><%= t("billie.tax.preparation.confirm_selected_help") %></span></div>
+      <% end %>
+      <div class="bw-table-scroll"><table class="bw-table bw-tax-table"><thead><tr><th><span class="bw-sr-only"><%= t("billie.tax.preparation.select") %></span></th><th><%= t("billie.tax.preparation.date") %></th><th><%= t("billie.tax.preparation.description") %></th><th><%= t("billie.tax.preparation.amount") %></th><th><%= t("billie.tax.preparation.category") %></th><th><%= t("billie.tax.preparation.tax_class") %></th><th><%= t("billie.tax.preparation.status") %></th></tr></thead><tbody>
+        <% @rows.each do |entry, m| %><tr id="txn-<%= entry.id %>">
+          <td><% if m["review_status"] != "confirmed" %><input type="checkbox" name="transaction_ids[]" value="<%= entry.id %>" form="tax-bulk" aria-label="<%= t("billie.tax.preparation.select") %>"><% end %></td>
+          <td><%= finance_date(entry.booked_on) %></td><td><%= entry.description %></td><td><%= finance_money(entry.amount, entry.denominated_currency || "USD") %></td><td><%= Finance::DefaultCategories.label(entry.category) %></td>
+          <td>
+            <%= form_with url: finance_tax_mappings_path, method: :patch, local: true, data: {turbo: false}, class: "bw-tax-row-form" do %>
+              <%= hidden_field_tag :transaction_id, entry.id %><%= hidden_field_tag :filter, @filter %><%= hidden_field_tag :page, @page %>
+              <label class="bw-sr-only" for="class-<%= entry.id %>"><%= t("billie.tax.preparation.tax_class") %></label>
+              <select id="class-<%= entry.id %>" name="tax_class"><% Tax::TransactionMapping::CLASSES.each_key do |k| %><option value="<%= k %>" <%= "selected" if k == m["tax_class"] %>><%= t("billie.tax.classes.#{k}") %></option><% end %></select>
+              <% if Tax::TransactionMapping.treatment(m["tax_class"]) == "deduction" || m["tax_class"] == "mixed_use" %><label class="bw-tax-pct"><input name="business_pct" type="number" min="0" max="100" value="<%= m["business_pct"] %>" aria-label="<%= t("billie.tax.preparation.business_pct") %>">%</label><% end %>
+              <button type="submit" class="bw-button bw-button-outline bw-button-small"><%= t("billie.tax.preparation.confirm") %></button>
+            <% end %>
+          </td>
+          <td><%= tax_status_badge(m["review_status"]) %><% if m["review_status"] == "suggested" %><br><small class="bw-caption"><%= t("billie.tax.preparation.confidence", value: (m["confidence"].to_f * 100).round) %></small><% end %>
+            <% if m["review_status"] != "suggested" %><%= button_to t("billie.tax.preparation.reset"), finance_tax_mapping_path(entry.id, filter: @filter), method: :delete, class: "bw-text-link bw-button-link", form: {data: {turbo: false}} %><% end %></td>
+        </tr><% end %>
+      </tbody></table></div>
+      <% if @rows_total > Finance::TaxPreparationController::PAGE %><p class="bw-tax-pages"><% ((@rows_total - 1) / Finance::TaxPreparationController::PAGE + 1).times do |i| %><%= link_to i + 1, finance_tax_preparation_path(tab: "income_expenses", filter: @filter, page: i + 1), class: "bw-pill#{' is-active' if i + 1 == @page}" %><% end %></p><% end %>
+    <% end %>
+    <p class="bw-caption"><%= t("billie.tax.preparation.ledger_note") %></p>
+  </section>
+<% elsif tax_tab == "deductions" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-ded-title">
+    <h2 id="tax-ded-title"><%= t("billie.tax.preparation.deductions_title") %></h2>
+    <p class="bw-caption"><%= t("billie.tax.preparation.deductions_help") %></p>
+    <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie.tax.preparation.tax_class") %></th><th><%= t("billie.tax.preparation.treatment") %></th><th><%= t("billie.tax.preparation.confirmed_total") %></th><th><%= t("billie.tax.preparation.in_calculation") %></th></tr></thead><tbody>
+      <% Tax::TransactionMapping::CLASSES.each do |k, (treatment, use)| %><% next if %w[excluded informational].include?(treatment) %><% total = tax_summary.total(k) %><% next unless total&.positive? || %w[business_expense mixed_use].include?(k) %>
+        <tr><td><%= t("billie.tax.classes.#{k}") %></td><td><%= t("billie.tax.treatments.#{treatment}") %></td><td><%= cur ? finance_money(total || 0, cur) : t("billie.tax.common.unknown") %></td><td><%= tax_status_badge(use == "calculated" ? "calculated" : "explained") %></td></tr>
+      <% end %>
+    </tbody></table></div>
+    <% if a.dig("results", "standard_deduction") %><p class="bw-caption"><%= t("billie.tax.preparation.standard_deduction", amount: finance_money(BigDecimal(a.dig("results", "standard_deduction")), cur)) %></p><% end %>
+    <p class="bw-caption"><%= link_to t("billie.tax.preparation.see_opportunities"), finance_tax_planning_path(tab: "opportunities"), class: "bw-text-link" %></p>
+  </section>
+<% elsif tax_tab == "documents" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-docs-title">
+    <h2 id="tax-docs-title"><%= t("billie.tax.documents.title") %></h2>
+    <p class="bw-caption"><%= t("billie.tax.documents.help") %></p>
+    <% if @documents.empty? %><p class="bw-caption"><%= t("billie.tax.documents.none") %></p><% end %>
+    <ul class="bw-tax-doc-list"><% @documents.each do |d| %><li>
+      <div><strong><%= t("billie.tax.documents.types.#{d["doc_type"]}") %></strong><% if d["form"] %> <span class="bw-tag"><%= d["form"] %></span><% end %> <%= tax_status_badge(d["status"]) %>
+        <% if (rid = d.dig("record", "receipt_id")) %><%= link_to t("billie.tax.documents.linked_receipt"), finance_receipt_path(rid), class: "bw-text-link" %><% end %></div>
+      <%= form_with url: finance_tax_documents_path, method: :patch, local: true, data: {turbo: false}, class: "bw-tax-row-form" do %>
+        <%= hidden_field_tag :doc_type, d["doc_type"] %>
+        <label class="bw-sr-only" for="doc-<%= d["doc_type"] %>"><%= t("billie.tax.preparation.status") %></label>
+        <select id="doc-<%= d["doc_type"] %>" name="status"><% Finance::TaxPreparationController::DOC_STATUSES.each do |s| %><option value="<%= s %>" <%= "selected" if s == d["status"] %>><%= t("billie.tax.status.#{s}") %></option><% end %></select>
+        <% if @receipts.present? %><select name="receipt_id" aria-label="<%= t("billie.tax.documents.link_receipt") %>"><option value=""><%= t("billie.tax.documents.link_receipt") %></option><% @receipts.each do |r| %><option value="<%= r.id %>" <%= "selected" if r.id == d.dig("record", "receipt_id") %>><%= (r.try(:merchant_name).presence || r.try(:display_name).presence || "##{r.id}").to_s.first(40) %></option><% end %></select><% end %>
+        <button type="submit" class="bw-button bw-button-outline bw-button-small"><%= t("billie.tax.common.save") %></button>
+      <% end %>
+    </li><% end %></ul>
+    <p class="bw-caption"><%= link_to t("billie.tax.documents.add_receipt"), finance_receipts_path, class: "bw-text-link" %> · <%= t("billie.tax.documents.privacy") %></p>
+  </section>
+<% else %>
+  <%= render "finance/tax/status" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-review-title">
+    <div class="bw-panel-heading"><h2 id="tax-review-title"><%= t("billie.tax.readiness.title") %></h2><span class="bw-pill"><%= t("billie.tax.readiness.score", score: @readiness["score"]) %></span></div>
+    <ul class="bw-tax-checklist"><% @readiness["items"].each do |item| %><li><%= tax_status_badge(item["status"]) %> <%= t("billie.tax.readiness.items.#{item["code"]}", count: item["count"] || 0) %></li><% end %></ul>
+    <h3><%= t("billie.tax.preparation.export_title") %></h3>
+    <p class="bw-caption"><%= t("billie.tax.preparation.export_help") %></p>
+    <div class="bw-inline-actions"><%= link_to t("billie.tax.preparation.export_json"), finance_tax_export_path(format: :json), class: "bw-button bw-button-outline" %><%= link_to t("billie.tax.preparation.export_csv"), finance_tax_export_path(format: :csv), class: "bw-button bw-button-outline" %><%= link_to t("billie.fx.tax_source"), finance_tax_preparation_path(format: :json), class: "bw-text-link" %></div>
+    <% calcs = tax_workspace.calculations.select { |c| c["subject_id"] == tax_subject["id"] && c["tax_year"].to_i == tax_year }.last(5).reverse %>
+    <% if calcs.any? %><h3><%= t("billie.tax.preparation.snapshots") %></h3><ul class="bw-tax-checklist"><% calcs.each do |c| %><li><%= l(Time.iso8601(c["computed_at"]), format: :short) %> · <%= tax_status_badge(c["status"]) %> · <%= tax_amount(c.dig("results", "total_tax"), c["currency"]) %> · <%= c.dig("rule_pack", "id") %> <%= c.dig("rule_pack", "version") %></li><% end %></ul><% end %>
+  </section>
+  <%= render "finance/shared/analysis_summary" %>
+  <% if @tax_insight.present? && @tax_insight_stale %><div class="bw-stale-notice" role="status"><%= t("billie.finance.ui.your_records_or_profile_changed_since_billie_prepared_these_tax_insights_ask_bil") %></div><% end %>
+  <section class="bw-panel bw-section-gap" id="billie-tax-insights">
   <div class="bw-panel-heading">
     <div>
       <h2><%= t("billie.finance.ui.billie_insights") %></h2>
@@ -45,5 +118,6 @@
     <p class="bw-caption bw-ai-unavailable"><%= t("billie.finance.ui.billie_is_not_connected_yet_the_checklist_below_is_available_without_an_ai_servi") %></p>
   <% end %>
 </section>
-<div class="bw-two-column bw-section-gap"><section class="bw-panel"><div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.finance.ui.u_s_personal_tax_preparation") %></span><h2><%= t("billie.finance.ui.get_your_tax_records_ready") %></h2><p><%= t("billie.finance.ui.bank_deposits_are_not_automatically_taxable_income_this_is_a_preparation_checkli") %></p></div><%= finance_icon "file" %></div><% tax_items = @insight.present? ? Array(@insight.content.with_indifferent_access[:tax_preparation]) : [{title: t("billie.finance.ui.review_your_transaction_categories"), body: t("billie.finance.ui.check_uncategorized_transactions_transfers_and_any_business_related_items")}, {title: t("billie.finance.ui.gather_u_s_personal_tax_documents"), body: t("billie.finance.ui.collect_applicable_w_2_and_1099_forms_mortgage_or_student_loan_interest_statemen")}, {title: t("billie.finance.ui.review_federal_and_state_requirements"), body: t("billie.finance.ui.match_records_to_official_tax_documents_and_review_your_individual_circumstances")}] %><div class="bw-insight-list"><% tax_items.each do |item| %><article><span class="bw-check-outline"><%= finance_icon "check", size: 16 %></span><div><h3><%= item["title"] || item[:title] %></h3><p><%= item["body"] || item[:body] %></p></div></article><% end %></div><p class="bw-caption"><%= link_to t("billie.finance.ui.irs_gather_your_documents"), "https://www.irs.gov/filing/gather-your-documents", class: "bw-text-link", target: "_blank", rel: "noopener noreferrer" %></p><div class="bw-inline-actions"><%= link_to t("billie.finance.ui.review_flagged_transactions"), finance_transactions_path(kind: "review"), class: "bw-text-link" %><%= link_to t("billie.finance.ui.export_records"), finance_transactions_path(format: :csv), class: "bw-button bw-button-outline" %></div></section><section class="bw-panel bw-panel-soft"><div class="bw-panel-heading"><div><h2><%= t("billie.finance.ui.your_tax_context") %></h2><p><%= t("billie.finance.ui.preparation_guidance_depends_on_your_circumstances") %></p></div><%= finance_icon "settings" %></div><%= form_with model: @profile, scope: :finance_profile, url: finance_profile_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %><%= hidden_field_tag :return_to, "tax_preparation" %><div class="bw-field"><%= form.label :tax_country, t("billie.finance.ui.tax_country_or_jurisdiction") %><%= form.text_field :tax_country, placeholder: t("billie.finance.ui.united_states"), maxlength: 100 %></div><div class="bw-field"><%= form.label :tax_profile, t("billie.finance.ui.financial_context") %><%= form.select :tax_profile, [[t("billie.finance.ui.not_specified"), ""], [t("billie.finance.ui.personal"), "personal"], [t("billie.finance.ui.self_employed"), "self_employed"], [t("billie.finance.ui.small_business"), "business"]] %></div><%= form.submit t("billie.finance.ui.save_tax_context"), class: "bw-button bw-button-outline" %><% end %><p class="bw-caption"><%= t("billie.finance.ui.this_information_adds_context_to_the_next_analysis_billieweather_does_not_calcul") %></p></section></div>
-<div class="bw-info-line"><%= finance_icon "file", size: 18 %><p><%= t("billie.finance.ui.analysis_can_be_incomplete_or_incorrect_it_is_for_financial_organization_and_gen") %></p></div>
+  <div class="bw-two-column bw-section-gap"><section class="bw-panel"><div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.finance.ui.u_s_personal_tax_preparation") %></span><h2><%= t("billie.finance.ui.get_your_tax_records_ready") %></h2><p><%= t("billie.finance.ui.bank_deposits_are_not_automatically_taxable_income_this_is_a_preparation_checkli") %></p></div><%= finance_icon "file" %></div><% tax_items = @insight.present? ? Array(@insight.content.with_indifferent_access[:tax_preparation]) : [{title: t("billie.finance.ui.review_your_transaction_categories"), body: t("billie.finance.ui.check_uncategorized_transactions_transfers_and_any_business_related_items")}, {title: t("billie.finance.ui.gather_u_s_personal_tax_documents"), body: t("billie.finance.ui.collect_applicable_w_2_and_1099_forms_mortgage_or_student_loan_interest_statemen")}, {title: t("billie.finance.ui.review_federal_and_state_requirements"), body: t("billie.finance.ui.match_records_to_official_tax_documents_and_review_your_individual_circumstances")}] %><div class="bw-insight-list"><% tax_items.each do |item| %><article><span class="bw-check-outline"><%= finance_icon "check", size: 16 %></span><div><h3><%= item["title"] || item[:title] %></h3><p><%= item["body"] || item[:body] %></p></div></article><% end %></div><p class="bw-caption"><%= link_to t("billie.finance.ui.irs_gather_your_documents"), "https://www.irs.gov/filing/gather-your-documents", class: "bw-text-link", target: "_blank", rel: "noopener noreferrer" %></p><div class="bw-inline-actions"><%= link_to t("billie.finance.ui.review_flagged_transactions"), finance_transactions_path(kind: "review"), class: "bw-text-link" %><%= link_to t("billie.finance.ui.export_records"), finance_transactions_path(format: :csv), class: "bw-button bw-button-outline" %></div></section><section class="bw-panel bw-panel-soft"><div class="bw-panel-heading"><div><h2><%= t("billie.finance.ui.your_tax_context") %></h2><p><%= t("billie.finance.ui.preparation_guidance_depends_on_your_circumstances") %></p></div><%= finance_icon "settings" %></div><%= form_with model: @profile, scope: :finance_profile, url: finance_profile_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %><%= hidden_field_tag :return_to, "tax_preparation" %><div class="bw-field"><%= form.label :tax_country, t("billie.finance.ui.tax_country_or_jurisdiction") %><%= form.text_field :tax_country, placeholder: t("billie.finance.ui.united_states"), maxlength: 100 %></div><div class="bw-field"><%= form.label :tax_profile, t("billie.finance.ui.financial_context") %><%= form.select :tax_profile, [[t("billie.finance.ui.not_specified"), ""], [t("billie.finance.ui.personal"), "personal"], [t("billie.finance.ui.self_employed"), "self_employed"], [t("billie.finance.ui.small_business"), "business"]] %></div><%= form.submit t("billie.finance.ui.save_tax_context"), class: "bw-button bw-button-outline" %><% end %><p class="bw-caption"><%= t("billie.finance.ui.this_information_adds_context_to_the_next_analysis_billieweather_does_not_calcul") %></p></section></div>
+<% end %>
+<div class="bw-info-line"><%= finance_icon "file", size: 18 %><p><%= t("billie.tax.common.disclaimer") %></p></div>

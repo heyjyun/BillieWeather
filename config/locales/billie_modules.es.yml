@@ -81,7 +81,12 @@ es:
         add_sync: "Añadir y sincronizar"
         system: "Gestión del sistema"
       names:
-        tax_preparation: "Preparación y revisión de impuestos"
+        tax_overview: "Resumen fiscal"
+        tax_profile: "Perfil fiscal"
+        tax_planning: "Planificación fiscal"
+        tax_preparation: "Preparación de impuestos"
+        tax_advisor: "Asesor fiscal"
+        tax_filing: "Declaración de impuestos"
         fixed_assets: "Activos fijos"
         overview: "Resumen financiero"
         import: "Importar extractos"
@@ -100,7 +105,12 @@ es:
         forecast: Previsión de flujo de caja
         multi_currency: Varias monedas
       descriptions:
-        tax_preparation: "Prepara tus registros fiscales, marca movimientos para revisar y exporta la documentación."
+        tax_overview: "Tu situación fiscal en un solo lugar: impuesto estimado, pagos, obligaciones, preparación y próximos pasos."
+        tax_profile: "Describe tu situación fiscal con tus palabras; Billie mantiene un perfil estructurado y con fuentes que tú confirmas."
+        tax_planning: "Prevé tu impuesto anual, planifica reservas y pagos estimados y compara escenarios."
+        tax_preparation: "Clasifica ingresos y gastos fiscales, verifica deducciones, reúne documentos y exporta papeles de trabajo."
+        tax_advisor: "Trabaja con tu contador: acceso limitado, solicitudes de revisión, vencimiento, revocación y registro de auditoría."
+        tax_filing: "Revisa si estás listo para declarar, consulta tus papeles de trabajo, elige el método de presentación y guarda el historial."
         fixed_assets: "Inmuebles, vehículos y otros bienes: valor, préstamos, ingresos y rentabilidad."
         overview: "Consulta los saldos y las tendencias de gasto."
         import: "Importa y revisa extractos bancarios."

@@ -244,9 +244,9 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_select "#settings-feature-library .bw-library-filters a[data-library-filter=unavailable]", 0
     get finance_feature_library_path
     assert_select "#settings-tabs a[aria-current=page][data-settings-category=features]"
-    assert_select "#settings-feature-library .bw-library-card", count: 14
-    assert_select "#settings-feature-library .bw-library-card [role=switch]", count: 14
-    assert_select "#settings-feature-library .bw-library-card .bw-library-desc", count: 14
+    assert_select "#settings-feature-library .bw-library-card", count: 19
+    assert_select "#settings-feature-library .bw-library-card [role=switch]", count: 19
+    assert_select "#settings-feature-library .bw-library-card .bw-library-desc", count: 19
     assert_select "#module-transactions [role=switch][aria-checked=false]"
     assert_select "#module-budgets [role=switch][aria-checked=false]"
     get finance_feature_library_path(filter: "unavailable")
@@ -254,7 +254,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     get finance_feature_library_path(filter: "sidebar")
     assert_select "#settings-feature-library .bw-library-card:not([hidden])", count: 2
     get finance_feature_library_path(filter: "hidden")
-    assert_select "#settings-feature-library .bw-library-card:not([hidden])", {count: 12}, "all available modules outside the default sidebar"
+    assert_select "#settings-feature-library .bw-library-card:not([hidden])", {count: 17}, "all available modules outside the default sidebar"
   end
 
   test "categories follow the saved order everywhere after a cross-category reorder" do
@@ -268,7 +268,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     groups = css_select("#settings-feature-library [data-module-group]")
     assert_equal %w[financial intelligence analytics tax add_sync system], groups.map { |group| group["data-module-group"] }
     assert_equal [%w[transactions accounts fixed_assets categories budgets recurring], %w[overview ai_assistant],
-      %w[reports forecast], %w[tax_preparation], %w[import receipts], %w[data_management]], groups.map { |group| group.css("[data-module]").map { |row| row["data-module"] } }
+      %w[reports forecast], %w[tax_overview tax_profile tax_planning tax_preparation tax_advisor tax_filing], %w[import receipts], %w[data_management]], groups.map { |group| group.css("[data-module]").map { |row| row["data-module"] } }
     assert_select "#module-fixed_assets a[href=?]", finance_fixed_assets_path
   end
 
@@ -303,7 +303,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_select "#module-nav a.is-active", count: 0
     toggle("tax_preparation", true)
     get finance_tax_preparation_path
-    assert_select "#module-nav [data-nav-group=tax] a.is-active", text: "Tax Preparation & Review"
+    assert_select "#module-nav [data-nav-group=tax] a.is-active", text: "Tax Preparation"
     assert_select "#module-nav [data-nav-group=intelligence] a.is-active", count: 0
   end
 
@@ -456,7 +456,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     assert_equal %w[intelligence financial analytics tax add_sync system], categories
     ids = css_select("#settings-sidebar [data-category-order] li[data-module-key]").map { |li| li["data-module-key"] }
     assert_equal Finance::ModuleCatalog.arranged_modules([]).select(&:available?).map(&:id), ids
-    assert_equal %w[true true] + ["false"] * 12, css_select("#settings-sidebar li[data-module-key]").map { |li| li["data-sidebar"] }
+    assert_equal %w[true true] + ["false"] * 17, css_select("#settings-sidebar li[data-module-key]").map { |li| li["data-sidebar"] }
     assert_select "#settings-sidebar [data-fixed-key='settings'] form", count: 0
     assert_select "#settings-sidebar [data-fixed-key='settings'][draggable]", count: 0
     assert_select "#settings-sidebar [data-category-order] [data-fixed-key]", count: 0
@@ -472,7 +472,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_equal ["AI Insight", "Financial Overview", "Settings"], sidebar_labels
     assert_equal %w[ai_assistant overview], Finance::SidebarOrder.keys_for(@user).first(2)
-    assert_equal 14, Finance::SidebarOrder.keys_for(@user).length, "the full order, category by category"
+    assert_equal 19, Finance::SidebarOrder.keys_for(@user).length, "the full order, category by category"
     # A feature moves only inside its category: Transactions is first in Financial Management.
     patch finance_sidebar_order_path, params: {move: "transactions", direction: "up", expected_revision: 1}
     assert_equal %w[ai_assistant overview transactions], Finance::SidebarOrder.keys_for(@user).first(3)

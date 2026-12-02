@@ -1,0 +1,69 @@
+<%= render "finance/tax/header" %>
+<% a = tax_assessment; cur = a["currency"]; pos = a["position"] || {} %>
+<%= render "finance/tax/status" %>
+<% if tax_tab == "forecast" %>
+  <div class="bw-metrics">
+    <div class="bw-metric"><span><%= t("billie.tax.planning.annual_tax") %></span><strong><%= tax_amount(a.dig("results", "total_tax"), cur) %></strong><small><%= t("billie.tax.planning.marginal", rate: a.dig("results", "marginal_rate") ? number_to_percentage(BigDecimal(a.dig("results", "marginal_rate")) * 100, precision: 0) : t("billie.tax.common.unknown")) %></small></div>
+    <div class="bw-metric"><span><%= t("billie.tax.planning.taxable_income") %></span><strong><%= tax_amount(a.dig("results", "taxable_income"), cur) %></strong><small><%= t("billie.tax.planning.agi", amount: a.dig("results", "adjusted_gross_income") ? finance_money(BigDecimal(a.dig("results", "adjusted_gross_income")), cur) : t("billie.tax.common.unknown")) %></small></div>
+    <div class="bw-metric"><span><%= t("billie.tax.overview.reserve") %></span><strong><%= tax_amount(pos["monthly_reserve"], cur) %></strong><small><%= t("billie.tax.overview.reserve_note") %></small></div>
+    <div class="bw-metric"><span><%= t("billie.tax.planning.next_installment") %></span><strong><%= tax_amount(pos.dig("estimated_payments", "per_installment"), cur) %></strong><small><%= (d = pos.dig("estimated_payments", "upcoming")&.first) ? finance_date(Date.iso8601(d)) : t("billie.tax.planning.no_installment") %></small></div>
+  </div>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-explain-title">
+    <h2 id="tax-explain-title"><%= t("billie.tax.planning.how_calculated") %></h2>
+    <% if a["steps"].any? %>
+      <h3><%= t("billie.tax.planning.inputs") %></h3>
+      <dl class="bw-tax-facts"><% a["inputs"].each do |name, input| %><div><dt><%= t("billie.tax.inputs.#{name}") %></dt><dd><%= name == "filing_status" ? tax_fact_value("filing.status", input["value"]) : tax_amount(input["value"], cur) %> <%= tax_status_badge(input["status"]) %><% if input["year_to_date"] %> <small class="bw-caption"><%= t("billie.tax.planning.annualized", ytd: finance_money(BigDecimal(input["year_to_date"]), cur)) %></small><% end %></dd></div><% end %></dl>
+      <h3><%= t("billie.tax.planning.steps") %></h3>
+      <ol class="bw-tax-steps"><% a["steps"].each do |s| %><li><span><%= t("billie.tax.steps.#{s["code"]}") %></span><strong><%= finance_money(BigDecimal(s["amount"]), cur) %></strong><% if s["source_url"] %> <%= link_to t("billie.tax.common.official_source"), s["source_url"], class: "bw-text-link", target: "_blank", rel: "noopener noreferrer" %><% end %></li><% end %></ol>
+      <h3><%= t("billie.tax.planning.assumptions") %></h3>
+      <ul class="bw-tax-checklist"><% a["assumptions"].each do |key| %><li><%= t("billie.tax.assumptions.#{key}") %></li><% end %></ul>
+      <h3><%= t("billie.tax.planning.not_calculated") %></h3>
+      <p class="bw-caption"><%= a["not_calculated"].map { |key| t("billie.tax.components.#{key}") }.join(" · ") %></p>
+    <% else %>
+      <p class="bw-caption"><%= t("billie.tax.planning.no_steps") %></p>
+    <% end %>
+    <% if a["sources"].present? %><h3><%= t("billie.tax.planning.sources") %></h3><ul class="bw-tax-checklist"><% a["sources"].each do |src| %><li><%= link_to src["title"], src["url"], class: "bw-text-link", target: "_blank", rel: "noopener noreferrer" %> <small class="bw-caption"><%= t("billie.tax.planning.retrieved", date: src["retrieved_on"]) %></small></li><% end %></ul><% end %>
+  </section>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-cashflow-title">
+    <h2 id="tax-cashflow-title"><%= t("billie.tax.planning.cash_flow_title") %></h2>
+    <p class="bw-caption"><%= t("billie.tax.planning.cash_flow_help") %></p>
+    <%= link_to t("billie.tax.planning.open_forecast"), finance_forecast_path, class: "bw-button bw-button-outline" if module_enabled?("forecast") %>
+  </section>
+<% elsif tax_tab == "opportunities" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-opps-title">
+    <h2 id="tax-opps-title"><%= t("billie.tax.planning.opportunities_title") %></h2>
+    <p class="bw-caption"><%= t("billie.tax.planning.opportunities_help") %></p>
+    <% if @opportunities.empty? %><p class="bw-caption"><%= t("billie.tax.planning.no_opportunities") %></p><% end %>
+    <div class="bw-insight-list"><% @opportunities.each do |o| %>
+      <article><span class="bw-check-outline"><%= finance_icon "insights", size: 16 %></span><div>
+        <h3><%= t("billie.tax.opportunities.#{o["code"]}.title") %> <span class="bw-tag"><%= t("billie.tax.opportunities.kinds.#{o["kind"]}") %></span></h3>
+        <p><%= t("billie.tax.opportunities.#{o["code"]}.body", count: o["count"].to_i, itemized: (o["itemized_records"] && finance_money(BigDecimal(o["itemized_records"]), cur)), standard: (o["standard_deduction"] && finance_money(BigDecimal(o["standard_deduction"]), cur))) %></p>
+        <% if o["source_url"] %><%= link_to t("billie.tax.common.official_source"), o["source_url"], class: "bw-text-link", target: "_blank", rel: "noopener noreferrer" %><% end %>
+      </div></article>
+    <% end %></div>
+  </section>
+<% else %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-scen-title">
+    <h2 id="tax-scen-title"><%= t("billie.tax.scenarios.title") %></h2>
+    <p class="bw-caption"><%= t("billie.tax.scenarios.help") %></p>
+    <%= form_with url: finance_tax_scenarios_path, method: :post, local: true, data: {turbo: false}, class: "bw-form bw-tax-inline-form" do %>
+      <div class="bw-field"><label for="scenario-type"><%= t("billie.tax.scenarios.type") %></label><select id="scenario-type" name="type"><% Tax::Planning::SCENARIO_TYPES.each_key do |k| %><option value="<%= k %>"><%= t("billie.tax.scenarios.types.#{k}") %></option><% end %></select></div>
+      <div class="bw-field"><label for="scenario-amount"><%= t("billie.tax.scenarios.amount") %></label><input id="scenario-amount" name="amount" inputmode="decimal" required></div>
+      <div class="bw-field"><label for="scenario-name"><%= t("billie.tax.scenarios.name") %></label><input id="scenario-name" name="name" maxlength="80"></div>
+      <button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.scenarios.add") %></button>
+    <% end %>
+    <% if @scenarios.empty? %><p class="bw-caption"><%= t("billie.tax.scenarios.none") %></p><% else %>
+      <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie.tax.scenarios.scenario") %></th><th><%= t("billie.tax.scenarios.cash") %></th><th><%= t("billie.tax.scenarios.tax_change") %></th><th><%= t("billie.tax.scenarios.after_tax") %></th><th><%= t("billie.tax.scenarios.notes") %></th><th></th></tr></thead><tbody>
+        <% @scenarios.each do |r| s = r["scenario"] %><tr>
+          <td><strong><%= s["name"].presence || t("billie.tax.scenarios.types.#{s["type"]}") %></strong><br><small class="bw-caption"><%= t("billie.tax.scenarios.types.#{s["type"]}") %> · <%= finance_money(BigDecimal(s["amount"]), cur || "USD") %></small></td>
+          <td><%= tax_amount(r["cash_effect"], cur) %></td>
+          <td><%= r["tax_delta"] ? tax_amount(r["tax_delta"], cur) : tax_status_badge(r["status"]) %></td>
+          <td><%= tax_amount(r["after_tax_effect"], cur) %></td>
+          <td><small><%= r["assumptions"].map { |k| t("billie.tax.assumptions.#{k}") }.join(" · ") %></small></td>
+          <td><%= button_to t("billie.tax.common.remove"), finance_tax_scenario_path(s["id"]), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %></td></tr><% end %>
+      </tbody></table></div>
+    <% end %>
+    <p class="bw-caption"><%= t("billie.tax.scenarios.disclaimer") %></p>
+  </section>
+<% end %>
+<div class="bw-info-line"><%= finance_icon "file", size: 18 %><p><%= t("billie.tax.common.disclaimer") %></p></div>
