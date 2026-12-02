@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useId, useMemo, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { CommandMessages } from "../messages";
 import {
-  CommandTransportError, createCommandClient, currentPage, newRequestId, sameSitePath, sequencer,
+  CommandTransportError, conversationId, createCommandClient, currentPage, newRequestId, sameSitePath, sequencer,
   type CommandClient, type CommandEndpoints, type CommandEvent, type InterpretBody,
 } from "./commandClient";
 import { fill, type PanelMessages } from "./panelMessages";
@@ -242,7 +242,7 @@ export function CommandPanel(props: CommandPanelProps) {
     const seq = sequencer(apply);
     const body: InterpretBody = {
       request_id: newRequestId(), schema_version: "1.0", input: value, locale: props.locale, client: "web",
-      context: { current_page: currentPage(props.pathname ?? window.location.pathname) }, ...(ready ? { client_plan: plan } : {}),
+      context: { current_page: currentPage(props.pathname ?? window.location.pathname), conversation_id: conversationId() }, ...(ready ? { client_plan: plan } : {}),
     };
     try {
       const terminal = await client.interpret(body, seq.push);

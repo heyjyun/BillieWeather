@@ -53,6 +53,8 @@ module BillieCommand
       @record = record
       @events.emit("command.received", status: "received")
       @context = ContextBuilder.new(@user).build(locale: request.locale, current_page: request.current_page, now: @now)
+      @conversation = Conversation::Store.new(@user, request.conversation_id, now: @now)
+      @turn = {}
       @shadow_text = request.normalized
       plan = route(request, cancel)
       @learning = Learning::SampleCollector.sanitize(@user, request.normalized) if plan && plan["kind"] == "plan"
@@ -69,6 +71,7 @@ module BillieCommand
       else
         process(plan["steps"])
       end
+      record_turn
       finish_request(started)
     rescue Protocol::Invalid => error
       @events.emit("command.failed", status: "rejected", params: {code: error.code, committed: false})
@@ -234,6 +237,9 @@ module BillieCommand
     # The Intelligent Router (Phase 6.7): the browser's own plan, then System 1 on the server, then System 2 only
     # when the local layers cannot understand the command. A negated or hypothetical action is answered locally.
     def route(request, cancel)
+      if (followed = conversation_route(request))
+        return followed
+      end
       if (routed = intelligence(request))
         return routed
       end
@@ -276,6 +282,39 @@ module BillieCommand
       nil
     end
 
+    # ---------------------------------------------------------------- conversation (multi-turn Answer → Action)
+
+    # A follow-up resolved from the conversation's structured state (Conversation::Resolver); nil when the request
+    # stands on its own. A preview the follow-up edits is cancelled and replaced by the new one (never executed).
+    def conversation_route(request)
+      return nil unless @conversation.active?
+      resolver = Conversation::Resolver.new(user: @user, context: @context, store: @conversation, describer: describer)
+      result = resolver.resolve(request.normalized) or return nil
+      if (superseded = result.supersedes)
+        CommandExecution.transaction do
+          superseded.lock!
+          superseded.update!(status: "cancelled") if superseded.status == "awaiting_confirmation"
+        end
+      end
+      @turn["kind"] = "FOLLOW_UP"
+      @events.emit("intent.classified", status: "interpreting", params: {kind: "FOLLOW_UP", rule: result.rule, superseded: superseded&.id}.compact)
+      @record.update!(route: "system1_server", rule_id: result.rule.first(80), rule_version: "conversation/1")
+      @events.emit("intent.resolving", status: "interpreting", params: {route: "system1_server", kind: "FOLLOW_UP"})
+      result.plan
+    end
+
+    def describer
+      @describer ||= Intelligence::AccountDescription.new(book_currency: @context.base_currency, locale: @context.locale, today: @context.today.iso8601,
+        type_names: Registry::ACCOUNT_TYPES.to_h { |type| [type, I18n.t("billie.ledger.account_types.#{type}", default: type.humanize)] })
+    end
+
+    # What a later follow-up may refer to: structured facts only (no text).
+    def record_turn
+      return unless @conversation&.active? && @record
+      kind = @turn["kind"] || @intent&.kind || "OTHER"
+      @conversation.record!(request: @record, kind: kind, facts: @turn.except("kind").merge("intent" => @record.intent).compact)
+    end
+
     # ---------------------------------------------------------------- intent router (NL2Answer / NL2Action)
 
     # The router's plan when it can decide deterministically; nil continues with the existing route.
@@ -288,6 +327,9 @@ module BillieCommand
       plan = if @intent.operation == "account.create_batch" && @intent.action?
         account_batch_plan(router, request.normalized)
       elsif @intent.kind == "CLARIFICATION" && @intent.operation == "account.create_batch"
+        # Remember what was described, so "添加" / "add them" in the next turn needs nothing repeated.
+        operations, = router.describer.call(request.normalized)
+        @turn["clarification"] = {"question" => "intent_create_or_query", "operations" => Intelligence::ActionLanguage.flatten(operations)}
         Protocol.sanitize_plan({"kind" => "clarification", "steps" => [], "question" => "intent_create_or_query"})
       elsif @intent.kind == "HYBRID"
         hybrid_plan
@@ -451,6 +493,7 @@ module BillieCommand
 
     # raw_steps nil (after a commit): a read that needs a question is skipped, the committed change stands.
     def run_reads(steps, raw_steps)
+      remember_reads(steps)
       steps.filter_map do |step|
         outcome = handler(step).run(step)
         if outcome.clarify?
@@ -458,11 +501,25 @@ module BillieCommand
           ask(raw_steps, steps.index(step), outcome.clarifications, steps, nil)
           return nil
         end
-        outcome.card.merge(intent: step.command.id)
+        card = outcome.card.merge(intent: step.command.id)
+        (@turn["answers"] ||= []) << Conversation::Store.answer_facts(card) if @turn
+        card
       end
     rescue Handlers::Base::Refused => refused
       fail!(refused.code, status: "rejected", committed: false)
       nil
+    end
+
+    # The read steps as validated (period resolved to dates), for "交通呢？" next turn.
+    def remember_reads(steps)
+      return unless @turn
+      @turn["read_steps"] = steps.map do |step|
+        params = step.params.to_h do |name, value|
+          value = "#{value[0]&.iso8601 || (@context.today - 3650).iso8601}..#{value[1].iso8601}" if name == "period" && value.is_a?(Array)
+          [name, value.is_a?(BigDecimal) ? value.to_s("F") : value]
+        end
+        {"intent" => step.command.id, "parameters" => params.select { |_k, v| v.is_a?(String) || v.is_a?(Integer) }.transform_values(&:to_s)}
+      end
     end
 
     def offer_confirmation(raw_steps, steps, prepared, execution, answers = [])
@@ -477,6 +534,7 @@ module BillieCommand
       execution.save!
       execution.update!(plan_digest: binding_digest(execution, prepared))
       @record.update!(status: "confirmation", validation_outcome: "valid", confirmation_outcome: "pending")
+      @turn["pending"] = {"execution_id" => execution.id, "intent" => commands.find(&:mutation?)&.id} if @turn
       @events.emit("command.confirmation_required", status: "confirmation", execution_id: execution.id,
         payload: execution.preview.merge("token" => token, "expires_at" => execution.expires_at.iso8601, "answers" => answers.presence).compact)
     end

@@ -28,8 +28,30 @@ export interface InterpretBody {
   input: string;
   locale: string;
   client: "web";
-  context: { current_page: string | null };
+  context: { current_page: string | null; conversation_id?: string };
   client_plan?: unknown;
+}
+
+const CONVERSATION_KEY = "billie-command-conversation";
+const CONVERSATION_IDLE_MS = 30 * 60 * 1000; // the server keeps a conversation's turns for 30 minutes
+
+/**
+ * The conversation this tab is in: follow-ups ("交通呢？", "就按这个数设预算", "不要美元卡") use what earlier turns
+ * established. One id per tab, renewed after 30 idle minutes. Only a key: the server scopes it to the signed-in person.
+ */
+export function conversationId(storage: Pick<Storage, "getItem" | "setItem"> | null = safeSession(), now = Date.now()): string {
+  try {
+    const saved = JSON.parse(storage?.getItem(CONVERSATION_KEY) ?? "null") as { id?: string; at?: number } | null;
+    const id = saved?.id && typeof saved.at === "number" && now - saved.at < CONVERSATION_IDLE_MS ? saved.id : crypto.randomUUID();
+    storage?.setItem(CONVERSATION_KEY, JSON.stringify({ id, at: now }));
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function safeSession() {
+  try { return typeof sessionStorage === "undefined" ? null : sessionStorage; } catch { return null; }
 }
 
 /** Events that end one exchange: after them the panel waits for the person (or is finished). */

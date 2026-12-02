@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_091000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -406,6 +406,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.datetime "created_at", null: false
     t.index ["rule_id", "created_at"], name: "index_billie_command_shadow_results_on_rule_id_and_created_at"
     t.index ["rule_id"], name: "index_billie_command_shadow_results_on_rule_id"
+  end
+
+  create_table "billie_command_turns", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "conversation_id", null: false
+    t.uuid "command_request_id"
+    t.integer "position", null: false
+    t.string "kind", limit: 16, null: false
+    t.jsonb "facts", default: {}, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_billie_command_turns_on_expires_at"
+    t.index ["user_id", "conversation_id", "position"], name: "index_billie_command_turns_on_conversation", unique: true
+    t.check_constraint "\"position\" >= 1", name: "billie_command_turns_position"
+    t.check_constraint "kind::text = ANY (ARRAY['ANSWER'::character varying, 'ACTION'::character varying, 'HYBRID'::character varying, 'CLARIFICATION'::character varying, 'FOLLOW_UP'::character varying, 'OTHER'::character varying]::text[])", name: "billie_command_turns_kind"
   end
 
   create_table "community_honors", force: :cascade do |t|
@@ -2111,6 +2127,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   add_foreign_key "billie_command_samples", "users", on_delete: :cascade
   add_foreign_key "billie_command_shadow_results", "billie_command_requests", column: "command_request_id", on_delete: :nullify
   add_foreign_key "billie_command_shadow_results", "billie_command_rules", column: "rule_id", on_delete: :cascade
+  add_foreign_key "billie_command_turns", "billie_command_requests", column: "command_request_id", on_delete: :nullify
+  add_foreign_key "billie_command_turns", "users", on_delete: :cascade
   add_foreign_key "community_honors", "users", column: "granted_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", column: "revoked_by_id", on_delete: :nullify
   add_foreign_key "community_honors", "users", on_delete: :cascade

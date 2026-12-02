@@ -5,7 +5,7 @@ module BillieCommand
   #
   # Request (client → server). Identity, tenant, permissions, date and time zone are NEVER read from it:
   #   {request_id: uuid, schema_version: "1.0", input: String(1..500), locale:, client: "web"|"desktop",
-  #    context: {current_page: String}, client_plan: <optional nlae/1 plan from the browser's local parser>}
+  #    context: {current_page: String, conversation_id: uuid (optional)}, client_plan: <optional nlae/1 plan from the browser's local parser>}
   #
   # Plan (System 1 / System 2 → server, untrusted until Validator admits it):
   #   {schema_version: "1.0", kind: "plan"|"clarification"|"unsupported",
@@ -27,7 +27,7 @@ module BillieCommand
     MAX_STEPS = 5
     KINDS = %w[plan clarification unsupported].freeze
 
-    Request = Data.define(:request_id, :input, :normalized, :locale, :client, :current_page, :client_plan)
+    Request = Data.define(:request_id, :input, :normalized, :locale, :client, :current_page, :client_plan, :conversation_id)
 
     module_function
 
@@ -47,7 +47,12 @@ module BillieCommand
       page = body.dig("context", "current_page").to_s.first(40).presence
       page = nil unless page.nil? || /\A[a-z_]+\z/.match?(page)
       plan = body["client_plan"].is_a?(Hash) ? body["client_plan"] : nil
-      Request.new(request_id: request_id.downcase, input: input, normalized: normalized, locale: locale, client: client, current_page: page, client_plan: plan)
+      # Optional: groups requests into one conversation so follow-ups can use what was established (a key within the
+      # signed-in person's own turns only; never trusted for identity).
+      conversation = body.dig("context", "conversation_id").to_s.downcase
+      conversation = nil unless UUID.match?(conversation)
+      Request.new(request_id: request_id.downcase, input: input, normalized: normalized, locale: locale, client: client, current_page: page, client_plan: plan,
+        conversation_id: conversation)
     end
 
     # Structural check of an untrusted plan. Returns a plain, string-keyed copy limited to known keys.

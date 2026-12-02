@@ -196,7 +196,10 @@ module BillieCommand
         ops
       end
 
-      def operation_for(entity) = {"account" => "account.create", "credit_facility" => "credit_facility.create", "payment_instrument" => "payment_instrument.create"}.fetch(entity)
+      ENTITY_OPERATIONS = {"account" => "account.create", "credit_facility" => "credit_facility.create", "payment_instrument" => "payment_instrument.create"}.freeze
+
+      def operation_for(entity) = ENTITY_OPERATIONS.fetch(entity)
+      def operation_for_inverse(operation) = ENTITY_OPERATIONS.key(operation)
 
       # ------------------------------------------------------------ persistence rows (Finance::AccountCapture)
 

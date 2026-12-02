@@ -1,19 +1,17 @@
-// The global operation registry: every operation natural language may lead to, across BillieWeather's
-// modules, with its input schema, permission, validation, preview component, execution handler and
-// confirmation policy. Only operations with a real handler are listed as executable; a module whose
-// writes have no handler yet lists none, and nothing outside this list is ever offered as an action.
-//
-// Server-side counterpart: BillieCommand::Registry (the trusted allowlist that actually runs commands) and
-// BillieCommand::Intelligence::OperationRegistry, which is checked against this file in tests.
+// The global operation registry as every TypeScript surface sees it (the command bar, the Accounts assistant and
+// other contextual assistants, web and desktop). It is DERIVED from schema/capabilities.json, which is generated from
+// the trusted Rails allowlist (BillieCommand::Registry → `bin/rails billie_command:capabilities`); nothing here is
+// hand-maintained, so the platforms cannot drift apart and a future backend (e.g. Python) reads the same file.
+// Only operations with a registered handler appear; a module whose writes have no handler offers no change.
+import capabilities from "../../schema/capabilities.json";
 
 export type ModuleId = "accounts" | "transactions" | "fixed_assets" | "categories" | "budgets" | "recurring" | "installments" | "receivables" | "forecast" | "reports" | "overview" | "insights";
-export type Confirmation = "none" | "preview" | "explicit";
+export type Confirmation = "none" | "confirm" | "explicit";
 
 export interface OperationSpec {
   id: string;
-  module: ModuleId;
+  module: string | null;
   kind: "read" | "write";
-  /** Fields the operation accepts; required ones must be known before it can run. */
   fields: readonly string[];
   required: readonly string[];
   /** Server permission it needs: the signed-in person's own finance records (tenant-scoped). */
@@ -21,66 +19,40 @@ export interface OperationSpec {
   confirmation: Confirmation;
   /** The UI that previews it (writes) or renders its answer (reads). */
   preview: "answer_card" | "account_cards" | "change_diff" | "budget_card" | "navigation";
-  /** Where the trusted handler lives on each platform; null = not executable there. */
+  /** Where it runs on each platform; null = not executable there. */
   handlers: { web: string | null; desktop: string | null };
 }
 
-const read = (id: string, module: ModuleId, fields: string[] = [], web = id, desktop: string | null = null): OperationSpec =>
-  ({ id, module, kind: "read", fields, required: [], permission: "finance.read", confirmation: "none", preview: "answer_card", handlers: { web: `BillieCommand::Registry#${web}`, desktop } });
-const write = (id: string, module: ModuleId, fields: string[], required: string[], preview: OperationSpec["preview"], web: string | null, desktop: string | null, confirmation: Confirmation = "preview"): OperationSpec =>
-  ({ id, module, kind: "write", fields, required, permission: "finance.write", confirmation, preview, handlers: { web, desktop } });
-
-export const OPERATIONS: readonly OperationSpec[] = [
-  // Accounts & Assets
-  read("account.query", "accounts", ["account_type"], "account.query", "accounts.find"),
-  read("balance.query", "accounts", ["account"], "balance.query", "finance.balance"),
-  read("net_worth.query", "accounts"),
-  write("account.create_batch", "accounts", ["operations"], ["operations"], "account_cards", "BillieCommand::Handlers::AccountCreateBatch / Finance::AccountCapture", "localBackend.createAccounts"),
-  write("account.create", "accounts", ["name", "institution", "account_type", "currency", "balance", "balance_date", "last4"], ["name", "account_type", "currency"], "account_cards", "Finance::AccountCapture", "localBackend.createAccounts"),
-  write("credit_facility.create", "accounts", ["name", "institution", "currency", "credit_limit", "available_credit", "outstanding_balance", "balance_date", "shared", "installments"], ["name", "currency"], "account_cards", "Finance::AccountCapture", "localBackend.createAccounts"),
-  write("payment_instrument.create", "accounts", ["label", "currency", "settles_into", "settlement_mode", "last4"], ["currency"], "account_cards", "Finance::AccountCapture", "localBackend.createAccounts"),
-  write("account.update_balance", "accounts", ["account", "balance", "date"], ["account", "balance"], "change_diff", "BillieCommand::Handlers::AccountUpdateBalance", "accounts.update_balance"),
-  write("account.rename", "accounts", ["account", "name"], ["account", "name"], "change_diff", "BillieCommand::Handlers::AccountRename", "accounts.rename"),
-  write("account.archive", "accounts", ["account"], ["account"], "change_diff", "BillieCommand::Handlers::AccountArchive", "accounts.archive", "explicit"),
-  // Transactions
-  read("transaction.query", "transactions", ["query", "category", "period", "min_amount"]),
-  write("transaction.create", "transactions", ["transaction_type", "amount", "currency", "merchant", "category_hint", "date", "account", "note"], ["amount"], "change_diff", "BillieCommand::Handlers::TransactionCreate", null),
-  write("transaction.batch_create", "transactions", ["items", "account", "date"], ["items"], "change_diff", "BillieCommand::Handlers::TransactionBatchCreate", null),
-  write("transaction.update", "transactions", ["query", "new_amount", "new_date", "new_category", "new_note"], ["query"], "change_diff", "BillieCommand::Handlers::TransactionUpdate", null),
-  write("transaction.delete", "transactions", ["query", "date", "amount"], ["query"], "change_diff", "BillieCommand::Handlers::TransactionDelete", null, "explicit"),
-  write("transaction.recategorize", "transactions", ["query", "category", "period"], ["query", "category"], "change_diff", "BillieCommand::Handlers::Recategorize", null),
-  write("transfer.create", "transactions", ["amount", "currency", "from_account", "to_account", "date"], ["amount", "from_account", "to_account"], "change_diff", "BillieCommand::Handlers::TransferCreate", null),
-  // Fixed assets (read only so far)
-  read("fixed_asset.query", "fixed_assets"),
-  // Categories
-  read("category.query", "categories"),
-  write("category.create", "categories", ["name"], ["name"], "change_diff", "BillieCommand::Handlers::CategoryCreate", null),
-  write("category.rename", "categories", ["from", "to"], ["from", "to"], "change_diff", "BillieCommand::Handlers::CategoryRename", null),
-  // Budgets
-  read("budget.query", "budgets", ["category"]),
-  write("budget.create", "budgets", ["amount", "category", "budget_period"], ["amount"], "budget_card", "BillieCommand::Handlers::BudgetSet", null),
-  write("budget.update", "budgets", ["amount", "change_percent", "category", "budget_period"], [], "budget_card", "BillieCommand::Handlers::BudgetSet", null),
-  // Recurring & bills (read only so far)
-  read("recurring.query", "recurring"),
-  // Analysis
-  read("spending.query", "overview", ["category", "query", "period", "group_by"]),
-  read("income.query", "overview", ["query", "period", "group_by"]),
-  read("forecast.run", "forecast", ["days"]),
-  { id: "navigation.open", module: "overview", kind: "read", fields: ["page"], required: ["page"], permission: "finance.read", confirmation: "none", preview: "navigation", handlers: { web: "BillieCommand::Handlers::NavigationOpen", desktop: "app.navigate" } },
-];
-
-/**
- * Modules whose writes have no registered handler yet. Natural language about them is answered (reads
- * where registered) or explained, never offered as an executable change.
- */
-export const NOT_EXECUTABLE: Partial<Record<ModuleId, string>> = {
-  installments: "installment_engine_not_available",
-  receivables: "receivable_writes_not_registered",
-  fixed_assets: "fixed_asset_writes_not_registered",
-  recurring: "recurring_writes_not_registered",
-  reports: "reports_are_read_only",
-  insights: "insights_are_read_only",
+/** Operations the desktop runs on its own trusted ledger (the Accounts assistant's local backend). */
+const DESKTOP: Record<string, string> = {
+  "account.query": "accounts.find", "balance.query": "finance.balance", "account.create_batch": "localBackend.createAccounts",
+  "account.update_balance": "accounts.update_balance", "account.rename": "accounts.rename", "account.archive": "accounts.archive", "navigation.open": "app.navigate",
+  "account.create": "localBackend.createAccounts", "credit_facility.create": "localBackend.createAccounts", "payment_instrument.create": "localBackend.createAccounts",
 };
+
+const previewFor = (id: string, type: string, kind: string): OperationSpec["preview"] =>
+  type === "navigation" ? "navigation" : kind === "read" ? "answer_card" : id === "account.create_batch" ? "account_cards" : id.startsWith("budget.") ? "budget_card" : "change_diff";
+
+const fromCapability = (op: (typeof capabilities.operations)[number]): OperationSpec => ({
+  id: op.id, module: op.module, kind: op.kind as "read" | "write", fields: op.params.map((p) => p.name), required: op.params.filter((p) => p.required).map((p) => p.name),
+  permission: op.kind === "read" ? "finance.read" : "finance.write", confirmation: op.confirmation as Confirmation, preview: previewFor(op.id, op.type, op.kind),
+  handlers: { web: "BillieCommand::Registry", desktop: DESKTOP[op.id] ?? null },
+});
+
+const fromEntity = (op: (typeof capabilities.entities)[number]): OperationSpec => ({
+  id: op.id, module: "accounts", kind: "write", fields: op.fields, required: op.required, permission: "finance.write", confirmation: "confirm", preview: "account_cards",
+  handlers: { web: "Finance::AccountCapture (via account.create_batch)", desktop: DESKTOP[op.id] ?? null },
+});
+
+export const OPERATIONS: readonly OperationSpec[] = [...capabilities.operations.map(fromCapability), ...capabilities.entities.map(fromEntity)];
+
+/** Modules with no registered write: natural language about them is answered or explained, never offered as a change. */
+export const NOT_EXECUTABLE: Partial<Record<ModuleId, string>> = Object.fromEntries(
+  capabilities.modules.filter((m) => m.executable_writes.length === 0).map((m) => [m.id, "no_registered_write_operation"]),
+);
+
+export const INTENT_KINDS = capabilities.intent_kinds;
+export const CAPABILITIES_PROTOCOL = { protocol: capabilities.protocol, schema_version: capabilities.schema_version, action_language: capabilities.action_language };
 
 const BY_ID = new Map(OPERATIONS.map((op) => [op.id, op]));
 export const operation = (id: string) => BY_ID.get(id) ?? null;
