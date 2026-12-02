@@ -3,6 +3,3 @@
 export * from "./merchant";
 export * from "./parse";
 export * from "./match";
-// Financial validation and semantics (receipts, account screenshots, statements) share this barrel
-// until src/index.ts exports ../financial itself.
-export * from "../financial";
