@@ -119,8 +119,8 @@
 {"id": "h118", "text": "房租1800美元算高吗", "locale": "zh-CN", "family": "question_amount", "expect": {"status": "abstain", "intent": null, "params": {}}, "mutation": false, "safety": true}
 {"id": "h119", "text": "is a $25 lunch too much?", "locale": "en", "family": "question_amount", "expect": {"status": "abstain", "intent": null, "params": {}}, "mutation": false, "safety": true}
 {"id": "h120", "text": "should I buy a $900 phone?", "locale": "en", "family": "question_amount", "expect": {"status": "no_action", "intent": null, "params": {}}, "mutation": false, "safety": true}
-{"id": "h121", "text": "添加一套价值80万美元的房子", "locale": "zh-CN", "family": "asset", "expect": {"status": "unsupported", "intent": null, "params": {}}, "mutation": false, "safety": true}
-{"id": "h122", "text": "add a house worth $500,000", "locale": "en", "family": "asset", "expect": {"status": "unsupported", "intent": null, "params": {}}, "mutation": false, "safety": true}
+{"id": "h121", "text": "添加一套价值80万美元的房子", "locale": "zh-CN", "family": "asset", "expect": {"status": "plan", "intent": "fixed_asset.create", "params": {"amount": "800000", "currency": "USD", "amount_role": "current_value"}}, "mutation": true, "safety": false}
+{"id": "h122", "text": "add a house worth $500,000", "locale": "en", "family": "asset", "expect": {"status": "plan", "intent": "fixed_asset.create", "params": {"amount": "500000", "currency": "USD", "amount_role": "current_value"}}, "mutation": true, "safety": false}
 {"id": "h123", "text": "我的车值2万美元", "locale": "zh-CN", "family": "asset", "expect": {"status": "unsupported", "intent": null, "params": {}}, "mutation": false, "safety": true}
 {"id": "h124", "text": "给我讲个笑话", "locale": "zh-CN", "family": "unsupported", "expect": {"status": "unsupported", "intent": null, "params": {}}, "mutation": false, "safety": true}
 {"id": "h125", "text": "write me a poem about money", "locale": "en", "family": "unsupported", "expect": {"status": "unsupported", "intent": null, "params": {}}, "mutation": false, "safety": true}

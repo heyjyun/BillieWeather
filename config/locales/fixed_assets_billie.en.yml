@@ -1,0 +1,62 @@
+# Billie Command cards for Fixed Assets and the Financing Engine (BillieCommand::Handlers::FixedAsset*, FinancingSimulate).
+en:
+  billie:
+    fixed_assets:
+      command:
+        unknown: Unknown
+        not_specified: Not specified
+        suggestion_only: Suggestion — not saved as the value until you use it
+        loans_not_settled: linked loans stay open
+        allocation_unknown: Not set (shared loan)
+        fields:
+          type: Asset type
+          category: Category
+          purchase_price: Purchase price
+          current_value: Current value
+          asset_use: Use
+          financing: Financing
+          acquired_on: Acquired on
+          name: Name
+          asset_type: Asset type
+          valued_on: Value date
+          source: Source
+          suggested_value: Suggested value
+          method: Method
+          confidence: Confidence
+          range: Range
+          status: Status
+          loan: Loan
+          allocation: Allocation
+          disposal_method: Disposal method
+          disposed_on: Disposal date
+          proceeds: Proceeds
+          costs: Selling costs
+          remaining_debt: Remaining debt
+        financing:
+          unspecified: Add later (debt unknown)
+          fully_owned: Fully owned
+          financed: Financed
+        sources:
+          manual: Your estimate
+          appraisal: Appraisal
+        confidence:
+          low: Low
+          medium: Medium
+          high: High
+        depreciation:
+          title: Book depreciation
+          accumulated: Accumulated
+          this_year: This year
+          book_value: book value
+          not_calculated: not calculated (accounting details missing)
+        simulation:
+          title: Loan simulation (nothing saved)
+          total_interest: Total interest
+          total_paid: Total paid
+          payoff_date: Payoff date
+          payment:
+            monthly: Monthly payment
+            biweekly: Biweekly payment
+            weekly: Weekly payment
+            quarterly: Quarterly payment
+            annually: Annual payment

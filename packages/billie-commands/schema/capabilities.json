@@ -1606,6 +1606,445 @@
         "web": "server",
         "desktop": null
       }
+    },
+    {
+      "id": "fixed_asset.create",
+      "type": "action",
+      "module": "fixed_assets",
+      "kind": "write",
+      "description": "Add a fixed asset the person owns (property, vehicle, equipment, valuables). Values the person did not state stay unknown; financing defaults to 'add later' (unknown debt, never zero).",
+      "risk": "low",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "max": 100
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "max": 160
+        },
+        {
+          "name": "asset_type",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "residential_property",
+            "commercial_property",
+            "investment_property",
+            "land",
+            "car",
+            "motorcycle",
+            "commercial_vehicle",
+            "other_vehicle",
+            "computer",
+            "phone_tablet",
+            "electronics",
+            "camera",
+            "medical_equipment",
+            "office_equipment",
+            "machinery",
+            "business_equipment",
+            "furniture",
+            "watch",
+            "jewelry",
+            "precious_metal",
+            "artwork",
+            "luxury_goods",
+            "collectible",
+            "other_asset"
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "amount_role",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "purchase_price",
+            "current_value"
+          ]
+        },
+        {
+          "name": "currency",
+          "type": "currency",
+          "required": false
+        },
+        {
+          "name": "acquired_on",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "asset_use",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "unspecified",
+            "personal",
+            "investment",
+            "business",
+            "mixed"
+          ]
+        },
+        {
+          "name": "financing",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "unspecified",
+            "fully_owned"
+          ]
+        }
+      ],
+      "examples": [
+        "添加一套价值50万美元的房产",
+        "I bought a Tesla Model 3 for $42,000 last month",
+        "Add my MacBook Pro worth $2,000"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "fixed_asset.update",
+      "type": "action",
+      "module": "fixed_assets",
+      "kind": "write",
+      "description": "Change the name, type, use, purchase price or acquisition date of ONE fixed asset.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "asset",
+          "type": "text",
+          "required": true,
+          "max": 100
+        },
+        {
+          "name": "new_name",
+          "type": "text",
+          "required": false,
+          "max": 100
+        },
+        {
+          "name": "new_asset_type",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "residential_property",
+            "commercial_property",
+            "investment_property",
+            "land",
+            "car",
+            "motorcycle",
+            "commercial_vehicle",
+            "other_vehicle",
+            "computer",
+            "phone_tablet",
+            "electronics",
+            "camera",
+            "medical_equipment",
+            "office_equipment",
+            "machinery",
+            "business_equipment",
+            "furniture",
+            "watch",
+            "jewelry",
+            "precious_metal",
+            "artwork",
+            "luxury_goods",
+            "collectible",
+            "other_asset"
+          ]
+        },
+        {
+          "name": "new_asset_use",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "unspecified",
+            "personal",
+            "investment",
+            "business",
+            "mixed"
+          ]
+        },
+        {
+          "name": "new_purchase_price",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "new_acquired_on",
+          "type": "date",
+          "required": false
+        }
+      ],
+      "examples": [
+        "把湖边别墅改为投资用途",
+        "Rename my car to Family SUV",
+        "Mark the rental condo as investment"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "fixed_asset.valuation.record",
+      "type": "action",
+      "module": "fixed_assets",
+      "kind": "write",
+      "description": "Record the current value the person states for ONE fixed asset (their estimate, or an appraisal they have). Earlier values are kept.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "asset",
+          "type": "text",
+          "required": true,
+          "max": 100
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "source",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "manual",
+            "appraisal"
+          ]
+        }
+      ],
+      "examples": [
+        "我的房子现在值60万美元",
+        "Update my car's value to $30,000",
+        "The condo was appraised at $410,000"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "fixed_asset.valuation.estimate",
+      "type": "action",
+      "module": "fixed_assets",
+      "kind": "write",
+      "description": "Estimate the market value of ONE fixed asset from the evidence BillieWeather has (completed sales, appraisals, asking prices). Saved as a suggestion the person can use or dismiss; never presented as a verified market value.",
+      "risk": "low",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "asset",
+          "type": "text",
+          "required": true,
+          "max": 100
+        }
+      ],
+      "examples": [
+        "估算一下我的车值多少",
+        "Estimate the market value of my house"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "fixed_asset.loan.link",
+      "type": "action",
+      "module": "fixed_assets",
+      "kind": "write",
+      "description": "Link an existing loan account to ONE fixed asset (shared loans may give an allocation percent). Nothing is paid or moved.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "asset",
+          "type": "text",
+          "required": true,
+          "max": 100
+        },
+        {
+          "name": "account",
+          "type": "account",
+          "required": true,
+          "max": 80
+        },
+        {
+          "name": "allocation_percent",
+          "type": "decimal",
+          "required": false
+        }
+      ],
+      "examples": [
+        "把房贷关联到湖边别墅",
+        "Link my Chase auto loan to the Tesla"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "fixed_asset.dispose",
+      "type": "action",
+      "module": "fixed_assets",
+      "kind": "write",
+      "description": "Record that ONE fixed asset was sold, scrapped, donated, traded in or lost, with proceeds and costs. Linked loans are not paid off by this.",
+      "risk": "high",
+      "confirmation": "explicit",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "asset",
+          "type": "text",
+          "required": true,
+          "max": 100
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "proceeds",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "costs",
+          "type": "decimal",
+          "required": false
+        },
+        {
+          "name": "method",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "sale",
+            "trade_in",
+            "donation",
+            "retirement",
+            "write_off",
+            "other"
+          ]
+        }
+      ],
+      "examples": [
+        "我把旧车卖了8000美元",
+        "I sold the rental condo for $450,000 with $20,000 closing costs"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "fixed_asset.depreciation.query",
+      "type": "query",
+      "module": "fixed_assets",
+      "kind": "read",
+      "description": "Book depreciation of the person's fixed assets (or ONE asset): method, accumulated depreciation, net book value and this year's charge. Book value is not market value.",
+      "risk": "read",
+      "confirmation": "none",
+      "undo": "none",
+      "params": [
+        {
+          "name": "asset",
+          "type": "text",
+          "required": false,
+          "max": 100
+        }
+      ],
+      "examples": [
+        "我的车折旧了多少",
+        "What's the book value of my equipment?",
+        "show depreciation"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "financing.simulate",
+      "type": "query",
+      "module": "fixed_assets",
+      "kind": "read",
+      "description": "Simulate a loan with the Financing Engine: payment per period, total interest and total paid for a principal, annual rate (percent) and term. A simulation only: nothing is saved.",
+      "risk": "read",
+      "confirmation": "none",
+      "undo": "none",
+      "params": [
+        {
+          "name": "principal",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "annual_rate",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "term_months",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 600
+        },
+        {
+          "name": "frequency",
+          "type": "enum",
+          "required": false,
+          "values": [
+            "monthly",
+            "biweekly",
+            "weekly",
+            "quarterly",
+            "annually"
+          ]
+        },
+        {
+          "name": "currency",
+          "type": "currency",
+          "required": false
+        }
+      ],
+      "examples": [
+        "贷款30万，利率6.5%，30年，月供多少",
+        "What would the payment be on a $40,000 car loan at 5% for 60 months?"
+      ],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
     }
   ],
   "entities": [
@@ -1725,7 +2164,14 @@
     },
     {
       "id": "fixed_assets",
-      "executable_writes": [],
+      "executable_writes": [
+        "fixed_asset.create",
+        "fixed_asset.update",
+        "fixed_asset.valuation.record",
+        "fixed_asset.valuation.estimate",
+        "fixed_asset.loan.link",
+        "fixed_asset.dispose"
+      ],
       "desktop_writes": []
     },
     {

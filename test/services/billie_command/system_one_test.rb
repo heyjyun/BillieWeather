@@ -74,11 +74,20 @@ class BillieCommandSystemOneTest < ActiveSupport::TestCase
     ["Don't add a $25 lunch", "if I spent $40 on dinner"].each { |text| assert parse(text).no_action?, text }
   end
 
-  test "questions, quotes, corrections, assets and multi-step commands are not turned into entries" do
-    ["星巴克6美元贵吗？", "\"午饭25刀\"这个怎么记", "不对，是30", "添加一套价值50万美元的房产", "把昨天的Uber归类为交通，然后告诉我本月交通花了多少钱。"].each do |text|
+  test "questions, quotes, corrections and multi-step commands are not turned into entries" do
+    ["星巴克6美元贵吗？", "\"午饭25刀\"这个怎么记", "不对，是30", "把昨天的Uber归类为交通，然后告诉我本月交通花了多少钱。"].each do |text|
       result = parse(text)
       refute result.plan? && BillieCommand::Registry.fetch(result.plan.dig("steps", 0, "intent"))&.mutation?, "#{text} must not plan a change"
     end
+  end
+
+  # Since fixed_asset.create is registered (BillieCommand::FixedAssetCommands), an asset sentence is an asset, never an
+  # expense; it is still only a preview the person confirms.
+  test "an asset sentence plans fixed_asset.create, never a transaction" do
+    ["添加一套价值50万美元的房产", "add a house worth $500,000"].each do |text|
+      assert_equal "fixed_asset.create", parse(text).plan&.dig("steps", 0, "intent"), text
+    end
+    ["如果我买一套价值50万美元的房子", "不要添加价值3万美元的汽车"].each { |text| refute_equal "fixed_asset.create", parse(text).plan&.dig("steps", 0, "intent"), text }
   end
 
   test "numbers that are not money are not amounts" do

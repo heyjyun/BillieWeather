@@ -1,0 +1,62 @@
+# Billie Command cards for Fixed Assets and the Financing Engine (BillieCommand::Handlers::FixedAsset*, FinancingSimulate).
+zh-TW:
+  billie:
+    fixed_assets:
+      command:
+        unknown: 未知
+        not_specified: 未指定
+        suggestion_only: 建議值——在您選擇使用之前不會作為資產價值
+        loans_not_settled: 關聯貸款保持不變
+        allocation_unknown: 未設定（共享貸款）
+        fields:
+          type: 資產類型
+          category: 類別
+          purchase_price: 購置價格
+          current_value: 目前價值
+          asset_use: 用途
+          financing: 融資
+          acquired_on: 購置日期
+          name: 名稱
+          asset_type: 資產類型
+          valued_on: 估值日期
+          source: 來源
+          suggested_value: 建議價值
+          method: 方法
+          confidence: 可信度
+          range: 區間
+          status: 狀態
+          loan: 貸款
+          allocation: 分攤比例
+          disposal_method: 處置方式
+          disposed_on: 處置日期
+          proceeds: 處置收入
+          costs: 出售費用
+          remaining_debt: 剩餘債務
+        financing:
+          unspecified: 稍後新增（負債未知）
+          fully_owned: 全額擁有
+          financed: 有融資
+        sources:
+          manual: 您的估計
+          appraisal: 專業鑑價
+        confidence:
+          low: 低
+          medium: 中
+          high: 高
+        depreciation:
+          title: 帳面折舊
+          accumulated: 累計折舊
+          this_year: 本年
+          book_value: 帳面價值
+          not_calculated: 無法計算（缺少會計資訊）
+        simulation:
+          title: 貸款模擬（不儲存）
+          total_interest: 利息合計
+          total_paid: 還款合計
+          payoff_date: 還清日期
+          payment:
+            monthly: 月付
+            biweekly: 雙週還款
+            weekly: 每週還款
+            quarterly: 季度還款
+            annually: 年度還款

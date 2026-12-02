@@ -13,7 +13,8 @@ module BillieCommand
         "update_delete" => /删除|删掉|删|改|修改|delete|remove|change|edit|update|fix/i,
         "query" => /多少|几|吗|么|\?|？|how much|what|show|list|查|看|统计|总共|compare|比较|多少钱|余额|balance|net worth|净资产|资产|账户|account|card|卡|forecast|预测|短缺|future|未来|budget|预算|recurring|订阅|账单|bill/i,
         "navigation" => /打开|进入|去|跳转|open|go to|navigate|page|页面|设置|settings/i,
-        "tax" => /税|稅|报税|報稅|扣除|抵扣|\btax(es)?\b|deduct|irs|1040|401\s?k|freelanc|self-employ/i
+        "tax" => /税|稅|报税|報稅|扣除|抵扣|\btax(es)?\b|deduct|irs|1040|401\s?k|freelanc|self-employ/i,
+        "fixed_assets" => /房产|房產|房子|车|車|资产|資產|折旧|折舊|账面|贷款|貸款|月供|利率|估值|卖了|賣了|property|house|condo|apartment|car|vehicle|asset|depreciat|book value|loan|mortgage|apprais|worth|sold|amortiz/i
       }.freeze
       COMMANDS = {
         "transaction" => %w[transaction.create transaction.batch_create],
@@ -22,7 +23,8 @@ module BillieCommand
         "update_delete" => %w[transaction.update transaction.delete budget.update account.update_balance account.rename account.archive],
         "query" => %w[spending.query income.query transaction.query balance.query net_worth.query account.query fixed_asset.query budget.query forecast.run recurring.query category.query],
         "navigation" => %w[navigation.open],
-        "tax" => %w[tax.ask tax.profile.update tax.transactions.review tax.scenario.create navigation.open]
+        "tax" => %w[tax.ask tax.profile.update tax.transactions.review tax.scenario.create navigation.open],
+        "fixed_assets" => %w[fixed_asset.query fixed_asset.create fixed_asset.update fixed_asset.valuation.record fixed_asset.valuation.estimate fixed_asset.loan.link fixed_asset.dispose fixed_asset.depreciation.query financing.simulate]
       }.freeze
       MULTI_STEP = /然后|并且|再|之后|and then|then |, and |；|;/i
 
