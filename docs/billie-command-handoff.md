@@ -16,7 +16,7 @@ Updated 2026-12-02 by session `claude-3387de7f` (Phases 6–10 plus the outstand
 | 8 evals, shadow, promotion, rollback, regression gate | Implemented, tested; baseline measured on the synthetic corpus | 5dd3314 |
 | 9 desktop + client API + Ask Billie hand-off | Implemented, tested (vitest/jsdom/real local store); Dev.app build 515 embeds 5dd3314; no GUI run | 5dd3314 |
 | 10 performance, security review, tests, Development acceptance | Done (numbers below) | — |
-| 10 Production release + authenticated Production acceptance + retention job | Release owned by billieweather-58 (one combined database release); GO given in `.git/billie-coordination/DEMO_MASTER.md`. See §6 for what happened after. | — |
+| 10 Production release + authenticated Production acceptance + retention job | Released in d963381 (Demo Master, rails billie-prod-rails-00016-mjk, 2026-12-02 00:01Z); Production acceptance passed; retention job created, trigger paused until the guard entry (305d87e) is released. See §6. | 305d87e |
 
 ## 2. Database
 
@@ -76,6 +76,24 @@ prepares one combined database release of current main, which includes 785e4c3/5
 Follow-ups requested of the release owner (or this session when asked): create `billie-prod-command-retention`
 (`ops/cloud-run/command_retention_job.py`, Scheduler `41 4 * * *` UTC, us-east4), re-point the fx and identity-retention
 jobs, and Billie Command Production acceptance. If any of these is still open, it is listed in the final report.
+
+### After the release (2026-12-02 ~00:10Z)
+
+- Production runs d963381 (contains 785e4c3/5dd3314 and migration 20261202100000), released by Demo Master.
+- Authenticated Production acceptance on one synthetic Explore Demo account (POST /demo; demo accounts are removed
+  within a day; no official or real account used): registry 200; zh/en spending, net worth and credit-card balances
+  completed through `system1_server` in 0.6–0.9 s end to end with no AI call; the negated and hypothetical commands
+  were refused locally (`unsupported`), nothing saved; "Lunch $12.34 today" asked for the account (options: card,
+  checking, savings; no loan) → answered → confirmation → committed → a replayed confirm returned the stored result
+  (no second write) → undone; shortcuts page 200; Command Intelligence 404 for a non-administrator.
+- Scheduled jobs: `billie-prod-fx` and `billie-prod-privacy-retention` re-pointed to the live Rails digest
+  (`identity-retention` already matched the live Identity image). The privacy-retention trigger stays paused: its
+  first run and resume belong to its owner (session 594f9375 / the owner), not this session.
+- `billie-prod-command-retention` job, invoker binding and Scheduler trigger (`41 4 * * *` UTC, us-east4) created; the
+  trigger is **paused** because the Production database guard only admits listed job names and the entry (305d87e)
+  is not released yet. After the next release: re-render, PATCH, run once, resume
+  (docs/operations/SCHEDULED_JOBS.md). No command data is due before about 2026-12-31 (30-day raw-text expiry),
+  so nothing is overdue meanwhile.
 
 ## 7. Remaining limitations
 
