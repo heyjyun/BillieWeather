@@ -69,4 +69,14 @@ See the phase table. Commits are listed below as they land.
 
 ## Commits
 
-(none yet)
+- 5ea0162 foundation (knowledge, store, profile, language, engine, research)
+- d1975da six pages, catalog v7, translations, tests (deployed to Development)
+- 72f29f5 app sidebar layout test
+- 58cc602 TypeScript engine (packages/tax-knowledge/src)
+- final report: docs/reports/tax-department-report-2026-12-02.zh-CN.md
+
+## Remaining / blocked
+
+Native Tax pages; dedicated tables once db/schema.rb is free; advisor accounts/invitations; e-filing authorization;
+professional review of rule packs; sync of the new profile to finance_profiles.tax_country/tax_profile; more rule packs.
+Production release only on explicit owner instruction. All claims released at the end of the run.
