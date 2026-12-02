@@ -59,7 +59,7 @@
     {
       "id": "recurring", "group": "financial", "default_sidebar_visible": false, "order": 80, "icon": "repeat",
       "availability": { "web": "available", "app": "available" },
-      "destination": { "web": "finance_recurring_rules", "app": "planning" },
+      "destination": { "web": "finance_recurring_rules", "app": "recurring" },
       "depends_on": []
     },
     {
