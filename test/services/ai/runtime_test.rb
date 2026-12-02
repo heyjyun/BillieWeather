@@ -601,6 +601,8 @@ class Ai::RuntimeTest < ActiveSupport::TestCase
     assert_equal "Uncategorized", @user.finance_transactions.find_by(description: "SYNTHETIC CAFE").category
     proposal = tools.proposals.sole
     assert_equal ["billie_command", "transaction.recategorize", "confirm"], [proposal[:kind], proposal[:action], proposal[:preview]["confirmation"]]
+    change = proposal[:preview]["cards"].sole["changes"].sole
+    assert_equal ["Uncategorized", "Food & dining"], change.values_at("before", "after"), "the preview shows category names, never the operation's raw hash"
     assert proposal[:token].present?
     assert_equal "agent", BillieCommand::CommandExecution.find(proposal[:execution_id]).command_request.route
 

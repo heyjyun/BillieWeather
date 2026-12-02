@@ -33,24 +33,41 @@ The deterministic worker needs zero API budget. Optional S2 nominations use the 
 
 Global batches consume the finite, repository-reviewed public merchant alias catalog and verify every exact alias against the shared merchant registry and canonical deterministic expense category. Tenant observations never enter that catalog. Successful publication writes an independent global version. Authenticated clients receive visible category keys with the owner's rules and atomically replace the cache under both version checks. A private rule or correction takes precedence. Global rollback also publishes a newer version. Routine local and cloud proposals update structured PostgreSQL knowledge only.
 
-**Classification precedence** (identical in `Finance::Categorizer#categorize` and finance-core `Categorizer#explain`):
+**Classification precedence** (context-aware; identical in `Finance::Categorizer#categorize` and finance-core
+`Categorizer#explain`, pinned for both by `packages/finance-core/fixtures/classification-precedence-cases.json`):
 
-1. the person's explicit rules (`Finance::MerchantRule`);
-2. structural detection (transfers, income, card payments);
-3. built-in System 0 merchant knowledge (alias `category_defaults`, then keyword rules);
-4. approved learned knowledge. That is the person's active knowledge, then this reviewed public vocabulary. A person's own history on a merchant blocks the public rule (`Knowledge.public_rules`);
-5. regional rules;
-6. model predictions, only ever as proposals the person approves.
+1. **Explicit person rules** (`Finance::MerchantRule`, desktop book rules).
+2. **Structural recognition**: transfers, income, card payments. Merchant knowledge never re-files an accounting
+   movement as spending, so these invariants and the duplicate-entry protections are untouched. Learned knowledge
+   applies only to money out with an exact merchant name (`Knowledge.merchant`).
+3. **Approved personal learning** (active `KnowledgeRevision`). It overrides built-in merchant rules: genuine
+   adaptation, not just gap filling. Example: a person's learned rule survives when System 0 later learns that merchant.
+4. **Reviewed public override**: a catalog entry whose governed review decided the public rule is right.
+5. **Built-in System 0** merchant knowledge (alias `category_defaults`, then keyword rules).
+6. **Public reviewed knowledge** that fills System 0's gaps.
+7. **Regional rules** (on import), then Uncategorized. **Model predictions** are only ever proposals the person approves.
 
-Reviewed public knowledge therefore only fills System 0's gaps. Before publication and again on rollback, `Finance::ReviewedKnowledge.assess` classifies each catalog entry against the current System 0:
+A person's own history on a merchant blocks the public rule for it (`Knowledge.public_rules`). The synchronized snapshot
+tags each rule `source: personal|public` (`override: true` for reviewed overrides). The desktop ranks rules exactly like
+the server. A cached rule without a source ranks as public, so a stale cache never gains precedence.
 
-- `publishable`: System 0 does not know the merchant;
-- `superseded`: System 0 already files it under the catalog key or a subcategory. It is not published, and it is not an error;
-- `conflict`: System 0 files it elsewhere. It is not published and is reported for review.
+**Public knowledge governance.** Before publication and on rollback, `Finance::ReviewedKnowledge.assess` classifies each
+catalog entry against the current System 0:
 
-An integrity failure (alias table, merchant normalization, expense key) still refuses the publication. Each global run records the assessment, `{id, status, system0_key}`, in its statistics as provenance. A rollback republishes only rules that are still publishable.
+- `publishable`: a gap. It is published.
+- `superseded`: System 0 already files it under the catalog key. It is not published, which is not an error.
+- `conflict`: System 0 files it elsewhere and no review has decided yet. It is not published. It is listed in the run's
+  statistics and in `ReviewedKnowledge.review_queue`.
+- `override`: the catalog entry carries a reviewed decision
+  (`{"decision" => "override", "reviewed" => "YYYY-MM-DD", "reason" => …}`). It is published with `override: true`.
 
-Since c72f995a taught System 0 the aliases `sbux`, `wholefds` and `wm supercenter`, all three catalog entries are `superseded`. A global run now succeeds and publishes no public rules; before the fix it raised and failed every global cycle. The only aliases System 0 does not know are Amazon's, which c72f995a deliberately leaves to the line item. New catalog entries should target real System 0 gaps.
+A decision is a repository-reviewed catalog change, so the catalog digest changes. That produces a `reviewed_catalog`
+event and a new global cycle: the decision is versioned, synchronized and audited, and `LearningOrchestrator.rollback`
+removes it like any publication. Alternatively, the review fixes System 0 itself. Integrity failures still refuse the
+publication. Each global run records `{id, status, system0_key}` as provenance.
+
+Since c72f995a, all three current catalog entries are `superseded`. A global run succeeds and publishes no public rules;
+before c727b50b it raised. New catalog entries should target real System 0 gaps, or carry a reviewed override decision.
 
 After the schema migration and normal role provisioning, render the supplemental least-privilege SQL with `python3 ops/cloud-run/learning_role_plan.py dev` (or `prod` for an independently authorized Production release). The command prints SQL only. Review the database name and release marker before applying the transaction under the target's deployment identity. It grants the existing Rails worker role access to the three learning tables and two sequences, limits which state fields may change, and preserves evidence and run identity. Financial erasure cascades from the tenant queue.
 

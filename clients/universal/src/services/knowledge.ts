@@ -6,7 +6,8 @@ export interface KnowledgeSnapshot {
   owner: string;
   version: number;
   global_version?: number;
-  rules: Array<{ merchant: string; key: string; expires: number }>;
+  /** source: "personal" (approved personal learning) | "public" (reviewed); override: a reviewed decision outranking System 0. */
+  rules: Array<{ merchant: string; key: string; expires: number; source?: "personal" | "public"; override?: boolean }>;
 }
 
 export function parseKnowledge(value: unknown, owner: string | null): KnowledgeSnapshot | null {
@@ -20,7 +21,9 @@ export function parseKnowledge(value: unknown, owner: string | null): KnowledgeS
   for (const rule of data.rules) {
     if (!rule || typeof rule.merchant !== "string" || !/^[a-z][a-z &'-]{2,78}[a-z]$/.test(rule.merchant) ||
         typeof rule.key !== "string" || !/^[a-z][a-z0-9_.-]{0,79}$/.test(rule.key) ||
-        !Number.isSafeInteger(rule.expires) || seen.has(rule.merchant)) return null;
+        !Number.isSafeInteger(rule.expires) || seen.has(rule.merchant) ||
+        (rule.source !== undefined && rule.source !== "personal" && rule.source !== "public") ||
+        (rule.override !== undefined && (rule.override !== true || rule.source === "personal"))) return null;
     seen.add(rule.merchant);
   }
   return data as KnowledgeSnapshot;

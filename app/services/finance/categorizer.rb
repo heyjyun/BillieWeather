@@ -131,28 +131,50 @@ module Finance
     # refund keeps an expense category (it reduces spending there); a repayment is a transfer.
     attr_reader :knowledge_hit
 
+    # Context-aware precedence (the same order as finance-core Categorizer#explain; docs/architecture/learning-cycle.md):
+    #   1. the person's explicit rules (MerchantRule),
+    #   2. structural recognition — transfers, income, card payments — never overridden by merchant knowledge, so an
+    #      accounting movement is never re-filed as spending (no double counting),
+    #   3. approved PERSONAL learning (active KnowledgeRevision): genuine adaptation, it overrides built-in merchant rules,
+    #   4. public reviewed knowledge a review explicitly approved to override System 0 ("override" decisions),
+    #   5. built-in System 0 merchant knowledge (alias category_defaults, then keyword rules),
+    #   6. public reviewed knowledge that fills System 0's gaps,
+    #   then Uncategorized (regional rules and model predictions run elsewhere, after this, as before: regions on
+    #   import, model predictions only as proposals the person approves).
+    # Learned knowledge applies to expenses (money out) with an exact merchant name (Knowledge.merchant) only.
     def categorize(description, amount, account_type: nil)
       @knowledge_hit = false
       key = self.class.merchant_key(description)
       learned = key && learned_rules[[key, amount.positive?]]
       return learned if learned
-      category = tree.name_for_key(category_key(description, amount, account_type: account_type))
-      return category unless category == Transaction::UNCATEGORIZED && amount.negative?
-      exact = Knowledge.merchant(description)
-      return category unless exact
-      @active_knowledge ||= Knowledge.active_categories(@user, tree)
-      @knowledge_hit = @active_knowledge.key?(exact)
-      @active_knowledge.fetch(exact, category)
+      structural = structural_key(description, amount, account_type: account_type)
+      return tree.name_for_key(structural) if structural
+      exact = amount.negative? && Knowledge.merchant(description)
+      rules = exact ? (@active_knowledge ||= Knowledge.active_rules(@user, tree)) : {}
+      rule = exact && rules[exact]
+      return knowledge(rule) if rule && (rule[:source] == "personal" || rule[:override])
+      builtin = builtin_key(description)
+      return tree.name_for_key(builtin) if builtin
+      return knowledge(rule) if rule
+      Transaction::UNCATEGORIZED
     end
 
     # The default category key the built-in rules choose, or nil for Uncategorized.
     def category_key(description, amount, account_type: nil)
+      structural_key(description, amount, account_type: account_type) || builtin_key(description)
+    end
+
+    # Structural recognition: accounting movements decided by the shape of the row, not by the merchant.
+    def structural_key(description, amount, account_type: nil)
       return DefaultCategories::TRANSFERS_KEY if TRANSFERS.match?(description)
-      if amount.positive?
-        kind = Domain.infer_kind(amount: amount, account_type: account_type, description: description)
-        return DefaultCategories::INCOME_KEY if kind == "income"
-        return DefaultCategories::TRANSFERS_KEY if %w[card_payment transfer].include?(kind)
-      end
+      return unless amount.positive?
+      kind = Domain.infer_kind(amount: amount, account_type: account_type, description: description)
+      return DefaultCategories::INCOME_KEY if kind == "income"
+      DefaultCategories::TRANSFERS_KEY if %w[card_payment transfer].include?(kind)
+    end
+
+    # Built-in System 0 merchant knowledge.
+    def builtin_key(description)
       identity = MerchantIdentity.identity(description)
       default = identity.known && CATEGORY_DEFAULTS[identity.key]
       return default if default
@@ -161,6 +183,11 @@ module Finance
 
     def tree
       @tree ||= CategoryTree.new(@user)
+    end
+
+    def knowledge(rule)
+      @knowledge_hit = true
+      rule[:name]
     end
 
     # Re-run today's rules over this account's Uncategorized transactions, so newly

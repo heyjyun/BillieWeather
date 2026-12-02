@@ -149,8 +149,12 @@ const ruleKey = (merchant: string, income: boolean) => `${income ? "in" : "out"}
 /** Which step decided a category. "region" means only the statement's optional region matched. */
 export type CategoryReason = "learned" | "transfer" | "income" | "rule" | "region" | "none";
 
+/** A server-approved knowledge rule (Finance::Knowledge.snapshot). `source` "personal" = the person's approved learning;
+ * "public" (or absent, e.g. an older cache) = reviewed public knowledge, which outranks System 0 only with `override`. */
+export interface KnowledgeRule { merchant: string; key: string; expires: number; source?: "personal" | "public"; override?: boolean }
+
 export interface CategorizerOptions {
-  knowledge?: ReadonlyArray<{ merchant: string; key: string; expires: number }>;
+  knowledge?: ReadonlyArray<KnowledgeRule>;
   /** The statement's optional country/region (regions.ts). */
   region?: string | null;
   /** The person's categories: keys resolve to their current names (else the defaults' names). */
@@ -159,7 +163,7 @@ export interface CategorizerOptions {
 
 export class Categorizer {
   private visibleKeys: Set<string | null>;
-  private knowledge: Map<string, { key: string; expires: number }>;
+  private knowledge: Map<string, KnowledgeRule>;
   private learned: Map<string, Category>;
   /** The statement's optional country/region (regions.ts), or null when not specified. */
   readonly region: StatementRegion | null;
@@ -189,6 +193,10 @@ export class Categorizer {
    * `key` is the default's key the keyword step matched (null for learned rules and Uncategorized).
    */
   explain(description: string, amountCents: number, accountType: AccountType | null = null): { category: Category; reason: CategoryReason; key: string | null } {
+    // Context-aware precedence, identical to Finance::Categorizer#categorize (docs/architecture/learning-cycle.md):
+    // explicit person rules > structural recognition (transfers, income, card payments; never re-filed as spending) >
+    // approved personal learning > public reviewed overrides > built-in System 0 > public gap-filling knowledge >
+    // regional rules > Uncategorized (model predictions are only proposals, elsewhere).
     const key = merchantKey(description);
     const learned = key ? this.learned.get(ruleKey(key, amountCents > 0)) : undefined;
     if (learned) return { category: learned, reason: "learned", key: null };
@@ -201,20 +209,26 @@ export class Categorizer {
       if (kind === "income") return decided("income", "income");
       if (kind === "card_payment" || kind === "transfer") return decided("transfers", "transfer");
     }
+    const knowledge = this.knowledgeFor(description, amountCents);
+    if (knowledge && (knowledge.rule.source === "personal" || knowledge.rule.override === true)) return knowledge.result;
     const identity = merchantIdentity(description);
     const categoryDefault = identity.known && identity.key ? CATEGORY_DEFAULTS[identity.key] : undefined;
     if (categoryDefault) return decided(categoryDefault, "rule");
     const rule = KEYWORD_RULES.find(([, pattern]) => pattern.test(description));
     // "Uncategorized" is itself a rule (AWS): a deliberate decision the region must not override.
     if (rule) return decided(rule[0], "rule");
-    if (amountCents < 0 && description.length <= 80 && /^[a-zA-Z &'\s-]+$/.test(description)) {
-      const rule = this.knowledge.get(description.trim().toLowerCase().replace(/\s+/g, " "));
-      const node = rule && this.tree?.byKeyNode(rule.key);
-      if (rule && node && rule.expires > Date.now() / 1000 && node.kind === "expense" && this.visibleKeys.has(node.key))
-        return { category: node.name, reason: "learned", key: node.key };
-    }
+    if (knowledge) return knowledge.result;
     const regional = regionalCategoryKey(this.region, description);
     return regional ? decided(regional, "region") : { category: UNCATEGORIZED, reason: "none", key: null };
+  }
+
+  /** An approved knowledge rule for an expense with an exact merchant name, if it is live and its category visible. */
+  private knowledgeFor(description: string, amountCents: number): { rule: KnowledgeRule; result: { category: Category; reason: CategoryReason; key: string | null } } | null {
+    if (!(amountCents < 0 && description.length <= 80 && /^[a-zA-Z &'\s-]+$/.test(description))) return null;
+    const rule = this.knowledge.get(description.trim().toLowerCase().replace(/\s+/g, " "));
+    const node = rule && this.tree?.byKeyNode(rule.key);
+    if (!(rule && node && rule.expires > Date.now() / 1000 && node.kind === "expense" && this.visibleKeys.has(node.key))) return null;
+    return { rule, result: { category: node.name, reason: "learned", key: node.key } };
   }
 }
 

@@ -39,20 +39,24 @@ module Finance
       rules.reject { |rule| occupied.include?(rule[:merchant]) }
     end
 
-    def active_categories(user, tree)
+    # merchant => {name:, source: "personal"|"public", override: Boolean}. Personal rules replace public ones for the same
+    # merchant; the categorizer decides where each source ranks (Finance::Categorizer#categorize).
+    def active_rules(user, tree)
       nodes = visible_nodes(tree)
       global = LearningScope.find_by(scope_key: "global")
       by_key = nodes.values.index_by(&:key)
-      names = public_rules(user, global).each_with_object({}) do |rule, result|
+      rules = public_rules(user, global).each_with_object({}) do |rule, result|
         node = by_key[rule[:key]]
-        result[rule[:merchant]] = node.name if node&.kind == "expense"
+        result[rule[:merchant]] = {name: node.name, source: "public", override: rule[:override] == true} if node&.kind == "expense"
       end
-      return names if user.finance_knowledge_version.zero?
-      heads(user).where.not(category_id: nil).where(state: "active").where("expires_at > ?", Time.current).each_with_object(names) do |row, result|
+      return rules if user.finance_knowledge_version.zero?
+      heads(user).where.not(category_id: nil).where(state: "active").where("expires_at > ?", Time.current).each_with_object(rules) do |row, result|
         node = nodes[row.category_id]
-        result[row.match_key] = node.name if usable?(row, node)
+        result[row.match_key] = {name: node.name, source: "personal", override: false} if usable?(row, node)
       end
     end
+
+    def active_categories(user, tree) = active_rules(user, tree).transform_values { |rule| rule[:name] }
 
     def maintain(user, limit:)
       heads(user).where("state = 'validated' OR (state <> 'expired' AND expires_at <= ?)", Time.current)
@@ -72,7 +76,7 @@ module Finance
         global_version = global&.knowledge_version.to_i
         if global_version.positive?
           keys = nodes.values.filter_map(&:key)
-          shared = public_rules(user, global).select { |r| keys.include?(r[:key]) }
+          shared = public_rules(user, global).select { |r| keys.include?(r[:key]) }.map { |r| r.merge(source: "public") }
           rules = (rules + shared).uniq { |r| r[:merchant] }.first(512)
           next {schema: SCHEMA_VERSION, owner: owner, version: version, global_version: global_version,
                 digest: cache_digest(owner, version, rules), rules: rules}
@@ -98,7 +102,7 @@ module Finance
         .order(version: :desc).limit(512).filter_map do |row|
         node = nodes[row.category_id]
         next unless usable?(row, node) && node.key
-        {merchant: row.match_key, key: node.key, expires: row.expires_at.to_i}
+        {merchant: row.match_key, key: node.key, expires: row.expires_at.to_i, source: "personal"}
       end
     end
 
