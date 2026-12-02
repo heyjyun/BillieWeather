@@ -49,8 +49,10 @@ function fakeServers() {
       identityBodies.push(String(init?.body ?? ""));
       if (url.pathname === "/v1/config") return json(200, { registration_open: true, google_available: false, password: { min: 8, max: 128 } });
       if (url.pathname === "/v1/registrations") return json(202, { registration_id: "11111111-1111-4111-8111-111111111111", registration_secret: "sec", email: "bob@example.org", verification: "link", resend_available_at: "2026-11-17T12:01:00Z", resends_remaining: 4 });
-      // Bob opens the emailed link in his browser; the app's next status check sees it.
+      // Bob opens the emailed link in his browser; the app's next status check sees it. Proving
+      // ownership alone never creates the account; only the explicit Sign Up click's /complete does.
       if (url.pathname.endsWith("/status")) return json(200, { status: "verified", email: "bob@example.org" });
+      if (url.pathname.endsWith("/complete")) return json(201, { status: "completed", email: "bob@example.org" });
       return json(404, { error: "not_found" });
     }
     expect(url.origin).toBe(API_ORIGIN);
@@ -89,10 +91,14 @@ it("a new account registered after signing out gets its own database and never s
 
   fireEvent.change(screen.getByLabelText(en.register.email), { target: { value: "bob@example.org" } });
   fireEvent.change(screen.getByLabelText(en.register.password), { target: { value: "bob's passphrase" } });
-  fireEvent.click(screen.getByRole("button", { name: en.register.submit }));
-  await screen.findByRole("heading", { name: en.register.check.heading });
+  fireEvent.click(screen.getByRole("button", { name: en.register.verifyEmail }));
+  await screen.findByText(en.register.check.sentTo, { exact: false });
+  // Bob opens the emailed link in his browser; the app's background poll (real timers here) notices,
+  // shows the checkmark, and enables Sign Up — but creates nothing and signs nobody in by itself.
+  await screen.findByText(en.register.emailVerified, {}, { timeout: 8000 });
   // Registration sends nothing from the local database, and touches no financial endpoint.
   expect(railsRequests).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: en.register.submit }));
 
   // Signed in through the existing account flow, as a NEW owner: Bob names his own database.
   await screen.findByRole("heading", { name: en.dbName.heading }, { timeout: 8000 });
