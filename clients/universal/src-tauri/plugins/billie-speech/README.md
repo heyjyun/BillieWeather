@@ -10,7 +10,7 @@ See `clients/universal/src/services/voice/voiceInputService.ts` for the one fron
 | macOS | Apple Speech framework, `requiresOnDeviceRecognition = true`, in-process via a C ABI | `macos/BillieSpeech.swift`, `src/desktop.rs` |
 | iOS | Apple Speech framework, same enforcement, through the Tauri mobile plugin bridge | `ios/Sources/SpeechPlugin.swift` |
 | Android | `SpeechRecognizer.createOnDeviceSpeechRecognizer` (API 31+ only; `isOnDeviceRecognitionAvailable()` gates it) | `android/.../SpeechPlugin.kt` |
-| Windows / Linux | none yet: `capability` always reports `false`; no cloud fallback was substituted for it | `src/desktop.rs` (non-macOS branch) |
+| Windows / Linux | whisper.cpp (`whisper-rs`) + `cpal` mic capture, English-only, model fetched on demand — no cloud fallback | `src/whisper_engine.rs` |
 
 ## Commands
 
@@ -46,25 +46,52 @@ Compiled and checked on macOS (arm64, Command Line Tools only, no Xcode/JDK/Andr
   macOS file) type-checked cleanly. This is not a real iOS build.
 - `android/.../SpeechPlugin.kt` was written against the `android.speech.SpeechRecognizer` /
   `app.tauri.annotation` / `app.tauri.plugin` API references and billie-ocr's `OcrPlugin.kt` as a
-  structural template. Not compiled (no JDK/Android SDK/Gradle here).
+  structural template, including a `@TauriPlugin(permissions = [...])` / `requestPermissionForAlias`
+  / `@PermissionCallback` runtime `RECORD_AUDIO` request modeled on Capacitor's Android plugin
+  permission flow (which Tauri's mobile bridge follows closely). Not compiled (no JDK/Android
+  SDK/Gradle here), so this annotation usage is unverified against the real annotation processor.
+- `src/whisper_engine.rs` (Windows/Linux): compiled and tested for real on this macOS machine,
+  **not under its real `cfg(any(windows, linux))` gate** (no cross-compiler/cross-linker for
+  whisper.cpp's C++ build was available here) but by temporarily broadening that `cfg` to include
+  `macos` in a disposable copy outside the working tree, disabling the real Apple Speech path in
+  that copy only, and running `cargo build`/`cargo test`/`cargo clippy` against it — clean on all
+  three. `cpal` and `whisper-rs`/whisper.cpp are themselves cross-platform crates with no
+  macOS-specific branches in the code this plugin calls, so this is meaningfully stronger evidence
+  than a type-check-only stub, short of an actual Windows/Linux machine. The 5 unit tests
+  (`whisper_engine::tests`) cover locale gating, the resampler and the "no model yet" capability
+  path — none of them opens a real audio device (forbidden in automated tests; see
+  docs/architecture/voice-input.md). The real narrowed `cfg(any(target_os = "windows", target_os =
+  "linux"))` gate itself was separately confirmed to compile cleanly for macOS when simply left in
+  place (`cargo build`/`test`/`clippy` in this directory, unmodified): the module is excluded from
+  the macOS build entirely, exactly as intended, and does not affect the real Apple Speech path.
 
 NOT compiled or tested:
 
 - `src/mobile.rs` (`cfg(mobile)`): no Android or iOS Rust targets are installed here.
 - The iOS Swift package against the real Tauri package and iOS SDK, or on a simulator/device.
-- `SpeechPlugin.kt` and the Gradle module: no JDK or Android SDK.
+- `SpeechPlugin.kt`, its permission annotations, and the Gradle module: no JDK or Android SDK.
+- `src/whisper_engine.rs` under its real target (no Windows or Linux machine here) — see above.
 - End-to-end behavior with a real microphone on any platform — out of scope for automated
   testing on purpose (recognition correctness, the silence-detection timing that decides when
   `isFinal` fires, and the on-screen permission prompts are the owner's manual acceptance item).
 
 Known gaps to close on the first real build of each platform:
 
-1. Android: `start()` does not yet request `RECORD_AUDIO` at runtime (see the `TODO` in
-   `SpeechPlugin.kt`) — it relies on `onError(ERROR_INSUFFICIENT_PERMISSIONS)` mapping to
-   `"denied"`, which is safe but gives no OS permission prompt the first time.
+1. Whether Tauri's actual Android plugin annotation processor accepts the exact
+   `@TauriPlugin(permissions = [...])`/`Permission`/`PermissionCallback` shape used in
+   `SpeechPlugin.kt` — written from the documented pattern, not verified against the real
+   annotation processor (see above).
 1. Whether SPM/Xcode resolves `../ios/Package.swift`'s dependency on the Tauri package at the
    exact relative path the real build helper writes it to (same open question billie-ocr's
    `ios/Package.swift` has).
-1. Windows and Linux have no on-device engine at all yet; `capability` reporting `false` there
-   is a deliberate "no voice input on this platform today," not a bug (see
-   docs/architecture/voice-input.md).
+1. Windows/Linux (`whisper_engine.rs`): never built against a real cross-compiler for
+   whisper.cpp's C++ core, so the only unverified-here risk is platform-specific behavior in that
+   C++ build itself (MSVC vs. the Linux GCC/Clang toolchain) — the Rust code around it was
+   verified as described above. `cpal`'s default input device selection and permission prompting
+   (the Windows mic-privacy toggle; Linux has none at the OS level) are also unverified without a
+   real machine.
+1. Windows/Linux: the model-download-on-first-launch behavior (`ensure_model_downloaded`) is an
+   implementation decision, not yet a confirmed product one — see "Fetches ~75 MB automatically
+   with no user prompt" in docs/progress/VOICE_INPUT.md.
+1. Browser (Web): deliberately not implemented — see docs/architecture/voice-input.md's "Browser
+   WASM speech recognition: evaluated, deferred" section.

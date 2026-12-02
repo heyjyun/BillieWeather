@@ -1,7 +1,7 @@
 [package]
 name = "tauri-plugin-billie-speech"
 version = "0.1.0"
-description = "On-device voice input for BillieWeather: macOS (Apple Speech framework), iOS (Apple Speech) and Android (SpeechRecognizer on-device mode). No audio or transcript ever leaves the device."
+description = "On-device voice input for BillieWeather: macOS/iOS (Apple Speech framework), Android (SpeechRecognizer on-device mode) and Windows/Linux (whisper.cpp). No audio or transcript ever leaves the device."
 edition = "2021"
 rust-version = "1.77.2"
 publish = false
@@ -20,6 +20,16 @@ tauri = { version = "2", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["time", "rt"] }
+
+# Windows / Linux only: on-device recognition via whisper.cpp, since neither platform has an OS
+# speech API this project can verify as on-device-only (docs/architecture/voice-input.md). See
+# src/whisper_engine.rs for the full rationale, including why the model is fetched on demand
+# rather than bundled.
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+whisper-rs = "0.16"
+cpal = "0.18"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+sha2 = "0.11"
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

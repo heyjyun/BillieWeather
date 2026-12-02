@@ -6,8 +6,8 @@
 //!   library — see build.rs — and called through `desktop.rs`'s C FFI).
 //! - iOS / Android: the same contract through Tauri's mobile plugin bridge (`mobile.rs`,
 //!   `ios/Sources/SpeechPlugin.swift`, `android/.../SpeechPlugin.kt`).
-//! - Windows / Linux: `desktop.rs`'s non-macOS branch always reports "unsupported" — there is no
-//!   on-device engine wired up for them yet (see docs/architecture/voice-input.md).
+//! - Windows / Linux: whisper.cpp, entirely local (`desktop/whisper_engine.rs`), English only,
+//!   model fetched on demand rather than bundled (see docs/architecture/voice-input.md).
 //!
 //! Every platform speaks the same small contract: `capability(locale)` (a yes/no check, no side
 //! effects), `start(locale)` (begins listening), `poll()` (one snapshot of where the session is:
