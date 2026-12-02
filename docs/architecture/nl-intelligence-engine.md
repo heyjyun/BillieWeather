@@ -86,12 +86,22 @@ Persistence (`Finance::AccountCapture`, the Accounts assistant's own trusted pat
 key, duplicate refusal, audit events, undo while unused):
 
 - the savings account and **one** credit-card account (the only liability), `balance_pending` (unknown owed),
-  `credit_limit` set;
-- facts without a column (available credit with its date, utilized credit, the cards and their settlement,
-  instalments, "amount owed: unknown") are written to the account note, built on the server from validated values
-  (never from client text). The desktop writes the same note (`facilityNote`);
-- cards become `Finance::PaymentInstrument` rows when that table exists (the multi-currency ledger migration); until
-  then they live in the note only.
+  `credit_limit` set, no note text;
+- `finance_credit_facility_profiles` (migration 20261203090000, `Finance::CreditFacilityProfile`): `shared`,
+  `available_credit` + `available_credit_on` (NULL together when unknown), `outstanding_status` (`unknown`/`known`),
+  `installment_status` (`unknown`/`present`/`none`), `source`. Utilized credit is derived (`#utilized_credit`, limit −
+  available) and never stored or treated as the amount owed;
+- one `finance_payment_instruments` row per card (multi-currency ledger, 9c0a2f7a), linked by
+  `finance_credit_facility_instruments` (`Finance::CreditFacilityInstrument`) with the card's `currency_code` and
+  `settles_into_currency` + `settlement_mode` (`full`/`partial`, NULL together);
+- the account's currency subledgers (`AccountCurrencyLedger.ensure!`): the primary currency (`primary`) and each
+  stated card currency (`user`), so a USD card is a USD position of the one line, not a second liability;
+- owner-scoped composite foreign keys, check constraints and `ON DELETE CASCADE`: undo and account deletion remove the
+  profile, links and cards; `account.query` returns the structured summary (`CreditFacilityProfile#summary`).
+
+Desktop (`clients/universal/src/services/ledger.ts`): the same batch writes the card rows (`payment_instruments`) and
+subledgers (`account_currency_ledgers`, SQLite migration 0017) in one transaction. The SQLite ledger has no profile
+table yet, so available credit, instalments and settlement stay in the desktop account's note (temporary).
 
 ## Surfaces
 
@@ -113,14 +123,49 @@ key, duplicate refusal, audit events, undo while unused):
 
 Statement import, manual entry, Quick Add and the bank-connection entry points are unchanged.
 
+## Conversation (multi-turn Answer → Action)
+
+Requests carry an optional `context.conversation_id` (the command bar keeps one per tab, renewed after 30 idle
+minutes). Each understood request is recorded in `billie_command_turns` (migration 20261203091000) as structured
+discourse state, never text: `answers` (intent, metric, category, period, amount, currency), `read_steps`, `pending`
+(the execution awaiting confirmation), `clarification` (the question and the operations it was about). Turns expire
+after 30 minutes and are scoped to the signed-in person.
+
+`Conversation::Resolver` (System 1) runs before the Intent Router and resolves, in order:
+
+| Follow-up | Example (after…) | Result |
+| --- | --- | --- |
+| edit the pending preview | 可用额度改成10万 · 不要美元卡 · 币种改成美元 (after an account preview) | the same plan with edits; old preview cancelled |
+| extend the pending preview | 再加一张工商银行储蓄卡 | new operations appended to the batch |
+| answer an open clarification | 添加 / show (after "add or look up?") | the described accounts proposed, or `account.query` |
+| act on an answered amount | 下个月预算就按这个数的90% (after "上个月餐饮花了多少钱？") | `budget.create` for 90% of that amount, same category |
+| ellipsis on an answer | 交通呢？ · what about last month? | the same read with one slot changed |
+
+Every result is an ordinary plan: validation, editable preview, confirmation, execution, undo. A superseded preview is
+cancelled and can no longer be confirmed. Without a conversation id every request stands alone.
+
+## Capabilities (one contract)
+
+`packages/billie-commands/schema/capabilities.json` is generated from `BillieCommand::Registry`, the executable
+allowlist (`bin/rails billie_command:capabilities`; `fixtures_parity_test` fails when it is stale). It lists every
+operation (kind, module, risk, confirmation, undo, parameters, examples), the action-language entities inside
+`account.create_batch`, the intent kinds and field states, and per module the registered writes. The TypeScript
+`operationRegistry.ts` derives from it; Ask Billie reads it through `billie_command_capabilities`; a Python backend would
+read the same file. `schema/institutions.json` is the one institution vocabulary of both extractors.
+
+Ask Billie (`Ai::FinancialReads` tool `billie_command_capabilities`, in the `accounts` agent capability): returns
+the executable operations, the modules with no registered write, and for a text the Intent Router's classification
+and the structured operations Billie Command would propose (unknowns kept unknown). It executes nothing; changes
+are confirmed in Billie Command / Accounts & Assets.
+
 ## BAIE systems
 
 | System | Role here |
 | --- | --- |
-| 0 Deterministic | schema and dependency validation, decimal money, derived values, permissions (tenant-scoped handlers), duplicate detection, idempotency, transactional execution |
-| 1 Decision | Intent Router, entity classification (extractor), operation selection, confidence |
-| 2 Generative | unchanged fallback when the router and System 1 cannot decide; its plans pass the same validation |
-| 3 Reasoning | not invoked by these paths |
+| 0 Deterministic | schema and dependency validation, decimal money, derived values, permissions (tenant-scoped handlers), duplicate detection, idempotency, transactional execution; persistent knowledge: confirmed personal preferences (`billie_command_preferences`), structured credit lines, conversation turns |
+| 1 Decision | Intent Router, conversation resolver (discourse state, not keywords alone), entity classification (extractor), operation selection, confidence |
+| 2 Generative | unchanged fallback when the resolver, router and System 1 cannot decide; its plans pass the same validation; Ask Billie's agent reads the capability contract before proposing |
+| 3 Reasoning | Ask Billie's advanced layer for open analysis; not invoked by these command paths |
 
 The lowest-cost path wins: the regression sentence, the hybrid budget example and account questions run without any
 model call. Tests use no provider: System 2 is a mock that fails the test if it is called.
@@ -135,17 +180,21 @@ model call. Tests use no provider: System 2 is a mock that fails the test if it 
 
 ## Global operation registry
 
-`operationRegistry.ts` lists, per module, each operation's fields, required fields, permission, confirmation policy,
-preview component and handler per platform. Only operations with a handler are executable. Modules whose writes
-have no handler (installments, receivables, fixed assets, recurring, reports, insights) are listed in
-`NOT_EXECUTABLE` and are never offered as actions.
+`operationRegistry.ts` derives every operation from `capabilities.json` (above): fields, required fields, permission,
+confirmation, preview component and handler per platform. Only operations with a handler are executable. Modules
+without a registered write (currently fixed assets, installments, receivables, forecast, reports, overview,
+insights) are `NOT_EXECUTABLE` and are never offered as changes.
 
 ## Limits (2026-12-02)
 
-- No Installment & Financing Engine exists yet; `installments: true` and the unknown facts are recorded so that
-  engine can pick them up. No instalment records are created.
-- Payment-instrument rows and per-currency subledgers depend on the multi-currency ledger migration (another session's
-  work, not yet on `main`); until then cards are in the note only. Available credit has no column; it is in the note.
+- No Installment & Financing Engine exists yet; `installment_status = present` and the unknown facts are recorded so
+  that engine can pick them up. No instalment records are created.
+- Desktop: no SQLite credit-line profile table yet (the migrations folder is held by another session); available
+  credit, instalments and settlement stay in the desktop note. Cards and subledgers are structured on both platforms.
+- Conversation follow-ups are resolved on the server (command bar). The Accounts assistant's review is single-turn
+  (its cards are edited directly); Ask Billie keeps its own conversation and reaches the contract through its tool.
+- Ask Billie still executes changes through `Finance::SmartCommand` (the older nlae manifest); it does not yet hand
+  an `account.create_batch` proposal to Billie Command for confirmation.
 - The desktop ledger keeps one book currency: a description whose deposit account is in another currency is refused
   there (existing limitation); cards are not accounts and are not affected.
 - The desktop global command bar does not use the Gateway; account creation from text on the desktop goes through the

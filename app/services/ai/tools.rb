@@ -24,7 +24,7 @@ module Ai
       "recurring" => {status: "tool", tools: %w[billie_recurring]}, "reporting" => {status: "tool", tools: [SUMMARY_TOOL]}, "tax" => {status: "tool", tools: %w[billie_tax_records]},
       "memory" => {status: "tool", tools: %w[billie_memory]}, "settings" => {status: "tool", tools: %w[billie_settings]},
       # Accounts & Assets: reads run; changes (including new accounts) are previews the person confirms.
-      "accounts" => {status: "tool", tools: Finance::SmartCommand::AccountHandlers::ACTIONS + %w[finance.balance]}
+      "accounts" => {status: "tool", tools: Finance::SmartCommand::AccountHandlers::ACTIONS + %w[finance.balance billie_command_capabilities]}
     }.freeze
 
     def self.tool_name(action_id) = "billie_#{action_id.tr(".", "_")}"
