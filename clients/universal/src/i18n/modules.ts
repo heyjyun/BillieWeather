@@ -4,15 +4,17 @@
 
 export const modulesEn = {
   nav: { settings: "Settings", sections: "Transactions sections" },
-  groups: { intelligence: "Overview & Intelligence", financial: "Financial Management", analytics: "Analysis & Forecasting", add_sync: "Add & Sync", system: "System Management" },
+  groups: { intelligence: "Overview & Intelligence", financial: "Financial Management", analytics: "Analysis & Forecast", tax: "Tax", add_sync: "Add & Sync", system: "System" },
   names: {
+    tax_preparation: "Tax Preparation & Review",
     fixed_assets: "Fixed Assets",
-    overview: "Financial Overview", import: "Import Statements", receipts: "Scan & Capture", data_management: "Data Management",
+    overview: "Financial Overview", import: "Statements Import", receipts: "Receipts Scan", data_management: "Data Management",
     transactions: "Transactions", ai_assistant: "AI Insight", ledgers: "Ledgers", accounts: "Accounts & Assets", categories: "Categories",
-    budgets: "Budgets", reports: "Reports", recurring: "Recurring Transactions & Bills", goals: "Goals & Planning", household: "Household",
-    forecast: "Cash Flow Forecast", multi_currency: "Multi-Currency",
+    budgets: "Budget", reports: "Reports", recurring: "Recurring & Bills", goals: "Goals & Planning", household: "Household",
+    forecast: "Cash-flow Forecast", multi_currency: "Multi-Currency",
   },
   descriptions: {
+    tax_preparation: "Get tax records ready: review flagged transactions, add your tax context and export evidence.",
     fixed_assets: "Property, vehicles and other assets: value, loans, income and returns.",
     overview: "View balances and spending trends.",
     import: "Import and review bank statements.",
@@ -34,7 +36,9 @@ export const modulesEn = {
   },
   status: { unimplemented: "Not implemented", available: "Available", comingSoon: "Coming soon", unsupported: "Not in the app yet", inSidebar: "In sidebar", hidden: "Hidden" },
   sections: { overview: "Overview", allTransactions: "All Transactions", addSync: "Add & Sync", import: "Import statements", receipt: "Scan & Capture", manual: "Manual bookkeeping" },
-  sidebar: { title: "Sidebar customization", intro: "Choose which modules appear in the sidebar and in what order. Hidden modules keep working: open them from Settings or the Feature Library. Settings always stays at the bottom.", drag: "Drag to reorder", move_up: "Move {name} up", move_down: "Move {name} down", hide: "Hide", hide_label: "Hide {name} from the sidebar", settings_fixed: "Always shown, always last", help: "Drag an entry, or use the arrows, to change its position. Changes appear in the sidebar right away.", add_heading: "Add to the sidebar", add: "Add", add_label: "Add {name} to the sidebar", nothing_to_add: "Every available module is already in the sidebar.", saved: "Sidebar order saved.", stale: "The sidebar order was changed on another device. The current order is shown; try again." },
+  sidebar: { title: "Sidebar customization", intro: "Categories organize the sidebar. Choose which features appear and in what order; hidden features keep working and open from the Feature Library. Settings always stays at the bottom.", drag: "Drag to reorder", move_up: "Move {name} up", move_down: "Move {name} down", hide: "Hide", hide_label: "Hide {name} from the sidebar", settings_fixed: "Always shown, always last", help: "Drag an entry, or use the arrows, to change its position. Changes appear in the sidebar right away.", add_heading: "Add to the sidebar", add: "Add", add_label: "Add {name} to the sidebar", nothing_to_add: "Every available module is already in the sidebar.", saved: "Sidebar order saved.", stale: "The sidebar order was changed on another device. The current order is shown; try again." },
+  layout: { title: "Sidebar layout", grouped: "Grouped", flat: "Flat", default: "Default", grouped_help: "Small category headings above the entries.", flat_help: "The same entries in one list, without headings.", note: "Only changes how the sidebar looks on this device. Which features are shown, their categories and their order stay the same.", saved_grouped: "Sidebar layout: Grouped.", saved_flat: "Sidebar layout: Flat." },
+  categories: { toggle: "Show all of {name} in the sidebar", mixed: "Some shown", move_up: "Move the {name} category up", move_down: "Move the {name} category down", hidden_entry: "Hidden", reset_structure: "Restore default order", reset_selection: "Restore default features", reset_structure_saved: "Default category and feature order restored.", reset_selection_saved: "Default features restored.", saved_shown: "Every {name} feature is now in the sidebar.", saved_hidden: "{name} features are hidden from the sidebar. They still work.", help: "Drag a category or a feature, or use the arrows, to change the order. Features stay in their category." },
   library: {
     showInSidebar: "Show in Sidebar",
     management: "Feature Management", preview: "Live sidebar preview", alwaysShown: "Always shown", account: "My Account", sidebarIntro: "Choose what appears in the sidebar. All available features remain usable.",
@@ -104,8 +108,9 @@ export type ModulesMessages = typeof modulesEn;
 
 export const modulesZhCN: ModulesMessages = {
   nav: { settings: "设置", sections: "交易分区" },
-  groups: { intelligence: "总览与智能分析", financial: "财务管理", analytics: "分析与预测", add_sync: "添加与同步", system: "系统管理" },
+  groups: { intelligence: "总览与智能分析", financial: "财务管理", analytics: "分析与预测", tax: "税务", add_sync: "添加与同步", system: "系统管理" },
   names: {
+    tax_preparation: "报税准备与复核",
     fixed_assets: "固定资产",
     overview: "财务总览", import: "账单导入", receipts: "小票扫描", data_management: "数据管理",
     transactions: "交易记录", ai_assistant: "AI Insight", ledgers: "账本", accounts: "账户与资产", categories: "分类",
@@ -113,6 +118,7 @@ export const modulesZhCN: ModulesMessages = {
     forecast: "现金流预测", multi_currency: "多币种",
   },
   descriptions: {
+    tax_preparation: "整理报税记录、标记待复核的交易并导出证明材料。",
     fixed_assets: "房产、车辆等资产：价值、贷款、收益与回报。",
     overview: "查看余额和支出趋势。",
     import: "导入并核对银行账单。",
@@ -134,7 +140,9 @@ export const modulesZhCN: ModulesMessages = {
   },
   status: { unimplemented: "尚未实现", available: "可用", comingSoon: "即将推出", unsupported: "应用暂不支持", inSidebar: "在侧边栏", hidden: "已隐藏" },
   sections: { overview: "总览", allTransactions: "全部交易", addSync: "添加与同步", import: "导入账单", receipt: "扫描与采集", manual: "手动记账" },
-  sidebar: { title: "侧边栏自定义", intro: "选择哪些模块显示在侧边栏，以及它们的顺序。隐藏的模块照常可用：可以从“设置”或功能库打开。“设置”始终在最下方。", drag: "拖动以调整顺序", move_up: "将{name}上移", move_down: "将{name}下移", hide: "隐藏", hide_label: "从侧边栏隐藏{name}", settings_fixed: "始终显示，始终在最后", help: "拖动条目或使用箭头调整位置。更改会立即反映在侧边栏中。", add_heading: "添加到侧边栏", add: "添加", add_label: "将{name}添加到侧边栏", nothing_to_add: "所有可用模块都已在侧边栏中。", saved: "侧边栏顺序已保存。", stale: "侧边栏顺序已在另一台设备上更改。现在显示的是当前顺序，请再试一次。" },
+  sidebar: { title: "侧边栏自定义", intro: "分类整理侧边栏。选择显示哪些功能以及它们的顺序；隐藏的功能照常可用，可以从功能库打开。“设置”始终在最下方。", drag: "拖动以调整顺序", move_up: "将{name}上移", move_down: "将{name}下移", hide: "隐藏", hide_label: "从侧边栏隐藏{name}", settings_fixed: "始终显示，始终在最后", help: "拖动条目或使用箭头调整位置。更改会立即反映在侧边栏中。", add_heading: "添加到侧边栏", add: "添加", add_label: "将{name}添加到侧边栏", nothing_to_add: "所有可用模块都已在侧边栏中。", saved: "侧边栏顺序已保存。", stale: "侧边栏顺序已在另一台设备上更改。现在显示的是当前顺序，请再试一次。" },
+  layout: { title: "侧边栏布局", grouped: "分组", flat: "平铺", default: "默认", grouped_help: "在条目上方显示小号分类标题。", flat_help: "同样的条目排成一列，不显示标题。", note: "只改变此设备上侧边栏的外观。显示哪些功能、所属分类和顺序都不变。", saved_grouped: "侧边栏布局：分组。", saved_flat: "侧边栏布局：平铺。" },
+  categories: { toggle: "在侧边栏显示“{name}”的全部功能", mixed: "部分显示", move_up: "将“{name}”分类上移", move_down: "将“{name}”分类下移", hidden_entry: "已隐藏", reset_structure: "恢复默认顺序", reset_selection: "恢复默认功能", reset_structure_saved: "已恢复默认的分类和功能顺序。", reset_selection_saved: "已恢复默认功能。", saved_shown: "“{name}”的全部功能已显示在侧边栏。", saved_hidden: "“{name}”的功能已从侧边栏隐藏，仍然可以使用。", help: "拖动分类或功能，或使用箭头，来调整顺序。功能始终留在所属分类中。" },
   library: {
     showInSidebar: "在侧边栏显示",
     management: "功能管理", preview: "实时侧边栏预览", alwaysShown: "始终显示", account: "我的账户", sidebarIntro: "自定义侧边栏显示的功能，不影响功能本身的可用性。",
@@ -202,8 +210,9 @@ export const modulesZhCN: ModulesMessages = {
 
 export const modulesZhTW: ModulesMessages = {
   nav: { settings: "設定", sections: "交易分區" },
-  groups: { intelligence: "總覽與智慧分析", financial: "財務管理", analytics: "分析與預測", add_sync: "新增與同步", system: "系統管理" },
+  groups: { intelligence: "總覽與智慧分析", financial: "財務管理", analytics: "分析與預測", tax: "稅務", add_sync: "新增與同步", system: "系統管理" },
   names: {
+    tax_preparation: "報稅準備與複核",
     fixed_assets: "固定資產",
     overview: "財務總覽", import: "帳單匯入", receipts: "收據掃描", data_management: "資料管理",
     transactions: "交易紀錄", ai_assistant: "AI Insight", ledgers: "帳本", accounts: "帳戶與資產", categories: "分類",
@@ -211,6 +220,7 @@ export const modulesZhTW: ModulesMessages = {
     forecast: "現金流預測", multi_currency: "多幣種",
   },
   descriptions: {
+    tax_preparation: "整理報稅紀錄、標記待複核的交易並匯出證明資料。",
     fixed_assets: "房產、車輛等資產：價值、貸款、收益與報酬。",
     overview: "查看餘額及支出趨勢。",
     import: "匯入並核對銀行對帳單。",
@@ -232,7 +242,9 @@ export const modulesZhTW: ModulesMessages = {
   },
   status: { unimplemented: "尚未實作", available: "可用", comingSoon: "即將推出", unsupported: "應用程式暫不支援", inSidebar: "在側邊欄", hidden: "已隱藏" },
   sections: { overview: "總覽", allTransactions: "全部交易", addSync: "新增與同步", import: "匯入帳單", receipt: "掃描與擷取", manual: "手動記帳" },
-  sidebar: { title: "側邊欄自訂", intro: "選擇哪些模組顯示在側邊欄，以及它們的順序。隱藏的模組照常可用：可以從「設定」或功能庫開啟。「設定」始終在最下方。", drag: "拖曳以調整順序", move_up: "將{name}上移", move_down: "將{name}下移", hide: "隱藏", hide_label: "從側邊欄隱藏{name}", settings_fixed: "始終顯示，始終在最後", help: "拖曳項目或使用箭頭調整位置。變更會立即反映在側邊欄中。", add_heading: "新增到側邊欄", add: "新增", add_label: "將{name}新增到側邊欄", nothing_to_add: "所有可用模組都已在側邊欄中。", saved: "側邊欄順序已儲存。", stale: "側邊欄順序已在另一台裝置上變更。現在顯示的是目前順序，請再試一次。" },
+  sidebar: { title: "側邊欄自訂", intro: "以分類整理側邊欄。選擇顯示哪些功能以及它們的順序；隱藏的功能照常可用，可以從功能庫開啟。「設定」始終在最下方。", drag: "拖曳以調整順序", move_up: "將{name}上移", move_down: "將{name}下移", hide: "隱藏", hide_label: "從側邊欄隱藏{name}", settings_fixed: "始終顯示，始終在最後", help: "拖曳項目或使用箭頭調整位置。變更會立即反映在側邊欄中。", add_heading: "新增到側邊欄", add: "新增", add_label: "將{name}新增到側邊欄", nothing_to_add: "所有可用模組都已在側邊欄中。", saved: "側邊欄順序已儲存。", stale: "側邊欄順序已在另一台裝置上變更。現在顯示的是目前順序，請再試一次。" },
+  layout: { title: "側邊欄版面", grouped: "分組", flat: "平鋪", default: "預設", grouped_help: "在項目上方顯示小型分類標題。", flat_help: "同樣的項目排成一列，不顯示標題。", note: "只改變此裝置上側邊欄的外觀。顯示哪些功能、所屬分類和順序都不變。", saved_grouped: "側邊欄版面：分組。", saved_flat: "側邊欄版面：平鋪。" },
+  categories: { toggle: "在側邊欄顯示「{name}」的全部功能", mixed: "部分顯示", move_up: "將「{name}」分類上移", move_down: "將「{name}」分類下移", hidden_entry: "已隱藏", reset_structure: "恢復預設順序", reset_selection: "恢復預設功能", reset_structure_saved: "已恢復預設的分類與功能順序。", reset_selection_saved: "已恢復預設功能。", saved_shown: "「{name}」的全部功能已顯示在側邊欄。", saved_hidden: "「{name}」的功能已從側邊欄隱藏，仍然可以使用。", help: "拖曳分類或功能，或使用箭頭，來調整順序。功能始終留在所屬分類中。" },
   library: {
     showInSidebar: "在側邊欄顯示",
     management: "功能管理", preview: "即時側邊欄預覽", alwaysShown: "始終顯示", account: "我的帳戶", sidebarIntro: "自訂側邊欄顯示的功能，不影響功能本身的可用性。",
@@ -300,8 +312,9 @@ export const modulesZhTW: ModulesMessages = {
 
 export const modulesJa: ModulesMessages = {
   nav: { settings: "設定", sections: "取引のセクション" },
-  groups: { intelligence: "概要とインサイト", financial: "財務管理", analytics: "分析と予測", add_sync: "追加と同期", system: "システム管理" },
+  groups: { intelligence: "概要とインサイト", financial: "財務管理", analytics: "分析と予測", tax: "税務", add_sync: "追加と同期", system: "システム管理" },
   names: {
+    tax_preparation: "税務申告の準備と確認",
     fixed_assets: "固定資産",
     overview: "財務概要", import: "明細のインポート", receipts: "レシートスキャン", data_management: "データ管理",
     transactions: "取引", ai_assistant: "AI インサイト", ledgers: "帳簿", accounts: "口座と資産", categories: "カテゴリ",
@@ -309,6 +322,7 @@ export const modulesJa: ModulesMessages = {
     forecast: "キャッシュフロー予測", multi_currency: "複数通貨",
   },
   descriptions: {
+    tax_preparation: "申告用の記録を整え、確認が必要な取引に印を付け、証拠資料を書き出します。",
     fixed_assets: "不動産・車両などの資産：評価額、ローン、収益とリターン。",
     overview: "残高と支出の推移を確認します。",
     import: "明細をインポートして確認します。",
@@ -330,7 +344,9 @@ export const modulesJa: ModulesMessages = {
   },
   status: { unimplemented: "未実装", available: "利用可能", comingSoon: "近日公開", unsupported: "アプリ未対応", inSidebar: "サイドバーに表示", hidden: "非表示" },
   sections: { overview: "概要", allTransactions: "すべての取引", addSync: "追加と同期", import: "明細の取り込み", receipt: "スキャンと取り込み", manual: "手動記帳" },
-  sidebar: { title: "サイドバーのカスタマイズ", intro: "サイドバーに表示するモジュールとその順序を選びます。非表示のモジュールも引き続き使えます（設定や機能ライブラリから開けます）。設定は常にいちばん下に表示されます。", drag: "ドラッグして並べ替え", move_up: "{name}を上へ移動", move_down: "{name}を下へ移動", hide: "非表示", hide_label: "{name}をサイドバーから非表示にする", settings_fixed: "常に表示、常に最後", help: "項目をドラッグするか矢印を使って位置を変えます。変更はすぐにサイドバーに反映されます。", add_heading: "サイドバーに追加", add: "追加", add_label: "{name}をサイドバーに追加", nothing_to_add: "利用できるモジュールはすべてサイドバーにあります。", saved: "サイドバーの順序を保存しました。", stale: "サイドバーの順序が別のデバイスで変更されました。現在の順序を表示しています。もう一度お試しください。" },
+  sidebar: { title: "サイドバーのカスタマイズ", intro: "サイドバーはカテゴリで整理されます。表示する機能とその順序を選びます。非表示の機能も引き続き使えます（機能ライブラリから開けます）。設定は常にいちばん下に表示されます。", drag: "ドラッグして並べ替え", move_up: "{name}を上へ移動", move_down: "{name}を下へ移動", hide: "非表示", hide_label: "{name}をサイドバーから非表示にする", settings_fixed: "常に表示、常に最後", help: "項目をドラッグするか矢印を使って位置を変えます。変更はすぐにサイドバーに反映されます。", add_heading: "サイドバーに追加", add: "追加", add_label: "{name}をサイドバーに追加", nothing_to_add: "利用できるモジュールはすべてサイドバーにあります。", saved: "サイドバーの順序を保存しました。", stale: "サイドバーの順序が別のデバイスで変更されました。現在の順序を表示しています。もう一度お試しください。" },
+  layout: { title: "サイドバーのレイアウト", grouped: "グループ", flat: "フラット", default: "既定", grouped_help: "項目の上に小さなカテゴリ見出しを表示します。", flat_help: "同じ項目を見出しなしの一覧で表示します。", note: "このデバイスでのサイドバーの見た目だけが変わります。表示する機能、カテゴリ、順序は変わりません。", saved_grouped: "サイドバーのレイアウト：グループ。", saved_flat: "サイドバーのレイアウト：フラット。" },
+  categories: { toggle: "「{name}」のすべての機能をサイドバーに表示", mixed: "一部表示", move_up: "「{name}」カテゴリを上へ移動", move_down: "「{name}」カテゴリを下へ移動", hidden_entry: "非表示", reset_structure: "既定の順序に戻す", reset_selection: "既定の機能に戻す", reset_structure_saved: "既定のカテゴリと機能の順序に戻しました。", reset_selection_saved: "既定の機能に戻しました。", saved_shown: "「{name}」のすべての機能をサイドバーに表示しました。", saved_hidden: "「{name}」の機能をサイドバーから非表示にしました。引き続き使えます。", help: "カテゴリや機能をドラッグするか、矢印を使って順序を変更します。機能は所属するカテゴリ内に留まります。" },
   library: {
     showInSidebar: "サイドバーに表示",
     management: "機能管理", preview: "サイドバーのプレビュー", alwaysShown: "常に表示", account: "マイアカウント", sidebarIntro: "サイドバーに表示する機能を選べます。利用できる機能は引き続き使えます。",
@@ -398,8 +414,9 @@ export const modulesJa: ModulesMessages = {
 
 export const modulesKo: ModulesMessages = {
   nav: { settings: "설정", sections: "거래 영역" },
-  groups: { intelligence: "개요 및 인사이트", financial: "재무 관리", analytics: "분석 및 예측", add_sync: "추가 및 동기화", system: "시스템 관리" },
+  groups: { intelligence: "개요 및 인사이트", financial: "재무 관리", analytics: "분석 및 예측", tax: "세금", add_sync: "추가 및 동기화", system: "시스템 관리" },
   names: {
+    tax_preparation: "세금 신고 준비 및 검토",
     fixed_assets: "고정자산",
     overview: "재무 개요", import: "명세서 가져오기", receipts: "영수증 스캔", data_management: "데이터 관리",
     transactions: "거래", ai_assistant: "AI 인사이트", ledgers: "장부", accounts: "계좌 및 자산", categories: "카테고리",
@@ -407,6 +424,7 @@ export const modulesKo: ModulesMessages = {
     forecast: "현금 흐름 예측", multi_currency: "다중 통화",
   },
   descriptions: {
+    tax_preparation: "신고용 기록을 정리하고, 검토가 필요한 거래를 표시하고, 증빙 자료를 내보냅니다.",
     fixed_assets: "부동산·차량 등 자산: 가치, 대출, 수익과 수익률.",
     overview: "잔액과 지출 추이를 확인합니다.",
     import: "은행 명세서를 가져와 검토합니다.",
@@ -428,7 +446,9 @@ export const modulesKo: ModulesMessages = {
   },
   status: { unimplemented: "미구현", available: "사용 가능", comingSoon: "출시 예정", unsupported: "앱 미지원", inSidebar: "사이드바에 표시", hidden: "숨김" },
   sections: { overview: "개요", allTransactions: "전체 거래", addSync: "추가 및 동기화", import: "명세서 가져오기", receipt: "스캔 및 캡처", manual: "직접 기록" },
-  sidebar: { title: "사이드바 사용자 지정", intro: "사이드바에 표시할 모듈과 순서를 선택하세요. 숨긴 모듈도 계속 사용할 수 있으며 설정이나 기능 라이브러리에서 열 수 있습니다. 설정은 항상 맨 아래에 있습니다.", drag: "끌어서 순서 변경", move_up: "{name} 위로 이동", move_down: "{name} 아래로 이동", hide: "숨기기", hide_label: "사이드바에서 {name} 숨기기", settings_fixed: "항상 표시, 항상 마지막", help: "항목을 끌거나 화살표를 사용해 위치를 바꾸세요. 변경 사항은 사이드바에 바로 반영됩니다.", add_heading: "사이드바에 추가", add: "추가", add_label: "사이드바에 {name} 추가", nothing_to_add: "사용 가능한 모든 모듈이 이미 사이드바에 있습니다.", saved: "사이드바 순서를 저장했습니다.", stale: "다른 기기에서 사이드바 순서가 변경되었습니다. 현재 순서를 표시합니다. 다시 시도하세요." },
+  sidebar: { title: "사이드바 사용자 지정", intro: "사이드바는 카테고리별로 정리됩니다. 표시할 기능과 순서를 선택하세요. 숨긴 기능도 계속 사용할 수 있으며 기능 라이브러리에서 열 수 있습니다. 설정은 항상 맨 아래에 있습니다.", drag: "끌어서 순서 변경", move_up: "{name} 위로 이동", move_down: "{name} 아래로 이동", hide: "숨기기", hide_label: "사이드바에서 {name} 숨기기", settings_fixed: "항상 표시, 항상 마지막", help: "항목을 끌거나 화살표를 사용해 위치를 바꾸세요. 변경 사항은 사이드바에 바로 반영됩니다.", add_heading: "사이드바에 추가", add: "추가", add_label: "사이드바에 {name} 추가", nothing_to_add: "사용 가능한 모든 모듈이 이미 사이드바에 있습니다.", saved: "사이드바 순서를 저장했습니다.", stale: "다른 기기에서 사이드바 순서가 변경되었습니다. 현재 순서를 표시합니다. 다시 시도하세요." },
+  layout: { title: "사이드바 레이아웃", grouped: "그룹", flat: "목록", default: "기본값", grouped_help: "항목 위에 작은 카테고리 제목을 표시합니다.", flat_help: "같은 항목을 제목 없이 한 목록으로 표시합니다.", note: "이 기기에서 사이드바의 모양만 바뀝니다. 표시되는 기능, 카테고리, 순서는 그대로입니다.", saved_grouped: "사이드바 레이아웃: 그룹.", saved_flat: "사이드바 레이아웃: 목록." },
+  categories: { toggle: "{name}의 모든 기능을 사이드바에 표시", mixed: "일부 표시", move_up: "{name} 카테고리를 위로 이동", move_down: "{name} 카테고리를 아래로 이동", hidden_entry: "숨김", reset_structure: "기본 순서로 복원", reset_selection: "기본 기능으로 복원", reset_structure_saved: "기본 카테고리 및 기능 순서를 복원했습니다.", reset_selection_saved: "기본 기능을 복원했습니다.", saved_shown: "{name}의 모든 기능이 사이드바에 표시됩니다.", saved_hidden: "{name} 기능을 사이드바에서 숨겼습니다. 계속 사용할 수 있습니다.", help: "카테고리나 기능을 드래그하거나 화살표를 사용해 순서를 바꾸세요. 기능은 해당 카테고리 안에 유지됩니다." },
   library: {
     showInSidebar: "사이드바에 표시",
     management: "기능 관리", preview: "사이드바 미리 보기", alwaysShown: "항상 표시", account: "내 계정", sidebarIntro: "사이드바에 표시할 기능을 선택하세요. 사용 가능한 기능은 계속 사용할 수 있습니다.",
@@ -496,8 +516,9 @@ export const modulesKo: ModulesMessages = {
 
 export const modulesEs: ModulesMessages = {
   nav: { settings: "Ajustes", sections: "Secciones de movimientos" },
-  groups: { intelligence: "Resumen e inteligencia", financial: "Gestión financiera", analytics: "Análisis y previsión", add_sync: "Añadir y sincronizar", system: "Gestión del sistema" },
+  groups: { intelligence: "Resumen e inteligencia", financial: "Gestión financiera", analytics: "Análisis y previsión", tax: "Impuestos", add_sync: "Añadir y sincronizar", system: "Gestión del sistema" },
   names: {
+    tax_preparation: "Preparación y revisión de impuestos",
     fixed_assets: "Activos fijos",
     overview: "Resumen financiero", import: "Importar extractos", receipts: "Escanear y capturar", data_management: "Gestión de datos",
     transactions: "Movimientos", ai_assistant: "Perspectiva de IA", ledgers: "Libros", accounts: "Cuentas y activos", categories: "Categorías",
@@ -505,6 +526,7 @@ export const modulesEs: ModulesMessages = {
     forecast: "Previsión de flujo de caja", multi_currency: "Varias monedas",
   },
   descriptions: {
+    tax_preparation: "Prepara tus registros fiscales, marca movimientos para revisar y exporta la documentación.",
     fixed_assets: "Inmuebles, vehículos y otros bienes: valor, préstamos, ingresos y rentabilidad.",
     overview: "Consulta los saldos y las tendencias de gasto.",
     import: "Importa y revisa extractos bancarios.",
@@ -526,7 +548,9 @@ export const modulesEs: ModulesMessages = {
   },
   status: { unimplemented: "Sin implementar", available: "Disponible", comingSoon: "Próximamente", unsupported: "Aún no en la aplicación", inSidebar: "En la barra lateral", hidden: "Oculto" },
   sections: { overview: "Resumen", allTransactions: "Todos los movimientos", addSync: "Añadir y sincronizar", import: "Importar extractos", receipt: "Escanear y capturar", manual: "Contabilidad manual" },
-  sidebar: { title: "Personalizar la barra lateral", intro: "Elige qué módulos aparecen en la barra lateral y en qué orden. Los módulos ocultos siguen funcionando: ábrelos desde Configuración o la Biblioteca de funciones. Configuración siempre queda abajo.", drag: "Arrastra para reordenar", move_up: "Subir {name}", move_down: "Bajar {name}", hide: "Ocultar", hide_label: "Ocultar {name} de la barra lateral", settings_fixed: "Siempre visible, siempre al final", help: "Arrastra una entrada o usa las flechas para cambiar su posición. Los cambios aparecen en la barra lateral al instante.", add_heading: "Añadir a la barra lateral", add: "Añadir", add_label: "Añadir {name} a la barra lateral", nothing_to_add: "Todos los módulos disponibles ya están en la barra lateral.", saved: "Orden de la barra lateral guardado.", stale: "El orden de la barra lateral se cambió en otro dispositivo. Se muestra el orden actual; inténtalo de nuevo." },
+  sidebar: { title: "Personalizar la barra lateral", intro: "Las categorías organizan la barra lateral. Elige qué funciones aparecen y en qué orden; las ocultas siguen funcionando y se abren desde la Biblioteca de funciones. Configuración siempre queda abajo.", drag: "Arrastra para reordenar", move_up: "Subir {name}", move_down: "Bajar {name}", hide: "Ocultar", hide_label: "Ocultar {name} de la barra lateral", settings_fixed: "Siempre visible, siempre al final", help: "Arrastra una entrada o usa las flechas para cambiar su posición. Los cambios aparecen en la barra lateral al instante.", add_heading: "Añadir a la barra lateral", add: "Añadir", add_label: "Añadir {name} a la barra lateral", nothing_to_add: "Todos los módulos disponibles ya están en la barra lateral.", saved: "Orden de la barra lateral guardado.", stale: "El orden de la barra lateral se cambió en otro dispositivo. Se muestra el orden actual; inténtalo de nuevo." },
+  layout: { title: "Diseño de la barra lateral", grouped: "Agrupado", flat: "Plano", default: "Predeterminado", grouped_help: "Pequeños encabezados de categoría sobre las entradas.", flat_help: "Las mismas entradas en una sola lista, sin encabezados.", note: "Solo cambia el aspecto de la barra lateral en este dispositivo. Las funciones mostradas, sus categorías y su orden no cambian.", saved_grouped: "Diseño de la barra lateral: agrupado.", saved_flat: "Diseño de la barra lateral: plano." },
+  categories: { toggle: "Mostrar todas las funciones de {name} en la barra lateral", mixed: "Algunas visibles", move_up: "Subir la categoría {name}", move_down: "Bajar la categoría {name}", hidden_entry: "Oculta", reset_structure: "Restaurar el orden predeterminado", reset_selection: "Restaurar las funciones predeterminadas", reset_structure_saved: "Se restauró el orden predeterminado de categorías y funciones.", reset_selection_saved: "Se restauraron las funciones predeterminadas.", saved_shown: "Todas las funciones de {name} están ahora en la barra lateral.", saved_hidden: "Las funciones de {name} se ocultaron de la barra lateral. Siguen funcionando.", help: "Arrastra una categoría o una función, o usa las flechas, para cambiar el orden. Las funciones se quedan en su categoría." },
   library: {
     showInSidebar: "Mostrar en la barra lateral",
     management: "Gestión de funciones", preview: "Vista previa de la barra lateral", alwaysShown: "Siempre visible", account: "Mi cuenta", sidebarIntro: "Elige qué aparece en la barra lateral. Todas las funciones disponibles se pueden seguir usando.",

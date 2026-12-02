@@ -40,7 +40,8 @@ it("shows the two default entries in order, then Settings, which cannot be moved
   mount();
   expect(entries()).toEqual([...DEFAULT, "settings"]);
   const section = within(screen.getByRole("region", { name: "Sidebar customization" }));
-  const settings = document.querySelector<HTMLElement>('[data-sidebar-order] [data-module-key="settings"]')!;
+  const settings = document.querySelector<HTMLElement>('[data-fixed-key="settings"]')!;
+  expect(settings.closest("[data-category-order]")).toBeNull();
   expect(settings.getAttribute("draggable")).toBeNull();
   expect(within(settings).queryAllByRole("button")).toHaveLength(0);
   expect(section.getByRole("button", { name: "Move Financial Overview up" })).toHaveProperty("disabled", true);
@@ -51,7 +52,9 @@ it("moves entries with the arrow buttons and keeps the order across a restart", 
   const view = mount();
   fireEvent.click(screen.getByRole("button", { name: "Move AI Insight up" }));
   expect(entries()).toEqual(["ai_assistant", "overview", "settings"]);
-  expect(loadModulePreferences("id:zxq").order).toEqual(["ai_assistant", "overview"]);
+  // The full order is saved, category by category, so categories and hidden features keep their places.
+  expect(loadModulePreferences("id:zxq").order?.slice(0, 2)).toEqual(["ai_assistant", "overview"]);
+  expect(loadModulePreferences("id:zxq").order).toHaveLength(11);
   view.unmount();
   mount();
   expect(entries()).toEqual(["ai_assistant", "overview", "settings"]);
@@ -68,21 +71,30 @@ it("reorders by drag and drop and shows it in the sidebar at once, with the app'
   fireEvent.dragOver(item("ai_assistant"), { dataTransfer: data });
   fireEvent.drop(item("ai_assistant"), { dataTransfer: data });
   expect(entries()).toEqual(["ai_assistant", "overview", "settings"]);
-  expect(loadModulePreferences("id:zxq").order).toEqual(["ai_assistant", "overview"]);
+  expect(loadModulePreferences("id:zxq").order?.slice(0, 2)).toEqual(["ai_assistant", "overview"]);
   uninstall();
 });
 
 it("adds any available module, hides one without making it unusable, and restores the defaults", () => {
   mount();
-  fireEvent.click(screen.getByRole("switch", { name: "Show Budgets in the sidebar" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Show Budget in the sidebar" }));
   expect(entries()).toEqual([...DEFAULT, "budgets", "settings"]);
-  fireEvent.click(screen.getByRole("button", { name: "Move Budgets up" }));
+  // A feature moves inside its category; the category moves as a block.
+  fireEvent.click(screen.getByRole("button", { name: "Move Budget up" }));
+  expect(entries()).toEqual([...DEFAULT, "budgets", "settings"]);
+  fireEvent.click(screen.getByRole("button", { name: "Move the Financial Management category up" }));
+  expect(entries()).toEqual(["budgets", ...DEFAULT, "settings"]);
   fireEvent.click(screen.getByRole("switch", { name: "Show AI Insight in the sidebar" }));
-  expect(entries()).toEqual(["overview", "budgets", "settings"]);
+  expect(entries()).toEqual(["budgets", "overview", "settings"]);
   expect(isModuleEnabled("ai_assistant", "app")).toBe(true);
   expect(screen.getByRole("switch", { name: "Show AI Insight in the sidebar" }).getAttribute("aria-checked")).toBe("false");
-  fireEvent.click(screen.getByRole("button", { name: "Restore default sidebar" }));
+  // Restoring the default features keeps the order; restoring the default order keeps the features.
+  fireEvent.click(screen.getByRole("button", { name: "Restore default features" }));
   expect(entries()).toEqual([...DEFAULT, "settings"]);
+  fireEvent.click(screen.getByRole("switch", { name: "Show Budget in the sidebar" }));
+  expect(entries()).toEqual(["budgets", ...DEFAULT, "settings"]);
+  fireEvent.click(screen.getByRole("button", { name: "Restore default order" }));
+  expect(entries()).toEqual([...DEFAULT, "budgets", "settings"]);
   expect(loadModulePreferences("id:zxq").order).toBeUndefined();
 });
 
@@ -90,9 +102,10 @@ it("keeps choices saved before ordering existed, and puts a module added to the 
   localStorage.setItem(preferencesKey("id:zxq"), JSON.stringify({ format: 1, modules: { reports: { enabled: true, changedAt: "2026-11-24T00:00:00Z" }, overview: { sidebarVisible: false, changedAt: "" } } }));
   mount();
   expect(entries()).toEqual(["ai_assistant", "reports", "settings"]);
-  // A saved order that does not know a module (e.g. one added in a later catalog) leaves it after the named ones.
+  // A saved order that does not name a module (e.g. one added in a later catalog) puts it in its category,
+  // after the named ones; the category sits where its first named module sits.
   const saved = normalizePreferences({ format: 1, modules: { budgets: { sidebarVisible: true, changedAt: "" } }, order: ["accounts", "transactions", "ai_assistant", "overview", "categories"] });
-  expect(sidebarModules(saved, "app").map((module) => module.id)).toEqual(["ai_assistant", "overview", "budgets"]);
+  expect(sidebarModules(saved, "app").map((module) => module.id)).toEqual(["budgets", "ai_assistant", "overview"]);
 });
 
 it("preserves an offline v3 sidebar and replays its queued edit after a restart", () => {
@@ -230,7 +243,8 @@ it("synchronizes a drag with the account and shows the account's order on anothe
   await waitFor(() => expect(entries()).toEqual([...DEFAULT, "settings"]));
   fireEvent.click(screen.getByRole("button", { name: "Move AI Insight up" }));
   await waitFor(() => expect(requests).toHaveLength(1));
-  expect(requests[0].sidebar_order).toEqual({ module_keys: ["ai_assistant", "overview"], expected_revision: 0 });
+  expect(requests[0].sidebar_order?.module_keys.slice(0, 2)).toEqual(["ai_assistant", "overview"]);
+  expect(requests[0].sidebar_order?.expected_revision).toBe(0);
   expect(requests[0].changes).toEqual([]);
   view.unmount();
   // Another device: nothing stored locally, the account's order arrives with the first sync.

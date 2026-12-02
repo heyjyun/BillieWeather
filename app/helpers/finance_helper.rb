@@ -154,6 +154,7 @@ module FinanceHelper
       "down" => "M7 7l10 10 M7 17h10V7",
       "wallet" => "M4 5h15v4 M4 5a2 2 0 000 4h17v11H4a2 2 0 01-2-2V7a2 2 0 012-2z M16 13h5v4h-5z",
       "file" => "M14 2H5v20h14V7z M14 2v6h5 M8 12h8 M8 16h8",
+      "tax" => "M14 2H5v20h14V7z M14 2v6h5 M9 18l6-6 M9.5 12.5h.01 M14.5 17.5h.01",
       "check" => "M5 12l4 4L19 6",
       "logout" => "M9 4H3v16h6 M13 8l4 4-4 4 M7 12h14",
       "search" => "M21 21l-5-5 M10 3a7 7 0 100 14 7 7 0 000-14",

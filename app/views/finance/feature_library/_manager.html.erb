@@ -1,9 +1,12 @@
 <%# Settings › Features & Sidebar › Feature Library (finance_feature_library_path is this tab).
     One compact row per module (64 px): icon, name and description, Open (the feature is usable whether or not
     it is in the sidebar), and the "Show in sidebar" switch, which only changes the sidebar. Availability and
-    sidebar visibility are separate: hiding a module never turns it off. %>
+    sidebar visibility are separate: hiding a module never turns it off. Categories follow the person's order
+    (library_categories). Each category heading has a checkbox for all its available features: checked when all
+    are in the sidebar, mixed (aria-checked="mixed") when some are, unchecked when none are; pressing it shows
+    all of them, or hides all when all are shown. Planned modules that are not built are never listed. %>
 <% embedded = local_assigns.fetch(:embedded, true) %>
-<% grouped = Finance::ModuleCatalog::GROUPS.to_h { |group| [group, Finance::ModuleCatalog::MODULES.select { |definition| definition.group == group }] } %>
+<% grouped = library_categories.to_h %>
 <% any_unavailable = grouped.values.flatten.any? { |definition| !definition.available? } %>
 <% filters = Finance::FeatureLibraryController::FILTERS.reject { |option| option == "unavailable" && !any_unavailable } %>
 <section class="bw-panel bw-feature-manager" id="settings-feature-library" data-feature-library data-filter="<%= filter %>" aria-labelledby="feature-manager-title">
@@ -26,7 +29,25 @@
   <div id="feature-rows">
     <% grouped.each do |group, definitions| %>
       <section class="bw-module-group" data-module-group="<%= group %>" aria-labelledby="group-<%= group %>">
-        <h3 id="group-<%= group %>" class="bw-module-group-title"><%= t("billie.modules.groups.#{group}") %></h3>
+        <% group_name = t("billie.modules.groups.#{group}") %>
+        <% usable = definitions.select(&:available?) %>
+        <% shown_count = usable.count { |definition| module_in_sidebar?(definition.id) } %>
+        <% group_state = if usable.empty? then nil elsif shown_count == usable.length then "true" elsif shown_count.zero? then "false" else "mixed" end %>
+        <div class="bw-module-group-head">
+          <h3 id="group-<%= group %>" class="bw-module-group-title"><%= group_name %></h3>
+          <% if group_state %>
+            <%= form_with url: finance_feature_library_module_path(group), method: :patch, class: "bw-category-toggle", data: {turbo: false, category_toggle: group} do %>
+              <%= hidden_field_tag :scope, "category", id: nil %>
+              <%= hidden_field_tag :filter, filter, id: nil %>
+              <%= hidden_field_tag :settings, "1", id: nil if embedded %>
+              <%= hidden_field_tag :sidebar_visible, group_state == "true" ? "0" : "1", id: nil %>
+              <button type="submit" class="bw-tristate" role="checkbox" aria-checked="<%= group_state %>" aria-label="<%= t("billie.modules.categories.toggle", name: group_name) %>" title="<%= t("billie.modules.categories.toggle", name: group_name) %>">
+                <span class="bw-tristate-box" aria-hidden="true"></span>
+                <span class="bw-caption bw-tristate-mixed" aria-hidden="true"><%= t("billie.modules.categories.mixed") %></span>
+              </button>
+            <% end %>
+          <% end %>
+        </div>
         <ul class="bw-feature-rows" role="list">
           <% definitions.each do |definition| %>
             <% available = definition.available? %>

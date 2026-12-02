@@ -1,7 +1,10 @@
 // Feature Library state: which modules are in the sidebar. Whether a module can be used never depends
 // on it (isModuleEnabled: every module available in the app works). Independent of the interface mode
 // and the active ledger.
-import { enabledModules, hiddenModules, isInSidebar, isModuleEnabled, setSidebarOrder as orderPreferences, sidebarModules, type ModuleDefinition, type ModulePreferences } from "@billie/shared-types";
+import {
+  arrangeCategories, enabledModules, hiddenModules, isAvailable, isInSidebar, isModuleEnabled, setSidebarOrder as orderPreferences, sidebarCategories, sidebarModules,
+  type ModuleCategory, type ModuleDefinition, type ModulePreferences,
+} from "@billie/shared-types";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ModulePreferenceRequestError, fetchModulePreferences, putModulePreferences } from "../services/modulePreferenceApi";
 import { chooseSidebar, loadModulePreferences, saveModulePreferences } from "../services/modulePreferences";
@@ -18,8 +21,18 @@ interface ModulesContextValue {
   usable: (id: string) => boolean;
   /** Whether the module has a sidebar entry. */
   inSidebar: (id: string) => boolean;
-  /** The sidebar entries, in the person's order (Settings follows them, always). */
+  /** The sidebar entries, in the person's order, category by category (Settings follows them, always). */
   sidebarList: ModuleDefinition[];
+  /** The sidebar by category: shown modules only, empty categories left out. Flat mode shows the same list without headings. */
+  sidebarGroups: ModuleCategory[];
+  /** Every category with its modules usable in the app, in the person's order (Sidebar customization, Feature Library). */
+  libraryGroups: ModuleCategory[];
+  /** Shows or hides every usable feature of a category. */
+  setCategoryVisible: (group: string, visible: boolean) => void;
+  /** Restores the default category and feature order; the selection stays. */
+  restoreDefaultOrder: () => void;
+  /** Restores the default features (Financial Overview and AI Insight); the order stays. */
+  restoreDefaultSelection: () => void;
   /** Usable modules without a sidebar entry (opened from Settings or the Feature Library). */
   hiddenList: ModuleDefinition[];
   setSidebarVisible: (id: string, visible: boolean) => void;
@@ -49,9 +62,17 @@ const usable = (id: string) => isModuleEnabled(id, "app");
 const fallback: ModulesContextValue = {
   preferences: { format: 1, modules: {} }, usable, inSidebar: (id) => isInSidebar(id, null, "app"),
   sidebarList: sidebarModules(null, "app"), hiddenList: hiddenModules(null, "app"),
+  sidebarGroups: sidebarCategories(null, "app"), libraryGroups: usableGroups(null),
+  setCategoryVisible: () => undefined, restoreDefaultOrder: () => undefined, restoreDefaultSelection: () => undefined,
   setSidebarVisible: () => undefined, setSidebarOrder: () => undefined, restoreSidebarDefaults: () => undefined, status: "local", conflicts: {}, serverInSidebar: (id) => isInSidebar(id, null, "app"), resolve: () => undefined,
 };
 const noToken = () => null;
+
+function usableGroups(order: readonly string[] | null | undefined): ModuleCategory[] {
+  return arrangeCategories(order)
+    .map((group) => ({ id: group.id, modules: group.modules.filter((module) => isAvailable(module, "app")) }))
+    .filter((group) => group.modules.length > 0);
+}
 const SYNC_BUILD_ENABLED = import.meta.env.VITE_BILLIE_MODULE_SYNC !== "0";
 const POLL_MS = 30_000;
 
@@ -73,6 +94,8 @@ export function ModulesProvider({ ownerKey, accountId, getToken = noToken, offli
     }
     return saved;
   }, [ownerKey]);
+
+  const preferences = replica ? displayedPreferences(replica) : local;
 
   const setSidebarVisible = (id: string, visible: boolean) => {
     const state = current.current;
@@ -111,6 +134,20 @@ export function ModulesProvider({ ownerKey, accountId, getToken = noToken, offli
     const next = restoreReplicaDefaults(state);
     if (next !== state && commit(next)) setStatus("pending");
     wake.current?.();
+  };
+
+  const setCategoryVisible = (group: string, visible: boolean) => {
+    for (const module of enabledModules("app")) {
+      if (module.group === group && isInSidebar(module.id, preferences, "app") !== visible) setSidebarVisible(module.id, visible);
+    }
+  };
+
+  const restoreDefaultOrder = () => setSidebarOrder([]);
+
+  const restoreDefaultSelection = () => {
+    for (const module of enabledModules("app")) {
+      if (isInSidebar(module.id, preferences, "app") !== module.defaultSidebarVisible) setSidebarVisible(module.id, module.defaultSidebarVisible);
+    }
   };
 
   const resolve = (id: string, keepLocal: boolean) => {
@@ -221,7 +258,6 @@ export function ModulesProvider({ ownerKey, accountId, getToken = noToken, offli
     };
   }, [accountId, commit, getToken, offline, ownerKey]);
 
-  const preferences = replica ? displayedPreferences(replica) : local;
   const inSidebar = (id: string) => isInSidebar(id, preferences, "app");
   const serverInSidebar = (id: string) => {
     const choice = replica?.snapshot?.modules[id];
@@ -230,6 +266,8 @@ export function ModulesProvider({ ownerKey, accountId, getToken = noToken, offli
   return (
     <ModulesContext.Provider value={{
       preferences, usable, inSidebar, sidebarList: sidebarModules(preferences, "app"), hiddenList: hiddenModules(preferences, "app"),
+      sidebarGroups: sidebarCategories(preferences, "app"), libraryGroups: usableGroups(preferences.order),
+      setCategoryVisible, restoreDefaultOrder, restoreDefaultSelection,
       setSidebarVisible, setSidebarOrder, restoreSidebarDefaults, status, conflicts: replica?.conflicts ?? {}, resolve, serverInSidebar,
     }}>
       {children}

@@ -8,8 +8,8 @@ import { openExternal } from "../services/session";
 import { ModuleIcon } from "./ModuleIcon";
 
 // Website pages of modules that are built only for the website (module-catalog.json "unsupported" in the app).
-type WebsitePage = "/app/forecast" | "/app/fixed-assets";
-const WEBSITE_PAGES: Partial<Record<ModuleDefinition["id"], WebsitePage>> = { forecast: "/app/forecast", fixed_assets: "/app/fixed-assets" };
+type WebsitePage = "/app/forecast" | "/app/fixed-assets" | "/app/tax";
+const WEBSITE_PAGES: Partial<Record<ModuleDefinition["id"], WebsitePage>> = { forecast: "/app/forecast", fixed_assets: "/app/fixed-assets", tax_preparation: "/app/tax" };
 
 /** The website page of a module that only works there, or null. */
 export function websitePathFor(module: ModuleDefinition): WebsitePage | null {

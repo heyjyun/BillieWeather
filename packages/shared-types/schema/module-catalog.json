@@ -1,13 +1,17 @@
 {
-  "$comment": "Shared Settings and navigation catalog. Groups and order organize modules. Availability describes working destinations. Only sidebar visibility and order are user preferences. Ungrouped legacy IDs remain readable for compatibility.",
-  "version": 5,
+  "$comment": "Shared Settings and navigation catalog. Groups and order organize modules. Availability describes working destinations. Only sidebar visibility and order are user preferences; categories are the groups, in the order their first module takes in the saved order (packages/shared-types/src/modules.ts, sidebarCategories). Tax is an independent group, never limited by region. Ungrouped legacy IDs remain readable for compatibility.",
+  "version": 6,
   "preference_format": 1,
   "surfaces": ["web", "app"],
   "availability_states": ["available", "coming_soon", "unsupported"],
   "system_entries": [
     { "id": "settings", "icon": "settings", "destination": { "web": "finance_settings", "app": "settings" } }
   ],
-  "groups": ["intelligence", "financial", "analytics", "add_sync", "system"],
+  "groups": ["intelligence", "financial", "analytics", "tax", "add_sync", "system"],
+  "planned_modules": {
+    "$comment": "Stable ids reserved for planned modules. Never shown, stored or routed until a module is built and moved into 'modules'. tax_preparation (Tax Preparation & Review) is already built.",
+    "tax": ["tax_overview", "tax_profile", "tax_income_expenses", "tax_deductions_credits", "tax_obligations", "tax_planning", "tax_documents"]
+  },
   "modules": [
     {
       "id": "overview", "group": "intelligence", "default_sidebar_visible": true, "order": 10, "icon": "chart",
@@ -68,6 +72,12 @@
       "id": "forecast", "group": "analytics", "default_sidebar_visible": false, "order": 100, "icon": "forecast",
       "availability": { "web": "available", "app": "unsupported" },
       "destination": { "web": "finance_forecast", "app": null },
+      "depends_on": []
+    },
+    {
+      "id": "tax_preparation", "group": "tax", "default_sidebar_visible": false, "order": 105, "icon": "tax",
+      "availability": { "web": "available", "app": "unsupported" },
+      "destination": { "web": "finance_tax_preparation", "app": null },
       "depends_on": []
     },
     {

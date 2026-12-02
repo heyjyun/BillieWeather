@@ -8,18 +8,33 @@ module Finance
 
     FILTERS = %w[all sidebar hidden unavailable].freeze
 
+    # `scope`: "selection" (default features only), "structure" (default category and feature order), or
+    # absent for both (the single Restore defaults button of earlier versions).
     def reset
-      ModulePreference.restore_sidebar_defaults!(user: current_user)
-      redirect_to library_path, status: :see_other, notice: t("billie.modules.library.reset_saved")
+      scope = params[:scope].to_s
+      ModulePreference.restore_sidebar_defaults!(user: current_user, selection: scope != "structure", structure: scope != "selection")
+      notice = case scope
+      when "structure" then t("billie.modules.categories.reset_structure_saved")
+      when "selection" then t("billie.modules.categories.reset_selection_saved")
+      else t("billie.modules.library.reset_saved")
+      end
+      redirect_to library_path, status: :see_other, notice: notice
     end
 
-    # Settings › Sidebar customization: saves the order of the sidebar entries. Either the whole list
-    # (`module_keys[]`, from a drag) or one step (`move` + `direction`, the buttons that work without
-    # JavaScript). Ids must be modules available here, each once; entries left out keep their place
+    # Settings › Sidebar customization: saves the order of categories and features (one list,
+    # Finance::SidebarOrder; categories follow their first module, ModuleCatalog.arrange_categories).
+    # Either the whole list (`module_keys[]`, from a drag) or one step, with buttons that work without
+    # JavaScript: `move` + `direction` moves a feature inside its category, `move_category` + `direction`
+    # moves a category. Ids must be modules available here, each once; entries left out keep their place
     # after the named ones (ModuleCatalog.order_sidebar).
     def reorder
-      current = sidebar_modules.map(&:id)
-      keys = params[:move].present? ? moved(current, params[:move].to_s, params[:direction].to_s) : Array(params[:module_keys]).map(&:to_s)
+      keys = if params[:move_category].present?
+        moved_category(params[:move_category].to_s, params[:direction].to_s)
+      elsif params[:move].present?
+        moved(params[:move].to_s, params[:direction].to_s)
+      else
+        Array(params[:module_keys]).map(&:to_s)
+      end
       return refuse(:invalid, :unprocessable_entity) unless keys&.all? { |id| ModuleCatalog.find(id)&.available? } && keys.uniq.length == keys.length
 
       expected = Integer(params[:expected_revision].to_s, exception: false) if params.key?(:expected_revision)
@@ -30,6 +45,8 @@ module Finance
     end
 
     def update
+      return update_category if params[:scope] == "category"
+
       definition = ModuleCatalog.find(params[:id])
       return refuse(:unknown, :not_found) unless definition
       return refuse(:not_available, :unprocessable_entity, definition) unless definition.available?
@@ -83,13 +100,52 @@ module Finance
       end
     end
 
-    # One step up or down in the current sidebar; nil for an id that is not in it or a bad direction.
-    def moved(current, id, direction)
-      index = current.index(id)
+    # The full order on this surface: every available grouped module, category by category.
+    def arranged_here = ModuleCatalog.arranged_modules(sidebar_order).select(&:available?).map(&:id)
+
+    # One step up or down inside the feature's category; nil for an unknown id or a bad direction.
+    def moved(id, direction)
+      current = arranged_here
+      definition = ModuleCatalog.find(id)
+      return nil unless definition && current.include?(id) && %w[up down].include?(direction)
+      peers = current.select { |key| ModuleCatalog.find(key).group == definition.group }
+      index = peers.index(id)
+      target = (direction == "up") ? index - 1 : index + 1
+      return current unless target.between?(0, peers.length - 1)
+      a, b = current.index(peers[index]), current.index(peers[target])
+      current.tap { |list| list[a], list[b] = list[b], list[a] }
+    end
+
+    # One step up or down for a whole category among the categories shown here.
+    def moved_category(group, direction)
+      categories = ModuleCatalog.arrange_categories(sidebar_order).select { |_, definitions| definitions.any?(&:available?) }.map(&:first)
+      index = categories.index(group)
       return nil unless index && %w[up down].include?(direction)
       target = (direction == "up") ? index - 1 : index + 1
-      return current unless target.between?(0, current.length - 1)
-      current.dup.tap { |list| list[index], list[target] = list[target], list[index] }
+      return arranged_here unless target.between?(0, categories.length - 1)
+      position = ModuleCatalog.arrange_categories(sidebar_order).index { |id, _| id == categories[target] }
+      ModuleCatalog.move_category(sidebar_order, group, position).select { |key| ModuleCatalog.find(key).available? }
+    end
+
+    # Shows or hides every available feature of one category (the category checkbox; partly shown
+    # categories display as mixed). Only the sidebar changes, as for a single feature.
+    def update_category
+      group = params[:id].to_s
+      return refuse(:unknown, :not_found) unless ModuleCatalog::GROUPS.include?(group)
+      visible = requested_visibility
+      return refuse(:invalid, :unprocessable_entity) if visible.nil?
+      ids = ModuleCatalog::MODULES.select { |definition| definition.group == group && definition.available? }.map(&:id)
+      ModulePreference.set_many!(user: current_user, module_keys: ids, sidebar_visible: visible)
+      name = t("billie.modules.groups.#{group}")
+      message = t(visible ? "billie.modules.categories.saved_shown" : "billie.modules.categories.saved_hidden", name: name)
+      respond_to do |format|
+        format.json do
+          read_sidebar_snapshot
+          render json: {category: group, sidebar_visible: visible, message: message, **sidebar_fragments,
+                        library: render_to_string(partial: "finance/feature_library/manager", formats: [:html], locals: {filter: params[:filter].presence_in(FILTERS) || "all"})}
+        end
+        format.html { redirect_to return_path || library_path, status: :see_other, notice: message }
+      end
     end
 
     def render_order(message, conflict: false)

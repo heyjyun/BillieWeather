@@ -3,7 +3,7 @@ zh-TW:
     modules:
       sidebar:
         title: "側邊欄自訂"
-        intro: "選擇哪些模組顯示在側邊欄，以及它們的順序。隱藏的模組照常可用：可以從「設定」或功能庫開啟。「設定」始終在最下方。"
+        intro: "以分類整理側邊欄。選擇顯示哪些功能以及它們的順序；隱藏的功能照常可用，可以從功能庫開啟。「設定」始終在最下方。"
         drag: "拖曳以調整順序"
         move_up: "將%{name}上移"
         move_down: "將%{name}下移"
@@ -17,6 +17,29 @@ zh-TW:
         nothing_to_add: "所有可用模組都已在側邊欄中。"
         saved: "側邊欄順序已儲存。"
         stale: "側邊欄順序已在另一台裝置上變更。現在顯示的是目前順序，請再試一次。"
+      layout:
+        title: "側邊欄版面"
+        grouped: "分組"
+        flat: "平鋪"
+        default: "預設"
+        grouped_help: "在項目上方顯示小型分類標題。"
+        flat_help: "同樣的項目排成一列，不顯示標題。"
+        note: "只改變此裝置上側邊欄的外觀。顯示哪些功能、所屬分類和順序都不變。"
+        saved_grouped: "側邊欄版面：分組。"
+        saved_flat: "側邊欄版面：平鋪。"
+      categories:
+        toggle: "在側邊欄顯示「%{name}」的全部功能"
+        mixed: "部分顯示"
+        move_up: "將「%{name}」分類上移"
+        move_down: "將「%{name}」分類下移"
+        hidden_entry: "已隱藏"
+        reset_structure: "恢復預設順序"
+        reset_selection: "恢復預設功能"
+        reset_structure_saved: "已恢復預設的分類與功能順序。"
+        reset_selection_saved: "已恢復預設功能。"
+        saved_shown: "「%{name}」的全部功能已顯示在側邊欄。"
+        saved_hidden: "「%{name}」的功能已從側邊欄隱藏，仍然可以使用。"
+        help: "拖曳分類或功能，或使用箭頭，來調整順序。功能始終留在所屬分類中。"
       nav:
         main: 主導覽
         modules: 你的模組
@@ -34,9 +57,11 @@ zh-TW:
         intelligence: "總覽與智慧分析"
         financial: "財務管理"
         analytics: "分析與預測"
+        tax: "稅務"
         add_sync: "新增與同步"
         system: "系統管理"
       names:
+        tax_preparation: "報稅準備與複核"
         fixed_assets: "固定資產"
         overview: "財務總覽"
         import: "帳單匯入"
@@ -55,13 +80,14 @@ zh-TW:
         forecast: 現金流預測
         multi_currency: 多幣種
       descriptions:
+        tax_preparation: "整理報稅紀錄、標記待複核的交易並匯出證明資料。"
         fixed_assets: "房產、車輛等資產：價值、貸款、收益與報酬。"
         overview: "查看餘額及支出趨勢。"
         import: "匯入並核對銀行對帳單。"
         receipts: "擷取收據並核對比對結果。"
         data_management: "管理本機資料庫、備份及傳輸。"
         transactions: 總覽、每一筆交易，以及新增或匯入新交易。
-        ai_assistant: 洞察分析、關於你財務的提問、報稅準備，以及整理紀錄的協助。
+        ai_assistant: "洞察分析、關於你財務的提問，以及整理紀錄的協助。"
         ledgers: 為個人、生意或共同開支分開記帳。
         accounts: 帳戶、餘額、資產、負債和淨資產。
         categories: 你的類別樹、商家、專案和標籤。

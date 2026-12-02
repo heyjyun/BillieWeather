@@ -13,6 +13,10 @@ module Finance
   # - Sidebar visibility: a personal choice. Without one, the catalog default applies (Financial Overview and AI Insight).
   # - Sidebar order: a personal choice too, one saved list per account (Finance::SidebarOrder). Entries
   #   the list does not name follow it in catalog order (order_sidebar), as in modules.ts.
+  # - Categories (2026-12-02): the catalog groups, in the order their first module takes in the saved
+  #   order; modules keep their relative order inside a category (arrange_categories). The sidebar is
+  #   always arranged by category; Grouped/Flat (Settings › Appearance, a device setting) only shows or
+  #   hides the headings. Tax is an independent group, never limited by region.
   #
   # Settings is a system entry, not a module: always shown, never stored. Hiding a module from the
   # sidebar never blocks its pages, changes data or stops processing (recurring posting, receipt
@@ -23,6 +27,8 @@ module Finance
     SURFACE = "web"
     PREFERENCE_FORMAT = SCHEMA.fetch("preference_format")
     GROUPS = SCHEMA.fetch("groups").freeze
+    # Ids reserved for planned modules: never shown, stored or routed until built.
+    PLANNED_MODULE_IDS = SCHEMA.fetch("planned_modules").reject { |key, _| key.start_with?("$") }.transform_values(&:freeze).freeze
     ID_FORMAT = /\A[a-z_]{2,40}\z/
 
     Definition = Data.define(:id, :group, :default_sidebar_visible, :order, :icon, :availability, :destination, :depends_on) do
@@ -58,7 +64,7 @@ module Finance
       "statement_drafts" => "import", "receipts" => "receipts", "reconciliation" => "receipts",
       "manual" => "transactions", "entries" => "transactions", "audit_events" => "transactions",
       "reviews" => "transactions", "add_sync" => "transactions",
-      "insights" => "ai_assistant", "tax_preparation" => "ai_assistant",
+      "insights" => "ai_assistant", "tax_preparation" => "tax_preparation",
       "accounts" => "accounts", "account_captures" => "accounts",
       "fixed_assets" => "fixed_assets", "fixed_asset_records" => "fixed_assets",
       "categories" => "categories", "category_proposals" => "categories", "dimensions" => "categories",
@@ -70,7 +76,6 @@ module Finance
     # Website pages of modules with more than one page, shown as tabs above the page:
     # [label translation key, route helper, controllers that mark the tab active].
     WEB_TABS = {
-      "ai_assistant" => [["billie.layout.insights", "finance_insights", %w[insights]], ["billie.layout.tax_preparation", "finance_tax_preparation", %w[tax_preparation]]],
       "reports" => [["billie.ledger.report.title", "finance_ledger_report", %w[ledger_reports]], ["billie.export.title", "finance_report", %w[reports]]],
       "categories" => [["billie.categories.nav", "finance_categories", %w[categories]], ["billie.ledger.nav.lists", "finance_dimension_index", %w[dimensions]]],
       # Receivables Risk (docs/architecture/receivables-risk.md): only while Finance::Receivables.enabled?
@@ -126,10 +131,49 @@ module Finance
       choice ? choice["sidebar_visible"] == true : definition.default_sidebar_visible
     end
 
-    # The sidebar entries in the person's order: ids in `order` first (each once, only shown entries),
-    # then the other shown modules in catalog order. Same rules as sidebarModules in modules.ts.
+    # Every grouped module by category: [[group, [definitions]], ...]. Categories in the order their first
+    # module takes in `order` (unnamed modules follow in catalog order). Unnamed categories follow the named
+    # ones, except one some surface cannot show at all (Tax, website-only today): it follows its catalog
+    # predecessor, since that surface never names it. Same as arrangeCategories in modules.ts.
+    def arrange_categories(order)
+      grouped = order_sidebar(MODULES.select(&:group), order).group_by(&:group)
+      named = normalize_order(order).filter_map { |id| find(id).group }.uniq
+      blind = ->(definitions) { SCHEMA.fetch("surfaces").any? { |surface| definitions.none? { |definition| definition.available?(surface) } } }
+      ids = grouped.keys.select { |group| named.include?(group) || !blind.call(grouped.fetch(group)) }
+      # A category some surface cannot show at all (so that surface never names it) follows its catalog predecessor.
+      GROUPS.each do |group|
+        next if !grouped.key?(group) || ids.include?(group)
+        before = GROUPS.take(GROUPS.index(group)).rfind { |other| ids.include?(other) }
+        ids.insert(before ? ids.index(before) + 1 : 0, group)
+      end
+      ids.map { |group| [group, grouped.fetch(group)] }
+    end
+
+    # The grouped modules in category order, as one list (what a full saved order looks like).
+    def arranged_modules(order) = arrange_categories(order).flat_map(&:last)
+
+    # The sidebar by category: shown, available modules only; empty categories left out.
+    def sidebar_categories(choices, surface: SURFACE, order: [])
+      arrange_categories(order).filter_map do |group, definitions|
+        shown = definitions.select { |definition| sidebar_visible?(definition.id, choices, surface: surface) }
+        [group, shown] if shown.any?
+      end
+    end
+
+    # The sidebar entries in the person's order, category by category. Same rules as sidebarModules in
+    # modules.ts; the Flat display mode shows exactly this list without headings.
     def sidebar_modules(choices, surface: SURFACE, order: [])
-      order_sidebar(MODULES.select { |definition| sidebar_visible?(definition.id, choices, surface: surface) }, order)
+      sidebar_categories(choices, surface: surface, order: order).flat_map(&:last)
+    end
+
+    # The full order after moving category `group` to `index` among the categories (moveCategory).
+    def move_category(order, group, index)
+      categories = arrange_categories(order)
+      from = categories.index { |id, _| id == group }
+      return arranged_modules(order).map(&:id) unless from
+      moving = categories.delete_at(from)
+      categories.insert(index.clamp(0, categories.length), moving)
+      categories.flat_map { |_, definitions| definitions.map(&:id) }
     end
 
     def order_sidebar(definitions, order)

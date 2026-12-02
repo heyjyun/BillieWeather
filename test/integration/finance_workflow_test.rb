@@ -371,7 +371,10 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
       get finance_tax_preparation_path
       assert_response :success
       assert_select "h1", text: "Tax preparation"
-      assert_select "nav a.is-active", text: "Tax preparation"
+      # Tax Preparation & Review is its own module in the Tax category, not a tab of AI Insight.
+      assert_select "#module-nav [data-nav-group=tax] a.is-active", text: "Tax Preparation & Review"
+      assert_select "#module-nav [data-nav-group=intelligence] a.is-active", count: 0
+      assert_select "#module-tabs", count: 0
       assert_select "#billie-tax-insights", text: /Billie is not connected yet/
       assert_select "#billie-tax-insights form", count: 0
 

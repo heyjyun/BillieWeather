@@ -3,7 +3,7 @@ es:
     modules:
       sidebar:
         title: "Personalizar la barra lateral"
-        intro: "Elige qué módulos aparecen en la barra lateral y en qué orden. Los módulos ocultos siguen funcionando: ábrelos desde Configuración o la Biblioteca de funciones. Configuración siempre queda abajo."
+        intro: "Las categorías organizan la barra lateral. Elige qué funciones aparecen y en qué orden; las ocultas siguen funcionando y se abren desde la Biblioteca de funciones. Configuración siempre queda abajo."
         drag: "Arrastra para reordenar"
         move_up: "Subir %{name}"
         move_down: "Bajar %{name}"
@@ -17,6 +17,29 @@ es:
         nothing_to_add: "Todos los módulos disponibles ya están en la barra lateral."
         saved: "Orden de la barra lateral guardado."
         stale: "El orden de la barra lateral se cambió en otro dispositivo. Se muestra el orden actual; inténtalo de nuevo."
+      layout:
+        title: "Diseño de la barra lateral"
+        grouped: "Agrupado"
+        flat: "Plano"
+        default: "Predeterminado"
+        grouped_help: "Pequeños encabezados de categoría sobre las entradas."
+        flat_help: "Las mismas entradas en una sola lista, sin encabezados."
+        note: "Solo cambia el aspecto de la barra lateral en este dispositivo. Las funciones mostradas, sus categorías y su orden no cambian."
+        saved_grouped: "Diseño de la barra lateral: agrupado."
+        saved_flat: "Diseño de la barra lateral: plano."
+      categories:
+        toggle: "Mostrar todas las funciones de %{name} en la barra lateral"
+        mixed: "Algunas visibles"
+        move_up: "Subir la categoría %{name}"
+        move_down: "Bajar la categoría %{name}"
+        hidden_entry: "Oculta"
+        reset_structure: "Restaurar el orden predeterminado"
+        reset_selection: "Restaurar las funciones predeterminadas"
+        reset_structure_saved: "Se restauró el orden predeterminado de categorías y funciones."
+        reset_selection_saved: "Se restauraron las funciones predeterminadas."
+        saved_shown: "Todas las funciones de %{name} están ahora en la barra lateral."
+        saved_hidden: "Las funciones de %{name} se ocultaron de la barra lateral. Siguen funcionando."
+        help: "Arrastra una categoría o una función, o usa las flechas, para cambiar el orden. Las funciones se quedan en su categoría."
       nav:
         main: Navegación principal
         modules: Tus módulos
@@ -34,9 +57,11 @@ es:
         intelligence: "Resumen e inteligencia"
         financial: "Gestión financiera"
         analytics: "Análisis y previsión"
+        tax: "Impuestos"
         add_sync: "Añadir y sincronizar"
         system: "Gestión del sistema"
       names:
+        tax_preparation: "Preparación y revisión de impuestos"
         fixed_assets: "Activos fijos"
         overview: "Resumen financiero"
         import: "Importar extractos"
@@ -55,13 +80,14 @@ es:
         forecast: Previsión de flujo de caja
         multi_currency: Varias monedas
       descriptions:
+        tax_preparation: "Prepara tus registros fiscales, marca movimientos para revisar y exporta la documentación."
         fixed_assets: "Inmuebles, vehículos y otros bienes: valor, préstamos, ingresos y rentabilidad."
         overview: "Consulta los saldos y las tendencias de gasto."
         import: "Importa y revisa extractos bancarios."
         receipts: "Captura recibos y revisa las coincidencias."
         data_management: "Administra bases de datos locales, copias y transferencias."
         transactions: Tu resumen, todos tus movimientos y cómo añadir o importar nuevos.
-        ai_assistant: Análisis, preguntas sobre tu dinero, preparación de impuestos y ayuda para ordenar tus registros.
+        ai_assistant: "Análisis, preguntas sobre tu dinero y ayuda para ordenar tus registros."
         ledgers: Libros separados para gastos personales, de negocio o compartidos.
         accounts: Cuentas, saldos, activos, deudas y patrimonio neto.
         categories: Tu árbol de categorías, comercios, proyectos y etiquetas.

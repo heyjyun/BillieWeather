@@ -5,7 +5,7 @@ module Finance
     before_action :load_finance_profile
     before_action :require_available_module
     before_action :refuse_in_demo, if: -> { current_user&.demo? }
-    helper_method :finance_today, :manual_mode?, :module_enabled?, :module_in_sidebar?, :sidebar_modules, :hidden_modules, :current_module_id, :module_revision, :sidebar_order_revision
+    helper_method :finance_today, :manual_mode?, :module_enabled?, :module_in_sidebar?, :sidebar_modules, :hidden_modules, :current_module_id, :module_revision, :sidebar_order_revision, :sidebar_categories, :library_categories, :sidebar_order
     after_action :prevent_financial_page_caching
     after_action :preserve_flash_for_turbo_reload
 
@@ -54,6 +54,13 @@ module Finance
     def sidebar_order_revision = @sidebar_order_revision ||= SidebarOrder.revision_for(current_user)
 
     def sidebar_modules = ModuleCatalog.sidebar_modules(module_choices, order: sidebar_order)
+
+    # The sidebar by category ([[group, definitions]], empty categories left out). Settings › Appearance
+    # decides on this device whether the headings show (Grouped, the default) or not (Flat).
+    def sidebar_categories = ModuleCatalog.sidebar_categories(module_choices, order: sidebar_order)
+
+    # Every grouped module by category, in the person's order (the Feature Library).
+    def library_categories = ModuleCatalog.arrange_categories(sidebar_order)
 
     def hidden_modules = ModuleCatalog.hidden_modules(module_choices)
 

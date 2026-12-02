@@ -18,7 +18,7 @@ import { HistoryControls } from "./components/HistoryControls";
 import { CommandCenter } from "./components/CommandCenter";
 import type { TransactionFilter } from "./commands/handlers";
 import type { TransactionKind } from "@billie/shared-types";
-import { saveSidebarCollapsed, savedSidebarCollapsed } from "./services/theme";
+import { saveSidebarCollapsed, savedSidebarCollapsed, useSidebarLayout } from "./services/theme";
 import { subscribeDeepLinks, type DeepLinkRoute } from "./services/deepLink";
 import { markWelcomeDone, shouldShowWelcome } from "./services/onboarding";
 import { Welcome } from "./pages/Welcome";
@@ -219,6 +219,7 @@ function Shell() {
     );
   };
   const [collapsed, setCollapsed] = useState(savedSidebarCollapsed);
+  const sidebarLayout = useSidebarLayout();
   const toggleSidebar = () => setCollapsed((was) => { saveSidebarCollapsed(!was); return !was; });
   return (
     <div className={`bw-app${collapsed ? " is-collapsed" : ""}${manual ? " is-manual-mode" : ""}`} data-mode={mode}>
@@ -230,10 +231,19 @@ function Shell() {
             <Icon d={icons.collapse} />
           </button>
         </div>
-        {/* Sidebar: the modules the person shows (Feature Library), then Settings (always). The same in both modes.
-            Modules not listed here still work; they open from Settings and the Feature Library. */}
-        <ul id="module-nav">
-          {modules.sidebarList.map(moduleButton)}
+        {/* Sidebar: the modules the person shows (Feature Library), by category, then Settings (always, last). The
+            same in both modes. Modules not listed here still work; they open from Settings and the Feature Library.
+            Category headings are labels, not a level; Settings › Appearance › Sidebar layout hides them on this device
+            (Flat). Entries and order are the same in both layouts; empty categories are left out. */}
+        <ul id="module-nav" data-sidebar-layout={sidebarLayout}>
+          {modules.sidebarGroups.map((group) => (
+            <li key={group.id} className="bw-nav-group" data-nav-group={group.id}>
+              {sidebarLayout === "grouped" && !collapsed && <span className="bw-nav-group-title" id={`nav-group-${group.id}`}>{m.modules.groups[group.id as keyof typeof m.modules.groups] ?? group.id}</span>}
+              <ul role="group" aria-labelledby={sidebarLayout === "grouped" && !collapsed ? `nav-group-${group.id}` : undefined}>
+                {group.modules.map(moduleButton)}
+              </ul>
+            </li>
+          ))}
           {/* AI Connections (Mac Dev App only), for authenticated Development operators or enabled personal connections. */}
           {DevAiNavItem && (developerAi || (account?.developmentOperator && !offline)) && <Suspense fallback={null}><DevAiNavItem active={page === "ai-connections"} collapsed={collapsed} open={() => go("ai-connections")} /></Suspense>}
         </ul>
