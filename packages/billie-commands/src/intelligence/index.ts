@@ -6,3 +6,4 @@ export * from "./accountDescription";
 export * from "./intentRouter";
 export * from "./operationRegistry";
 export * from "./accountPlan";
+export * from "./followUp";
