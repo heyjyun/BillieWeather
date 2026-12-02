@@ -9,7 +9,11 @@ import { randomId } from "../ids";
 
 const VISION_LANGUAGES: Record<string, string> = { en: "en-US", "zh-Hans": "zh-Hans", "zh-Hant": "zh-Hant" };
 
-async function each(images: OcrImage[], signal: AbortSignal | undefined, read: (image: OcrImage) => Promise<OcrResult>, engine: OcrResult["engine"]): Promise<OcrResult> {
+/** Page error code for an error thrown by a native read; everything not listed is a failed page. */
+type PageCode = (error: unknown) => "recognition_failed" | "engine_unavailable";
+const failedPage: PageCode = () => "recognition_failed";
+
+async function each(images: OcrImage[], signal: AbortSignal | undefined, read: (image: OcrImage) => Promise<OcrResult>, engine: OcrResult["engine"], pageCode: PageCode = failedPage): Promise<OcrResult> {
   const results: OcrResult[] = [];
   for (const image of images) {
     if (signal?.aborted) {
@@ -21,7 +25,9 @@ async function each(images: OcrImage[], signal: AbortSignal | undefined, read: (
     } catch (error) {
       // The native code (a short fixed string, never document content) is kept in the message for diagnostics.
       const reason = typeof error === "string" && /^[a-z_]{1,40}$/.test(error) ? ` (${error})` : "";
-      results.push({ engine, languages: [], pages: [], errors: [{ page: image.page, code: signal?.aborted ? "cancelled" : "recognition_failed", message: signal?.aborted ? "Cancelled." : `Text recognition failed${reason}.` }], unsupported: [] });
+      const code = signal?.aborted ? "cancelled" : pageCode(error);
+      const message = code === "cancelled" ? "Cancelled." : code === "engine_unavailable" ? `Apple Vision is not available right now${reason}.` : `Text recognition failed${reason}.`;
+      results.push({ engine, languages: [], pages: [], errors: [{ page: image.page, code, message }], unsupported: [] });
     }
   }
   const merged = mergeOcrResults(results);
@@ -45,6 +51,28 @@ export const VISION_NOT_ANSWERING = ["ocr_timeout", "ocr_preparing", "ocr_busy",
 
 const notAnswering = (error: unknown) => error instanceof DesktopOcrTimeout || (VISION_NOT_ANSWERING as readonly unknown[]).includes(error);
 
+/**
+ * Of those, the codes where Vision is simply not ready (models compiling, the system compiler busy,
+ * our queue full, or unavailable for this run): pages are reported as `engine_unavailable`, which the
+ * orchestrator treats as "pass this engine over for a while", not as a fault. A deadline (`ocr_timeout`,
+ * the adapter's own 20 s) or a crash stays `recognition_failed`, which counts toward its circuit breaker.
+ */
+const NOT_READY = ["ocr_preparing", "ocr_busy", "engine_unavailable"];
+const visionPageCode: PageCode = (error) => (NOT_READY.includes(error as string) ? "engine_unavailable" : "recognition_failed");
+
+export interface VisionStatus {
+  /** "idle": preparation not started; "unavailable": no native engine on this platform. */
+  phase: "idle" | "preparing" | "ready" | "failed" | "unavailable";
+  /** The system Neural Engine compiler is busy: a Vision request now would only queue. */
+  compilerBusy: boolean;
+}
+
+/** Cheap native status (`ocr_status`, src-tauri/src/ocr.rs). Starts nothing. */
+export async function visionStatus(): Promise<VisionStatus> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<VisionStatus>("ocr_status");
+}
+
 function waitForDesktopOcr<T>(response: Promise<T>, cancel: () => void, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const finish = () => {
@@ -67,8 +95,10 @@ export function appleVisionDesktopEngine(fallback?: () => Promise<OcrEngine>): O
       const { invoke } = await import("@tauri-apps/api/core");
       const codes = languages.map((language) => VISION_LANGUAGES[language] ?? language).join(",");
       let timedOut = false;
+      /** What stopped Vision for this document; the remaining pages report the same. */
+      let stoppedBy: unknown = null;
       const result = await each(images, signal, async (image) => {
-        if (timedOut) throw new DesktopOcrTimeout("OCR timed out");
+        if (timedOut) throw stoppedBy;
         const job = randomId();
         const cancel = () => { void invoke("ocr_cancel_image", { job }).catch(() => {}); };
         try {
@@ -80,9 +110,10 @@ export function appleVisionDesktopEngine(fallback?: () => Promise<OcrEngine>): O
           // e.g. "ocr_preparing": the models are still being prepared on this Mac (first use). That
           // goes on in the background; this batch is read by the fallback engine instead.
           timedOut = notAnswering(error);
+          if (timedOut) stoppedBy = error;
           throw error;
         }
-      }, { id: "apple-vision", version: "unknown" });
+      }, { id: "apple-vision", version: "unknown" }, visionPageCode);
       const failed = new Set(result.errors.filter((error) => error.code === "recognition_failed").map((error) => error.page));
       if (!fallback || signal?.aborted || (!timedOut && failed.size === 0)) return result;
       try {

@@ -233,9 +233,53 @@ tesseract.js-core versions end at **7.0.0** (2025-12-15, the one we ship); `late
 request. Mitigations in place: D-01 pixel limit, load and page time limits, worker isolation.
 
 **BILLIE_QA_APP_BINARY for Agent 6:** `/var/folders/vt/gh45v9hj5gs3zdd_qv1t2nyc0000gn/T/billie-a1-qa/billieweather`
-(cargo debug build of this commit's tree, sha256 prefix `15cfa720613d3f01`, executable name `billieweather`,
-so it shares the `~/Library/Caches/billieweather` e5rt cache, which is warm now). Not deleted. `src-tauri/target/debug/billieweather`
-is the same build but is rebuilt by anyone who runs cargo.
+(cargo debug build of the tree of the third commit below, sha256 prefix `1bb5712b622a5395`, executable name
+`billieweather`, so it shares the `~/Library/Caches/billieweather` e5rt cache, which is warm). Not deleted.
+`src-tauri/target/debug/billieweather` is the same build but is rebuilt by anyone who runs cargo.
+
+## 8. Third batch (2026-12-02, after Agent 4's orchestrator d9007aa)
+
+**Warm baseline with the system compiler idle** (load ~2, app binary, `worker_bench.py`): preparation
+exit 0; sequential 21/21, p50 0.72 s, max 1.30 s; three at once 21/21, p50 1.01 s, max 1.94 s; SIGTERM
+inside Vision ends the worker in 4-9 ms (10/10); 0 processes left. So the 20 s failures of section 2 were
+the compiler stall, not the worker.
+
+**Shared document policy (D-01).** `tesseractEngine.ts` now calls `checkOcrImage` with
+`OCR_DOCUMENT_POLICY` (50 MP, 16 384 px a side, 25 MB) in place of my local 60 MP constant; `pdfRaster.ts`
+passes `maxImagePixels` to pdf.js. Vision (`BillieVisionOCR.swift`) uses the same 50 MP / 16 384 px and now
+reads the size from the image properties **before decoding**, for every format ImageIO reads, HEIC and
+TIFF included (before, it decoded first and checked after). Fixtures `test/ocr/oversized-60mp.png`
+(7 KB, 10000x6000) and `oversized-side.png` (119 bytes, 20000x16): refused as `too_large` by Tesseract
+without decoding and by Vision in under 1 s. PASS. HEIC/TIFF: the code path is the same properties
+read, but there is no oversized HEIC or TIFF fixture, so that case is NOT TESTED. Tesseract refuses HEIC outright and
+does not decode TIFF.
+
+**Truncated images (found by Agent 6's `visionLimits.accept.ts`, not caused by my changes: the
+committed Swift behaved the same).** ImageIO decodes a cut file to a partly blank image and reports it
+complete (`CGImageSourceGetStatus*` is `statusComplete` before and after decoding, also for an
+incremental source). A PNG cut in half came back as an empty page with no error; a JPEG cut at 70%
+returned **22 of its 31 lines** with no error, which on a statement is silently missing rows. Vision now
+checks the container first: a PNG must end with IEND, a JPEG must have an end-of-image marker after its
+first scan; otherwise `decode_failed`. PASS: PNG and JPEG cut at 50%, 70% and by one byte are refused;
+all 12 fixtures read the same line counts as before. **Open:** the Tesseract engine has no such check
+(NOT TESTED there), and other formats (HEIC, TIFF, WebP) are left to ImageIO.
+
+**`ocr_status` for Agent 4 (D-16/D-17).** New Tauri command, registered in `lib.rs`; `visionStatus()` in
+`nativeEngines.ts` wraps it. Returns `{ phase: "idle" | "preparing" | "ready" | "failed" | "unavailable", compilerBusy: boolean }`.
+`idle` = preparation not started in this run (call `ocr_prepare` to start it); `unavailable` = no native
+engine (non-macOS). `compilerBusy` is true while the system Neural Engine compiler works, when a Vision
+request would only queue. It starts nothing and costs one `ps`. Suggested use: route to Tesseract when
+`phase !== "ready" || compilerBusy`. Test: `status_reports_the_preparation_and_the_compiler_without_starting_anything`. PASS.
+It is not registered in any capability file because app commands need none here (the other `ocr_*`
+commands are registered the same way); NOT TESTED from a running WebView.
+
+**Vision without its embedded fallback: ready.** `appleVisionDesktopEngine()` with no argument never touches
+Tesseract. When Vision answers `ocr_preparing`, `ocr_busy` or `engine_unavailable`, every page is reported as
+`engine_unavailable` (the orchestrator's "pass over, not a fault") and no further page is sent. A deadline
+(`ocr_timeout`, or the adapter's own 20 s) and `ocr_crashed` stay `recognition_failed` (counts toward the
+breaker); after a deadline no further page is sent either. Tests in `test/desktopOcr.test.ts`. PASS.
+**Lead/Agent 4: `VISION_EMBEDS_TESSERACT_FALLBACK` can be set to false.** NOT TESTED by me with the flag
+flipped (the file is Agent 4's). The embedded-fallback mode still works unchanged for as long as the flag is true.
 
 ## 6. Open items and requests
 
@@ -275,6 +319,8 @@ is the same build but is rebuilt by anyone who runs cargo.
 
 - `e4c0416`: bounded stop and reap, process groups, queueing, structured codes, orphan race, `_exit`,
   Vision-unavailable real test (sections 3-5).
-- The next commit after it (message starting "OCR D-17"): long-lived preparation with progress
-  detection, compiler-busy fast fallback, Tesseract pixel limit and fail-fast model load, pdf.js image
-  limit, browser.real BLOCKED instead of a silent skip, this note.
+- `23fbcfa`: long-lived preparation with progress detection, compiler-busy fast fallback, Tesseract
+  pixel limit and fail-fast model load, pdf.js image limit, browser.real BLOCKED instead of a silent skip.
+- The commit after it (message starting "OCR: shared 50 MP"): shared document policy in Tesseract,
+  pdfRaster and Vision (checked before decode), truncated PNG/JPEG refused by Vision, `ocr_status`,
+  fallback-free Vision page codes (section 8).

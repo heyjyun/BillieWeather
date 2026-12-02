@@ -4,7 +4,7 @@
 // vite.config.ts): the worker script, the WASM core and the eng/chi_sim/chi_tra models.
 // tesseract.js falls back to the jsDelivr CDN when corePath/langPath are missing, so this module
 // refuses to start without them. Images and recognized text never leave the device.
-import { OCR_LANGUAGES, type OcrElement, type OcrEngine, type OcrImage, type OcrLine, type OcrPage, type OcrResult } from "@billie/finance-core";
+import { checkOcrImage, OCR_DOCUMENT_POLICY, OCR_LANGUAGES, type OcrElement, type OcrEngine, type OcrImage, type OcrLine, type OcrPage, type OcrResult } from "@billie/finance-core";
 import { imageSize } from "./imageSize";
 
 const LANGUAGE_DATA: Record<string, string> = { en: "eng", "zh-Hans": "chi_sim", "zh-Hant": "chi_tra" };
@@ -29,12 +29,11 @@ const LOAD_LIMIT_MS = 60_000;
 const PAGE_LIMIT_MS = 90_000;
 export const TESSERACT_LIMITS = { load: LOAD_LIMIT_MS, page: PAGE_LIMIT_MS };
 /**
- * Images with more pixels than this are refused from their header, before anything decodes them: a
- * ~100 KB PNG can declare 100 MP and take ~700 MB and tens of seconds to decode. Same limit as Apple
- * Vision (src-tauri/ocr-apple/BillieVisionOCR.swift `maxPixels`); pdfRaster.ts uses it for images inside PDFs.
- * TODO(Agent 4): replace with the shared OCR policy constant once it exists in @billie/finance-core.
+ * Pages are checked against the shared document policy (packages/finance-core/src/ocr/policy.ts) from
+ * their header, before anything decodes them: a ~100 KB PNG can declare 100 MP and take ~700 MB and tens
+ * of seconds to decode. This engine decodes only PNG and JPEG (HEIC is refused below, and formats
+ * whose size the header does not give are refused as undecodable), so nothing escapes the check.
  */
-export const OCR_MAX_PIXELS = 60_000_000;
 
 /**
  * Asset sets (model path + languages) whose models failed to load in this run. tesseract.js reports a
@@ -124,10 +123,7 @@ export function tesseractEngine(assets: TesseractAssets): OcrEngine {
       const result: OcrResult = { engine: { id: "tesseract-js", version: TESSERACT_VERSION }, languages, pages: [], errors: [], unsupported };
       if (!assets.rotate) result.unsupported.push("rotation_detection");
       // Refused from the header, before the engine starts or anything is decoded.
-      const oversized = new Set(images.filter((image) => {
-        const size = imageSize(image.bytes);
-        return size !== null && size.width * size.height > OCR_MAX_PIXELS;
-      }).map((image) => image.page));
+      const oversized = new Set(images.filter((image) => checkOcrImage(image.bytes, OCR_DOCUMENT_POLICY) !== null).map((image) => image.page));
       for (const page of oversized) result.errors.push({ page, code: "too_large", message: "The image has too many pixels." });
       images = images.filter((image) => !oversized.has(image.page));
       if (images.length === 0) return result;

@@ -67,6 +67,24 @@ pub fn ocr_prepare(jobs: tauri::State<'_, VisionJobs>) {
     let _ = jobs;
 }
 
+/// Cheap status for the orchestrator, so it can pass Vision over without a request waiting:
+/// `phase` is "idle" (preparation not started), "preparing", "ready" or "failed" ("unavailable" where
+/// there is no native engine); `compilerBusy` is true while the system Neural Engine compiler works,
+/// when a Vision request would only queue (src/ocr/ane.rs). Starts nothing.
+#[tauri::command]
+pub async fn ocr_status(jobs: tauri::State<'_, VisionJobs>) -> Result<Value, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let (phase, busy) = jobs.status().await;
+        Ok(json!({ "phase": phase, "compilerBusy": busy }))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = jobs;
+        Ok(json!({ "phase": "unavailable", "compilerBusy": false }))
+    }
+}
+
 #[tauri::command]
 pub fn ocr_cancel_image(job: &str, jobs: tauri::State<'_, VisionJobs>) {
     #[cfg(target_os = "macos")]
@@ -98,6 +116,29 @@ pub fn recognize(bytes: &[u8], languages: &str, page: i32) -> Result<Value, Stri
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refuses_oversized_images_from_their_header_without_decoding_them() {
+        // 7 KB declaring 10000 x 6000 (60 MP), and 119 bytes declaring 20000 x 16 (wider than 16 384).
+        for image in [&include_bytes!("../../test/ocr/oversized-60mp.png")[..], &include_bytes!("../../test/ocr/oversized-side.png")[..]] {
+            let started = std::time::Instant::now();
+            let result = recognize(image, "en-US", 1).unwrap();
+            assert_eq!(result["errors"][0]["code"], "too_large");
+            assert!(started.elapsed() < std::time::Duration::from_secs(1), "took {:?}", started.elapsed());
+        }
+    }
+
+    #[test]
+    fn reports_a_truncated_image_as_undecodable_not_as_an_empty_page() {
+        // ImageIO decodes a cut file to a partly blank image: the JPEG below read 22 of its 31 lines.
+        for image in [&include_bytes!("../../test/ocr-fixtures/us-debit-credit.png")[..], &include_bytes!("../../test/ocr-fixtures/us-signed-amount.jpg")[..]] {
+            for cut in [image.len() / 2, image.len() * 7 / 10, image.len() - 1] {
+                let result = recognize(&image[..cut], "en-US", 1).unwrap();
+                assert_eq!(result["errors"][0]["code"], "decode_failed", "cut at {cut}");
+                assert_eq!(result["pages"].as_array().unwrap().len(), 0);
+            }
+        }
+    }
 
     #[test]
     fn reports_undecodable_input_as_an_error() {
