@@ -22,6 +22,12 @@ import type { SqlDriver, SqlStatement } from "./store";
 
 import { decimalToStorageCents, liveSql, nativeBalanceEntries, postedMovements, valueEntries, valueLocalPosition, type DenominatedEntry } from "./fxLedger";
 import { FxCache } from "./fxCache";
+// Global institution and crypto-asset registries (docs/architecture/accounts-redesign.md). Not yet
+// re-exported from @billie/finance-core's barrel (packages/finance-core/src/index.ts is claimed by
+// another session), so these reach the specific module directly — the same pattern already used by
+// src/components/TransactionAmounts.tsx for ./amounts.
+import { findInstitution } from "../../../../packages/finance-core/src/institutions";
+import { findCryptoAsset } from "../../../../packages/finance-core/src/cryptoAssets";
 
 type Row = Record<string, unknown>;
 const now = () => new Date().toISOString();
@@ -74,6 +80,16 @@ export interface Account {
   entryCount: number;
   /** True for the account holding imported rows whose account was never known. */
   unassigned: boolean;
+  /** Global registry id (packages/finance-core institutions.json), when the institution is a global one. */
+  globalInstitutionId: string | null;
+  /** A personal (per-device) institution row, when the institution is not in the global registry. */
+  userInstitutionId: number | null;
+  /** Account-organizational classification (spec §8/§9) — never the source of financial nature. */
+  accountCategoryId: number | null;
+  /** True until a person explicitly picks a category; flips to false the moment they do. */
+  categoryAutoAssigned: boolean;
+  /** Set only for account_type "investment"; presents the crypto-specific UI without a new account type. */
+  cryptoKind: "exchange" | "self_custody" | "other" | null;
 }
 
 export interface AccountInput {
@@ -93,7 +109,39 @@ export interface AccountInput {
   note?: string | null;
   /** Cards drawing on this (credit) account: saved as payment instruments with their currency subledger, never as accounts. */
   cards?: Array<{ currency: string; label: string; last4?: string }>;
+  /** An existing global institution, chosen from InstitutionSelect's suggestions. Never set together with institutionPick. */
+  globalInstitutionId?: string | null;
+  /** Free text that did not match a global institution: creates or reuses a personal institution by this name. */
+  institutionPick?: string | null;
+  /** An explicit category pick (existing row); always stops auto-assignment, same as Finance::AccountCategoryAssignment. */
+  accountCategoryId?: number | null;
+  /** A category typed inline instead of picked; create-or-reuse by name (top-level), also stops auto-assignment. */
+  newCategoryName?: string | null;
+  /** Existing tags to set on the account (replaces the current set, like EntryInput's `tags`). */
+  tagIds?: number[];
+  /** A tag typed inline instead of picked; create-or-reuse by name, added to tagIds. */
+  newTagName?: string | null;
+  cryptoKind?: "exchange" | "self_custody" | "other" | null;
+  /** Replaces every crypto holding on the account. Quantity/cost basis are decimal strings, never floats. */
+  cryptoHoldings?: Array<{ cryptoAssetId: string; quantity: string; costBasis?: string | null }>;
 }
+
+export const BUILT_IN_CATEGORY_KEYS = ["liquid", "financial", "crypto", "liabilities", "other"] as const;
+export type BuiltInCategoryKey = (typeof BUILT_IN_CATEGORY_KEYS)[number];
+
+/** Deterministic category auto-assignment (spec §6, "BAIE S0": no AI call) — mirrors Finance::AccountCategoryAssignment. */
+export function builtInCategoryKeyFor(baseType: AccountType, cryptoKind: string | null | undefined): BuiltInCategoryKey {
+  if (cryptoKind) return "crypto";
+  if (accountClass(baseType) === "liability") return "liabilities";
+  if (baseType === "checking" || baseType === "savings" || baseType === "cash" || baseType === "payment_app") return "liquid";
+  if (baseType === "investment" || baseType === "receivable") return "financial";
+  return "other";
+}
+
+export interface UserInstitutionRow { id: number; uuid: string; name: string; accountCount: number }
+/** A row in the two-level account category tree. `name` is null for a built-in row — the UI resolves its label from builtInKey. */
+export interface AccountCategoryRow { id: number; uuid: string; name: string | null; builtInKey: BuiltInCategoryKey | null; parentId: number | null; sortOrder: number; accountCount: number }
+export interface CryptoHoldingRow { id: number; cryptoAssetId: string; quantity: string; costBasis: string | null }
 
 export interface EntryInput {
   kind: TransactionKind;
@@ -346,6 +394,8 @@ const toAccount = (row: Row): Account => {
     creditLimitCents: num(row.credit_limit_cents), statementDay: num(row.statement_day), dueDay: num(row.due_day),
     includeInNetWorth: Number(row.include_in_net_worth ?? 1) === 1, note: str(row.note), sortOrder: Number(row.sort_order ?? 0), archived: row.archived_at !== null && row.archived_at !== undefined,
     balanceCents: Number(row.opening_balance_cents ?? 0) + Number(row.movement ?? 0), entryCount: Number(row.entry_count ?? 0), unassigned: row.account_key === UNASSIGNED_ACCOUNT_KEY,
+    globalInstitutionId: str(row.global_institution_id), userInstitutionId: num(row.user_institution_id), accountCategoryId: num(row.account_category_id),
+    categoryAutoAssigned: Number(row.category_auto_assigned ?? 1) === 1, cryptoKind: str(row.crypto_kind) as Account["cryptoKind"],
   };
 };
 
@@ -578,14 +628,25 @@ export class LedgerStore {
       const activeName = batch ? "" : " AND archived_at IS NULL";
       const kind = baseType === "checking" || baseType === "savings" || baseType === "loan" || baseType === "credit_card" ? baseType : null;
       const identity = kind && input.institution && input.last4 ? accountKey(input.institution, input.last4, kind) : null;
+      if (input.cryptoKind && (!["exchange", "self_custody", "other"].includes(input.cryptoKind) || baseType !== "investment")) throw new LedgerError("invalid_entry", "Only an investment account can be a crypto account.");
+      if (input.globalInstitutionId && input.institutionPick) throw new LedgerError("invalid_entry", "Choose one institution.");
+      if (input.globalInstitutionId && !findInstitution(input.globalInstitutionId)) throw new LedgerError("invalid_entry", "Unknown institution.");
+      const globalInstitutionId = input.globalInstitutionId ?? null;
+      const userInstitutionId = input.institutionPick ? await this.findOrCreateUserInstitution(input.institutionPick, actor) : null;
+      const accountCategoryId = input.newCategoryName?.trim()
+        ? await this.findOrCreateAccountCategory(input.newCategoryName, actor)
+        : input.accountCategoryId ?? await this.autoAssignedCategoryId(baseType, input.cryptoKind, actor);
+      const categoryAutoAssigned = !input.newCategoryName?.trim() && input.accountCategoryId == null;
       // Guard again inside the write transaction so simultaneous previews cannot both create the same account.
       plan.push({ sql: `INSERT INTO accounts (uuid,name,account_type,currency,institution,last4,account_key,opening_balance_cents,opening_balance_on,opening_balance_source,
-        credit_limit_cents,statement_day,due_day,include_in_net_worth,note,sort_order,created_at,updated_at,balance_snapshot,account_subtype)
+        credit_limit_cents,statement_day,due_day,include_in_net_worth,note,sort_order,created_at,updated_at,balance_snapshot,account_subtype,
+        global_institution_id,user_institution_id,account_category_id,category_auto_assigned,crypto_kind)
         VALUES (?,CASE WHEN EXISTS(SELECT 1 FROM accounts WHERE lower(name)=lower(?)${activeName}) THEN NULL ELSE ? END,?,?,?,?,?,?,?,?,?,?,?,?,?,
-        (SELECT COALESCE(MAX(sort_order),0)+1 FROM accounts),?,?,?,?)`,
+        (SELECT COALESCE(MAX(sort_order),0)+1 FROM accounts),?,?,?,?,?,?,?,?,?)`,
         params: [uuids[i], name, name, baseType, currency, input.institution?.trim() || null, input.last4 || null, identity, input.openingBalanceCents ?? 0,
           input.openingBalanceOn || null, (input.openingBalanceCents === null || (batch && input.openingBalanceCents === undefined)) ? "unknown" : "user", input.creditLimitCents ?? null, input.statementDay ?? null,
-          input.dueDay ?? null, input.includeInNetWorth === false ? 0 : 1, input.note?.trim() || null, stamp, stamp, input.openingBalanceOn && (batch || input.balanceSnapshot) && input.openingBalanceCents != null ? 1 : 0, subtype] },
+          input.dueDay ?? null, input.includeInNetWorth === false ? 0 : 1, input.note?.trim() || null, stamp, stamp, input.openingBalanceOn && (batch || input.balanceSnapshot) && input.openingBalanceCents != null ? 1 : 0, subtype,
+          globalInstitutionId, userInstitutionId, accountCategoryId, categoryAutoAssigned ? 1 : 0, input.cryptoKind ?? null] },
         this.auditStatement({ actor, action: "create", subjectType: "account", subjectId: uuids[i], batchId: batch?.key, summary: name,
           changes: { name: [null, name], type: [null, input.type], openingBalanceCents: [null,input.openingBalanceCents], source: [null,batch?.source ?? "manual"], ...(origins ? {origins:[null,origins[i]]} : {}) } }));
       if (input.cards?.length) {
@@ -610,7 +671,16 @@ export class LedgerStore {
       if (completed) return completed;
       throw error;
     }
-    return (await this.accounts()).filter(account => uuids.includes(account.uuid));
+    const created = (await this.accounts()).filter(account => uuids.includes(account.uuid));
+    // Tags and crypto holdings are set right after creation (not inside `plan`): each is its own
+    // find-or-create step, the same shape as dimensionId() being called before an entry's own plan.
+    for (const [i, input] of inputs.entries()) {
+      const account = created.find((a) => a.uuid === uuids[i]);
+      if (!account) continue;
+      if (input.tagIds !== undefined || input.newTagName !== undefined) await this.setAccountTags(account.id, input.tagIds ?? [], input.newTagName, actor);
+      if (input.cryptoHoldings !== undefined) await this.setCryptoHoldings(account.id, input.cryptoHoldings, actor);
+    }
+    return created;
   }
 
   private async checkAccountName(name: string, except?: number): Promise<void> {
@@ -643,8 +713,29 @@ export class LedgerStore {
     if (patch.dueDay !== undefined) fields.due_day = patch.dueDay;
     if (patch.includeInNetWorth !== undefined) fields.include_in_net_worth = patch.includeInNetWorth ? 1 : 0;
     if (patch.note !== undefined) fields.note = patch.note?.trim() || null;
+    const cryptoKind = patch.cryptoKind !== undefined ? patch.cryptoKind : before.cryptoKind;
+    const effectiveType = patch.type !== undefined ? splitType(patch.type).type : before.type;
+    if (cryptoKind && (!["exchange", "self_custody", "other"].includes(cryptoKind) || effectiveType !== "investment")) throw new LedgerError("invalid_entry", "Only an investment account can be a crypto account.");
+    if (patch.cryptoKind !== undefined) fields.crypto_kind = cryptoKind;
+    if (patch.globalInstitutionId !== undefined && patch.institutionPick !== undefined && patch.globalInstitutionId && patch.institutionPick) throw new LedgerError("invalid_entry", "Choose one institution.");
+    if (patch.globalInstitutionId !== undefined) {
+      if (patch.globalInstitutionId && !findInstitution(patch.globalInstitutionId)) throw new LedgerError("invalid_entry", "Unknown institution.");
+      fields.global_institution_id = patch.globalInstitutionId;
+      fields.user_institution_id = null;
+    }
+    if (patch.institutionPick !== undefined) {
+      fields.user_institution_id = patch.institutionPick ? await this.findOrCreateUserInstitution(patch.institutionPick, actor) : null;
+      fields.global_institution_id = null;
+    }
+    if (patch.newCategoryName?.trim()) {
+      fields.account_category_id = await this.findOrCreateAccountCategory(patch.newCategoryName, actor);
+      fields.category_auto_assigned = 0;
+    } else if (patch.accountCategoryId !== undefined) {
+      fields.account_category_id = patch.accountCategoryId;
+      fields.category_auto_assigned = 0;
+    }
     const entries = Object.entries(fields);
-    if (entries.length === 0) return before;
+    if (entries.length === 0 && patch.tagIds === undefined && patch.newTagName === undefined && patch.cryptoHoldings === undefined) return before;
     const changes: Record<string, [unknown, unknown]> = {};
     for (const key of Object.keys(patch) as Array<keyof AccountInput>) {
       const column = key === "type" ? "account_type" : key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
@@ -654,10 +745,14 @@ export class LedgerStore {
       if (was !== is) changes[key] = [was, is];
     }
     // The change and its record are written together.
-    await this.db.transaction([
-      { sql: `UPDATE accounts SET ${entries.map(([key]) => `${key} = ?`).join(", ")}, updated_at = ? WHERE id = ?`, params: [...entries.map(([, value]) => value), now(), id] },
-      this.auditStatement({ actor, action: "update", subjectType: "account", subjectId: before.uuid, summary: String(fields.name ?? before.name), changes }),
-    ]);
+    if (entries.length > 0) {
+      await this.db.transaction([
+        { sql: `UPDATE accounts SET ${entries.map(([key]) => `${key} = ?`).join(", ")}, updated_at = ? WHERE id = ?`, params: [...entries.map(([, value]) => value), now(), id] },
+        this.auditStatement({ actor, action: "update", subjectType: "account", subjectId: before.uuid, summary: String(fields.name ?? before.name), changes }),
+      ]);
+    }
+    if (patch.tagIds !== undefined || patch.newTagName !== undefined) await this.setAccountTags(id, patch.tagIds ?? [], patch.newTagName, actor);
+    if (patch.cryptoHoldings !== undefined) await this.setCryptoHoldings(id, patch.cryptoHoldings, actor);
     return this.account(id);
   }
 
@@ -678,6 +773,128 @@ export class LedgerStore {
     await this.db.transaction([
       { sql: "DELETE FROM accounts WHERE id = ?", params: [id] },
       this.auditStatement({ actor, action: "delete", subjectType: "account", subjectId: account.uuid, summary: account.name }),
+    ]);
+  }
+
+  // ------------------------------------------------------------- institutions, categories, tags, crypto
+
+  /** Create-or-reuse a personal institution by name (case-insensitive) — mirrors Finance::UserInstitution.find_or_create_for. */
+  private async findOrCreateUserInstitution(name: string, actor: string): Promise<number> {
+    const clean = cleanName(name, 100);
+    const [row] = await this.db.select<Row>("SELECT id FROM user_institutions WHERE name = ? COLLATE NOCASE", [clean]);
+    if (row) return Number(row.id);
+    const stamp = now();
+    const uuid = randomId();
+    await this.db.transaction([
+      { sql: "INSERT INTO user_institutions (uuid, name, created_at, updated_at) VALUES (?, ?, ?, ?)", params: [uuid, clean, stamp, stamp] },
+      this.auditStatement({ actor, action: "create", subjectType: "user_institution", subjectId: uuid, summary: clean }),
+    ]);
+    const [created] = await this.db.select<Row>("SELECT id FROM user_institutions WHERE uuid = ?", [uuid]);
+    return Number(created.id);
+  }
+
+  async userInstitutions(): Promise<UserInstitutionRow[]> {
+    const rows = await this.db.select<Row>(
+      `SELECT ui.*, (SELECT COUNT(*) FROM accounts a WHERE a.user_institution_id = ui.id) AS account_count FROM user_institutions ui ORDER BY ui.name COLLATE NOCASE`);
+    return rows.map((row) => ({ id: Number(row.id), uuid: String(row.uuid), name: String(row.name), accountCount: Number(row.account_count) }));
+  }
+
+  /** Create-or-reuse a top-level category by name (case-insensitive) — mirrors Finance::AccountCategory.find_or_create_for. */
+  private async findOrCreateAccountCategory(name: string, actor: string): Promise<number> {
+    const clean = cleanName(name, 60);
+    const [row] = await this.db.select<Row>("SELECT id FROM account_categories WHERE parent_id IS NULL AND name = ? COLLATE NOCASE", [clean]);
+    if (row) return Number(row.id);
+    const stamp = now();
+    const uuid = randomId();
+    await this.db.transaction([
+      { sql: `INSERT INTO account_categories (uuid, name, sort_order, created_at, updated_at) VALUES (?, ?, (SELECT COALESCE(MAX(sort_order),0)+1 FROM account_categories), ?, ?)`,
+        params: [uuid, clean, stamp, stamp] },
+      this.auditStatement({ actor, action: "create", subjectType: "account_category", subjectId: uuid, summary: clean }),
+    ]);
+    const [created] = await this.db.select<Row>("SELECT id FROM account_categories WHERE uuid = ?", [uuid]);
+    return Number(created.id);
+  }
+
+  /** The built-in category for `key`, creating the whole default template on first use — mirrors Finance::AccountCategoryAssignment.category_for. */
+  private async autoAssignedCategoryId(baseType: AccountType, cryptoKind: string | null | undefined, actor: string): Promise<number> {
+    const key = builtInCategoryKeyFor(baseType, cryptoKind);
+    const [row] = await this.db.select<Row>("SELECT id FROM account_categories WHERE built_in_key = ?", [key]);
+    if (row) return Number(row.id);
+    await this.restoreAccountCategoryDefaults(actor);
+    const [created] = await this.db.select<Row>("SELECT id FROM account_categories WHERE built_in_key = ?", [key]);
+    return Number(created.id);
+  }
+
+  /** Recreates any missing built-in top-level category without touching what the person already renamed or created. */
+  async restoreAccountCategoryDefaults(actor = "user"): Promise<void> {
+    const existing = await this.db.select<Row>("SELECT built_in_key FROM account_categories WHERE built_in_key IS NOT NULL");
+    const present = new Set(existing.map((row) => String(row.built_in_key)));
+    const stamp = now();
+    const plan: SqlStatement[] = [];
+    BUILT_IN_CATEGORY_KEYS.forEach((key, index) => {
+      if (present.has(key)) return;
+      const uuid = randomId();
+      plan.push(
+        { sql: "INSERT INTO account_categories (uuid, built_in_key, name, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)", params: [uuid, key, key, index, stamp, stamp] },
+        this.auditStatement({ actor, action: "create", subjectType: "account_category", subjectId: uuid, summary: key }),
+      );
+    });
+    if (plan.length > 0) await this.db.transaction(plan);
+  }
+
+  async accountCategories(): Promise<AccountCategoryRow[]> {
+    const rows = await this.db.select<Row>(
+      `SELECT c.*, (SELECT COUNT(*) FROM accounts a WHERE a.account_category_id = c.id) AS account_count FROM account_categories c
+       ORDER BY c.parent_id IS NOT NULL, c.sort_order, c.name COLLATE NOCASE`);
+    return rows.map((row) => ({
+      id: Number(row.id), uuid: String(row.uuid), name: row.built_in_key ? null : String(row.name), builtInKey: str(row.built_in_key) as BuiltInCategoryKey | null,
+      parentId: num(row.parent_id), sortOrder: Number(row.sort_order), accountCount: Number(row.account_count),
+    }));
+  }
+
+  async accountTagIds(accountId: number): Promise<number[]> {
+    const rows = await this.db.select<Row>("SELECT tag_id FROM account_tags WHERE account_id = ?", [accountId]);
+    return rows.map((row) => Number(row.tag_id));
+  }
+
+  /** Replaces an account's tags. `newTagName`, if given, is created (or reused) and added to the set. */
+  async setAccountTags(accountId: number, tagIds: readonly number[], newTagName: string | null | undefined, actor = "user"): Promise<void> {
+    const ids = [...tagIds];
+    if (newTagName?.trim()) {
+      const createdId = await this.dimensionId("tag", newTagName, actor);
+      if (createdId !== null && !ids.includes(createdId)) ids.push(createdId);
+    }
+    await this.db.transaction([
+      { sql: "DELETE FROM account_tags WHERE account_id = ?", params: [accountId] },
+      ...ids.map((tagId): SqlStatement => ({ sql: "INSERT OR IGNORE INTO account_tags (account_id, tag_id) VALUES (?, ?)", params: [accountId, tagId] })),
+    ]);
+  }
+
+  async cryptoHoldings(accountId: number): Promise<CryptoHoldingRow[]> {
+    const rows = await this.db.select<Row>("SELECT * FROM crypto_holdings WHERE account_id = ? ORDER BY id", [accountId]);
+    return rows.map((row) => ({ id: Number(row.id), cryptoAssetId: String(row.crypto_asset_id), quantity: String(row.quantity), costBasis: str(row.cost_basis) }));
+  }
+
+  /** Replaces every crypto holding on the account (spec §13: one row per asset actually held). */
+  async setCryptoHoldings(accountId: number, holdings: ReadonlyArray<{ cryptoAssetId: string; quantity: string; costBasis?: string | null }>, actor = "user"): Promise<void> {
+    const decimal = /^\d+(\.\d+)?$/;
+    const seen = new Set<string>();
+    for (const holding of holdings) {
+      if (!findCryptoAsset(holding.cryptoAssetId)) throw new LedgerError("invalid_entry", "Unknown crypto asset.");
+      if (!decimal.test(holding.quantity)) throw new LedgerError("invalid_entry", "Check the quantity.");
+      if (holding.costBasis != null && !decimal.test(holding.costBasis)) throw new LedgerError("invalid_entry", "Check the cost basis.");
+      if (seen.has(holding.cryptoAssetId)) throw new LedgerError("invalid_entry", "Each asset can appear once.");
+      seen.add(holding.cryptoAssetId);
+    }
+    const stamp = now();
+    const account = await this.account(accountId);
+    await this.db.transaction([
+      { sql: "DELETE FROM crypto_holdings WHERE account_id = ?", params: [accountId] },
+      ...holdings.map((holding): SqlStatement => ({
+        sql: "INSERT INTO crypto_holdings (account_id, crypto_asset_id, quantity, cost_basis, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        params: [accountId, holding.cryptoAssetId, holding.quantity, holding.costBasis ?? null, stamp, stamp],
+      })),
+      this.auditStatement({ actor, action: "update", subjectType: "account", subjectId: account.uuid, summary: account.name, changes: { cryptoHoldings: [null, holdings.length] } }),
     ]);
   }
 

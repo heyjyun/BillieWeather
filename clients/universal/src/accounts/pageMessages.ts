@@ -141,6 +141,9 @@ const en = {
     other: "Other ways to add",
     useBillie: "Describe it to Billie",
     errors: { type: "Choose an account type.", amount: "Enter an amount like 5000.00, or leave it empty if unknown.", last4: "Enter exactly 4 digits, or leave it empty.", duplicate: "You already have an account with this name or number.", failed: "The account wasn't added. Try again." },
+    category: "Category", categoryAuto: "Auto-assigned", categoryKeepAuto: "Keep auto-assigned", categoryNewPh: "Or create a new category",
+    tags: "Tags", tagsNewPh: "Add a tag",
+    cryptoKind: "Crypto Account", cryptoNotCrypto: "Not a crypto account", addAsset: "+ Add Asset",
   },
   drawer: {
     title: "Account details", close: "Close account details",
@@ -152,6 +155,13 @@ const en = {
     cashNote: "Cash on hand is the physical cash you entered. It is not on any statement.", editCash: "Update cash on hand",
     noHistory: "Balance history appears once balances have been confirmed on more than one date.",
     history: "Balance confirmations",
+  },
+  institutionPicker: { search: "Search or enter institution", useCustom: 'Use "{name}"' },
+  categoryNames: { liquid: "Liquid Assets", financial: "Financial Assets", crypto: "Crypto Assets", liabilities: "Liabilities", other: "Other" },
+  crypto: {
+    exchange: "Crypto Exchange", selfCustody: "Self-custody Wallet", other: "Other Crypto Holdings",
+    holdings: "Crypto Holdings", holdingsHelp: "Enter the quantity you own for each asset — BillieWeather calculates the market value.",
+    quantity: "Quantity", costBasis: "Cost basis", asset: "Asset", assetPh: "Search crypto assets (e.g. BTC, ETH)",
   },
 };
 
@@ -223,6 +233,9 @@ const zhCN: PageMessages = {
     save: "添加账户", saving: "正在添加账户…", preview: "实时预览", previewName: "账户名称", previewInstitution: "金融机构", previewType: "账户类型", previewBalance: "余额",
     unknown: "未知", privacy: "无需完整账号。", added: "已添加 {name}。", other: "其他添加方式", useBillie: "告诉 Billie",
     errors: { type: "请选择账户类型。", amount: "请输入类似 5000.00 的金额；如果不知道可以留空。", last4: "请输入 4 位数字，或留空。", duplicate: "已经有同名或同尾号的账户。", failed: "账户没有添加成功，请重试。" },
+    category: "分类", categoryAuto: "自动归类", categoryKeepAuto: "保持自动归类", categoryNewPh: "或新建分类",
+    tags: "标签", tagsNewPh: "添加标签",
+    cryptoKind: "数字货币账户", cryptoNotCrypto: "不是数字货币账户", addAsset: "+ 添加资产",
   },
   drawer: {
     title: "账户详情", close: "关闭账户详情", institution: "金融机构", suffix: "账号", balance: "当前余额", owed: "欠款金额", currency: "币种", classification: "分类", source: "数据来源",
@@ -230,6 +243,13 @@ const zhCN: PageMessages = {
     updateBalance: "更新余额", newBalance: "新余额", newOwed: "当前欠款", asOf: "日期", save: "保存余额", saved: "余额已更新。", edit: "编辑账户", archive: "归档", unarchive: "恢复", remove: "删除",
     removeConfirm: "删除 {name}？此操作无法撤销。", archiveConfirm: "归档 {name}？历史记录会保留。", cashNote: "手头现金是你输入的实物现金，不在任何对账单上。", editCash: "更新手头现金",
     noHistory: "当余额在多个日期被确认后，这里会显示余额历史。", history: "余额确认记录",
+  },
+  institutionPicker: { search: "搜索或输入金融机构", useCustom: '使用“{name}”' },
+  categoryNames: { liquid: "流动资产", financial: "金融资产", crypto: "数字货币资产", liabilities: "负债", other: "其他" },
+  crypto: {
+    exchange: "数字货币交易所", selfCustody: "自托管钱包", other: "其他数字货币持仓",
+    holdings: "数字货币持仓", holdingsHelp: "输入你持有的每种资产的数量，BillieWeather 会自动计算市场价值。",
+    quantity: "数量", costBasis: "成本基础", asset: "资产", assetPh: "搜索数字货币资产（如 BTC、ETH）",
   },
 };
 
@@ -299,6 +319,9 @@ const zhTW: PageMessages = {
     save: "新增帳戶", saving: "正在新增帳戶…", preview: "即時預覽", previewName: "帳戶名稱", previewInstitution: "金融機構", previewType: "帳戶類型", previewBalance: "餘額",
     unknown: "未知", privacy: "不需要完整帳號。", added: "已新增 {name}。", other: "其他新增方式", useBillie: "告訴 Billie",
     errors: { type: "請選擇帳戶類型。", amount: "請輸入類似 5000.00 的金額；不知道可以留空。", last4: "請輸入 4 位數字，或留空。", duplicate: "已經有同名或同末四碼的帳戶。", failed: "帳戶沒有新增成功，請重試。" },
+    category: "分類", categoryAuto: "自動歸類", categoryKeepAuto: "保持自動歸類", categoryNewPh: "或新增分類",
+    tags: "標籤", tagsNewPh: "新增標籤",
+    cryptoKind: "數位貨幣帳戶", cryptoNotCrypto: "不是數位貨幣帳戶", addAsset: "+ 新增資產",
   },
   drawer: {
     title: "帳戶詳情", close: "關閉帳戶詳情", institution: "金融機構", suffix: "帳號", balance: "目前餘額", owed: "欠款金額", currency: "幣別", classification: "分類", source: "資料來源",
@@ -306,6 +329,13 @@ const zhTW: PageMessages = {
     updateBalance: "更新餘額", newBalance: "新餘額", newOwed: "目前欠款", asOf: "日期", save: "儲存餘額", saved: "餘額已更新。", edit: "編輯帳戶", archive: "封存", unarchive: "恢復", remove: "刪除",
     removeConfirm: "刪除 {name}？此操作無法復原。", archiveConfirm: "封存 {name}？歷史紀錄會保留。", cashNote: "手邊現金是你輸入的實體現金，不在任何對帳單上。", editCash: "更新手邊現金",
     noHistory: "當餘額在多個日期被確認後，這裡會顯示餘額歷史。", history: "餘額確認紀錄",
+  },
+  institutionPicker: { search: "搜尋或輸入金融機構", useCustom: '使用「{name}」' },
+  categoryNames: { liquid: "流動資產", financial: "金融資產", crypto: "數位貨幣資產", liabilities: "負債", other: "其他" },
+  crypto: {
+    exchange: "數位貨幣交易所", selfCustody: "自託管錢包", other: "其他數位貨幣持倉",
+    holdings: "數位貨幣持倉", holdingsHelp: "輸入你持有的每種資產數量，BillieWeather 會自動計算市場價值。",
+    quantity: "數量", costBasis: "成本基礎", asset: "資產", assetPh: "搜尋數位貨幣資產（如 BTC、ETH）",
   },
 };
 
@@ -375,6 +405,9 @@ const ja: PageMessages = {
     save: "口座を追加", saving: "口座を追加しています…", preview: "ライブプレビュー", previewName: "口座名", previewInstitution: "金融機関", previewType: "口座の種類", previewBalance: "残高",
     unknown: "不明", privacy: "口座番号の全桁は不要です。", added: "{name} を追加しました。", other: "ほかの追加方法", useBillie: "Billie に説明する",
     errors: { type: "口座の種類を選んでください。", amount: "5000.00 のように金額を入力するか、不明なら空欄にしてください。", last4: "4 桁の数字を入力するか、空欄にしてください。", duplicate: "同じ名前または番号の口座がすでにあります。", failed: "口座を追加できませんでした。もう一度お試しください。" },
+    category: "カテゴリ", categoryAuto: "自動割り当て", categoryKeepAuto: "自動割り当てのままにする", categoryNewPh: "または新しいカテゴリを作成",
+    tags: "タグ", tagsNewPh: "タグを追加",
+    cryptoKind: "暗号資産口座", cryptoNotCrypto: "暗号資産口座ではない", addAsset: "＋ 資産を追加",
   },
   drawer: {
     title: "口座の詳細", close: "口座の詳細を閉じる", institution: "金融機関", suffix: "口座番号", balance: "現在の残高", owed: "未払い額", currency: "通貨", classification: "分類", source: "データの出どころ",
@@ -382,6 +415,13 @@ const ja: PageMessages = {
     updateBalance: "残高を更新", newBalance: "新しい残高", newOwed: "現在の未払い額", asOf: "基準日", save: "残高を保存", saved: "残高を更新しました。", edit: "口座を編集", archive: "アーカイブ", unarchive: "復元", remove: "削除",
     removeConfirm: "{name} を削除しますか？元に戻せません。", archiveConfirm: "{name} をアーカイブしますか？履歴は残ります。", cashNote: "手元の現金は、あなたが入力した現金です。明細には含まれません。", editCash: "手元の現金を更新",
     noHistory: "残高が複数の日付で確認されると、ここに履歴が表示されます。", history: "残高の確認履歴",
+  },
+  institutionPicker: { search: "金融機関を検索または入力", useCustom: "「{name}」を使用" },
+  categoryNames: { liquid: "流動資産", financial: "金融資産", crypto: "暗号資産", liabilities: "負債", other: "その他" },
+  crypto: {
+    exchange: "暗号資産取引所", selfCustody: "自己管理ウォレット", other: "その他の暗号資産",
+    holdings: "暗号資産の保有状況", holdingsHelp: "保有している各資産の数量を入力してください。市場価値は BillieWeather が計算します。",
+    quantity: "数量", costBasis: "取得原価", asset: "資産", assetPh: "暗号資産を検索（例：BTC、ETH）",
   },
 };
 
@@ -451,6 +491,9 @@ const ko: PageMessages = {
     save: "계좌 추가", saving: "계좌를 추가하는 중…", preview: "실시간 미리보기", previewName: "계좌 이름", previewInstitution: "금융기관", previewType: "계좌 유형", previewBalance: "잔액",
     unknown: "알 수 없음", privacy: "전체 계좌번호는 필요하지 않습니다.", added: "{name}을(를) 추가했습니다.", other: "다른 추가 방법", useBillie: "Billie에게 설명하기",
     errors: { type: "계좌 유형을 선택하세요.", amount: "5000.00처럼 금액을 입력하거나, 모르면 비워 두세요.", last4: "숫자 4자리를 입력하거나 비워 두세요.", duplicate: "같은 이름이나 번호의 계좌가 이미 있습니다.", failed: "계좌를 추가하지 못했습니다. 다시 시도하세요." },
+    category: "카테고리", categoryAuto: "자동 지정", categoryKeepAuto: "자동 지정 유지", categoryNewPh: "또는 새 카테고리 만들기",
+    tags: "태그", tagsNewPh: "태그 추가",
+    cryptoKind: "암호화폐 계좌", cryptoNotCrypto: "암호화폐 계좌 아님", addAsset: "+ 자산 추가",
   },
   drawer: {
     title: "계좌 상세", close: "계좌 상세 닫기", institution: "금융기관", suffix: "계좌번호", balance: "현재 잔액", owed: "미결제 금액", currency: "통화", classification: "분류", source: "데이터 출처",
@@ -458,6 +501,13 @@ const ko: PageMessages = {
     updateBalance: "잔액 업데이트", newBalance: "새 잔액", newOwed: "현재 미결제 금액", asOf: "기준일", save: "잔액 저장", saved: "잔액을 업데이트했습니다.", edit: "계좌 편집", archive: "보관", unarchive: "복원", remove: "삭제",
     removeConfirm: "{name}을(를) 삭제할까요? 되돌릴 수 없습니다.", archiveConfirm: "{name}을(를) 보관할까요? 기록은 유지됩니다.", cashNote: "보유 현금은 직접 입력한 실물 현금이며 명세서에는 없습니다.", editCash: "보유 현금 업데이트",
     noHistory: "잔액이 여러 날짜에 확인되면 여기에 잔액 기록이 표시됩니다.", history: "잔액 확인 기록",
+  },
+  institutionPicker: { search: "금융 기관 검색 또는 입력", useCustom: '"{name}" 사용' },
+  categoryNames: { liquid: "유동자산", financial: "금융자산", crypto: "암호화폐 자산", liabilities: "부채", other: "기타" },
+  crypto: {
+    exchange: "암호화폐 거래소", selfCustody: "자가 보관 지갑", other: "기타 암호화폐 보유",
+    holdings: "암호화폐 보유", holdingsHelp: "보유한 자산별 수량을 입력하세요. 시장 가치는 BillieWeather가 계산합니다.",
+    quantity: "수량", costBasis: "취득원가", asset: "자산", assetPh: "암호화폐 자산 검색(예: BTC, ETH)",
   },
 };
 
@@ -527,6 +577,9 @@ const es: PageMessages = {
     save: "Añadir cuenta", saving: "Añadiendo cuenta…", preview: "Vista previa en vivo", previewName: "Nombre de la cuenta", previewInstitution: "Entidad", previewType: "Tipo de cuenta", previewBalance: "Saldo",
     unknown: "Desconocido", privacy: "No se necesita el número de cuenta completo.", added: "Se añadió {name}.", other: "Otras formas de añadir", useBillie: "Descríbeselo a Billie",
     errors: { type: "Elige un tipo de cuenta.", amount: "Introduce un importe como 5000.00, o déjalo vacío si no lo sabes.", last4: "Introduce exactamente 4 dígitos, o déjalo vacío.", duplicate: "Ya tienes una cuenta con ese nombre o número.", failed: "No se añadió la cuenta. Inténtalo de nuevo." },
+    category: "Categoría", categoryAuto: "Asignada automáticamente", categoryKeepAuto: "Mantener la asignación automática", categoryNewPh: "O crea una categoría nueva",
+    tags: "Etiquetas", tagsNewPh: "Añadir una etiqueta",
+    cryptoKind: "Cuenta de criptomonedas", cryptoNotCrypto: "No es una cuenta de criptomonedas", addAsset: "+ Añadir activo",
   },
   drawer: {
     title: "Detalles de la cuenta", close: "Cerrar detalles de la cuenta", institution: "Entidad", suffix: "Número de cuenta", balance: "Saldo actual", owed: "Importe adeudado", currency: "Moneda", classification: "Clasificación", source: "Origen de los datos",
@@ -534,6 +587,13 @@ const es: PageMessages = {
     updateBalance: "Actualizar saldo", newBalance: "Nuevo saldo", newOwed: "Importe adeudado ahora", asOf: "A fecha de", save: "Guardar saldo", saved: "Saldo actualizado.", edit: "Editar cuenta", archive: "Archivar", unarchive: "Restaurar", remove: "Eliminar",
     removeConfirm: "¿Eliminar {name}? No se puede deshacer.", archiveConfirm: "¿Archivar {name}? Su historial se conserva.", cashNote: "El efectivo en mano es el efectivo físico que indicaste. No aparece en ningún extracto.", editCash: "Actualizar efectivo en mano",
     noHistory: "El historial aparece cuando el saldo se ha confirmado en más de una fecha.", history: "Confirmaciones de saldo",
+  },
+  institutionPicker: { search: "Buscar o escribir una institución", useCustom: 'Usar "{name}"' },
+  categoryNames: { liquid: "Activos líquidos", financial: "Activos financieros", crypto: "Activos de criptomonedas", liabilities: "Pasivos", other: "Otros" },
+  crypto: {
+    exchange: "Exchange de criptomonedas", selfCustody: "Billetera de autocustodia", other: "Otras tenencias de criptomonedas",
+    holdings: "Tenencias de criptomonedas", holdingsHelp: "Indica la cantidad que posees de cada activo; BillieWeather calcula el valor de mercado.",
+    quantity: "Cantidad", costBasis: "Base de costo", asset: "Activo", assetPh: "Buscar activos cripto (p. ej., BTC, ETH)",
   },
 };
 

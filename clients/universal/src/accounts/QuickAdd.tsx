@@ -1,12 +1,17 @@
 // Quick Add Account: a dismissible card on Accounts & Assets for adding one account by hand, with a
 // live preview of the account as it will appear. Deterministic: no AI call. The account's currency is
 // preselected from the person's default currency and stays editable; the default itself never changes.
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CurrencySelect, Field, TextInput, TypeSelect, normalizeAmount } from "./fields";
-import { BackendError, newKey, type AccountBackend } from "./backend";
+import { BackendError, newKey, type AccountBackend, type ClassificationCategory, type ClassificationTag } from "./backend";
 import { fill } from "./messages";
 import type { PageMessages } from "./pageMessages";
 import { InstitutionIcon } from "./InstitutionIcon";
+import { InstitutionSelect } from "./InstitutionSelect";
+import { AccountCategorySelect } from "./AccountCategorySelect";
+import { AccountTagsInput } from "./AccountTagsInput";
+import { CryptoHoldings, type CryptoHoldingDraft } from "./CryptoHoldings";
+import { INSTITUTIONS, institutionDisplayName } from "../../../../packages/finance-core/src/institutions";
 
 /**
  * Where the fields live. The desktop app keeps them as a draft across a switch to Manual Mode and back
@@ -58,6 +63,25 @@ export function QuickAdd({ copy, locale, currency, currencies, typeNames, groups
   const [asOf, setAsOf] = field("asOf", today);
   const [limit, setLimit] = field("limit", "");
   const [include, setInclude] = field("include", true);
+  const [accountCategoryId, setAccountCategoryId] = field<number | null>("accountCategoryId", null);
+  const [newCategoryName, setNewCategoryName] = field("newCategoryName", "");
+  const [tagIds, setTagIds] = field<number[]>("tagIds", []);
+  const [newTagName, setNewTagName] = field("newTagName", "");
+  const [cryptoKind, setCryptoKind] = field<"" | "exchange" | "self_custody" | "other">("cryptoKind", "");
+  const [cryptoHoldings, setCryptoHoldings] = field<CryptoHoldingDraft[]>("cryptoHoldings", []);
+  const classification = backend.classification;
+  const [institutionNames, setInstitutionNames] = useState<string[]>([]);
+  const [categories, setCategories] = useState<ClassificationCategory[]>([]);
+  const [tags, setTags] = useState<ClassificationTag[]>([]);
+  useEffect(() => {
+    if (!classification) return;
+    let active = true;
+    Promise.all([classification.institutionNames(), classification.categories(), classification.tags()]).then(([names, cats, tagRows]) => {
+      if (active) { setInstitutionNames(names); setCategories(cats); setTags(tagRows); }
+    });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const close = () => { draft?.clear(); onClose(); };
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState("");
@@ -85,10 +109,22 @@ export function QuickAdd({ copy, locale, currency, currencies, typeNames, groups
     const finalName = (name.trim() || autoName || typeNames[type]).slice(0, 60);
     setSaving(true);
     try {
-      await backend.createAccounts([{ name: finalName, type, currency: cur, institution: institution.trim(), last4, amount: normalized ?? "", date: normalized ? asOf || today : "",
-        creditLimit: liability && limitValue ? limitValue : undefined, include }], "manual", key.current);
+      const typed = institution.trim();
+      const exactGlobal = classification && typed ? INSTITUTIONS.find((candidate) => institutionDisplayName(candidate, locale).toLowerCase() === typed.toLowerCase()) : undefined;
+      const completeHoldings = cryptoHoldings.filter((holding) => holding.cryptoAssetId && holding.quantity.trim());
+      await backend.createAccounts([{ name: finalName, type, currency: cur, institution: typed, last4, amount: normalized ?? "", date: normalized ? asOf || today : "",
+        creditLimit: liability && limitValue ? limitValue : undefined, include,
+        ...(classification ? {
+          ...(exactGlobal ? { globalInstitutionId: exactGlobal.id } : typed ? { institutionPick: typed } : {}),
+          ...(accountCategoryId ? { accountCategoryId } : {}), ...(newCategoryName.trim() ? { newCategoryName: newCategoryName.trim() } : {}),
+          ...(tagIds.length ? { tagIds } : {}), ...(newTagName.trim() ? { newTagName: newTagName.trim() } : {}),
+          ...(type === "investment" && cryptoKind ? { cryptoKind } : {}),
+          ...(completeHoldings.length ? { cryptoHoldings: completeHoldings } : {}),
+        } : {}),
+      }], "manual", key.current);
       key.current = newKey();
       setName(""); setInstitution(""); setType(""); setAmount(""); setLast4(""); setLimit(""); setInclude(true); setCur(currency); setAsOf(today);
+      setAccountCategoryId(null); setNewCategoryName(""); setTagIds([]); setNewTagName(""); setCryptoKind(""); setCryptoHoldings([]);
       draft?.clear();
       onAdded(fill(q.added, { name: finalName }));
     } catch (error) {
@@ -114,7 +150,9 @@ export function QuickAdd({ copy, locale, currency, currencies, typeNames, groups
       <div className="qa-body">
         <form className="qa-form" aria-labelledby="qa-title" onSubmit={submit} noValidate>
           <Field label={q.name}>{(id, d) => <TextInput id={id} describedBy={d} value={name} maxLength={60} placeholder={q.namePh} autoComplete="off" onChange={(e) => setName(e.target.value)} />}</Field>
-          <Field label={q.institution}>{(id, d) => <TextInput id={id} describedBy={d} value={institution} maxLength={60} placeholder={q.institutionPh} autoComplete="off" onChange={(e) => setInstitution(e.target.value)} />}</Field>
+          <Field label={q.institution}>{(id, d) => classification
+            ? <InstitutionSelect id={id} describedBy={d} value={institution} names={institutionNames} placeholder={q.institutionPh} onChange={setInstitution} />
+            : <TextInput id={id} describedBy={d} value={institution} maxLength={60} placeholder={q.institutionPh} autoComplete="off" onChange={(e) => setInstitution(e.target.value)} />}</Field>
           <Field label={q.type} error={errors.type}>{(id, d) => <TypeSelect id={id} describedBy={d} value={type} onChange={setType} typeNames={typeNames} groups={groups} groupNames={groupNames} placeholder={q.typePh} />}</Field>
           <div className="qa-money" role="group" aria-label={`${liability ? q.owed : q.balance} · ${q.currency}`}>
             <Field label={liability ? q.owed : q.balance} error={errors.amount} className="qa-grow">
@@ -125,6 +163,31 @@ export function QuickAdd({ copy, locale, currency, currencies, typeNames, groups
             </Field>
           </div>
           <Field label={q.last4} error={errors.last4}>{(id, d) => <TextInput id={id} describedBy={d} value={last4} inputMode="numeric" maxLength={4} placeholder={q.last4Ph} autoComplete="off" onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))} />}</Field>
+          {classification && type === "investment" && (
+            <Field label={q.cryptoKind}>{(id, d) => (
+              <select id={id} className="qa-input qa-select" aria-describedby={d} value={cryptoKind} onChange={(e) => setCryptoKind(e.target.value as typeof cryptoKind)}>
+                <option value="">{q.cryptoNotCrypto}</option>
+                <option value="exchange">{copy.crypto.exchange}</option>
+                <option value="self_custody">{copy.crypto.selfCustody}</option>
+                <option value="other">{copy.crypto.other}</option>
+              </select>
+            )}</Field>
+          )}
+          {classification && (
+            <Field label={q.category} hint={!accountCategoryId && !newCategoryName.trim() ? q.categoryAuto : undefined}>{(id, d) => (
+              <AccountCategorySelect id={id} describedBy={d} categories={categories} categoryNames={copy.categoryNames} value={accountCategoryId}
+                onChange={setAccountCategoryId} newName={newCategoryName} onNewName={setNewCategoryName} keepAutoLabel={q.categoryKeepAuto} newPlaceholder={q.categoryNewPh} />
+            )}</Field>
+          )}
+          {classification && (
+            <Field label={q.tags}>{(id, d) => (
+              <AccountTagsInput id={id} describedBy={d} tags={tags} value={tagIds} onChange={setTagIds} newName={newTagName} onNewName={setNewTagName} newPlaceholder={q.tagsNewPh} />
+            )}</Field>
+          )}
+          {classification && type === "investment" && (
+            <CryptoHoldings legend={copy.crypto.holdings} holdings={cryptoHoldings} onChange={setCryptoHoldings} quantityLabel={copy.crypto.quantity}
+              addLabel={q.addAsset} assetPlaceholder={copy.crypto.assetPh} help={copy.crypto.holdingsHelp} removeLabel={copy.drawer.remove} />
+          )}
           <details className="qa-more">
             <summary>{q.more}</summary>
             <div className="qa-more-grid">

@@ -4,15 +4,20 @@
 // assistant says so instead of pretending.
 import type { ActionPlan } from "@nlae/core";
 import { isLiability } from "@billie/finance-core";
-import { BackendError, type AccountBackend, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult } from "./backend";
+import { BackendError, type AccountBackend, type ClassificationCategory, type ClassificationTag, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult } from "./backend";
 import { groupOf, shown, statusOf, daysBetween, type AccountRow } from "./model";
-import type { Account, AccountInput } from "../services/ledger";
+import { INSTITUTIONS, institutionDisplayName } from "../../../../packages/finance-core/src/institutions";
+import type { Account, AccountInput, UserInstitutionRow } from "../services/ledger";
 
 type Ledger = {
   createAccounts(inputs: AccountInput[], actor?: string, batch?: { key: string; source: "text" | "screenshot" }): Promise<Account[]>;
   updateAccount(id: number, patch: Partial<AccountInput>, actor?: string): Promise<Account>;
   setAccountArchived(id: number, archived: boolean, actor?: string): Promise<void>;
   adjustBalance(accountId: number, targetCents: number, occurredOn: string, note?: string | null, actor?: string): Promise<number | null>;
+  userInstitutions(): Promise<UserInstitutionRow[]>;
+  accountCategories(): Promise<ClassificationCategory[]>;
+  restoreAccountCategoryDefaults(): Promise<void>;
+  dimensions(kind: "tag"): Promise<ClassificationTag[]>;
 };
 
 const msg = (code: string, message: string, vars: Record<string, string | number> = {}): Msg => ({ code, message, vars });
@@ -156,7 +161,10 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
           // The device ledger has no credit-line profile table yet, so available credit, instalments and settlement stay
           // in the account note (temporary; the website stores them in finance_credit_facility_profiles).
           ...(r.note ? { note: r.note } : {}),
-          ...(r.cards?.length ? { cards: r.cards.map((c) => ({ currency: c.currency, label: c.label, ...(c.last4 ? { last4: c.last4 } : {}) })) } : {}) };
+          ...(r.cards?.length ? { cards: r.cards.map((c) => ({ currency: c.currency, label: c.label, ...(c.last4 ? { last4: c.last4 } : {}) })) } : {}),
+          globalInstitutionId: r.globalInstitutionId ?? null, institutionPick: r.institutionPick ?? null,
+          accountCategoryId: r.accountCategoryId ?? null, newCategoryName: r.newCategoryName ?? null,
+          tagIds: r.tagIds, newTagName: r.newTagName ?? null, cryptoKind: r.cryptoKind ?? null, cryptoHoldings: r.cryptoHoldings };
       });
       try {
         const created = await options.ledger.createAccounts(inputs, "user", source === "text" || source === "screenshot" ? { key, source } : undefined);
@@ -166,5 +174,13 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
       }
     },
     refresh: options.refresh,
+    classification: {
+      async institutionNames() {
+        const personal = await options.ledger.userInstitutions();
+        return [...new Set([...INSTITUTIONS.map((institution) => institutionDisplayName(institution)), ...personal.map((row) => row.name)])].sort((a, b) => a.localeCompare(b));
+      },
+      categories: async () => { await options.ledger.restoreAccountCategoryDefaults(); return options.ledger.accountCategories(); },
+      tags: () => options.ledger.dimensions("tag"),
+    },
   };
 }
