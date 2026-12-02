@@ -63,7 +63,7 @@ All new tables are additive; no column is dropped from `finance_budgets`. Decima
 `decimal(15,2)` with explicit currency, matching the existing `amount` column and the project's
 multi-currency ledger (`Fx::LedgerValues`).
 
-## 4. Calculation engine (unblocked — building now)
+## 4. Calculation engine (done — TS and Ruby both built)
 
 Pure, deterministic (System 0) functions, no LLM involved, decimal-safe:
 - Category/envelope allocation sums, remaining, overspend detection.
@@ -74,11 +74,13 @@ Pure, deterministic (System 0) functions, no LLM involved, decimal-safe:
   distributions from ordinary operating expenses.
 - Variance: planned vs. actual, forecast end-of-period spend from pace.
 
-Implemented once, shared: TypeScript in `packages/finance-core/src/budget/engine.ts` (mirrors the
-existing `domain.ts` pattern), consumed by the universal client. A parallel Ruby port lives under
-`app/services/finance/budget_engine/` for server-side use once schema is free — written now as pure
-functions operating on plain hashes/structs so it has no dependency on the blocked model columns and
-can be unit-tested today against synthetic data.
+Implemented: TypeScript in `packages/finance-core/src/budget/engine.ts` (mirrors the existing
+`domain.ts` pattern), consumed by the universal client. A parallel Ruby port
+(`app/services/finance/budget_engine.rb`, commit `f5ba33c8`) mirrors it case-for-case using BigDecimal
+dollars instead of integer minor units, matching `Finance::Budget#amount`'s convention; pure functions
+operating on plain hashes, no ActiveRecord dependency, so it needed none of the blocked model columns
+and is unit-tested today (`test/services/finance/budget_engine_test.rb`) against synthetic data.
+Neither engine is wired to a persistence layer yet — that needs §3's new tables.
 
 ## 5. Template library (unblocked — building now)
 
@@ -106,6 +108,32 @@ Section 9/19 work (NL budget discovery, structured draft proposals, `budget.crea
 actions, template recommendation) extends the existing `Gateway` → `Registry` → `Handlers::Base` pattern;
 no new architecture. Drafted as a design note inside this file's history so the next session (or this one,
 once unblocked) does not have to re-derive it; not implemented against live `billie_command` files yet.
+
+**Architecture correction (owner, 2026-12-02):** the Budgets module must not grow a second
+conversational/NLP pipeline. `app/services/billie_command/*` is the one unified Billie NLP/Action
+Registry (Answer ⇄ Action, multi-turn context, confirmation/undo), owned and actively developed by
+another session (billieweather-eb / `claude-3387de7f`, see `.git/billie-coordination/DEMO_MASTER.md`).
+The Budgets page's "Plan with Billie" panel already reuses the existing Ask Billie `Conversation`
+component (no second assistant, see item 5 below) and must keep doing so as Answer naturally
+transitions into a structured budget draft and then an Action — that transition is a global Billie
+capability, not something the Budget module implements for itself.
+
+What this session built instead, fully unblocked and independent of the billie_command claim:
+`Finance::BudgetActions` (`app/services/finance/budget_actions.rb`) — a structured, transport-agnostic
+create/update/delete/query surface over `Finance::Budget`, with no `ActionController` and no
+`billie_command` dependency. `Finance::BudgetsController` already delegates to it. The file's trailing
+comment is the integration contract for the billie_command-owning session: how a `BudgetSet`/
+`BudgetQuery`-style handler's `#prepare`/`#execute` would call into `BudgetActions#create`/`#update`/
+`#delete`/`#query` instead of touching `Finance::Budget` directly, which also lifts today's
+`BudgetSet` limitation of category-only scope (`project_id: nil` hardcoded) for free. Not applied to
+`app/services/billie_command/*` by this session — only documented, per "do not modify files actively
+claimed/owned by the NLP agent."
+
+Budget methods beyond today's single spending-limit shape (envelope/percentage/zero-based/goal/
+revenue-expense, §6.2-6.7) need the new tables in §3 before `BudgetActions` can grow matching
+`allocate`/`set_goal`/`transfer` methods; `Finance::BudgetEngine` (§4, now implemented — see
+`app/services/finance/budget_engine.rb`) already has the pure calculations ready for whichever session
+picks that up once `db/schema.rb` is free.
 
 ## 8. Phased build order (this session)
 
