@@ -63,6 +63,38 @@ under the owner's unattended-execution instruction (Master Prompt "BillieWeather
 - Sidebar task (d75bbab) already made `tax` an independent catalog group containing `tax_preparation`.
 - Native client: no tax code beyond i18n labels and `ModuleUnavailable`.
 
+## Final development release (2026-12-02, second owner instruction)
+
+Scope: keep Overview/Profile/Planning/Preparation as built; Tax Advisor and Tax Filing become coming-soon placeholders;
+dedicated Tax tables; native app pages with offline support; Billie (answer + action) in Tax; Development release.
+
+Decisions taken without explicit owner guidance:
+- D7 Storage model: dedicated tables hold the same versioned JSON workspace (current row + append-only, hash-chained
+  revisions) instead of one table per entity. Keeps every tested service unchanged, gives integrity/audit/rollback, and
+  stays backend-neutral. Normalizing selected entities (e.g. mappings) can follow later behind Tax::WorkspaceStore.
+- D8 db/schema.rb was still claimed by codex-account-sync (uncommitted since 12-01): committed only this migration's
+  hunk on top of main (same method as 9c0a2f7 / 7e464a6 / d1c0c52 / 0ce2ee4); their hunk and claim untouched.
+- D9 The migration copies the interim finance_insights rows and keeps them (additive, rollback-safe); deleting them is
+  a later, separately reviewed step after `tax:storage:reconcile`.
+- D10 Advisor/Filing stay `available` in the catalog (so they can be shown/hidden) with a Coming soon page; the
+  `coming_soon` catalog state would remove them from the Feature Library. Advisor/filing services and endpoints removed.
+- D11 One Billie engine for Tax (Tax::Assistant) behind three surfaces: Tax pages, app API, command bar. Item-level
+  editing happens on the Tax pages and in the app; the command bar uses its standard preview/confirm/undo.
+- D12 AI explanations use the existing BAIE `insights` task, consent per request, computed answer only.
+- D13 Native app: cache in the account's own SQLite settings (no SQLite migration; that directory was claimed);
+  command-bar tax.* commands are web-only in platforms.json (the app has native pages + Billie panel).
+
+Commits: 580bfbb Dev.app build fix · c882cfb dedicated storage + migration · 4dd9c02 coming soon · 457a596 app Tax API ·
+e26ad57 Billie in Tax · 5fbb648 tax.* commands · 7c1e872 fixes (revocation routes, plural variables, safe links) ·
+d7532c7 native app pages. Peers: 76d61d1 (Tax pages in the command URL allowlist), 4b42023 (command bar bundle rebuilt).
+
+Development: migration 20261203120000 applied to Neon development (15:10); `tax:storage:reconcile` 0 interim
+accounts, 0 mismatches; `tax:storage:verify` 0 failures (Development had no interim Tax rows).
+
+Tests (git-archive exports of main + these files): Rails Tax/Billie Command/integration/catalog/localization/revocation
+suites 492 tests, 0 failures; client full run 2195 tests, failures only pre-existing (scanned-PDF OCR) plus the
+bundle-freshness check fixed by 4b42023; client typecheck clean.
+
 ## Next
 
 See the phase table. Commits are listed below as they land.
@@ -77,6 +109,6 @@ See the phase table. Commits are listed below as they land.
 
 ## Remaining / blocked
 
-Native Tax pages; dedicated tables once db/schema.rb is free; advisor accounts/invitations; e-filing authorization;
-professional review of rule packs; sync of the new profile to finance_profiles.tax_country/tax_profile; more rule packs.
-Production release only on explicit owner instruction. All claims released at the end of the run.
+Advisor accounts/invitations and e-filing (coming soon; need product decisions and authorization); professional review
+of rule packs; more jurisdictions (only with official sources); sync of the Tax profile to finance_profiles; removal of the
+interim finance_insights rows after reconciliation; Production release only on explicit owner instruction.

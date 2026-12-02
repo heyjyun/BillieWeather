@@ -1,6 +1,7 @@
 # Tax Department
 
-Status: implemented on the website 2026-12-02 (catalog version 7). Owner session `claude-ebdfd0-tax`.
+Status: website and apps, 2026-12-02 (catalog version 7). Owner session `claude-ebdfd0-tax`. Final development release:
+dedicated Tax tables, Billie in Tax (pages, apps, command bar), native app pages, Tax Advisor / Tax Filing coming soon.
 Progress log and decisions: [docs/progress/TAX_DEPARTMENT.md](../progress/TAX_DEPARTMENT.md).
 Research: [tax-competitive-matrix.md](../research/tax-competitive-matrix.md), [tax-official-rules.md](../research/tax-official-rules.md).
 
@@ -14,8 +15,8 @@ Tax is an independent catalog group (`tax`) with six modules. AI Insight stays i
 | `tax_profile` | Tax Profile | `/app/tax/profile` | Profile · Income Sources · Business & Assets · History |
 | `tax_planning` | Tax Planning | `/app/tax/planning` | Forecast · Opportunities · Scenarios |
 | `tax_preparation` | Tax Preparation | `/app/tax` (original URL; `/app/tax/preparation` redirects) | Income & Expenses · Deductions & Credits · Documents · Review & Export |
-| `tax_advisor` | Tax Advisor | `/app/tax/advisor` | My Advisors · Review Requests · Shared Records · Permissions |
-| `tax_filing` | Tax Filing | `/app/tax/filing` | Filing Readiness · Return Preview · Filing Methods · Filing History |
+| `tax_advisor` | Tax Advisor | `/app/tax/advisor` | Coming soon (placeholder page, no tabs) |
+| `tax_filing` | Tax Filing | `/app/tax/filing` | Coming soon (placeholder page, no tabs) |
 
 - All six default to hidden (`default_sidebar_visible: false`): Tax is not enabled in the sidebar for new accounts;
   Financial Overview and AI Insight stay the defaults. Each module is shown/hidden independently in the Feature Library.
@@ -23,8 +24,9 @@ Tax is an independent catalog group (`tax`) with six modules. AI Insight stays i
 - `tax_preparation` keeps its id, so saved sidebar choices survive. The five new ids were reserved before in
   `planned_modules`; the remaining reserved ids (`tax_income_expenses`, …) are tabs, never sidebar entries.
 - Routes live in `config/routes/tax.rb`, appended by `config/initializers/tax_department.rb`.
-- Apps (macOS/Windows/iOS/Android): `unsupported` in this release — the Feature Library shows "Not in the app yet" with
-  "Open on the website", like Forecast. See "Cross-platform" below.
+- Apps: `available` with native pages (destinations `taxOverview` … `taxFiling`). See "Cross-platform" below.
+- Tax Advisor and Tax Filing stay `available` (so they can be shown/hidden like the others) and render a Coming soon page:
+  what is planned, what is not done today, links to what works now. No invitations, sharing, payments or filing exist.
 
 ## Independence from AI Insight
 
@@ -96,19 +98,55 @@ No separate AI engine, no new credentials, no developer AI Connections on the we
 
 Logical entities (TaxSubject, TaxProfile, TaxIncomeSource (facts + classifications), TaxTransactionMapping, TaxDeduction /
 TaxCredit (mapping treatments + opportunities), TaxObligation, TaxPayment, TaxDocument/TaxEvidence, TaxKnowledgeSource /
-TaxRuleVersion (rule packs), TaxCalculation (assessment snapshots), TaxScenario, TaxReview, TaxAdvisorAccess (grants),
-TaxFilingRecord, TaxLearningEvent) live in one versioned workspace document per account (`Tax::Workspace`).
+TaxRuleVersion (rule packs), TaxCalculation (assessment snapshots), TaxScenario, TaxLearningEvent, proposals) live in one
+versioned, format-numbered JSON document per account (`Tax::Workspace`), stored in dedicated tables (migration
+`20261203120000_create_tax_domain`):
 
-Storage (decision D1): append-only revisions in `finance_insights` with kind `tax_workspace` (`Tax::WorkspaceRevision`),
-because `db/schema.rb` was claimed by another session during this work. All existing `finance_insights` queries are
-kind-scoped (verified), account deletion cascades, at most 200 revisions are kept. No migration was needed, so no
-production schema change is pending. Moving to dedicated tables later replaces only `Tax::WorkspaceRevision` and
-`Tax::WorkspaceStore`. Writes take a row lock on the user and accept an `expected_revision`, so a stale tab gets a
-conflict instead of overwriting.
+| Table | Role |
+| --- | --- |
+| `tax_workspaces` | one row per account (unique `user_id`, FK cascade): current document, revision, SHA-256 document digest, chain digest |
+| `tax_workspace_revisions` | append-only history (rows are read-only): revision, action, origin (`app` / `migration` / `restore`), document, document digest, parent chain digest, chain digest; unique (workspace, revision); FK cascade to the workspace and the user |
+
+- Integrity and audit: the document digest is SHA-256 over canonical JSON (keys sorted), so it survives jsonb key order;
+  `chain = SHA-256(parent_chain + ":" + digest)`. `Tax::WorkspaceStore#verify` detects a rewritten, missing or out-of-order
+  revision and a current row that does not match the newest revision. The document also keeps its own audit trail.
+- Concurrency: writes take a row lock on the user and accept `expected_revision`; a stale tab or app gets a conflict (409 in
+  the APIs) instead of overwriting.
+- Rollback: `restore!(n)` saves an older document as a new revision (nothing is rewritten). The migration is additive: it
+  COPIES the interim `finance_insights` rows of kind `tax_workspace` (same revision numbers and timestamps, origin
+  `migration`) and leaves them in place, so rolling the migration back loses nothing. A later reviewed migration may delete
+  the interim rows after reconciliation.
+- Checks: `bin/rails tax:storage:reconcile` (interim rows vs dedicated tables, per account) and `bin/rails tax:storage:verify`
+  (digests and chains). Read-only; output has counts and account ids only.
+- Deletion: "Delete my financial data" (`Finance::DataDeletion::MODELS`) and account deletion (FK cascade) remove both tables.
+- Tenant isolation: every read and write is scoped to the signed-in user; transactions are looked up among the person's own
+  live records.
+- Backend portability (future Python backend): the document is plain JSON with a format number; digests use canonical
+  JSON; the rule packs, fact catalog, fixtures and Billie contracts are language-neutral files.
 
 The ledger is never duplicated: mappings are keyed by transaction id and store a fingerprint (date, amount, kind,
 category). When the transaction changes, the mapping becomes `needs_review` and stops counting until re-confirmed.
 Only `confirmed` mappings count; payments linked to a transaction are counted once.
+
+## Billie in Tax
+
+`Tax::Assistant` is the one entry point for the Tax pages (panel on all six pages; `POST /app/tax/ask`,
+`/app/tax/assistant/:id/confirm|dismiss`), the apps (`POST /api/client/v1/tax/assistant`, `…/:id/confirm`) and the command
+bar (`tax.ask`, `tax.profile.update`, `tax.transactions.review`, `tax.scenario.create` in `BillieCommand::Registry`).
+
+- Natural Language to Answer: estimate, payments and monthly reserve, calculation steps with official sources, estimated-
+  payment deadlines, missing information, deductions/credits to consider, readiness; advisor/filing questions explain they
+  are coming soon. Answers come from `Tax::Assessment` (System 0), never write, and always carry the estimate disclaimer.
+- Natural Language to Action: profile facts, transaction tax-treatment reviews and planning scenarios become a pending
+  proposal (`Tax::Proposals`, actions `profile.update` / `transaction.review` / `scenario.create`). The person edits values
+  and unticks items; confirmation re-validates everything (fact catalog, tax classes, scenario types). A what-if is answered
+  immediately and saved only on confirmation. Ambiguous requests get a clarifying question.
+- Command bar: the same operations with the standard preview → confirm → undo (undo restores the previous workspace
+  revision only while nothing else changed). Edits of individual values happen on the Tax pages (the command bar's editable
+  preview is specific to account batches).
+- AI: optional and per request. With consent, the existing System 2 extractor adds facts to a proposal and
+  `Tax::Language::AiAnswerer` (shared BAIE gateway, task `insights`) adds a labelled explanation built only from the
+  computed answer (no records, names or identifiers). Without consent nothing is sent. No separate AI connection system.
 
 ## Calculation and explainability
 
@@ -121,28 +159,43 @@ reserve, installments). Export snapshots it into the workspace (`calculations`).
 ## Security and privacy
 
 - Every query is scoped to `current_user`; transactions/receipts are looked up through the user's associations (404 otherwise).
-- Advisor access: explicit consent per grant, scopes, tax years, expiry (1–365 days), revocation, audit; packages contain
-  only granted scopes and are refused when revoked/expired or for another subject/year. Advisors are always "not verified".
-- No external actions: no invitations sent, no filing, no payments. Native e-file is listed and disabled; filing records
-  are labelled "reported by you"; confirmation numbers keep only the last four characters.
+- No external actions: Tax Advisor and Tax Filing are coming-soon placeholders; nothing is shared with anyone, no
+  invitation, filing or payment exists, and no advisor is described as verified.
+- Every client API route is covered by the session-revocation check (test/integration/session_revocation_test.rb).
 - No SSN/TIN is collected. Natural-language text sent to AI only with per-request consent and after the
   account-number/credential check; records and documents are never sent by the Tax pages.
 - Exports neutralize spreadsheet formulas and are labelled "UNOFFICIAL WORKPAPER".
 
 ## Cross-platform
 
-The domain contract (fact catalog, jurisdictions, rule packs, fixtures) is JSON so the native clients can implement the
-same logic (as finance-core does for receipts). The native Tax pages are not built in this release; the catalog marks
-them `unsupported` on the app surface, which opens them on the website. Next step: a TypeScript port of
-`Tax::Calculator`/`Assessment` in `packages/tax-knowledge/src` replaying `calculation-cases.json`, then native pages.
+The apps (`clients/universal`) have native Tax pages (`src/pages/tax`), not a redirect:
+
+- Data: `GET /api/client/v1/tax` returns `tax-snapshot/1` (profile facts with status/provenance, questions, assessment with
+  sourced steps, the calculator inputs, ledger summary, transactions to review, scenarios, obligations, payments, documents,
+  readiness, coverage, history). Writes (`tax/facts`, `tax/mappings`, `tax/scenarios`) take the revision the app showed.
+- Offline: the last snapshot per account and tax year is cached in the account's own SQLite `settings` (no migration).
+  Offline, the cached snapshot shows with its last-updated time; the TypeScript engine (`packages/tax-knowledge/src`,
+  identical to the Ruby engine on the reference cases) keeps local calculation and the what-if working; writes, Billie, AI
+  and updated tax information say they need an internet connection.
+- Network: `src/services/tax/api.ts` is the only Tax network file (reviewed exception in `test/privacy.test.ts`); it never
+  sends device ledger data.
+- Tax Advisor / Tax Filing: Coming soon pages in the app too.
+- The command bar's desktop runtime does not execute `tax.*` (they are web-only in `platforms.json`); the native pages and
+  their Billie panel cover the app.
 
 ## Tests
 
 - `test/services/tax/*`: reference calculation cases (independent implementation), rule pack integrity, effective-date
-  change, language evaluation with precision/recall/intent floors, profile rules, proposals, questions, store revisions,
-  conflicts, deletion, tenant isolation.
-- `test/integration/finance_tax_department_test.rb`: every page and tab renders (missing translations raise), old URL and
-  redirect, independence from AI Insight, NL → proposal → confirmation → estimate, manual edits and history, mapping and
-  change detection, payment de-duplication, export, advisor consent/scope/revocation/expiry/audit, filing gates, isolation,
-  stale-form conflict.
-- Catalog/sidebar suites on both surfaces updated for catalog version 7.
+  change, language evaluation with precision/recall/intent floors, profile rules, proposals, questions; storage: migration
+  copy and reconciliation, digests and hash chain (tamper, gap), restore, read-only revisions, deletion, isolation, stale
+  revision; assistant: every answer topic, unsupported jurisdiction, proposals with edits/deselection/re-validation,
+  transaction review isolation, scenarios, clarification, AI only with consent.
+- `test/integration/finance_tax_department_test.rb`: every page and tab in every language, old URL, independence from AI
+  Insight, Billie panel on every page, JSON answers never write, proposal confirm/dismiss with edits, no-script fallback,
+  mapping and change detection, payment de-duplication, export, coming-soon pages without forms or write endpoints,
+  isolation, stale form.
+- `test/integration/client_api_tax_test.rb`, `client_api_tax_assistant_test.rb`: app API contract, auth, locale, 409/422/404.
+- `test/services/billie_command/tax_commands_test.rb`: tax.* through the real gateway (System 2 mocked): preview, confirm,
+  undo, undo conflict, isolation, a surface without Tax links.
+- `clients/universal/test/tax/*`: snapshot parsing, offline cache per account, TS engine vs server, every native page,
+  offline mode, Billie consent and editable proposals; catalog, sidebar, Feature Library and privacy suites.
