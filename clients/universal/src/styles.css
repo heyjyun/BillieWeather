@@ -665,6 +665,13 @@ small { font-size: max(var(--bw-font-size-xs), 0.85em); }
 .abw .abw-form textarea { flex: 1; min-width: 0; height: 40px; max-height: 80px; resize: none; padding: 9px; border: 1px solid var(--bw-color-border); border-radius: 11px; background: var(--bw-color-surface); color: var(--bw-color-text); font: inherit; font-size: 14px; }
 .abw .abw-send { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 10px; border: 0; border-radius: 11px; background: var(--abw-accent); color: var(--abw-accent-ink); }
 .abw .abw-send:hover:enabled { background: var(--abw-hover); }
+/* Voice input (VoiceInputButton, rendered only where on-device speech recognition is available):
+   same size and resting look as the send button next to it, a subtle pulse while listening. */
+.abw .abw-voice { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 1px solid var(--bw-color-border); border-radius: 11px; background: var(--bw-color-surface); color: var(--bw-color-text-muted); }
+.abw .abw-voice:hover:enabled { background: var(--bw-color-surface-muted); }
+.abw .abw-voice-listening { border-color: transparent; background: var(--abw-accent); color: var(--abw-accent-ink); animation: abw-voice-pulse 1.6s ease-in-out infinite; }
+@keyframes abw-voice-pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--abw-accent-border); } 50% { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .abw .abw-voice-listening { animation: none; } }
 .abw .abw-status { margin: 0; padding: 0 15px 10px; color: var(--bw-color-negative-text); font-size: 12px; line-height: 1.35; }
 .abw .abw-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 15px 8px; }
 .abw :is(.abw-clear, .abw-settings-link) { background: none; border: 0; padding: 0; color: var(--bw-color-text-muted); font-size: 12px; text-decoration: underline; }

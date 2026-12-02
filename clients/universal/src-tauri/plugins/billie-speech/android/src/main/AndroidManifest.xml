@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Requested only when start() is actually called (see SpeechPlugin.kt); the on-device
+         recognizer needs it to read the microphone. No other permission is required: recognition
+         runs on-device, nothing is uploaded. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+</manifest>

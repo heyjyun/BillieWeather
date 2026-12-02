@@ -7,6 +7,7 @@ import { fetchAiStatus, writeAskBilliePermission, type AiStatus, type AskBillieS
 import { openExternal } from "../services/session";
 import { DEVELOPER_AI } from "../services/ai/contract";
 import { BrandMark } from "./BrandMark";
+import { VoiceInputButton } from "./VoiceInputButton";
 
 // Ask Billie in the apps (macOS and Windows): the same yellow floating assistant as the website
 // (public/ask-billie-widget.{js,css}), on every signed-in page. It uses only the server's BillieWeather AI
@@ -99,6 +100,9 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
   const pending = useRef<AbortController | null>(null);
   const loaded = useRef(false);
   const log = useRef<HTMLDivElement>(null);
+  // What was typed before voice input started, restored if it ends without a result (denied,
+  // failed, or cancelled) so a person's half-written question is never silently lost.
+  const stashedDraft = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const request = new AbortController();
@@ -195,6 +199,14 @@ export function Conversation({ token, active, t, openSettings, suggestions: sugg
       <textarea id="abw-question" rows={2} maxLength={2000} value={draft} placeholder={t.placeholder} disabled={!canSend || busy}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(draft); } }} />
+      <VoiceInputButton className="abw-voice" disabled={!canSend || busy}
+        onInterim={(text) => { if (stashedDraft.current === null) stashedDraft.current = draft; setDraft(text); }}
+        onResult={(text) => { stashedDraft.current = null; void send(text); }}
+        onStateChange={(state) => {
+          if ((state === "idle" || state === "denied" || state === "error") && stashedDraft.current !== null) {
+            setDraft(stashedDraft.current); stashedDraft.current = null;
+          }
+        }} />
       <button type="submit" className="abw-send" disabled={!canSend || busy || !draft.trim()} aria-busy={busy}>{t.send}</button>
     </form>
     {(error || unavailable) && <p className="abw-status" role="alert">{error || unavailable}</p>}
