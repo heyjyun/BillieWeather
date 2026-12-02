@@ -27,15 +27,37 @@ module Finance
       scope
     end
 
-    def validated_rules(ids)
+    # Classification precedence (both platforms: Finance::Categorizer#categorize and finance-core Categorizer#explain):
+    #   1. the person's explicit rules (Finance::MerchantRule), 2. structural detection (transfers, income, card
+    #   payments), 3. built-in System 0 merchant knowledge (alias category_defaults, then keyword rules),
+    #   4. approved learned knowledge — personal (active KnowledgeRevision) and this reviewed public vocabulary, a
+    #   person's own history on a merchant blocking the public rule (Knowledge.public_rules), 5. regional rules,
+    #   6. model predictions, only ever as proposals the person approves.
+    # Reviewed public knowledge therefore only fills System 0's gaps. Each catalog entry is assessed against the
+    # current System 0 before it is published (and again on rollback):
+    #   "publishable" — System 0 does not know the merchant: published;
+    #   "superseded"  — System 0 already files it under the catalog key or a subcategory: not published (redundant;
+    #                   System 0 is the provenance), never an error;
+    #   "conflict"    — System 0 files it under another key: not published, reported for review.
+    # An entry that fails integrity (alias table, merchant normalization, expense key) refuses the whole publication.
+    def assess(ids)
       engine = Categorizer.new(user: nil)
       ids.map do |id|
         merchant, canonical, key = CATALOG.fetch(id)
         raise ArgumentError unless aliases.fetch(canonical).include?(merchant) && Knowledge.merchant(merchant) == merchant &&
-          within_key?(engine.category_key(canonical, -1), key) && !engine.category_key(merchant, -1) &&
-          DefaultCategories.entry(key)&.kind == "expense"
-        {"merchant" => merchant, "key" => key}
+          within_key?(engine.category_key(canonical, -1), key) && DefaultCategories.entry(key)&.kind == "expense"
+        system0 = engine.category_key(merchant, -1)
+        status = if system0.nil? then "publishable"
+        elsif within_key?(system0, key) then "superseded"
+        else "conflict"
+        end
+        {"id" => id, "merchant" => merchant, "key" => key, "status" => status, "system0_key" => system0}.compact
       end
+    end
+
+    # The rules that may be published from these catalog ids (publishable entries only).
+    def validated_rules(ids)
+      assess(ids).select { |entry| entry["status"] == "publishable" }.map { |entry| entry.slice("merchant", "key") }
     end
 
     # The built-in rules file the canonical name under the catalog key or one of its subcategories

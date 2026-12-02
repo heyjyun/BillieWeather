@@ -81,20 +81,47 @@ class Finance::LearningOrchestratorTest < ActiveSupport::TestCase
     assert_raises(O::Conflict) { start }
   end
 
-  test "reviewed public knowledge uses independent version, syncs and rolls back to zero" do
+  test "reviewed public knowledge already covered by System 0 is recorded as superseded, not published, and the run still succeeds" do
     global = O.scope_for(@user, "global")
-    run = start(global)
-    finish(run, global)
+    run = finish(start(global), global)
+    assert_equal "succeeded", run.status
+    statuses = run.statistics["reviewed"].to_h { |entry| [entry["id"], [entry["status"], entry["system0_key"]]] }
+    assert_equal({1 => ["superseded", "food.groceries"], 2 => ["superseded", "food.coffee"], 3 => ["superseded", "shopping"]}, statuses)
     snapshot = Finance::Knowledge.snapshot(@user)
     assert_equal 1, snapshot.fetch(:global_version)
-    assert_includes snapshot[:rules].pluck(:merchant), "sbux"
-    assert_equal "Food & dining", Finance::Categorizer.new(user: @user).categorize("sbux", -1)
-    O.rollback(global, 0, @user)
-    after = Finance::Knowledge.snapshot(@user, since: snapshot[:version], digest: snapshot[:digest])
-    assert_equal 2, after[:global_version]
-    assert_empty after[:rules]
-    assert_equal 1, @scope.reload.evidence_cursor
-    assert_nil @scope.last_successful_learning_at
+    assert_empty snapshot[:rules], "System 0 already files these merchants; nothing redundant is published"
+    assert_equal "Coffee & tea", Finance::Categorizer.new(user: @user).categorize("sbux", -1), "System 0 decides"
+  end
+
+  # The publication mechanism on a reviewed entry System 0 does not know (a real gap): it publishes, syncs to
+  # clients with its own version, and rolls back to zero.
+  test "reviewed public knowledge for a System 0 gap publishes with an independent version, syncs and rolls back to zero" do
+    gap = {1 => ["amzn mktp", "amazon", "shopping"]}
+    with_catalog(gap) do
+      global = O.scope_for(@user, "global")
+      finish(start(global), global)
+      snapshot = Finance::Knowledge.snapshot(@user)
+      assert_equal 1, snapshot.fetch(:global_version)
+      assert_equal ["amzn mktp"], snapshot[:rules].pluck(:merchant)
+      assert_equal "Shopping", Finance::Categorizer.new(user: @user).categorize("amzn mktp", -1)
+      O.rollback(global, 0, @user)
+      after = Finance::Knowledge.snapshot(@user, since: snapshot[:version], digest: snapshot[:digest])
+      assert_equal 2, after[:global_version]
+      assert_empty after[:rules]
+      assert_equal 1, @scope.reload.evidence_cursor
+      assert_nil @scope.last_successful_learning_at
+    end
+  end
+
+  def with_catalog(catalog)
+    original = Finance::ReviewedKnowledge::CATALOG
+    Finance::ReviewedKnowledge.send(:remove_const, :CATALOG)
+    Finance::ReviewedKnowledge.const_set(:CATALOG, catalog.freeze)
+    Finance::ReviewedKnowledge.refresh!
+    yield
+  ensure
+    Finance::ReviewedKnowledge.send(:remove_const, :CATALOG)
+    Finance::ReviewedKnowledge.const_set(:CATALOG, original)
   end
 
   test "rollback revalidates a published monthly observation against current facts" do
