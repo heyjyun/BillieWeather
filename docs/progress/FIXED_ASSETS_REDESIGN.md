@@ -63,6 +63,35 @@ The requirement digest is in the "Requirements digest" section at the end of thi
 - [ ] Phase 2 integration (net worth, forecast, reports), tests, commit
 - [ ] Final Chinese report
 
+## Phase 3 — Completion and Cross-Module Integration (owner instruction, 2026-12-02 evening)
+
+### Retrospective approval of d1c0c52 / fa6d493 (schema.rb own-hunk commit)
+
+The owner conditionally approved keeping d1c0c52 and fa6d493, subject to verification. Verified 2026-12-02 by
+claude-1b37c565:
+- `git show d1c0c52 -- db/schema.rb` contains only the hunks of migrations 20261202200000/20261202210000 and the
+  version bump; fa6d493 does not touch db/schema.rb or db/migrate.
+- codex-account-sync's `official_account_sync_runs` hunk is still uncommitted in the working tree (not staged, not
+  reverted), and its migration file `20261201100300_create_official_account_sync_runs.rb` is still untracked;
+  their claims on db/schema.rb and the migration are intact (`ops/main-commit.sh claims`).
+- Migration ordering: later migrations by other sessions (20261203090000, 20261203091000, 20261203120000) were
+  committed on top; HEAD schema version is 2026_12_03_120000; Development applied all of them (dev-update status:
+  deployed c9b1b84e, last failure none).
+This approval is specific to these two commits. It is **not** standing permission to commit inside another
+session's claimed file or to bypass platform permission controls.
+
+### Phase 3 checkpoint
+- [x] Approval verification (above)
+- [x] Global Billie: 8 commands, handlers, S1 seed rules, tool-selector family, capabilities.json, corpus relabel (3fc5d067);
+      circular-load fix (6d5ce7c3) after the Dev eager-load gate rejected dc178bbe (Dev kept the previous build)
+- [x] Page Billie actions through BillieCommand::Gateway#propose/#confirm + undo bar (e35f500a)
+- [x] BookValue everywhere, Reports depreciation/disposals, valuation Provider/Registry/Evidence (e35f500a)
+- [x] Repayment split, split existing payment, one recurring payment per loan, forecast counts it once (dc178bbe)
+- [x] Financing Engine entry partial on Forecast and Recurring (6d5ce7c3); Feature Library description (cc4bcb4f)
+- [~] Accounts & Assets / Tax entry points: owned by other sessions (offered; see handoff #2)
+- [x] Three unrelated failures from the first run: test/i18n and module_catalog_test pass on current HEAD
+- [x] Chinese report: docs/progress/FIXED_ASSETS_REDESIGN_REPORT_zh.md § Phase 3
+
 ## Requirements digest (owner Master Prompts, condensed; owner text is authoritative)
 
 Phase 1: Universal Billie contract (Knowledge / NL→Action / Answer→Action; NL → intent → structured action →

@@ -53,8 +53,12 @@ counted as `unknown` and left out of the total; it is never converted at 1:1.
 - Cost basis = (purchase price + acquisition costs) × share + capital improvements from linked transactions.
 - Unrealized gain/loss = value − cost basis. Realized gain/loss (after disposal) = (sale price − selling
   costs) × share − cost basis.
-- Straight-line depreciation: (cost − residual) / life, per whole month. Declining balance: double-declining,
-  2 / life per month, with the residual value as the floor.
+- Book depreciation (since 2026-12-02): one engine, `BookValue` → `Accounting::Engine` with `Policy.from_asset`
+  (Accounting Details, falling back to the legacy columns; legacy `declining_balance` = double-declining with switch to
+  straight-line). A day's figures are those at the end of its month; a period's charge covers every calendar month it
+  touches; a disposed asset stops depreciating in its disposal month; land / non-depreciable gives 0; no policy gives
+  "not specified" (never 0). Book value never reads valuations; market value never reads book value except the
+  labelled "depreciation" fallback of `Metrics#current_value` when no valuation exists.
 - Income-producing assets only: NOI, cap rate (NOI / value), cash-on-cash ((NOI − debt service) / (cost −
   original principal)), and IRR (XIRR over the actual dated flows, after at least one year of ownership).
 - Total return = gain + net operating income actually received since acquisition. For an income-producing
@@ -82,9 +86,11 @@ treated as 0.
 | Page | What shows |
 | --- | --- |
 | Financial Overview, Accounts & Assets | Fixed assets summary: value, equity, accounts net worth, net worth including fixed assets |
-| Reports | Non-cash section: valuation change and depreciation in the period |
-| Cash-flow Forecast | Expected asset income and costs not yet scheduled |
-| Recurring & Bills | "From <asset>" on rules created from an asset |
+| Reports | Non-cash section: valuation change; book depreciation for the period (Accounting Engine via BookValue); disposals (carrying amount, book gain/loss) |
+| Cash-flow Forecast | Expected asset income and costs not yet scheduled; a loan's recurring payment (liquid → loan transfer rule) as one outflow; Financing Engine entry (affordability) |
+| Recurring & Bills | "From <asset>" on rules created from an asset; one recurring payment per loan from My Loans; Financing Engine entry (My Loans) |
+| Transactions / Accounts | Loan repayments recorded from My Loans: principal = transfer to the loan (reduces the liability), interest and fees = expenses (docs/handoff/fixed-assets/REPAYMENTS.md) |
+| Billie (command bar, Ask Billie, apps' interpreter) | fixed_asset.* and financing.simulate commands (BillieCommand::FixedAssetCommands; docs/architecture/billie-command.md) |
 | AI Insight | Asset observations and a link to the analysis |
 | Delete my financial data | Removes every asset table and purges the documents |
 
@@ -137,3 +143,12 @@ end in the same form (`_form`) and the same `create` action. The Financing Engin
 `Accounting::{Policy, Engine, Disposal, Impairment, Register}` and `Finance::Financing::*` (shared calculation core:
 Payment, Amortization, EarlyPayoff, Installments, Refinance, Comparison, Affordability, RepaymentProgress,
 VariableRate). Background: `Finance::FixedAssetValuationRefreshJob` / `rake fixed_assets:valuation_reviews`.
+
+### Phase 3 (2026-12-02 evening): integration
+- Global Billie: `BillieCommand::FixedAssetCommands` (8 commands) in the registry; writes through
+  `FixedAssets::Operations`; the page's Billie box executes its actions through `Gateway#propose/#confirm` (audit,
+  command record, one-shot undo bar). The page's local `Assistant` only answers questions from the person's data and
+  prepares previews; it no longer has its own execution path.
+- Valuation evidence: `FixedAssets::Valuation::{Provider, Registry, Evidence, Request}` (docs/handoff/fixed-assets/VALUATION_PROVIDERS.md).
+- Repayments and recurring sync: `Finance::Financing::{RepaymentSplit, RepaymentRecorder, LoanRecurringSync}`.
+- Shared Financing Engine entry partial: `render "finance/financing/entry", tool:, account_id:, asset_id:`.
