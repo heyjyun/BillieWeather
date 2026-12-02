@@ -54,16 +54,22 @@ module BillieCommand
 
       # Records a personal sample from a stashed sanitized form (see #sanitize). Linked to the execution so an
       # undo can withdraw it.
-      def record_stashed(request:, execution:, outcome:)
+      #
+      # feedback (personal only, never copied to the global pool): what the person changed in an editable preview —
+      # field NAMES, entity kinds and the intent kind, never values, balances, names or account identifiers. A
+      # cancelled preview is not a negative label (its reason is unknown); it stays as the request's
+      # confirmation_outcome only.
+      def record_stashed(request:, execution:, outcome:, feedback: nil)
         stash = execution.plan.is_a?(Hash) ? execution.plan["learning"] : nil
-        step = Array(execution.plan["steps"]).first
+        step = Array(execution.plan["steps"]).find { |s| Registry.fetch(s["intent"])&.mutation? } || Array(execution.plan["steps"]).first
         return [] unless stash.is_a?(Hash) && step && Registry.known?(step["intent"])
         source = OUTCOMES.fetch(outcome.to_sym)
         label = {"intent" => step["intent"], "parameters" => step["parameters"].to_h.keys.sort, "route" => request.route, "execution_id" => execution.id}
+        label["feedback"] = feedback.slice("edited_fields", "deselected", "intent_kind") if feedback.is_a?(Hash)
         attrs = {source: source, locale: request.locale, intent: step["intent"], template: stash["template"], template_digest: stash["digest"],
                  slots: stash["slots"], label: label, negative: false}
         samples = [Sample.create!(attrs.merge(scope: "personal", user_id: request.user_id, expires_at: Policy::SAMPLE_DAYS.days.from_now))]
-        if Policy.global?(source) && !Sample.where(scope: "global", template_digest: stash["digest"], intent: step["intent"]).exists?
+        if feedback.nil? && Policy.global?(source) && !Sample.where(scope: "global", template_digest: stash["digest"], intent: step["intent"]).exists?
           samples << Sample.create!(attrs.merge(scope: "global", user_id: nil, expires_at: Policy::SAMPLE_DAYS.days.from_now))
         end
         samples

@@ -71,7 +71,7 @@ module BillieCommand
 
       # Everyday words → the default category they mean (only used when that category exists for the person).
       CATEGORY_WORDS = {
-        "午饭" => "Restaurants", "午餐" => "Restaurants", "晚饭" => "Restaurants", "晚餐" => "Restaurants", "早餐" => "Restaurants", "早饭" => "Restaurants",
+        "餐厅" => "Restaurants", "餐廳" => "Restaurants", "restaurant" => "Restaurants", "restaurants" => "Restaurants", "午饭" => "Restaurants", "午餐" => "Restaurants", "晚饭" => "Restaurants", "晚餐" => "Restaurants", "早餐" => "Restaurants", "早饭" => "Restaurants",
         "吃饭" => "Restaurants", "外卖" => "Takeout & delivery", "lunch" => "Restaurants", "dinner" => "Restaurants", "breakfast" => "Restaurants",
         "咖啡" => "Coffee & tea", "coffee" => "Coffee & tea", "奶茶" => "Coffee & tea", "星巴克" => "Coffee & tea", "starbucks" => "Coffee & tea",
         "打车" => "Taxi & rideshare", "打的" => "Taxi & rideshare", "taxi" => "Taxi & rideshare", "uber" => "Taxi & rideshare", "lyft" => "Taxi & rideshare", "滴滴" => "Taxi & rideshare",

@@ -370,7 +370,7 @@ class BillieCommandGatewayTest < ActiveSupport::TestCase
     g = gateway(plan("net_worth.query"))
     g.interpret(body("我现在有多少净资产？"))
     assert_equal (1..g.events.log.size).to_a, g.events.log.map { |e| e[:sequence] }
-    assert_equal %w[command.received intent.resolving intent.resolved parameters.resolved command.executing command.completed], names(g)
+    assert_equal %w[command.received intent.classified intent.resolving intent.resolved parameters.resolved command.executing command.completed], names(g)
     json = g.events.log.to_json
     refute_includes json, "financial command interpreter"
     refute_includes json, "mock-model"
