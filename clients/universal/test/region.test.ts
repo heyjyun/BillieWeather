@@ -102,7 +102,7 @@ describe("3. regional rules improve recognition", () => {
     const categories = await byDescription(store);
     expect(categories).toMatchObject(expected);
     // Everything the general rules decide is the same in every region.
-    expect(categories).toMatchObject({ "ACME CORP PAYROLL": "Income", "STARBUCKS STORE #1234": "Food & dining", "MYSTERY VENDOR 99": "Uncategorized" });
+    expect(categories).toMatchObject({ "ACME CORP PAYROLL": "Income", "STARBUCKS STORE #1234": "Coffee & tea", "MYSTERY VENDOR 99": "Uncategorized" });
     // Rows only the region decided are marked so a reclassification can revisit them.
     const marked = db.exec("SELECT description FROM transactions WHERE category_source = 'region'")[0].values.flat();
     expect(marked).toEqual(Object.entries(expected).filter(([, category]) => category !== "Uncategorized").map(([description]) => description));
