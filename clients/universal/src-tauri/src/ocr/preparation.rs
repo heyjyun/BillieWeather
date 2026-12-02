@@ -1,11 +1,15 @@
 //! One-time preparation of the Apple Vision text models.
 //!
 //! The first recognition under an app identity makes macOS compile the models for the Neural
-//! Engine: tens of seconds (34-54 s measured), then cached per bundle identifier and OS build, so
-//! it is expected after a first install or a system update, not after an ordinary app update.
+//! Engine: tens of seconds to minutes (34-54 s measured on an idle Mac, 107-146 s with other work
+//! running, 226 s once inside a test run), then cached per bundle identifier and OS build, so it is
+//! expected after a first install or a system update, not after an ordinary app update.
 //! Stopping a worker in the middle throws that work away, and workers that start together queue
 //! behind each other. So one worker prepares the models under its own finite limit, and requests
-//! wait for it within their normal deadline without ever stopping it.
+//! wait for it within their normal deadline without ever stopping it. The preparation never holds
+//! up recognition beyond that deadline (the request is read by the fallback engine instead), so its
+//! own limit only bounds a stuck process; it is set above the slowest compile measured, because a
+//! compile stopped near its end is thrown away and must start again.
 use std::{
     process::Stdio,
     sync::{Arc, Mutex},
@@ -13,7 +17,7 @@ use std::{
 };
 use tokio::{process::Command, sync::watch};
 
-pub const PREPARE_LIMIT: Duration = Duration::from_secs(180);
+pub const PREPARE_LIMIT: Duration = Duration::from_secs(300);
 /// A failed preparation is tried again once, by a later request, and then never in this run.
 const MAX_ATTEMPTS: u32 = 2;
 
@@ -85,8 +89,8 @@ async fn run(mut command: Command, limit: Duration) -> bool {
     match tokio::time::timeout(limit, child.wait()).await {
         Ok(status) => status.is_ok_and(|status| status.success()),
         Err(_) => {
-            // kill() waits for the child to exit.
-            let _ = child.kill().await;
+            // Bounded: a preparation stuck in the kernel must not keep the phase "Running" forever.
+            super::vision_process::stop(&mut child).await;
             false
         }
     }

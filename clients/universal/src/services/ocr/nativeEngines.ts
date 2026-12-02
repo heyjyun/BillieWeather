@@ -18,8 +18,10 @@ async function each(images: OcrImage[], signal: AbortSignal | undefined, read: (
     }
     try {
       results.push(await read(image));
-    } catch {
-      results.push({ engine, languages: [], pages: [], errors: [{ page: image.page, code: signal?.aborted ? "cancelled" : "recognition_failed", message: signal?.aborted ? "Cancelled." : "Text recognition failed." }], unsupported: [] });
+    } catch (error) {
+      // The native code (a short fixed string, never document content) is kept in the message for diagnostics.
+      const reason = typeof error === "string" && /^[a-z_]{1,40}$/.test(error) ? ` (${error})` : "";
+      results.push({ engine, languages: [], pages: [], errors: [{ page: image.page, code: signal?.aborted ? "cancelled" : "recognition_failed", message: signal?.aborted ? "Cancelled." : `Text recognition failed${reason}.` }], unsupported: [] });
     }
   }
   const merged = mergeOcrResults(results);
@@ -30,6 +32,18 @@ async function each(images: OcrImage[], signal: AbortSignal | undefined, read: (
 // Some native requests can take longer than a user can reasonably wait. Release the
 // review UI on cancellation/deadline and ignore an IPC response that arrives afterward.
 class DesktopOcrTimeout extends Error {}
+
+/**
+ * Errors of `ocr_recognize_image` (src-tauri/src/ocr/vision_process.rs) that mean Apple Vision is not
+ * answering right now, rather than that one page is unreadable: the deadline passed (`ocr_timeout`),
+ * the one-time model preparation is still running (`ocr_preparing`), too many requests are queued
+ * (`ocr_busy`), or Vision could not be prepared in this run (`engine_unavailable`). The remaining
+ * pages are not sent to Vision and the whole document is read by the fallback engine. Page-level
+ * codes are `ocr_crashed`, `recognition_failed`, `too_large` and `cancelled`.
+ */
+export const VISION_NOT_ANSWERING = ["ocr_timeout", "ocr_preparing", "ocr_busy", "engine_unavailable"] as const;
+
+const notAnswering = (error: unknown) => error instanceof DesktopOcrTimeout || (VISION_NOT_ANSWERING as readonly unknown[]).includes(error);
 
 function waitForDesktopOcr<T>(response: Promise<T>, cancel: () => void, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -63,9 +77,9 @@ export function appleVisionDesktopEngine(fallback?: () => Promise<OcrEngine>): O
           });
           return parseOcrResult(await waitForDesktopOcr(response, cancel, signal));
         } catch (error) {
-          // "ocr_preparing": the models are still being prepared on this Mac (first use). That
+          // e.g. "ocr_preparing": the models are still being prepared on this Mac (first use). That
           // goes on in the background; this batch is read by the fallback engine instead.
-          timedOut = error === "ocr_timeout" || error === "ocr_preparing" || error instanceof DesktopOcrTimeout;
+          timedOut = notAnswering(error);
           throw error;
         }
       }, { id: "apple-vision", version: "unknown" });
