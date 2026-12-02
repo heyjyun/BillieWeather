@@ -17,7 +17,7 @@ class FixedAssetHandlersTest < ActiveSupport::TestCase
   def handler(klass) = klass.new(user: @user, context: @context, resolver: @resolver, urls: @urls)
 
   def step(id, params)
-    command = FixedAssetCommands::COMMANDS.find { |c| c.id == id } || raise("unknown #{id}")
+    command = FixedAssetCommands.commands.find { |c| c.id == id } || raise("unknown #{id}")
     Execution::Validator::Step.new(command: command, params: params, issues: [], ambiguities: [])
   end
 
@@ -31,15 +31,15 @@ class FixedAssetHandlersTest < ActiveSupport::TestCase
   end
 
   test "every command is well formed and points at an existing handler" do
-    ids = FixedAssetCommands::COMMANDS.map(&:id)
+    ids = FixedAssetCommands.commands.map(&:id)
     assert_equal ids.uniq, ids
-    FixedAssetCommands::COMMANDS.each do |command|
+    FixedAssetCommands.commands.each do |command|
       assert Handlers.const_get(command.handler, false), command.handler
       assert_equal "fixed_assets", command.module_id
       assert(command.read? ? Handlers.const_get(command.handler).method_defined?(:run) : Handlers.const_get(command.handler).method_defined?(:undo))
     end
-    assert_equal "high", FixedAssetCommands::COMMANDS.find { |c| c.id == "fixed_asset.dispose" }.risk
-    assert FixedAssetCommands::COMMANDS.find { |c| c.id == "financing.simulate" }.read?, "simulations never write"
+    assert_equal "high", FixedAssetCommands.commands.find { |c| c.id == "fixed_asset.dispose" }.risk
+    assert FixedAssetCommands.commands.find { |c| c.id == "financing.simulate" }.read?, "simulations never write"
   end
 
   test "fixed_asset.create from a sentence: name and type derived, debt unknown (not zero), undo removes it" do

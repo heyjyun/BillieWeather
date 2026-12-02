@@ -5,7 +5,11 @@
     <h1><%= t("billie.finance.ui.see_a_little_further_ahead") %></h1>
     <p><%= t("billie.finance.ui.a_projection_using_your_account_balances_and_the_patterns_in_your_income_and_spe") %></p>
   </div>
-  <span class="bw-pill"><%= finance_icon "forecast", size: 16 %> <%= t("billie.finance.ui.estimate_not_a_guarantee") %></span>
+  <div class="bw-heading-actions">
+    <span class="bw-pill"><%= finance_icon "forecast", size: 16 %> <%= t("billie.finance.ui.estimate_not_a_guarantee") %></span>
+    <%# Loan scenarios (payments, refinancing, affordability) in the shared Financing Engine; simulations never change the forecast. %>
+    <% if Finance::FixedAssets::Entitlements.granted?(current_user, "financing.engine") %><%= render "finance/financing/entry", tool: "affordability" %><% end %>
+  </div>
 </div>
 <% if @forecast_error.present? %>
   <div class="bw-flash bw-flash-error" role="alert"><%= @forecast_error %></div>

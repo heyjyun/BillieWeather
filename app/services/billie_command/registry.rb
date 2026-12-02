@@ -255,7 +255,7 @@ module BillieCommand
         params: [P.new(name: "rule", type: "text", max: 80, description: "name or merchant text identifying the rule; omit to list candidates")],
         examples: ["确认收到工资了", "Mark my rent as paid"]),
       # Fixed Assets and the Financing Engine (owned by that module: app/services/billie_command/fixed_asset_commands.rb).
-      *FixedAssetCommands::COMMANDS
+      *FixedAssetCommands.build(Command, Param)
     ].freeze
 
     BY_ID = COMMANDS.index_by(&:id).freeze

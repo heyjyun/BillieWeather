@@ -1,0 +1,13 @@
+<%# Shared Financing Engine entry point for any finance page (docs/handoff/fixed-assets/PHASE2_HANDOFF.md § Shared services).
+    Locals (all optional): tool ("calculator", "affordability", ...), account_id (a loan account), asset_id, css_class.
+    Opens the Financing Engine dialog (public/financing-engine.js); without JavaScript it is a link to /app/financing.
+    The stylesheet and script are emitted once per page however many entry points render. %>
+<% unless @financing_entry_assets %>
+  <% @financing_entry_assets = true %>
+  <%= stylesheet_link_tag "/financing-engine.css" %>
+  <script src="/financing-engine.js" defer></script>
+<% end %>
+<% tool = local_assigns[:tool].presence %>
+<%= link_to t("billie.fixed_assets.header.financing_engine"), finance_financing_path(tool: tool, account_id: local_assigns[:account_id]),
+      class: local_assigns[:css_class] || "bw-button bw-button-outline bw-button-small",
+      data: {open_financing: true, tool: tool, account_id: local_assigns[:account_id], asset_id: local_assigns[:asset_id]}.compact %>

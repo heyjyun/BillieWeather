@@ -30,7 +30,7 @@ class BillieCommandFixedAssetCommandsTest < ActiveSupport::TestCase
   end
 
   test "all Fixed Assets commands are registered, in the generated capabilities and offered to System 2 for asset words" do
-    ids = BillieCommand::FixedAssetCommands::COMMANDS.map(&:id)
+    ids = BillieCommand::FixedAssetCommands.commands.map(&:id)
     ids.each { |id| assert BillieCommand::Registry.known?(id), id }
     selected, = BillieCommand::SystemTwo::ToolSelector.select("我的车折旧了多少", BillieCommand::Registry.available_for(@user))
     assert_includes selected.map(&:id), "fixed_asset.depreciation.query"
