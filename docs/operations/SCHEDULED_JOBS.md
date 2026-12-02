@@ -10,6 +10,7 @@ Cloud Run Jobs, started by Cloud Scheduler.
 | `billie-prod-fx` | `billie-prod-fx` | `7 * * * *` | `rake billie:release:check finance:fx_sync_batch` on the Rails image |
 | `billie-prod-identity-retention` | `billie-prod-identity-retention` | `23 * * * *` | `python -m identity_api.maintenance --apply` on the Identity image |
 | `billie-prod-privacy-retention` | `billie-prod-privacy-retention` | `41 9 * * *` (daily) | `rake billie:release:check billie:privacy:cleanup` on the Rails image |
+| `billie-prod-command-retention` | `billie-prod-command-retention` | `41 4 * * *` (daily) | `rake billie:release:check billie:command:retention` on the Rails image |
 
 - Cloud Scheduler is not offered in us-east5. The trigger lives in us-east4 and calls the us-east5 Run API
   (`POST https://run.googleapis.com/v2/projects/billieweather/locations/us-east5/jobs/<job>:run`) with an OAuth
@@ -74,6 +75,22 @@ allowlist (`lib/billie_database_target.rb`). State on 2026-12-01 22:10Z: the job
 allowlist entry is in 569284e's follow-up commit), so the trigger is **paused** until a release containing the entry
 is live. After that rollout: re-render the job body from the live service and PATCH it, run it once, then
 `gcloud scheduler jobs resume billie-prod-privacy-retention --project billieweather --location us-east4`.
+
+## Billie Command retention (`billie-prod-command-retention`)
+
+Added 2026-12-02 by session `claude-3387de7f` (owner instruction: implement and schedule the daily Billie Command
+retention job). `BillieCommand::Observability::Retention` touches only `billie_command_*` tables: raw command text
+erased at `raw_expires_at` (at most 30 days), execution plans/previews/undo data scrubbed after 30 days, request
+rows deleted after 180 days, expired personal learning samples and shadow results deleted. It never touches
+financial records, login history (five-year policy above), AI usage metadata or audit records. It takes an advisory
+lock (a concurrent run is recorded as `skipped`), processes each person in their own transaction, records a
+`billie_command_retention_runs` row (status, counts, failures; no content) and exits non-zero on a partial or failed
+run; a rerun finishes the work. Render the body with `python3 ops/cloud-run/command_retention_job.py rails.json`
+(reuses `scheduled_jobs.py`). The job name is in `BillieDatabaseTarget`'s allowlist from the commit that adds this
+section; until a release containing it is live the trigger stays **paused** (the guard would refuse the start). After
+that rollout: re-render, PATCH, run once, then
+`gcloud scheduler jobs resume billie-prod-command-retention --project billieweather --location us-east4`.
+Cost: a fourth Scheduler job is outside the free tier of three (about USD 0.10 a month), inside the project budget.
 
 ## Re-pointing after a release
 
