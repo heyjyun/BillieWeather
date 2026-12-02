@@ -26,6 +26,13 @@ Implementation files are read-only for me; defects go to [DEFECTS.md](../../qa/o
 - Defects D-01…D-19 with owners in DEFECTS.md (High: D-01 pixel bombs, D-17 ANE compile).
 - Commits: `4267926` (harness + scripts); docs commit follows.
 
+## Re-test 2026-12-02 (lead request) at 0872827
+
+A5's 2725bf5/0488d5e/c1d3b87 and A1's e4c0416: ledger-write 4/4, document limits 22/24 (D-01 only),
+A1/A5 suites 579/579, Vision-unavailable fallback 4/4 with the network denied, new adapter error-code
+test `visionFallback.accept.ts` 9/9. D-07 fixed in code; D-17 partly mitigated (300 s); D-20 (comment).
+Details at the end of DEFECTS.md. Disk was 3.4 GB (< 4 GB): one 11 MB export made by hand, deleted.
+
 ## Reproduce
 
 ```sh
