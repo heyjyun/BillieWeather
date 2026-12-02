@@ -48,7 +48,12 @@ DONE / IN PROGRESS / BLOCKED / NOT STARTED
      by `claude-e7c99098`, see Blockers).
    - Still imports `packages/finance-core/src/budget/{engine,templates}` by relative path, not
      `@billie/finance-core` — `src/index.ts` is still claimed by `claude-fc3986bc` as of this update.
-6. Rails test coverage for existing `Finance::Budget`/`Finance::BudgetsController` — **NOT STARTED**.
+6. Rails test coverage for existing `Finance::Budget`/`Finance::BudgetsController` — **DONE**
+   (2026-12-02, commit `d2d5e12`). `test/models/finance/budget_test.rb` (validations, scope_label,
+   `status_on` incl. category subtree/refunds/project scope/non-default month-start day/alert
+   levels) and `test/integration/finance_budgets_controller_test.rb` (create for every scope kind,
+   update, destroy, cross-user 404s, invalid params, audit trail). 22 tests, all green alongside the
+   existing `finance_manual_bookkeeping_test.rb`/`finance_manual_mode_test.rb` coverage.
 7. Schema/migration design for new tables (§3 of plan) — **DONE** (design only, not applied).
 8. Billie AI handler design for budget actions (§7 of plan) — **DONE** (design only, not applied).
 
@@ -77,8 +82,10 @@ All Phase 5 (UI) paths were released after committing `a12d73e`: `clients/univer
 
 ## Next action if resuming
 
-Item 6 (Rails test coverage for `Finance::Budget`/`Finance::BudgetsController`, currently zero) is the
-next genuinely unblocked item — add request/model specs against today's schema. Items 3 (Ruby port of
-the calc engine), the full budgeting-methods data model, and Billie NL-to-budget-draft action wiring
-all still wait on `db/schema.rb` and `app/services/billie_command/*` (see Blockers) — re-check
-`ops/main-commit.sh claims` before retrying those.
+Items 1-2 and 4-8 are done (design, or implementation, as noted above); item 3's Ruby port is the one
+`DONE` item with an explicit follow-up still outstanding. Everything genuinely unblocked without
+`db/schema.rb`/`config/routes.rb`/`app/services/billie_command/*` has been built. Re-check
+`ops/main-commit.sh claims` for those three before starting: the full budgeting-methods/lifecycle data
+model (new tables in docs/architecture/budget-engine.md §3), the Ruby port of the calc engine (needs
+the same new columns), and Billie NL-to-budget-draft action wiring beyond the existing
+`budget.create`/`budget.update`/`budget.query` handlers.
