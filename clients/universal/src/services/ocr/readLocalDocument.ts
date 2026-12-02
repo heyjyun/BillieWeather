@@ -1,4 +1,4 @@
-import { detectImage, isPdf, OCR_LANGUAGES, parseOcrResult, type OcrEngine, type OcrLine, type OcrPage, type ReceiptLine } from "@billie/finance-core";
+import { checkOcrImage, checkOcrPageCount, detectImage, isPdf, OCR_LANGUAGES, parseOcrResult, type OcrDocumentType, type OcrEngine, type OcrLine, type OcrPage, type ReceiptLine } from "@billie/finance-core";
 
 /** Larger files are refused before anything is read (a receipt photo is a few MB). */
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
@@ -81,6 +81,8 @@ export function receiptLinesFromPages(pages: readonly OcrPage[]): ReceiptLine[] 
 
 async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; kind: "png" | "jpeg" | "heic" | "webp" | "tiff" }>, engine: OcrEngine | null, signal?: AbortSignal, onEvent?: RecognitionListener): Promise<{ lines: ReceiptLine[]; engine: string }> {
   if (!engine || engine.info.location !== "device") throw new ReceiptError("ocr_unavailable");
+  // No engine is handed an image the shared policy refuses (a rendered PDF page included).
+  if (images.some((image) => checkOcrImage(image.bytes) !== null)) throw new ReceiptError("too_large");
   let raw: unknown;
   try {
     // `onEvent` is optional for engines: today's adapters ignore it (see RecognitionEvent).
@@ -99,11 +101,32 @@ async function recognizeImages(images: Array<{ page: number; bytes: Uint8Array; 
   return { lines, engine: result.engine.id || engine.info.id };
 }
 
+/** Page count from the PDF's structure only: no text is read and nothing is rendered. */
+async function pdfPageCount(bytes: Uint8Array): Promise<number> {
+  const lib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  if (typeof window !== "undefined" && typeof Worker !== "undefined" && !lib.GlobalWorkerOptions.workerSrc) {
+    lib.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
+  }
+  const task = lib.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, verbosity: lib.VerbosityLevel.ERRORS });
+  try {
+    return (await task.promise).numPages;
+  } finally {
+    void task.destroy();
+  }
+}
+
+/**
+ * The shared OCR document policy (finance-core ocr/policy.ts) is applied before anything is decoded:
+ * an image whose header declares too many pixels is refused before the engine sees it (`too_large`),
+ * and a PDF with more pages than `documentType` allows (or than `pageLimit`) is refused before any
+ * text is read or any page is rendered (`unsupported`).
+ */
 /** Reads only the pages without a usable text layer. Page order survives mixed PDFs. */
 export async function readLocalDocument(bytes: Uint8Array, filename: string, getEngine: () => Promise<OcrEngine | null>,
-  pageLimit: number, signal?: AbortSignal, onPage?: (page: number, total: number) => void, onEvent?: RecognitionListener): Promise<RecognizedReceipt> {
+  pageLimit: number, signal?: AbortSignal, onPage?: (page: number, total: number) => void, onEvent?: RecognitionListener, documentType: OcrDocumentType = "generic"): Promise<RecognizedReceipt> {
   if (bytes.byteLength > MAX_DOCUMENT_BYTES) throw new ReceiptError("too_large");
   const image = detectImage(bytes);
+  if (image && checkOcrImage(bytes) !== null) throw new ReceiptError("too_large");
   onEvent?.({ type: "stage", stage: "reading" });
   const page = (number: number, total: number) => { onPage?.(number, total); onEvent?.({ type: "page", page: number, total }); };
   if (image) {
@@ -111,6 +134,14 @@ export async function readLocalDocument(bytes: Uint8Array, filename: string, get
     return { ...(await recognizeImages([{ page: 1, bytes, kind: image }], await getEngine(), signal, onEvent)), source: "image", pages: 1 };
   }
   if (!isPdf(bytes, filename)) throw new ReceiptError("unsupported");
+  let count: number;
+  try {
+    count = await pdfPageCount(bytes);
+  } catch {
+    if (signal?.aborted) throw new ReceiptError("cancelled");
+    throw new ReceiptError("pdf_unreadable");
+  }
+  if (count > pageLimit || checkOcrPageCount(count, documentType) !== null) throw new ReceiptError("unsupported");
   let pages: string[];
   try {
     const { readPdfPages } = await import("../pdfText");
