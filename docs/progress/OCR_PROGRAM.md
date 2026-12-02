@@ -128,6 +128,13 @@ Production activation and any Stable build are outside this program's authorizat
   Gap: account screenshots have no local OCR call site in the universal client (src/accounts/* is owned
   by other sessions), so the account_screenshot workflow flag has nothing to gate yet.
 
+- 2026-12-02 12:50: Agent 5 done for this stage. ffbd11b: the account_capture_test errors were a test
+  time-zone bug (UTC date vs the user's own date). 1e7f0a9: readLocalDocument enforces the shared policy (D-01,
+  D-10). bb650e92: Ruby ReceiptValidator with 35 shared cases; Receipt#confident? now requires totals to reconcile,
+  so the auto-link gate never links a receipt whose amounts don't add up. Rails: 126 tests, 0 failures.
+  Lead accepted the Production behaviour change: a receipt with a printed tip outside its total is now suggested
+  for confirmation instead of auto-linked (financial correctness over automation).
+
 ## Benchmarks, defects, blockers, commits, release readiness
 
 Filled in as agents report. Sources of truth: `tools/ocr-bench/RESULTS.md`, `docs/qa/ocr/DEFECTS.md`,
