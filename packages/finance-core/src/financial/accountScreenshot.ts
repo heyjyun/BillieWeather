@@ -38,6 +38,8 @@ export interface ScreenshotAmount {
   /** Magnitude at scale 2; `negative` says whether the screen printed it with a minus sign or in brackets. */
   minor: number;
   negative: boolean;
+  /** Decimals as printed (0 for "$9,000", 2 for "$800.00"). */
+  decimals: number;
   currency: string | null;
   /** The label the amount was tied to, as printed. Null when no label was found. */
   label: string | null;
@@ -49,6 +51,7 @@ export interface ScreenshotAmount {
 export interface ScreenshotBalance {
   role: AmountRole;
   minor: number;
+  decimals: number;
   /** True for a debt account: the amount is what is owed (a liability). */
   owed: boolean;
   currency: string | null;
@@ -102,7 +105,7 @@ const SYMBOL_CODES: Record<string, string> = {
   "€": "EUR", "£": "GBP", "₩": "KRW", "₹": "INR", "元": "CNY", "人民币": "CNY", "人民幣": "CNY", "美元": "USD", "円": "JPY", "원": "KRW", RMB: "CNY",
 };
 
-interface Token { start: number; end: number; minor: number; negative: boolean; currency: string | null; ambiguous: boolean; precision: boolean }
+interface Token { start: number; end: number; minor: number; decimals: number; negative: boolean; currency: string | null; ambiguous: boolean; precision: boolean }
 
 /** "1,234.56", "1.234,56", "50,000.00", "¥420,000", "4,200,000원", "(35.00)". Null when it is not money. */
 function parseNumber(raw: string): { minor: number; decimals: number; ambiguous: boolean } | null {
@@ -155,7 +158,7 @@ function tokensIn(text: string, allText: string): Token[] {
       currency = mark === "¥" || mark === "￥" ? yenOrYuan(allText) : mark === "$" ? null : SYMBOL_CODES[mark] ?? SYMBOL_CODES[upper] ?? (KNOWN_CURRENCIES.has(upper) ? upper : null);
     }
     const precision = currency !== null && parsed.decimals > 0 && parsed.minor % minorStep(currency) !== 0;
-    tokens.push({ start, end, minor: parsed.minor, negative: Boolean(match[1] && (match[1].trim() !== "(" || match[3])), currency, ambiguous: parsed.ambiguous, precision });
+    tokens.push({ start, end, minor: parsed.minor, decimals: parsed.decimals, negative: Boolean(match[1] && (match[1].trim() !== "(" || match[3])), currency, ambiguous: parsed.ambiguous, precision });
   }
   return tokens;
 }
@@ -213,7 +216,7 @@ export function readAccountScreenshot(input: string | readonly ScreenshotLine[])
       if (token.precision) check.bad("precision");
       const confidence = line.confidence;
       if (typeof confidence === "number" && confidence < OCR_REVIEW_HINT) check.look("low_ocr_confidence");
-      amounts.push({ role: role ?? "unknown", minor: token.minor, negative: token.negative, currency: token.currency, label, line: index, check: check.done() });
+      amounts.push({ role: role ?? "unknown", minor: token.minor, decimals: token.decimals, negative: token.negative, currency: token.currency, label, line: index, check: check.done() });
     });
   });
 
@@ -255,14 +258,24 @@ function chooseBalance(kind: ScreenshotAccountKind, amounts: readonly Screenshot
       if (limit && first.minor === limit.minor) check.look("balance_equals_limit");
       if (limit && available && first.minor + available.minor !== limit.minor && of("pending").length === 0) check.look("limit_mismatch");
     }
-    return { role, minor: first.minor, owed, currency: first.currency, check: check.done() };
+    return { role, minor: first.minor, decimals: first.decimals, owed, currency: first.currency, check: check.done() };
   }
   return null;
 }
 
-/** The proposed balance as a decimal string ("800.00"), or "" when none. Never a limit or available credit. */
-export function screenshotBalanceText(reading: AccountScreenshotReading): string {
+/** Roles that are a balance, but not today's: proposed only where the review can say so. */
+const NOT_CURRENT: ReadonlySet<AmountRole> = new Set(["statement_balance", "available_balance"]);
+
+/**
+ * The proposed balance as the screen printed it ("800.00", "9000"), or "" when none. Never a limit or
+ * available credit. `currentOnly` also leaves out a statement balance or an available balance, for
+ * review forms that cannot show why such a figure needs a look.
+ */
+export function screenshotBalanceText(reading: AccountScreenshotReading, options: { currentOnly?: boolean } = {}): string {
   const balance = reading.balance;
-  if (!balance || NEVER_BALANCE.has(balance.role)) return "";
-  return `${Math.floor(balance.minor / 100)}.${String(balance.minor % 100).padStart(2, "0")}`;
+  if (!balance || NEVER_BALANCE.has(balance.role) || (options.currentOnly && NOT_CURRENT.has(balance.role))) return "";
+  const whole = String(Math.floor(balance.minor / 100));
+  if (balance.decimals === 0 && balance.minor % 100 === 0) return whole;
+  const cents = String(balance.minor % 100).padStart(2, "0");
+  return `${whole}.${balance.decimals === 1 ? cents[0] : cents}`;
 }

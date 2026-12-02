@@ -21,20 +21,20 @@ const CONFUSIONS: Case[] = [
     roles: [["50000.00", "credit_limit"], ["42000.00", "available_credit"], ["8000.00", "current_balance"]] },
   { name: "zh-CN: 可透支余额 and 授信余额 are available credit, not debt", kind: "credit_card", balance: "",
     text: "招商银行 信用卡\n可透支余额 ¥50,000.00\n授信余额 50,000.00元", roles: [["50000.00", "available_credit"]] },
-  { name: "zh-TW: 信用額度 / 可用額度 / 已用額度", kind: "credit_card", balance: "3200.00", owed: true,
+  { name: "zh-TW: 信用額度 / 可用額度 / 已用額度", kind: "credit_card", balance: "3200", owed: true,
     text: "國泰世華 信用卡\n信用額度 NT$100,000\n可用額度 NT$96,800\n已用額度 NT$3,200",
     roles: [["100000.00", "credit_limit"], ["96800.00", "available_credit"], ["3200.00", "outstanding_debt"]] },
   { name: "zh-TW: 信用餘額 is available credit", kind: "credit_card", balance: "",
     text: "招商銀行 信用卡\n信用餘額 50,000.00元", roles: [["50000.00", "available_credit"]] },
-  { name: "ja: ご利用可能額 / ご利用限度額 / ご利用残高", kind: "credit_card", balance: "80000.00", owed: true,
+  { name: "ja: ご利用可能額 / ご利用限度額 / ご利用残高", kind: "credit_card", balance: "80000", owed: true,
     text: "三菱UFJ銀行 クレジットカード\nご利用限度額 ¥500,000\nご利用可能額 ¥420,000\nご利用残高 ¥80,000",
     roles: [["500000.00", "credit_limit"], ["420000.00", "available_credit"], ["80000.00", "outstanding_debt"]] },
   { name: "ja: ショッピング枠残高 is what remains, not debt", kind: "credit_card", balance: "",
     text: "クレジットカード\nショッピング枠 ¥500,000\nショッピング枠残高 ¥420,000", roles: [["500000.00", "credit_limit"], ["420000.00", "available_credit"]] },
-  { name: "ko: 이용한도 / 이용가능한도 / 이용금액", kind: "credit_card", balance: "800000.00", owed: true,
+  { name: "ko: 이용한도 / 이용가능한도 / 이용금액", kind: "credit_card", balance: "800000", owed: true,
     text: "국민은행 신용카드\n이용한도 5,000,000원\n이용가능한도 4,200,000원\n이용금액 800,000원",
     roles: [["5000000.00", "credit_limit"], ["4200000.00", "available_credit"], ["800000.00", "outstanding_debt"]] },
-  { name: "ko: 사용가능 잔액 is available credit even next to 현재 잔액", kind: "credit_card", balance: "800000.00", owed: true,
+  { name: "ko: 사용가능 잔액 is available credit even next to 현재 잔액", kind: "credit_card", balance: "800000", owed: true,
     text: "국민은행 신용카드\n사용가능 잔액 4,200,000원\n현재 잔액 800,000원", roles: [["4200000.00", "available_credit"], ["800000.00", "current_balance"]] },
   { name: "es: límite / crédito disponible / saldo actual (European decimals)", kind: "credit_card", balance: "800.00", owed: true,
     text: "Santander tarjeta de crédito\nLímite de crédito 5.000,00 €\nCrédito disponible 4.200,00 €\nSaldo actual 800,00 €",
@@ -57,7 +57,7 @@ const OTHERS: Case[] = [
     text: "Home mortgage\nPrincipal balance $182,000.00\nInterest rate 6.25%", roles: [["182000.00", "outstanding_debt"]] },
   { name: "zh-CN 储蓄: 余额 with 可用余额", kind: "deposit", balance: "12000.00", owed: false,
     text: "中国银行 储蓄卡\n账户余额 12,000.00元\n可用余额 11,500.00元", roles: [["12000.00", "current_balance"], ["11500.00", "available_balance"]] },
-  { name: "ja 普通預金: 残高 and お引出可能額", kind: "deposit", balance: "250000.00", owed: false,
+  { name: "ja 普通預金: 残高 and お引出可能額", kind: "deposit", balance: "250000", owed: false,
     text: "みずほ銀行 普通預金\n残高 ¥250,000\nお引出可能額 ¥240,000", roles: [["250000.00", "current_balance"], ["240000.00", "available_balance"]] },
 ];
 
@@ -90,6 +90,12 @@ describe("account screenshot validation", () => {
     expect(readAccountScreenshot("Credit card\nCredit limit $5,000.00\nAvailable credit $4,200.00\nCurrent balance $800.00").balance?.check.status).toBe("ok");
     const off = readAccountScreenshot("Credit card\nCredit limit $5,000.00\nAvailable credit $4,000.00\nCurrent balance $800.00").balance!;
     expect(off.check).toEqual({ status: "needs_review", reasons: ["limit_mismatch"] });
+  });
+  it("forms that cannot show a reason get the current balance only, printed as on screen", () => {
+    const statement = readAccountScreenshot("Visa credit card\nCredit limit $1,000\nStatement balance $80");
+    expect(screenshotBalanceText(statement)).toBe("80");
+    expect(screenshotBalanceText(statement, { currentOnly: true })).toBe("");
+    expect(screenshotBalanceText(readAccountScreenshot("Auto loan\nCurrent balance $9,000"), { currentOnly: true })).toBe("9000");
   });
   it("statement and available figures are proposed only for review", () => {
     expect(readAccountScreenshot("Visa credit card\nStatement balance $640.00").balance?.check.reasons).toContain("statement_not_current");

@@ -81,6 +81,6 @@ export function proposeAccounts(input, screenshot = false) {
   if (!screenshot || proposals.length !== 1) return proposals;
   const reading = readAccountScreenshot(text);
   const [proposal] = proposals;
-  return [{ ...proposal, amount: screenshotBalanceText(reading), currency: reading.balance?.currency || proposal.currency,
+  return [{ ...proposal, amount: screenshotBalanceText(reading, { currentOnly: true }), currency: reading.balance?.currency || proposal.currency,
     last4: proposal.last4 || (reading.identifiers.length === 1 ? reading.identifiers[0].last4 : "") }];
 }
