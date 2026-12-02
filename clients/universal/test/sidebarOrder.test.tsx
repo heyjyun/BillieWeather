@@ -54,7 +54,8 @@ it("moves entries with the arrow buttons and keeps the order across a restart", 
   expect(entries()).toEqual(["ai_assistant", "overview", "settings"]);
   // The full order is saved, category by category, so categories and hidden features keep their places.
   expect(loadModulePreferences("id:zxq").order?.slice(0, 2)).toEqual(["ai_assistant", "overview"]);
-  expect(loadModulePreferences("id:zxq").order).toHaveLength(11);
+  // Every module available in the app (catalog 7: 11 + the six Tax modules).
+  expect(loadModulePreferences("id:zxq").order).toHaveLength(17);
   view.unmount();
   mount();
   expect(entries()).toEqual(["ai_assistant", "overview", "settings"]);

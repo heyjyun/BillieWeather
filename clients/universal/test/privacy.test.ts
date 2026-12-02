@@ -51,7 +51,12 @@ describe("data isolation", () => {
   // own account/category names as prompt context; never transactions, amounts on record or balances. Nothing runs
   // on the server: the returned plan is executed (or asked about) on the device.
   const COMMAND_API = join(ROOT, "src/services/commandApi.ts");
-  const NETWORK_FILES = [ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, join(ROOT, "src/services/assistantPreferences.ts")];
+  // tax/api.ts: the native Tax pages (docs/architecture/tax-department.md). Only the person's own Tax API: GET the
+  // snapshot; PATCH facts they typed or chose, PATCH the tax treatment they picked for transaction ids, POST/DELETE a
+  // what-if; POST Billie questions with the explicit per-question AI consent flag, and the proposal items they kept.
+  // Never the device ledger, statements or balances.
+  const TAX_API = join(ROOT, "src/services/tax/api.ts");
+  const NETWORK_FILES = [ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
@@ -331,6 +336,16 @@ describe("data isolation", () => {
 
   it("the app never talks to OpenAI directly (outside the Dev app's own developer AI modules)", () => {
     expect(all.filter((file) => !isDeveloperAiNative(file) && /openai\.com/i.test(readFileSync(file, "utf8")))).toEqual([]);
+  });
+
+  it("the Tax API sends only Tax requests to the person's own Tax API, never device financial data", () => {
+    const source = readFileSync(TAX_API, "utf8");
+    expect(source).toMatch(/const TAX = `\$\{API_ORIGIN\}\/api\/client\/v1\/tax`/);
+    expect(source.match(/fetch\(.*$/gm)).toEqual(["fetch(`${TAX}${path}`, {"]);
+    expect([...new Set([...source.matchAll(/api\/client\/v1\/[a-z_/]+/g)].map((match) => match[0]))]).toEqual(["api/client/v1/tax"]);
+    expect(source).toContain('credentials: "omit"');
+    const code = source.replace(/^\s*\/\/.*$/gm, "");
+    expect(code).not.toMatch(/FinanceStore|useFinance|ledger|localStorage|sessionStorage|statement|balance|https?:\/\//);
   });
 
   it("only the reviewed services know the server API paths", () => {

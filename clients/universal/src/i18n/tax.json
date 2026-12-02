@@ -1,0 +1,1676 @@
+{
+  "en": {
+    "intro": {
+      "tax_overview": "Your tax picture for the selected year and taxpayer: what you may owe, what is paid, what is due next and what is still missing.",
+      "tax_profile": "What Billie knows about your tax situation. Every fact shows where it came from; nothing important is assumed.",
+      "tax_planning": "Forecast your year, set money aside, and see how decisions could change your tax before you make them.",
+      "tax_preparation": "Classify income and expenses for tax, confirm deductions, collect documents and export a workpaper for review.",
+      "tax_advisor": "Work with your accountant or tax advisor inside BillieWeather. This feature is coming soon.",
+      "tax_filing": "File your return from BillieWeather. This feature is coming soon."
+    },
+    "tabs": {
+      "tax_overview": {
+        "overview": "Overview",
+        "obligations": "Obligations",
+        "payments": "Payments"
+      },
+      "tax_profile": {
+        "profile": "Profile",
+        "income": "Income Sources",
+        "business": "Business & Assets",
+        "history": "History"
+      },
+      "tax_planning": {
+        "forecast": "Forecast",
+        "opportunities": "Opportunities",
+        "scenarios": "Scenarios"
+      },
+      "tax_preparation": {
+        "income_expenses": "Income & Expenses",
+        "deductions": "Deductions & Credits",
+        "documents": "Documents",
+        "review": "Review & Export"
+      }
+    },
+    "context": {
+      "year": "Tax year",
+      "subject": "Taxpayer",
+      "apply": "Show"
+    },
+    "common": {
+      "unknown": "Unknown",
+      "yes": "Yes",
+      "no": "No",
+      "choose": "Not answered",
+      "dont_know": "I don't know",
+      "edit": "Edit",
+      "save": "Save",
+      "remove": "Remove",
+      "official_source": "Official source",
+      "not_available": "Not available yet",
+      "disclaimer": "BillieWeather organizes your records and estimates with published rules. It is not tax, legal or accounting advice, it does not file returns, and estimates can differ from your final tax. Review important decisions with a qualified professional."
+    },
+    "errors": {
+      "conflict": "Your tax information changed in another window. Reload the page and try again.",
+      "invalid": "Some of what you entered is not valid. Check the values and try again.",
+      "confirmation_required": "That change needs your confirmation first."
+    },
+    "ask": {
+      "title": "Ask or tell Billie",
+      "help": "Describe your situation in your own words. Billie extracts the facts and asks you to confirm them before anything changes.",
+      "label": "Your tax question or situation",
+      "placeholder": "For example: I have a full-time job and freelance income, and I live in the US."
+    },
+    "questions": {
+      "title": "A few questions",
+      "save": "Save answers"
+    },
+    "proposals": {
+      "consequential": "Important"
+    },
+    "overview": {
+      "estimated_liability": "Estimated tax for the year",
+      "federal_note": "Federal income and self-employment tax only",
+      "paid": "Paid so far",
+      "paid_note": "Withholding plus payments you recorded",
+      "remaining": "Still to pay",
+      "remaining_note": "A negative amount means you may have paid more than estimated",
+      "reserve": "Set aside each month",
+      "reserve_note": "To cover what is still to pay by year end",
+      "profile_summary": "Your tax profile",
+      "no_profile": "No income sources yet. Describe your situation above or fill in your profile.",
+      "next_steps": "Next steps",
+      "links": {
+        "planning": "Plan the year",
+        "preparation": "Prepare records",
+        "advisor": "Involve an advisor",
+        "filing": "Check filing readiness"
+      }
+    },
+    "assessment": {
+      "missing": "Missing to calculate:",
+      "review_recommended": "Professional review recommended:",
+      "rules_used": "Rules: {id}, version {version}"
+    },
+    "readiness": {
+      "title": "Readiness",
+      "score": "{score}% ready"
+    },
+    "obligations": {
+      "title": "What is due",
+      "due": "Due",
+      "what": "What",
+      "amount": "Suggested amount",
+      "installment": "Estimated tax payment {number} of 4",
+      "no_rules": "No verified payment schedule is available for this country or year. Add your own obligations below.",
+      "yours": "Your obligations",
+      "none": "You have not added any obligations.",
+      "estimated_required": "Based on the estimate, you may need to make estimated tax payments (required when you expect to owe at least {threshold} after withholding).",
+      "estimated_not_required": "Based on the estimate, estimated tax payments may not be required (they are required when you expect to owe at least {threshold} after withholding).",
+      "safe_harbor": {
+        "current_year_90": "Suggested amounts aim at 90% of this year's estimated tax.",
+        "prior_year_100": "Suggested amounts aim at 100% of last year's tax, which is lower.",
+        "prior_year_110": "Suggested amounts aim at 110% of last year's tax (higher income), which is lower."
+      }
+    },
+    "payments": {
+      "title": "Tax payments",
+      "none": "No tax payments recorded for this year.",
+      "date": "Date",
+      "kind": "Type",
+      "amount": "Amount",
+      "source": "Recorded from",
+      "excluded_currency": "{count} payments in other currencies are not counted in the totals."
+    },
+    "profile": {
+      "history_title": "Profile history",
+      "history_help": "Every change creates a new version. Older versions are kept so you can see what changed and when.",
+      "history_empty": "No changes saved yet.",
+      "revision": "Version",
+      "change": "Change",
+      "saved_at": "Saved",
+      "classifications": "How Billie sees your situation",
+      "classifications_help": "You can be several of these at once. They come only from facts you confirmed or added.",
+      "status_legend": "Confirmed = you said so · Inferred = suggested from records or AI · Document verified · Professionally reviewed · Unknown = you don't know yet.",
+      "save": "Save profile",
+      "conflict": "Another source says “{value}” ({source}). Choose the correct value and save to resolve it."
+    },
+    "planning": {
+      "annual_tax": "Estimated tax for the year",
+      "marginal": "Top rate on your last dollar: {rate}",
+      "taxable_income": "Taxable income",
+      "agi": "Adjusted gross income: {amount}",
+      "next_installment": "Next estimated payment",
+      "no_installment": "No upcoming installment",
+      "how_calculated": "How this was calculated",
+      "inputs": "Inputs",
+      "steps": "Steps",
+      "assumptions": "Assumptions",
+      "not_calculated": "Not calculated",
+      "no_steps": "No calculation yet. Answer the missing questions to see the steps.",
+      "sources": "Official sources",
+      "retrieved": "retrieved {date}",
+      "opportunities_title": "Possible opportunities",
+      "opportunities_help": "Potential ways to lower or plan your tax, based on your profile and records. None is a guaranteed saving; check eligibility before acting.",
+      "no_opportunities": "No opportunities found yet. Completing your profile and classifying transactions helps.",
+      "annualized": "projected from {ytd} so far"
+    },
+    "scenarios": {
+      "title": "Scenarios",
+      "help": "Compare a decision with your current estimate. Each scenario changes one thing and keeps everything else the same.",
+      "type": "What changes",
+      "amount": "Amount",
+      "name": "Name (optional)",
+      "add": "Compare",
+      "none": "No scenarios yet.",
+      "scenario": "Scenario",
+      "cash": "Cash this year",
+      "tax_change": "Tax change",
+      "after_tax": "After-tax effect",
+      "notes": "Assumptions",
+      "saved": "Scenario added.",
+      "removed": "Scenario removed."
+    },
+    "preparation": {
+      "mapping_title": "Tax classification for {year}",
+      "mapping_help": "Billie suggests how each transaction is treated for tax. Only the ones you confirm count. Your categories do not change.",
+      "date": "Date",
+      "description": "Description",
+      "amount": "Amount",
+      "category": "Category",
+      "tax_class": "Tax treatment",
+      "status": "Status",
+      "business_pct": "Business share",
+      "confidence": "Suggestion confidence {value}%",
+      "deductions_title": "Deductions and credits from your records",
+      "deductions_help": "Totals of confirmed transactions by tax treatment. Only some are used in the estimate; others are shown so you or your advisor can check them.",
+      "treatment": "Treatment",
+      "confirmed_total": "Confirmed total",
+      "in_calculation": "In the estimate",
+      "standard_deduction": "The estimate uses the standard deduction of {amount}."
+    },
+    "documents": {
+      "title": "Tax documents",
+      "help": "Documents you are likely to need, based on your profile. Mark them as received and link a scanned receipt or document.",
+      "none": "Describe your income sources in your profile to see which documents to collect.",
+      "privacy": "Documents stay in your BillieWeather storage and are never sent to an AI service by the Tax pages."
+    },
+    "comingSoon": {
+      "badge": "Coming soon",
+      "planned": "Planned",
+      "advisor": {
+        "title": "Tax Advisor is coming soon",
+        "body": "Soon you will be able to invite your accountant or tax advisor, share exactly the records you choose for a limited time, and keep every review in one place.",
+        "items": [
+          "Invite an accountant or tax advisor by email",
+          "Share selected records for a chosen tax year and period",
+          "Request reviews and keep the advisor's feedback with your records",
+          "Revoke access at any time, with a record of every access"
+        ],
+        "not_yet": "Nothing is shared with anyone yet, and no advisor is verified by BillieWeather."
+      },
+      "filing": {
+        "title": "Tax Filing is coming soon",
+        "body": "Soon you will be able to check that your return is ready, preview it, and file through an authorized provider.",
+        "items": [
+          "A filing readiness check before you file",
+          "A preview of your return from your confirmed records",
+          "Filing through an IRS-authorized e-file provider",
+          "A record of what was filed, when, and its status"
+        ],
+        "not_yet": "BillieWeather does not file tax returns, submit payments or contact tax authorities today."
+      }
+    },
+    "app": {
+      "loading": "Loading your tax information…",
+      "loadFailed": "Your tax information could not be loaded.",
+      "retry": "Try again",
+      "refresh": "Refresh",
+      "lastUpdated": "Last updated {time}",
+      "offline": "You're offline. This is the tax information saved on this device, last updated {time}. Estimates on this device still work; saving changes, Billie, AI help, sync and updated tax information need an internet connection.",
+      "offlineNoCache": "You're offline, and this tax year has not been saved on this device yet. Connect to the internet to load it.",
+      "writesOffline": "Connect to the internet to save changes.",
+      "conflictReloaded": "Your tax information changed somewhere else. The latest version is shown now; check it and try again.",
+      "saved": "Saved.",
+      "confirmTitle": "Confirm important changes",
+      "confirmBody": "These facts decide which rules apply or how your tax is estimated: {facts}. Save them?",
+      "confirmYes": "Save changes",
+      "cancel": "Cancel",
+      "notOfficial": "An estimate, not an official tax liability.",
+      "localEstimate": "Recalculated on this device with the same published rules ({pack}).",
+      "noneInTab": "Nothing to fill in here for your situation yet.",
+      "whatIfTitle": "Try a what-if",
+      "whatIfHelp": "Change wages or self-employment profit to see how the estimate moves. Calculated on this device, also offline; nothing is saved.",
+      "whatIfWages": "Wages",
+      "whatIfSe": "Self-employment profit",
+      "whatIfResult": "Estimated tax with these numbers",
+      "whatIfDelta": "Change from the current estimate",
+      "whatIfReset": "Reset",
+      "whatIfUnavailable": "A what-if needs a calculated estimate for a supported country and year.",
+      "scenarioPreview": "Estimated tax change (this device): {delta}",
+      "reviewCount": "{count} transactions need a tax decision.",
+      "reviewShown": "Showing {shown} of {total}.",
+      "reviewNone": "No transactions need a tax decision for this year.",
+      "saveTreatment": "Save",
+      "readOnlyPayments": "Payments are recorded on the BillieWeather website for now; they appear here after the next refresh.",
+      "readOnlyObligations": "Your own obligations are added on the BillieWeather website for now.",
+      "readOnlyDocuments": "Documents are marked as received on the BillieWeather website for now.",
+      "comingSoonNow": "Until then, use Tax Overview for deadlines and payments, and Tax Preparation to classify your records.",
+      "billieTitle": "Ask Billie about your taxes",
+      "billieHelp": "Ask a question or describe a change. Billie shows sources and asks you to confirm before anything changes.",
+      "billieInternet": "Billie's answers, AI help, sync and updated tax information need an internet connection.",
+      "billieOffline": "Billie is not available offline.",
+      "billieConsent": "Let BillieWeather AI read this question to help answer it. Only what you type is sent, never your records. Asked again each time.",
+      "billieAsk": "Ask Billie",
+      "billieThinking": "Billie is working on it…",
+      "billieProposalHelp": "Edit any value or untick what you don't want, then confirm. Nothing changes until you confirm.",
+      "billieBefore": "Now: {value}",
+      "billieInclude": "Include",
+      "billieConfirm": "Confirm selected",
+      "billieDiscard": "Discard",
+      "billieApplied": "Done: {summary}",
+      "billieSources": "Sources",
+      "billieMissing": "Still needed",
+      "billieNoneSelected": "Select at least one change to confirm.",
+      "billieAiNotAllowed": "AI help is not available for this question or account. Try again without AI help.",
+      "billieRateLimited": "Too many questions in a short time. Try again in a minute.",
+      "billieFailed": "Billie couldn't answer right now. Try again.",
+      "billieEmpty": "Write your question first."
+    }
+  },
+  "zh-CN": {
+    "intro": {
+      "tax_overview": "所选年度和纳税人的税务全貌：可能应缴多少、已缴多少、下一笔何时到期，以及还缺哪些信息。",
+      "tax_profile": "Billie 对你税务情况的了解。每项信息都标明来源，不会对重要事项做任何假设。",
+      "tax_planning": "预测全年税负、提前预留资金，并在做决定前了解它会如何影响你的税款。",
+      "tax_preparation": "为报税归类收入和支出、确认扣除项、收集文件，并导出工作底稿以供审阅。",
+      "tax_advisor": "在 BillieWeather 中与您的会计师或税务顾问协作。此功能即将推出。",
+      "tax_filing": "在 BillieWeather 中申报纳税。此功能即将推出。"
+    },
+    "tabs": {
+      "tax_overview": {
+        "overview": "概览",
+        "obligations": "纳税义务",
+        "payments": "缴税记录"
+      },
+      "tax_profile": {
+        "profile": "档案",
+        "income": "收入来源",
+        "business": "经营与资产",
+        "history": "历史记录"
+      },
+      "tax_planning": {
+        "forecast": "预测",
+        "opportunities": "节税机会",
+        "scenarios": "情景模拟"
+      },
+      "tax_preparation": {
+        "income_expenses": "收入与支出",
+        "deductions": "扣除与抵免",
+        "documents": "文件",
+        "review": "审阅与导出"
+      }
+    },
+    "context": {
+      "year": "纳税年度",
+      "subject": "纳税人",
+      "apply": "显示"
+    },
+    "common": {
+      "unknown": "未知",
+      "yes": "是",
+      "no": "否",
+      "choose": "未回答",
+      "dont_know": "我不知道",
+      "edit": "编辑",
+      "save": "保存",
+      "remove": "移除",
+      "official_source": "官方来源",
+      "not_available": "暂不可用",
+      "disclaimer": "BillieWeather 依据公开发布的规则整理你的记录并进行估算。它不构成税务、法律或会计建议，不代为申报纳税，估算结果也可能与最终税款不同。重要决定请咨询合格的专业人士。"
+    },
+    "errors": {
+      "conflict": "你的税务信息已在另一个窗口中更改。请重新加载页面后再试。",
+      "invalid": "部分输入内容无效。请检查后再试。",
+      "confirmation_required": "此更改需要你先确认。"
+    },
+    "ask": {
+      "title": "向 Billie 提问或说明",
+      "help": "用你自己的话描述情况。Billie 会提取其中的事实，并在做任何更改前请你确认。",
+      "label": "你的税务问题或情况",
+      "placeholder": "例如：我有一份全职工作和自由职业收入，住在美国。"
+    },
+    "questions": {
+      "title": "几个问题",
+      "save": "保存回答"
+    },
+    "proposals": {
+      "consequential": "重要"
+    },
+    "overview": {
+      "estimated_liability": "全年估算税款",
+      "federal_note": "仅含联邦所得税和自雇税",
+      "paid": "已缴金额",
+      "paid_note": "预扣税款加上你记录的缴税",
+      "remaining": "尚需缴纳",
+      "remaining_note": "负数表示你缴纳的可能已超过估算",
+      "reserve": "每月预留",
+      "reserve_note": "用于在年底前补足尚需缴纳的金额",
+      "profile_summary": "你的税务档案",
+      "no_profile": "尚无收入来源。请在上方描述你的情况或填写档案。",
+      "next_steps": "后续步骤",
+      "links": {
+        "planning": "规划全年",
+        "preparation": "准备记录",
+        "advisor": "邀请顾问参与",
+        "filing": "检查申报准备情况"
+      }
+    },
+    "assessment": {
+      "missing": "计算尚缺：",
+      "review_recommended": "建议由专业人士审阅：",
+      "rules_used": "规则：{id}，版本 {version}"
+    },
+    "readiness": {
+      "title": "准备情况",
+      "score": "已准备 {score}%"
+    },
+    "obligations": {
+      "title": "应缴事项",
+      "due": "截止日期",
+      "what": "事项",
+      "amount": "建议金额",
+      "installment": "第 {number} 期预缴税款（共 4 期）",
+      "no_rules": "该国家或年度暂无经核实的缴税时间表。请在下方添加你自己的纳税义务。",
+      "yours": "你的纳税义务",
+      "none": "你尚未添加任何纳税义务。",
+      "estimated_required": "根据估算，你可能需要预缴税款（预计扣除预扣税款后仍至少欠缴 {threshold} 时须预缴）。",
+      "estimated_not_required": "根据估算，你可能无需预缴税款（预计扣除预扣税款后仍至少欠缴 {threshold} 时须预缴）。",
+      "safe_harbor": {
+        "current_year_90": "建议金额以今年估算税款的 90% 为目标。",
+        "prior_year_100": "建议金额以去年税款的 100% 为目标（该金额更低）。",
+        "prior_year_110": "建议金额以去年税款的 110% 为目标（适用于较高收入，该金额更低）。"
+      }
+    },
+    "payments": {
+      "title": "缴税记录",
+      "none": "本年度尚无缴税记录。",
+      "date": "日期",
+      "kind": "类型",
+      "amount": "金额",
+      "source": "记录来源",
+      "excluded_currency": "有 {count} 笔其他币种的缴税未计入合计。"
+    },
+    "profile": {
+      "history_title": "档案历史",
+      "history_help": "每次更改都会创建一个新版本。旧版本会保留，方便你查看更改内容和时间。",
+      "history_empty": "尚未保存任何更改。",
+      "revision": "版本",
+      "change": "更改",
+      "saved_at": "保存时间",
+      "classifications": "Billie 如何看待你的情况",
+      "classifications_help": "你可以同时属于其中多种。它们仅来自你确认或添加的事实。",
+      "status_legend": "已确认 = 你明确说明 · 推断 = 根据记录或 AI 建议 · 已凭文件核实 · 已经专业人士审阅 · 未知 = 你暂时还不知道。",
+      "save": "保存档案",
+      "conflict": "另一来源显示为“{value}”（{source}）。请选择正确的值并保存以解决冲突。"
+    },
+    "planning": {
+      "annual_tax": "全年估算税款",
+      "marginal": "边际税率：{rate}",
+      "taxable_income": "应税收入",
+      "agi": "调整后总收入：{amount}",
+      "next_installment": "下一期预缴税款",
+      "no_installment": "近期没有待缴分期",
+      "how_calculated": "计算方式",
+      "inputs": "输入",
+      "steps": "步骤",
+      "assumptions": "假设",
+      "not_calculated": "未计算",
+      "no_steps": "尚无计算。回答缺失的问题即可查看步骤。",
+      "sources": "官方来源",
+      "retrieved": "获取于 {date}",
+      "opportunities_title": "可能的机会",
+      "opportunities_help": "根据你的档案和记录，可能降低或规划税负的方式。均不保证能节税；采取行动前请确认是否符合条件。",
+      "no_opportunities": "暂未发现机会。完善档案并归类交易会有帮助。",
+      "annualized": "根据迄今 {ytd} 推算"
+    },
+    "scenarios": {
+      "title": "情景模拟",
+      "help": "将某个决定与当前估算进行比较。每个情景只改变一项，其他保持不变。",
+      "type": "改变内容",
+      "amount": "金额",
+      "name": "名称（可选）",
+      "add": "比较",
+      "none": "尚无情景。",
+      "scenario": "情景",
+      "cash": "今年现金",
+      "tax_change": "税款变化",
+      "after_tax": "税后影响",
+      "notes": "假设",
+      "saved": "已添加情景。",
+      "removed": "已移除情景。"
+    },
+    "preparation": {
+      "mapping_title": "{year} 年税务归类",
+      "mapping_help": "Billie 会建议每笔交易的税务处理方式。只有你确认的才会计入。你的分类不会改变。",
+      "date": "日期",
+      "description": "描述",
+      "amount": "金额",
+      "category": "分类",
+      "tax_class": "税务处理",
+      "status": "状态",
+      "business_pct": "经营占比",
+      "confidence": "建议置信度 {value}%",
+      "deductions_title": "来自你记录的扣除与抵免",
+      "deductions_help": "按税务处理汇总的已确认交易合计。只有部分会用于估算；其他项目仅供你或顾问核查。",
+      "treatment": "处理方式",
+      "confirmed_total": "已确认合计",
+      "in_calculation": "计入估算",
+      "standard_deduction": "估算使用的标准扣除额为 {amount}。"
+    },
+    "documents": {
+      "title": "税务文件",
+      "help": "根据你的档案，你可能需要的文件。将其标记为已收到，并关联扫描的收据或文件。",
+      "none": "在档案中描述你的收入来源，即可查看需要收集哪些文件。",
+      "privacy": "文件保存在你的 BillieWeather 存储中，税务页面绝不会将其发送给 AI 服务。"
+    },
+    "comingSoon": {
+      "badge": "即将推出",
+      "planned": "计划内容",
+      "advisor": {
+        "title": "税务顾问功能即将推出",
+        "body": "很快您就可以邀请会计师或税务顾问，在限定时间内只分享您选择的记录，并把每一次审阅集中保存。",
+        "items": [
+          "通过电子邮件邀请会计师或税务顾问",
+          "按所选纳税年度和期限分享指定记录",
+          "发起审阅请求，并将顾问的反馈与记录一起保存",
+          "随时撤销访问权限，并保留每次访问的记录"
+        ],
+        "not_yet": "目前不会与任何人分享数据，BillieWeather 也不会认证任何顾问。"
+      },
+      "filing": {
+        "title": "税务申报功能即将推出",
+        "body": "很快您就可以检查申报是否准备就绪、预览申报表，并通过授权服务商进行申报。",
+        "items": [
+          "申报前的准备情况检查",
+          "根据已确认记录生成的申报表预览",
+          "通过 IRS 授权的电子申报服务商申报",
+          "记录申报内容、时间和状态"
+        ],
+        "not_yet": "BillieWeather 目前不会申报纳税、提交付款或联系税务机关。"
+      }
+    },
+    "app": {
+      "loading": "正在载入你的税务信息…",
+      "loadFailed": "无法载入你的税务信息。",
+      "retry": "重试",
+      "refresh": "刷新",
+      "lastUpdated": "最后更新于 {time}",
+      "offline": "你当前处于离线状态。这里显示的是保存在本设备上的税务信息，最后更新于 {time}。本设备上的估算仍可使用；保存更改、Billie、AI 帮助、同步和更新的税务信息需要联网。",
+      "offlineNoCache": "你当前处于离线状态，且这个纳税年度尚未保存在本设备上。请联网后载入。",
+      "writesOffline": "请联网后再保存更改。",
+      "conflictReloaded": "你的税务信息已在其他地方更改。现在显示的是最新版本，请检查后再试一次。",
+      "saved": "已保存。",
+      "confirmTitle": "确认重要更改",
+      "confirmBody": "这些信息决定适用哪些规则或如何估算你的税额：{facts}。确定保存吗？",
+      "confirmYes": "保存更改",
+      "cancel": "取消",
+      "notOfficial": "这是估算，不是官方核定的应纳税额。",
+      "localEstimate": "已在本设备上用相同的公开规则重新计算（{pack}）。",
+      "noneInTab": "根据你的情况，这里暂时没有需要填写的内容。",
+      "whatIfTitle": "试算一下",
+      "whatIfHelp": "修改工资或自雇利润，看看估算如何变化。在本设备上计算，离线也可用；不会保存任何内容。",
+      "whatIfWages": "工资",
+      "whatIfSe": "自雇利润",
+      "whatIfResult": "按这些数字估算的税额",
+      "whatIfDelta": "与当前估算相比的变化",
+      "whatIfReset": "重置",
+      "whatIfUnavailable": "试算需要在受支持的国家和年度中已有计算出的估算。",
+      "scenarioPreview": "估算税额变化（本设备）：{delta}",
+      "reviewCount": "有 {count} 笔交易需要你决定税务处理。",
+      "reviewShown": "显示 {total} 笔中的 {shown} 笔。",
+      "reviewNone": "本年度没有需要决定税务处理的交易。",
+      "saveTreatment": "保存",
+      "readOnlyPayments": "目前请在 BillieWeather 网站上记录付款；下次刷新后会显示在这里。",
+      "readOnlyObligations": "目前请在 BillieWeather 网站上添加你自己的事项。",
+      "readOnlyDocuments": "目前请在 BillieWeather 网站上把文件标记为已收到。",
+      "comingSoonNow": "在此之前，可以用“税务概览”查看截止日期和付款，用“报税准备”整理你的记录。",
+      "billieTitle": "向 Billie 询问税务问题",
+      "billieHelp": "提出问题或描述一项变化。Billie 会给出来源，并在任何更改之前请你确认。",
+      "billieInternet": "Billie 的回答、AI 帮助、同步和更新的税务信息需要联网。",
+      "billieOffline": "离线时无法使用 Billie。",
+      "billieConsent": "允许 BillieWeather AI 读取这个问题来帮助回答。只发送你输入的内容，绝不发送你的记录。每次都会重新询问。",
+      "billieAsk": "询问 Billie",
+      "billieThinking": "Billie 正在处理…",
+      "billieProposalHelp": "可以修改任何数值，或取消勾选不需要的项目，然后确认。确认之前不会有任何更改。",
+      "billieBefore": "当前：{value}",
+      "billieInclude": "包含",
+      "billieConfirm": "确认所选项目",
+      "billieDiscard": "放弃",
+      "billieApplied": "已完成：{summary}",
+      "billieSources": "来源",
+      "billieMissing": "仍需提供",
+      "billieNoneSelected": "请至少选择一项更改再确认。",
+      "billieAiNotAllowed": "此问题或此账户无法使用 AI 帮助。请不使用 AI 帮助再试一次。",
+      "billieRateLimited": "短时间内提问太多。请一分钟后再试。",
+      "billieFailed": "Billie 暂时无法回答。请再试一次。",
+      "billieEmpty": "请先输入你的问题。"
+    }
+  },
+  "zh-TW": {
+    "intro": {
+      "tax_overview": "所選年度與納稅人的稅務全貌：可能應繳多少、已繳多少、下一筆何時到期，以及還缺哪些資料。",
+      "tax_profile": "Billie 對您稅務狀況的了解。每項事實都標示來源；重要事項絕不憑空假設。",
+      "tax_planning": "預測全年稅負、預先存下稅款，並在做決定前了解這些決定會如何影響您的稅。",
+      "tax_preparation": "為報稅分類收入與支出、確認扣除額、蒐集文件，並匯出工作底稿供審閱。",
+      "tax_advisor": "在 BillieWeather 中與您的會計師或稅務顧問協作。此功能即將推出。",
+      "tax_filing": "在 BillieWeather 中申報納稅。此功能即將推出。"
+    },
+    "tabs": {
+      "tax_overview": {
+        "overview": "概覽",
+        "obligations": "應辦事項",
+        "payments": "繳款"
+      },
+      "tax_profile": {
+        "profile": "檔案",
+        "income": "收入來源",
+        "business": "事業與資產",
+        "history": "歷史紀錄"
+      },
+      "tax_planning": {
+        "forecast": "預測",
+        "opportunities": "節稅機會",
+        "scenarios": "情境模擬"
+      },
+      "tax_preparation": {
+        "income_expenses": "收入與支出",
+        "deductions": "扣除額與抵減",
+        "documents": "文件",
+        "review": "審閱與匯出"
+      }
+    },
+    "context": {
+      "year": "稅務年度",
+      "subject": "納稅人",
+      "apply": "顯示"
+    },
+    "common": {
+      "unknown": "未知",
+      "yes": "是",
+      "no": "否",
+      "choose": "尚未回答",
+      "dont_know": "我不知道",
+      "edit": "編輯",
+      "save": "儲存",
+      "remove": "移除",
+      "official_source": "官方來源",
+      "not_available": "尚未提供",
+      "disclaimer": "BillieWeather 依據公開規則整理您的紀錄並進行估算。本服務不構成稅務、法律或會計建議，也不代為申報，估算結果可能與最終稅額不同。重要決定請諮詢合格的專業人士。"
+    },
+    "errors": {
+      "conflict": "您的稅務資料已在其他視窗中變更。請重新載入頁面後再試一次。",
+      "invalid": "部分輸入內容無效。請檢查數值後再試一次。",
+      "confirmation_required": "此變更需要您先確認。"
+    },
+    "ask": {
+      "title": "詢問或告訴 Billie",
+      "help": "用您自己的話描述狀況。Billie 會擷取其中的事實，並在變更任何資料前請您確認。",
+      "label": "您的稅務問題或狀況",
+      "placeholder": "例如：我有全職工作和接案收入，住在美國。"
+    },
+    "questions": {
+      "title": "幾個問題",
+      "save": "儲存回答"
+    },
+    "proposals": {
+      "consequential": "重要"
+    },
+    "overview": {
+      "estimated_liability": "全年估計稅額",
+      "federal_note": "僅含聯邦所得稅與自僱稅",
+      "paid": "目前已繳",
+      "paid_note": "預扣稅款加上您記錄的繳款",
+      "remaining": "尚待繳納",
+      "remaining_note": "金額為負數表示您可能已繳超過估計稅額",
+      "reserve": "每月預存金額",
+      "reserve_note": "用於在年底前支付尚待繳納的稅款",
+      "profile_summary": "您的稅務檔案",
+      "no_profile": "尚無收入來源。請在上方描述您的狀況，或填寫稅務檔案。",
+      "next_steps": "後續步驟",
+      "links": {
+        "planning": "規劃全年",
+        "preparation": "準備紀錄",
+        "advisor": "邀請顧問參與",
+        "filing": "檢查申報準備度"
+      }
+    },
+    "assessment": {
+      "missing": "計算還缺少：",
+      "review_recommended": "建議由專業人士審閱：",
+      "rules_used": "規則：{id}，版本 {version}"
+    },
+    "readiness": {
+      "title": "準備度",
+      "score": "已完成 {score}%"
+    },
+    "obligations": {
+      "title": "應辦事項",
+      "due": "到期日",
+      "what": "項目",
+      "amount": "建議金額",
+      "installment": "預繳稅款第 {number} 期（共 4 期）",
+      "no_rules": "此國家或年度沒有經驗證的繳款時程。請在下方自行新增應辦事項。",
+      "yours": "您的應辦事項",
+      "none": "您尚未新增任何應辦事項。",
+      "estimated_required": "根據估算，您可能需要繳納預繳稅款（若預期扣除預扣稅款後仍應繳至少 {threshold}，就必須預繳）。",
+      "estimated_not_required": "根據估算，您可能不需要繳納預繳稅款（若預期扣除預扣稅款後仍應繳至少 {threshold}，就必須預繳）。",
+      "safe_harbor": {
+        "current_year_90": "建議金額以今年估計稅額的 90% 為目標。",
+        "prior_year_100": "建議金額以去年稅額的 100% 為目標，因為該金額較低。",
+        "prior_year_110": "建議金額以去年稅額的 110%（高收入適用）為目標，因為該金額較低。"
+      }
+    },
+    "payments": {
+      "title": "稅款繳納",
+      "none": "本年度尚無稅款繳納紀錄。",
+      "date": "日期",
+      "kind": "類型",
+      "amount": "金額",
+      "source": "記錄來源",
+      "excluded_currency": "有 {count} 筆其他幣別的繳款未計入總額。"
+    },
+    "profile": {
+      "history_title": "檔案歷史紀錄",
+      "history_help": "每次變更都會建立新版本。舊版本會保留，方便您查看變更內容與時間。",
+      "history_empty": "尚未儲存任何變更。",
+      "revision": "版本",
+      "change": "變更",
+      "saved_at": "儲存時間",
+      "classifications": "Billie 如何看待您的狀況",
+      "classifications_help": "您可以同時屬於多種身分。這些只依據您確認或新增的事實。",
+      "status_legend": "已確認 = 您親自提供 · 推斷 = 根據紀錄或 AI 建議 · 已由文件驗證 · 已經專業審閱 · 未知 = 您尚不清楚。",
+      "save": "儲存檔案",
+      "conflict": "另一個來源顯示為「{value}」（{source}）。請選擇正確的值並儲存以解決。"
+    },
+    "planning": {
+      "annual_tax": "全年估計稅額",
+      "marginal": "邊際稅率：{rate}",
+      "taxable_income": "應稅所得",
+      "agi": "調整後總收入：{amount}",
+      "next_installment": "下一期預繳稅款",
+      "no_installment": "沒有即將到期的分期",
+      "how_calculated": "計算方式",
+      "inputs": "輸入",
+      "steps": "步驟",
+      "assumptions": "假設",
+      "not_calculated": "未計算",
+      "no_steps": "尚未計算。回答缺少的問題即可查看計算步驟。",
+      "sources": "官方來源",
+      "retrieved": "取得於 {date}",
+      "opportunities_title": "可能的節稅機會",
+      "opportunities_help": "根據您的稅務檔案與紀錄，可能降低或規劃稅負的方式。這些都不保證能節稅；採取行動前請確認是否符合資格。",
+      "no_opportunities": "尚未找到節稅機會。完善稅務檔案並分類交易會有幫助。",
+      "annualized": "依目前的 {ytd} 推算"
+    },
+    "scenarios": {
+      "title": "情境模擬",
+      "help": "將某項決定與您目前的估算比較。每個情境只變更一項，其他保持不變。",
+      "type": "變更項目",
+      "amount": "金額",
+      "name": "名稱（選填）",
+      "add": "比較",
+      "none": "尚無情境。",
+      "scenario": "情境",
+      "cash": "今年現金",
+      "tax_change": "稅額變化",
+      "after_tax": "稅後影響",
+      "notes": "假設",
+      "saved": "已新增情境。",
+      "removed": "已移除情境。"
+    },
+    "preparation": {
+      "mapping_title": "{year} 年稅務分類",
+      "mapping_help": "Billie 會建議每筆交易的稅務處理方式。只有您確認的才會計入。您的類別不會變更。",
+      "date": "日期",
+      "description": "說明",
+      "amount": "金額",
+      "category": "類別",
+      "tax_class": "稅務處理",
+      "status": "狀態",
+      "business_pct": "營業比例",
+      "confidence": "建議可信度 {value}%",
+      "deductions_title": "來自您紀錄的扣除額與抵減",
+      "deductions_help": "依稅務處理方式彙總已確認交易的金額。只有部分會用於估算；其餘列出供您或顧問核對。",
+      "treatment": "處理方式",
+      "confirmed_total": "已確認總額",
+      "in_calculation": "納入估算",
+      "standard_deduction": "估算採用 {amount} 的標準扣除額。"
+    },
+    "documents": {
+      "title": "稅務文件",
+      "help": "根據您的稅務檔案，您可能需要的文件。收到後請標示，並連結掃描的收據或文件。",
+      "none": "請在稅務檔案中描述收入來源，以查看需要蒐集哪些文件。",
+      "privacy": "文件會保留在您的 BillieWeather 儲存空間中，稅務頁面絕不會將其傳送至 AI 服務。"
+    },
+    "comingSoon": {
+      "badge": "即將推出",
+      "planned": "規劃內容",
+      "advisor": {
+        "title": "稅務顧問功能即將推出",
+        "body": "很快您就可以邀請會計師或稅務顧問，在限定時間內只分享您選擇的紀錄，並把每一次審閱集中保存。",
+        "items": [
+          "透過電子郵件邀請會計師或稅務顧問",
+          "依所選課稅年度和期限分享指定紀錄",
+          "發起審閱請求，並將顧問的回饋與紀錄一起保存",
+          "隨時撤銷存取權限，並保留每次存取的紀錄"
+        ],
+        "not_yet": "目前不會與任何人分享資料，BillieWeather 也不會認證任何顧問。"
+      },
+      "filing": {
+        "title": "稅務申報功能即將推出",
+        "body": "很快您就可以檢查申報是否準備就緒、預覽申報書，並透過授權服務商進行申報。",
+        "items": [
+          "申報前的準備情況檢查",
+          "依已確認紀錄產生的申報書預覽",
+          "透過 IRS 授權的電子申報服務商申報",
+          "紀錄申報內容、時間和狀態"
+        ],
+        "not_yet": "BillieWeather 目前不會申報納稅、提交付款或聯絡稅務機關。"
+      }
+    },
+    "app": {
+      "loading": "正在載入你的稅務資訊…",
+      "loadFailed": "無法載入你的稅務資訊。",
+      "retry": "重試",
+      "refresh": "重新整理",
+      "lastUpdated": "最後更新於 {time}",
+      "offline": "你目前處於離線狀態。這裡顯示的是儲存在本裝置上的稅務資訊，最後更新於 {time}。本裝置上的估算仍可使用；儲存變更、Billie、AI 協助、同步和更新的稅務資訊需要連線。",
+      "offlineNoCache": "你目前處於離線狀態，且這個課稅年度尚未儲存在本裝置上。請連線後載入。",
+      "writesOffline": "請連線後再儲存變更。",
+      "conflictReloaded": "你的稅務資訊已在其他地方變更。現在顯示的是最新版本，請檢查後再試一次。",
+      "saved": "已儲存。",
+      "confirmTitle": "確認重要變更",
+      "confirmBody": "這些資訊決定適用哪些規則或如何估算你的稅額：{facts}。確定儲存嗎？",
+      "confirmYes": "儲存變更",
+      "cancel": "取消",
+      "notOfficial": "這是估算，不是官方核定的應納稅額。",
+      "localEstimate": "已在本裝置上用相同的公開規則重新計算（{pack}）。",
+      "noneInTab": "依你的情況，這裡暫時沒有需要填寫的內容。",
+      "whatIfTitle": "試算一下",
+      "whatIfHelp": "修改薪資或自營利潤，看看估算如何變化。在本裝置上計算，離線也可用；不會儲存任何內容。",
+      "whatIfWages": "薪資",
+      "whatIfSe": "自營利潤",
+      "whatIfResult": "依這些數字估算的稅額",
+      "whatIfDelta": "與目前估算相比的變化",
+      "whatIfReset": "重設",
+      "whatIfUnavailable": "試算需要在支援的國家和年度中已有計算出的估算。",
+      "scenarioPreview": "估算稅額變化（本裝置）：{delta}",
+      "reviewCount": "有 {count} 筆交易需要你決定稅務處理。",
+      "reviewShown": "顯示 {total} 筆中的 {shown} 筆。",
+      "reviewNone": "本年度沒有需要決定稅務處理的交易。",
+      "saveTreatment": "儲存",
+      "readOnlyPayments": "目前請在 BillieWeather 網站上記錄付款；下次重新整理後會顯示在這裡。",
+      "readOnlyObligations": "目前請在 BillieWeather 網站上新增你自己的事項。",
+      "readOnlyDocuments": "目前請在 BillieWeather 網站上將文件標示為已收到。",
+      "comingSoonNow": "在此之前，可以用「稅務概覽」查看截止日期和付款，用「報稅準備」整理你的記錄。",
+      "billieTitle": "向 Billie 詢問稅務問題",
+      "billieHelp": "提出問題或描述一項變化。Billie 會提供來源，並在任何變更之前請你確認。",
+      "billieInternet": "Billie 的回答、AI 協助、同步和更新的稅務資訊需要連線。",
+      "billieOffline": "離線時無法使用 Billie。",
+      "billieConsent": "允許 BillieWeather AI 讀取這個問題來協助回答。只傳送你輸入的內容，絕不傳送你的記錄。每次都會重新詢問。",
+      "billieAsk": "詢問 Billie",
+      "billieThinking": "Billie 正在處理…",
+      "billieProposalHelp": "可以修改任何數值，或取消勾選不需要的項目，然後確認。確認之前不會有任何變更。",
+      "billieBefore": "目前：{value}",
+      "billieInclude": "包含",
+      "billieConfirm": "確認所選項目",
+      "billieDiscard": "放棄",
+      "billieApplied": "已完成：{summary}",
+      "billieSources": "來源",
+      "billieMissing": "仍需提供",
+      "billieNoneSelected": "請至少選擇一項變更再確認。",
+      "billieAiNotAllowed": "此問題或此帳戶無法使用 AI 協助。請不使用 AI 協助再試一次。",
+      "billieRateLimited": "短時間內提問太多。請一分鐘後再試。",
+      "billieFailed": "Billie 暫時無法回答。請再試一次。",
+      "billieEmpty": "請先輸入你的問題。"
+    }
+  },
+  "ja": {
+    "intro": {
+      "tax_overview": "選択した年と納税者の税務状況です。納める見込みの税額、支払済みの額、次の期限、まだ不足している情報を確認できます。",
+      "tax_profile": "Billie が把握しているあなたの税務状況です。すべての情報に出所が表示され、重要な事柄は推測で決めつけません。",
+      "tax_planning": "1年の見通しを立て、資金を取り分け、判断が税額にどう影響するかを事前に確認できます。",
+      "tax_preparation": "収入と支出を税務上で分類し、控除を確認し、書類を集め、レビュー用のワークペーパーを書き出します。",
+      "tax_advisor": "BillieWeather で会計士や税理士と連携します。この機能は近日公開予定です。",
+      "tax_filing": "BillieWeather から確定申告を行います。この機能は近日公開予定です。"
+    },
+    "tabs": {
+      "tax_overview": {
+        "overview": "概要",
+        "obligations": "納税義務",
+        "payments": "支払い"
+      },
+      "tax_profile": {
+        "profile": "プロフィール",
+        "income": "収入源",
+        "business": "事業と資産",
+        "history": "履歴"
+      },
+      "tax_planning": {
+        "forecast": "予測",
+        "opportunities": "節税の機会",
+        "scenarios": "シナリオ"
+      },
+      "tax_preparation": {
+        "income_expenses": "収入と支出",
+        "deductions": "控除と税額控除",
+        "documents": "書類",
+        "review": "確認と書き出し"
+      }
+    },
+    "context": {
+      "year": "課税年度",
+      "subject": "納税者",
+      "apply": "表示"
+    },
+    "common": {
+      "unknown": "不明",
+      "yes": "はい",
+      "no": "いいえ",
+      "choose": "未回答",
+      "dont_know": "わからない",
+      "edit": "編集",
+      "save": "保存",
+      "remove": "削除",
+      "official_source": "公式情報源",
+      "not_available": "まだご利用いただけません",
+      "disclaimer": "BillieWeather は、公表されたルールに基づいて記録を整理し、税額を見積もります。税務・法律・会計上の助言ではなく、申告書の提出も行いません。見積もりは最終的な税額と異なる場合があります。重要な判断は資格のある専門家にご確認ください。"
+    },
+    "errors": {
+      "conflict": "別のウィンドウで税務情報が変更されました。ページを再読み込みして、もう一度お試しください。",
+      "invalid": "入力内容に無効なものがあります。値を確認して、もう一度お試しください。",
+      "confirmation_required": "この変更には、先にあなたの確認が必要です。"
+    },
+    "ask": {
+      "title": "Billie に質問・相談する",
+      "help": "ご自身の言葉で状況を説明してください。Billie が事実を読み取り、変更する前に必ず確認を求めます。",
+      "label": "税金に関する質問や状況",
+      "placeholder": "例：会社員として働きながらフリーランスの収入もあり、米国に住んでいます。"
+    },
+    "questions": {
+      "title": "いくつかの質問",
+      "save": "回答を保存"
+    },
+    "proposals": {
+      "consequential": "重要"
+    },
+    "overview": {
+      "estimated_liability": "年間の見積税額",
+      "federal_note": "連邦所得税と自営業税のみ",
+      "paid": "これまでの支払額",
+      "paid_note": "源泉徴収額と記録した支払いの合計",
+      "remaining": "残りの納税額",
+      "remaining_note": "マイナスの場合は、見積もりより多く支払っている可能性があります",
+      "reserve": "毎月の積立額",
+      "reserve_note": "年末までの残りの納税額に備えるため",
+      "profile_summary": "税務プロフィール",
+      "no_profile": "収入源がまだありません。上で状況を説明するか、プロフィールを入力してください。",
+      "next_steps": "次のステップ",
+      "links": {
+        "planning": "1年の計画を立てる",
+        "preparation": "記録を準備する",
+        "advisor": "アドバイザーに依頼する",
+        "filing": "申告の準備状況を確認する"
+      }
+    },
+    "assessment": {
+      "missing": "計算に不足している情報：",
+      "review_recommended": "専門家による確認をおすすめします：",
+      "rules_used": "ルール：{id}、バージョン {version}"
+    },
+    "readiness": {
+      "title": "準備状況",
+      "score": "準備完了 {score}%"
+    },
+    "obligations": {
+      "title": "納付・申告の予定",
+      "due": "期限",
+      "what": "内容",
+      "amount": "推奨額",
+      "installment": "予定納税 第 {number} 回（全4回）",
+      "no_rules": "この国または年について確認済みの納付スケジュールはありません。下でご自身の予定を追加してください。",
+      "yours": "あなたの予定",
+      "none": "予定はまだ追加されていません。",
+      "estimated_required": "見積もりによると、予定納税（源泉徴収後の納税額が {threshold} 以上見込まれる場合に必要）が必要になる可能性があります。",
+      "estimated_not_required": "見積もりによると、予定納税は不要な可能性があります（源泉徴収後の納税額が {threshold} 以上見込まれる場合に必要です）。",
+      "safe_harbor": {
+        "current_year_90": "推奨額は今年の見積税額の 90% を目安にしています。",
+        "prior_year_100": "推奨額は、より低い前年の税額の 100% を目安にしています。",
+        "prior_year_110": "推奨額は、より低い前年の税額の 110%（高所得の場合）を目安にしています。"
+      }
+    },
+    "payments": {
+      "title": "納税の支払い",
+      "none": "この年の納税の支払いは記録されていません。",
+      "date": "日付",
+      "kind": "種類",
+      "amount": "金額",
+      "source": "記録元",
+      "excluded_currency": "他の通貨の支払い {count} 件は合計に含まれていません。"
+    },
+    "profile": {
+      "history_title": "プロフィールの履歴",
+      "history_help": "変更するたびに新しいバージョンが作成されます。以前のバージョンも保存されるので、何がいつ変わったかを確認できます。",
+      "history_empty": "保存された変更はまだありません。",
+      "revision": "バージョン",
+      "change": "変更",
+      "saved_at": "保存日時",
+      "classifications": "Billie から見たあなたの状況",
+      "classifications_help": "複数に同時に該当することがあります。あなたが確認または追加した情報のみに基づきます。",
+      "status_legend": "確認済み＝あなたが入力 · 推定＝記録や AI からの提案 · 書類で確認済み · 専門家が確認済み · 不明＝まだわからない。",
+      "save": "プロフィールを保存",
+      "conflict": "別の情報源では「{value}」（{source}）となっています。正しい値を選んで保存すると解決します。"
+    },
+    "planning": {
+      "annual_tax": "年間の見積税額",
+      "marginal": "最後の1ドルにかかる最高税率：{rate}",
+      "taxable_income": "課税所得",
+      "agi": "調整後総所得：{amount}",
+      "next_installment": "次回の予定納税",
+      "no_installment": "今後の分割納付はありません",
+      "how_calculated": "計算方法",
+      "inputs": "入力値",
+      "steps": "計算手順",
+      "assumptions": "前提条件",
+      "not_calculated": "計算対象外",
+      "no_steps": "まだ計算されていません。不足している質問に回答すると手順が表示されます。",
+      "sources": "公式情報源",
+      "retrieved": "{date} 取得",
+      "opportunities_title": "考えられる節税の機会",
+      "opportunities_help": "プロフィールと記録に基づく、税額を抑えたり計画したりする方法の候補です。節税を保証するものではありません。実行前に適用条件をご確認ください。",
+      "no_opportunities": "まだ機会は見つかっていません。プロフィールの入力や取引の分類が役立ちます。",
+      "annualized": "これまでの {ytd} から予測"
+    },
+    "scenarios": {
+      "title": "シナリオ",
+      "help": "判断を現在の見積もりと比較します。各シナリオは1つの項目だけを変更し、それ以外はすべて同じにします。",
+      "type": "変更する内容",
+      "amount": "金額",
+      "name": "名前（任意）",
+      "add": "比較",
+      "none": "シナリオはまだありません。",
+      "scenario": "シナリオ",
+      "cash": "今年の現金",
+      "tax_change": "税額の変化",
+      "after_tax": "税引後の影響",
+      "notes": "前提条件",
+      "saved": "シナリオを追加しました。",
+      "removed": "シナリオを削除しました。"
+    },
+    "preparation": {
+      "mapping_title": "{year} 年の税務分類",
+      "mapping_help": "Billie が各取引の税務上の扱いを提案します。あなたが確認したものだけが計上されます。カテゴリは変更されません。",
+      "date": "日付",
+      "description": "内容",
+      "amount": "金額",
+      "category": "カテゴリ",
+      "tax_class": "税務上の扱い",
+      "status": "ステータス",
+      "business_pct": "事業割合",
+      "confidence": "提案の確度 {value}%",
+      "deductions_title": "記録に基づく控除と税額控除",
+      "deductions_help": "確認済みの取引を税務上の扱いごとに合計しています。見積もりに使われるのは一部のみで、その他はあなたやアドバイザーが確認できるよう表示しています。",
+      "treatment": "扱い",
+      "confirmed_total": "確認済みの合計",
+      "in_calculation": "見積もりに反映",
+      "standard_deduction": "見積もりでは {amount} の標準控除を使用しています。"
+    },
+    "documents": {
+      "title": "税務書類",
+      "help": "プロフィールに基づき、必要になりそうな書類です。受領済みにして、スキャンした領収書や書類をリンクしてください。",
+      "none": "プロフィールに収入源を入力すると、集めるべき書類が表示されます。",
+      "privacy": "書類は BillieWeather のストレージに保存され、税務ページから AI サービスに送信されることはありません。"
+    },
+    "comingSoon": {
+      "badge": "近日公開",
+      "planned": "予定している機能",
+      "advisor": {
+        "title": "税務アドバイザー機能は近日公開予定です",
+        "body": "まもなく、会計士や税理士を招待し、選んだ記録だけを期間を限って共有し、すべてのレビューを一か所で管理できるようになります。",
+        "items": [
+          "会計士や税理士をメールで招待",
+          "選んだ課税年度と期間の記録を共有",
+          "レビューを依頼し、アドバイザーのフィードバックを記録と一緒に保存",
+          "いつでもアクセスを取り消し、すべてのアクセス履歴を保存"
+        ],
+        "not_yet": "現時点では誰とも共有されず、BillieWeather がアドバイザーを認証することもありません。"
+      },
+      "filing": {
+        "title": "税務申告機能は近日公開予定です",
+        "body": "まもなく、申告の準備状況を確認し、申告書をプレビューして、認定事業者を通じて申告できるようになります。",
+        "items": [
+          "申告前の準備状況チェック",
+          "確認済みの記録に基づく申告書のプレビュー",
+          "IRS 認定の電子申告事業者を通じた申告",
+          "申告内容・日時・状況の記録"
+        ],
+        "not_yet": "現在、BillieWeather は申告、納付、税務当局への連絡を行いません。"
+      }
+    },
+    "app": {
+      "loading": "税務情報を読み込んでいます…",
+      "loadFailed": "税務情報を読み込めませんでした。",
+      "retry": "再試行",
+      "refresh": "更新",
+      "lastUpdated": "最終更新：{time}",
+      "offline": "オフラインです。このデバイスに保存された税務情報を表示しています（最終更新：{time}）。このデバイスでの試算は引き続き使えます。変更の保存、Billie、AI サポート、同期、最新の税務情報にはインターネット接続が必要です。",
+      "offlineNoCache": "オフラインで、この課税年度はまだこのデバイスに保存されていません。インターネットに接続して読み込んでください。",
+      "writesOffline": "変更を保存するにはインターネットに接続してください。",
+      "conflictReloaded": "税務情報が別の場所で変更されました。最新の内容を表示しています。確認してからもう一度お試しください。",
+      "saved": "保存しました。",
+      "confirmTitle": "重要な変更の確認",
+      "confirmBody": "次の項目は、適用されるルールや税額の試算方法を左右します：{facts}。保存しますか？",
+      "confirmYes": "変更を保存",
+      "cancel": "キャンセル",
+      "notOfficial": "これは試算であり、公式な納税額ではありません。",
+      "localEstimate": "同じ公開ルール（{pack}）でこのデバイス上で再計算しました。",
+      "noneInTab": "あなたの状況では、ここに入力する項目はまだありません。",
+      "whatIfTitle": "シミュレーション",
+      "whatIfHelp": "給与や自営業の利益を変えて、試算がどう変わるかを確認できます。このデバイス上で計算され、オフラインでも使えます。何も保存されません。",
+      "whatIfWages": "給与",
+      "whatIfSe": "自営業の利益",
+      "whatIfResult": "この数字での試算税額",
+      "whatIfDelta": "現在の試算との差",
+      "whatIfReset": "リセット",
+      "whatIfUnavailable": "シミュレーションには、対応している国と年度で計算済みの試算が必要です。",
+      "scenarioPreview": "試算税額の変化（このデバイス）：{delta}",
+      "reviewCount": "{count} 件の取引について税務上の扱いを決める必要があります。",
+      "reviewShown": "{total} 件中 {shown} 件を表示しています。",
+      "reviewNone": "この年度に税務上の判断が必要な取引はありません。",
+      "saveTreatment": "保存",
+      "readOnlyPayments": "支払いの記録は現在 BillieWeather のウェブサイトで行います。次回の更新後にここに表示されます。",
+      "readOnlyObligations": "独自の予定は現在 BillieWeather のウェブサイトで追加します。",
+      "readOnlyDocuments": "書類の受領済みの設定は現在 BillieWeather のウェブサイトで行います。",
+      "comingSoonNow": "それまでは、期限と支払いは「税務の概要」で、記録の分類は「税務申告の準備」で行えます。",
+      "billieTitle": "税金について Billie に質問",
+      "billieHelp": "質問するか、変化を説明してください。Billie は出典を示し、何かを変更する前に確認を求めます。",
+      "billieInternet": "Billie の回答、AI サポート、同期、最新の税務情報にはインターネット接続が必要です。",
+      "billieOffline": "オフラインでは Billie を使えません。",
+      "billieConsent": "回答のために BillieWeather AI がこの質問を読むことを許可します。送信されるのは入力した内容だけで、記録は送信されません。毎回確認します。",
+      "billieAsk": "Billie に質問",
+      "billieThinking": "Billie が処理しています…",
+      "billieProposalHelp": "値を編集したり、不要な項目のチェックを外したりしてから確定してください。確定するまで何も変更されません。",
+      "billieBefore": "現在：{value}",
+      "billieInclude": "含める",
+      "billieConfirm": "選択した項目を確定",
+      "billieDiscard": "破棄",
+      "billieApplied": "完了：{summary}",
+      "billieSources": "出典",
+      "billieMissing": "まだ必要な情報",
+      "billieNoneSelected": "確定する変更を 1 つ以上選んでください。",
+      "billieAiNotAllowed": "この質問またはアカウントでは AI サポートを使えません。AI サポートなしでもう一度お試しください。",
+      "billieRateLimited": "短時間に質問が多すぎます。1 分後にもう一度お試しください。",
+      "billieFailed": "Billie は今は回答できません。もう一度お試しください。",
+      "billieEmpty": "先に質問を入力してください。"
+    }
+  },
+  "ko": {
+    "intro": {
+      "tax_overview": "선택한 연도와 납세자의 세금 현황: 낼 수 있는 세금, 이미 낸 세금, 다음 납부 기한, 아직 부족한 정보를 보여 줍니다.",
+      "tax_profile": "Billie가 파악한 세금 상황입니다. 모든 사실에는 출처가 표시되며, 중요한 내용은 임의로 가정하지 않습니다.",
+      "tax_planning": "한 해를 예측하고, 세금용 자금을 따로 모아 두고, 결정을 내리기 전에 세금이 어떻게 달라질지 확인하세요.",
+      "tax_preparation": "세금 목적으로 수입과 지출을 분류하고, 공제를 확인하고, 서류를 모으고, 검토용 작업 문서를 내보내세요.",
+      "tax_advisor": "BillieWeather에서 회계사나 세무 상담사와 함께 작업하세요. 이 기능은 곧 제공될 예정입니다.",
+      "tax_filing": "BillieWeather에서 세금 신고를 하세요. 이 기능은 곧 제공될 예정입니다."
+    },
+    "tabs": {
+      "tax_overview": {
+        "overview": "개요",
+        "obligations": "납부 의무",
+        "payments": "납부"
+      },
+      "tax_profile": {
+        "profile": "프로필",
+        "income": "소득원",
+        "business": "사업 및 자산",
+        "history": "이력"
+      },
+      "tax_planning": {
+        "forecast": "예측",
+        "opportunities": "절세 기회",
+        "scenarios": "시나리오"
+      },
+      "tax_preparation": {
+        "income_expenses": "수입 및 지출",
+        "deductions": "공제 및 세액공제",
+        "documents": "서류",
+        "review": "검토 및 내보내기"
+      }
+    },
+    "context": {
+      "year": "과세 연도",
+      "subject": "납세자",
+      "apply": "보기"
+    },
+    "common": {
+      "unknown": "알 수 없음",
+      "yes": "예",
+      "no": "아니요",
+      "choose": "응답 안 함",
+      "dont_know": "모르겠어요",
+      "edit": "편집",
+      "save": "저장",
+      "remove": "삭제",
+      "official_source": "공식 출처",
+      "not_available": "아직 사용할 수 없음",
+      "disclaimer": "BillieWeather는 공개된 규정을 바탕으로 기록을 정리하고 추정치를 계산합니다. 세무, 법률 또는 회계 자문이 아니며, 신고서를 제출하지 않고, 추정치는 최종 세액과 다를 수 있습니다. 중요한 결정은 자격을 갖춘 전문가와 함께 검토하세요."
+    },
+    "errors": {
+      "conflict": "다른 창에서 세금 정보가 변경되었습니다. 페이지를 새로 고친 후 다시 시도하세요.",
+      "invalid": "입력한 내용 중 일부가 올바르지 않습니다. 값을 확인한 후 다시 시도하세요.",
+      "confirmation_required": "이 변경 사항은 먼저 확인이 필요합니다."
+    },
+    "ask": {
+      "title": "Billie에게 묻거나 알려 주기",
+      "help": "자신의 말로 상황을 설명하세요. Billie가 사실을 추출하고, 변경하기 전에 확인을 요청합니다.",
+      "label": "세금 질문 또는 상황",
+      "placeholder": "예: 정규직으로 일하면서 프리랜서 소득도 있고, 미국에 살고 있어요."
+    },
+    "questions": {
+      "title": "몇 가지 질문",
+      "save": "답변 저장"
+    },
+    "proposals": {
+      "consequential": "중요"
+    },
+    "overview": {
+      "estimated_liability": "연간 추정 세액",
+      "federal_note": "연방 소득세와 자영업세만 해당",
+      "paid": "지금까지 낸 금액",
+      "paid_note": "원천징수액과 기록한 납부액의 합계",
+      "remaining": "남은 납부액",
+      "remaining_note": "음수이면 추정치보다 많이 냈을 수 있다는 뜻입니다",
+      "reserve": "매월 모아 둘 금액",
+      "reserve_note": "연말까지 남은 납부액을 충당하기 위한 금액",
+      "profile_summary": "내 세금 프로필",
+      "no_profile": "아직 소득원이 없습니다. 위에서 상황을 설명하거나 프로필을 작성하세요.",
+      "next_steps": "다음 단계",
+      "links": {
+        "planning": "연간 계획 세우기",
+        "preparation": "기록 준비하기",
+        "advisor": "세무 전문가 참여시키기",
+        "filing": "신고 준비 상태 확인하기"
+      }
+    },
+    "assessment": {
+      "missing": "계산에 부족한 정보:",
+      "review_recommended": "전문가 검토 권장:",
+      "rules_used": "규정: {id}, 버전 {version}"
+    },
+    "readiness": {
+      "title": "준비 상태",
+      "score": "{score}% 준비됨"
+    },
+    "obligations": {
+      "title": "납부할 항목",
+      "due": "기한",
+      "what": "항목",
+      "amount": "권장 금액",
+      "installment": "예정 납부 {number}/4회차",
+      "no_rules": "이 국가나 연도에 대해 확인된 납부 일정이 없습니다. 아래에 직접 납부 의무를 추가하세요.",
+      "yours": "내 납부 의무",
+      "none": "추가한 납부 의무가 없습니다.",
+      "estimated_required": "추정치에 따르면 예정 납부가 필요할 수 있습니다(원천징수 후 {threshold} 이상을 낼 것으로 예상되면 필요).",
+      "estimated_not_required": "추정치에 따르면 예정 납부가 필요하지 않을 수 있습니다(원천징수 후 {threshold} 이상을 낼 것으로 예상되면 필요).",
+      "safe_harbor": {
+        "current_year_90": "권장 금액은 올해 추정 세액의 90%를 목표로 합니다.",
+        "prior_year_100": "권장 금액은 더 낮은 금액인 작년 세액의 100%를 목표로 합니다.",
+        "prior_year_110": "권장 금액은 더 낮은 금액인 작년 세액의 110%(고소득자)를 목표로 합니다."
+      }
+    },
+    "payments": {
+      "title": "세금 납부",
+      "none": "올해 기록된 세금 납부가 없습니다.",
+      "date": "날짜",
+      "kind": "유형",
+      "amount": "금액",
+      "source": "기록 출처",
+      "excluded_currency": "다른 통화로 된 납부 {count}건은 합계에 포함되지 않습니다."
+    },
+    "profile": {
+      "history_title": "프로필 이력",
+      "history_help": "변경할 때마다 새 버전이 생성됩니다. 이전 버전은 보관되므로 무엇이 언제 바뀌었는지 확인할 수 있습니다.",
+      "history_empty": "아직 저장된 변경 사항이 없습니다.",
+      "revision": "버전",
+      "change": "변경",
+      "saved_at": "저장 시각",
+      "classifications": "Billie가 보는 내 상황",
+      "classifications_help": "여러 항목에 동시에 해당할 수 있습니다. 직접 확인하거나 추가한 사실에서만 도출됩니다.",
+      "status_legend": "확인됨 = 직접 말함 · 추론됨 = 기록이나 AI에서 제안됨 · 서류로 확인됨 · 전문가 검토 완료 · 알 수 없음 = 아직 모름",
+      "save": "프로필 저장",
+      "conflict": "다른 출처에서는 “{value}”({source})(이)라고 합니다. 올바른 값을 선택하고 저장해 해결하세요."
+    },
+    "planning": {
+      "annual_tax": "연간 추정 세액",
+      "marginal": "마지막 1달러에 적용되는 최고 세율: {rate}",
+      "taxable_income": "과세 소득",
+      "agi": "조정 총소득: {amount}",
+      "next_installment": "다음 예정 납부",
+      "no_installment": "예정된 분할 납부 없음",
+      "how_calculated": "계산 방법",
+      "inputs": "입력값",
+      "steps": "단계",
+      "assumptions": "가정",
+      "not_calculated": "계산되지 않음",
+      "no_steps": "아직 계산이 없습니다. 부족한 질문에 답하면 단계를 볼 수 있습니다.",
+      "sources": "공식 출처",
+      "retrieved": "{date} 조회",
+      "opportunities_title": "가능한 절세 기회",
+      "opportunities_help": "프로필과 기록을 바탕으로 세금을 줄이거나 계획할 수 있는 방법입니다. 절감이 보장되지는 않으니 실행 전에 자격 요건을 확인하세요.",
+      "no_opportunities": "아직 찾은 기회가 없습니다. 프로필을 완성하고 거래를 분류하면 도움이 됩니다.",
+      "annualized": "지금까지의 {ytd}에서 환산"
+    },
+    "scenarios": {
+      "title": "시나리오",
+      "help": "결정을 현재 추정치와 비교하세요. 각 시나리오는 한 가지만 바꾸고 나머지는 그대로 유지합니다.",
+      "type": "변경 항목",
+      "amount": "금액",
+      "name": "이름(선택 사항)",
+      "add": "비교",
+      "none": "아직 시나리오가 없습니다.",
+      "scenario": "시나리오",
+      "cash": "올해 현금",
+      "tax_change": "세금 변화",
+      "after_tax": "세후 효과",
+      "notes": "가정",
+      "saved": "시나리오를 추가했습니다.",
+      "removed": "시나리오를 삭제했습니다."
+    },
+    "preparation": {
+      "mapping_title": "{year}년 세금 분류",
+      "mapping_help": "Billie가 각 거래의 세금 처리 방식을 제안합니다. 확인한 거래만 반영되며, 카테고리는 바뀌지 않습니다.",
+      "date": "날짜",
+      "description": "설명",
+      "amount": "금액",
+      "category": "카테고리",
+      "tax_class": "세금 처리",
+      "status": "상태",
+      "business_pct": "사업 비율",
+      "confidence": "제안 신뢰도 {value}%",
+      "deductions_title": "기록에서 찾은 공제 및 세액공제",
+      "deductions_help": "세금 처리별로 확인된 거래의 합계입니다. 일부만 추정치에 사용되며, 나머지는 본인이나 세무 전문가가 확인할 수 있도록 표시됩니다.",
+      "treatment": "처리",
+      "confirmed_total": "확인된 합계",
+      "in_calculation": "추정치에 포함",
+      "standard_deduction": "추정치는 표준 공제 {amount}을(를) 사용합니다."
+    },
+    "documents": {
+      "title": "세금 서류",
+      "help": "프로필을 기준으로 필요할 가능성이 높은 서류입니다. 받으면 받음으로 표시하고 스캔한 영수증이나 서류를 연결하세요.",
+      "none": "모아야 할 서류를 보려면 프로필에 소득원을 설명하세요.",
+      "privacy": "서류는 BillieWeather 저장소에 보관되며 세금 페이지에서 AI 서비스로 전송되지 않습니다."
+    },
+    "comingSoon": {
+      "badge": "출시 예정",
+      "planned": "계획된 기능",
+      "advisor": {
+        "title": "세무 상담사 기능이 곧 제공됩니다",
+        "body": "곧 회계사나 세무 상담사를 초대하고, 선택한 기록만 기간을 정해 공유하며, 모든 검토 내용을 한곳에서 관리할 수 있습니다.",
+        "items": [
+          "이메일로 회계사 또는 세무 상담사 초대",
+          "선택한 과세 연도와 기간의 기록 공유",
+          "검토를 요청하고 상담사의 피드백을 기록과 함께 보관",
+          "언제든지 접근 권한을 취소하고 모든 접근 기록 보관"
+        ],
+        "not_yet": "아직 누구와도 데이터를 공유하지 않으며, BillieWeather는 상담사를 인증하지 않습니다."
+      },
+      "filing": {
+        "title": "세금 신고 기능이 곧 제공됩니다",
+        "body": "곧 신고 준비 상태를 확인하고, 신고서를 미리 보고, 인증된 제공업체를 통해 신고할 수 있습니다.",
+        "items": [
+          "신고 전 준비 상태 확인",
+          "확인된 기록을 바탕으로 한 신고서 미리 보기",
+          "IRS 인증 전자 신고 제공업체를 통한 신고",
+          "신고 내용, 시점 및 상태 기록"
+        ],
+        "not_yet": "현재 BillieWeather는 세금 신고, 납부 또는 세무 당국 연락을 하지 않습니다."
+      }
+    },
+    "app": {
+      "loading": "세무 정보를 불러오는 중…",
+      "loadFailed": "세무 정보를 불러올 수 없습니다.",
+      "retry": "다시 시도",
+      "refresh": "새로 고침",
+      "lastUpdated": "마지막 업데이트: {time}",
+      "offline": "오프라인 상태입니다. 이 기기에 저장된 세무 정보를 표시하고 있습니다(마지막 업데이트: {time}). 이 기기에서의 추정은 계속 사용할 수 있습니다. 변경 저장, Billie, AI 도움, 동기화, 최신 세무 정보에는 인터넷 연결이 필요합니다.",
+      "offlineNoCache": "오프라인 상태이며 이 과세 연도는 아직 이 기기에 저장되지 않았습니다. 인터넷에 연결해 불러오세요.",
+      "writesOffline": "변경 사항을 저장하려면 인터넷에 연결하세요.",
+      "conflictReloaded": "세무 정보가 다른 곳에서 변경되었습니다. 최신 버전을 표시하고 있으니 확인한 후 다시 시도하세요.",
+      "saved": "저장했습니다.",
+      "confirmTitle": "중요한 변경 확인",
+      "confirmBody": "다음 항목은 적용되는 규칙이나 세금 추정 방식을 결정합니다: {facts}. 저장할까요?",
+      "confirmYes": "변경 저장",
+      "cancel": "취소",
+      "notOfficial": "추정치이며 공식 납세액이 아닙니다.",
+      "localEstimate": "같은 공개 규칙({pack})으로 이 기기에서 다시 계산했습니다.",
+      "noneInTab": "현재 상황에서는 여기에 입력할 내용이 아직 없습니다.",
+      "whatIfTitle": "가정해 보기",
+      "whatIfHelp": "급여나 자영업 이익을 바꿔 추정이 어떻게 달라지는지 확인하세요. 이 기기에서 계산되며 오프라인에서도 작동하고, 아무것도 저장되지 않습니다.",
+      "whatIfWages": "급여",
+      "whatIfSe": "자영업 이익",
+      "whatIfResult": "이 숫자로 추정한 세금",
+      "whatIfDelta": "현재 추정 대비 변화",
+      "whatIfReset": "초기화",
+      "whatIfUnavailable": "가정해 보기에는 지원되는 국가와 연도에서 계산된 추정이 필요합니다.",
+      "scenarioPreview": "추정 세금 변화(이 기기): {delta}",
+      "reviewCount": "{count}건의 거래에 세무 처리 결정이 필요합니다.",
+      "reviewShown": "{total}건 중 {shown}건을 표시합니다.",
+      "reviewNone": "이 연도에 세무 처리 결정이 필요한 거래가 없습니다.",
+      "saveTreatment": "저장",
+      "readOnlyPayments": "현재 납부 기록은 BillieWeather 웹사이트에서 합니다. 다음 새로 고침 후 여기에 표시됩니다.",
+      "readOnlyObligations": "현재 직접 추가하는 일정은 BillieWeather 웹사이트에서 추가합니다.",
+      "readOnlyDocuments": "현재 서류 수령 표시는 BillieWeather 웹사이트에서 합니다.",
+      "comingSoonNow": "그때까지는 기한과 납부는 '세무 개요'에서, 기록 분류는 '세금 신고 준비'에서 할 수 있습니다.",
+      "billieTitle": "세금에 대해 Billie에게 묻기",
+      "billieHelp": "질문하거나 변화를 설명하세요. Billie는 출처를 보여 주고 무엇이든 변경하기 전에 확인을 요청합니다.",
+      "billieInternet": "Billie의 답변, AI 도움, 동기화, 최신 세무 정보에는 인터넷 연결이 필요합니다.",
+      "billieOffline": "오프라인에서는 Billie를 사용할 수 없습니다.",
+      "billieConsent": "답변을 돕기 위해 BillieWeather AI가 이 질문을 읽도록 허용합니다. 입력한 내용만 전송되며 기록은 전송되지 않습니다. 매번 다시 묻습니다.",
+      "billieAsk": "Billie에게 묻기",
+      "billieThinking": "Billie가 처리 중입니다…",
+      "billieProposalHelp": "값을 수정하거나 원하지 않는 항목의 선택을 해제한 뒤 확인하세요. 확인하기 전에는 아무것도 바뀌지 않습니다.",
+      "billieBefore": "현재: {value}",
+      "billieInclude": "포함",
+      "billieConfirm": "선택한 항목 확인",
+      "billieDiscard": "버리기",
+      "billieApplied": "완료: {summary}",
+      "billieSources": "출처",
+      "billieMissing": "아직 필요한 정보",
+      "billieNoneSelected": "확인할 변경을 하나 이상 선택하세요.",
+      "billieAiNotAllowed": "이 질문이나 계정에서는 AI 도움을 사용할 수 없습니다. AI 도움 없이 다시 시도하세요.",
+      "billieRateLimited": "짧은 시간에 질문이 너무 많습니다. 1분 후 다시 시도하세요.",
+      "billieFailed": "Billie가 지금은 답할 수 없습니다. 다시 시도하세요.",
+      "billieEmpty": "먼저 질문을 입력하세요."
+    }
+  },
+  "es": {
+    "intro": {
+      "tax_overview": "Tu panorama fiscal para el año y el contribuyente seleccionados: lo que podrías deber, lo que ya pagaste, lo que vence pronto y lo que aún falta.",
+      "tax_profile": "Lo que Billie sabe de tu situación fiscal. Cada dato muestra de dónde proviene; nada importante se da por supuesto.",
+      "tax_planning": "Proyecta tu año, aparta dinero y ve cómo tus decisiones podrían cambiar tus impuestos antes de tomarlas.",
+      "tax_preparation": "Clasifica ingresos y gastos para impuestos, confirma deducciones, reúne documentos y exporta un papel de trabajo para revisión.",
+      "tax_advisor": "Trabaja con tu contador o asesor fiscal dentro de BillieWeather. Esta función llegará pronto.",
+      "tax_filing": "Presenta tu declaración desde BillieWeather. Esta función llegará pronto."
+    },
+    "tabs": {
+      "tax_overview": {
+        "overview": "Resumen",
+        "obligations": "Obligaciones",
+        "payments": "Pagos"
+      },
+      "tax_profile": {
+        "profile": "Perfil",
+        "income": "Fuentes de ingresos",
+        "business": "Negocio y activos",
+        "history": "Historial"
+      },
+      "tax_planning": {
+        "forecast": "Proyección",
+        "opportunities": "Oportunidades",
+        "scenarios": "Escenarios"
+      },
+      "tax_preparation": {
+        "income_expenses": "Ingresos y gastos",
+        "deductions": "Deducciones y créditos",
+        "documents": "Documentos",
+        "review": "Revisar y exportar"
+      }
+    },
+    "context": {
+      "year": "Año fiscal",
+      "subject": "Contribuyente",
+      "apply": "Mostrar"
+    },
+    "common": {
+      "unknown": "Desconocido",
+      "yes": "Sí",
+      "no": "No",
+      "choose": "Sin responder",
+      "dont_know": "No lo sé",
+      "edit": "Editar",
+      "save": "Guardar",
+      "remove": "Quitar",
+      "official_source": "Fuente oficial",
+      "not_available": "Aún no disponible",
+      "disclaimer": "BillieWeather organiza tus registros y hace estimaciones con reglas publicadas. No es asesoría fiscal, legal ni contable, no presenta declaraciones y las estimaciones pueden diferir de tu impuesto final. Revisa las decisiones importantes con un profesional calificado."
+    },
+    "errors": {
+      "conflict": "Tu información fiscal cambió en otra ventana. Vuelve a cargar la página e inténtalo de nuevo.",
+      "invalid": "Parte de lo que ingresaste no es válido. Revisa los valores e inténtalo de nuevo.",
+      "confirmation_required": "Ese cambio necesita tu confirmación primero."
+    },
+    "ask": {
+      "title": "Pregúntale o cuéntale a Billie",
+      "help": "Describe tu situación con tus propias palabras. Billie extrae los datos y te pide confirmarlos antes de cambiar algo.",
+      "label": "Tu pregunta o situación fiscal",
+      "placeholder": "Por ejemplo: tengo un empleo de tiempo completo e ingresos como freelance, y vivo en EE. UU."
+    },
+    "questions": {
+      "title": "Algunas preguntas",
+      "save": "Guardar respuestas"
+    },
+    "proposals": {
+      "consequential": "Importante"
+    },
+    "overview": {
+      "estimated_liability": "Impuesto estimado del año",
+      "federal_note": "Solo impuesto federal sobre la renta y de trabajo por cuenta propia",
+      "paid": "Pagado hasta ahora",
+      "paid_note": "Retenciones más los pagos que registraste",
+      "remaining": "Por pagar",
+      "remaining_note": "Un monto negativo significa que podrías haber pagado más de lo estimado",
+      "reserve": "Apartar cada mes",
+      "reserve_note": "Para cubrir lo que falta pagar antes de fin de año",
+      "profile_summary": "Tu perfil fiscal",
+      "no_profile": "Aún no hay fuentes de ingresos. Describe tu situación arriba o completa tu perfil.",
+      "next_steps": "Próximos pasos",
+      "links": {
+        "planning": "Planificar el año",
+        "preparation": "Preparar registros",
+        "advisor": "Involucrar a un asesor",
+        "filing": "Verificar si estás listo para declarar"
+      }
+    },
+    "assessment": {
+      "missing": "Falta para calcular:",
+      "review_recommended": "Se recomienda revisión profesional:",
+      "rules_used": "Reglas: {id}, versión {version}"
+    },
+    "readiness": {
+      "title": "Preparación",
+      "score": "{score}% listo"
+    },
+    "obligations": {
+      "title": "Qué vence",
+      "due": "Vence",
+      "what": "Qué",
+      "amount": "Monto sugerido",
+      "installment": "Pago estimado {number} de 4",
+      "no_rules": "No hay un calendario de pagos verificado para este país o año. Agrega tus propias obligaciones abajo.",
+      "yours": "Tus obligaciones",
+      "none": "No has agregado obligaciones.",
+      "estimated_required": "Según la estimación, podrías tener que hacer pagos estimados (son obligatorios cuando esperas deber al menos {threshold} después de las retenciones).",
+      "estimated_not_required": "Según la estimación, es posible que no tengas que hacer pagos estimados (son obligatorios cuando esperas deber al menos {threshold} después de las retenciones).",
+      "safe_harbor": {
+        "current_year_90": "Los montos sugeridos apuntan al 90% del impuesto estimado de este año.",
+        "prior_year_100": "Los montos sugeridos apuntan al 100% del impuesto del año pasado, que es menor.",
+        "prior_year_110": "Los montos sugeridos apuntan al 110% del impuesto del año pasado (ingresos más altos), que es menor."
+      }
+    },
+    "payments": {
+      "title": "Pagos de impuestos",
+      "none": "No hay pagos de impuestos registrados para este año.",
+      "date": "Fecha",
+      "kind": "Tipo",
+      "amount": "Monto",
+      "source": "Registrado desde",
+      "excluded_currency": "{count} pagos en otras monedas no se cuentan en los totales."
+    },
+    "profile": {
+      "history_title": "Historial del perfil",
+      "history_help": "Cada cambio crea una nueva versión. Las versiones anteriores se conservan para que veas qué cambió y cuándo.",
+      "history_empty": "Aún no hay cambios guardados.",
+      "revision": "Versión",
+      "change": "Cambio",
+      "saved_at": "Guardado",
+      "classifications": "Cómo ve Billie tu situación",
+      "classifications_help": "Puedes ser varios de estos a la vez. Solo provienen de datos que confirmaste o agregaste.",
+      "status_legend": "Confirmado = lo dijiste tú · Inferido = sugerido por registros o IA · Verificado con documento · Revisado por un profesional · Desconocido = aún no lo sabes.",
+      "save": "Guardar perfil",
+      "conflict": "Otra fuente dice “{value}” ({source}). Elige el valor correcto y guarda para resolverlo."
+    },
+    "planning": {
+      "annual_tax": "Impuesto estimado del año",
+      "marginal": "Tasa máxima sobre tu último dólar: {rate}",
+      "taxable_income": "Ingreso gravable",
+      "agi": "Ingreso bruto ajustado: {amount}",
+      "next_installment": "Próximo pago estimado",
+      "no_installment": "No hay pagos próximos",
+      "how_calculated": "Cómo se calculó",
+      "inputs": "Datos de entrada",
+      "steps": "Pasos",
+      "assumptions": "Supuestos",
+      "not_calculated": "No calculado",
+      "no_steps": "Aún no hay cálculo. Responde las preguntas pendientes para ver los pasos.",
+      "sources": "Fuentes oficiales",
+      "retrieved": "consultado el {date}",
+      "opportunities_title": "Posibles oportunidades",
+      "opportunities_help": "Formas posibles de reducir o planificar tus impuestos, según tu perfil y tus registros. Ninguna es un ahorro garantizado; verifica si cumples los requisitos antes de actuar.",
+      "no_opportunities": "Aún no se encontraron oportunidades. Completar tu perfil y clasificar transacciones ayuda.",
+      "annualized": "proyectado a partir de {ytd} hasta ahora"
+    },
+    "scenarios": {
+      "title": "Escenarios",
+      "help": "Compara una decisión con tu estimación actual. Cada escenario cambia una sola cosa y mantiene todo lo demás igual.",
+      "type": "Qué cambia",
+      "amount": "Monto",
+      "name": "Nombre (opcional)",
+      "add": "Comparar",
+      "none": "Aún no hay escenarios.",
+      "scenario": "Escenario",
+      "cash": "Efectivo este año",
+      "tax_change": "Cambio en impuestos",
+      "after_tax": "Efecto después de impuestos",
+      "notes": "Supuestos",
+      "saved": "Escenario agregado.",
+      "removed": "Escenario eliminado."
+    },
+    "preparation": {
+      "mapping_title": "Clasificación fiscal de {year}",
+      "mapping_help": "Billie sugiere cómo se trata cada transacción para impuestos. Solo cuentan las que confirmas. Tus categorías no cambian.",
+      "date": "Fecha",
+      "description": "Descripción",
+      "amount": "Monto",
+      "category": "Categoría",
+      "tax_class": "Tratamiento fiscal",
+      "status": "Estado",
+      "business_pct": "Parte de negocio",
+      "confidence": "Confianza de la sugerencia {value}%",
+      "deductions_title": "Deducciones y créditos de tus registros",
+      "deductions_help": "Totales de transacciones confirmadas por tratamiento fiscal. Solo algunos se usan en la estimación; los demás se muestran para que tú o tu asesor los revisen.",
+      "treatment": "Tratamiento",
+      "confirmed_total": "Total confirmado",
+      "in_calculation": "En la estimación",
+      "standard_deduction": "La estimación usa la deducción estándar de {amount}."
+    },
+    "documents": {
+      "title": "Documentos fiscales",
+      "help": "Documentos que probablemente necesitarás, según tu perfil. Márcalos como recibidos y vincula un recibo o documento escaneado.",
+      "none": "Describe tus fuentes de ingresos en tu perfil para ver qué documentos reunir.",
+      "privacy": "Los documentos permanecen en tu almacenamiento de BillieWeather y las páginas de impuestos nunca los envían a un servicio de IA."
+    },
+    "comingSoon": {
+      "badge": "Próximamente",
+      "planned": "Previsto",
+      "advisor": {
+        "title": "El Asesor Fiscal llegará pronto",
+        "body": "Pronto podrás invitar a tu contador o asesor fiscal, compartir solo los registros que elijas durante un tiempo limitado y guardar cada revisión en un mismo lugar.",
+        "items": [
+          "Invitar a un contador o asesor fiscal por correo electrónico",
+          "Compartir registros seleccionados de un año fiscal y un periodo elegidos",
+          "Solicitar revisiones y guardar los comentarios del asesor junto a tus registros",
+          "Revocar el acceso en cualquier momento, con un registro de cada acceso"
+        ],
+        "not_yet": "Por ahora no se comparte nada con nadie y BillieWeather no verifica a ningún asesor."
+      },
+      "filing": {
+        "title": "La Presentación de Impuestos llegará pronto",
+        "body": "Pronto podrás comprobar que tu declaración está lista, previsualizarla y presentarla a través de un proveedor autorizado.",
+        "items": [
+          "Una comprobación de preparación antes de presentar",
+          "Una vista previa de tu declaración a partir de tus registros confirmados",
+          "La presentación a través de un proveedor de e-file autorizado por el IRS",
+          "Un registro de lo presentado, cuándo y su estado"
+        ],
+        "not_yet": "Hoy BillieWeather no presenta declaraciones, no realiza pagos ni contacta con las autoridades fiscales."
+      }
+    },
+    "app": {
+      "loading": "Cargando tu información fiscal…",
+      "loadFailed": "No se pudo cargar tu información fiscal.",
+      "retry": "Reintentar",
+      "refresh": "Actualizar",
+      "lastUpdated": "Última actualización: {time}",
+      "offline": "Estás sin conexión. Esta es la información fiscal guardada en este dispositivo, actualizada por última vez el {time}. Las estimaciones en este dispositivo siguen funcionando; guardar cambios, Billie, la ayuda de IA, la sincronización y la información fiscal actualizada necesitan conexión a internet.",
+      "offlineNoCache": "Estás sin conexión y este año fiscal aún no se ha guardado en este dispositivo. Conéctate a internet para cargarlo.",
+      "writesOffline": "Conéctate a internet para guardar los cambios.",
+      "conflictReloaded": "Tu información fiscal cambió en otro lugar. Ahora se muestra la versión más reciente; revísala e inténtalo de nuevo.",
+      "saved": "Guardado.",
+      "confirmTitle": "Confirma los cambios importantes",
+      "confirmBody": "Estos datos deciden qué reglas se aplican o cómo se estima tu impuesto: {facts}. ¿Guardarlos?",
+      "confirmYes": "Guardar cambios",
+      "cancel": "Cancelar",
+      "notOfficial": "Una estimación, no una obligación tributaria oficial.",
+      "localEstimate": "Recalculado en este dispositivo con las mismas reglas publicadas ({pack}).",
+      "noneInTab": "Por ahora no hay nada que completar aquí para tu situación.",
+      "whatIfTitle": "Prueba un supuesto",
+      "whatIfHelp": "Cambia el salario o el beneficio por cuenta propia para ver cómo varía la estimación. Se calcula en este dispositivo, también sin conexión; no se guarda nada.",
+      "whatIfWages": "Salario",
+      "whatIfSe": "Beneficio por cuenta propia",
+      "whatIfResult": "Impuesto estimado con estas cifras",
+      "whatIfDelta": "Cambio respecto a la estimación actual",
+      "whatIfReset": "Restablecer",
+      "whatIfUnavailable": "Un supuesto necesita una estimación calculada para un país y año compatibles.",
+      "scenarioPreview": "Cambio estimado del impuesto (este dispositivo): {delta}",
+      "reviewCount": "{count} transacciones necesitan una decisión fiscal.",
+      "reviewShown": "Se muestran {shown} de {total}.",
+      "reviewNone": "Ninguna transacción de este año necesita una decisión fiscal.",
+      "saveTreatment": "Guardar",
+      "readOnlyPayments": "Por ahora los pagos se registran en el sitio web de BillieWeather; aparecerán aquí tras la próxima actualización.",
+      "readOnlyObligations": "Por ahora tus propias obligaciones se añaden en el sitio web de BillieWeather.",
+      "readOnlyDocuments": "Por ahora los documentos se marcan como recibidos en el sitio web de BillieWeather.",
+      "comingSoonNow": "Mientras tanto, usa Resumen fiscal para plazos y pagos, y Preparación de impuestos para clasificar tus registros.",
+      "billieTitle": "Pregunta a Billie sobre tus impuestos",
+      "billieHelp": "Haz una pregunta o describe un cambio. Billie muestra las fuentes y te pide confirmación antes de cambiar nada.",
+      "billieInternet": "Las respuestas de Billie, la ayuda de IA, la sincronización y la información fiscal actualizada necesitan conexión a internet.",
+      "billieOffline": "Billie no está disponible sin conexión.",
+      "billieConsent": "Permitir que la IA de BillieWeather lea esta pregunta para ayudar a responderla. Solo se envía lo que escribes, nunca tus registros. Se pregunta cada vez.",
+      "billieAsk": "Preguntar a Billie",
+      "billieThinking": "Billie está trabajando en ello…",
+      "billieProposalHelp": "Edita cualquier valor o desmarca lo que no quieras y luego confirma. Nada cambia hasta que confirmes.",
+      "billieBefore": "Ahora: {value}",
+      "billieInclude": "Incluir",
+      "billieConfirm": "Confirmar selección",
+      "billieDiscard": "Descartar",
+      "billieApplied": "Hecho: {summary}",
+      "billieSources": "Fuentes",
+      "billieMissing": "Aún falta",
+      "billieNoneSelected": "Selecciona al menos un cambio para confirmar.",
+      "billieAiNotAllowed": "La ayuda de IA no está disponible para esta pregunta o cuenta. Inténtalo de nuevo sin ayuda de IA.",
+      "billieRateLimited": "Demasiadas preguntas en poco tiempo. Inténtalo de nuevo en un minuto.",
+      "billieFailed": "Billie no pudo responder ahora. Inténtalo de nuevo.",
+      "billieEmpty": "Escribe primero tu pregunta."
+    }
+  }
+}

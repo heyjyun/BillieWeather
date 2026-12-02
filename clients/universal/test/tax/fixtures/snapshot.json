@@ -1,0 +1,1496 @@
+{
+  "schema": "tax-snapshot/1",
+  "generated_at": "2026-06-15T15:00:00Z",
+  "locale": "en",
+  "revision": 1,
+  "year": 2026,
+  "years": [
+    2027,
+    2026,
+    2025,
+    2024,
+    2023,
+    2022
+  ],
+  "subject": {
+    "id": "tx_primary",
+    "kind": "individual",
+    "label": "You",
+    "primary": true
+  },
+  "subjects": [
+    {
+      "id": "tx_primary",
+      "kind": "individual",
+      "label": "You",
+      "primary": true
+    }
+  ],
+  "currency": "USD",
+  "profile": {
+    "jurisdiction": "US",
+    "classifications": [
+      {
+        "code": "employee",
+        "label": "Employee"
+      },
+      {
+        "code": "self_employed",
+        "label": "Self-employed"
+      }
+    ],
+    "tabs": {
+      "profile": [
+        "residency",
+        "household",
+        "life_event"
+      ],
+      "income": [
+        "income_source",
+        "payments"
+      ],
+      "business": [
+        "business",
+        "assets",
+        "history"
+      ]
+    },
+    "facts": [
+      {
+        "key": "residency.country",
+        "label": "Country of tax residence",
+        "type": "jurisdiction",
+        "dimension": "residency",
+        "consequential": true,
+        "relevant": true,
+        "value": "US",
+        "value_label": "United States (federal)",
+        "status": "confirmed",
+        "status_label": "Confirmed",
+        "answered": true,
+        "source": "user_input",
+        "source_label": "Entered by you",
+        "options": [
+          {
+            "value": "US",
+            "label": "United States (federal)"
+          },
+          {
+            "value": "US-STATE",
+            "label": "United States (state and local)"
+          },
+          {
+            "value": "CA",
+            "label": "Canada"
+          },
+          {
+            "value": "GB",
+            "label": "United Kingdom"
+          },
+          {
+            "value": "AU",
+            "label": "Australia"
+          },
+          {
+            "value": "NZ",
+            "label": "New Zealand"
+          },
+          {
+            "value": "CN",
+            "label": "China (mainland)"
+          },
+          {
+            "value": "TW",
+            "label": "Taiwan"
+          },
+          {
+            "value": "JP",
+            "label": "Japan"
+          },
+          {
+            "value": "KR",
+            "label": "South Korea"
+          },
+          {
+            "value": "MX",
+            "label": "Mexico"
+          },
+          {
+            "value": "ES",
+            "label": "Spain"
+          },
+          {
+            "value": "OTHER",
+            "label": "Another jurisdiction"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "residency.region",
+        "label": "State, province or region",
+        "type": "string",
+        "dimension": "residency",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "conflicts": []
+      },
+      {
+        "key": "residency.changed_this_year",
+        "label": "Changed country of residence this year",
+        "type": "boolean",
+        "dimension": "life_event",
+        "consequential": true,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "residency.previous_country",
+        "label": "Previous country of residence",
+        "type": "jurisdiction",
+        "dimension": "residency",
+        "consequential": false,
+        "relevant": false,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "US",
+            "label": "United States (federal)"
+          },
+          {
+            "value": "US-STATE",
+            "label": "United States (state and local)"
+          },
+          {
+            "value": "CA",
+            "label": "Canada"
+          },
+          {
+            "value": "GB",
+            "label": "United Kingdom"
+          },
+          {
+            "value": "AU",
+            "label": "Australia"
+          },
+          {
+            "value": "NZ",
+            "label": "New Zealand"
+          },
+          {
+            "value": "CN",
+            "label": "China (mainland)"
+          },
+          {
+            "value": "TW",
+            "label": "Taiwan"
+          },
+          {
+            "value": "JP",
+            "label": "Japan"
+          },
+          {
+            "value": "KR",
+            "label": "South Korea"
+          },
+          {
+            "value": "MX",
+            "label": "Mexico"
+          },
+          {
+            "value": "ES",
+            "label": "Spain"
+          },
+          {
+            "value": "OTHER",
+            "label": "Another jurisdiction"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "filing.status",
+        "label": "Filing status",
+        "type": "enum",
+        "dimension": "household",
+        "consequential": true,
+        "relevant": true,
+        "value": "single",
+        "value_label": "Single",
+        "status": "confirmed",
+        "status_label": "Confirmed",
+        "answered": true,
+        "source": "user_input",
+        "source_label": "Entered by you",
+        "options": [
+          {
+            "value": "single",
+            "label": "Single"
+          },
+          {
+            "value": "married_filing_jointly",
+            "label": "Married filing jointly"
+          },
+          {
+            "value": "married_filing_separately",
+            "label": "Married filing separately"
+          },
+          {
+            "value": "head_of_household",
+            "label": "Head of household"
+          },
+          {
+            "value": "qualifying_surviving_spouse",
+            "label": "Qualifying surviving spouse"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "household.married",
+        "label": "Married",
+        "type": "boolean",
+        "dimension": "household",
+        "consequential": true,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "household.dependents",
+        "label": "Number of dependents",
+        "type": "integer",
+        "dimension": "household",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "conflicts": []
+      },
+      {
+        "key": "taxpayer.age_65_or_older",
+        "label": "65 or older",
+        "type": "boolean",
+        "dimension": "household",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "taxpayer.blind",
+        "label": "Blind",
+        "type": "boolean",
+        "dimension": "household",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "income.employment",
+        "label": "Employment income",
+        "type": "boolean",
+        "dimension": "income_source",
+        "consequential": true,
+        "relevant": true,
+        "value": true,
+        "value_label": "Yes",
+        "status": "confirmed",
+        "status_label": "Confirmed",
+        "answered": true,
+        "source": "user_input",
+        "source_label": "Entered by you",
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "income.employment.annual_amount",
+        "label": "Yearly wages",
+        "type": "money",
+        "dimension": "income_source",
+        "consequential": false,
+        "relevant": true,
+        "value": "60000.00",
+        "value_label": "60000.00",
+        "status": "confirmed",
+        "status_label": "Confirmed",
+        "answered": true,
+        "source": "user_input",
+        "source_label": "Entered by you",
+        "conflicts": []
+      },
+      {
+        "key": "income.employment.withholding_ytd",
+        "label": "Tax withheld from wages so far",
+        "type": "money",
+        "dimension": "payments",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "conflicts": []
+      },
+      {
+        "key": "income.self_employment",
+        "label": "Self-employment or freelance income",
+        "type": "boolean",
+        "dimension": "income_source",
+        "consequential": true,
+        "relevant": true,
+        "value": true,
+        "value_label": "Yes",
+        "status": "confirmed",
+        "status_label": "Confirmed",
+        "answered": true,
+        "source": "user_input",
+        "source_label": "Entered by you",
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "income.self_employment.annual_net",
+        "label": "Yearly self-employment profit",
+        "type": "money",
+        "dimension": "income_source",
+        "consequential": false,
+        "relevant": true,
+        "value": "20000.00",
+        "value_label": "20000.00",
+        "status": "confirmed",
+        "status_label": "Confirmed",
+        "answered": true,
+        "source": "user_input",
+        "source_label": "Entered by you",
+        "conflicts": []
+      },
+      {
+        "key": "business.owner",
+        "label": "Owns a business",
+        "type": "boolean",
+        "dimension": "business",
+        "consequential": true,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "business.entity_type",
+        "label": "Business structure",
+        "type": "enum",
+        "dimension": "business",
+        "consequential": true,
+        "relevant": false,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "sole_proprietorship",
+            "label": "Sole proprietorship"
+          },
+          {
+            "value": "partnership",
+            "label": "Partnership"
+          },
+          {
+            "value": "llc",
+            "label": "LLC"
+          },
+          {
+            "value": "s_corporation",
+            "label": "S corporation"
+          },
+          {
+            "value": "c_corporation",
+            "label": "C corporation"
+          },
+          {
+            "value": "other",
+            "label": "Other"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "business.employee_count",
+        "label": "Number of employees",
+        "type": "integer",
+        "dimension": "business",
+        "consequential": false,
+        "relevant": false,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "conflicts": []
+      },
+      {
+        "key": "business.accounting_method",
+        "label": "Accounting method",
+        "type": "enum",
+        "dimension": "business",
+        "consequential": false,
+        "relevant": false,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "cash",
+            "label": "Cash"
+          },
+          {
+            "value": "accrual",
+            "label": "Accrual"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "business.sales_tax_registered",
+        "label": "Registered to collect sales tax, VAT or GST",
+        "type": "boolean",
+        "dimension": "business",
+        "consequential": false,
+        "relevant": false,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "income.investment",
+        "label": "Investment income",
+        "type": "boolean",
+        "dimension": "income_source",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "income.rental",
+        "label": "Rental income",
+        "type": "boolean",
+        "dimension": "income_source",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "rental.property_count",
+        "label": "Number of rental properties",
+        "type": "integer",
+        "dimension": "assets",
+        "consequential": false,
+        "relevant": false,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "conflicts": []
+      },
+      {
+        "key": "income.retirement",
+        "label": "Retirement income",
+        "type": "boolean",
+        "dimension": "income_source",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "income.foreign",
+        "label": "Income from another country",
+        "type": "boolean",
+        "dimension": "income_source",
+        "consequential": true,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "life_event.marriage",
+        "label": "Married this year",
+        "type": "boolean",
+        "dimension": "life_event",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "life_event.new_child",
+        "label": "Had or adopted a child this year",
+        "type": "boolean",
+        "dimension": "life_event",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "life_event.home_purchase",
+        "label": "Bought a home this year",
+        "type": "boolean",
+        "dimension": "life_event",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "conflicts": []
+      },
+      {
+        "key": "prior_year.total_tax",
+        "label": "Last year's total tax",
+        "type": "money",
+        "dimension": "history",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "conflicts": []
+      },
+      {
+        "key": "prior_year.agi",
+        "label": "Last year's adjusted gross income",
+        "type": "money",
+        "dimension": "history",
+        "consequential": false,
+        "relevant": true,
+        "status": "unknown",
+        "status_label": "Unknown",
+        "answered": false,
+        "conflicts": []
+      }
+    ],
+    "contradictions": 0
+  },
+  "questions": [
+    {
+      "key": "business.owner",
+      "label": "Owns a business",
+      "reason": "profile",
+      "reason_label": "Completes your profile"
+    },
+    {
+      "key": "residency.changed_this_year",
+      "label": "Changed country of residence this year",
+      "reason": "profile",
+      "reason_label": "Completes your profile"
+    },
+    {
+      "key": "income.foreign",
+      "label": "Income from another country",
+      "reason": "profile",
+      "reason_label": "Completes your profile"
+    },
+    {
+      "key": "income.investment",
+      "label": "Investment income",
+      "reason": "profile",
+      "reason_label": "Completes your profile"
+    },
+    {
+      "key": "income.rental",
+      "label": "Rental income",
+      "reason": "profile",
+      "reason_label": "Completes your profile"
+    }
+  ],
+  "assessment": {
+    "status": "estimate",
+    "status_label": "Estimate",
+    "status_help": "Calculated from facts and records you confirmed, using published official figures. It is still an estimate, not your final tax.",
+    "jurisdiction": "US",
+    "currency": "USD",
+    "filing_status": "single",
+    "computed_at": "2026-06-15T15:00:00Z",
+    "rule_pack": {
+      "id": "us.federal.individual.2026",
+      "version": "2026.1"
+    },
+    "verification_status": "verified_official_source",
+    "review_status": "not_professionally_reviewed",
+    "results": {
+      "adjusted_gross_income": "78587.04",
+      "standard_deduction": "16100.00",
+      "taxable_income": "62487.04",
+      "income_tax": "8459.15",
+      "self_employment_tax": "2825.91",
+      "additional_medicare_tax": null,
+      "total_tax": "11285.06",
+      "marginal_rate": "0.22"
+    },
+    "position": {
+      "paid": "0.00",
+      "withholding": "0.00",
+      "remaining": "11285.06",
+      "payments_excluded_currency": 0,
+      "estimated_payments": {
+        "required": true,
+        "threshold": "1000",
+        "safe_harbor": "10156.55",
+        "safe_harbor_basis": "current_year_90",
+        "due_dates": [
+          "2026-04-15",
+          "2026-06-15",
+          "2026-09-15",
+          "2027-01-15"
+        ],
+        "upcoming": [
+          "2026-06-15",
+          "2026-09-15",
+          "2027-01-15"
+        ],
+        "per_installment": "3385.52",
+        "source_url": "https://www.irs.gov/pub/irs-pdf/f1040es.pdf"
+      },
+      "monthly_reserve": "1612.15"
+    },
+    "steps": [
+      {
+        "code": "self_employment_tax",
+        "label": "Self-employment tax",
+        "amount": "2825.91",
+        "source_url": "https://www.irs.gov/pub/irs-pdf/f1040sse.pdf"
+      },
+      {
+        "code": "deduction_half_se_tax",
+        "label": "Deduction for half of self-employment tax",
+        "amount": "1412.96",
+        "source_url": "https://www.irs.gov/pub/irs-pdf/f1040sse.pdf"
+      },
+      {
+        "code": "adjusted_gross_income",
+        "label": "Adjusted gross income",
+        "amount": "78587.04",
+        "source_url": null
+      },
+      {
+        "code": "standard_deduction",
+        "label": "Standard deduction",
+        "amount": "16100.00",
+        "source_url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+      },
+      {
+        "code": "taxable_income",
+        "label": "Taxable income",
+        "amount": "62487.04",
+        "source_url": null
+      },
+      {
+        "code": "income_tax",
+        "label": "Income tax",
+        "amount": "8459.15",
+        "source_url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+      },
+      {
+        "code": "total_tax",
+        "label": "Total estimated tax",
+        "amount": "11285.06",
+        "source_url": null
+      }
+    ],
+    "inputs": {
+      "filing_status": {
+        "value": "single",
+        "source": "user_input",
+        "status": "confirmed",
+        "fact": "filing.status",
+        "label": "Filing status",
+        "status_label": "Confirmed",
+        "source_label": "Entered by you"
+      },
+      "wages": {
+        "value": "60000.00",
+        "source": "user_input",
+        "status": "confirmed",
+        "fact": "income.employment.annual_amount",
+        "label": "Wages",
+        "status_label": "Confirmed",
+        "source_label": "Entered by you"
+      },
+      "se_net": {
+        "value": "20000.00",
+        "source": "user_input",
+        "status": "confirmed",
+        "fact": "income.self_employment.annual_net",
+        "label": "Self-employment profit",
+        "status_label": "Confirmed",
+        "source_label": "Entered by you"
+      }
+    },
+    "assumptions": [
+      {
+        "code": "standard_deduction_used",
+        "label": "The standard deduction is used; itemized deductions are not compared automatically."
+      },
+      {
+        "code": "bracket_formula_not_tax_tables",
+        "label": "Tax is computed with the rate brackets, not the IRS tax tables, so a return can differ by a few dollars."
+      },
+      {
+        "code": "wages_equal_social_security_wages",
+        "label": "Wages are treated as Social Security wages."
+      },
+      {
+        "code": "federal_only",
+        "label": "Only federal tax is calculated; state and local taxes are not."
+      },
+      {
+        "code": "qbi_not_applied",
+        "label": "The qualified business income deduction is not applied."
+      }
+    ],
+    "missing": [],
+    "not_calculated": [
+      {
+        "code": "qualified_business_income_deduction",
+        "label": "Qualified business income deduction"
+      },
+      {
+        "code": "itemized_deductions",
+        "label": "Itemized deductions"
+      },
+      {
+        "code": "credits",
+        "label": "Tax credits"
+      },
+      {
+        "code": "capital_gains_rates",
+        "label": "Capital gains rates"
+      },
+      {
+        "code": "alternative_minimum_tax",
+        "label": "Alternative minimum tax"
+      },
+      {
+        "code": "net_investment_income_tax",
+        "label": "Net investment income tax"
+      },
+      {
+        "code": "additional_medicare_tax",
+        "label": "Additional Medicare Tax"
+      },
+      {
+        "code": "state_and_local_income_tax",
+        "label": "State and local income tax"
+      },
+      {
+        "code": "payroll_withholding_tables",
+        "label": "Payroll withholding"
+      }
+    ],
+    "review_reasons": [],
+    "sources": [
+      {
+        "title": "Rev. Proc. 2025-32 (2026 inflation adjustments), sections 4.01 and 4.14",
+        "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+        "retrieved_on": "2026-12-02"
+      },
+      {
+        "title": "Schedule SE (Form 1040) 2026",
+        "url": "https://www.irs.gov/pub/irs-pdf/f1040sse.pdf",
+        "retrieved_on": "2026-12-02"
+      },
+      {
+        "title": "SSA notice: Cost-of-living increase and other determinations for 2026 (Federal Register 2025-19763)",
+        "url": "https://www.govinfo.gov/content/pkg/FR-2025-11-03/html/2025-19763.htm",
+        "retrieved_on": "2026-12-02"
+      },
+      {
+        "title": "Form 1040-ES 2026",
+        "url": "https://www.irs.gov/pub/irs-pdf/f1040es.pdf",
+        "retrieved_on": "2026-12-02"
+      },
+      {
+        "title": "Qualified business income deduction (IRS)",
+        "url": "https://www.irs.gov/newsroom/qualified-business-income-deduction",
+        "retrieved_on": "2026-12-02"
+      }
+    ]
+  },
+  "engine": {
+    "rule_pack": {
+      "id": "us.federal.individual.2026",
+      "version": "2026.1",
+      "tax_year": 2026,
+      "jurisdiction": "US"
+    },
+    "calculable": true,
+    "filing_status": "single",
+    "wages": "60000.00",
+    "se_net": "20000.00",
+    "aged_or_blind_count": 0,
+    "withholding": "0.00",
+    "paid": "0.00"
+  },
+  "ledger": {
+    "currency": "USD",
+    "counts": {
+      "suggested": 2
+    },
+    "excluded_currency": 0,
+    "truncated": false,
+    "totals": {},
+    "deductions": [],
+    "standard_deduction": "16100.00"
+  },
+  "review": {
+    "total": 2,
+    "confirmed": 0,
+    "transactions": [
+      {
+        "id": 189,
+        "date": "2026-03-09",
+        "description": "OFFICE SUPPLIES",
+        "amount": "-80.0",
+        "currency": "USD",
+        "category": "Business",
+        "tax_class": "business_expense",
+        "tax_class_label": "Business expense",
+        "suggested_treatment": "deduction",
+        "treatment_label": "Deduction",
+        "review_status": "suggested",
+        "status_label": "Suggested",
+        "confidence": 0.6,
+        "business_pct": 100
+      },
+      {
+        "id": 188,
+        "date": "2026-03-04",
+        "description": "CLIENT INVOICE 42",
+        "amount": "1200.0",
+        "currency": "USD",
+        "category": "Side income",
+        "tax_class": "self_employment_income",
+        "tax_class_label": "Self-employment income",
+        "suggested_treatment": "income",
+        "treatment_label": "Income",
+        "review_status": "suggested",
+        "status_label": "Suggested",
+        "confidence": 0.7,
+        "business_pct": 100
+      }
+    ]
+  },
+  "tax_classes": [
+    {
+      "value": "self_employment_income",
+      "label": "Self-employment income",
+      "treatment": "income",
+      "in_calculation": true
+    },
+    {
+      "value": "business_income",
+      "label": "Business income",
+      "treatment": "income",
+      "in_calculation": true
+    },
+    {
+      "value": "wages_deposit",
+      "label": "Wage deposit (not used; your W-2 or payslip is)",
+      "treatment": "informational",
+      "in_calculation": false
+    },
+    {
+      "value": "investment_income",
+      "label": "Investment income",
+      "treatment": "income",
+      "in_calculation": false
+    },
+    {
+      "value": "rental_income",
+      "label": "Rental income",
+      "treatment": "income",
+      "in_calculation": false
+    },
+    {
+      "value": "retirement_income",
+      "label": "Retirement income",
+      "treatment": "income",
+      "in_calculation": false
+    },
+    {
+      "value": "other_income",
+      "label": "Other income",
+      "treatment": "income",
+      "in_calculation": false
+    },
+    {
+      "value": "non_taxable",
+      "label": "Not taxable",
+      "treatment": "excluded",
+      "in_calculation": false
+    },
+    {
+      "value": "business_expense",
+      "label": "Business expense",
+      "treatment": "deduction",
+      "in_calculation": true
+    },
+    {
+      "value": "mixed_use",
+      "label": "Mixed personal and business",
+      "treatment": "deduction",
+      "in_calculation": true
+    },
+    {
+      "value": "rental_expense",
+      "label": "Rental expense",
+      "treatment": "deduction",
+      "in_calculation": false
+    },
+    {
+      "value": "charitable",
+      "label": "Charitable donation",
+      "treatment": "itemized",
+      "in_calculation": false
+    },
+    {
+      "value": "medical",
+      "label": "Medical expense",
+      "treatment": "itemized",
+      "in_calculation": false
+    },
+    {
+      "value": "mortgage",
+      "label": "Mortgage payment",
+      "treatment": "itemized",
+      "in_calculation": false
+    },
+    {
+      "value": "state_local_tax",
+      "label": "State or local tax",
+      "treatment": "itemized",
+      "in_calculation": false
+    },
+    {
+      "value": "education",
+      "label": "Education expense",
+      "treatment": "credit",
+      "in_calculation": false
+    },
+    {
+      "value": "childcare",
+      "label": "Childcare",
+      "treatment": "credit",
+      "in_calculation": false
+    },
+    {
+      "value": "retirement_contribution",
+      "label": "Retirement contribution",
+      "treatment": "adjustment",
+      "in_calculation": false
+    },
+    {
+      "value": "tax_payment",
+      "label": "Tax payment",
+      "treatment": "payment",
+      "in_calculation": true
+    },
+    {
+      "value": "personal",
+      "label": "Personal, not deductible",
+      "treatment": "excluded",
+      "in_calculation": false
+    }
+  ],
+  "scenarios": [
+    {
+      "base_status": "estimate",
+      "cash_effect": "-3000.00",
+      "status": "estimate",
+      "tax_before": "11285.06",
+      "tax_after": "10247.80",
+      "tax_delta": "-1037.26",
+      "after_tax_effect": "-1962.74",
+      "marginal_rate": "0.22",
+      "id": "tx_scenario001",
+      "type": "business_expense",
+      "type_label": "Business purchase or expense (e.g. equipment)",
+      "amount": "3000.00",
+      "name": "Laptop",
+      "status_label": "Estimate",
+      "assumptions": [
+        {
+          "code": "fully_deductible_this_year",
+          "label": "The expense is assumed fully deductible this year."
+        },
+        {
+          "code": "depreciation_not_modeled",
+          "label": "Depreciation and special expensing rules are not modeled."
+        }
+      ]
+    }
+  ],
+  "scenario_types": [
+    {
+      "value": "extra_self_employment_income",
+      "label": "More self-employment income",
+      "input": "se_net",
+      "sign": 1,
+      "cash": 1
+    },
+    {
+      "value": "business_expense",
+      "label": "Business purchase or expense (e.g. equipment)",
+      "input": "se_net",
+      "sign": -1,
+      "cash": -1
+    },
+    {
+      "value": "extra_wages",
+      "label": "Higher wages",
+      "input": "wages",
+      "sign": 1,
+      "cash": 1
+    },
+    {
+      "value": "pretax_deferral",
+      "label": "Pre-tax retirement contribution from wages",
+      "input": "wages",
+      "sign": -1,
+      "cash": -1
+    },
+    {
+      "value": "defer_income",
+      "label": "Move self-employment income to next year",
+      "input": "se_net",
+      "sign": -1,
+      "cash": -1
+    },
+    {
+      "value": "asset_sale",
+      "label": "Sell an investment or asset",
+      "input": null,
+      "sign": 0,
+      "cash": 1
+    }
+  ],
+  "opportunities": [
+    {
+      "code": "half_se_tax_deduction",
+      "kind": "calculated",
+      "kind_label": "Included in the estimate",
+      "title": "Half of self-employment tax is deductible",
+      "body": "The estimate already subtracts half of your self-employment tax from your income.",
+      "reasons": []
+    },
+    {
+      "code": "business_expenses_review",
+      "kind": "action",
+      "kind_label": "Action",
+      "title": "Review your business expenses",
+      "body": "Ordinary and necessary business expenses reduce self-employment profit. 0 business expenses are confirmed so far.",
+      "reasons": []
+    },
+    {
+      "code": "qbi_deduction",
+      "kind": "explained",
+      "kind_label": "Not calculated",
+      "title": "Qualified business income deduction",
+      "body": "Self-employed people may be able to deduct up to 20% of qualified business income. Billie does not calculate it yet; eligibility depends on your income and business.",
+      "source_url": "https://www.irs.gov/newsroom/qualified-business-income-deduction",
+      "reasons": []
+    },
+    {
+      "code": "retirement_plans_self_employed",
+      "kind": "explained",
+      "kind_label": "Not calculated",
+      "title": "Retirement plans for the self-employed",
+      "body": "Contributions to a retirement plan for the self-employed may reduce taxable income. Billie does not calculate limits yet.",
+      "reasons": []
+    },
+    {
+      "code": "estimated_payments_safe_harbor",
+      "kind": "calculated",
+      "kind_label": "Included in the estimate",
+      "title": "Avoid an underpayment penalty",
+      "body": "Paying the suggested estimated amounts on time aims at the safe-harbor rule shown under Obligations.",
+      "reasons": []
+    },
+    {
+      "code": "employer_retirement_deferral",
+      "kind": "explained",
+      "kind_label": "Not calculated",
+      "title": "Pre-tax contributions at work",
+      "body": "Contributions to an employer retirement plan before tax can lower taxable wages. Try it under Scenarios.",
+      "reasons": []
+    }
+  ],
+  "obligations": {
+    "estimated": {
+      "required": true,
+      "threshold": "1000",
+      "safe_harbor": "10156.55",
+      "safe_harbor_basis": "current_year_90",
+      "due_dates": [
+        "2026-04-15",
+        "2026-06-15",
+        "2026-09-15",
+        "2027-01-15"
+      ],
+      "upcoming": [
+        "2026-06-15",
+        "2026-09-15",
+        "2027-01-15"
+      ],
+      "per_installment": "3385.52",
+      "source_url": "https://www.irs.gov/pub/irs-pdf/f1040es.pdf"
+    },
+    "yours": []
+  },
+  "payments": [],
+  "documents": [
+    {
+      "doc_type": "wage_statement",
+      "form": "W-2",
+      "label": "Wage and tax statement from each employer",
+      "status": "expected",
+      "status_label": "Expected"
+    },
+    {
+      "doc_type": "contractor_income",
+      "form": "1099-NEC",
+      "label": "Statements of income paid to you as a contractor",
+      "status": "expected",
+      "status_label": "Expected"
+    },
+    {
+      "doc_type": "payment_platform_income",
+      "form": "1099-K",
+      "label": "Payment platform income statements",
+      "status": "expected",
+      "status_label": "Expected"
+    },
+    {
+      "doc_type": "business_expense_records",
+      "form": null,
+      "label": "Receipts and records of business expenses",
+      "status": "expected",
+      "status_label": "Expected"
+    }
+  ],
+  "readiness": {
+    "score": 80,
+    "suggested_total": 2,
+    "items": [
+      {
+        "code": "jurisdiction",
+        "status": "ok",
+        "status_label": "Done",
+        "label": "Country of tax residence is set"
+      },
+      {
+        "code": "income_sources",
+        "status": "ok",
+        "status_label": "Done",
+        "label": "Income sources are described"
+      },
+      {
+        "code": "filing_status",
+        "status": "ok",
+        "status_label": "Done",
+        "label": "Filing status is set"
+      },
+      {
+        "code": "contradictions",
+        "status": "ok",
+        "count": 0,
+        "status_label": "Done",
+        "label": "0 contradictions to resolve"
+      },
+      {
+        "code": "transactions_reviewed",
+        "status": "attention",
+        "count": 2,
+        "status_label": "Needs attention",
+        "label": "2 tax-relevant transactions to review"
+      },
+      {
+        "code": "changed_transactions",
+        "status": "ok",
+        "count": 0,
+        "status_label": "Done",
+        "label": "0 transactions changed after you classified them"
+      },
+      {
+        "code": "documents",
+        "status": "missing",
+        "count": 4,
+        "status_label": "Missing",
+        "label": "4 expected documents not received"
+      },
+      {
+        "code": "calculation",
+        "status": "ok",
+        "status_label": "Done",
+        "label": "Tax can be calculated"
+      },
+      {
+        "code": "currency",
+        "status": "ok",
+        "count": 0,
+        "status_label": "Done",
+        "label": "0 items in other currencies are not counted"
+      },
+      {
+        "code": "professional_review",
+        "status": "ok",
+        "count": 0,
+        "status_label": "Done",
+        "label": "0 situations need a professional's review"
+      }
+    ]
+  },
+  "coverage": {
+    "jurisdiction": "US",
+    "supported_years": [
+      2026,
+      2025
+    ],
+    "calculates": true,
+    "rule_pack": {
+      "id": "us.federal.individual.2026",
+      "version": "2026.1",
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "verification_status": "verified_official_source",
+      "review_status": "not_professionally_reviewed"
+    },
+    "calculated": [
+      "ordinary_income_tax",
+      "standard_deduction",
+      "self_employment_tax",
+      "deduction_half_se_tax",
+      "estimated_payment_schedule",
+      "safe_harbor"
+    ],
+    "explained_not_calculated": [
+      "qualified_business_income_deduction",
+      "itemized_deductions",
+      "credits",
+      "capital_gains_rates",
+      "alternative_minimum_tax",
+      "net_investment_income_tax",
+      "additional_medicare_tax"
+    ],
+    "unsupported": [
+      "state_and_local_income_tax",
+      "payroll_withholding_tables"
+    ]
+  },
+  "history": [
+    {
+      "revision": 1,
+      "action": "profile_edited",
+      "label": "Profile edited",
+      "saved_at": "2026-06-15T15:00:00Z"
+    }
+  ],
+  "labels": {
+    "steps": {
+      "self_employment_tax": "Self-employment tax",
+      "deduction_half_se_tax": "Deduction for half of self-employment tax",
+      "adjusted_gross_income": "Adjusted gross income",
+      "standard_deduction": "Standard deduction",
+      "taxable_income": "Taxable income",
+      "income_tax": "Income tax",
+      "additional_medicare_tax": "Additional Medicare Tax",
+      "total_tax": "Total estimated tax"
+    },
+    "inputs": {
+      "filing_status": "Filing status",
+      "wages": "Wages",
+      "se_net": "Self-employment profit"
+    },
+    "disclaimer": "BillieWeather organizes your records and estimates with published rules. It is not tax, legal or accounting advice, it does not file returns, and estimates can differ from your final tax. Review important decisions with a qualified professional.",
+    "scenarios_disclaimer": "Scenario results are estimates under the stated assumptions, not guaranteed savings.",
+    "obligations_disclaimer": "Due dates come from official sources for the selected year. Check your tax authority for your own deadlines, including state and local ones.",
+    "payments_disclaimer": "Recording a payment here does not pay anything. A transaction classified as a tax payment is counted once, even if you also record it here.",
+    "ledger_note": "Tax treatment is stored separately from your transactions. Editing a transaction marks its tax treatment for review again."
+  }
+}

@@ -88,7 +88,8 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
     assert_equal "tax", tax.group
     assert_equal "finance_tax_preparation", tax.route
     assert tax.available?("web")
-    assert tax.unsupported?("app"), "the app opens Tax Preparation on the website"
+    assert tax.available?("app"), "Tax Preparation is a native page in the apps (2026-12-02)"
+    assert_equal "taxPreparation", tax.destination["app"]
     refute tax.default_sidebar_visible, "new accounts start with Financial Overview and AI Insight only"
     assert_equal "tax_preparation", Finance::ModuleCatalog.module_for_controller("tax_preparation")
     refute Finance::ModuleCatalog::WEB_TABS.key?("ai_assistant"), "Tax Preparation is no longer a tab of AI Insight"
@@ -97,6 +98,7 @@ class Finance::ModuleCatalogTest < ActiveSupport::TestCase
     tax_ids.each do |id|
       definition = Finance::ModuleCatalog.find(id)
       assert definition.available?("web"), "#{id} works on the website"
+      assert definition.available?("app"), "#{id} is a native page in the apps"
       refute definition.default_sidebar_visible, "#{id} is not shown to new accounts by default"
       assert_equal id, Finance::ModuleCatalog.module_for_controller(id)
     end
