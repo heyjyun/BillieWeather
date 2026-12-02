@@ -1,0 +1,102 @@
+{
+ "what": "Apple Vision (app sources, usesLanguageCorrection=false, macOS 27.2.1, VNRecognizeTextRequest rev 3) returns right-aligned numbers whose last digits are replaced by accented letters, with confidence 1.0",
+ "probe": {
+  "documents": [
+   "en-statement-crdr",
+   "de-statement",
+   "en-table-1"
+  ],
+  "lines": 224,
+  "garbled_app_languages": 13,
+  "garbled_en_US_only": 13,
+  "garbled_with_language_correction_on": 13,
+  "garbled_image_upscaled_1.5x": 14,
+  "garbled_image_upscaled_2x": 8,
+  "garbled_300px_white_right_margin_added": 6
+ },
+ "full_run_vision_app": {
+  "garbled_lines_by_tier": {
+   "multilingual": 8,
+   "complex": 28,
+   "degraded": 40,
+   "clean": 28
+  },
+  "examples": [
+   {
+    "doc": "de-statement",
+    "text": "121,4ęął",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement",
+    "text": "52.175,3ą",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement",
+    "text": "53.218,84šŚ",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement-pdf-2p",
+    "text": "-49,27ł",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement-pdf-2p",
+    "text": "-364,5łął",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement-pdf-2p",
+    "text": "-206,8śł",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement-pdf-2p",
+    "text": "-183,7ął",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement-pdf-2p",
+    "text": "-523,8ął",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement-pdf-2p",
+    "text": "-559,7îšęš",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement-pdf-2p",
+    "text": "-374,3źęŚę",
+    "confidence": 1
+   },
+   {
+    "doc": "de-statement-pdf-2p",
+    "text": "-106,1ęął",
+    "confidence": 1
+   },
+   {
+    "doc": "de-table",
+    "text": "1.150,9ęł",
+    "confidence": 1
+   },
+   {
+    "doc": "en-mixed-pdf",
+    "text": "-232.7ął",
+    "confidence": 1
+   },
+   {
+    "doc": "en-mixed-pdf",
+    "text": "-381.5ął",
+    "confidence": 1
+   },
+   {
+    "doc": "en-mixed-pdf",
+    "text": "$179.1źę",
+    "confidence": 1
+   }
+  ]
+ }
+}

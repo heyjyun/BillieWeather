@@ -28,7 +28,7 @@ from decimal import Decimal
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from content import CURRENCY, FONTS, LANG, TICKERS  # noqa: E402
+from content import CURRENCY, FALLBACK, FONTS, LANG, TICKERS  # noqa: E402
 
 _font_cache = {}
 
@@ -38,6 +38,21 @@ def font(spec, size):
     if key not in _font_cache:
         _font_cache[key] = ImageFont.truetype(spec[0], size, index=spec[1])
     return _font_cache[key]
+
+
+_glyph_cache = {}
+
+
+def missing_glyph(f, ch):
+    """True when the font has no glyph for ch (empty mask, or the same bitmap as an unassigned code point)."""
+    if ch.isspace():
+        return False
+    key = (f.path, f.index, f.size, ch)
+    if key not in _glyph_cache:
+        mask = f.getmask(ch)
+        notdef = f.getmask("\U000e0fff")
+        _glyph_cache[key] = mask.getbbox() is None or (mask.size == notdef.size and bytes(mask) == bytes(notdef) and notdef.getbbox() is not None)
+    return _glyph_cache[key]
 
 
 # ---------------------------------------------------------------- money and dates
@@ -90,6 +105,11 @@ class Page:
     def text(self, x, y, s, f, anchor="la", fill=None, amount=None, field=None):
         if not s:
             return None
+        if any(missing_glyph(f, ch) for ch in s):
+            # the chosen font cannot draw every character (e.g. Songti SC Black has no ¥): the whole
+            # run is drawn with Arial Unicode at the same size, so truth never names an invisible glyph
+            f = font(FALLBACK, f.size)
+            assert not any(missing_glyph(f, ch) for ch in s), s
         self.draw.text((x, y), s, font=f, fill=fill or self.fg, anchor=anchor)
         box = list(self.draw.textbbox((x, y), s, font=f, anchor=anchor))
         seg = {"text": s, "box": box, "row": self.row}
@@ -360,7 +380,7 @@ def table(rng, lang, fonts=None):
         months = [f"{m}월" for m in (7, 8, 9, 10)]
     elif lang not in ("zh-Hans", "zh-Hant", "ja"):
         months = [f"2026-{m:02d}" for m in (7, 8, 9, 10)]
-    xs = [60, 640, 840, 1040, 1240, W - 60]
+    xs = [60, 560, 760, 960, 1160, W - 60]
     y = 120
     page.newrow(); page.text(xs[0], y, {"en": "Category"}.get(lang, L["cols"][1]), fb)
     for x, mth in zip(xs[1:5], months):

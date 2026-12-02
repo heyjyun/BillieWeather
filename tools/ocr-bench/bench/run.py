@@ -114,6 +114,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--langs", default="")
     ap.add_argument("--cold", type=int, default=3, help="extra fresh processes on one receipt for cold-start latency")
+    ap.add_argument("--merge", action="store_true", help="re-run the selected documents and replace them in the existing raw file")
     ap.add_argument("--suffix", default="", help="write results/raw/<engine>@<suffix>.* (e.g. a separate latency run)")
     ap.add_argument("--ids", default="", help="comma-separated document ids (exact)")
     a = ap.parse_args()
@@ -158,6 +159,16 @@ def main():
                     ms += (t - prev) * 1000
                     prev = t
                 records.append({"id": j["id"], "ms": ms, "arrival_ms": ms, "pages": pages, "errors": errors})
+        if a.merge and os.path.exists(os.path.join(outdir, f"{name}.jsonl")):
+            # replace only the re-run documents (used after a fixture fix); performance files are left alone
+            new = {r["id"]: r for r in records}
+            old = [json.loads(l) for l in open(os.path.join(outdir, f"{name}.jsonl")) if l.strip()]
+            records = [new.pop(r["id"], r) for r in old] + list(new.values())
+            with open(os.path.join(outdir, f"{name}.jsonl"), "w") as fh:
+                for rec in records:
+                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            print(f"merged {len(jobs)} documents into {name}.jsonl")
+            return
         with open(os.path.join(outdir, f"{name}.jsonl"), "w") as fh:
             for rec in records:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")

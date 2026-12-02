@@ -3,8 +3,10 @@ charset-normalizer==3.5.3
 colorlog==6.12.0
 flatbuffers==25.12.19
 idna==3.20
+ml-dtypes==0.7.0
 numpy==2.5.5
 omegaconf==2.4.0
+onnx==1.23.2
 onnxruntime==1.32.0
 opencv-python-headless==5.1.0.95
 packaging==26.4
@@ -21,4 +23,5 @@ requests==2.34.2
 shapely==2.2.0
 six==1.17.0
 tqdm==4.70.1
+typing-extensions==4.16.0
 urllib3==2.8.0

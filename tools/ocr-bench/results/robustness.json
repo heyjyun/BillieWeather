@@ -1,0 +1,195 @@
+{
+ "tesseract": {
+  "corrupted": {
+   "per_file": {
+    "zero-byte": {
+     "errors": [
+      "recognition_failed"
+     ],
+     "lines": 0
+    },
+    "random-bytes": {
+     "errors": [
+      "recognition_failed"
+     ],
+     "lines": 0
+    },
+    "truncated-png": {
+     "errors": [
+      "recognition_failed"
+     ],
+     "lines": 0
+    },
+    "valid-receipt": {
+     "errors": [],
+     "lines": 16
+    }
+   },
+   "outputs": 4,
+   "exit": 0,
+   "wall_s": 1.58,
+   "stderr_tail": "libpng error: Read Error\n"
+  },
+  "cancel": {
+   "finished_before_signal": false,
+   "sigterm_to_exit_ms": 5.3,
+   "needed_sigkill": false,
+   "orphans": 0
+  },
+  "network": "denied for every run (sandbox-exec); results above were produced offline"
+ },
+ "vision-app": {
+  "corrupted": {
+   "per_file": {
+    "zero-byte": {
+     "errors": [
+      "decode_failed"
+     ],
+     "lines": 0
+    },
+    "random-bytes": {
+     "errors": [
+      "decode_failed"
+     ],
+     "lines": 0
+    },
+    "truncated-png": {
+     "errors": [],
+     "lines": 4
+    },
+    "valid-receipt": {
+     "errors": [],
+     "lines": 25
+    }
+   },
+   "outputs": 4,
+   "exit": 0,
+   "wall_s": 0.66,
+   "stderr_tail": ""
+  },
+  "cancel": {
+   "finished_before_signal": true,
+   "sigterm_to_exit_ms": 0.1,
+   "needed_sigkill": false,
+   "orphans": 0
+  },
+  "network": "denied for every run (sandbox-exec); results above were produced offline"
+ },
+ "rapid-v6small": {
+  "corrupted": {
+   "per_file": {
+    "zero-byte": {
+     "errors": [
+      "UnidentifiedImageError"
+     ],
+     "lines": 0
+    },
+    "random-bytes": {
+     "errors": [
+      "UnidentifiedImageError"
+     ],
+     "lines": 0
+    },
+    "truncated-png": {
+     "errors": [
+      "OSError"
+     ],
+     "lines": 0
+    },
+    "valid-receipt": {
+     "errors": [],
+     "lines": 25
+    }
+   },
+   "outputs": 4,
+   "exit": 0,
+   "wall_s": 1.38,
+   "stderr_tail": ""
+  },
+  "cancel": {
+   "finished_before_signal": false,
+   "sigterm_to_exit_ms": 22.6,
+   "needed_sigkill": false,
+   "orphans": 0
+  },
+  "network": "denied for every run (sandbox-exec); results above were produced offline"
+ },
+ "onnx-node-v6small": {
+  "corrupted": {
+   "per_file": {
+    "zero-byte": {
+     "errors": [
+      "decode_failed"
+     ],
+     "lines": 0
+    },
+    "random-bytes": {
+     "errors": [
+      "decode_failed"
+     ],
+     "lines": 0
+    },
+    "truncated-png": {
+     "errors": [
+      "recognition_failed"
+     ],
+     "lines": 0
+    },
+    "valid-receipt": {
+     "errors": [],
+     "lines": 25
+    }
+   },
+   "outputs": 4,
+   "exit": 0,
+   "wall_s": 0.86,
+   "stderr_tail": ""
+  },
+  "cancel": {
+   "finished_before_signal": false,
+   "sigterm_to_exit_ms": 36.2,
+   "needed_sigkill": false,
+   "orphans": 0
+  },
+  "network": "denied for every run (sandbox-exec); results above were produced offline"
+ },
+ "onnx-wasm-v6small": {
+  "corrupted": {
+   "per_file": {
+    "zero-byte": {
+     "errors": [
+      "decode_failed"
+     ],
+     "lines": 0
+    },
+    "random-bytes": {
+     "errors": [
+      "decode_failed"
+     ],
+     "lines": 0
+    },
+    "truncated-png": {
+     "errors": [
+      "recognition_failed"
+     ],
+     "lines": 0
+    },
+    "valid-receipt": {
+     "errors": [],
+     "lines": 25
+    }
+   },
+   "outputs": 4,
+   "exit": 0,
+   "wall_s": 1.77,
+   "stderr_tail": ""
+  },
+  "cancel": {
+   "finished_before_signal": false,
+   "sigterm_to_exit_ms": 22.7,
+   "needed_sigkill": false,
+   "orphans": 0
+  },
+  "network": "denied for every run (sandbox-exec); results above were produced offline"
+ }
+}

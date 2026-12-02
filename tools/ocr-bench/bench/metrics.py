@@ -204,6 +204,8 @@ def _token(line, start, end, parsed, lang):
     # a minus directly attached to this number (or its symbol) and not glued to a previous number;
     # "12.30- 45.00" is the trailing minus of 12.30, "Lot 7 -310.74" is a leading minus
     leading = b.endswith(tuple(NEG_CHARS)) and not (len(b) >= 2 and (b[-2].isdigit() or b[-2] in ".,"))
+    if not leading and not sym and len(b) >= 2 and b[-1].isalpha() and b[-1].isascii() and b[-2] in NEG_CHARS and not (len(b) >= 3 and (b[-3].isdigit() or b[-3].isalpha())):
+        leading = True  # "-W1,325,800": a minus, then one letter standing where a currency symbol was misread
     if leading or (b.rstrip(" ").endswith("(") and after.lstrip(" " + "".join(SYMBOLS)).startswith(")")):
         neg = True
     a = after.lstrip(" ")

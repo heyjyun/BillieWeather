@@ -1,7 +1,7 @@
 # Agent 3 — OCR candidate installation, experimentation and benchmarking
 
 Label `claude-fc3986bc-a3`. Claims: `tools/ocr-bench`, `docs/handoff/ocr/agent-3-benchmark.md`.
-Status: IN PROGRESS (resumed 2026-12-02 after the owner's pause).
+Status: headline results committed (RESULTS.md); configuration sweeps finishing (2026-12-02).
 
 ## Budget and constraints in force
 
