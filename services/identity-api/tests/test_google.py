@@ -180,7 +180,6 @@ def test_link_attempts_are_limited(gclient, google, sql):
 
 
 @pytest.mark.parametrize(("columns", "reason"), [
-    ({"otp_required_for_login": True}, "otp_required"),
     ({"google_uid": "someone-else"}, "google_other_account"),
     ({"failed_attempts": 20}, "locked"),
 ])

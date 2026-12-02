@@ -31,7 +31,6 @@ REQUIRED_COLUMNS: dict[tuple[str, str], set[str]] = {
     ("users", "current_team_id"): {"integer", "bigint"},
     ("users", "failed_attempts"): {"integer"},
     ("users", "locked_at"): {"timestamp without time zone"},
-    ("users", "otp_required_for_login"): {"boolean"},
     ("users", "platform_agent_of_id"): {"integer", "bigint"},
     ("users", "finance_owner_uid"): {"uuid"},
     ("users", "created_at"): {"timestamp without time zone"},

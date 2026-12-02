@@ -249,8 +249,6 @@ class GoogleFlows:
     def _link_blocker(user: dict) -> tuple[str, str] | None:
         if user["platform_agent_of_id"] is not None:
             return "unavailable", "account_unavailable"
-        if user["otp_required_for_login"]:
-            return "unavailable", "otp_required"
         if user["locked"] or user["failed_attempts"] >= accounts.MAXIMUM_ATTEMPTS:
             return "unavailable", "locked"
         if user["google_uid"]:
@@ -262,8 +260,6 @@ class GoogleFlows:
         """An already linked account that may not sign in with Google (the website's verify_login_allowed!)."""
         if user["platform_agent_of_id"] is not None:
             return "unavailable", "account_unavailable"
-        if user["otp_required_for_login"]:
-            return "unavailable", "otp_required"
         if user["locked"] or user["failed_attempts"] >= accounts.MAXIMUM_ATTEMPTS:
             return "unavailable", "locked"
         return None
