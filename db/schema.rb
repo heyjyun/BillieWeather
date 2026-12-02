@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -720,6 +720,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
     t.index ["undo_token_digest"], name: "index_finance_command_executions_on_undo_token_digest", unique: true, where: "(undo_token_digest IS NOT NULL)"
     t.index ["user_id", "created_at"], name: "index_finance_command_executions_on_user_id_and_created_at"
     t.index ["user_id", "idempotency_key"], name: "index_finance_command_executions_on_user_and_key", unique: true
+  end
+
+  create_table "finance_credit_facility_instruments", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "credit_facility_profile_id", null: false
+    t.bigint "payment_instrument_id", null: false
+    t.string "currency_code", limit: 3, null: false
+    t.string "settles_into_currency", limit: 3
+    t.string "settlement_mode"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["credit_facility_profile_id"], name: "index_finance_credit_facility_instruments_on_profile"
+    t.index ["payment_instrument_id"], name: "index_finance_credit_facility_instruments_one_per_card", unique: true
+    t.check_constraint "(settles_into_currency IS NULL) = (settlement_mode IS NULL)", name: "finance_credit_facility_instruments_mode_presence"
+    t.check_constraint "currency_code::text ~ '^[A-Z]{3}$'::text", name: "finance_credit_facility_instruments_currency"
+    t.check_constraint "settlement_mode IS NULL OR (settlement_mode::text = ANY (ARRAY['full'::character varying, 'partial'::character varying]::text[]))", name: "finance_credit_facility_instruments_mode"
+    t.check_constraint "settles_into_currency IS NULL OR settles_into_currency::text ~ '^[A-Z]{3}$'::text AND settles_into_currency::text <> currency_code::text", name: "finance_credit_facility_instruments_settles_into"
+  end
+
+  create_table "finance_credit_facility_profiles", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "bank_account_id", null: false
+    t.boolean "shared", default: false, null: false
+    t.decimal "available_credit", precision: 15, scale: 2
+    t.date "available_credit_on"
+    t.string "outstanding_status", default: "unknown", null: false
+    t.string "installment_status", default: "unknown", null: false
+    t.string "source", default: "manual", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bank_account_id"], name: "index_finance_credit_facility_profiles_one_per_account", unique: true
+    t.index ["id", "user_id"], name: "index_finance_credit_facility_profiles_on_id_and_owner", unique: true
+    t.check_constraint "(available_credit IS NULL) = (available_credit_on IS NULL)", name: "finance_credit_facility_available_dated"
+    t.check_constraint "available_credit IS NULL OR available_credit >= 0::numeric", name: "finance_credit_facility_available"
+    t.check_constraint "installment_status::text = ANY (ARRAY['unknown'::character varying, 'present'::character varying, 'none'::character varying]::text[])", name: "finance_credit_facility_installments"
+    t.check_constraint "outstanding_status::text = ANY (ARRAY['unknown'::character varying, 'known'::character varying]::text[])", name: "finance_credit_facility_outstanding"
+    t.check_constraint "source::text = ANY (ARRAY['text'::character varying, 'screenshot'::character varying, 'ai'::character varying, 'manual'::character varying, 'statement'::character varying]::text[])", name: "finance_credit_facility_source"
   end
 
   create_table "finance_currency_balances", force: :cascade do |t|
@@ -2104,6 +2141,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
   add_foreign_key "finance_classification_outcomes", "finance_transactions", column: "entry_id", on_delete: :cascade
   add_foreign_key "finance_classification_outcomes", "users", on_delete: :cascade
   add_foreign_key "finance_command_executions", "users"
+  add_foreign_key "finance_credit_facility_instruments", "finance_credit_facility_profiles", column: ["credit_facility_profile_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_credit_facility_instruments_profile_owner", on_delete: :cascade
+  add_foreign_key "finance_credit_facility_instruments", "finance_payment_instruments", column: ["payment_instrument_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_credit_facility_instruments_card_owner", on_delete: :cascade
+  add_foreign_key "finance_credit_facility_instruments", "users", on_delete: :cascade
+  add_foreign_key "finance_credit_facility_profiles", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_credit_facility_profiles_account_owner", on_delete: :cascade
+  add_foreign_key "finance_credit_facility_profiles", "users", on_delete: :cascade
   add_foreign_key "finance_currency_balances", "finance_bank_accounts", column: "bank_account_id", on_delete: :cascade
   add_foreign_key "finance_custom_categories", "users"
   add_foreign_key "finance_financing_scenarios", "users", on_delete: :cascade
