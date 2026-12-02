@@ -31,15 +31,26 @@ module Finance
         Transaction.transaction do
           total = parts.sum { |p| decimal(p.fetch(:amount)) }
           raise Error, :zero_amount if total.zero?
+          raise Error, :unsupported_currency unless Fx::Registry::UNITS.key?(currency)
           user_id = account.user_id
-          parts.each { |p| raise Error, :wrong_owner unless p[:transaction].user_id == user_id && p[:transaction].bank_account_id == account.id }
+          if source_row
+            source_row.lock!
+            raise Error, :wrong_owner unless source_row.user_id == user_id
+            raise Error, :source_row_used if source_row.settled_into_id || parts.any? { |p| p[:transaction].id == source_row.id }
+          end
+          parts.each do |p|
+            t = p[:transaction]
+            raise Error, :wrong_owner unless t.user_id == user_id && t.bank_account_id == account.id
+            t.lock!
+            new(t).send(:check_settleable!, currency, account)
+          end
           ledger = AccountCurrencyLedger.ensure!(account, currency, origin: origin_for(account, currency))
           settlement = Settlement.create!(user_id: user_id, bank_account: account, account_currency_ledger: ledger,
             settled_amount: total, settled_currency: currency, settlement_date: on, rate_source: "none",
             bank_reference: bank_reference, source_transaction: source_row, source_statement_id: source_row&.statement_id,
             decided_by: decided_by, fingerprint: fingerprint(account, currency, total, on, bank_reference, source_row, parts.map { |p| p[:transaction].id }))
           parts.each do |p|
-            t = p[:transaction].lock!
+            t = p[:transaction]
             new(t).send(:allocate!, settlement, decimal(p[:amount]), p[:original_portion], true, actor)
           end
           retire!(source_row, parts.first[:transaction], actor) if source_row
@@ -51,7 +62,11 @@ module Finance
 
       # Reverses a confirmed settlement: status → reversed, allocations stop counting, the transaction returns to
       # pending/partially settled, the statement row becomes live again. Fully audited; nothing is deleted.
-      def self.reverse!(settlement, actor: "user")
+      # `link_status`: what the evidence link becomes. "rejected" (a person said this row is not the settlement) keeps
+      # the reconciler from attaching the same pair again; "suggested" (the entry went to the trash) offers the pair
+      # again if the entry is restored.
+      def self.reverse!(settlement, actor: "user", link_status: "rejected")
+        raise ArgumentError, "link_status" unless %w[rejected suggested].include?(link_status)
         Transaction.transaction do
           settlement.lock!
           raise Error, :not_confirmed unless settlement.status == "confirmed"
@@ -65,9 +80,48 @@ module Finance
           if (row = settlement.source_transaction) && row.settled_into_id
             row.update_columns(settled_into_id: nil, updated_at: Time.current)
             TransactionLink.where(user_id: row.user_id, link_type: "pending_to_posted", to_transaction_id: row.id, status: "confirmed")
-              .update_all(status: "rejected", updated_at: Time.current)
+              .update_all(status: link_status, updated_at: Time.current)
           end
           settlement
+        end
+      end
+
+      # Before an entry or a statement row leaves the ledger (hard delete, statement deletion, trash): every
+      # settlement it received or evidences is reversed, so the bank row it retired is live again and no money
+      # disappears. `detach_evidence` clears the settlement's pointer to a row that is about to be destroyed (the
+      # reversed settlement itself stays for the audit trail, with its statement reference).
+      def self.release_for_removal!(transaction, actor: "user", detach_evidence: true)
+        link_status = detach_evidence ? "rejected" : "suggested"
+        Transaction.transaction do
+          received = SettlementAllocation.where(user_id: transaction.user_id, transaction_id: transaction.id).select(:settlement_id)
+          Settlement.confirmed.where(user_id: transaction.user_id, id: received).find_each { |s| reverse!(s, actor: actor, link_status: link_status) }
+          Settlement.where(user_id: transaction.user_id, source_transaction_id: transaction.id).find_each do |s|
+            reverse!(s, actor: actor, link_status: link_status) if s.status == "confirmed"
+            s.update_columns(source_transaction_id: nil, updated_at: Time.current) if detach_evidence
+          end
+          if detach_evidence
+            Transaction.where(user_id: transaction.user_id, settled_into_id: transaction.id).update_all(settled_into_id: nil, updated_at: Time.current)
+          end
+        end
+      end
+
+      # A person confirms that the bank posted the entry exactly as entered, in its own currency (accounts without
+      # statements, or a bank that kept the original currency). The entry posts as typed; no rate is involved.
+      def self.confirm_as_entered!(transaction, actor: "user")
+        Transaction.transaction do
+          t = transaction.lock!
+          raise Error, :not_live unless t.deleted_at.nil? && t.superseded_by_id.nil? && t.settled_into_id.nil?
+          raise Error, :cancelled if t.bank_posting_status == "cancelled"
+          raise Error, :already_settled unless t.pending_settlement? && t.settlement_allocations.none?
+          account = t.bank_account or raise Error, :no_account
+          currency = t.original_currency || t.denominated_currency or raise Error, :unsupported_currency
+          AccountCurrencyLedger.ensure!(account, currency, origin: (account.currency == currency) ? "primary" : "user")
+          t.update_columns(bank_posting_status: "posted", settlement_status: "not_required", reconciliation_status: "reconciled", updated_at: Time.current)
+          TransactionLink.where(user_id: t.user_id, link_type: "pending_to_posted", status: "suggested", from_transaction_id: t.id)
+            .update_all(status: "rejected", updated_at: Time.current)
+          AuditEvent.record!(user: t.user, action: "update", subject: t, actor: actor,
+            changes: {"bank_posting_status" => ["pending", "posted"], "settlement_status" => ["unsettled", "not_required"]}, summary: "Posted as entered")
+          t
         end
       end
 
@@ -80,11 +134,10 @@ module Finance
         account = t.bank_account or raise Error, :no_account
         Transaction.transaction do
           t.lock!
-          raise Error, :not_live unless t.deleted_at.nil? && t.superseded_by_id.nil? && t.settled_into_id.nil?
-          raise Error, :cancelled if t.bank_posting_status == "cancelled"
-          raise Error, :already_settled if t.settlement_status == "settled"
           raise Error, :unsupported_currency unless Fx::Registry::UNITS.key?(currency)
+          existing = check_settleable!(currency, account)
           if source_row
+            source_row.lock!
             raise Error, :wrong_owner unless source_row.user_id == t.user_id
             raise Error, :source_row_used if source_row.settled_into_id || source_row.id == t.id
           end
@@ -92,8 +145,6 @@ module Finance
           raise Error, :zero_amount if settled.zero?
           fee = self.class.decimal(fee) unless fee.nil?
           raise Error, :invalid_fee if fee&.negative?
-          existing = confirmed_allocations
-          raise Error, :mixed_settlement if existing.any? { |a| a.settlement.settled_currency != currency || a.settlement.bank_account_id != account.id }
           facts = Amounts::Facts.for(t, allocations: existing)
           resolution = Amounts::Resolver.resolve(facts)
           original = resolution[:original]
@@ -136,11 +187,20 @@ module Finance
       # A subledger in a currency other than the primary one exists because the bank confirmed a posting in it.
       def self.origin_for(account, currency) = (account.currency == currency) ? "primary" : "posting"
 
-      # Deterministic: the same statement line or bank reference can only ever settle once per owner.
+      # Deterministic: the same statement line or bank reference can only ever settle once per owner. A settlement a
+      # person records by hand with neither has no external identity, so it is never treated as a duplicate.
+      # After a reversal the same evidence may settle again (a person re-confirms the pair): the generation counter
+      # (reversed settlements of that evidence) keeps the identity unique while two concurrent attempts still collide.
       def self.fingerprint(account, currency, amount, on, bank_reference, source_row, transaction_ids)
-        identity = if source_row then "row:#{source_row.id}"
-        elsif bank_reference.present? then "ref:#{bank_reference.to_s.strip.downcase}"
-        else "manual:#{transaction_ids.sort.join(",")}:#{SecureRandom.uuid}"
+        identity = if source_row
+          "row:#{source_row.id}:#{Settlement.where(user_id: account.user_id, source_transaction_id: source_row.id, status: "reversed").count}"
+        elsif bank_reference.present?
+          reference = bank_reference.to_s.strip.downcase
+          generation = Settlement.where(user_id: account.user_id, bank_account_id: account.id, status: "reversed")
+            .where("lower(trim(bank_reference)) = ?", reference).count
+          "ref:#{reference}:#{generation}"
+        else
+          "manual:#{transaction_ids.sort.join(",")}:#{SecureRandom.uuid}"
         end
         Digest::SHA256.hexdigest([account.id, currency, Fx::Registry.fixed(Fx::Registry.decimal(amount.to_s("F")), 4), on.to_s, identity].join("|"))
       end
@@ -154,6 +214,18 @@ module Finance
       end
 
       private
+
+      # The entry must be live, not cancelled, not fully settled, and any earlier settlement must be in the same
+      # currency on the same account. Returns the confirmed allocations. Call with the entry locked.
+      def check_settleable!(currency, account)
+        t = @transaction
+        raise Error, :not_live unless t.deleted_at.nil? && t.superseded_by_id.nil? && t.settled_into_id.nil?
+        raise Error, :cancelled if t.bank_posting_status == "cancelled"
+        raise Error, :already_settled if t.settlement_status == "settled"
+        existing = confirmed_allocations
+        raise Error, :mixed_settlement if existing.any? { |a| a.settlement.settled_currency != currency || a.settlement.bank_account_id != account.id }
+        existing
+      end
 
       def confirmed_allocations
         SettlementAllocation.joins(:settlement).merge(Settlement.confirmed).where(transaction_id: @transaction.id).includes(:settlement).to_a

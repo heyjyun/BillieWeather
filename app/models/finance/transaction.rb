@@ -61,6 +61,7 @@ module Finance
     before_validation :fill_original_description, on: :create
     before_validation :keep_kind_with_category
     before_destroy :release_receipt_evidence
+    before_destroy { Settlements::Recorder.release_for_removal!(self) }
     after_destroy :refresh_released_receipts
 
     validates :booked_on, :description, presence: true
@@ -86,6 +87,7 @@ module Finance
     validate { errors.add(:original_currency, :blank) if original_amount && original_currency.nil? }
     validate { errors.add(:payment_instrument, :same_account) if payment_instrument && bank_account_id && payment_instrument.bank_account_id != bank_account_id }
     validate :original_facts_immutable, on: :update
+    validate :settled_amount_immutable, on: :update
 
     # The category a transfer-like kind carries: the given one when it is already in the person's
     # transfer subtree, otherwise the current name of their Transfers category (system_key "transfers").
@@ -200,6 +202,13 @@ module Finance
       %w[original_amount original_currency].each do |field|
         errors.add(field, :immutable) if will_save_change_to_attribute?(field) && attribute_in_database(field).present?
       end
+    end
+
+    # Once the bank has settled any part of an entry, what was typed is fixed evidence too: a different amount is a
+    # correction (reverse the settlement, or add an adjusting entry), not an edit.
+    def settled_amount_immutable
+      return unless manual? && will_save_change_to_amount? && settlement_allocations.exists?
+      errors.add(:amount, :immutable)
     end
 
     def fill_original_description

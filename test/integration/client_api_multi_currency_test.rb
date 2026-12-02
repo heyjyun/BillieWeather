@@ -46,6 +46,20 @@ class ClientApiMultiCurrencyTest < ActionDispatch::IntegrationTest
     assert_equal({"rate" => "1.085", "from" => "EUR", "to" => "USD", "source" => "derived"}, settled.dig("settlement", "effective_rate"))
   end
 
+  test "a statement row used as a web entry's settlement still downloads, so devices keep that purchase" do
+    row = @user.finance_transactions.where("amount < 0").order(:id).first
+    card = Finance::BankAccount.create!(user: @user, manual: true, name: "Synthetic card", account_type: "credit_card", currency: "USD")
+    row.update_columns(bank_account_id: card.id)
+    entry = Finance::Transaction.create!(user: @user, bank_account: card, booked_on: row.booked_on, description: "Synthetic purchase",
+      amount: BigDecimal("-90"), source_currency: "EUR", kind: "expense", category: "Shopping", entry_origin: "manual")
+    Finance::Settlements::Recorder.attach!(transaction: entry, amount: row.amount, currency: "USD", on: row.booked_on, source_row: row)
+    assert_equal entry.id, row.reload.settled_into_id
+    payload = download(row.id)
+    assert payload, "the retired bank row is still part of the download"
+    assert_equal row.amount.to_d, BigDecimal(payload["amount"])
+    assert_nil download(entry.id), "web manual entries are not part of the device download"
+  end
+
   test "the version digest includes the multi-currency payload token" do
     get "/api/client/v1/finance", headers: @auth, as: :json
     assert_response :success

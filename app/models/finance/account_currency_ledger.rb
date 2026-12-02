@@ -18,10 +18,12 @@ module Finance
 
     # Idempotent. Concurrent callers converge on the one row thanks to the unique index.
     def self.ensure!(account, currency, origin:)
-      find_by(bank_account_id: account.id, currency_code: currency) ||
-        create!(user_id: account.user_id, bank_account: account, currency_code: currency, origin: origin)
-    rescue ActiveRecord::RecordNotUnique
-      find_by!(bank_account_id: account.id, currency_code: currency)
+      find_by(bank_account_id: account.id, currency_code: currency) || begin
+        # A savepoint: a concurrent creator's unique violation must not abort the caller's transaction.
+        transaction(requires_new: true) { create!(user_id: account.user_id, bank_account: account, currency_code: currency, origin: origin) }
+      rescue ActiveRecord::RecordNotUnique
+        find_by!(bank_account_id: account.id, currency_code: currency)
+      end
     end
   end
 end

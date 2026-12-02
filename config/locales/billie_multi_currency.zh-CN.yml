@@ -45,3 +45,29 @@ zh-CN:
         converted: 折算
         currencies: 各币种余额
         more: 另有 %{count} 种货币
+      settlements:
+        heading: "银行结算"
+        intro: "其他币种的记录正在等待银行实际扣款金额。请确认建议的银行流水、输入银行金额,或按录入金额入账。"
+        entry: "你的记录:"
+        bank_row: "银行流水:"
+        confirm: "同一笔消费"
+        reject: "不是这笔消费"
+        estimated: "预计 %{amount}"
+        bank_amount: "银行金额"
+        currency: "币种"
+        date: "入账日期"
+        record: "记录银行金额"
+        as_entered: "按录入金额入账"
+        saved: "银行结算已保存。"
+        errors:
+          generic: "无法记录该结算。"
+          already_settled: "该记录已结算。"
+          cancelled: "该记录已取消。"
+          duplicate_settlement: "该银行流水已记录为结算。"
+          invalid_amount: "请以数字输入银行金额,例如 725.00。"
+          invalid_date: "请输入有效的入账日期。"
+          mixed_settlement: "该记录已以其他币种或账户结算。"
+          not_live: "该记录已不在账本中。"
+          not_suggested: "该建议已处理。"
+          unsupported_currency: "请输入三个字母的币种代码,例如 CNY。"
+          zero_amount: "银行金额不能为零。"

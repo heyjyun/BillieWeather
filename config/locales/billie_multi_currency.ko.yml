@@ -45,3 +45,29 @@ ko:
         converted: 환산
         currencies: 통화별 잔액
         more: 외 %{count}개 통화
+      settlements:
+        heading: "은행 정산"
+        intro: "다른 통화로 된 항목은 은행이 실제로 청구한 금액을 기다립니다. 제안된 은행 거래를 확인하거나, 은행 금액을 입력하거나, 입력한 대로 반영하세요."
+        entry: "내 항목:"
+        bank_row: "은행 거래:"
+        confirm: "같은 구매"
+        reject: "이 구매가 아님"
+        estimated: "예상 %{amount}"
+        bank_amount: "은행 금액"
+        currency: "통화"
+        date: "반영일"
+        record: "은행 금액 기록"
+        as_entered: "입력한 대로 반영"
+        saved: "은행 정산을 저장했습니다."
+        errors:
+          generic: "정산을 기록할 수 없습니다."
+          already_settled: "이 항목은 이미 정산되었습니다."
+          cancelled: "이 항목은 취소되었습니다."
+          duplicate_settlement: "이 은행 거래는 이미 정산으로 기록되었습니다."
+          invalid_amount: "은행 금액을 숫자로 입력하세요(예: 725.00)."
+          invalid_date: "올바른 반영일을 입력하세요."
+          mixed_settlement: "이 항목은 이미 다른 통화나 계좌로 정산되었습니다."
+          not_live: "이 항목은 더 이상 장부에 없습니다."
+          not_suggested: "이 제안은 이미 결정되었습니다."
+          unsupported_currency: "세 글자 통화 코드를 입력하세요(예: CNY)."
+          zero_amount: "은행 금액은 0일 수 없습니다."

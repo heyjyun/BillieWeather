@@ -9,7 +9,8 @@ module Finance
   # syncing take, inside one database transaction: it either removes everything or nothing.
   class DataDeletion
     # Order matters: children before the rows their foreign keys point at.
-    MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, FixedAssetTransaction, FixedAssetCashFlow, FixedAssetLiability, FixedAssetValuation, FixedAsset, FixedAssetCategory, ReceivablePayment, ReceivableInvoice, ReceivableCustomer, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink, Transaction, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
+    MODELS = [KnowledgeRevision, CommandExecution, AuditEvent, FixedAssetTransaction, FixedAssetCashFlow, FixedAssetLiability, FixedAssetValuation, FixedAsset, FixedAssetCategory, ReceivablePayment, ReceivableInvoice, ReceivableCustomer, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink,
+      JournalLine, JournalEntry, SettlementAllocation, Settlement, Transaction, PaymentInstrument, AccountDisplayPreference, AccountCurrencyLedger, LedgerAccount, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
       StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, AssistantMessage, Book, Profile].freeze
 
     def self.call(user:)
@@ -35,6 +36,9 @@ module Finance
       Ai::Preference.where(user_id: @user.id).update_all(review_cadence: nil, last_review: nil)
       Ai::UsageEvent.where(user_id: @user.id, provider: "baie", route: "local").delete_all
       LearningQueue.where(user_id: @user.id).delete_all
+      # Rows retired into another entry point at it; clear the self-references before the rows go.
+      Transaction.where(user_id: @user.id).where.not(settled_into_id: nil).update_all(settled_into_id: nil)
+      Transaction.where(user_id: @user.id).where.not(reverses_transaction_id: nil).update_all(reverses_transaction_id: nil)
       counts = MODELS.to_h { |model| [model.table_name, model.where(user_id: @user.id).delete_all] }
       # Starting over: the next read creates the default categories again (Finance::Category.ensure_seeded!).
       User.where(id: @user.id).update_all("finance_categories_seeded_at = NULL, finance_knowledge_version = finance_knowledge_version + 1")

@@ -19,8 +19,43 @@
 </div>
 
 <%# Acknowledge a fully reconciled book only when something was actually matched and nothing is waiting. %>
-<% if @report.matched.any? && @report.awaiting_review.empty? && @report.awaiting_bank.empty? && @report.discrepancy_count.zero? && @duplicate_rows.to_i.zero? %>
+<% if @report.matched.any? && @report.awaiting_review.empty? && @report.awaiting_bank.empty? && @report.discrepancy_count.zero? && @duplicate_rows.to_i.zero? && @settlement_suggestions.empty? && @awaiting_settlement.empty? %>
   <p class="bw-success-line" id="reconciliation-all-clear" role="status"><%= finance_icon "check", size: 18 %> <span><%= personal_message(:reconciled) %></span></p>
+<% end %>
+
+<% if @settlement_suggestions.any? || @awaiting_settlement.any? %>
+  <%# Entries awaiting the bank's settlement (docs/architecture/multi-currency-ledger.md §5). Nothing here is decided by AI or market rates. %>
+  <% st = "billie.multi_currency.settlements" %>
+  <% row_text = ->(row) { "#{row.bank_account&.display_name} · #{finance_date(row.booked_on)} · #{row.description} · #{finance_money(row.amount, row.denominated_currency || currency)}" } %>
+  <section class="bw-panel bw-section-gap" id="bank-settlements" aria-labelledby="bank-settlements-heading">
+    <h2 id="bank-settlements-heading"><%= t("#{st}.heading") %></h2>
+    <p class="bw-muted"><%= t("#{st}.intro") %></p>
+    <% @settlement_suggestions.each do |link| %>
+      <div class="bw-match-card" id="settlement-suggestion-<%= link.id %>">
+        <p><strong><%= t("#{st}.entry") %></strong> <%= row_text.call(link.from_transaction) %></p>
+        <p><strong><%= t("#{st}.bank_row") %></strong> <%= row_text.call(link.to_transaction) %></p>
+        <div class="bw-inline-actions">
+          <%= button_to t("#{st}.confirm"), finance_relationship_decision_path, params: {settlement_link: link.id, decision: "confirm"}, class: "bw-button bw-button-dark" %>
+          <%= button_to t("#{st}.reject"), finance_relationship_decision_path, params: {settlement_link: link.id, decision: "reject"}, class: "bw-button bw-button-outline" %>
+        </div>
+      </div>
+    <% end %>
+    <% @awaiting_settlement.each do |entry| %>
+      <% estimate = entry.resolved_amounts[:estimated] rescue nil %>
+      <div class="bw-match-card" id="awaiting-settlement-<%= entry.id %>">
+        <p><%= row_text.call(entry) %><% if estimate %> · <%= t("#{st}.estimated", amount: finance_money(BigDecimal(estimate[:amount]), estimate[:currency])) %><% end %></p>
+        <%= form_with url: finance_relationship_decision_path, method: :post, class: "bw-inline-actions" do |f| %>
+          <%= hidden_field_tag :settlement_entry, entry.id %>
+          <%= hidden_field_tag :decision, "record" %>
+          <label><%= t("#{st}.bank_amount") %> <%= text_field_tag :settled_amount, nil, inputmode: "decimal", required: true, size: 10, id: "settled-amount-#{entry.id}" %></label>
+          <label><%= t("#{st}.currency") %> <%= text_field_tag :settled_currency, entry.bank_account&.currency, size: 4, maxlength: 3, id: "settled-currency-#{entry.id}" %></label>
+          <label><%= t("#{st}.date") %> <%= date_field_tag :settled_on, finance_today, required: true, id: "settled-on-#{entry.id}" %></label>
+          <%= f.submit t("#{st}.record"), class: "bw-button bw-button-dark" %>
+        <% end %>
+        <%= button_to t("#{st}.as_entered"), finance_relationship_decision_path, params: {settlement_entry: entry.id, decision: "as_entered"}, class: "bw-button bw-button-outline" %>
+      </div>
+    <% end %>
+  </section>
 <% end %>
 
 <section class="bw-panel" id="awaiting-review" aria-labelledby="review-heading">

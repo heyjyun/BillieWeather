@@ -45,3 +45,29 @@ zh-TW:
         converted: 換算
         currencies: 各幣別餘額
         more: 另有 %{count} 種貨幣
+      settlements:
+        heading: "銀行結算"
+        intro: "其他幣別的記錄正在等待銀行實際扣款金額。請確認建議的銀行明細、輸入銀行金額,或按輸入金額入帳。"
+        entry: "你的記錄:"
+        bank_row: "銀行明細:"
+        confirm: "同一筆消費"
+        reject: "不是這筆消費"
+        estimated: "預估 %{amount}"
+        bank_amount: "銀行金額"
+        currency: "幣別"
+        date: "入帳日期"
+        record: "記錄銀行金額"
+        as_entered: "按輸入金額入帳"
+        saved: "銀行結算已儲存。"
+        errors:
+          generic: "無法記錄該結算。"
+          already_settled: "該記錄已結算。"
+          cancelled: "該記錄已取消。"
+          duplicate_settlement: "該銀行明細已記錄為結算。"
+          invalid_amount: "請以數字輸入銀行金額,例如 725.00。"
+          invalid_date: "請輸入有效的入帳日期。"
+          mixed_settlement: "該記錄已以其他幣別或帳戶結算。"
+          not_live: "該記錄已不在帳本中。"
+          not_suggested: "該建議已處理。"
+          unsupported_currency: "請輸入三個字母的幣別代碼,例如 CNY。"
+          zero_amount: "銀行金額不能為零。"

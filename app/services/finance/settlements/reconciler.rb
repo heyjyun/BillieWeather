@@ -18,19 +18,23 @@ module Finance
         result = {attached: 0, suggested: 0}
         # Receipt entries follow the receipt workflow (ReceiptReconciler), which carries their original onto the bank row.
         pending = Transaction.live.where(user_id: @user.id).pending_settlement.where.not(bank_posting_status: "cancelled").where.not(entry_origin: "receipt")
-          .where.not(reconciliation_status: "suggested").where.not(bank_account_id: nil).includes(:statement, :bank_account).to_a
+          .where.not(bank_account_id: nil).includes(:statement, :bank_account).to_a
         return result if pending.empty?
         rows = Transaction.live.where(user_id: @user.id, id: transaction_ids).where(settlement_status: "not_required", bank_posting_status: "posted")
           .includes(:statement, :bank_account).order(:booked_on, :id).to_a
+        # A pair a person rejected (or whose settlement was reversed) is never attached or suggested again.
+        rejected = TransactionLink.where(user_id: @user.id, link_type: "pending_to_posted", status: "rejected", to_transaction_id: rows.map(&:id))
+          .pluck(:from_transaction_id, :to_transaction_id).to_set
         claimed = Set.new
         rows.each do |row|
-          candidates = pending.reject { |t| claimed.include?(t.id) }.filter_map { |t| (score = score(t, row)) && [t, score] }
+          candidates = pending.reject { |t| claimed.include?(t.id) || rejected.include?([t.id, row.id]) }.filter_map { |t| (score = score(t, row)) && [t, score] }
           next if candidates.empty?
           best = candidates.max_by { |_, s| s[:rank] }
           automatic = candidates.one? && best.last[:automatic]
           if automatic
             Recorder.attach!(transaction: best.first, amount: row.amount, currency: row.denominated_currency, on: row.booked_on,
               source_row: row, decided_by: "auto", actor: @actor)
+            close_other_suggestions(best.first, row, keep: nil)
             claimed << best.first.id
             result[:attached] += 1
           else
@@ -47,14 +51,13 @@ module Finance
         Transaction.transaction do
           settlement = Recorder.attach!(transaction: entry, amount: row.amount, currency: row.denominated_currency, on: row.booked_on,
             source_row: row, decided_by: "user", actor: actor)
-          TransactionLink.where(user_id: @user.id, link_type: "pending_to_posted", status: "suggested")
-            .where("from_transaction_id = ? OR to_transaction_id = ?", entry.id, row.id).where.not(id: link.id)
-            .update_all(status: "rejected", updated_at: Time.current)
+          close_other_suggestions(entry, row, keep: link)
           settlement
         end
       end
 
       def reject!(link)
+        raise Recorder::Error, :not_suggested unless link.link_type == "pending_to_posted" && link.status == "suggested" && link.user_id == @user.id
         Transaction.transaction do
           link.update!(status: "rejected", decided_by: "user")
           entry = link.from_transaction
@@ -85,7 +88,27 @@ module Finance
         end
       end
 
+      # Open suggestions for entries awaiting the bank, both sides still live: what the Reconciliation page lists.
+      def open_suggestions
+        TransactionLink.where(user_id: @user.id, link_type: "pending_to_posted", status: "suggested")
+          .includes(from_transaction: [:statement, :bank_account], to_transaction: [:statement, :bank_account]).order(:id).to_a
+          .select { |l| [l.from_transaction, l.to_transaction].all? { |t| t && t.deleted_at.nil? && t.superseded_by_id.nil? && t.settled_into_id.nil? } && l.from_transaction.pending_settlement? }
+      end
+
       private
+
+      # Once an entry is settled by a row, every other suggestion involving either of them is closed.
+      def close_other_suggestions(entry, row, keep:)
+        scope = TransactionLink.where(user_id: @user.id, link_type: "pending_to_posted", status: "suggested")
+          .where("from_transaction_id = ? OR to_transaction_id = ?", entry.id, row.id)
+        scope = scope.where.not(id: keep.id) if keep
+        others = scope.pluck(:from_transaction_id)
+        scope.update_all(status: "rejected", updated_at: Time.current)
+        Transaction.where(user_id: @user.id, id: others - [entry.id], reconciliation_status: "suggested").find_each do |t|
+          next if TransactionLink.where(user_id: @user.id, link_type: "pending_to_posted", status: "suggested", from_transaction_id: t.id).exists?
+          t.update_columns(reconciliation_status: "unreconciled", updated_at: Time.current)
+        end
+      end
 
       def suggest!(entry, row)
         link = TransactionLink.find_or_initialize_by(user_id: @user.id, link_type: "pending_to_posted", from_transaction_id: entry.id, to_transaction_id: row.id)

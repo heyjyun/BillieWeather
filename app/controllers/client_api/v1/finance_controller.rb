@@ -182,7 +182,9 @@ module ClientApi
         after_id = params[:after_id].to_i
         limit = params[:limit].to_i.clamp(1, PAGE_SIZE)
         limit = PAGE_SIZE if params[:limit].blank?
-        page = Finance::Transaction.live.where(user_id: current_user.id).where.not(statement_id: nil).where("id > ?", after_id).order(:id).limit(limit).preload(:statement, :bank_account).to_a
+        # Statement rows used as a web entry's bank settlement (settled_into) are still sent: devices do not receive
+        # web manual entries, so the bank row remains their record of that purchase.
+        page = Finance::Transaction.where(user_id: current_user.id, deleted_at: nil, superseded_by_id: nil).where.not(statement_id: nil).where("id > ?", after_id).order(:id).limit(limit).preload(:statement, :bank_account).to_a
         allocations = Finance::Amounts::Facts.allocations_for(page.map(&:id))
         render json: {
           transactions: page.map do |transaction|
@@ -326,8 +328,8 @@ module ClientApi
          reconciliation_status: transaction.reconciliation_status, settled_amount: decimal(transaction.settled_amount),
          settled_currency: transaction.settled_currency, settled_on: transaction.settled_on&.iso8601,
          settlement: resolution && {confirmed: resolution[:confirmed], estimated: resolution[:estimated],
-           estimate_incomplete: resolution[:estimate_incomplete], effective_rate: resolution[:effective_rate],
-           allocation_count: allocations.size}}
+                                    estimate_incomplete: resolution[:estimate_incomplete], effective_rate: resolution[:effective_rate],
+                                    allocation_count: allocations.size}}
       end
 
       # Exact decimal as text ("-12.50"), never a float.
