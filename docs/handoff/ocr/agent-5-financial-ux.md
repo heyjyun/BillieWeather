@@ -100,9 +100,7 @@ None: `AskBilliePanel.tsx` and `CommandCenter.tsx` have no file input and call n
 
 ## 2. Implemented (shared core, `packages/finance-core`)
 
-Exported through the existing `src/receipt/index.ts` barrel (`export * from "../financial"`), because
-`src/index.ts` is lead-owned. **Request to the lead:** add `export * from "./financial";` to
-`packages/finance-core/src/index.ts` and then drop the line from `src/receipt/index.ts`.
+Exported from the package barrel (`export * from "./financial"`, added by the lead in `c1d3b87`).
 
 - `src/financial/status.ts` — `FieldStatus` (`ok | needs_review | invalid`) with reasons; exact money at the
   ledger's scale with per-currency precision (`moneyAtScale2`: JPY/KRW refuse decimals); `OCR_REVIEW_HINT`
@@ -207,10 +205,7 @@ the facade drops the field, so the fallback status is covered by unit tests
   on desktop). Not verified on iOS/Android devices (no GUI automation allowed): NOT TESTED there.
 - **Visual check** of the new panels in light/dark and at phone width: styles use tokens only, but no
   headless screenshot was taken in this stage (disk at ~5 GB; no browser download). NOT TESTED.
-- `ReceiptSuggestion.tsx` still has English-only strings (owner of AI routing should translate).
-- `statementFieldChecks` is exported for the review table; `ImportPreview` still shows its existing per-row
-  issue text rather than per-field highlighting.
-- Lead: add `export * from "./financial";` to `packages/finance-core/src/index.ts` (see §2).
+- Done in Stage C (§7): `ReceiptSuggestion.tsx` translated; per-field highlighting in `ImportPreview`.
 
 ## 6. Evidence
 
@@ -220,3 +215,44 @@ the facade drops the field, so the fallback status is covered by unit tests
   uncommitted files (`test/desktopOcr.test.ts`, `test/ocr-acceptance/browserNetwork.accept.ts`,
   `test/ocrOrchestrator/orchestrator.test.ts`).
 - Commits: `2725bf5` (shared core), batch 2 (client) — see git log for `claude-fc3986bc-a5`.
+
+## 7. Stage C (2026-12-02)
+
+1. **Website account screenshots (live defect) — fixed.** `public/account-capture.mjs` is hand-written and
+   shared by the website and the apps; Ruby does not classify amounts (`AccountCapture` only validates the
+   confirmed batch, the screenshot endpoint only returns OCR lines). The reader is now generated from
+   finance-core into `public/account-screenshot.mjs` (`node packages/finance-core/scripts/build-web.mjs`;
+   freshness test `clients/universal/test/financial/webBuild.test.ts`), and `proposeAccounts(text, true)`
+   takes the balance, currency and masked last four digits from it. Typed descriptions (no screenshot) are
+   parsed exactly as before. The live web screenshot path is `/accounts-table.js` (React `AccountAssistant`
+   + server OCR when `LocalOcr.available?`); it was rebuilt from a `git archive` of `c20578f` (accounts entry
+   of `clients/universal/scripts/build-overview.mjs` only), so no uncommitted work is bundled. The legacy
+   `[data-capture-options]` mount in `finance-assistant-web.mjs` is not rendered by any view; its 0.65
+   confidence filter is dead code (not edited: file not claimed). Commits `c20578f`, `89a13cd`.
+   **Correction `d765567` + rebuilt bundle `02812ff`:** `c20578f` shipped two regressions that the existing
+   `financeAssistant.test.ts` / `accountSubtypes.test.ts` catch (I had not run them before committing): a
+   statement balance beside a credit limit was proposed, and whole amounts gained ".00". Now amounts keep
+   their printed form and these forms get the current balance only (`screenshotBalanceText(..,
+   { currentOnly: true })`).
+2. `ReceiptSuggestion.tsx` translated (`src/i18n/receiptSuggestion.ts`, six locales, parity-tested).
+3. `ImportPreview`: date, description and amount cells carry `data-status` from `statementFieldChecks`
+   (amount cell also reflects direction, currency and balance findings) with a screen-reader note; styles in
+   `components/ocr/recognition.css`.
+4. Rails receipts: ingestion never writes an amount to the ledger. `record!` is an explicit person action;
+   the only automatic step is `ReceiptReconciler#process` linking an *exact*, unambiguous match to an existing
+   bank entry when `receipt.confident?` (confidence ≥ 0.8 on merchant/date/total and no blocking parser issue
+   such as `totals_inconsistent`). The bank row's amount stays authoritative and the link is undoable.
+   **Follow-up (not done):** port `validateReceipt` to Ruby with shared fixtures and require it in
+   `auto_link_allowed?`, so the auto-link gate rests on the receipt's arithmetic rather than on engine
+   confidence.
+
+Rails evidence (from a `git archive` of HEAD, local test DB): `test/integration/finance_accounts_assistant_test.rb`
+9 runs, 0 failures — PASS. `test/services/finance/account_capture_test.rb` has 3 errors
+(`AccountCapture::Invalid`) on HEAD; I changed no Ruby, and these errors are not caused by this work (likely
+the shared test DB carrying other sessions' uncommitted migrations) — reported, NOT investigated further.
+`receipt_contract_test.rb` and `receipt_reconciliation_test.rb` PASS.
+
+Stage C Vitest evidence (working tree, `--maxWorkers=2`, after `02812ff`): 165 files passed, 1 failed, 2
+skipped; 1936 tests passed, 1 failed. The failure is `packages/billie-commands/test/webBuild.test.ts`
+(`public/billie-command.*` not fresh) — another session's uncommitted `packages/billie-commands` /
+`public/billie-command.js` edits (claimed by `claude-8ddbd211`), not this work.

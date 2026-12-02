@@ -1,12 +1,15 @@
 import { aiCategoryPaths, cleanForAi, matchAiCategory, type CategoryTree } from "@billie/finance-core";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "../hooks/useAccount";
+import { interpolate, useI18n } from "../i18n";
+import { receiptSuggestionCopy } from "../i18n/receiptSuggestion";
 import { previewClassification, runClassification, type RoutePreview } from "../services/featureClassification";
 
 export function ReceiptSuggestion({ merchant, direction, tree, choose }: {
   merchant: string; direction: "purchase" | "refund"; tree: CategoryTree; choose: (category: string) => void;
 }) {
   const { account, getToken } = useAccount();
+  const copy = receiptSuggestionCopy[useI18n().locale];
   const owner = account?.ownerId ?? (account?.email ? `email:${account.email.trim().toLowerCase()}` : null);
   const text = cleanForAi(merchant);
   const [preview, setPreview] = useState<RoutePreview | null>(null);
@@ -36,22 +39,22 @@ export function ReceiptSuggestion({ merchant, direction, tree, choose }: {
         const match = response.find(row => row.key === "1");
         const suggestion = match && matchAiCategory(tree, match.category);
         if (suggestion) setResult(suggestion);
-        else setProblem("No matching category was suggested.");
+        else setProblem(copy.noMatch);
         setPreview(null);
       }
     } catch {
-      if (!controller.signal.aborted) { setProblem("The selected AI route could not provide a suggestion."); setPreview(null); }
+      if (!controller.signal.aborted) { setProblem(copy.failed); setPreview(null); }
     } finally {
       if (request.current === controller) { request.current = null; setBusy(false); }
     }
   }
   if (!text || !getToken?.()) return null;
   return <div>
-    {preview && <p>Send “{text}”, its {direction === "refund" ? "incoming" : "outgoing"} direction and these category choices to {preview.label}?</p>}
-    {preview && <details><summary>Category choices</summary>{categories.join(", ")}</details>}
-    {result ? <button type="button" className="bw-link-button" onClick={() => { choose(result); setResult(""); }}>Use suggested category · {result}</button> :
-      <button type="button" className="bw-link-button" disabled={busy} onClick={() => void run()}>{preview ? "Confirm and request suggestion" : "Preview AI category suggestion"}</button>}
-    {preview && <button type="button" className="bw-link-button" disabled={busy} onClick={() => setPreview(null)}>Cancel</button>}
+    {preview && <p>{interpolate(copy.send, { text, direction: copy.direction[direction === "refund" ? "in" : "out"], route: preview.label })}</p>}
+    {preview && <details><summary>{copy.choices}</summary>{categories.join(", ")}</details>}
+    {result ? <button type="button" className="bw-link-button" onClick={() => { choose(result); setResult(""); }}>{interpolate(copy.use, { category: result })}</button> :
+      <button type="button" className="bw-link-button" disabled={busy} onClick={() => void run()}>{preview ? copy.confirm : copy.preview}</button>}
+    {preview && <button type="button" className="bw-link-button" disabled={busy} onClick={() => setPreview(null)}>{copy.cancel}</button>}
     {problem && <p role="status">{problem}</p>}
   </div>;
 }
