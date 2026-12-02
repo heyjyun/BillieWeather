@@ -1,0 +1,72 @@
+es:
+  billie:
+    accounts_redesign:
+      quick_add:
+        institution: Institución financiera
+        last4: Últimos 4 dígitos
+        optional: Opcional
+        category: Categoría
+        auto_assigned: Asignada automáticamente
+        keep_auto: Mantener la asignación automática
+        new_category_placeholder: O crea una categoría nueva
+        manage_categories_html: "Gestiona las categorías en Configuración → %{link}."
+        account_settings: Configuración de cuentas
+        tags: Etiquetas
+        new_tag_placeholder: Añadir una etiqueta
+        crypto_kind: Cuenta de criptomonedas
+        not_crypto: No es una cuenta de criptomonedas
+        add_asset: "+ Añadir activo"
+      crypto:
+        exchange: Exchange de criptomonedas
+        self_custody: Billetera de autocustodia
+        other: Otras tenencias de criptomonedas
+        holdings: Tenencias de criptomonedas
+        holdings_help: Indica la cantidad que posees de cada activo; BillieWeather calcula el valor de mercado.
+        quantity: Cantidad
+        market_value: Valor de mercado
+        price_source: Fuente del precio
+        refresh_frequency: Frecuencia de actualización
+        last_updated: Última actualización
+        pricing_status:
+          live: En vivo
+          recent: Actualizado recientemente
+          cached: En caché
+          delayed: Retrasado
+          stale: Desactualizado
+          unavailable: No disponible
+        refresh_intervals:
+          realtime: Transmisión en tiempo real
+          every_5s: Cada 5 segundos
+          every_30s: Cada 30 segundos
+          every_minute: Cada minuto
+          every_5m: Cada 5 minutos
+          every_15m: Cada 15 minutos
+          manual: Actualización manual
+      categories:
+        built_in:
+          liquid: Activos líquidos
+          financial: Activos financieros
+          crypto: Activos de criptomonedas
+          liabilities: Pasivos
+          other: Otros
+      institutions:
+        search: Buscar o escribir una institución
+        use_custom: 'Usar "%{name}"'
+      settings:
+        institutions_title: Instituciones financieras
+        account_types_title: Tipos de cuenta
+        categories_title: Categorías de cuentas
+        tags_title: Etiquetas de cuentas
+        market_data_title: Datos de mercado y valoración
+        merge_target_missing: Elige una institución con la que fusionar.
+        no_personal_institutions: Aún no hay instituciones personales. Se crean automáticamente la primera vez que escribes un nombre personalizado en Agregar cuenta rápida.
+        no_categories: Todavía no hay categorías.
+        no_tags: Todavía no hay etiquetas. Añade una desde cualquier cuenta.
+        rename: Cambiar nombre
+        remove: Eliminar
+        merge_into: Fusionar con
+        restore_defaults: Restaurar categorías predeterminadas
+        built_in: Integrada
+        accounts_count: "%{count} cuentas"
+        excluded_providers_title: No utilizados, y por qué
+        providers_title: Fuentes de precios en uso

@@ -1,0 +1,72 @@
+en:
+  billie:
+    accounts_redesign:
+      quick_add:
+        institution: Financial Institution
+        last4: Last 4 Digits
+        optional: Optional
+        category: Category
+        auto_assigned: Auto-assigned
+        keep_auto: Keep auto-assigned
+        new_category_placeholder: Or create a new category
+        manage_categories_html: "Manage categories in Settings → %{link}."
+        account_settings: Account Settings
+        tags: Tags
+        new_tag_placeholder: Add a tag
+        crypto_kind: Crypto Account
+        not_crypto: Not a crypto account
+        add_asset: "+ Add Asset"
+      crypto:
+        exchange: Crypto Exchange
+        self_custody: Self-custody Wallet
+        other: Other Crypto Holdings
+        holdings: Crypto Holdings
+        holdings_help: Enter the quantity you own for each asset — BillieWeather calculates the market value.
+        quantity: Quantity
+        market_value: Market Value
+        price_source: Price Source
+        refresh_frequency: Refresh Frequency
+        last_updated: Last Updated
+        pricing_status:
+          live: Live
+          recent: Recently Updated
+          cached: Cached
+          delayed: Delayed
+          stale: Stale
+          unavailable: Unavailable
+        refresh_intervals:
+          realtime: Real-time streaming
+          every_5s: Every 5 seconds
+          every_30s: Every 30 seconds
+          every_minute: Every minute
+          every_5m: Every 5 minutes
+          every_15m: Every 15 minutes
+          manual: Manual refresh
+      categories:
+        built_in:
+          liquid: Liquid Assets
+          financial: Financial Assets
+          crypto: Crypto Assets
+          liabilities: Liabilities
+          other: Other
+      institutions:
+        search: Search or enter institution
+        use_custom: 'Use "%{name}"'
+      settings:
+        institutions_title: Financial Institutions
+        account_types_title: Account Types
+        categories_title: Account Categories
+        tags_title: Account Tags
+        market_data_title: Market Data & Valuation
+        merge_target_missing: Choose an institution to merge into.
+        no_personal_institutions: No personal institutions yet — they're created automatically the first time you type a custom name in Quick Add Account.
+        no_categories: No categories yet.
+        no_tags: No tags yet — add one from any account.
+        rename: Rename
+        remove: Remove
+        merge_into: Merge into
+        restore_defaults: Restore default categories
+        built_in: Built-in
+        accounts_count: "%{count} accounts"
+        excluded_providers_title: Not used, and why
+        providers_title: Price sources in use
