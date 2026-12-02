@@ -405,6 +405,10 @@ es:
         auto: automático
         pause: Pausar
         resume: Reanudar
+        skip: Omitir la próxima repetición
+        confirm_receipt: Confirmar recepción
+        mark_paid: Marcar como pagado
+        nothing_due: "Este movimiento recurrente no tiene nada pendiente todavía."
         post_due: "Registrar vencidos (%{count})"
         posted:
           one: "%{count} movimiento recurrente registrado."
@@ -413,6 +417,29 @@ es:
         deleted: "%{name} eliminado. Los movimientos ya registrados se conservan."
         delete_confirm: "¿Eliminar este movimiento recurrente? Los movimientos ya registrados se conservan."
         empty: Aún no hay movimientos recurrentes.
+        additional_details: Detalles adicionales
+        amount_kind: Importe
+        amount_kinds:
+          fixed: Importe fijo
+          variable: Importe variable
+          estimated: Rango estimado
+          unknown: Importe desconocido
+        estimated_min: Importe mínimo estimado
+        estimated_max: Importe máximo estimado
+        recording_method: Método de registro
+        recording_methods:
+          smart_match: "Coincidencia inteligente (recomendado)"
+          auto_record: Registro automático
+          confirm_before_recording: Confirmar antes de registrar
+          forecast_only: Solo previsión
+        personal_or_business: Finalidad
+        personal_or_businesses:
+          personal: Personal
+          business: Negocio
+        schedule_statuses:
+          active: Activo
+          paused: Pausado
+          ended: Finalizado
       report:
         title: Informes
         eyebrow: POR TIPO, NO POR SIGNO

@@ -405,6 +405,10 @@ zh-CN:
         auto: 自动
         pause: 暂停
         resume: 继续
+        skip: 跳过下一次
+        confirm_receipt: 确认收款
+        mark_paid: 标记为已支付
+        nothing_due: 这笔周期记账目前没有到期项目。
         post_due: "记入到期项目（%{count}）"
         posted:
           one: "已记入 %{count} 笔周期记账。"
@@ -413,6 +417,29 @@ zh-CN:
         deleted: "已删除 %{name}。已记入的流水保留。"
         delete_confirm: 删除这个周期记账？已记入的流水会保留。
         empty: 还没有周期记账。
+        additional_details: 更多详情
+        amount_kind: 金额
+        amount_kinds:
+          fixed: 固定金额
+          variable: 浮动金额
+          estimated: 预估区间
+          unknown: 未知金额
+        estimated_min: 预估最小值
+        estimated_max: 预估最大值
+        recording_method: 记录方式
+        recording_methods:
+          smart_match: "智能匹配（推荐）"
+          auto_record: 自动记账
+          confirm_before_recording: 记账前确认
+          forecast_only: 仅预测
+        personal_or_business: 用途
+        personal_or_businesses:
+          personal: 个人
+          business: 商业
+        schedule_statuses:
+          active: 进行中
+          paused: 已暂停
+          ended: 已结束
       report:
         title: 报表
         eyebrow: 按类型统计，而不是按正负号

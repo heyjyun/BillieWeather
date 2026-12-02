@@ -405,6 +405,10 @@ zh-TW:
         auto: 自動
         pause: 暫停
         resume: 繼續
+        skip: 略過下一次
+        confirm_receipt: 確認收款
+        mark_paid: 標記為已付款
+        nothing_due: 這筆週期記帳目前沒有到期項目。
         post_due: "記入到期專案（%{count}）"
         posted:
           one: "已記入 %{count} 筆週期記帳。"
@@ -413,6 +417,29 @@ zh-TW:
         deleted: "已刪除 %{name}。已記入的交易保留。"
         delete_confirm: 刪除這個週期記帳？已記入的交易會保留。
         empty: 還沒有週期記帳。
+        additional_details: 更多詳情
+        amount_kind: 金額
+        amount_kinds:
+          fixed: 固定金額
+          variable: 浮動金額
+          estimated: 預估區間
+          unknown: 未知金額
+        estimated_min: 預估最小值
+        estimated_max: 預估最大值
+        recording_method: 記錄方式
+        recording_methods:
+          smart_match: "智慧配對（建議）"
+          auto_record: 自動記帳
+          confirm_before_recording: 記帳前確認
+          forecast_only: 僅預測
+        personal_or_business: 用途
+        personal_or_businesses:
+          personal: 個人
+          business: 商業
+        schedule_statuses:
+          active: 進行中
+          paused: 已暫停
+          ended: 已結束
       report:
         title: 報表
         eyebrow: 按類型統計，而不是按正負號

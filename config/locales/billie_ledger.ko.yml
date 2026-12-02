@@ -405,6 +405,10 @@ ko:
         auto: 자동
         pause: 일시 중지
         resume: 재개
+        skip: 다음 회차 건너뛰기
+        confirm_receipt: 입금 확인
+        mark_paid: 지급 완료로 표시
+        nothing_due: 이 반복 기록은 현재 도래한 항목이 없습니다.
         post_due: "기한 된 기록 추가(%{count})"
         posted:
           one: "반복 기록 %{count}건을 추가했습니다."
@@ -413,6 +417,29 @@ ko:
         deleted: "%{name}을(를) 삭제했습니다. 이미 추가된 기록은 남습니다."
         delete_confirm: 이 반복 기록을 삭제할까요? 이미 추가된 기록은 남습니다.
         empty: 아직 반복 기록이 없습니다.
+        additional_details: 추가 정보
+        amount_kind: 금액
+        amount_kinds:
+          fixed: 고정 금액
+          variable: 변동 금액
+          estimated: 예상 범위
+          unknown: 알 수 없는 금액
+        estimated_min: 예상 최소값
+        estimated_max: 예상 최대값
+        recording_method: 기록 방식
+        recording_methods:
+          smart_match: "스마트 매칭(권장)"
+          auto_record: 자동 기록
+          confirm_before_recording: 기록 전 확인
+          forecast_only: 예측만
+        personal_or_business: 용도
+        personal_or_businesses:
+          personal: 개인
+          business: 사업
+        schedule_statuses:
+          active: 진행 중
+          paused: 일시 중지됨
+          ended: 종료됨
       report:
         title: 보고서
         eyebrow: 부호가 아닌 유형으로 집계
