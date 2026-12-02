@@ -23,16 +23,20 @@
       "amountCents": 4210
     },
     {
-      "name": "Health",
-      "amountCents": 3748
-    },
-    {
       "name": "Shopping",
       "amountCents": 2500
     },
     {
+      "name": "Health",
+      "amountCents": 2499
+    },
+    {
       "name": "Takeout & delivery",
       "amountCents": 2340
+    },
+    {
+      "name": "Pharmacy",
+      "amountCents": 1249
     },
     {
       "name": "Coffee & tea",

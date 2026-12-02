@@ -21,7 +21,9 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
     assert_equal "Uncategorized", categorize("AMAZON WEB SERVICES AWS.AMAZON", -41)
     assert_equal "Shopping", categorize("AMAZON MKTPLACE PMTS", -19)
     assert_equal "Utilities", categorize("COMCAST CABLE", -80)
-    assert_equal "Health", categorize("CVS/PHARMACY #1234", -12)
+    # CVS has its own leaf (Pharmacy), so the generic "health" word list is exercised with a clinic instead.
+    assert_equal "Health", categorize("SOME URGENT CARE CLINIC", -12)
+    assert_equal "Pharmacy", categorize("CVS/PHARMACY #1234", -12)
     assert_equal "Rent", categorize("Rent payment", -1400)
     assert_equal "Coffee & tea", categorize("STARBUCKS STORE 1234", -6)
   end
@@ -33,17 +35,20 @@ class Finance::CategorizerTest < ActiveSupport::TestCase
      "TRADER JOE S 552 CHICAGO IL" => "Groceries", "POS DEBIT H-E-B 0412 AUSTIN TX" => "Groceries", "WHOLE FOODS MKT 10234 AUSTIN TX" => "Groceries",
      "COSTCO WHSE 0679 AUSTIN TX" => "Groceries",
      "TST* BELLA TRATTORIA" => "Restaurants", "OLIVE GARDEN 1187 AUSTIN TX" => "Restaurants", "DOORDASH*SWEETGREEN" => "Takeout & delivery",
-     "STARBUCKS STORE 1234" => "Coffee & tea", "DUNKIN #54321 BOSTON MA" => "Coffee & tea",
+     "STARBUCKS STORE 1234" => "Coffee & tea", "DUNKIN #54321 BOSTON MA" => "Coffee & tea", "SBUX 12345 SEATTLE WA" => "Coffee & tea",
      "LYFT *RIDE 8812" => "Taxi & rideshare", "COMED ELECTRIC BILL PMT" => "Electricity", "CON ED OF NY BILL PMT" => "Electricity",
      "NETFLIX.COM" => "Streaming & subscriptions", "APPLE.COM/BILL ONE APPLE PARK WAY CA" => "Streaming & subscriptions",
      "AMAZON PRIME*2K4 AMZN.COM/BILL WA" => "Streaming & subscriptions", "UNIQLO 0021 NEW YORK NY" => "Clothing & shoes",
      "ADOBE *CREATIVE CLOUD 408-536 CA" => "Software & services", "FACEBK *ADS 4KQ2" => "Advertising", "GOOGLE *ADS8812345" => "Advertising",
-     "RESTAURANT DEPOT 0042 PORTLAND OR" => "Office supplies", "WEBSTAURANTSTORE.COM 77" => "Office supplies"}.each do |description, leaf|
+     "RESTAURANT DEPOT 0042 PORTLAND OR" => "Office supplies", "WEBSTAURANTSTORE.COM 77" => "Office supplies",
+     "CVS/PHARMACY #1234" => "Pharmacy", "WALGREENS #456 CHICAGO IL" => "Pharmacy", "SHELL OIL 57444" => "Fuel",
+     "LOWE'S HOME CENTER 0021" => "Household supplies", "HOME DEPOT #4455 AUSTIN TX" => "Household supplies"}.each do |description, leaf|
       assert_equal leaf, categorize(description, -10), description
     end
     tree = @categorizer.tree
     {"Rent" => "Housing", "Groceries" => "Food & dining", "Coffee & tea" => "Food & dining", "Taxi & rideshare" => "Transport", "Electricity" => "Utilities",
-     "Streaming & subscriptions" => "Entertainment", "Clothing & shoes" => "Shopping", "Advertising" => "Business"}.each do |leaf, parent|
+     "Streaming & subscriptions" => "Entertainment", "Clothing & shoes" => "Shopping", "Advertising" => "Business",
+     "Pharmacy" => "Health", "Fuel" => "Transport", "Household supplies" => "Shopping"}.each do |leaf, parent|
       assert_includes tree.with_children(parent), leaf
     end
     # A subcategory the person deleted falls back to its parent.

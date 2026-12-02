@@ -34,5 +34,29 @@
     "seven eleven": ["seven eleven"],
     "blue bottle": ["blue bottle coffee", "blue bottle"],
     "apple": ["apple store", "apple com bill", "apple"]
+  },
+  "category_defaults_comment": "Canonical merchant (the 'aliases' keys above) -> default category key (schema/default-categories.json). Only merchants whose category is correct regardless of the specific line item; 'amazon', 'apple' and 'costco' are deliberately absent because the same merchant sells across categories and the keyword rules (app/services/finance/categorizer.rb, packages/finance-core/src/categorizer.ts) already disambiguate those by phrase.",
+  "category_defaults": {
+    "whole foods": "food.groceries",
+    "trader joes": "food.groceries",
+    "starbucks": "food.coffee",
+    "blue bottle": "food.coffee",
+    "walmart": "shopping",
+    "target": "shopping",
+    "mcdonalds": "food.restaurants",
+    "chipotle": "food.restaurants",
+    "cvs": "health.pharmacy",
+    "walgreens": "health.pharmacy",
+    "safeway": "food.groceries",
+    "kroger": "food.groceries",
+    "uber eats": "food.takeout",
+    "doordash": "food.takeout",
+    "uber": "transport.rideshare",
+    "lyft": "transport.rideshare",
+    "home depot": "shopping.household",
+    "lowes": "shopping.household",
+    "shell": "transport.fuel",
+    "chevron": "transport.fuel",
+    "seven eleven": "food"
   }
 }

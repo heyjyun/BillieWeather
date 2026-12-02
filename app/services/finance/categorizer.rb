@@ -71,6 +71,11 @@ module Finance
         "taqueria", "taco", "ramen", "mcdonald", "burger king", "wendy", "taco bell", "chipotle", "panera", "olive garden", "chick-fil-a",
         "potbelly", "kfc", "bar & grill")),
       "transport.rideshare" => words("uber", "lyft", "taxi", "rideshare"),
+      # Checked before the "transport" parent so a gas-station fill-up lands one level deeper than generic
+      # transport; "gas station"/"gas bill" are disambiguated in the utilities list already. Smaller regional
+      # chains (Sunoco, Speedway, Circle K, ...) are deliberately left to regions.rb's region-gated rules,
+      # not matched everywhere.
+      "transport.fuel" => words("fuel", "gas station", "shell", "exxon", "chevron", "bp", "mobil"),
       "utilities.electricity" => Regexp.union(words("electric", "electricity", "comed", "coned", "pg&e", "edison", "power & light", "power company",
         "austin energy", "duke energy", "xcel energy", "dominion energy"), phrases("con ed")),
       "business.software" => words("software", "adobe", "notion", "github", "hosting"),
@@ -78,7 +83,12 @@ module Finance
       "business.advertising" => Regexp.union(words("advertising", "facebk", "facebook ads", "meta ads", "linkedin ads", "bing ads"), /\bgoogle[\s*]+ads/i),
       "entertainment.streaming" => words("netflix", "spotify", "hulu", "disney plus", "disneyplus", "hbo max", "youtube premium", "youtube tv",
         "apple.com/bill", "amazon prime", "prime video", "peacock", "paramount plus", "siriusxm"),
-      "shopping.clothing" => words("clothing", "apparel", "shoes", "nike", "adidas", "zara", "h&m", "uniqlo", "nordstrom", "macy", "old navy", "foot locker")
+      "shopping.clothing" => words("clothing", "apparel", "shoes", "nike", "adidas", "zara", "h&m", "uniqlo", "nordstrom", "macy", "old navy", "foot locker"),
+      # Hardware/home-goods retailers: checked before the bare "shopping" parent's generic word list.
+      "shopping.household" => words("home depot", "lowe's", "lowes", "ikea", "bed bath", "hardware store", "ace hardware", "container store"),
+      # Checked before the "health" parent so a pharmacy counter visit lands one level deeper. "Duane
+      # Reade" stays region-gated (regions.rb), not matched everywhere.
+      "health.pharmacy" => words("pharmacy", "cvs", "walgreens", "walgreen", "rite aid")
     }.freeze
 
     # Every rule in the order it is checked: a parent's subcategories, then the parent. Entertainment has only
@@ -89,6 +99,15 @@ module Finance
         leaves = [["entertainment.streaming", LEAF_RULES["entertainment.streaming"]]] + leaves if key == "shopping"
         leaves + [[key, pattern]]
       end
+
+    # Canonical merchant -> default category key, for merchants where one category is correct regardless of
+    # the exact variant (store number, prefix, abbreviation) a bank prints. Keyed by the same canonical name
+    # MerchantIdentity resolves bank/receipt descriptions to (schema/merchant-aliases.json), so "SBUX", "STARBUCKS
+    # STORE #1234", and "Starbucks Coffee" all resolve the same way without a separate keyword per variant.
+    # Deliberately excludes merchants whose category depends on the specific line (e.g. "amazon", "apple",
+    # "costco": a wholesale club sells both groceries and fuel) — those stay with the keyword lists below, which
+    # already disambiguate by phrase.
+    CATEGORY_DEFAULTS = MerchantIdentity::DATA.fetch("category_defaults", {}).freeze
 
     # Words banks add to descriptions that say nothing about the merchant.
     NOISE_WORDS = %w[pos purchase debit credit card checkcard visa mastercard ach web online payment pmt recurring withdrawal deposit sq tst pp
@@ -134,6 +153,9 @@ module Finance
         return DefaultCategories::INCOME_KEY if kind == "income"
         return DefaultCategories::TRANSFERS_KEY if %w[card_payment transfer].include?(kind)
       end
+      identity = MerchantIdentity.identity(description)
+      default = identity.known && CATEGORY_DEFAULTS[identity.key]
+      return default if default
       ORDERED_RULES.find { |_key, pattern| pattern.match?(description) }&.first
     end
 
