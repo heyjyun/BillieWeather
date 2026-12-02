@@ -116,6 +116,8 @@ module Finance
     end
 
     def read_document(raw)
+      # A small file can inflate to gigabytes before the timeout can help (docs/qa/ocr/DEFECTS.md D-02).
+      raise ImportError, I18n.t("billie.backend.pdf_unreadable") unless PdfInflateGuard.within_limit?(raw)
       Timeout.timeout(TIMEOUT_SECONDS, ExtractionTimeout) { parse_document(raw) }
     rescue ImportError, ExtractionTimeout, PDF::Reader::EncryptedPDFError
       raise
