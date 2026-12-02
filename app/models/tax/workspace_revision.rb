@@ -1,37 +1,34 @@
 module Tax
-  # One saved revision of a person's Tax workspace document (Tax::Workspace). Append-only: every save is a new
-  # row, so the newest row is the current workspace and older rows are its history (Tax Profile › History).
+  # One saved revision of a person's Tax workspace (table tax_workspace_revisions). Append-only: rows are only
+  # inserted (Tax::WorkspaceStore) and removed with the account, the person's financial data, or by pruning the
+  # oldest beyond Tax::WorkspaceStore::KEEP_REVISIONS. Each row carries the document's digest and a hash chain
+  # over the previous revision, so Tax::WorkspaceStore#verify detects a rewritten or missing revision.
   #
-  # Storage note (docs/architecture/tax-department.md, decision D1): the rows live in `finance_insights` under
-  # kind "tax_workspace" because no new table could be added while db/schema.rb was claimed by another session.
-  # Every existing finance_insights query filters by kind ("general"/"tax"), and deleting an account or its
-  # financial data already removes these rows (User has_many :finance_insights, dependent: :destroy). Moving to
-  # dedicated tables later only replaces this class and Tax::WorkspaceStore.
+  # origin: "app" (a change made in BillieWeather), "migration" (copied from the interim finance_insights storage
+  # by migration 20261203120000), "restore" (an older revision restored as a new one).
   class WorkspaceRevision < ActiveRecord::Base
-    self.table_name = "finance_insights"
-    KIND = "tax_workspace"
-    SOURCE = "workspace"
+    self.table_name = "tax_workspace_revisions"
+    ORIGINS = %w[app migration restore].freeze
 
+    belongs_to :workspace, class_name: "Tax::WorkspaceRecord", foreign_key: :tax_workspace_id, inverse_of: :revisions
     belongs_to :user
 
-    default_scope { where(kind: KIND) }
-    scope :latest_first, -> { order(generated_at: :desc, id: :desc) }
+    scope :latest_first, -> { order(revision: :desc) }
 
-    validates :kind, inclusion: {in: [KIND]}
-    validates :source, inclusion: {in: [SOURCE]}
-    validates :generated_at, presence: true
-    validate :content_is_a_workspace
+    validates :revision, numericality: {only_integer: true, greater_than: 0}
+    validates :action, presence: true, length: {maximum: 60}
+    validates :origin, inclusion: {in: ORIGINS}
+    validates :document_digest, :chain_digest, format: {with: /\A\h{64}\z/}
+    validate :user_matches_workspace
 
-    after_initialize { self.kind ||= KIND; self.source ||= SOURCE }
+    def readonly? = persisted?
 
-    def revision = content.is_a?(Hash) ? content["revision"].to_i : 0
-
-    def action = content.is_a?(Hash) ? content.dig("meta", "action") : nil
+    def saved_at = created_at
 
     private
 
-    def content_is_a_workspace
-      errors.add(:content, :invalid) unless content.is_a?(Hash) && content["format"] == Workspace::FORMAT
+    def user_matches_workspace
+      errors.add(:user, :invalid) if workspace && workspace.user_id != user_id
     end
   end
 end
