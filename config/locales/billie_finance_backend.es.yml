@@ -111,6 +111,8 @@
         "forecast_average_assumption": "Usa el promedio diario de ingresos y gastos de los %{days} días naturales más recientes con datos disponibles (máximo 90 días), incluidos los días sin actividad de ese período.",
         "forecast_adjustments": "Ajuste de ingresos: %{income} %; ajuste de gastos: %{expense} %.",
         "forecast_stale_history": "Tu transacción más reciente es del %{date}. El promedio se basa en los datos hasta esa fecha; sube extractos más recientes para obtener una estimación actual.",
+        "forecast_recurring_included": "%{count} factura(s) recurrente(s) o ingreso(s) próximo(s) se añaden a esta proyección según su propio calendario, no según el promedio.",
+        "forecast_recurring_unknown_excluded": "%{count} elemento(s) recurrente(s) próximo(s) con importe desconocido no están reflejados en esta proyección.",
         "prophet_short_history": "Prophet necesita al menos %{history_days} días de historial y %{active_days} días con transacciones. Se muestra el promedio histórico.",
         "batch_file_limit": "Elige un máximo de %{count} archivos por carga. No se ha importado ningún archivo de este lote.",
         "currency_mismatch": "Esta cuenta usa %{currency}. Convierte el extracto antes de importar otra moneda.",

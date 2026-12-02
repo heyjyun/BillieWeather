@@ -111,6 +111,8 @@
         "forecast_average_assumption": "使用最近 %{days} 個日曆日可用資料（最多 90 天）的日均收入和支出，包括期間沒有交易的日期。",
         "forecast_adjustments": "收入調整：%{income}%；支出調整：%{expense}%。",
         "forecast_stale_history": "最新交易日期為 %{date}。平均值使用截至該日的資料；請上傳較新的帳單獲取目前估算。",
+        "forecast_recurring_included": "已依各自的排程，將 %{count} 筆即將到來的經常性帳單／收入項目加入此預測，而非來自平均值。",
+        "forecast_recurring_unknown_excluded": "%{count} 筆金額未知的即將到來的經常性項目未計入此預測。",
         "prophet_short_history": "Prophet 至少需要 %{history_days} 天歷史和 %{active_days} 個有交易的日期，現顯示歷史平均值預測。",
         "batch_file_limit": "每次最多上傳 %{count} 個檔案，本批次未匯入任何檔案。",
         "currency_mismatch": "此帳戶使用 %{currency}，匯入其他幣種前請先轉換帳單。",
