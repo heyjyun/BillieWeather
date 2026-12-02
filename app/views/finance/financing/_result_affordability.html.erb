@@ -1,0 +1,10 @@
+<% fe = "billie.financing_engine" %>
+<%= render "finance/financing/figures", items: [
+  [:ratio_before, t("#{fe}.results.ratio_before"), asset_percent(value.debt_service_ratio_before)],
+  [:ratio_after, t("#{fe}.results.ratio_after"), asset_percent(value.debt_service_ratio_after)],
+  [:remaining_cash, t("#{fe}.results.remaining_cash"), asset_money(value.remaining_monthly_cash, @currency, signed: true), asset_tone(value.remaining_monthly_cash)],
+  [:band, t("#{fe}.results.band"), t("#{fe}.affordability.bands.#{value.band}")]
+] %>
+<ul class="bw-caption bw-financing-list" id="financing-affordability-assumptions">
+  <% value.assumptions.each do |assumption| %><li><%= t("#{fe}.affordability.assumption_items.#{assumption}") %></li><% end %>
+</ul>

@@ -35,7 +35,38 @@ module Finance
 
       def metrics_for(asset)
         @metrics ||= {}
-        @metrics[asset.id] ||= Metrics.new(asset: asset, today: today, converter: converter, balances: balances)
+        @metrics[asset.id] ||= Metrics.new(asset: asset, today: today, converter: converter, balances: balances, link_counts: link_counts)
+      end
+
+      def link_counts
+        @link_counts ||= assets.flat_map(&:liability_links).group_by(&:bank_account_id).transform_values(&:size)
+      end
+
+      # Outstanding debt of held assets with each loan account counted once (a loan shared by two assets is not
+      # added twice), in the reporting currency. {amount:, unknown:, loans:, unspecified:} — `unspecified` is
+      # how many held assets have no financing information ("Add later"), whose debt is unknown, not zero.
+      def outstanding_debt
+        @outstanding_debt ||= begin
+          accounts = held.flat_map { |asset| asset.liability_links.map(&:bank_account) }.uniq(&:id)
+          amount = 0.to_d
+          unknown = 0
+          accounts.each do |account|
+            balance = balances[account.id]
+            converted = balance && converter.convert(-balance.to_d, account.currency, currency)
+            converted ? amount += converted : unknown += 1
+          end
+          {amount: amount.round(2), unknown: unknown, loans: accounts.size, unspecified: held.count(&:financing_unspecified?)}
+        end
+      end
+
+      # The three default summary figures. Net equity is given only when value and debt are both complete, so a
+      # missing valuation or loan never makes equity look larger; otherwise it is nil with the coverage stated.
+      def summary
+        value = totals[:current_value]
+        debt = outstanding_debt
+        complete = value[:unknown].zero? && debt[:unknown].zero? && debt[:unspecified].zero?
+        {total_value: value[:amount], value_unknown: value[:unknown], outstanding_debt: debt[:amount], debt_unknown: debt[:unknown] + debt[:unspecified],
+         net_equity: complete ? (value[:amount] - debt[:amount]).round(2) : nil, complete: complete, held: held.size, currency: currency}
       end
 
       def balances

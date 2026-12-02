@@ -17,8 +17,10 @@ module Finance
       attr_reader :asset, :today
 
       # converter: FixedAssets::Converter (central Fx rates); balances: {bank_account_id => ledger balance or nil}.
-      def initialize(asset:, today:, converter:, balances:)
+      # link_counts: {bank_account_id => number of assets the loan secures}; read from the database when nil.
+      def initialize(asset:, today:, converter:, balances:, link_counts: nil)
         @asset, @today, @converter, @balances = asset, today, converter, balances
+        @link_counts = link_counts
         @missing = []
       end
 
@@ -31,6 +33,7 @@ module Finance
           debt = liabilities
           result = {
             id: asset.id, currency: currency, status: asset.status, usage: asset.usage, category: asset.category,
+            asset_use: asset.asset_use, financing_status: asset.financing_status, financing_known: !asset.financing_unspecified?,
             current_value: value, value_basis: value_basis, value_on: value_on,
             cost_basis: cost, liabilities: debt, liabilities_complete: !@liabilities_unknown,
             equity: (value && debt) ? value - debt : nil,
@@ -86,9 +89,16 @@ module Finance
         end
       end
 
-      # Sum of what is owed on the linked loan accounts, in the asset's currency. 0 when none are linked.
+      # Sum of this asset's part of what is owed on its linked loan accounts, in the asset's currency.
+      # 0 only when the person confirmed "Fully owned" (or linked loans that are repaid). With no loan linked and
+      # financing not specified, the debt is unknown: "Add later" is never read as zero debt.
       def liabilities
         return @liabilities if defined?(@liabilities)
+        if asset.liability_links.empty?
+          @liabilities_unknown = !asset.fully_owned?
+          @missing << :financing if @liabilities_unknown
+          return @liabilities = (@liabilities_unknown ? nil : 0.to_d)
+        end
         owed = asset.liability_links.map { |link| owed_on(link) }
         @liabilities_unknown = owed.any?(&:nil?)
         @missing << :loan_balance if @liabilities_unknown
@@ -100,18 +110,38 @@ module Finance
       def share(amount) = amount && (amount * asset.share).round(2)
 
       def owed_on(link)
+        full = loan_owed(link)
+        return if full.nil?
+        portion = link.allocation_share(link_count(link.bank_account_id))
+        if portion.nil?
+          @missing << :loan_allocation
+          return
+        end
+        (full * portion).round(2)
+      end
+
+      # The whole loan's balance in the asset's currency (before allocation).
+      def loan_owed(link)
         account = link.bank_account
         balance = @balances[account.id]
         return if balance.nil?
         @converter.convert(-balance.to_d, account.currency, currency)
       end
 
+      def link_count(account_id)
+        @link_counts ||= FixedAssetLiability.where(user_id: asset.user_id).group(:bank_account_id).count
+        @link_counts.fetch(account_id, 1)
+      end
+
       def loan_progress
         asset.liability_links.map do |link|
-          owed = owed_on(link)
+          owed = loan_owed(link)
           principal = link.original_principal
-          repaid = (owed && principal&.positive?) ? ((principal - owed) / principal).clamp(0.to_d, 1.to_d) : nil
-          {account_id: link.bank_account_id, name: link.bank_account.display_name, owed: owed, original_principal: principal, repaid_percent: repaid}
+          # Repayment progress is about the whole loan. A balance above the original principal (added borrowing,
+          # capitalized interest) has no meaningful progress bar, so it is left unknown.
+          repaid = (owed && principal&.positive? && owed <= principal) ? ((principal - owed) / principal).clamp(0.to_d, 1.to_d) : nil
+          {account_id: link.bank_account_id, name: link.bank_account.display_name, owed: owed, allocated_owed: owed_on(link),
+           allocation_percent: link.allocation_percent, shared: link_count(link.bank_account_id) > 1, original_principal: principal, repaid_percent: repaid}
         end
       end
 
@@ -183,6 +213,10 @@ module Finance
           cap_rate: (noi && value&.positive?) ? noi / value : nil,
           cash_invested: invested,
           cash_on_cash: (noi && debt_service && invested&.positive?) ? (noi - debt_service) / invested : nil,
+          # Loan-to-value: this asset's (allocated) loan balances / current value of the person's share.
+          ltv: (liabilities && value&.positive?) ? (liabilities / value) : nil,
+          # Debt service coverage: NOI / annual debt service (both annual, same basis); unknown without payments.
+          dscr: (noi && debt_service&.positive?) ? (noi / debt_service) : nil,
           irr: irr
         }
       end

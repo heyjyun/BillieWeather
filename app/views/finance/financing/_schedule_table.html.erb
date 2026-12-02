@@ -1,0 +1,10 @@
+<% preview = Finance::FinancingController::SCHEDULE_PREVIEW_ROWS %>
+<div class="bw-financing-schedule" id="<%= table_id %>" data-rows="<%= rows.size %>">
+  <%= render "finance/financing/schedule_rows", rows: rows.first(preview), columns: columns %>
+  <% if rows.size > preview %>
+    <details class="bw-financing-more">
+      <summary><%= t("billie.financing_engine.schedule.show_all", count: rows.size) %></summary>
+      <%= render "finance/financing/schedule_rows", rows: rows.drop(preview), columns: columns %>
+    </details>
+  <% end %>
+</div>

@@ -1,0 +1,19 @@
+<% fe = "billie.financing_engine" %>
+<% totals = value.totals %>
+<%= render "finance/financing/figures", items: [
+  [:payment, t("#{fe}.results.scheduled_payment"), asset_money(value.scheduled_payment, @currency)],
+  [:total_interest, t("#{fe}.results.total_interest"), asset_money(totals.total_interest, @currency)],
+  [:total_extra_principal, t("#{fe}.results.total_extra_principal"), asset_money(totals.total_extra_principal, @currency)],
+  [:total_paid, t("#{fe}.results.total_paid"), asset_money(totals.total_paid, @currency)],
+  [:periods_used, t("#{fe}.results.periods"), totals.periods_used],
+  [:payoff_date, t("#{fe}.results.payoff_date"), finance_date(totals.payoff_date)]
+] %>
+<%= render "finance/financing/schedule_table", rows: value.rows, table_id: "financing-schedule", columns: [
+  [t("#{fe}.schedule.number"), ->(r) { r.number }],
+  [t("#{fe}.schedule.date"), ->(r) { finance_date(r.date) }],
+  [t("#{fe}.schedule.payment"), ->(r) { finance_money(r.payment, @currency) }],
+  [t("#{fe}.schedule.interest"), ->(r) { finance_money(r.interest, @currency) }],
+  [t("#{fe}.schedule.principal"), ->(r) { finance_money(r.principal, @currency) }],
+  [t("#{fe}.schedule.extra"), ->(r) { finance_money(r.extra_principal, @currency) }],
+  [t("#{fe}.schedule.balance"), ->(r) { finance_money(r.ending_principal, @currency) }]
+] %>

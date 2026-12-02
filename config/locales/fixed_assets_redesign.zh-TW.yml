@@ -1,0 +1,480 @@
+zh-TW:
+  billie:
+    fixed_assets:
+      header:
+        financing_engine: 融資引擎
+        add_asset: 新增資產
+      empty:
+        add_first: 新增你的第一項資產
+        start: 從你已知的資訊開始，詳細資料可以隨時補充。
+      card:
+        open: 開啟
+      list:
+        my_assets: 我的資產
+        all_categories: 所有分類
+        all_uses: 所有用途
+      missing:
+        financing: 資產是否有融資（融資）
+        loan_allocation: 每筆共同貸款中屬於此資產的比例
+      summary_v2:
+        label: 資產組合摘要
+        total_value: 資產總值
+        outstanding_debt: 未償債務
+        net_equity: 淨值
+        current_value: 目前價值
+        partial: 部分
+        incomplete: 不完整
+        incomplete_hint: 當每項資產都有價值且融資狀況已知時顯示。
+        value_unknown:
+          one: 有 1 項資產尚無價值
+          other: 有 %{count} 項資產尚無價值
+        debt_unknown:
+          one: 有 1 項資產的融資狀況未指定或未知
+          other: 有 %{count} 項資產的融資狀況未指定或未知
+      billie:
+        label: 向 Billie 詢問你的資產
+        placeholder: 提出問題或描述一項資產...
+        ask: 提問
+        consent: 此訊息使用 BillieWeather AI
+        empty: 提出問題或描述一項資產。
+        no_assets: 你還沒有資產。新增一項即可開始，只需要名稱。
+        portfolio:
+          one: 依據你的 1 項使用中資產
+          other: 依據你的 %{count} 項使用中資產
+        incomplete: 部分價值或融資狀況未知，因此這些總計僅為部分數據。
+        about: 以下是我對%{name}的了解。
+        create_preview: 我已準備好這項資產。請檢查詳細資料後儲存。
+        offer_create: 要將%{name}新增到你的資產嗎？我也可以估算它的價值並關聯它的融資。
+        this_asset: 這項資產
+        review_and_save: 檢查並儲存
+        suggest_create: 新增
+        suggest_estimate: 估算市場價值
+        suggest_financing: 設定融資
+        value_needs_amount: "%{name}現在值多少？告訴我金額，或估算它的市場價值。"
+        value_preview: 更新%{name}的市場價值？
+        link_needs: 我無法判斷你指的是哪項資產和哪筆貸款（資產：%{asset}，貸款：%{loan}）。請在資產頁面中選擇。
+        link_preview: 將%{loan}關聯到%{asset}？
+        link_detail: 貸款仍保留在帳戶與資產中；這裡只是將它關聯到資產（%{loan}）。
+        financing: 開啟融資引擎：%{tool}。這只是模擬，不會變更任何內容。
+        record_payment_note: 若要記錄你實際支付的還款，請在貸款帳戶中新增一筆交易。
+        estimate_ready: "%{name}目前的估值為 %{amount}。開啟該資產即可採用、調整或略過。"
+        estimate_unavailable: 目前還沒有足夠的市場依據來估算%{name}。你可以在資產頁面新增可比較的成交案例。
+        preview_title: 確認前請檢查
+        confirm: 確認
+        done: 完成，變更已儲存。
+        already_done: 此操作已執行過。
+      quick_add:
+        title: 新增資產
+        close: 關閉
+        methods_label: 你想如何新增？
+        methods:
+          billie: 用 Billie 新增
+          document: 匯入文件
+          image: 掃描圖片或螢幕截圖
+          manual: 手動新增
+        billie_placeholder: 例如：上個月以 $2,400 購入的 MacBook Pro 14"，用於我的事業
+        document_label: 收據、發票、合約或鑑價報告
+        document_help: 支援 PDF、TXT 或 CSV。詳細資料會填入表單供你檢查。
+        image_label: 照片或螢幕截圖
+        image_help: 在 BillieWeather 自有伺服器上讀取。儲存前請檢查每個欄位。
+        image_unavailable: 網站上未啟用照片讀取。請手動新增資產，之後再附加照片。
+      fields_v2:
+        asset_type: 資產類型
+        asset_type_blank: 選擇類型
+        asset_type_search: 搜尋類型
+        asset_type_none: 沒有相符項目
+        builtin_categories: 分類
+        your_categories: 你的分類
+        category_suggested: 依類型建議，可以變更。
+        asset_name: 資產名稱
+        currency_search: 搜尋幣別
+        acquisition_cost: 取得成本
+        current_market_value: 目前市場價值
+        asset_use: 資產用途
+        optional: 選填
+        income_tracking: 收益追蹤
+      asset_uses:
+        unspecified: 未指定
+        personal: 自用
+        investment: 投資
+        business: 營業用
+        mixed: 混合用途
+      types:
+        residential_property: 住宅不動產
+        commercial_property: 商用不動產
+        investment_property: 投資性不動產
+        land: 土地
+        car: 汽車
+        motorcycle: 機車
+        commercial_vehicle: 商用車
+        other_vehicle: 其他車輛
+        computer: 電腦
+        phone_tablet: 手機或平板
+        electronics: 電子產品
+        camera: 相機與攝影器材
+        medical_equipment: 醫療設備
+        office_equipment: 辦公設備
+        machinery: 機器設備
+        business_equipment: 營業設備
+        furniture: 家具
+        watch: 手錶
+        jewelry: 珠寶首飾
+        precious_metal: 貴金屬
+        artwork: 藝術品
+        luxury_goods: 精品
+        collectible: 收藏品
+        other_asset: 其他資產
+      financing:
+        label: 融資
+        choices:
+          add_later: 稍後新增
+          fully_owned: 完全持有
+          link_existing: 關聯現有貸款
+          add_new: 新增貸款
+        hints:
+          add_later: 未指定融資狀態。
+          fully_owned: 沒有相關的未償貸款。
+          link_existing: 關聯一筆現有負債。
+          add_new: 建立一筆新負債。
+        loan: 貸款
+        search_loans: 搜尋貸款
+        no_loans_match: 沒有相符的貸款
+        no_loans: 你還沒有貸款帳戶。請選擇「新增貸款」。
+        new_loan:
+          name: 貸款名稱
+          lender: 貸款機構
+          balance: 目前欠款
+          original_principal: 原始金額
+          rate: 利率（%）
+          payment: 每月還款額
+        new_loan_note: 只填寫你知道的資訊。更多條件可以在融資引擎中新增。
+        new_loan_default_name: "%{name}的貸款"
+        not_specified: 未指定
+        unspecified_hint: 尚未指定融資，因此債務與淨值未知。
+        fully_owned_badge: 完全持有
+        allocated: 占此貸款的 %{percent}
+        shared_unallocated: 共同貸款；設定此資產的比例後即可查看其淨值
+        allocation: 貸款比例（%）
+        allocation_hint: 僅適用於共同貸款
+        repaid: 已還 %{percent}
+        payment_line: 每期 %{amount} · 下次 %{date}
+        saved: 融資已儲存。
+        errors:
+          loan_linked: 請先取消關聯貸款；有貸款的資產不屬於完全持有。
+          loan_missing: 請選擇你的一個貸款帳戶。
+          allocation_invalid: 貸款比例必須是不超過 100 的百分比。
+          loan_amount_invalid: 請檢查貸款金額。
+          invalid: 無法儲存融資資訊。
+      financing_engine:
+        tools:
+          calculator: 貸款試算
+          amortization: 還款計畫表
+          early_payoff: 提前還款
+          installments: 分期付款
+          refinance: 轉貸再融資
+          comparison: 貸款比較
+          affordability: 還款能力
+          loans: 我的貸款
+      sections:
+        additional: 其他詳細資料
+        accounting: 會計資料
+      detail_fields:
+        acquisition_date: 取得日期
+        condition: 狀況
+        description: 說明
+        notes: 備註
+        location: 位置
+        warranty_until: 保固到期日
+        warranty_provider: 保固提供者
+        insurer: 保險公司
+        insurance_policy: 保單號碼
+        insurance_renewal_on: 保險續保日期
+        insurance_premium: 保費
+        brand: 品牌
+        manufacturer: 製造商
+        model: 型號
+        model_number: 型號編號
+        specifications: 規格
+        ram: 記憶體（RAM）
+        storage: 儲存容量
+        serial_number: 序號
+        make: 汽車品牌
+        trim: 車型等級
+        model_year: 年份車款
+        mileage: 里程數
+        mileage_unit: 里程單位
+        vin: 車身號碼（VIN）
+        registration: 車牌／登記號碼
+        property_address: 不動產地址
+        property_type: 不動產類型
+        country_region: 國家和地區
+        property_size: 不動產面積
+        area_unit: 面積單位
+        year_built: 建造年份
+        rental_status: 出租狀態
+        reference_number: 參考編號
+        material: 材質
+        authenticity_documentation: 真品證明文件
+        appraisal_documentation: 鑑價文件
+        original_packaging: 原廠包裝
+      detail_fields_options:
+        condition:
+          new: 全新
+          like_new: 近全新
+          excellent: 極佳
+          good: 良好
+          fair: 普通
+          poor: 不佳
+          for_parts: 僅供零件
+        mileage_unit:
+          km: 公里
+          mi: 英里
+        property_type:
+          house: 透天／獨棟住宅
+          apartment: 公寓
+          condo: 大樓住宅
+          townhouse: 連棟住宅
+          commercial: 商用
+          land: 土地
+          other: 其他
+        area_unit:
+          sqm: 平方公尺
+          sqft: 平方英尺
+          acre: 英畝
+          hectare: 公頃
+        rental_status:
+          owner_occupied: 屋主自住
+          rented: 出租中
+          vacant: 空置
+          partly_rented: 部分出租
+      accounting_fields:
+        asset_ref: 資產編號 / 內部參考編號
+        classification: 會計分類
+        capitalized_cost: 資本化成本
+        capitalization_date: 資本化日期
+        in_service_date: 啟用日期
+        useful_life_months: 耐用年限（月）
+        residual_value: 殘值
+        method: 折舊方法
+        declining_rate_percent: 定率遞減率（每年 %）
+        total_units: 總生產數量（生產數量法）
+        business_use_percent: 營業使用比例
+        cost_center: 成本中心
+        department: 部門
+        opening_accumulated_depreciation: 期初累計折舊
+        opening_carrying_amount: 期初帳面金額
+        opening_as_of: 期初餘額基準日
+        convention: 折舊慣例
+        notes: 會計備註
+      accounting_fields_options:
+        classification:
+          not_classified: 未分類
+          ppe: 不動產、廠房及設備（PP&E）
+          investment_property: 投資性不動產
+          personal_use_asset: 自用資產
+          other: 其他
+        method:
+          not_specified: 未指定
+          straight_line: 直線法
+          declining_balance: 定率遞減法
+          double_declining: 倍數餘額遞減法
+          units_of_production: 生產數量法
+          non_depreciable: 不提折舊
+        convention:
+          full_month: 整月
+          mid_month: 月中
+      accounting:
+        intro: 適用於自由工作者與企業。這裡不做任何假設；不使用的欄位請留空。帳面價值絕不會改變市場價值。
+        net_book_value: 帳面淨值
+        current_period: 本月折舊
+        schedule: 折舊明細表
+        period: 期間
+        depreciation: 折舊
+        schedule_note: 僅為帳面折舊；不是現金，也不是稅務折舊。
+        separation_note: 市場價值、帳面價值與稅務價值分開保存。較低的市場估值絕不會自動改變帳面價值。
+        edit: 編輯會計資料
+      display:
+        title: 顯示選項
+        legend: 在資產卡片上顯示
+        note: 只改變顯示內容。負淨值一律顯示。
+        strong_loss_color: 以紅色顯示虧損
+        reset: 恢復預設
+        saved: 顯示選項已儲存。
+        customize_card: 自訂此卡片
+        override_note: 僅對此資產覆寫顯示選項。
+        estimated_from_terms: 依貸款條件估算
+        multiple: 多個
+        metrics:
+          current_value: 目前市場價值
+          outstanding_debt: 未償債務
+          net_equity: 淨值
+          monthly_payment: 每月還款額
+          repayment_progress: 貸款還款進度
+          value_change: 價值變動
+          acquisition_cost: 取得成本
+          unrealized_gain_loss: 未實現損益
+          investment_return: 投資報酬
+          monthly_net_cash_flow: 每月淨現金流
+          interest_paid: 已付利息
+          interest_rate: 利率
+          valuation_date: 估值日期
+          net_book_value: 帳面淨值
+          accumulated_depreciation: 累計折舊
+      register:
+        view_label: 檢視
+        views:
+          portfolio: 資產組合
+          accounting: 會計
+        columns_button: 欄位
+        export: 匯出 CSV
+        not_configured: 未設定
+        note: 固定資產登記簿，與資產組合使用相同的資產紀錄。帳面數字以每項資產的 100%、按其本身幣別顯示。
+        columns:
+          asset_ref: 資產編號
+          name: 資產名稱
+          classification: 會計分類
+          acquisition_date: 取得日期
+          in_service_date: 啟用日期
+          capitalized_cost: 資本化成本
+          method: 折舊方法
+          useful_life_months: 耐用年限
+          accumulated_depreciation: 累計折舊
+          net_book_value: 帳面淨值
+          current_period_depreciation: 本期折舊
+          status: 資產狀態
+          currency: 幣別
+          engine_status: 會計狀態
+        engine_status:
+          ok: 已設定
+          non_depreciable: 不提折舊
+          not_configured: 尚未設定會計資料。
+          incomplete: 會計資料不完整
+          invalid: 會計資料中有無法使用的值。
+          unsupported: 尚不支援此會計設定。
+      detail:
+        nav_label: 資產各區段
+        answer_yes: "是"
+        answer_no: "否"
+        modules:
+          overview: 概覽
+          valuation: 估值
+          financing: 融資
+          cash_flow: 收入與成本
+          accounting: 會計
+          details: 詳細資料
+          documents: 文件
+          history: 歷史紀錄
+      history:
+        empty: 尚無活動。
+        fixed_asset:
+          create: 已新增資產
+          update: 已更新資產
+          delete: 已刪除資產
+          archive: 已歸檔資產
+          unarchive: 已還原資產
+          link: 已關聯貸款
+          unlink: 已取消關聯貸款
+        fixed_asset_valuation:
+          create: 已新增估值
+          update: 已複核或更正估值
+          delete: 已刪除估值
+      valuation_methods:
+        user_estimate: 你的估計
+        professional_appraisal: 專業鑑價
+        completed_sales: 成交案例
+        asking_prices: 開價（非成交價）
+        model_estimate: 模型估算
+        book_value: 帳面價值（非市場價格）
+        purchase_price: 購入價格
+        tax_assessment: 稅務評定價值
+        provider_estimate: 估值服務商
+      valuation_engine:
+        estimate: 估算市場價值
+        how: 估算優先使用成交案例，其次是專業鑑價，最後是開價（會註明）。目前尚未連接任何市場資料服務商。
+        comparables_title: 你找到的可比較成交案例（成交案例最佳）
+        kind: 類型
+        kinds:
+          sold: 已成交
+          asking: 開價
+          appraisal: 鑑價
+        price: 價格（%{currency}）
+        date: 日期
+        source_label: 來源（網站或管道）
+        condition: 假設狀況
+        run: 估算
+        never_fabricated: BillieWeather 絕不捏造價格、成交、來源或信賴度。依據不足時會如實說明。
+        suggested: 估值已準備好。你可以採用、調整或略過。
+        insufficient: 市場依據不足，無法估算。請新增成交案例或鑑價。
+        suggestion: 建議價值
+        range: 範圍
+        method: 方法
+        comparables: 可比較案例
+        confidence: 信賴度
+        confidences:
+          low: 低
+          medium: 中
+          high: 高
+        sources: 來源
+        use: 採用估值
+        adjust: 調整估值
+        dismiss: 略過
+        used: 此估值現已成為資產的價值。
+        dismissed: 已略過估值，仍保留在歷史紀錄中。
+        not_pending: 這筆估值已無法以這種方式變更。
+        adjusted_note: 由我調整
+        correct: 更正
+        corrected: 更正已儲存。原始估值仍保留在歷史紀錄中。
+        status: 狀態
+        actions: 操作
+        statuses:
+          confirmed: 已確認
+          suggested: 建議
+          dismissed: 已略過
+          corrected: 已更正
+        refresh_title: 自動估值
+        refresh_label: 複核頻率
+        refresh:
+          manual: 僅手動
+          weekly: 每週
+          monthly: 每月
+          quarterly: 每季
+        auto_apply: 自動採用新估值（我授權此操作）
+        refresh_note: 建議預設每月複核。到期時會提醒你，不會發出任何付費資料請求。自動採用只使用來自成交案例或已連接服務商、且信賴度至少為中的估值。
+        review_due: 待複核
+        settings_saved: 估值設定已儲存。
+        providers:
+          ebay: eBay 已售出商品
+          swappa: Swappa
+          back_market: Back Market
+          mpb: MPB
+          keh: KEH
+          kelley_blue_book: Kelley Blue Book
+          edmunds: Edmunds
+          chrono24: Chrono24
+          watchcharts: WatchCharts
+          zillow: Zillow
+          redfin: Redfin
+          property_records: 當地不動產登記紀錄
+        provider_reasons:
+          partner_agreement_required: 未連接 — 需要合作協議
+          no_public_api: 未連接 — 沒有公開資料 API
+          commercial_license_required: 未連接 — 需要商業授權
+          paid_api_not_authorized: 未連接 — 付費 API 未獲授權
+          jurisdiction_specific_not_configured: 未連接 — 依地區而異
+      disposal:
+        method: 處分方式
+        methods:
+          sale: 出售
+          trade_in: 舊換新折抵
+          donation: 捐贈
+          retirement: 報廢
+          write_off: 沖銷
+          other: 其他
+        net_proceeds: 處分淨收入
+        carrying_amount: 帳面金額
+        book_gain_loss: 相對帳面價值的處分損益
+        remaining_debt: 剩餘關聯債務
+        loans_not_settled: 處分資產不會清償其貸款。在你記錄清償之前，貸款仍保留在帳戶與資產中。
+      investment:
+        ltv: 貸款成數（LTV）
+        dscr: 償債保障比率（DSCR）

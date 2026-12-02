@@ -51,9 +51,11 @@ class Finance::FixedAssets::MetricsTest < ActiveSupport::TestCase
     assert_nil m[:equity]
     assert_nil m[:unrealized_change]
     assert_nil m[:total_roi]
-    assert_equal 0, m[:liabilities], "no linked loans is a known zero"
+    assert_nil m[:liabilities], "financing not specified (Add later) is unknown, never zero debt"
+    assert_includes m[:missing], :financing
     assert_includes m[:missing], :valuation
     assert_includes m[:missing], :purchase_price
+    assert_equal 0, metrics(asset(name: "Synthetic owned", financing_status: "fully_owned"))[:liabilities], "Fully owned is a confirmed zero"
   end
 
   test "value, cost, gain and equity follow the ownership share; the loan does not" do
@@ -186,7 +188,7 @@ class Finance::FixedAssets::MetricsTest < ActiveSupport::TestCase
     a = asset(purchase_price: 300_000)
     value(a, 400_000, TODAY)
     a.liability_links.create!(user: @user, bank_account: loan(250_000))
-    excluded = asset(name: "Synthetic excluded", include_in_net_worth: false)
+    excluded = asset(name: "Synthetic excluded", include_in_net_worth: false, financing_status: "fully_owned")
     value(excluded, 50_000, TODAY)
     archived = asset(name: "Synthetic archived", archived_at: Time.current)
     value(archived, 70_000, TODAY)
@@ -197,13 +199,15 @@ class Finance::FixedAssets::MetricsTest < ActiveSupport::TestCase
     # total = −250,000 + 400,000 = 150,000, the same as the equity, so nothing is counted twice.
   end
 
-  test "a loan account or a transaction can belong to one asset only" do
+  test "a shared loan is linked once per asset, allocations stay within 100%, and a transaction belongs to one asset only" do
     a = asset
     b = asset(name: "Synthetic other")
     account = loan(1_000)
-    a.liability_links.create!(user: @user, bank_account: account)
-    assert_not b.liability_links.new(user: @user, bank_account: account).valid?
-    assert_raises(ActiveRecord::RecordNotUnique) { Finance::FixedAssetLiability.new(user: @user, fixed_asset: b, bank_account: account).save!(validate: false) }
+    a.liability_links.create!(user: @user, bank_account: account, allocation_percent: 60)
+    assert_not a.liability_links.new(user: @user, bank_account: account).valid?, "the same loan twice on one asset"
+    assert_raises(ActiveRecord::RecordNotUnique) { Finance::FixedAssetLiability.new(user: @user, fixed_asset: a, bank_account: account).save!(validate: false) }
+    assert_not b.liability_links.new(user: @user, bank_account: account, allocation_percent: 50).valid?, "60% + 50% is over 100%"
+    assert b.liability_links.new(user: @user, bank_account: account, allocation_percent: 40).valid?
     t = entry(-50, TODAY)
     a.transaction_links.create!(user: @user, entry: t, role: "operating_expense")
     assert_raises(ActiveRecord::RecordNotUnique) { Finance::FixedAssetTransaction.new(user: @user, fixed_asset: b, entry: t, role: "income").save!(validate: false) }

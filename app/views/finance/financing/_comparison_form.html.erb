@@ -1,0 +1,13 @@
+<% offers = Array(@inputs["offers"]) %>
+<div class="bw-financing-offers">
+  <% Finance::FinancingController::MAX_OFFERS.times do |index| %>
+    <% offer = offers[index] || {} %>
+    <fieldset class="bw-financing-offer" data-offer="<%= index %>">
+      <legend><%= t("billie.financing_engine.comparison.offer", number: index + 1) %></legend>
+      <% Finance::FinancingController::OFFER_FIELDS.each do |field| %>
+        <%= render "finance/financing/field", field: field, name: "inputs[offers][#{index}][#{field}]", value: offer[field], dom_id: "fe-offer-#{index}-#{field}" %>
+      <% end %>
+    </fieldset>
+  <% end %>
+</div>
+<p class="bw-caption"><%= t("billie.financing_engine.comparison.optional_third") %></p>

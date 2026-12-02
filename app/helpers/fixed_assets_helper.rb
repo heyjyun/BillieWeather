@@ -4,13 +4,13 @@ module FixedAssetsHelper
   def asset_money(amount, currency, signed: false)
     return asset_unknown if amount.nil?
     text = finance_money(amount, currency)
-    signed && amount.positive? ? "+#{text}" : text
+    (signed && amount.positive?) ? "+#{text}" : text
   end
 
   def asset_percent(ratio, signed: false)
     return asset_unknown if ratio.nil?
     text = number_to_percentage(ratio.to_d * 100, precision: 1, strip_insignificant_zeros: false)
-    signed && ratio.positive? ? "+#{text}" : text
+    (signed && ratio.positive?) ? "+#{text}" : text
   end
 
   def asset_unknown(reason = nil)
@@ -42,4 +42,84 @@ module FixedAssetsHelper
       {x: x.round(1), y: y.round(1), row: row}
     end
   end
+
+  # One Display Options figure for an asset card: {value:, tone:, note:} (value is HTML-safe text).
+  # Presentation only; every number comes from Metrics, the Accounting Engine or the loan terms.
+  def asset_card_figure(metric, asset, m, loan_terms: {})
+    cur = asset.currency
+    case metric
+    when "current_value" then {value: asset_money(m[:current_value], cur)}
+    when "outstanding_debt"
+      if asset.financing_unspecified? then {value: tag.span(t("billie.fixed_assets.financing.not_specified"), class: "bw-muted")}
+      else {value: asset_money(m[:liabilities], cur)}
+      end
+    when "net_equity" then {value: asset_money(m[:equity], cur), tone: (m[:equity]&.negative? ? "fa-negative" : nil)}
+    when "monthly_payment"
+      terms = asset_terms(asset, loan_terms)
+      payments = terms.map { |t| (t.payment_frequency == "monthly") ? t.scheduled_payment : nil }
+      {value: (terms.any? && payments.none?(&:nil?)) ? asset_money(payments.sum, cur) : asset_unknown}
+    when "repayment_progress"
+      ratios = m[:loans].map { |l| l[:repaid_percent] }
+      {value: (ratios.any? && ratios.none?(&:nil?)) ? asset_percent(ratios.sum / ratios.size) : asset_unknown}
+    when "value_change"
+      change = asset_value_change(asset)
+      {value: asset_money(change, cur, signed: true), tone: asset_loss_tone(change)}
+    when "acquisition_cost" then {value: asset_money(m[:cost_basis], cur)}
+    when "unrealized_gain_loss" then {value: asset_money(m[:unrealized_change], cur, signed: true), tone: asset_loss_tone(m[:unrealized_change])}
+    when "investment_return" then {value: asset_percent(m[:total_roi], signed: true), tone: asset_loss_tone(m[:total_roi])}
+    when "monthly_net_cash_flow"
+      flow = (m[:noi] && m[:annual_debt_service]) ? ((m[:noi] - m[:annual_debt_service]) / 12).round(2) : nil
+      {value: asset_money(flow, cur, signed: true)}
+    when "interest_paid"
+      paid = asset_terms(asset, loan_terms).map { |t| asset_interest_paid(t) }
+      {value: (paid.any? && paid.none?(&:nil?)) ? asset_money(paid.sum, cur) : asset_unknown, note: t("billie.fixed_assets.display.estimated_from_terms")}
+    when "interest_rate"
+      rates = asset_terms(asset, loan_terms).map(&:contractual_rate)
+      {value: if rates.size == 1 && rates.first
+                number_to_percentage(rates.first, precision: 3, strip_insignificant_zeros: true)
+              else
+                ((rates.size > 1) ? t("billie.fixed_assets.display.multiple") : asset_unknown)
+              end}
+    when "valuation_date" then {value: m[:value_on] ? finance_date(m[:value_on]) : asset_unknown}
+    when "net_book_value", "accumulated_depreciation"
+      summary = asset_accounting_summary(asset)
+      key = (metric == "net_book_value") ? :net_book_value : :accumulated_depreciation
+      {value: (summary && summary[key]) ? asset_money((summary[key] * asset.share).round(2), cur) : asset_unknown}
+    end
+  end
+
+  def asset_terms(asset, loan_terms) = asset.liability_links.filter_map { |link| loan_terms[link.bank_account_id] }
+
+  # Change between the two latest confirmed valuations (the person's share); nil with fewer than two.
+  def asset_value_change(asset)
+    list = asset.valuations.select(&:confirmed?).sort_by { |v| [v.valued_on, v.id] }
+    return if list.size < 2
+    ((list[-1].amount - list[-2].amount) * asset.share).round(2)
+  end
+
+  # Losses are neutral by default (ordinary depreciation is not alarming); strong red only when the person
+  # chose it in Display Options. Negative equity is styled separately and always visible.
+  def asset_loss_tone(amount)
+    return nil if amount.nil? || !amount.negative?
+    @display&.dig(:strong_loss_color) ? "fa-loss-strong" : "fa-loss"
+  end
+
+  def asset_accounting_summary(asset)
+    @asset_accounting ||= {}
+    return @asset_accounting[asset.id] if @asset_accounting.key?(asset.id)
+    engine = Finance::FixedAssets::Accounting::Engine.new(Finance::FixedAssets::Accounting::Policy.from_asset(asset))
+    summary = engine.summary(on: finance_today)
+    @asset_accounting[asset.id] = %i[ok non_depreciable].include?(summary[:status]) ? summary : nil
+  end
+
+  # Interest paid to date, estimated from the loan's terms (fixed rate, level payments). nil when a term is missing.
+  def asset_interest_paid(terms)
+    return unless terms.original_principal && terms.contractual_rate && terms.term_months && terms.origination_on && terms.payment_frequency == "monthly"
+    result = Finance::Financing::Amortization.schedule(principal: terms.original_principal, annual_rate: terms.contractual_rate, frequency: "monthly",
+      periods: terms.term_months, first_payment_on: terms.origination_on >> 1)
+    return unless result.ok?
+    result.value.rows.select { |row| row.date <= finance_today }.sum(0.to_d, &:interest)
+  end
+
+  def asset_icon(asset) = Finance::FixedAssets::Taxonomy::CATEGORY_ICONS.fetch(asset.category, "box")
 end

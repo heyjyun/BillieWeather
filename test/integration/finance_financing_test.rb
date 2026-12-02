@@ -1,0 +1,248 @@
+require "test_helper"
+
+# Financing Engine on the website: every calculator through the controller, the modal fragment, explicit
+# incomplete/unsupported messages, Simulation never touching real records, saved scenarios, Management of
+# loan terms (confirmation, audit, tenant isolation), context prefill and every interface language.
+# Synthetic data only; no AI or external calls.
+class FinanceFinancingTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup do
+    @user = create(:onboarded_user, usage_region: "US")
+    Finance::Profile.find_or_create_by!(user_id: @user.id) { |profile| profile.currency = "USD" }
+    sign_in @user
+  end
+
+  def loan_account(user = @user, owed: 180_000)
+    user.finance_bank_accounts.create!(manual: true, name: "Synthetic mortgage", account_type: "loan", account_subtype: "mortgage",
+      currency: "USD", opening_balance: -owed, opening_balance_on: user.finance_today - 10)
+  end
+
+  def asset(user = @user)
+    Finance::FixedAsset.create!(user: user, name: "Synthetic condo", category: "real_estate", usage: "personal", currency: "USD",
+      purchase_price: 250_000, acquired_on: Date.new(2020, 1, 1), ownership_percent: 100)
+  end
+
+  def calculate(tool, inputs, **extra)
+    post finance_financing_calculate_path, params: {tool: tool, inputs: inputs}.merge(extra)
+  end
+
+  def record_counts
+    [Finance::BankAccount.count, Finance::Transaction.count, Finance::LoanTerms.count, Finance::FinancingScenario.count]
+  end
+
+  test "full page and modal fragment render" do
+    get finance_financing_path
+    assert_response :success
+    assert_select "h1", "Financing Engine"
+    assert_select "[data-financing-engine]"
+    assert_select "#financing-mode[data-mode=simulation]", /Simulation/
+    assert_select "nav.bw-financing-tabs a", 8
+    assert_select "link[href='/financing-engine.css']"
+    assert_select "script[src='/financing-engine.js']"
+
+    get finance_financing_path(frame: 1, tool: "refinance")
+    assert_response :success
+    assert_no_match(/<html/i, response.body)
+    assert_select "[data-financing-engine][data-tool=refinance]"
+    assert_select "#financing-engine-title", "Refinancing"
+    assert_select "[data-financing-close]"
+    assert_select "input[name=frame][value='1']"
+  end
+
+  test "loan calculator: 200,000 at 6% over 360 monthly payments is 1,199.10" do
+    calculate("calculator", {principal: "200,000", annual_rate: "6", periods: "360", frequency: "monthly"})
+    assert_response :success
+    assert_select "[data-figure=payment] dd", "$1,199.10"
+    assert_select "[data-figure=total_interest] dd", /\$231,6\d\d\.\d\d/
+    assert_select "#financing-assumptions", /fixed nominal rate/
+  end
+
+  test "amortization schedule shows the first 24 rows and the rest behind show all" do
+    calculate("amortization", {principal: "200000", annual_rate: "6", periods: "360", frequency: "monthly", first_payment_on: "2027-01-01"}, frame: 1)
+    assert_response :success
+    assert_select "[data-figure=payment] dd", "$1,199.10"
+    assert_select "#financing-schedule[data-rows='360']"
+    assert_select "#financing-schedule > .bw-table-scroll tbody tr", 24
+    assert_select "#financing-schedule details summary", /Show all 360 payments/
+    assert_select "#financing-schedule details tbody tr", 336
+    assert_select "#financing-schedule tbody tr:first-child td:nth-child(4)", "$1,000.00" # interest month 1
+  end
+
+  test "early payoff, installments, refinance, comparison and affordability calculate known values" do
+    calculate("early_payoff", {principal: "200000", annual_rate: "6", periods: "360", frequency: "monthly", first_payment_on: "2027-01-01", extra_recurring: "200"})
+    assert_select "[data-figure=periods_saved] dd", /\A\d+\z/
+    assert_select "[data-figure=interest_saved] dd", /\$\d/
+    assert_select "[data-figure=penalty_cost] dd", "Not entered"
+
+    calculate("installments", {amount: "100", count: "3", frequency: "monthly", first_on: "2027-01-01"})
+    assert_select "#financing-installments tbody tr", 3
+    assert_select "#financing-installments tbody tr:last-child td:last-child", "$33.34"
+    assert_select "[data-figure=estimated_apr] dd", "0.00%"
+
+    calculate("refinance", {current_balance: "200000", current_annual_rate: "7", current_remaining_periods: "300", frequency: "monthly",
+      first_payment_on: "2027-01-01", proposed_annual_rate: "6", proposed_periods: "300", closing_costs: "3000"})
+    assert_select "[data-figure=payment_difference] dd", /\+\$1\d\d\.\d\d/
+    assert_select "[data-figure=break_even_periods] dd", /After \d+ payments/
+    assert_select "#financing-assumptions", /no cash-out/
+
+    calculate("comparison", {offers: {"0" => {name: "Bank A", principal: "200000", annual_rate: "6", periods: "360", frequency: "monthly"},
+                                      "1" => {name: "Bank B", principal: "200000", annual_rate: "5.5", periods: "360", frequency: "monthly", upfront_fees: "4000"}, "2" => {name: "", frequency: "monthly"}}})
+    assert_select "#financing-comparison tbody tr", 2
+    assert_select "#financing-comparison tr[data-offer='0'] td:first-of-type", "$1,199.10"
+    assert_select "#financing-comparison tr.is-best[data-offer='1']"
+
+    calculate("affordability", {monthly_income: "8000", monthly_obligations: "1000", proposed_payment: "1880"})
+    assert_select "[data-figure=ratio_before] dd", "12.5%"
+    assert_select "[data-figure=ratio_after] dd", "36.0%"
+    assert_select "[data-figure=band] dd", "At or below 36%"
+    assert_select "#financing-affordability-assumptions li", 4
+  end
+
+  test "incomplete, unsupported and invalid inputs are explained, never filled in" do
+    calculate("calculator", {principal: "200000", frequency: "monthly"})
+    assert_select "#financing-incomplete", /Interest rate.*Number of payments|Number of payments.*interest rate/i
+    assert_select "[data-figure]", 0
+
+    calculate("amortization", {principal: "200000", annual_rate: "6", frequency: "monthly", first_payment_on: "2027-01-01", payment: "500"})
+    assert_select "#financing-unsupported[data-reason=negative_amortization]", /smaller than the interest/
+
+    calculate("calculator", {principal: "12abc", annual_rate: "6", periods: "360", frequency: "monthly"})
+    assert_select "#financing-invalid", /Loan amount/
+    assert_select "[data-figure]", 0
+  end
+
+  test "simulation never creates or changes accounts, transactions or loan terms" do
+    account = loan_account
+    terms = Finance::LoanTerms.create!(user: @user, bank_account: account, contractual_rate: 6, status: "active")
+    before = record_counts
+    snapshot = terms.reload.attributes
+    %w[calculator amortization early_payoff refinance].each do |tool|
+      calculate(tool, {principal: "180000", annual_rate: "6", periods: "300", frequency: "monthly", first_payment_on: "2027-01-01",
+        current_balance: "180000", current_annual_rate: "6", current_remaining_periods: "300", proposed_annual_rate: "5", proposed_periods: "300"}, account_id: account.id)
+      assert_response :success
+    end
+    get finance_financing_path(account_id: account.id, tool: "amortization")
+    assert_equal before, record_counts
+    assert_equal snapshot, terms.reload.attributes
+  end
+
+  test "scenarios are saved and deleted per user only" do
+    assert_difference -> { Finance::FinancingScenario.count }, 1 do
+      post finance_financing_scenarios_path, params: {tool: "calculator", name: "Synthetic plan", inputs: {principal: "200000", annual_rate: "6", periods: "360", frequency: "monthly"}}
+    end
+    scenario = Finance::FinancingScenario.last
+    assert_equal @user.id, scenario.user_id
+    assert_equal({"principal" => "200000", "annual_rate" => "6", "periods" => "360", "frequency" => "monthly"}, scenario.inputs)
+    follow_redirect!
+    assert_select "#fe-principal[value='200000']"
+    assert_select "#scenario-#{scenario.id}", /Synthetic plan/
+
+    post finance_financing_scenarios_path, params: {tool: "calculator", name: "", inputs: {principal: "1"}, frame: 1}
+    assert_response :unprocessable_entity
+    assert_select "#financing-scenario-error"
+
+    other = create(:onboarded_user, usage_region: "US")
+    foreign = Finance::FinancingScenario.create!(user: other, name: "Theirs", tool: "calculator", inputs: {})
+    get finance_financing_path(scenario: foreign.id)
+    assert_response :not_found
+    assert_no_difference -> { Finance::FinancingScenario.count } do
+      delete finance_financing_scenario_path(foreign)
+    end
+    assert_response :not_found
+    assert_select "#scenario-#{foreign.id}", 0
+
+    assert_difference -> { Finance::FinancingScenario.count }, -1 do
+      delete finance_financing_scenario_path(scenario, frame: 1)
+    end
+    follow_redirect!
+    assert_select "#financing-notice", /deleted/
+  end
+
+  test "update_terms requires confirmation, saves and audits, and is user-scoped" do
+    account = loan_account
+    params = {terms: {lender: "Synthetic Bank", loan_type: "mortgage", original_principal: "250,000", contractual_rate: "6.25", payment_frequency: "monthly",
+                      origination_on: "2020-01-01", maturity_on: "2050-01-01", term_months: "360", status: "active"}}
+
+    assert_no_difference -> { Finance::LoanTerms.count } do
+      patch finance_financing_loan_terms_path(account.id), params: params
+    end
+    assert_response :unprocessable_entity
+    assert_select "#financing-terms-error", /confirmation box/
+
+    assert_no_difference -> { Finance::LoanTerms.count } do
+      patch finance_financing_loan_terms_path(account.id), params: {terms: {term_months: "12.5", original_principal: "abc"}, confirm: "1"}
+    end
+    assert_response :unprocessable_entity
+
+    assert_no_difference ["Finance::Transaction.count", "Finance::BankAccount.count"] do
+      assert_difference -> { Finance::LoanTerms.count } => 1, -> { Finance::AuditEvent.where(subject_type: "LoanTerms").count } => 1 do
+        patch finance_financing_loan_terms_path(account.id), params: params.merge(confirm: "1")
+      end
+    end
+    terms = Finance::LoanTerms.find_by!(bank_account_id: account.id)
+    assert_equal [250_000, BigDecimal("6.25"), 360, "Synthetic Bank"], [terms.original_principal, terms.contractual_rate, terms.term_months, terms.lender]
+    assert_redirected_to finance_financing_path(account_id: account.id, tool: "loans")
+    follow_redirect!
+    assert_select "#financing-mode[data-mode=management]"
+    assert_select "#financing-loan-#{account.id} [data-terms-summary]", /Synthetic Bank/
+    assert_select "#financing-loan-#{account.id} [data-progress-status=ok]", /28\.0%/ # (250k - 180k) / 250k repaid
+
+    patch finance_financing_loan_terms_path(account.id), params: {terms: {contractual_rate: "5.9"}, confirm: "1"}
+    assert_equal BigDecimal("5.9"), terms.reload.contractual_rate
+    assert_equal "update", Finance::AuditEvent.where(subject_type: "LoanTerms").order(:id).last.action
+
+    other = create(:onboarded_user, usage_region: "US")
+    foreign = loan_account(other)
+    assert_no_difference -> { Finance::LoanTerms.count } do
+      patch finance_financing_loan_terms_path(foreign.id), params: params.merge(confirm: "1")
+    end
+    assert_response :not_found
+    get finance_financing_path(account_id: foreign.id)
+    assert_response :not_found
+    get finance_financing_path(asset_id: asset(other).id)
+    assert_response :not_found
+
+    checking = @user.finance_bank_accounts.create!(manual: true, name: "Synthetic checking", account_type: "checking", currency: "USD", opening_balance: 10, opening_balance_on: Date.new(2020, 1, 1))
+    patch finance_financing_loan_terms_path(checking.id), params: params.merge(confirm: "1")
+    assert_response :not_found
+  end
+
+  test "asset context prefills from its linked loan's terms and balance" do
+    account = loan_account(owed: 180_000)
+    condo = asset
+    Finance::FixedAssetLiability.create!(user: @user, fixed_asset: condo, bank_account: account)
+    next_payment = @user.finance_today + 5
+    Finance::LoanTerms.create!(user: @user, bank_account: account, contractual_rate: 6.5, payment_frequency: "monthly", scheduled_payment: 1500,
+      next_payment_on: next_payment, maturity_on: next_payment >> 119, status: "active")
+
+    get finance_financing_path(asset_id: condo.id, tool: "refinance", frame: 1)
+    assert_response :success
+    assert_select "#financing-context", /Synthetic condo/
+    assert_select "#fe-current_balance[value='180000']"
+    assert_select "#fe-current_annual_rate[value='6.5']"
+    assert_select "#fe-current_remaining_periods[value='120']"
+    assert_select "#fe-current_payment[value='1500']"
+    assert_select "#fe-first_payment_on[value=?]", next_payment.iso8601
+    assert_select "input[name=asset_id][value=?]", condo.id.to_s
+
+    get finance_financing_path(account_id: account.id)
+    assert_select "#financing-engine-title", "My Loans"
+    assert_select "#financing-loan-#{account.id}"
+  end
+
+  test "every interface language renders each tool without missing translations" do
+    account = loan_account
+    I18n.available_locales.map(&:to_s).each do |locale|
+      Finance::FinancingController::TOOLS.each do |tool|
+        get finance_financing_path(locale: locale, tool: tool, account_id: account.id)
+        assert_response :success, "#{locale} #{tool}"
+        assert_no_match(/translation[ _]missing|Translation missing/i, response.body, "#{locale} #{tool}")
+      end
+      post finance_financing_calculate_path(locale: locale), params: {tool: "comparison", inputs: {offers: {"0" => {principal: "1000", annual_rate: "5", periods: "12", frequency: "monthly"}, "1" => {principal: "", annual_rate: "5", frequency: "monthly"}}}}
+      assert_no_match(/translation[ _]missing|Translation missing/i, response.body, "#{locale} comparison result")
+      next if locale == "en"
+      assert_no_match(/>\s*(Simulation|Loan calculator|Save scenario)\s*</, response.body, "#{locale} shows English")
+    end
+  end
+end

@@ -1,0 +1,277 @@
+ko:
+  billie:
+    ledger:
+      subjects:
+        LoanTerms: 대출 조건
+        FinancingScenario: 금융 시나리오
+    financing_engine:
+      title: 파이낸싱 엔진
+      back_to_assets: 고정 자산
+      close: 닫기
+      tools_label: 금융 도구
+      tools:
+        calculator: 대출 계산기
+        amortization: 상환 일정표
+        early_payoff: 조기 상환
+        installments: 할부
+        refinance: 대환(재융자)
+        comparison: 대출 비교
+        affordability: 상환 여력
+        loans: 내 대출
+      context:
+        asset: "자산: %{name}"
+        loan: "대출: %{name}"
+        owed: 잔액
+        prefilled: 기록에서 미리 채웠습니다. 계산하기 전에 수치를 확인하세요.
+        no_loan: 이 자산에 연결된 대출이 없으므로 수치를 직접 입력하세요.
+      modes:
+        simulation: 시뮬레이션
+        simulation_note: 계정에는 아무것도 저장되지 않습니다.
+        management: 관리
+        management_note: 저장하면 대출 계정 하나에 기록된 조건이 업데이트됩니다. 거래나 결제를 만들지 않으며 돈을 보내지 않습니다.
+      blank_is_unknown: 모르는 항목은 비워 두세요. 대신 어떤 값도 가정하지 않습니다.
+      calculate: 계산
+      result_title: 결과
+      assumptions_title: "가정:"
+      assumptions:
+        calculator: 고정 명목 금리(연이율 ÷ 연간 납부 횟수)의 원리금 균등 상환입니다. 매회 납부액은 센트 단위로 반올림하고 차액은 마지막 회차에서 조정합니다.
+        amortization: 고정 금리입니다. 이자는 매 기간 잔액에 대해 계산해 센트 단위로 반올림합니다. 추가 원금 상환은 기간을 줄이며 예정 납부액은 바뀌지 않습니다.
+        early_payoff: 예정 납부액은 그대로이므로 추가 원금 상환으로 기간이 줄어듭니다. 중도상환 수수료는 입력한 경우에만 반영합니다.
+        installments: 무이자 할부는 균등하게 나누고 남는 센트는 마지막 회차에 더합니다. 실질 연이율은 실제 일수를 고려하지 않은 추정치입니다.
+        refinance: 새 대출은 현재 잔액과 같으며(현금 인출 없음) 현재 납부 주기를 사용합니다. 부대 비용과 수수료는 대출에 더하지 않고 처음에 지불한다고 가정합니다.
+        comparison: 각 제안은 원리금 균등 상환 대출입니다. 총비용은 이자와 수수료의 합이며 실질 연이율은 대출 기관의 공시가 아닌 추정치입니다.
+        affordability: 비율은 입력한 수치로 계산합니다. 구간은 널리 인용되는 기준(36%와 43%)에 따른 관례일 뿐 심사 기준이나 조언이 아닙니다.
+        general: 결과는 계획용 추정치이며 대출 제안, 신용 심사 결과 또는 금융 조언이 아닙니다.
+      fields:
+        principal: 대출 금액
+        annual_rate: 연이율(%)
+        periods: 납부 횟수
+        payment: 회차별 납부액
+        frequency: 납부 주기
+        balloon: 만기 일시 상환액
+        first_payment_on: 첫 납부일
+        interest_only_periods: 이자만 내는 횟수
+        extra_recurring: 매회 추가 원금 상환
+        extra_one_time_amount: 1회 추가 상환
+        extra_one_time_period: 적용할 납부 회차
+        prepayment_penalty_percent: 중도상환 수수료(상환액의 %)
+        amount: 구매 금액
+        count: 할부 횟수
+        first_on: 첫 할부일
+        fixed_fee_per_period: 회차별 수수료
+        upfront_fee: 선납 수수료
+        current_balance: 현재 잔액
+        current_annual_rate: 현재 연이율(%)
+        current_remaining_periods: 남은 납부 횟수
+        current_payment: 현재 납부액
+        proposed_annual_rate: 새 연이율(%)
+        proposed_periods: 새 납부 횟수
+        closing_costs: 대환 부대 비용
+        fees: 기타 선납 수수료
+        monthly_income: 월 소득
+        monthly_obligations: 현재 월 부채 상환액
+        proposed_payment: 예상 월 납부액
+        monthly_essential_expenses: 월 필수 지출
+        name: 제안 이름
+        upfront_fees: 선납 수수료
+        periodic_fee: 회차별 수수료
+      field_help:
+        periods: 30년 동안 매월 납부하면 360을 입력하세요.
+        payment: 선택 사항입니다. 비워 두면 원리금 균등 납부액을 계산합니다.
+        extra_one_time_period: 예를 들어 12번째 납부라면 12.
+      missing_fields:
+        periods_or_payment: 납부 횟수 또는 회차별 납부액
+        current_frequency: 납부 주기
+        offers: 최소 한 개의 제안
+        original_principal: 최초 대출 금액
+        outstanding_principal: 잔액
+        origination_on: 시작일
+        maturity_on: 만기일
+        "on": 오늘 날짜
+      frequencies:
+        weekly: 매주
+        biweekly: 격주
+        semimonthly: 월 2회
+        monthly: 매월
+        quarterly: 분기별
+        annually: 매년
+      status:
+        invalid: "다음 값은 올바른 숫자나 날짜가 아닙니다:"
+        incomplete: "계산하지 않았습니다. 누락된 항목:"
+        unsupported: "계산하지 않았습니다:"
+      reasons:
+        generic: 이 입력 조합은 정확하게 계산할 수 없습니다.
+        balloon_requires_periods: 만기 일시 상환에는 납부 횟수가 필요합니다.
+        exceeds_max_periods: 1,200회 납부 안에 상환이 끝나지 않습니다.
+        future_rates_unknown: 미래 금리는 알 수 없으므로 추측하지 않습니다.
+        interest_only_exceeds_term: 이자만 내는 횟수는 전체 납부 횟수보다 적어야 합니다.
+        invalid_balloon: 만기 일시 상환액은 0 이상 대출 금액 이하여야 합니다.
+        invalid_date: 날짜가 올바르지 않습니다.
+        invalid_extra_payment_period: 추가 상환의 납부 회차가 대출 기간을 벗어납니다.
+        invalid_fee: 수수료가 음수이거나 숫자가 아닙니다.
+        invalid_interest_only_periods: 이자만 내는 횟수가 올바르지 않습니다.
+        invalid_number: 올바른 숫자가 아닌 값이 있습니다.
+        invalid_rate_path: 금리 변경 내용이 올바르지 않습니다.
+        invalid_term: 만기일은 시작일 이후여야 합니다.
+        negative_amortization: 납부액이 이자보다 적어 잔액이 늘어납니다.
+        negative_amount: 금액은 음수일 수 없습니다.
+        negative_costs: 비용은 음수일 수 없습니다.
+        negative_extra_payment: 추가 상환액은 음수일 수 없습니다.
+        negative_fee: 수수료는 음수일 수 없습니다.
+        negative_penalty: 중도상환 수수료는 음수일 수 없습니다.
+        negative_rate: 이율은 음수일 수 없습니다.
+        non_positive_amount: 금액은 0보다 커야 합니다.
+        non_positive_count: 할부 횟수는 0보다 커야 합니다.
+        non_positive_income: 소득은 0보다 커야 합니다.
+        non_positive_payment: 납부액은 0보다 커야 합니다.
+        non_positive_periods: 납부 횟수는 0보다 커야 합니다.
+        non_positive_principal: 대출 금액은 0보다 커야 합니다.
+        principal_increased: 잔액이 최초 대출 금액보다 많습니다(이자·수수료 원금 산입 또는 추가 인출). 진행률은 오해를 줄 수 있어 표시하지 않습니다.
+        too_many_periods: 1,200회를 넘는 납부는 지원하지 않습니다.
+        unknown_frequency: 지원하지 않는 납부 주기입니다.
+        upfront_fee_exceeds_amount: 선납 수수료는 금액보다 작아야 합니다.
+      results:
+        payment: 납부액
+        payment_per: "납부액(%{frequency})"
+        periods: 납부 횟수
+        total_interest: 총이자
+        total_paid: 총납부액
+        balloon_note: "마지막 회차에 %{amount}의 일시 상환이 포함됩니다."
+        rounding_note: 납부액은 센트 단위로 반올림하며, 잔액이 정확히 0이 되도록 마지막 회차를 조정합니다.
+        scheduled_payment: 예정 납부액
+        total_extra_principal: 추가 원금 상환
+        payoff_date: 상환 완료일
+        interest_saved: 절약되는 이자
+        periods_saved: 줄어드는 납부 횟수
+        baseline_payoff_date: 추가 상환 없을 때 완료일
+        new_payoff_date: 추가 상환 시 완료일
+        prepaid_principal: 미리 갚은 원금
+        penalty_cost: 중도상환 수수료
+        penalty_not_given: 입력 안 함
+        penalty_unknown_note: 중도상환 수수료를 입력하지 않아 순절감액에 포함되지 않았습니다. 대출 계약서를 확인하세요.
+        net_savings: 순절감액
+        first_installment: 첫 할부금
+        total_fees: 총수수료
+        estimated_apr: 추정 실질 연이율
+        apr_unavailable: 추정할 수 없음
+        current_payment: 현재 납부액
+        proposed_payment: 새 납부액
+        payment_difference: 회차별 납부액 변화
+        upfront_costs: 선납 비용
+        current_total_cost: 대출을 유지할 때 남은 비용
+        proposed_total_cost: 대환할 때 남은 비용
+        lifetime_savings: 총절감액
+        break_even: 손익분기점
+        no_break_even: 이 조건에서는 도달하지 않음
+        break_even_periods:
+          one: "%{count}회 납부 후"
+          other: "%{count}회 납부 후"
+        total_cost: 총비용
+        ratio_before: 현재 부채 상환액 ÷ 소득
+        ratio_after: 이 납부를 더한 부채 상환액 ÷ 소득
+        remaining_cash: 매월 남는 금액
+        band: 부채 수준(기준)
+      schedule:
+        show_all:
+          one: "전체 %{count}회 보기"
+          other: "전체 %{count}회 보기"
+        number: 회차
+        date: 날짜
+        payment: 납부액
+        interest: 이자
+        principal: 원금
+        extra: 추가 상환
+        balance: 잔액
+        fee: 수수료
+        total: 합계
+      comparison:
+        offer: "제안 %{number}"
+        offer_default: "제안 %{number}"
+        offer_column: 제안
+        optional_third: 제안을 두세 개 입력하세요. 비워 둔 제안은 건너뜁니다.
+        principals_differ: 제안마다 대출 금액이 달라 총비용을 직접 비교할 수 없습니다.
+        lowest_cost: 총비용 최저
+        total_cost_note: 총비용은 이자와 수수료의 합이며 대출 원금은 포함하지 않습니다.
+      affordability:
+        bands:
+          low: 36% 이하
+          moderate: 36%~43%
+          high: 43% 초과
+        assumption_items:
+          scenario_not_credit_decision: 이것은 시나리오이며 신용 심사 결과가 아닙니다.
+          income_basis_as_provided: 소득은 입력한 그대로(세전 또는 세후) 사용합니다.
+          band_is_convention_not_advice: 구간은 흔히 쓰는 기준일 뿐 심사 기준이나 조언이 아닙니다.
+          essential_expenses_not_provided: 필수 지출을 입력하지 않아 차감하지 않았습니다.
+      scenarios:
+        title: 저장한 시나리오
+        name: 시나리오 이름
+        save: 시나리오 저장
+        save_note: 저장한 시나리오에는 입력값만 기록됩니다. 대출, 잔액, 거래는 바뀌지 않습니다.
+        saved: "시나리오 ‘%{name}’을(를) 저장했습니다."
+        deleted: "시나리오 ‘%{name}’을(를) 삭제했습니다."
+        loaded: "시나리오 ‘%{name}’을(를) 불러왔습니다."
+        delete: 삭제
+        delete_named: "시나리오 %{name} 삭제"
+        empty: 저장한 시나리오가 아직 없습니다.
+      loans:
+        empty: 아직 대출이나 신용 계정이 없습니다.
+        add_account: 대출 계정 추가
+        rate_summary: "이율 %{rate}"
+        matures: "만기 %{date}"
+        no_terms: 아직 기록된 조건이 없습니다.
+        linked_assets: 연결된 자산
+        principal_repaid: 상환한 원금
+        term_elapsed: 경과 기간
+        progress_partial: 일부 진행률은 조건이 더 필요합니다.
+        progress_unknown: "진행률을 알 수 없습니다. 누락된 항목:"
+        simulate: 납부 시뮬레이션
+        refinance: 대환 시뮬레이션
+        edit_terms: 조건 편집
+        confirm_required: 이 조건을 저장하려면 확인란을 선택하세요.
+        confirm_label: "%{name}의 조건이 맞음을 확인합니다. 저장해도 돈이 이동하거나 거래가 생성되지 않습니다."
+        save_terms: 조건 저장
+        saved: "%{name}의 조건을 저장했습니다."
+      terms:
+        lender: 대출 기관
+        loan_type: 대출 종류
+        original_principal: 최초 대출 금액
+        contractual_rate: 이율(%)
+        apr: 실질 연이율(%)
+        scheduled_payment: 예정 납부액
+        rate_type: 금리 유형
+        payment_frequency: 납부 주기
+        origination_on: 시작일
+        maturity_on: 만기일
+        next_payment_on: 다음 납부일
+        term_months: 기간(개월)
+        interest_only_months: 이자만 내는 개월 수
+        balloon_amount: 만기 일시 상환액
+        fees: 수수료
+        prepayment_terms: 중도상환 조건
+        collateral: 담보
+        status: 상태
+        note: 메모
+        unknown: 알 수 없음
+        help: 모르는 항목은 비워 두세요. 잔액은 항상 계정 자체의 잔액을 사용합니다.
+      loan_types:
+        mortgage: 주택담보대출
+        vehicle: 자동차 대출
+        personal: 개인 대출
+        student: 학자금 대출
+        business: 사업자 대출
+        equipment: 장비 대출
+        installment: 할부
+        credit_line: 신용 한도
+        other: 기타
+      rate_types:
+        fixed: 고정
+        variable: 변동
+      loan_statuses:
+        active: 상환 중
+        paid_off: 상환 완료
+        refinanced: 대환 완료
+        closed: 종료
+      term_statuses:
+        not_started: 시작 전
+        in_term: 기간 중
+        past_maturity: 만기 경과

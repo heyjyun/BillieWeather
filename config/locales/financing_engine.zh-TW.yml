@@ -1,0 +1,277 @@
+zh-TW:
+  billie:
+    ledger:
+      subjects:
+        LoanTerms: 貸款條件
+        FinancingScenario: 融資方案
+    financing_engine:
+      title: 融資引擎
+      back_to_assets: 固定資產
+      close: 關閉
+      tools_label: 融資工具
+      tools:
+        calculator: 貸款試算
+        amortization: 還款計畫表
+        early_payoff: 提前還款
+        installments: 分期付款
+        refinance: 轉貸再融資
+        comparison: 貸款比較
+        affordability: 還款能力
+        loans: 我的貸款
+      context:
+        asset: "資產：%{name}"
+        loan: "貸款：%{name}"
+        owed: 欠款
+        prefilled: 已依你的紀錄預先填入。計算前請核對數字。
+        no_loan: 此資產沒有連結貸款，請自行填寫數字。
+      modes:
+        simulation: 模擬
+        simulation_note: 不會儲存任何內容到你的帳戶。
+        management: 管理
+        management_note: 儲存會更新某個貸款帳戶記錄的條件。不會建立交易或付款，也不會轉出資金。
+      blank_is_unknown: 不知道的欄位請留白。系統不會替你假設任何數值。
+      calculate: 計算
+      result_title: 結果
+      assumptions_title: "假設："
+      assumptions:
+        calculator: 以固定名目利率（年利率 ÷ 每年還款次數）本息平均攤還；每期還款額四捨五入到分，差額由最後一期吸收。
+        amortization: 固定利率。每期依餘額計息並四捨五入到分；額外本金會縮短期限，不會改變預定還款額。
+        early_payoff: 預定還款額不變，因此額外本金會縮短期限。只有填寫提前清償違約金時才會計入。
+        installments: 零利率分期平均拆分，剩餘的分計入最後一期。年百分率為估算值，不考慮實際天數。
+        refinance: 新貸款金額等於目前餘額（不增貸），沿用目前還款頻率；手續費與其他費用於開始時支付，不計入貸款。
+        comparison: 每個方案皆為本息平均攤還貸款。總成本為利息加費用；年百分率為估算值，並非貸款機構的揭露。
+        affordability: 比率依你填寫的數字計算。區間採用常被引用的經驗法則（36% 與 43%），僅為慣例，不是授信標準或建議。
+        general: 結果僅為規劃用的估算，不是貸款要約、授信決定或理財建議。
+      fields:
+        principal: 貸款金額
+        annual_rate: 年利率（%）
+        periods: 還款次數
+        payment: 每期還款額
+        frequency: 還款頻率
+        balloon: 尾款（氣球式還款）
+        first_payment_on: 首次還款日
+        interest_only_periods: 只繳利息的期數
+        extra_recurring: 每期額外還本金
+        extra_one_time_amount: 一次性額外還款
+        extra_one_time_period: 於第幾期還款時套用
+        prepayment_penalty_percent: 提前清償違約金（提前還款額的 %）
+        amount: 購買金額
+        count: 分期期數
+        first_on: 首期付款日
+        fixed_fee_per_period: 每期手續費
+        upfront_fee: 前期手續費
+        current_balance: 目前餘額
+        current_annual_rate: 目前年利率（%）
+        current_remaining_periods: 剩餘還款次數
+        current_payment: 目前還款額
+        proposed_annual_rate: 新年利率（%）
+        proposed_periods: 新還款次數
+        closing_costs: 轉貸手續費
+        fees: 其他前期費用
+        monthly_income: 月收入
+        monthly_obligations: 目前每月債務還款
+        proposed_payment: 預計每月還款額
+        monthly_essential_expenses: 每月必要支出
+        name: 方案名稱
+        upfront_fees: 前期費用
+        periodic_fee: 每期費用
+      field_help:
+        periods: 30 年按月還款請輸入 360。
+        payment: 選填。留白則計算本息平均攤還的還款額。
+        extra_one_time_period: 例如第 12 期還款填 12。
+      missing_fields:
+        periods_or_payment: 還款次數或每期還款額
+        current_frequency: 還款頻率
+        offers: 至少一個方案
+        original_principal: 原始貸款金額
+        outstanding_principal: 欠款金額
+        origination_on: 起始日期
+        maturity_on: 到期日
+        "on": 今天的日期
+      frequencies:
+        weekly: 每週
+        biweekly: 每兩週
+        semimonthly: 每月兩次
+        monthly: 每月
+        quarterly: 每季
+        annually: 每年
+      status:
+        invalid: "以下數值不是有效的數字或日期："
+        incomplete: "未計算。缺少："
+        unsupported: "未計算："
+      reasons:
+        generic: 這組輸入無法可靠地計算。
+        balloon_requires_periods: 尾款需要填寫還款次數。
+        exceeds_max_periods: 1,200 期內無法還清貸款。
+        future_rates_unknown: 未來利率未知，因此不做猜測。
+        interest_only_exceeds_term: 只繳利息的期數必須少於總還款次數。
+        invalid_balloon: 尾款必須介於零與貸款金額之間。
+        invalid_date: 日期無效。
+        invalid_extra_payment_period: 額外還款的期數超出貸款期限。
+        invalid_fee: 某項費用為負數或不是數字。
+        invalid_interest_only_periods: 只繳利息的期數無效。
+        invalid_number: 有數值不是有效數字。
+        invalid_rate_path: 利率變動無效。
+        invalid_term: 到期日必須晚於起始日期。
+        negative_amortization: 還款額低於利息，餘額會增加。
+        negative_amount: 金額不能為負數。
+        negative_costs: 費用不能為負數。
+        negative_extra_payment: 額外還款不能為負數。
+        negative_fee: 手續費不能為負數。
+        negative_penalty: 違約金不能為負數。
+        negative_rate: 利率不能為負數。
+        non_positive_amount: 金額必須大於零。
+        non_positive_count: 分期期數必須大於零。
+        non_positive_income: 收入必須大於零。
+        non_positive_payment: 還款額必須大於零。
+        non_positive_periods: 還款次數必須大於零。
+        non_positive_principal: 貸款金額必須大於零。
+        principal_increased: 欠款高於原始貸款（利息或費用資本化、再次動用），顯示進度會造成誤導。
+        too_many_periods: 不支援超過 1,200 期的還款。
+        unknown_frequency: 不支援此還款頻率。
+        upfront_fee_exceeds_amount: 前期手續費必須小於金額。
+      results:
+        payment: 還款額
+        payment_per: "還款額（%{frequency}）"
+        periods: 還款次數
+        total_interest: 利息總額
+        total_paid: 還款總額
+        balloon_note: "最後一期包含 %{amount} 的尾款。"
+        rounding_note: 還款額四捨五入到分；最後一期會調整，讓餘額剛好為零。
+        scheduled_payment: 預定還款額
+        total_extra_principal: 額外本金
+        payoff_date: 還清日期
+        interest_saved: 節省的利息
+        periods_saved: 減少的還款次數
+        baseline_payoff_date: 無額外還款時的還清日期
+        new_payoff_date: 有額外還款時的還清日期
+        prepaid_principal: 提前償還的本金
+        penalty_cost: 提前清償違約金
+        penalty_not_given: 未填寫
+        penalty_unknown_note: 未填寫提前清償違約金，因此淨節省未包含此項。請查看你的貸款合約。
+        net_savings: 淨節省
+        first_installment: 首期付款
+        total_fees: 費用總額
+        estimated_apr: 估算年百分率
+        apr_unavailable: 無法估算
+        current_payment: 目前還款額
+        proposed_payment: 新還款額
+        payment_difference: 每期還款額變化
+        upfront_costs: 前期費用
+        current_total_cost: 保留貸款的剩餘成本
+        proposed_total_cost: 轉貸後的剩餘成本
+        lifetime_savings: 總節省
+        break_even: 回本點
+        no_break_even: 依此條件永遠無法回本
+        break_even_periods:
+          one: "%{count} 期還款後"
+          other: "%{count} 期還款後"
+        total_cost: 總成本
+        ratio_before: 目前債務還款 ÷ 收入
+        ratio_after: 加上此還款後的債務還款 ÷ 收入
+        remaining_cash: 每月剩餘
+        band: 負債水準（經驗法則）
+      schedule:
+        show_all:
+          one: "顯示全部 %{count} 期"
+          other: "顯示全部 %{count} 期"
+        number: 期數
+        date: 日期
+        payment: 還款額
+        interest: 利息
+        principal: 本金
+        extra: 額外還款
+        balance: 餘額
+        fee: 費用
+        total: 合計
+      comparison:
+        offer: "方案 %{number}"
+        offer_default: "方案 %{number}"
+        offer_column: 方案
+        optional_third: 請填寫兩到三個方案。留白的方案會略過。
+        principals_differ: 各方案的借款金額不同，總成本無法直接比較。
+        lowest_cost: 總成本最低
+        total_cost_note: 總成本為利息加費用，不含借款本金。
+      affordability:
+        bands:
+          low: 不高於 36%
+          moderate: 36% 至 43%
+          high: 高於 43%
+        assumption_items:
+          scenario_not_credit_decision: 這是模擬方案，不是授信決定。
+          income_basis_as_provided: 收入依你填寫的數字使用（稅前或稅後）。
+          band_is_convention_not_advice: 區間是常見的經驗法則，不是授信標準或建議。
+          essential_expenses_not_provided: 未填寫必要支出，因此沒有扣除。
+      scenarios:
+        title: 已儲存的方案
+        name: 方案名稱
+        save: 儲存方案
+        save_note: 儲存的方案只記錄這些輸入，絕不會變更貸款、餘額或交易。
+        saved: "已儲存方案「%{name}」。"
+        deleted: "已刪除方案「%{name}」。"
+        loaded: "已載入方案「%{name}」。"
+        delete: 刪除
+        delete_named: "刪除方案 %{name}"
+        empty: 還沒有儲存的方案。
+      loans:
+        empty: 你還沒有貸款或信用帳戶。
+        add_account: 新增貸款帳戶
+        rate_summary: "利率 %{rate}"
+        matures: "%{date} 到期"
+        no_terms: 尚未記錄條件。
+        linked_assets: 連結的資產
+        principal_repaid: 已還本金
+        term_elapsed: 已過期限
+        progress_partial: 部分進度數字需要更多條件。
+        progress_unknown: "進度未知。缺少："
+        simulate: 模擬還款
+        refinance: 模擬轉貸
+        edit_terms: 編輯條件
+        confirm_required: 請勾選確認方塊以儲存這些條件。
+        confirm_label: "我確認這些是 %{name} 的條件。儲存不會移動資金，也不會建立交易。"
+        save_terms: 儲存條件
+        saved: "已儲存 %{name} 的條件。"
+      terms:
+        lender: 貸款機構
+        loan_type: 貸款類型
+        original_principal: 原始貸款金額
+        contractual_rate: 利率（%）
+        apr: 年百分率（%）
+        scheduled_payment: 預定還款額
+        rate_type: 利率類型
+        payment_frequency: 還款頻率
+        origination_on: 起始日期
+        maturity_on: 到期日
+        next_payment_on: 下次還款日
+        term_months: 期限（月）
+        interest_only_months: 只繳利息的月數
+        balloon_amount: 尾款
+        fees: 費用
+        prepayment_terms: 提前清償條件
+        collateral: 擔保品
+        status: 狀態
+        note: 備註
+        unknown: 未知
+        help: 不知道的欄位請留白。欠款金額一律來自帳戶本身的餘額。
+      loan_types:
+        mortgage: 房貸
+        vehicle: 車貸
+        personal: 個人信貸
+        student: 就學貸款
+        business: 企業貸款
+        equipment: 設備貸款
+        installment: 分期計畫
+        credit_line: 信用額度
+        other: 其他
+      rate_types:
+        fixed: 固定
+        variable: 機動
+      loan_statuses:
+        active: 還款中
+        paid_off: 已還清
+        refinanced: 已轉貸
+        closed: 已結清
+      term_statuses:
+        not_started: 未開始
+        in_term: 期限內
+        past_maturity: 已過到期日

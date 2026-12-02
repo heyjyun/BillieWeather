@@ -1,0 +1,480 @@
+en:
+  billie:
+    fixed_assets:
+      header:
+        financing_engine: Financing Engine
+        add_asset: Add asset
+      empty:
+        add_first: Add your first asset
+        start: Start with what you know. Add more details anytime.
+      card:
+        open: Open
+      list:
+        my_assets: My Assets
+        all_categories: All categories
+        all_uses: All uses
+      missing:
+        financing: whether the asset is financed (Financing)
+        loan_allocation: the share of each shared loan that belongs to this asset
+      summary_v2:
+        label: Portfolio summary
+        total_value: Total Asset Value
+        outstanding_debt: Outstanding Debt
+        net_equity: Net Equity
+        current_value: Current value
+        partial: partial
+        incomplete: Incomplete
+        incomplete_hint: Shown when every asset has a value and known financing.
+        value_unknown:
+          one: 1 asset has no value yet
+          other: "%{count} assets have no value yet"
+        debt_unknown:
+          one: Financing of 1 asset is not specified or unknown
+          other: Financing of %{count} assets is not specified or unknown
+      billie:
+        label: Ask Billie about your assets
+        placeholder: Ask a question or describe an asset...
+        ask: Ask
+        consent: Use BillieWeather AI for this message
+        empty: Ask a question or describe an asset.
+        no_assets: You have no assets yet. Add one to start; only a name is needed.
+        portfolio:
+          one: Across your 1 active asset
+          other: Across your %{count} active assets
+        incomplete: Some values or financing are unknown, so these totals are partial.
+        about: Here is what I know about %{name}.
+        create_preview: I prepared this asset. Review the details and save.
+        offer_create: Would you like to add %{name} to your assets? I can also estimate its value and connect its financing.
+        this_asset: it
+        review_and_save: Review and save
+        suggest_create: Add it
+        suggest_estimate: Estimate market value
+        suggest_financing: Set financing
+        value_needs_amount: What is %{name} worth now? Tell me the amount, or estimate its market value.
+        value_preview: Update the market value of %{name}?
+        link_needs: 'I could not tell which asset and which loan you mean (asset: %{asset}, loan: %{loan}). Choose them on the asset page.'
+        link_preview: Link %{loan} to %{asset}?
+        link_detail: The loan stays in Accounts & Assets; this only links it to the asset (%{loan}).
+        financing: 'Open the Financing Engine: %{tool}. It is a simulation and changes nothing.'
+        record_payment_note: To record a payment you actually made, add it as a transaction on the loan account.
+        estimate_ready: The current estimate for %{name} is %{amount}. Open the asset to use, adjust or dismiss it.
+        estimate_unavailable: There is not enough market evidence to estimate %{name} yet. You can add comparable sales on the asset page.
+        preview_title: Review before confirming
+        confirm: Confirm
+        done: Done. The change is saved.
+        already_done: This action was already carried out.
+      quick_add:
+        title: Add asset
+        close: Close
+        methods_label: How do you want to add it?
+        methods:
+          billie: Add with Billie
+          document: Import document
+          image: Scan image or screenshot
+          manual: Add manually
+        billie_placeholder: 'For example: MacBook Pro 14" bought last month for $2,400, for my business'
+        document_label: Receipt, invoice, contract or appraisal
+        document_help: PDF, TXT or CSV. The details are filled into the form for you to check.
+        image_label: Photo or screenshot
+        image_help: Read on BillieWeather's own server. Check every field before saving.
+        image_unavailable: Reading photos is not enabled on the website. Add the asset manually and attach the photo afterwards.
+      fields_v2:
+        asset_type: Asset Type
+        asset_type_blank: Choose a type
+        asset_type_search: Search types
+        asset_type_none: No match
+        builtin_categories: Categories
+        your_categories: Your categories
+        category_suggested: Suggested from the type. You can change it.
+        asset_name: Asset Name
+        currency_search: Search currencies
+        acquisition_cost: Acquisition Cost
+        current_market_value: Current Market Value
+        asset_use: Asset Use
+        optional: Optional
+        income_tracking: Income tracking
+      asset_uses:
+        unspecified: Not specified
+        personal: Personal
+        investment: Investment
+        business: Business
+        mixed: Mixed Use
+      types:
+        residential_property: Residential property
+        commercial_property: Commercial property
+        investment_property: Investment property
+        land: Land
+        car: Car
+        motorcycle: Motorcycle
+        commercial_vehicle: Commercial vehicle
+        other_vehicle: Other vehicle
+        computer: Computer
+        phone_tablet: Phone or tablet
+        electronics: Electronics
+        camera: Camera and photography
+        medical_equipment: Medical equipment
+        office_equipment: Office equipment
+        machinery: Machinery
+        business_equipment: Business equipment
+        furniture: Furniture
+        watch: Watch
+        jewelry: Jewelry
+        precious_metal: Precious metal
+        artwork: Artwork
+        luxury_goods: Luxury goods
+        collectible: Collectible
+        other_asset: Other asset
+      financing:
+        label: Financing
+        choices:
+          add_later: Add later
+          fully_owned: Fully owned
+          link_existing: Link existing loan
+          add_new: Add new loan
+        hints:
+          add_later: Financing status not specified.
+          fully_owned: No outstanding associated loan.
+          link_existing: Associate an existing liability.
+          add_new: Create a new liability.
+        loan: Loan
+        search_loans: Search loans
+        no_loans_match: No loan matches
+        no_loans: You have no loan accounts yet. Choose Add new loan.
+        new_loan:
+          name: Loan name
+          lender: Lender
+          balance: Amount owed now
+          original_principal: Original amount
+          rate: Interest rate (%)
+          payment: Monthly payment
+        new_loan_note: Only what you know. More terms can be added in the Financing Engine.
+        new_loan_default_name: Loan for %{name}
+        not_specified: Not specified
+        unspecified_hint: Financing not specified yet, so debt and equity are unknown.
+        fully_owned_badge: Fully owned
+        allocated: "%{percent} of this loan"
+        shared_unallocated: Shared loan; set this asset's share to see its equity
+        allocation: Share of loan (%)
+        allocation_hint: Only for a shared loan
+        repaid: "%{percent} repaid"
+        payment_line: "%{amount} per payment · next %{date}"
+        saved: Financing saved.
+        errors:
+          loan_linked: Unlink the loans first; an asset with a loan is not fully owned.
+          loan_missing: Choose one of your loan accounts.
+          allocation_invalid: The share of the loan must be a percentage up to 100.
+          loan_amount_invalid: Check the loan amounts.
+          invalid: The financing could not be saved.
+      financing_engine:
+        tools:
+          calculator: Loan calculator
+          amortization: Amortization schedule
+          early_payoff: Early payoff
+          installments: Installments
+          refinance: Refinancing
+          comparison: Loan comparison
+          affordability: Affordability
+          loans: My Loans
+      sections:
+        additional: Additional Details
+        accounting: Accounting Details
+      detail_fields:
+        acquisition_date: Acquisition date
+        condition: Condition
+        description: Description
+        notes: Notes
+        location: Location
+        warranty_until: Warranty until
+        warranty_provider: Warranty provider
+        insurer: Insurer
+        insurance_policy: Insurance policy number
+        insurance_renewal_on: Insurance renewal date
+        insurance_premium: Insurance premium
+        brand: Brand
+        manufacturer: Manufacturer
+        model: Model
+        model_number: Model number
+        specifications: Specifications
+        ram: RAM
+        storage: Storage
+        serial_number: Serial number
+        make: Make
+        trim: Trim
+        model_year: Model year
+        mileage: Mileage
+        mileage_unit: Mileage unit
+        vin: VIN
+        registration: Registration
+        property_address: Property address
+        property_type: Property type
+        country_region: Country and region
+        property_size: Property size
+        area_unit: Area unit
+        year_built: Year built
+        rental_status: Rental status
+        reference_number: Reference number
+        material: Material
+        authenticity_documentation: Authenticity documentation
+        appraisal_documentation: Appraisal documentation
+        original_packaging: Original packaging
+      detail_fields_options:
+        condition:
+          new: New
+          like_new: Like new
+          excellent: Excellent
+          good: Good
+          fair: Fair
+          poor: Poor
+          for_parts: For parts
+        mileage_unit:
+          km: Kilometers
+          mi: Miles
+        property_type:
+          house: House
+          apartment: Apartment
+          condo: Condominium
+          townhouse: Townhouse
+          commercial: Commercial
+          land: Land
+          other: Other
+        area_unit:
+          sqm: Square meters
+          sqft: Square feet
+          acre: Acres
+          hectare: Hectares
+        rental_status:
+          owner_occupied: Owner-occupied
+          rented: Rented
+          vacant: Vacant
+          partly_rented: Partly rented
+      accounting_fields:
+        asset_ref: Asset ID / Internal Reference
+        classification: Accounting Classification
+        capitalized_cost: Capitalized Cost
+        capitalization_date: Capitalization Date
+        in_service_date: In-service Date
+        useful_life_months: Useful Life (months)
+        residual_value: Residual Value / Salvage Value
+        method: Depreciation Method
+        declining_rate_percent: Declining-balance rate (% per year)
+        total_units: Total units (units of production)
+        business_use_percent: Business Use Percentage
+        cost_center: Cost Center
+        department: Department
+        opening_accumulated_depreciation: Opening Accumulated Depreciation
+        opening_carrying_amount: Opening Carrying Amount
+        opening_as_of: Opening balances as of
+        convention: Depreciation convention
+        notes: Accounting Notes
+      accounting_fields_options:
+        classification:
+          not_classified: Not classified
+          ppe: Property, Plant and Equipment (PP&E)
+          investment_property: Investment Property
+          personal_use_asset: Personal-use asset
+          other: Other
+        method:
+          not_specified: Not specified
+          straight_line: Straight-line
+          declining_balance: Declining balance
+          double_declining: Double-declining balance
+          units_of_production: Units of production
+          non_depreciable: Non-depreciable
+        convention:
+          full_month: Full month
+          mid_month: Mid-month
+      accounting:
+        intro: For freelancers and businesses. Nothing here is assumed; leave blank what you don't use. Book values never change the market value.
+        net_book_value: Net Book Value
+        current_period: Depreciation this month
+        schedule: Depreciation schedule
+        period: Period
+        depreciation: Depreciation
+        schedule_note: Book depreciation only; it is not cash and not tax depreciation.
+        separation_note: Market value, book value and tax values are kept separate. A lower market estimate never changes the book value automatically.
+        edit: Edit Accounting Details
+      display:
+        title: Display Options
+        legend: Show on asset cards
+        note: Only changes what is shown. Negative equity is always shown.
+        strong_loss_color: Show losses in red
+        reset: Reset to Default
+        saved: Display Options saved.
+        customize_card: Customize this card
+        override_note: Overrides Display Options for this asset only.
+        estimated_from_terms: Estimated from the loan terms
+        multiple: Several
+        metrics:
+          current_value: Current Market Value
+          outstanding_debt: Outstanding Debt
+          net_equity: Net Equity
+          monthly_payment: Monthly Payment
+          repayment_progress: Loan Repayment Progress
+          value_change: Value Change
+          acquisition_cost: Acquisition Cost
+          unrealized_gain_loss: Unrealized Gain/Loss
+          investment_return: Investment Return
+          monthly_net_cash_flow: Monthly Net Cash Flow
+          interest_paid: Interest Paid
+          interest_rate: Interest Rate
+          valuation_date: Valuation Date
+          net_book_value: Net Book Value
+          accumulated_depreciation: Accumulated Depreciation
+      register:
+        view_label: View
+        views:
+          portfolio: Portfolio
+          accounting: Accounting
+        columns_button: Columns
+        export: Export CSV
+        not_configured: Not set up
+        note: Fixed Asset Register from the same asset records as Portfolio. Book figures are for 100% of each asset in its own currency.
+        columns:
+          asset_ref: Asset ID
+          name: Asset Name
+          classification: Accounting Classification
+          acquisition_date: Acquisition Date
+          in_service_date: In-service Date
+          capitalized_cost: Capitalized Cost
+          method: Depreciation Method
+          useful_life_months: Useful Life
+          accumulated_depreciation: Accumulated Depreciation
+          net_book_value: Net Book Value
+          current_period_depreciation: Current Period Depreciation
+          status: Asset Status
+          currency: Currency
+          engine_status: Accounting status
+        engine_status:
+          ok: Configured
+          non_depreciable: Not depreciated
+          not_configured: Accounting Details not set up.
+          incomplete: Accounting Details are incomplete
+          invalid: Accounting Details contain a value that cannot be used.
+          unsupported: This accounting setting is not supported yet.
+      detail:
+        nav_label: Asset sections
+        answer_yes: "Yes"
+        answer_no: "No"
+        modules:
+          overview: Overview
+          valuation: Valuation
+          financing: Financing
+          cash_flow: Income and costs
+          accounting: Accounting
+          details: Details
+          documents: Documents
+          history: History
+      history:
+        empty: No activity yet.
+        fixed_asset:
+          create: Asset added
+          update: Asset updated
+          delete: Asset deleted
+          archive: Asset archived
+          unarchive: Asset restored
+          link: Loan linked
+          unlink: Loan unlinked
+        fixed_asset_valuation:
+          create: Valuation added
+          update: Valuation reviewed or corrected
+          delete: Valuation deleted
+      valuation_methods:
+        user_estimate: Your estimate
+        professional_appraisal: Professional appraisal
+        completed_sales: Completed sales
+        asking_prices: Asking prices (not sales)
+        model_estimate: Model-based estimate
+        book_value: Book value (not a market price)
+        purchase_price: Purchase price
+        tax_assessment: Tax assessment
+        provider_estimate: Valuation provider
+      valuation_engine:
+        estimate: Estimate market value
+        how: Estimates use completed sales first, then a professional appraisal, then asking prices (labelled as such). No market-data provider is connected yet.
+        comparables_title: Comparable sales you found (completed sales are best)
+        kind: Kind
+        kinds:
+          sold: Sold
+          asking: Asking price
+          appraisal: Appraisal
+        price: Price (%{currency})
+        date: Date
+        source_label: Where (site or source)
+        condition: Condition assumed
+        run: Estimate
+        never_fabricated: BillieWeather never invents prices, sales, sources or confidence. With too little evidence it says so.
+        suggested: An estimate is ready. Use, adjust or dismiss it.
+        insufficient: There is not enough market evidence for an estimate. Add completed sales or an appraisal.
+        suggestion: Suggested value
+        range: Range
+        method: Method
+        comparables: Comparables
+        confidence: Confidence
+        confidences:
+          low: Low
+          medium: Medium
+          high: High
+        sources: Sources
+        use: Use estimate
+        adjust: Adjust estimate
+        dismiss: Dismiss
+        used: The estimate is now the asset's value.
+        dismissed: Estimate dismissed. It stays in the history.
+        not_pending: This valuation can no longer be changed that way.
+        adjusted_note: Adjusted by me
+        correct: Correct
+        corrected: Correction saved. The original valuation stays in the history.
+        status: Status
+        actions: Actions
+        statuses:
+          confirmed: Confirmed
+          suggested: Suggested
+          dismissed: Dismissed
+          corrected: Corrected
+        refresh_title: Automatic valuation
+        refresh_label: Review frequency
+        refresh:
+          manual: Manual only
+          weekly: Weekly
+          monthly: Monthly
+          quarterly: Quarterly
+        auto_apply: Apply new estimates automatically (I authorize this)
+        refresh_note: Monthly review is a good default. A due review reminds you; no paid data request is made. Automatic application uses only estimates from completed sales or a connected provider with at least medium confidence.
+        review_due: Review due
+        settings_saved: Valuation settings saved.
+        providers:
+          ebay: eBay sold listings
+          swappa: Swappa
+          back_market: Back Market
+          mpb: MPB
+          keh: KEH
+          kelley_blue_book: Kelley Blue Book
+          edmunds: Edmunds
+          chrono24: Chrono24
+          watchcharts: WatchCharts
+          zillow: Zillow
+          redfin: Redfin
+          property_records: Local property records
+        provider_reasons:
+          partner_agreement_required: Not connected — needs a partner agreement
+          no_public_api: Not connected — no public data API
+          commercial_license_required: Not connected — needs a commercial license
+          paid_api_not_authorized: Not connected — paid API not authorized
+          jurisdiction_specific_not_configured: Not connected — differs by region
+      disposal:
+        method: Disposal method
+        methods:
+          sale: Sale
+          trade_in: Trade-in
+          donation: Donation
+          retirement: Retirement
+          write_off: Write-off
+          other: Other
+        net_proceeds: Net proceeds
+        carrying_amount: Carrying amount (book)
+        book_gain_loss: Gain or loss against book value
+        remaining_debt: Remaining linked debt
+        loans_not_settled: Disposing of the asset does not pay off its loans. They stay in Accounts & Assets until you record the payoff.
+      investment:
+        ltv: Loan-to-value (LTV)
+        dscr: Debt service coverage (DSCR)

@@ -1,0 +1,13 @@
+<section class="bw-panel bw-section-gap" id="asset-history" aria-labelledby="asset-history-title">
+  <h2 id="asset-history-title"><%= t("billie.fixed_assets.detail.modules.history") %></h2>
+  <% if events.any? %>
+    <ol class="fa-history" role="list">
+      <% events.each do |event| %>
+        <li><time datetime="<%= event.created_at.iso8601 %>"><%= finance_date(event.created_at.to_date) %></time>
+          <span><%= t("billie.fixed_assets.history.#{event.subject_type.underscore}.#{event.action}", default: "#{event.subject_type} · #{event.action}") %></span></li>
+      <% end %>
+    </ol>
+  <% else %>
+    <p class="bw-muted"><%= t("billie.fixed_assets.history.empty") %></p>
+  <% end %>
+</section>

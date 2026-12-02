@@ -1,0 +1,16 @@
+<% fe = "billie.financing_engine" %>
+<%= render "finance/financing/figures", items: [
+  [:installment, t("#{fe}.results.first_installment"), asset_money(value.installments.first&.total, @currency)],
+  [:total_interest, t("#{fe}.results.total_interest"), asset_money(value.total_interest, @currency)],
+  [:total_fees, t("#{fe}.results.total_fees"), asset_money(value.total_fees, @currency)],
+  [:total_paid, t("#{fe}.results.total_paid"), asset_money(value.total_paid, @currency)],
+  [:estimated_apr, t("#{fe}.results.estimated_apr"), value.estimated_apr ? number_to_percentage(value.estimated_apr, precision: 2) : t("#{fe}.results.apr_unavailable")]
+] %>
+<%= render "finance/financing/schedule_table", rows: value.installments, table_id: "financing-installments", columns: [
+  [t("#{fe}.schedule.number"), ->(r) { r.number }],
+  [t("#{fe}.schedule.date"), ->(r) { finance_date(r.date) }],
+  [t("#{fe}.schedule.principal"), ->(r) { finance_money(r.principal, @currency) }],
+  [t("#{fe}.schedule.interest"), ->(r) { finance_money(r.interest, @currency) }],
+  [t("#{fe}.schedule.fee"), ->(r) { finance_money(r.fee, @currency) }],
+  [t("#{fe}.schedule.total"), ->(r) { finance_money(r.total, @currency) }]
+] %>

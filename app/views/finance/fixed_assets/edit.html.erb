@@ -1,6 +1,7 @@
 <% content_for :title, t("billie.fixed_assets.edit.title", name: @asset.name) %>
-<div class="bw-page-heading">
-  <div><span class="bw-eyebrow"><%= t("billie.fixed_assets.title") %></span><h1><%= t("billie.fixed_assets.edit.title", name: @asset.name) %></h1></div>
-  <%= link_to t("billie.fixed_assets.actions.back"), finance_fixed_asset_path(@asset), class: "bw-text-link" %>
+<%= stylesheet_link_tag "/fixed-assets.css" %>
+<div class="bw-page-heading bw-page-heading-compact">
+  <div><span class="bw-eyebrow"><%= link_to @asset.name, finance_fixed_asset_path(@asset), class: "bw-text-link" %></span><h1><%= t("billie.fixed_assets.edit.title", name: @asset.name) %></h1></div>
 </div>
-<section class="bw-panel"><%= render "form", asset: @asset %></section>
+<section class="bw-panel"><%= render "finance/fixed_assets/form", asset: @asset, initial: nil, financing_choice: nil %></section>
+<script src="/fixed-assets.js" defer></script>

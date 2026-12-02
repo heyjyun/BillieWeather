@@ -1,0 +1,69 @@
+<%# Billie on Fixed Assets (FixedAssets::Assistant): knowledge, action (editable preview → confirm) or
+    answer-to-action (answer + optional suggestions). Nothing is saved by asking. %>
+<section class="fa-billie" id="assets-billie" aria-labelledby="assets-billie-label">
+  <%= form_with url: finance_fixed_assets_billie_path, class: "fa-billie-form", data: {turbo: false}, id: "billie-form" do %>
+    <label id="assets-billie-label" for="billie-message" class="bw-sr-only"><%= t("billie.fixed_assets.billie.label") %></label>
+    <span class="fa-billie-mark" aria-hidden="true">B</span>
+    <%= text_field_tag :message, @billie_text, id: "billie-message", maxlength: Finance::FixedAssets::Drafting::MAX_TEXT, autocomplete: "off",
+      placeholder: t("billie.fixed_assets.billie.placeholder") %>
+    <% if @ai_available %>
+      <label class="fa-billie-consent"><%= check_box_tag :consent, "1", false, id: "billie-consent" %> <span><%= t("billie.fixed_assets.billie.consent") %></span></label>
+    <% end %>
+    <%= submit_tag t("billie.fixed_assets.billie.ask"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+  <% end %>
+  <% if (reply = @billie_reply) %>
+    <div class="fa-billie-reply" id="billie-reply" role="status" data-kind="<%= reply.kind %>" data-intent="<%= reply.intent %>">
+      <p><%= reply.answer %></p>
+      <% if reply.figures.any? %>
+        <dl class="fa-billie-figures">
+          <% reply.figures.each do |figure| %>
+            <div><dt><%= t("billie.fixed_assets.display.metrics.#{figure[:key]}", default: t("billie.fixed_assets.summary_v2.#{figure[:key]}")) %></dt>
+              <dd><%= figure[:value] || t("billie.fixed_assets.unknown") %><% if figure[:unknown].to_i.positive? %> <small class="bw-muted"><%= t("billie.fixed_assets.summary_v2.partial") %></small><% end %></dd></div>
+          <% end %>
+        </dl>
+      <% end %>
+      <% action = reply.action %>
+      <% if action && action.type != "fixed_asset.create" && action.type != "financing.open" %>
+        <%# Editable preview of a structured action; Confirm runs it through the normal validations. %>
+        <%= form_with url: finance_fixed_assets_billie_execute_path, class: "fa-action-preview", id: "billie-action", data: {turbo: false} do %>
+          <%= hidden_field_tag :action_type, action.type %>
+          <%= hidden_field_tag :asset_id, action.asset_id %>
+          <%= hidden_field_tag :idempotency_key, SecureRandom.uuid %>
+          <strong><%= t("billie.fixed_assets.billie.preview_title") %></strong>
+          <% if action.type == "fixed_asset.valuation.create" %>
+            <div class="bw-form-grid">
+              <div class="bw-field"><%= label_tag :amount, t("billie.fixed_assets.valuations.amount_full") %><%= text_field_tag :amount, action.params["amount"], inputmode: "decimal", required: true %></div>
+              <div class="bw-field"><%= label_tag :valued_on, t("billie.fixed_assets.fields.valued_on") %><%= date_field_tag :valued_on, action.params["valued_on"], max: finance_today %></div>
+            </div>
+          <% elsif action.type == "fixed_asset.loan.link" %>
+            <%= hidden_field_tag :loan_account_id, action.params["loan_account_id"] %>
+            <p class="bw-caption"><%= t("billie.fixed_assets.billie.link_detail", loan: action.params["loan_name"]) %></p>
+          <% end %>
+          <div class="fa-action-buttons">
+            <%= submit_tag t("billie.fixed_assets.billie.confirm"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+            <%= link_to t("billie.fixed_assets.actions.cancel"), finance_fixed_assets_path, class: "bw-text-link" %>
+          </div>
+        <% end %>
+      <% end %>
+      <% if reply.suggestions.any? || action&.type.in?(%w[fixed_asset.create financing.open]) %>
+        <div class="fa-billie-suggestions">
+          <% if action&.type == "fixed_asset.create" %>
+            <%= link_to t(reply.kind == :action ? "billie.fixed_assets.billie.review_and_save" : "billie.fixed_assets.billie.suggest_create"), new_finance_fixed_asset_path, class: "bw-button bw-button-dark bw-button-small", data: {open_quick_add: true} %>
+          <% end %>
+          <% reply.suggestions.each do |s| %>
+            <% case s[:type] %>
+            <% when "estimate_value" %>
+              <%= link_to t("billie.fixed_assets.billie.suggest_estimate"), (s[:asset_id] ? finance_fixed_asset_path(s[:asset_id], anchor: "asset-valuation") : new_finance_fixed_asset_path), class: "bw-button bw-button-outline bw-button-small", data: (s[:asset_id] ? {} : {open_quick_add: true}) %>
+            <% when "set_financing" %>
+              <%= link_to t("billie.fixed_assets.billie.suggest_financing"), finance_fixed_asset_path(s[:asset_id], anchor: "asset-financing"), class: "bw-button bw-button-outline bw-button-small" %>
+            <% when "financing" %>
+              <%= link_to t("billie.fixed_assets.header.financing_engine"), finance_financing_path(tool: s[:tool], asset_id: s[:asset_id]), class: "bw-button bw-button-outline bw-button-small", data: {open_financing: true, tool: s[:tool], asset_id: s[:asset_id]} %>
+            <% when "open_quick_add" %>
+              <%= link_to "+ #{t("billie.fixed_assets.header.add_asset")}", new_finance_fixed_asset_path, class: "bw-button bw-button-dark bw-button-small", data: {open_quick_add: true} %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</section>

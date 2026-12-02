@@ -1,0 +1,11 @@
+<% fe = "billie.financing_engine" %>
+<%= render "finance/financing/figures", items: [
+  [:current_payment, t("#{fe}.results.current_payment"), asset_money(value.current_payment, @currency)],
+  [:proposed_payment, t("#{fe}.results.proposed_payment"), asset_money(value.proposed_payment, @currency)],
+  [:payment_difference, t("#{fe}.results.payment_difference"), asset_money(value.payment_difference, @currency, signed: true), asset_tone(value.payment_difference)],
+  [:upfront_costs, t("#{fe}.results.upfront_costs"), asset_money(value.upfront_costs, @currency)],
+  [:current_total_cost, t("#{fe}.results.current_total_cost"), asset_money(value.current_total_cost, @currency)],
+  [:proposed_total_cost, t("#{fe}.results.proposed_total_cost"), asset_money(value.proposed_total_cost, @currency)],
+  [:lifetime_savings, t("#{fe}.results.lifetime_savings"), asset_money(value.lifetime_savings, @currency, signed: true), asset_tone(value.lifetime_savings)],
+  [:break_even_periods, t("#{fe}.results.break_even"), value.break_even_periods.nil? ? t("#{fe}.results.no_break_even") : t("#{fe}.results.break_even_periods", count: value.break_even_periods)]
+] %>

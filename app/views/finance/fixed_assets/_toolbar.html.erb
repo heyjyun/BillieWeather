@@ -1,0 +1,33 @@
+<div class="fa-toolbar">
+  <%= form_with url: finance_fixed_assets_path, method: :get, class: "fa-filters", role: "search", data: {turbo: false} do %>
+    <%= hidden_field_tag :view, @view %>
+    <label class="bw-sr-only" for="q"><%= t("billie.fixed_assets.list.search") %></label>
+    <%= search_field_tag :q, @filters[:q], placeholder: t("billie.fixed_assets.list.search_placeholder") %>
+    <label class="bw-sr-only" for="category"><%= t("billie.fixed_assets.fields.category") %></label>
+    <%= select_tag :category, options_for_select([[t("billie.fixed_assets.list.all_categories"), ""]] + Finance::FixedAsset::CATEGORIES.map { |c| [t("billie.fixed_assets.categories.#{c}"), c] }, @filters[:category]) %>
+    <label class="bw-sr-only" for="use"><%= t("billie.fixed_assets.fields_v2.asset_use") %></label>
+    <%= select_tag :use, options_for_select([[t("billie.fixed_assets.list.all_uses"), ""]] + Finance::FixedAsset::ASSET_USES.map { |u| [t("billie.fixed_assets.asset_uses.#{u}"), u] }, @filters[:use]) %>
+    <label class="bw-sr-only" for="status"><%= t("billie.fixed_assets.list.status") %></label>
+    <%= select_tag :status, options_for_select(Finance::FixedAssetsController::STATUSES.map { |s| [t("billie.fixed_assets.statuses.#{s}"), s] }, @filters[:status]) %>
+    <label class="bw-sr-only" for="sort"><%= t("billie.fixed_assets.list.sort") %></label>
+    <%= select_tag :sort, options_for_select(Finance::FixedAssetsController::SORTS.map { |s| [t("billie.fixed_assets.sorts.#{s}"), s] }, @filters[:sort]) %>
+    <%= submit_tag t("billie.fixed_assets.list.apply"), name: nil, class: "bw-button bw-button-outline bw-button-small" %>
+  <% end %>
+  <details class="fa-display-options" id="display-options">
+    <summary class="bw-button bw-button-outline bw-button-small"><%= t("billie.fixed_assets.display.title") %></summary>
+    <%= form_with url: finance_fixed_assets_display_path, method: :patch, class: "fa-display-form", data: {turbo: false} do %>
+      <fieldset>
+        <legend><%= t("billie.fixed_assets.display.legend") %></legend>
+        <% Finance::FixedAssets::DisplayOptions::METRICS.each do |metric| %>
+          <label class="bw-checkbox-inline"><%= check_box_tag "columns[]", metric, @display[:columns].include?(metric), id: "display-#{metric}" %> <span><%= t("billie.fixed_assets.display.metrics.#{metric}") %></span></label>
+        <% end %>
+        <label class="bw-checkbox-inline fa-display-strong"><%= check_box_tag :strong_loss_color, "1", @display[:strong_loss_color], id: "display-strong-loss" %> <span><%= t("billie.fixed_assets.display.strong_loss_color") %></span></label>
+      </fieldset>
+      <p class="bw-caption"><%= t("billie.fixed_assets.display.note") %></p>
+      <div class="fa-action-buttons">
+        <%= submit_tag t("billie.fixed_assets.actions.save"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+        <%= button_tag t("billie.fixed_assets.display.reset"), name: "reset", value: "1", class: "bw-button bw-button-outline bw-button-small", id: "display-reset" %>
+      </div>
+    <% end %>
+  </details>
+</div>

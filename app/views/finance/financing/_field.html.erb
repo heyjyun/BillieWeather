@@ -1,0 +1,20 @@
+<% fe = "billie.financing_engine" %>
+<% kind = financing_field_kind(field) %>
+<div class="bw-field" data-field="<%= field %>">
+  <%= label_tag dom_id, t("#{fe}.fields.#{field}") %>
+  <% case kind %>
+  <% when :frequency %>
+    <%= select_tag name, options_for_select(Finance::FinancingController::FREQUENCIES.map { |f| [t("#{fe}.frequencies.#{f}"), f] }, value.presence || "monthly"), id: dom_id %>
+  <% when :date %>
+    <%= date_field_tag name, value, id: dom_id %>
+  <% when :integer %>
+    <%= text_field_tag name, value, id: dom_id, inputmode: "numeric", autocomplete: "off" %>
+  <% when :rate %>
+    <%= text_field_tag name, value, id: dom_id, inputmode: "decimal", autocomplete: "off", placeholder: "%" %>
+  <% when :text %>
+    <%= text_field_tag name, value, id: dom_id, maxlength: 60 %>
+  <% else %>
+    <%= text_field_tag name, value, id: dom_id, inputmode: "decimal", autocomplete: "off" %>
+  <% end %>
+  <% if I18n.exists?("#{fe}.field_help.#{field}", :en) %><small class="bw-caption"><%= t("#{fe}.field_help.#{field}") %></small><% end %>
+</div>

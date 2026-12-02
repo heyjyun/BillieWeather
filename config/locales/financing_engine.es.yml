@@ -1,0 +1,277 @@
+es:
+  billie:
+    ledger:
+      subjects:
+        LoanTerms: Condiciones del préstamo
+        FinancingScenario: Escenario de financiación
+    financing_engine:
+      title: Motor de financiación
+      back_to_assets: Activos fijos
+      close: Cerrar
+      tools_label: Herramientas de financiación
+      tools:
+        calculator: Calculadora de préstamos
+        amortization: Tabla de amortización
+        early_payoff: Pago anticipado
+        installments: Pagos a plazos
+        refinance: Refinanciación
+        comparison: Comparar préstamos
+        affordability: Capacidad de pago
+        loans: Mis préstamos
+      context:
+        asset: "Activo: %{name}"
+        loan: "Préstamo: %{name}"
+        owed: Adeudado
+        prefilled: Datos tomados de tus registros. Revisa las cifras antes de calcular.
+        no_loan: Este activo no tiene ningún préstamo vinculado, así que introduce las cifras tú mismo.
+      modes:
+        simulation: Simulación
+        simulation_note: no se guarda nada en tus cuentas.
+        management: Gestión
+        management_note: al guardar se actualizan las condiciones registradas de una cuenta de préstamo. Nunca crea transacciones ni pagos y nunca envía dinero.
+      blank_is_unknown: Deja un campo en blanco si no lo sabes. No se supone ningún valor en su lugar.
+      calculate: Calcular
+      result_title: Resultado
+      assumptions_title: "Supuestos:"
+      assumptions:
+        calculator: Cuotas constantes a un tipo nominal fijo (tipo anual dividido entre los pagos por año); cada cuota se redondea a céntimos y la última absorbe la diferencia.
+        amortization: Tipo fijo. El interés se calcula sobre el saldo en cada periodo y se redondea a céntimos; el principal adicional acorta el plazo y nunca cambia la cuota programada.
+        early_payoff: La cuota programada no cambia, así que el principal adicional acorta el plazo. Solo se cuenta una penalización por pago anticipado si la introduces.
+        installments: Un plan sin interés se reparte a partes iguales y los céntimos sobrantes van en el último plazo. La TAE es una estimación que ignora los días reales.
+        refinance: El nuevo préstamo equivale al saldo actual (sin retirar efectivo), usa la frecuencia de pago actual, y los gastos de cierre y comisiones se pagan al inicio, sin sumarse al préstamo.
+        comparison: Cada oferta es un préstamo de cuota constante. El coste total es interés más comisiones; la TAE es una estimación, no la información oficial del prestamista.
+        affordability: Los ratios usan las cifras que introduces. Las franjas siguen reglas generales muy citadas (36 % y 43 %); son convenciones, no criterios de concesión ni asesoramiento.
+        general: Los resultados son estimaciones solo para planificar, no una oferta, una decisión de crédito ni asesoramiento financiero.
+      fields:
+        principal: Importe del préstamo
+        annual_rate: Tipo de interés anual (%)
+        periods: Número de pagos
+        payment: Pago por periodo
+        frequency: Frecuencia de pago
+        balloon: Pago final (globo)
+        first_payment_on: Fecha del primer pago
+        interest_only_periods: Pagos solo de intereses
+        extra_recurring: Principal adicional en cada pago
+        extra_one_time_amount: Pago adicional único
+        extra_one_time_period: Aplicar con el pago número
+        prepayment_penalty_percent: Penalización por pago anticipado (% de lo anticipado)
+        amount: Importe de la compra
+        count: Número de plazos
+        first_on: Fecha del primer plazo
+        fixed_fee_per_period: Comisión por plazo
+        upfront_fee: Comisión inicial
+        current_balance: Saldo actual
+        current_annual_rate: Tipo anual actual (%)
+        current_remaining_periods: Pagos restantes
+        current_payment: Pago actual
+        proposed_annual_rate: Nuevo tipo anual (%)
+        proposed_periods: Nuevo número de pagos
+        closing_costs: Gastos de cierre
+        fees: Otras comisiones iniciales
+        monthly_income: Ingresos mensuales
+        monthly_obligations: Pagos mensuales de deuda actuales
+        proposed_payment: Pago mensual propuesto
+        monthly_essential_expenses: Gastos esenciales mensuales
+        name: Nombre de la oferta
+        upfront_fees: Comisiones iniciales
+        periodic_fee: Comisión por pago
+      field_help:
+        periods: Para 30 años de pagos mensuales, introduce 360.
+        payment: Opcional. Déjalo en blanco para calcular la cuota constante.
+        extra_one_time_period: Por ejemplo, 12 para el duodécimo pago.
+      missing_fields:
+        periods_or_payment: Número de pagos o pago por periodo
+        current_frequency: Frecuencia de pago
+        offers: Al menos una oferta
+        original_principal: Importe original del préstamo
+        outstanding_principal: Importe adeudado
+        origination_on: Fecha de inicio
+        maturity_on: Fecha de vencimiento
+        "on": Fecha de hoy
+      frequencies:
+        weekly: Semanal
+        biweekly: Cada dos semanas
+        semimonthly: Dos veces al mes
+        monthly: Mensual
+        quarterly: Trimestral
+        annually: Anual
+      status:
+        invalid: "Estos valores no son números o fechas válidos:"
+        incomplete: "No calculado. Falta:"
+        unsupported: "No calculado:"
+      reasons:
+        generic: esta combinación de datos no se puede calcular de forma fiable.
+        balloon_requires_periods: un pago final (globo) necesita el número de pagos.
+        exceeds_max_periods: el préstamo no se terminaría de pagar en 1.200 pagos.
+        future_rates_unknown: los tipos futuros son desconocidos, así que no se suponen.
+        interest_only_exceeds_term: los pagos solo de intereses deben ser menos que el total de pagos.
+        invalid_balloon: el pago final debe estar entre cero y el importe del préstamo.
+        invalid_date: la fecha no es válida.
+        invalid_extra_payment_period: el número de pago del pago adicional está fuera del plazo.
+        invalid_fee: una comisión es negativa o no es un número.
+        invalid_interest_only_periods: el número de pagos solo de intereses no es válido.
+        invalid_number: un valor no es un número válido.
+        invalid_rate_path: los cambios de tipo no son válidos.
+        invalid_term: la fecha de vencimiento debe ser posterior a la de inicio.
+        negative_amortization: el pago es menor que los intereses, así que el saldo crecería.
+        negative_amount: los importes no pueden ser negativos.
+        negative_costs: los gastos no pueden ser negativos.
+        negative_extra_payment: los pagos adicionales no pueden ser negativos.
+        negative_fee: las comisiones no pueden ser negativas.
+        negative_penalty: la penalización no puede ser negativa.
+        negative_rate: el tipo de interés no puede ser negativo.
+        non_positive_amount: el importe debe ser mayor que cero.
+        non_positive_count: el número de plazos debe ser mayor que cero.
+        non_positive_income: los ingresos deben ser mayores que cero.
+        non_positive_payment: el pago debe ser mayor que cero.
+        non_positive_periods: el número de pagos debe ser mayor que cero.
+        non_positive_principal: el importe del préstamo debe ser mayor que cero.
+        principal_increased: lo adeudado supera el préstamo original (intereses capitalizados, comisiones o una nueva disposición), así que una cifra de progreso sería engañosa.
+        too_many_periods: no se admiten más de 1.200 pagos.
+        unknown_frequency: la frecuencia de pago no es compatible.
+        upfront_fee_exceeds_amount: la comisión inicial debe ser menor que el importe.
+      results:
+        payment: Pago
+        payment_per: "Pago (%{frequency})"
+        periods: Pagos
+        total_interest: Intereses totales
+        total_paid: Total pagado
+        balloon_note: "Incluye un pago final de %{amount} con la última cuota."
+        rounding_note: El pago se redondea a céntimos; la última cuota se ajusta para que el saldo termine exactamente en cero.
+        scheduled_payment: Pago programado
+        total_extra_principal: Principal adicional
+        payoff_date: Fecha de liquidación
+        interest_saved: Intereses ahorrados
+        periods_saved: Pagos ahorrados
+        baseline_payoff_date: Liquidación sin pagos adicionales
+        new_payoff_date: Liquidación con pagos adicionales
+        prepaid_principal: Principal anticipado
+        penalty_cost: Penalización por pago anticipado
+        penalty_not_given: No introducida
+        penalty_unknown_note: No se introdujo ninguna penalización, así que el ahorro neto no la incluye. Revisa tu contrato de préstamo.
+        net_savings: Ahorro neto
+        first_installment: Primer plazo
+        total_fees: Comisiones totales
+        estimated_apr: TAE estimada
+        apr_unavailable: No se puede estimar
+        current_payment: Pago actual
+        proposed_payment: Nuevo pago
+        payment_difference: Cambio del pago por periodo
+        upfront_costs: Gastos iniciales
+        current_total_cost: Coste restante si mantienes el préstamo
+        proposed_total_cost: Coste restante si refinancias
+        lifetime_savings: Ahorro total
+        break_even: Punto de equilibrio
+        no_break_even: Nunca, con estas condiciones
+        break_even_periods:
+          one: Tras 1 pago
+          other: "Tras %{count} pagos"
+        total_cost: Coste total
+        ratio_before: Pagos de deuda / ingresos ahora
+        ratio_after: Pagos de deuda / ingresos con este pago
+        remaining_cash: Disponible cada mes
+        band: Nivel de deuda (regla general)
+      schedule:
+        show_all:
+          one: Mostrar el pago
+          other: "Mostrar los %{count} pagos"
+        number: "Nº"
+        date: Fecha
+        payment: Pago
+        interest: Interés
+        principal: Principal
+        extra: Adicional
+        balance: Saldo
+        fee: Comisión
+        total: Total
+      comparison:
+        offer: "Oferta %{number}"
+        offer_default: "Oferta %{number}"
+        offer_column: Oferta
+        optional_third: Rellena dos o tres ofertas. Una oferta en blanco se omite.
+        principals_differ: Las ofertas prestan importes distintos, así que sus costes totales no son directamente comparables.
+        lowest_cost: Menor coste total
+        total_cost_note: El coste total es interés más comisiones, sin incluir el importe prestado.
+      affordability:
+        bands:
+          low: 36 % o menos
+          moderate: Entre 36 % y 43 %
+          high: Más del 43 %
+        assumption_items:
+          scenario_not_credit_decision: Es un escenario, no una decisión de crédito.
+          income_basis_as_provided: Los ingresos se usan tal como los introdujiste (antes o después de impuestos).
+          band_is_convention_not_advice: Las franjas son reglas generales habituales, no criterios de concesión ni asesoramiento.
+          essential_expenses_not_provided: No se introdujeron gastos esenciales, así que no se restan.
+      scenarios:
+        title: Escenarios guardados
+        name: Nombre del escenario
+        save: Guardar escenario
+        save_note: Un escenario guardado solo almacena estos datos. Nunca cambia un préstamo, un saldo ni una transacción.
+        saved: "Escenario «%{name}» guardado."
+        deleted: "Escenario «%{name}» eliminado."
+        loaded: "Escenario «%{name}» cargado."
+        delete: Eliminar
+        delete_named: "Eliminar el escenario %{name}"
+        empty: Aún no hay escenarios guardados.
+      loans:
+        empty: Aún no tienes cuentas de préstamo o crédito.
+        add_account: Añadir una cuenta de préstamo
+        rate_summary: "tipo %{rate}"
+        matures: "vence el %{date}"
+        no_terms: Aún no hay condiciones registradas.
+        linked_assets: Activos vinculados
+        principal_repaid: Principal devuelto
+        term_elapsed: Plazo transcurrido
+        progress_partial: Algunas cifras de progreso necesitan más condiciones.
+        progress_unknown: "Progreso desconocido. Falta:"
+        simulate: Simular pagos
+        refinance: Simular refinanciación
+        edit_terms: Editar condiciones
+        confirm_required: Marca la casilla de confirmación para guardar estas condiciones.
+        confirm_label: "Confirmo que estas son las condiciones de %{name}. Guardar no mueve dinero ni crea transacciones."
+        save_terms: Guardar condiciones
+        saved: "Condiciones guardadas para %{name}."
+      terms:
+        lender: Prestamista
+        loan_type: Tipo de préstamo
+        original_principal: Importe original del préstamo
+        contractual_rate: Tipo de interés (%)
+        apr: TAE (%)
+        scheduled_payment: Pago programado
+        rate_type: Tipo de interés
+        payment_frequency: Frecuencia de pago
+        origination_on: Fecha de inicio
+        maturity_on: Fecha de vencimiento
+        next_payment_on: Fecha del próximo pago
+        term_months: Plazo (meses)
+        interest_only_months: Meses solo de intereses
+        balloon_amount: Pago final (globo)
+        fees: Comisiones
+        prepayment_terms: Condiciones de pago anticipado
+        collateral: Garantía
+        status: Estado
+        note: Nota
+        unknown: Desconocido
+        help: Deja en blanco lo que no sepas. Lo adeudado siempre procede del saldo de la propia cuenta.
+      loan_types:
+        mortgage: Hipoteca
+        vehicle: Préstamo de vehículo
+        personal: Préstamo personal
+        student: Préstamo de estudios
+        business: Préstamo empresarial
+        equipment: Préstamo de equipos
+        installment: Plan de pagos a plazos
+        credit_line: Línea de crédito
+        other: Otro
+      rate_types:
+        fixed: Fijo
+        variable: Variable
+      loan_statuses:
+        active: Activo
+        paid_off: Liquidado
+        refinanced: Refinanciado
+        closed: Cerrado
+      term_statuses:
+        not_started: sin empezar
+        in_term: en plazo
+        past_maturity: vencido

@@ -94,3 +94,46 @@ Settings › Features & Sidebar shows one compact row per module (64 px): icon, 
 shown/hidden state, and the sidebar switch. Availability and sidebar visibility are separate: every listed
 module is available, and the switch only changes the sidebar. The "Not available yet" filter appears only
 while some grouped module is unavailable.
+
+## Redesign (Phase 1 + Phase 2, 2026-12-02)
+
+Progress, decisions and recovery: docs/progress/FIXED_ASSETS_REDESIGN.md. Phase 2 handoff and remaining work:
+docs/handoff/fixed-assets/PHASE2_HANDOFF.md. Valuation providers: docs/handoff/fixed-assets/VALUATION_PROVIDERS.md.
+
+### Page
+
+Compact header (Fixed Assets · Financing Engine · + Add asset) → Billie box → summary (Total Asset Value,
+Outstanding Debt, Net Equity; partial coverage stated, never zero-filled) → My Assets (search, category, use, status,
+sort, Display Options, Portfolio | Accounting). Empty state: "No assets yet / + Add your first asset". The Quick Add
+dialog (`#quick-add-asset`) offers Billie, document, image (only when on-server OCR is enabled) and manual entry; all
+end in the same form (`_form`) and the same `create` action. The Financing Engine opens as a dialog
+(`#financing-engine-dialog`, fragment `/app/financing?frame=1`), and as a full page without JavaScript.
+
+### Data model additions (migrations 20261202200000, 20261202210000; additive)
+
+| Where | What |
+| --- | --- |
+| `finance_fixed_assets` | `asset_type` (Taxonomy key), `asset_use` (unspecified/personal/investment/business/mixed), `financing_status` (unspecified/fully_owned/financed), `details` jsonb (Additional Details), `accounting` jsonb (Accounting Details), `valuation_refresh`, `valuation_auto_apply`, `valuation_next_review_on`, `display_overrides` jsonb, `disposal_method` |
+| `finance_fixed_asset_valuations` | `status` (confirmed/suggested/dismissed/corrected), `method`, `currency` (original), `range_low/high`, `confidence`, `comparable_count`, `evidence` jsonb, `condition_assumption`, `corrects_id`, `confirmed_at` |
+| `finance_fixed_asset_liabilities` | `allocation_percent`; unique per (asset, loan) instead of per loan, so a loan can secure several assets |
+| `finance_fixed_asset_preferences` | global Display Options per person (`columns`, `strong_loss_color`, `revision`) |
+| `finance_loan_terms` | optional contractual terms of one loan account (rate vs APR kept apart; every field may be unknown) |
+| `finance_financing_scenarios` | saved simulations; never a real record |
+
+### Rules added
+
+- "Add later" financing = unknown debt; "Fully owned" = confirmed zero; linked loans = the loan accounts' balances.
+- A loan linked to several assets: per-asset debt = balance × allocation; without allocation per-asset debt and
+  equity are unknown. Portfolio Outstanding Debt counts each loan account once.
+- Only confirmed valuations are the value. Suggestions wait for Use / Adjust / Dismiss; corrections never overwrite.
+- Value Change and other gain/loss figures are hidden by default (Display Options); negative equity is always shown.
+- Book values (Accounting Engine, `app/services/finance/fixed_assets/accounting`) and market values never change each
+  other. Impairment is evaluated for display only.
+- Disposal never settles linked loans.
+
+### Services
+
+`Taxonomy`, `DisplayOptions`, `FinancingChoice`, `ValuationEngine`, `ValuationReview`, `Assistant` (Billie),
+`Accounting::{Policy, Engine, Disposal, Impairment, Register}` and `Finance::Financing::*` (shared calculation core:
+Payment, Amortization, EarlyPayoff, Installments, Refinance, Comparison, Affordability, RepaymentProgress,
+VariableRate). Background: `Finance::FixedAssetValuationRefreshJob` / `rake fixed_assets:valuation_reviews`.

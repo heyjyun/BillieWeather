@@ -1,0 +1,63 @@
+<%# One asset in My Assets. Figures follow Display Options (global + this asset's overrides); negative equity is
+    always shown. "Fully owned" appears only when the person confirmed it. %>
+<% shown = Finance::FixedAssets::DisplayOptions.for_asset(asset, display[:columns]) %>
+<% shown |= Finance::FixedAssets::DisplayOptions.always_visible(m) %>
+<% shown = Finance::FixedAssets::DisplayOptions::METRICS & shown %>
+<li class="fa-card" id="asset-<%= asset.id %>" data-asset-status="<%= asset.status %>">
+  <details>
+    <summary>
+      <span class="fa-card-icon" aria-hidden="true"><%= finance_icon asset_icon(asset), size: 18 %></span>
+      <span class="fa-card-title">
+        <strong><%= asset.name %></strong>
+        <small class="bw-muted"><%= [asset.category_label, (t("billie.fixed_assets.types.#{asset.asset_type}") if asset.asset_type), (t("billie.fixed_assets.asset_uses.#{asset.asset_use}") unless asset.asset_use == "unspecified"),
+          (t("billie.fixed_assets.statuses.#{asset.status}") unless asset.status == "active"), (t("billie.fixed_assets.financing.fully_owned_badge") if asset.fully_owned? && asset.liability_links.empty?)].compact.join(" · ") %></small>
+      </span>
+      <dl class="fa-card-figures">
+        <% shown.each do |metric| %>
+          <% figure = asset_card_figure(metric, asset, m, loan_terms: @loan_terms || {}) %>
+          <div data-metric="<%= metric %>"><dt><%= t("billie.fixed_assets.display.metrics.#{metric}") %></dt><dd class="<%= figure[:tone] %>"><%= figure[:value] %></dd></div>
+        <% end %>
+      </dl>
+    </summary>
+    <div class="fa-card-body">
+      <% if m[:loans].any? %>
+        <ul class="fa-loans" role="list">
+          <% m[:loans].each do |loan| %>
+            <% terms = (@loan_terms || {})[loan[:account_id]] %>
+            <li>
+              <span><%= loan[:name] %><% if loan[:shared] %> <small class="bw-muted"><%= loan[:allocation_percent] ? t("billie.fixed_assets.financing.allocated", percent: number_to_percentage(loan[:allocation_percent], precision: 2, strip_insignificant_zeros: true)) : t("billie.fixed_assets.financing.shared_unallocated") %></small><% end %></span>
+              <span><%= asset_money(loan[:owed], asset.currency) %></span>
+              <% if loan[:repaid_percent] %>
+                <span class="fa-progress" role="img" aria-label="<%= t("billie.fixed_assets.financing.repaid", percent: asset_percent(loan[:repaid_percent])) %>"><span style="inline-size: <%= (loan[:repaid_percent] * 100).round(1) %>%"></span></span>
+              <% end %>
+              <% if terms&.scheduled_payment %><small class="bw-muted"><%= t("billie.fixed_assets.financing.payment_line", amount: asset_money(terms.scheduled_payment, asset.currency), date: (terms.next_payment_on ? finance_date(terms.next_payment_on) : "—")) %></small><% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% elsif asset.financing_unspecified? %>
+        <p class="bw-caption"><%= t("billie.fixed_assets.financing.unspecified_hint") %></p>
+      <% end %>
+      <div class="fa-action-buttons">
+        <%= link_to t("billie.fixed_assets.card.open"), finance_fixed_asset_path(asset), class: "bw-button bw-button-outline bw-button-small" %>
+        <% if asset.liability_links.any? %>
+          <%= link_to t("billie.fixed_assets.header.financing_engine"), finance_financing_path(asset_id: asset.id), class: "bw-text-link", data: {open_financing: true, asset_id: asset.id} %>
+        <% end %>
+      </div>
+      <details class="fa-card-customize">
+        <summary class="bw-text-link"><%= t("billie.fixed_assets.display.customize_card") %></summary>
+        <%= form_with url: display_finance_fixed_asset_path(asset), method: :patch, class: "fa-display-form", data: {turbo: false} do %>
+          <p class="bw-caption"><%= t("billie.fixed_assets.display.override_note") %></p>
+          <%= hidden_field_tag "visible[]", "", id: nil %>
+          <% Finance::FixedAssets::DisplayOptions::METRICS.each do |metric| %>
+            <% visible = Finance::FixedAssets::DisplayOptions.for_asset(asset, display[:columns]).include?(metric) %>
+            <label class="bw-checkbox-inline"><%= check_box_tag "visible[]", metric, visible, id: "asset-#{asset.id}-display-#{metric}", data: {display_toggle: metric} %> <span><%= t("billie.fixed_assets.display.metrics.#{metric}") %></span></label>
+          <% end %>
+          <div class="fa-action-buttons">
+            <%= submit_tag t("billie.fixed_assets.actions.save"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+            <%= button_tag t("billie.fixed_assets.display.reset"), name: "reset", value: "1", class: "bw-button bw-button-outline bw-button-small" %>
+          </div>
+        <% end %>
+      </details>
+    </div>
+  </details>
+</li>
