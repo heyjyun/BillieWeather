@@ -81,7 +81,12 @@ ja:
         add_sync: "追加と同期"
         system: "システム管理"
       names:
-        tax_preparation: "税務申告の準備と確認"
+        tax_overview: "税務の概要"
+        tax_profile: "税務プロフィール"
+        tax_planning: "税務プランニング"
+        tax_preparation: "税務申告の準備"
+        tax_advisor: "税務アドバイザー"
+        tax_filing: "税務申告"
         fixed_assets: "固定資産"
         overview: "財務概要"
         import: "明細のインポート"
@@ -100,7 +105,12 @@ ja:
         forecast: キャッシュフロー予測
         multi_currency: 複数通貨
       descriptions:
-        tax_preparation: "申告用の記録を整え、確認が必要な取引に印を付け、証拠資料を書き出します。"
+        tax_overview: "推定税額、納付済み額、期限、準備状況、次の一歩を一か所で確認します。"
+        tax_profile: "税務状況を普段の言葉で説明すると、Billie が出典付きの構造化プロフィールを作成し、あなたが確認します。"
+        tax_planning: "年間の税額を予測し、納税資金と予定納税を計画し、シナリオを比較します。"
+        tax_preparation: "課税対象の収入と支出を分類し、控除を確認し、書類を集め、ワークペーパーを書き出します。"
+        tax_advisor: "会計士と連携：範囲を限定した共有、確認依頼、有効期限、取り消し、監査記録。"
+        tax_filing: "申告の準備状況を確認し、ワークペーパーをプレビューし、申告方法を選び、申告記録を保管します。"
         fixed_assets: "不動産・車両などの資産：評価額、ローン、収益とリターン。"
         overview: "残高と支出の推移を確認します。"
         import: "明細をインポートして確認します。"

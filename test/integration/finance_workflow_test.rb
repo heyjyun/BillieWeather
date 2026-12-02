@@ -110,7 +110,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "a[href='https://www.irs.gov/filing/gather-your-documents']", count: 0
-    get finance_tax_preparation_path
+    get finance_tax_preparation_path(tab: "review")
     assert_response :success
     assert_select "a[href='https://www.irs.gov/filing/gather-your-documents']"
     assert_equal "rules", @user.finance_insights.last.source
@@ -368,11 +368,11 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     upload_csv(response.body) { |file| post finance_statements_path, params: {file: file} }
 
     with_managed(s2: nil, s3: nil) do
-      get finance_tax_preparation_path
+      get finance_tax_preparation_path(tab: "review")
       assert_response :success
-      assert_select "h1", text: "Tax preparation"
-      # Tax Preparation & Review is its own module in the Tax category, not a tab of AI Insight.
-      assert_select "#module-nav [data-nav-group=tax] a.is-active", text: "Tax Preparation & Review"
+      assert_select "h1", text: "Tax Preparation"
+      # Tax Preparation is its own module in the independent Tax category, not a tab of AI Insight.
+      assert_select "#module-nav [data-nav-group=tax] a.is-active", text: "Tax Preparation"
       assert_select "#module-nav [data-nav-group=intelligence] a.is-active", count: 0
       assert_select "#module-tabs", count: 0
       assert_select "#billie-tax-insights", text: /Billie is not connected yet/
@@ -398,7 +398,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
     %i[use_ssl= open_timeout= read_timeout= write_timeout= max_retries=].each { |name| http.define_singleton_method(name) { |_| } }
 
     with_managed do
-      get finance_tax_preparation_path
+      get finance_tax_preparation_path(tab: "review")
       assert_select "#billie-tax-insights form[action='#{generate_finance_tax_preparation_path}']"
 
       stub_method(Net::HTTP, :new, http) do
@@ -408,7 +408,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
           end
         end
       end
-      assert_redirected_to finance_tax_preparation_path
+      assert_redirected_to finance_tax_preparation_path(tab: "review")
       follow_redirect!
       assert_select "#billie-tax-insights", text: /Gather income documents/
       assert_select "#billie-tax-insights", text: /Which records matter\?/
@@ -445,7 +445,7 @@ class FinanceWorkflowTest < ActionDispatch::IntegrationTest
       assert_response :success
       # Billie Insights consent and the Ask Billie chat consent.
       assert_select "label", text: /Google Gemini/, count: 2
-      get finance_tax_preparation_path
+      get finance_tax_preparation_path(tab: "review")
       assert_response :success
       assert_select "label", text: /Google Gemini/, count: 1
     end

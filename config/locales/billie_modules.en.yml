@@ -81,7 +81,12 @@ en:
         add_sync: "Add & Sync"
         system: "System"
       names:
-        tax_preparation: "Tax Preparation & Review"
+        tax_overview: "Tax Overview"
+        tax_profile: "Tax Profile"
+        tax_planning: "Tax Planning"
+        tax_preparation: "Tax Preparation"
+        tax_advisor: "Tax Advisor"
+        tax_filing: "Tax Filing"
         fixed_assets: "Fixed Assets"
         overview: "Financial Overview"
         import: "Statement Import"
@@ -100,7 +105,12 @@ en:
         forecast: "Cash Flow Forecast"
         multi_currency: Multi-Currency
       descriptions:
-        tax_preparation: "Get tax records ready: review flagged transactions, add your tax context and export evidence."
+        tax_overview: "Your tax picture in one place: estimated liability, payments, obligations, readiness and next steps."
+        tax_profile: "Describe your tax situation in plain words; Billie keeps a structured, sourced profile that you confirm."
+        tax_planning: "Forecast your annual tax, plan reserves and estimated payments, and compare scenarios."
+        tax_preparation: "Classify tax income and expenses, verify deductions, collect documents and export workpapers."
+        tax_advisor: "Work with your accountant: scoped sharing, review requests, expiry, revocation and an audit log."
+        tax_filing: "Check filing readiness, preview your workpapers, choose a filing method and keep filing records."
         fixed_assets: "Property, vehicles and other assets: value, loans, income and returns."
         overview: "View balances and spending trends."
         import: "Import and review bank statements."

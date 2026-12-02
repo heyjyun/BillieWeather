@@ -1,0 +1,21 @@
+<%# Pending profile changes suggested from language/AI; applied only when the person confirms. %>
+<% return_to = local_assigns[:return_to] %>
+<% proposals.each do |proposal| %>
+  <section class="bw-panel bw-tax-proposal" id="proposal-<%= proposal["id"] %>" aria-labelledby="proposal-title-<%= proposal["id"] %>">
+    <div class="bw-panel-heading"><div><h2 id="proposal-title-<%= proposal["id"] %>"><%= t("billie.tax.proposals.title") %></h2><p class="bw-caption"><%= t("billie.tax.proposals.source.#{proposal["source"].tr("+", "_")}", default: proposal["source"]) %></p></div><%= tax_status_badge("suggested") %></div>
+    <%= form_with url: finance_apply_tax_proposal_path(proposal["id"]), method: :post, local: true, data: {turbo: false} do %>
+      <%= hidden_field_tag :return_to, return_to if return_to %>
+      <%= hidden_field_tag :revision, tax_workspace.revision %>
+      <ul class="bw-tax-changes">
+        <% proposal["changes"].each do |change| %>
+          <li><label class="bw-checkbox-inline"><%= check_box_tag "keys[]", change["key"], true, id: "proposal-#{proposal["id"]}-#{change["key"].tr(".", "_")}" %>
+            <span><strong><%= tax_fact_label(change["key"]) %></strong>: <%= tax_fact_value(change["key"], change["value"]) %>
+            <% if change["consequential"] %> <span class="bw-tag"><%= t("billie.tax.proposals.consequential") %></span><% end %>
+            <% if change["evidence"] %><small class="bw-caption">“<%= change["evidence"] %>”</small><% end %></span></label></li>
+        <% end %>
+      </ul>
+      <div class="bw-inline-actions"><%= submit_tag t("billie.tax.proposals.apply"), class: "bw-button" %></div>
+    <% end %>
+    <%= button_to t("billie.tax.proposals.dismiss"), finance_dismiss_tax_proposal_path(proposal["id"], return_to: return_to), method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+  </section>
+<% end %>

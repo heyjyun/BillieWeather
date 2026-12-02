@@ -81,7 +81,12 @@ ko:
         add_sync: "추가 및 동기화"
         system: "시스템 관리"
       names:
-        tax_preparation: "세금 신고 준비 및 검토"
+        tax_overview: "세무 개요"
+        tax_profile: "세무 프로필"
+        tax_planning: "세무 계획"
+        tax_preparation: "세금 신고 준비"
+        tax_advisor: "세무 자문"
+        tax_filing: "세무 신고"
         fixed_assets: "고정자산"
         overview: "재무 개요"
         import: "명세서 가져오기"
@@ -100,7 +105,12 @@ ko:
         forecast: 현금 흐름 예측
         multi_currency: 다중 통화
       descriptions:
-        tax_preparation: "신고용 기록을 정리하고, 검토가 필요한 거래를 표시하고, 증빙 자료를 내보냅니다."
+        tax_overview: "예상 세액, 납부한 세금, 의무, 준비 상태, 다음 단계를 한곳에서 확인합니다."
+        tax_profile: "세무 상황을 평소 말로 설명하면 Billie가 출처가 있는 구조화된 프로필을 만들고 사용자가 확인합니다."
+        tax_planning: "연간 세액을 예측하고 세금 적립금과 예정 납부를 계획하며 시나리오를 비교합니다."
+        tax_preparation: "과세 대상 수입과 지출을 분류하고 공제를 확인하며 서류를 모으고 작업 문서를 내보냅니다."
+        tax_advisor: "회계사와 협업: 범위 지정 공유, 검토 요청, 만료, 철회, 감사 기록."
+        tax_filing: "신고 준비 상태를 확인하고 작업 문서를 미리 보고 신고 방법을 선택하고 신고 기록을 보관합니다."
         fixed_assets: "부동산·차량 등 자산: 가치, 대출, 수익과 수익률."
         overview: "잔액과 지출 추이를 확인합니다."
         import: "은행 명세서를 가져와 검토합니다."

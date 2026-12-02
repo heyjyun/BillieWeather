@@ -1,6 +1,6 @@
 {
   "$comment": "Shared Settings and navigation catalog. Groups and order organize modules. Availability describes working destinations. Only sidebar visibility and order are user preferences; categories are the groups, in the order their first module takes in the saved order (packages/shared-types/src/modules.ts, sidebarCategories). Tax is an independent group, never limited by region. Ungrouped legacy IDs remain readable for compatibility.",
-  "version": 6,
+  "version": 7,
   "preference_format": 1,
   "surfaces": ["web", "app"],
   "availability_states": ["available", "coming_soon", "unsupported"],
@@ -9,8 +9,8 @@
   ],
   "groups": ["intelligence", "financial", "analytics", "tax", "add_sync", "system"],
   "planned_modules": {
-    "$comment": "Stable ids reserved for planned modules. Never shown, stored or routed until a module is built and moved into 'modules'. tax_preparation (Tax Preparation & Review) is already built.",
-    "tax": ["tax_overview", "tax_profile", "tax_income_expenses", "tax_deductions_credits", "tax_obligations", "tax_planning", "tax_documents"]
+    "$comment": "Stable ids reserved for planned modules. Never shown, stored or routed until a module is built and moved into 'modules'. The six Tax modules are built (catalog 7, docs/architecture/tax-department.md); the remaining tax ids are tabs inside them and stay reserved so they are never reused for a sidebar entry.",
+    "tax": ["tax_income_expenses", "tax_deductions_credits", "tax_obligations", "tax_documents"]
   },
   "modules": [
     {
@@ -75,9 +75,39 @@
       "depends_on": []
     },
     {
-      "id": "tax_preparation", "group": "tax", "default_sidebar_visible": false, "order": 105, "icon": "tax",
+      "id": "tax_overview", "group": "tax", "default_sidebar_visible": false, "order": 101, "icon": "landmark",
+      "availability": { "web": "available", "app": "unsupported" },
+      "destination": { "web": "finance_tax_overview", "app": null },
+      "depends_on": []
+    },
+    {
+      "id": "tax_profile", "group": "tax", "default_sidebar_visible": false, "order": 102, "icon": "user_round",
+      "availability": { "web": "available", "app": "unsupported" },
+      "destination": { "web": "finance_tax_profile", "app": null },
+      "depends_on": []
+    },
+    {
+      "id": "tax_planning", "group": "tax", "default_sidebar_visible": false, "order": 103, "icon": "calculator",
+      "availability": { "web": "available", "app": "unsupported" },
+      "destination": { "web": "finance_tax_planning", "app": null },
+      "depends_on": []
+    },
+    {
+      "id": "tax_preparation", "group": "tax", "default_sidebar_visible": false, "order": 105, "icon": "file_check",
       "availability": { "web": "available", "app": "unsupported" },
       "destination": { "web": "finance_tax_preparation", "app": null },
+      "depends_on": []
+    },
+    {
+      "id": "tax_advisor", "group": "tax", "default_sidebar_visible": false, "order": 106, "icon": "users_round",
+      "availability": { "web": "available", "app": "unsupported" },
+      "destination": { "web": "finance_tax_advisor", "app": null },
+      "depends_on": []
+    },
+    {
+      "id": "tax_filing", "group": "tax", "default_sidebar_visible": false, "order": 107, "icon": "file_up",
+      "availability": { "web": "available", "app": "unsupported" },
+      "destination": { "web": "finance_tax_filing", "app": null },
       "depends_on": []
     },
     {

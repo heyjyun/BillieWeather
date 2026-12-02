@@ -1,0 +1,115 @@
+<%= render "finance/tax/header" %>
+<% a = tax_assessment; cur = a["currency"]; pos = a["position"] || {} %>
+<section class="bw-panel bw-tax-ask" id="tax-ask" aria-labelledby="tax-ask-title">
+  <h2 id="tax-ask-title"><%= tax_workspace.facts.empty? ? t("billie.tax.ask.title_new") : t("billie.tax.ask.title") %></h2>
+  <p class="bw-caption"><%= t("billie.tax.ask.help") %></p>
+  <%= form_with url: finance_tax_ask_path, method: :post, local: true, data: {turbo: false}, class: "bw-form" do %>
+    <label class="bw-sr-only" for="tax-ask-text"><%= t("billie.tax.ask.label") %></label>
+    <textarea id="tax-ask-text" name="text" rows="2" maxlength="2000" placeholder="<%= t("billie.tax.ask.placeholder") %>" required></textarea>
+    <% if @ai_extraction %>
+      <label class="bw-checkbox-inline"><input type="hidden" name="ai" value="1"><input type="checkbox" name="consent" value="1" id="tax-ask-consent"><span><%= t("billie.tax.ask.ai_consent") %></span></label>
+    <% end %>
+    <div class="bw-inline-actions"><button type="submit" class="bw-button"><%= t("billie.tax.ask.submit") %></button></div>
+  <% end %>
+  <div class="bw-tax-examples"><% %w[job_freelance business rental moved equipment prepare].each do |ex| %><span class="bw-tag"><%= t("billie.tax.ask.examples.#{ex}") %></span><% end %></div>
+  <% if @interpretation %>
+    <div class="bw-tax-interpretation" role="status">
+      <p><strong><%= t("billie.tax.ask.understood") %></strong> <%= t("billie.tax.intents.#{@interpretation["intent"]}") %>.
+        <% if @interpretation["destination"] && @interpretation["destination"] != "tax_overview" %><%= link_to t("billie.tax.ask.go_to", page: t("billie.modules.names.#{@interpretation["destination"]}")), tax_page_path(@interpretation["destination"]), class: "bw-text-link" %><% end %></p>
+      <% if @interpretation["proposal"].nil? && @interpretation["contradictions"].blank? %><p class="bw-caption"><%= t("billie.tax.ask.no_facts") %></p><% end %>
+      <% Array(@interpretation["contradictions"]).each do |c| %><p class="bw-caption bw-tax-review"><%= t("billie.tax.ask.contradiction", fact: tax_fact_label(c["key"])) %></p><% end %>
+      <% if @interpretation["ai_note"] %><p class="bw-caption"><%= t("billie.tax.ask.ai_note.#{@interpretation["ai_note"]}", default: t("billie.tax.ask.ai_note.generic")) %></p><% end %>
+    </div>
+  <% end %>
+</section>
+<%= render "finance/tax/proposals", proposals: @proposals, return_to: "overview" %>
+<% if @questions.any? %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-questions-title">
+    <h2 id="tax-questions-title"><%= t("billie.tax.questions.title") %></h2>
+    <%= form_with url: finance_tax_profile_facts_path, method: :patch, local: true, data: {turbo: false}, class: "bw-form bw-tax-questions" do %>
+      <%= hidden_field_tag :return_tab, "profile" %>
+      <% @questions.each do |q| %><%= render "finance/tax/fact_field", key: q.key, reason: q.reason %><% end %>
+      <div class="bw-inline-actions"><button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.questions.save") %></button></div>
+    <% end %>
+  </section>
+<% end %>
+<% if tax_tab == "overview" %>
+  <%= render "finance/tax/status" %>
+  <div class="bw-metrics">
+    <div class="bw-metric"><span><%= t("billie.tax.overview.estimated_liability") %></span><strong><%= tax_amount(a.dig("results", "total_tax"), cur) %></strong><small><%= t("billie.tax.overview.federal_note") if a["rule_pack"] %></small></div>
+    <div class="bw-metric"><span><%= t("billie.tax.overview.paid") %></span><strong><%= tax_amount(pos["paid"] && (BigDecimal(pos["paid"]) + BigDecimal(pos["withholding"])).to_s, cur) %></strong><small><%= t("billie.tax.overview.paid_note") %></small></div>
+    <div class="bw-metric"><span><%= t("billie.tax.overview.remaining") %></span><strong><%= tax_amount(pos["remaining"], cur) %></strong><small><%= t("billie.tax.overview.remaining_note") %></small></div>
+    <div class="bw-metric"><span><%= t("billie.tax.overview.reserve") %></span><strong><%= tax_amount(pos["monthly_reserve"], cur) %></strong><small><%= t("billie.tax.overview.reserve_note") %></small></div>
+  </div>
+  <div class="bw-two-column bw-section-gap">
+    <section class="bw-panel" aria-labelledby="tax-profile-summary">
+      <div class="bw-panel-heading"><h2 id="tax-profile-summary"><%= t("billie.tax.overview.profile_summary") %></h2><%= link_to t("billie.tax.common.edit"), finance_tax_profile_path, class: "bw-text-link" %></div>
+      <% labels = tax_profile.classifications %>
+      <% if labels.any? %><p class="bw-tax-labels"><% labels.each do |label| %><span class="bw-pill"><%= t("billie.tax.classifications.#{label}") %></span><% end %></p><% else %><p class="bw-caption"><%= t("billie.tax.overview.no_profile") %></p><% end %>
+      <dl class="bw-tax-facts">
+        <div><dt><%= tax_fact_label("residency.country") %></dt><dd><%= tax_fact_value("residency.country", tax_profile.value("residency.country")) %></dd></div>
+        <div><dt><%= tax_fact_label("filing.status") %></dt><dd><%= tax_fact_value("filing.status", tax_profile.value("filing.status")) %></dd></div>
+      </dl>
+    </section>
+    <section class="bw-panel" aria-labelledby="tax-readiness-title">
+      <div class="bw-panel-heading"><h2 id="tax-readiness-title"><%= t("billie.tax.readiness.title") %></h2><span class="bw-pill"><%= t("billie.tax.readiness.score", score: @readiness["score"]) %></span></div>
+      <ul class="bw-tax-checklist"><% @readiness["items"].reject { |i| i["status"] == "not_applicable" }.each do |item| %><li><%= tax_status_badge(item["status"]) %> <%= t("billie.tax.readiness.items.#{item["code"]}", count: item["count"] || 0) %></li><% end %></ul>
+    </section>
+  </div>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-next-title">
+    <h2 id="tax-next-title"><%= t("billie.tax.overview.next_steps") %></h2>
+    <div class="bw-tax-links">
+      <%= link_to t("billie.tax.overview.links.planning"), finance_tax_planning_path, class: "bw-button bw-button-outline" %>
+      <%= link_to t("billie.tax.overview.links.preparation"), finance_tax_preparation_path, class: "bw-button bw-button-outline" %>
+      <%= link_to t("billie.tax.overview.links.advisor"), finance_tax_advisor_path, class: "bw-button bw-button-outline" %>
+      <%= link_to t("billie.tax.overview.links.filing"), finance_tax_filing_path, class: "bw-button bw-button-outline" %>
+    </div>
+  </section>
+<% elsif tax_tab == "obligations" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-obligations-title">
+    <h2 id="tax-obligations-title"><%= t("billie.tax.obligations.title") %></h2>
+    <% est = pos["estimated_payments"] %>
+    <% if est %>
+      <p class="bw-caption"><%= est["required"] ? t("billie.tax.obligations.estimated_required", threshold: finance_money(BigDecimal(est["threshold"]), cur)) : t("billie.tax.obligations.estimated_not_required", threshold: finance_money(BigDecimal(est["threshold"]), cur)) %></p>
+      <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie.tax.obligations.due") %></th><th><%= t("billie.tax.obligations.what") %></th><th><%= t("billie.tax.obligations.amount") %></th></tr></thead><tbody>
+        <% est["due_dates"].each_with_index do |date, i| %><tr class="<%= 'is-past' unless est["upcoming"].include?(date) %>"><td><%= finance_date(Date.iso8601(date)) %></td><td><%= t("billie.tax.obligations.installment", number: i + 1) %></td><td><%= est["upcoming"].include?(date) ? tax_amount(est["per_installment"], cur) : "—" %></td></tr><% end %>
+      </tbody></table></div>
+      <p class="bw-caption"><%= t("billie.tax.obligations.safe_harbor.#{est["safe_harbor_basis"]}") %> <%= link_to t("billie.tax.common.official_source"), est["source_url"], class: "bw-text-link", target: "_blank", rel: "noopener noreferrer" if est["source_url"] %></p>
+    <% else %>
+      <p class="bw-caption"><%= t("billie.tax.obligations.no_rules") %></p>
+    <% end %>
+    <h3><%= t("billie.tax.obligations.yours") %></h3>
+    <% mine = tax_workspace.obligations.select { |o| o["subject_id"] == tax_subject["id"] && o["tax_year"].to_i == tax_year } %>
+    <% if mine.empty? %><p class="bw-caption"><%= t("billie.tax.obligations.none") %></p><% end %>
+    <ul class="bw-tax-checklist"><% mine.sort_by { |o| o["due_on"] }.each do |o| %><li><%= tax_status_badge(o["status"] == "done" ? "completed" : "open") %> <%= finance_date(Date.iso8601(o["due_on"])) %> · <%= o["title"] %>
+      <%= button_to (o["status"] == "done" ? t("billie.tax.obligations.reopen") : t("billie.tax.obligations.mark_done")), finance_tax_obligation_path(o["id"], status: o["status"] == "done" ? "open" : "done"), method: :patch, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}, class: "bw-inline-form"} %></li><% end %></ul>
+    <%= form_with url: finance_tax_obligations_path, method: :post, local: true, data: {turbo: false}, class: "bw-form bw-tax-inline-form" do %>
+      <div class="bw-field"><label for="obligation-title"><%= t("billie.tax.obligations.new_title") %></label><input id="obligation-title" name="title" maxlength="120" required></div>
+      <div class="bw-field"><label for="obligation-due"><%= t("billie.tax.obligations.due") %></label><input id="obligation-due" name="due_on" type="date" required></div>
+      <button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.obligations.add") %></button>
+    <% end %>
+    <p class="bw-caption"><%= t("billie.tax.obligations.disclaimer") %></p>
+  </section>
+<% else %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-payments-title">
+    <h2 id="tax-payments-title"><%= t("billie.tax.payments.title") %></h2>
+    <% payments = tax_summary.payments %>
+    <% if payments.empty? %><p class="bw-caption"><%= t("billie.tax.payments.none") %></p><% else %>
+      <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie.tax.payments.date") %></th><th><%= t("billie.tax.payments.kind") %></th><th><%= t("billie.tax.payments.amount") %></th><th><%= t("billie.tax.payments.source") %></th><th></th></tr></thead><tbody>
+        <% payments.sort_by { |p| p["paid_on"].to_s }.reverse.each do |p| %><tr><td><%= finance_date(Date.iso8601(p["paid_on"])) %></td><td><%= t("billie.tax.payments.kinds.#{p["kind"]}") %></td><td><%= tax_amount(p["amount"], p["currency"] || cur) %></td><td><%= t("billie.tax.payments.sources.#{p["source"]}") %></td>
+          <td><% if p["source"] != "transaction" %><%= button_to t("billie.tax.common.remove"), finance_tax_payment_path(p["id"]), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %><% end %></td></tr><% end %>
+      </tbody></table></div>
+    <% end %>
+    <% if pos["payments_excluded_currency"].to_i.positive? %><p class="bw-caption bw-tax-review"><%= t("billie.tax.payments.excluded_currency", count: pos["payments_excluded_currency"]) %></p><% end %>
+    <h3><%= t("billie.tax.payments.record") %></h3>
+    <%= form_with url: finance_tax_payments_path, method: :post, local: true, data: {turbo: false}, class: "bw-form bw-tax-inline-form" do %>
+      <div class="bw-field"><label for="payment-kind"><%= t("billie.tax.payments.kind") %></label><select id="payment-kind" name="kind"><% Finance::TaxOverviewController::PAYMENT_KINDS.each do |k| %><option value="<%= k %>"><%= t("billie.tax.payments.kinds.#{k}") %></option><% end %></select></div>
+      <div class="bw-field"><label for="payment-amount"><%= t("billie.tax.payments.amount") %></label><input id="payment-amount" name="amount" inputmode="decimal" required></div>
+      <div class="bw-field"><label for="payment-date"><%= t("billie.tax.payments.date") %></label><input id="payment-date" name="paid_on" type="date" required></div>
+      <div class="bw-field"><label for="payment-currency"><%= t("billie.tax.payments.currency") %></label><input id="payment-currency" name="currency" maxlength="3" value="<%= cur %>"></div>
+      <button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.payments.add") %></button>
+    <% end %>
+    <p class="bw-caption"><%= t("billie.tax.payments.disclaimer") %></p>
+  </section>
+<% end %>
+<div class="bw-info-line"><%= finance_icon "file", size: 18 %><p><%= t("billie.tax.common.disclaimer") %></p></div>

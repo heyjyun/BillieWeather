@@ -29,15 +29,29 @@ under the owner's unattended-execution instruction (Master Prompt "BillieWeather
   knowledge-only and calculations report `unsupported`/`incomplete` instead of numbers.
 - D6 External actions (advisor invitations, e-filing, payments) are gated off; nothing simulates success.
 
-## Status
+## Status (updated 2026-12-02 ~13:00 CST)
 
 | Phase | State |
 | --- | --- |
-| 0 Audit & research | audit done; research agents running |
-| 1 Foundation | in progress |
-| 2–8 | pending |
-| 9 Validation | pending |
-| 10 Delivery | pending |
+| 0 Audit & research | done: audit below; docs/research/tax-competitive-matrix.md (39 rows, verified/assumption labels, e-file requirements); docs/research/tax-official-rules.md |
+| 1 Foundation | done: catalog v7 (six modules, group tax, default hidden, no region gating), routes file, Tax extracted from AI Insight (already separate; legacy checklist kept in Preparation › Review) |
+| 2 Adaptive profile | done: NL input (deterministic EN/ZH + optional consented BAIE S2), proposals with confirmation, multi-label classification, follow-up questions, manual editing, provenance/status, contradictions, multiple subjects, history (revisions) |
+| 3 Tax accounting | done: transaction mapping (separate from categories, fingerprints, needs_review), deductions/credits view, payments (de-duplicated), documents linked to receipts |
+| 4 Knowledge & rules | done: packages/tax-knowledge (fact catalog, jurisdictions, verified US federal 2025/2026 packs with sources), coverage tracking, deterministic engine, independent reference fixtures |
+| 5 Overview & planning | done: dashboard, obligations (1040-ES dates, safe harbor), payments, forecast with steps/sources/assumptions, reserve, opportunities, scenarios |
+| 6 Preparation | done: classification workflow, checklists, documents, readiness, validation, JSON/CSV workpaper with snapshot |
+| 7 Advisor | foundation done: advisors (unverified), consented scoped grants with expiry/revocation, packages, review requests, audit. Invitations/advisor sign-in: gated (not built) |
+| 8 Filing | foundation done: readiness, workpaper preview (watermarked), methods (native e-file disabled), user-reported filing history |
+| 9 Validation | done for web: see Tests |
+| 10 Delivery | Development via commit hook; native Tax pages not built (catalog `unsupported` on app) |
+
+## Tests (latest run)
+
+- `bin/rails test test/services/tax test/integration/finance_tax_department_test.rb`: all pass (tax services 35 tests; integration 12 tests incl. every page × tab × 6 languages).
+- Catalog/sidebar/feature library/workflow/module-preferences suites: pass after updating expectations for catalog v7.
+- `test/i18n/locale_completeness_test.rb`: billie_tax passes; one pre-existing failure in billie_ledger (not this work).
+- Language evaluation (24 labelled cases): precision 0.976, recall 0.976, intent accuracy 1.0, forbidden-fact violations 0 (floors enforced in test).
+- Calculation: 14 reference cases from an independent Python implementation match exactly; hand-checked 2025 single $60,000 wages = $5,071.50.
 
 ## Audit findings (Phase 0)
 

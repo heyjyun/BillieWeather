@@ -1,0 +1,26 @@
+<%# One editable Tax Profile fact: input by type, its status and source, and an explicit "I don't know". %>
+<% definition = Tax::Knowledge.fact(key); field = key.tr(".", "_"); row = tax_profile.fact(key); value = tax_profile.value(key); id = "fact-#{field}" %>
+<div class="bw-field bw-tax-fact" id="<%= id %>-field">
+  <label for="<%= id %>"><%= tax_fact_label(key) %></label>
+  <% case definition["type"] %>
+  <% when "boolean" %>
+    <select id="<%= id %>" name="facts[<%= field %>]"><option value=""><%= t("billie.tax.common.choose") %></option><option value="true" <%= "selected" if value == true %>><%= t("billie.tax.common.yes") %></option><option value="false" <%= "selected" if value == false %>><%= t("billie.tax.common.no") %></option></select>
+  <% when "enum" %>
+    <select id="<%= id %>" name="facts[<%= field %>]"><option value=""><%= t("billie.tax.common.choose") %></option><% definition["values"].each do |v| %><option value="<%= v %>" <%= "selected" if value == v %>><%= t("billie.tax.values.#{v}") %></option><% end %></select>
+  <% when "jurisdiction" %>
+    <select id="<%= id %>" name="facts[<%= field %>]"><option value=""><%= t("billie.tax.common.choose") %></option><% Tax::Knowledge.jurisdictions.each do |j| %><option value="<%= j["code"] %>" <%= "selected" if value == j["code"] %>><%= j["name"] %></option><% end %></select>
+  <% when "integer" %>
+    <input id="<%= id %>" name="facts[<%= field %>]" type="number" min="0" max="99999" value="<%= value %>">
+  <% when "money" %>
+    <input id="<%= id %>" name="facts[<%= field %>]" inputmode="decimal" value="<%= value %>" placeholder="0.00">
+  <% else %>
+    <input id="<%= id %>" name="facts[<%= field %>]" maxlength="120" value="<%= value %>">
+  <% end %>
+  <small class="bw-tax-fact-meta">
+    <%= tax_status_badge(tax_profile.status(key)) if row %>
+    <% if row && row.dig("provenance", "source") %><span><%= tax_source_label(row.dig("provenance", "source")) %></span><% end %>
+    <% if local_assigns[:reason] %><span class="bw-caption"><%= t("billie.tax.questions.reasons.#{reason}") %></span><% end %>
+    <label class="bw-checkbox-inline"><%= check_box_tag "unknown[]", field, row && row["status"] == "unknown", id: "#{id}-unknown" %><span><%= t("billie.tax.common.dont_know") %></span></label>
+  </small>
+  <% Array(row && row["conflicts"]).each do |c| %><small class="bw-tax-review"><%= t("billie.tax.profile.conflict", value: tax_fact_value(key, c["value"]), source: tax_source_label(c["source"])) %></small><% end %>
+</div>

@@ -87,7 +87,7 @@ it("categories follow the person's order in the sidebar, Sidebar customization a
   expect(groups.map((group) => [...group.querySelectorAll<HTMLElement>("[data-module]")].map((row) => row.dataset.module)))
     // The app saves the modules it can show; website-only ones follow in their category, and Tax keeps its place.
     .toEqual([["transactions", "accounts", "categories", "budgets", "recurring", "fixed_assets"], ["overview", "ai_assistant"],
-      ["reports", "forecast"], ["tax_preparation"], ["import", "receipts"], ["data_management"]]);
+      ["reports", "forecast"], ["tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing"], ["import", "receipts"], ["data_management"]]);
 });
 
 it("every built module opens for a new person from Settings, without changing the sidebar or any record", async () => {
@@ -161,7 +161,8 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   expect(tax.dataset.availability).toBe("unsupported");
   expect(within(tax).getByRole("button", { name: /Open on the website/ })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Not available yet" }));
-  expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(3);
+  // Forecast, Fixed Assets and the six Tax modules (catalog 7) are website-only for now.
+  expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(8);
   fireEvent.click(screen.getByRole("button", { name: "Hidden" }));
   expect([...document.querySelectorAll<HTMLElement>("#settings-feature-library li[data-module]")].map((item) => item.dataset.module)).toEqual(["transactions", "accounts", "categories", "budgets", "recurring", "reports", "import", "receipts", "data_management"]);
   expect(screen.getByText("Always shown")).toBeTruthy();

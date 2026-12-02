@@ -23,7 +23,7 @@ module Tax
 
     def update(action:, expected_revision: nil, now: Time.current)
       Tax::WorkspaceRevision.transaction do
-        @user.lock!
+        User.where(id: @user.id).lock.pick(:id)
         current = load
         raise Conflict if expected_revision && expected_revision.to_i != current.revision
         result = yield current
@@ -31,7 +31,7 @@ module Tax
         current.data["meta"] = {"action" => action.to_s, "saved_at" => now.utc.iso8601}
         Tax::WorkspaceRevision.create!(user: @user, content: current.to_h, generated_at: now)
         prune!
-        return result.nil? ? current : result
+        result.nil? ? current : result
       end
     end
 

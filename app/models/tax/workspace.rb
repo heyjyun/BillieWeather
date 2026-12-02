@@ -22,6 +22,7 @@ module Tax
   # Tax::WorkspaceStore loads and saves it.
   class Workspace
     FORMAT = 1
+    PRIMARY_SUBJECT_ID = "tx_primary"
     COLLECTIONS = %w[subjects facts proposals payments obligations documents calculations scenarios advisors grants reviews filings learning audit].freeze
     LIMITS = {"calculations" => 40, "learning" => 500, "audit" => 500, "proposals" => 100}.freeze
 
@@ -31,7 +32,8 @@ module Tax
       data = {"format" => FORMAT, "revision" => 0, "settings" => {}, "mappings" => {}}
       COLLECTIONS.each { |name| data[name] = [] }
       workspace = new(data)
-      subject = workspace.add_subject(kind: "individual", name: nil, primary: true, now: now)
+      # The primary subject has a fixed id so an unsaved blank workspace and the one saved from it agree.
+      subject = workspace.add_subject(kind: "individual", name: nil, primary: true, now: now, id: PRIMARY_SUBJECT_ID)
       workspace.settings["active_subject_id"] = subject["id"]
       workspace
     end
@@ -63,9 +65,9 @@ module Tax
 
     def active_subject = subject(settings["active_subject_id"]) || primary_subject
 
-    def add_subject(kind:, name:, primary: false, now: Time.current)
+    def add_subject(kind:, name:, primary: false, now: Time.current, id: nil)
       raise ArgumentError, "unknown subject kind" unless Knowledge.subject_kinds.include?(kind.to_s)
-      row = {"id" => self.class.new_id, "kind" => kind.to_s, "name" => name.to_s.strip.first(80).presence, "primary" => primary, "created_at" => now.utc.iso8601}
+      row = {"id" => id || self.class.new_id, "kind" => kind.to_s, "name" => name.to_s.strip.first(80).presence, "primary" => primary, "created_at" => now.utc.iso8601}
       subjects << row
       row
     end

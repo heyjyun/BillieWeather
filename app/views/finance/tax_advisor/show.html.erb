@@ -1,0 +1,80 @@
+<%= render "finance/tax/header" %>
+<div class="bw-tax-gate" role="note"><%= finance_icon "lock", size: 18 %><p><%= t("billie.tax.advisor.gate") %></p></div>
+<% advisor_name = ->(id) { (adv = tax_workspace.find("advisors", id)) ? adv["name"] : t("billie.tax.advisor.removed_advisor") } %>
+<% if tax_tab == "advisors" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-adv-title">
+    <h2 id="tax-adv-title"><%= t("billie.tax.advisor.my_advisors") %></h2>
+    <% if @advisors.empty? %><p class="bw-caption"><%= t("billie.tax.advisor.none") %></p><% end %>
+    <ul class="bw-tax-doc-list"><% @advisors.each do |adv| %><li><div><strong><%= adv["name"] %></strong> <span class="bw-tag"><%= t("billie.tax.advisor.roles.#{adv["role"]}") %></span> <%= tax_status_badge("unverified") %><% if adv["firm"] %> · <%= adv["firm"] %><% end %><% if adv["email"] %> · <%= adv["email"] %><% end %></div>
+      <%= button_to t("billie.tax.common.remove"), finance_tax_advisor_entry_path(adv["id"]), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %></li><% end %></ul>
+    <h3><%= t("billie.tax.advisor.add_title") %></h3>
+    <%= form_with url: finance_tax_advisors_path, method: :post, local: true, data: {turbo: false}, class: "bw-form bw-tax-inline-form" do %>
+      <div class="bw-field"><label for="adv-name"><%= t("billie.tax.advisor.name") %></label><input id="adv-name" name="name" maxlength="80" required></div>
+      <div class="bw-field"><label for="adv-role"><%= t("billie.tax.advisor.role") %></label><select id="adv-role" name="role"><% Tax::Advisors::ROLES.each do |r| %><option value="<%= r %>"><%= t("billie.tax.advisor.roles.#{r}") %></option><% end %></select></div>
+      <div class="bw-field"><label for="adv-firm"><%= t("billie.tax.advisor.firm") %></label><input id="adv-firm" name="firm" maxlength="80"></div>
+      <div class="bw-field"><label for="adv-email"><%= t("billie.tax.advisor.email") %></label><input id="adv-email" name="email" type="email" maxlength="120"></div>
+      <button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.advisor.add") %></button>
+    <% end %>
+    <p class="bw-caption"><%= t("billie.tax.advisor.unverified_help") %></p>
+    <h3><%= t("billie.tax.advisor.invite_title") %></h3>
+    <p class="bw-caption"><button type="button" class="bw-button bw-button-outline" disabled aria-disabled="true"><%= t("billie.tax.advisor.invite") %></button> <%= t("billie.tax.advisor.invite_unavailable") %></p>
+    <p class="bw-caption"><%= t("billie.tax.advisor.marketplace_unavailable") %></p>
+  </section>
+<% elsif tax_tab == "reviews" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-rev-title">
+    <h2 id="tax-rev-title"><%= t("billie.tax.advisor.reviews_title") %></h2>
+    <% if @advisors.any? %>
+      <%= form_with url: finance_tax_reviews_path, method: :post, local: true, data: {turbo: false}, class: "bw-form bw-tax-inline-form" do %>
+        <div class="bw-field"><label for="rev-adv"><%= t("billie.tax.advisor.advisor") %></label><select id="rev-adv" name="advisor_id"><% @advisors.each do |adv| %><option value="<%= adv["id"] %>"><%= adv["name"] %></option><% end %></select></div>
+        <div class="bw-field"><label for="rev-topic"><%= t("billie.tax.advisor.topic") %></label><input id="rev-topic" name="topic" maxlength="200" required></div>
+        <button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.advisor.request_review") %></button>
+      <% end %>
+    <% else %><p class="bw-caption"><%= t("billie.tax.advisor.add_first") %></p><% end %>
+    <% if @reviews.empty? %><p class="bw-caption"><%= t("billie.tax.advisor.no_reviews") %></p><% end %>
+    <% @reviews.each do |rev| %>
+      <article class="bw-panel bw-panel-soft bw-section-gap"><h3><%= rev["topic"] %> <%= tax_status_badge(rev["status"]) %></h3><p class="bw-caption"><%= advisor_name.call(rev["advisor_id"]) %> · <%= rev["tax_year"] %></p>
+        <ul class="bw-tax-checklist"><% rev["notes"].each do |n| %><li><small class="bw-caption"><%= t("billie.tax.advisor.authors.#{n["author"]}") %> · <%= l(Time.iso8601(n["at"]), format: :short) %></small><br><%= n["body"] %></li><% end %></ul>
+        <%= form_with url: finance_tax_review_path(rev["id"]), method: :patch, local: true, data: {turbo: false}, class: "bw-form bw-tax-inline-form" do %>
+          <div class="bw-field"><label for="rev-status-<%= rev["id"] %>"><%= t("billie.tax.preparation.status") %></label><select id="rev-status-<%= rev["id"] %>" name="status"><% Tax::Advisors::REVIEW_STATUSES.each do |s| %><option value="<%= s %>" <%= "selected" if s == rev["status"] %>><%= t("billie.tax.status.#{s}") %></option><% end %></select></div>
+          <div class="bw-field"><label for="rev-author-<%= rev["id"] %>"><%= t("billie.tax.advisor.note_from") %></label><select id="rev-author-<%= rev["id"] %>" name="author"><option value="you"><%= t("billie.tax.advisor.authors.you") %></option><option value="advisor_recorded_by_you"><%= t("billie.tax.advisor.authors.advisor_recorded_by_you") %></option></select></div>
+          <div class="bw-field"><label for="rev-note-<%= rev["id"] %>"><%= t("billie.tax.advisor.note") %></label><input id="rev-note-<%= rev["id"] %>" name="note" maxlength="1000"></div>
+          <button type="submit" class="bw-button bw-button-outline bw-button-small"><%= t("billie.tax.common.save") %></button>
+        <% end %>
+      </article>
+    <% end %>
+  </section>
+<% elsif tax_tab == "shared" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-shared-title">
+    <h2 id="tax-shared-title"><%= t("billie.tax.advisor.shared_title") %></h2>
+    <p class="bw-caption"><%= t("billie.tax.advisor.shared_help") %></p>
+    <% active = @grants.select { |g| Tax::Advisors.state(g) == "active" && g["subject_id"] == tax_subject["id"] } %>
+    <% if active.empty? %><p class="bw-caption"><%= t("billie.tax.advisor.no_active_grants") %></p><% end %>
+    <ul class="bw-tax-doc-list"><% active.each do |g| %><li><div><strong><%= advisor_name.call(g["advisor_id"]) %></strong> · <%= g["scopes"].map { |s| t("billie.tax.advisor.scopes.#{s}") }.join(", ") %> · <%= g["tax_years"].join(", ") %></div>
+      <% if g["tax_years"].include?(tax_year) %><%= link_to t("billie.tax.advisor.download_package", year: tax_year), finance_tax_grant_package_path(g["id"]), class: "bw-button bw-button-outline bw-button-small" %><% else %><span class="bw-caption"><%= t("billie.tax.advisor.year_not_shared", year: tax_year) %></span><% end %></li><% end %></ul>
+  </section>
+<% else %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-perm-title">
+    <h2 id="tax-perm-title"><%= t("billie.tax.advisor.permissions_title") %></h2>
+    <% if @advisors.any? %>
+      <%= form_with url: finance_tax_grants_path, method: :post, local: true, data: {turbo: false}, class: "bw-form" do %>
+        <div class="bw-tax-inline-form">
+          <div class="bw-field"><label for="grant-adv"><%= t("billie.tax.advisor.advisor") %></label><select id="grant-adv" name="advisor_id"><% @advisors.each do |adv| %><option value="<%= adv["id"] %>"><%= adv["name"] %></option><% end %></select></div>
+          <div class="bw-field"><label for="grant-days"><%= t("billie.tax.advisor.days") %></label><input id="grant-days" name="days" type="number" min="1" max="<%= Tax::Advisors::MAX_GRANT_DAYS %>" value="30" required></div>
+        </div>
+        <fieldset class="bw-tax-fieldset"><legend><%= t("billie.tax.advisor.scope_legend") %></legend><% Tax::Workpaper::SCOPES.each do |s| %><label class="bw-checkbox-inline"><input type="checkbox" name="scopes[]" value="<%= s %>" <%= "checked" if %w[profile calculations].include?(s) %>><span><%= t("billie.tax.advisor.scopes.#{s}") %></span></label><% end %></fieldset>
+        <fieldset class="bw-tax-fieldset"><legend><%= t("billie.tax.advisor.years_legend") %></legend><% tax_years.each do |y| %><label class="bw-checkbox-inline"><input type="checkbox" name="tax_years[]" value="<%= y %>" <%= "checked" if y == tax_year %>><span><%= y %></span></label><% end %></fieldset>
+        <label class="bw-checkbox-inline"><input type="checkbox" name="consent" value="1" required><span><%= t("billie.tax.advisor.consent", subject: tax_subject_label(tax_subject)) %></span></label>
+        <div class="bw-inline-actions"><button type="submit" class="bw-button"><%= t("billie.tax.advisor.grant") %></button></div>
+      <% end %>
+    <% else %><p class="bw-caption"><%= t("billie.tax.advisor.add_first") %></p><% end %>
+    <h3><%= t("billie.tax.advisor.grants_title") %></h3>
+    <% if @grants.empty? %><p class="bw-caption"><%= t("billie.tax.advisor.no_grants") %></p><% end %>
+    <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie.tax.advisor.advisor") %></th><th><%= t("billie.tax.advisor.scope_legend") %></th><th><%= t("billie.tax.advisor.years_legend") %></th><th><%= t("billie.tax.advisor.expires") %></th><th><%= t("billie.tax.preparation.status") %></th><th></th></tr></thead><tbody>
+      <% @grants.each do |g| state = Tax::Advisors.state(g) %><tr><td><%= advisor_name.call(g["advisor_id"]) %></td><td><%= g["scopes"].map { |s| t("billie.tax.advisor.scopes.#{s}") }.join(", ") %></td><td><%= g["tax_years"].join(", ") %></td><td><%= l(Time.iso8601(g["expires_at"]), format: :short) %></td><td><%= tax_status_badge(state) %></td>
+        <td><% if state == "active" %><%= button_to t("billie.tax.advisor.revoke"), finance_revoke_tax_grant_path(g["id"]), method: :post, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %><% end %></td></tr><% end %>
+    </tbody></table></div>
+    <h3><%= t("billie.tax.advisor.audit_title") %></h3>
+    <% if @audit.empty? %><p class="bw-caption"><%= t("billie.tax.advisor.no_audit") %></p><% end %>
+    <ul class="bw-tax-checklist"><% @audit.each do |e| %><li><small class="bw-caption"><%= l(Time.iso8601(e["at"]), format: :short) %></small> <%= t("billie.tax.actions.#{e["action"]}", default: e["action"].humanize) %></li><% end %></ul>
+  </section>
+<% end %>

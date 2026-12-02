@@ -1,0 +1,17 @@
+<%# The calculation status line: what kind of number this is, never more certain than it is. %>
+<% a = tax_assessment %>
+<div class="bw-tax-status bw-tax-status-<%= a["status"] %>" role="status">
+  <%= tax_status_badge(a["status"]) %>
+  <p><%= t("billie.tax.assessment.status_help.#{a["status"]}") %>
+    <% if a["status"] == "unsupported" && a["authority"] && a.dig("authority", "authority_url") %>
+      <%= link_to a.dig("authority", "authority"), a.dig("authority", "authority_url"), class: "bw-text-link", target: "_blank", rel: "noopener noreferrer" %>
+    <% end %>
+    <% if a["rule_pack"] %><span class="bw-caption"><%= t("billie.tax.assessment.rules_used", id: a.dig("rule_pack", "id"), version: a.dig("rule_pack", "version")) %></span><% end %>
+  </p>
+</div>
+<% if a["missing"].any? %>
+  <p class="bw-caption"><%= t("billie.tax.assessment.missing") %> <%= safe_join(a["missing"].map { |key| link_to(tax_fact_label(key), finance_tax_profile_path(anchor: "fact-#{key.tr(".", "_")}"), class: "bw-text-link") }, ", ") %></p>
+<% end %>
+<% if a["review_reasons"].any? %>
+  <p class="bw-caption bw-tax-review"><%= t("billie.tax.assessment.review_recommended") %> <%= a["review_reasons"].map { |reason| t("billie.tax.review_reasons.#{reason}") }.join(" · ") %></p>
+<% end %>

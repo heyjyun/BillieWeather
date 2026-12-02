@@ -8,6 +8,8 @@ module Tax
     LIMIT = 5000
     Summary = Data.define(:currency, :totals, :counts, :rows, :payments, :excluded_currency, :truncated) do
       def confirmed?(key) = counts.fetch("confirmed_#{key}", 0).positive?
+
+      def total(key) = totals.fetch(key.to_s, Money.zero)
     end
 
     def initialize(user, workspace, subject_id:, tax_year:, currency: nil)

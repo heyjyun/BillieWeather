@@ -1,0 +1,52 @@
+<%= render "finance/tax/header" %>
+<%= render "finance/tax/proposals", proposals: @proposals %>
+<% if tax_tab == "history" %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-history-title">
+    <h2 id="tax-history-title"><%= t("billie.tax.profile.history_title") %></h2>
+    <p class="bw-caption"><%= t("billie.tax.profile.history_help") %></p>
+    <% if @history.empty? %><p class="bw-caption"><%= t("billie.tax.profile.history_empty") %></p><% else %>
+      <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("billie.tax.profile.revision") %></th><th><%= t("billie.tax.profile.change") %></th><th><%= t("billie.tax.profile.saved_at") %></th></tr></thead><tbody>
+        <% @history.each do |h| %><tr><td>#<%= h["revision"] %></td><td><%= t("billie.tax.actions.#{h["action"]}", default: h["action"].to_s.humanize) %></td><td><%= l(h["saved_at"], format: :short) %></td></tr><% end %>
+      </tbody></table></div>
+    <% end %>
+    <h3><%= t("billie.tax.profile.fact_changes") %></h3>
+    <ul class="bw-tax-checklist">
+      <% tax_workspace.facts_for(tax_subject["id"], tax_year).chain(tax_workspace.facts_for(tax_subject["id"], nil)).select { |r| r["history"].present? }.each do |r| %>
+        <li><strong><%= tax_fact_label(r["key"]) %></strong>: <%= r["history"].map { |h| tax_fact_value(r["key"], h["value"]) }.join(" → ") %> → <%= tax_fact_value(r["key"], r["value"]) %></li>
+      <% end %>
+    </ul>
+  </section>
+<% else %>
+  <% dims = Finance::TaxProfileController::TAB_DIMENSIONS.fetch(tax_tab) %>
+  <% keys = Tax::Knowledge.fact_definitions.values.select { |d| dims.include?(d["dimension"]) && tax_profile.relevant?(d) }.map { |d| d["key"] } %>
+  <% if tax_tab == "profile" %>
+    <section class="bw-panel bw-section-gap" aria-labelledby="tax-classes-title">
+      <h2 id="tax-classes-title"><%= t("billie.tax.profile.classifications") %></h2>
+      <% labels = tax_profile.classifications %>
+      <% if labels.any? %><p class="bw-tax-labels"><% labels.each do |label| %><span class="bw-pill"><%= t("billie.tax.classifications.#{label}") %></span><% end %></p><% else %><p class="bw-caption"><%= t("billie.tax.overview.no_profile") %></p><% end %>
+      <p class="bw-caption"><%= t("billie.tax.profile.classifications_help") %></p>
+    </section>
+  <% end %>
+  <section class="bw-panel bw-section-gap" aria-labelledby="tax-facts-title">
+    <h2 id="tax-facts-title"><%= t("billie.tax.tabs.tax_profile.#{tax_tab}") %> · <%= tax_subject_label(tax_subject) %> · <%= tax_year %></h2>
+    <p class="bw-caption"><%= t("billie.tax.profile.status_legend") %></p>
+    <%= form_with url: finance_tax_profile_facts_path, method: :patch, local: true, data: {turbo: false}, class: "bw-form bw-tax-fact-grid" do %>
+      <%= hidden_field_tag :return_tab, tax_tab %>
+      <%= hidden_field_tag :revision, tax_workspace.revision %>
+      <% keys.each do |key| %><%= render "finance/tax/fact_field", key: key %><% end %>
+      <div class="bw-inline-actions"><button type="submit" class="bw-button"><%= t("billie.tax.profile.save") %></button></div>
+    <% end %>
+  </section>
+  <% if tax_tab == "business" %>
+    <section class="bw-panel bw-section-gap" aria-labelledby="tax-subjects-title">
+      <h2 id="tax-subjects-title"><%= t("billie.tax.subjects.title") %></h2>
+      <ul class="bw-tax-checklist"><% tax_workspace.subjects.each do |s| %><li><span class="bw-pill"><%= t("billie.tax.subjects.kind_#{s["kind"]}") %></span> <%= tax_subject_label(s) %> <%= link_to t("billie.tax.subjects.open"), finance_tax_profile_path(subject: s["id"], tab: "profile"), class: "bw-text-link" unless s["id"] == tax_subject["id"] %></li><% end %></ul>
+      <%= form_with url: finance_tax_subjects_path, method: :post, local: true, data: {turbo: false}, class: "bw-form bw-tax-inline-form" do %>
+        <div class="bw-field"><label for="subject-kind"><%= t("billie.tax.subjects.kind") %></label><select id="subject-kind" name="kind"><% Tax::Knowledge.subject_kinds.each do |k| %><option value="<%= k %>"><%= t("billie.tax.subjects.kind_#{k}") %></option><% end %></select></div>
+        <div class="bw-field"><label for="subject-name"><%= t("billie.tax.subjects.name") %></label><input id="subject-name" name="name" maxlength="80" required></div>
+        <button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.subjects.add") %></button>
+      <% end %>
+      <p class="bw-caption"><%= t("billie.tax.subjects.help") %></p>
+    </section>
+  <% end %>
+<% end %>

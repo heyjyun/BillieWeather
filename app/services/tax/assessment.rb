@@ -101,8 +101,7 @@ module Tax
         return inputs["se_net"]["value"]
       end
       if summary && (summary.confirmed?("self_employment_income") || summary.confirmed?("business_income")) && profile.value("income.self_employment") != false
-        totals = summary.totals
-        net = totals["self_employment_income"] + totals["business_income"] - totals["business_expense"] - totals["mixed_use"]
+                net = summary.total("self_employment_income") + summary.total("business_income") - summary.total("business_expense") - summary.total("mixed_use")
         net = [net, Money.zero].max
         projected = projection_factor
         value = projected ? Money.cents(net * projected) : net
