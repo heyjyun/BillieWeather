@@ -43,7 +43,7 @@ export function Manual({ go }: { go: Go }) {
     ] },
     { group: "plan", tools: [
       { id: "budgets", title: m.ledger.nav.budgets, body: x.tools.budgets, open: () => go("budgets") },
-      { id: "planning", title: m.ledger.nav.planning, body: x.tools.planning, open: () => go("planning") },
+      { id: "planning", title: m.ledger.nav.planning, body: x.tools.planning, open: () => go("recurring") },
       { id: "reports", title: m.nav.reports, body: x.tools.reports, open: () => go("reports") },
       { id: "book", title: x.tools.bookTitle, body: x.tools.book, open: () => go("data") },
     ] },

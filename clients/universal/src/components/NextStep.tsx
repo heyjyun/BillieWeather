@@ -89,13 +89,13 @@ export function NextStep({page, focus, go}: {page: Page; focus: string | null; g
           case "classify": return open("transactions", null, {category:"Uncategorized"});
           case "duplicates": case "matches": return open("transactions",null,undefined,{view:"organize"});
           case "budget": return open("budgets","budget-" + target);
-          case "recurring": return open("planning","schedules");
+          case "recurring": return open("recurring");
           case "forecast": return open("dashboard","forecast");
           case "report": return open("reports");
           case "import": return open("import");
         }
       };
-      mountNext(node, {facts, page:page === "dashboard" && focus === "forecast" ? "forecast" : page === "planning" ? "recurring" : page, state, copy:labels[locale], choose,
+      mountNext(node, {facts, page:page === "dashboard" && focus === "forecast" ? "forecast" : page, state, copy:labels[locale], choose,
         save: async (key,value,expected) => { await saveAssistantChoice(store,key,value,expected); void sync().catch(() => {}); }});
     }
     void render().catch(() => {});

@@ -105,7 +105,8 @@ export function Dashboard({
         period: { start: scope.period.startDate, end: scope.period.endDate },
       });
     else if (action === "addEntry") go("transactions", null, undefined, { entryKind: "expense" });
-    else if (action === "bills" || action === "budget") go("planning", action === "bills" ? "schedules" : null);
+    else if (action === "bills") go("recurring");
+    else if (action === "budget") go("budgets");
     else if (action === "insight") go("assistant", "insights");
     else if (action === "addAccount") go("accounts");
     else if (action === "report") go("reports");
