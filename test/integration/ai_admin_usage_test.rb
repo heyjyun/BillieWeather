@@ -17,7 +17,7 @@ class AiAdminUsageTest < ActionDispatch::IntegrationTest
     sign_in @user
     get admin_ai_catalog_path
     assert_response :not_found
-    admin = create(:onboarded_user, usage_region: "US", otp_secret: User.generate_otp_secret, otp_required_for_login: true)
+    admin = create(:onboarded_user, usage_region: "US")
     with_env("BILLIE_ADMIN_OWNER_IDS" => admin.finance_owner_uid) do
       sign_in admin
       get admin_ai_catalog_path

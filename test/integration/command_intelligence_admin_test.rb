@@ -8,7 +8,7 @@ class CommandIntelligenceAdminTest < ActionDispatch::IntegrationTest
 
   setup do
     # An administrator as User#developer? defines it (with two-factor while that is required, without once it is removed).
-    @admin = create(:onboarded_user, usage_region: "US", **(User.respond_to?(:generate_otp_secret) ? {otp_secret: User.generate_otp_secret, otp_required_for_login: true} : {}))
+    @admin = create(:onboarded_user, usage_region: "US")
     @person = create(:onboarded_user, usage_region: "US")
     BillieCommand::Learning::RuleRegistry.sync_seed!
   end

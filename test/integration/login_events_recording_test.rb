@@ -72,21 +72,6 @@ class LoginEventsRecordingTest < ActionDispatch::IntegrationTest
     assert_equal 0, LoginEvent.count
   end
 
-  test "two-factor sign-in records the code step as the method, and wrong codes as failures" do
-    skip "two-factor authentication is not configured in this environment" unless two_factor_authentication_enabled?
-    guarded = create(:onboarded_user, password: PASSWORD, password_confirmation: PASSWORD,
-      otp_secret: User.generate_otp_secret, otp_required_for_login: true)
-    guarded.update_columns(sign_in_count: 0, current_sign_in_at: nil, last_sign_in_at: nil, current_sign_in_ip: nil, last_sign_in_ip: nil)
-    web_sign_in(email: guarded.email)
-    assert_equal 0, LoginEvent.count, "the password step alone is not a sign-in"
-    post users_two_factor_sign_in_path, params: {user: {otp_attempt: "000000"}}
-    post users_two_factor_sign_in_path, params: {user: {otp_attempt: guarded.otp.now}}
-    events = LoginEvent.where(user: guarded).order(:occurred_at)
-    assert_equal [["failure", "invalid_two_factor_code"], ["success", nil]], events.pluck(:status, :failure_reason)
-    assert_equal %w[password_two_factor password_two_factor], events.pluck(:authentication_method)
-    assert_equal 1, guarded.reload.sign_in_count
-  end
-
   test "app sign-ins record the app platform and the app session, and failures record the reason" do
     post "/api/client/v1/session", params: {email: @user.email, password: "Wrong-App-Guess-3"}, as: :json,
       headers: {"User-Agent" => MAC_APP, "REMOTE_ADDR" => "198.51.100.7"}
@@ -130,8 +115,8 @@ class LoginEventsRecordingTest < ActionDispatch::IntegrationTest
     request = ActionDispatch::TestRequest.create("REMOTE_ADDR" => "192.0.2.5", "action_dispatch.request_id" => "req-synthetic-1")
     2.times { LoginEvents::Recorder.record(request: request, user: @user, status: "success", method: "password") }
     assert_equal 1, LoginEvent.where(request_id: "req-synthetic-1").count
-    LoginEvents::Recorder.refuse(request, "two_factor_unavailable")
-    assert_equal ["failure", "two_factor_unavailable"], LoginEvent.where(request_id: "req-synthetic-1").pick(:status, :failure_reason)
+    LoginEvents::Recorder.record(request: request, user: @user, status: "failure", method: "password", failure_reason: "locked")
+    assert_equal ["failure", "locked"], LoginEvent.where(request_id: "req-synthetic-1").pick(:status, :failure_reason)
   end
 
   test "several sign-ins on one kept browser session are separate events" do

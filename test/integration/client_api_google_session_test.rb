@@ -109,15 +109,13 @@ class ClientApiGoogleSessionTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_assertion", google_sign_in["error"], "the address changed since identity signed"
   end
 
-  # Same rule as GoogleSignIn#verify_login_allowed!: a two-factor account never signs in with Google alone.
-  test "two-factor accounts are refused and told to sign in with their code" do
+  # Google OAuth never asks for an additional BillieWeather challenge (owner policy; GoogleSignIn#verify_login_allowed!
+  # no longer checks otp_required_for_login, so a legacy flag on the column, if any, has no effect here).
+  test "a legacy otp_required_for_login flag on the column has no effect on Google sign-in" do
     @user.update_columns(otp_required_for_login: true)
-    token = assertion
-    assert_equal "authentication_code_required", google_sign_in(token)["error"]
-    assert_response :forbidden
-    assert_equal "authentication_code_required", google_sign_in(token, otp_attempt: "123456")["error"], "no code path"
-    assert_equal 0, UserSession.where(user: @user).count
-    assert_equal 0, @user.reload.failed_attempts
+    assert google_sign_in["token"].present?
+    assert_response :created
+    assert_equal 1, UserSession.where(user: @user).count
   end
 
   test "without a configured public key the endpoint is unavailable" do

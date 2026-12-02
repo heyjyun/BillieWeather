@@ -163,7 +163,7 @@ class BillieCommandTest < ActionDispatch::IntegrationTest
     get admin_command_intelligence_path
     assert_response :not_found
     # An administrator as User#developer? defines it (with two-factor while that is required, without once it is removed).
-    admin = create(:onboarded_user, usage_region: "US", **(User.respond_to?(:generate_otp_secret) ? {otp_secret: User.generate_otp_secret, otp_required_for_login: true} : {}))
+    admin = create(:onboarded_user, usage_region: "US")
     with_env("BILLIE_ADMIN_OWNER_IDS" => admin.finance_owner_uid) do
       sign_in admin
       get admin_command_intelligence_path(days: 7)

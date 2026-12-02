@@ -21,10 +21,6 @@ FactoryBot.define do
       after(:create) do |user|
         user.create_default_team
       end
-      factory :two_factor_user do
-        otp_secret { User.generate_otp_secret }
-        otp_required_for_login { true }
-      end
 
       factory :user_example do
         id { 42 }
