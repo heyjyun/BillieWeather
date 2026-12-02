@@ -13,7 +13,7 @@ export const IDENTITY_IS_LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.te
 
 export type RegistrationErrorCode =
   | "invalid" | "registration_expired" | "too_many_attempts" | "email_taken"
-  | "resend_too_soon" | "resend_limit" | "already_confirmed" | "rate_limited" | "registration_closed" | "mail_unavailable" | "mail_rejected"
+  | "resend_too_soon" | "resend_limit" | "already_confirmed" | "not_verified" | "already_completed" | "rate_limited" | "registration_closed" | "mail_unavailable" | "mail_rejected"
   | "google_unavailable" | "flow_not_ready" | "invalid_password" | "google_taken" | "locked"
   | "google_other_account" | "account_unavailable" | "not_found" | "service_not_ready"
   | "email_unavailable" | "sign_in_unavailable" | "assertion_used"
@@ -21,7 +21,7 @@ export type RegistrationErrorCode =
 
 const KNOWN: readonly RegistrationErrorCode[] = [
   "invalid", "registration_expired", "too_many_attempts", "email_taken",
-  "resend_too_soon", "resend_limit", "already_confirmed", "rate_limited", "registration_closed", "mail_unavailable", "mail_rejected",
+  "resend_too_soon", "resend_limit", "already_confirmed", "not_verified", "already_completed", "rate_limited", "registration_closed", "mail_unavailable", "mail_rejected",
   "google_unavailable", "flow_not_ready", "invalid_password", "google_taken", "locked",
   "google_other_account", "account_unavailable", "not_found", "service_not_ready",
   "email_unavailable", "sign_in_unavailable", "assertion_used",
@@ -120,11 +120,15 @@ export async function startRegistration(details: SignUpDetails): Promise<Registr
 
 const segment = (id: string) => encodeURIComponent(id);
 
-/** "pending" until the emailed link is used (in any browser, on any device), then "verified"; "expired" once it can no longer complete. */
-export type RegistrationState = { status: "pending"; resendAvailableAt: string; resendsRemaining: number } | { status: "verified" | "expired" };
+/** "pending" until the emailed link is used (in any browser, on any device); then "verified" — ownership is
+ * proven, but nothing is created yet, so the Sign Up button only becomes enabled here; "completed" once this
+ * app (or another tab holding the same secret) has clicked Sign Up; "expired" once it can no longer complete. */
+export type RegistrationState =
+  | { status: "pending"; resendAvailableAt: string; resendsRemaining: number }
+  | { status: "verified" | "completed" | "expired" };
 
 export async function registrationStatus(pending: PendingRegistration): Promise<RegistrationState> {
-  const json = await call<{ status: "pending" | "verified" | "expired"; resend_available_at?: string; resends_remaining?: number }>(
+  const json = await call<{ status: "pending" | "verified" | "completed" | "expired"; resend_available_at?: string; resends_remaining?: number }>(
     `/registrations/${segment(pending.id)}/status`, "POST", { registration_secret: pending.secret });
   if (json.status === "pending") return { status: "pending", resendAvailableAt: json.resend_available_at ?? pending.resendAvailableAt, resendsRemaining: json.resends_remaining ?? pending.resendsRemaining };
   return { status: json.status };
@@ -136,9 +140,16 @@ export async function resendLink(pending: PendingRegistration): Promise<{ resend
   return { resendAvailableAt: json.resend_available_at, resendsRemaining: json.resends_remaining };
 }
 
-/** "Change email": ends this registration so its emailed link stops working. Best effort. */
+/** "Change email": ends this registration (verified or not) so its emailed link stops working. Best effort. */
 export async function cancelRegistration(pending: PendingRegistration): Promise<void> {
   await call<void>(`/registrations/${segment(pending.id)}/cancel`, "POST", { registration_secret: pending.secret }).catch(() => undefined);
+}
+
+/** The registering app's own explicit "Sign Up" action: creates the account. Only valid once the address is
+ * verified (never automatic, and never reachable from the emailed link page itself). */
+export async function completeRegistration(pending: PendingRegistration): Promise<{ email: string }> {
+  const json = await call<{ status: "completed"; email: string }>(`/registrations/${segment(pending.id)}/complete`, "POST", { registration_secret: pending.secret });
+  return { email: json.email };
 }
 
 // --- Google (system browser + PKCE-style verifier held only by this app) ------------------------

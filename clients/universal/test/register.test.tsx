@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// The in-app Create Account screen: validation, the emailed one-click link (check your email, resend,
-// change email, verification in the browser), Google (success, link,
-// cancellation, failure), navigation, localization and accessibility. The identity service is
-// faked at the fetch boundary; signing in afterwards goes through the existing useAccount().signIn.
+// The in-app Create Account screen: validation, the inline "Verify Email" flow (the emailed
+// one-click link, resend, change email, verification detected in the background), Google (success,
+// link, cancellation, failure), navigation, localization and accessibility. The identity service is
+// faked at the fetch boundary; signing in (and creating the account) afterwards goes through the
+// existing useAccount().signIn, triggered only by an explicit Sign Up click once verified.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,6 +34,7 @@ function fakeIdentity(extra: Record<string, Handler> = {}) {
     [`POST /v1/registrations/${ID}/status`]: () => ({ status: 200, body: verification }),
     [`POST /v1/registrations/${ID}/resend`]: () => ({ status: 202, body: { resend_available_at: new Date(Date.now() + 60_000).toISOString(), resends_remaining: 3, expires_at: "z" } }),
     [`POST /v1/registrations/${ID}/cancel`]: () => ({ status: 204 }),
+    [`POST /v1/registrations/${ID}/complete`]: () => ({ status: 201, body: { status: "completed", email: "new@example.org" } }),
     ...extra,
   };
   requests.length = 0;
@@ -59,10 +61,22 @@ function fillForm({ email = "New@Example.org", password = "a unique passphrase" 
   type(en.password, password);
 }
 
-async function submitAndCheck() {
-  fillForm();
-  fireEvent.click(screen.getByRole("button", { name: en.submit }));
-  expect(await screen.findByRole("heading", { name: en.check.heading })).toBeTruthy();
+function signUpButton() {
+  return screen.getByRole("button", { name: en.submit }) as HTMLButtonElement;
+}
+
+/** Fills the form and clicks "Verify Email"; waits for the pending state (the link was "sent"). */
+async function verifyAndWait(values?: { email?: string; password?: string }) {
+  fillForm(values);
+  fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
+  await screen.findByText(en.check.sentTo, { exact: false });
+}
+
+/** From a pending verification, simulates the emailed link being used and waits for the inline checkmark. */
+async function becomeVerified(email = "new@example.org") {
+  verification = { status: "verified", email };
+  await act(async () => { await vi.advanceTimersByTimeAsync(3_100); });
+  await screen.findByText(en.emailVerified);
 }
 
 beforeEach(() => { verification = { status: "pending", email: "new@example.org", resend_available_at: "2026-11-17T12:01:00Z", resends_remaining: 4 }; fakeIdentity(); signIn.mockReset(); signIn.mockResolvedValue(undefined); openExternal.mockClear(); localStorage.clear(); sessionStorage.clear(); });
@@ -91,14 +105,15 @@ describe("navigation", () => {
 });
 
 describe("validation", () => {
-  it("asks only for an email and a password, and checks both before sending anything", async () => {
+  it("asks only for an email and a password, and checks both before sending anything (Verify Email)", async () => {
     show();
     expect(screen.queryByLabelText(nicknameLabel())).toBeNull();
     expect(screen.queryByLabelText(en.region)).toBeNull();
     expect(screen.queryByLabelText(en.confirmPassword)).toBeNull();
     expect((screen.getByLabelText(en.email) as HTMLInputElement).placeholder).toBe("you@example.com");
     expect((screen.getByLabelText(en.password) as HTMLInputElement).placeholder).toBe(en.passwordPlaceholder);
-    fireEvent.click(screen.getByRole("button", { name: en.submit }));
+    expect(signUpButton().disabled).toBe(true); // nothing has been verified yet
+    fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
     expect(screen.getByRole("alert").textContent).toBe(en.fix);
     const email = screen.getByLabelText(en.email);
     expect(email.getAttribute("aria-invalid")).toBe("true");
@@ -114,7 +129,7 @@ describe("validation", () => {
   ])("rejects %o", (values, message) => {
     show();
     fillForm(values);
-    fireEvent.click(screen.getByRole("button", { name: en.submit }));
+    fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
     expect(screen.getByText(message)).toBeTruthy();
   });
 
@@ -129,7 +144,7 @@ describe("validation", () => {
     fakeIdentity({ "POST /v1/registrations": () => ({ status: 422, body: { error: "invalid", fields: { password: ["pwned"] } } }) });
     show();
     fillForm();
-    fireEvent.click(screen.getByRole("button", { name: en.submit }));
+    fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
     expect(await screen.findByText(en.fields.password_pwned)).toBeTruthy();
     expect((screen.getByLabelText(en.email) as HTMLInputElement).value).toBe("New@Example.org");
   });
@@ -145,38 +160,59 @@ describe("validation", () => {
 });
 
 describe("email registration", () => {
-  it("sends only the email, password and language, shows Check your email, then signs in once the link is used", async () => {
+  it("Verify Email proves ownership inline; Sign Up stays disabled until verified, then an explicit click completes and signs in", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     show("en");
-    await submitAndCheck();
+    await verifyAndWait();
     const sent = requests.find((r) => r.path === "POST /v1/registrations")!;
     expect(Object.keys(sent.body).sort()).toEqual(["email", "locale", "password"]);
     expect(sent.body).toMatchObject({ email: "New@Example.org", locale: "en" });
-    expect(screen.getByText("new@example.org")).toBeTruthy();
-    expect(screen.getByText(en.check.sentTo)).toBeTruthy();
+    expect(screen.getByText("new@example.org", { exact: false })).toBeTruthy();
     expect(screen.getByText(en.check.spam)).toBeTruthy();
     expect(screen.queryByLabelText(/code/i)).toBeNull(); // nothing to type
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: en.check.heading })));
-    // The link is opened in the browser (on any device); this screen notices and signs in itself.
-    verification = { status: "verified", email: "new@example.org" };
-    await act(async () => { vi.advanceTimersByTime(3_100); });
-    await waitFor(() => expect(signIn).toHaveBeenCalledWith("new@example.org", "a unique passphrase"));
+    expect(signUpButton().disabled).toBe(true); // still not verified
+    expect(screen.queryByText(en.emailVerified)).toBeNull();
+
+    // The link is opened in the browser (on any device); this screen notices in the background.
+    await becomeVerified();
     expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/status` && r.body.registration_secret === "s3cret")).toBe(true);
+    // Verification alone never creates the account or signs anyone in.
+    expect(signIn).not.toHaveBeenCalled();
+    expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/complete`)).toBe(false);
+    expect(signUpButton().disabled).toBe(false);
+
+    // Only the explicit Sign Up click creates the account and signs in.
+    fireEvent.click(signUpButton());
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith("new@example.org", "a unique passphrase"));
+    expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/complete` && r.body.registration_secret === "s3cret")).toBe(true);
     // Nothing about the sign-up is persisted on the device.
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(/passphrase|s3cret/);
+  });
+
+  it("editing the email after it was verified invalidates the old verification and disables Sign Up again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    show("en");
+    await verifyAndWait();
+    await becomeVerified();
+    expect(signUpButton().disabled).toBe(false);
+
+    fireEvent.change(screen.getByLabelText(en.email), { target: { value: "different@example.org" } });
+    expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/cancel`)).toBe(true);
+    expect(screen.queryByText(en.emailVerified)).toBeNull();
+    expect(signUpButton().disabled).toBe(true);
   });
 
   it("says plainly that the link was not emailed when the identity service writes to a local outbox", async () => {
     fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: true, password: { min: 8, max: 128 }, mail_delivery: "outbox" } }) });
     show("en");
     await waitFor(() => expect(requests.some((r) => r.path === "GET /v1/config")).toBe(true));
-    await submitAndCheck();
+    await verifyAndWait();
     expect(screen.getByRole("note").textContent).toBe(en.check.devOutbox);
   });
 
   it("shows no development notice when the service really emails", async () => {
     show("en");
-    await submitAndCheck();
+    await verifyAndWait();
     expect(screen.queryByText(en.check.devOutbox)).toBeNull();
   });
 
@@ -184,7 +220,7 @@ describe("email registration", () => {
     fakeIdentity({ "POST /v1/registrations": () => ({ status: 422, body: { error: "mail_rejected" } }) });
     show("en");
     fillForm();
-    fireEvent.click(screen.getByRole("button", { name: en.submit }));
+    fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
     expect(await screen.findByText(en.errors.mail_rejected)).toBeTruthy();
     expect(screen.getByLabelText(en.email).getAttribute("aria-invalid")).toBe("true");
   });
@@ -192,7 +228,7 @@ describe("email registration", () => {
   it("resend waits 60 seconds, then sends a new link; the limit is explained", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     show();
-    await submitAndCheck();
+    await verifyAndWait();
     const waiting = screen.getByRole("button", { name: /Resend email \(\d+s\)/ }) as HTMLButtonElement;
     expect(waiting.disabled).toBe(true);
     await act(async () => {});
@@ -205,41 +241,44 @@ describe("email registration", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(en.check.resendLimit);
   });
 
-  it("Change email cancels the pending sign-up and returns to the form", async () => {
+  it("Change email cancels the pending sign-up and lets the form be edited again", async () => {
     show();
-    await submitAndCheck();
+    await verifyAndWait();
     fireEvent.click(screen.getByRole("button", { name: en.check.changeEmail }));
-    expect(await screen.findByRole("heading", { name: en.heading })).toBeTruthy();
     expect(requests.some((r) => r.path === `POST /v1/registrations/${ID}/cancel`)).toBe(true);
     expect((screen.getByLabelText(en.email) as HTMLInputElement).value).toBe("New@Example.org");
     expect((screen.getByLabelText(en.password) as HTMLInputElement).value).toBe("");
+    expect(screen.getByLabelText(en.email)).not.toHaveProperty("disabled", true);
+    expect(signUpButton().disabled).toBe(true);
+    await waitFor(() => expect((screen.getByRole("button", { name: en.verifyEmail }) as HTMLButtonElement).disabled).toBe(false));
   });
 
-  it("Back to sign in keeps the address", async () => {
+  it("the bottom Sign in link keeps the typed address even mid-verification", async () => {
     const onBack = show();
-    await submitAndCheck();
-    fireEvent.click(screen.getByRole("button", { name: en.check.back }));
-    expect(onBack).toHaveBeenCalledWith("new@example.org");
+    await verifyAndWait({ email: "back2@example.org" });
+    fireEvent.click(screen.getByRole("button", { name: en.signIn }));
+    expect(onBack).toHaveBeenCalledWith("back2@example.org");
   });
 
-  it("an expired sign-up says so and starts again", async () => {
+  it("an expired sign-up says so inline and starts again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     show();
-    await submitAndCheck();
+    await verifyAndWait();
     verification = { status: "expired", email: "new@example.org" };
-    await act(async () => { vi.advanceTimersByTime(3_100); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_100); });
     expect(await screen.findByText(en.check.expired, {}, { timeout: 5000 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: en.check.startAgain }));
-    expect(await screen.findByRole("heading", { name: en.heading })).toBeTruthy();
+    expect(screen.queryByText(en.check.expired)).toBeNull();
+    await waitFor(() => expect((screen.getByRole("button", { name: en.verifyEmail }) as HTMLButtonElement).disabled).toBe(false));
   });
 
-  it("if signing in fails after the link was used, says the account is ready and offers Sign In", async () => {
+  it("if signing in fails after Sign Up completed the account, says the account is ready and offers Sign In", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     signIn.mockRejectedValue(new Error("offline"));
     const onBack = show();
-    await submitAndCheck();
-    verification = { status: "verified", email: "new@example.org" };
-    await act(async () => { vi.advanceTimersByTime(3_100); });
+    await verifyAndWait();
+    await becomeVerified();
+    fireEvent.click(signUpButton());
     expect(await screen.findByText(en.done.signInFailed, {}, { timeout: 5000 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: en.done.signIn }));
     expect(onBack).toHaveBeenCalledWith("new@example.org");
@@ -257,7 +296,7 @@ describe("email registration", () => {
     else fakeIdentity({ "POST /v1/registrations": () => ({ status: code === "rate_limited" ? 429 : code === "mail_unavailable" ? 503 : 403, body: { error: code } }) });
     show();
     fillForm();
-    fireEvent.click(screen.getByRole("button", { name: en.submit }));
+    fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
     expect((await screen.findByRole("alert")).textContent).toBe(message);
   });
 });
@@ -268,17 +307,17 @@ describe("email verification switched off on the identity service", () => {
     "POST /v1/registrations": (_p, body) => ({ status: 201, body: { status: "created", email: String(body.email).trim().toLowerCase(), nickname: null, email_verified: false } }),
   });
 
-  it("Create Account → account created → signed in: no Check your email screen", async () => {
+  it("Verify Email → account created → signed in: no pending verification state", async () => {
     created();
     let finishSignIn: () => void = () => undefined;
     signIn.mockImplementation(() => new Promise<void>((resolve) => { finishSignIn = resolve; }));
     show("en");
     fillForm({ email: "iamlu@163.com" });
-    fireEvent.click(screen.getByRole("button", { name: en.submit }));
+    fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
     expect(await screen.findByRole("heading", { name: en.done.heading })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain(en.done.signingIn);
     expect(signIn).toHaveBeenCalledWith("iamlu@163.com", "a unique passphrase");
-    expect(screen.queryByRole("heading", { name: en.check.heading })).toBeNull();
+    expect(screen.queryByText(en.emailVerified)).toBeNull();
     expect(requests.map((r) => r.path)).toEqual(["GET /v1/config", "POST /v1/registrations"]);
     await act(async () => finishSignIn());
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(/passphrase/);
@@ -289,7 +328,7 @@ describe("email verification switched off on the identity service", () => {
     routes["POST /v1/registrations"] = () => ({ status: 409, body: { error: "email_taken" } });
     show("en");
     fillForm();
-    fireEvent.click(screen.getByRole("button", { name: en.submit }));
+    fireEvent.click(screen.getByRole("button", { name: en.verifyEmail }));
     expect((await screen.findByRole("alert")).textContent).toBe(en.errors.email_taken);
     expect(screen.getByRole("heading", { name: en.heading })).toBeTruthy();
     expect(signIn).not.toHaveBeenCalled();
@@ -301,7 +340,7 @@ describe("email verification switched off on the identity service", () => {
     const r = MESSAGES[locale as Locale].register;
     fireEvent.change(screen.getByLabelText(r.email), { target: { value: "jyun@example.org" } });
     fireEvent.change(screen.getByLabelText(r.password), { target: { value: "a unique passphrase" } });
-    fireEvent.click(screen.getByRole("button", { name: r.submit }));
+    fireEvent.click(screen.getByRole("button", { name: r.verifyEmail }));
     expect(await screen.findByRole("heading", { name: r.done.heading })).toBeTruthy();
     expect(requests.at(-1)!.body).toMatchObject({ locale });
   });
@@ -415,6 +454,7 @@ describe("localization and accessibility", () => {
     expect(screen.getByRole("heading", { level: 1, name: r.heading })).toBeTruthy();
     expect(screen.getByText(r.intro)).toBeTruthy();
     expect(screen.getByRole("button", { name: r.submit })).toBeTruthy();
+    expect(screen.getByRole("button", { name: r.verifyEmail })).toBeTruthy();
     expect(screen.getByRole("link", { name: r.terms })).toBeTruthy();
     expect(screen.getByRole("link", { name: r.privacyPolicy })).toBeTruthy();
     cleanup();

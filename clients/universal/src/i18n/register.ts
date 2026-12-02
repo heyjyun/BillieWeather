@@ -16,7 +16,8 @@ export const registerEn = {
   globalCitizen: "Global Citizen",
   email: "Email address", password: "Password", passwordHelp: "Use at least {min} characters and a unique password.", confirmPassword: "Confirm password",
   show: "Show password", hide: "Hide password",
-  submit: "Create account", submitting: "Creating…",
+  submit: "Sign up", submitting: "Creating…",
+  verifyEmail: "Verify email", verifyingEmail: "Sending…", emailVerified: "Email verified successfully",
   haveAccount: "Already have an account?", signIn: "Sign in",
   fix: "Check the highlighted fields.",
   fields: {
@@ -25,9 +26,9 @@ export const registerEn = {
     password_pwned: "This password has appeared in a data breach. Choose a different one.",
     password_confirmation_mismatch: "The passwords don't match.",
     usage_region_blank: "Select a country or region.", usage_region_inclusion: "Select a country or region from the list.",
-   
+
   },
-  check: { heading: "Check your email", sentTo: "We've sent a verification link to", instructions: "Click the link in your email to activate your account and get started.", resend: "Resend email", resendIn: "Resend email ({seconds}s)", resent: "We sent a new link. Only the newest link works.", resendLimit: "You've reached the limit for new emails. Start again, or try again later.", changeEmail: "Change email", back: "Back to sign in", spam: "Can't find the email? Check your spam or junk folder.", devOutbox: "Local development mode. No email was sent. Open the link from the development service's outbox.", expired: "This sign-up has expired. Create your account again to get a new link.", startAgain: "Start again", browserNote: "The link opens in your browser. This screen continues automatically." },
+  check: { heading: "Check your email", sentTo: "We've sent a verification link to", instructions: "Click the link in your email to verify your address, then come back here and select Sign up.", resend: "Resend email", resendIn: "Resend email ({seconds}s)", resent: "We sent a new link. Only the newest link works.", resendLimit: "You've reached the limit for new emails. Start again, or try again later.", changeEmail: "Change email", back: "Back to sign in", spam: "Can't find the email? Check your spam or junk folder.", devOutbox: "Local development mode. No email was sent. Open the link from the development service's outbox.", expired: "This verification link has expired. Select Verify email to get a new one.", startAgain: "Start again", browserNote: "The link opens in your browser. This screen continues automatically." },
   done: { heading: "You're all set!", body: "Your email has been verified. Welcome to a clearer financial future.", signingIn: "Signing you in…", signInFailed: "Your account is ready. Sign in to continue.", signIn: "Sign in", getStarted: "Get started" },
   googleFlow: {
     waiting: "Finish in your browser", waitingIntro: "Choose your Google account in the browser window that opened, then come back here.",
@@ -95,7 +96,8 @@ export const registerZhCN: RegisterMessages = {
   globalCitizen: "世界公民",
   email: "邮箱地址", password: "密码", passwordHelp: "请使用至少 {min} 个字符、且未在其他网站使用过的密码。", confirmPassword: "确认密码",
   show: "显示密码", hide: "隐藏密码",
-  submit: "创建账户", submitting: "正在创建…",
+  submit: "注册", submitting: "正在创建…",
+  verifyEmail: "验证邮箱", verifyingEmail: "发送中…", emailVerified: "邮箱验证成功",
   haveAccount: "已有账户？", signIn: "登录",
   fix: "请检查标出的字段。",
   fields: {
@@ -104,9 +106,9 @@ export const registerZhCN: RegisterMessages = {
     password_pwned: "此密码曾出现在数据泄露中，请换一个。",
     password_confirmation_mismatch: "两次输入的密码不一致。",
     usage_region_blank: "请选择国家或地区。", usage_region_inclusion: "请从列表中选择国家或地区。",
-   
+
   },
-  check: { heading: "查收你的邮箱", sentTo: "我们已将验证链接发送至", instructions: "点击邮件中的链接即可激活账户并开始使用。", resend: "重新发送邮件", resendIn: "重新发送邮件（{seconds} 秒）", resent: "新链接已发送。只有最新的链接有效。", resendLimit: "重新发送次数已达上限。请重新开始，或稍后再试。", changeEmail: "更换邮箱", back: "返回登录", spam: "找不到邮件？请查看垃圾邮件文件夹。", devOutbox: "本地开发模式，未发送邮件。请从开发服务的发件箱中打开链接。", expired: "本次注册已过期。请重新创建账户以获取新链接。", startAgain: "重新开始", browserNote: "链接会在浏览器中打开，此页面会自动继续。" },
+  check: { heading: "查收你的邮箱", sentTo: "我们已将验证链接发送至", instructions: "点击邮件中的链接验证你的邮箱地址，然后返回此页面并点击「注册」。", resend: "重新发送邮件", resendIn: "重新发送邮件（{seconds} 秒）", resent: "新链接已发送。只有最新的链接有效。", resendLimit: "重新发送次数已达上限。请重新开始，或稍后再试。", changeEmail: "更换邮箱", back: "返回登录", spam: "找不到邮件？请查看垃圾邮件文件夹。", devOutbox: "本地开发模式，未发送邮件。请从开发服务的发件箱中打开链接。", expired: "验证链接已过期。请点击「验证邮箱」获取新链接。", startAgain: "重新开始", browserNote: "链接会在浏览器中打开，此页面会自动继续。" },
   done: { heading: "一切就绪！", body: "你的邮箱已通过验证。欢迎迈向更清晰的财务未来。", signingIn: "正在为你登录…", signInFailed: "账户已就绪，请登录以继续。", signIn: "登录", getStarted: "开始使用" },
   googleFlow: {
     waiting: "请在浏览器中完成", waitingIntro: "在打开的浏览器窗口中选择你的 Google 账户，然后回到这里。",
@@ -171,7 +173,8 @@ export const registerZhTW: RegisterMessages = {
   globalCitizen: "世界公民",
   email: "電子郵件地址", password: "密碼", passwordHelp: "請使用至少 {min} 個字元、且未在其他網站使用過的密碼。", confirmPassword: "確認密碼",
   show: "顯示密碼", hide: "隱藏密碼",
-  submit: "建立帳戶", submitting: "正在建立…",
+  submit: "註冊", submitting: "正在建立…",
+  verifyEmail: "驗證信箱", verifyingEmail: "傳送中…", emailVerified: "信箱驗證成功",
   haveAccount: "已有帳戶？", signIn: "登入",
   fix: "請檢查標示的欄位。",
   fields: {
@@ -180,9 +183,9 @@ export const registerZhTW: RegisterMessages = {
     password_pwned: "此密碼曾出現在資料外洩中，請換一個。",
     password_confirmation_mismatch: "兩次輸入的密碼不一致。",
     usage_region_blank: "請選擇國家或地區。", usage_region_inclusion: "請從清單中選擇國家或地區。",
-   
+
   },
-  check: { heading: "查看你的信箱", sentTo: "我們已將驗證連結寄到", instructions: "點選郵件中的連結即可啟用帳戶並開始使用。", resend: "重新寄送郵件", resendIn: "重新寄送郵件（{seconds} 秒）", resent: "新連結已寄出。只有最新的連結有效。", resendLimit: "重新寄送次數已達上限。請重新開始，或稍後再試。", changeEmail: "更換信箱", back: "返回登入", spam: "找不到郵件？請查看垃圾郵件資料夾。", devOutbox: "本機開發模式，未寄出郵件。請從開發服務的寄件匣開啟連結。", expired: "本次註冊已過期。請重新建立帳戶以取得新連結。", startAgain: "重新開始", browserNote: "連結會在瀏覽器中開啟，此頁面會自動繼續。" },
+  check: { heading: "查看你的信箱", sentTo: "我們已將驗證連結寄到", instructions: "點選郵件中的連結驗證你的信箱地址，然後回到此頁面並點選「註冊」。", resend: "重新寄送郵件", resendIn: "重新寄送郵件（{seconds} 秒）", resent: "新連結已寄出。只有最新的連結有效。", resendLimit: "重新寄送次數已達上限。請重新開始，或稍後再試。", changeEmail: "更換信箱", back: "返回登入", spam: "找不到郵件？請查看垃圾郵件資料夾。", devOutbox: "本機開發模式，未寄出郵件。請從開發服務的寄件匣開啟連結。", expired: "驗證連結已過期。請點選「驗證信箱」以取得新連結。", startAgain: "重新開始", browserNote: "連結會在瀏覽器中開啟，此頁面會自動繼續。" },
   done: { heading: "一切就緒！", body: "你的信箱已通過驗證。歡迎邁向更清楚的財務未來。", signingIn: "正在為你登入…", signInFailed: "帳戶已就緒，請登入以繼續。", signIn: "登入", getStarted: "開始使用" },
   googleFlow: {
     waiting: "請在瀏覽器中完成", waitingIntro: "在開啟的瀏覽器視窗中選擇你的 Google 帳戶，然後回到這裡。",
@@ -247,7 +250,8 @@ export const registerJa: RegisterMessages = {
   globalCitizen: "地球市民",
   email: "メールアドレス", password: "パスワード", passwordHelp: "{min} 文字以上で、他のサイトと異なるパスワードを設定してください。", confirmPassword: "パスワードの確認",
   show: "パスワードを表示", hide: "パスワードを隠す",
-  submit: "アカウントを作成", submitting: "作成中…",
+  submit: "登録する", submitting: "作成中…",
+  verifyEmail: "メールアドレスを確認", verifyingEmail: "送信中…", emailVerified: "メールアドレスが確認されました",
   haveAccount: "すでにアカウントをお持ちですか？", signIn: "ログイン",
   fix: "強調表示された項目を確認してください。",
   fields: {
@@ -256,9 +260,9 @@ export const registerJa: RegisterMessages = {
     password_pwned: "このパスワードは過去のデータ漏えいで見つかっています。別のパスワードを選んでください。",
     password_confirmation_mismatch: "パスワードが一致しません。",
     usage_region_blank: "国または地域を選択してください。", usage_region_inclusion: "一覧から国または地域を選択してください。",
-   
+
   },
-  check: { heading: "メールを確認してください", sentTo: "確認用リンクを次のアドレスに送信しました", instructions: "メール内のリンクをクリックすると、アカウントが有効になり、すぐに始められます。", resend: "メールを再送信", resendIn: "メールを再送信（{seconds} 秒）", resent: "新しいリンクを送信しました。有効なのは最新のリンクだけです。", resendLimit: "再送信の上限に達しました。最初からやり直すか、しばらくしてからお試しください。", changeEmail: "メールアドレスを変更", back: "ログインに戻る", spam: "メールが見つからない場合は、迷惑メールフォルダをご確認ください。", devOutbox: "ローカル開発モードです。メールは送信されていません。開発サービスの送信箱からリンクを開いてください。", expired: "この登録は期限切れです。もう一度アカウントを作成して、新しいリンクを受け取ってください。", startAgain: "最初からやり直す", browserNote: "リンクはブラウザで開きます。この画面は自動的に続行します。" },
+  check: { heading: "メールを確認してください", sentTo: "確認用リンクを次のアドレスに送信しました", instructions: "メール内のリンクをクリックしてメールアドレスを確認し、この画面に戻って「登録する」を選択してください。", resend: "メールを再送信", resendIn: "メールを再送信（{seconds} 秒）", resent: "新しいリンクを送信しました。有効なのは最新のリンクだけです。", resendLimit: "再送信の上限に達しました。最初からやり直すか、しばらくしてからお試しください。", changeEmail: "メールアドレスを変更", back: "ログインに戻る", spam: "メールが見つからない場合は、迷惑メールフォルダをご確認ください。", devOutbox: "ローカル開発モードです。メールは送信されていません。開発サービスの送信箱からリンクを開いてください。", expired: "この確認リンクは期限切れです。「メールアドレスを確認」を選んで新しいリンクを受け取ってください。", startAgain: "最初からやり直す", browserNote: "リンクはブラウザで開きます。この画面は自動的に続行します。" },
   done: { heading: "準備が整いました！", body: "メールアドレスが確認されました。もっと明快なお金の未来へ、ようこそ。", signingIn: "ログインしています…", signInFailed: "アカウントの準備ができました。ログインして続けてください。", signIn: "ログイン", getStarted: "始める" },
   googleFlow: {
     waiting: "ブラウザで続けてください", waitingIntro: "開いたブラウザで Google アカウントを選び、ここに戻ってください。",
@@ -323,7 +327,8 @@ export const registerKo: RegisterMessages = {
   globalCitizen: "세계 시민",
   email: "이메일 주소", password: "비밀번호", passwordHelp: "다른 곳에서 사용하지 않는 {min}자 이상의 비밀번호를 사용하세요.", confirmPassword: "비밀번호 확인",
   show: "비밀번호 표시", hide: "비밀번호 숨기기",
-  submit: "계정 만들기", submitting: "만드는 중…",
+  submit: "가입하기", submitting: "만드는 중…",
+  verifyEmail: "이메일 인증", verifyingEmail: "보내는 중…", emailVerified: "이메일 인증이 완료되었습니다",
   haveAccount: "이미 계정이 있으신가요?", signIn: "로그인",
   fix: "표시된 항목을 확인하세요.",
   fields: {
@@ -332,9 +337,9 @@ export const registerKo: RegisterMessages = {
     password_pwned: "이 비밀번호는 데이터 유출에서 발견되었습니다. 다른 비밀번호를 선택하세요.",
     password_confirmation_mismatch: "비밀번호가 일치하지 않습니다.",
     usage_region_blank: "국가 또는 지역을 선택하세요.", usage_region_inclusion: "목록에서 국가 또는 지역을 선택하세요.",
-   
+
   },
-  check: { heading: "이메일을 확인하세요", sentTo: "다음 주소로 인증 링크를 보냈습니다", instructions: "이메일의 링크를 클릭하면 계정이 활성화되고 바로 시작할 수 있습니다.", resend: "이메일 다시 보내기", resendIn: "이메일 다시 보내기 ({seconds}초)", resent: "새 링크를 보냈습니다. 가장 최근 링크만 사용할 수 있습니다.", resendLimit: "다시 보내기 한도에 도달했습니다. 처음부터 다시 시작하거나 나중에 시도하세요.", changeEmail: "이메일 변경", back: "로그인으로 돌아가기", spam: "이메일이 보이지 않나요? 스팸 또는 정크 메일함을 확인하세요.", devOutbox: "로컬 개발 모드입니다. 이메일은 발송되지 않았습니다. 개발 서비스의 보낸편지함에서 링크를 여세요.", expired: "이 가입 요청이 만료되었습니다. 계정을 다시 만들어 새 링크를 받으세요.", startAgain: "다시 시작", browserNote: "링크는 브라우저에서 열립니다. 이 화면은 자동으로 계속됩니다." },
+  check: { heading: "이메일을 확인하세요", sentTo: "다음 주소로 인증 링크를 보냈습니다", instructions: "이메일의 링크를 클릭해 주소를 인증한 다음, 이 화면으로 돌아와 '가입하기'를 선택하세요.", resend: "이메일 다시 보내기", resendIn: "이메일 다시 보내기 ({seconds}초)", resent: "새 링크를 보냈습니다. 가장 최근 링크만 사용할 수 있습니다.", resendLimit: "다시 보내기 한도에 도달했습니다. 처음부터 다시 시작하거나 나중에 시도하세요.", changeEmail: "이메일 변경", back: "로그인으로 돌아가기", spam: "이메일이 보이지 않나요? 스팸 또는 정크 메일함을 확인하세요.", devOutbox: "로컬 개발 모드입니다. 이메일은 발송되지 않았습니다. 개발 서비스의 보낸편지함에서 링크를 여세요.", expired: "이 인증 링크가 만료되었습니다. '이메일 인증'을 선택해 새 링크를 받으세요.", startAgain: "다시 시작", browserNote: "링크는 브라우저에서 열립니다. 이 화면은 자동으로 계속됩니다." },
   done: { heading: "모든 준비가 끝났습니다!", body: "이메일 인증이 완료되었습니다. 더 선명한 재정적 미래에 오신 것을 환영합니다.", signingIn: "로그인하는 중…", signInFailed: "계정이 준비되었습니다. 로그인해 계속하세요.", signIn: "로그인", getStarted: "시작하기" },
   googleFlow: {
     waiting: "브라우저에서 완료하세요", waitingIntro: "열린 브라우저 창에서 Google 계정을 선택한 다음 여기로 돌아오세요.",
@@ -399,7 +404,8 @@ export const registerEs: RegisterMessages = {
   globalCitizen: "Ciudadano global",
   email: "Correo electrónico", password: "Contraseña", passwordHelp: "Usa una contraseña única de al menos {min} caracteres.", confirmPassword: "Confirmar contraseña",
   show: "Mostrar contraseña", hide: "Ocultar contraseña",
-  submit: "Crear cuenta", submitting: "Creando…",
+  submit: "Registrarse", submitting: "Creando…",
+  verifyEmail: "Verificar correo", verifyingEmail: "Enviando…", emailVerified: "Correo verificado correctamente",
   haveAccount: "¿Ya tienes una cuenta?", signIn: "Iniciar sesión",
   fix: "Revisa los campos marcados.",
   fields: {
@@ -408,9 +414,9 @@ export const registerEs: RegisterMessages = {
     password_pwned: "Esta contraseña ha aparecido en una filtración de datos. Elige otra.",
     password_confirmation_mismatch: "Las contraseñas no coinciden.",
     usage_region_blank: "Selecciona un país o una región.", usage_region_inclusion: "Selecciona un país o una región de la lista.",
-   
+
   },
-  check: { heading: "Revisa tu correo", sentTo: "Enviamos un enlace de verificación a", instructions: "Haz clic en el enlace del correo para activar tu cuenta y empezar.", resend: "Reenviar correo", resendIn: "Reenviar correo ({seconds} s)", resent: "Enviamos un enlace nuevo. Solo funciona el más reciente.", resendLimit: "Alcanzaste el límite de correos nuevos. Empieza de nuevo o inténtalo más tarde.", changeEmail: "Cambiar correo", back: "Volver a iniciar sesión", spam: "¿No encuentras el correo? Revisa la carpeta de spam o correo no deseado.", devOutbox: "Modo de desarrollo local. No se envió ningún correo. Abre el enlace desde la bandeja de salida del servicio de desarrollo.", expired: "Este registro caducó. Vuelve a crear tu cuenta para recibir un enlace nuevo.", startAgain: "Empezar de nuevo", browserNote: "El enlace se abre en tu navegador. Esta pantalla continúa sola." },
+  check: { heading: "Revisa tu correo", sentTo: "Enviamos un enlace de verificación a", instructions: "Haz clic en el enlace del correo para verificar tu dirección y luego vuelve aquí y selecciona Registrarse.", resend: "Reenviar correo", resendIn: "Reenviar correo ({seconds} s)", resent: "Enviamos un enlace nuevo. Solo funciona el más reciente.", resendLimit: "Alcanzaste el límite de correos nuevos. Empieza de nuevo o inténtalo más tarde.", changeEmail: "Cambiar correo", back: "Volver a iniciar sesión", spam: "¿No encuentras el correo? Revisa la carpeta de spam o correo no deseado.", devOutbox: "Modo de desarrollo local. No se envió ningún correo. Abre el enlace desde la bandeja de salida del servicio de desarrollo.", expired: "Este enlace de verificación caducó. Selecciona Verificar correo para recibir uno nuevo.", startAgain: "Empezar de nuevo", browserNote: "El enlace se abre en tu navegador. Esta pantalla continúa sola." },
   done: { heading: "¡Todo listo!", body: "Verificamos tu correo. Te damos la bienvenida a un futuro financiero más claro.", signingIn: "Iniciando sesión…", signInFailed: "Tu cuenta está lista. Inicia sesión para continuar.", signIn: "Iniciar sesión", getStarted: "Empezar" },
   googleFlow: {
     waiting: "Termina en tu navegador", waitingIntro: "Elige tu cuenta de Google en la ventana del navegador que se abrió y vuelve aquí.",
