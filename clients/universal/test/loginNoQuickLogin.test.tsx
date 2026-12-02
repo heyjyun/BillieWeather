@@ -50,7 +50,7 @@ describe("login without quick sign-in", () => {
     fireEvent.change(screen.getByLabelText(MESSAGES.en.login.email), { target: { value: "  person@example.org " } });
     fireEvent.change(screen.getByLabelText(MESSAGES.en.login.password), { target: { value: "typed-password" } });
     fireEvent.click(screen.getByRole("button", { name: MESSAGES.en.login.submit }));
-    await waitFor(() => expect(signIn).toHaveBeenCalledWith("person@example.org", "typed-password", undefined));
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith("person@example.org", "typed-password"));
   });
 
   it("shows a localized server error when sign-in receives an HTML 500 response", async () => {

@@ -14,7 +14,7 @@ export const IDENTITY_IS_LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.te
 export type RegistrationErrorCode =
   | "invalid" | "registration_expired" | "too_many_attempts" | "email_taken"
   | "resend_too_soon" | "resend_limit" | "already_confirmed" | "rate_limited" | "registration_closed" | "mail_unavailable" | "mail_rejected"
-  | "google_unavailable" | "flow_not_ready" | "invalid_password" | "google_taken" | "otp_required" | "locked"
+  | "google_unavailable" | "flow_not_ready" | "invalid_password" | "google_taken" | "locked"
   | "google_other_account" | "account_unavailable" | "not_found" | "service_not_ready"
   | "email_unavailable" | "sign_in_unavailable" | "assertion_used"
   | "offline" | "unreachable" | "local_server_down" | "unknown";
@@ -22,7 +22,7 @@ export type RegistrationErrorCode =
 const KNOWN: readonly RegistrationErrorCode[] = [
   "invalid", "registration_expired", "too_many_attempts", "email_taken",
   "resend_too_soon", "resend_limit", "already_confirmed", "rate_limited", "registration_closed", "mail_unavailable", "mail_rejected",
-  "google_unavailable", "flow_not_ready", "invalid_password", "google_taken", "otp_required", "locked",
+  "google_unavailable", "flow_not_ready", "invalid_password", "google_taken", "locked",
   "google_other_account", "account_unavailable", "not_found", "service_not_ready",
   "email_unavailable", "sign_in_unavailable", "assertion_used",
 ];

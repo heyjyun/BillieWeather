@@ -8,14 +8,14 @@ const account = { email: "a@example.com", nickname: "jyun", locale: "ja", time_z
 afterEach(() => vi.restoreAllMocks());
 
 describe("account service", () => {
-  it("signs in with only email, password (and an optional 2FA code), without cookies", async () => {
+  it("signs in with only email and password, without cookies", async () => {
     const spy = mockFetch(201, { token: "tok", expires_at: "2026-12-01T00:00:00Z", account });
-    const result = await signIn("a@example.com", "secret", "123456");
+    const result = await signIn("a@example.com", "secret");
     const [url, init] = spy.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(`${API_ORIGIN}/api/client/v1/session`);
     expect(init.method).toBe("POST");
     expect(init.credentials).toBe("omit");
-    expect(JSON.parse(String(init.body))).toEqual({ email: "a@example.com", password: "secret", otp_attempt: "123456" });
+    expect(JSON.parse(String(init.body))).toEqual({ email: "a@example.com", password: "secret" });
     expect(result.account).toEqual({ email: "a@example.com", nickname: "jyun", locale: "ja", timeZone: "Tokyo", usageRegion: "JP", registeredAt: "2026-01-02T03:04:05Z", badges: ["member"], ownerId: null });
   });
 
@@ -36,7 +36,6 @@ describe("account service", () => {
 
   it.each([
     [401, { error: "invalid_credentials" }, "invalid_credentials"],
-    [401, { error: "otp_required" }, "otp_required"],
     [401, { error: "locked" }, "locked"],
     [429, { error: "rate_limited" }, "rate_limited"],
     [401, {}, "unauthorized"],

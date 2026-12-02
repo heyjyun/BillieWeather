@@ -566,7 +566,6 @@ export function GoogleSignInFlow({ flow, passwordless, initialNickname = "", ini
   /** Why Rails refused the assertion, in words. */
   const sessionText = useCallback((caught: unknown, created: boolean): string => {
     const code = caught instanceof AccountError ? caught.code : "unknown";
-    if (code === "authentication_code_required" || code === "otp_required") return g.otp_required;
     if (code === "google_unavailable") return created ? gs.createdNoSession : gs.unavailable;
     if (code === "assertion_expired") return gs.assertionExpired;
     if (code === "locked") return g.locked;

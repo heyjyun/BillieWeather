@@ -18,7 +18,7 @@ interface AccountContextValue {
   reconnecting: boolean;
   /** Checks the server again now (the Retry button); local data stays open whatever the outcome. */
   reconnect: () => Promise<void>;
-  signIn: (email: string, password: string, otp?: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
   /** Passwordless "Sign in with Google": exchanges the identity service's single-use assertion for a session. */
   signInWithGoogle: (assertion: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -163,9 +163,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [adopt, locale]);
 
   const pendingLogin = useRef<Promise<void> | null>(null);
-  const signIn = useCallback((email: string, password: string, otp?: string) => {
+  const signIn = useCallback((email: string, password: string) => {
     if (pendingLogin.current) return pendingLogin.current;
-    pendingLogin.current = authenticate(email, () => apiSignIn(email, password, otp))
+    pendingLogin.current = authenticate(email, () => apiSignIn(email, password))
       .then(() => setShowLoginToast(true))
       .finally(() => { pendingLogin.current = null; });
     return pendingLogin.current;

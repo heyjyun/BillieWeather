@@ -111,24 +111,9 @@ describe("sign-in page", () => {
     expect(signIn).not.toHaveBeenCalled();
   });
 
-  it("a two-factor account is sent to email, password and code", async () => {
-    fake({ status: "verified", outcome: "unavailable", failure: "otp_required", email: "g@example.org" });
-    await startFromLogin();
-    expect(await screen.findByText(en.googleFlow.otp_required)).toBeTruthy();
-    expect(posted("assertion")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: en.signIn }));
-    expect(await screen.findByRole("heading", { name: MESSAGES.en.login.heading })).toBeTruthy();
-    expect((screen.getByLabelText(MESSAGES.en.login.email) as HTMLInputElement).value).toBe("g@example.org");
-  });
-
-  it("explains a refusal from Rails (two-factor turned on, expired assertion)", async () => {
+  it("explains a refusal from Rails (expired assertion)", async () => {
     fake({ status: "verified", outcome: "already_linked", email: "g@example.org", sign_in_available: true });
-    signInWithGoogle.mockRejectedValueOnce(new AccountError("authentication_code_required"));
-    await startFromLogin();
-    expect(await screen.findByText(en.googleFlow.otp_required)).toBeTruthy();
-    cleanup();
     signInWithGoogle.mockRejectedValueOnce(new AccountError("assertion_expired"));
-    openExternal.mockClear();
     await startFromLogin();
     expect(await screen.findByText(gs.assertionExpired)).toBeTruthy();
   });
@@ -186,7 +171,7 @@ describe("Rails exchange", () => {
     expect(session.account.email).toBe("g@example.org");
   });
 
-  it.each([[403, "authentication_code_required"], [401, "invalid_assertion"], [401, "assertion_expired"], [503, "google_unavailable"]])("maps %i %s", async (status, error) => {
+  it.each([[401, "invalid_assertion"], [401, "assertion_expired"], [503, "google_unavailable"]])("maps %i %s", async (status, error) => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ error }), { status }));
     await expect(requestGoogleSession("a.b.c")).rejects.toMatchObject({ code: error });
   });

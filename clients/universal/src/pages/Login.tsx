@@ -18,8 +18,6 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
   const { signIn } = useAccount();
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
-  const [otp, setOtp] = useState("");
-  const [needsOtp, setNeedsOtp] = useState(false);
   const copy = useInteractionCopy();
   const operation = useOperation();
   const busy = operation.active !== null;
@@ -53,39 +51,28 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
   }
   // The fields are off while signing in, which drops focus: continue where the problem is.
   useEffect(() => {
-    if (error && !busy) form.current?.querySelector<HTMLInputElement>(needsOtp ? "[autocomplete=one-time-code]" : "[type=password]")?.focus();
-  }, [error, busy, needsOtp]);
-  // Leaves the code step and starts over; the password is not kept.
-  function restart() {
-    setNeedsOtp(false);
-    setOtp("");
-    setPassword("");
-    setError(null);
-    setRejected(false);
-  }
-  const ready = Boolean(email.trim() && password && (!needsOtp || otp.trim()));
+    if (error && !busy) form.current?.querySelector<HTMLInputElement>("[type=password]")?.focus();
+  }, [error, busy]);
+  const ready = Boolean(email.trim() && password);
   const problem = { "aria-describedby": error ? "login-error" : undefined, "aria-invalid": rejected || undefined };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!ready) return;
-    await attempt(email.trim(), password, needsOtp ? otp.trim() : undefined);
+    await attempt(email.trim(), password);
   }
 
-  async function attempt(email: string, password: string, otpAttempt?: string) {
+  async function attempt(email: string, password: string) {
     if (!operation.begin("signIn")) return;
     setError(null);
     setRejected(false);
     try {
-      await signIn(email, password, otpAttempt);
+      await signIn(email, password);
     } catch (caught) {
       const code = caught instanceof AccountError ? caught.code : "unknown";
-      // A correct password for an account with two-factor turned on: continue to the separate code step.
-      if (code === "otp_required" && !needsOtp) { setNeedsOtp(true); setOtp(""); return; }
-      setRejected(code === "invalid_credentials" || code === "invalid_otp");
+      setRejected(code === "invalid_credentials");
       const messages: Record<string, string> = {...m.login.errors, invalid_credentials: copy.invalid, timeout: copy.connection};
       setError(interpolate(messages[code] ?? m.login.errors.unknown, { host: new URL(API_ORIGIN).host }));
-      setPassword(code === "otp_required" || code === "invalid_otp" ? password : "");
     } finally {
       operation.end();
     }
@@ -105,24 +92,6 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
             </button>
             <GoogleSignInFlow flow={flow} passwordless onExit={(message) => { setFlow(null); setError(message); }}
               onSignInInstead={(address) => { setFlow(null); setEmail(address); }} />
-          </>
-        ) : <>
-        {needsOtp ? (
-          <>
-            <button type="button" className="bw-link-button bw-register-back" disabled={busy} onClick={restart}>
-              <span aria-hidden="true">←</span> {m.login.otpBack}
-            </button>
-            <h1>{m.login.otpHeading}</h1>
-            <p className="bw-muted">{interpolate(m.login.otpIntro, { email: email.trim() })}</p>
-            <form ref={form} onSubmit={submit} className="bw-login-form" noValidate>
-              <label className="bw-field"><span>{m.login.otp}</span>
-                <input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} disabled={busy} autoFocus {...problem} />
-                <small>{m.login.otpHelp}</small>
-              </label>
-              {error && <InlineFeedback tone="error" id="login-error">{error}</InlineFeedback>}
-              <AsyncButton type="submit" className="bw-button bw-button-dark" pending={busy} outcome={error ? "error" : undefined} loadingLabel={copy.signIn} disabled={!ready}>{m.login.otpSubmit}</AsyncButton>
-              <SlowFeedback pending={busy} label={copy.signIn} />
-            </form>
           </>
         ) : <>
         <span className="bw-eyebrow">{m.login.tagline}</span>
@@ -152,7 +121,6 @@ export function Login({ onCreateAccount, initialEmail = "" }: {
           {onCreateAccount && <button type="button" className="bw-link-button" disabled={busy} onClick={onCreateAccount}>{m.login.createAccount}</button>}
           <button type="button" className="bw-link-button" onClick={() => openExternal(websiteUrl("/users/password/new", locale))}>{m.login.forgot}</button>
         </div>
-        </>}
         </>}
       </div>
       <p className="bw-login-footer">{m.footer}</p>

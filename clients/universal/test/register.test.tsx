@@ -399,17 +399,6 @@ describe("Google", () => {
     expect((await screen.findByRole("alert", {}, { timeout: 4000 })).textContent).toBe(en.googleFlow.failed);
   });
 
-  it("two-factor accounts are sent to the normal sign-in", async () => {
-    const onBack = vi.fn();
-    show("en", onBack);
-    fireEvent.click(await screen.findByRole("button", { name: en.googleButton }));
-    await screen.findByRole("heading", { name: en.googleFlow.waiting });
-    status = { status: "verified", outcome: "unavailable", failure: "otp_required", email: "g@example.org" };
-    expect(await screen.findByText(en.googleFlow.otp_required, {}, { timeout: 4000 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: en.signIn }));
-    expect(onBack).toHaveBeenCalledWith("g@example.org");
-  });
-
   it("the Google button is hidden when the service has no Google client", async () => {
     fakeIdentity({ "GET /v1/config": () => ({ status: 200, body: { registration_open: true, google_available: false, password: { min: 8, max: 128 } } }) });
     show();
