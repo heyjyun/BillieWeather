@@ -8,7 +8,8 @@ Definitions (also in README.md):
 - CER = Levenshtein(truth, ocr) / len(truth); WER the same on whitespace tokens.
 - detection (non-geometric pages only): a truth segment is found when the OCR boxes cover >= 50 %
   of its tight ink box; an OCR box is correct when >= 50 % of it lies inside truth boxes padded by
-  30 % of their height (OCR boxes are looser than ink boxes). Granularity-tolerant on purpose.
+  30 % of their height (OCR boxes are looser than ink boxes), or when it is a row-merged box that covers whole
+  truth segments and is at most twice their height. Granularity-tolerant on purpose.
 - reading order: fraction of truth-segment pairs (in truth order) whose OCR positions
   (engine's own line order, then x) are in the same order. Engine-native order, not the regrouped one.
 - amounts: every printed amount in truth must be found among the amount tokens parsed from the
@@ -95,6 +96,13 @@ def detection(truth_segments, lines):
     for p in preds:
         a = _area(p) or 1
         if min(1.0, sum(_inter(p, t) for t in padded) / a) >= 0.5:
+            correct += 1
+            continue
+        # an engine that merges a whole visual row ("Iced Tea ........ 32.01") returns one wide box
+        # that is mostly whitespace: correct when it covers whole truth segments and is no taller
+        # than twice them (a page-sized false box is still wrong)
+        covered = [s for s in truth_segments if _inter(p, s["box"]) >= 0.7 * (_area(s["box"]) or 1)]
+        if covered and (p[3] - p[1]) <= 2 * max(s["box"][3] - s["box"][1] for s in covered):
             correct += 1
     return found, len(truth_segments), correct, len(preds)
 
