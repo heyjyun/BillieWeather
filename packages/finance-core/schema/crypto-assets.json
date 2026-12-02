@@ -1,0 +1,21 @@
+{
+  "$comment": "Cryptocurrency asset registry (docs/architecture/accounts-redesign.md §crypto). Stable 'id' is the primary key everywhere in the app (finance_crypto_holdings.crypto_asset_id); 'symbol' is NOT unique globally (many unrelated tokens share a ticker) and is shown to people, never used as a join key. provider_ids map this asset to each Market Data Engine provider's own identifier (app/services/finance/market_data/providers.rb, packages/finance-core/src/marketData.ts) so a provider's trading-pair quirks never leak into the rest of the app.",
+  "version": 1,
+  "assets": [
+    { "id": "btc", "symbol": "BTC", "name": "Bitcoin", "network": "Bitcoin", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "BTC-USD", "kraken": "XBTUSD", "coingecko": "bitcoin" } },
+    { "id": "eth", "symbol": "ETH", "name": "Ethereum", "network": "Ethereum", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "ETH-USD", "kraken": "ETHUSD", "coingecko": "ethereum" } },
+    { "id": "usdt", "symbol": "USDT", "name": "Tether", "network": "multiple", "contract_address": null, "is_stablecoin": true, "provider_ids": { "coinbase": "USDT-USD", "kraken": "USDTUSD", "coingecko": "tether" } },
+    { "id": "usdc", "symbol": "USDC", "name": "USD Coin", "network": "multiple", "contract_address": null, "is_stablecoin": true, "provider_ids": { "coinbase": "USDC-USD", "kraken": "USDCUSD", "coingecko": "usd-coin" } },
+    { "id": "sol", "symbol": "SOL", "name": "Solana", "network": "Solana", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "SOL-USD", "kraken": "SOLUSD", "coingecko": "solana" } },
+    { "id": "bnb", "symbol": "BNB", "name": "BNB", "network": "BNB Chain", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": null, "kraken": null, "coingecko": "binancecoin" } },
+    { "id": "xrp", "symbol": "XRP", "name": "XRP", "network": "XRP Ledger", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "XRP-USD", "kraken": "XRPUSD", "coingecko": "ripple" } },
+    { "id": "ada", "symbol": "ADA", "name": "Cardano", "network": "Cardano", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "ADA-USD", "kraken": "ADAUSD", "coingecko": "cardano" } },
+    { "id": "doge", "symbol": "DOGE", "name": "Dogecoin", "network": "Dogecoin", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "DOGE-USD", "kraken": "XDGUSD", "coingecko": "dogecoin" } },
+    { "id": "trx", "symbol": "TRX", "name": "TRON", "network": "TRON", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "TRX-USD", "kraken": null, "coingecko": "tron" } },
+    { "id": "ltc", "symbol": "LTC", "name": "Litecoin", "network": "Litecoin", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "LTC-USD", "kraken": "LTCUSD", "coingecko": "litecoin" } },
+    { "id": "dot", "symbol": "DOT", "name": "Polkadot", "network": "Polkadot", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "DOT-USD", "kraken": "DOTUSD", "coingecko": "polkadot" } },
+    { "id": "matic", "symbol": "POL", "name": "Polygon", "network": "Polygon", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "POL-USD", "kraken": null, "coingecko": "matic-network" } },
+    { "id": "avax", "symbol": "AVAX", "name": "Avalanche", "network": "Avalanche", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "AVAX-USD", "kraken": "AVAXUSD", "coingecko": "avalanche-2" } },
+    { "id": "link", "symbol": "LINK", "name": "Chainlink", "network": "Ethereum", "contract_address": null, "is_stablecoin": false, "provider_ids": { "coinbase": "LINK-USD", "kraken": "LINKUSD", "coingecko": "chainlink" } }
+  ]
+}
