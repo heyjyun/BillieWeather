@@ -1,0 +1,72 @@
+ko:
+  billie:
+    accounts_redesign:
+      quick_add:
+        institution: 금융 기관
+        last4: 마지막 4자리
+        optional: 선택
+        category: 카테고리
+        auto_assigned: 자동 지정
+        keep_auto: 자동 지정 유지
+        new_category_placeholder: 또는 새 카테고리 만들기
+        manage_categories_html: "카테고리는 설정 → %{link}에서 관리할 수 있습니다."
+        account_settings: 계좌 설정
+        tags: 태그
+        new_tag_placeholder: 태그 추가
+        crypto_kind: 암호화폐 계좌
+        not_crypto: 암호화폐 계좌 아님
+        add_asset: "+ 자산 추가"
+      crypto:
+        exchange: 암호화폐 거래소
+        self_custody: 자가 보관 지갑
+        other: 기타 암호화폐 보유
+        holdings: 암호화폐 보유
+        holdings_help: 보유한 자산별 수량을 입력하세요. 시장 가치는 BillieWeather가 계산합니다.
+        quantity: 수량
+        market_value: 시장 가치
+        price_source: 가격 출처
+        refresh_frequency: 갱신 주기
+        last_updated: 마지막 업데이트
+        pricing_status:
+          live: 실시간
+          recent: 최근 업데이트됨
+          cached: 캐시됨
+          delayed: 지연됨
+          stale: 오래됨
+          unavailable: 사용 불가
+        refresh_intervals:
+          realtime: 실시간 스트리밍
+          every_5s: 5초마다
+          every_30s: 30초마다
+          every_minute: 1분마다
+          every_5m: 5분마다
+          every_15m: 15분마다
+          manual: 수동 갱신
+      categories:
+        built_in:
+          liquid: 유동자산
+          financial: 금융자산
+          crypto: 암호화폐 자산
+          liabilities: 부채
+          other: 기타
+      institutions:
+        search: 금융 기관 검색 또는 입력
+        use_custom: '"%{name}" 사용'
+      settings:
+        institutions_title: 금융 기관
+        account_types_title: 계좌 유형
+        categories_title: 계좌 카테고리
+        tags_title: 계좌 태그
+        market_data_title: 시장 데이터 및 평가
+        merge_target_missing: 병합할 기관을 선택하세요.
+        no_personal_institutions: 아직 개인 금융 기관이 없습니다. 빠른 계좌 추가에서 사용자 지정 이름을 처음 입력하면 자동으로 생성됩니다.
+        no_categories: 아직 카테고리가 없습니다.
+        no_tags: 아직 태그가 없습니다. 계좌에서 추가해 보세요.
+        rename: 이름 바꾸기
+        remove: 삭제
+        merge_into: 병합 대상
+        restore_defaults: 기본 카테고리 복원
+        built_in: 기본 제공
+        accounts_count: "계좌 %{count}개"
+        excluded_providers_title: 사용하지 않는 이유
+        providers_title: 사용 중인 가격 출처

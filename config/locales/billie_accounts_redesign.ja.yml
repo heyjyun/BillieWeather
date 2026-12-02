@@ -1,0 +1,72 @@
+ja:
+  billie:
+    accounts_redesign:
+      quick_add:
+        institution: 金融機関
+        last4: 下4桁
+        optional: 任意
+        category: カテゴリ
+        auto_assigned: 自動割り当て
+        keep_auto: 自動割り当てのままにする
+        new_category_placeholder: または新しいカテゴリを作成
+        manage_categories_html: "カテゴリは設定 → %{link} で管理できます。"
+        account_settings: 口座設定
+        tags: タグ
+        new_tag_placeholder: タグを追加
+        crypto_kind: 暗号資産口座
+        not_crypto: 暗号資産口座ではない
+        add_asset: "＋ 資産を追加"
+      crypto:
+        exchange: 暗号資産取引所
+        self_custody: 自己管理ウォレット
+        other: その他の暗号資産
+        holdings: 暗号資産の保有状況
+        holdings_help: 保有している各資産の数量を入力してください。市場価値は BillieWeather が計算します。
+        quantity: 数量
+        market_value: 市場価値
+        price_source: 価格ソース
+        refresh_frequency: 更新頻度
+        last_updated: 最終更新
+        pricing_status:
+          live: ライブ
+          recent: 最近更新
+          cached: キャッシュ
+          delayed: 遅延
+          stale: 古い
+          unavailable: 利用不可
+        refresh_intervals:
+          realtime: リアルタイム配信
+          every_5s: 5秒ごと
+          every_30s: 30秒ごと
+          every_minute: 1分ごと
+          every_5m: 5分ごと
+          every_15m: 15分ごと
+          manual: 手動更新
+      categories:
+        built_in:
+          liquid: 流動資産
+          financial: 金融資産
+          crypto: 暗号資産
+          liabilities: 負債
+          other: その他
+      institutions:
+        search: 金融機関を検索または入力
+        use_custom: "「%{name}」を使用"
+      settings:
+        institutions_title: 金融機関
+        account_types_title: 口座の種類
+        categories_title: 口座カテゴリ
+        tags_title: 口座タグ
+        market_data_title: 市場データと評価
+        merge_target_missing: 統合先の機関を選択してください。
+        no_personal_institutions: まだ個人の金融機関はありません。クイック口座追加でカスタム名を入力すると自動的に作成されます。
+        no_categories: まだカテゴリがありません。
+        no_tags: まだタグがありません。口座から追加できます。
+        rename: 名前を変更
+        remove: 削除
+        merge_into: 統合先
+        restore_defaults: デフォルトのカテゴリを復元
+        built_in: 組み込み
+        accounts_count: "%{count} 件の口座"
+        excluded_providers_title: 使用していない理由
+        providers_title: 使用中の価格情報ソース

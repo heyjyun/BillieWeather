@@ -1,0 +1,72 @@
+zh-CN:
+  billie:
+    accounts_redesign:
+      quick_add:
+        institution: 金融机构
+        last4: 后4位
+        optional: 可选
+        category: 分类
+        auto_assigned: 自动归类
+        keep_auto: 保持自动归类
+        new_category_placeholder: 或新建分类
+        manage_categories_html: "在设置 → %{link} 中管理分类。"
+        account_settings: 账户设置
+        tags: 标签
+        new_tag_placeholder: 添加标签
+        crypto_kind: 数字货币账户
+        not_crypto: 不是数字货币账户
+        add_asset: "+ 添加资产"
+      crypto:
+        exchange: 数字货币交易所
+        self_custody: 自托管钱包
+        other: 其他数字货币持仓
+        holdings: 数字货币持仓
+        holdings_help: 输入你持有的每种资产的数量，BillieWeather 会自动计算市场价值。
+        quantity: 数量
+        market_value: 市场价值
+        price_source: 行情来源
+        refresh_frequency: 更新频率
+        last_updated: 最后更新
+        pricing_status:
+          live: 实时
+          recent: 近期更新
+          cached: 缓存
+          delayed: 延迟
+          stale: 过期
+          unavailable: 不可用
+        refresh_intervals:
+          realtime: 实时推送
+          every_5s: 每5秒
+          every_30s: 每30秒
+          every_minute: 每分钟
+          every_5m: 每5分钟
+          every_15m: 每15分钟
+          manual: 手动刷新
+      categories:
+        built_in:
+          liquid: 流动资产
+          financial: 金融资产
+          crypto: 数字货币资产
+          liabilities: 负债
+          other: 其他
+      institutions:
+        search: 搜索或输入金融机构
+        use_custom: '使用“%{name}”'
+      settings:
+        institutions_title: 金融机构
+        account_types_title: 账户类型
+        categories_title: 账户分类
+        tags_title: 账户标签
+        market_data_title: 行情数据与估值
+        merge_target_missing: 请选择要合并到的机构。
+        no_personal_institutions: 还没有个人机构——首次在快速添加账户中输入自定义名称时会自动创建。
+        no_categories: 暂无分类。
+        no_tags: 暂无标签，可在任意账户中添加。
+        rename: 重命名
+        remove: 删除
+        merge_into: 合并到
+        restore_defaults: 恢复默认分类
+        built_in: 内置
+        accounts_count: "%{count} 个账户"
+        excluded_providers_title: 未使用及原因
+        providers_title: 正在使用的行情来源

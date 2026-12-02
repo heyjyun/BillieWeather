@@ -1,0 +1,72 @@
+zh-TW:
+  billie:
+    accounts_redesign:
+      quick_add:
+        institution: 金融機構
+        last4: 末4碼
+        optional: 可選
+        category: 分類
+        auto_assigned: 自動歸類
+        keep_auto: 保持自動歸類
+        new_category_placeholder: 或新增分類
+        manage_categories_html: "在設定 → %{link} 中管理分類。"
+        account_settings: 帳戶設定
+        tags: 標籤
+        new_tag_placeholder: 新增標籤
+        crypto_kind: 數位貨幣帳戶
+        not_crypto: 不是數位貨幣帳戶
+        add_asset: "+ 新增資產"
+      crypto:
+        exchange: 數位貨幣交易所
+        self_custody: 自託管錢包
+        other: 其他數位貨幣持倉
+        holdings: 數位貨幣持倉
+        holdings_help: 輸入你持有的每種資產數量，BillieWeather 會自動計算市場價值。
+        quantity: 數量
+        market_value: 市場價值
+        price_source: 行情來源
+        refresh_frequency: 更新頻率
+        last_updated: 最後更新
+        pricing_status:
+          live: 即時
+          recent: 近期更新
+          cached: 快取
+          delayed: 延遲
+          stale: 過期
+          unavailable: 無法使用
+        refresh_intervals:
+          realtime: 即時推送
+          every_5s: 每5秒
+          every_30s: 每30秒
+          every_minute: 每分鐘
+          every_5m: 每5分鐘
+          every_15m: 每15分鐘
+          manual: 手動重新整理
+      categories:
+        built_in:
+          liquid: 流動資產
+          financial: 金融資產
+          crypto: 數位貨幣資產
+          liabilities: 負債
+          other: 其他
+      institutions:
+        search: 搜尋或輸入金融機構
+        use_custom: '使用「%{name}」'
+      settings:
+        institutions_title: 金融機構
+        account_types_title: 帳戶類型
+        categories_title: 帳戶分類
+        tags_title: 帳戶標籤
+        market_data_title: 行情資料與估值
+        merge_target_missing: 請選擇要合併到的機構。
+        no_personal_institutions: 還沒有個人機構——第一次在快速新增帳戶中輸入自訂名稱時會自動建立。
+        no_categories: 尚無分類。
+        no_tags: 尚無標籤，可在任何帳戶中新增。
+        rename: 重新命名
+        remove: 刪除
+        merge_into: 合併到
+        restore_defaults: 還原預設分類
+        built_in: 內建
+        accounts_count: "%{count} 個帳戶"
+        excluded_providers_title: 未使用及原因
+        providers_title: 使用中的行情來源
