@@ -13,7 +13,7 @@ class Finance::StatementImporterTest < ActiveSupport::TestCase
     assert_equal BigDecimal("1234.56"), statement.transactions.order(:id).first.amount
     assert_equal BigDecimal("-12.34"), statement.transactions.order(:id).last.amount
     assert_equal Date.new(2026, 11, 6), statement.transactions.order(:id).first.booked_on
-    assert_equal "Food & dining", statement.transactions.order(:id).last.category
+    assert_equal "Coffee & tea", statement.transactions.order(:id).last.category
   end
 
   test "debit and credit columns have explicit opposite signs" do

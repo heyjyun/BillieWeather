@@ -4,14 +4,14 @@
     "amount": "-5.75",
     "merchant_key": "starbucks store",
     "merchant_title": "Starbucks Store",
-    "category": "Food & dining"
+    "category": "Coffee & tea"
   },
   {
     "description": "Starbucks Store 99 Portland OR",
     "amount": "-4.10",
     "merchant_key": "starbucks store",
     "merchant_title": "Starbucks Store",
-    "category": "Food & dining"
+    "category": "Coffee & tea"
   },
   {
     "description": "UBER EATS ORDER 8812",
@@ -151,7 +151,7 @@
     "amount": "-9.50",
     "merchant_key": "café délice",
     "merchant_title": "Café Délice",
-    "category": "Uncategorized"
+    "category": "Coffee & tea"
   },
   {
     "description": "#123 456",

@@ -59,6 +59,10 @@ module Finance
         "costco business", "coworking", "packaging supply"),
       "housing.rent" => Regexp.union(words("rent", "landlord", "apartments"), phrases("resident pmt", "resident payment", "rent payment")),
       "food.takeout" => Regexp.union(phrases("uber eats"), words("ubereats", "doordash", "grubhub", "postmates", "seamless", "deliveroo", "just eat")),
+      # Coffee shops and tea/boba houses: checked before "food.restaurants" and the "food" parent (Starbucks and
+      # similar chains would otherwise fall through to the generic "Food & dining" root, never this subcategory).
+      "food.coffee" => words("starbucks", "coffee", "cafe", "café", "dunkin", "dunkin donuts", "peet's coffee", "peets coffee", "costa coffee",
+        "tim hortons", "caribou coffee", "philz coffee", "blue bottle coffee", "la colombe", "dutch bros", "tea house", "boba", "bubble tea"),
       "food.groceries" => words("grocery", "groceries", "supermarket", "whole foods", "trader joe", "kroger", "safeway", "aldi", "publix", "wegmans",
         "instacart", "costco wholesale", "costco whse", "fred meyer", "h-e-b", "jewel-osco", "winco foods", "new seasons market", "key food", "d agostino",
         "sprouts farmers", "food lion", "meijer", "albertsons", "familymart", "ファミリーマート"),
