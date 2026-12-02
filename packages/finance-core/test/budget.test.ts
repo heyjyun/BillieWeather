@@ -181,4 +181,17 @@ describe("budget template library (§5)", () => {
     expect(findTemplate("wedding")?.category).toBe("life_events");
     expect(findTemplate("not-a-template-id")).toBeUndefined();
   });
+
+  it("every system template has a Simplified Chinese search synonym", () => {
+    const cjk = /\p{Script=Han}/u;
+    for (const template of BUDGET_TEMPLATES) {
+      expect(template.keywords.some((k) => cjk.test(k)), `${template.id} has no Chinese keyword`).toBe(true);
+    }
+  });
+
+  it("a Chinese-language query matches the same template as its English synonym", () => {
+    expect(searchTemplates("婚礼")[0]?.template.id).toBe("wedding");
+    expect(searchTemplates("出差")[0]?.template.id).toBe("business_trip");
+    expect(searchTemplates("应急基金")[0]?.template.id).toBe("emergency_fund");
+  });
 });
