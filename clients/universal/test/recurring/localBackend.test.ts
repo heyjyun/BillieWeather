@@ -114,3 +114,46 @@ it("sums schedule-aware totals per period (never a monthly amount x12), excludes
   const afterPause = await backend.summary("this_month");
   expect(Number(afterPause.expenses.total)).toBe(0);
 });
+
+// Pattern detection (Finance::RecurringDetector, ported — docs/architecture/recurring-bills-redesign.md
+// "Phase 4 (desktop parity)"): grouped from plain ledger entries, not from any recurring rule.
+describe("suggestions()", () => {
+  it("detects an obvious monthly pattern from three or more consistent charges", async () => {
+    const { store, backend, checking } = await setup();
+    for (const occurredOn of ["2026-10-05", "2026-11-05", "2026-12-05"]) {
+      await store.ledger.createEntry({ kind: "expense", amountCents: 1599, occurredOn, accountId: checking.id, merchant: "Netflix", category: "Entertainment" });
+    }
+    const suggestions = await backend.suggestions();
+    expect(suggestions).toHaveLength(1);
+    const suggestion = suggestions[0];
+    expect(suggestion.name).toBe("Netflix");
+    expect(suggestion.kind).toBe("expense");
+    expect(suggestion.accountId).toBe(String(checking.id));
+    expect(suggestion.frequency).toBe("monthly");
+    expect(suggestion.interval).toBe(1);
+    expect(Number(suggestion.estimatedAmount)).toBe(15.99);
+    expect(suggestion.amountRange).toBeNull(); // identical amounts: not variable
+    expect(suggestion.nextExpectedDate).toBe("2027-01-05");
+    expect(suggestion.supportingTransactionIds).toHaveLength(3);
+    expect(suggestion.confidence).toBeGreaterThan(0);
+  });
+
+  it("does not suggest fewer than three occurrences, inconsistent intervals, or a pattern that already has a rule", async () => {
+    const { store, backend, checking } = await setup();
+    // Only two occurrences.
+    await store.ledger.createEntry({ kind: "expense", amountCents: 500, occurredOn: "2026-11-01", accountId: checking.id, merchant: "Gym" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 500, occurredOn: "2026-12-01", accountId: checking.id, merchant: "Gym" });
+    // Three occurrences, but at wildly inconsistent intervals.
+    await store.ledger.createEntry({ kind: "expense", amountCents: 900, occurredOn: "2026-09-01", accountId: checking.id, merchant: "Irregular" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 900, occurredOn: "2026-09-20", accountId: checking.id, merchant: "Irregular" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 900, occurredOn: "2026-12-15", accountId: checking.id, merchant: "Irregular" });
+    expect(await backend.suggestions()).toHaveLength(0);
+
+    // Three consistent monthly occurrences, but an active rule already covers this exact pattern.
+    await backend.create({ ...base, kind: "expense", amount: "40.00", accountId: String(checking.id), frequency: "monthly", merchantName: "Gym Membership" });
+    for (const occurredOn of ["2026-10-02", "2026-11-02", "2026-12-02"]) {
+      await store.ledger.createEntry({ kind: "expense", amountCents: 4000, occurredOn, accountId: checking.id, merchant: "Gym Membership" });
+    }
+    expect(await backend.suggestions()).toHaveLength(0);
+  });
+});
