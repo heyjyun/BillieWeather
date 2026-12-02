@@ -21,9 +21,11 @@ import { DocumentTooLarge, receiptExtensions, webDocuments, type LocalDocument }
 import { randomId } from "../services/ids";
 import { LedgerError } from "../services/ledger";
 import {
-  MAX_RECEIPT_BYTES, amountCents, certaintyOf, checkDuplicates, entryFromReceipt, extractReceipt, initialValues, localToday, matchCandidates, ReceiptError, recognizeReceipt, webFields,
+  MAX_RECEIPT_BYTES, amountCents, certaintyOf, checkDuplicates, checkReceipt, entryFromReceipt, extractReceipt, fieldCheck, initialValues, localToday, manualRecognition, matchCandidates, ReceiptError, recognizeReceipt, webFields,
   type Certainty, type ReceiptFieldKey, type ReceiptValues, type RecognizedReceipt,
 } from "../services/receipt";
+import { CheckNote, RecognitionDiagnostics, RecognitionFailure, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
+import { advance, START, type RecognitionProgress } from "../components/ocr/progress";
 import { sendReceipt, type WebReceiptResult } from "../services/receiptUpload";
 
 /** One capture: what was read, kept in memory only until it is saved or discarded. */
@@ -33,15 +35,24 @@ interface Capture {
   recognized: RecognizedReceipt;
   extraction: ReceiptExtraction;
   file: { bytes: Uint8Array; filename: string; contentType: string };
+  /** Filled in by hand: nothing was recognised, so nothing is marked as read and nothing is sent to the website. */
+  manual: boolean;
 }
+
+/** The chosen document, kept in memory until it is saved or discarded, so a failed read can be retried without choosing it again. */
+type Kept = { bytes: Uint8Array; name: string; type: string };
 
 type Guard = { result: MatchResult; pick: number | string | null };
 type Done = { kind: "saved" | "savedRefund" | "kept"; description: string; amount: string };
 
 /** Fields the person must look at before saving when they were not read reliably. */
 const KEY_FIELDS: ReceiptFieldKey[] = ["merchant", "date", "total", "currency"];
+/** Review fields the shared financial rules check. */
+const REVIEW_CHECKED: ReceiptFieldKey[] = ["merchant", "date", "currency", "total", "subtotal", "tax", "discount", "tip"];
+/** Reasons the form already reports in its own words (required fields, the book's currency). */
+const COVERED = new Set(["missing", "not_positive", "currency_differs_from_book"]);
 
-const contentTypeOf = (file: LocalDocument, recognized: RecognizedReceipt) => file.type || (recognized.source === "image" ? "image/jpeg" : "application/pdf");
+const contentTypeOf = (file: { type: string }, recognized: RecognizedReceipt) => file.type || (recognized.source === "image" ? "image/jpeg" : "application/pdf");
 
 export function Receipt() {
   const { m } = useI18n();
@@ -60,6 +71,9 @@ export function Receipt() {
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState("");
   const [reading, setReading] = useState<AbortController | null>(null);
+  const [progress, setProgress] = useState<RecognitionProgress>(START);
+  const [kept, setKept] = useState<Kept | null>(null);
+  const rc = useRecognitionCopy();
   const reader = useRef<AbortController | null>(null);
   useEffect(() => () => reader.current?.abort(), []);
   const scan = useOperation();
@@ -84,45 +98,78 @@ export function Receipt() {
   const book = account?.currency ?? bookCurrency ?? null;
 
   function reset() {
-    setCapture(null); setValues(null); setEdited(new Set()); setChecked(false); setProblems([]); setGuard(null); setDone(null); setError(""); setWeb(null);
+    setCapture(null); setValues(null); setEdited(new Set()); setChecked(false); setProblems([]); setGuard(null); setDone(null); setError(""); setWeb(null); setKept(null);
   }
 
   async function onFile(files: LocalDocument[]) {
     const file = files[0];
-    if (!file || !scan.begin("scan")) return;
+    if (!file || reader.current) return;
     reset();
+    let bytes: Uint8Array;
+    try {
+      bytes = await file.read(MAX_RECEIPT_BYTES);
+    } catch (caught) {
+      setError(x.errors[caught instanceof DocumentTooLarge ? "too_large" : "ocr_failed"]);
+      return;
+    }
+    const document = { bytes, name: file.name, type: file.type };
+    setKept(document);
+    await read(document);
+  }
+
+  /** Reads the kept document. On failure or cancel the document stays for a retry or manual completion. */
+  async function read(document: Kept) {
+    if (!scan.begin("scan")) return;
+    setError("");
     const controller = new AbortController();
     reader.current = controller;
     setReading(controller);
+    setProgress(START);
+    const onEvent = (event: Parameters<typeof advance>[1]) => { if (!controller.signal.aborted) setProgress((current) => advance(current, event)); };
     try {
-      const bytes = await file.read(MAX_RECEIPT_BYTES);
-      const recognized = await recognizeReceipt(bytes, file.name, controller.signal);
+      const recognized = await recognizeReceipt(document.bytes, document.name, controller.signal, onEvent);
+      onEvent({ type: "stage", stage: "identifying" });
       const extraction = extractReceipt(recognized.lines, { currency: bookCurrency ?? liveAccounts[0]?.currency ?? null, today: localToday() });
-      const next = initialValues(extraction);
-      setCapture({ id: randomId(), recognized, extraction, file: { bytes, filename: file.name, contentType: contentTypeOf(file, recognized) } });
-      setValues(next);
-      // Account: the card whose last four digits the receipt shows, else the first real account.
-      const byCard = next.cardLast4 ? liveAccounts.find((item) => item.last4 === next.cardLast4) : undefined;
-      const byCash = next.paymentMethod === "cash" ? liveAccounts.find((item) => item.type === "cash") : undefined;
-      setAccountId((byCard ?? byCash ?? liveAccounts.find((item) => !item.unassigned) ?? liveAccounts[0])?.id ?? "");
-      // Category: the existing rule-based categorizer, from the merchant name. Shown as a suggestion.
-      if (next.merchant) {
-        const categorizer = await store.categorizer();
-        const suggestion = categorizer.categorize(next.merchant, -(amountCents(next.total) ?? 1));
-        const usable = purchaseCategory(suggestion) && suggestion !== "Uncategorized";
-        setCategory(usable ? suggestion : "Uncategorized");
-        setCategorySuggested(usable);
-      } else {
-        setCategory("Uncategorized");
-        setCategorySuggested(false);
-      }
+      onEvent({ type: "stage", stage: "preparing" });
+      if (controller.signal.aborted) throw new ReceiptError("cancelled");
+      await prepare(recognized, extraction, document, false);
     } catch (caught) {
-      const code = caught instanceof ReceiptError ? caught.code : caught instanceof DocumentTooLarge ? "too_large" : "ocr_failed";
-      setError(x.errors[code]);
+      const code = controller.signal.aborted ? "cancelled" : caught instanceof ReceiptError ? caught.code : caught instanceof DocumentTooLarge ? "too_large" : "ocr_failed";
+      setError(code === "cancelled" ? rc.cancelled : x.errors[code]);
     } finally {
       reader.current = null;
       setReading(null);
       scan.end();
+    }
+  }
+
+  /** Nothing could be read (or the person prefers typing): the same review form, empty, with the document kept. */
+  async function fillByHand() {
+    if (!kept || reader.current) return;
+    setError("");
+    const recognized = manualRecognition();
+    const extraction = { ...extractReceipt([], { currency: bookCurrency ?? liveAccounts[0]?.currency ?? null, today: localToday() }), issues: [] };
+    await prepare(recognized, extraction, kept, true);
+  }
+
+  async function prepare(recognized: RecognizedReceipt, extraction: ReturnType<typeof extractReceipt>, document: Kept, manual: boolean) {
+    const next = initialValues(extraction);
+    setCapture({ id: randomId(), recognized, extraction, file: { bytes: document.bytes, filename: document.name, contentType: contentTypeOf(document, recognized) }, manual });
+    setValues(next);
+    // Account: the card whose last four digits the receipt shows, else the first real account.
+    const byCard = next.cardLast4 ? liveAccounts.find((item) => item.last4 === next.cardLast4) : undefined;
+    const byCash = next.paymentMethod === "cash" ? liveAccounts.find((item) => item.type === "cash") : undefined;
+    setAccountId((byCard ?? byCash ?? liveAccounts.find((item) => !item.unassigned) ?? liveAccounts[0])?.id ?? "");
+    // Category: the existing rule-based categorizer, from the merchant name. Shown as a suggestion.
+    if (next.merchant) {
+      const categorizer = await store.categorizer();
+      const suggestion = categorizer.categorize(next.merchant, -(amountCents(next.total) ?? 1));
+      const usable = purchaseCategory(suggestion) && suggestion !== "Uncategorized";
+      setCategory(usable ? suggestion : "Uncategorized");
+      setCategorySuggested(usable);
+    } else {
+      setCategory("Uncategorized");
+      setCategorySuggested(false);
     }
   }
 
@@ -133,10 +180,22 @@ export function Receipt() {
   }
 
   const certainty = (key: ReceiptFieldKey): Certainty | "edited" => (edited.has(key) ? "edited" : capture ? certaintyOf(capture.extraction, key) : "missing");
-  const needsCheck = KEY_FIELDS.some((key) => { const state = certainty(key); return state === "missing" || state === "uncertain"; });
+  // The shared financial rules: the receipt's arithmetic, currency precision, dates. Confidence is only a hint.
+  const validation = useMemo(() => (capture && values ? checkReceipt(values, capture.extraction, { edited, bookCurrency: book, manual: capture.manual }) : null), [capture, values, edited, book]);
+  const statusOf = (key: ReceiptFieldKey) => (validation ? fieldCheck(validation, key) : null);
+  // A typed-in receipt has nothing "read" to doubt; only the financial checks apply to it.
+  const needsCheck = (!capture?.manual && KEY_FIELDS.some((key) => { const state = certainty(key); return state === "missing" || state === "uncertain"; }))
+    || REVIEW_CHECKED.some((key) => statusOf(key)?.status === "needs_review");
 
   function validate(current: ReceiptValues): string[] {
     const found: string[] = [];
+    // Values the financial rules refuse (too many decimals for the currency, negative tax, 31 November…).
+    for (const key of REVIEW_CHECKED) {
+      const check = statusOf(key);
+      if (check?.status !== "invalid") continue;
+      const reasons = check.reasons.filter((reason) => !COVERED.has(reason));
+      if (reasons.length) found.push(`${fieldLabel(key)}: ${reasons.map((reason) => (rc.reasons as Record<string, string>)[reason] ?? reason).join(" ")}`);
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(current.date)) found.push(x.required.date);
     if (amountCents(current.total) === null) found.push(x.required.total);
     if (accountId === "") found.push(x.required.account);
@@ -212,15 +271,17 @@ export function Receipt() {
     }
   }
 
+  const fieldLabel = (key: ReceiptFieldKey) => (key === "subtotal" || key === "discount" ? rc.fields[key] : (x.fields as Record<string, string>)[key]);
   const certaintyTag = (key: ReceiptFieldKey) => {
     const state = certainty(key);
     return <small id={`receipt-${key}-certainty`} className={`bw-certainty is-${state}`}>{x.certainty[state]}</small>;
   };
-  const field = (key: ReceiptFieldKey, input: (props: { id: string; "aria-describedby": string; "data-certainty": string }) => ReactNode, grow = false) => (
+  const field = (key: ReceiptFieldKey, input: (props: { id: string; "aria-describedby": string; "data-certainty": string; "data-status": string; "aria-invalid"?: boolean }) => ReactNode, grow = false) => (
     <div className={`bw-field${grow ? " bw-grow" : ""}`} key={key}>
-      <label htmlFor={`receipt-${key}`}>{x.fields[key]}</label>
-      {input({ id: `receipt-${key}`, "aria-describedby": `receipt-${key}-certainty`, "data-certainty": certainty(key) })}
+      <label htmlFor={`receipt-${key}`}>{fieldLabel(key)}</label>
+      {input({ id: `receipt-${key}`, "aria-describedby": `receipt-${key}-certainty receipt-${key}-check`, "data-certainty": certainty(key), "data-status": statusOf(key)?.status ?? "ok", "aria-invalid": statusOf(key)?.status === "invalid" || undefined })}
       {certaintyTag(key)}
+      <CheckNote id={`receipt-${key}-check`} check={statusOf(key)} />
     </div>
   );
   const text = (key: ReceiptFieldKey, extra: Record<string, string | number> = {}) => field(key, (props) => (
@@ -228,6 +289,7 @@ export function Receipt() {
   ));
 
   const issues = capture?.extraction.issues ?? [];
+  function cancelRead() { reader.current?.abort(); }
   const best = guard?.result.best ? describe(guard.result.best.ids[0]) : null;
   const ambiguousIds = guard && guard.result.level === "ambiguous" ? [...new Set(guard.result.proposals.flatMap((proposal) => proposal.ids))] : [];
 
@@ -257,24 +319,28 @@ export function Receipt() {
           <DocumentPicker extensions={OCR_ENABLED ? receiptExtensions : ["pdf"]} accept={OCR_ENABLED ? "image/*,.heic,.heif,.pdf,application/pdf" : ".pdf,application/pdf"}
             label={reading ? x.reading : x.upload} help={OCR_ENABLED ? x.drop : "PDF"} busy={Boolean(reading)} onChoose={onFile}
             onError={() => setError(x.errors.ocr_failed)} />
-          {reading && <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => reading.abort()}>{x.stop}</button>}
-          <p className="bw-caption">{x.privacy}</p>
+          {reading && <RecognitionStatus progress={progress} onCancel={cancelRead} />}
+          <p className="bw-caption">{rc.privacy}</p>
         </section>
       )}
-      {error && <p ref={failure} tabIndex={-1} className="bw-message bw-message-error" role="alert">{error}</p>}
+      {error && !capture && kept && !reading ? (
+        <RecognitionFailure message={error} fileName={kept.name} focusRef={failure}
+          onRetry={() => void read(kept)} onManual={() => void fillByHand()} onDiscard={reset} />
+      ) : error && <p ref={failure} tabIndex={-1} className="bw-message bw-message-error" role="alert">{error}</p>}
 
       {capture && values && done && (
         <section className="bw-panel" aria-live="polite">
           <p ref={stage} tabIndex={-1} className="bw-message bw-message-ok" role="status">{interpolate(x.done[done.kind], { description: done.description, amount: done.amount })}</p>
           <div className="bw-actions"><button type="button" className="bw-button bw-button-outline" onClick={reset}>{x.done.another}</button></div>
-          {webSection}
+          {!capture.manual && webSection}
         </section>
       )}
 
       {capture && values && !done && (
         <form className="bw-panel bw-entry-form bw-receipt-review" aria-label={x.review.title} noValidate onSubmit={(e) => { e.preventDefault(); void confirm(); }}>
           <h2 ref={stage} tabIndex={-1}>{x.review.title}</h2>
-          <p className="bw-caption">{x.review.intro} {interpolate(x.review.source, { engine: capture.recognized.engine })}</p>
+          <p className="bw-caption">{x.review.intro}</p>
+          {validation && validation.status !== "ok" && <p className="bw-message bw-message-warn" role="status">{rc.stage.review}</p>}
           {issues.length > 0 && (
             <div className="bw-message bw-message-warn" role="status">
               <strong>{x.issuesTitle}</strong>
@@ -296,7 +362,9 @@ export function Receipt() {
               <SearchableSelect {...props} kind="currency" value={values.currency} onChange={(value) => change("currency", value)}
                 options={currencyOptions([...new Set([...(values.currency ? [values.currency] : []), ...CURRENCIES])], "—")} />
             ))}
+            {text("subtotal", { inputMode: "decimal" })}
             {text("tax", { inputMode: "decimal" })}
+            {text("discount", { inputMode: "decimal" })}
             {text("tip", { inputMode: "decimal" })}
             {field("paymentMethod", (props) => (
               <select {...props} value={values.paymentMethod} onChange={(e) => change("paymentMethod", e.target.value)}>
@@ -323,15 +391,24 @@ export function Receipt() {
               {liveAccounts.length === 0 && <small className="bw-field-error">{x.noAccounts}</small>}
             </div>
           </div>
+          {validation?.arithmetic.checked && (
+            <p className={`bw-arithmetic bw-check-note is-${validation.arithmetic.balanced ? "ok" : "needs_review"}`} role="status">
+              {validation.arithmetic.balanced ? rc.arithmetic.balanced : interpolate(rc.arithmetic.mismatch, {
+                expected: formatMoney(validation.arithmetic.expectedMinor!, values.currency || book || "USD"),
+                total: formatMoney(validation.arithmetic.expectedMinor! + validation.arithmetic.differenceMinor!, values.currency || book || "USD"),
+              })}
+            </p>
+          )}
           <section aria-label={x.lineItems}>
             <h3>{x.lineItems}</h3>
             {capture.extraction.lineItems.length === 0 ? <p className="bw-muted">{x.noLineItems}</p> : (
               <ul className="bw-simple-list bw-receipt-items">
                 {capture.extraction.lineItems.map((item) => (
-                  <li key={item.line}><span>{item.quantity ? `${item.quantity} × ` : ""}{item.description}</span> <strong>{item.amount ?? ""}</strong></li>
+                  <li key={item.line}><span>{item.quantity ? `${item.quantity} × ` : ""}{item.description}{item.unitPrice && item.quantity ? ` @ ${item.unitPrice}` : ""}</span> <strong>{item.amount ?? ""}</strong></li>
                 ))}
               </ul>
             )}
+            <CheckNote id="receipt-items-check" check={validation?.fields.lineItems ?? null} />
           </section>
           {needsCheck && (
             <label className="bw-check"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} /> {x.confirmUncertain}</label>
@@ -374,7 +451,8 @@ export function Receipt() {
             {!guard && <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy} pending={busy} loadingLabel={copy.save}>{x.save}</AsyncButton>}
             <button type="button" className="bw-button bw-button-outline" disabled={busy} onClick={reset}>{x.discard}</button>
           </div>
-          {webSection}
+          {!capture.manual && webSection}
+          <RecognitionDiagnostics engine={capture.recognized.engine} source={capture.recognized.source} pages={capture.recognized.pages} />
         </form>
       )}
     </>

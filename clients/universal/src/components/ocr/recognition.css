@@ -1,0 +1,15 @@
+/* Shared recognition experience (receipts, statements). Tokens only: light and dark come from them. */
+.bw-recognition { display: grid; gap: 8px; justify-items: start; }
+.bw-recognition-status { display: flex; align-items: center; gap: 8px; font-weight: var(--bw-font-weight-medium); }
+.bw-recognition-note { color: var(--muted); font-size: var(--bw-font-size-xs); }
+.bw-recognition-failure { display: grid; gap: 8px; }
+.bw-recognition-failure .bw-actions { flex-wrap: wrap; }
+.bw-diagnostics { font-size: var(--bw-font-size-xs); color: var(--muted); }
+.bw-diagnostics summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.bw-diagnostics summary:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--bw-radius-sm, 4px); }
+.bw-check-note { font-size: var(--bw-font-size-xs); }
+.bw-check-note.is-needs_review { color: var(--bw-color-warning-text); }
+.bw-check-note.is-invalid { color: var(--bw-color-negative-text, var(--bw-color-warning-text)); font-weight: var(--bw-font-weight-semibold); }
+.bw-field:has([data-status="needs_review"]) input, .bw-field:has([data-status="needs_review"]) select { border-color: var(--bw-color-warning-border); }
+.bw-field:has([data-status="invalid"]) input, .bw-field:has([data-status="invalid"]) select { border-color: var(--bw-color-negative-text, var(--bw-color-warning-border)); border-width: 2px; }
+.bw-arithmetic { font-size: var(--bw-font-size-sm); }

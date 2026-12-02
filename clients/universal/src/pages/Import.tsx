@@ -22,6 +22,8 @@ import { importPdfReview, previewPdfFile, type PdfReview as Review } from "../se
 import { DocumentTooLarge, statementExtensions, type LocalDocument } from "../services/documentInput";
 import { StoreError, type FinanceStore } from "../services/store";
 import { usePersonal } from "../hooks/usePersonal";
+import { RecognitionFailure, RecognitionStatus, useRecognitionCopy } from "../components/ocr/Recognition";
+import { START } from "../components/ocr/progress";
 import { commitDraft, detectDraftRegion, ImportBlockedError, importContext, importDraftFile, importScannedPdf, UNIVERSAL_ACCEPT } from "../services/universalImport";
 
 type History = Awaited<ReturnType<FinanceStore["importHistory"]>>;
@@ -67,6 +69,9 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     return () => { mounted.current = false; reader.current?.abort(); };
   }, []);
   const [recognition, setRecognition] = useState<AbortController | null>(null);
+  // Files that could not be read stay in memory (never on disk) so they can be retried without choosing them again.
+  const [failed, setFailed] = useState<Array<{ name: string; bytes: Uint8Array; message: string }>>([]);
+  const rc = useRecognitionCopy();
   const x = m.import;
   const u = m.universal;
 
@@ -95,6 +100,7 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
     if (!files.length) return;
     if (!op.begin("import")) return;
     const errors: string[] = [];
+    const retained: Array<{ name: string; bytes: Uint8Array; message: string }> = [];
     const pendingPdf: Review[] = [];
     const pending: Waiting[] = [];
     const cur = deviceCurrency ?? currency;
@@ -108,8 +114,9 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
       if (files.length > 1) setFilesDone({count: 0, total: files.length});
       for (const file of files) {
         if (!mounted.current) break;
+        let bytes: Uint8Array | null = null;
         try {
-          const bytes = await file.read(MAX_IMPORT_BYTES);
+          bytes = await file.read(MAX_IMPORT_BYTES);
           if (!mounted.current) break;
           const controller = new AbortController();
           reader.current = controller;
@@ -128,13 +135,18 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
             setRecognition(null);
           }
         } catch (error) {
-          errors.push(t("import.failed", { file: file.name, message: errorText(error) }));
+          const message = t("import.failed", { file: file.name, message: errorText(error) });
+          // A read that failed or was cancelled keeps the file for a retry; a refused file (too large, duplicate, wrong format) does not.
+          const retryable = bytes !== null && error instanceof ImportPipelineError && ["ocr_failed", "ocr_cancelled", "ocr_unavailable"].includes(error.code);
+          if (retryable) retained.push({ name: file.name, bytes: bytes!, message: error.code === "ocr_cancelled" ? `${file.name}: ${rc.cancelled}` : message });
+          else errors.push(message);
         } finally {
           setFilesDone(value => value && {...value, count: value.count + 1});
         }
       }
       setReviews((current) => [...current, ...pendingPdf]);
       setDrafts((current) => [...current, ...pending]);
+      setFailed((current) => [...current, ...retained]);
       setMessage(errors.length ? { tone: "error", text: errors.join(" ") } : null);
     } finally {
       setFilesDone(null);
@@ -337,7 +349,12 @@ export function Import({ onReceipt }: { onReceipt?: () => void } = {}) {
           <DocumentPicker extensions={statementExtensions} accept={UNIVERSAL_ACCEPT + ",.pdf,application/pdf"} multiple busy={busy}
             label={recognition ? u.ocr.reading : busy ? x.importing : u.choose} help={u.requirements} onChoose={onFiles}
             onError={() => setMessage({ tone: "error", text: x.genericError })} />
-          {recognition && <button type="button" className="bw-button bw-button-outline bw-button-small" onClick={() => recognition.abort()}>{u.ocr.stop}</button>}
+          {recognition && <RecognitionStatus progress={START} onCancel={() => recognition.abort()} />}
+          {!busy && failed.map((item, index) => (
+            <RecognitionFailure key={`${item.name}-${index}`} message={item.message} fileName={item.name}
+              onRetry={() => { setFailed((list) => list.filter((entry) => entry !== item)); void onFiles([{ name: item.name, type: "", read: async () => item.bytes }]); }}
+              onDiscard={() => setFailed((list) => list.filter((entry) => entry !== item))} />
+          ))}
           {OCR_ENABLED && onReceipt && (
             <p className="bw-caption">{m.receipt.fromImport}{" "}<button type="button" className="bw-link-button" onClick={onReceipt}>{m.receipt.openFromImport}</button></p>
           )}

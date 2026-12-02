@@ -136,3 +136,87 @@ including the limit-is-not-debt and available-credit-is-not-balance confusions i
 "nothing committable before a decision" check on an OCR draft.
 
 Reproduce: `cd clients/universal && npx vitest run --maxWorkers=2 ../../packages/finance-core/test`
+
+## 3. Implemented (universal client)
+
+- `src/components/ocr/` — the shared recognition experience: `RecognitionStatus` (live `role="status"`
+  region, real page counts only — "Reading page 2 of 3…" when the reader knows them, never a percentage —,
+  the automatic fallback shown as "Trying an alternative recognition method…", Cancel button and Escape),
+  `RecognitionFailure` (keeps the document: Try again / Fill in by hand / Choose another document),
+  `RecognitionDiagnostics` (engine, source and page count inside a closed "Technical details" disclosure;
+  engines are never chosen by the person and no longer named in the main text), `CheckNote` (per-field
+  financial status with reasons). Styles in `recognition.css`, tokens only (light/dark follow the tokens).
+- `src/i18n/recognition.ts` — all copy in en, zh-CN, zh-TW, ja, ko, es (key/placeholder parity tested).
+- `src/services/ocr/readLocalDocument.ts` — emits `RecognitionEvent`s (stage, page) and forwards the OCR
+  layer's events (see §4); `RecognizedReceipt.pages`; `source: "manual"`.
+- Receipt (`pages/Receipt.tsx`, `services/receipt.ts`): the chosen document stays in memory after a failed or
+  cancelled read → retry without choosing it again, or fill in by hand (same review form, nothing marked as
+  read, no "Send to web" for a typed receipt). Subtotal and discount are now visible and editable. Every money
+  field shows the shared financial check (`checkReceipt` → `validateReceipt`): invalid values (negative tax,
+  decimals in JPY/KRW, 31 November, unknown currency) block saving with the reason; needs-review findings
+  (arithmetic mismatch, tip/discount not in the total, two currencies, low engine confidence on an unedited
+  field) require the existing "I checked…" confirmation. The arithmetic line states the expected total.
+  Fixes L1, L2, L3, U1, U2, U3, P1.
+- Statement import (`pages/Import.tsx`, `components/ImportPreview.tsx`): a photo/scan whose recognition
+  failed or was cancelled is kept in memory with Try again (no re-upload); refused files (too large,
+  duplicate, wrong format) are reported as before. Shared status + Escape while reading. Engine moved into
+  the diagnostics disclosure. Fixes U5, U6, and L6 via §2.
+- Account screenshots (`services/accountScreenshot.ts`, one call in `accounts/AccountAssistant.tsx`): the
+  balance of a screenshot proposal comes from `readAccountScreenshot`; institution/type/last four still come
+  from `public/account-capture.mjs` (not edited: the website also loads it). Fixes L4 for the client;
+  L5 (dropping lines under 0.65 confidence) no longer exists on `main` — the local backend has no
+  screenshot recognition, only the web backend's server OCR.
+
+Zero ledger writes before confirmation (tests): receipt — cancel, failure, retry, manual completion with an
+invalid value, arithmetic mismatch (`test/receiptCapture.test.tsx`, 4 new tests, all assert the
+transactions table is empty until Save); statement photo — failure and retry show the draft with 0
+transactions (`receiptCapture.test.tsx`), OCR drafts refuse `commitPlan` before a decision
+(`finance-core/test/financial/statementChecks.test.ts`); account screenshots — proposals are pure
+(`test/financial/accountScreenshotService.test.ts`); the assistant's confirm-then-`createAccounts` path is
+unchanged.
+
+With OCR off (Production default): the receipt page still offers PDF only; the new failure panel, status and
+manual completion also serve text PDFs; `ocrDeferral.test.ts` passes.
+
+## 4. Event shape needed from Agent 4 (OCR layer)
+
+Coded against an optional field, so it works today and lights up when the orchestrator supports it. The
+financial layer passes a callback in the existing `OcrEngine.recognize` request object:
+
+```ts
+engine.recognize({ images, languages, signal, onEvent?: (event: unknown) => void })
+// events the orchestrator (or any engine) may emit; anything else is ignored, no document text ever:
+{ type: "fallback" }                                // switched to another engine/method for this request
+{ type: "engine"; id: string; version?: string }    // id matches OCR_ENGINE_ID; diagnostics only
+{ type: "page"; page: number; total: number }       // optional, when the engine reads several pages
+```
+
+Request: the orchestrator facade (`services/ocr/orchestrator/facade.ts`, uncommitted on 12-02) should accept
+`onEvent` on the request and call it on fallback and when the engine that produced the result is known. Today
+the facade drops the field, so the fallback status is covered by unit tests
+(`test/financial/recognitionEvents.test.tsx`) rather than end to end.
+
+## 5. Deliberately left for later
+
+- **Rails parity** (read-only in this stage): `receipt_parser.rb` lacks `taxIncluded`, `currenciesSeen`,
+  quantity lines and `quantityCheck`; no Ruby port of `validateReceipt` or `readAccountScreenshot`; the
+  website's account screenshot path still uses `public/account-capture.mjs` amounts (L4 remains on the web
+  until either the .mjs adopts the reader or Rails ports it). Shared fixtures for the new rules can be
+  extracted from `packages/finance-core/test/financial/*.test.ts` when Rails is ported.
+- **Camera capture**: unchanged (`<input capture="environment">` on mobile WebViews, picker + drag-and-drop
+  on desktop). Not verified on iOS/Android devices (no GUI automation allowed): NOT TESTED there.
+- **Visual check** of the new panels in light/dark and at phone width: styles use tokens only, but no
+  headless screenshot was taken in this stage (disk at ~5 GB; no browser download). NOT TESTED.
+- `ReceiptSuggestion.tsx` still has English-only strings (owner of AI routing should translate).
+- `statementFieldChecks` is exported for the review table; `ImportPreview` still shows its existing per-row
+  issue text rather than per-field highlighting.
+- Lead: add `export * from "./financial";` to `packages/finance-core/src/index.ts` (see §2).
+
+## 6. Evidence
+
+- Full client + packages suite on the working tree (2026-12-02): `cd clients/universal && npx vitest run
+  --maxWorkers=2` → 156 files passed, 2 skipped; 1808 tests passed, 16 skipped. PASS.
+- `npx tsc --noEmit -p clients/universal`: no errors in files I own; remaining errors are in other sessions'
+  uncommitted files (`test/desktopOcr.test.ts`, `test/ocr-acceptance/browserNetwork.accept.ts`,
+  `test/ocrOrchestrator/orchestrator.test.ts`).
+- Commits: `2725bf5` (shared core), batch 2 (client) — see git log for `claude-fc3986bc-a5`.
