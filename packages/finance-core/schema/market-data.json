@@ -1,0 +1,31 @@
+{
+  "$comment": "Market Data Engine config (docs/architecture/accounts-redesign.md §market-data). Read by app/services/finance/market_data/* (Ruby) and packages/finance-core/src/marketData.ts. Refresh frequency here is the USER-FACING valuation refresh rate, distinct from provider polling: the engine polls upstream at most once every 'poll_floor_seconds' regardless of how many people have a 30s display preference, and serves everyone from the shared cache (spec §15.2/§16 — never one upstream request per user).",
+  "version": 1,
+  "providers": [
+    { "id": "coinbase", "label": "Coinbase Exchange", "kind": "primary", "base_url": "https://api.exchange.coinbase.com", "requires_key": false, "poll_floor_seconds": 20 },
+    { "id": "coingecko", "label": "CoinGecko", "kind": "fallback", "base_url": "https://api.coingecko.com/api/v3", "requires_key": false, "poll_floor_seconds": 30 }
+  ],
+  "excluded_providers": {
+    "binance": "Public REST returns HTTP 451 for US-origin IPs, including common GCP regions; would need a non-US deployment region to use safely.",
+    "kraken": "Public API notice requires prior written permission for any non-personal commercial use, not just redistribution; needs an explicit email/approval before use beyond this MVP's exploratory testing."
+  },
+  "refresh_intervals": {
+    "realtime": { "seconds": 1, "label_key": "realtime", "streaming": true },
+    "5s": { "seconds": 5, "label_key": "every_5s", "streaming": false },
+    "30s": { "seconds": 30, "label_key": "every_30s", "streaming": false },
+    "1m": { "seconds": 60, "label_key": "every_minute", "streaming": false },
+    "5m": { "seconds": 300, "label_key": "every_5m", "streaming": false },
+    "15m": { "seconds": 900, "label_key": "every_15m", "streaming": false },
+    "manual": { "seconds": null, "label_key": "manual", "streaming": false }
+  },
+  "default_refresh_interval": "30s",
+  "pricing_statuses": {
+    "live": { "max_age_seconds": 10 },
+    "recent": { "max_age_seconds": 60 },
+    "cached": { "max_age_seconds": 300 },
+    "delayed": { "max_age_seconds": 1800 },
+    "stale": { "max_age_seconds": null },
+    "unavailable": { "max_age_seconds": null }
+  },
+  "snapshot_persist_interval_seconds": 3600
+}
