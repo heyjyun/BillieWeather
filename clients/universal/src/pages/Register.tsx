@@ -13,7 +13,7 @@ import { AccountError } from "../services/account";
 import { interpolate, LanguageSelect, useI18n } from "../i18n";
 import { GLOBAL_CITIZEN, OTHER, regionOptions, REGION_CODES } from "../services/regions";
 import {
-  cancelGoogle, cancelRegistration, completeGoogle, fetchIdentityConfig, googleAssertion, googleStatus, IDENTITY_ORIGIN, linkGoogle, type MailDelivery, RegistrationError,
+  cancelGoogle, cancelRegistration, completeGoogle, completeRegistration, fetchIdentityConfig, googleAssertion, googleStatus, IDENTITY_ORIGIN, linkGoogle, type MailDelivery, RegistrationError,
   registrationStatus, resendLink, startGoogle, startRegistration, type GoogleFlow, type GoogleStatus, type PendingRegistration,
 } from "../services/registration";
 import { openExternal } from "../services/session";
@@ -69,11 +69,19 @@ export function validateEmailSignUp(values: Pick<SignUpValues, "email" | "passwo
 
 type Step =
   | { kind: "form" }
-  | { kind: "check"; pending: PendingRegistration }
-  | { kind: "expired" }
   | { kind: "google"; flow: GoogleFlow }
   | { kind: "signing-in"; email: string }
   | { kind: "created"; email: string };
+
+/** Email ownership, tracked inline on the "form" step rather than as a separate screen: the Verify
+ * Email button starts it, the registering client polls in the background while the form stays put,
+ * and only "verified" enables Sign Up — nothing here creates an account or signs anyone in. */
+type EmailVerification =
+  | { kind: "idle" }
+  | { kind: "sending" }
+  | { kind: "pending"; pending: PendingRegistration }
+  | { kind: "verified"; pending: PendingRegistration }
+  | { kind: "expired" };
 
 const FIELD_ORDER = ["nickname", "usage_region", "email", "password", "password_confirmation"];
 
@@ -82,6 +90,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   const r = m.register;
   const { signIn } = useAccount();
   const [step, setStep] = useState<Step>({ kind: "form" });
+  const [verification, setVerification] = useState<EmailVerification>({ kind: "idle" });
   const [values, setValues] = useState<SignUpValues>({ nickname: "", region: "", email: "", password: "", confirmation: "" });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
@@ -132,29 +141,31 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
   }, [step.kind]);
 
   useEffect(() => {
-    if (step.kind !== "check") return;
+    if (verification.kind !== "pending") return;
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [step.kind]);
+  }, [verification.kind]);
 
-  // Waits for the emailed link to be opened (in the browser, on this or any device), then signs in with
-  // the password this screen still holds: the session is issued by Rails exactly as for a normal sign-in.
+  // Waits for the emailed link to be opened (in the browser, on this or any device, or by a scanner-safe
+  // button press), then shows the checkmark and enables Sign Up. Never creates the account or signs anyone
+  // in by itself — only an explicit Sign Up click (submitForm) does that, through completeRegistration.
   useEffect(() => {
-    if (step.kind !== "check") return;
-    const pending = step.pending;
+    if (verification.kind !== "pending") return;
+    const pending = verification.pending;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
         const state = await registrationStatus(pending);
         if (stopped) return;
-        if (state.status === "verified") { stopped = true; void finish(pending.email, values.password); return; }
+        if (state.status === "verified") { stopped = true; setVerification({ kind: "verified", pending }); return; }
+        if (state.status === "completed") { stopped = true; void finish(pending.email, values.password); return; }
         if (state.status === "pending") setResendsLeft(state.resendsRemaining);
-        else { stopped = true; setStep({ kind: "expired" }); return; }
+        else { stopped = true; setVerification({ kind: "expired" }); return; }
       } catch (caught) {
         if (stopped) return;
-        if (caught instanceof RegistrationError && caught.code === "not_found") { stopped = true; setStep({ kind: "expired" }); return; }
+        if (caught instanceof RegistrationError && caught.code === "not_found") { stopped = true; setVerification({ kind: "expired" }); return; }
       }
       if (!stopped) timer = setTimeout(() => void poll(), STATUS_POLL_MS);
     };
@@ -163,7 +174,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     window.addEventListener("focus", onFocus);
     return () => { stopped = true; clearTimeout(timer); window.removeEventListener("focus", onFocus); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  }, [verification]);
 
   const errorText = useCallback((caught: unknown): string => {
     const failure = caught instanceof RegistrationError ? caught : new RegistrationError("unknown");
@@ -210,30 +221,28 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     }
   };
 
-  const showCheck = (pending: PendingRegistration) => {
-    setResendAt(Date.parse(pending.resendAvailableAt) || Date.now() + RESEND_SECONDS * 1000);
-    setResendsLeft(pending.resendsRemaining);
-    setStep({ kind: "check", pending });
-  };
-
   // --- email + password ------------------------------------------------------------------------
 
-  async function submitForm(event: FormEvent) {
-    event.preventDefault();
+  /** The "Verify Email" button: starts (or restarts) proving ownership of the current address.
+   * Never enables Sign Up by itself — only a later "verified" status from polling does that. */
+  async function verifyEmail() {
     reset();
     const errors = validateEmailSignUp(values);
     if (Object.keys(errors).length) return showFields(errors);
-    if (!op.begin("register")) return;
+    if (!op.begin("verify")) return;
+    setVerification({ kind: "sending" });
     try {
       const started = await startRegistration({ email: values.email.trim(), password: values.password, locale });
       if (started.kind === "created") {
-        // An account created without verification (development) can sign in immediately.
+        // Development bypass (EMAIL_VERIFICATION_REQUIRED=false): the account exists already; sign in.
         await finish(started.account.email, values.password);
         return;
       }
-      showCheck(started.pending);
+      setResendAt(Date.parse(started.pending.resendAvailableAt) || Date.now() + RESEND_SECONDS * 1000);
+      setResendsLeft(started.pending.resendsRemaining);
+      setVerification({ kind: "pending", pending: started.pending });
     } catch (caught) {
-      // The email (and, unless it must change, the password) stay as typed.
+      setVerification({ kind: "idle" });
       if (caught instanceof RegistrationError && caught.code === "mail_rejected") showFields({ email: ["rejected"] });
       handleFailure(caught);
     } finally {
@@ -241,7 +250,31 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     }
   }
 
-  async function resend(pending: PendingRegistration) {
+  /** The Sign Up button: only reachable once `verification.kind === "verified"`. Creates the account
+   * through the registering client's own explicit action, then signs in exactly as any sign-in does. */
+  async function submitForm(event: FormEvent) {
+    event.preventDefault();
+    reset();
+    if (verification.kind !== "verified") return; // the button is disabled until then; defensive only
+    const pending = verification.pending;
+    const errors = validateEmailSignUp(values);
+    if (Object.keys(errors).length) return showFields(errors);
+    if (!op.begin("register")) return;
+    try {
+      await completeRegistration(pending);
+      await finish(pending.email, values.password);
+    } catch (caught) {
+      // Another tab/device with the same secret already clicked Sign Up: the account exists, sign in to it.
+      if (caught instanceof RegistrationError && caught.code === "already_completed") { await finish(pending.email, values.password); return; }
+      handleFailure(caught);
+    } finally {
+      op.end();
+    }
+  }
+
+  async function resend() {
+    if (verification.kind !== "pending") return;
+    const pending = verification.pending;
     reset();
     if (!op.begin("resend")) return;
     try {
@@ -251,8 +284,8 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
       setNotice(r.check.resent);
     } catch (caught) {
       const code = caught instanceof RegistrationError ? caught.code : "unknown";
-      if (code === "already_confirmed") { await finish(pending.email, values.password); return; }
-      if (code === "registration_expired" || code === "not_found") { setStep({ kind: "expired" }); return; }
+      if (code === "already_confirmed") { setVerification({ kind: "verified", pending }); return; }
+      if (code === "registration_expired" || code === "not_found") { setVerification({ kind: "expired" }); return; }
       if (code === "resend_too_soon" && caught instanceof RegistrationError && caught.retryAfter) { setResendAt(Date.now() + caught.retryAfter * 1000); return; }
       if (code === "resend_limit") { setResendsLeft(0); setError(r.check.resendLimit); return; }
       setError(errorText(caught));
@@ -261,11 +294,22 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     }
   }
 
-  const changeEmail = (pending: PendingRegistration | null) => {
-    if (pending) void cancelRegistration(pending);
+  /** "Change email" (or the user editing the email field after a verification started): invalidates
+   * whatever was pending or already verified for the old address. The new address needs its own. */
+  const invalidateVerification = () => {
+    if (verification.kind === "pending" || verification.kind === "verified") void cancelRegistration(verification.pending);
+    if (verification.kind !== "idle") setVerification({ kind: "idle" });
+  };
+
+  const changeEmail = () => {
+    invalidateVerification();
     reset();
     setValues((current) => ({ ...current, password: "", confirmation: "" }));
-    setStep({ kind: "form" });
+  };
+
+  const onEmailChange = (value: string) => {
+    if (verification.kind !== "idle" && verification.kind !== "sending") invalidateVerification();
+    set("email")(value);
   };
 
   // --- Google ----------------------------------------------------------------------------------
@@ -309,6 +353,9 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
     </button>
   );
 
+  const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const verifyDisabled = busy || closed || emailClosed || verification.kind === "pending" || verification.kind === "verified";
+
   let body: ReactNode;
   if (step.kind === "form") {
     body = (
@@ -334,46 +381,48 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
               <button type="button" className="bw-link-button" onClick={() => { checkService(); }}>{r.retry}</button>
             </p>
           )}
-          <TextField label={r.email} type="email" value={values.email} onChange={set("email")} autoComplete="email" inputMode="email" placeholder={r.emailPlaceholder} required disabled={busy || emailClosed} {...fieldProps("email")} />
+          <div className="bw-register-email-row">
+            <TextField label={r.email} type="email" value={values.email} onChange={onEmailChange} autoComplete="email" inputMode="email" placeholder={r.emailPlaceholder} required
+              disabled={busy || emailClosed || verification.kind === "verified"} {...fieldProps("email")} />
+            <AsyncButton type="button" className="bw-button bw-button-outline bw-register-verify-button" disabled={verifyDisabled} pending={verification.kind === "sending"}
+              loadingLabel={r.verifyingEmail} onClick={() => void verifyEmail()}>
+              {r.verifyEmail}
+            </AsyncButton>
+          </div>
+          {verification.kind === "verified" && (
+            <p className="bw-register-verified bw-message bw-message-ok" role="status" aria-live="polite">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+              {" "}{r.emailVerified}
+            </p>
+          )}
+          {verification.kind === "pending" && (
+            <div className="bw-register-pending" role="status" aria-live="polite">
+              <p className="bw-muted">{r.check.sentTo} {verification.pending.email}</p>
+              <p className="bw-muted bw-register-progress"><AnimatedLoading /> {r.check.instructions}</p>
+              {(delivery === "outbox" || delivery === "memory") && <p className="bw-register-dev-notice" role="note">{r.check.devOutbox}</p>}
+              <div className="bw-register-actions">
+                <AsyncButton type="button" pending={op.active === "resend"} loadingLabel={copy.resend} className="bw-button bw-button-outline" disabled={busy || wait > 0 || resendsLeft <= 0} onClick={() => void resend()}>
+                  {wait > 0 ? interpolate(r.check.resendIn, { seconds: wait }) : r.check.resend}
+                </AsyncButton>
+              </div>
+              <p className="bw-muted bw-register-note">{r.check.spam}</p>
+            </div>
+          )}
+          {verification.kind === "expired" && (
+            <p className="bw-message bw-message-warn" role="status" aria-live="polite">
+              {r.check.expired}{" "}
+              <button type="button" className="bw-link-button" disabled={busy} onClick={() => setVerification({ kind: "idle" })}>{r.check.startAgain}</button>
+            </p>
+          )}
+          {(verification.kind === "pending" || verification.kind === "verified") && (
+            <button type="button" className="bw-link-button" disabled={busy} onClick={changeEmail}>{r.check.changeEmail}</button>
+          )}
           <PasswordField label={r.password} help={interpolate(r.passwordHelp, { min: PASSWORD_MIN })} placeholder={r.passwordPlaceholder} value={values.password} onChange={set("password")} autoComplete="new-password" disabled={busy || emailClosed} {...fieldProps("password")} />
-          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || closed || emailClosed} pending={op.active === "register"} loadingLabel={copy.register}>{r.submit}</AsyncButton>
+          <AsyncButton type="submit" className="bw-button bw-button-dark" disabled={busy || closed || emailClosed || verification.kind !== "verified"} pending={op.active === "register"} loadingLabel={copy.register}>{r.submit}</AsyncButton>
           <p className="bw-muted bw-register-legal"><LegalText template={r.legal} terms={r.terms} privacy={r.privacyPolicy} /></p>
         </form>
         <p className="bw-muted bw-register-privacy" id="register-privacy">{r.privacy}</p>
         <p className="bw-register-switch">{r.haveAccount} <button type="button" className="bw-link-button" onClick={() => onBack(values.email.trim() || undefined)}>{r.signIn}</button></p>
-      </>
-    );
-  } else if (step.kind === "check") {
-    const { pending } = step;
-    const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
-    body = (
-      <div className="bw-register-check">
-        <div className="bw-register-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" /></svg>
-        </div>
-        <h1 ref={heading} tabIndex={-1}>{r.check.heading}</h1>
-        <p className="bw-muted">{r.check.sentTo}</p>
-        <p className="bw-register-email">{pending.email}</p>
-        <p className="bw-muted">{r.check.instructions}</p>
-        {(delivery === "outbox" || delivery === "memory") && <p className="bw-register-dev-notice" role="note">{r.check.devOutbox}</p>}
-        <p className="bw-register-progress bw-muted" role="status"><AnimatedLoading /> {r.check.browserNote}</p>
-        {messages}
-        <div className="bw-register-actions">
-          <AsyncButton type="button" pending={op.active === "resend"} loadingLabel={copy.resend} className="bw-button bw-button-outline" disabled={busy || wait > 0 || resendsLeft <= 0} onClick={() => void resend(pending)}>
-            {wait > 0 ? interpolate(r.check.resendIn, { seconds: wait }) : r.check.resend}
-          </AsyncButton>
-          <button type="button" className="bw-link-button" disabled={busy} onClick={() => changeEmail(pending)}>{r.check.changeEmail}</button>
-          <button type="button" className="bw-link-button" disabled={busy} onClick={() => { void cancelRegistration(pending); onBack(pending.email); }}>{r.check.back}</button>
-        </div>
-        <p className="bw-muted bw-register-note">{r.check.spam}</p>
-      </div>
-    );
-  } else if (step.kind === "expired") {
-    body = (
-      <>
-        <h1 ref={heading} tabIndex={-1}>{r.errors.registration_expired}</h1>
-        <p className="bw-muted">{r.check.expired}</p>
-        <button type="button" className="bw-button bw-button-dark" onClick={() => changeEmail(null)}>{r.check.startAgain}</button>
       </>
     );
   } else if (step.kind === "google") {
@@ -407,7 +456,7 @@ export function Register({ onBack }: { onBack: (email?: string) => void }) {
           <div className="bw-brand"><BrandMark /><span>BillieWeather</span></div>
           <label className="bw-login-language"><span className="bw-visually-hidden">{m.login.language}</span><LanguageSelect id="register-language" /></label>
         </div>
-        {step.kind !== "signing-in" && step.kind !== "check" && backButton}
+        {step.kind !== "signing-in" && backButton}
         {body}
       </div>
       <p className="bw-login-footer">{m.footer}</p>
