@@ -1,0 +1,277 @@
+en:
+  billie:
+    ledger:
+      subjects:
+        LoanTerms: Loan terms
+        FinancingScenario: Financing scenario
+    financing_engine:
+      title: Financing Engine
+      back_to_assets: Fixed Assets
+      close: Close
+      tools_label: Financing tools
+      tools:
+        calculator: Loan calculator
+        amortization: Amortization schedule
+        early_payoff: Early payoff
+        installments: Installments
+        refinance: Refinancing
+        comparison: Loan comparison
+        affordability: Affordability
+        loans: My Loans
+      context:
+        asset: "Asset: %{name}"
+        loan: "Loan: %{name}"
+        owed: Owed
+        prefilled: Prefilled from your records. Check the figures before calculating.
+        no_loan: No loan is linked to this asset, so enter the figures yourself.
+      modes:
+        simulation: Simulation
+        simulation_note: nothing is saved to your accounts.
+        management: Management
+        management_note: saving updates the terms recorded for one loan account. It never creates transactions or payments and never sends money.
+      blank_is_unknown: Leave a field blank when you don't know it. Nothing is assumed in its place.
+      calculate: Calculate
+      result_title: Result
+      assumptions_title: "Assumptions:"
+      assumptions:
+        calculator: Level payments at a fixed nominal rate (annual rate divided by payments per year); each payment is rounded to cents and the final payment absorbs the difference.
+        amortization: Fixed rate. Interest is charged on the balance each period and rounded to cents; extra principal shortens the term and never changes the scheduled payment.
+        early_payoff: The scheduled payment stays the same, so extra principal shortens the term. A prepayment penalty is only counted when you enter one.
+        installments: A zero-rate plan is split evenly, with leftover cents on the last installment. The APR is an estimate that ignores actual day counts.
+        refinance: The new loan equals the current balance (no cash-out), uses the current payment frequency, and closing costs and fees are paid upfront, not added to the loan.
+        comparison: Each offer is a level-payment loan. Total cost is interest plus fees; the APR is an estimate, not a lender's disclosure.
+        affordability: Ratios use the figures you enter. The bands follow widely cited rules of thumb (36% and 43%); they are conventions, not lending criteria or advice.
+        general: Results are estimates for planning only, not an offer, a credit decision or financial advice.
+      fields:
+        principal: Loan amount
+        annual_rate: Annual interest rate (%)
+        periods: Number of payments
+        payment: Payment per period
+        frequency: Payment frequency
+        balloon: Balloon payment
+        first_payment_on: First payment date
+        interest_only_periods: Interest-only payments
+        extra_recurring: Extra principal each payment
+        extra_one_time_amount: One-time extra payment
+        extra_one_time_period: Apply with payment number
+        prepayment_penalty_percent: Prepayment penalty (% of prepaid)
+        amount: Purchase amount
+        count: Number of installments
+        first_on: First installment date
+        fixed_fee_per_period: Fee per installment
+        upfront_fee: Upfront fee
+        current_balance: Current balance
+        current_annual_rate: Current annual rate (%)
+        current_remaining_periods: Payments remaining
+        current_payment: Current payment
+        proposed_annual_rate: New annual rate (%)
+        proposed_periods: New number of payments
+        closing_costs: Closing costs
+        fees: Other upfront fees
+        monthly_income: Monthly income
+        monthly_obligations: Current monthly debt payments
+        proposed_payment: Proposed monthly payment
+        monthly_essential_expenses: Monthly essential expenses
+        name: Offer name
+        upfront_fees: Upfront fees
+        periodic_fee: Fee per payment
+      field_help:
+        periods: For 30 years of monthly payments, enter 360.
+        payment: Optional. Leave blank to calculate the level payment.
+        extra_one_time_period: For example 12 for the 12th payment.
+      missing_fields:
+        periods_or_payment: Number of payments or payment per period
+        current_frequency: Payment frequency
+        offers: At least one offer
+        original_principal: Original loan amount
+        outstanding_principal: Amount owed
+        origination_on: Start date
+        maturity_on: Maturity date
+        "on": Today's date
+      frequencies:
+        weekly: Weekly
+        biweekly: Every two weeks
+        semimonthly: Twice a month
+        monthly: Monthly
+        quarterly: Quarterly
+        annually: Annually
+      status:
+        invalid: "These values are not valid numbers or dates:"
+        incomplete: "Not calculated. Missing:"
+        unsupported: "Not calculated:"
+      reasons:
+        generic: this combination of inputs can't be calculated reliably.
+        balloon_requires_periods: a balloon payment needs the number of payments.
+        exceeds_max_periods: the loan would not be paid off within 1,200 payments.
+        future_rates_unknown: future rates are unknown, so they are not guessed.
+        interest_only_exceeds_term: the interest-only payments must be fewer than the total number of payments.
+        invalid_balloon: the balloon payment must be between zero and the loan amount.
+        invalid_date: the date is not valid.
+        invalid_extra_payment_period: the extra payment's payment number is outside the loan term.
+        invalid_fee: a fee is negative or not a number.
+        invalid_interest_only_periods: the number of interest-only payments is not valid.
+        invalid_number: a value is not a valid number.
+        invalid_rate_path: the rate changes are not valid.
+        invalid_term: the maturity date must be after the start date.
+        negative_amortization: the payment is smaller than the interest, so the balance would grow.
+        negative_amount: amounts can't be negative.
+        negative_costs: costs can't be negative.
+        negative_extra_payment: extra payments can't be negative.
+        negative_fee: fees can't be negative.
+        negative_penalty: the penalty can't be negative.
+        negative_rate: the interest rate can't be negative.
+        non_positive_amount: the amount must be greater than zero.
+        non_positive_count: the number of installments must be greater than zero.
+        non_positive_income: income must be greater than zero.
+        non_positive_payment: the payment must be greater than zero.
+        non_positive_periods: the number of payments must be greater than zero.
+        non_positive_principal: the loan amount must be greater than zero.
+        principal_increased: the amount owed is higher than the original loan (capitalized interest, fees or a redraw), so a progress figure would be misleading.
+        too_many_periods: more than 1,200 payments is not supported.
+        unknown_frequency: the payment frequency is not supported.
+        upfront_fee_exceeds_amount: the upfront fee must be smaller than the amount.
+      results:
+        payment: Payment
+        payment_per: "Payment (%{frequency})"
+        periods: Payments
+        total_interest: Total interest
+        total_paid: Total paid
+        balloon_note: "Includes a balloon payment of %{amount} with the final payment."
+        rounding_note: The payment is rounded to cents; the final payment is adjusted so the balance ends at exactly zero.
+        scheduled_payment: Scheduled payment
+        total_extra_principal: Extra principal
+        payoff_date: Payoff date
+        interest_saved: Interest saved
+        periods_saved: Payments saved
+        baseline_payoff_date: Payoff date without extra payments
+        new_payoff_date: Payoff date with extra payments
+        prepaid_principal: Principal prepaid
+        penalty_cost: Prepayment penalty
+        penalty_not_given: Not entered
+        penalty_unknown_note: No prepayment penalty was entered, so net savings do not include one. Check your loan agreement.
+        net_savings: Net savings
+        first_installment: First installment
+        total_fees: Total fees
+        estimated_apr: Estimated APR
+        apr_unavailable: Can't be estimated
+        current_payment: Current payment
+        proposed_payment: New payment
+        payment_difference: Payment change per period
+        upfront_costs: Upfront costs
+        current_total_cost: Remaining cost if you keep the loan
+        proposed_total_cost: Remaining cost if you refinance
+        lifetime_savings: Lifetime savings
+        break_even: Break-even
+        no_break_even: Never, at these terms
+        break_even_periods:
+          one: After 1 payment
+          other: "After %{count} payments"
+        total_cost: Total cost
+        ratio_before: Debt payments / income now
+        ratio_after: Debt payments / income with this payment
+        remaining_cash: Left each month
+        band: Debt level (rule of thumb)
+      schedule:
+        show_all:
+          one: Show all 1 payment
+          other: "Show all %{count} payments"
+        number: "#"
+        date: Date
+        payment: Payment
+        interest: Interest
+        principal: Principal
+        extra: Extra
+        balance: Balance
+        fee: Fee
+        total: Total
+      comparison:
+        offer: "Offer %{number}"
+        offer_default: "Offer %{number}"
+        offer_column: Offer
+        optional_third: Fill in two or three offers. An offer left blank is skipped.
+        principals_differ: The offers borrow different amounts, so their total costs are not directly comparable.
+        lowest_cost: Lowest total cost
+        total_cost_note: Total cost is interest plus fees, excluding the amount borrowed.
+      affordability:
+        bands:
+          low: At or below 36%
+          moderate: Between 36% and 43%
+          high: Above 43%
+        assumption_items:
+          scenario_not_credit_decision: This is a scenario, not a credit decision.
+          income_basis_as_provided: Income is used exactly as you entered it (before or after tax).
+          band_is_convention_not_advice: The bands are common rules of thumb, not lending criteria or advice.
+          essential_expenses_not_provided: Essential expenses were not entered, so they are not subtracted.
+      scenarios:
+        title: Saved scenarios
+        name: Scenario name
+        save: Save scenario
+        save_note: A saved scenario only stores these inputs. It never changes a loan, a balance or a transaction.
+        saved: "Scenario “%{name}” saved."
+        deleted: "Scenario “%{name}” deleted."
+        loaded: "Loaded scenario “%{name}”."
+        delete: Delete
+        delete_named: "Delete scenario %{name}"
+        empty: No saved scenarios yet.
+      loans:
+        empty: You have no loan or credit accounts yet.
+        add_account: Add a loan account
+        rate_summary: "%{rate} rate"
+        matures: "matures %{date}"
+        no_terms: No terms recorded yet.
+        linked_assets: Linked assets
+        principal_repaid: Principal repaid
+        term_elapsed: Term elapsed
+        progress_partial: Some progress figures need more terms.
+        progress_unknown: "Progress unknown. Missing:"
+        simulate: Simulate payments
+        refinance: Simulate refinancing
+        edit_terms: Edit terms
+        confirm_required: Tick the confirmation box to save these terms.
+        confirm_label: "I confirm these are the terms of %{name}. Saving does not move money or create transactions."
+        save_terms: Save terms
+        saved: "Terms saved for %{name}."
+      terms:
+        lender: Lender
+        loan_type: Loan type
+        original_principal: Original loan amount
+        contractual_rate: Interest rate (%)
+        apr: APR (%)
+        scheduled_payment: Scheduled payment
+        rate_type: Rate type
+        payment_frequency: Payment frequency
+        origination_on: Start date
+        maturity_on: Maturity date
+        next_payment_on: Next payment date
+        term_months: Term (months)
+        interest_only_months: Interest-only months
+        balloon_amount: Balloon payment
+        fees: Fees
+        prepayment_terms: Prepayment terms
+        collateral: Collateral
+        status: Status
+        note: Note
+        unknown: Unknown
+        help: Leave unknown fields blank. The amount owed always comes from the account's own balance.
+      loan_types:
+        mortgage: Mortgage
+        vehicle: Vehicle loan
+        personal: Personal loan
+        student: Student loan
+        business: Business loan
+        equipment: Equipment loan
+        installment: Installment plan
+        credit_line: Line of credit
+        other: Other
+      rate_types:
+        fixed: Fixed
+        variable: Variable
+      loan_statuses:
+        active: Active
+        paid_off: Paid off
+        refinanced: Refinanced
+        closed: Closed
+      term_statuses:
+        not_started: not started
+        in_term: in term
+        past_maturity: past maturity

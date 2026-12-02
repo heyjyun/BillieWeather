@@ -1,0 +1,17 @@
+<% details = asset.details || {} %>
+<% fields = Finance::FixedAssets::Taxonomy.fields_for(asset.category) %>
+<section class="bw-panel bw-section-gap" id="asset-details" aria-labelledby="asset-details-title">
+  <h2 id="asset-details-title"><%= t("billie.fixed_assets.detail.modules.details") %></h2>
+  <dl class="bw-asset-facts">
+    <% details.each do |key, value| %>
+      <% field = fields[key] or next %>
+      <div><dt><%= t("billie.fixed_assets.detail_fields.#{key}") %></dt>
+        <dd><%= case field[:type]
+                when :boolean then t(value ? "billie.fixed_assets.detail.answer_yes" : "billie.fixed_assets.detail.answer_no")
+                when :select then t("billie.fixed_assets.detail_fields_options.#{key}.#{value}", default: value.to_s)
+                when :date then (Date.iso8601(value.to_s) rescue nil).then { |d| d ? finance_date(d) : value }
+                else value
+                end %></dd></div>
+    <% end %>
+  </dl>
+</section>

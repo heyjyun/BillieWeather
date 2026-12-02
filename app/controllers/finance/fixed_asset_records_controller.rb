@@ -29,12 +29,58 @@ module Finance
       back(:notice, t("billie.fixed_assets.notices.valuation_deleted"), "asset-valuations")
     end
 
+    # Valuation Engine review: Use (optionally adjusted), Dismiss, or correct a confirmed valuation.
+    def use_valuation
+      valuation = @asset.valuations.find(params[:id])
+      amount = params[:amount].present? ? FixedAssets::Input.money(params[:amount]) : nil
+      return back(:alert, t("billie.fixed_assets.errors.value_invalid"), "asset-valuation") if amount == :invalid || (amount && amount.negative?)
+      FixedAssets::ValuationReview.use!(valuation: valuation, amount: amount)
+      audit!("update", valuation, {"status" => "suggested"}, {"status" => "confirmed", "amount" => valuation.amount.to_s("F")}, summary: @asset.name)
+      back(:notice, t("billie.fixed_assets.valuation_engine.used"), "asset-valuation")
+    rescue ArgumentError
+      back(:alert, t("billie.fixed_assets.valuation_engine.not_pending"), "asset-valuation")
+    end
+
+    def dismiss_valuation
+      valuation = @asset.valuations.find(params[:id])
+      FixedAssets::ValuationReview.dismiss!(valuation: valuation)
+      audit!("update", valuation, {"status" => "suggested"}, {"status" => "dismissed"}, summary: @asset.name)
+      back(:notice, t("billie.fixed_assets.valuation_engine.dismissed"), "asset-valuation")
+    rescue ArgumentError
+      back(:alert, t("billie.fixed_assets.valuation_engine.not_pending"), "asset-valuation")
+    end
+
+    def correct_valuation
+      valuation = @asset.valuations.find(params[:id])
+      amount = FixedAssets::Input.money(params[:amount])
+      return back(:alert, t("billie.fixed_assets.errors.value_invalid"), "asset-valuation") unless amount.is_a?(BigDecimal) && !amount.negative?
+      fresh = FixedAssets::ValuationReview.correct!(valuation: valuation, user: current_user, amount: amount, note: params[:note])
+      audit!("update", valuation, {"amount" => valuation.amount.to_s("F")}, {"corrected_by" => fresh.id, "amount" => amount.to_s("F")}, summary: @asset.name)
+      back(:notice, t("billie.fixed_assets.valuation_engine.corrected"), "asset-valuation")
+    rescue ArgumentError
+      back(:alert, t("billie.fixed_assets.valuation_engine.not_pending"), "asset-valuation")
+    end
+
+    # Per-asset automatic valuation setting. Automatic application needs explicit authorization (checkbox).
+    def update_valuation_settings
+      refresh = params[:valuation_refresh].presence_in(FixedAsset::VALUATION_REFRESH) || "manual"
+      auto = refresh != "manual" && params[:valuation_auto_apply].to_s == "1"
+      before = {"valuation_refresh" => @asset.valuation_refresh, "valuation_auto_apply" => @asset.valuation_auto_apply}
+      @asset.update!(valuation_refresh: refresh, valuation_auto_apply: auto,
+        valuation_next_review_on: FixedAssets::ValuationReview.next_review_on(@asset.tap { |a| a.valuation_refresh = refresh }, from: finance_today))
+      audit!("update", @asset, before, {"valuation_refresh" => refresh, "valuation_auto_apply" => auto}, summary: @asset.name)
+      back(:notice, t("billie.fixed_assets.valuation_engine.settings_saved"), "asset-valuation")
+    end
+
     def create_liability
       account = current_user.finance_bank_accounts.find_by(id: params[:bank_account_id])
       principal = FixedAssets::Input.money(params[:original_principal])
       return back(:alert, t("billie.fixed_assets.errors.loan_invalid"), "asset-loans") if account.nil? || principal == :invalid
-      link = @asset.liability_links.new(user: current_user, bank_account: account, original_principal: principal)
+      allocation = FixedAssets::Input.money(params[:allocation_percent])
+      return back(:alert, t("billie.fixed_assets.errors.loan_invalid"), "asset-loans") if allocation == :invalid
+      link = @asset.liability_links.new(user: current_user, bank_account: account, original_principal: principal, allocation_percent: allocation)
       if link.save
+        @asset.update_columns(financing_status: "financed", updated_at: Time.current)
         audit!("link", @asset, {}, {"loan_account" => account.id}, summary: "#{@asset.name} · #{account.display_name}")
         back(:notice, t("billie.fixed_assets.notices.loan_linked", name: account.display_name), "asset-loans")
       else
@@ -45,14 +91,16 @@ module Finance
     def update_liability
       link = @asset.liability_links.find(params[:id])
       principal = FixedAssets::Input.money(params[:original_principal])
-      return back(:alert, t("billie.fixed_assets.errors.loan_invalid"), "asset-loans") if principal == :invalid
-      link.update(original_principal: principal) ? back(:notice, t("billie.fixed_assets.notices.loan_updated"), "asset-loans") : back(:alert, link.errors.full_messages.to_sentence, "asset-loans")
+      allocation = params.key?(:allocation_percent) ? FixedAssets::Input.money(params[:allocation_percent]) : link.allocation_percent
+      return back(:alert, t("billie.fixed_assets.errors.loan_invalid"), "asset-loans") if principal == :invalid || allocation == :invalid
+      link.update(original_principal: principal, allocation_percent: allocation) ? back(:notice, t("billie.fixed_assets.notices.loan_updated"), "asset-loans") : back(:alert, link.errors.full_messages.to_sentence, "asset-loans")
     end
 
     # Unlinks the loan account; the account and its balance stay in Accounts & Assets.
     def destroy_liability
       link = @asset.liability_links.find(params[:id])
       link.destroy!
+      @asset.update_columns(financing_status: "unspecified", updated_at: Time.current) if @asset.liability_links.reload.empty?
       audit!("unlink", @asset, {"loan_account" => link.bank_account_id}, {}, summary: @asset.name)
       back(:notice, t("billie.fixed_assets.notices.loan_unlinked"), "asset-loans")
     end

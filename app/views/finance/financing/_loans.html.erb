@@ -1,0 +1,89 @@
+<% fe = "billie.financing_engine" %>
+<% if @loans.empty? %>
+  <p class="bw-muted" id="financing-no-loans"><%= t("#{fe}.loans.empty") %> <%= link_to t("#{fe}.loans.add_account"), new_finance_account_path(type: "loan"), class: "bw-text-link", data: {turbo: false} %></p>
+<% else %>
+  <ul class="bw-financing-loans" role="list">
+    <% @loans.each do |loan| %>
+      <% account = loan[:account]; terms = loan[:terms]; progress = loan[:progress] %>
+      <li class="bw-financing-loan" id="financing-loan-<%= account.id %>">
+        <div class="bw-financing-loan-head">
+          <strong><%= account.display_name %></strong>
+          <span><%= t("#{fe}.context.owed") %>: <%= asset_money(loan[:owed], account.currency.presence || @currency) %></span>
+        </div>
+        <% if loan[:saved_terms] %>
+          <% st = loan[:saved_terms] %>
+          <p class="bw-caption" data-terms-summary>
+            <%= [st.lender,
+                 (st.loan_type && t("#{fe}.loan_types.#{st.loan_type}")),
+                 (st.contractual_rate && t("#{fe}.loans.rate_summary", rate: number_to_percentage(st.contractual_rate, precision: 3, strip_insignificant_zeros: true))),
+                 (st.scheduled_payment && "#{finance_money(st.scheduled_payment, account.currency.presence || @currency)} #{st.payment_frequency ? t("#{fe}.frequencies.#{st.payment_frequency}") : ""}".strip),
+                 (st.maturity_on && t("#{fe}.loans.matures", date: finance_date(st.maturity_on))),
+                 t("#{fe}.loan_statuses.#{st.status}")].compact.join(" · ") %>
+          </p>
+        <% else %>
+          <p class="bw-caption" data-terms-summary><%= t("#{fe}.loans.no_terms") %></p>
+        <% end %>
+        <% if loan[:assets].any? %>
+          <p class="bw-caption"><%= t("#{fe}.loans.linked_assets") %>: <%= safe_join(loan[:assets].map { |asset| link_to(asset.name, finance_fixed_asset_path(asset), class: "bw-text-link", data: {turbo: false}) }, ", ") %></p>
+        <% end %>
+        <div class="bw-financing-progress" data-progress-status="<%= progress.status %>">
+          <% if progress.ok? %>
+            <% if (ratio = progress.value.principal_repaid_ratio) %>
+              <span class="bw-asset-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= (ratio * 100).round %>" aria-label="<%= t("#{fe}.loans.principal_repaid") %>"><span style="inline-size: <%= (ratio.clamp(0, 1) * 100).round(1) %>%"></span></span>
+              <span><%= t("#{fe}.loans.principal_repaid") %>: <%= asset_percent(ratio) %></span>
+            <% end %>
+            <% if (term = progress.value.term_elapsed_ratio) %>
+              <span><%= t("#{fe}.loans.term_elapsed") %>: <%= asset_percent(term) %> (<%= t("#{fe}.term_statuses.#{progress.value.term_status}") %>)</span>
+            <% end %>
+            <% if progress.missing.any? %><span class="bw-caption"><%= t("#{fe}.loans.progress_partial") %></span><% end %>
+          <% elsif progress.incomplete? %>
+            <span class="bw-caption"><%= t("#{fe}.loans.progress_unknown") %> <%= progress.missing.map { |key| t("#{fe}.missing_fields.#{key}", default: [:"#{fe}.fields.#{key}", key.to_s.humanize]) }.to_sentence %></span>
+          <% else %>
+            <span class="bw-caption"><%= t("#{fe}.reasons.#{progress.reason}", default: :"#{fe}.reasons.generic") %></span>
+          <% end %>
+        </div>
+        <div class="bw-financing-loan-actions">
+          <%= link_to t("#{fe}.loans.simulate"), finance_financing_path(engine_params(tool: "amortization", account_id: account.id)), class: "bw-button bw-button-outline bw-button-small", data: {turbo: false, financing_nav: true} %>
+          <%= link_to t("#{fe}.loans.refinance"), finance_financing_path(engine_params(tool: "refinance", account_id: account.id)), class: "bw-button bw-button-outline bw-button-small", data: {turbo: false, financing_nav: true} %>
+        </div>
+        <% error = (@terms_errors || {})[account.id] %>
+        <details class="bw-financing-terms" <%= "open" if error || @account&.id == account.id %>>
+          <summary><%= t("#{fe}.loans.edit_terms") %></summary>
+          <% if error %><div class="bw-flash bw-flash-error" role="alert" id="financing-terms-error"><%= error %></div><% end %>
+          <% value = ->(field) { v = terms&.public_send(field); v.is_a?(BigDecimal) ? v.to_s("F").sub(/\.0\z/, "") : v } %>
+          <%= form_with url: finance_financing_loan_terms_path(account.id), method: :patch, class: "bw-form", id: "terms-form-#{account.id}", data: {turbo: false, financing_form: true} do %>
+            <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
+            <%= hidden_field_tag :frame, 1, id: nil if framed? %>
+            <% fid = ->(field) { "terms-#{account.id}-#{field}" } %>
+            <div class="bw-form-grid bw-financing-grid">
+              <div class="bw-field"><%= label_tag fid.call(:lender), t("#{fe}.terms.lender") %><%= text_field_tag "terms[lender]", value.call(:lender), id: fid.call(:lender), maxlength: 100 %></div>
+              <div class="bw-field"><%= label_tag fid.call(:loan_type), t("#{fe}.terms.loan_type") %><%= select_tag "terms[loan_type]", options_for_select(Finance::LoanTerms::LOAN_TYPES.map { |k| [t("#{fe}.loan_types.#{k}"), k] }, value.call(:loan_type)), include_blank: t("#{fe}.terms.unknown"), id: fid.call(:loan_type) %></div>
+              <% %w[original_principal contractual_rate apr scheduled_payment].each do |field| %>
+                <div class="bw-field"><%= label_tag fid.call(field), t("#{fe}.terms.#{field}") %><%= text_field_tag "terms[#{field}]", value.call(field), id: fid.call(field), inputmode: "decimal", autocomplete: "off" %></div>
+              <% end %>
+              <div class="bw-field"><%= label_tag fid.call(:rate_type), t("#{fe}.terms.rate_type") %><%= select_tag "terms[rate_type]", options_for_select(Finance::LoanTerms::RATE_TYPES.map { |k| [t("#{fe}.rate_types.#{k}"), k] }, value.call(:rate_type)), include_blank: t("#{fe}.terms.unknown"), id: fid.call(:rate_type) %></div>
+              <div class="bw-field"><%= label_tag fid.call(:payment_frequency), t("#{fe}.terms.payment_frequency") %><%= select_tag "terms[payment_frequency]", options_for_select(Finance::LoanTerms::FREQUENCIES.map { |k| [t("#{fe}.frequencies.#{k}"), k] }, value.call(:payment_frequency)), include_blank: t("#{fe}.terms.unknown"), id: fid.call(:payment_frequency) %></div>
+              <% %w[origination_on maturity_on next_payment_on].each do |field| %>
+                <div class="bw-field"><%= label_tag fid.call(field), t("#{fe}.terms.#{field}") %><%= date_field_tag "terms[#{field}]", value.call(field), id: fid.call(field) %></div>
+              <% end %>
+              <% %w[term_months interest_only_months].each do |field| %>
+                <div class="bw-field"><%= label_tag fid.call(field), t("#{fe}.terms.#{field}") %><%= text_field_tag "terms[#{field}]", value.call(field), id: fid.call(field), inputmode: "numeric", autocomplete: "off" %></div>
+              <% end %>
+              <% %w[balloon_amount fees].each do |field| %>
+                <div class="bw-field"><%= label_tag fid.call(field), t("#{fe}.terms.#{field}") %><%= text_field_tag "terms[#{field}]", value.call(field), id: fid.call(field), inputmode: "decimal", autocomplete: "off" %></div>
+              <% end %>
+              <% %w[prepayment_terms collateral].each do |field| %>
+                <div class="bw-field"><%= label_tag fid.call(field), t("#{fe}.terms.#{field}") %><%= text_field_tag "terms[#{field}]", value.call(field), id: fid.call(field), maxlength: 200 %></div>
+              <% end %>
+              <div class="bw-field"><%= label_tag fid.call(:status), t("#{fe}.terms.status") %><%= select_tag "terms[status]", options_for_select(Finance::LoanTerms::STATUSES.map { |k| [t("#{fe}.loan_statuses.#{k}"), k] }, value.call(:status) || "active"), id: fid.call(:status) %></div>
+              <div class="bw-field"><%= label_tag fid.call(:note), t("#{fe}.terms.note") %><%= text_area_tag "terms[note]", value.call(:note), id: fid.call(:note), maxlength: 2000, rows: 2 %></div>
+            </div>
+            <p class="bw-caption"><%= t("#{fe}.terms.help") %></p>
+            <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: fid.call(:confirm), required: true %> <%= t("#{fe}.loans.confirm_label", name: account.display_name) %></label>
+            <%= submit_tag t("#{fe}.loans.save_terms"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+          <% end %>
+        </details>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

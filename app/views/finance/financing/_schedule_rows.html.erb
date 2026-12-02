@@ -1,0 +1,8 @@
+<div class="bw-table-scroll"><table class="bw-table bw-financing-table">
+  <thead><tr><% columns.each_with_index do |(label, _), i| %><th scope="col"<% if i.positive? %> class="bw-text-right"<% end %>><%= label %></th><% end %></tr></thead>
+  <tbody>
+    <% rows.each do |row| %>
+      <tr><% columns.each_with_index do |(_, cell), i| %><td class="<%= "bw-text-right " if i.positive? %>bw-nowrap"><%= cell.call(row) %></td><% end %></tr>
+    <% end %>
+  </tbody>
+</table></div>

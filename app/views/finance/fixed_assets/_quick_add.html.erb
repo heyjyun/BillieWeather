@@ -1,0 +1,48 @@
+<%# Quick Add Asset: four ways in (Billie, document, image, manual) that all end in the same form (_form) and the
+    same create action. Extracted values are always shown in the form for review before anything is saved. %>
+<div class="fa-quick-add" data-quick-add>
+  <div class="fa-quick-add-head">
+    <h2 id="quick-add-title"><%= t("billie.fixed_assets.quick_add.title") %></h2>
+    <% if dialog %><button type="button" class="bw-link-button fa-close" data-close-dialog aria-label="<%= t("billie.fixed_assets.quick_add.close") %>">×</button><% end %>
+  </div>
+  <div class="fa-methods" role="tablist" aria-label="<%= t("billie.fixed_assets.quick_add.methods_label") %>">
+    <% %w[manual billie document image].each do |method| %>
+      <a href="#qa-<%= method %>" class="fa-method" role="tab" data-method="<%= method %>" aria-selected="<%= method == "manual" %>"><%= t("billie.fixed_assets.quick_add.methods.#{method}") %></a>
+    <% end %>
+  </div>
+  <section id="qa-billie" class="fa-method-panel" data-panel="billie" role="tabpanel" aria-label="<%= t("billie.fixed_assets.quick_add.methods.billie") %>">
+    <%= form_with url: finance_fixed_asset_draft_path, data: {turbo: false}, class: "bw-form" do %>
+      <%= label_tag "qa_description", t("billie.fixed_assets.draft.description"), class: "bw-sr-only" %>
+      <%= text_area_tag :description, nil, id: "qa_description", rows: 2, maxlength: Finance::FixedAssets::Drafting::MAX_TEXT, placeholder: t("billie.fixed_assets.quick_add.billie_placeholder") %>
+      <% if @ai_available %>
+        <label class="bw-checkbox-inline"><%= check_box_tag :consent, "1", false, id: "qa_consent" %> <span><%= t("billie.fixed_assets.ai.consent") %></span></label>
+      <% else %>
+        <p class="bw-caption"><%= t("billie.fixed_assets.draft.rules_only") %></p>
+      <% end %>
+      <%= submit_tag t("billie.fixed_assets.draft.submit"), class: "bw-button bw-button-outline bw-button-small", data: {disable_with: t("billie.fixed_assets.draft.working")} %>
+    <% end %>
+  </section>
+  <section id="qa-document" class="fa-method-panel" data-panel="document" role="tabpanel" aria-label="<%= t("billie.fixed_assets.quick_add.methods.document") %>">
+    <%= form_with url: finance_fixed_asset_draft_path, multipart: true, data: {turbo: false}, class: "bw-form" do %>
+      <%= label_tag "qa_document", t("billie.fixed_assets.quick_add.document_label") %>
+      <%= file_field_tag :document, id: "qa_document", accept: ".pdf,.txt,.csv", required: true %>
+      <small class="bw-caption"><%= t("billie.fixed_assets.quick_add.document_help") %></small>
+      <%= submit_tag t("billie.fixed_assets.draft.submit"), class: "bw-button bw-button-outline bw-button-small", data: {disable_with: t("billie.fixed_assets.draft.working")} %>
+    <% end %>
+  </section>
+  <section id="qa-image" class="fa-method-panel" data-panel="image" role="tabpanel" aria-label="<%= t("billie.fixed_assets.quick_add.methods.image") %>">
+    <% if @ocr_available %>
+      <%= form_with url: finance_fixed_asset_draft_path, multipart: true, data: {turbo: false}, class: "bw-form" do %>
+        <%= label_tag "qa_image", t("billie.fixed_assets.quick_add.image_label") %>
+        <%= file_field_tag :document, id: "qa_image", accept: "image/*", capture: "environment", required: true %>
+        <small class="bw-caption"><%= t("billie.fixed_assets.quick_add.image_help") %></small>
+        <%= submit_tag t("billie.fixed_assets.draft.submit"), class: "bw-button bw-button-outline bw-button-small", data: {disable_with: t("billie.fixed_assets.draft.working")} %>
+      <% end %>
+    <% else %>
+      <p class="bw-caption" id="qa-image-unavailable"><%= t("billie.fixed_assets.quick_add.image_unavailable") %></p>
+    <% end %>
+  </section>
+  <section id="qa-manual" class="fa-method-panel" data-panel="manual" role="tabpanel" aria-label="<%= t("billie.fixed_assets.quick_add.methods.manual") %>">
+    <%= render "finance/fixed_assets/form", asset: asset, initial: initial, financing_choice: financing_choice %>
+  </section>
+</div>

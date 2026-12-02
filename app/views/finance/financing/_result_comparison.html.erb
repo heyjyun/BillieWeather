@@ -1,0 +1,33 @@
+<% fe = "billie.financing_engine" %>
+<% if value.principals_differ %><p class="bw-financing-status" role="note" id="financing-principals-differ"><%= t("#{fe}.comparison.principals_differ") %></p><% end %>
+<div class="bw-table-scroll"><table class="bw-table bw-financing-table" id="financing-comparison">
+  <thead><tr>
+    <th scope="col"><%= t("#{fe}.comparison.offer_column") %></th>
+    <th scope="col" class="bw-text-right"><%= t("#{fe}.results.payment") %></th>
+    <th scope="col" class="bw-text-right"><%= t("#{fe}.results.total_interest") %></th>
+    <th scope="col" class="bw-text-right"><%= t("#{fe}.results.total_fees") %></th>
+    <th scope="col" class="bw-text-right"><%= t("#{fe}.results.total_cost") %></th>
+    <th scope="col" class="bw-text-right"><%= t("#{fe}.results.estimated_apr") %></th>
+    <th scope="col"><%= t("#{fe}.results.payoff_date") %></th>
+  </tr></thead>
+  <tbody>
+    <% value.offers.each do |offer| %>
+      <tr data-offer="<%= offer.index %>" data-status="<%= offer.status %>"<% if offer.index == value.lowest_total_cost_index %> class="is-best"<% end %>>
+        <th scope="row"><%= offer.name %><% if offer.index == value.lowest_total_cost_index %> <span class="bw-badge bw-badge-available"><%= t("#{fe}.comparison.lowest_cost") %></span><% end %></th>
+        <% if offer.status == :ok %>
+          <td class="bw-text-right bw-nowrap"><%= finance_money(offer.payment, @currency) %></td>
+          <td class="bw-text-right bw-nowrap"><%= finance_money(offer.total_interest, @currency) %></td>
+          <td class="bw-text-right bw-nowrap"><%= finance_money(offer.total_fees, @currency) %></td>
+          <td class="bw-text-right bw-nowrap"><%= finance_money(offer.total_cost, @currency) %></td>
+          <td class="bw-text-right bw-nowrap"><%= offer.estimated_apr ? number_to_percentage(offer.estimated_apr, precision: 2) : t("#{fe}.results.apr_unavailable") %></td>
+          <td class="bw-nowrap"><%= finance_date(offer.payoff_date) %></td>
+        <% elsif offer.status == :incomplete %>
+          <td colspan="6" class="bw-muted"><%= t("#{fe}.status.incomplete") %> <%= offer.missing.map { |key| t("#{fe}.fields.#{key}", default: key.to_s.humanize) }.to_sentence %></td>
+        <% else %>
+          <td colspan="6" class="bw-muted"><%= t("#{fe}.status.unsupported") %> <%= t("#{fe}.reasons.#{offer.reason}", default: :"#{fe}.reasons.generic") %></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table></div>
+<p class="bw-caption"><%= t("#{fe}.comparison.total_cost_note") %></p>

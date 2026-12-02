@@ -1,0 +1,5 @@
+<dl class="bw-financing-figures">
+  <% items.each do |key, label, value, tone| %>
+    <div data-figure="<%= key %>"<% if tone %> class="<%= tone %>"<% end %>><dt><%= label %></dt><dd><%= value %></dd></div>
+  <% end %>
+</dl>

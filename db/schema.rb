@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -741,6 +741,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.index "user_id, lower((name)::text)", name: "index_finance_custom_categories_on_user_and_lower_name", unique: true
   end
 
+  create_table "finance_financing_scenarios", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", limit: 100, null: false
+    t.string "tool", limit: 30, null: false
+    t.jsonb "inputs", default: {}, null: false
+    t.bigint "fixed_asset_id"
+    t.bigint "bank_account_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "updated_at"], name: "index_finance_financing_scenarios_on_user_id_and_updated_at"
+    t.check_constraint "jsonb_typeof(inputs) = 'object'::text", name: "finance_financing_scenarios_inputs"
+  end
+
   create_table "finance_fixed_asset_cash_flows", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
@@ -786,9 +799,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.decimal "original_principal", precision: 15, scale: 2
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "allocation_percent", precision: 7, scale: 4
     t.index ["fixed_asset_id", "user_id"], name: "index_finance_fixed_asset_liabilities_on_asset"
-    t.index ["user_id", "bank_account_id"], name: "index_finance_fixed_asset_liabilities_on_owner_account", unique: true
+    t.index ["user_id", "bank_account_id"], name: "index_finance_fixed_asset_liabilities_on_owner_loan"
+    t.index ["user_id", "fixed_asset_id", "bank_account_id"], name: "index_finance_fixed_asset_liabilities_on_owner_asset_account", unique: true
+    t.check_constraint "allocation_percent IS NULL OR allocation_percent > 0::numeric AND allocation_percent <= 100::numeric", name: "finance_fixed_asset_liabilities_allocation"
     t.check_constraint "original_principal IS NULL OR original_principal > 0::numeric AND original_principal < '10000000000000'::bigint::numeric", name: "finance_fixed_asset_liabilities_principal"
+  end
+
+  create_table "finance_fixed_asset_preferences", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.jsonb "columns", default: [], null: false
+    t.boolean "strong_loss_color", default: false, null: false
+    t.integer "revision", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_finance_fixed_asset_preferences_on_user_id", unique: true
+    t.check_constraint "jsonb_typeof(columns) = 'array'::text", name: "finance_fixed_asset_preferences_columns"
   end
 
   create_table "finance_fixed_asset_transactions", force: :cascade do |t|
@@ -813,10 +840,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.string "note", limit: 200
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "currency", limit: 3
+    t.string "method", limit: 30
+    t.decimal "range_low", precision: 15, scale: 2
+    t.decimal "range_high", precision: 15, scale: 2
+    t.string "confidence", limit: 10
+    t.integer "comparable_count"
+    t.jsonb "evidence", default: [], null: false
+    t.string "condition_assumption", limit: 200
+    t.string "status", limit: 12, default: "confirmed", null: false
+    t.bigint "corrects_id"
+    t.datetime "confirmed_at"
     t.index ["fixed_asset_id", "user_id", "valued_on"], name: "index_finance_fixed_asset_valuations_on_asset_date"
     t.index ["uuid"], name: "index_finance_fixed_asset_valuations_on_uuid", unique: true
     t.check_constraint "amount >= 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_fixed_asset_valuations_amount"
+    t.check_constraint "confidence IS NULL OR (confidence::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying]::text[]))", name: "finance_fixed_asset_valuations_confidence"
+    t.check_constraint "currency IS NULL OR currency::text ~ '^[A-Z]{3}$'::text", name: "finance_fixed_asset_valuations_currency"
+    t.check_constraint "jsonb_typeof(evidence) = 'array'::text", name: "finance_fixed_asset_valuations_evidence"
+    t.check_constraint "range_low IS NULL OR range_high IS NULL OR range_low <= range_high", name: "finance_fixed_asset_valuations_range"
     t.check_constraint "source::text = ANY (ARRAY['manual'::character varying::text, 'appraisal'::character varying::text, 'market_estimate'::character varying::text, 'purchase_price'::character varying::text, 'tax_assessment'::character varying::text, 'ai_suggestion'::character varying::text, 'other'::character varying::text])", name: "finance_fixed_asset_valuations_source"
+    t.check_constraint "status::text = ANY (ARRAY['confirmed'::character varying, 'suggested'::character varying, 'dismissed'::character varying, 'corrected'::character varying]::text[])", name: "finance_fixed_asset_valuations_status"
   end
 
   create_table "finance_fixed_assets", force: :cascade do |t|
@@ -844,22 +887,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.integer "sort_order", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "asset_type", limit: 40
+    t.string "asset_use", limit: 20, default: "unspecified", null: false
+    t.string "financing_status", limit: 20, default: "unspecified", null: false
+    t.jsonb "details", default: {}, null: false
+    t.jsonb "accounting", default: {}, null: false
+    t.string "valuation_refresh", limit: 20, default: "manual", null: false
+    t.boolean "valuation_auto_apply", default: false, null: false
+    t.date "valuation_next_review_on"
+    t.jsonb "display_overrides", default: {}, null: false
+    t.string "disposal_method", limit: 20
     t.index ["custom_category_id", "user_id"], name: "index_finance_fixed_assets_on_custom_category"
     t.index ["id", "user_id"], name: "index_finance_fixed_assets_on_id_and_owner", unique: true
     t.index ["user_id", "archived_at", "sort_order"], name: "index_finance_fixed_assets_on_owner_listing"
     t.index ["uuid"], name: "index_finance_fixed_assets_on_uuid", unique: true
+    t.index ["valuation_next_review_on"], name: "index_finance_fixed_assets_on_valuation_review", where: "(((valuation_refresh)::text <> 'manual'::text) AND (disposed_on IS NULL))"
     t.check_constraint "acquisition_costs IS NULL OR acquisition_costs >= 0::numeric AND acquisition_costs < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_acquisition_costs"
+    t.check_constraint "asset_use::text = ANY (ARRAY['unspecified'::character varying, 'personal'::character varying, 'investment'::character varying, 'business'::character varying, 'mixed'::character varying]::text[])", name: "finance_fixed_assets_asset_use"
     t.check_constraint "category::text = ANY (ARRAY['real_estate'::character varying::text, 'vehicle'::character varying::text, 'equipment'::character varying::text, 'precious_metals'::character varying::text, 'other'::character varying::text])", name: "finance_fixed_assets_category"
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_fixed_assets_currency"
     t.check_constraint "depreciation_method::text = ANY (ARRAY['none'::character varying::text, 'straight_line'::character varying::text, 'declining_balance'::character varying::text])", name: "finance_fixed_assets_depreciation_method"
     t.check_constraint "disposal_costs IS NULL OR disposal_costs >= 0::numeric AND disposal_costs < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_disposal_costs"
+    t.check_constraint "disposal_method IS NULL OR (disposal_method::text = ANY (ARRAY['sale'::character varying, 'trade_in'::character varying, 'donation'::character varying, 'retirement'::character varying, 'write_off'::character varying, 'other'::character varying]::text[]))", name: "finance_fixed_assets_disposal_method"
     t.check_constraint "disposal_price IS NULL OR disposal_price >= 0::numeric AND disposal_price < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_disposal_price"
     t.check_constraint "disposed_on IS NOT NULL OR disposal_price IS NULL AND disposal_costs IS NULL", name: "finance_fixed_assets_disposal"
+    t.check_constraint "financing_status::text = ANY (ARRAY['unspecified'::character varying, 'fully_owned'::character varying, 'financed'::character varying]::text[])", name: "finance_fixed_assets_financing_status"
+    t.check_constraint "jsonb_typeof(details) = 'object'::text AND jsonb_typeof(accounting) = 'object'::text AND jsonb_typeof(display_overrides) = 'object'::text", name: "finance_fixed_assets_json_objects"
     t.check_constraint "ownership_percent > 0::numeric AND ownership_percent <= 100::numeric", name: "finance_fixed_assets_ownership"
     t.check_constraint "purchase_price IS NULL OR purchase_price >= 0::numeric AND purchase_price < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_purchase_price"
     t.check_constraint "residual_value IS NULL OR residual_value >= 0::numeric AND residual_value < '10000000000000'::bigint::numeric", name: "finance_fixed_assets_residual_value"
     t.check_constraint "usage::text = ANY (ARRAY['personal'::character varying::text, 'income_producing'::character varying::text])", name: "finance_fixed_assets_usage"
     t.check_constraint "useful_life_months IS NULL OR useful_life_months >= 1 AND useful_life_months <= 1200", name: "finance_fixed_assets_useful_life"
+    t.check_constraint "valuation_refresh::text = ANY (ARRAY['manual'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'quarterly'::character varying]::text[])", name: "finance_fixed_assets_valuation_refresh"
   end
 
   create_table "finance_fx_snapshots", id: { type: :string, limit: 64 }, force: :cascade do |t|
@@ -1050,6 +1109,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.index ["id", "user_id"], name: "index_finance_ledger_accounts_on_id_and_owner", unique: true
     t.index ["uuid"], name: "index_finance_ledger_accounts_on_uuid", unique: true
     t.check_constraint "account_class::text = ANY (ARRAY['asset'::character varying, 'liability'::character varying, 'equity'::character varying, 'income'::character varying, 'expense'::character varying]::text[])", name: "finance_ledger_accounts_class"
+  end
+
+  create_table "finance_loan_terms", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "bank_account_id", null: false
+    t.string "lender", limit: 100
+    t.string "loan_type", limit: 30
+    t.decimal "original_principal", precision: 15, scale: 2
+    t.decimal "contractual_rate", precision: 9, scale: 6
+    t.decimal "apr", precision: 9, scale: 6
+    t.string "rate_type", limit: 10
+    t.string "payment_frequency", limit: 20
+    t.decimal "scheduled_payment", precision: 15, scale: 2
+    t.date "origination_on"
+    t.date "maturity_on"
+    t.date "next_payment_on"
+    t.integer "term_months"
+    t.integer "interest_only_months"
+    t.decimal "balloon_amount", precision: 15, scale: 2
+    t.decimal "fees", precision: 15, scale: 2
+    t.string "prepayment_terms", limit: 200
+    t.string "collateral", limit: 200
+    t.string "status", limit: 20, default: "active", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "bank_account_id"], name: "index_finance_loan_terms_on_user_id_and_bank_account_id", unique: true
+    t.check_constraint "(contractual_rate IS NULL OR contractual_rate >= 0::numeric AND contractual_rate < 100::numeric) AND (apr IS NULL OR apr >= 0::numeric AND apr < 100::numeric)", name: "finance_loan_terms_rates"
+    t.check_constraint "(original_principal IS NULL OR original_principal >= 0::numeric) AND (scheduled_payment IS NULL OR scheduled_payment >= 0::numeric) AND (fees IS NULL OR fees >= 0::numeric) AND (balloon_amount IS NULL OR balloon_amount >= 0::numeric)", name: "finance_loan_terms_amounts"
+    t.check_constraint "(term_months IS NULL OR term_months >= 1 AND term_months <= 1200) AND (interest_only_months IS NULL OR interest_only_months >= 0 AND interest_only_months <= 1200)", name: "finance_loan_terms_terms"
+    t.check_constraint "payment_frequency IS NULL OR (payment_frequency::text = ANY (ARRAY['weekly'::character varying, 'biweekly'::character varying, 'semimonthly'::character varying, 'monthly'::character varying, 'quarterly'::character varying, 'annually'::character varying]::text[]))", name: "finance_loan_terms_frequency"
+    t.check_constraint "rate_type IS NULL OR (rate_type::text = ANY (ARRAY['fixed'::character varying, 'variable'::character varying]::text[]))", name: "finance_loan_terms_rate_type"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'paid_off'::character varying, 'refinanced'::character varying, 'closed'::character varying]::text[])", name: "finance_loan_terms_status"
   end
 
   create_table "finance_local_database_audits", force: :cascade do |t|
@@ -2014,6 +2106,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
   add_foreign_key "finance_command_executions", "users"
   add_foreign_key "finance_currency_balances", "finance_bank_accounts", column: "bank_account_id", on_delete: :cascade
   add_foreign_key "finance_custom_categories", "users"
+  add_foreign_key "finance_financing_scenarios", "users", on_delete: :cascade
   add_foreign_key "finance_fixed_asset_cash_flows", "finance_fixed_assets", column: ["fixed_asset_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_asset_cash_flows_asset_owner", on_delete: :cascade
   add_foreign_key "finance_fixed_asset_cash_flows", "finance_recurring_rules", column: ["recurring_rule_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_asset_cash_flows_rule_owner"
   add_foreign_key "finance_fixed_asset_cash_flows", "users", on_delete: :cascade
@@ -2022,6 +2115,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
   add_foreign_key "finance_fixed_asset_liabilities", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_asset_liabilities_account_owner", on_delete: :cascade
   add_foreign_key "finance_fixed_asset_liabilities", "finance_fixed_assets", column: ["fixed_asset_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_asset_liabilities_asset_owner", on_delete: :cascade
   add_foreign_key "finance_fixed_asset_liabilities", "users", on_delete: :cascade
+  add_foreign_key "finance_fixed_asset_preferences", "users", on_delete: :cascade
   add_foreign_key "finance_fixed_asset_transactions", "finance_fixed_assets", column: ["fixed_asset_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_asset_transactions_asset_owner", on_delete: :cascade
   add_foreign_key "finance_fixed_asset_transactions", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_asset_transactions_transaction_owner", on_delete: :cascade
   add_foreign_key "finance_fixed_asset_transactions", "users", on_delete: :cascade
@@ -2046,6 +2140,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
   add_foreign_key "finance_ledger_accounts", "finance_books", column: "book_id"
   add_foreign_key "finance_ledger_accounts", "finance_ledger_accounts", column: "parent_id"
   add_foreign_key "finance_ledger_accounts", "users"
+  add_foreign_key "finance_loan_terms", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_loan_terms_account_owner", on_delete: :cascade
+  add_foreign_key "finance_loan_terms", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_audits", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_reports", "users", on_delete: :cascade
   add_foreign_key "finance_local_devices", "users", on_delete: :cascade

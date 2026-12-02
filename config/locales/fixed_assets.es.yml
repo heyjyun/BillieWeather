@@ -13,7 +13,7 @@ es:
         real_estate: Inmuebles
         vehicle: Vehículos
         equipment: Equipos
-        precious_metals: Metales preciosos y coleccionables
+        precious_metals: Objetos de valor y coleccionables
         other: Otros activos físicos
       usages:
         personal: Uso personal

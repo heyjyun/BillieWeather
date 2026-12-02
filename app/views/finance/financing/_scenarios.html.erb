@@ -1,0 +1,35 @@
+<% fe = "billie.financing_engine" %>
+<section class="bw-financing-scenarios" id="financing-scenarios" aria-labelledby="financing-scenarios-title">
+  <h3 id="financing-scenarios-title"><%= t("#{fe}.scenarios.title") %></h3>
+  <%= form_with url: finance_financing_scenarios_path, class: "bw-inline-form bw-financing-save", id: "financing-save-form", data: {turbo: false, financing_form: true} do %>
+    <%= hidden_field_tag :tool, @tool, id: nil %>
+    <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
+    <%= hidden_field_tag :account_id, @account.id, id: nil if @account %>
+    <%= hidden_field_tag :frame, 1, id: nil if framed? %>
+    <% if @tool == "comparison" %>
+      <% Array(@inputs["offers"]).each_with_index do |offer, index| %>
+        <% offer.each do |field, text| %><%= hidden_field_tag "inputs[offers][#{index}][#{field}]", text, id: nil %><% end %>
+      <% end %>
+    <% else %>
+      <% @inputs.each do |field, text| %><%= hidden_field_tag "inputs[#{field}]", text, id: nil %><% end %>
+    <% end %>
+    <%= label_tag "fe-scenario-name", t("#{fe}.scenarios.name"), class: "bw-sr-only" %>
+    <%= text_field_tag :name, @loaded_scenario&.name, id: "fe-scenario-name", maxlength: 100, required: true, placeholder: t("#{fe}.scenarios.name") %>
+    <%= submit_tag t("#{fe}.scenarios.save"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+  <% end %>
+  <p class="bw-caption"><%= t("#{fe}.scenarios.save_note") %></p>
+  <% if @scenario_error %><div class="bw-flash bw-flash-error" role="alert" id="financing-scenario-error"><%= @scenario_error %></div><% end %>
+  <% if @scenarios.any? %>
+    <ul class="bw-financing-scenario-list" role="list">
+      <% @scenarios.each do |scenario| %>
+        <li id="scenario-<%= scenario.id %>">
+          <%= link_to scenario.name, finance_financing_path(engine_params(tool: scenario.tool, scenario: scenario.id)), class: "bw-text-link", data: {turbo: false, financing_nav: true} %>
+          <span class="bw-muted"><%= t("#{fe}.tools.#{scenario.tool}") %> · <%= finance_date(scenario.updated_at) %></span>
+          <%= button_to t("#{fe}.scenarios.delete"), finance_financing_scenario_path(scenario, engine_params(tool: @tool)), method: :delete, class: "bw-link-button", form: {class: "bw-inline-form", data: {turbo: false, financing_form: true}}, aria: {label: t("#{fe}.scenarios.delete_named", name: scenario.name)} %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="bw-muted" id="financing-no-scenarios"><%= t("#{fe}.scenarios.empty") %></p>
+  <% end %>
+</section>

@@ -13,7 +13,7 @@ ko:
         real_estate: 부동산
         vehicle: 차량
         equipment: 장비
-        precious_metals: 귀금속 및 수집품
+        precious_metals: 귀중품 및 수집품
         other: 기타 실물자산
       usages:
         personal: 개인용

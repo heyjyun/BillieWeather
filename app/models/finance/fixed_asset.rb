@@ -11,6 +11,12 @@ module Finance
     CATEGORIES = %w[real_estate vehicle equipment precious_metals other].freeze
     USAGES = %w[personal income_producing].freeze
     DEPRECIATION_METHODS = %w[none straight_line declining_balance].freeze
+    # Redesign (2026-12-02, docs/progress/FIXED_ASSETS_REDESIGN.md). Asset use, financing and accounting are
+    # independent of the category and of each other. "unspecified" is never read as zero debt.
+    ASSET_USES = %w[unspecified personal investment business mixed].freeze
+    FINANCING_STATUSES = %w[unspecified fully_owned financed].freeze
+    VALUATION_REFRESH = %w[manual weekly monthly quarterly].freeze
+    DISPOSAL_METHODS = %w[sale trade_in donation retirement write_off other].freeze
     MONEY = {greater_than_or_equal_to: 0, less_than: 10**13}.freeze
     DOCUMENT_TYPES = %w[application/pdf image/jpeg image/png image/heic image/webp text/plain text/csv].freeze
     MAX_DOCUMENT_BYTES = 15.megabytes
@@ -28,6 +34,12 @@ module Finance
     validates :name, presence: true, length: {maximum: 100}, format: {with: /\A[^\p{Cc}]*\z/}
     validates :category, inclusion: {in: CATEGORIES}
     validates :usage, inclusion: {in: USAGES}
+    validates :asset_use, inclusion: {in: ASSET_USES}
+    validates :financing_status, inclusion: {in: FINANCING_STATUSES}
+    validates :valuation_refresh, inclusion: {in: VALUATION_REFRESH}
+    validates :disposal_method, inclusion: {in: DISPOSAL_METHODS}, allow_nil: true
+    validates :asset_type, inclusion: {in: ->(_) { FixedAssets::Taxonomy::TYPE_KEYS }}, allow_nil: true
+    validate :structured_fields
     validates :currency, inclusion: {in: ->(_) { Fx::Registry::SELECTABLE }}
     validates :ownership_percent, numericality: {greater_than: 0, less_than_or_equal_to: 100}
     validates :location, length: {maximum: 200}
@@ -45,6 +57,10 @@ module Finance
       self.name = name.to_s.squish
       self.location = location.to_s.squish.presence
       self.note = note.to_s.strip.presence
+      self.asset_type = asset_type.presence
+      self.details = FixedAssets::Taxonomy.clean_details(details)
+      self.accounting = FixedAssets::Taxonomy.clean_accounting(accounting)
+      self.display_overrides = FixedAssets::DisplayOptions.clean_overrides(display_overrides)
     end
 
     scope :active, -> { where(archived_at: nil, disposed_on: nil) }
@@ -55,6 +71,7 @@ module Finance
     def disposed? = disposed_on.present?
     def income_producing? = usage == "income_producing"
     def depreciating? = depreciation_method != "none"
+
     def status
       return "disposed" if disposed?
       archived? ? "archived" : "active"
@@ -63,8 +80,12 @@ module Finance
     # The person's share as a fraction (0 < share <= 1).
     def share = ownership_percent.to_d / 100
 
+    def fully_owned? = financing_status == "fully_owned"
+    def financing_unspecified? = financing_status == "unspecified" && liability_links.empty?
+
+    # Only confirmed valuations are the asset's value; suggestions wait for the person (Use / Adjust / Dismiss).
     def latest_valuation(on: nil)
-      list = valuations.to_a
+      list = valuations.to_a.select(&:confirmed?)
       list = list.select { |v| v.valued_on <= on } if on
       list.max_by { |v| [v.valued_on, v.id.to_i] }
     end
@@ -96,6 +117,12 @@ module Finance
       elsif acquired_on && disposed_on < acquired_on
         errors.add(:disposed_on, :after_acquisition)
       end
+    end
+
+    def structured_fields
+      errors.add(:details, :invalid) unless details.is_a?(Hash)
+      errors.add(:accounting, :invalid) unless accounting.is_a?(Hash)
+      FixedAssets::Taxonomy.accounting_errors(accounting).each { |field| errors.add(:accounting, :invalid, field: field) } if accounting.is_a?(Hash)
     end
 
     def custom_category_matches

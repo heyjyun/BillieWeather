@@ -6,21 +6,146 @@ module Finance
   # and custom categories are in FixedAssetRecordsController.
   class FixedAssetsController < BaseController
     FIELDS = %w[name category custom_category_id usage currency ownership_percent location acquired_on purchase_price acquisition_costs
-      depreciation_method useful_life_months residual_value include_in_net_worth note archived_at disposed_on disposal_price disposal_costs].freeze
+      depreciation_method useful_life_months residual_value include_in_net_worth note archived_at disposed_on disposal_price disposal_costs
+      asset_type asset_use financing_status details accounting valuation_refresh valuation_auto_apply disposal_method].freeze
     MONEY_FIELDS = %w[purchase_price acquisition_costs residual_value].freeze
     STATUSES = %w[active archived disposed all].freeze
     SORTS = %w[manual name value gain acquired].freeze
+    VIEWS = %w[portfolio accounting].freeze
 
-    before_action :load_asset, only: [:show, :edit, :update, :destroy, :archive, :unarchive, :dispose, :reinstate, :insight, :attach, :document, :detach]
+    before_action :load_asset, only: [:show, :edit, :update, :destroy, :archive, :unarchive, :dispose, :reinstate, :insight, :attach, :document, :detach,
+      :financing, :display, :estimate_asset]
+
+    # Feature Entitlements (FixedAssets::Entitlements): every capability is granted to every authorized account
+    # today; the checks exist so a future edition can narrow access without touching the data.
+    ENTITLED = {"register" => "fixed_assets.register_export", "estimate_asset" => "fixed_assets.valuation_engine", "estimate" => "fixed_assets.valuation_engine",
+                "execute" => "fixed_assets.billie_actions", "display_options" => "fixed_assets.display_options", "display" => "fixed_assets.display_options"}.freeze
+    before_action { (capability = ENTITLED[action_name]) && !FixedAssets::Entitlements.granted?(current_user, capability) && head(:forbidden) }
 
     def index
       @portfolio = FixedAssets::Portfolio.for(current_user)
       @filters = {q: params[:q].to_s.squish.first(100), category: params[:category].presence_in(FixedAsset::CATEGORIES),
-                  usage: params[:usage].presence_in(FixedAsset::USAGES), status: params[:status].presence_in(STATUSES) || "active",
-                  sort: params[:sort].presence_in(SORTS) || "manual"}
+                  usage: params[:usage].presence_in(FixedAsset::USAGES), use: params[:use].presence_in(FixedAsset::ASSET_USES),
+                  status: params[:status].presence_in(STATUSES) || "active", sort: params[:sort].presence_in(SORTS) || "manual"}
+      @view = params[:view].presence_in(VIEWS) || "portfolio"
       @assets = filtered(@portfolio.assets)
       @insights = FixedAssets::Insights.new(portfolio: @portfolio).observations
       @categories = current_user_categories
+      @display = FixedAssets::DisplayOptions.global(current_user)
+      @summary = @portfolio.summary
+      @loan_terms = LoanTerms.where(user_id: current_user.id).index_by(&:bank_account_id)
+      prepare_quick_add
+    end
+
+    # Billie on Fixed Assets: knowledge, action or answer-to-action (FixedAssets::Assistant). Never saves:
+    # an action is shown as an editable preview that the person confirms (execute, or the Quick Add form).
+    def billie
+      index
+      @billie_text = params[:message].to_s.first(FixedAssets::Drafting::MAX_TEXT)
+      @billie_reply = FixedAssets::Assistant.new(user: current_user, portfolio: @portfolio, consent: params[:consent].to_s == "1").respond(@billie_text)
+      if (action = @billie_reply.action) && action.type == "fixed_asset.create"
+        apply_draft_params(action.params)
+      end
+      respond_to do |format|
+        format.html { render :index }
+        format.json { render json: {reply: @billie_reply.to_h} }
+      end
+    end
+
+    # Executes a confirmed Billie action. Only allowlisted action types; every value is validated again here
+    # and the change goes through the same models, scoping and audit history as the forms. A repeated
+    # submission with the same idempotency key does nothing the second time.
+    def execute
+      type = params[:action_type].to_s
+      asset = current_user_assets.find(params[:asset_id])
+      unless FixedAssets::Assistant::ACTIONS.include?(type) && first_submission?(params[:idempotency_key])
+        redirect_to finance_fixed_assets_path, status: :see_other, notice: t("billie.fixed_assets.billie.already_done")
+        return
+      end
+      case type
+      when "fixed_asset.valuation.create"
+        amount = FixedAssets::Input.money(params[:amount])
+        day = FixedAssets::Input.date(params[:valued_on]) || finance_today
+        if !amount.is_a?(BigDecimal) || day == :invalid || day > finance_today
+          redirect_to finance_fixed_assets_path, status: :see_other, alert: t("billie.fixed_assets.errors.value_invalid")
+          return
+        end
+        valuation = asset.valuations.create!(user: current_user, amount: amount, valued_on: day, source: "manual", method: "user_estimate")
+        audit!("create", valuation, {}, {"amount" => amount.to_s("F"), "valued_on" => day.iso8601, "via" => "billie"})
+      when "fixed_asset.loan.link"
+        FixedAsset.transaction do
+          FixedAssets::FinancingChoice.new(user: current_user, asset: asset, today: finance_today).apply!(choice: "link_existing", loan_account_id: params[:loan_account_id])
+          audit!("update", asset, {}, {"loan_account_id" => params[:loan_account_id].to_s, "via" => "billie"})
+        end
+      else
+        return head(:unprocessable_entity)
+      end
+      redirect_to finance_fixed_asset_path(asset), status: :see_other, notice: t("billie.fixed_assets.billie.done")
+    rescue FixedAssets::FinancingChoice::Invalid, ActiveRecord::RecordInvalid => error
+      redirect_to finance_fixed_assets_path, status: :see_other, alert: financing_error(error)
+    end
+
+    # Estimate market value without saving anything (Quick Add): JSON for the "Estimate market value" link.
+    def estimate
+      attrs = params.fetch(:fixed_asset, {}).permit(:category, :currency, :purchase_price, :acquisition_costs, :acquired_on, details: {})
+      asset = current_user_assets.new(name: "estimate", category: attrs[:category].presence_in(FixedAsset::CATEGORIES) || "other",
+        currency: attrs[:currency].presence_in(Fx::Registry::SELECTABLE) || @profile.currency, details: attrs[:details] || {})
+      %i[purchase_price acquisition_costs].each { |f| (v = FixedAssets::Input.money(attrs[f])).is_a?(BigDecimal) && asset[f] = v }
+      result = FixedAssets::ValuationEngine.new(asset: asset, today: finance_today, comparables: comparables_param).estimate
+      render json: {result: result.to_h, providers: FixedAssets::ValuationEngine.providers_for(asset.category)}
+    end
+
+    # Estimate for a saved asset: stores the result as a suggestion (never the value until Use).
+    def estimate_asset
+      result = FixedAssets::ValuationEngine.new(asset: @asset, today: finance_today, comparables: comparables_param, condition: params[:condition]).estimate
+      if result.estimated?
+        valuation = FixedAssets::ValuationReview.suggest!(asset: @asset, user: current_user, result: result)
+        audit!("create", valuation, {}, {"status" => "suggested", "method" => result.method, "amount" => result.amount.to_s("F")})
+        redirect_to finance_fixed_asset_path(@asset, anchor: "asset-valuation"), status: :see_other, notice: t("billie.fixed_assets.valuation_engine.suggested")
+      else
+        redirect_to finance_fixed_asset_path(@asset, anchor: "asset-valuation", estimate: "insufficient"), status: :see_other, alert: t("billie.fixed_assets.valuation_engine.insufficient")
+      end
+    end
+
+    # The one-row Financing selector on the asset page.
+    def financing
+      FixedAsset.transaction do
+        before = audit_values(@asset, FIELDS)
+        FixedAssets::FinancingChoice.new(user: current_user, asset: @asset, today: finance_today).apply!(financing_params)
+        audit!("update", @asset, before, audit_values(@asset.reload, FIELDS))
+      end
+      redirect_to finance_fixed_asset_path(@asset, anchor: "asset-financing"), status: :see_other, notice: t("billie.fixed_assets.financing.saved")
+    rescue FixedAssets::FinancingChoice::Invalid, ActiveRecord::RecordInvalid => error
+      redirect_to finance_fixed_asset_path(@asset, anchor: "asset-financing"), status: :see_other, alert: financing_error(error)
+    end
+
+    # Display Options. Global (PATCH /display) or one asset's overrides (PATCH /:id/display). Presentation only.
+    def display_options
+      if params[:reset].present?
+        FixedAssets::DisplayOptions.reset_global!(current_user)
+      else
+        FixedAssets::DisplayOptions.save_global!(current_user, columns: Array(params[:columns]), strong_loss_color: params[:strong_loss_color])
+      end
+      respond_to do |format|
+        format.html { redirect_to finance_fixed_assets_path, status: :see_other, notice: t("billie.fixed_assets.display.saved") }
+        format.json { render json: FixedAssets::DisplayOptions.global(current_user) }
+      end
+    end
+
+    def display
+      global = FixedAssets::DisplayOptions.global(current_user)[:columns]
+      visible = Array(params[:visible]).map(&:to_s) & FixedAssets::DisplayOptions::METRICS
+      overrides = params[:reset].present? ? {} : {"show" => visible - global, "hide" => global - visible}
+      @asset.update!(display_overrides: overrides)
+      redirect_back_or_to finance_fixed_asset_path(@asset), status: :see_other, notice: t("billie.fixed_assets.display.saved")
+    end
+
+    # Fixed Asset Register export (Accounting view), CSV with formula cells neutralised.
+    def register
+      portfolio = FixedAssets::Portfolio.for(current_user)
+      rows = FixedAssets::Accounting::Register.rows(portfolio.assets.reject(&:archived?), on: finance_today)
+      headers = FixedAssets::Accounting::Register::COLUMNS.index_with { |key| t("billie.fixed_assets.register.columns.#{key}") }
+      send_data FixedAssets::Accounting::Register.to_csv(rows, headers: headers), type: "text/csv; charset=utf-8", filename: "fixed-asset-register-#{finance_today.iso8601}.csv"
     end
 
     def show
@@ -28,13 +153,19 @@ module Finance
       @asset = @portfolio.assets.find { |asset| asset.id == @asset.id }
       @metrics = @portfolio.metrics_for(@asset)
       @observations = FixedAssets::Insights.new(portfolio: @portfolio).for_asset(@asset)
+      @display = FixedAssets::DisplayOptions.global(current_user)
+      @loan_terms = LoanTerms.where(user_id: current_user.id).index_by(&:bank_account_id)
+      @history = AuditEvent.where(user_id: current_user.id).where("(subject_type = 'FixedAsset' AND subject_id = :id) OR (subject_type = 'FixedAssetValuation' AND subject_id IN (:valuations))",
+        id: @asset.id.to_s, valuations: @asset.valuations.map { |v| v.id.to_s }.presence || [""]).newest_first.limit(30).to_a
+      prepare_quick_add
       load_record_choices
     end
 
     def new
-      @asset = current_user_assets.new(currency: @profile.currency, category: params[:category].presence_in(FixedAsset::CATEGORIES) || "real_estate", usage: "personal")
+      @asset = current_user_assets.new(currency: @profile.currency, category: params[:category].presence_in(FixedAsset::CATEGORIES) || "other", usage: "personal")
       @initial = {valued_on: finance_today}
       @categories = current_user_categories
+      prepare_quick_add
     end
 
     # The sentence or document → a draft that fills the form. Nothing is saved here.
@@ -54,6 +185,11 @@ module Finance
       @initial = {current_value: result.valuation&.dig(:amount), valued_on: result.valuation&.dig(:valued_on) || finance_today, source: result.valuation&.dig(:source)}
       @initial_flows = result.cash_flows
       @categories = current_user_categories
+      if (type = FixedAssets::Taxonomy.guess_type([result.attributes[:name], params[:description]].compact.join(" ")))
+        @asset.asset_type = type
+        @asset.category = FixedAssets::Taxonomy.category_for(type)
+      end
+      prepare_quick_add
       flash.now[:notice] = t("billie.fixed_assets.draft.review")
       render :new
     rescue FixedAssets::Drafting::DocumentError => error
@@ -65,6 +201,7 @@ module Finance
       @initial = initial_params
       @initial_flows = initial_flow_params
       @categories = current_user_categories
+      @financing = financing_params
       saved = FixedAsset.transaction do
         problems = assign(@asset)
         @asset.valid?
@@ -74,21 +211,31 @@ module Finance
         @asset.save!
         if @initial[:current_value]
           @asset.valuations.create!(user: current_user, amount: @initial[:current_value], valued_on: @initial[:valued_on] || finance_today,
-            source: @initial[:source].presence_in(FixedAssetValuation::SOURCES) || "manual")
+            source: @initial[:source].presence_in(FixedAssetValuation::SOURCES) || "manual", method: @initial[:method].presence_in(FixedAssetValuation::METHODS),
+            range_low: @initial[:range_low], range_high: @initial[:range_high], confidence: @initial[:confidence].presence_in(FixedAssetValuation::CONFIDENCES),
+            comparable_count: @initial[:comparable_count], evidence: @initial[:evidence] || [])
         end
         @initial_flows.each { |flow| @asset.cash_flows.create!(flow.merge(user: current_user)) }
+        begin
+          FixedAssets::FinancingChoice.new(user: current_user, asset: @asset, today: finance_today).apply!(@financing)
+        rescue FixedAssets::FinancingChoice::Invalid, ActiveRecord::RecordInvalid => error
+          @asset.errors.add(:base, financing_error(error))
+          raise ActiveRecord::Rollback
+        end
         audit!("create", @asset, {}, audit_values(@asset, FIELDS))
         true
       end
       if saved
         redirect_to finance_fixed_asset_path(@asset), notice: t("billie.fixed_assets.notices.created", name: @asset.name)
       else
+        prepare_quick_add
         render :new, status: :unprocessable_entity
       end
     end
 
     def edit
       @categories = current_user_categories
+      prepare_quick_add
     end
 
     def update
@@ -101,6 +248,7 @@ module Finance
         redirect_to finance_fixed_asset_path(@asset), notice: t("billie.fixed_assets.notices.updated", name: @asset.name)
       else
         @categories = current_user_categories
+        prepare_quick_add
         render :edit, status: :unprocessable_entity
       end
     end
@@ -129,10 +277,11 @@ module Finance
         redirect_to finance_fixed_asset_path(@asset, anchor: "asset-dispose"), alert: t("billie.fixed_assets.errors.disposal_invalid")
         return
       end
-      lifecycle!("dispose", disposed_on: day, disposal_price: price, disposal_costs: costs)
+      lifecycle!("dispose", disposed_on: day, disposal_price: price, disposal_costs: costs, disposal_method: params[:disposal_method].presence_in(FixedAsset::DISPOSAL_METHODS) || "sale")
     end
 
-    def reinstate = lifecycle!("reinstate", disposed_on: nil, disposal_price: nil, disposal_costs: nil)
+    # Linked loans are not settled by a disposal: they stay loan accounts until the person records the payoff.
+    def reinstate = lifecycle!("reinstate", disposed_on: nil, disposal_price: nil, disposal_costs: nil, disposal_method: nil)
 
     # AI analysis of one asset (or, from the overview, of all of them). Only with consent for this request.
     # The answer is rendered into the page, never stored (and never put in the cookie session).
@@ -211,7 +360,49 @@ module Finance
 
     def asset_params
       params.fetch(:fixed_asset, {}).permit(:name, :category, :custom_category_id, :usage, :currency, :ownership_percent, :location, :acquired_on,
-        :purchase_price, :acquisition_costs, :depreciation_method, :useful_life_months, :residual_value, :include_in_net_worth, :note)
+        :purchase_price, :acquisition_costs, :depreciation_method, :useful_life_months, :residual_value, :include_in_net_worth, :note,
+        :asset_type, :asset_use, :valuation_refresh, :valuation_auto_apply, details: {}, accounting: {})
+    end
+
+    def financing_params
+      params.fetch(:financing, {}).permit(:choice, :loan_account_id, :allocation_percent, new_loan: %i[name lender balance original_principal rate payment loan_type]).to_h
+    end
+
+    def financing_error(error)
+      code = error.respond_to?(:code) ? error.code : :invalid
+      t("billie.fixed_assets.financing.errors.#{code}", default: error.message)
+    end
+
+    def comparables_param
+      raw = params[:comparables]
+      raw = raw.respond_to?(:values) ? raw.values : Array(raw)
+      raw.first(FixedAssets::ValuationEngine::MAX_COMPARABLES).filter_map { |row| row.respond_to?(:permit) ? row.permit(:kind, :amount, :currency, :date, :label, :condition).to_h : nil }
+    end
+
+    # Idempotency for confirmed actions: the first submission of a key wins (per person, one day).
+    def first_submission?(key)
+      key = key.to_s
+      return true unless key.match?(/\A[0-9a-f-]{16,64}\z/)
+      Rails.cache.write("fixed-assets:idempotency:#{current_user.id}:#{key}", true, unless_exist: true, expires_in: 1.day)
+    end
+
+    # Choices shared by the Quick Add dialog, the new/edit pages and the Billie preview.
+    def prepare_quick_add
+      @loan_choices_all = current_user.finance_bank_accounts.active.ordered.select(&:liability?)
+      @asset_types = FixedAssets::Taxonomy::TYPE_KEYS
+      @ocr_available = Finance::LocalOcr.available?
+      @ai_available = FixedAssets::Drafting.ai_available?(current_user)
+      @categories ||= current_user_categories
+    end
+
+    # A Billie "create" action prefills the Quick Add form (the editable preview).
+    def apply_draft_params(params)
+      @draft_asset = current_user_assets.new(currency: @profile.currency, usage: "personal", category: "other")
+      @draft_asset.assign_attributes(params.slice("name", "category", "currency", "location", "asset_type", "asset_use").select { |k, v| v.present? && (k != "asset_type" || FixedAssets::Taxonomy::TYPE_KEYS.include?(v)) })
+      %w[purchase_price acquisition_costs].each { |f| (v = FixedAssets::Input.money(params[f])).is_a?(BigDecimal) && @draft_asset[f] = v }
+      @draft_asset.acquired_on = FixedAssets::Input.date(params["acquired_on"]).then { |d| d.is_a?(Date) ? d : nil }
+      @draft_initial = {current_value: FixedAssets::Input.money(params["current_value"]).then { |v| v.is_a?(BigDecimal) ? v : nil }, valued_on: finance_today}
+      @draft_financing = params["financing_choice"]
     end
 
     # Money fields are parsed here so "1,234" is never cast to 1 and a blank stays unknown. Returns the fields
@@ -238,6 +429,11 @@ module Finance
           attributes["ownership_percent"] = value || 100
         end
       end
+      if attributes["category"].to_s.start_with?("custom:")
+        custom = FixedAssetCategory.where(user_id: current_user.id).find_by(id: attributes["category"].delete_prefix("custom:"))
+        attributes["category"] = custom&.base_category || "other"
+        attributes["custom_category_id"] = custom&.id
+      end
       if attributes.key?("custom_category_id")
         id = attributes["custom_category_id"].presence
         attributes["custom_category_id"] = id && FixedAssetCategory.where(user_id: current_user.id).find_by(id: id)&.id
@@ -248,8 +444,16 @@ module Finance
     end
 
     def initial_params
-      raw = params.fetch(:initial, {}).permit(:current_value, :valued_on, :source)
-      {current_value: FixedAssets::Input.money(raw[:current_value]), valued_on: FixedAssets::Input.date(raw[:valued_on]), source: raw[:source]}
+      raw = params.fetch(:initial, {}).permit(:current_value, :valued_on, :source, :method, :range_low, :range_high, :confidence, :comparable_count, :evidence)
+      evidence = begin
+        JSON.parse(raw[:evidence].to_s)
+      rescue
+        []
+      end.then { |list| list.is_a?(Array) ? list.first(FixedAssets::ValuationEngine::MAX_COMPARABLES).select { |r| r.is_a?(Hash) } : [] }
+      money = ->(v) { (x = FixedAssets::Input.money(v)).is_a?(BigDecimal) ? x : nil }
+      {current_value: FixedAssets::Input.money(raw[:current_value]), valued_on: FixedAssets::Input.date(raw[:valued_on]), source: raw[:source],
+       method: raw[:method], range_low: money.call(raw[:range_low]), range_high: money.call(raw[:range_high]), confidence: raw[:confidence],
+       comparable_count: raw[:comparable_count].to_s.match?(/\A\d{1,4}\z/) ? raw[:comparable_count].to_i : nil, evidence: evidence}
     end
 
     def initial_flow_params
@@ -280,7 +484,7 @@ module Finance
     end
 
     def load_record_choices
-      linked = FixedAssetLiability.where(user_id: current_user.id).pluck(:bank_account_id)
+      linked = @asset.liability_links.map(&:bank_account_id)
       @loan_choices = current_user.finance_bank_accounts.active.ordered.select(&:liability?).reject { |account| linked.include?(account.id) }
       @rule_accounts = current_user.finance_bank_accounts.active.ordered.to_a
       taken = FixedAssetTransaction.where(user_id: current_user.id).select(:transaction_id)
@@ -297,6 +501,7 @@ module Finance
         (f[:status] == "all" || asset.status == f[:status]) &&
           (f[:category].nil? || asset.category == f[:category]) &&
           (f[:usage].nil? || asset.usage == f[:usage]) &&
+          (f[:use].nil? || asset.asset_use == f[:use]) &&
           (f[:q].blank? || [asset.name, asset.location, asset.custom_category&.name].compact.any? { |text| text.downcase.include?(f[:q].downcase) })
       end
       convert = ->(asset, key) { (v = @portfolio.metrics_for(asset)[key]) && @portfolio.converter.convert(v, asset.currency, @portfolio.currency) }

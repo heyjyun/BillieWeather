@@ -1,0 +1,71 @@
+/* Financing Engine (app/views/finance/financing, public/financing-engine.js). Uses the tokens in billie-tokens.css. */
+.bw-financing-dialog { width: min(960px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 32px); padding: 20px 24px; }
+.bw-financing-dialog[aria-busy="true"] { cursor: progress; }
+.bw-financing-dialog-status { padding: 32px 8px; text-align: center; color: var(--bw-color-text-muted); }
+.bw-financing-dialog-status[data-financing-state="error"] { color: var(--bw-color-negative-text); }
+.bw-financing-dialog-status .bw-button { margin-top: 12px; }
+
+.bw-financing { display: grid; gap: 14px; min-width: 0; }
+.bw-financing.is-loading { opacity: 0.6; pointer-events: none; transition: opacity var(--bw-motion-fast, 120ms); }
+.bw-financing-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.bw-financing-header h2 { margin: 0; font-size: var(--bw-font-size-lg); }
+.bw-financing-header h2:focus { outline: none; }
+.bw-financing-close { display: none; }
+.bw-financing-dialog .bw-financing-close { display: inline-flex; }
+.bw-financing-context { margin: 0; }
+.bw-financing-tabs { gap: 6px; }
+.bw-financing-tabs .bw-subtab { min-height: 32px; display: inline-flex; align-items: center; }
+.bw-financing-tabs .bw-subtab:focus-visible { outline: 2px solid var(--bw-color-accent); outline-offset: 2px; }
+.bw-financing-tab-manage { margin-inline-start: auto; }
+
+.bw-financing-mode { margin: 0; padding: 8px 12px; border-radius: var(--bw-radius-md); background: var(--bw-color-surface-muted); border: 1px solid var(--bw-color-border); font-size: var(--bw-font-size-sm); line-height: 1.6; }
+.bw-financing-mode-manage { background: var(--bw-color-warning-soft); color: var(--bw-color-warning-text); border-color: transparent; }
+
+.bw-financing-form { display: grid; gap: 10px; }
+.bw-financing-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; }
+.bw-financing-grid .bw-field small { display: block; margin-top: 2px; }
+.bw-financing-form > .bw-button { justify-self: start; }
+.bw-financing-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.bw-financing-offer { margin: 0; padding: 10px 12px; border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-md); display: grid; gap: 8px; min-width: 0; }
+.bw-financing-offer legend { padding: 0 4px; font-weight: var(--bw-font-weight-semibold); font-size: var(--bw-font-size-sm); }
+
+.bw-financing-result { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--bw-color-border); }
+.bw-financing-result h3, .bw-financing-scenarios h3 { margin: 0; font-size: var(--bw-font-size-md, 1rem); }
+.bw-financing-result:focus { outline: none; }
+.bw-financing-figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 0; }
+.bw-financing-figures > div { padding: 10px 12px; border-radius: var(--bw-radius-md); background: var(--bw-color-surface-muted); min-width: 0; }
+.bw-financing-figures dt { font-size: var(--bw-font-size-xs); color: var(--bw-color-text-muted); }
+.bw-financing-figures dd { margin: 2px 0 0; font-size: var(--bw-font-size-lg); font-weight: var(--bw-font-weight-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bw-financing-figures .is-up dd { color: var(--bw-color-positive-text, inherit); }
+.bw-financing-figures .is-down dd { color: var(--bw-color-negative-text, inherit); }
+.bw-financing-status { margin: 0; padding: 10px 12px; border-radius: var(--bw-radius-md); background: var(--bw-color-warning-soft); color: var(--bw-color-warning-text); font-size: var(--bw-font-size-sm); line-height: 1.6; }
+.bw-financing-table { font-variant-numeric: tabular-nums; }
+.bw-financing-table tr.is-best th { font-weight: var(--bw-font-weight-semibold); }
+.bw-financing-more { margin-top: 6px; }
+.bw-financing-more summary { cursor: pointer; font-size: var(--bw-font-size-sm); color: var(--bw-color-text-muted); padding: 6px 0; }
+.bw-financing-assumptions { margin: 0; }
+.bw-financing-list { margin: 0; padding-inline-start: 18px; }
+
+.bw-financing-scenarios { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--bw-color-border); }
+.bw-financing-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bw-financing-save input[type="text"] { min-width: 200px; flex: 1 1 200px; }
+.bw-financing-scenario-list, .bw-financing-loans { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bw-financing-scenario-list li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.bw-financing-scenario-list .bw-inline-form { margin-inline-start: auto; }
+
+.bw-financing-loan { padding: 12px 14px; border: 1px solid var(--bw-color-border); border-radius: var(--bw-radius-md); display: grid; gap: 8px; }
+.bw-financing-loan-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+.bw-financing-loan p { margin: 0; }
+.bw-financing-progress { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: var(--bw-font-size-sm); }
+.bw-financing-loan-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bw-financing-terms summary { cursor: pointer; font-weight: var(--bw-font-weight-medium); padding: 4px 0; }
+.bw-financing-terms .bw-form { margin-top: 8px; display: grid; gap: 10px; }
+.bw-financing-terms .bw-form > .bw-button { justify-self: start; }
+
+@media (max-width: 640px) {
+  .bw-financing-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; padding: 14px 16px; }
+  .bw-financing-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .bw-financing-tab-manage { margin-inline-start: 0; }
+  .bw-financing-grid, .bw-financing-offers { grid-template-columns: 1fr; }
+  .bw-financing-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

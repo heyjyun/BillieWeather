@@ -55,6 +55,9 @@ class FinanceFixedAssetsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "h1", "Synthetic condo"
     assert_select "[data-metric=current_value]", /\$500,000/
+    assert_select "[data-metric=unrealized_change]", 0, "gain/loss is hidden until the person chooses to see it"
+    patch finance_fixed_assets_display_path, params: {columns: %w[current_value outstanding_debt net_equity unrealized_gain_loss]}
+    get finance_fixed_asset_path(asset)
     assert_select "[data-metric=unrealized_change]", /\+\$80,000/
     assert_select "[data-metric=noi]", /Unknown/
     assert_select "#asset-missing", /expected income or costs/
@@ -189,7 +192,7 @@ class FinanceFixedAssetsTest < ActionDispatch::IntegrationTest
     assert_includes sent.messages.first[:content], "Our lake cabin"
     assert_select "[data-draft-source=ai]"
     assert_select "#fixed_asset_name[value=?]", "MOCKED Lake cabin"
-    assert_select "#initial_source option[selected][value=ai_suggestion]"
+    assert_select "#initial_source[value=ai_suggestion]"
     post finance_fixed_assets_path, params: {fixed_asset: {name: "MOCKED Lake cabin", category: "real_estate", usage: "personal", currency: "USD", purchase_price: "250000"},
       initial: {current_value: "310000", source: "ai_suggestion"}, initial_flows: {"0" => {include: "1", kind: "insurance", amount: "1800", frequency: "annually"}}}
     asset = Finance::FixedAsset.find_by!(user_id: @user.id, name: "MOCKED Lake cabin")

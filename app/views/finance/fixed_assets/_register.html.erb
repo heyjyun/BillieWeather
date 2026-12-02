@@ -1,0 +1,45 @@
+<%# Accounting view: the Fixed Asset Register over the same asset records as the Portfolio view. Figures come
+    from the Accounting Engine (100% of each asset, in its own currency); unconfigured assets say so. %>
+<% all_columns = Finance::FixedAssets::Accounting::Register::COLUMNS - %i[currency engine_status] %>
+<% chosen = Array(params[:cols]).map(&:to_sym) & all_columns %>
+<% columns = chosen.presence || all_columns %>
+<% rows = Finance::FixedAssets::Accounting::Register.rows(assets, on: finance_today) %>
+<div class="fa-register-tools">
+  <details class="fa-display-options">
+    <summary class="bw-button bw-button-outline bw-button-small"><%= t("billie.fixed_assets.register.columns_button") %></summary>
+    <%= form_with url: finance_fixed_assets_path, method: :get, class: "fa-display-form", data: {turbo: false} do %>
+      <%= hidden_field_tag :view, "accounting" %>
+      <% @filters.compact_blank.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
+      <% all_columns.each do |column| %>
+        <label class="bw-checkbox-inline"><%= check_box_tag "cols[]", column, columns.include?(column), id: "register-col-#{column}" %> <span><%= t("billie.fixed_assets.register.columns.#{column}") %></span></label>
+      <% end %>
+      <%= submit_tag t("billie.fixed_assets.list.apply"), name: nil, class: "bw-button bw-button-dark bw-button-small" %>
+    <% end %>
+  </details>
+  <%= link_to t("billie.fixed_assets.register.export"), finance_fixed_assets_register_path(format: :csv), class: "bw-button bw-button-outline bw-button-small", id: "register-export" %>
+</div>
+<div class="bw-table-scroll"><table class="bw-table fa-register" id="asset-register">
+  <thead><tr><% columns.each do |column| %><th scope="col" class="<%= "bw-text-right" if %i[capitalized_cost accumulated_depreciation net_book_value current_period_depreciation useful_life_months].include?(column) %>"><%= t("billie.fixed_assets.register.columns.#{column}") %></th><% end %></tr></thead>
+  <tbody>
+    <% assets.zip(rows).each do |asset, row| %>
+      <tr id="register-<%= asset.id %>" data-engine-status="<%= row[:engine_status] %>">
+        <% columns.each do |column| %>
+          <% value = row[column] %>
+          <td class="<%= "bw-text-right bw-nowrap" if value.is_a?(BigDecimal) || column == :useful_life_months %>">
+            <% if column == :name %><%= link_to asset.name, finance_fixed_asset_path(asset, anchor: "asset-accounting"), class: "bw-table-link" %>
+            <% elsif column == :classification %><%= value ? t("billie.fixed_assets.accounting_fields_options.classification.#{value}", default: value) : "—" %>
+            <% elsif column == :method %><%= value ? t("billie.fixed_assets.accounting_fields_options.method.#{value}", default: value) : "—" %>
+            <% elsif column == :status %><%= t("billie.fixed_assets.statuses.#{value}") %>
+            <% elsif column == :useful_life_months %><%= value ? t("billie.fixed_assets.depreciation.months", count: value) : "—" %>
+            <% elsif value.is_a?(BigDecimal) %><%= finance_money(value, asset.currency) %>
+            <% elsif value.is_a?(Date) %><%= finance_date(value) %>
+            <% elsif value.nil? && %i[accumulated_depreciation net_book_value current_period_depreciation].include?(column) %><span class="bw-muted" title="<%= t("billie.fixed_assets.register.engine_status.#{row[:engine_status]}") %>"><%= t("billie.fixed_assets.register.not_configured") %></span>
+            <% else %><%= value.presence || "—" %>
+            <% end %>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table></div>
+<p class="bw-caption"><%= t("billie.fixed_assets.register.note") %></p>

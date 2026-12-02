@@ -1,0 +1,11 @@
+<% fe = "billie.financing_engine" %>
+<%= render "finance/financing/figures", items: [
+  [:interest_saved, t("#{fe}.results.interest_saved"), asset_money(value.interest_saved, @currency), asset_tone(value.interest_saved)],
+  [:periods_saved, t("#{fe}.results.periods_saved"), value.periods_saved],
+  [:baseline_payoff_date, t("#{fe}.results.baseline_payoff_date"), finance_date(value.baseline_payoff_date)],
+  [:new_payoff_date, t("#{fe}.results.new_payoff_date"), finance_date(value.new_payoff_date)],
+  [:prepaid_principal, t("#{fe}.results.prepaid_principal"), asset_money(value.prepaid_principal, @currency)],
+  [:penalty_cost, t("#{fe}.results.penalty_cost"), value.penalty_cost ? finance_money(value.penalty_cost, @currency) : t("#{fe}.results.penalty_not_given")],
+  [:net_savings, t("#{fe}.results.net_savings"), asset_money(value.net_savings, @currency), asset_tone(value.net_savings)]
+] %>
+<% if value.penalty_cost.nil? %><p class="bw-caption"><%= t("#{fe}.results.penalty_unknown_note") %></p><% end %>

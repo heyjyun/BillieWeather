@@ -1,0 +1,10 @@
+<% fe = "billie.financing_engine" %>
+<% totals = @result[:schedule]&.ok? ? @result[:schedule].value.totals : nil %>
+<%= render "finance/financing/figures", items: [
+  [:payment, t("#{fe}.results.payment_per", frequency: t("#{fe}.frequencies.#{value.frequency}")), asset_money(value.payment, @currency)],
+  [:periods, t("#{fe}.results.periods"), value.periods],
+  [:total_interest, t("#{fe}.results.total_interest"), asset_money(totals&.total_interest, @currency)],
+  [:total_paid, t("#{fe}.results.total_paid"), asset_money(totals&.total_paid, @currency)]
+] %>
+<% if value.balloon.positive? %><p class="bw-caption"><%= t("#{fe}.results.balloon_note", amount: finance_money(value.balloon, @currency)) %></p><% end %>
+<p class="bw-caption"><%= t("#{fe}.results.rounding_note") %></p>

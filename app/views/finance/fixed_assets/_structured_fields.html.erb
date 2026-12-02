@@ -1,0 +1,29 @@
+<%# Fields of a jsonb section (Taxonomy::COMMON_FIELDS / CATEGORY_FIELDS / ACCOUNTING_FIELDS). %>
+<% labels ||= "detail_fields" %>
+<% disabled ||= false %>
+<div class="bw-form-grid">
+  <% fields.each do |key, field| %>
+    <% id = "#{prefix}-#{key}" %>
+    <% name = "#{scope}[#{key}]" %>
+    <% value = values[key] %>
+    <% label = t("billie.fixed_assets.#{labels}.#{key}") %>
+    <div class="bw-field">
+      <% if field[:type] == :boolean %>
+        <%= hidden_field_tag name, "0", id: nil, disabled: disabled %>
+        <label class="bw-checkbox-inline"><%= check_box_tag name, "1", value == true, id: id, disabled: disabled %> <span><%= label %></span></label>
+      <% else %>
+        <%= label_tag id, label %>
+        <% case field[:type] %>
+        <% when :select %>
+          <%= select_tag name, options_for_select(field[:options].map { |o| [t("billie.fixed_assets.#{labels}_options.#{key}.#{o}"), o] }, value), include_blank: true, id: id, disabled: disabled %>
+        <% when :date %>
+          <%= date_field_tag name, value, id: id, disabled: disabled %>
+        <% when :number, :integer %>
+          <%= text_field_tag name, value, id: id, inputmode: (field[:type] == :integer ? "numeric" : "decimal"), disabled: disabled %>
+        <% else %>
+          <%= text_field_tag name, value, id: id, maxlength: field[:max], disabled: disabled, autocomplete: (field[:sensitive] ? "off" : nil) %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

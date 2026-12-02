@@ -1,0 +1,25 @@
+<%# Financing · Optional — one compact row. Add later (default) and Fully owned add no fields; Link existing loan
+    shows a searchable loan list; Add new loan shows a short loan form (full terms live in the Financing Engine). %>
+<% loans = @loan_choices_all || [] %>
+<div class="fa-financing" data-financing>
+  <div class="fa-financing-row">
+    <label for="financing_choice"><%= t("billie.fixed_assets.financing.label") %> <span class="bw-muted">· <%= t("billie.fixed_assets.fields_v2.optional") %></span></label>
+    <%= select_tag "financing[choice]", options_for_select(Finance::FixedAssets::FinancingChoice::CHOICES.map { |c| [t("billie.fixed_assets.financing.choices.#{c}"), c, {title: t("billie.fixed_assets.financing.hints.#{c}")}] }, choice), id: "financing_choice", data: {financing_choice: true} %>
+  </div>
+  <div class="fa-financing-extra" data-financing-panel="link_existing" <%= "hidden" unless choice == "link_existing" %>>
+    <% if loans.any? %>
+      <% loan_select = select_tag("financing[loan_account_id]", options_for_select(loans.map { |l| [l.display_name, l.id] }, params.dig(:financing, :loan_account_id)), id: "financing_loan_account_id", disabled: choice != "link_existing") %>
+      <%= label_tag "financing_loan_account_id", t("billie.fixed_assets.financing.loan"), class: "bw-sr-only" %>
+      <%= searchable_select(loan_select, id: "financing_loan_account_id", label: t("billie.fixed_assets.financing.loan"), placeholder: t("billie.fixed_assets.financing.search_loans"), no_match: t("billie.fixed_assets.financing.no_loans_match")) %>
+    <% else %>
+      <p class="bw-caption"><%= t("billie.fixed_assets.financing.no_loans") %></p>
+    <% end %>
+  </div>
+  <div class="fa-financing-extra bw-form-grid" data-financing-panel="add_new" <%= "hidden" unless choice == "add_new" %>>
+    <% {name: :text, lender: :text, balance: :money, original_principal: :money, rate: :rate, payment: :money}.each do |key, kind| %>
+      <div class="bw-field"><%= label_tag "financing_new_loan_#{key}", t("billie.fixed_assets.financing.new_loan.#{key}") %>
+        <%= text_field_tag "financing[new_loan][#{key}]", params.dig(:financing, :new_loan, key), id: "financing_new_loan_#{key}", inputmode: (kind == :text ? nil : "decimal"), maxlength: (kind == :text ? 100 : 20), disabled: choice != "add_new" %></div>
+    <% end %>
+    <p class="bw-caption"><%= t("billie.fixed_assets.financing.new_loan_note") %></p>
+  </div>
+</div>

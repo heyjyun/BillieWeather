@@ -1,0 +1,277 @@
+ja:
+  billie:
+    ledger:
+      subjects:
+        LoanTerms: ローン条件
+        FinancingScenario: 資金計画シナリオ
+    financing_engine:
+      title: ファイナンスエンジン
+      back_to_assets: 固定資産
+      close: 閉じる
+      tools_label: ファイナンスツール
+      tools:
+        calculator: ローン計算
+        amortization: 返済予定表
+        early_payoff: 繰り上げ返済
+        installments: 分割払い
+        refinance: 借り換え
+        comparison: ローン比較
+        affordability: 返済余力
+        loans: マイローン
+      context:
+        asset: "資産: %{name}"
+        loan: "ローン: %{name}"
+        owed: 残高
+        prefilled: 記録から入力しました。計算する前に数値を確認してください。
+        no_loan: この資産にはローンが紐付いていないため、数値を入力してください。
+      modes:
+        simulation: シミュレーション
+        simulation_note: 口座には何も保存されません。
+        management: 管理
+        management_note: 保存すると 1 つのローン口座に記録された条件が更新されます。取引や支払いは作成されず、送金も行われません。
+      blank_is_unknown: わからない項目は空欄のままにしてください。代わりの値は推定しません。
+      calculate: 計算する
+      result_title: 結果
+      assumptions_title: "前提:"
+      assumptions:
+        calculator: 固定の名目金利（年利 ÷ 年間支払回数）による元利均等返済です。毎回の支払額は 1 セント単位に丸め、差額は最終回で調整します。
+        amortization: 固定金利です。利息は毎期の残高に対して計算し 1 セント単位に丸めます。追加の元金返済は期間を短縮し、予定支払額は変わりません。
+        early_payoff: 予定支払額は変わらないため、追加の元金返済で期間が短くなります。繰り上げ返済手数料は入力した場合のみ計算します。
+        installments: 無利息の分割は均等に割り、端数は最終回に加えます。実質年率は実際の日数を考慮しない推定値です。
+        refinance: 新しいローンは現在の残高と同額（キャッシュアウトなし）で、現在の支払頻度を使います。諸費用と手数料はローンに上乗せせず、最初に支払うものとします。
+        comparison: 各オファーは元利均等返済のローンです。総コストは利息と手数料の合計で、実質年率は推定値であり貸し手の開示値ではありません。
+        affordability: 比率は入力した数値で計算します。区分はよく引用される目安（36% と 43%）に基づく慣例であり、審査基準や助言ではありません。
+        general: 結果は計画用の推定値であり、融資の申し出、審査結果、金融アドバイスではありません。
+      fields:
+        principal: 借入額
+        annual_rate: 年利（%）
+        periods: 支払回数
+        payment: 1 回あたりの支払額
+        frequency: 支払頻度
+        balloon: 最終回一括返済額
+        first_payment_on: 初回支払日
+        interest_only_periods: 利息のみの支払回数
+        extra_recurring: 毎回の追加元金返済
+        extra_one_time_amount: 一回限りの追加返済
+        extra_one_time_period: 適用する支払回
+        prepayment_penalty_percent: 繰り上げ返済手数料（返済額の %）
+        amount: 購入金額
+        count: 分割回数
+        first_on: 初回支払日
+        fixed_fee_per_period: 1 回あたりの手数料
+        upfront_fee: 初期手数料
+        current_balance: 現在の残高
+        current_annual_rate: 現在の年利（%）
+        current_remaining_periods: 残りの支払回数
+        current_payment: 現在の支払額
+        proposed_annual_rate: 新しい年利（%）
+        proposed_periods: 新しい支払回数
+        closing_costs: 借り換え諸費用
+        fees: その他の初期手数料
+        monthly_income: 月収
+        monthly_obligations: 現在の毎月の借入返済額
+        proposed_payment: 想定する毎月の支払額
+        monthly_essential_expenses: 毎月の必要生活費
+        name: オファー名
+        upfront_fees: 初期手数料
+        periodic_fee: 1 回あたりの手数料
+      field_help:
+        periods: 30 年間の毎月払いなら 360 と入力します。
+        payment: 任意です。空欄にすると元利均等の支払額を計算します。
+        extra_one_time_period: "例：12 回目の支払いなら 12。"
+      missing_fields:
+        periods_or_payment: 支払回数または 1 回あたりの支払額
+        current_frequency: 支払頻度
+        offers: 少なくとも 1 件のオファー
+        original_principal: 当初の借入額
+        outstanding_principal: 残高
+        origination_on: 開始日
+        maturity_on: 満期日
+        "on": 今日の日付
+      frequencies:
+        weekly: 毎週
+        biweekly: 隔週
+        semimonthly: 月 2 回
+        monthly: 毎月
+        quarterly: 四半期ごと
+        annually: 毎年
+      status:
+        invalid: "次の値は有効な数値または日付ではありません:"
+        incomplete: "計算できません。不足している項目:"
+        unsupported: "計算できません:"
+      reasons:
+        generic: この入力の組み合わせは正確に計算できません。
+        balloon_requires_periods: 最終回一括返済には支払回数が必要です。
+        exceeds_max_periods: 1,200 回の支払いでは完済できません。
+        future_rates_unknown: 将来の金利は不明なため、推測しません。
+        interest_only_exceeds_term: 利息のみの支払回数は総支払回数より少なくしてください。
+        invalid_balloon: 最終回一括返済額は 0 以上、借入額以下にしてください。
+        invalid_date: 日付が正しくありません。
+        invalid_extra_payment_period: 追加返済の支払回が返済期間の範囲外です。
+        invalid_fee: 手数料が負の値か、数値ではありません。
+        invalid_interest_only_periods: 利息のみの支払回数が正しくありません。
+        invalid_number: 有効な数値ではない値があります。
+        invalid_rate_path: 金利の変更内容が正しくありません。
+        invalid_term: 満期日は開始日より後にしてください。
+        negative_amortization: 支払額が利息より少ないため、残高が増えてしまいます。
+        negative_amount: 金額は負の値にできません。
+        negative_costs: 費用は負の値にできません。
+        negative_extra_payment: 追加返済は負の値にできません。
+        negative_fee: 手数料は負の値にできません。
+        negative_penalty: 手数料は負の値にできません。
+        negative_rate: 金利は負の値にできません。
+        non_positive_amount: 金額は 0 より大きくしてください。
+        non_positive_count: 分割回数は 0 より大きくしてください。
+        non_positive_income: 収入は 0 より大きくしてください。
+        non_positive_payment: 支払額は 0 より大きくしてください。
+        non_positive_periods: 支払回数は 0 より大きくしてください。
+        non_positive_principal: 借入額は 0 より大きくしてください。
+        principal_increased: 残高が当初の借入額を上回っています（利息・手数料の元本組み入れや追加借入）。進捗の数値は誤解を招くため表示しません。
+        too_many_periods: 1,200 回を超える支払いには対応していません。
+        unknown_frequency: この支払頻度には対応していません。
+        upfront_fee_exceeds_amount: 初期手数料は金額より少なくしてください。
+      results:
+        payment: 支払額
+        payment_per: "支払額（%{frequency}）"
+        periods: 支払回数
+        total_interest: 利息合計
+        total_paid: 支払総額
+        balloon_note: "最終回に %{amount} の一括返済を含みます。"
+        rounding_note: 支払額は 1 セント単位に丸め、残高がちょうど 0 になるよう最終回で調整します。
+        scheduled_payment: 予定支払額
+        total_extra_principal: 追加元金返済
+        payoff_date: 完済日
+        interest_saved: 削減できる利息
+        periods_saved: 減らせる支払回数
+        baseline_payoff_date: 追加返済なしの完済日
+        new_payoff_date: 追加返済ありの完済日
+        prepaid_principal: 繰り上げ返済した元金
+        penalty_cost: 繰り上げ返済手数料
+        penalty_not_given: 未入力
+        penalty_unknown_note: 繰り上げ返済手数料が入力されていないため、純削減額には含まれていません。ローン契約を確認してください。
+        net_savings: 純削減額
+        first_installment: 初回の支払額
+        total_fees: 手数料合計
+        estimated_apr: 推定実質年率
+        apr_unavailable: 推定できません
+        current_payment: 現在の支払額
+        proposed_payment: 新しい支払額
+        payment_difference: 1 回あたりの支払額の変化
+        upfront_costs: 初期費用
+        current_total_cost: 借り換えない場合の残りの費用
+        proposed_total_cost: 借り換えた場合の残りの費用
+        lifetime_savings: 総削減額
+        break_even: 損益分岐点
+        no_break_even: この条件では到達しません
+        break_even_periods:
+          one: "%{count} 回の支払い後"
+          other: "%{count} 回の支払い後"
+        total_cost: 総コスト
+        ratio_before: 現在の返済額 ÷ 収入
+        ratio_after: この支払いを加えた返済額 ÷ 収入
+        remaining_cash: 毎月の残り
+        band: 負債水準（目安）
+      schedule:
+        show_all:
+          one: "全 %{count} 回を表示"
+          other: "全 %{count} 回を表示"
+        number: 回
+        date: 日付
+        payment: 支払額
+        interest: 利息
+        principal: 元金
+        extra: 追加返済
+        balance: 残高
+        fee: 手数料
+        total: 合計
+      comparison:
+        offer: "オファー %{number}"
+        offer_default: "オファー %{number}"
+        offer_column: オファー
+        optional_third: 2 件か 3 件のオファーを入力してください。空欄のオファーは除外されます。
+        principals_differ: オファーごとに借入額が異なるため、総コストを単純に比較できません。
+        lowest_cost: 総コストが最小
+        total_cost_note: 総コストは利息と手数料の合計で、借入額は含みません。
+      affordability:
+        bands:
+          low: 36% 以下
+          moderate: 36%〜43%
+          high: 43% 超
+        assumption_items:
+          scenario_not_credit_decision: これはシナリオであり、審査結果ではありません。
+          income_basis_as_provided: 収入は入力したとおり（税引前または税引後）に使います。
+          band_is_convention_not_advice: 区分は一般的な目安であり、審査基準や助言ではありません。
+          essential_expenses_not_provided: 必要生活費が入力されていないため、差し引いていません。
+      scenarios:
+        title: 保存したシナリオ
+        name: シナリオ名
+        save: シナリオを保存
+        save_note: 保存したシナリオには入力内容だけが記録されます。ローン、残高、取引は変更されません。
+        saved: "シナリオ「%{name}」を保存しました。"
+        deleted: "シナリオ「%{name}」を削除しました。"
+        loaded: "シナリオ「%{name}」を読み込みました。"
+        delete: 削除
+        delete_named: "シナリオ %{name} を削除"
+        empty: 保存したシナリオはまだありません。
+      loans:
+        empty: ローンやクレジットの口座はまだありません。
+        add_account: ローン口座を追加
+        rate_summary: "金利 %{rate}"
+        matures: "満期 %{date}"
+        no_terms: 条件はまだ記録されていません。
+        linked_assets: 紐付いている資産
+        principal_repaid: 返済済み元金
+        term_elapsed: 経過期間
+        progress_partial: 一部の進捗にはさらに条件が必要です。
+        progress_unknown: "進捗は不明です。不足している項目:"
+        simulate: 支払いをシミュレーション
+        refinance: 借り換えをシミュレーション
+        edit_terms: 条件を編集
+        confirm_required: この条件を保存するには確認のチェックボックスをオンにしてください。
+        confirm_label: "%{name} の条件であることを確認しました。保存しても送金や取引の作成は行われません。"
+        save_terms: 条件を保存
+        saved: "%{name} の条件を保存しました。"
+      terms:
+        lender: 貸し手
+        loan_type: ローンの種類
+        original_principal: 当初の借入額
+        contractual_rate: 金利（%）
+        apr: 実質年率（%）
+        scheduled_payment: 予定支払額
+        rate_type: 金利タイプ
+        payment_frequency: 支払頻度
+        origination_on: 開始日
+        maturity_on: 満期日
+        next_payment_on: 次回支払日
+        term_months: 期間（月）
+        interest_only_months: 利息のみの月数
+        balloon_amount: 最終回一括返済額
+        fees: 手数料
+        prepayment_terms: 繰り上げ返済の条件
+        collateral: 担保
+        status: 状態
+        note: メモ
+        unknown: 不明
+        help: わからない項目は空欄にしてください。残高は常に口座自体の残高から取得します。
+      loan_types:
+        mortgage: 住宅ローン
+        vehicle: 自動車ローン
+        personal: 個人ローン
+        student: 教育ローン
+        business: 事業ローン
+        equipment: 設備ローン
+        installment: 分割払い
+        credit_line: 信用枠
+        other: その他
+      rate_types:
+        fixed: 固定
+        variable: 変動
+      loan_statuses:
+        active: 返済中
+        paid_off: 完済
+        refinanced: 借り換え済み
+        closed: 終了
+      term_statuses:
+        not_started: 開始前
+        in_term: 期間中
+        past_maturity: 満期経過

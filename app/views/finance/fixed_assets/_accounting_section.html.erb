@@ -1,0 +1,34 @@
+<%# Accounting overview (book values, Accounting Engine). Independent of market value: a lower market estimate
+    never changes the carrying amount, and impairment is never recognised automatically. %>
+<% engine = Finance::FixedAssets::Accounting::Engine.new(Finance::FixedAssets::Accounting::Policy.from_asset(asset)) %>
+<% summary = engine.summary(on: finance_today) %>
+<section class="bw-panel bw-section-gap" id="asset-accounting" aria-labelledby="asset-accounting-title">
+  <h2 id="asset-accounting-title"><%= t("billie.fixed_assets.detail.modules.accounting") %></h2>
+  <% if %i[ok non_depreciable].include?(summary[:status]) %>
+    <dl class="bw-asset-facts">
+      <div><dt><%= t("billie.fixed_assets.accounting_fields.capitalized_cost") %></dt><dd><%= asset_money(summary[:capitalized_cost], cur) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.metrics.accumulated_depreciation") %></dt><dd><%= asset_money(summary[:accumulated_depreciation], cur) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.accounting.net_book_value") %></dt><dd><%= asset_money(summary[:net_book_value], cur) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.accounting.current_period") %></dt><dd><%= asset_money(summary[:current_period_depreciation], cur) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.accounting_fields.method") %></dt><dd><%= t("billie.fixed_assets.accounting_fields_options.method.#{summary[:method]}", default: summary[:method].to_s) %></dd></div>
+      <% if summary[:useful_life_months] %><div><dt><%= t("billie.fixed_assets.accounting_fields.useful_life_months") %></dt><dd><%= t("billie.fixed_assets.depreciation.months", count: summary[:useful_life_months]) %></dd></div><% end %>
+      <% if summary[:residual_value] %><div><dt><%= t("billie.fixed_assets.accounting_fields.residual_value") %></dt><dd><%= asset_money(summary[:residual_value], cur) %></dd></div><% end %>
+      <% if summary[:business_use_percent] %><div><dt><%= t("billie.fixed_assets.accounting_fields.business_use_percent") %></dt><dd><%= number_to_percentage(summary[:business_use_percent], precision: 2, strip_insignificant_zeros: true) %></dd></div><% end %>
+    </dl>
+    <% rows = engine.schedule(through: finance_today >> 12).last(24) %>
+    <% if rows.any? && summary[:status] == :ok %>
+      <details class="fa-optional" id="depreciation-schedule">
+        <summary><%= t("billie.fixed_assets.accounting.schedule") %></summary>
+        <div class="bw-table-scroll"><table class="bw-table">
+          <thead><tr><th scope="col"><%= t("billie.fixed_assets.accounting.period") %></th><th scope="col" class="bw-text-right"><%= t("billie.fixed_assets.accounting.depreciation") %></th><th scope="col" class="bw-text-right"><%= t("billie.fixed_assets.metrics.accumulated_depreciation") %></th><th scope="col" class="bw-text-right"><%= t("billie.fixed_assets.accounting.net_book_value") %></th></tr></thead>
+          <tbody><% rows.each do |row| %><tr><td><%= row[:period] %></td><td class="bw-text-right"><%= finance_money(row[:depreciation], cur) %></td><td class="bw-text-right"><%= finance_money(row[:accumulated], cur) %></td><td class="bw-text-right"><%= finance_money(row[:closing_nbv], cur) %></td></tr><% end %></tbody>
+        </table></div>
+        <p class="bw-caption"><%= t("billie.fixed_assets.accounting.schedule_note") %></p>
+      </details>
+    <% end %>
+  <% else %>
+    <p class="bw-muted" id="accounting-status" data-status="<%= summary[:status] %>"><%= t("billie.fixed_assets.register.engine_status.#{summary[:status]}") %><% if Array(summary[:missing_fields]).any? %> — <%= Array(summary[:missing_fields]).map { |f| t("billie.fixed_assets.accounting_fields.#{f}", default: f.to_s.humanize) }.to_sentence %><% end %></p>
+  <% end %>
+  <p class="bw-caption"><%= t("billie.fixed_assets.accounting.separation_note") %></p>
+  <%= link_to t("billie.fixed_assets.accounting.edit"), edit_finance_fixed_asset_path(asset, anchor: "accounting-details"), class: "bw-text-link" %>
+</section>

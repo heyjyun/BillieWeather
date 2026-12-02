@@ -1,0 +1,19 @@
+<% fe = "billie.financing_engine" %>
+<% label = ->(key) { t("#{fe}.fields.#{key}", default: [:"#{fe}.missing_fields.#{key}", key.to_s.humanize]) } %>
+<% case kind %>
+<% when :invalid %>
+  <div class="bw-flash bw-flash-error" role="alert" id="financing-invalid" data-status="invalid">
+    <%= t("#{fe}.status.invalid") %>
+    <%= keys.map { |key, index| index ? "#{t("#{fe}.comparison.offer", number: index + 1)}: #{label.call(key)}" : label.call(key) }.uniq.to_sentence %>
+  </div>
+<% when :incomplete %>
+  <div class="bw-financing-status" role="status" id="financing-incomplete" data-status="incomplete">
+    <strong><%= t("#{fe}.status.incomplete") %></strong>
+    <%= keys.map { |key, _| label.call(key) }.uniq.to_sentence %>
+  </div>
+<% when :unsupported %>
+  <div class="bw-financing-status" role="status" id="financing-unsupported" data-status="unsupported" data-reason="<%= reason %>">
+    <strong><%= t("#{fe}.status.unsupported") %></strong>
+    <%= t("#{fe}.reasons.#{reason}", default: :"#{fe}.reasons.generic") %>
+  </div>
+<% end %>

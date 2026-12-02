@@ -1,0 +1,480 @@
+ja:
+  billie:
+    fixed_assets:
+      header:
+        financing_engine: ファイナンスエンジン
+        add_asset: 資産を追加
+      empty:
+        add_first: 最初の資産を追加
+        start: わかっていることから始めましょう。詳細はいつでも追加できます。
+      card:
+        open: 開く
+      list:
+        my_assets: マイ資産
+        all_categories: すべてのカテゴリ
+        all_uses: すべての用途
+      missing:
+        financing: 資産がローンで購入されたかどうか（資金調達）
+        loan_allocation: 共有ローンのうちこの資産に対応する割合
+      summary_v2:
+        label: ポートフォリオの概要
+        total_value: 資産総額
+        outstanding_debt: 借入残高
+        net_equity: 純持分
+        current_value: 現在の評価額
+        partial: 一部
+        incomplete: 不完全
+        incomplete_hint: すべての資産に評価額があり、資金調達が判明している場合に表示されます。
+        value_unknown:
+          one: 評価額が未入力の資産が 1 件あります
+          other: 評価額が未入力の資産が %{count} 件あります
+        debt_unknown:
+          one: 1 件の資産の資金調達が未指定または不明です
+          other: "%{count} 件の資産の資金調達が未指定または不明です"
+      billie:
+        label: 資産について Billie に質問
+        placeholder: 質問するか、資産について説明してください...
+        ask: 質問
+        consent: このメッセージに BillieWeather AI を使用する
+        empty: 質問するか、資産について説明してください。
+        no_assets: まだ資産がありません。まず 1 件追加しましょう。名前だけで登録できます。
+        portfolio:
+          one: 保有中の資産 1 件の合計
+          other: 保有中の資産 %{count} 件の合計
+        incomplete: 一部の評価額または資金調達が不明なため、この合計は暫定的な数値です。
+        about: "%{name} についてわかっていることは次のとおりです。"
+        create_preview: この資産の内容を用意しました。詳細を確認して保存してください。
+        offer_create: "%{name} を資産に追加しますか？評価額の見積もりや資金調達の紐付けもできます。"
+        this_asset: この資産
+        review_and_save: 確認して保存
+        suggest_create: 追加する
+        suggest_estimate: 市場価値を見積もる
+        suggest_financing: 資金調達を設定
+        value_needs_amount: "%{name} の現在の価値はいくらですか？金額を入力するか、市場価値を見積もってください。"
+        value_preview: "%{name} の市場価値を更新しますか？"
+        link_needs: どの資産とどのローンのことか判断できませんでした（資産：%{asset}、ローン：%{loan}）。資産のページで選択してください。
+        link_preview: "%{loan} を %{asset} に紐付けますか？"
+        link_detail: ローンは口座と資産に残ります。ここでは資産（%{loan}）に紐付けるだけです。
+        financing: ファイナンスエンジンを開きます：%{tool}。これはシミュレーションで、何も変更されません。
+        record_payment_note: 実際に支払った返済を記録するには、ローン口座の取引として追加してください。
+        estimate_ready: "%{name} の現在の見積額は %{amount} です。資産を開いて、採用・調整・却下を選んでください。"
+        estimate_unavailable: "%{name} を見積もるための市場データがまだ不足しています。資産のページで類似の売買事例を追加できます。"
+        preview_title: 確定前に確認
+        confirm: 確定
+        done: 完了しました。変更は保存されています。
+        already_done: この操作はすでに実行されています。
+      quick_add:
+        title: 資産を追加
+        close: 閉じる
+        methods_label: どの方法で追加しますか？
+        methods:
+          billie: Billie で追加
+          document: 書類をインポート
+          image: 画像やスクリーンショットをスキャン
+          manual: 手動で追加
+        billie_placeholder: 例：先月 $2,400 で購入した MacBook Pro 14"、事業用
+        document_label: レシート、請求書、契約書、鑑定書
+        document_help: PDF、TXT、CSV に対応。内容がフォームに入力されるので確認してください。
+        image_label: 写真またはスクリーンショット
+        image_help: BillieWeather 自社のサーバーで読み取ります。保存前にすべての項目を確認してください。
+        image_unavailable: Web サイトでは写真の読み取りが有効になっていません。資産を手動で追加し、あとから写真を添付してください。
+      fields_v2:
+        asset_type: 資産の種類
+        asset_type_blank: 種類を選択
+        asset_type_search: 種類を検索
+        asset_type_none: 該当なし
+        builtin_categories: カテゴリ
+        your_categories: 独自のカテゴリ
+        category_suggested: 種類から提案されたカテゴリです。変更できます。
+        asset_name: 資産名
+        currency_search: 通貨を検索
+        acquisition_cost: 取得原価
+        current_market_value: 現在の市場価値
+        asset_use: 資産の用途
+        optional: 任意
+        income_tracking: 収益の管理
+      asset_uses:
+        unspecified: 未指定
+        personal: 個人使用
+        investment: 投資
+        business: 事業用
+        mixed: 兼用
+      types:
+        residential_property: 居住用不動産
+        commercial_property: 商業用不動産
+        investment_property: 投資用不動産
+        land: 土地
+        car: 自動車
+        motorcycle: オートバイ
+        commercial_vehicle: 商用車
+        other_vehicle: その他の車両
+        computer: コンピューター
+        phone_tablet: スマートフォン・タブレット
+        electronics: 電子機器
+        camera: カメラ・撮影機材
+        medical_equipment: 医療機器
+        office_equipment: 事務機器
+        machinery: 機械装置
+        business_equipment: 業務用設備
+        furniture: 家具
+        watch: 腕時計
+        jewelry: 宝飾品
+        precious_metal: 貴金属
+        artwork: 美術品
+        luxury_goods: 高級品
+        collectible: コレクション品
+        other_asset: その他の資産
+      financing:
+        label: 資金調達
+        choices:
+          add_later: あとで追加
+          fully_owned: 完全所有
+          link_existing: 既存のローンを紐付け
+          add_new: 新しいローンを追加
+        hints:
+          add_later: 資金調達の状況は未指定です。
+          fully_owned: 関連する未返済のローンはありません。
+          link_existing: 既存の負債を関連付けます。
+          add_new: 新しい負債を作成します。
+        loan: ローン
+        search_loans: ローンを検索
+        no_loans_match: 該当するローンはありません
+        no_loans: ローン口座がまだありません。「新しいローンを追加」を選んでください。
+        new_loan:
+          name: ローン名
+          lender: 貸し手
+          balance: 現在の借入残高
+          original_principal: 当初借入額
+          rate: 金利（%）
+          payment: 毎月の返済額
+        new_loan_note: わかる範囲で入力してください。その他の条件はファイナンスエンジンで追加できます。
+        new_loan_default_name: "%{name} のローン"
+        not_specified: 未指定
+        unspecified_hint: 資金調達が未指定のため、負債と純持分は不明です。
+        fully_owned_badge: 完全所有
+        allocated: このローンの %{percent}
+        shared_unallocated: 共有ローンです。純持分を表示するには、この資産の割合を設定してください
+        allocation: ローンの割合（%）
+        allocation_hint: 共有ローンの場合のみ
+        repaid: "%{percent} 返済済み"
+        payment_line: 1 回あたり %{amount} · 次回 %{date}
+        saved: 資金調達を保存しました。
+        errors:
+          loan_linked: 先にローンの紐付けを解除してください。ローンのある資産は完全所有ではありません。
+          loan_missing: ローン口座を 1 つ選んでください。
+          allocation_invalid: ローンの割合は 100 以下のパーセンテージで入力してください。
+          loan_amount_invalid: ローンの金額を確認してください。
+          invalid: 資金調達を保存できませんでした。
+      financing_engine:
+        tools:
+          calculator: ローン計算
+          amortization: 返済予定表
+          early_payoff: 繰り上げ返済
+          installments: 分割払い
+          refinance: 借り換え
+          comparison: ローン比較
+          affordability: 返済余力
+          loans: マイローン
+      sections:
+        additional: 追加の詳細
+        accounting: 会計情報
+      detail_fields:
+        acquisition_date: 取得日
+        condition: 状態
+        description: 説明
+        notes: メモ
+        location: 所在地
+        warranty_until: 保証期限
+        warranty_provider: 保証提供者
+        insurer: 保険会社
+        insurance_policy: 保険証券番号
+        insurance_renewal_on: 保険の更新日
+        insurance_premium: 保険料
+        brand: ブランド
+        manufacturer: メーカー
+        model: モデル
+        model_number: 型番
+        specifications: 仕様
+        ram: メモリ（RAM）
+        storage: ストレージ
+        serial_number: シリアル番号
+        make: 自動車メーカー
+        trim: グレード
+        model_year: 年式
+        mileage: 走行距離
+        mileage_unit: 走行距離の単位
+        vin: 車台番号（VIN）
+        registration: 登録番号
+        property_address: 物件の所在地
+        property_type: 物件の種類
+        country_region: 国と地域
+        property_size: 物件の面積
+        area_unit: 面積の単位
+        year_built: 築年
+        rental_status: 賃貸状況
+        reference_number: リファレンス番号
+        material: 素材
+        authenticity_documentation: 真贋証明書類
+        appraisal_documentation: 鑑定書類
+        original_packaging: 元の箱・付属品
+      detail_fields_options:
+        condition:
+          new: 新品
+          like_new: 新品同様
+          excellent: 非常に良い
+          good: 良い
+          fair: 可
+          poor: 悪い
+          for_parts: ジャンク（部品取り）
+        mileage_unit:
+          km: キロメートル
+          mi: マイル
+        property_type:
+          house: 一戸建て
+          apartment: アパート
+          condo: 分譲マンション
+          townhouse: タウンハウス
+          commercial: 商業用
+          land: 土地
+          other: その他
+        area_unit:
+          sqm: 平方メートル
+          sqft: 平方フィート
+          acre: エーカー
+          hectare: ヘクタール
+        rental_status:
+          owner_occupied: 自己居住
+          rented: 賃貸中
+          vacant: 空室
+          partly_rented: 一部賃貸中
+      accounting_fields:
+        asset_ref: 資産 ID / 社内管理番号
+        classification: 会計上の分類
+        capitalized_cost: 資産計上額
+        capitalization_date: 資産計上日
+        in_service_date: 事業供用日
+        useful_life_months: 耐用年数（月）
+        residual_value: 残存価額
+        method: 償却方法
+        declining_rate_percent: 定率法の償却率（年 %）
+        total_units: 総生産高（生産高比例法）
+        business_use_percent: 事業使用割合
+        cost_center: コストセンター
+        department: 部門
+        opening_accumulated_depreciation: 期首減価償却累計額
+        opening_carrying_amount: 期首帳簿価額
+        opening_as_of: 期首残高の基準日
+        convention: 償却の計算慣行
+        notes: 会計メモ
+      accounting_fields_options:
+        classification:
+          not_classified: 未分類
+          ppe: 有形固定資産（PP&E）
+          investment_property: 投資不動産
+          personal_use_asset: 個人使用資産
+          other: その他
+        method:
+          not_specified: 未指定
+          straight_line: 定額法
+          declining_balance: 定率法
+          double_declining: 2 倍定率法
+          units_of_production: 生産高比例法
+          non_depreciable: 非償却
+        convention:
+          full_month: 月単位（取得月から全額）
+          mid_month: 月央
+      accounting:
+        intro: 個人事業主・企業向けです。ここでは何も仮定しません。使わない項目は空欄のままにしてください。帳簿価額が市場価値を変えることはありません。
+        net_book_value: 帳簿価額（純額）
+        current_period: 今月の減価償却費
+        schedule: 減価償却スケジュール
+        period: 期間
+        depreciation: 減価償却費
+        schedule_note: 会計上の減価償却のみです。現金の動きではなく、税務上の減価償却でもありません。
+        separation_note: 市場価値、帳簿価額、税務上の価額は別々に管理されます。市場価値の見積もりが下がっても、帳簿価額が自動で変わることはありません。
+        edit: 会計情報を編集
+      display:
+        title: 表示オプション
+        legend: 資産カードに表示
+        note: 表示内容だけが変わります。マイナスの純持分は常に表示されます。
+        strong_loss_color: 損失を赤で表示
+        reset: 既定に戻す
+        saved: 表示オプションを保存しました。
+        customize_card: このカードをカスタマイズ
+        override_note: この資産だけ表示オプションを上書きします。
+        estimated_from_terms: ローン条件から推定
+        multiple: 複数
+        metrics:
+          current_value: 現在の市場価値
+          outstanding_debt: 借入残高
+          net_equity: 純持分
+          monthly_payment: 毎月の返済額
+          repayment_progress: ローンの返済状況
+          value_change: 価値の変動
+          acquisition_cost: 取得原価
+          unrealized_gain_loss: 含み損益
+          investment_return: 投資リターン
+          monthly_net_cash_flow: 月間純キャッシュフロー
+          interest_paid: 支払利息
+          interest_rate: 金利
+          valuation_date: 評価日
+          net_book_value: 帳簿価額（純額）
+          accumulated_depreciation: 減価償却累計額
+      register:
+        view_label: 表示
+        views:
+          portfolio: ポートフォリオ
+          accounting: 会計
+        columns_button: 列
+        export: CSV をエクスポート
+        not_configured: 未設定
+        note: ポートフォリオと同じ資産データから作成した固定資産台帳です。帳簿上の金額は各資産の 100% 分を、その資産の通貨で表示しています。
+        columns:
+          asset_ref: 資産 ID
+          name: 資産名
+          classification: 会計上の分類
+          acquisition_date: 取得日
+          in_service_date: 事業供用日
+          capitalized_cost: 資産計上額
+          method: 償却方法
+          useful_life_months: 耐用年数
+          accumulated_depreciation: 減価償却累計額
+          net_book_value: 帳簿価額（純額）
+          current_period_depreciation: 当期減価償却費
+          status: 資産の状態
+          currency: 通貨
+          engine_status: 会計の状態
+        engine_status:
+          ok: 設定済み
+          non_depreciable: 償却なし
+          not_configured: 会計情報が未設定です。
+          incomplete: 会計情報が不完全です
+          invalid: 会計情報に使用できない値が含まれています。
+          unsupported: この会計設定にはまだ対応していません。
+      detail:
+        nav_label: 資産のセクション
+        answer_yes: "はい"
+        answer_no: "いいえ"
+        modules:
+          overview: 概要
+          valuation: 評価
+          financing: 資金調達
+          cash_flow: 収入と費用
+          accounting: 会計
+          details: 詳細
+          documents: 書類
+          history: 履歴
+      history:
+        empty: まだアクティビティはありません。
+        fixed_asset:
+          create: 資産を追加
+          update: 資産を更新
+          delete: 資産を削除
+          archive: 資産をアーカイブ
+          unarchive: 資産を復元
+          link: ローンを紐付け
+          unlink: ローンの紐付けを解除
+        fixed_asset_valuation:
+          create: 評価額を追加
+          update: 評価額を確認または修正
+          delete: 評価額を削除
+      valuation_methods:
+        user_estimate: 自分で見積もり
+        professional_appraisal: 専門家による鑑定
+        completed_sales: 成約事例
+        asking_prices: 売り出し価格（成約ではない）
+        model_estimate: モデルによる推定
+        book_value: 帳簿価額（市場価格ではない）
+        purchase_price: 購入価格
+        tax_assessment: 課税評価額
+        provider_estimate: 評価サービス
+      valuation_engine:
+        estimate: 市場価値を見積もる
+        how: 見積もりには、まず成約事例、次に専門家による鑑定、最後に売り出し価格（その旨を表示）を使います。市場データのプロバイダーはまだ接続されていません。
+        comparables_title: 見つけた類似の売買事例（成約事例が最適です）
+        kind: 種類
+        kinds:
+          sold: 成約
+          asking: 売り出し価格
+          appraisal: 鑑定
+        price: 価格（%{currency}）
+        date: 日付
+        source_label: 出所（サイトまたは情報源）
+        condition: 想定する状態
+        run: 見積もる
+        never_fabricated: BillieWeather が価格、売買、出所、信頼度を作り出すことはありません。根拠が少なすぎる場合はそのように伝えます。
+        suggested: 見積もりができました。採用、調整、または却下してください。
+        insufficient: 見積もりに必要な市場データが不足しています。成約事例か鑑定を追加してください。
+        suggestion: 提案額
+        range: 範囲
+        method: 方法
+        comparables: 比較事例
+        confidence: 信頼度
+        confidences:
+          low: 低
+          medium: 中
+          high: 高
+        sources: 出所
+        use: 見積もりを採用
+        adjust: 見積もりを調整
+        dismiss: 却下
+        used: 見積もりを資産の評価額にしました。
+        dismissed: 見積もりを却下しました。履歴には残ります。
+        not_pending: この評価額はその方法ではもう変更できません。
+        adjusted_note: 自分で調整
+        correct: 修正
+        corrected: 修正を保存しました。元の評価額は履歴に残ります。
+        status: 状態
+        actions: 操作
+        statuses:
+          confirmed: 確定
+          suggested: 提案
+          dismissed: 却下
+          corrected: 修正済み
+        refresh_title: 自動評価
+        refresh_label: 見直しの頻度
+        refresh:
+          manual: 手動のみ
+          weekly: 毎週
+          monthly: 毎月
+          quarterly: 四半期ごと
+        auto_apply: 新しい見積もりを自動で適用する（許可します）
+        refresh_note: 既定は毎月の見直しがおすすめです。見直しの時期になるとお知らせしますが、有料のデータ取得は行いません。自動適用には、成約事例または接続済みプロバイダーによる信頼度「中」以上の見積もりだけを使います。
+        review_due: 見直し時期
+        settings_saved: 評価の設定を保存しました。
+        providers:
+          ebay: eBay の落札済み出品
+          swappa: Swappa
+          back_market: Back Market
+          mpb: MPB
+          keh: KEH
+          kelley_blue_book: Kelley Blue Book
+          edmunds: Edmunds
+          chrono24: Chrono24
+          watchcharts: WatchCharts
+          zillow: Zillow
+          redfin: Redfin
+          property_records: 地域の不動産登記記録
+        provider_reasons:
+          partner_agreement_required: 未接続 — パートナー契約が必要
+          no_public_api: 未接続 — 公開データ API がない
+          commercial_license_required: 未接続 — 商用ライセンスが必要
+          paid_api_not_authorized: 未接続 — 有料 API は許可されていない
+          jurisdiction_specific_not_configured: 未接続 — 地域によって異なる
+      disposal:
+        method: 処分方法
+        methods:
+          sale: 売却
+          trade_in: 下取り
+          donation: 寄付
+          retirement: 除却
+          write_off: 帳簿からの抹消（全額損失処理）
+          other: その他
+        net_proceeds: 正味受取額
+        carrying_amount: 帳簿価額
+        book_gain_loss: 帳簿価額に対する処分損益
+        remaining_debt: 紐付けたローンの残債
+        loans_not_settled: 資産を処分してもローンは完済されません。完済を記録するまで、ローンは口座と資産に残ります。
+      investment:
+        ltv: 借入比率（LTV）
+        dscr: 債務返済カバー率（DSCR）

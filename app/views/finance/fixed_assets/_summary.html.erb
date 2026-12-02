@@ -1,0 +1,13 @@
+<%# Portfolio summary: Total Asset Value, Outstanding Debt (each loan once), Net Equity. Unknown figures are
+    never counted as zero; partial coverage is stated next to the figure. %>
+<% cur = summary[:currency] %>
+<section class="fa-summary" id="assets-overview" aria-label="<%= t("billie.fixed_assets.summary_v2.label") %>">
+  <div class="bw-metric" id="summary-total-value"><span><%= t("billie.fixed_assets.summary_v2.total_value") %></span><strong><%= asset_money(summary[:total_value], cur) %></strong>
+    <% if summary[:value_unknown].positive? %><small class="bw-caption"><%= t("billie.fixed_assets.summary_v2.value_unknown", count: summary[:value_unknown]) %></small><% end %></div>
+  <div class="bw-metric" id="summary-outstanding-debt"><span><%= t("billie.fixed_assets.summary_v2.outstanding_debt") %></span><strong><%= asset_money(summary[:outstanding_debt], cur) %></strong>
+    <% if summary[:debt_unknown].positive? %><small class="bw-caption"><%= t("billie.fixed_assets.summary_v2.debt_unknown", count: summary[:debt_unknown]) %></small><% end %></div>
+  <div class="bw-metric" id="summary-net-equity"><span><%= t("billie.fixed_assets.summary_v2.net_equity") %></span>
+    <strong class="<%= "fa-negative" if summary[:net_equity]&.negative? %>"><%= summary[:net_equity] ? asset_money(summary[:net_equity], cur, signed: summary[:net_equity].negative?) : t("billie.fixed_assets.summary_v2.incomplete") %></strong>
+    <% unless summary[:complete] %><small class="bw-caption"><%= t("billie.fixed_assets.summary_v2.incomplete_hint") %></small><% end %></div>
+</section>
+<p class="bw-caption fa-summary-note"><%= t("billie.fixed_assets.overview.currency_note", currency: cur) %></p>

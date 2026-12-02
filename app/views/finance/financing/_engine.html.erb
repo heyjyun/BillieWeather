@@ -1,0 +1,76 @@
+<% fe = "billie.financing_engine" %>
+<div class="bw-financing" data-financing-engine id="financing-engine" data-tool="<%= @tool %>">
+  <div class="bw-financing-header">
+    <div>
+      <% if framed? %><span class="bw-eyebrow"><%= t("#{fe}.title") %></span><% end %>
+      <h2 id="financing-engine-title" tabindex="-1"><%= t("#{fe}.tools.#{@tool}") %></h2>
+    </div>
+    <button type="button" class="bw-modal-close bw-financing-close" data-financing-close aria-label="<%= t("#{fe}.close") %>" title="<%= t("#{fe}.close") %>">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <% if framed? && @frame_notice.present? %><div class="bw-flash bw-inline-feedback" data-tone="success" role="status" id="financing-notice"><%= @frame_notice %></div><% end %>
+
+  <% if @asset || @account %>
+    <p class="bw-caption bw-financing-context" id="financing-context">
+      <% if @asset %><%= t("#{fe}.context.asset", name: @asset.name) %><% end %>
+      <% if @account %>
+        <%= t("#{fe}.context.loan", name: @account.display_name) %> ·
+        <%= t("#{fe}.context.owed") %>: <%= asset_money(@outstanding, @currency) %>
+        <% if @tool != "loans" %>· <%= t("#{fe}.context.prefilled") %><% end %>
+      <% elsif @asset %>
+        · <%= t("#{fe}.context.no_loan") %>
+      <% end %>
+    </p>
+  <% end %>
+
+  <nav class="bw-subtabs bw-financing-tabs" aria-label="<%= t("#{fe}.tools_label") %>">
+    <% Finance::FinancingController::TOOLS.each do |tool| %>
+      <%= link_to t("#{fe}.tools.#{tool}"), finance_financing_path(engine_params(tool: tool)), class: ["bw-subtab", ("is-active" if tool == @tool), ("bw-financing-tab-manage" if tool == "loans")], aria: {current: (tool == @tool ? "page" : nil)}, data: {turbo: false, financing_nav: true, tool: tool} %>
+    <% end %>
+  </nav>
+
+  <% if @tool == "loans" %>
+    <p class="bw-financing-mode bw-financing-mode-manage" role="note" id="financing-mode" data-mode="management"><strong><%= t("#{fe}.modes.management") %></strong> — <%= t("#{fe}.modes.management_note") %></p>
+    <%= render "finance/financing/loans" %>
+  <% else %>
+    <p class="bw-financing-mode" role="note" id="financing-mode" data-mode="simulation"><strong><%= t("#{fe}.modes.simulation") %></strong> — <%= t("#{fe}.modes.simulation_note") %></p>
+    <% if @loaded_scenario %><p class="bw-caption" id="financing-loaded-scenario"><%= t("#{fe}.scenarios.loaded", name: @loaded_scenario.name) %></p><% end %>
+    <%= form_with url: finance_financing_calculate_path, class: "bw-form bw-financing-form", id: "financing-form", data: {turbo: false, financing_form: true} do %>
+      <%= hidden_field_tag :tool, @tool, id: nil %>
+      <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
+      <%= hidden_field_tag :account_id, @account.id, id: nil if @account %>
+      <%= hidden_field_tag :frame, 1, id: nil if framed? %>
+      <% if @tool == "comparison" %>
+        <%= render "finance/financing/comparison_form" %>
+      <% else %>
+        <div class="bw-form-grid bw-financing-grid">
+          <% Finance::FinancingController::FIELDS.fetch(@tool).each do |field| %>
+            <%= render "finance/financing/field", field: field, name: "inputs[#{field}]", value: @inputs[field], dom_id: "fe-#{field}" %>
+          <% end %>
+        </div>
+      <% end %>
+      <p class="bw-caption"><%= t("#{fe}.blank_is_unknown") %></p>
+      <%= submit_tag t("#{fe}.calculate"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+    <% end %>
+
+    <% if @result %>
+      <section class="bw-financing-result" id="financing-result" aria-labelledby="financing-result-title" aria-live="polite">
+        <h3 id="financing-result-title"><%= t("#{fe}.result_title") %></h3>
+        <% result = @result[:result] %>
+        <% if @result[:invalid] %>
+          <%= render "finance/financing/status", kind: :invalid, keys: @result[:invalid] %>
+        <% elsif result.incomplete? %>
+          <%= render "finance/financing/status", kind: :incomplete, keys: result.missing.map { |key| [key, nil] } %>
+        <% elsif result.unsupported? %>
+          <%= render "finance/financing/status", kind: :unsupported, reason: result.reason %>
+        <% else %>
+          <%= render "finance/financing/result_#{@tool}", value: result.value %>
+        <% end %>
+      </section>
+    <% end %>
+    <p class="bw-caption bw-financing-assumptions" id="financing-assumptions"><strong><%= t("#{fe}.assumptions_title") %></strong> <%= t("#{fe}.assumptions.#{@tool}") %> <%= t("#{fe}.assumptions.general") %></p>
+    <%= render "finance/financing/scenarios" %>
+  <% end %>
+</div>

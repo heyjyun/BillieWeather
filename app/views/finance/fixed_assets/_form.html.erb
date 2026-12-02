@@ -1,7 +1,11 @@
-<%# Asset form: manual entry, and the review step for drafts from a sentence or a document (nothing is
-    saved until the person submits this form). Blank amounts stay unknown. %>
+<%# The one asset form (Quick Add, the /new page, Billie and document drafts, and Edit). Compact by default:
+    eight core fields, a one-row Financing selector and two collapsed optional sections. Anything left blank
+    stays unknown; nothing is assumed. %>
 <% money_value = ->(v) { v&.to_s("F") } %>
-<%= form_with model: asset, url: asset.persisted? ? finance_fixed_asset_path(asset) : finance_fixed_assets_path, scope: :fixed_asset, data: {turbo: false}, class: "bw-form bw-asset-form", id: "asset-form" do |form| %>
+<% new_record = asset.new_record? %>
+<% cats = @categories || [] %>
+<% category_value = asset.custom_category_id ? "custom:#{asset.custom_category_id}" : asset.category %>
+<%= form_with model: asset, url: new_record ? finance_fixed_assets_path : finance_fixed_asset_path(asset), scope: :fixed_asset, data: {turbo: false, asset_form: true}, class: "bw-form bw-asset-form fa-form", id: "asset-form" do |form| %>
   <% if asset.errors.any? %><div class="bw-flash bw-flash-error" role="alert" id="asset-form-errors"><%= asset.errors.full_messages.to_sentence %></div><% end %>
   <% if @draft %>
     <div class="bw-asset-draft-note" role="note" data-draft-source="<%= @draft.source %>">
@@ -10,66 +14,98 @@
       <% @draft.notes.each do |note| %><small class="bw-caption"><%= t("billie.fixed_assets.draft.notes.#{note}") %></small><% end %>
     </div>
   <% end %>
-  <fieldset class="bw-asset-fieldset">
-    <legend><%= t("billie.fixed_assets.form.basics") %></legend>
-    <div class="bw-form-grid">
-      <div class="bw-field"><%= form.label :name, t("billie.fixed_assets.fields.name") %><%= form.text_field :name, maxlength: 100, required: true, placeholder: t("billie.fixed_assets.form.name_placeholder") %></div>
-      <div class="bw-field"><%= form.label :category, t("billie.fixed_assets.fields.category") %><%= form.select :category, Finance::FixedAsset::CATEGORIES.map { |c| [t("billie.fixed_assets.categories.#{c}"), c] } %></div>
-      <div class="bw-field"><%= form.label :custom_category_id, t("billie.fixed_assets.fields.subcategory") %><%= form.select :custom_category_id, @categories.map { |c| [c.path_name, c.id, {data: {base: c.base_category}}] }, {include_blank: t("billie.fixed_assets.custom_categories.none")} %><small><%= t("billie.fixed_assets.form.subcategory_help") %></small></div>
-      <div class="bw-field"><%= form.label :usage, t("billie.fixed_assets.fields.usage") %><%= form.select :usage, Finance::FixedAsset::USAGES.map { |u| [t("billie.fixed_assets.usages.#{u}"), u] } %><small><%= t("billie.fixed_assets.form.usage_help") %></small></div>
-      <div class="bw-field"><%= form.label :location, t("billie.fixed_assets.fields.location") %><%= form.text_field :location, maxlength: 200 %></div>
-      <div class="bw-field"><%= form.label :ownership_percent, t("billie.fixed_assets.fields.ownership_percent") %><%= form.text_field :ownership_percent, value: asset.ownership_percent&.to_s("F")&.sub(/\.0+\z/, ""), inputmode: "decimal" %><small><%= t("billie.fixed_assets.form.ownership_help") %></small></div>
+  <div class="fa-core-grid">
+    <div class="bw-field fa-field-type">
+      <%= form.label :asset_type, t("billie.fixed_assets.fields_v2.asset_type") %>
+      <% type_select = form.select(:asset_type, Finance::FixedAssets::Taxonomy::TYPE_KEYS.map { |k| [t("billie.fixed_assets.types.#{k}"), k, {data: {category: Finance::FixedAssets::Taxonomy.category_for(k), search: Finance::FixedAssets::Taxonomy::TYPES[k][1].join(" ")}}] },
+        {include_blank: t("billie.fixed_assets.fields_v2.asset_type_blank")}, {id: "fixed_asset_asset_type", data: {asset_type_select: true}}) %>
+      <%= searchable_select(type_select, id: "fixed_asset_asset_type", label: t("billie.fixed_assets.fields_v2.asset_type_search"), placeholder: t("billie.fixed_assets.fields_v2.asset_type_search"), no_match: t("billie.fixed_assets.fields_v2.asset_type_none")) %>
     </div>
-  </fieldset>
-  <fieldset class="bw-asset-fieldset">
-    <legend><%= t("billie.fixed_assets.form.acquisition") %></legend>
-    <div class="bw-form-grid">
-      <% if asset.new_record? %>
-        <div class="bw-field"><%= form.label :currency, t("billie.fixed_assets.fields.currency") %><%= form.select :currency, Finance::Fx::Registry::SELECTABLE %><small><%= t("billie.fixed_assets.form.currency_help") %></small></div>
+    <div class="bw-field">
+      <%= label_tag "fixed_asset_category", t("billie.fixed_assets.fields.category") %>
+      <%= select_tag "fixed_asset[category]", grouped_options_for_select({t("billie.fixed_assets.fields_v2.builtin_categories") => Finance::FixedAsset::CATEGORIES.map { |c| [t("billie.fixed_assets.categories.#{c}"), c] },
+        t("billie.fixed_assets.fields_v2.your_categories") => cats.map { |c| [c.path_name, "custom:#{c.id}", {data: {base: c.base_category}}] }}.reject { |_, v| v.empty? }, category_value), id: "fixed_asset_category", data: {category_select: true} %>
+      <small class="bw-caption" data-category-hint hidden><%= t("billie.fixed_assets.fields_v2.category_suggested") %></small>
+    </div>
+    <div class="bw-field fa-field-wide"><%= form.label :name, t("billie.fixed_assets.fields_v2.asset_name") %><%= form.text_field :name, maxlength: 100, required: true, placeholder: t("billie.fixed_assets.form.name_placeholder") %></div>
+    <div class="bw-field">
+      <% if new_record %>
+        <%= form.label :currency, t("billie.fixed_assets.fields.currency") %>
+        <% currency_select = form.select(:currency, Finance::Fx::Registry::SELECTABLE, {}, {id: "fixed_asset_currency"}) %>
+        <%= searchable_select(currency_select, id: "fixed_asset_currency", type: "currency", label: t("billie.fixed_assets.fields.currency"), placeholder: t("billie.fixed_assets.fields_v2.currency_search"), no_match: t("billie.fixed_assets.fields_v2.asset_type_none")) %>
       <% else %>
-        <div class="bw-field"><span class="bw-label"><%= t("billie.fixed_assets.fields.currency") %></span><strong><%= asset.currency %></strong></div>
+        <span class="bw-label"><%= t("billie.fixed_assets.fields.currency") %></span><strong><%= asset.currency %></strong>
       <% end %>
-      <div class="bw-field"><%= form.label :acquired_on, t("billie.fixed_assets.fields.acquired_on") %><%= form.date_field :acquired_on, max: finance_today %></div>
-      <div class="bw-field"><%= form.label :purchase_price, t("billie.fixed_assets.fields.purchase_price") %><%= form.text_field :purchase_price, value: money_value.call(asset.purchase_price), inputmode: "decimal", placeholder: t("billie.fixed_assets.unknown") %></div>
-      <div class="bw-field"><%= form.label :acquisition_costs, t("billie.fixed_assets.fields.acquisition_costs") %><%= form.text_field :acquisition_costs, value: money_value.call(asset.acquisition_costs), inputmode: "decimal", placeholder: t("billie.fixed_assets.unknown") %><small><%= t("billie.fixed_assets.form.acquisition_costs_help") %></small></div>
     </div>
-  </fieldset>
-  <% if asset.new_record? %>
-    <fieldset class="bw-asset-fieldset">
-      <legend><%= t("billie.fixed_assets.form.current_value") %></legend>
-      <div class="bw-form-grid">
-        <div class="bw-field"><%= label_tag "initial_current_value", t("billie.fixed_assets.fields.current_value") %><%= text_field_tag "initial[current_value]", @initial&.dig(:current_value).then { |v| v.is_a?(BigDecimal) ? v.to_s("F") : nil }, id: "initial_current_value", inputmode: "decimal", placeholder: t("billie.fixed_assets.unknown") %><small><%= t("billie.fixed_assets.form.current_value_help") %></small></div>
-        <div class="bw-field"><%= label_tag "initial_valued_on", t("billie.fixed_assets.fields.valued_on") %><%= date_field_tag "initial[valued_on]", @initial&.dig(:valued_on).then { |v| v.is_a?(Date) ? v : finance_today }, id: "initial_valued_on", max: finance_today %></div>
-        <div class="bw-field"><%= label_tag "initial_source", t("billie.fixed_assets.fields.valuation_source") %><%= select_tag "initial[source]", options_for_select(Finance::FixedAssetValuation::SOURCES.map { |s| [t("billie.fixed_assets.valuation_sources.#{s}"), s] }, @initial&.dig(:source) || "manual"), id: "initial_source" %></div>
+    <div class="bw-field"><%= form.label :purchase_price, t("billie.fixed_assets.fields_v2.acquisition_cost") %><%= form.text_field :purchase_price, value: money_value.call(asset.purchase_price), inputmode: "decimal", placeholder: t("billie.fixed_assets.fields_v2.optional") %></div>
+    <% if new_record %>
+      <div class="bw-field fa-field-value">
+        <%= label_tag "initial_current_value", t("billie.fixed_assets.fields_v2.current_market_value") %>
+        <%= text_field_tag "initial[current_value]", initial&.dig(:current_value).then { |v| v.is_a?(BigDecimal) ? v.to_s("F") : nil }, id: "initial_current_value", inputmode: "decimal", placeholder: t("billie.fixed_assets.fields_v2.optional") %>
+        <%= hidden_field_tag "initial[valued_on]", (initial&.dig(:valued_on).is_a?(Date) ? initial[:valued_on] : finance_today).iso8601, id: "initial_valued_on" %>
+        <%= hidden_field_tag "initial[source]", initial&.dig(:source) || "manual", id: "initial_source" %>
+        <% %w[method range_low range_high confidence comparable_count evidence].each do |key| %><%= hidden_field_tag "initial[#{key}]", nil, id: "initial_#{key}" %><% end %>
+        <button type="button" class="bw-link-button fa-estimate-link" data-estimate-url="<%= finance_fixed_assets_estimate_path %>" hidden><%= t("billie.fixed_assets.valuation_engine.estimate") %></button>
+        <% e = "billie.fixed_assets.valuation_engine" %>
+        <div class="fa-estimate-result" data-estimate-result hidden role="status" data-i18n="<%= {suggestion: t("#{e}.suggestion"), range: t("#{e}.range"), method: t("#{e}.method"), confidence: t("#{e}.confidence"), comparables: t("#{e}.comparables"),
+          use: t("#{e}.use"), dismiss: t("#{e}.dismiss"), insufficient: t("#{e}.insufficient"), how: t("#{e}.how"), working: t("billie.fixed_assets.draft.working"),
+          methods: Finance::FixedAssetValuation::METHODS.index_with { |m| t("billie.fixed_assets.valuation_methods.#{m}") }, confidences: %w[low medium high].index_with { |c| t("#{e}.confidences.#{c}") },
+          references: {book_value: t("billie.fixed_assets.valuation_methods.book_value"), purchase_price: t("billie.fixed_assets.valuation_methods.purchase_price")}}.to_json %>"></div>
       </div>
-    </fieldset>
-    <% if @initial_flows.present? %>
-      <fieldset class="bw-asset-fieldset" id="asset-draft-flows">
-        <legend><%= t("billie.fixed_assets.cash_flows.title") %></legend>
-        <% @initial_flows.each_with_index do |flow, index| %>
-          <div class="bw-form-grid bw-asset-draft-flow">
-            <label class="bw-checkbox-inline"><%= check_box_tag "initial_flows[#{index}][include]", "1", true, id: "initial_flow_#{index}_include" %> <span><%= t("billie.fixed_assets.draft.include_flow") %></span></label>
-            <div class="bw-field"><%= label_tag "initial_flow_#{index}_kind", t("billie.fixed_assets.cash_flows.kind") %><%= select_tag "initial_flows[#{index}][kind]", options_for_select(Finance::FixedAssetCashFlow::KINDS.map { |k| [t("billie.fixed_assets.cash_flows.kinds.#{k}"), k] }, flow[:kind]), id: "initial_flow_#{index}_kind" %></div>
-            <div class="bw-field"><%= label_tag "initial_flow_#{index}_amount", t("billie.fixed_assets.cash_flows.amount") %><%= text_field_tag "initial_flows[#{index}][amount]", flow[:amount].to_d.to_s("F"), id: "initial_flow_#{index}_amount", inputmode: "decimal" %></div>
-            <div class="bw-field"><%= label_tag "initial_flow_#{index}_frequency", t("billie.fixed_assets.cash_flows.frequency") %><%= select_tag "initial_flows[#{index}][frequency]", options_for_select(Finance::FixedAssetCashFlow::FREQUENCIES.map { |f| [t("billie.fixed_assets.cash_flows.frequencies.#{f}"), f] }, flow[:frequency]), id: "initial_flow_#{index}_frequency" %></div>
-          </div>
-        <% end %>
-      </fieldset>
     <% end %>
+    <div class="bw-field"><%= form.label :asset_use, t("billie.fixed_assets.fields_v2.asset_use") %><%= form.select :asset_use, Finance::FixedAsset::ASSET_USES.map { |u| [t("billie.fixed_assets.asset_uses.#{u}"), u] } %></div>
+  </div>
+  <% if new_record %>
+    <%= render "finance/fixed_assets/financing_selector", choice: financing_choice || params.dig(:financing, :choice) || "add_later", asset: asset %>
   <% end %>
-  <details class="bw-asset-fieldset" <%= "open" if asset.depreciating? %>>
-    <summary><%= t("billie.fixed_assets.form.depreciation") %></summary>
-    <p class="bw-caption"><%= t("billie.fixed_assets.form.depreciation_help") %></p>
-    <div class="bw-form-grid">
-      <div class="bw-field"><%= form.label :depreciation_method, t("billie.fixed_assets.fields.depreciation_method") %><%= form.select :depreciation_method, Finance::FixedAsset::DEPRECIATION_METHODS.map { |d| [t("billie.fixed_assets.depreciation_methods.#{d}"), d] } %></div>
-      <div class="bw-field"><%= form.label :useful_life_months, t("billie.fixed_assets.fields.useful_life_months") %><%= form.number_field :useful_life_months, min: 1, max: 1200 %></div>
-      <div class="bw-field"><%= form.label :residual_value, t("billie.fixed_assets.fields.residual_value") %><%= form.text_field :residual_value, value: money_value.call(asset.residual_value), inputmode: "decimal" %></div>
+  <details class="fa-optional" id="additional-details" <%= "open" if asset.errors[:details].any? %>>
+    <summary><%= t("billie.fixed_assets.sections.additional") %> <span class="bw-muted">· <%= t("billie.fixed_assets.fields_v2.optional") %></span></summary>
+    <div class="fa-optional-body">
+      <div class="bw-form-grid">
+        <div class="bw-field"><%= form.label :acquired_on, t("billie.fixed_assets.fields.acquired_on") %><%= form.date_field :acquired_on, max: finance_today %></div>
+        <div class="bw-field"><%= form.label :acquisition_costs, t("billie.fixed_assets.fields.acquisition_costs") %><%= form.text_field :acquisition_costs, value: money_value.call(asset.acquisition_costs), inputmode: "decimal" %></div>
+        <div class="bw-field"><%= form.label :ownership_percent, t("billie.fixed_assets.fields.ownership_percent") %><%= form.text_field :ownership_percent, value: asset.ownership_percent&.to_s("F")&.sub(/\.0+\z/, ""), inputmode: "decimal" %></div>
+        <div class="bw-field"><%= form.label :location, t("billie.fixed_assets.fields.location") %><%= form.text_field :location, maxlength: 200 %></div>
+      </div>
+      <% details = asset.details || {} %>
+      <%= render "finance/fixed_assets/structured_fields", scope: "fixed_asset[details]", fields: Finance::FixedAssets::Taxonomy::COMMON_FIELDS.except("location", "acquisition_date"), values: details, prefix: "details" %>
+      <% Finance::FixedAssets::Taxonomy::CATEGORY_FIELDS.each do |category, fields| %>
+        <fieldset class="fa-category-fields" data-for-category="<%= category %>" <%= "hidden" unless category == asset.category %>>
+          <legend><%= t("billie.fixed_assets.categories.#{category}") %></legend>
+          <%= render "finance/fixed_assets/structured_fields", scope: "fixed_asset[details]", fields: fields, values: (category == asset.category ? details : {}), prefix: "details-#{category}", disabled: category != asset.category %>
+        </fieldset>
+      <% end %>
+      <div class="bw-field"><%= form.label :note, t("billie.fixed_assets.fields.note") %><%= form.text_area :note, rows: 2, maxlength: 2000 %></div>
+      <label class="bw-checkbox-inline"><%= form.check_box :include_in_net_worth %> <span><%= t("billie.fixed_assets.fields.include_in_net_worth") %></span></label>
+      <% if asset.usage == "income_producing" || asset.asset_use.in?(%w[investment business mixed]) %>
+        <div class="bw-field"><%= form.label :usage, t("billie.fixed_assets.fields_v2.income_tracking") %><%= form.select :usage, Finance::FixedAsset::USAGES.map { |u| [t("billie.fixed_assets.usages.#{u}"), u] } %><small><%= t("billie.fixed_assets.form.usage_help") %></small></div>
+      <% else %>
+        <%= form.hidden_field :usage %>
+      <% end %>
     </div>
   </details>
-  <div class="bw-field"><%= form.label :note, t("billie.fixed_assets.fields.note") %><%= form.text_area :note, rows: 2, maxlength: 2000 %></div>
-  <label class="bw-checkbox-card"><%= form.check_box :include_in_net_worth %><span><strong><%= t("billie.fixed_assets.fields.include_in_net_worth") %></strong><small><%= t("billie.fixed_assets.form.net_worth_help") %></small></span></label>
+  <details class="fa-optional" id="accounting-details" <%= "open" if asset.errors[:accounting].any? %>>
+    <summary><%= t("billie.fixed_assets.sections.accounting") %> <span class="bw-muted">· <%= t("billie.fixed_assets.fields_v2.optional") %></span></summary>
+    <div class="fa-optional-body">
+      <p class="bw-caption"><%= t("billie.fixed_assets.accounting.intro") %></p>
+      <%= render "finance/fixed_assets/structured_fields", scope: "fixed_asset[accounting]", fields: Finance::FixedAssets::Taxonomy::ACCOUNTING_FIELDS, values: asset.accounting || {}, prefix: "accounting", labels: "accounting_fields" %>
+    </div>
+  </details>
+  <% if @initial_flows.present? && new_record %>
+    <fieldset class="bw-asset-fieldset" id="asset-draft-flows">
+      <legend><%= t("billie.fixed_assets.cash_flows.title") %></legend>
+      <% @initial_flows.each_with_index do |flow, index| %>
+        <div class="bw-form-grid bw-asset-draft-flow">
+          <label class="bw-checkbox-inline"><%= check_box_tag "initial_flows[#{index}][include]", "1", true, id: "initial_flow_#{index}_include" %> <span><%= t("billie.fixed_assets.draft.include_flow") %></span></label>
+          <div class="bw-field"><%= label_tag "initial_flow_#{index}_kind", t("billie.fixed_assets.cash_flows.kind") %><%= select_tag "initial_flows[#{index}][kind]", options_for_select(Finance::FixedAssetCashFlow::KINDS.map { |k| [t("billie.fixed_assets.cash_flows.kinds.#{k}"), k] }, flow[:kind]), id: "initial_flow_#{index}_kind" %></div>
+          <div class="bw-field"><%= label_tag "initial_flow_#{index}_amount", t("billie.fixed_assets.cash_flows.amount") %><%= text_field_tag "initial_flows[#{index}][amount]", flow[:amount].to_d.to_s("F"), id: "initial_flow_#{index}_amount", inputmode: "decimal" %></div>
+          <div class="bw-field"><%= label_tag "initial_flow_#{index}_frequency", t("billie.fixed_assets.cash_flows.frequency") %><%= select_tag "initial_flows[#{index}][frequency]", options_for_select(Finance::FixedAssetCashFlow::FREQUENCIES.map { |f| [t("billie.fixed_assets.cash_flows.frequencies.#{f}"), f] }, flow[:frequency]), id: "initial_flow_#{index}_frequency" %></div>
+        </div>
+      <% end %>
+    </fieldset>
+  <% end %>
   <div class="bw-form-footer">
-    <%= link_to t("billie.fixed_assets.actions.cancel"), asset.persisted? ? finance_fixed_asset_path(asset) : finance_fixed_assets_path, class: "bw-text-link" %>
+    <%= link_to t("billie.fixed_assets.actions.cancel"), new_record ? finance_fixed_assets_path : finance_fixed_asset_path(asset), class: "bw-text-link", data: {close_dialog: true} %>
     <%= form.submit t(@draft ? "billie.fixed_assets.draft.confirm" : "billie.fixed_assets.actions.save"), class: "bw-button bw-button-dark" %>
   </div>
 <% end %>

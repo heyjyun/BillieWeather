@@ -1,0 +1,480 @@
+zh-CN:
+  billie:
+    fixed_assets:
+      header:
+        financing_engine: 融资引擎
+        add_asset: 添加资产
+      empty:
+        add_first: 添加你的第一项资产
+        start: 从你已知的信息开始，详细信息可以随时补充。
+      card:
+        open: 打开
+      list:
+        my_assets: 我的资产
+        all_categories: 全部类别
+        all_uses: 全部用途
+      missing:
+        financing: 资产是否有融资（融资）
+        loan_allocation: 每笔共用贷款中属于该资产的份额
+      summary_v2:
+        label: 资产组合概览
+        total_value: 资产总值
+        outstanding_debt: 未偿债务
+        net_equity: 净值
+        current_value: 当前价值
+        partial: 部分
+        incomplete: 不完整
+        incomplete_hint: 当每项资产都有价值且融资情况已知时显示。
+        value_unknown:
+          one: 有 1 项资产尚无价值
+          other: 有 %{count} 项资产尚无价值
+        debt_unknown:
+          one: 有 1 项资产的融资情况未指定或未知
+          other: 有 %{count} 项资产的融资情况未指定或未知
+      billie:
+        label: 向 Billie 询问你的资产
+        placeholder: 提个问题或描述一项资产...
+        ask: 提问
+        consent: 此消息使用 BillieWeather AI
+        empty: 提个问题或描述一项资产。
+        no_assets: 你还没有资产。添加一项即可开始，只需填写名称。
+        portfolio:
+          one: 基于你的 1 项在用资产
+          other: 基于你的 %{count} 项在用资产
+        incomplete: 部分价值或融资情况未知，因此这些合计仅为部分数据。
+        about: 以下是我对%{name}的了解。
+        create_preview: 我已准备好这项资产。请核对详细信息后保存。
+        offer_create: 要将%{name}添加到你的资产吗？我也可以估算它的价值并关联它的融资。
+        this_asset: 该资产
+        review_and_save: 核对并保存
+        suggest_create: 添加
+        suggest_estimate: 估算市场价值
+        suggest_financing: 设置融资
+        value_needs_amount: "%{name}现在值多少？告诉我金额，或估算它的市场价值。"
+        value_preview: 更新%{name}的市场价值？
+        link_needs: 我无法确定你指的是哪项资产和哪笔贷款（资产：%{asset}，贷款：%{loan}）。请在资产页面中选择。
+        link_preview: 将%{loan}关联到%{asset}？
+        link_detail: 贷款仍保留在账户与资产中；这里只是把它关联到资产（%{loan}）。
+        financing: 打开融资引擎：%{tool}。这只是模拟，不会更改任何内容。
+        record_payment_note: 要记录你实际支付的还款，请在贷款账户中添加一笔交易。
+        estimate_ready: "%{name}的当前估值为 %{amount}。打开该资产即可采用、调整或忽略。"
+        estimate_unavailable: 目前还没有足够的市场依据来估算%{name}。你可以在资产页面添加可比成交案例。
+        preview_title: 确认前请核对
+        confirm: 确认
+        done: 完成，更改已保存。
+        already_done: 此操作已执行过。
+      quick_add:
+        title: 添加资产
+        close: 关闭
+        methods_label: 你想怎样添加？
+        methods:
+          billie: 用 Billie 添加
+          document: 导入文件
+          image: 扫描图片或截图
+          manual: 手动添加
+        billie_placeholder: 例如：上个月以 $2,400 购买的 MacBook Pro 14"，用于我的业务
+        document_label: 收据、发票、合同或评估报告
+        document_help: 支持 PDF、TXT 或 CSV。详细信息会填入表单供你核对。
+        image_label: 照片或截图
+        image_help: 在 BillieWeather 自有服务器上识别。保存前请核对每个字段。
+        image_unavailable: 网站上未启用照片识别。请手动添加资产，之后再附上照片。
+      fields_v2:
+        asset_type: 资产类型
+        asset_type_blank: 选择类型
+        asset_type_search: 搜索类型
+        asset_type_none: 无匹配项
+        builtin_categories: 类别
+        your_categories: 你的类别
+        category_suggested: 根据类型推荐，可以更改。
+        asset_name: 资产名称
+        currency_search: 搜索币种
+        acquisition_cost: 购置成本
+        current_market_value: 当前市场价值
+        asset_use: 资产用途
+        optional: 选填
+        income_tracking: 收益跟踪
+      asset_uses:
+        unspecified: 未指定
+        personal: 自用
+        investment: 投资
+        business: 经营
+        mixed: 混合用途
+      types:
+        residential_property: 住宅房产
+        commercial_property: 商业房产
+        investment_property: 投资性房产
+        land: 土地
+        car: 汽车
+        motorcycle: 摩托车
+        commercial_vehicle: 商用车
+        other_vehicle: 其他车辆
+        computer: 电脑
+        phone_tablet: 手机或平板
+        electronics: 电子产品
+        camera: 相机与摄影器材
+        medical_equipment: 医疗设备
+        office_equipment: 办公设备
+        machinery: 机器设备
+        business_equipment: 经营设备
+        furniture: 家具
+        watch: 手表
+        jewelry: 珠宝首饰
+        precious_metal: 贵金属
+        artwork: 艺术品
+        luxury_goods: 奢侈品
+        collectible: 收藏品
+        other_asset: 其他资产
+      financing:
+        label: 融资
+        choices:
+          add_later: 稍后添加
+          fully_owned: 完全持有
+          link_existing: 关联现有贷款
+          add_new: 添加新贷款
+        hints:
+          add_later: 未指定融资状态。
+          fully_owned: 没有相关的未偿贷款。
+          link_existing: 关联一项现有负债。
+          add_new: 创建一项新负债。
+        loan: 贷款
+        search_loans: 搜索贷款
+        no_loans_match: 没有匹配的贷款
+        no_loans: 你还没有贷款账户。请选择“添加新贷款”。
+        new_loan:
+          name: 贷款名称
+          lender: 贷款机构
+          balance: 当前欠款
+          original_principal: 原始金额
+          rate: 利率（%）
+          payment: 每月还款额
+        new_loan_note: 只填写你知道的信息。更多条款可以在融资引擎中添加。
+        new_loan_default_name: "%{name}的贷款"
+        not_specified: 未指定
+        unspecified_hint: 尚未指定融资，因此债务和净值未知。
+        fully_owned_badge: 完全持有
+        allocated: 占该贷款的 %{percent}
+        shared_unallocated: 共用贷款；设置该资产的份额后即可查看其净值
+        allocation: 贷款份额（%）
+        allocation_hint: 仅适用于共用贷款
+        repaid: 已还 %{percent}
+        payment_line: 每期 %{amount} · 下次 %{date}
+        saved: 融资已保存。
+        errors:
+          loan_linked: 请先取消关联贷款；有贷款的资产不属于完全持有。
+          loan_missing: 请选择你的一个贷款账户。
+          allocation_invalid: 贷款份额必须是不超过 100 的百分比。
+          loan_amount_invalid: 请检查贷款金额。
+          invalid: 无法保存融资信息。
+      financing_engine:
+        tools:
+          calculator: 贷款计算器
+          amortization: 还款计划表
+          early_payoff: 提前还款
+          installments: 分期付款
+          refinance: 转贷再融资
+          comparison: 贷款比较
+          affordability: 还款能力
+          loans: 我的贷款
+      sections:
+        additional: 更多详细信息
+        accounting: 会计信息
+      detail_fields:
+        acquisition_date: 购置日期
+        condition: 状况
+        description: 描述
+        notes: 备注
+        location: 位置
+        warranty_until: 保修截止日期
+        warranty_provider: 保修提供方
+        insurer: 保险公司
+        insurance_policy: 保单号
+        insurance_renewal_on: 保险续保日期
+        insurance_premium: 保费
+        brand: 品牌
+        manufacturer: 制造商
+        model: 型号
+        model_number: 型号编号
+        specifications: 规格
+        ram: 内存（RAM）
+        storage: 存储容量
+        serial_number: 序列号
+        make: 汽车品牌
+        trim: 配置版本
+        model_year: 车型年份
+        mileage: 行驶里程
+        mileage_unit: 里程单位
+        vin: 车辆识别代号（VIN）
+        registration: 车牌/登记号
+        property_address: 房产地址
+        property_type: 房产类型
+        country_region: 国家和地区
+        property_size: 房产面积
+        area_unit: 面积单位
+        year_built: 建成年份
+        rental_status: 出租状态
+        reference_number: 参考编号
+        material: 材质
+        authenticity_documentation: 真品证明文件
+        appraisal_documentation: 评估文件
+        original_packaging: 原包装
+      detail_fields_options:
+        condition:
+          new: 全新
+          like_new: 几乎全新
+          excellent: 极好
+          good: 良好
+          fair: 一般
+          poor: 较差
+          for_parts: 仅作零件
+        mileage_unit:
+          km: 公里
+          mi: 英里
+        property_type:
+          house: 独栋住宅
+          apartment: 公寓
+          condo: 产权公寓
+          townhouse: 联排别墅
+          commercial: 商业
+          land: 土地
+          other: 其他
+        area_unit:
+          sqm: 平方米
+          sqft: 平方英尺
+          acre: 英亩
+          hectare: 公顷
+        rental_status:
+          owner_occupied: 业主自住
+          rented: 已出租
+          vacant: 空置
+          partly_rented: 部分出租
+      accounting_fields:
+        asset_ref: 资产编号 / 内部参考号
+        classification: 会计分类
+        capitalized_cost: 资本化成本
+        capitalization_date: 资本化日期
+        in_service_date: 投入使用日期
+        useful_life_months: 使用年限（月）
+        residual_value: 残值 / 净残值
+        method: 折旧方法
+        declining_rate_percent: 余额递减率（每年 %）
+        total_units: 总工作量（工作量法）
+        business_use_percent: 经营使用比例
+        cost_center: 成本中心
+        department: 部门
+        opening_accumulated_depreciation: 期初累计折旧
+        opening_carrying_amount: 期初账面价值
+        opening_as_of: 期初余额截至日期
+        convention: 折旧惯例
+        notes: 会计备注
+      accounting_fields_options:
+        classification:
+          not_classified: 未分类
+          ppe: 不动产、厂房和设备（PP&E）
+          investment_property: 投资性房地产
+          personal_use_asset: 自用资产
+          other: 其他
+        method:
+          not_specified: 未指定
+          straight_line: 直线法
+          declining_balance: 余额递减法
+          double_declining: 双倍余额递减法
+          units_of_production: 工作量法
+          non_depreciable: 不计提折旧
+        convention:
+          full_month: 整月
+          mid_month: 月中
+      accounting:
+        intro: 适用于自由职业者和企业。这里不做任何假设；不使用的项目请留空。账面价值不会改变市场价值。
+        net_book_value: 账面净值
+        current_period: 本月折旧
+        schedule: 折旧计划表
+        period: 期间
+        depreciation: 折旧
+        schedule_note: 仅为会计折旧；不涉及现金，也不是税务折旧。
+        separation_note: 市场价值、账面价值和税务价值分开记录。较低的市场估值绝不会自动改变账面价值。
+        edit: 编辑会计信息
+      display:
+        title: 显示选项
+        legend: 在资产卡片上显示
+        note: 只改变显示内容。负净值始终显示。
+        strong_loss_color: 用红色显示亏损
+        reset: 恢复默认
+        saved: 显示选项已保存。
+        customize_card: 自定义此卡片
+        override_note: 仅对该资产覆盖显示选项。
+        estimated_from_terms: 根据贷款条款估算
+        multiple: 多个
+        metrics:
+          current_value: 当前市场价值
+          outstanding_debt: 未偿债务
+          net_equity: 净值
+          monthly_payment: 每月还款额
+          repayment_progress: 贷款还款进度
+          value_change: 价值变动
+          acquisition_cost: 购置成本
+          unrealized_gain_loss: 未实现损益
+          investment_return: 投资回报
+          monthly_net_cash_flow: 每月净现金流
+          interest_paid: 已付利息
+          interest_rate: 利率
+          valuation_date: 估值日期
+          net_book_value: 账面净值
+          accumulated_depreciation: 累计折旧
+      register:
+        view_label: 视图
+        views:
+          portfolio: 资产组合
+          accounting: 会计
+        columns_button: 列
+        export: 导出 CSV
+        not_configured: 未设置
+        note: 固定资产登记簿，与资产组合使用相同的资产记录。账面数字按每项资产的 100% 以其自身币种显示。
+        columns:
+          asset_ref: 资产编号
+          name: 资产名称
+          classification: 会计分类
+          acquisition_date: 购置日期
+          in_service_date: 投入使用日期
+          capitalized_cost: 资本化成本
+          method: 折旧方法
+          useful_life_months: 使用年限
+          accumulated_depreciation: 累计折旧
+          net_book_value: 账面净值
+          current_period_depreciation: 本期折旧
+          status: 资产状态
+          currency: 币种
+          engine_status: 会计状态
+        engine_status:
+          ok: 已配置
+          non_depreciable: 不计提折旧
+          not_configured: 尚未设置会计信息。
+          incomplete: 会计信息不完整
+          invalid: 会计信息中有无法使用的值。
+          unsupported: 暂不支持此会计设置。
+      detail:
+        nav_label: 资产各部分
+        answer_yes: "是"
+        answer_no: "否"
+        modules:
+          overview: 概览
+          valuation: 估值
+          financing: 融资
+          cash_flow: 收入与成本
+          accounting: 会计
+          details: 详细信息
+          documents: 文件
+          history: 历史记录
+      history:
+        empty: 暂无活动。
+        fixed_asset:
+          create: 已添加资产
+          update: 已更新资产
+          delete: 已删除资产
+          archive: 已归档资产
+          unarchive: 已恢复资产
+          link: 已关联贷款
+          unlink: 已取消关联贷款
+        fixed_asset_valuation:
+          create: 已添加估值
+          update: 已复核或更正估值
+          delete: 已删除估值
+      valuation_methods:
+        user_estimate: 你的估计
+        professional_appraisal: 专业评估
+        completed_sales: 成交案例
+        asking_prices: 挂牌价（非成交价）
+        model_estimate: 模型估算
+        book_value: 账面价值（非市场价格）
+        purchase_price: 购买价格
+        tax_assessment: 税务评估
+        provider_estimate: 估值服务商
+      valuation_engine:
+        estimate: 估算市场价值
+        how: 估算优先使用成交案例，其次是专业评估，最后是挂牌价（会注明）。目前尚未连接任何市场数据服务商。
+        comparables_title: 你找到的可比成交案例（成交案例最佳）
+        kind: 类型
+        kinds:
+          sold: 已成交
+          asking: 挂牌价
+          appraisal: 评估
+        price: 价格（%{currency}）
+        date: 日期
+        source_label: 来源（网站或渠道）
+        condition: 假定状况
+        run: 估算
+        never_fabricated: BillieWeather 绝不编造价格、成交、来源或置信度。依据不足时会如实说明。
+        suggested: 估值已就绪。你可以采用、调整或忽略。
+        insufficient: 市场依据不足，无法估算。请添加成交案例或评估。
+        suggestion: 建议价值
+        range: 范围
+        method: 方法
+        comparables: 可比案例
+        confidence: 置信度
+        confidences:
+          low: 低
+          medium: 中
+          high: 高
+        sources: 来源
+        use: 采用估值
+        adjust: 调整估值
+        dismiss: 忽略
+        used: 该估值现已成为资产的价值。
+        dismissed: 已忽略估值，它仍保留在历史记录中。
+        not_pending: 这条估值已无法以这种方式更改。
+        adjusted_note: 由我调整
+        correct: 更正
+        corrected: 更正已保存。原始估值仍保留在历史记录中。
+        status: 状态
+        actions: 操作
+        statuses:
+          confirmed: 已确认
+          suggested: 建议
+          dismissed: 已忽略
+          corrected: 已更正
+        refresh_title: 自动估值
+        refresh_label: 复核频率
+        refresh:
+          manual: 仅手动
+          weekly: 每周
+          monthly: 每月
+          quarterly: 每季度
+        auto_apply: 自动采用新估值（我授权此操作）
+        refresh_note: 建议默认每月复核。到期时会提醒你，不会发出任何付费数据请求。自动采用只使用来自成交案例或已连接服务商、且置信度至少为中的估值。
+        review_due: 待复核
+        settings_saved: 估值设置已保存。
+        providers:
+          ebay: eBay 已售商品
+          swappa: Swappa
+          back_market: Back Market
+          mpb: MPB
+          keh: KEH
+          kelley_blue_book: Kelley Blue Book
+          edmunds: Edmunds
+          chrono24: Chrono24
+          watchcharts: WatchCharts
+          zillow: Zillow
+          redfin: Redfin
+          property_records: 当地房产登记记录
+        provider_reasons:
+          partner_agreement_required: 未连接 — 需要合作协议
+          no_public_api: 未连接 — 没有公开数据 API
+          commercial_license_required: 未连接 — 需要商业许可
+          paid_api_not_authorized: 未连接 — 付费 API 未获授权
+          jurisdiction_specific_not_configured: 未连接 — 因地区而异
+      disposal:
+        method: 处置方式
+        methods:
+          sale: 出售
+          trade_in: 以旧换新
+          donation: 捐赠
+          retirement: 报废
+          write_off: 核销
+          other: 其他
+        net_proceeds: 处置净收入
+        carrying_amount: 账面价值
+        book_gain_loss: 相对账面价值的处置损益
+        remaining_debt: 剩余关联债务
+        loans_not_settled: 处置资产不会还清其贷款。在你记录还清之前，贷款仍保留在账户与资产中。
+      investment:
+        ltv: 贷款价值比（LTV）
+        dscr: 偿债覆盖率（DSCR）

@@ -1,0 +1,116 @@
+<%# Valuation: current value, Valuation Engine (estimate → suggestion → Use / Adjust / Dismiss), automatic review
+    settings and the full history (suggestions, dismissals and corrections stay visible; nothing is overwritten). %>
+<section class="bw-panel bw-section-gap" id="asset-valuation" aria-labelledby="asset-valuation-title">
+  <span id="asset-valuations"></span>
+  <h2 id="asset-valuation-title"><%= t("billie.fixed_assets.detail.modules.valuation") %></h2>
+  <% suggestions = asset.valuations.select(&:suggested?) %>
+  <% suggestions.each do |v| %>
+    <div class="fa-suggestion" id="suggestion-<%= v.id %>" role="group" aria-label="<%= t("billie.fixed_assets.valuation_engine.suggestion") %>">
+      <strong><%= t("billie.fixed_assets.valuation_engine.suggestion") %>: <%= finance_money(v.amount, cur) %></strong>
+      <dl class="fa-facts">
+        <% if v.range_low && v.range_high %><div><dt><%= t("billie.fixed_assets.valuation_engine.range") %></dt><dd><%= finance_money(v.range_low, cur) %> – <%= finance_money(v.range_high, cur) %></dd></div><% end %>
+        <div><dt><%= t("billie.fixed_assets.valuation_engine.date") %></dt><dd><%= finance_date(v.valued_on) %></dd></div>
+        <div><dt><%= t("billie.fixed_assets.valuation_engine.method") %></dt><dd><%= t("billie.fixed_assets.valuation_methods.#{v.method}", default: v.method.to_s) %></dd></div>
+        <div><dt><%= t("billie.fixed_assets.valuation_engine.comparables") %></dt><dd><%= v.comparable_count || 0 %></dd></div>
+        <div><dt><%= t("billie.fixed_assets.valuation_engine.confidence") %></dt><dd><%= v.confidence ? t("billie.fixed_assets.valuation_engine.confidences.#{v.confidence}") : "—" %></dd></div>
+        <div><dt><%= t("billie.fixed_assets.valuation_engine.sources") %></dt><dd><%= Array(v.evidence).map { |e| e["label"].presence || t("billie.fixed_assets.valuation_engine.kinds.#{e["kind"]}", default: e["kind"].to_s) }.uniq.first(5).join(", ").presence || "—" %></dd></div>
+        <% if v.condition_assumption %><div><dt><%= t("billie.fixed_assets.valuation_engine.condition") %></dt><dd><%= v.condition_assumption %></dd></div><% end %>
+      </dl>
+      <div class="fa-action-buttons">
+        <%= button_to t("billie.fixed_assets.valuation_engine.use"), finance_fixed_asset_use_valuation_path(asset, v), class: "bw-button bw-button-dark bw-button-small", form: {class: "bw-inline-form"} %>
+        <%= form_with url: finance_fixed_asset_use_valuation_path(asset, v), class: "bw-inline-form", data: {turbo: false} do %>
+          <%= label_tag "adjust-#{v.id}", t("billie.fixed_assets.valuation_engine.adjust"), class: "bw-sr-only" %>
+          <%= text_field_tag :amount, v.amount.to_s("F"), id: "adjust-#{v.id}", inputmode: "decimal", size: 12 %>
+          <%= submit_tag t("billie.fixed_assets.valuation_engine.adjust"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+        <% end %>
+        <%= button_to t("billie.fixed_assets.valuation_engine.dismiss"), finance_fixed_asset_dismiss_valuation_path(asset, v), class: "bw-link-button", form: {class: "bw-inline-form"} %>
+      </div>
+    </div>
+  <% end %>
+
+  <% unless asset.disposed? %>
+    <details class="fa-optional" id="estimate-market-value" <%= "open" if params[:estimate] %>>
+      <summary><%= t("billie.fixed_assets.valuation_engine.estimate") %></summary>
+      <div class="fa-optional-body">
+        <p class="bw-caption"><%= t("billie.fixed_assets.valuation_engine.how") %></p>
+        <ul class="fa-providers" role="list">
+          <% Finance::FixedAssets::ValuationEngine.providers_for(asset.category).each do |provider| %>
+            <li><span><%= t("billie.fixed_assets.valuation_engine.providers.#{provider[:key]}") %></span> <small class="bw-muted"><%= t("billie.fixed_assets.valuation_engine.provider_reasons.#{provider[:reason]}") %></small></li>
+          <% end %>
+        </ul>
+        <%= form_with url: estimate_finance_fixed_asset_path(asset), class: "bw-form", data: {turbo: false}, id: "estimate-form" do %>
+          <p><strong><%= t("billie.fixed_assets.valuation_engine.comparables_title") %></strong></p>
+          <% 3.times do |i| %>
+            <div class="fa-comparable-row">
+              <%= select_tag "comparables[#{i}][kind]", options_for_select(%w[sold asking].map { |k| [t("billie.fixed_assets.valuation_engine.kinds.#{k}"), k] }), id: "comparable-#{i}-kind", "aria-label": t("billie.fixed_assets.valuation_engine.kind") %>
+              <%= text_field_tag "comparables[#{i}][amount]", nil, id: "comparable-#{i}-amount", inputmode: "decimal", placeholder: t("billie.fixed_assets.valuation_engine.price", currency: cur), "aria-label": t("billie.fixed_assets.valuation_engine.price", currency: cur) %>
+              <%= date_field_tag "comparables[#{i}][date]", nil, id: "comparable-#{i}-date", max: finance_today, "aria-label": t("billie.fixed_assets.valuation_engine.date") %>
+              <%= text_field_tag "comparables[#{i}][label]", nil, id: "comparable-#{i}-label", maxlength: 120, placeholder: t("billie.fixed_assets.valuation_engine.source_label"), "aria-label": t("billie.fixed_assets.valuation_engine.source_label") %>
+            </div>
+          <% end %>
+          <div class="bw-field"><%= label_tag :condition, t("billie.fixed_assets.valuation_engine.condition") %><%= text_field_tag :condition, asset.details.to_h["condition"], maxlength: 200 %></div>
+          <%= submit_tag t("billie.fixed_assets.valuation_engine.run"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+        <% end %>
+        <p class="bw-caption"><%= t("billie.fixed_assets.valuation_engine.never_fabricated") %></p>
+      </div>
+    </details>
+
+    <details class="fa-optional" id="valuation-settings">
+      <summary><%= t("billie.fixed_assets.valuation_engine.refresh_title") %> · <span class="bw-muted"><%= t("billie.fixed_assets.valuation_engine.refresh.#{asset.valuation_refresh}") %></span>
+        <% if Finance::FixedAssets::ValuationReview.due?(asset, today: finance_today) %><span class="bw-badge" id="valuation-review-due"><%= t("billie.fixed_assets.valuation_engine.review_due") %></span><% end %></summary>
+      <div class="fa-optional-body">
+        <%= form_with url: finance_fixed_asset_valuation_settings_path(asset), method: :patch, class: "bw-form", data: {turbo: false} do %>
+          <div class="bw-field"><%= label_tag :valuation_refresh, t("billie.fixed_assets.valuation_engine.refresh_label") %>
+            <%= select_tag :valuation_refresh, options_for_select(Finance::FixedAsset::VALUATION_REFRESH.map { |r| [t("billie.fixed_assets.valuation_engine.refresh.#{r}"), r] }, asset.valuation_refresh) %></div>
+          <label class="bw-checkbox-inline"><%= check_box_tag :valuation_auto_apply, "1", asset.valuation_auto_apply %> <span><%= t("billie.fixed_assets.valuation_engine.auto_apply") %></span></label>
+          <p class="bw-caption"><%= t("billie.fixed_assets.valuation_engine.refresh_note") %></p>
+          <%= submit_tag t("billie.fixed_assets.actions.save"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+
+  <% history = asset.valuations.reject(&:suggested?) %>
+  <% if history.any? %>
+    <div class="bw-table-scroll"><table class="bw-table" id="valuation-history">
+      <thead><tr><th scope="col"><%= t("billie.fixed_assets.fields.valued_on") %></th><th scope="col" class="bw-text-right"><%= t("billie.fixed_assets.valuations.amount_full") %></th>
+        <th scope="col"><%= t("billie.fixed_assets.valuation_engine.method") %></th><th scope="col"><%= t("billie.fixed_assets.valuation_engine.status") %></th><th scope="col"><span class="bw-sr-only"><%= t("billie.fixed_assets.valuation_engine.actions") %></span></th></tr></thead>
+      <tbody>
+        <% history.reverse_each do |valuation| %>
+          <tr id="valuation-<%= valuation.id %>" data-status="<%= valuation.status %>">
+            <td><%= finance_date(valuation.valued_on) %></td>
+            <td class="bw-text-right bw-nowrap"><%= finance_money(valuation.amount, valuation.currency || cur) %><% if valuation.range_low && valuation.range_high %><br><small class="bw-muted"><%= finance_money(valuation.range_low, cur) %> – <%= finance_money(valuation.range_high, cur) %></small><% end %></td>
+            <td><%= t("billie.fixed_assets.valuation_sources.#{valuation.source}") %><% if valuation.method %> · <small><%= t("billie.fixed_assets.valuation_methods.#{valuation.method}", default: valuation.method) %></small><% end %><% if valuation.confidence %> · <small><%= t("billie.fixed_assets.valuation_engine.confidences.#{valuation.confidence}") %></small><% end %><% if valuation.note %> <small class="bw-muted"><%= valuation.note %></small><% end %></td>
+            <td><%= t("billie.fixed_assets.valuation_engine.statuses.#{valuation.status}") %></td>
+            <td class="bw-text-right">
+              <% if valuation.confirmed? %>
+                <details class="fa-inline-details"><summary class="bw-link-button"><%= t("billie.fixed_assets.valuation_engine.correct") %></summary>
+                  <%= form_with url: finance_fixed_asset_correct_valuation_path(asset, valuation), class: "bw-inline-form", data: {turbo: false} do %>
+                    <%= label_tag "correct-#{valuation.id}", t("billie.fixed_assets.valuations.amount_full"), class: "bw-sr-only" %>
+                    <%= text_field_tag :amount, valuation.amount.to_s("F"), id: "correct-#{valuation.id}", inputmode: "decimal", size: 12 %>
+                    <%= submit_tag t("billie.fixed_assets.actions.save"), class: "bw-link-button", name: nil %>
+                  <% end %>
+                </details>
+              <% end %>
+              <%= button_to t("billie.fixed_assets.actions.delete"), finance_fixed_asset_valuation_path(asset, valuation), method: :delete, class: "bw-link-button", form: {class: "bw-inline-form", data: {turbo_confirm: t("billie.fixed_assets.valuations.confirm_delete")}} %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% else %>
+    <p class="bw-muted" id="asset-no-valuations"><%= t("billie.fixed_assets.valuations.empty") %></p>
+  <% end %>
+  <% unless asset.disposed? %>
+    <%= form_with url: finance_fixed_asset_valuations_path(asset), class: "bw-form", data: {turbo: false}, id: "valuation-form" do %>
+      <div class="bw-form-grid">
+        <div class="bw-field"><%= label_tag :amount, t("billie.fixed_assets.valuations.amount_full") %><%= text_field_tag :amount, nil, required: true, inputmode: "decimal" %></div>
+        <div class="bw-field"><%= label_tag :valued_on, t("billie.fixed_assets.fields.valued_on") %><%= date_field_tag :valued_on, finance_today, max: finance_today, required: true %></div>
+        <div class="bw-field"><%= label_tag :source, t("billie.fixed_assets.fields.valuation_source") %><%= select_tag :source, options_for_select((Finance::FixedAssetValuation::SOURCES - ["ai_suggestion"]).map { |s| [t("billie.fixed_assets.valuation_sources.#{s}"), s] }) %></div>
+        <div class="bw-field"><%= label_tag :note, t("billie.fixed_assets.fields.note") %><%= text_field_tag :note, nil, maxlength: 200 %></div>
+      </div>
+      <p class="bw-caption"><%= t("billie.fixed_assets.valuations.full_value_help") %></p>
+      <%= submit_tag t("billie.fixed_assets.valuations.add"), class: "bw-button bw-button-outline bw-button-small" %>
+    <% end %>
+  <% end %>
+</section>

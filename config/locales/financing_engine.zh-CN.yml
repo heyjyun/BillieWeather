@@ -1,0 +1,277 @@
+zh-CN:
+  billie:
+    ledger:
+      subjects:
+        LoanTerms: 贷款条款
+        FinancingScenario: 融资方案
+    financing_engine:
+      title: 融资引擎
+      back_to_assets: 固定资产
+      close: 关闭
+      tools_label: 融资工具
+      tools:
+        calculator: 贷款计算器
+        amortization: 还款计划表
+        early_payoff: 提前还款
+        installments: 分期付款
+        refinance: 转贷再融资
+        comparison: 贷款比较
+        affordability: 还款能力
+        loans: 我的贷款
+      context:
+        asset: "资产：%{name}"
+        loan: "贷款：%{name}"
+        owed: 欠款
+        prefilled: 已根据你的记录预填。计算前请核对数字。
+        no_loan: 此资产没有关联贷款，请自行填写数字。
+      modes:
+        simulation: 模拟
+        simulation_note: 不会向你的账户保存任何内容。
+        management: 管理
+        management_note: 保存会更新某个贷款账户记录的条款。不会创建交易或付款，也不会转出资金。
+      blank_is_unknown: 不知道的字段请留空。系统不会代为假设任何数值。
+      calculate: 计算
+      result_title: 结果
+      assumptions_title: "假设："
+      assumptions:
+        calculator: 按固定名义利率（年利率 ÷ 每年还款次数）等额本息还款；每期还款额四舍五入到分，差额由最后一期承担。
+        amortization: 固定利率。每期按余额计息并四舍五入到分；额外本金会缩短期限，不会改变计划还款额。
+        early_payoff: 计划还款额不变，因此额外本金会缩短期限。只有填写了提前还款违约金才会计入。
+        installments: 免息分期平均拆分，剩余的分计入最后一期。年化利率为估算值，不考虑实际天数。
+        refinance: 新贷款金额等于当前余额（不套现），沿用当前还款频率；手续费和其他费用在开始时支付，不计入贷款。
+        comparison: 每个方案均为等额本息贷款。总成本为利息加费用；年化利率为估算值，并非贷款机构的披露。
+        affordability: 比率按你填写的数字计算。区间采用常被引用的经验法则（36% 和 43%），只是惯例，不是放贷标准或建议。
+        general: 结果仅为规划用的估算，不是贷款要约、信贷决定或理财建议。
+      fields:
+        principal: 贷款金额
+        annual_rate: 年利率（%）
+        periods: 还款次数
+        payment: 每期还款额
+        frequency: 还款频率
+        balloon: 尾款（气球付款）
+        first_payment_on: 首次还款日
+        interest_only_periods: 只还利息的期数
+        extra_recurring: 每期额外还本金
+        extra_one_time_amount: 一次性额外还款
+        extra_one_time_period: 在第几期还款时使用
+        prepayment_penalty_percent: 提前还款违约金（提前还款额的 %）
+        amount: 购买金额
+        count: 分期期数
+        first_on: 首期付款日
+        fixed_fee_per_period: 每期手续费
+        upfront_fee: 前期手续费
+        current_balance: 当前余额
+        current_annual_rate: 当前年利率（%）
+        current_remaining_periods: 剩余还款次数
+        current_payment: 当前还款额
+        proposed_annual_rate: 新年利率（%）
+        proposed_periods: 新还款次数
+        closing_costs: 转贷手续费
+        fees: 其他前期费用
+        monthly_income: 月收入
+        monthly_obligations: 当前每月债务还款
+        proposed_payment: 拟定每月还款额
+        monthly_essential_expenses: 每月必要支出
+        name: 方案名称
+        upfront_fees: 前期费用
+        periodic_fee: 每期费用
+      field_help:
+        periods: 30 年按月还款请输入 360。
+        payment: 可选。留空则计算等额还款额。
+        extra_one_time_period: 例如第 12 期还款填 12。
+      missing_fields:
+        periods_or_payment: 还款次数或每期还款额
+        current_frequency: 还款频率
+        offers: 至少一个方案
+        original_principal: 原始贷款金额
+        outstanding_principal: 欠款金额
+        origination_on: 起始日期
+        maturity_on: 到期日
+        "on": 今天的日期
+      frequencies:
+        weekly: 每周
+        biweekly: 每两周
+        semimonthly: 每月两次
+        monthly: 每月
+        quarterly: 每季度
+        annually: 每年
+      status:
+        invalid: "以下数值不是有效的数字或日期："
+        incomplete: "未计算。缺少："
+        unsupported: "未计算："
+      reasons:
+        generic: 这组输入无法可靠地计算。
+        balloon_requires_periods: 尾款需要填写还款次数。
+        exceeds_max_periods: 1,200 期内无法还清贷款。
+        future_rates_unknown: 未来利率未知，因此不做猜测。
+        interest_only_exceeds_term: 只还利息的期数必须少于总还款次数。
+        invalid_balloon: 尾款必须在零与贷款金额之间。
+        invalid_date: 日期无效。
+        invalid_extra_payment_period: 额外还款的期数超出了贷款期限。
+        invalid_fee: 某项费用为负数或不是数字。
+        invalid_interest_only_periods: 只还利息的期数无效。
+        invalid_number: 有数值不是有效数字。
+        invalid_rate_path: 利率变化无效。
+        invalid_term: 到期日必须晚于起始日期。
+        negative_amortization: 还款额低于利息，余额会增加。
+        negative_amount: 金额不能为负数。
+        negative_costs: 费用不能为负数。
+        negative_extra_payment: 额外还款不能为负数。
+        negative_fee: 手续费不能为负数。
+        negative_penalty: 违约金不能为负数。
+        negative_rate: 利率不能为负数。
+        non_positive_amount: 金额必须大于零。
+        non_positive_count: 分期期数必须大于零。
+        non_positive_income: 收入必须大于零。
+        non_positive_payment: 还款额必须大于零。
+        non_positive_periods: 还款次数必须大于零。
+        non_positive_principal: 贷款金额必须大于零。
+        principal_increased: 欠款高于原始贷款（利息或费用资本化、再次提款），显示进度会产生误导。
+        too_many_periods: 不支持超过 1,200 期的还款。
+        unknown_frequency: 不支持此还款频率。
+        upfront_fee_exceeds_amount: 前期手续费必须小于金额。
+      results:
+        payment: 还款额
+        payment_per: "还款额（%{frequency}）"
+        periods: 还款次数
+        total_interest: 利息总额
+        total_paid: 还款总额
+        balloon_note: "最后一期包含 %{amount} 的尾款。"
+        rounding_note: 还款额四舍五入到分；最后一期会调整，使余额恰好为零。
+        scheduled_payment: 计划还款额
+        total_extra_principal: 额外本金
+        payoff_date: 还清日期
+        interest_saved: 节省的利息
+        periods_saved: 减少的还款次数
+        baseline_payoff_date: 无额外还款时的还清日期
+        new_payoff_date: 有额外还款时的还清日期
+        prepaid_principal: 提前偿还的本金
+        penalty_cost: 提前还款违约金
+        penalty_not_given: 未填写
+        penalty_unknown_note: 未填写提前还款违约金，因此净节省未包含此项。请查看你的贷款合同。
+        net_savings: 净节省
+        first_installment: 首期付款
+        total_fees: 费用总额
+        estimated_apr: 估算年化利率
+        apr_unavailable: 无法估算
+        current_payment: 当前还款额
+        proposed_payment: 新还款额
+        payment_difference: 每期还款额变化
+        upfront_costs: 前期费用
+        current_total_cost: 保留贷款的剩余成本
+        proposed_total_cost: 转贷后的剩余成本
+        lifetime_savings: 总节省
+        break_even: 回本点
+        no_break_even: 按此条件永远无法回本
+        break_even_periods:
+          one: "%{count} 期还款后"
+          other: "%{count} 期还款后"
+        total_cost: 总成本
+        ratio_before: 当前债务还款 ÷ 收入
+        ratio_after: 加上此还款后的债务还款 ÷ 收入
+        remaining_cash: 每月剩余
+        band: 负债水平（经验法则）
+      schedule:
+        show_all:
+          one: "显示全部 %{count} 期"
+          other: "显示全部 %{count} 期"
+        number: 期数
+        date: 日期
+        payment: 还款额
+        interest: 利息
+        principal: 本金
+        extra: 额外还款
+        balance: 余额
+        fee: 费用
+        total: 合计
+      comparison:
+        offer: "方案 %{number}"
+        offer_default: "方案 %{number}"
+        offer_column: 方案
+        optional_third: 请填写两到三个方案。留空的方案会被跳过。
+        principals_differ: 各方案的借款金额不同，总成本无法直接比较。
+        lowest_cost: 总成本最低
+        total_cost_note: 总成本为利息加费用，不包括借款本金。
+      affordability:
+        bands:
+          low: 不高于 36%
+          moderate: 36% 至 43%
+          high: 高于 43%
+        assumption_items:
+          scenario_not_credit_decision: 这是一个模拟方案，不是信贷决定。
+          income_basis_as_provided: 收入按你填写的数字使用（税前或税后）。
+          band_is_convention_not_advice: 区间是常见的经验法则，不是放贷标准或建议。
+          essential_expenses_not_provided: 未填写必要支出，因此没有扣除。
+      scenarios:
+        title: 已保存的方案
+        name: 方案名称
+        save: 保存方案
+        save_note: 保存的方案只记录这些输入，绝不会更改贷款、余额或交易。
+        saved: "已保存方案“%{name}”。"
+        deleted: "已删除方案“%{name}”。"
+        loaded: "已载入方案“%{name}”。"
+        delete: 删除
+        delete_named: "删除方案 %{name}"
+        empty: 还没有保存的方案。
+      loans:
+        empty: 你还没有贷款或信用账户。
+        add_account: 添加贷款账户
+        rate_summary: "利率 %{rate}"
+        matures: "%{date} 到期"
+        no_terms: 尚未记录条款。
+        linked_assets: 关联资产
+        principal_repaid: 已还本金
+        term_elapsed: 已过期限
+        progress_partial: 部分进度数字需要更多条款。
+        progress_unknown: "进度未知。缺少："
+        simulate: 模拟还款
+        refinance: 模拟转贷
+        edit_terms: 编辑条款
+        confirm_required: 请勾选确认框以保存这些条款。
+        confirm_label: "我确认这些是 %{name} 的条款。保存不会转移资金，也不会创建交易。"
+        save_terms: 保存条款
+        saved: "已保存 %{name} 的条款。"
+      terms:
+        lender: 贷款机构
+        loan_type: 贷款类型
+        original_principal: 原始贷款金额
+        contractual_rate: 利率（%）
+        apr: 年化利率（%）
+        scheduled_payment: 计划还款额
+        rate_type: 利率类型
+        payment_frequency: 还款频率
+        origination_on: 起始日期
+        maturity_on: 到期日
+        next_payment_on: 下次还款日
+        term_months: 期限（月）
+        interest_only_months: 只还利息的月数
+        balloon_amount: 尾款
+        fees: 费用
+        prepayment_terms: 提前还款条款
+        collateral: 抵押物
+        status: 状态
+        note: 备注
+        unknown: 未知
+        help: 不知道的字段请留空。欠款金额始终来自账户本身的余额。
+      loan_types:
+        mortgage: 房贷
+        vehicle: 车贷
+        personal: 个人贷款
+        student: 助学贷款
+        business: 经营贷款
+        equipment: 设备贷款
+        installment: 分期计划
+        credit_line: 信用额度
+        other: 其他
+      rate_types:
+        fixed: 固定
+        variable: 浮动
+      loan_statuses:
+        active: 还款中
+        paid_off: 已还清
+        refinanced: 已转贷
+        closed: 已关闭
+      term_statuses:
+        not_started: 未开始
+        in_term: 期限内
+        past_maturity: 已过到期日
