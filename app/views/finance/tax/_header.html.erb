@@ -28,3 +28,5 @@
   </nav>
 </div>
 <% end %>
+<%= render "finance/tax/billie", open: page == "tax_overview" || controller_name == "tax_assistant" %>
+<%= render "finance/tax/proposals", proposals: Tax::Proposals.pending(tax_workspace, tax_subject["id"]) %>

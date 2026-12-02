@@ -66,7 +66,7 @@ module Finance
       "reviews" => "transactions", "add_sync" => "transactions",
       "insights" => "ai_assistant", "tax_preparation" => "tax_preparation",
       "tax_overview" => "tax_overview", "tax_profile" => "tax_profile", "tax_planning" => "tax_planning",
-      "tax_advisor" => "tax_advisor", "tax_filing" => "tax_filing",
+      "tax_advisor" => "tax_advisor", "tax_filing" => "tax_filing", "tax_assistant" => "tax_overview",
       "accounts" => "accounts", "account_captures" => "accounts",
       "fixed_assets" => "fixed_assets", "fixed_asset_records" => "fixed_assets", "financing" => "fixed_assets",
       "categories" => "categories", "category_proposals" => "categories", "dimensions" => "categories",

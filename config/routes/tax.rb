@@ -10,7 +10,10 @@ Rails.application.routes.draw do
       post "obligations", to: "tax_overview#create_obligation", as: :tax_obligations
       patch "obligations/:id", to: "tax_overview#update_obligation", as: :tax_obligation
 
-      post "ask", to: "tax_overview#ask", as: :tax_ask
+      # Billie in the Tax Department: natural language to an answer or to an editable proposal (Tax::Assistant).
+      post "ask", to: "tax_assistant#create", as: :tax_ask
+      post "assistant/:id/confirm", to: "tax_assistant#confirm", as: :confirm_tax_assistant
+      post "assistant/:id/dismiss", to: "tax_assistant#dismiss", as: :dismiss_tax_assistant
 
       get "profile", to: "tax_profile#show", as: :tax_profile
       patch "profile/facts", to: "tax_profile#update_facts", as: :tax_profile_facts

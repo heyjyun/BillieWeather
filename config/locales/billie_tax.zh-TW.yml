@@ -600,6 +600,118 @@ zh-TW:
           residency_dates: "您在各國居住的日期"
           dependent_records: "受扶養人相關紀錄"
           mortgage_interest: "房貸利息憑單"
+      assistant:
+        title: "向 Billie 詢問稅務問題"
+        help: "提出問題（可能要繳多少稅、截止日期、還缺什麼、可以考慮的扣除），或告訴 Billie 有什麼變化。Billie 依據您的估算回答；變更會產生一份建議，由您審閱、修改並確認。"
+        placeholder: "例如：每月應該預留多少？· 我三月開始接案 · 審核我的交易"
+        ai_consent: "本次請求使用 BillieWeather AI（傳送您的問題和計算結果，絕不傳送您的紀錄）"
+        ai_off: "回答來自您自己的估算。此帳戶無法使用 AI 解釋。"
+        examples:
+          estimate: "今年我要繳多少稅？"
+          missing: "還缺哪些資訊？"
+          deadlines: "預估稅什麼時候要繳？"
+          deductions: "我應該留意哪些扣除？"
+          review: "審核我的交易的稅務處理"
+          scenario: "如果我為事業買一台 3000 美元的電腦會怎樣？"
+          profile: "我已婚，有一個孩子"
+        empty: "請輸入問題或想要修改的內容。"
+        clarify: "我可以回答關於估算、繳款、截止日期、缺少的資訊、扣除和準備情況的問題，也可以為您的稅務檔案、交易和情境準備修改。試試下面的範例。"
+        contradiction: "這與您先前確認的資訊衝突：%{facts}。確認前請檢查。"
+        ai_unavailable: "AI 協助暫時無法使用，沒有傳送任何內容。"
+        proposal_ready: "Billie 準備了一項修改，請在下方審閱並確認。"
+        rate_limited: "請求過多，請稍候一分鐘再試。"
+        summaries:
+          profile_update:
+            one: "%{count} 項檔案修改"
+            other: "%{count} 項檔案修改"
+          transaction_review:
+            one: "%{count} 筆交易待審核"
+            other: "%{count} 筆交易待審核"
+          scenario_create:
+            one: "1 個規劃情境"
+            other: "1 個規劃情境"
+        applied:
+          profile_update:
+            one: "已確認 %{count} 項檔案修改。"
+            other: "已確認 %{count} 項檔案修改。"
+          transaction_review:
+            one: "已確認 %{count} 筆交易的稅務處理。"
+            other: "已確認 %{count} 筆交易的稅務處理。"
+          scenario_create:
+            one: "情境已儲存到稅務規劃。"
+            other: "情境已儲存到稅務規劃。"
+        proposal_title:
+          profile_update: "建議的稅務檔案修改"
+          transaction_review: "建議的交易稅務處理"
+          scenario_create: "建議的規劃情境"
+        review:
+          none: "本年度沒有需要稅務審核的交易。"
+        scenario:
+          which: "您想比較哪種變化？例如營業採購、額外的接案收入、加薪或稅前退休提撥。"
+          how_much: "金額是多少（%{type}）？"
+          not_calculated: "此變化已儲存為情境，但其稅務影響未計算（例如資本利得，或估算不完整）。"
+          text: "預計稅額變化：%{delta}。對今年現金的稅後影響：%{after_tax}。儲存為情境即可保留此比較。"
+        estimate:
+          unsupported: "BillieWeather 目前還無法計算 %{jurisdiction} 的稅額。請以官方稅務機關的資訊為準。"
+          incomplete: "暫時無法估算 %{year} 年的稅額：還缺少一些資訊。請在稅務檔案中補充。"
+          estimate: "%{year} 年聯邦所得稅和自僱稅估算：%{total}。扣除已繳款項和預扣後，約剩 %{remaining}。"
+          conditional: "%{year} 年聯邦稅估算：%{total}，依據稅務規劃中列出的假設。扣除已繳款項和預扣後，約剩 %{remaining}。"
+        payments:
+          text: "目前已繳（繳款和預扣）：%{paid}。剩餘：%{remaining}。每月預留約 %{reserve} 即可涵蓋。"
+        calculation:
+          text: "使用規則包 %{pack} 逐步計算，每一步都附有官方來源。假設：%{assumptions}。"
+        obligations:
+          required:
+            one: "看起來需要繳納預估稅：還有 %{count} 期待繳。"
+            other: "看起來需要繳納預估稅：還有 %{count} 期待繳。"
+          not_required: "依據目前的估算，看起來不需要繳納預估稅。"
+          unknown: "估算尚不完整，暫時無法判斷是否需要繳納預估稅。"
+        missing:
+          none: "估算所需的重要資訊都已具備。"
+          text:
+            one: "還有 %{count} 項資訊缺少或未知。"
+            other: "還有 %{count} 項資訊缺少或未知。"
+        deductions:
+          none: "依據您的檔案和紀錄，目前沒有特別需要留意的扣除或抵免。"
+          text:
+            one: "有 %{count} 項值得考慮。只有標示為「已計入估算」的項目包含在估算中。"
+            other: "有 %{count} 項值得考慮。只有標示為「已計入估算」的項目包含在估算中。"
+        readiness:
+          text: "準備完成度 %{score}%。未完成的項目如下。"
+        lines:
+          total_tax: "估算稅額"
+          paid: "目前已繳"
+          remaining: "剩餘"
+          monthly_reserve: "每月預留"
+          marginal_rate: "邊際稅率"
+          withholding: "預扣稅"
+          installment: "預估稅繳款"
+          cash_effect: "今年現金"
+          tax_before: "目前稅額"
+          tax_after: "變化後的稅額"
+          tax_change: "稅額變化"
+          after_tax_effect: "稅後影響"
+        ui:
+          before: "目前"
+          confirm: "確認"
+          dismiss: "忽略"
+          missing: "缺少"
+          assumptions: "假設"
+          ai_generated: "由 AI 產生的解釋（%{provider}）。金額來自 BillieWeather 的計算，而非 AI。"
+          source: "官方來源"
+          yes: "是"
+          no: "否"
+          consequential: "重要——請仔細檢查"
+          review_first: "確認前不會做任何修改。如有錯誤，請修改或取消勾選。"
+          thinking: "Billie 正在思考…"
+          failed: "Billie 無法回答這個問題，請換個說法。"
+          conflict: "您的稅務資料已在其他視窗中變更。請重新整理頁面後再試。"
+          rate_limited: "請求過多，請稍候一分鐘再試。"
+          offline: "沒有網路連線。Billie、儲存修改和取得最新稅務資訊都需要連網。"
+          proposal_titles:
+            profile_update: "建議的稅務檔案修改"
+            transaction_review: "建議的交易稅務處理"
+            scenario_create: "建議的規劃情境"
       coming_soon:
         badge: "即將推出"
         planned: "規劃內容"

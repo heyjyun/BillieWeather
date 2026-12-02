@@ -1,5 +1,5 @@
 module Finance
-  # Tax Overview: the Tax dashboard with the persistent natural-language input (docs/architecture/tax-department.md).
+  # Tax Overview: the Tax dashboard (docs/architecture/tax-department.md). Billie's panel (Tax::Assistant) is on every Tax page.
   class TaxOverviewController < BaseController
     include TaxWorkspaceContext
 
@@ -7,40 +7,7 @@ module Finance
 
     def show
       @questions = Tax::Questions.next_for(tax_profile)
-      @proposals = Tax::Proposals.pending(tax_workspace, tax_subject["id"])
       @readiness = Tax::Readiness.checklist(tax_profile, tax_summary, tax_assessment)
-      @ai_extraction = Tax::Language::AiExtractor.available?(current_user)
-      @interpretation = session.delete(:tax_interpretation)
-    end
-
-    # Natural-language input. The deterministic interpreter always runs; with consent, BAIE System 2 may add
-    # facts. Facts become one proposal the person confirms on this page; nothing is applied here.
-    def ask
-      text = params[:text].to_s.strip
-      return tax_redirect(finance_tax_overview_path, alert: t("billie.tax.ask.empty")) if text.empty?
-      rescue_tax_errors do
-        interpretation = Tax::Language::Interpreter.new(text, profile: tax_profile).call
-        changes = interpretation.changes
-        ai_note = nil
-        if params[:ai] == "1"
-          begin
-            known = changes.map { |change| change["key"] }
-            changes += Tax::Language::AiExtractor.new(user: current_user, text: text, consent: params[:consent] == "1").call.reject { |fact| known.include?(fact["key"]) }
-          rescue Tax::Language::AiExtractor::Unavailable => error
-            ai_note = error.message
-          end
-        end
-        proposal = nil
-        if changes.any?
-          proposal = tax_update("language_proposal") do |workspace, _profile|
-            Tax::Proposals.create!(workspace, subject_id: tax_subject["id"], tax_year: tax_year, changes: changes,
-              source: (params[:ai] == "1" && ai_note.nil?) ? "language+ai" : "language", summary: nil)
-          end
-        end
-        session[:tax_interpretation] = {"intent" => interpretation.intent, "destination" => interpretation.destination,
-          "contradictions" => interpretation.contradictions, "proposal" => proposal&.fetch("id"), "ai_note" => ai_note}
-        redirect_to finance_tax_overview_path(anchor: "tax-ask")
-      end
     end
 
     def create_payment

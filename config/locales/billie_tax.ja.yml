@@ -600,6 +600,118 @@ ja:
           residency_dates: "各国に住んでいた期間"
           dependent_records: "扶養家族に関する記録"
           mortgage_interest: "住宅ローン利息の明細"
+      assistant:
+        title: "税金について Billie に質問"
+        help: "質問（納税額の見込み、期限、不足している情報、検討できる控除）や変更点を入力してください。Billie は見積もりに基づいて回答し、変更は提案として表示されます。内容を確認・修正してから確定してください。"
+        placeholder: "例：毎月いくら取っておけばいい？· 3月からフリーランスを始めた · 取引を確認して"
+        ai_consent: "このリクエストに BillieWeather AI を使用する（質問と計算結果のみを送信し、記録は送信しません）"
+        ai_off: "回答はご自身の見積もりに基づきます。このアカウントでは AI による説明は利用できません。"
+        examples:
+          estimate: "今年の税金はいくらになる？"
+          missing: "まだ足りない情報は？"
+          deadlines: "予定納税の期限はいつ？"
+          deductions: "どの控除を確認すべき？"
+          review: "取引の税務上の扱いを確認して"
+          scenario: "事業用に 3,000 ドルのノートPCを買ったらどうなる？"
+          profile: "結婚していて子どもが1人います"
+        empty: "質問か変更したい内容を入力してください。"
+        clarify: "見積もり、納付、期限、不足情報、控除、準備状況についての質問に回答したり、税務プロフィール・取引・シナリオの変更を準備したりできます。例を試してみてください。"
+        contradiction: "以前に確認した内容と矛盾しています：%{facts}。確定する前に確認してください。"
+        ai_unavailable: "AI は現在利用できません。何も送信されていません。"
+        proposal_ready: "Billie が変更を準備しました。下で確認して確定してください。"
+        rate_limited: "リクエストが多すぎます。1分ほど待ってから再試行してください。"
+        summaries:
+          profile_update:
+            one: "プロフィールの変更 %{count} 件"
+            other: "プロフィールの変更 %{count} 件"
+          transaction_review:
+            one: "確認待ちの取引 %{count} 件"
+            other: "確認待ちの取引 %{count} 件"
+          scenario_create:
+            one: "計画シナリオ 1 件"
+            other: "計画シナリオ 1 件"
+        applied:
+          profile_update:
+            one: "プロフィールの変更 %{count} 件を確定しました。"
+            other: "プロフィールの変更 %{count} 件を確定しました。"
+          transaction_review:
+            one: "%{count} 件の取引の税務上の扱いを確定しました。"
+            other: "%{count} 件の取引の税務上の扱いを確定しました。"
+          scenario_create:
+            one: "シナリオを税務計画に保存しました。"
+            other: "シナリオを税務計画に保存しました。"
+        proposal_title:
+          profile_update: "税務プロフィールの変更案"
+          transaction_review: "取引の税務上の扱いの提案"
+          scenario_create: "計画シナリオの提案"
+        review:
+          none: "今年、税務の確認が必要な取引はありません。"
+        scenario:
+          which: "どの変更を比較しますか？例えば事業用の購入、フリーランス収入の増加、昇給、税引前の退職金拠出などです。"
+          how_much: "金額はいくらですか（%{type}）？"
+          not_calculated: "この変更はシナリオとして保存されますが、税への影響は計算されません（キャピタルゲインや見積もりが不完全な場合など）。"
+          text: "税額の変化の見込み：%{delta}。今年の手元資金への税引後の影響：%{after_tax}。シナリオとして保存すると比較を残せます。"
+        estimate:
+          unsupported: "BillieWeather はまだ %{jurisdiction} の税額を計算できません。公式の税務当局の情報をご確認ください。"
+          incomplete: "%{year} 年の見積もりはまだできません：情報が不足しています。税務プロフィールで追加してください。"
+          estimate: "%{year} 年の連邦所得税と自営業税の見積もり：%{total}。納付済み額と源泉徴収を差し引くと、残りは約 %{remaining} です。"
+          conditional: "%{year} 年の連邦税の見積もり：%{total}（税務計画に記載の前提に基づく）。納付済み額と源泉徴収を差し引くと、残りは約 %{remaining} です。"
+        payments:
+          text: "これまでの納付（納付と源泉徴収）：%{paid}。残り：%{remaining}。毎月約 %{reserve} を取っておけば足ります。"
+        calculation:
+          text: "ルールパック %{pack} を使って段階的に計算し、各ステップに公式の出典を付けています。前提：%{assumptions}。"
+        obligations:
+          required:
+            one: "予定納税が必要と見られます：残り %{count} 回の納付があります。"
+            other: "予定納税が必要と見られます：残り %{count} 回の納付があります。"
+          not_required: "現在の見積もりでは、予定納税は不要と見られます。"
+          unknown: "見積もりが不完全なため、予定納税が必要かどうかはまだ判断できません。"
+        missing:
+          none: "見積もりに必要な重要な情報はそろっています。"
+          text:
+            one: "まだ %{count} 件の情報が不足または不明です。"
+            other: "まだ %{count} 件の情報が不足または不明です。"
+        deductions:
+          none: "プロフィールと記録から、現時点で特に目立つ控除や税額控除はありません。"
+          text:
+            one: "検討できる項目が %{count} 件あります。「見積もりに含む」と表示された項目だけが見積もりに含まれます。"
+            other: "検討できる項目が %{count} 件あります。「見積もりに含む」と表示された項目だけが見積もりに含まれます。"
+        readiness:
+          text: "準備状況は %{score}% です。未完了の項目は以下のとおりです。"
+        lines:
+          total_tax: "税額の見積もり"
+          paid: "納付済み"
+          remaining: "残り"
+          monthly_reserve: "毎月取っておく額"
+          marginal_rate: "限界税率"
+          withholding: "源泉徴収"
+          installment: "予定納税"
+          cash_effect: "今年の資金"
+          tax_before: "現在の税額"
+          tax_after: "変更後の税額"
+          tax_change: "税額の変化"
+          after_tax_effect: "税引後の影響"
+        ui:
+          before: "現在"
+          confirm: "確定"
+          dismiss: "閉じる"
+          missing: "不足"
+          assumptions: "前提"
+          ai_generated: "AI による説明（%{provider}）。金額は AI ではなく BillieWeather の計算によるものです。"
+          source: "公式の出典"
+          yes: "はい"
+          no: "いいえ"
+          consequential: "重要 — よく確認してください"
+          review_first: "確定するまで何も変更されません。誤りがあれば修正するかチェックを外してください。"
+          thinking: "Billie が考えています…"
+          failed: "Billie はこの質問に回答できませんでした。言い方を変えてみてください。"
+          conflict: "税務データが別のウィンドウで変更されました。ページを再読み込みしてから再試行してください。"
+          rate_limited: "リクエストが多すぎます。1分ほど待ってから再試行してください。"
+          offline: "接続がありません。Billie、変更の保存、最新の税務情報にはインターネット接続が必要です。"
+          proposal_titles:
+            profile_update: "税務プロフィールの変更案"
+            transaction_review: "取引の税務上の扱いの提案"
+            scenario_create: "計画シナリオの提案"
       coming_soon:
         badge: "近日公開"
         planned: "予定している機能"

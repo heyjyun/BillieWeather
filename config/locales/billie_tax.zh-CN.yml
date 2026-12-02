@@ -600,6 +600,118 @@ zh-CN:
           residency_dates: "你在各国居住的日期"
           dependent_records: "受扶养人相关记录"
           mortgage_interest: "房贷利息对账单"
+      assistant:
+        title: "向 Billie 询问税务问题"
+        help: "提出问题（可能要交多少税、截止日期、还缺什么、可以考虑的扣除），或告诉 Billie 有什么变化。Billie 根据您的估算回答；变更会生成一份建议，由您审阅、修改并确认。"
+        placeholder: "例如：每月应该预留多少？· 我三月开始做自由职业 · 审核我的交易"
+        ai_consent: "本次请求使用 BillieWeather AI（发送您的问题和计算结果，绝不发送您的记录）"
+        ai_off: "回答来自您自己的估算。此账户无法使用 AI 解释。"
+        examples:
+          estimate: "今年我要交多少税？"
+          missing: "还缺哪些信息？"
+          deadlines: "预估税什么时候要交？"
+          deductions: "我应该关注哪些扣除？"
+          review: "审核我的交易的税务处理"
+          scenario: "如果我为生意买一台 3000 美元的电脑会怎样？"
+          profile: "我已婚，有一个孩子"
+        empty: "请输入问题或想要修改的内容。"
+        clarify: "我可以回答关于估算、缴款、截止日期、缺失信息、扣除和准备情况的问题，也可以为您的税务档案、交易和情景准备修改。试试下面的示例。"
+        contradiction: "这与您之前确认的信息冲突：%{facts}。确认前请检查。"
+        ai_unavailable: "AI 帮助暂时不可用，没有发送任何内容。"
+        proposal_ready: "Billie 准备了一项修改，请在下方审阅并确认。"
+        rate_limited: "请求过多，请稍等一分钟再试。"
+        summaries:
+          profile_update:
+            one: "%{count} 项档案修改"
+            other: "%{count} 项档案修改"
+          transaction_review:
+            one: "%{count} 笔交易待审核"
+            other: "%{count} 笔交易待审核"
+          scenario_create:
+            one: "1 个规划情景"
+            other: "1 个规划情景"
+        applied:
+          profile_update:
+            one: "已确认 %{count} 项档案修改。"
+            other: "已确认 %{count} 项档案修改。"
+          transaction_review:
+            one: "已确认 %{count} 笔交易的税务处理。"
+            other: "已确认 %{count} 笔交易的税务处理。"
+          scenario_create:
+            one: "情景已保存到税务规划。"
+            other: "情景已保存到税务规划。"
+        proposal_title:
+          profile_update: "建议的税务档案修改"
+          transaction_review: "建议的交易税务处理"
+          scenario_create: "建议的规划情景"
+        review:
+          none: "本年度没有需要税务审核的交易。"
+        scenario:
+          which: "您想比较哪种变化？例如营业采购、额外的自由职业收入、加薪或税前退休供款。"
+          how_much: "金额是多少（%{type}）？"
+          not_calculated: "此变化已作为情景保存，但其税务影响未计算（例如资本利得，或估算不完整）。"
+          text: "预计税额变化：%{delta}。对今年现金的税后影响：%{after_tax}。保存为情景即可保留此比较。"
+        estimate:
+          unsupported: "BillieWeather 目前还不能计算 %{jurisdiction} 的税额。请以官方税务机关的信息为准。"
+          incomplete: "暂时无法估算 %{year} 年的税额：还缺少一些信息。请在税务档案中补充。"
+          estimate: "%{year} 年联邦所得税和自雇税估算：%{total}。扣除已缴款项和预扣后，约剩 %{remaining}。"
+          conditional: "%{year} 年联邦税估算：%{total}，基于税务规划中列出的假设。扣除已缴款项和预扣后，约剩 %{remaining}。"
+        payments:
+          text: "目前已缴（缴款和预扣）：%{paid}。剩余：%{remaining}。每月预留约 %{reserve} 即可覆盖。"
+        calculation:
+          text: "使用规则包 %{pack} 逐步计算，每一步都附有官方来源。假设：%{assumptions}。"
+        obligations:
+          required:
+            one: "看起来需要缴纳预估税：还有 %{count} 期待缴。"
+            other: "看起来需要缴纳预估税：还有 %{count} 期待缴。"
+          not_required: "根据目前的估算，看起来不需要缴纳预估税。"
+          unknown: "估算尚不完整，暂时无法判断是否需要缴纳预估税。"
+        missing:
+          none: "估算所需的重要信息都已具备。"
+          text:
+            one: "还有 %{count} 项信息缺失或未知。"
+            other: "还有 %{count} 项信息缺失或未知。"
+        deductions:
+          none: "根据您的档案和记录，目前没有特别需要关注的扣除或抵免。"
+          text:
+            one: "有 %{count} 项值得考虑。只有标记为“已计入估算”的项目包含在估算中。"
+            other: "有 %{count} 项值得考虑。只有标记为“已计入估算”的项目包含在估算中。"
+        readiness:
+          text: "准备完成度 %{score}%。未完成的项目如下。"
+        lines:
+          total_tax: "估算税额"
+          paid: "目前已缴"
+          remaining: "剩余"
+          monthly_reserve: "每月预留"
+          marginal_rate: "边际税率"
+          withholding: "预扣税"
+          installment: "预估税缴款"
+          cash_effect: "今年现金"
+          tax_before: "目前税额"
+          tax_after: "变化后的税额"
+          tax_change: "税额变化"
+          after_tax_effect: "税后影响"
+        ui:
+          before: "当前"
+          confirm: "确认"
+          dismiss: "忽略"
+          missing: "缺失"
+          assumptions: "假设"
+          ai_generated: "由 AI 生成的解释（%{provider}）。金额来自 BillieWeather 的计算，而非 AI。"
+          source: "官方来源"
+          yes: "是"
+          no: "否"
+          consequential: "重要——请仔细检查"
+          review_first: "确认前不会做任何修改。如有错误，请修改或取消勾选。"
+          thinking: "Billie 正在思考…"
+          failed: "Billie 无法回答这个问题，请换个说法。"
+          conflict: "您的税务数据已在其他窗口中更改。请刷新页面后重试。"
+          rate_limited: "请求过多，请稍等一分钟再试。"
+          offline: "没有网络连接。Billie、保存修改和获取最新税务信息都需要联网。"
+          proposal_titles:
+            profile_update: "建议的税务档案修改"
+            transaction_review: "建议的交易税务处理"
+            scenario_create: "建议的规划情景"
       coming_soon:
         badge: "即将推出"
         planned: "计划内容"

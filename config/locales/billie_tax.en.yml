@@ -600,6 +600,118 @@ en:
           residency_dates: "Dates you lived in each country"
           dependent_records: "Records for dependents"
           mortgage_interest: "Mortgage interest statement"
+      assistant:
+        title: "Ask Billie about your taxes"
+        help: "Ask a question (what you may owe, deadlines, what is missing, deductions to consider) or say what changed. Billie answers from your estimate; changes become a proposal you review, edit and confirm."
+        placeholder: "e.g. How much should I set aside each month? · I started freelancing in March · Review my transactions"
+        ai_consent: "Use BillieWeather AI for this request (sends your question and the computed answer; never your records)"
+        ai_off: "Answers come from your own estimate. AI explanations are not available for this account."
+        examples:
+          estimate: "How much tax will I owe this year?"
+          missing: "What information is still missing?"
+          deadlines: "When are my estimated payments due?"
+          deductions: "Which deductions should I look at?"
+          review: "Review my transactions for tax"
+          scenario: "What if I buy a $3,000 laptop for my business?"
+          profile: "I'm married and I have one child"
+        empty: "Type a question or what you want to change."
+        clarify: "I can answer questions about your estimate, payments, deadlines, missing information, deductions and readiness, or prepare changes to your Tax Profile, transactions and scenarios. Try one of the examples."
+        contradiction: "This conflicts with what you confirmed before: %{facts}. Check it before confirming."
+        ai_unavailable: "AI help is not available right now; nothing was sent."
+        proposal_ready: "Billie prepared a change. Review and confirm it below."
+        rate_limited: "Too many requests. Wait a minute and try again."
+        summaries:
+          profile_update:
+            one: "1 profile change"
+            other: "%{count} profile changes"
+          transaction_review:
+            one: "1 transaction to review"
+            other: "%{count} transactions to review"
+          scenario_create:
+            one: "1 planning scenario"
+            other: "%{count} planning scenario fields"
+        applied:
+          profile_update:
+            one: "1 profile change confirmed."
+            other: "%{count} profile changes confirmed."
+          transaction_review:
+            one: "Tax treatment confirmed for 1 transaction."
+            other: "Tax treatment confirmed for %{count} transactions."
+          scenario_create:
+            one: "Scenario saved in Tax Planning."
+            other: "Scenario saved in Tax Planning."
+        proposal_title:
+          profile_update: "Proposed Tax Profile changes"
+          transaction_review: "Proposed tax treatment for transactions"
+          scenario_create: "Proposed planning scenario"
+        review:
+          none: "No transactions need a tax review for this year."
+        scenario:
+          which: "Which change do you want to compare? For example a business purchase, extra freelance income, a raise or a pre-tax retirement contribution."
+          how_much: "How much is it (%{type})?"
+          not_calculated: "This change is saved as a scenario, but its tax effect is not calculated (for example capital gains, or the estimate is incomplete)."
+          text: "Estimated tax change: %{delta}. After-tax effect on your cash this year: %{after_tax}. Save it as a scenario to keep the comparison."
+        estimate:
+          unsupported: "BillieWeather does not calculate tax for %{jurisdiction} yet. The official tax authority is the reliable source."
+          incomplete: "I can't estimate %{year} yet: some information is missing. Add it in your Tax Profile."
+          estimate: "Estimated %{year} federal income and self-employment tax: %{total}. About %{remaining} remains after payments and withholding."
+          conditional: "Estimated %{year} federal tax: %{total}, based on assumptions listed on Tax Planning. About %{remaining} remains after payments and withholding."
+        payments:
+          text: "Paid so far (payments and withholding): %{paid}. Remaining: %{remaining}. Setting aside about %{reserve} a month covers it."
+        calculation:
+          text: "Calculated step by step with rule pack %{pack}, each step linked to its official source. Assumptions: %{assumptions}."
+        obligations:
+          required:
+            one: "Estimated payments look required: 1 installment is still upcoming."
+            other: "Estimated payments look required: %{count} installments are still upcoming."
+          not_required: "Estimated payments don't look required based on your current estimate."
+          unknown: "I can't tell yet whether estimated payments are required; the estimate is incomplete."
+        missing:
+          none: "Nothing important is missing for the estimate."
+          text:
+            one: "1 piece of information is still missing or unknown."
+            other: "%{count} pieces of information are still missing or unknown."
+        deductions:
+          none: "No specific deductions or credits stand out from your profile and records yet."
+          text:
+            one: "1 item to consider. Only items marked as included are in your estimate."
+            other: "%{count} items to consider. Only items marked as included are in your estimate."
+        readiness:
+          text: "You are %{score}% ready. Open items are listed below."
+        lines:
+          total_tax: "Estimated tax"
+          paid: "Paid so far"
+          remaining: "Remaining"
+          monthly_reserve: "Set aside each month"
+          marginal_rate: "Marginal rate"
+          withholding: "Withholding"
+          installment: "Estimated payment"
+          cash_effect: "Cash this year"
+          tax_before: "Tax now"
+          tax_after: "Tax with this change"
+          tax_change: "Tax change"
+          after_tax_effect: "After-tax effect"
+        ui:
+          before: "Now"
+          confirm: "Confirm"
+          dismiss: "Dismiss"
+          missing: "Missing"
+          assumptions: "Assumptions"
+          ai_generated: "Explanation generated by AI (%{provider}). Amounts come from BillieWeather's calculation, not from AI."
+          source: "Official source"
+          yes: "Yes"
+          no: "No"
+          consequential: "Important — check carefully"
+          review_first: "Nothing changes until you confirm. Edit or untick anything that is wrong."
+          thinking: "Billie is thinking…"
+          failed: "Billie couldn't answer that. Try rephrasing."
+          conflict: "Your Tax data changed in another window. Reload the page and try again."
+          rate_limited: "Too many requests. Wait a minute and try again."
+          offline: "No connection. Billie, saving changes and updated tax information need an internet connection."
+          proposal_titles:
+            profile_update: "Proposed Tax Profile changes"
+            transaction_review: "Proposed tax treatment for transactions"
+            scenario_create: "Proposed planning scenario"
       coming_soon:
         badge: "Coming soon"
         planned: "Planned"
