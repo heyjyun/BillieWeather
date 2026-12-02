@@ -73,13 +73,30 @@ module Finance
 
     # Merchant, date and total are trusted: OCR confidence ≥ RECEIPT_CONFIDENT without blocking issues,
     # or confirmed by a person.
+    # Never trusted while the amounts do not reconcile (`reconciles?`): engine confidence alone proves nothing.
     def confident?
-      %w[merchant_name purchased_on total].all? do |field|
+      reconciles? && %w[merchant_name purchased_on total].all? do |field|
         next true if reviewed?(field)
         key = ReceiptParser::FIELD_FOR_COLUMN.fetch(field)
         extraction.dig("fields", key, "value").present? && extraction.dig("fields", key, "confidence").to_f >= ReceiptParser::CONFIDENT &&
           (ReceiptParser::BLOCKING_ISSUES & Array(issues)).empty?
       end
+    end
+
+    # The receipt's own arithmetic on its current amounts (ReceiptValidator, shared with the clients):
+    # no amount is invalid for the currency and, when a subtotal is known, subtotal + tax − discount + tip
+    # is exactly the total (tax left out when the receipt says prices include it). The automatic link to a
+    # bank entry requires this through `confident?`.
+    def reconciles?
+      ReceiptValidator.reconciles?(financial_checks)
+    end
+
+    def financial_checks
+      text = ->(value) { value&.to_d&.to_s("F") }
+      ReceiptValidator.validate({
+        "merchant" => merchant_name, "date" => purchased_on&.iso8601, "currency" => currency, "total" => text.call(total), "subtotal" => text.call(subtotal),
+        "tax" => text.call(tax), "tip" => text.call(tip), "discount" => text.call(discount), "taxIncluded" => extraction.is_a?(Hash) && extraction["taxIncluded"] == true
+      })
     end
 
     def field_confidence(column)
