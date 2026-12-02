@@ -7,6 +7,7 @@ import { readLocalDocument, type RecognitionEvent } from "../../src/services/ocr
 import { advance, START } from "../../src/components/ocr/progress";
 import { RecognitionStatus, stageText } from "../../src/components/ocr/Recognition";
 import { recognitionCopy } from "../../src/i18n/recognition";
+import { receiptSuggestionCopy } from "../../src/i18n/receiptSuggestion";
 import { I18nProvider, LOCALES } from "../../src/i18n";
 
 afterEach(cleanup);
@@ -61,13 +62,15 @@ it("every language has the same copy keys and placeholders", () => {
   const leaves = (node: unknown, path = ""): Array<[string, string]> => typeof node === "string" ? [[path, node]]
     : Object.entries(node as Record<string, unknown>).flatMap(([key, value]) => leaves(value, path ? `${path}.${key}` : key));
   const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-  const english = new Map(leaves(recognitionCopy.en));
+  for (const table of [recognitionCopy, receiptSuggestionCopy] as Array<Record<string, unknown>>) {
+  const english = new Map(leaves(table.en));
   for (const locale of LOCALES) {
-    const entries = leaves(recognitionCopy[locale]);
+    const entries = leaves(table[locale]);
     expect(entries.map(([key]) => key).sort(), locale).toEqual([...english.keys()].sort());
     for (const [key, text] of entries) {
       expect(text.trim(), `${locale} ${key}`).not.toBe("");
       expect(placeholders(text), `${locale} ${key}`).toEqual(placeholders(english.get(key)!));
     }
+  }
   }
 });

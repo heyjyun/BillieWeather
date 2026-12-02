@@ -1,4 +1,5 @@
-import { RecognitionDiagnostics } from "./ocr/Recognition";
+import { statementFieldChecks, type FieldStatus } from "@billie/finance-core";
+import { RecognitionDiagnostics, useRecognitionCopy } from "./ocr/Recognition";
 import { AsyncButton } from "./Interaction";
 // Preview -> Confirm for the universal import. Shows how the file was read, every setting that
 // changes financial results (highlighted when the person must choose), the rows with their
@@ -25,6 +26,9 @@ function money(minor: number | null, exponent: number, currency: string | null):
   return cents !== null && currency ? formatMoney(cents, currency) : `${minorToDecimalString(minor, exponent)} ${currency ?? ""}`.trim();
 }
 
+const RANK: Record<FieldStatus, number> = { ok: 0, needs_review: 1, invalid: 2 };
+const worst = (...statuses: FieldStatus[]): FieldStatus => statuses.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), "ok" as FieldStatus);
+
 export function ImportPreview(props: {
   draft: ImportDraft;
   context: ImportContext;
@@ -39,6 +43,7 @@ export function ImportPreview(props: {
   const { m } = useI18n();
   const categoryTree = useOptionalCategoryTree() ?? context.tree ?? null;
   const u = m.universal;
+  const rc = useRecognitionCopy();
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<{ date: string; description: string; amount: string }>({ date: "", description: "", amount: "" });
@@ -252,20 +257,24 @@ export function ImportPreview(props: {
             <tbody>
               {shown.map((row) => {
                 const decision = decisionFor(draft, row);
+                // Per-field status from the row's own issues: the cell that needs a look is marked, not only the row.
+                const checks = statementFieldChecks(row);
+                const mark = (status: FieldStatus) => (status === "ok" ? {} : { "data-status": status });
+                const note = (status: FieldStatus) => (status === "ok" ? null : <span className="bw-sr-only"> ({rc.status[status]})</span>);
                 return (
                   <tr key={row.id} className={row.status === "valid" ? undefined : "is-flagged"} data-row={row.id}>
                     <td><span className={`bw-tag ${row.status === "rejected" ? "bw-tag-muted" : ""}`}>{u.statuses[row.status]}</span></td>
                     {editing === row.id ? (
                       <>
-                        <td><input type="date" aria-label={u.table.date} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></td>
-                        <td><input aria-label={u.table.description} value={form.description} maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} /></td>
-                        <td><input aria-label={u.table.amount} inputMode="decimal" title={u.editAmountHint} placeholder="-12.34" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></td>
+                        <td {...mark(checks.transactionDate.status)}><input type="date" aria-label={u.table.date} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></td>
+                        <td {...mark(checks.description.status)}><input aria-label={u.table.description} value={form.description} maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} /></td>
+                        <td {...mark(checks.amount.status)}><input aria-label={u.table.amount} inputMode="decimal" title={u.editAmountHint} placeholder="-12.34" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></td>
                       </>
                     ) : (
                       <>
-                        <td>{row.transactionDate ?? "—"}</td>
-                        <td>{row.originalDescription || "—"}</td>
-                        <td className={`bw-money ${row.amountMinor !== null && row.amountMinor < 0 ? "bw-negative" : "bw-positive"}`}>{money(row.amountMinor, row.currencyExponent, currency)}</td>
+                        <td {...mark(checks.transactionDate.status)}>{row.transactionDate ?? "—"}{note(checks.transactionDate.status)}</td>
+                        <td {...mark(checks.description.status)}>{row.originalDescription || "—"}{note(checks.description.status)}</td>
+                        <td {...mark(worst(checks.amount.status, checks.direction.status, checks.currency.status, checks.balance.status))} className={`bw-money ${row.amountMinor !== null && row.amountMinor < 0 ? "bw-negative" : "bw-positive"}`}>{money(row.amountMinor, row.currencyExponent, currency)}{note(worst(checks.amount.status, checks.direction.status, checks.currency.status, checks.balance.status))}</td>
                       </>
                     )}
                     <td>

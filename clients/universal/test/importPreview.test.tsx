@@ -75,3 +75,16 @@ it("only on-device OCR engines can be registered (no hidden cloud OCR)", () => {
   expect(() => registerOcrEngine({ info: { id: "cloud", location: "cloud", languages: [] }, recognize: async () => ({ engine: { id: "cloud", version: "1" }, languages: [], pages: [], errors: [], unsupported: [] }) })).toThrow();
   registerOcrEngine(null);
 });
+
+it("marks the cell that needs a look, with a screen-reader note, and leaves clean cells unmarked", async () => {
+  await show("Date,Description,Amount\n2026-03-01,Coffee,-4.50\n2026-03-02,Mystery,n/a\n2099-01-01,Future,-1.00\n", "USD");
+  const unreadable = document.querySelector('tr[data-row="r3"]') as HTMLElement;
+  const cells = unreadable.querySelectorAll("td");
+  expect(cells[3].getAttribute("data-status")).toBe("invalid");
+  expect(cells[3].textContent).toContain("(Must be corrected)");
+  expect(cells[1].hasAttribute("data-status")).toBe(false);
+  const future = document.querySelector('tr[data-row="r4"]') as HTMLElement;
+  expect(future.querySelectorAll("td")[1].getAttribute("data-status")).toBe("needs_review");
+  const clean = document.querySelector('tr[data-row="r2"]') as HTMLElement;
+  expect([...clean.querySelectorAll("td")].some((cell) => cell.hasAttribute("data-status"))).toBe(false);
+});

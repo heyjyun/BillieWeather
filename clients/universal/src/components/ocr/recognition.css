@@ -13,3 +13,6 @@
 .bw-field:has([data-status="needs_review"]) input, .bw-field:has([data-status="needs_review"]) select { border-color: var(--bw-color-warning-border); }
 .bw-field:has([data-status="invalid"]) input, .bw-field:has([data-status="invalid"]) select { border-color: var(--bw-color-negative-text, var(--bw-color-warning-border)); border-width: 2px; }
 .bw-arithmetic { font-size: var(--bw-font-size-sm); }
+/* Statement review: the cell that needs a look, not only the row. */
+.bw-review-table td[data-status="needs_review"] { box-shadow: inset 3px 0 0 var(--bw-color-warning-border); background: var(--bw-color-warning-soft); }
+.bw-review-table td[data-status="invalid"] { box-shadow: inset 3px 0 0 var(--bw-color-negative-text, var(--bw-color-warning-border)); }
