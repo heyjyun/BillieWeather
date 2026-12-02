@@ -32,8 +32,8 @@ class BillieCommandGatewayTest < ActiveSupport::TestCase
     BillieCommand::Gateway.new(user: user, urls: URLS, interpreter: ->(_u, _c) { @mock }, system_one: nil)
   end
 
-  def body(input, client_plan: nil, request_id: SecureRandom.uuid)
-    {"request_id" => request_id, "schema_version" => "1.0", "input" => input, "locale" => "zh-CN", "client" => "web", "context" => {"current_page" => "overview"}, "client_plan" => client_plan}.compact
+  def body(input, client_plan: nil, request_id: SecureRandom.uuid, locale: "zh-CN")
+    {"request_id" => request_id, "schema_version" => "1.0", "input" => input, "locale" => locale, "client" => "web", "context" => {"current_page" => "overview"}, "client_plan" => client_plan}.compact
   end
 
   def plan(intent, parameters = {}, kind: "plan")
@@ -382,5 +382,93 @@ class BillieCommandGatewayTest < ActiveSupport::TestCase
     assert_equal "request_id", last(g)[:params][:code]
     g.interpret(body("x" * 600))
     assert_equal "input", last(g)[:params][:code]
+  end
+
+  # Recurring & Bills (docs/architecture/recurring-bills-redesign.md): the registered recurring.*
+  # commands through the full preview/confirm/execute/audit/undo pipeline, in English and in
+  # Chinese input (System 2 is mocked either way, same as every other command above; what is under
+  # test is the deterministic pipeline, not live language understanding).
+
+  test "recurring.create is previewed, confirmed, audited and undone (English input)" do
+    g = gateway(plan("recurring.create", {"kind" => "expense", "amount" => "1500", "account" => "acct_2",
+      "category_hint" => "Rent", "frequency" => "monthly", "start_on" => "2026-12-01", "name" => "Rent"}))
+    g.interpret(body("Add a recurring $1500 rent payment every month from BofA", locale: "en"))
+    event = last(g)
+    assert_equal "command.confirmation_required", event[:event], event.inspect
+    card = event[:payload]["cards"].first
+    assert_equal ["create", "Rent", "monthly"], card.values_at("type", "label", "fields").then { |type, label, fields| [type, label, fields.find { |f| f["field"] == "frequency" }["value"]] }
+    assert_equal 0, Finance::RecurringRule.where(user_id: @user.id).count, "nothing is written before confirmation"
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(event[:execution_id], event[:payload]["token"])
+    assert_equal %w[command.executing command.committed command.completed], names(c)
+    rule = Finance::RecurringRule.find_by!(user_id: @user.id, name: "Rent")
+    assert_equal ["expense", @bofa.id, "1500.00"], rule.template.values_at("kind", "account_id", "amount")
+    assert Finance::AuditEvent.where(user_id: @user.id, action: "create").exists?
+    undo_token = last(c)[:payload][:undo][:token]
+    assert undo_token.present?
+    BillieCommand::Gateway.new(user: @user, urls: URLS).undo(undo_token)
+    assert_nil Finance::RecurringRule.find_by(id: rule.id)
+  end
+
+  test "recurring.pause then recurring.resume toggle a schedule through the gateway (Chinese input)" do
+    rule = @user.finance_recurring_rules.create!(name: "Gym", frequency: "monthly", interval: 1, start_on: Date.new(2026, 11, 1),
+      template: {"kind" => "expense", "amount" => "40.00", "account_id" => @chase.id})
+    g = gateway(plan("recurring.pause", {"rule" => "Gym"}))
+    g.interpret(body("暂停我的健身房会员"))
+    pause_event = last(g)
+    assert_equal "command.confirmation_required", pause_event[:event]
+    c1 = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c1.confirm(pause_event[:execution_id], pause_event[:payload]["token"])
+    assert rule.reload.paused
+    assert Finance::AuditEvent.where(user_id: @user.id, action: "update").exists?
+
+    g2 = gateway(plan("recurring.resume", {"rule" => "Gym"}))
+    g2.interpret(body("恢复我的健身房会员"))
+    resume_event = last(g2)
+    c2 = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c2.confirm(resume_event[:execution_id], resume_event[:payload]["token"])
+    assert_not rule.reload.paused
+  end
+
+  test "recurring.skip advances the schedule and recurring.confirm posts exactly once, idempotently (through the gateway)" do
+    rule = @user.finance_recurring_rules.create!(name: "Paycheck", frequency: "monthly", interval: 1, start_on: Date.new(2026, 11, 1),
+      template: {"kind" => "income", "amount" => "4000.00", "account_id" => @bofa.id})
+    skip_g = gateway(plan("recurring.skip", {"rule" => "Paycheck"}))
+    skip_g.interpret(body("skip my next paycheck entry", locale: "en"))
+    skip_event = last(skip_g)
+    before_next_on = rule.next_on
+    BillieCommand::Gateway.new(user: @user, urls: URLS).confirm(skip_event[:execution_id], skip_event[:payload]["token"])
+    assert_not_equal before_next_on, rule.reload.next_on
+    assert_equal 0, Finance::Transaction.where(user_id: @user.id, recurring_rule_id: rule.id).count
+
+    confirm_g = gateway(plan("recurring.confirm", {"rule" => "Paycheck"}))
+    confirm_g.interpret(body("确认收到工资了"))
+    confirm_event = last(confirm_g)
+    assert_equal "command.confirmation_required", confirm_event[:event]
+    assert_equal "unavailable", confirm_event[:payload]["undo"]
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(confirm_event[:execution_id], confirm_event[:payload]["token"])
+    assert_equal 1, Finance::Transaction.where(user_id: @user.id, recurring_rule_id: rule.id).count
+    assert_nil last(c)[:payload][:undo], "recurring.confirm has no undo: posting is reconciled against statements, not reversed here"
+
+    # A second confirm attempt for the same rule, after the due occurrence was already posted, is refused
+    # (idempotent even when the NL command is repeated verbatim), not a duplicate transaction.
+    again = gateway(plan("recurring.confirm", {"rule" => "Paycheck"}))
+    again.interpret(body("确认收到工资了"))
+    assert_equal "command.failed", last(again)[:event]
+    assert_equal 1, Finance::Transaction.where(user_id: @user.id, recurring_rule_id: rule.id).count
+  end
+
+  test "recurring.update changes the amount through the gateway and undo restores it" do
+    rule = @user.finance_recurring_rules.create!(name: "Internet", frequency: "monthly", interval: 1, start_on: Date.new(2026, 12, 1),
+      template: {"kind" => "expense", "amount" => "60.00", "account_id" => @chase.id})
+    g = gateway(plan("recurring.update", {"rule" => "Internet", "new_amount" => "65.00"}))
+    g.interpret(body("change my internet bill to $65", locale: "en"))
+    event = last(g)
+    c = BillieCommand::Gateway.new(user: @user, urls: URLS)
+    c.confirm(event[:execution_id], event[:payload]["token"])
+    assert_equal "65.00", rule.reload.template["amount"]
+    BillieCommand::Gateway.new(user: @user, urls: URLS).undo(last(c)[:payload][:undo][:token])
+    assert_equal "60.00", rule.reload.template["amount"]
   end
 end
