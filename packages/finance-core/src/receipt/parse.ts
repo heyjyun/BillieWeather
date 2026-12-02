@@ -41,6 +41,8 @@ export interface ReceiptItem {
   amount: string | null;
   confidence: number;
   line: number;
+  /** Whether quantity × unit price equals the amount; null when one of them was not read. */
+  quantityCheck?: "ok" | "mismatch" | null;
 }
 
 export interface ReceiptExtraction {
@@ -60,6 +62,10 @@ export interface ReceiptExtraction {
   direction: ReceiptDirection;
   lineItems: ReceiptItem[];
   issues: ReceiptIssue[];
+  /** A tax line says the tax is already inside the prices ("incl. VAT", 内税, 含税): it is not added to the subtotal. */
+  taxIncluded?: boolean;
+  /** Every currency the text names by code or distinctive symbol. More than one means a person must choose. */
+  currenciesSeen?: string[];
 }
 
 export interface ReceiptParseOptions {
@@ -160,6 +166,11 @@ const DAY_MONTH_NAME = new RegExp(`\\b(\\d{1,2})[\\s-](${MONTH_NAMES})[a-z]*\\.?
 const MONTH_NAME_DAY = new RegExp(`\\b(${MONTH_NAMES})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4}|\\d{2})(?![:\\d])`, "i");
 const NUMERIC_DATE = /(?<![\d.])(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![\d])/;
 const TIME = /\b([01]?\d|2[0-3])[:：]([0-5]\d)(?::[0-5]\d)?\s*([ap]\.?m\.?)?(?![\d])/i;
+const TAX_INCLUDED = /\b(incl|included|including|inkl|incluido|incluida|inclus)\b|内税|内消費税|うち消費税|税込|含税|부가세\s*포함/i;
+const QUANTITY_PREFIX = /(?:^|\s)(\d{1,3})\s*(?:x|@|×)\s*/i;
+const QUANTITY_WORD = /\b(?:qty|quantity|cant|数量|수량)\s*[:.：]?\s*(\d{1,3})\b/i;
+const QUANTITY_SUFFIX = /(?:^|\s)[x×]\s?(\d{1,3})(?=\s|$)|(\d{1,3})\s?(?:個|点|개|件|pcs?\b)/i;
+const ITEM_NOISE = (text: string) => TOTAL_PLAIN.test(text) || TAX.test(text) || TIP.test(text) || DISCOUNT.test(text) || CHANGE.test(text) || CARD.test(text) || CASH.test(text) || DATE_LABEL.test(text);
 const DATE_LABEL = /\b(date|fecha|datum|日期|日付|날짜)\b/i;
 
 function validDate(year: number, month: number, day: number): string | null {
@@ -238,6 +249,13 @@ export function parseReceiptText(input: ReadonlyArray<ReceiptLine> | string, opt
   // Currency: an explicit code or a distinctive symbol anywhere on the receipt.
   let currency: ReceiptField<string> = empty();
   const allText = lines.map((line) => line.text).join("\n");
+  const seen = new Set<string>([...allText.matchAll(new RegExp(CODES.source, "g"))].map((match) => match[1]));
+  let symbolText = allText;
+  for (const [pattern, iso] of SYMBOLS) {
+    if (!iso || !pattern.test(symbolText)) continue;
+    seen.add(iso);
+    symbolText = symbolText.replace(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`), " ");
+  }
   const code = allText.match(CODES);
   if (code) currency = field(code[1].toUpperCase(), 0.95, null);
   else {
@@ -272,6 +290,7 @@ export function parseReceiptText(input: ReadonlyArray<ReceiptLine> | string, opt
   let last4: ReceiptField<string> = empty();
   let receiptNumber: ReceiptField<string> = empty();
   let refundSignal = false;
+  let taxIncluded = false;
   const tenderMinor: number[] = [];
   let firstSummaryLine = lines.length;
   const amountLines: Array<{ index: number; tokens: AmountToken[] }> = [];
@@ -301,6 +320,7 @@ export function parseReceiptText(input: ReadonlyArray<ReceiptLine> | string, opt
     else if (CASH.test(text) && last && !CHANGE.test(text) && payment.value === null) payment = field("cash", confidence, index);
     if (REFUND.test(text) && !REFUND_POLICY.test(text) && last) refundSignal = true;
     if (!last) return;
+    if (TAX.test(text) && TAX_INCLUDED.test(text)) taxIncluded = true;
 
     if (SUBTOTAL.test(text)) {
       if (subtotal.value === null) subtotal = field(formatMinor(last.minor), confidence, index);
@@ -376,6 +396,8 @@ export function parseReceiptText(input: ReadonlyArray<ReceiptLine> | string, opt
   if (totalMinor !== null && subtotalMinor !== null) {
     const tipMinor = parseMinor(tip.value) ?? 0;
     const candidates = [subtotalMinor + taxMinor + tipMinor - discountMinor, subtotalMinor + taxMinor + tipMinor, subtotalMinor + taxMinor - discountMinor, subtotalMinor + taxMinor];
+    // "内消費税 ¥20", "含税", "incl. VAT": the tax is already inside the subtotal.
+    if (taxIncluded) candidates.push(subtotalMinor + tipMinor - discountMinor, subtotalMinor + tipMinor, subtotalMinor - discountMinor, subtotalMinor);
     if (candidates.includes(totalMinor)) total = field(total.value!, Math.max(total.confidence, Math.min(0.98, total.confidence + 0.1)), total.line);
     else {
       issues.add("totals_inconsistent");
@@ -436,24 +458,44 @@ export function parseReceiptText(input: ReadonlyArray<ReceiptLine> | string, opt
 
   // Line items: lines above the summary with a description and an amount.
   const lineItems: ReceiptItem[] = [];
+  const itemLines = new Set<number>();
   for (const { index, tokens } of amountLines) {
     if (index >= firstSummaryLine || index === merchant.line) continue;
-    const text = lines[index].text;
-    if (TOTAL_PLAIN.test(text) || TAX.test(text) || TIP.test(text) || DISCOUNT.test(text) || CHANGE.test(text) || CARD.test(text) || CASH.test(text) || DATE_LABEL.test(text)) continue;
+    let text = lines[index].text;
+    if (ITEM_NOISE(text)) continue;
     if (dateIn(text, order) && tokens.length === 0) continue;
-    const description = text.slice(0, tokens[0].index).replace(/\s+(\d+\s*(?:x|@|×))\s*$/i, "").replace(/^\d+\s*(?:x|@|×)\s*/i, "").trim();
-    if (description.replace(/[^\p{L}]/gu, "").length < 2) continue;
-    const quantityMatch = text.match(/(?:^|\s)(\d{1,3})\s*(?:x|@|×)\s*/i) ?? text.match(/\bqty\s*[:.]?\s*(\d{1,3})\b/i);
-    const quantity = quantityMatch ? quantityMatch[1] : null;
+    // The amounts of a label-only line are printed on the next line ("BANANAS" / "2 @ 0.59 1.18").
+    const own = amountsIn(text).length > 0;
+    const quantityText = own ? text : lines[index + 1]?.text ?? "";
+    let description = (own ? text.slice(0, tokens[0].index) : text).replace(/\s+(\d+\s*(?:x|@|×))\s*$/i, "").replace(/^\d+\s*(?:x|@|×)\s*/i, "").replace(/\s+[x×]\s?\d{1,3}$/i, "").trim();
+    let line = index;
+    if (description.replace(/[^\p{L}]/gu, "").length < 2) {
+      // A quantity line under its description ("BANANAS" / "2 x 0.59   1.18"): the name is the line above.
+      const above = index - 1;
+      const aboveText = above >= 0 ? lines[above].text : "";
+      if (!own || !QUANTITY_PREFIX.test(text) || above < 0 || above === merchant.line || itemLines.has(above) || amountsIn(aboveText).length > 0
+        || aboveText.replace(/[^\p{L}]/gu, "").length < 2 || ITEM_NOISE(aboveText) || dateIn(aboveText, order)) continue;
+      description = aboveText;
+      line = above;
+      text = lines[index].text;
+    }
+    if (itemLines.has(line)) continue;
+    const quantityMatch = quantityText.match(QUANTITY_PREFIX) ?? quantityText.match(QUANTITY_WORD);
+    const suffix = quantityMatch ? null : quantityText.match(QUANTITY_SUFFIX);
+    const quantity = quantityMatch ? quantityMatch[1] : suffix ? suffix[1] ?? suffix[2] : null;
     const amount = tokens[tokens.length - 1];
-    const unit = tokens.length >= 2 ? tokens[tokens.length - 2].minor : quantity && Number(quantity) > 0 && amount.minor % Number(quantity) === 0 ? amount.minor / Number(quantity) : null;
+    const count = quantity ? Number(quantity) : 0;
+    const unit = tokens.length >= 2 ? tokens[tokens.length - 2].minor : count > 0 && amount.minor % count === 0 ? amount.minor / count : null;
+    itemLines.add(line);
+    itemLines.add(index);
     lineItems.push({
       description: description.replace(/\s+/g, " "),
       quantity,
       unitPrice: unit === null ? null : formatMinor(unit),
       amount: formatMinor(amount.negative ? -amount.minor : amount.minor),
-      confidence: round2(confidenceOf(index) * 0.9),
-      line: index,
+      confidence: round2(Math.min(confidenceOf(index), confidenceOf(line)) * 0.9),
+      line,
+      quantityCheck: count > 0 && unit !== null ? (unit * count === amount.minor ? "ok" : "mismatch") : null,
     });
   }
 
@@ -462,6 +504,7 @@ export function parseReceiptText(input: ReadonlyArray<ReceiptLine> | string, opt
   const extraction: ReceiptExtraction = {
     version: 1, merchant, date, time, currency, total, subtotal, tax, tip, discount,
     paymentMethod: payment, cardLast4: last4, receiptNumber, direction, lineItems, issues: [],
+    taxIncluded, currenciesSeen: [...seen].sort(),
   };
   if ([merchant, date, total].some((key) => key.value !== null && key.confidence < 0.6)) issues.add("low_confidence");
   extraction.issues = [...issues].sort();
