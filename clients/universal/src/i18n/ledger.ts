@@ -11,7 +11,7 @@ export const ledgerEn = {
     claimNotMine: "No, leave it alone",
     noRoom: "This device has no free database for this account. Sign in with the account that owns the existing databases to remove one.",
   },
-  nav: { accounts: "Accounts", planning: "Budgets & schedules", lists: "Merchants & tags" },
+  nav: { accounts: "Accounts", planning: "Recurring & Bills", budgets: "Budgets", lists: "Merchants & tags" },
   kinds: { expense: "Expense", income: "Income", refund: "Refund", transfer: "Transfer", card_payment: "Card payment", opening_balance: "Opening balance", adjustment: "Balance adjustment", ignored: "Not counted" },
   accountTypes: { checking: "Checking account", savings: "Savings account", cash: "Cash", payment_app: "Digital wallet", term_deposit: "Term deposit", investment: "Investment account", receivable: "Receivable / debt claim", retirement: "Retirement account", credit_card: "Credit card", mortgage: "Mortgage", auto_loan: "Auto loan", personal_loan: "Personal loan", loan: "Other liability", other: "Other asset", custom: "Custom account" },
   accountGroups: { liquid: "Liquid assets", financial: "Financial assets", liabilities: "Liabilities", other: "Other" },
@@ -64,13 +64,30 @@ export const ledgerEn = {
     merchant: "Merchants", project: "Projects", tag: "Tags", newName: "New name", empty: "None yet.", mergeInto: "Merge into", deleteHelp: "Entries keep everything else; this label is removed from them.",
   },
   planning: {
-    eyebrow: "PLAN AHEAD", title: "Budgets & schedules",
-    budgets: "Budgets", budgetsIntro: "A spending limit per month or year, for everything or for one category or project. You are warned at the alert level.", addBudget: "Add budget", period: "Period", month: "Monthly", year: "Yearly",
-    scope: "For", everything: "All spending", alert: "Warn at (%)", spent: "{spent} of {limit}", left: "{amount} left", over: "{amount} over", periodRange: "{from} – {to}", noBudgets: "No budgets yet.",
-    monthStart: "Month starts on day", monthStartHelp: "For budgets and monthly views, e.g. your payday.",
+    eyebrow: "PLAN AHEAD", title: "Recurring & Bills",
     schedules: "Recurring entries", schedulesIntro: "Rent, salary, subscriptions. Due entries are posted when you choose — or automatically when the app opens, if you allow it.", addSchedule: "Add schedule",
     name: "Name", frequency: "Repeats", frequencies: { daily: "Daily", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" }, every: "Every", startOn: "First date", endOn: "Last date",
     autoPost: "Post automatically when due", next: "Next: {date}", ended: "Ended", paused: "Paused", pause: "Pause", resume: "Resume", skip: "Skip next", postDue: "Post {count} due entries", posted: "{count} entries posted.", preview: "Next dates: {dates}", noSchedules: "No recurring entries yet.",
+  },
+  budgets: {
+    eyebrow: "BUDGETS", title: "Budgets", subtitle: "Plan your money around what matters to you.", newBudget: "New budget", cancel: "Cancel",
+    billie: {
+      heading: "Plan with Billie", placeholder: "What are you planning for? I'll help you build a budget.",
+      suggestionsEmpty: ["Help me create a budget", "Analyze my spending", "Plan my monthly expenses", "Budget for a trip", "How much can I afford to spend?", "Help me save more"],
+      suggestionsActive: ["Am I on track?", "Where am I overspending?", "Adjust my budget", "Can I afford this purchase?", "Review my monthly spending"],
+    },
+    myBudgets: "My Budgets",
+    empty: { title: "Create your first budget", body: "Start with what matters to you. Billie can help you figure out the rest.", withBillie: "Create with Billie", exploreTemplates: "Explore templates", manually: "Create manually" },
+    templates: {
+      heading: "Templates", search: "Search travel, shopping, wedding, business, or anything you're planning...", all: "All", viewAll: "View all templates", showLess: "Show less", noMatch: "No matching templates.", createCustom: "Create a custom budget with Billie", use: "Use this template",
+      hint: "Suggested: {method} · {period}", methodPending: "Full budgeting-method support is coming soon — this creates a simple spending-limit budget for now.",
+      categories: { personal_household: "Personal & Household", travel: "Travel", shopping: "Shopping", life_events: "Life Events", financial_goals: "Financial Goals", education: "Education", health_wellness: "Health & Wellness", transportation: "Transportation", business_freelance: "Business & Freelance", projects: "Projects", custom: "Custom" },
+      methods: { simple: "Simple limit", category: "Category-based", envelope: "Envelope", percentage: "Percentage-based", zero_based: "Zero-based", goal: "Goal-based", revenue_expense: "Revenue & expense", hybrid: "Hybrid" },
+      periods: { daily: "Daily", weekly: "Weekly", biweekly: "Biweekly", month: "Monthly", quarter: "Quarterly", year: "Yearly", custom_range: "Custom date range", one_time: "One-time", until_goal_reached: "Until goal reached" },
+    },
+    budgetsIntro: "A spending limit per month or year, for everything or for one category or project. You are warned at the alert level.", addBudget: "Add budget", period: "Period", month: "Monthly", year: "Yearly",
+    scope: "For", everything: "All spending", alert: "Warn at (%)", spent: "{spent} of {limit}", left: "{amount} left", over: "{amount} over", periodRange: "{from} – {to}", noBudgets: "No budgets yet.",
+    monthStart: "Month starts on day", monthStartHelp: "For budgets and monthly views, e.g. your payday.",
   },
   reports: {
     direct: "{name} (direct)", drill: "Show inside {name}", drillUp: "All top-level categories",
@@ -103,7 +120,7 @@ export const ledgerEn = {
     autoRules: "Also remember each accepted category for its merchant", recurringCreate: "Create schedule",
   },
   mode: { label: "Interface mode", default: "AI Automatic", manual: "Manual Accounting", defaultHelp: "Simple, automation-first view", manualHelp: "The complete manual bookkeeping workspace", manualOn: "Manual Mode", draftRestored: "Your unfinished input was restored.", draftDiscard: "Discard draft", groups: { record: "Record", organize: "Accounts & lists", plan: "Plan & report", automatic: "Automatic tools" } },
-  manual: { nav: "Manual home", eyebrow: "MANUAL MODE", title: "Manual bookkeeping", intro: "Every tool for keeping your books by hand, grouped by task. These are the same records you see in Default Mode.", quickAdd: "Record an entry", quickAddBody: "Choose a type to start.", recent: "Recent manual entries", recentEmpty: "No manual entries yet.", sameRecords: "Default Mode and Manual Mode show the same records. Switching modes never copies, changes or deletes anything.", tools: { entry: "Expense, income, transfer, card payment, refund or balance adjustment.", transactions: "Search, filter by type, account, merchant, project or tag; edit, copy and batch edit.", accounts: "Accounts: {count}. Assets, liabilities and debts; set the real balance to reconcile.", categories: "Two-level income and expense categories you can arrange, hide and merge.", lists: "Merchants, projects and tags: create, rename, merge and archive.", planning: "Budgets with a warning, and recurring entries you can post, skip or pause.", reports: "By category, account, merchant, project, tag or month, with net worth over time.", reviewTitle: "Review & trash", review: "Income to check, the trash, and organizing with AI.", bookTitle: "Books, backup & activity", book: "Create and rename books (databases), back up and restore, and see every change." } },
+  manual: { nav: "Manual home", eyebrow: "MANUAL MODE", title: "Manual bookkeeping", intro: "Every tool for keeping your books by hand, grouped by task. These are the same records you see in Default Mode.", quickAdd: "Record an entry", quickAddBody: "Choose a type to start.", recent: "Recent manual entries", recentEmpty: "No manual entries yet.", sameRecords: "Default Mode and Manual Mode show the same records. Switching modes never copies, changes or deletes anything.", tools: { entry: "Expense, income, transfer, card payment, refund or balance adjustment.", transactions: "Search, filter by type, account, merchant, project or tag; edit, copy and batch edit.", accounts: "Accounts: {count}. Assets, liabilities and debts; set the real balance to reconcile.", categories: "Two-level income and expense categories you can arrange, hide and merge.", lists: "Merchants, projects and tags: create, rename, merge and archive.", budgets: "Plan a budget with Billie, from a template, or manually, then track it against your spending.", planning: "Recurring entries you can post, skip or pause.", reports: "By category, account, merchant, project, tag or month, with net worth over time.", reviewTitle: "Review & trash", review: "Income to check, the trash, and organizing with AI.", bookTitle: "Books, backup & activity", book: "Create and rename books (databases), back up and restore, and see every change." } },
 };
 
 type Widen<T> = T extends string ? string : T extends readonly string[] ? string[] : { [K in keyof T]: Widen<T[K]> };

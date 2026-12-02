@@ -42,6 +42,7 @@ export function Manual({ go }: { go: Go }) {
       { id: "lists", title: m.ledger.nav.lists, body: x.tools.lists, open: () => go("lists") },
     ] },
     { group: "plan", tools: [
+      { id: "budgets", title: m.ledger.nav.budgets, body: x.tools.budgets, open: () => go("budgets") },
       { id: "planning", title: m.ledger.nav.planning, body: x.tools.planning, open: () => go("planning") },
       { id: "reports", title: m.nav.reports, body: x.tools.reports, open: () => go("reports") },
       { id: "book", title: x.tools.bookTitle, body: x.tools.book, open: () => go("data") },

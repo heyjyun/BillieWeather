@@ -84,7 +84,11 @@ export function AskBillieFloating({ openSettings }: { openSettings?: () => void 
 
 type Turn = { question: string; result: ChatAnswer };
 
-function Conversation({ token, active, t, openSettings }: { token: string; active: boolean; t: AskBillieCopy; openSettings?: () => void }) {
+/** The real conversation logic (status, permission consent, sending, suggestions, history), shared by
+ * the floating widget above and the inline "Plan with Billie" panel (components/PlanWithBillie.tsx) —
+ * one assistant architecture, two places to show it (spec §3.2: "do not introduce a second independent
+ * assistant architecture"). */
+export function Conversation({ token, active, t, openSettings, suggestions: suggestionsOverride }: { token: string; active: boolean; t: AskBillieCopy; openSettings?: () => void; suggestions?: readonly string[] }) {
   const { locale } = useI18n();
   const [status, setStatus] = useState<AiStatus | null | undefined>(undefined);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -182,8 +186,8 @@ function Conversation({ token, active, t, openSettings }: { token: string; activ
           <div className="abw-message abw-message-assistant"><span className="abw-author">{t.billie}</span><div className="abw-bubble"><span className="abw-typing" role="status" aria-label={t.thinking}><i /><i /><i /></span></div></div>
         </div>}
       </div>
-      {turns.length === 0 && canSend && (status?.suggestions?.length ?? 0) > 0 && <div className="abw-suggestions">
-        {status!.suggestions!.map((suggestion) => <button key={suggestion} type="button" disabled={busy} onClick={() => send(suggestion)}>{suggestion}</button>)}
+      {turns.length === 0 && canSend && (suggestionsOverride ?? status?.suggestions ?? []).length > 0 && <div className="abw-suggestions">
+        {(suggestionsOverride ?? status!.suggestions!).map((suggestion) => <button key={suggestion} type="button" disabled={busy} onClick={() => send(suggestion)}>{suggestion}</button>)}
       </div>}
     </div>
     <form className="abw-form" onSubmit={(event) => { event.preventDefault(); void send(draft); }}>

@@ -1,5 +1,5 @@
-// Budgets (预算) and recurring entries (周期记账), plus the custom month start day.
-import { formatMoney, FREQUENCIES, localToday, type Frequency, type TransactionKind } from "@billie/finance-core";
+// Recurring entries (周期记账). Budgets moved to their own page (pages/Budgets.tsx, spec §3).
+import { FREQUENCIES, localToday, type Frequency, type TransactionKind } from "@billie/finance-core";
 import { allCategories } from "@billie/finance-core";
 import { useEffect, useState, type FormEvent } from "react";
 import { useDraftState } from "../hooks/useMode";
@@ -7,25 +7,19 @@ import { categoryChoices, indented, Money, PageHeading } from "../components/com
 import { parseAmount } from "../components/EntryForm";
 import { useFinance } from "../hooks/useFinance";
 import { categoryLabel, useI18n } from "../i18n";
-import fxCopy from "../i18n/fx.json";
-import { LedgerError, type Budget, type Dimension, type RecurringRule } from "../services/ledger";
+import { LedgerError, type RecurringRule } from "../services/ledger";
 
 const today = () => localToday();
 
 /** `focus: "schedules"` opens on the recurring section (Recurring & Bills in the Feature Library). */
 export function Planning({ focus = null }: { focus?: string | null } = {}) {
-  const { m, t, locale } = useI18n();
+  const { m, t } = useI18n();
   const x = m.ledger.planning;
   const { store, accounts, customCategories, categoryTree, currency, refresh, transactions } = useFinance();
   const cur = currency ?? accounts[0]?.currency ?? "USD";
-  const [budgets, setBudgets] = useState<Budget[]>([]);
   const [rules, setRules] = useState<RecurringRule[]>([]);
-  const [projects, setProjects] = useState<Dimension[]>([]);
   const [due, setDue] = useState(0);
-  const [monthStart, setMonthStart] = useState(1);
   const [status, setStatus] = useState("");
-  // Unsaved budget and schedule forms are drafts, kept across a mode switch.
-  const [budgetForm, setBudgetForm] = useDraftState("planning-page", "budget", { period: "month" as "month" | "year", scope: "", amount: focus?.startsWith("budget-") && /^\d+$/.test(focus.slice(7)) ? (Number(focus.slice(7)) / 100).toFixed(2) : "", alert: "90" });
   const [ruleForm, setRuleForm] = useDraftState<null | { id?: number; name: string; kind: TransactionKind; amount: string; accountId: string; toAccountId: string; category: string; frequency: Frequency; interval: string; startOn: string; endOn: string; autoPost: boolean }>("planning-page", "schedule", null);
   const live = accounts.filter((a) => !a.archived && !a.unassigned);
   const categories = allCategories(customCategories).filter((c) => categoryTree.kindOf(c) !== "transfer");
@@ -33,11 +27,8 @@ export function Planning({ focus = null }: { focus?: string | null } = {}) {
   const choices = (names: readonly string[], value?: string | null) => categoryChoices(categoryTree, names, value);
 
   const reload = async () => {
-    setBudgets(await store.ledger.budgets());
     setRules(await store.ledger.recurringRules());
-    setProjects(await store.ledger.dimensions("project"));
     setDue((await store.ledger.dueOccurrences()).length);
-    setMonthStart(await store.ledger.monthStartDay());
   };
   useEffect(() => { void reload(); }, [store, transactions]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -53,15 +44,6 @@ export function Planning({ focus = null }: { focus?: string | null } = {}) {
     } catch (caught) {
       setStatus(caught instanceof LedgerError ? m.ledger.errors[caught.code] ?? m.ledger.errors.unknown : m.ledger.errors.unknown);
     }
-  }
-
-  async function addBudget(event: FormEvent) {
-    event.preventDefault();
-    const cents = parseAmount(budgetForm.amount);
-    if (!cents) return setStatus(m.ledger.problems.amount_required);
-    const [kind, value] = budgetForm.scope.split(":");
-    await act(() => store.ledger.saveBudget({ period: budgetForm.period, category: kind === "c" ? value : null, projectId: kind === "p" ? Number(value) : null, amountCents: cents, alertPercent: Number(budgetForm.alert) || 90 }));
-    setBudgetForm({ ...budgetForm, amount: "" });
   }
 
   async function saveRule(event: FormEvent) {
@@ -81,52 +63,7 @@ export function Planning({ focus = null }: { focus?: string | null } = {}) {
       <PageHeading eyebrow={x.eyebrow} title={x.title} />
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
       {status && <p className="bw-message bw-message-ok">{status}</p>}
-      <section className="bw-panel" aria-labelledby="budgets-heading">
-        <h2 id="budgets-heading">{x.budgets}</h2>
-        <p className="bw-caption">{x.budgetsIntro}</p>
-        <label className="bw-field">
-          <span>{x.monthStart}</span>
-          <input type="number" min={1} max={28} value={monthStart} onChange={(e) => setMonthStart(Number(e.target.value))} onBlur={() => act(() => store.ledger.setMonthStartDay(Math.min(28, Math.max(1, monthStart))))} />
-          <small>{x.monthStartHelp}</small>
-        </label>
-        {budgets.length === 0 ? <p>{x.noBudgets}</p> : (
-          <ul className="bw-tx-table">
-            {budgets.map((budget) => (
-              <li key={budget.id}>
-                <div className="bw-tx-main">
-                  <strong>{budget.category ? categoryLabel(m, budget.category) : budget.projectName ?? x.everything}</strong>
-                  <small>{budget.period === "month" ? x.month : x.year} · {t("ledger.planning.periodRange", { from: budget.from, to: budget.to })}</small>
-                  <div className="bw-usage-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(budget.status.ratio * 100))} aria-label={t("ledger.planning.spent", { spent: formatMoney(budget.status.spentMinor, cur), limit: formatMoney(budget.amountCents, cur) })}>
-                    <span className={budget.status.level === "over" ? "bw-usage-5" : budget.status.level === "warning" ? "bw-usage-3" : "bw-usage-1"} style={{ width: `${Math.min(100, budget.status.ratio * 100)}%` }} />
-                  </div>
-                  {Boolean(budget.missingValuations) && <small role="status">{fxCopy[locale].known_only}</small>}
-                  <small className={budget.status.level === "ok" ? "" : "bw-negative"}>
-                    {t("ledger.planning.spent", { spent: formatMoney(budget.status.spentMinor, cur), limit: formatMoney(budget.amountCents, cur) })} · {budget.status.remainingMinor >= 0 ? t("ledger.planning.left", { amount: formatMoney(budget.status.remainingMinor, cur) }) : t("ledger.planning.over", { amount: formatMoney(-budget.status.remainingMinor, cur) })}
-                  </small>
-                </div>
-                <button type="button" className="bw-link-button bw-danger" onClick={() => act(() => store.ledger.deleteBudget(budget.id))}>{m.ledger.common.delete}</button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form className="bw-form-grid" aria-label={x.addBudget} onSubmit={addBudget}>
-          <label className="bw-field"><span>{x.period}</span>
-            <select value={budgetForm.period} onChange={(e) => setBudgetForm({ ...budgetForm, period: e.target.value as "month" | "year" })}><option value="month">{x.month}</option><option value="year">{x.year}</option></select>
-          </label>
-          <label className="bw-field"><span>{x.scope}</span>
-            <select value={budgetForm.scope} onChange={(e) => setBudgetForm({ ...budgetForm, scope: e.target.value })}>
-              <option value="">{x.everything}</option>
-              <optgroup label={m.ledger.entry.category}>{choices(categories.filter((c) => categoryTree.kindOf(c) !== "income")).map((c) => <option key={c.name} value={`c:${c.name}`}>{indented(categoryLabel(m, c.name), c.depth)}</option>)}</optgroup>
-              {projects.length > 0 && <optgroup label={m.ledger.entry.project}>{projects.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name}</option>)}</optgroup>}
-            </select>
-          </label>
-          <label className="bw-field"><span>{m.ledger.entry.amount}</span><input inputMode="decimal" value={budgetForm.amount} onChange={(e) => setBudgetForm({ ...budgetForm, amount: e.target.value })} required /></label>
-          <label className="bw-field"><span>{x.alert}</span><input type="number" min={1} max={100} value={budgetForm.alert} onChange={(e) => setBudgetForm({ ...budgetForm, alert: e.target.value })} /></label>
-          <button type="submit" className="bw-button">{x.addBudget}</button>
-        </form>
-      </section>
-
-      <section className="bw-panel bw-section-gap" aria-labelledby="schedules-heading">
+      <section className="bw-panel" aria-labelledby="schedules-heading">
         <h2 id="schedules-heading">{x.schedules}</h2>
         <p className="bw-caption">{x.schedulesIntro}</p>
         <div className="bw-actions">
