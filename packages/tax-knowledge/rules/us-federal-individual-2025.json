@@ -1,0 +1,310 @@
+{
+  "format": 1,
+  "id": "us.federal.individual.2025",
+  "version": "2025.1",
+  "jurisdiction": "US",
+  "level": "national",
+  "authority": "Internal Revenue Service",
+  "tax_types": [
+    "income_tax",
+    "self_employment_tax"
+  ],
+  "tax_year": 2025,
+  "effective_from": "2025-01-01",
+  "effective_to": "2025-12-31",
+  "currency": "USD",
+  "verification_status": "verified_official_source",
+  "review_status": "not_professionally_reviewed",
+  "calculation_coverage": "partial",
+  "coverage": {
+    "calculated": [
+      "ordinary_income_tax",
+      "standard_deduction",
+      "self_employment_tax",
+      "deduction_half_se_tax",
+      "estimated_payment_schedule",
+      "safe_harbor",
+      "additional_medicare_tax_on_se_income"
+    ],
+    "explained_not_calculated": [
+      "qualified_business_income_deduction",
+      "itemized_deductions",
+      "credits",
+      "capital_gains_rates",
+      "alternative_minimum_tax",
+      "net_investment_income_tax"
+    ],
+    "unsupported": [
+      "state_and_local_income_tax",
+      "payroll_withholding_tables"
+    ]
+  },
+  "applicability": {
+    "residency": [
+      "US"
+    ],
+    "subject_kinds": [
+      "individual",
+      "household"
+    ]
+  },
+  "sources": [
+    {
+      "title": "Rev. Proc. 2024-40 (2025 inflation adjustments), section 2.01",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+      "retrieved_on": "2026-12-02",
+      "covers": [
+        "brackets"
+      ]
+    },
+    {
+      "title": "Rev. Proc. 2025-32, sections 2.08 and 3.01 (2025 standard deduction after P.L. 119-21)",
+      "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+      "retrieved_on": "2026-12-02",
+      "covers": [
+        "standard_deduction",
+        "additional_standard_deduction"
+      ]
+    },
+    {
+      "title": "Schedule SE (Form 1040) 2025",
+      "url": "https://www.irs.gov/pub/irs-prior/f1040sse--2025.pdf",
+      "retrieved_on": "2026-12-02",
+      "covers": [
+        "self_employment"
+      ]
+    },
+    {
+      "title": "Form 1040-ES 2025",
+      "url": "https://www.irs.gov/pub/irs-prior/f1040es--2025.pdf",
+      "retrieved_on": "2026-12-02",
+      "covers": [
+        "estimated_payments"
+      ]
+    },
+    {
+      "title": "Qualified business income deduction (IRS)",
+      "url": "https://www.irs.gov/newsroom/qualified-business-income-deduction",
+      "retrieved_on": "2026-12-02",
+      "covers": [
+        "qbi"
+      ]
+    },
+    {
+      "title": "Instructions for Form 8959 (2025)",
+      "url": "https://www.irs.gov/pub/irs-pdf/i8959.pdf",
+      "retrieved_on": "2026-12-02",
+      "covers": [
+        "additional_medicare"
+      ]
+    }
+  ],
+  "parameters": {
+    "brackets": {
+      "single": [
+        {
+          "from": "0",
+          "up_to": "11925",
+          "rate": "0.10"
+        },
+        {
+          "from": "11925",
+          "up_to": "48475",
+          "rate": "0.12"
+        },
+        {
+          "from": "48475",
+          "up_to": "103350",
+          "rate": "0.22"
+        },
+        {
+          "from": "103350",
+          "up_to": "197300",
+          "rate": "0.24"
+        },
+        {
+          "from": "197300",
+          "up_to": "250525",
+          "rate": "0.32"
+        },
+        {
+          "from": "250525",
+          "up_to": "626350",
+          "rate": "0.35"
+        },
+        {
+          "from": "626350",
+          "up_to": null,
+          "rate": "0.37"
+        }
+      ],
+      "married_filing_jointly": [
+        {
+          "from": "0",
+          "up_to": "23850",
+          "rate": "0.10"
+        },
+        {
+          "from": "23850",
+          "up_to": "96950",
+          "rate": "0.12"
+        },
+        {
+          "from": "96950",
+          "up_to": "206700",
+          "rate": "0.22"
+        },
+        {
+          "from": "206700",
+          "up_to": "394600",
+          "rate": "0.24"
+        },
+        {
+          "from": "394600",
+          "up_to": "501050",
+          "rate": "0.32"
+        },
+        {
+          "from": "501050",
+          "up_to": "751600",
+          "rate": "0.35"
+        },
+        {
+          "from": "751600",
+          "up_to": null,
+          "rate": "0.37"
+        }
+      ],
+      "married_filing_separately": [
+        {
+          "from": "0",
+          "up_to": "11925",
+          "rate": "0.10"
+        },
+        {
+          "from": "11925",
+          "up_to": "48475",
+          "rate": "0.12"
+        },
+        {
+          "from": "48475",
+          "up_to": "103350",
+          "rate": "0.22"
+        },
+        {
+          "from": "103350",
+          "up_to": "197300",
+          "rate": "0.24"
+        },
+        {
+          "from": "197300",
+          "up_to": "250525",
+          "rate": "0.32"
+        },
+        {
+          "from": "250525",
+          "up_to": "375800",
+          "rate": "0.35"
+        },
+        {
+          "from": "375800",
+          "up_to": null,
+          "rate": "0.37"
+        }
+      ],
+      "head_of_household": [
+        {
+          "from": "0",
+          "up_to": "17000",
+          "rate": "0.10"
+        },
+        {
+          "from": "17000",
+          "up_to": "64850",
+          "rate": "0.12"
+        },
+        {
+          "from": "64850",
+          "up_to": "103350",
+          "rate": "0.22"
+        },
+        {
+          "from": "103350",
+          "up_to": "197300",
+          "rate": "0.24"
+        },
+        {
+          "from": "197300",
+          "up_to": "250500",
+          "rate": "0.32"
+        },
+        {
+          "from": "250500",
+          "up_to": "626350",
+          "rate": "0.35"
+        },
+        {
+          "from": "626350",
+          "up_to": null,
+          "rate": "0.37"
+        }
+      ]
+    },
+    "standard_deduction": {
+      "single": "15750",
+      "married_filing_jointly": "31500",
+      "married_filing_separately": "15750",
+      "head_of_household": "23625"
+    },
+    "additional_standard_deduction_aged_or_blind": {
+      "married": "1600",
+      "unmarried": "2000"
+    },
+    "self_employment": {
+      "ss_rate": "0.124",
+      "medicare_rate": "0.029",
+      "net_earnings_factor": "0.9235",
+      "min_net_earnings": "400",
+      "deductible_fraction": "0.50",
+      "wage_base": "176100"
+    },
+    "estimated_payments": {
+      "due_dates": [
+        "2025-04-15",
+        "2025-06-16",
+        "2025-09-15",
+        "2026-01-15"
+      ],
+      "required_if_owed_at_least": "1000",
+      "safe_harbor_current_year": "0.90",
+      "safe_harbor_prior_year": "1.00",
+      "safe_harbor_prior_year_high_agi": "1.10",
+      "high_agi_threshold": "150000",
+      "high_agi_threshold_mfs": "75000"
+    },
+    "qbi": {
+      "rate": "0.20",
+      "rate_source_url": "https://www.irs.gov/newsroom/qualified-business-income-deduction",
+      "threshold": {
+        "married_filing_jointly": "394600",
+        "married_filing_separately": "197300",
+        "other": "197300"
+      },
+      "phase_in_end": {
+        "married_filing_jointly": "494600",
+        "married_filing_separately": "247300",
+        "other": "247300"
+      }
+    },
+    "additional_medicare": {
+      "rate": "0.009",
+      "thresholds": {
+        "married_filing_jointly": "250000",
+        "married_filing_separately": "125000",
+        "single": "200000",
+        "head_of_household": "200000",
+        "qualifying_surviving_spouse": "200000"
+      }
+    }
+  }
+}
