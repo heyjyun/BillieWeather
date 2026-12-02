@@ -130,6 +130,18 @@
       "lines": ["FARM STAND", "2026-11-12", "TOMATOES 4.00", "PEPPERS 6.50"],
       "expect": { "total": "6.50", "issues": ["currency_assumed", "low_confidence", "total_inferred"], "confident": false },
       "maxConfidence": { "total": 0.4 }
+    },
+    {
+      "name": "tax-inclusive receipt (内消費税): the tax is not added to the subtotal again",
+      "options": { "today": "2026-11-20" },
+      "lines": ["ローソン 渋谷店", "2026年11月14日", "おにぎり ¥150", "お茶 ¥130", "小計 ¥280", "(内消費税 ¥20)", "合計 ¥280"],
+      "expect": { "merchant": "ローソン 渋谷店", "date": "2026-11-14", "currency": "JPY", "total": "280.00", "subtotal": "280.00", "tax": "20.00", "taxIncluded": true, "issues": [], "lineItemCount": 2 }
+    },
+    {
+      "name": "tax added on top is not tax-inclusive",
+      "options": { "defaultCurrency": "USD", "today": "2026-11-20" },
+      "lines": ["CORNER CAFE", "2026-11-14", "Latte 5.50", "Muffin 6.00", "Subtotal 11.50", "Tax 1.00", "Total 12.50"],
+      "expect": { "total": "12.50", "subtotal": "11.50", "tax": "1.00", "taxIncluded": false, "issues": ["currency_assumed"] }
     }
   ]
 }

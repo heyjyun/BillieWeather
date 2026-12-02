@@ -37,6 +37,7 @@ module Finance
     NOT_TOTAL = R[/sub\s*-?\s*total|total\s*(tax|savings?|saved|discount|items?|qty|quantity|count|number|tips?)\b|tax\s*total|items?\s*total|小计|小計|before\s*tip|pre-?\s*tip/i]
     SUBTOTAL = /sub\s*-?\s*total|zwischensumme|sous-?\s*total|小计|小計|소계/i
     TAX = R[/\b(sales\s*tax|tax|vat|gst|hst|pst|qst|iva|mwst|tva|ust)\b|消費税|税额|稅額|税金|부가세|세금/i]
+    TAX_INCLUDED = R[/\b(incl|included|including|inkl|incluido|incluida|inclus)\b|内税|内消費税|うち消費税|税込|含税|부가세\s*포함/i]
     TIP = R[/\b(tip|tips|gratuity|propina|pourboire|trinkgeld)\b|小费|小費|チップ|팁|봉사료/i]
     DISCOUNT = R[/\b(discount|savings|you\s*saved|coupon|promo|promotion|markdown|descuento|rabatt|remise)\b|折扣|优惠|優惠|割引|할인/i]
     CHANGE = R[/\b(change|change\s*due)\b|找零|お釣り|おつり|거스름/i]
@@ -213,6 +214,7 @@ module Finance
       last4 = empty
       receipt_number = empty
       refund_signal = false
+      tax_included = false
       tender_minor = []
       first_summary_line = lines.length
       amount_lines = []
@@ -243,6 +245,7 @@ module Finance
         end
         refund_signal = true if text.match?(REFUND) && !text.match?(REFUND_POLICY) && last
         next unless last
+        tax_included = true if text.match?(TAX) && text.match?(TAX_INCLUDED)
 
         if text.match?(SUBTOTAL)
           subtotal = field(format_minor(last.minor), confidence, index) if subtotal["value"].nil?
@@ -313,6 +316,8 @@ module Finance
       if total_minor && subtotal_minor
         tip_minor = parse_minor(tip["value"]) || 0
         candidates = [subtotal_minor + tax_minor + tip_minor - discount_minor, subtotal_minor + tax_minor + tip_minor, subtotal_minor + tax_minor - discount_minor, subtotal_minor + tax_minor]
+        # "内消費税 ¥20", "含税", "incl. VAT": the tax is already inside the subtotal.
+        candidates.push(subtotal_minor + tip_minor - discount_minor, subtotal_minor + tip_minor, subtotal_minor - discount_minor, subtotal_minor) if tax_included
         total = if candidates.include?(total_minor)
           boosted = [0.98, total["confidence"] + 0.1].min
           field(total["value"], [total["confidence"], boosted].max, total["line"])
@@ -395,7 +400,9 @@ module Finance
           "merchant" => merchant, "date" => date, "time" => time, "currency" => currency, "total" => total, "subtotal" => subtotal, "tax" => tax,
           "tip" => tip, "discount" => discount, "paymentMethod" => payment, "cardLast4" => last4, "receiptNumber" => receipt_number
         },
-        "direction" => direction, "lineItems" => line_items, "issues" => issues.to_a.sort
+        "direction" => direction, "lineItems" => line_items, "issues" => issues.to_a.sort,
+        # A tax line says the tax is already inside the prices: it is not added to the subtotal (ReceiptValidator).
+        "taxIncluded" => tax_included
       }
     end
 

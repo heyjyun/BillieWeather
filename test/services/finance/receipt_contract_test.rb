@@ -22,6 +22,7 @@ class Finance::ReceiptContractTest < ActiveSupport::TestCase
       expected = c["expect"]
       FIELDS.each { |name| assert_same expected[name], result.dig("fields", name, "value"), name if expected.key?(name) }
       assert_equal expected["direction"], result["direction"] if expected.key?("direction")
+      assert_equal expected["taxIncluded"], result["taxIncluded"], "taxIncluded" if expected.key?("taxIncluded")
       assert_equal expected["issues"], result["issues"] if expected.key?("issues")
       assert_equal expected["confident"], Finance::ReceiptParser.confident?(result), "confident" if expected.key?("confident")
       assert_equal expected["lineItemCount"], result["lineItems"].length, "line items" if expected.key?("lineItemCount")

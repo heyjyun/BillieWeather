@@ -20,6 +20,7 @@ describe("receipt text parsing (parse-cases.json)", () => {
         if (name in expected) expect(result[name].value, name).toEqual(expected[name]);
       }
       if ("direction" in expected) expect(result.direction).toBe(expected.direction);
+      if ("taxIncluded" in expected) expect(result.taxIncluded === true, "taxIncluded").toBe(expected.taxIncluded);
       if ("issues" in expected) expect(result.issues).toEqual(expected.issues);
       if ("confident" in expected) expect(receiptConfident(result), "confident").toBe(expected.confident);
       if ("lineItemCount" in expected) expect(result.lineItems.length, "line items").toBe(expected.lineItemCount);

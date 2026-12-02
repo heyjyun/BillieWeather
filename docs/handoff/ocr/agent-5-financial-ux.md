@@ -256,3 +256,42 @@ Stage C Vitest evidence (working tree, `--maxWorkers=2`, after `02812ff`): 165 f
 skipped; 1936 tests passed, 1 failed. The failure is `packages/billie-commands/test/webBuild.test.ts`
 (`public/billie-command.*` not fresh) — another session's uncommitted `packages/billie-commands` /
 `public/billie-command.js` edits (claimed by `claude-8ddbd211`), not this work.
+
+## 8. Stage D (2026-12-02)
+
+1. **`account_capture_test.rb` errors — cause found and fixed (`ffbd11b`).** They reproduce on a clean
+   `git archive HEAD` with a freshly created isolated database, but only between 00:00 and 12:00 UTC: the
+   tests dated balances with `Date.current` (UTC) while `AccountCapture` refuses dates after
+   `User#finance_today` (the person's own date since `4ac2d94`), and the factory user's zone is UTC−12. The
+   product rule is right; the tests now use `@user.finance_today`, plus one test pinned at a fixed instant.
+2. **`readLocalDocument` applies the shared OCR policy (`1e7f0a9`)**: `checkOcrImage` before any engine
+   lookup and for rendered pages (`too_large`), page count from the PDF structure before text is read or a
+   page rendered, against `checkOcrPageCount(count, documentType)` and the caller's limit (`unsupported`).
+   New optional last parameter `documentType` (default `"generic"`). **Request to Agent 4:** pass
+   `"receipt"` from `services/receipt.ts` (claimed by A4); today it passes the page limit 5, which has the
+   same effect. Tests: `clients/universal/test/financial/documentPolicy.test.ts` (7).
+3. **Ruby receipt validation in the auto-link gate.**
+   - `app/services/finance/receipt_validator.rb` ports `validateReceipt`; shared fixture
+     `packages/finance-core/fixtures/receipts/validate-cases.json` (35 cases) is replayed by
+     `packages/finance-core/test/financial/receiptValidation.test.ts` and
+     `test/services/finance/receipt_validator_test.rb`.
+   - `receipt_parser.rb` now reports `taxIncluded` and accepts tax-inclusive sums, like `parse.ts`; two
+     shared cases added to `parse-cases.json`.
+   - `Receipt#confident?` now also requires `Receipt#reconciles?` (no invalid amount; when a subtotal is
+     known, subtotal + tax − discount + tip is exactly the total). `ReceiptReconciler#auto_link_allowed?`
+     calls `confident?`, so the gate is enforced there without editing `receipt_reconciler.rb`, which is
+     claimed by `claude-6c7adf76`. The matcher's `confident:` input uses the same method, so an "exact"
+     level also needs reconciling amounts. `test/services/finance/receipt_autolink_gate_test.rb` (5).
+   - Behaviour change to note: a receipt printing a tip that is not in its total (which the parser accepts)
+     is no longer linked automatically; the bank row is suggested and a person confirms.
+   - Not ported to Ruby: `currenciesSeen`, quantity lines / `quantityCheck` (not needed by the gate).
+
+Rails evidence (`git archive` of `d315b75b` + these files, freshly created isolated database
+`untitled_application_test_a5clean`, dropped afterwards), all PASS:
+account_capture 6 tests / 18 assertions; receipt_validator 36 / 116; receipt_autolink_gate 5 / 21;
+receipt_contract 48 / 394; receipt_reconciliation 24 / 132; finance_receipt_decisions 4 / 55;
+client_api_receipt_limits 3 / 7. 0 failures, 0 errors, 0 skips in each.
+Vitest (targeted, working tree): 14 files, 211 tests passed. The full suite was not re-run by me in this
+stage (the lead has Agent 4's full-suite count).
+Reproduce: `TEST_ENV_NUMBER=_x RAILS_ENV=test bin/rails db:create db:schema:load && bin/rails test <files>`
+from an export, then `bin/rails db:drop`.

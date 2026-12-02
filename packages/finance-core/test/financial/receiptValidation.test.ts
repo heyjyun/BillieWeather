@@ -1,5 +1,6 @@
 // Receipt validation: per-field ok / needs_review / invalid from the receipt's own arithmetic and
 // the currency's rules. Confidence is only a hint. Synthetic receipts only.
+import validateCases from "../../fixtures/receipts/validate-cases.json";
 import { parseReceiptText, receiptProven, validateReceipt, validateReceiptExtraction, type ReceiptValidationInput } from "../../src";
 
 const base: ReceiptValidationInput = { merchant: "Blue Bottle", date: "2026-11-14", currency: "USD", total: "12.50" };
@@ -60,6 +61,22 @@ describe("validateReceipt", () => {
     const sure = validateReceipt({ ...base, subtotal: "11.50", tax: "2.00" }, { confidences: { total: 1, subtotal: 1, tax: 1 } });
     expect(sure.fields.total.status).toBe("needs_review");
   });
+});
+
+// The contract shared with Rails (Finance::ReceiptValidator, test/services/finance/receipt_validator_test.rb).
+describe("validateReceipt (validate-cases.json, shared with Rails)", () => {
+  type Shared = { name: string; input: ReceiptValidationInput; options: Record<string, unknown> & { edited?: string[] }; expect: { fields: Record<string, [string, string[]?]>; balanced: boolean | null } };
+  for (const c of validateCases.cases as unknown as Shared[]) {
+    it(c.name, () => {
+      const { edited, ...options } = c.options;
+      const result = validateReceipt(c.input, { ...options, ...(edited ? { edited: new Set(edited) as never } : {}) });
+      for (const [field, [status, reasons]] of Object.entries(c.expect.fields)) {
+        expect(result.fields[field as keyof typeof result.fields].status, field).toBe(status);
+        if (reasons) expect(result.fields[field as keyof typeof result.fields].reasons, field).toEqual(reasons);
+      }
+      expect(result.arithmetic.balanced).toBe(c.expect.balanced);
+    });
+  }
 });
 
 describe("validateReceiptExtraction (parser output)", () => {
