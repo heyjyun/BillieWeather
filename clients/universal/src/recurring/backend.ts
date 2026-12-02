@@ -34,6 +34,12 @@ export interface RuleDraft {
   startOn: string;
   endOn?: string | null;
   occurrencesLimit?: number | null;
+  /**
+   * UI-only: set by the "Twice a month" QuickAddRecurring preset, which isn't a single representable
+   * schedule (the server only has frequency + interval). When set, the page creates this draft, then a
+   * second linked monthly draft anchored on this day of month. Never sent to the server.
+   */
+  secondMonthlyDay?: number | null;
 }
 
 /** A generic, not-yet-committed action preview from the Billie Command engine (see RecurringAssistant). */
@@ -54,8 +60,8 @@ export interface RecurringBackend {
   confirmOccurrence(id: string): Promise<RuleRow>;
   postDue(): Promise<void>;
   suggestions(): Promise<Suggestion[]>;
-  confirmSuggestion(signature: string): Promise<RuleRow>;
-  dismissSuggestion(signature: string): Promise<void>;
+  confirmSuggestion(suggestion: Suggestion): Promise<RuleRow>;
+  dismissSuggestion(suggestion: Suggestion): Promise<void>;
   /**
    * Natural-language action preview/execute, through the same Billie Command engine as the global
    * assistant. `null` when this deployment hasn't wired recurring.* commands into the registry yet

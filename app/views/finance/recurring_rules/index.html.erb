@@ -1,33 +1,63 @@
 <% content_for :title, t("billie.ledger.recurring.title") %>
-<div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.recurring.eyebrow") %></span><h1><%= t("billie.ledger.recurring.title") %></h1><p><%= t("billie.ledger.recurring.intro") %></p></div>
-  <div class="bw-heading-actions">
-    <%= button_to t("billie.ledger.recurring.post_due", count: @due), post_due_finance_recurring_rules_path, class: "bw-button bw-button-outline", disabled: @due.zero?, form: {data: {turbo: false}} %>
-    <%= link_to t("billie.ledger.recurring.new"), new_finance_recurring_rule_path, class: "bw-button bw-button-dark" %>
-  </div></div>
-<section class="bw-panel bw-panel-flush">
-  <% if @rules.any? %>
-    <div class="bw-table-scroll"><table class="bw-table" id="recurring-table">
-      <thead><tr><th scope="col"><%= t("billie.ledger.recurring.name") %></th><th scope="col"><%= t("billie.ledger.recurring.frequency") %></th><th scope="col" class="bw-text-right"><%= t("billie.ledger.fields.amount") %></th><th scope="col"><%= t("billie.ledger.recurring.next") %></th><th scope="col"><span class="bw-sr-only"><%= t("billie.finance.ui.action") %></span></th></tr></thead>
-      <tbody>
-        <% asset_sources = Finance::FixedAssetCashFlow.where(user_id: current_user.id, recurring_rule_id: @rules.map(&:id)).includes(:fixed_asset).index_by(&:recurring_rule_id) %>
-        <% @rules.each do |rule| %>
-          <tr><td><strong><%= rule.name %></strong><small class="bw-muted"><%= t("billie.ledger.kinds.#{rule.template["kind"]}", default: "") %><%= " · #{t("billie.ledger.recurring.paused")}" if rule.paused %><%= " · #{t("billie.ledger.recurring.auto")}" if rule.auto_post %></small><% if (source = asset_sources[rule.id]) %><small class="bw-muted" data-fixed-asset-source><%= link_to t("billie.fixed_assets.recurring.from_asset", name: source.fixed_asset.name), finance_fixed_asset_path(source.fixed_asset, anchor: "cash-flow-#{source.id}"), class: "bw-text-link" %></small><% end %></td>
-            <td><%= t("billie.ledger.recurring.every", count: rule.interval, unit: t("billie.ledger.recurring.frequencies.#{rule.frequency}")) %></td>
-            <td class="bw-text-right bw-nowrap"><%= finance_money(BigDecimal(rule.template["amount"].to_s.presence || "0", exception: false) || 0, @profile.currency) %></td>
-            <td class="bw-nowrap"><%= rule.paused ? "—" : rule.upcoming(3, from: rule.next_on || rule.start_on).map { |d| finance_date(d) }.join(", ") %></td>
-            <td class="bw-text-right bw-nowrap">
-              <%= link_to t("billie.ledger.accounts.edit"), edit_finance_recurring_rule_path(rule), class: "bw-table-link" %>
-              <% unless rule.paused || rule.due_dates(finance_today).empty? %>
-                <%= button_to t("billie.ledger.recurring.skip"), finance_recurring_rule_path(rule), method: :patch, params: {occurrence_action: "skip"}, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
-                <%= button_to (rule.template["kind"] == "income" ? t("billie.ledger.recurring.confirm_receipt") : t("billie.ledger.recurring.mark_paid")), finance_recurring_rule_path(rule), method: :patch, params: {occurrence_action: "confirm"}, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
-              <% end %>
-              <%= button_to rule.paused ? t("billie.ledger.recurring.resume") : t("billie.ledger.recurring.pause"), toggle_finance_recurring_rule_path(rule), method: :patch, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
-              <%= button_to t("billie.ledger.lists.delete"), finance_recurring_rule_path(rule), method: :delete, class: "bw-button bw-button-small bw-button-danger-outline", form: {class: "bw-inline-edit", data: {turbo: false, confirm: t("billie.ledger.recurring.delete_confirm")}} %>
-            </td></tr>
-        <% end %>
-      </tbody>
-    </table></div>
-  <% else %>
-    <div class="bw-empty-state"><h3><%= t("billie.ledger.recurring.empty") %></h3></div>
-  <% end %>
-</section>
+
+<div id="recurring-bills" class="rb-host" data-page="<%=
+  {
+    rules: @rules.map { |rule| rule_json(rule, asset_source: @asset_sources[rule.id]) },
+    summary: @summary,
+    suggestions: @suggestions.map { |s| suggestion_json(s) },
+    suggestions_count: @suggestions.size,
+    accounts: @accounts.map { |a| {id: a.id, name: a.name, currency: a.currency} },
+    categories: @tree.names,
+    locale: I18n.locale, today: finance_today.iso8601,
+    has_transaction_history: current_user.finance_transactions.exists?,
+    edit_url_template: edit_finance_recurring_rule_path("__ID__"),
+    endpoints: {
+      list: finance_recurring_rules_path(format: :json),
+      create: finance_recurring_rules_path(format: :json),
+      update: finance_recurring_rule_path("__ID__", format: :json),
+      destroy: finance_recurring_rule_path("__ID__", format: :json),
+      toggle: toggle_finance_recurring_rule_path("__ID__", format: :json),
+      post_due: post_due_finance_recurring_rules_path(format: :json),
+      next_steps: finance_next_steps_path,
+      assistant_stream: finance_assistant_stream_path,
+      # commandPreview/commandConfirm intentionally omitted: BillieCommand::Registry has no recurring.*
+      # mutation commands registered yet (see docs/architecture/recurring-bills-redesign.md's Blockers
+      # section) — RecurringAssistant.tsx degrades to Q&A-only while these are absent.
+    },
+  }.to_json
+%>">
+  <%# No-JS fallback: the server-rendered table/empty-state. Kept functionally complete (skip, confirm,
+      pause/resume, delete all wired to the live controller) so the page still works without JavaScript. %>
+  <div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.recurring.eyebrow") %></span><h1><%= t("billie.ledger.recurring.title") %></h1><p><%= t("billie.ledger.recurring.intro") %></p></div>
+    <div class="bw-heading-actions">
+      <%= button_to t("billie.ledger.recurring.post_due", count: @due), post_due_finance_recurring_rules_path, class: "bw-button bw-button-outline", disabled: @due.zero?, form: {data: {turbo: false}} %>
+      <%= link_to t("billie.ledger.recurring.new"), new_finance_recurring_rule_path, class: "bw-button bw-button-dark" %>
+    </div></div>
+  <section class="bw-panel bw-panel-flush">
+    <% if @rules.any? %>
+      <div class="bw-table-scroll"><table class="bw-table" id="recurring-table">
+        <thead><tr><th scope="col"><%= t("billie.ledger.recurring.name") %></th><th scope="col"><%= t("billie.ledger.recurring.frequency") %></th><th scope="col" class="bw-text-right"><%= t("billie.ledger.fields.amount") %></th><th scope="col"><%= t("billie.ledger.recurring.next") %></th><th scope="col"><span class="bw-sr-only"><%= t("billie.finance.ui.action") %></span></th></tr></thead>
+        <tbody>
+          <% @rules.each do |rule| %>
+            <tr><td><strong><%= rule.name %></strong><small class="bw-muted"><%= t("billie.ledger.kinds.#{rule.template["kind"]}", default: "") %><%= " · #{t("billie.ledger.recurring.paused")}" if rule.paused %></small><% if (source = @asset_sources[rule.id]) %><small class="bw-muted" data-fixed-asset-source><%= link_to t("billie.fixed_assets.recurring.from_asset", name: source.fixed_asset.name), finance_fixed_asset_path(source.fixed_asset, anchor: "cash-flow-#{source.id}"), class: "bw-text-link" %></small><% end %></td>
+              <td><%= t("billie.ledger.recurring.every", count: rule.interval, unit: t("billie.ledger.recurring.frequencies.#{rule.frequency}")) %></td>
+              <td class="bw-text-right bw-nowrap"><%= finance_money(BigDecimal(rule.template["amount"].to_s.presence || "0", exception: false) || 0, @profile.currency) %></td>
+              <td class="bw-nowrap"><%= rule.paused ? "—" : rule.upcoming(3, from: rule.next_on || rule.start_on).map { |d| finance_date(d) }.join(", ") %></td>
+              <td class="bw-text-right bw-nowrap">
+                <%= link_to t("billie.ledger.accounts.edit"), edit_finance_recurring_rule_path(rule), class: "bw-table-link" %>
+                <% unless rule.paused || rule.due_dates(finance_today).empty? %>
+                  <%= button_to t("billie.ledger.recurring.skip"), finance_recurring_rule_path(rule), method: :patch, params: {occurrence_action: "skip"}, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+                  <%= button_to (rule.template["kind"] == "income" ? t("billie.ledger.recurring.confirm_receipt") : t("billie.ledger.recurring.mark_paid")), finance_recurring_rule_path(rule), method: :patch, params: {occurrence_action: "confirm"}, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+                <% end %>
+                <%= button_to rule.paused ? t("billie.ledger.recurring.resume") : t("billie.ledger.recurring.pause"), toggle_finance_recurring_rule_path(rule), method: :patch, class: "bw-button bw-button-small bw-button-outline", form: {class: "bw-inline-edit", data: {turbo: false}} %>
+                <%= button_to t("billie.ledger.lists.delete"), finance_recurring_rule_path(rule), method: :delete, class: "bw-button bw-button-small bw-button-danger-outline", form: {class: "bw-inline-edit", data: {turbo: false, confirm: t("billie.ledger.recurring.delete_confirm")}} %>
+              </td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% else %>
+      <div class="bw-empty-state"><h3><%= t("billie.ledger.recurring.empty") %></h3></div>
+    <% end %>
+  </section>
+</div>
+<script src="/recurring-bills.js" defer></script>

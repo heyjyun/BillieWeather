@@ -1,5 +1,5 @@
 import { indicatorClass, indicatorGlyph, type RuleRow } from "./model";
-import type { PageMessages } from "./recurringMessages";
+import { frequencyText, type PageMessages } from "./recurringMessages";
 
 export interface ListFormats { money: (amount: string | null, currency: string) => string; date: (iso: string | null) => string }
 
@@ -31,7 +31,7 @@ export function RecurringList({ rows, c, fmt, selectedId, onSelect }: {
                 {row.paused && <span className="rb-badge rb-badge-paused">{c.status.paused}</span>}
               </td>
               <td>{row.category ?? "—"}</td>
-              <td>{row.frequency}</td>
+              <td>{frequencyText(c, row.frequency, row.interval)}</td>
               <td className="bw-nowrap">{fmt.date(row.nextOn)}</td>
               <td className={"bw-text-right bw-nowrap " + indicatorClass(row.kind)}>
                 {row.amountKind === "unknown" || row.amount === null ? c.quickAdd.amountKinds.unknown : fmt.money(row.amount, row.currency)}

@@ -11,7 +11,7 @@ if (host) {
   const raw = host.dataset.page;
   if (raw) {
     const data = JSON.parse(raw) as Data;
-    const backend = webRecurringBackend(data.endpoints);
+    const backend = webRecurringBackend(data.endpoints, data.accounts);
     host.replaceChildren();
     createRoot(host).render(<RecurringPage initial={data} backend={backend} />);
   }

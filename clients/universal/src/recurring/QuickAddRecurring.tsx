@@ -6,13 +6,42 @@ import type { PageMessages } from "./recurringMessages";
 export interface AccountOption { id: string; name: string; currency: string }
 export interface Template { kind: Kind; name?: string; category?: string; frequency?: Frequency }
 
-const FREQUENCIES: Frequency[] = ["daily", "weekly", "biweekly", "twice_monthly", "monthly", "quarterly", "annually", "custom"];
+/**
+ * UI-level recurrence presets. The server only stores {frequency, interval} from Finance::Domain's
+ * canonical set (daily/weekly/monthly/yearly) — these presets are what the person picks, resolved to
+ * that pair below. "twice_monthly" has no single-rule representation; it sets `secondMonthlyDay`
+ * instead, and RecurringPage creates a second linked monthly rule for it.
+ */
+type Preset = "daily" | "weekly" | "biweekly" | "twice_monthly" | "monthly" | "quarterly" | "yearly" | "custom";
+const PRESETS: Preset[] = ["daily", "weekly", "biweekly", "twice_monthly", "monthly", "quarterly", "yearly", "custom"];
+const PRESET_SCHEDULES: Partial<Record<Preset, { frequency: Frequency; interval: number }>> = {
+  daily: {frequency: "daily", interval: 1},
+  weekly: {frequency: "weekly", interval: 1},
+  biweekly: {frequency: "weekly", interval: 2},
+  twice_monthly: {frequency: "monthly", interval: 1},
+  monthly: {frequency: "monthly", interval: 1},
+  quarterly: {frequency: "monthly", interval: 3},
+  yearly: {frequency: "yearly", interval: 1},
+  // "custom" resolves from the separate unit/interval controls instead.
+};
+const CUSTOM_UNITS: Frequency[] = ["daily", "weekly", "monthly", "yearly"];
+const SECOND_MONTHLY_DAY = 15;
+
+function presetFor(frequency: Frequency, interval: number): Preset {
+  if (frequency === "daily" && interval === 1) return "daily";
+  if (frequency === "weekly" && interval === 1) return "weekly";
+  if (frequency === "weekly" && interval === 2) return "biweekly";
+  if (frequency === "monthly" && interval === 1) return "monthly";
+  if (frequency === "monthly" && interval === 3) return "quarterly";
+  if (frequency === "yearly" && interval === 1) return "yearly";
+  return "custom";
+}
 
 function emptyDraft(kind: Kind, currency: string, accountId: string): RuleDraft {
   return {
     name: "", kind, amount: "", currency, accountId, toAccountId: null, category: null, tags: [], note: null,
     amountKind: "fixed", recordingMethod: "smart_match", frequency: "monthly", interval: 1,
-    startOn: new Date().toISOString().slice(0, 10), endOn: null, occurrencesLimit: null,
+    startOn: new Date().toISOString().slice(0, 10), endOn: null, occurrencesLimit: null, secondMonthlyDay: null,
   };
 }
 
@@ -22,14 +51,19 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<RuleDraft>(() => emptyDraft(template?.kind ?? "expense", accounts[0]?.currency ?? "USD", accounts[0]?.id ?? ""));
+  const [preset, setPreset] = useState<Preset>("monthly");
+  const [customUnit, setCustomUnit] = useState<Frequency>("monthly");
+  const [customInterval, setCustomInterval] = useState(1);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (open) {
+      const frequency = template?.frequency ?? "monthly";
       setDraft({
         ...emptyDraft(template?.kind ?? "expense", accounts[0]?.currency ?? "USD", accounts[0]?.id ?? ""),
-        name: template?.name ?? "", category: template?.category ?? null, frequency: template?.frequency ?? "monthly",
+        name: template?.name ?? "", category: template?.category ?? null, frequency,
       });
+      setPreset(presetFor(frequency, 1));
       setFieldErrors({});
       dialogRef.current?.showModal();
     } else {
@@ -38,6 +72,18 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
   }, [open, template]);
 
   const set = <K extends keyof RuleDraft>(key: K, value: RuleDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+
+  const choosePreset = (p: Preset) => {
+    setPreset(p);
+    const schedule = PRESET_SCHEDULES[p] ?? { frequency: customUnit, interval: customInterval };
+    setDraft((d) => ({ ...d, frequency: schedule.frequency, interval: schedule.interval, secondMonthlyDay: p === "twice_monthly" ? SECOND_MONTHLY_DAY : null }));
+  };
+
+  const chooseCustom = (unit: Frequency, interval: number) => {
+    setCustomUnit(unit);
+    setCustomInterval(interval);
+    if (preset === "custom") setDraft((d) => ({ ...d, frequency: unit, interval, secondMonthlyDay: null }));
+  };
 
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
@@ -94,9 +140,21 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
 
         <label className="bw-field">
           {c.quickAdd.frequency}
-          <select value={draft.frequency} onChange={(e) => set("frequency", e.target.value as Frequency)}>
-            {FREQUENCIES.map((f) => <option key={f} value={f}>{c.quickAdd.frequencies[f]}</option>)}
+          <select value={preset} onChange={(e) => choosePreset(e.target.value as Preset)}>
+            {PRESETS.map((p) => <option key={p} value={p}>{c.quickAdd.presets[p]}</option>)}
           </select>
+          {preset === "custom" && (
+            <span className="bw-field-group rb-custom-frequency">
+              {c.quickAdd.customInterval}
+              <input type="number" min={1} value={customInterval} onChange={(e) => chooseCustom(customUnit, Math.max(1, Number(e.target.value) || 1))} />
+              <select value={customUnit} onChange={(e) => chooseCustom(e.target.value as Frequency, customInterval)}>
+                {CUSTOM_UNITS.map((u) => <option key={u} value={u}>{c.quickAdd.frequencyUnitPlural[u]}</option>)}
+              </select>
+            </span>
+          )}
+          {preset === "twice_monthly" && (
+            <span className="rb-field-hint">{c.quickAdd.secondOccurrenceNote.replace("{a}", "1").replace("{b}", String(SECOND_MONTHLY_DAY))}</span>
+          )}
         </label>
 
         <label className="bw-field">

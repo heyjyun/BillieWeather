@@ -83,7 +83,15 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
     setSaving(true);
     setSaveError(null);
     try {
-      await backend.create(draft);
+      // "Twice a month" isn't a single schedule the server can store (frequency+interval has no such
+      // value) — it's created as two linked monthly rules, one per occurrence day.
+      await backend.create({ ...draft, secondMonthlyDay: null });
+      if (draft.secondMonthlyDay) {
+        const start = new Date(draft.startOn + "T00:00:00Z");
+        start.setUTCDate(draft.secondMonthlyDay);
+        if (start <= new Date(draft.startOn + "T00:00:00Z")) start.setUTCMonth(start.getUTCMonth() + 1);
+        await backend.create({ ...draft, name: `${draft.name} (${draft.secondMonthlyDay})`, startOn: start.toISOString().slice(0, 10), secondMonthlyDay: null });
+      }
       closeQuickAdd();
       await reloadRules(filters);
       await reloadSummary(period, customRange);
@@ -111,8 +119,8 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
     setReviewOpen(true);
     if (!suggestions) setSuggestions(await backend.suggestions());
   };
-  const confirmSuggestion = async (signature: string) => { await backend.confirmSuggestion(signature); setSuggestions((s) => s?.filter((x) => x.signature !== signature) ?? null); await reloadRules(filters); };
-  const dismissSuggestion = async (signature: string) => { await backend.dismissSuggestion(signature); setSuggestions((s) => s?.filter((x) => x.signature !== signature) ?? null); };
+  const confirmSuggestion = async (s: Suggestion) => { await backend.confirmSuggestion(s); setSuggestions((list) => list?.filter((x) => x.signature !== s.signature) ?? null); await reloadRules(filters); };
+  const dismissSuggestion = async (s: Suggestion) => { await backend.dismissSuggestion(s); setSuggestions((list) => list?.filter((x) => x.signature !== s.signature) ?? null); };
 
   const showEmptyState = rules.length === 0 && filters.direction === "all" && !filters.category && !filters.accountId;
 
@@ -143,10 +151,10 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
             <ul>
               {suggestions.map((s) => (
                 <li key={s.signature} className="rb-suggestion-row">
-                  <span>{s.name} — {s.frequency} — {s.estimatedAmount ?? `${s.amountRangeMin ?? "?"}–${s.amountRangeMax ?? "?"}`}</span>
+                  <span>{s.name} — {s.frequency} — {s.estimatedAmount ?? (s.amountRange ? `${s.amountRange.min}–${s.amountRange.max}` : "?")}</span>
                   <span className="rb-suggestion-actions">
-                    <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => void confirmSuggestion(s.signature)}>{c.detection.confirm}</button>
-                    <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void dismissSuggestion(s.signature)}>{c.detection.dismiss}</button>
+                    <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => void confirmSuggestion(s)}>{c.detection.confirm}</button>
+                    <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void dismissSuggestion(s)}>{c.detection.dismiss}</button>
                   </span>
                 </li>
               ))}

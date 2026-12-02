@@ -5,7 +5,12 @@ export type Direction = "all" | Kind;
 export type AmountKind = "fixed" | "variable" | "estimated" | "unknown";
 export type RecordingMethod = "smart_match" | "auto_record" | "confirm_before_recording" | "forecast_only";
 export type ScheduleStatus = "active" | "paused" | "ended";
-export type Frequency = "daily" | "weekly" | "biweekly" | "twice_monthly" | "monthly" | "quarterly" | "annually" | "custom";
+// Canonical backend values only (Finance::Domain::FREQUENCIES / packages/finance-core's schema): the
+// server stores frequency + a plain integer interval, nothing richer. "Every 2 weeks", "quarterly",
+// "twice a month" etc. are QuickAddRecurring UI presets that resolve down to one of these four plus an
+// interval (or, for "twice a month" — not representable by a single interval — two linked rules);
+// never add a new value here without a matching Finance::Domain::FREQUENCIES / schema change.
+export type Frequency = "daily" | "weekly" | "monthly" | "yearly";
 export type Period = "this_month" | "next_month" | "quarter" | "annual" | "custom";
 export type ViewStyle = "list" | "calendar" | "chart";
 export type PersonalOrBusiness = "personal" | "business";
@@ -57,12 +62,14 @@ export interface Summary {
 
 export interface Suggestion {
   signature: string;
+  /** Opaque key for the dismissal endpoint (Finance::AssistantFeedback "discover:<dismissKey>"); not the signature. */
+  dismissKey: string;
   name: string;
   kind: Kind;
   category: string | null;
+  accountId: string | null;
   estimatedAmount: string | null;
-  amountRangeMin: string | null;
-  amountRangeMax: string | null;
+  amountRange: { min: string; max: string } | null;
   frequency: Frequency;
   interval: number;
   nextExpectedDate: string | null;

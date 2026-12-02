@@ -1,23 +1,28 @@
 // The website's RecurringBackend implementation: CSRF-protected fetch calls to the Rails JSON
-// endpoints documented in docs/architecture/recurring-bills-redesign.md, plus the existing Ask Billie
-// SSE endpoint for Q&A. `command` (natural-language ACTION preview/confirm) is only wired up when the
-// server payload supplies `commandEndpoints` — BillieCommand::Registry does not have recurring.* mutation
-// commands registered yet (see the design doc's "Blockers" section), so until then it stays undefined
-// and RecurringAssistant degrades to Q&A-only, by design.
+// endpoints Finance::RecurringRulesController actually exposes (config/routes.rb's `recurring_rules`
+// resource plus the existing `next_steps`/`assistant/stream` routes — no new routes were added, since
+// config/routes.rb stayed claimed by another session throughout this build; see
+// docs/architecture/recurring-bills-redesign.md's "Phase 1 as-built" notes):
+//   - summary/suggestions are embedded in the `list` endpoint's response, not separate routes.
+//   - skip/confirm reuse the existing `update` route via a top-level `occurrence_action` param.
+//   - "confirm a suggestion" is a normal `create` with a draft built from the suggestion's own fields.
+//   - "dismiss a suggestion" is a PATCH to the existing Ask Billie `next_steps` endpoint
+//     (Finance::AssistantFeedback, key "discover:<dismissKey>").
+// `command` (natural-language ACTION preview/confirm) is only wired up when the server payload supplies
+// `commandEndpoints` — BillieCommand::Registry does not have recurring.* mutation commands registered
+// yet (see the design doc's "Blockers" section), so until then it stays undefined and RecurringAssistant
+// degrades to Q&A-only, by design.
 import { BackendError, type CommandPreview, type RecurringBackend, type RuleDraft } from "../src/recurring/backend";
+import type { AccountOption } from "../src/recurring/QuickAddRecurring";
 import type { Filters, Period, RuleRow, Suggestion, Summary } from "../src/recurring/model";
 
 export interface RecurringEndpoints {
-  list: string; summary: string; create: string;
-  update: string; // "__ID__" placeholder
+  list: string; // GET (rules+summary+suggestions), POST (create)
+  update: string; // "__ID__" placeholder — PATCH (field update, or occurrence_action: skip|confirm)
   destroy: string; // "__ID__" placeholder
   toggle: string; // "__ID__" placeholder
   postDue: string;
-  skip: string; // "__ID__" placeholder
-  confirm: string; // "__ID__" placeholder
-  suggestions: string;
-  confirmSuggestion: string; // "__SIGNATURE__" placeholder
-  dismissSuggestion: string; // "__SIGNATURE__" placeholder
+  nextSteps: string; // PATCH {key, value} — reused for suggestion dismissal
   assistantStream: string;
   commandPreview?: string;
   commandConfirm?: string; // "__ID__" placeholder
@@ -43,8 +48,8 @@ async function jsonCall<T>(url: string, init: RequestInit = {}): Promise<T> {
   try { return (await response.json()) as T; } catch { return undefined as T; }
 }
 
-function query(filters: Filters): string {
-  const params = new URLSearchParams();
+function query(filters: Filters, extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams(extra);
   if (filters.direction && filters.direction !== "all") params.set("direction", filters.direction);
   if (filters.category) params.set("category", filters.category);
   if (filters.tag) params.set("tag", filters.tag);
@@ -52,6 +57,9 @@ function query(filters: Filters): string {
   if (filters.currency) params.set("currency", filters.currency);
   if (filters.frequency) params.set("frequency", filters.frequency);
   if (filters.status) params.set("status", filters.status);
+  // date_from/date_to/amount_min/amount_max/personal_or_business: sent for forward-compatibility, but
+  // Finance::RecurringRulesController#filtered_rules doesn't implement amount/date-range filtering yet
+  // (deferred — see the design doc's Phase 1 "Deferred" list); the server silently ignores them today.
   if (filters.dateFrom) params.set("date_from", filters.dateFrom);
   if (filters.dateTo) params.set("date_to", filters.dateTo);
   if (filters.amountMin) params.set("amount_min", filters.amountMin);
@@ -60,23 +68,25 @@ function query(filters: Filters): string {
   return params.toString();
 }
 
+/** `recurring_rule` params exactly as Finance::RecurringRulesController#rule_params permits them. */
 function draftToBody(draft: Partial<RuleDraft>) {
   return {
-    frequency: draft.frequency, interval: draft.interval, start_on: draft.startOn, end_on: draft.endOn ?? null,
-    occurrences_limit: draft.occurrencesLimit ?? null, paused: false,
-    template: {
-      kind: draft.kind, amount: draft.amount, account_id: draft.accountId, to_account_id: draft.toAccountId ?? null,
-      category: draft.category ?? null, tags: draft.tags ?? [], merchant_name: draft.merchantName ?? null,
-      note: draft.note ?? null, description: draft.description ?? null, destination_amount: draft.destinationAmount ?? null,
-      fee: draft.fee ?? null, amount_kind: draft.amountKind, estimated_min: draft.estimatedMin ?? null,
-      estimated_max: draft.estimatedMax ?? null, recording_method: draft.recordingMethod, personal_or_business: draft.personalOrBusiness ?? null,
+    recurring_rule: {
+      name: draft.name, frequency: draft.frequency, interval: draft.interval, start_on: draft.startOn, end_on: draft.endOn ?? null,
+      template: {
+        kind: draft.kind, amount: draft.amount, account_id: draft.accountId, to_account_id: draft.toAccountId ?? null,
+        category: draft.category ?? null, tag_names: draft.tags ?? [], merchant_name: draft.merchantName ?? null,
+        note: draft.note ?? null, description: draft.description ?? null, destination_amount: draft.destinationAmount ?? null,
+        fee: draft.fee ?? null, amount_kind: draft.amountKind, estimated_min: draft.estimatedMin ?? null,
+        estimated_max: draft.estimatedMax ?? null, recording_method: draft.recordingMethod, personal_or_business: draft.personalOrBusiness ?? null,
+      },
     },
   };
 }
 
 function ruleFromJson(j: any): RuleRow {
   return {
-    id: String(j.id), uuid: j.uuid, name: j.name, kind: j.kind, category: j.category ?? null, tags: j.tags ?? [],
+    id: String(j.id), uuid: j.uuid, name: j.name, kind: j.kind, category: j.category ?? null, tags: j.tag_names ?? [],
     merchantName: j.merchant_name ?? null, accountId: String(j.account_id), toAccountId: j.to_account_id ? String(j.to_account_id) : null,
     currency: j.currency, amount: j.amount ?? null, amountKind: j.amount_kind ?? "fixed", estimatedMin: j.estimated_min ?? null,
     estimatedMax: j.estimated_max ?? null, frequency: j.frequency, interval: j.interval ?? 1, startOn: j.start_on, endOn: j.end_on ?? null,
@@ -95,27 +105,33 @@ function summaryFromJson(j: any): Summary {
 
 function suggestionFromJson(j: any): Suggestion {
   return {
-    signature: j.signature, name: j.name, kind: j.kind, category: j.category ?? null, estimatedAmount: j.estimated_amount ?? null,
-    amountRangeMin: j.amount_range_min ?? null, amountRangeMax: j.amount_range_max ?? null, frequency: j.frequency, interval: j.interval ?? 1,
-    nextExpectedDate: j.next_expected_date ?? null, confidence: j.confidence ?? null, supportingTransactionIds: (j.supporting_transaction_ids ?? []).map(String),
+    signature: j.signature, dismissKey: String(j.dismiss_key), name: j.name, kind: j.kind, category: j.category ?? null,
+    accountId: j.account_id != null ? String(j.account_id) : null, estimatedAmount: j.estimated_amount ?? null,
+    amountRange: j.amount_range ? { min: String(j.amount_range.min), max: String(j.amount_range.max) } : null,
+    frequency: j.frequency, interval: j.interval ?? 1, nextExpectedDate: j.next_expected_date ?? null,
+    confidence: j.confidence ?? null, supportingTransactionIds: (j.supporting_transaction_ids ?? []).map(String),
   };
 }
 
-export function webRecurringBackend(endpoints: RecurringEndpoints): RecurringBackend {
+export function webRecurringBackend(endpoints: RecurringEndpoints, accounts: AccountOption[]): RecurringBackend {
+  const currencyOf = (accountId: string | null) => accounts.find((a) => a.id === accountId)?.currency ?? accounts[0]?.currency ?? "USD";
+
   return {
     async list(filters: Filters) {
       const q = query(filters);
-      const result = await jsonCall<{ rules: unknown[]; suggestions_count: number }>(`${endpoints.list}${q ? `?${q}` : ""}`);
-      return { rules: result.rules.map(ruleFromJson), suggestionsCount: result.suggestions_count };
+      const result = await jsonCall<{ rules: unknown[]; suggestions: unknown[] }>(`${endpoints.list}${q ? `?${q}` : ""}`);
+      return { rules: result.rules.map(ruleFromJson), suggestionsCount: result.suggestions.length };
     },
     async summary(period: Period, from?: string, to?: string) {
-      const params = new URLSearchParams({ period });
-      if (from) params.set("from", from);
-      if (to) params.set("to", to);
-      return summaryFromJson(await jsonCall(`${endpoints.summary}?${params.toString()}`));
+      const extra: Record<string, string> = { period };
+      if (from) extra.from = from;
+      if (to) extra.to = to;
+      const q = query({ direction: "all" }, extra);
+      const result = await jsonCall<{ summary: unknown }>(`${endpoints.list}?${q}`);
+      return summaryFromJson(result.summary);
     },
     async create(draft: RuleDraft) {
-      return ruleFromJson(await jsonCall(endpoints.create, { method: "POST", body: JSON.stringify(draftToBody(draft)) }));
+      return ruleFromJson(await jsonCall(endpoints.list, { method: "POST", body: JSON.stringify(draftToBody(draft)) }));
     },
     async update(id: string, draft: Partial<RuleDraft>) {
       return ruleFromJson(await jsonCall(withId(endpoints.update, id), { method: "PATCH", body: JSON.stringify(draftToBody(draft)) }));
@@ -127,23 +143,33 @@ export function webRecurringBackend(endpoints: RecurringEndpoints): RecurringBac
       return ruleFromJson(await jsonCall(withId(endpoints.toggle, id), { method: "PATCH" }));
     },
     async skip(id: string) {
-      return ruleFromJson(await jsonCall(withId(endpoints.skip, id), { method: "POST" }));
+      return ruleFromJson(await jsonCall(withId(endpoints.update, id), { method: "PATCH", body: JSON.stringify({ occurrence_action: "skip" }) }));
     },
     async confirmOccurrence(id: string) {
-      return ruleFromJson(await jsonCall(withId(endpoints.confirm, id), { method: "POST" }));
+      return ruleFromJson(await jsonCall(withId(endpoints.update, id), { method: "PATCH", body: JSON.stringify({ occurrence_action: "confirm" }) }));
     },
     async postDue() {
       await jsonCall<void>(endpoints.postDue, { method: "POST" });
     },
     async suggestions() {
-      const result = await jsonCall<{ suggestions: unknown[] }>(endpoints.suggestions);
+      const result = await jsonCall<{ suggestions: unknown[] }>(endpoints.list);
       return result.suggestions.map(suggestionFromJson);
     },
-    async confirmSuggestion(signature: string) {
-      return ruleFromJson(await jsonCall(withId(endpoints.confirmSuggestion, signature, "__SIGNATURE__"), { method: "POST" }));
+    async confirmSuggestion(suggestion: Suggestion) {
+      const draft: RuleDraft = {
+        name: suggestion.name, kind: suggestion.kind, amount: suggestion.estimatedAmount, currency: currencyOf(suggestion.accountId),
+        accountId: suggestion.accountId ?? accounts[0]?.id ?? "", toAccountId: null, category: suggestion.category, tags: [],
+        amountKind: suggestion.amountRange ? "estimated" : "fixed", estimatedMin: suggestion.amountRange?.min ?? null,
+        estimatedMax: suggestion.amountRange?.max ?? null, recordingMethod: "smart_match",
+        frequency: suggestion.frequency, interval: suggestion.interval, startOn: suggestion.nextExpectedDate ?? new Date().toISOString().slice(0, 10),
+      };
+      return ruleFromJson(await jsonCall(endpoints.list, { method: "POST", body: JSON.stringify(draftToBody(draft)) }));
     },
-    async dismissSuggestion(signature: string) {
-      await jsonCall<void>(withId(endpoints.dismissSuggestion, signature, "__SIGNATURE__"), { method: "POST" });
+    async dismissSuggestion(suggestion: Suggestion) {
+      await jsonCall<void>(endpoints.nextSteps, {
+        method: "PATCH",
+        body: JSON.stringify({ key: `discover:${suggestion.dismissKey}`, value: { status: "dismissed" } }),
+      });
     },
     command: endpoints.commandPreview && endpoints.commandConfirm ? {
       async preview(text: string): Promise<CommandPreview> {
