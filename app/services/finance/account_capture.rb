@@ -47,11 +47,11 @@ module Finance
         end
         sort = @user.finance_bank_accounts.maximum(:sort_order).to_i
         ids = attributes.each_with_index.map do |attrs, index|
-          cards = attrs.delete(:cards)
+          facility = attrs.delete(:facility)
           account = @user.finance_bank_accounts.new(attrs.merge(manual: true, sort_order: sort += 1))
           raise Duplicate if duplicate?(account)
           account.save!
-          create_instruments(account, cards)
+          create_facility(account, facility, source) if facility
           AuditEvent.record!(user: @user, actor: "user", action: "create", subject: account, summary: account.display_name,
             batch_id: key, changes: {source: source, origins: origins[index], confirmed: true, balance_pending: account.balance_pending, fields: attrs.except(:identity_key)})
           account.id
@@ -74,10 +74,7 @@ module Finance
         raise Invalid if @user.finance_transactions.where(bank_account_id: ids).exists? || @user.finance_statements.where(bank_account_id: ids).exists? ||
           @user.finance_statement_drafts.where(bank_account_id: ids).exists? || @user.finance_receipts.where(bank_account_id: ids).exists? ||
           @user.finance_recurring_rules.where("template->>'account_id' IN (:ids) OR template->>'to_account_id' IN (:ids)", ids: ids.map(&:to_s)).exists?
-        if self.class.instruments?
-          raise Invalid if PaymentInstrument.where(bank_account_id: ids).joins(:transactions).exists?
-          PaymentInstrument.where(user_id: @user.id, bank_account_id: ids).delete_all
-        end
+        raise Invalid if PaymentInstrument.where(user_id: @user.id, bank_account_id: ids).joins(:transactions).exists?
         records.each do |account|
           AuditEvent.record!(user: @user, action: "delete", subject: account, batch_id: key, changes: {undo: ACTION})
           account.destroy!
@@ -86,8 +83,9 @@ module Finance
       end
     end
 
-    # Validated facility details of one row: a note built HERE from the typed values (never the client's text),
-    # and the cards to attach. Empty for rows without facility fields.
+    # Validated facility details of one row (a credit line described in natural language): the structured facts the
+    # line keeps (finance_credit_facility_profiles) and the cards on it (finance_payment_instruments, each with its
+    # currency subledger and settlement). Empty for rows without facility fields. Nothing unknown becomes 0.
     def facility_for(row)
       return {} unless row.is_a?(Hash) && (row.keys & FACILITY).any?
       type = row["type"].to_s
@@ -103,48 +101,15 @@ module Finance
       cards = Array(cards).map do |card|
         raise Invalid unless card.is_a?(Hash) && (card.keys - CARD_FIELDS).empty? && card.values.all? { |v| v.is_a?(String) }
         raise Invalid unless Fx::Registry::UNITS.key?(card["currency"].to_s) && card["label"].to_s.strip.length.between?(1, 60)
-        raise Invalid unless card["settles_into"].blank? || Fx::Registry::UNITS.key?(card["settles_into"])
+        raise Invalid unless card["settles_into"].blank? || (Fx::Registry::UNITS.key?(card["settles_into"]) && card["settles_into"] != card["currency"])
         raise Invalid unless card["settlement_mode"].blank? || %w[partial full].include?(card["settlement_mode"])
         raise Invalid unless card["last4"].blank? || card["last4"].match?(/\A\d{4}\z/)
         card.slice(*CARD_FIELDS).transform_values(&:strip).compact_blank
       end
-      owed_known = row["amount"].to_s.strip.present?
-      note = self.class.facility_note(currency: row["currency"].to_s, available: available, limit: limit, shared: row["shared_credit"] == "true" || cards.size > 1,
-        installments: row["installments"] == "true", cards: cards, owed_known: owed_known, on: row["date"].presence || @user.finance_today.iso8601, zh: I18n.locale.to_s.start_with?("zh"))
-      {note: note.presence, cards: cards}
-    end
-
-    # The same text as packages/billie-commands facilityNote (desktop), so both platforms read alike.
-    def self.facility_note(currency:, available:, limit:, shared:, installments:, cards:, owed_known:, on:, zh: false)
-      money = ->(value) { value.to_s("F").then { |s| s.include?(".") ? s.sub(/\.(\d)\z/, '.\10') : "#{s}.00" } }
-      parts = []
-      if shared
-        list = cards.map do |card|
-          if card["settles_into"].present?
-            partial = card["settlement_mode"] == "partial"
-            zh ? "#{card["currency"]}（#{partial ? "部分" : ""}结算为#{card["settles_into"]}）" : "#{card["currency"]} (#{partial ? "partly " : ""}settled in #{card["settles_into"]})"
-          else
-            card["currency"]
-          end
-        end
-        parts << (zh ? "共享信用额度；卡：#{list.join("、")}" : "Shared credit line; cards: #{list.join(", ")}")
-      end
-      parts << (zh ? "可用额度 #{money.(available)} #{currency}（#{on}）" : "Available credit #{money.(available)} #{currency} on #{on}") if available
-      if available && limit
-        used = money.(limit - available)
-        parts << (zh ? "已用额度 #{used} #{currency}（不等于欠款）" : "Utilized credit #{used} #{currency} (not the amount owed)")
-      end
-      parts << (zh ? "有分期付款（明细未知）" : "Instalment plans: yes (details unknown)") if installments
-      parts << (zh ? "实际欠款：未知" : "Amount owed: unknown") unless owed_known
-      parts.join(zh ? "。" : ". ").first(500)
-    end
-
-    # Payment instruments exist once the multi-currency ledger (finance_payment_instruments) is migrated; until
-    # then the cards are recorded in the line's note only.
-    def self.instruments?
-      Finance.const_defined?(:PaymentInstrument) && Finance::PaymentInstrument.table_exists?
-    rescue NameError, ActiveRecord::ActiveRecordError
-      false
+      observed_on = row["date"].presence || @user.finance_today.iso8601
+      {facility: {"shared" => row["shared_credit"] == "true" || cards.size > 1, "available_credit" => available&.to_s("F"),
+                  "available_credit_on" => available ? observed_on : nil, "outstanding_known" => row["amount"].to_s.strip.present?,
+                  "installments" => (row["installments"] == "true") ? "present" : "unknown", "cards" => cards}}
     end
 
     # The same name, or the same institution + last four digits + base type, as an existing account.
@@ -180,10 +145,18 @@ module Finance
 
     private
 
-    def create_instruments(account, cards)
-      return if cards.blank? || !self.class.instruments?
-      cards.each do |card|
-        PaymentInstrument.create!(user: @user, bank_account: account, instrument_type: "physical_card", label: card["label"], last4: card["last4"])
+    # The line's profile, its currency subledgers (the primary currency, and each card currency the person stated) and
+    # one payment instrument per card linked to the profile. All inside the batch's transaction.
+    def create_facility(account, facility, source)
+      AccountCurrencyLedger.ensure!(account, account.currency, origin: "primary")
+      profile = CreditFacilityProfile.create!(user: @user, bank_account: account, shared: facility["shared"], source: source,
+        available_credit: facility["available_credit"]&.to_d, available_credit_on: facility["available_credit_on"],
+        outstanding_status: facility["outstanding_known"] ? "known" : "unknown", installment_status: facility["installments"])
+      facility["cards"].each do |card|
+        AccountCurrencyLedger.ensure!(account, card["currency"], origin: (card["currency"] == account.currency) ? "primary" : "user")
+        instrument = PaymentInstrument.create!(user: @user, bank_account: account, instrument_type: "physical_card", label: card["label"], last4: card["last4"])
+        CreditFacilityInstrument.create!(user: @user, profile: profile, payment_instrument: instrument, currency_code: card["currency"],
+          settles_into_currency: card["settles_into"], settlement_mode: card["settles_into"].present? ? (card["settlement_mode"] || "full") : nil)
       end
     end
 

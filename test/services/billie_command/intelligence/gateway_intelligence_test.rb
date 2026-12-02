@@ -69,11 +69,15 @@ class BillieCommandGatewayIntelligenceTest < ActiveSupport::TestCase
     assert_equal ["CMB Everyday", "CNY", BigDecimal("338950.46"), Date.new(2026, 12, 2), false], [savings.name, savings.currency, savings.opening_balance, savings.opening_balance_on, savings.balance_pending]
     assert_equal ["CNY", BigDecimal("170000"), true, "China Merchants Bank"], [credit.currency, credit.credit_limit, credit.balance_pending, credit.bank_name]
     assert_equal 1, @user.finance_bank_accounts.where(account_type: "credit_card").count, "two cards on one line are one liability"
-    assert_includes credit.note, "Available credit 100000.00 CNY"
-    assert_includes credit.note, "Utilized credit 70000.00 CNY (not the amount owed)"
-    assert_includes credit.note, "USD (partly settled in CNY)"
-    assert_includes credit.note, "Amount owed: unknown"
-    refute_match(/interest|principal/i, credit.note.sub("Instalment plans: yes (details unknown)", ""))
+    assert_nil credit.note, "facts are structured records, not note text"
+    profile = Finance::CreditFacilityProfile.find_by!(bank_account_id: credit.id)
+    assert_equal [true, BigDecimal("100000"), Date.new(2026, 12, 2), BigDecimal("70000"), "unknown", "present"],
+      [profile.shared, profile.available_credit, profile.available_credit_on, profile.utilized_credit, profile.outstanding_status, profile.installment_status]
+    links = profile.instrument_links.order(:id).includes(:payment_instrument)
+    assert_equal [["CNY", nil, nil], ["USD", "CNY", "partial"]], links.map { |l| [l.currency_code, l.settles_into_currency, l.settlement_mode] }
+    assert_equal [credit.id, credit.id], links.map { |l| l.payment_instrument.bank_account_id }, "both cards draw on the one line"
+    assert_equal [["CNY", "primary"], ["USD", "user"]], credit.currency_ledgers.order(:currency_code).pluck(:currency_code, :origin)
+    assert_equal 0, Finance::CreditFacilityProfile.where(bank_account_id: savings.id).count
     # Persistence after refresh: a new request reads the same records; the unknown balance is not 0.
     balances = Finance::BankAccount.balances_for(@user.reload)
     assert_equal BigDecimal("338950.46"), balances[savings.id]
@@ -89,12 +93,18 @@ class BillieCommandGatewayIntelligenceTest < ActiveSupport::TestCase
 
   test "a duplicate submission replays and creates nothing twice; undo removes the batch" do
     _g, event = preview(REGRESSION)
-    confirm(event)
+    first = confirm(event)
     again = confirm(event)
     assert_equal true, again[:payload][:replayed]
     assert_equal 2, accounts.count
-    execution = BillieCommand::CommandExecution.find(event[:execution_id])
-    assert execution.undo_token_digest
+    token = first[:payload][:undo][:token]
+    undo = gateway
+    undo.undo(token)
+    assert_equal "command.undone", undo.events.log.last[:event], undo.events.log.last.inspect
+    assert_equal 0, accounts.count
+    assert_equal 0, Finance::CreditFacilityProfile.where(user_id: @user.id).count
+    assert_equal 0, Finance::CreditFacilityInstrument.where(user_id: @user.id).count
+    assert_equal 0, Finance::PaymentInstrument.where(user_id: @user.id).count
   end
 
   test "selective confirmation: deselecting the credit line deselects its cards; only the savings account is saved" do
