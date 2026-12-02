@@ -1,0 +1,120 @@
+// Shared types for the Recurring & Bills page (web and, later, the desktop client). Mirrors the
+// JSON contract in docs/architecture/recurring-bills-redesign.md — keep both in sync.
+export type Kind = "expense" | "income" | "transfer";
+export type Direction = "all" | Kind;
+export type AmountKind = "fixed" | "variable" | "estimated" | "unknown";
+export type RecordingMethod = "smart_match" | "auto_record" | "confirm_before_recording" | "forecast_only";
+export type ScheduleStatus = "active" | "paused" | "ended";
+export type Frequency = "daily" | "weekly" | "biweekly" | "twice_monthly" | "monthly" | "quarterly" | "annually" | "custom";
+export type Period = "this_month" | "next_month" | "quarter" | "annual" | "custom";
+export type ViewStyle = "list" | "calendar" | "chart";
+export type PersonalOrBusiness = "personal" | "business";
+
+export interface RuleRow {
+  id: string;
+  uuid: string;
+  name: string;
+  kind: Kind;
+  category: string | null;
+  tags: string[];
+  merchantName: string | null;
+  accountId: string;
+  toAccountId: string | null;
+  currency: string;
+  /** Decimal string, e.g. "1500.00"; null when amountKind is "unknown". */
+  amount: string | null;
+  amountKind: AmountKind;
+  estimatedMin: string | null;
+  estimatedMax: string | null;
+  frequency: Frequency;
+  interval: number;
+  startOn: string;
+  endOn: string | null;
+  occurrencesLimit: number | null;
+  nextOn: string | null;
+  paused: boolean;
+  scheduleStatus: ScheduleStatus;
+  recordingMethod: RecordingMethod;
+  personalOrBusiness: PersonalOrBusiness | null;
+  note: string | null;
+  description: string | null;
+  /** Next few scheduled ISO dates, as computed server-side. */
+  upcoming: string[];
+  fixedAssetCashFlowId: string | null;
+}
+
+export interface SummaryBucket { total: string | null; estimated: boolean }
+export interface Summary {
+  period: Period;
+  from: string;
+  to: string;
+  currency: string;
+  income: SummaryBucket;
+  expenses: SummaryBucket;
+  transfers: SummaryBucket;
+  netCashFlow: SummaryBucket;
+}
+
+export interface Suggestion {
+  signature: string;
+  name: string;
+  kind: Kind;
+  category: string | null;
+  estimatedAmount: string | null;
+  amountRangeMin: string | null;
+  amountRangeMax: string | null;
+  frequency: Frequency;
+  interval: number;
+  nextExpectedDate: string | null;
+  confidence: number | null;
+  supportingTransactionIds: string[];
+}
+
+export interface Filters {
+  direction: Direction;
+  expenseGroup?: "bills" | "subscriptions" | "insurance" | "loans" | "taxes" | null;
+  category?: string | null;
+  tag?: string | null;
+  accountId?: string | null;
+  currency?: string | null;
+  frequency?: Frequency | null;
+  status?: ScheduleStatus | null;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  amountMin?: string | null;
+  amountMax?: string | null;
+  personalOrBusiness?: PersonalOrBusiness | null;
+}
+
+export const EMPTY_FILTERS: Filters = { direction: "all" };
+
+/** `+` for income, `-` for expense, `~` for transfer — never color-only. */
+export function indicatorGlyph(kind: Kind): string {
+  return kind === "income" ? "+" : kind === "expense" ? "−" : "↔";
+}
+
+export function indicatorClass(kind: Kind): string {
+  return kind === "income" ? "rb-amount-income" : kind === "expense" ? "rb-amount-expense" : "rb-amount-transfer";
+}
+
+export function scheduleStatusLabel(status: ScheduleStatus): string {
+  return status;
+}
+
+/** True when the rule's amount must never be rendered or submitted as a bare 0. */
+export function isUnknownAmount(amountKind: AmountKind, amount: string | null): boolean {
+  return amountKind === "unknown" || amount === null;
+}
+
+export function matchesExpenseGroup(category: string | null, group: Filters["expenseGroup"]): boolean {
+  if (!group) return true;
+  const c = (category ?? "").toLowerCase();
+  switch (group) {
+    case "bills": return /rent|housing|utilit|bill/.test(c);
+    case "subscriptions": return /subscri|membership/.test(c);
+    case "insurance": return /insuran/.test(c);
+    case "loans": return /loan|installment/.test(c);
+    case "taxes": return /tax/.test(c);
+    default: return true;
+  }
+}

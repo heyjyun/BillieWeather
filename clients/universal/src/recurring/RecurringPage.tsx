@@ -1,0 +1,267 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RecurringBackend, RuleDraft } from "./backend";
+import { EMPTY_FILTERS, matchesExpenseGroup, type Direction, type Filters, type Period, type RuleRow, type Suggestion, type Summary, type ViewStyle } from "./model";
+import { RecurringList, type ListFormats } from "./RecurringList";
+import { RecurringCalendar } from "./RecurringCalendar";
+import { RecurringCharts } from "./RecurringCharts";
+import { QuickAddRecurring, type AccountOption, type Template } from "./QuickAddRecurring";
+import { RecurringAssistant } from "./RecurringAssistant";
+import { RecurringEmptyState } from "./RecurringEmptyState";
+import { pageCopy } from "./recurringMessages";
+import "./recurring.css";
+
+export interface PageData {
+  rules: RuleRow[];
+  summary: Summary;
+  suggestionsCount: number;
+  accounts: AccountOption[];
+  categories: string[];
+  locale: string;
+  today: string;
+  hasTransactionHistory: boolean;
+  editUrlTemplate?: string; // Rails edit_finance_recurring_rule_path(__ID__) fallback, "__ID__" replaced
+}
+
+function useFormats(locale: string): ListFormats {
+  const cache = useMemo(() => new Map<string, Intl.NumberFormat>(), [locale]);
+  const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }), [locale]);
+  return {
+    money: (amount, currency) => {
+      if (amount === null) return "—";
+      let f = cache.get(currency);
+      if (!f) { try { f = new Intl.NumberFormat(locale, { style: "currency", currency }); } catch { f = new Intl.NumberFormat(locale); } cache.set(currency, f); }
+      return f.format(Number(amount));
+    },
+    date: (iso) => (iso ? dateFmt.format(new Date(iso + "T00:00:00Z")) : "—"),
+  };
+}
+
+export function RecurringPage({ initial, backend }: { initial: PageData; backend: RecurringBackend }) {
+  const c = pageCopy(initial.locale);
+  const fmt = useFormats(initial.locale);
+
+  const [rules, setRules] = useState(initial.rules);
+  const [summary, setSummary] = useState(initial.summary);
+  const [suggestionsCount, setSuggestionsCount] = useState(initial.suggestionsCount);
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [period, setPeriod] = useState<Period>("this_month");
+  const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
+  const [viewStyle, setViewStyle] = useState<ViewStyle>("list");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [quickAdd, setQuickAdd] = useState<{ open: boolean; template: Template | null }>({ open: false, template: null });
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const reloadToken = useRef(0);
+
+  const reloadRules = useCallback(async (next: Filters) => {
+    const token = ++reloadToken.current;
+    const result = await backend.list(next);
+    if (token === reloadToken.current) { setRules(result.rules); setSuggestionsCount(result.suggestionsCount); }
+  }, [backend]);
+
+  const reloadSummary = useCallback(async (p: Period, range: { from: string; to: string } | null) => {
+    const s = await backend.summary(p, range?.from, range?.to);
+    setSummary(s);
+  }, [backend]);
+
+  useEffect(() => { void reloadRules(filters); }, [filters, reloadRules]);
+  useEffect(() => { void reloadSummary(period, customRange); }, [period, customRange, reloadSummary]);
+
+  const visibleRules = useMemo(
+    () => rules.filter((r) => matchesExpenseGroup(r.category, filters.expenseGroup)),
+    [rules, filters.expenseGroup],
+  );
+
+  const setDirection = (direction: Direction) => setFilters((f) => ({ ...f, direction, expenseGroup: direction === "expense" ? f.expenseGroup : null }));
+
+  const openQuickAdd = (template: Template | null = null) => { setSaveError(null); setQuickAdd({ open: true, template }); };
+  const closeQuickAdd = () => setQuickAdd({ open: false, template: null });
+
+  const saveDraft = async (draft: RuleDraft) => {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await backend.create(draft);
+      closeQuickAdd();
+      await reloadRules(filters);
+      await reloadSummary(period, customRange);
+    } catch {
+      setSaveError(c.quickAdd.errors.amount);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const selected = rules.find((r) => r.id === selectedId) ?? null;
+
+  const runDetailAction = async (action: "toggle" | "skip" | "confirm" | "destroy") => {
+    if (!selected) return;
+    if (action === "destroy" && !window.confirm(c.detail.deleteConfirm)) return;
+    if (action === "toggle") await backend.toggle(selected.id);
+    else if (action === "skip") await backend.skip(selected.id);
+    else if (action === "confirm") await backend.confirmOccurrence(selected.id);
+    else { await backend.destroy(selected.id); setSelectedId(null); }
+    await reloadRules(filters);
+    await reloadSummary(period, customRange);
+  };
+
+  const openReview = async () => {
+    setReviewOpen(true);
+    if (!suggestions) setSuggestions(await backend.suggestions());
+  };
+  const confirmSuggestion = async (signature: string) => { await backend.confirmSuggestion(signature); setSuggestions((s) => s?.filter((x) => x.signature !== signature) ?? null); await reloadRules(filters); };
+  const dismissSuggestion = async (signature: string) => { await backend.dismissSuggestion(signature); setSuggestions((s) => s?.filter((x) => x.signature !== signature) ?? null); };
+
+  const showEmptyState = rules.length === 0 && filters.direction === "all" && !filters.category && !filters.accountId;
+
+  return (
+    <div className="rb-page">
+      <header className="bw-page-heading">
+        <div>
+          <h1>{c.title}</h1>
+          <p className="bw-page-subtitle">{c.subtitle}</p>
+        </div>
+        <div className="bw-heading-actions">
+          <button type="button" className="bw-button bw-button-dark" onClick={() => openQuickAdd(null)}>{c.add}</button>
+        </div>
+      </header>
+
+      <RecurringAssistant c={c} backend={backend} onActionCommitted={() => { void reloadRules(filters); void reloadSummary(period, customRange); }} />
+
+      {suggestionsCount > 0 && (
+        <div className="bw-panel rb-context-bar">
+          <span>{c.detection.reviewBar.replace("{count}", String(suggestionsCount))} — {c.detection.reviewHint}</span>
+          <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={openReview}>{c.detection.review}</button>
+        </div>
+      )}
+
+      {reviewOpen && (
+        <section className="bw-panel rb-suggestions">
+          {suggestions === null ? null : suggestions.length === 0 ? <p>{c.detection.noneFound}</p> : (
+            <ul>
+              {suggestions.map((s) => (
+                <li key={s.signature} className="rb-suggestion-row">
+                  <span>{s.name} — {s.frequency} — {s.estimatedAmount ?? `${s.amountRangeMin ?? "?"}–${s.amountRangeMax ?? "?"}`}</span>
+                  <span className="rb-suggestion-actions">
+                    <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => void confirmSuggestion(s.signature)}>{c.detection.confirm}</button>
+                    <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void dismissSuggestion(s.signature)}>{c.detection.dismiss}</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section className="rb-summary" aria-label={c.summary.income}>
+        <select className="rb-period-select" value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Period">
+          {(["this_month", "next_month", "quarter", "annual", "custom"] as Period[]).map((p) => <option key={p} value={p}>{c.periods[p]}</option>)}
+        </select>
+        {period === "custom" && (
+          <span className="rb-custom-range">
+            <input type="date" value={customRange?.from ?? ""} onChange={(e) => setCustomRange((r) => ({ from: e.target.value, to: r?.to ?? e.target.value }))} />
+            <input type="date" value={customRange?.to ?? ""} onChange={(e) => setCustomRange((r) => ({ from: r?.from ?? e.target.value, to: e.target.value }))} />
+          </span>
+        )}
+        <div className="rb-summary-cards">
+          {([
+            ["income", summary.income], ["expenses", summary.expenses], ["transfers", summary.transfers], ["netCashFlow", summary.netCashFlow],
+          ] as const).map(([key, bucket]) => (
+            <div key={key} className="rb-summary-card">
+              <span className="rb-summary-label">{c.summary[key]}</span>
+              <strong>{bucket.total === null ? "—" : fmt.money(bucket.total, summary.currency)}</strong>
+              {bucket.estimated && <span className="rb-estimated-tag">{c.summary.estimated}</span>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <nav className="bw-segmented rb-direction-nav" aria-label={c.nav.all}>
+        {(["all", "income", "expense", "transfer"] as Direction[]).map((d) => (
+          <button type="button" key={d} aria-current={filters.direction === d} className={filters.direction === d ? "is-active" : undefined} onClick={() => setDirection(d)}>
+            {c.nav[d]}
+          </button>
+        ))}
+      </nav>
+      {filters.direction === "expense" && (
+        <nav className="bw-segmented rb-subgroup-nav">
+          {(["bills", "subscriptions", "insurance", "loans", "taxes"] as const).map((g) => (
+            <button type="button" key={g} aria-current={filters.expenseGroup === g} className={filters.expenseGroup === g ? "is-active" : undefined}
+              onClick={() => setFilters((f) => ({ ...f, expenseGroup: f.expenseGroup === g ? null : g }))}>
+              {c.expenseGroups[g]}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      <div className="bw-filter-bar rb-filter-bar">
+        <select value={filters.status ?? ""} onChange={(e) => setFilters((f) => ({ ...f, status: (e.target.value || null) as Filters["status"] }))} aria-label={c.filters.status}>
+          <option value="">{c.filters.status}</option>
+          <option value="active">{c.status.active}</option>
+          <option value="paused">{c.status.paused}</option>
+          <option value="ended">{c.status.ended}</option>
+        </select>
+        <select value={filters.accountId ?? ""} onChange={(e) => setFilters((f) => ({ ...f, accountId: e.target.value || null }))} aria-label={c.filters.account}>
+          <option value="">{c.filters.account}</option>
+          {initial.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+        <input placeholder={c.filters.category} value={filters.category ?? ""} onChange={(e) => setFilters((f) => ({ ...f, category: e.target.value || null }))} />
+      </div>
+
+      <nav className="bw-segmented rb-view-nav" aria-label="View">
+        {(["list", "calendar", "chart"] as ViewStyle[]).map((v) => (
+          <button type="button" key={v} aria-current={viewStyle === v} className={viewStyle === v ? "is-active" : undefined} onClick={() => setViewStyle(v)}>
+            {c.views[v]}
+          </button>
+        ))}
+      </nav>
+
+      {showEmptyState ? (
+        <RecurringEmptyState c={c} hasTransactionHistory={initial.hasTransactionHistory} onAddFirst={() => openQuickAdd(null)}
+          onDetect={openReview} onUseTemplate={(t) => openQuickAdd(t)} />
+      ) : viewStyle === "list" ? (
+        <RecurringList rows={visibleRules} c={c} fmt={fmt} selectedId={selectedId} onSelect={setSelectedId} />
+      ) : viewStyle === "calendar" ? (
+        <RecurringCalendar rows={visibleRules} c={c} fmt={fmt} locale={initial.locale} />
+      ) : (
+        <RecurringCharts rows={visibleRules} c={c} fmt={fmt} onSelectCategory={(cat) => setFilters((f) => ({ ...f, category: cat }))} />
+      )}
+
+      {selected && (
+        <section className="bw-panel rb-detail">
+          <div className="bw-panel-heading">
+            <h2>{selected.name}</h2>
+            <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => setSelectedId(null)}>{c.detail.close}</button>
+          </div>
+          <dl className="rb-detail-grid">
+            <dt>{c.list.category}</dt><dd>{selected.category ?? "—"}</dd>
+            <dt>{c.list.frequency}</dt><dd>{selected.frequency}</dd>
+            <dt>{c.list.next}</dt><dd>{fmt.date(selected.nextOn)}</dd>
+            <dt>{c.list.amount}</dt><dd>{selected.amount === null ? "—" : fmt.money(selected.amount, selected.currency)}</dd>
+            <dt>{c.detail.accounts}</dt><dd>{initial.accounts.find((a) => a.id === selected.accountId)?.name ?? selected.accountId}{selected.toAccountId ? ` → ${initial.accounts.find((a) => a.id === selected.toAccountId)?.name ?? selected.toAccountId}` : ""}</dd>
+            {selected.tags.length > 0 && <><dt>{c.detail.tags}</dt><dd>{selected.tags.join(", ")}</dd></>}
+            {selected.note && <><dt>{c.detail.notes}</dt><dd>{selected.note}</dd></>}
+          </dl>
+          <div className="rb-detail-actions">
+            {initial.editUrlTemplate && (
+              <a className="bw-button bw-button-outline" href={initial.editUrlTemplate.replace("__ID__", selected.id)}>{c.detail.edit}</a>
+            )}
+            <button type="button" className="bw-button bw-button-outline" onClick={() => void runDetailAction("toggle")}>
+              {selected.paused ? c.detail.resume : c.detail.pause}
+            </button>
+            <button type="button" className="bw-button bw-button-outline" onClick={() => void runDetailAction("skip")}>{c.detail.skip}</button>
+            <button type="button" className="bw-button bw-button-outline" onClick={() => void runDetailAction("confirm")}>
+              {selected.kind === "income" ? c.detail.confirmReceipt : c.detail.markPaid}
+            </button>
+            <button type="button" className="bw-button bw-button-danger-outline" onClick={() => void runDetailAction("destroy")}>{c.detail.delete}</button>
+          </div>
+        </section>
+      )}
+
+      <QuickAddRecurring open={quickAdd.open} onClose={closeQuickAdd} onSave={saveDraft} c={c}
+        accounts={initial.accounts} categories={initial.categories} template={quickAdd.template} saving={saving} error={saveError} />
+    </div>
+  );
+}
