@@ -54,7 +54,9 @@ export function webBackend(endpoints: WebEndpoints, ai: { available: boolean; co
         key, source, confirmed: true,
         rows: rows.map((r) => ({
           name: r.name, type: r.type, currency: r.currency, institution: r.institution, last4: r.last4, amount: r.amount, date: r.date,
-          ...(r.creditLimit ? { credit_limit: r.creditLimit } : {}), ...(r.include === false ? { include: "false" } : {}), origins: {},
+          ...(r.creditLimit ? { credit_limit: r.creditLimit } : {}), ...(r.include === false ? { include: "false" } : {}),
+          ...(r.availableCredit ? { available_credit: r.availableCredit } : {}), ...(r.sharedCredit ? { shared_credit: "true" } : {}),
+          ...(r.installments ? { installments: "true" } : {}), ...(r.cards?.length ? { cards: r.cards } : {}), origins: {},
         })),
       };
       const result = await call<{ ids: Array<string | number> }>(endpoints.capture, body);

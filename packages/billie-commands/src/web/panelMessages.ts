@@ -55,6 +55,7 @@ export const panelEn = {
       nothing_to_change: "What should change?", text_too_long: "That is too long.", items_invalid: "Those entries can't be read.", generic: "Please check the {field}.",
     },
   },
+  intelligence: {"answer": "Answer", "accounts": "Accounts to create", "include": "Include", "cardOn": "Card on this credit line", "unknown": "Unknown", "derived": "Calculated: limit − available. Not the amount owed.", "keptUnknown": "Not given, kept unknown: {fields}", "settles": "{mode} settled in {currency}", "partly": "Partly", "fully": "Fully", "needsLine": "A card is saved with its credit line.", "createOrQuery": "Do you want to add these accounts, or look up the accounts you have? Say “add …” or ask a question.", "fields": {"name": "Name", "institution": "Institution", "account_type": "Type", "currency": "Currency", "balance": "Balance", "credit_limit": "Credit limit", "available_credit": "Available credit", "utilized_credit": "Utilized credit", "outstanding_balance": "Amount owed", "label": "Card", "last4": "Last four digits"}, "facts": {"installment_principal": "instalment principal", "interest_rate": "interest rate", "repayment_schedule": "repayment schedule", "statement_balance": "statement balance", "card_number": "card number", "outstanding_balance": "amount owed", "balance": "balance", "last4": "last four digits", "credit_limit": "credit limit"}},
   confirm: {
     title: "Review and confirm", confirm: "Confirm", cancel: "Cancel", acknowledge: "I understand this deletes data.", high: "This is a high-risk change.",
     undoUnavailable: "This can't be undone afterwards.", stale: "Your data changed since the preview. Review it again.", saving: "Saving…",
@@ -121,6 +122,7 @@ export const panelZhCN: PanelMessages = {
       nothing_to_change: "要修改什么？", text_too_long: "内容太长。", items_invalid: "无法识别这些记录。", generic: "请检查{field}。",
     },
   },
+  intelligence: {"answer": "回答", "accounts": "将创建的账户", "include": "包含", "cardOn": "使用此额度的卡", "unknown": "未知", "derived": "自动计算：总额度 − 可用额度。不等于欠款。", "keptUnknown": "未提供，保持未知：{fields}", "settles": "{mode}结算为 {currency}", "partly": "部分", "fully": "全部", "needsLine": "卡会随其信用额度账户一起保存。", "createOrQuery": "你想添加这些账户，还是查看已有账户？请说“添加……”或直接提问。", "fields": {"name": "名称", "institution": "机构", "account_type": "类型", "currency": "币种", "balance": "余额", "credit_limit": "总额度", "available_credit": "可用额度", "utilized_credit": "已用额度", "outstanding_balance": "实际欠款", "label": "卡", "last4": "卡号后四位"}, "facts": {"installment_principal": "分期本金", "interest_rate": "利率", "repayment_schedule": "还款计划", "statement_balance": "账单金额", "card_number": "卡号", "outstanding_balance": "实际欠款", "balance": "余额", "last4": "卡号后四位", "credit_limit": "总额度"}},
   confirm: { title: "确认后执行", confirm: "确认", cancel: "取消", acknowledge: "我了解此操作会删除数据。", high: "这是高风险操作。", undoUnavailable: "此操作执行后无法撤销。", stale: "预览后数据已变化，请重新核对。", saving: "正在保存…" },
   done: { askBillie: "在 Ask Billie 中继续", saved: "已保存。", undo: "撤销", undone: "已撤销。", cancelled: "已取消，未做任何更改。", answered: "完成。" },
   failed: {
@@ -176,6 +178,7 @@ export const panelZhTW: PanelMessages = {
       nothing_to_change: "要修改什麼？", text_too_long: "內容太長。", items_invalid: "無法辨識這些紀錄。", generic: "請檢查{field}。",
     },
   },
+  intelligence: {"answer": "回答", "accounts": "將建立的帳戶", "include": "包含", "cardOn": "使用此額度的卡", "unknown": "未知", "derived": "自動計算：總額度 − 可用額度。不等於欠款。", "keptUnknown": "未提供，保持未知：{fields}", "settles": "{mode}結算為 {currency}", "partly": "部分", "fully": "全部", "needsLine": "卡會與其信用額度帳戶一起儲存。", "createOrQuery": "你想新增這些帳戶，還是查看已有帳戶？請說「新增……」或直接提問。", "fields": {"name": "名稱", "institution": "機構", "account_type": "類型", "currency": "幣別", "balance": "餘額", "credit_limit": "總額度", "available_credit": "可用額度", "utilized_credit": "已用額度", "outstanding_balance": "實際欠款", "label": "卡", "last4": "卡號末四碼"}, "facts": {"installment_principal": "分期本金", "interest_rate": "利率", "repayment_schedule": "還款計畫", "statement_balance": "帳單金額", "card_number": "卡號", "outstanding_balance": "實際欠款", "balance": "餘額", "last4": "卡號末四碼", "credit_limit": "總額度"}},
   confirm: { title: "確認後執行", confirm: "確認", cancel: "取消", acknowledge: "我了解此操作會刪除資料。", high: "這是高風險操作。", undoUnavailable: "此操作執行後無法復原。", stale: "預覽後資料已變更，請重新核對。", saving: "正在儲存…" },
   done: { askBillie: "在 Ask Billie 中繼續", saved: "已儲存。", undo: "復原", undone: "已復原。", cancelled: "已取消，未做任何變更。", answered: "完成。" },
   failed: {
@@ -231,6 +234,7 @@ export const panelJa: PanelMessages = {
       nothing_to_change: "何を変更しますか？", text_too_long: "長すぎます。", items_invalid: "記録を読み取れません。", generic: "{field}を確認してください。",
     },
   },
+  intelligence: {"answer": "回答", "accounts": "作成する口座", "include": "含める", "cardOn": "この枠を使うカード", "unknown": "不明", "derived": "自動計算：限度額 − 利用可能額。未払い額ではありません。", "keptUnknown": "未入力のため不明のまま：{fields}", "settles": "{currency} で{mode}決済", "partly": "一部", "fully": "全額", "needsLine": "カードはクレジット枠と一緒に保存されます。", "createOrQuery": "これらの口座を追加しますか？それとも既存の口座を確認しますか？「追加…」と入力するか、質問してください。", "fields": {"name": "名前", "institution": "金融機関", "account_type": "種類", "currency": "通貨", "balance": "残高", "credit_limit": "利用限度額", "available_credit": "利用可能額", "utilized_credit": "利用中の枠", "outstanding_balance": "未払い額", "label": "カード", "last4": "下4桁"}, "facts": {"installment_principal": "分割元本", "interest_rate": "金利", "repayment_schedule": "返済計画", "statement_balance": "請求額", "card_number": "カード番号", "outstanding_balance": "未払い額", "balance": "残高", "last4": "下4桁", "credit_limit": "限度額"}},
   confirm: { title: "確認して実行", confirm: "承認", cancel: "キャンセル", acknowledge: "この操作でデータが削除されることを理解しました。", high: "リスクの高い変更です。", undoUnavailable: "この操作は後から取り消せません。", stale: "プレビュー後にデータが変わりました。もう一度確認してください。", saving: "保存中…" },
   done: { askBillie: "Ask Billie で続ける", saved: "保存しました。", undo: "取り消す", undone: "取り消しました。", cancelled: "キャンセルしました。何も変更されていません。", answered: "完了しました。" },
   failed: {
@@ -286,6 +290,7 @@ export const panelKo: PanelMessages = {
       nothing_to_change: "무엇을 변경할까요?", text_too_long: "너무 깁니다.", items_invalid: "기록을 읽을 수 없습니다.", generic: "{field}을(를) 확인해 주세요.",
     },
   },
+  intelligence: {"answer": "답변", "accounts": "만들 계좌", "include": "포함", "cardOn": "이 한도를 쓰는 카드", "unknown": "알 수 없음", "derived": "자동 계산: 총 한도 − 사용 가능 한도. 미결제 금액이 아닙니다.", "keptUnknown": "입력되지 않아 알 수 없음: {fields}", "settles": "{currency}(으)로 {mode} 결제", "partly": "일부", "fully": "전액", "needsLine": "카드는 신용 한도 계좌와 함께 저장됩니다.", "createOrQuery": "이 계좌를 추가할까요, 아니면 기존 계좌를 볼까요? “추가 …”라고 하거나 질문해 주세요.", "fields": {"name": "이름", "institution": "기관", "account_type": "유형", "currency": "통화", "balance": "잔액", "credit_limit": "총 한도", "available_credit": "사용 가능 한도", "utilized_credit": "사용 중인 한도", "outstanding_balance": "미결제 금액", "label": "카드", "last4": "끝 네 자리"}, "facts": {"installment_principal": "할부 원금", "interest_rate": "이자율", "repayment_schedule": "상환 일정", "statement_balance": "청구 금액", "card_number": "카드 번호", "outstanding_balance": "미결제 금액", "balance": "잔액", "last4": "끝 네 자리", "credit_limit": "총 한도"}},
   confirm: { title: "확인 후 실행", confirm: "확인", cancel: "취소", acknowledge: "이 작업이 데이터를 삭제한다는 것을 이해합니다.", high: "위험도가 높은 변경입니다.", undoUnavailable: "이 작업은 나중에 실행 취소할 수 없습니다.", stale: "미리 보기 이후 데이터가 바뀌었습니다. 다시 확인하세요.", saving: "저장 중…" },
   done: { askBillie: "Ask Billie에서 계속하기", saved: "저장했습니다.", undo: "실행 취소", undone: "실행 취소했습니다.", cancelled: "취소했습니다. 변경된 내용이 없습니다.", answered: "완료했습니다." },
   failed: {
@@ -341,6 +346,7 @@ export const panelEs: PanelMessages = {
       nothing_to_change: "¿Qué debe cambiar?", text_too_long: "Es demasiado largo.", items_invalid: "No se pueden leer esos movimientos.", generic: "Revisa el dato: {field}.",
     },
   },
+  intelligence: {"answer": "Respuesta", "accounts": "Cuentas que se crearán", "include": "Incluir", "cardOn": "Tarjeta de esta línea", "unknown": "Desconocido", "derived": "Calculado: límite − disponible. No es lo que debes.", "keptUnknown": "No indicado, se mantiene desconocido: {fields}", "settles": "{mode} se liquida en {currency}", "partly": "En parte", "fully": "Totalmente", "needsLine": "La tarjeta se guarda con su línea de crédito.", "createOrQuery": "¿Quieres añadir estas cuentas o ver las que ya tienes? Di “añadir …” o haz una pregunta.", "fields": {"name": "Nombre", "institution": "Entidad", "account_type": "Tipo", "currency": "Moneda", "balance": "Saldo", "credit_limit": "Límite de crédito", "available_credit": "Crédito disponible", "utilized_credit": "Crédito utilizado", "outstanding_balance": "Saldo adeudado", "label": "Tarjeta", "last4": "Últimos cuatro dígitos"}, "facts": {"installment_principal": "capital a plazos", "interest_rate": "tipo de interés", "repayment_schedule": "calendario de pagos", "statement_balance": "saldo del extracto", "card_number": "número de tarjeta", "outstanding_balance": "saldo adeudado", "balance": "saldo", "last4": "últimos cuatro dígitos", "credit_limit": "límite de crédito"}},
   confirm: { title: "Revisar y confirmar", confirm: "Confirmar", cancel: "Cancelar", acknowledge: "Entiendo que esto elimina datos.", high: "Es un cambio de alto riesgo.", undoUnavailable: "Esto no se podrá deshacer después.", stale: "Tus datos cambiaron desde la vista previa. Revísala de nuevo.", saving: "Guardando…" },
   done: { askBillie: "Continuar en Ask Billie", saved: "Guardado.", undo: "Deshacer", undone: "Deshecho.", cancelled: "Cancelado. No se cambió nada.", answered: "Listo." },
   failed: {

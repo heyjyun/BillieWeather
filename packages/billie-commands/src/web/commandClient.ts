@@ -163,7 +163,7 @@ export function createCommandClient(options: { endpoints: CommandEndpoints; csrf
     },
 
     clarify: async (id: string, answers: Record<string, string>) => eventsOf(await send(executionUrl(id, "clarify"), "POST", { answers })),
-    confirm: async (id: string, token: string, acknowledged: boolean) => eventsOf(await send(executionUrl(id, "confirm"), "POST", { token, acknowledged })),
+    confirm: async (id: string, token: string, acknowledged: boolean, edits?: unknown[]) => eventsOf(await send(executionUrl(id, "confirm"), "POST", edits?.length ? { token, acknowledged, edits } : { token, acknowledged })),
     cancel: async (id: string) => eventsOf(await send(executionUrl(id, "cancel"), "POST", {})),
     undo: async (token: string) => eventsOf(await send(options.endpoints.undo, "POST", { token })),
     recover: async (id: string) => eventsOf(await send(executionUrl(id), "GET")),

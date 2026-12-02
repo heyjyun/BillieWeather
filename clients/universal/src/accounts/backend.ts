@@ -31,6 +31,14 @@ export type CreateSource = "text" | "screenshot" | "ai" | "manual";
 export interface NewAccount {
   name: string; type: string; currency: string; institution: string; last4: string; amount: string; date: string;
   creditLimit?: string; include?: boolean;
+  /** A credit line described in natural language (account.create_batch): available credit as of `date`/today. */
+  availableCredit?: string;
+  sharedCredit?: boolean;
+  installments?: boolean;
+  /** Cards that draw on this credit line. They are details of the one liability, never separate accounts. */
+  cards?: Array<{ currency: string; label: string; settles_into?: string; settlement_mode?: string; last4?: string }>;
+  /** Facts the schema has no column for yet, as plain text (desktop stores it; the website rebuilds it server-side). */
+  note?: string;
 }
 
 /** A failure before or outside the trusted side's typed answer. Nothing was changed. */

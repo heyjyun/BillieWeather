@@ -10,8 +10,9 @@
 // returned one.
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { ActionPlan, ArgumentValue } from "@nlae/core";
-import { createEngine, interpret, LearningStore, parseContext, type AssistantEnv, type CashUpdate, type Proposal } from "./assistantModel";
-import { BackendError, newKey, toNewAccount, type AccountBackend, type AiProposal, type ExecResult, type Msg, type Operation, type PreviewResult } from "./backend";
+import { PlanInvalid, type ActionPlan as ActionLanguagePlan, type CaptureRow } from "@billie/commands";
+import { createEngine, finalRows, interpret, LearningStore, newProposal, parseContext, selectProposal, typeIn, utilizedCredit, type AssistantEnv, type CashUpdate, type Proposal } from "./assistantModel";
+import { BackendError, newKey, toNewAccount, type AccountBackend, type AiProposal, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult } from "./backend";
 import { CurrencySelect, Field, TextInput, TypeSelect, normalizeAmount } from "./fields";
 import { fill } from "./messages";
 import type { PageMessages } from "./pageMessages";
@@ -28,7 +29,8 @@ type View =
   | { kind: "idle" }
   | { kind: "working" }
   | { kind: "clarify"; plan: ActionPlan; source: Source }
-  | { kind: "review-create"; proposals: Proposal[]; source: Source; updates: Change[]; note?: string }
+  | { kind: "review-create"; proposals: Proposal[]; source: Source; updates: Change[]; note?: string; plan?: ActionLanguagePlan; answer?: { summary: Msg; data: unknown } }
+  | { kind: "intent"; text: string }
   | { kind: "review-change"; changes: Change[]; source: Source; note?: string }
   | { kind: "group"; type: string; group: Group; rows: AccountRow[]; targetTypes: string[] }
   | { kind: "read"; summary: Msg; data: unknown; source: Source; note?: string }
@@ -137,8 +139,21 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
         finishSteps();
         setView({ kind: "message", tone: "info", text: a.unsupportedMerge, data: read.status === "succeeded" ? read.data : undefined });
         setAnnounce(a.unsupportedMerge);
+      } else if (result.kind === "show") {
+        await settlePlan(readPlan("accounts.find", result.type ? { type: result.type } : {}), "text", controller);
+      } else if (result.kind === "clarify-intent") {
+        finishSteps();
+        setView({ kind: "intent", text: sentence });
+        setAnnounce(copy.intelligence.intentQuestion);
       } else if (result.kind === "create" || result.kind === "cash") {
         step("identify");
+        // HYBRID: answer the question part first (read-only), then show the proposed changes.
+        let answer: { summary: Msg; data: unknown } | undefined;
+        if (result.kind === "create" && result.question) {
+          step("read");
+          const read = await backend.execute(result.question, controller.signal);
+          if (read.status === "succeeded") answer = { summary: read.summary, data: read.data };
+        }
         step("check");
         const updates: Change[] = [];
         if (result.kind === "cash" && result.updates.length) {
@@ -149,7 +164,8 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
           }
         }
         finishSteps();
-        setView({ kind: "review-create", proposals: result.proposals, source: source === "screenshot" ? "screenshot" : "text", updates });
+        setView({ kind: "review-create", proposals: result.proposals, source: source === "screenshot" ? "screenshot" : "text", updates,
+          plan: result.kind === "create" ? result.plan : undefined, answer });
         setAnnounce(a.state.awaiting);
       } else if (result.kind === "group") {
         step("check");
@@ -270,8 +286,18 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
 
   // ---------- execute ----------
 
-  async function confirmCreate(proposals: Proposal[], updates: Change[], source: Source) {
-    const chosen = proposals.filter((p) => p.include);
+  async function confirmCreate(proposals: Proposal[], updates: Change[], source: Source, plan?: ActionLanguagePlan) {
+    // A plan from the Intent Router: the person's edits are applied to it (no model call), it is validated
+    // again, and only its selected operations are saved. Otherwise the proposals are the rows.
+    let chosen: NewAccount[];
+    try {
+      chosen = plan ? finalRows(plan, proposals, env.locale).map(fromCaptureRow) : proposals.filter((p) => p.include).map(toNewAccount);
+    } catch (error) {
+      if (!(error instanceof PlanInvalid)) throw error;
+      setView({ kind: "message", tone: "error", text: copy.intelligence.invalidPlan });
+      setAnnounce(copy.intelligence.invalidPlan);
+      return;
+    }
     const controller = begin("executing");
     if (!controller) return;
     const key = newKey();
@@ -285,7 +311,7 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
         step("validate");
         if (chosen.length) {
           step("save");
-          const created = await backend.createAccounts(chosen.map(toNewAccount), source === "screenshot" ? "screenshot" : source === "ai" ? "ai" : "text", key);
+          const created = await backend.createAccounts(chosen, source === "screenshot" ? "screenshot" : source === "ai" ? "ai" : "text", key);
           createdIds = created.ids;
           lines.push(fill(a.createdN, { count: created.ids.length }));
         }
@@ -402,6 +428,14 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
     } catch (error) { fail(error); } finally { end(); if (file.current) file.current.value = ""; }
   }
 
+  async function showAccounts(type: string | null) {
+    const controller = begin("interpreting");
+    if (!controller) return;
+    setSteps([]);
+    setView({ kind: "working" });
+    try { await settlePlan(readPlan("accounts.find", type ? { type } : {}), "text", controller); } catch (error) { fail(error); } finally { end(); }
+  }
+
   function cancelPending() {
     abort.current?.abort();
   }
@@ -485,7 +519,8 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
       case "review-create": return (
         <CreateReview key={view.proposals.map((p) => p.key).join()} {...view} copy={copy} env={env} groups={groups} groupNames={groupNames} currencies={currencies} money={money}
           sourceLabel={sourceLabel(view.source)} onCancel={() => { setView({ kind: "message", tone: "info", text: a.state.cancelled }); setAnnounce(a.state.cancelled); }}
-          onConfirm={(proposals) => void confirmCreate(proposals, view.updates, view.source)} />
+          answerText={view.answer ? tr(view.answer.summary) : undefined} answerData={view.answer?.data}
+          onConfirm={(proposals) => void confirmCreate(proposals, view.updates, view.source, view.plan)} />
       );
       case "review-change": return (
         <div className="ba-review">
@@ -501,6 +536,20 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
           </div>
         </div>
       );
+      case "intent": {
+        const i = copy.intelligence;
+        const type = typeIn(view.text);
+        return (
+          <div className="ba-clarify">
+            <p>{i.intentQuestion}</p>
+            <div className="ba-chips">
+              <button type="button" className="ba-chip" onClick={() => setView({ kind: "review-create", proposals: [newProposal(env, { type: type ?? "other" })], source: "text", updates: [] })}>{i.intentCreate}</button>
+              <button type="button" className="ba-chip" onClick={() => void showAccounts(type)}>{i.intentShow}</button>
+            </div>
+            <button type="button" className="ba-link" onClick={reset}>{a.cancel}</button>
+          </div>
+        );
+      }
       case "group": {
         const typeName = env.typeNames[view.type] ?? view.type;
         const groupName = groupNames[view.group];
@@ -618,24 +667,45 @@ function ChangeRow({ change, copy, typeNames, money }: { change: Change; copy: P
   );
 }
 
-function CreateReview({ proposals: initial, updates, note, copy, env, groups, groupNames, currencies, money, sourceLabel, onCancel, onConfirm }: {
+/** A row the trusted side persists (from the edited billie-actions/1 plan) → the backend's NewAccount. */
+function fromCaptureRow(row: CaptureRow): NewAccount {
+  return { name: row.name, type: row.type, currency: row.currency, institution: row.institution, last4: row.last4, amount: row.amount, date: row.date,
+    ...(row.credit_limit ? { creditLimit: row.credit_limit } : {}), ...(row.available_credit ? { availableCredit: row.available_credit } : {}),
+    ...(row.shared_credit ? { sharedCredit: true } : {}), ...(row.installments ? { installments: true } : {}), ...(row.cards ? { cards: row.cards } : {}), ...(row.note ? { note: row.note } : {}) };
+}
+
+function CreateReview({ proposals: initial, updates, note, copy, env, groups, groupNames, currencies, money, sourceLabel, onCancel, onConfirm, answerText, answerData }: {
   proposals: Proposal[]; updates: Change[]; source: Source; note?: string; copy: PageMessages; env: AssistantEnv; groups: Record<string, readonly string[]>; groupNames: Record<string, string>;
   currencies: readonly string[]; money(minor: number, currency: string): string; sourceLabel: ReactNode; onCancel(): void; onConfirm(proposals: Proposal[]): void;
+  answerText?: string; answerData?: unknown;
 }) {
   const a = copy.assistant;
   const q = copy.quick;
+  const i = copy.intelligence;
   const [rows, setRows] = useState(initial);
-  const edit = (key: string, patch: Partial<Proposal>) => setRows((old) => old.map((p) => (p.key === key ? { ...p, ...patch } : p)));
-  const chosen = rows.filter((p) => p.include);
-  const invalid = chosen.some((p) => !p.type || !p.name.trim() || normalizeAmount(p.amount) === null || (p.last4 && !/^\d{4}$/.test(p.last4)));
+  const edit = (key: string, patch: Partial<Proposal>) => setRows((old) => ("include" in patch ? selectProposal(old, key, patch.include!) : old).map((p) => (p.key === key ? { ...p, ...patch, include: "include" in patch ? patch.include! : p.include } : p)));
+  const chosen = rows.filter((p) => p.include && p.role !== "card");
+  const overLimit = (p: Proposal) => p.role === "facility" && Boolean(p.creditLimit && p.availableCredit) && utilizedCredit(normalizeAmount(p.creditLimit!) ?? "", normalizeAmount(p.availableCredit!) ?? "") === null;
+  const invalid = chosen.some((p) => !p.type || !p.name.trim() || normalizeAmount(p.amount) === null || (p.last4 && !/^\d{4}$/.test(p.last4)) ||
+    (p.role === "facility" && (normalizeAmount(p.creditLimit ?? "") === null || normalizeAmount(p.availableCredit ?? "") === null || overLimit(p))));
+  const unknownList = (p: Proposal) => (p.unknowns ?? []).filter((u) => u !== "last4" && !(u === "balance" && p.amount)).map((u) => i.unknownNames[u as keyof typeof i.unknownNames] ?? u);
   return (
     <div className="ba-review">
       {sourceLabel}
       {note && <p className="ba-ai-note"><b>{a.aiSaid}:</b> {note}</p>}
-      {rows.length > 0 && <h3>{fill(a.proposals, { count: rows.length })}</h3>}
+      {answerText && (
+        <div className="ba-result" role="status">
+          <p className="ba-result-summary"><b>{i.answerTitle}:</b> {answerText}</p>
+          <ReadData data={answerData} copy={copy} typeNames={env.typeNames} money={money} />
+        </div>
+      )}
+      {rows.length > 0 && <h3>{fill(a.proposals, { count: rows.filter((p) => p.role !== "card").length })}</h3>}
       <div className="ba-proposals">
-        {rows.map((p) => {
+        {rows.filter((p) => p.role !== "card").map((p) => {
           const liability = LIABILITY.has(p.type);
+          const cards = rows.filter((c) => c.role === "card" && c.parent === p.key);
+          const utilized = p.role === "facility" ? utilizedCredit(normalizeAmount(p.creditLimit ?? "") ?? "", normalizeAmount(p.availableCredit ?? "") ?? "") : null;
+          const unknowns = unknownList(p);
           const missing = [!p.amount ? (liability ? q.owed : q.balance) : null, !p.last4 ? q.last4 : null, !p.institution ? q.institution : null].filter(Boolean);
           return (
             <fieldset key={p.key} className={"ba-proposal" + (p.include ? "" : " ba-off")}>
@@ -645,14 +715,44 @@ function CreateReview({ proposals: initial, updates, note, copy, env, groups, gr
                 <Field label={q.name}>{(id) => <TextInput id={id} value={p.name} maxLength={60} placeholder={q.namePh} disabled={!p.include} onChange={(e) => edit(p.key, { name: e.target.value })} />}</Field>
                 <Field label={q.institution}>{(id) => <TextInput id={id} value={p.institution} maxLength={60} placeholder={q.institutionPh} disabled={!p.include} onChange={(e) => edit(p.key, { institution: e.target.value })} />}</Field>
                 <Field label={q.type}>{(id) => <TypeSelect id={id} value={p.type} onChange={(type) => edit(p.key, { type })} typeNames={env.typeNames} groups={groups} groupNames={groupNames} placeholder={q.typePh} />}</Field>
-                <Field label={liability ? q.owed : q.balance} hint={!p.amount ? a.unknownBalance : undefined} error={normalizeAmount(p.amount) === null ? q.errors.amount : undefined}>
+                <Field label={p.role === "facility" ? i.owed : liability ? q.owed : q.balance} hint={!p.amount ? (p.role === "facility" ? i.owedUnknown : a.unknownBalance) : undefined} error={normalizeAmount(p.amount) === null ? q.errors.amount : undefined}>
                   {(id, d) => <TextInput id={id} describedBy={d} value={p.amount} inputMode="decimal" placeholder={q.balancePh} disabled={!p.include}
                     onChange={(e) => edit(p.key, { amount: e.target.value, date: e.target.value.trim() ? p.date || env.today : "" })} />}
                 </Field>
                 <Field label={q.currency}>{(id) => <CurrencySelect id={id} value={p.currency} onChange={(currency) => edit(p.key, { currency })} currencies={currencies} label={q.currency} search={q.currencySearch} noMatch={q.currencyNoMatch} />}</Field>
                 <Field label={q.last4}>{(id) => <TextInput id={id} value={p.last4} inputMode="numeric" maxLength={4} placeholder={q.last4Ph} disabled={!p.include} onChange={(e) => edit(p.key, { last4: e.target.value.replace(/\D/g, "").slice(0, 4) })} />}</Field>
+                {p.role === "facility" && (
+                  <>
+                    <Field label={i.creditLimit} error={normalizeAmount(p.creditLimit ?? "") === null ? q.errors.amount : undefined}>{(id, d) => <TextInput id={id} describedBy={d} value={p.creditLimit ?? ""} inputMode="decimal" placeholder={q.balancePh} disabled={!p.include} onChange={(e) => edit(p.key, { creditLimit: e.target.value })} />}</Field>
+                    <Field label={i.availableCredit} error={overLimit(p) ? i.invalidPlan : normalizeAmount(p.availableCredit ?? "") === null ? q.errors.amount : undefined}>{(id, d) => <TextInput id={id} describedBy={d} value={p.availableCredit ?? ""} inputMode="decimal" placeholder={q.balancePh} disabled={!p.include} onChange={(e) => edit(p.key, { availableCredit: e.target.value })} />}</Field>
+                    <Field label={i.utilized} hint={i.utilizedNote}>{(id, d) => <output id={id} aria-describedby={d} className="ba-derived">{utilized === null ? "—" : money(Math.round(Number(utilized) * 100), p.currency)}</output>}</Field>
+                  </>
+                )}
               </div>
-              {missing.length > 0 && <p className="ba-caption">{fill(a.missing, { fields: missing.join(", ") })}</p>}
+              {p.role === "facility" && (p.shared || p.installments) && (
+                <ul className="ba-facts">
+                  {p.shared && <li>{fill(i.sharedBy, { count: cards.length })}</li>}
+                  {p.installments && <li>{i.installments}</li>}
+                </ul>
+              )}
+              {cards.length > 0 && (
+                <div className="ba-cards">
+                  <h4>{i.linkedCards}</h4>
+                  <p className="ba-caption">{i.cardNeedsLine}</p>
+                  <ul>
+                    {cards.map((c) => (
+                      <li key={c.key} className={"ba-card-row" + (c.include ? "" : " ba-off")}>
+                        <label><input type="checkbox" checked={c.include} onChange={(e) => edit(c.key, { include: e.target.checked })} /> {i.card}</label>
+                        <TextInput id={`${c.key}-label`} value={c.name} maxLength={60} placeholder={q.namePh} disabled={!c.include} onChange={(e) => edit(c.key, { name: e.target.value })} />
+                        <CurrencySelect id={`${c.key}-currency`} value={c.currency} onChange={(currency) => edit(c.key, { currency })} currencies={currencies} label={q.currency} search={q.currencySearch} noMatch={q.currencyNoMatch} />
+                        {c.settlesInto && <small>{fill(c.settlementMode === "partial" ? i.settlesPartly : i.settles, { currency: c.settlesInto })}</small>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {unknowns.length > 0 && <p className="ba-caption">{fill(i.notInvented, { fields: unknowns.join(", ") })}</p>}
+              {!p.ref && missing.length > 0 && <p className="ba-caption">{fill(a.missing, { fields: missing.join(", ") })}</p>}
             </fieldset>
           );
         })}
