@@ -34,7 +34,7 @@ module Finance
         dates = dates.select { |date| date == only_on } if only_on
         pending = false
         dates.each do |date|
-          next if Transaction.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
+          next if Transaction.live.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
           if only_on.nil? && rule.recording_method == "smart_match"
             evaluation = @matcher.evaluate(rule, date)
             case evaluation.outcome
