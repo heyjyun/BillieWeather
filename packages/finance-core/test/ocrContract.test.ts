@@ -187,3 +187,14 @@ describe("document-size policy", () => {
     expect(new OcrEngineError("too_large")).toMatchObject({ retryable: false, phase: "recognize" });
   });
 });
+
+describe("native error codes", () => {
+  it("are kept on page errors when well formed and dropped otherwise", () => {
+    const parsed = parseOcrResult({ pages: [], errors: [
+      { page: 1, code: "recognition_failed", message: "x", native: "ocr_crashed" },
+      { page: 2, code: "recognition_failed", message: "x", native: "ZXQ MERCHANT 1,234.56" },
+      { page: 3, code: "recognition_failed", message: "x" },
+    ] });
+    expect(parsed.errors).toEqual([{ page: 1, code: "recognition_failed", message: "x", native: "ocr_crashed" }, { page: 2, code: "recognition_failed", message: "x" }, { page: 3, code: "recognition_failed", message: "x" }]);
+  });
+});

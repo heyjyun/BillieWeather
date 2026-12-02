@@ -143,6 +143,14 @@ describe("Vision faults (ocr_crashed, ocr_timeout)", () => {
     expect(result.attempts.map((attempt) => [attempt.engine.id, attempt.code ?? null])).toEqual([["apple-vision", "circuit_open"], ["tesseract-js", null]]);
   });
 
+  it("the adapter's own deadline or a broken native call is a fault as well", async () => {
+    invoke.mockReset().mockImplementation(async (command: string) => { if (command === "ocr_recognize_image") throw new Error("ipc channel closed"); return undefined; });
+    const orchestrator = await setup();
+    const result = await orchestrator.recognize(request([1]));
+    expect(result.pages.map((item) => item.engine)).toEqual(["tesseract-js"]);
+    expect(vision(orchestrator).consecutiveFailures).toBe(1);
+  });
+
   it("an unreadable page (native recognition_failed, too_large) is neither a fault nor a hold", async () => {
     native = () => "recognition_failed";
     const orchestrator = await setup({ failureThreshold: 1, cooldownMs: 30_000, maxCooldownMs: 30_000 });
@@ -154,13 +162,14 @@ describe("Vision faults (ocr_crashed, ocr_timeout)", () => {
 
 describe("mapping helpers", () => {
   it("classify the adapter's page errors and the native status", () => {
-    const error = (code: "recognition_failed" | "engine_unavailable", message: string) => ({ page: 1, code, message });
+    const error = (code: "recognition_failed" | "engine_unavailable", native?: string) => ({ page: 1, code, message: "Text recognition failed (ocr_crashed).", ...(native ? { native } : {}) });
     expect(visionOutputHealth({ errors: [] })).toBeUndefined();
-    expect(visionOutputHealth({ errors: [error("recognition_failed", "Text recognition failed (ocr_crashed).")] })).toBe("fault");
-    expect(visionOutputHealth({ errors: [error("recognition_failed", "Text recognition failed (ocr_timeout).")] })).toBe("fault");
-    expect(visionOutputHealth({ errors: [error("recognition_failed", "Text recognition failed.")] })).toBe("fault"); // the adapter's own deadline
-    expect(visionOutputHealth({ errors: [error("recognition_failed", "Text recognition failed (recognition_failed).")] })).toBeUndefined();
-    expect(visionOutputHealth({ errors: [error("engine_unavailable", "Apple Vision is not available right now (ocr_busy).")] })).toBe("unavailable");
+    expect(visionOutputHealth({ errors: [error("recognition_failed", "ocr_crashed")] })).toBe("fault");
+    expect(visionOutputHealth({ errors: [error("recognition_failed", "ocr_timeout")] })).toBe("fault");
+    expect(visionOutputHealth({ errors: [error("recognition_failed", "call_failed")] })).toBe("fault");
+    expect(visionOutputHealth({ errors: [error("recognition_failed", "recognition_failed")] })).toBeUndefined();
+    expect(visionOutputHealth({ errors: [error("recognition_failed")] })).toBeUndefined(); // the message is never parsed
+    expect(visionOutputHealth({ errors: [error("engine_unavailable", "ocr_busy")] })).toBe("unavailable");
     expect(visionHealth({ phase: "ready", compilerBusy: false })).toEqual({ status: "ready" });
     expect(visionHealth({ phase: "idle", compilerBusy: false })).toEqual({ status: "uninitialized" });
     expect(visionHealth({ phase: "idle", compilerBusy: true })).toEqual({ status: "unavailable", reason: "compiler_busy" });
