@@ -10,7 +10,7 @@ module Finance
     MAX_BODY = 16.kilobytes
     URLS = %w[finance_dashboard finance_transactions finance_accounts finance_fixed_assets finance_categories finance_budgets finance_recurring_rules
       finance_ledger_report finance_forecast finance_statements finance_receipts finance_data_management finance_insights finance_settings
-      finance_tax_overview finance_tax_profile finance_tax_planning finance_tax_preparation].freeze
+      finance_tax_overview finance_tax_profile finance_tax_planning finance_tax_preparation finance_fixed_asset finance_financing].freeze
 
     before_action :authenticate_user!
     before_action :parse_body, except: [:show, :registry]
