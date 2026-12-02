@@ -22,9 +22,12 @@ DONE / IN PROGRESS / BLOCKED / NOT STARTED
    - **Known gap:** not re-exported from `packages/finance-core/src/index.ts` — that file is claimed
      by `claude-fc3986bc`. Consumers import `@billie/finance-core/src/budget/{engine,templates}`
      directly (relative path) until that claim clears, then add one `export * from "./budget"` line.
-   - **Known gap:** only English + a handful of seeded Chinese keywords; §5.2 "localized search terms"
-     is not done for es/ja/ko, and template display names aren't yet wired into the i18n `Messages`
-     objects (that's part of item 5, the UI phase).
+   - Template display names/categories/methods/periods are now in the i18n `Messages` objects for
+     every supported locale (done as part of item 5). Search keywords: every one of the 33 templates
+     now has at least one Simplified Chinese synonym (2026-12-02, commit `6dcd7c0`; was 4/33).
+     es/ja/ko synonyms are still **NOT STARTED** — English keywords still match in those locales
+     (the search is substring matching on the raw keyword list, not locale-filtered), just without a
+     native-language synonym.
 5. Budgets page redesign (own page, persistent Billie panel, My Budgets, template browser, empty
    state) against today's `Budget` fields — **DONE** (2026-12-02, commit `a12d73e`). New
    `clients/universal/src/pages/Budgets.tsx`: own nav entry (`budgets`, separated from
