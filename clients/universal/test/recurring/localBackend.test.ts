@@ -1,0 +1,116 @@
+// Desktop's RecurringBackend (src/recurring/localBackend.ts) against a real, disposable SQLite book
+// (same newStore() helper as ledger-store.test.ts) — field round-tripping for the new template columns,
+// confirmOccurrence idempotency, recording-method auto-post gating, and the schedule-aware summary math
+// (never a monthly amount × 12).
+import { newStore } from "../helpers";
+import { localBackend } from "../../src/recurring/localBackend";
+import type { RuleDraft } from "../../src/recurring/backend";
+
+async function setup(initialToday = "2027-01-01") {
+  const { store } = await newStore();
+  await store.ledger.setBookCurrency("USD");
+  const checking = await store.ledger.createAccount({ name: "Checking", type: "checking", openingBalanceCents: 500000 });
+  const savings = await store.ledger.createAccount({ name: "Savings", type: "savings", openingBalanceCents: 100000 });
+  const accounts = () => [
+    { id: String(checking.id), name: "Checking", currency: "USD" },
+    { id: String(savings.id), name: "Savings", currency: "USD" },
+  ];
+  let today = initialToday;
+  const backend = localBackend({ ledger: store.ledger, accounts, today: () => today, getToken: () => null });
+  return { store, checking, savings, backend, setToday: (value: string) => { today = value; } };
+}
+
+const base: Omit<RuleDraft, "accountId" | "amount" | "frequency"> = {
+  name: "Rule", kind: "expense", currency: "USD", amountKind: "fixed", recordingMethod: "smart_match", interval: 1, startOn: "2027-01-01",
+};
+
+it("round-trips amount kind, estimated range, recording method and personal/business", async () => {
+  const { backend, checking } = await setup();
+  const created = await backend.create({
+    ...base, kind: "income", amount: "1000.00", accountId: String(checking.id), frequency: "monthly",
+    amountKind: "estimated", estimatedMin: "800.00", estimatedMax: "1200.00", recordingMethod: "confirm_before_recording", personalOrBusiness: "business",
+  });
+  expect(created.amountKind).toBe("estimated");
+  expect(Number(created.estimatedMin)).toBe(800);
+  expect(Number(created.estimatedMax)).toBe(1200);
+  expect(created.recordingMethod).toBe("confirm_before_recording");
+  expect(created.personalOrBusiness).toBe("business");
+
+  const { rules } = await backend.list({ direction: "all" });
+  expect(rules).toHaveLength(1);
+  expect(rules[0].id).toBe(created.id);
+});
+
+it("requires Confirm Before Recording or Forecast Only for an unknown amount", async () => {
+  const { backend, checking } = await setup();
+  await expect(backend.create({ ...base, amount: null, accountId: String(checking.id), frequency: "monthly", amountKind: "unknown", recordingMethod: "smart_match" }))
+    .rejects.toThrow();
+  const ok = await backend.create({ ...base, amount: null, accountId: String(checking.id), frequency: "monthly", amountKind: "unknown", recordingMethod: "forecast_only" });
+  expect(ok.amount).toBeNull();
+});
+
+it("confirmOccurrence posts exactly one occurrence and is idempotent, without needing auto-post", async () => {
+  const { store, backend, checking, setToday } = await setup();
+  const created = await backend.create({ ...base, kind: "expense", amount: "50.00", accountId: String(checking.id), frequency: "monthly", recordingMethod: "confirm_before_recording" });
+  expect(created.nextOn).toBe("2027-01-01");
+
+  // postDue never touches a confirm_before_recording / forecast_only schedule.
+  await backend.postDue();
+  expect((await store.ledger.recurringRules()).find((r) => r.id === Number(created.id))?.nextOn).toBe("2027-01-01");
+  expect(await store.transactions()).toHaveLength(0);
+
+  const confirmed = await backend.confirmOccurrence(created.id);
+  expect(confirmed.nextOn).toBe("2027-02-01"); // advanced to the next monthly occurrence
+  expect(await store.transactions()).toHaveLength(1);
+
+  // Confirming again before February is due does nothing new (nothing to confirm yet).
+  await expect(backend.confirmOccurrence(created.id)).rejects.toThrow();
+  expect(await store.transactions()).toHaveLength(1);
+
+  // Once February is reached, a second confirm posts THAT occurrence, never a duplicate of January's.
+  setToday("2027-02-01");
+  const confirmedAgain = await backend.confirmOccurrence(created.id);
+  expect(confirmedAgain.nextOn).toBe("2027-03-01");
+  const posted = (await store.transactions()).filter((t) => !t.excluded);
+  expect(posted).toHaveLength(2);
+  expect(new Set(posted.map((t) => t.bookedOn)).size).toBe(2); // never the same date twice
+
+  // Confirming the same (already-posted) occurrence again is a safe no-op, not a duplicate transaction.
+  setToday("2027-01-01");
+  await expect(backend.confirmOccurrence(created.id)).rejects.toThrow();
+  expect(await store.transactions()).toHaveLength(2);
+});
+
+it("postDue posts a smart_match schedule but skips a confirm_before_recording one", async () => {
+  const { store, backend, checking } = await setup();
+  const auto = await backend.create({ ...base, kind: "expense", amount: "10.00", accountId: String(checking.id), frequency: "daily", recordingMethod: "smart_match" });
+  await backend.create({ ...base, kind: "expense", amount: "20.00", accountId: String(checking.id), frequency: "daily", recordingMethod: "confirm_before_recording" });
+
+  await backend.postDue();
+  const posted = await store.transactions();
+  expect(posted).toHaveLength(1);
+  expect(posted[0].amountCents).toBe(-1000);
+  const refreshed = (await store.ledger.recurringRules()).find((r) => r.id === Number(auto.id));
+  expect(refreshed?.nextOn).not.toBe("2027-01-01"); // advanced past today
+});
+
+it("sums schedule-aware totals per period (never a monthly amount x12), excludes transfers from net, and skips paused rules", async () => {
+  const { backend, checking, savings } = await setup("2027-01-01");
+  await backend.create({ ...base, kind: "income", amount: "1000.00", accountId: String(checking.id), frequency: "monthly" });
+  const expense = await backend.create({ ...base, kind: "expense", amount: "30.00", accountId: String(checking.id), frequency: "monthly" });
+  await backend.create({ ...base, kind: "transfer", amount: "200.00", accountId: String(checking.id), toAccountId: String(savings.id), frequency: "monthly" });
+
+  const thisMonth = await backend.summary("this_month");
+  expect(Number(thisMonth.income.total)).toBe(1000); // one occurrence, not 12
+  expect(Number(thisMonth.expenses.total)).toBe(30);
+  expect(Number(thisMonth.transfers.total)).toBe(200); // reported...
+  expect(Number(thisMonth.netCashFlow.total)).toBe(970); // ...but never pulled into net cash flow
+
+  const annual = await backend.summary("annual"); // a 12-month rolling window from today: 13 monthly dates (both ends inclusive)
+  expect(Number(annual.income.total)).toBe(13000);
+  expect(Number(annual.income.total)).not.toBe(1000 * 12); // the exact bug this service exists to avoid
+
+  await backend.toggle(expense.id); // pause it
+  const afterPause = await backend.summary("this_month");
+  expect(Number(afterPause.expenses.total)).toBe(0);
+});
