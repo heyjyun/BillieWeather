@@ -135,8 +135,30 @@ posting, the receipt entry is superseded, and the receipt's amount and currency 
 `original_*` (evidence, never a market estimate). The settlement reconciler skips receipt-origin entries so the two
 workflows never compete for the same bank row.
 
-Reversal: `Recorder.reverse!(settlement)` creates a reversing settlement (status of the original → `reversed`),
-removes it from the cache, restores the statement row to live, and leaves an audit trail.
+Reversal: `Recorder.reverse!(settlement)` sets the settlement's status to `reversed` (no separate reversing row;
+nothing is deleted), removes it from the cache, restores the statement row to live, marks the evidence link
+`rejected` so the reconciler never attaches that pair again, and leaves an audit trail. The entry and the restored
+row then both count until a person decides (Reconciliation › Bank settlements). After a reversal the same evidence
+may settle again: the fingerprint carries a generation (count of reversed settlements of that row or reference).
+A settlement a person records by hand with neither a source row nor a bank reference has no external identity and
+is never treated as a duplicate.
+
+Removal (`Recorder.release_for_removal!`): before an entry or statement row leaves the ledger, every settlement it
+received or evidences is reversed, so no bank amount disappears:
+
+* hard delete of an entry (trash purge) or of a statement (its rows): settlements reversed, the reversed
+  settlement's `source_transaction_id` cleared, rows that were retired into the entry become live;
+* trash (soft delete) of a settled entry: settlements reversed with the evidence link set back to `suggested`, so a
+  restore offers the same pair again;
+* "Delete my financial data", account deletion and demo cleanup delete every new table in foreign-key order.
+
+People decide on the Reconciliation page (`POST reconciliation/relationships`, owner-scoped): confirm or reject a
+suggested bank row; enter the bank amount by hand (exact decimal text, account currency by default); or post the
+entry as entered (`Recorder.confirm_as_entered!`, for accounts without statements or a bank that kept the original
+currency; opens a `user`-origin subledger). An overlapping statement that repeats a row already used as a
+settlement is recognized as a duplicate (`DuplicateDetector.stored_rows` includes retired rows). The device
+download keeps sending such rows: devices do not receive web manual entries, so the bank row stays their record.
+Settled entries' amounts can no longer be edited (correct through a reversal or an adjusting entry).
 
 ## 6. Accounting (double entry)
 
@@ -201,3 +223,61 @@ Implementation: `app/services/finance/accounting/{chart_of_accounts,poster,repor
 * Primary transaction `amount` keeps scale 2; three-decimal originals and settlements use the 4-scale columns.
 * `book_id` is not yet on accounts and transactions (finance-domain-spec §1): journals use the owner's default book.
 * No PostgreSQL trigger enforces journal balance (the schema is dumped as Ruby); the Poster and model validate it.
+* SQL aggregates (spending, budgets, LedgerValues) use `COALESCE(settled_amount, amount)`: a partially settled
+  entry counts only its settled part there; the remaining estimate is shown by the Resolver (entry details,
+  NativeBalances#pending) but not added to the aggregate, because one row cannot carry two currencies in one sum.
+* While a suggestion is open (or after a reversal) the entry's estimate and the live bank row both count until a
+  person decides on the Reconciliation page. The local apps have no settlement decisions yet (web only).
+* Rows in a currency other than the account's primary currency no longer add into the primary balance (`balance`,
+  `balances_for`, `adjust`); they are the account's subledger in that currency and appear converted in net worth.
+  On mixed legacy accounts the primary balance therefore changes; verification reports each such account (§10).
+* The composite FK `fk_finance_transactions_settled_into_owner` uses `ON DELETE SET NULL` on both columns, which
+  would violate `user_id NOT NULL`; deletion paths clear `settled_into_id` first (`release_for_removal!`,
+  DataDeletion), so the FK action never fires. Changing the FK needs a non-additive migration (owner review).
+* `source_statement_id`, ledger account `parent_id` and journal `book_id` are single-column FKs; ownership of those
+  is checked in the services and models.
+
+## 10. Migration reconciliation record (2026-12-02, synthetic data)
+
+Seeded with the pre-migration code (`9c0a2f7^`) from `Statements/billieweather-sample.csv`, the Summit card export
+(122 rows) and two manual wallet entries, then migrated, backfilled (twice) and verified with HEAD in a disposable
+PostgreSQL 18 database:
+
+| Measure | Before | After |
+|---|---|---|
+| Transaction rows / live rows / Σ amount | 130 / 130 / 2785.20 | 130 / 130 / 2785.20 |
+| Checking balance (USD) | 5099.90 | 5099.90 |
+| Card balance (USD) | 229.80 | 229.80 |
+| CNY wallet primary balance | 955.50 (1000 − 38.50 CNY − 6 **USD**) | 961.50 CNY + a USD subledger of −6.00 |
+| Net worth (USD, fixture rate 7.2) | 5463.24 | 5463.24 |
+| Spending by category (USD) | identical | identical |
+
+Backfill created 3 primary and 1 posting subledger and 2 recorded originals; the second run created nothing.
+`finance:multi_currency:verify`: 2 accounts unchanged, 1 explained (the legacy formula had summed a USD row into a CNY
+balance), 0 unexplained, 0 cache mismatches, 0 unbalanced entries. Neon Development is migrated by `ops/dev-update.sh`;
+the backfill task is not in `bin/billie-dev-db`'s allowed list and has not been run there.
+
+## 11. Independent review (2026-12-02)
+
+An independent review of `9c0a2f7` and `19bf596` found, and this section's commit fixes (regression tests in
+`test/services/finance/multi_currency/review_fixes_test.rb`, `test/integration/finance_bank_settlements_test.rb`,
+`client_api_multi_currency_test.rb`, `privacy_data_deletion_test.rb`):
+
+| Finding | Fix |
+|---|---|
+| Overlapping re-import after a settlement double counted | retired rows are duplicate candidates |
+| Financial-data / account / demo deletion failed with settlements | new tables in DataDeletion, self-references cleared |
+| Statement deletion with settlement evidence: 500 | `release_for_removal!` before row destroy |
+| Hard delete of a settled entry: NOT NULL violation | retired rows released before the FK action |
+| Suggestions could not be resolved; manual foreign entries pending forever | Reconciliation › Bank settlements |
+| Settled purchases disappeared from devices | device download keeps retired statement rows |
+| Same-currency link difference booked as realized FX | refused (`unbalanced`) |
+| Receivable payment booked in the invoice currency, not the bank's | bank leg = confirmed posting; FX realized |
+| Concurrent subledger creation aborted the caller's transaction | savepoint around create |
+| `attach_many!` skipped `attach!`'s checks | shared `check_settleable!`, source-row owner/lock |
+| Settled entry amount editable | `amount` immutable once any settlement exists |
+| Currency observation tail used booking date | settlement date, else booking date |
+| A reversed pair was re-attached automatically; suggested entries skipped | rejected pairs excluded; suggestions closed on settle |
+
+Not changed (documented in §9): partial-settlement aggregates, double counting while a decision is open, primary
+balance on mixed legacy accounts, the settled-into FK action, single-column FKs.

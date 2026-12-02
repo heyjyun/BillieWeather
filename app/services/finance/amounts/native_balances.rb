@@ -4,7 +4,7 @@ module Finance
     #
     # * primary currency: opening balance (+ snapshot semantics) + Σ POSTED rows denominated in it;
     # * other currencies: the latest dated observation on/before `as_of` (if any) + Σ POSTED rows in that
-    #   currency after the observation date.
+    #   currency that posted (settlement date, else booking date) after the observation date.
     # Pending entries never move a native balance; `pending` lists their estimates separately.
     # Unknown balances (balance_pending accounts, snapshots after `as_of`) are nil, never zero.
     class NativeBalances
@@ -102,7 +102,7 @@ module Finance
       def pocket_tail_sums(pockets)
         pockets.each_with_object({}) do |((account_id, code), pocket), out|
           out[[account_id, code]] = base.where(bank_account_id: account_id).where("#{Sql.currency} = ?", code)
-            .where("finance_transactions.booked_on > ?", pocket[:observed_on]).sum(Sql.posted_amount).to_d
+            .where("COALESCE(finance_transactions.settled_on, finance_transactions.booked_on) > ?", pocket[:observed_on]).sum(Sql.posted_amount).to_d
         end
       end
     end

@@ -138,6 +138,11 @@ module Finance
         return result(:not_applicable, reason: :cancelled) if legs.any? { |t, _| t.bank_posting_status == "cancelled" || !t.deleted_at.nil? }
         on = [from.booked_on, to.booked_on].max
         fee = dec((link.fx_details || {})["fee"] || 0)
+        # Same currency on both legs: there is no FX difference to realize, so the legs and the fee must net to zero.
+        # (Only a cross-currency difference is realized FX; §6.)
+        if legs.map { |_, posting| posting[:currency] }.uniq.one? && (legs.sum { |_, posting| dec(posting[:amount]) } + fee).nonzero?
+          return result(:unbalanced, reason: :same_currency_difference)
+        end
         versioned(link, "link:#{link.id}") do |key|
           write(key, entry_type: (link.link_type == "card_payment") ? "repayment" : "transfer", on: on, source: link, memo: from.description) do
             lines = legs.flat_map do |t, posting|
@@ -177,10 +182,19 @@ module Finance
         accrual = post_invoice(invoice)
         return accrual unless accrual.posted?
         amount = dec(payment.amount)
+        # The bank leg is what the bank actually credited: the matched income row's confirmed posting (its own
+        # currency), or the invoice amount when no bank row is matched yet. The receivable clears in the invoice
+        # currency; only a difference between two currencies is realized FX.
+        bank = payment.ledger_transaction && Amounts::Facts.resolve(payment.ledger_transaction)[:posting]
+        return result(:pending) if payment.ledger_transaction && bank.nil?
+        bank_amount, bank_currency = bank ? [dec(bank[:amount]), bank[:currency]] : [amount, invoice.currency]
+        # In the invoice currency the bank must have credited exactly the payment; a difference is a fee or a wrong
+        # match, not FX. The functional difference between invoice-date and receipt-date rates is realized FX.
+        return result(:unbalanced, reason: :amount_difference) if bank_currency == invoice.currency && bank_amount != amount
         versioned(payment, "payment:#{payment.id}") do |key|
           write(key, entry_type: "receipt", on: payment.received_on, source: payment, memo: invoice.display_name.presence) do
-            ledger, sub = chart.subledger_for(account, invoice.currency)
-            lines = [market_line(sub, ledger, amount, invoice.currency, payment.received_on)]
+            ledger, sub = chart.subledger_for(account, bank_currency)
+            lines = [market_line(sub, ledger, bank_amount, bank_currency, payment.received_on)]
             lines += clearing_lines(chart.system("accounts_receivable"), nil, -amount, invoice.currency, payment.received_on)
             [lines, :fx]
           end

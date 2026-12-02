@@ -62,6 +62,17 @@ class PrivacyDataDeletionTest < ActionDispatch::IntegrationTest
     asset.liability_links.create!(user: user, bank_account: loan)
     asset.cash_flows.create!(user: user, kind: "insurance", amount: "300.00", frequency: "annually")
     asset.transaction_links.create!(user: user, entry: refund, role: "income")
+    # Unified multi-currency ledger (docs/architecture/multi-currency-ledger.md): a foreign purchase settled by a
+    # statement row, its subledgers, a card, a display preference and a posted journal entry.
+    card = Finance::BankAccount.create!(user: user, manual: true, name: "Synthetic card", account_type: "credit_card", currency: "USD")
+    Finance::PaymentInstrument.create!(user: user, bank_account: card, instrument_type: "physical_card", last4: "4242")
+    Finance::AccountDisplayPreference.set!(user: user, account: card, mode: "multi")
+    foreign = Finance::Transaction.create!(user: user, bank_account: card, entry_origin: "manual", booked_on: Date.current, description: "Synthetic shop",
+      amount: "-10.00", source_currency: "EUR", kind: "expense", category: "Food & dining")
+    row = Finance::Transaction.create!(user: user, statement: statement, bank_account: card, booked_on: Date.current, description: "SYNTHETIC SHOP", amount: "-10.80", category: "Food & dining")
+    Finance::Settlements::Recorder.attach!(transaction: foreign, amount: "-10.80", currency: "USD", on: Date.current, source_row: row)
+    book = Finance::Book.default_for(user)
+    Finance::Accounting::Poster.new(book).post_opening_balance(loan)
     project && entry
   end
 

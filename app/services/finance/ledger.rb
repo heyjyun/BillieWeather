@@ -111,6 +111,9 @@ module Finance
           next if record.deleted_at
           before = snapshot(record)
           record.update_columns(deleted_at: Time.current, updated_at: Time.current)
+          # An entry the bank settled leaves: its settlement is reversed so the bank row counts again (offered back
+          # as a suggestion if the entry is restored). Multi-currency-ledger.md §5.
+          Settlements::Recorder.release_for_removal!(record, actor: actor, detach_evidence: false) if record.settlement_status.in?(%w[settled partially_settled])
           Knowledge.invalidate_evidence(@user, record)
           audit("delete", record, before, snapshot(record), actor: actor, batch_id: batch_id)
           # A bank row that stood for a receipt's purchase leaves: the receipt entry counts again.
@@ -131,6 +134,9 @@ module Finance
           record.update_columns(deleted_at: nil, updated_at: Time.current)
           audit("restore", record, before, snapshot(record), actor: actor)
           ReceiptReconciler.new(@user, actor: actor).resupersede(record)
+          if TransactionLink.where(user_id: @user.id, link_type: "pending_to_posted", status: "suggested", from_transaction_id: record.id).exists?
+            record.update_columns(reconciliation_status: "suggested", updated_at: Time.current)
+          end
           Receipt.where(user_id: @user.id, transaction_id: record.id).find_each(&:refresh_status!)
         end
         touch

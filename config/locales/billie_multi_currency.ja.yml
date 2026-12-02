@@ -45,3 +45,29 @@ ja:
         converted: 換算
         currencies: 通貨別残高
         more: ほか %{count} 通貨
+      settlements:
+        heading: "銀行の確定額"
+        intro: "他の通貨の記録は、銀行が実際に請求した金額を待っています。提案された銀行の明細を確認するか、銀行の金額を入力するか、入力どおりに計上してください。"
+        entry: "あなたの記録:"
+        bank_row: "銀行の明細:"
+        confirm: "同じ購入"
+        reject: "この購入ではない"
+        estimated: "見積 %{amount}"
+        bank_amount: "銀行の金額"
+        currency: "通貨"
+        date: "計上日"
+        record: "銀行の金額を記録"
+        as_entered: "入力どおりに計上"
+        saved: "銀行の確定額を保存しました。"
+        errors:
+          generic: "この確定額を記録できませんでした。"
+          already_settled: "この記録はすでに確定しています。"
+          cancelled: "この記録は取り消されています。"
+          duplicate_settlement: "この銀行の明細はすでに確定額として記録されています。"
+          invalid_amount: "銀行の金額を数値で入力してください(例: 725.00)。"
+          invalid_date: "有効な計上日を入力してください。"
+          mixed_settlement: "この記録はすでに別の通貨または口座で確定しています。"
+          not_live: "この記録は台帳にありません。"
+          not_suggested: "この提案はすでに決定済みです。"
+          unsupported_currency: "3文字の通貨コードを入力してください(例: CNY)。"
+          zero_amount: "銀行の金額は0にできません。"

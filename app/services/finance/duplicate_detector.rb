@@ -26,7 +26,9 @@ module Finance
       # Receipt entries are matched by Finance::ReceiptReconciler (merchant identity, posting delay), not here.
       # Entries awaiting the bank's settlement are matched by Finance::Settlements::Reconciler, which attaches the
       # bank row as their settlement instead of discarding it as a duplicate.
-      scope = Transaction.live.where(user_id: user.id).where.not(entry_origin: "receipt")
+      # A statement row already used as an entry's bank settlement (settled_into) is not live but is still stored:
+      # an overlapping statement that repeats it must be recognized as a duplicate, not imported again.
+      scope = Transaction.where(user_id: user.id, deleted_at: nil, superseded_by_id: nil).where.not(entry_origin: "receipt")
         .where(settlement_status: "not_required").where.not(bank_posting_status: "pending")
       scope = scope.where(booked_on: dates) if dates
       # An unknown account must remain a review candidate; a different known account cannot match.
