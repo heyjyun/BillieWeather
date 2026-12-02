@@ -57,5 +57,9 @@ bundle exec ruby docs/qa/ocr/scripts/pdf-inflate-bomb.rb 200
 
 ## Open / next (Stage D)
 
+- D-21 (lead note): real-browser PDF rendering fails on exports with symlinked `node_modules` (pdf.js
+  `workerSrc`). For browser runs that render PDFs use a real `node_modules` in the export (disk permitting) or
+  the checkout at a recorded clean commit; verify the cause myself before calling it an artefact.
+
 - Run `appWorker.accept.ts` with a cargo-built binary once cargo is allowed for me (or A1 provides the path).
 - Run `railsBrowser.real` against a disposable Rails test server; WKWebView-in-app CSP check needs Stage E.
