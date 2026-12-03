@@ -332,7 +332,7 @@ module Ai
       nodes = Finance::Knowledge.visible_nodes(tree)
       if (revision = Finance::Knowledge.head(@user, key))
         node = nodes[revision.category_id]
-        return unknown unless Finance::Knowledge.usable?(revision, node)
+        return unknown unless Finance::Knowledge.usable?(revision, node) && Finance::Knowledge.evidence_valid?(@user, revision)
         return {source: "verified_personal_knowledge", version: revision.version, matches: [{category: node.name, direction: "expense"}]}
       end
       global = Finance::LearningScope.find_by(scope_key: "global")
