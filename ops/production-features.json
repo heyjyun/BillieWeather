@@ -59,6 +59,7 @@
     {"env": "BILLIE_OCR_ENABLED", "reason": "Server OCR needs the macOS-only billie-vision-cli; Cloud Run is Linux. The OCR program is still in progress (uncommitted)."},
     {"env": "BILLIE_COMMAND_CROSS_USER_LEARNING", "reason": "Cross-user learning stays off until the owner authorizes it (privacy)."},
     {"env": "BILLIE_DEV_AI_LIVE", "reason": "Custom AI Connections are Mac Dev app only (owner decision 2026-11-30)."},
+    {"env": "BILLIE_FEATURE_REPORTS_STUDIO", "reason": "Reports 2.0 Studio (docs/architecture/reports-2.md) is in development; off in Production until the owner approves it. While off its JSON routes 404 and /app/reports shows the existing ledger report."},
     {"env": "BILLIE_WEB_SIGN_UP", "reason": "Not a feature switch: unset keeps the Identity sign-up path."}
   ]
 }
