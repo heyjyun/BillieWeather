@@ -77,12 +77,27 @@ describe.skipIf(!available)("orchestrator with real engines", () => {
   }, 240_000);
 
   it("cancelling a real Tesseract read is acknowledged in well under a second, and the engine reads again afterwards", async () => {
+    // Deterministic: the abort happens while the real read is running (QA D-22: a fixed 1.5 s wait raced
+    // reads that finish in about 1.1 s). The wrapper only observes the real engine's call; it changes nothing.
+    let readStarted!: () => void;
+    const started = new Promise<void>((resolve) => { readStarted = resolve; });
+    let readSettled = false;
+    const observed = async (): Promise<OcrEngine> => {
+      const real = await tesseract();
+      return { info: real.info, recognize: (input) => {
+        const read = real.recognize(input);
+        readStarted();
+        void read.then(() => { readSettled = true; }, () => { readSettled = true; });
+        return read;
+      } };
+    };
     const orchestrator = new OcrOrchestrator({ platform: "windows" });
-    orchestrator.register(adaptLegacyEngine(tesseract, describeLegacyEngine({ id: "tesseract-js", location: "device", languages: ["en", "zh-Hans", "zh-Hant"] }, { platforms: ["windows"] })), { deadlines: ENGINE_DEADLINES.tesseract });
+    orchestrator.register(adaptLegacyEngine(observed, describeLegacyEngine({ id: "tesseract-js", location: "device", languages: ["en", "zh-Hans", "zh-Hant"] }, { platforms: ["windows"] })), { deadlines: ENGINE_DEADLINES.tesseract });
     const facade = orchestratorFacade(orchestrator, "statement");
     const controller = new AbortController();
     const pending = facade.recognize({ images: imagesFor("multipage"), languages: ["en", "zh-Hans", "zh-Hant"], signal: controller.signal });
-    await new Promise((resolve) => setTimeout(resolve, 1_500)); // the worker is loading or reading by now
+    await started; // the real worker is loading or reading now
+    expect(readSettled).toBe(false);
     const aborted = performance.now();
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
