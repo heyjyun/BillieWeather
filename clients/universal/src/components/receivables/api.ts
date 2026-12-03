@@ -24,6 +24,49 @@ export interface ReceivableInvoice {
   risk_level: string;
   confidence: string | null;
   calibrated: false;
+  promised_payment_on?: string | null;
+}
+
+// Receivables Intelligence 2.0 (docs/architecture/receivables-risk.md successor): read-only on this
+// device, same as the rest of this file (see src/services/webSync.ts) — the person reviews and acts
+// on payment matches, prediction feedback, promises and holds on the website, never here.
+export interface ReceivablesPendingMatch {
+  id: number;
+  invoice_id: number;
+  customer_name: string;
+  transaction_description: string;
+  transaction_amount: string;
+  transaction_booked_on: string;
+}
+
+export interface ReceivablesCustomerObservation {
+  key: string;
+  params?: Record<string, number>;
+}
+
+export interface ReceivablesCustomerIntelligence {
+  promise_fulfillment_rate: number | null;
+  write_off_rate: number | null;
+  recent_behavior: "deteriorating" | "improving" | "stable" | "insufficient_data";
+  observations: ReceivablesCustomerObservation[];
+}
+
+export interface ReceivablesHorizonMetrics {
+  status: "ok" | "insufficient_data";
+  sample_size: number;
+  brier_score?: number;
+  predicted_collection_rate?: number;
+  observed_collection_rate?: number;
+  estimated_loss?: string;
+  realized_loss?: string;
+}
+
+export interface ReceivablesEvaluation {
+  model_version: string;
+  generated_predictions: number;
+  scored_predictions: number;
+  prediction_coverage: number | null;
+  by_horizon: Record<"30" | "60" | "90", ReceivablesHorizonMetrics>;
 }
 
 export interface ReceivablesAnalysis {
@@ -33,7 +76,9 @@ export interface ReceivablesAnalysis {
   totals: Record<string, string | number | null>;
   aging: Array<{ bucket: string; count: number; amount: string }>;
   invoices: ReceivableInvoice[];
-  customers: Array<{ id: number; name: string; outstanding: string; risk_level: string; confidence: string; history: { status: string; settled_count: number } }>;
+  customers: Array<{ id: number; name: string; outstanding: string; risk_level: string; confidence: string; history: { status: string; settled_count: number }; intelligence?: ReceivablesCustomerIntelligence }>;
+  pending_payment_matches?: ReceivablesPendingMatch[];
+  evaluation?: ReceivablesEvaluation;
   model: { name: string; calibrated: false; minimum_settled_invoices: number };
 }
 

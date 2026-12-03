@@ -30,6 +30,37 @@
       "high": "High",
       "realized": "Written off",
       "none": "None"
+    },
+    "promiseActive": "Promised {date}",
+    "pendingMatchesNotice": "Payment matches to review ({count}): confirm or dismiss them on the website.",
+    "customerIntelligence": {
+      "title": "Customer Intelligence",
+      "promiseFulfillment": "{percent} of payment promises kept",
+      "writeOffRate": "{percent} of invoices written off",
+      "recentBehavior": {
+        "deteriorating": "Recent payments have been later than usual for this customer",
+        "improving": "Recent payments have been earlier than usual for this customer",
+        "stable": "Payment timing is steady for this customer",
+        "insufficient_data": "Not enough recent history to tell"
+      }
+    },
+    "observations": {
+      "typical_delay": "Typically pays {low}–{high} days late",
+      "deteriorating_behavior": "Recent payments are later than this customer's own average — worth checking on.",
+      "improving_behavior": "Recent payments are earlier than this customer's own average."
+    },
+    "performance": {
+      "title": "Prediction Performance & Learning",
+      "intro": "How well recent predictions matched what actually happened, computed only from your own invoices.",
+      "insufficientData": "Not enough resolved predictions yet to measure performance.",
+      "coverage": "{scored} of {generated} predictions were scored",
+      "horizonDays": "{days}-day outlook",
+      "brierScore": "Brier score: {score}",
+      "collectionRateLabel": "Collection rate",
+      "collectionRate": "Predicted {predicted}, observed {observed}",
+      "lossLabel": "Loss",
+      "loss": "Estimated loss {estimated}, realized loss {realized}",
+      "modelVersion": "Model: {version}"
     }
   },
   "es": {
@@ -63,6 +94,37 @@
       "high": "Alto",
       "realized": "Dada de baja",
       "none": "Ninguno"
+    },
+    "promiseActive": "Prometido para el {date}",
+    "pendingMatchesNotice": "Pagos por confirmar ({count}): confírmalos o descártalos en el sitio web.",
+    "customerIntelligence": {
+      "title": "Inteligencia de clientes",
+      "promiseFulfillment": "{percent} de promesas de pago cumplidas",
+      "writeOffRate": "{percent} de facturas dadas de baja",
+      "recentBehavior": {
+        "deteriorating": "Los pagos recientes han sido más tardíos de lo habitual en este cliente",
+        "improving": "Los pagos recientes han sido más puntuales de lo habitual en este cliente",
+        "stable": "El ritmo de pago de este cliente es estable",
+        "insufficient_data": "No hay suficiente historial reciente para saberlo"
+      }
+    },
+    "observations": {
+      "typical_delay": "Normalmente paga con {low}–{high} días de retraso",
+      "deteriorating_behavior": "Los pagos recientes han sido más tardíos que el promedio habitual de este cliente — conviene revisarlo.",
+      "improving_behavior": "Los pagos recientes han sido más puntuales que el promedio habitual de este cliente."
+    },
+    "performance": {
+      "title": "Rendimiento de las predicciones y aprendizaje",
+      "intro": "Qué tan bien coincidieron las predicciones recientes con lo que realmente ocurrió, calculado solo con tus propias facturas.",
+      "insufficientData": "Aún no hay suficientes predicciones resueltas para medir el rendimiento.",
+      "coverage": "{scored} de {generated} predicciones fueron evaluadas",
+      "horizonDays": "Previsión a {days} días",
+      "brierScore": "Puntuación de Brier: {score}",
+      "collectionRateLabel": "Tasa de cobro",
+      "collectionRate": "Predicho {predicted}, observado {observed}",
+      "lossLabel": "Pérdida",
+      "loss": "Pérdida estimada {estimated}, pérdida realizada {realized}",
+      "modelVersion": "Modelo: {version}"
     }
   },
   "ja": {
@@ -96,6 +158,37 @@
       "high": "高",
       "realized": "貸倒処理済み",
       "none": "なし"
+    },
+    "promiseActive": "{date}に支払い予定",
+    "pendingMatchesNotice": "確認待ちの入金照合（{count}件）：ウェブサイトで確認または却下してください。",
+    "customerIntelligence": {
+      "title": "顧客インテリジェンス",
+      "promiseFulfillment": "支払い約束の{percent}が守られている",
+      "writeOffRate": "請求書の{percent}が貸倒処理済み",
+      "recentBehavior": {
+        "deteriorating": "この顧客の最近の支払いは通常より遅くなっています",
+        "improving": "この顧客の最近の支払いは通常より早くなっています",
+        "stable": "この顧客の支払いタイミングは安定しています",
+        "insufficient_data": "判断するための最近の履歴が不足しています"
+      }
+    },
+    "observations": {
+      "typical_delay": "通常{low}〜{high}日遅れて支払う傾向",
+      "deteriorating_behavior": "この顧客の最近の支払いは、自身の平均より遅くなっています。確認する価値があります。",
+      "improving_behavior": "この顧客の最近の支払いは、自身の平均より早くなっています。"
+    },
+    "performance": {
+      "title": "予測性能と学習",
+      "intro": "最近の予測が実際の結果とどれだけ一致したか、あなた自身の請求書のみから計算しています。",
+      "insufficientData": "性能を測定するのに十分な確定済み予測がまだありません。",
+      "coverage": "{generated}件中{scored}件の予測にスコアが付きました",
+      "horizonDays": "{days}日先の見通し",
+      "brierScore": "Brierスコア: {score}",
+      "collectionRateLabel": "回収率",
+      "collectionRate": "予測{predicted}、実績{observed}",
+      "lossLabel": "損失",
+      "loss": "見積損失{estimated}、確定損失{realized}",
+      "modelVersion": "モデル: {version}"
     }
   },
   "ko": {
@@ -129,6 +222,37 @@
       "high": "높음",
       "realized": "대손 처리됨",
       "none": "없음"
+    },
+    "promiseActive": "{date}에 결제 예정",
+    "pendingMatchesNotice": "검토할 결제 매칭({count}건): 웹사이트에서 확인하거나 거부하세요.",
+    "customerIntelligence": {
+      "title": "고객 인텔리전스",
+      "promiseFulfillment": "결제 약속 이행률 {percent}",
+      "writeOffRate": "청구서 대손 처리율 {percent}",
+      "recentBehavior": {
+        "deteriorating": "이 고객의 최근 결제가 평소보다 늦어지고 있습니다",
+        "improving": "이 고객의 최근 결제가 평소보다 빨라지고 있습니다",
+        "stable": "이 고객의 결제 시점이 안정적입니다",
+        "insufficient_data": "판단할 만큼 최근 이력이 충분하지 않습니다"
+      }
+    },
+    "observations": {
+      "typical_delay": "보통 {low}~{high}일 늦게 결제",
+      "deteriorating_behavior": "이 고객의 최근 결제가 평소 평균보다 늦어지고 있습니다 — 확인해 볼 가치가 있습니다.",
+      "improving_behavior": "이 고객의 최근 결제가 평소 평균보다 빨라지고 있습니다."
+    },
+    "performance": {
+      "title": "예측 성능 및 학습",
+      "intro": "최근 예측이 실제 결과와 얼마나 일치했는지, 본인의 청구서만으로 계산한 값입니다.",
+      "insufficientData": "성능을 측정할 만큼 확정된 예측이 아직 충분하지 않습니다.",
+      "coverage": "{generated}건 중 {scored}건이 점수화되었습니다",
+      "horizonDays": "{days}일 전망",
+      "brierScore": "Brier 점수: {score}",
+      "collectionRateLabel": "회수율",
+      "collectionRate": "예측 {predicted}, 실제 {observed}",
+      "lossLabel": "손실",
+      "loss": "예상 손실 {estimated}, 실현 손실 {realized}",
+      "modelVersion": "모델: {version}"
     }
   },
   "zh-CN": {
@@ -162,6 +286,37 @@
       "high": "高",
       "realized": "已核销",
       "none": "无"
+    },
+    "promiseActive": "承诺于 {date} 付款",
+    "pendingMatchesNotice": "待审核的收款匹配（{count} 条）：请在网站上确认或驳回。",
+    "customerIntelligence": {
+      "title": "客户情报",
+      "promiseFulfillment": "付款承诺履行率 {percent}",
+      "writeOffRate": "发票核销率 {percent}",
+      "recentBehavior": {
+        "deteriorating": "这位客户近期的付款比以往更晚",
+        "improving": "这位客户近期的付款比以往更早",
+        "stable": "这位客户的付款节奏保持稳定",
+        "insufficient_data": "近期历史数据不足，无法判断"
+      }
+    },
+    "observations": {
+      "typical_delay": "通常延迟 {low}–{high} 天付款",
+      "deteriorating_behavior": "这位客户近期的付款比自身平均水平更晚——值得留意。",
+      "improving_behavior": "这位客户近期的付款比自身平均水平更早。"
+    },
+    "performance": {
+      "title": "预测表现与学习",
+      "intro": "近期预测与实际结果的吻合程度，仅基于你自己的发票计算。",
+      "insufficientData": "已完成的预测数量还不足以衡量表现。",
+      "coverage": "{generated} 个预测中有 {scored} 个已评分",
+      "horizonDays": "{days} 天展望",
+      "brierScore": "Brier 分数：{score}",
+      "collectionRateLabel": "回收率",
+      "collectionRate": "预测 {predicted}，实际 {observed}",
+      "lossLabel": "损失",
+      "loss": "预估损失 {estimated}，实际损失 {realized}",
+      "modelVersion": "模型：{version}"
     }
   },
   "zh-TW": {
@@ -195,6 +350,37 @@
       "high": "高",
       "realized": "已沖銷",
       "none": "無"
+    },
+    "promiseActive": "承諾於 {date} 付款",
+    "pendingMatchesNotice": "待審核的收款配對（{count} 筆）：請在網站上確認或復原。",
+    "customerIntelligence": {
+      "title": "客戶情報",
+      "promiseFulfillment": "付款承諾履行率 {percent}",
+      "writeOffRate": "發票沖銷率 {percent}",
+      "recentBehavior": {
+        "deteriorating": "這位客戶近期的付款比以往更晚",
+        "improving": "這位客戶近期的付款比以往更早",
+        "stable": "這位客戶的付款節奏保持穩定",
+        "insufficient_data": "近期歷史資料不足，無法判斷"
+      }
+    },
+    "observations": {
+      "typical_delay": "通常延遲 {low}–{high} 天付款",
+      "deteriorating_behavior": "這位客戶近期的付款比自身平均水準更晚——值得留意。",
+      "improving_behavior": "這位客戶近期的付款比自身平均水準更早。"
+    },
+    "performance": {
+      "title": "預測表現與學習",
+      "intro": "近期預測與實際結果的吻合程度，僅根據你自己的發票計算。",
+      "insufficientData": "已確定結果的預測數量還不足以衡量表現。",
+      "coverage": "{generated} 個預測中有 {scored} 個已評分",
+      "horizonDays": "{days} 天展望",
+      "brierScore": "Brier 分數：{score}",
+      "collectionRateLabel": "回收率",
+      "collectionRate": "預測 {predicted}，實際 {observed}",
+      "lossLabel": "損失",
+      "loss": "預估損失 {estimated}，實際損失 {realized}",
+      "modelVersion": "模型：{version}"
     }
   }
 }

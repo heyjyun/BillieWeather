@@ -14,6 +14,10 @@ export function Receivables({ data }: { data: ReceivablesAnalysis | null }) {
   const money = (currency: string, amount: string | number | null) =>
     amount === null || amount === undefined ? labels.insufficientData
       : new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "code" }).format(Number(amount));
+  const date = (iso: string) => new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(Date.parse(iso + "T00:00:00Z"));
+  const pendingMatches = data.pending_payment_matches ?? [];
+  const evaluation = data.evaluation;
+  const HORIZONS = ["30", "60", "90"] as const;
 
   return (
     <section className="bw-panel" aria-labelledby="receivables-title">
@@ -21,6 +25,9 @@ export function Receivables({ data }: { data: ReceivablesAnalysis | null }) {
       <p className="bw-pill">{data.model.name} · {labels.uncalibrated}</p>
       {data.status === "insufficient_data" && (
         <p role="status">{data.invoices.length ? interpolate(labels.insufficientNotice, { minimum: data.model.minimum_settled_invoices }) : labels.empty}</p>
+      )}
+      {pendingMatches.length > 0 && (
+        <p role="status" className="bw-balance-notice">{interpolate(labels.pendingMatchesNotice, { count: pendingMatches.length })}</p>
       )}
       <dl className="bw-metrics">
         <div><dt>{labels.total}</dt><dd>{money(data.currency, data.totals.total_receivables)}</dd></div>
@@ -41,7 +48,7 @@ export function Receivables({ data }: { data: ReceivablesAnalysis | null }) {
                 <tr key={invoice.id} data-classification={invoice.classification}>
                   <td>{invoice.customer_name}{invoice.number ? ` · ${invoice.number}` : ""}</td>
                   <td>{money(invoice.currency, invoice.amount_due)}</td>
-                  <td>{labels.classifications[invoice.classification]}{days > 0 ? ` (${interpolate(overdue, { count: days })})` : ""}</td>
+                  <td>{labels.classifications[invoice.classification]}{days > 0 ? ` (${interpolate(overdue, { count: days })})` : ""}{invoice.promised_payment_on ? ` · ${interpolate(labels.promiseActive, { date: date(invoice.promised_payment_on) })}` : ""}</td>
                   <td>{invoice.classification === "bad_debt" ? "—" : (probability === null ? labels.insufficientData : percentage.format(probability))}</td>
                   <td>{risk ?? "—"}</td>
                 </tr>
@@ -50,6 +57,61 @@ export function Receivables({ data }: { data: ReceivablesAnalysis | null }) {
           </tbody>
         </table>
       </div>
+      {data.customers.length > 0 && (
+        <section aria-labelledby="receivables-customer-intelligence-title">
+          <h2 id="receivables-customer-intelligence-title">{labels.customerIntelligence.title}</h2>
+          <ul className="bw-plain-list">
+            {data.customers.map((customer) => {
+              const intel = customer.intelligence;
+              if (!intel || intel.recent_behavior === "insufficient_data") {
+                return <li key={customer.id}>{customer.name} — {labels.customerIntelligence.recentBehavior.insufficient_data}</li>;
+              }
+              return (
+                <li key={customer.id}>
+                  {customer.name} — {labels.customerIntelligence.recentBehavior[intel.recent_behavior]}
+                  {intel.promise_fulfillment_rate !== null && ` · ${interpolate(labels.customerIntelligence.promiseFulfillment, { percent: percentage.format(intel.promise_fulfillment_rate) })}`}
+                  {intel.observations.map((observation) => (
+                    <span key={observation.key}>
+                      {" · "}
+                      {interpolate(
+                        (labels.observations as Record<string, string>)[observation.key] ?? "",
+                        observation.params ?? {},
+                      )}
+                    </span>
+                  ))}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {evaluation && (
+        <section aria-labelledby="receivables-performance-title">
+          <h2 id="receivables-performance-title">{labels.performance.title}</h2>
+          <p>
+            {interpolate(labels.performance.coverage, { scored: evaluation.scored_predictions, generated: evaluation.generated_predictions })}
+            {" · "}{interpolate(labels.performance.modelVersion, { version: evaluation.model_version })}
+          </p>
+          {HORIZONS.map((horizon) => {
+            const metrics = evaluation.by_horizon[horizon];
+            if (metrics.status === "insufficient_data") {
+              return <p key={horizon} role="status">{interpolate(labels.performance.horizonDays, { days: horizon })}: {labels.performance.insufficientData}</p>;
+            }
+            return (
+              <p key={horizon}>
+                {interpolate(labels.performance.horizonDays, { days: horizon })}
+                {" · "}{interpolate(labels.performance.brierScore, { score: metrics.brier_score ?? 0 })}
+                {" · "}{labels.performance.collectionRateLabel}: {interpolate(labels.performance.collectionRate, {
+                  predicted: percentage.format(metrics.predicted_collection_rate ?? 0), observed: percentage.format(metrics.observed_collection_rate ?? 0),
+                })}
+                {" · "}{labels.performance.lossLabel}: {interpolate(labels.performance.loss, {
+                  estimated: money(data.currency, metrics.estimated_loss ?? null), realized: money(data.currency, metrics.realized_loss ?? null),
+                })}
+              </p>
+            );
+          })}
+        </section>
+      )}
     </section>
   );
 }

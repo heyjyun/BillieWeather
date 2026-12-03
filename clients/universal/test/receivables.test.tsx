@@ -40,6 +40,37 @@ it("shows the uncalibrated label, totals and insufficient-data probabilities", (
   expect(screen.getByText("Overdue (40 days overdue)")).toBeTruthy();
 });
 
+it("shows pending payment matches, a payment promise, customer intelligence and prediction performance read-only", () => {
+  const withIntelligence: ReceivablesAnalysis = {
+    ...analysis,
+    status: "ok",
+    invoices: [{ ...analysis.invoices[0], promised_payment_on: "2026-12-10" }],
+    customers: [{ id: 1, name: "Synthetic Client", outstanding: "500.00", risk_level: "high", confidence: "low",
+      history: { status: "sufficient", settled_count: 6 },
+      intelligence: { promise_fulfillment_rate: 0.75, write_off_rate: 0, recent_behavior: "deteriorating", observations: [{ key: "typical_delay", params: { low: 2, high: 8 } }] } }],
+    pending_payment_matches: [{ id: 9, invoice_id: 1, customer_name: "Synthetic Client", transaction_description: "Incoming wire", transaction_amount: "500.00", transaction_booked_on: "2026-11-29" }],
+    evaluation: {
+      model_version: "baseline-heuristic-v1", generated_predictions: 12, scored_predictions: 10, prediction_coverage: 0.8333,
+      by_horizon: {
+        "30": { status: "ok", sample_size: 10, brier_score: 0.18, predicted_collection_rate: 0.7, observed_collection_rate: 0.6, estimated_loss: "50.00", realized_loss: "20.00" },
+        "60": { status: "insufficient_data", sample_size: 3 },
+        "90": { status: "insufficient_data", sample_size: 3 },
+      },
+    },
+  };
+  render(<I18nProvider initial="en"><Receivables data={withIntelligence} /></I18nProvider>);
+  expect(screen.getByText(/Payment matches to review \(1\)/)).toBeTruthy();
+  expect(screen.getByText(/Promised Dec 10, 2026/)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Customer Intelligence" })).toBeTruthy();
+  expect(screen.getByText(/Recent payments have been later than usual for this customer/)).toBeTruthy();
+  expect(screen.getByText(/75% of payment promises kept/)).toBeTruthy();
+  expect(screen.getByText(/Typically pays 2–8 days late/)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Prediction Performance & Learning" })).toBeTruthy();
+  expect(screen.getByText(/10 of 12 predictions were scored/)).toBeTruthy();
+  expect(screen.getByText(/Brier score: 0.18/)).toBeTruthy();
+  expect(screen.getByText(/60-day outlook: Not enough resolved predictions yet to measure performance./)).toBeTruthy();
+});
+
 it("localizes the report in Simplified Chinese", () => {
   render(<I18nProvider initial="zh-CN"><Receivables data={analysis} /></I18nProvider>);
   expect(screen.getByRole("heading", { name: "应收账款风险" })).toBeTruthy();
