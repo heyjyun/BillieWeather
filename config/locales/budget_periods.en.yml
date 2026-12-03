@@ -1,0 +1,13 @@
+en:
+  # Budget spec §7 period names (Finance::Domain::BUDGET_PERIOD_KINDS); month/year live in billie_ledger.*.yml.
+  billie:
+    ledger:
+      budgets:
+        periods:
+          daily: Daily
+          weekly: Weekly
+          biweekly: Every two weeks
+          quarter: Quarterly
+          custom_range: Custom date range
+          one_time: One-time
+          until_goal_reached: Until goal reached

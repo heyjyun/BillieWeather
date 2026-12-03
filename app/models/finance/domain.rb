@@ -31,6 +31,12 @@ module Finance
     BUDGET_PERIODS = SCHEMA.fetch("budget_periods").freeze
     BUDGET_METHODS = SCHEMA.fetch("budget_methods").freeze
     BUDGET_STATUSES = SCHEMA.fetch("budget_statuses").freeze
+    # Every Budget spec §7 period (Finance::BudgetPeriods); BUDGET_PERIODS is the subset the stores persist today.
+    BUDGET_PERIOD_KINDS = SCHEMA.fetch("budget_period_kinds").freeze
+    BUDGET_VIEWS = SCHEMA.fetch("budget_views").freeze
+    BUDGET_ROLLOVER_MODES = SCHEMA.fetch("budget_rollover_modes").freeze
+    BUDGET_NOTIFICATION_KINDS = SCHEMA.fetch("budget_notification_kinds").freeze
+    BUDGET_TRANSITIONS = SCHEMA.fetch("budget_lifecycle_transitions").transform_values(&:freeze).freeze
     FREQUENCIES = SCHEMA.fetch("recurrence_frequencies").freeze
     COUNTED_KINDS = TRANSACTION_KINDS.select { |kind| SCHEMA.dig("transaction_kinds", kind, "counts") }.freeze
     INCOME_KINDS = TRANSACTION_KINDS.select { |kind| SCHEMA.dig("transaction_kinds", kind, "counts") == "income" }.freeze
