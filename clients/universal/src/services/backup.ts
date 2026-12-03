@@ -26,7 +26,7 @@ type Cell = string | number | null;
 /** Tables restored in this order (parents before children, so foreign keys always resolve). */
 export const BACKUP_TABLES = [
   "settings", "user_institutions", "account_categories", "accounts", "merchants", "projects", "tags", "account_tags", "crypto_holdings",
-  "recurring_rules", "account_currency_ledgers", "payment_instruments", "account_display_preferences", "statements", "transactions", "settlements", "settlement_allocations", "recurring_match_members", "transaction_tags", "transaction_links",
+  "recurring_rules", "account_currency_ledgers", "payment_instruments", "account_display_preferences", "statements", "transactions", "settlements", "settlement_allocations", "recurring_match_members", "tag_rules", "tag_rule_suppressions", "tag_rule_pending", "transaction_tags", "transaction_links",
   "custom_categories", "category_meta", "categories", "merchant_rules", "budgets", "budget_plans", "import_templates", "organize_runs", "audit_events", "fx_snapshots", "fx_currency_balances", "fx_transaction_evidence",
 ] as const;
 
