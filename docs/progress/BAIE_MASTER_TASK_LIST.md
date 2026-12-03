@@ -233,6 +233,75 @@ At 89% weekly usage the focused gate checks had completed. The first 465-test in
 
 The clean local integration rerun passed 467 Rails tests and 3,484 assertions with zero failures, errors or skips. The 120-parse timing sample including context construction recorded p50 5.5 ms, p95 8.6 ms and p99 9.4 ms; earlier high-load regressions remain relevant. Fourteen client suites passed 107 tests. These verification runs used local fixtures or mocked transports. At local main build 1104, Development served build 1096 with Web and identity returning HTTP 200. Desktop build 938 remained open. The 98%/99% accuracy, complete release evidence and owner-controlled decisions remain open.
 
-### PAUSED — subscription threshold
+### Codex paused at the subscription threshold (historical)
 
-At 13:08:45 UTC on 2026-12-03 the current-task telemetry reported 90% of the weekly subscription window. The five-hour window was unavailable. Reported credit balance remained 65.25306. Task implementation, research and the dedicated monitor have stopped. Resume only on explicit owner instruction. All accepted source changes and the 467-test and 107-client-test results are committed. The pending owner queue D01–D06 and twelve open readiness gates remain in force. On resumption, verify the installed Development revision, check the final working-tree TypeScript result, and continue authorized, unblocked phases from this register.
+At 13:08:45 UTC on 2026-12-03 Codex paused at 90% of its weekly subscription window. Its last commit was `02926d79`. All accepted source changes and the 467-test and 107-client-test results were committed.
+
+## Claude Code takeover — 2026-12-03 (owner instruction)
+
+The owner transferred the entire BAIE workstream to Claude Code (principal session claim label `claude-4f5bc6f7`).
+
+### Instruction changes
+
+- **Revoked by the owner for this workstream:**
+  - the 85% checkpoint and the 90% automatic pause;
+  - the dedicated usage monitor agent;
+  - five-hour-window monitoring;
+  - Codex credit monitoring;
+  - Codex's three-slot concurrency limit.
+
+  The "Use one dedicated monitor…" paragraph under *Current-task workflow* is superseded.
+- **Still in force:** all other rules, including main only, file claims, no paid model calls without authorization, Dev/Prod isolation and the Production gates.
+
+### Reconstruction
+
+- **Codex records.** The Codex records of all BAIE sessions were read, read-only. The main thread started 10:33 UTC, and a second thread continued it. The five pasted directives were the master directive (deliverables 1–22), the full program (phases 01–20), phases 21–29, the Billie Credits System (phases 30–40) and the research program. Steering messages added Answer & Earn, the Founding Member exclusivity amendment, the non-blocking `WAITING_FOR_OWNER` workflow and the parallel-orchestration workflow. A further rule makes every steering instruction additive. No requirement was found missing from this register. The separate "Master Orchestration / Claude-to-Codex takeover" thread is a release-integration workstream outside BAIE and is not inherited here.
+- **Stale checkpoint.** The owner's "`dfb03a83` / build 962 / 63 cases" checkpoint is an older state. Codex's actual final state is `02926d79`, about build 1104, with 79 candidate entity cases.
+
+### Verified baseline
+
+Measured at HEAD `6566d7b6` with `bin/rails baie:acceptance_report` from a `git archive` export and a disposable test DB:
+
+| Measure | Result |
+|---|---|
+| Held-out command set | 145 commands |
+| Intent | 108/111 (97.30%) |
+| Explicit first-pass plans | 108/111 (97.30%) |
+| False mutation plans | 0 |
+| Foreign account references | 0 |
+| Candidate entity inventory | 79 cases, 721 short of 800 |
+| Held-out entity accuracy | unmeasured, 0 evaluated |
+| Blocking gates | 12 |
+
+Development was serving `3faea362` (build 1146), Dev.app was on build 938 with 1146 staged, and Stable was on build 179.
+
+### Owner decisions
+
+- **D01 (design gate):** the owner's takeover instruction directs implementation of contribution-reward settlement, the credit dashboard and the other workstreams. D01 is therefore treated as approved for **Development** implementation of the roadmap waves.
+- **Production:** new systems stay behind feature flags that are off in Production.
+- **Still open:** D02–D06. They are not pre-empted.
+
+### Active lane assignments
+
+Each lane uses its own claim label, `claude-4f5bc6f7-<lane>`.
+
+| Lane | Scope | Phases and gates |
+|---|---|---|
+| entity | Candidate corpus from 79 to at least 510 representative cases; fix general resolver defects | 05, 16 |
+| heldout | Independent sealed held-out entity set of at least 300 cases; wire the measured 99% gate and the ambiguous-clarification measure into AcceptanceReport; no resolver edits | 16, 20 |
+| nlp | Intent and first-pass plan accuracy (target 98%) through a new development set; the held-out set is read once, at the end | 03, 04, 12, 20 |
+| credits | Durable wallet, grants, immutable ledger, reservations and settlement, reward claims, admin review, Plan & Credits and Founding Member panel | 30–36, 38–40 |
+| feedback | Durable feedback reports, adaptive questions, Answer & Earn with server-side Founding Member checks, contributor history, triage, learning signals | 21, 22, 26, 28, 37 |
+| history | Persist and restore every billie-response block type; safe fallback; Web/Universal parity; native restart stays D06 | 07, 10–13, 12, 19 |
+| learning | Instruction registry lifecycle and rollback; optimization pipeline; end-to-end learning lifecycle test; feedback loops; offline worker | 08–11, 15, 23, 24, 29 |
+| security | Independent review of the Codex BAIE range `37548e66..02926d79`; adversarial safety suite; fixes | 18, M16, M20 |
+
+Queued for the next free agents:
+- tool contract inventory and cross-module reconciliation (13, 14);
+- capability router and interface audit (02, 17);
+- cross-platform consistency (19);
+- before/after examples and release-readiness report (M18, M22).
+
+### Engineering dependency
+
+`db/schema.rb` is claimed by another live session (`claude-583ee38e-connect`, Data Hub / Connect). New Rails migrations wait for that claim to be released and are committed one at a time.
