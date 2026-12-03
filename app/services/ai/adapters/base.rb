@@ -171,11 +171,13 @@ module Ai
                 if delta.present?
                   state[:text] << delta
                   on_delta.call(delta)
+                  raise Error, :cancelled if cancel&.cancelled?
                 end
               end
             end
           end
         end
+        raise Error, :cancelled if cancel&.cancelled?
         raise Error, :invalid_result unless state[:finished]
         Response.new(text: state[:text], tool_calls: state[:tool_calls], input_tokens: state[:input_tokens], output_tokens: state[:output_tokens],
           model: state[:model], provider: provider, status: state[:status])
