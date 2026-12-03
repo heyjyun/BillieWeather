@@ -1,6 +1,7 @@
 # Reports 2.0 — progress and integration checklist
 
 Coordinator: `claude-681be306` (session billieweather-50). Start: 2026-12-03 10:52:06 CST.
+Governance: since 2026-12-03 ~14:00 the owner revoked the Acting Engineering Director role; this session coordinates Reports 2.0 independently (owner instruction "Session Takeover and Governance Update"). Director records in .git/billie-coordination are historical only.
 Architecture and contracts: [docs/architecture/reports-2.md](../architecture/reports-2.md).
 
 ## Workstreams (claim label `claude-681be306-<ws>`)
@@ -20,8 +21,10 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 
 - [x] Rails migration 20261203232000 (41596356) — tables for definitions, snapshots, exports
 - [x] SQLite migration 0035 (c96a9571)
-- [x] Contracts + registries + validation (5a8ecc32)
-- [ ] Dependencies echarts 6.1.0, pdf-lib 1.17.1, @pdf-lib/fontkit 1.1.1 (exact pins)
+- [x] Contracts + registries + validation (5a8ecc32), shared formatter (b86ec283)
+- [x] Route contract (b5a8a6b9) + Production flag BILLIE_FEATURE_REPORTS_STUDIO (3bc583af)
+- [x] Desktop API controller with auth + session-revocation coverage (6566d7b6; actions 501 until F lands)
+- [x] Dependencies (725ae96f): echarts 6.1.0, pdf-lib 1.17.1, @pdf-lib/fontkit 1.1.1 (exact pins)
 - [ ] Engine + sections + parity fixtures (B)
 - [ ] Facts: Rails FactProvider (B), local facts (B)
 - [ ] Charts: 20 types + compatibility + PNG/SVG (C)
@@ -31,3 +34,39 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 - [ ] Resolver L0–L3, commands, learning signals, sync API (F)
 - [ ] Layout/visual regression + a11y (G)
 - [ ] Full regression (vitest, Rails, cargo), Dev deploy verified, release readiness
+
+## Master task list (owner spec §1–§25)
+
+| § | Requirement | Owner | Status |
+| --- | --- | --- | --- |
+| 0 | Scheduled start 10:52 CST | coord | done (10:52:06) |
+| 1 | Product boundaries; three experiences on one infrastructure | all | contracts done |
+| 2 | Audit + governance | coord | done (audit in docs/architecture/reports-2.md) |
+| 3 | Parallel workstreams A–G | coord | running (A–F); G after UI |
+| 4 | Four tabs, General Report default | A | in progress |
+| 5 | General Report toolbar, sections, prefs, direct download, no LLM needed | A + B + E | in progress |
+| 6 | Report Library (22 templates, adaptive, search incl. NL) | A + F | registry done; UI in progress |
+| 7 | Report Builder manual + AI, blocks, a11y, preview | D | in progress |
+| 8 | 20 visualizations, compatibility, per-chart export | C | registry + rules done; renderers in progress |
+| 9 | Metric/Dimension registries, granularity, no double counting | coord + B | registries done; engine in progress |
+| 10 | Library-first L0–L3 | F | in progress |
+| 11 | Shared registries | coord | done |
+| 12 | BAIE integration, no hardcoded models, mocks in tests | F | in progress |
+| 13 | Versioned definition + validation/security | coord + F | TS done; Ruby + JSON Schema in progress |
+| 14 | Learning loop, 4 scopes | F | in progress |
+| 15 | My Reports, live vs snapshot | D | tables done; UI in progress |
+| 16 | Export engine, 10 formats, CJK PDF | E | in progress |
+| 17 | UI/UX standards | A + C + D | in progress |
+| 18 | Automated layout + visual regression | G | pending UI |
+| 19 | Financial data integrity | B | in progress |
+| 20 | Cross-platform parity + sync | A + D + F + G | in progress |
+| 21 | Performance + cost | all | designed (cached facts, viz switch without recompute) |
+| 22 | Testing | all | ongoing |
+| 23 | Integration + release | coord | pending; Production needs an explicit owner instruction |
+| 24 | Definition of done | coord | pending |
+| 25 | Final delivery report | coord | pending |
+
+## Pending owner decisions
+
+1. Production enablement of Reports 2.0 (set BILLIE_FEATURE_REPORTS_STUDIO=1 and deploy) and any Stable desktop release: need an explicit owner instruction (AUTHORIZED_OPERATIONS.md). Until then Reports 2.0 stays Development-only.
+2. Global template promotion across users stays off while BILLIE_COMMAND_CROSS_USER_LEARNING is intentionally off.
