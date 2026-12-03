@@ -1,0 +1,52 @@
+zh-TW:
+  billie:
+    admin:
+      insight_metrics:
+        title: AI 洞察指標
+        intro: 面向內部的 Financial Intelligence Center 可觀測資料。僅顯示彙總結果，絕不顯示個人的實際內容。這不是控制迴路——此處的任何內容都不會反饋到生成、排序或候選項目的晉升中。
+        window: "時間範圍："
+        days:
+          one: 最近 %{count} 天
+          other: 最近 %{count} 天
+        apply: 套用
+        none: 此時間範圍內沒有資料。
+        helpfulness_title: 有用性
+        helpful: 有用
+        not_helpful: 無用
+        helpful_ratio: 有用比例
+        lifetime_note: 這是累計總數，不按時間範圍統計——評分未儲存時間戳記。
+        accuracy_proxy: "準確性指標（自報原因「資訊有誤」）"
+        relevance_gap: "相關性差距（自報原因「與我無關」）"
+        repetition: "重複（自報原因「過於重複」）"
+        accuracy_caveat: 這些只是使用者自報「無用」原因的佔比，並非對準確性的驗證——沒有客觀依據可以核實分析內容的說法。
+        positive_reasons: 正面原因
+        negative_reasons: 負面原因
+        action_completion_title: 操作完成情況
+        initiated: 已發起
+        completed: 已完成
+        failed: 失敗
+        completion_rate: 完成率
+        verified_outcomes_title: 已驗證結果
+        pending: 待處理
+        observed: 已觀察
+        verified: 已驗證
+        eligible: 符合條件
+        verified_rate: 驗證率
+        candidate_learning_title: 候選項目學習
+        candidates_created: 已建立候選項目
+        accepted: 已採納
+        acceptance_rate: 採納率
+        rollbacks: 回復次數
+        corrections: 更正次數
+        sync_title: 離線同步
+        sync_unavailable: 暫不可用——Finance::AssistantFeedback 目前不記錄同步或衝突相關資料。
+        ai_usage_title: AI 使用情況（洞察任務）
+        requests: 請求數
+        ok: 成功
+        errors: 發生錯誤
+        cost: 費用（估算）
+        tokens: 權杖數（輸入 / 輸出）
+        latency: "延遲（毫秒，p50 / p95 / 平均值）"
+        key: 鍵
+        count: 數量
+        share: 佔比

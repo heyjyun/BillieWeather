@@ -1,0 +1,53 @@
+# Support Admin › AI Insight Metrics (Admin::InsightMetricsController). Internal-only observability.
+en:
+  billie:
+    admin:
+      insight_metrics:
+        title: AI Insight Metrics
+        intro: Internal observability for the Financial Intelligence Center. Aggregates only — never a person's own content. Not a control loop; nothing here feeds back into generation, ranking, or candidate promotion.
+        window: "Window:"
+        days:
+          one: Last day
+          other: Last %{count} days
+        apply: Apply
+        none: No data in this window.
+        helpfulness_title: Helpfulness
+        helpful: Helpful
+        not_helpful: Not helpful
+        helpful_ratio: Helpful ratio
+        lifetime_note: Lifetime totals, not windowed — ratings carry no stored timestamp.
+        accuracy_proxy: "Accuracy proxy (self-reported \"incorrect information\")"
+        relevance_gap: "Relevance gap (self-reported \"not relevant to me\")"
+        repetition: "Repetition (self-reported \"too repetitive\")"
+        accuracy_caveat: These are shares of self-reported not-helpful reasons, not verified correctness — there is no ground-truth label to check an insight's claims against.
+        positive_reasons: Positive reasons
+        negative_reasons: Negative reasons
+        action_completion_title: Action completion
+        initiated: Initiated
+        completed: Completed
+        failed: Failed
+        completion_rate: Completion rate
+        verified_outcomes_title: Verified outcomes
+        pending: Pending
+        observed: Observed
+        verified: Verified
+        eligible: Eligible
+        verified_rate: Verified rate
+        candidate_learning_title: Candidate learning
+        candidates_created: Candidates created
+        accepted: Accepted
+        acceptance_rate: Acceptance rate
+        rollbacks: Rollbacks
+        corrections: Corrections
+        sync_title: Offline sync
+        sync_unavailable: Not available — Finance::AssistantFeedback logs no sync or conflict telemetry today.
+        ai_usage_title: AI usage (insights task)
+        requests: Requests
+        ok: Succeeded
+        errors: Errored
+        cost: Cost (estimated)
+        tokens: Tokens (in / out)
+        latency: "Latency (ms, p50 / p95 / average)"
+        key: Key
+        count: Count
+        share: Share

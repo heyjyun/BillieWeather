@@ -1,0 +1,91 @@
+<%# Support Admin › AI Insight Metrics (Admin::InsightMetricsController). Aggregates only. %>
+<% k = "billie.admin.insight_metrics" %>
+<% content_for :title, t("#{k}.title") %>
+<% money = ->(micros) { format("$%.4f", micros.to_i / 1_000_000.0) } %>
+<% pct = ->(value) { value.nil? ? "—" : "#{value}%" } %>
+<div class="bw-page-head">
+  <div><h1><%= t("#{k}.title") %></h1><p class="bw-caption"><%= t("#{k}.intro") %></p></div>
+</div>
+<form method="get" class="bw-inline-form">
+  <label><%= t("#{k}.window") %>
+    <select name="days"><% Admin::InsightMetricsController::WINDOWS.each_key do |d| %><option value="<%= d %>" <%= "selected" if d.to_i == @days %>><%= t("#{k}.days", count: d.to_i) %></option><% end %></select>
+  </label>
+  <button type="submit" class="bw-button"><%= t("#{k}.apply") %></button>
+</form>
+
+<% s = @summary %>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="im-helpfulness">
+  <h2 id="im-helpfulness"><%= t("#{k}.helpfulness_title") %></h2>
+  <% h = s[:helpfulness] %>
+  <p class="bw-caption"><%= t("#{k}.lifetime_note") %></p>
+  <div class="bw-table-scroll"><table class="bw-table"><tbody>
+    <tr><th scope="row"><%= t("#{k}.helpful") %></th><td><%= h[:helpful] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.not_helpful") %></th><td><%= h[:not_helpful] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.helpful_ratio") %></th><td><%= pct.(h[:helpful_ratio]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.accuracy_proxy") %></th><td><%= pct.(h[:accuracy_proxy_pct]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.relevance_gap") %></th><td><%= pct.(h[:relevance_gap_pct]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.repetition") %></th><td><%= pct.(h[:repetition_pct]) %></td></tr>
+  </tbody></table></div>
+  <p class="bw-caption"><%= t("#{k}.accuracy_caveat") %></p>
+  <% [[:positive_reasons, h[:positive_reasons]], [:negative_reasons, h[:negative_reasons]]].each do |label, reasons| %>
+    <% next if reasons.blank? %>
+    <h3><%= t("#{k}.#{label}") %></h3>
+    <div class="bw-table-scroll"><table class="bw-table"><thead><tr><th><%= t("#{k}.key") %></th><th><%= t("#{k}.count") %></th></tr></thead><tbody>
+      <% reasons.each do |reason, count| %><tr><th scope="row"><%= reason %></th><td><%= count %></td></tr><% end %>
+    </tbody></table></div>
+  <% end %>
+</section>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="im-actions">
+  <h2 id="im-actions"><%= t("#{k}.action_completion_title") %></h2>
+  <% a = s[:action_completion] %>
+  <div class="bw-table-scroll"><table class="bw-table"><tbody>
+    <tr><th scope="row"><%= t("#{k}.initiated") %></th><td><%= a[:initiated] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.completed") %></th><td><%= a[:completed] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.failed") %></th><td><%= a[:failed] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.completion_rate") %></th><td><%= pct.(a[:completion_rate_pct]) %></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="im-outcomes">
+  <h2 id="im-outcomes"><%= t("#{k}.verified_outcomes_title") %></h2>
+  <% o = s[:verified_outcomes] %>
+  <div class="bw-table-scroll"><table class="bw-table"><tbody>
+    <tr><th scope="row"><%= t("#{k}.pending") %></th><td><%= o[:pending] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.observed") %></th><td><%= o[:observed] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.verified") %></th><td><%= o[:verified] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.eligible") %></th><td><%= o[:eligible] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.verified_rate") %></th><td><%= pct.(o[:verified_rate_pct]) %></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="im-candidates">
+  <h2 id="im-candidates"><%= t("#{k}.candidate_learning_title") %></h2>
+  <% c = s[:candidate_learning] %>
+  <div class="bw-table-scroll"><table class="bw-table"><tbody>
+    <tr><th scope="row"><%= t("#{k}.candidates_created") %></th><td><%= c[:candidates_created] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.accepted") %></th><td><%= c[:accepted] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.acceptance_rate") %></th><td><%= pct.(c[:acceptance_rate_pct]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.rollbacks") %></th><td><%= c[:rollbacks] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.corrections") %></th><td><%= c[:corrections] %></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="im-sync">
+  <h2 id="im-sync"><%= t("#{k}.sync_title") %></h2>
+  <p class="bw-caption"><%= t("#{k}.sync_unavailable") %></p>
+</section>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="im-ai-usage">
+  <h2 id="im-ai-usage"><%= t("#{k}.ai_usage_title") %></h2>
+  <% u = s[:ai_usage] %>
+  <div class="bw-table-scroll"><table class="bw-table"><tbody>
+    <tr><th scope="row"><%= t("#{k}.requests") %></th><td><%= u[:requests] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.ok") %></th><td><%= u[:ok] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.errors") %></th><td><%= u[:errors] %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.cost") %></th><td><%= money.(u[:cost_micros]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.tokens") %></th><td><%= number_with_delimiter(u[:input_tokens]) %> / <%= number_with_delimiter(u[:output_tokens]) %></td></tr>
+    <tr><th scope="row"><%= t("#{k}.latency") %></th><td><% l = u[:latency_ms] %><%= l.present? ? "#{l[:p50]} / #{l[:p95]} / #{l[:average]}" : "—" %></td></tr>
+  </tbody></table></div>
+</section>

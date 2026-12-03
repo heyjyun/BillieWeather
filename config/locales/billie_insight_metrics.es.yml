@@ -1,0 +1,52 @@
+es:
+  billie:
+    admin:
+      insight_metrics:
+        title: Métricas de IA Insight
+        intro: Observabilidad interna para el Centro de Inteligencia Financiera. Solo agregados — nunca el contenido propio de una persona. No es un bucle de control; nada aquí retroalimenta la generación, la clasificación ni la promoción de candidatos.
+        window: "Ventana:"
+        days:
+          one: Último día
+          other: Últimos %{count} días
+        apply: Aplicar
+        none: Sin datos en esta ventana.
+        helpfulness_title: Utilidad
+        helpful: Útil
+        not_helpful: No útil
+        helpful_ratio: Proporción útil
+        lifetime_note: Totales acumulados, no por ventana — las valoraciones no tienen marca de tiempo guardada.
+        accuracy_proxy: "Indicador de precisión (motivo autodeclarado: \"información incorrecta\")"
+        relevance_gap: "Brecha de relevancia (motivo autodeclarado: \"no relevante para mí\")"
+        repetition: "Repetición (motivo autodeclarado: \"demasiado repetitivo\")"
+        accuracy_caveat: Estas son proporciones de motivos autodeclarados como no útiles, no una verificación de exactitud — no existe una referencia objetiva para comprobar las afirmaciones de un análisis.
+        positive_reasons: Motivos positivos
+        negative_reasons: Motivos negativos
+        action_completion_title: Finalización de acciones
+        initiated: Iniciadas
+        completed: Completadas
+        failed: Fallidas
+        completion_rate: Tasa de finalización
+        verified_outcomes_title: Resultados verificados
+        pending: Pendiente
+        observed: Observado
+        verified: Verificado
+        eligible: Elegibles
+        verified_rate: Tasa de verificación
+        candidate_learning_title: Aprendizaje de candidatos
+        candidates_created: Candidatos creados
+        accepted: Aceptados
+        acceptance_rate: Tasa de aceptación
+        rollbacks: Reversiones
+        corrections: Correcciones
+        sync_title: Sincronización sin conexión
+        sync_unavailable: No disponible — Finance::AssistantFeedback no registra hoy telemetría de sincronización ni de conflictos.
+        ai_usage_title: Uso de IA (tarea de análisis)
+        requests: Solicitudes
+        ok: Correctas
+        errors: Con error
+        cost: Costo (estimado)
+        tokens: Tokens (entrada / salida)
+        latency: "Latencia (ms, p50 / p95 / promedio)"
+        key: Clave
+        count: Cantidad
+        share: Proporción
