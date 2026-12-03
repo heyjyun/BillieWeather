@@ -74,6 +74,13 @@ describe("local interpretation", () => {
     ]);
   });
 
+  it("keeps an explicitly denominated debt and never assigns a differently denominated debt to a credit limit", async () => {
+    const single = await interpret("I have a Chase credit card with €500 outstanding", env());
+    expect(single.kind === "create" && single.proposals[0]).toMatchObject({currency: "EUR", amount: "500"});
+    const mixed = await interpret("I have a Chase credit card with a credit limit of $900 and €500 outstanding", env());
+    expect(mixed.kind === "create" && mixed.proposals[0]).toMatchObject({currency: "USD", creditLimit: "900", amount: ""});
+  });
+
   it("says merge is unsupported instead of guessing", async () => {
     expect((await interpret("Merge my two Chase accounts", env())).kind).toBe("merge");
   });
