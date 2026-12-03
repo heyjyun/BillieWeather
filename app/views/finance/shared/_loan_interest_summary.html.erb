@@ -1,0 +1,41 @@
+<%# Loan interest recorded through the Financing Engine in one calendar year, per loan account (read-only).
+    Source: Finance::Financing::LoanPayments#totals, the authoritative read contract for recorded repayments (undone
+    ones excluded). Nothing is computed here: a loan with no split repayment in the year shows "none recorded", never 0;
+    interest that came from the schedule (not a lender statement) is labelled as estimated; full-payment transfers that
+    were never split are not in the totals and are flagged per loan (LoanPayments#unallocated_payments). Nothing here
+    decides whether interest is deductible.
+    Locals: year (Integer). Renders nothing without loan accounts or without the financing.engine entitlement. %>
+<% fl = "billie.financing_links" %>
+<% if Finance::FixedAssets::Entitlements.granted?(current_user, "financing.engine") %>
+  <% loans = current_user.finance_bank_accounts.active.where(account_type: "loan").order(:name).to_a %>
+  <% if loans.any? %>
+    <% year = year.to_i %>
+    <% payments = Finance::Financing::LoanPayments.new(current_user) %>
+    <% totals = payments.totals(from: Date.new(year, 1, 1), to: Date.new(year, 12, 31), loan_ids: loans.map(&:id)) %>
+    <% unsplit = loans.to_h { |loan| [loan.id, payments.unallocated_payments(loan: loan, limit: 100).count { |c| c.transfer.booked_on.year == year }] } %>
+    <section class="bw-panel bw-section-gap" id="tax-loan-interest" aria-labelledby="tax-loan-interest-title">
+      <div class="bw-panel-heading">
+        <div><h2 id="tax-loan-interest-title"><%= t("#{fl}.tax.title", year: year) %></h2><p class="bw-caption"><%= t("#{fl}.tax.intro") %></p></div>
+        <%= render "finance/financing/entry", tool: "loans", css_class: "bw-button bw-button-outline bw-button-small" %>
+      </div>
+      <div class="bw-table-scroll"><table class="bw-table">
+        <thead><tr><th scope="col"><%= t("#{fl}.tax.loan") %></th><th scope="col" class="bw-text-right"><%= t("#{fl}.tax.payments") %></th><th scope="col" class="bw-text-right"><%= t("#{fl}.tax.interest") %></th><th scope="col"><span class="bw-sr-only"><%= t("#{fl}.tax.open") %></span></th></tr></thead>
+        <tbody>
+          <% loans.each do |loan| %>
+            <% row = totals[loan.id] %>
+            <% count = row ? row["payments"].to_i : 0 %>
+            <tr id="tax-loan-interest-<%= loan.id %>" data-recorded-payments="<%= count %>" data-unsplit-payments="<%= unsplit[loan.id] %>">
+              <td><%= loan.display_name %> <small class="bw-muted"><%= loan.currency %></small>
+                <% if unsplit[loan.id].positive? %><br><small class="bw-tag bw-tag-warn" data-unsplit-warning><%= t("#{fl}.tax.unsplit", count: unsplit[loan.id], year: year) %></small><% end %></td>
+              <td class="bw-text-right"><%= count %></td>
+              <td class="bw-text-right bw-nowrap"><%= count.positive? ? finance_money(row["interest"], loan.currency) : t("#{fl}.tax.none_recorded") %>
+                <% if count.positive? && row["estimated_interest"].positive? %><br><small class="bw-caption" data-estimated-interest><%= t("#{fl}.tax.estimated", amount: finance_money(row["estimated_interest"], loan.currency)) %></small><% end %></td>
+              <td><%= render "finance/financing/entry", tool: "loans", account_id: loan.id, css_class: "bw-text-link" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table></div>
+      <p class="bw-caption"><%= t("#{fl}.tax.caption") %></p>
+    </section>
+  <% end %>
+<% end %>

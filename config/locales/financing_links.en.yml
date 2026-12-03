@@ -1,0 +1,17 @@
+en:
+  billie:
+    financing_links:
+      accounts:
+        title: "Loans and the Financing Engine"
+        intro: "Open a loan in the Financing Engine to keep its terms, record repayments split into principal and interest, and see its payment schedule."
+      tax:
+        title: "Loan interest recorded in %{year}"
+        intro: "Interest from loan repayments recorded with their principal/interest split in the Financing Engine, by loan."
+        loan: "Loan"
+        payments: "Split repayments"
+        interest: "Interest recorded"
+        open: "Open in the Financing Engine"
+        none_recorded: "None recorded"
+        caption: "Only repayments recorded through the Financing Engine (or split there afterwards) are counted. This is the interest you recorded, not a determination that it is deductible: compare it with your lender's year-end interest statement (for example Form 1098 in the U.S.). Personal and business loans are listed together; the Tax Department decides how each is treated."
+        estimated: "Includes %{amount} estimated from the loan terms, not from a lender statement."
+        unsplit: {one: "1 full payment in %{year} was never split into principal and interest and is not counted. Split it in the Financing Engine.", other: "%{count} full payments in %{year} were never split into principal and interest and are not counted. Split them in the Financing Engine."}

@@ -43,6 +43,9 @@ export interface PageData {
   groups: Record<string, readonly string[]>;
   command: { product: string; tenant: string };
   fixedAssets?: { count: number; value: string | null; currency: string; url: string } | null;
+  /** The Financing Engine for one loan account: `url` with "__ID__" replaced by the account id (website). Absent when
+   * the person is not entitled to it. The desktop app passes `platform.openFinancing` instead. */
+  financing?: { url: string } | null;
   recent?: Record<string, RecentEntry[]>;
   /** Text to start the assistant with (a "discover" suggestion links here with it). */
   suggestion?: string | null;
@@ -59,11 +62,16 @@ export interface PagePlatform {
   /** Cash on hand (website profile field), when the platform has it. */
   updateCashOnHand?(amount: string): Promise<void>;
   openFixedAssets?(): void;
+  /** Opens the Financing Engine for a loan account (the desktop app opens the website, whose account ids differ). */
+  openFinancing?(row: AccountRow): void;
   /** Keeps Quick Add's fields (and whether it is open) as a draft; the desktop app's Manual Mode switch. */
   draft?: QuickDraft;
 }
 
 const HIDE_KEY = "billie.accounts.hidden.v1:";
+/** Loan account types (base "loan" and its subtypes) that the Financing Engine works on; credit cards are not loans. */
+export const LOAN_TYPES: readonly string[] = ["loan", "mortgage", "auto_loan", "personal_loan"];
+export const isLoan = (type: string) => LOAN_TYPES.includes(type);
 function usePageState<T>(_field: string, initial: T) { return useState(initial); }
 
 function useFormats(locale: string, today: string) {
@@ -164,7 +172,7 @@ export function AccountsPage({ data, platform, banner, openQuickAdd = false, hea
         </a>
       )}
 
-      {selected && <AccountDrawer row={selected} copy={copy} t={t} f={f} context={context} env={env} recent={data.recent?.[selected.id]} platform={platform} hidden={hidden}
+      {selected && <AccountDrawer row={selected} copy={copy} t={t} f={f} context={context} env={env} recent={data.recent?.[selected.id]} platform={platform} hidden={hidden} financing={data.financing ?? null}
         groupName={groupNames[groupOf(selected)]} onClose={closeDetail} onNotice={setNotice} />}
     </div>
   );
@@ -246,9 +254,21 @@ function plan(env: { product: string; tenant: string }, actionId: string, args: 
   } as unknown as ActionPlan;
 }
 
-function AccountDrawer({ row, copy, t, f, context, env, recent, platform, hidden, groupName, onClose, onNotice }: {
+/** The Financing Engine entry for a loan account (website link, or the platform's opener); nothing for other accounts. */
+export function FinancingEntry({ row, financing, open, label, hint }: { row: AccountRow; financing: { url: string } | null; open?: (row: AccountRow) => void; label: string; hint: string }) {
+  if (row.readonly || row.archived || !isLoan(row.type) || !(financing || open)) return null;
+  const href = financing ? financing.url.replace("__ID__", encodeURIComponent(row.id)) : "#";
+  return (
+    <section className="aa-financing">
+      <a className="bw-button bw-button-outline" href={href} data-financing-entry="" onClick={(e) => { if (open) { e.preventDefault(); open(row); } }}>{label} ›</a>
+      <small>{hint}</small>
+    </section>
+  );
+}
+
+function AccountDrawer({ row, copy, t, f, context, env, recent, platform, hidden, groupName, onClose, onNotice, financing }: {
   row: AccountRow; copy: PageMessages; t: (typeof accountMessages)["en"]; f: ReturnType<typeof useFormats>; context: TableContext; env: { product: string; tenant: string; today: string };
-  recent?: RecentEntry[]; platform: PagePlatform; hidden: boolean; groupName: string; onClose(): void; onNotice(text: string): void;
+  recent?: RecentEntry[]; platform: PagePlatform; hidden: boolean; groupName: string; onClose(): void; onNotice(text: string): void; financing: { url: string } | null;
 }) {
   const d = copy.drawer;
   const a = copy.assistant;
@@ -349,6 +369,8 @@ function AccountDrawer({ row, copy, t, f, context, env, recent, platform, hidden
             <button type="button" className="qa-link" onClick={() => platform.transactions(row)}>{d.viewAll} ›</button>
           </section>
         )}
+
+        <FinancingEntry row={row} financing={financing} open={platform.openFinancing} label={d.financing} hint={d.financingHint} />
 
         {!row.readonly && (
           <footer className="aa-drawer-actions">

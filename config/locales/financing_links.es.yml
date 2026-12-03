@@ -1,0 +1,17 @@
+es:
+  billie:
+    financing_links:
+      accounts:
+        title: "Préstamos y el Motor de financiación"
+        intro: "Abre un préstamo en el Motor de financiación para guardar sus condiciones, registrar pagos separados en capital e intereses y ver su calendario de pagos."
+      tax:
+        title: "Intereses de préstamos registrados en %{year}"
+        intro: "Intereses de los pagos de préstamos registrados con su división entre capital e intereses en el Motor de financiación, por préstamo."
+        loan: "Préstamo"
+        payments: "Pagos divididos"
+        interest: "Intereses registrados"
+        open: "Abrir en el Motor de financiación"
+        none_recorded: "Ninguno registrado"
+        caption: "Solo se cuentan los pagos registrados en el Motor de financiación (o divididos allí después). Son los intereses que registraste, no una determinación de que sean deducibles: compáralos con el resumen anual de intereses de tu prestamista (por ejemplo, el formulario 1098 en EE. UU.). Los préstamos personales y de negocio aparecen juntos; el Departamento de impuestos decide cómo se trata cada uno."
+        estimated: "Incluye %{amount} estimados a partir de las condiciones del préstamo, no de un extracto del prestamista."
+        unsplit: {one: "1 pago completo de %{year} nunca se separó en capital e intereses y no se cuenta. Sepáralo en el Motor de financiación.", other: "%{count} pagos completos de %{year} nunca se separaron en capital e intereses y no se cuentan. Sepáralos en el Motor de financiación."}

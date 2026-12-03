@@ -91,6 +91,15 @@ describe("shared icons", () => {
       expect(helper, name).toContain(`"${name}" => "${path}"`);
     }
   });
+
+  it("the vehicle glyphs (Fixed Assets vehicle types) exist in both icon sets with the same path", async () => {
+    const { icons } = await import("../src/tokens");
+    const helper = read("../../../app/helpers/finance_helper.rb");
+    for (const name of ["car", "truck", "motorcycle", "boat"] as const) {
+      expect(icons[name], name).toMatch(/^M[\d\s.MmLlHhVvCcSsAaZz,-]+$/);
+      expect(helper, name).toContain(`"${name}" => "${icons[name]}"`);
+    }
+  });
 });
 
 describe("engine compatibility", () => {

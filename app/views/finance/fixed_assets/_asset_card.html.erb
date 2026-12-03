@@ -6,7 +6,7 @@
 <li class="fa-card" id="asset-<%= asset.id %>" data-asset-status="<%= asset.status %>">
   <details>
     <summary>
-      <span class="fa-card-icon" aria-hidden="true"><%= finance_icon asset_icon(asset), size: 18 %></span>
+      <span class="fa-card-icon" aria-hidden="true"><%= finance_icon Finance::FixedAssets::Icons.for(asset), size: 18 %></span>
       <span class="fa-card-title">
         <strong><%= asset.name %></strong>
         <small class="bw-muted"><%= [asset.category_label, (t("billie.fixed_assets.types.#{asset.asset_type}") if asset.asset_type), (t("billie.fixed_assets.asset_uses.#{asset.asset_use}") unless asset.asset_use == "unspecified"),

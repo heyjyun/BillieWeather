@@ -14,14 +14,17 @@ const glyphs: Record<string, ReactElement> = {
   home: <path d="M3.5 9.5 10 4l6.5 5.5M5.5 8v8h9V8" />,
   loan: <><circle cx="10" cy="10" r="6.5" /><path d="M10 6.5v7M12 8.2c-.4-.7-1.2-1.1-2-1.1-1.1 0-2 .6-2 1.5 0 2 4 1.1 4 3 0 .9-.9 1.5-2 1.5-.9 0-1.7-.4-2.1-1.1" /></>,
   other: <><circle cx="10" cy="10" r="6.5" /><path d="M7 10h6" /></>,
+  // The shared "car" glyph (packages/design-tokens icons.car) redrawn on this 20px grid.
+  car: <><path d="M4.2 14H2.5v-3.7L4.6 6h8.3l2.9 4.5h1.7V14h-1.5M7.6 14h4.8M2.5 10.5h13M9.2 6v4.5" /><circle cx="5.9" cy="14.1" r="1.6" /><circle cx="14.1" cy="14.1" r="1.6" /></>,
 };
 
-function glyphFor(type: string) {
+export function glyphFor(type: string) {
   if (type === "credit_card") return "card";
   if (type === "cash") return "cash";
   if (type === "payment_app") return "wallet";
   if (["investment", "retirement", "receivable"].includes(type)) return "growth";
   if (type === "mortgage") return "home";
+  if (type === "auto_loan") return "car";
   if (LIABILITY.has(type)) return "loan";
   if (["checking", "savings", "term_deposit"].includes(type)) return "bank";
   return type ? "other" : "bank";

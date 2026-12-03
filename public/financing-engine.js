@@ -11,7 +11,9 @@
 // - Loading / error text: data-loading-text / data-error-text on the dialog or the opener, else English.
 // - Record repayment forms ([data-repayment-form], dialog or full page): the principal is recomputed live as
 //   payment - interest - fees - escrow (in cents) while the person edits the split; the server recomputes and
-//   validates everything again on preview / record, so this is display only.
+//   validates everything again on preview / record, so this is display only. A blank interest is unknown, never 0:
+//   the live principal is hidden until it is filled (data-state="interest_required").
+//   Tested headlessly: clients/universal/test/financingEngineRepayment.test.ts.
 (function () {
   "use strict";
 
@@ -195,14 +197,18 @@
     var live = form.querySelector("[data-repayment-principal-live]");
     if (!live) return;
     var values = {};
+    var interestBlank = false;
     ["payment", "interest", "fees", "escrow"].forEach(function (part) {
       var input = form.querySelector('[data-repayment-part="' + part + '"]');
+      if (part === "interest" && input && !String(input.value || "").trim()) interestBlank = true;
       values[part] = input ? cents(input.value) : 0;
     });
     var wrapper = live.closest("[data-principal-live]");
     var invalid = Object.keys(values).some(function (key) { return values[key] === null; });
-    var principal = invalid ? null : values.payment - values.interest - values.fees - values.escrow;
-    if (principal === null || values.payment <= 0) { if (wrapper) wrapper.hidden = true; return; }
+    // A blank interest is unknown, never 0: without it there is no principal to show (the server refuses it too).
+    var principal = (invalid || interestBlank) ? null : values.payment - values.interest - values.fees - values.escrow;
+    live.setAttribute("data-state", invalid ? "invalid" : (interestBlank ? "interest_required" : "ok"));
+    if (principal === null || values.payment <= 0) { live.textContent = ""; if (wrapper) wrapper.hidden = true; return; }
     var currency = live.getAttribute("data-currency") || "USD";
     var formatted;
     try {
