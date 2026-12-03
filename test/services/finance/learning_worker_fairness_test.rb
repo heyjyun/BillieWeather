@@ -16,7 +16,7 @@ class Finance::LearningWorkerFairnessTest < ActiveSupport::TestCase
     }
 
     stub_method(Finance::LearningOrchestrator, :evaluate_book, failing_book) do
-      assert_equal 0, Finance::LearningQueue.tick(limit: 1)
+      assert_equal({completed_batches: 0, skipped_batches: 0, failed_batches: 1}, Finance::LearningOrchestrator.tick_report(limit: 1))
       assert_equal "failed", old_scope.runs.sole.status
       assert_empty healthy_scope.runs
       # Model a subsequent scheduler invocation after the retry delay elapsed.
