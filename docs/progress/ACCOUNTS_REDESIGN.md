@@ -243,6 +243,86 @@ migrations are additive-only and touch none of their tables; and asking them to 
 release if still active, or release outright if the session has stalled. No reply yet. Not forcing the
 claim per the owner's explicit "do not forcibly override active claims" instruction.
 
+## Status (2026-12-02 ~21:30, continuation per owner's new 8-point directive: native Settings parity,
+Market Data product integration, bulk-import pipeline, Categorizer regression, migration-safety fix)
+
+- **`db/schema.rb`/`config/routes.rb` blocker: resolved.** `billieweather-15` (`claude-52f85f`)
+  obtained explicit owner authorization, built an auditable admin-release mechanism in
+  `ops/main-commit.sh` (logs to `claim-recovery-audit.log`), and released just `db/schema.rb` from
+  `codex-account-sync` (held ~31h, unresponsive to 3 written handoff requests) — `config/routes.rb`
+  and codex-account-sync's other claimed paths were left untouched, preserved for whoever picks that
+  work up. They are landing the full pending migration queue (my 7 Accounts & Assets migrations,
+  `official_account_sync_runs`, the 2FA column drop) themselves, crediting authorship. I confirmed by
+  message that I wasn't mid-editing either file. Once that commit lands, I still need to land my own
+  application-level bundle (controllers/models/views/locales/settings-registry entries) right behind
+  it — not done as of this writing, watching for the commit.
+- **Migration-safety fix (owner directive item 6), done and committed** (`91b4f4f4`):
+  `config/environments/{test,development}.rb` now set `dump_schema_after_migration = false` whenever
+  `DATABASE_HOST` is explicitly set (the signal a scratch Postgres cluster is in use — the normal local
+  Postgres connection in `config/database.yml` never sets it). Verified by direct `bin/rails runner`
+  check that it resolves to `false` under the scratch cluster, and that a real `db:migrate:status`/
+  migration run against the scratch DB no longer touches `db/schema.rb`'s working-tree mtime/hash.
+  Prevents a repeat of the earlier `db/schema.rb` overwrite incident.
+- **Native Settings management UI (owner directive item 2), done and committed** (`ecb292cf`, by a
+  resumed fork, independently spot-checked by me): added the 5 missing `LedgerStore` write methods
+  (`renameUserInstitution`/`mergeUserInstitution`/`removeUserInstitution`/`renameAccountCategory`/
+  `removeAccountCategory`), verified against the actual Rails models rather than assumption. Confirmed
+  Account Tags' rename/remove already worked end-to-end through the pre-existing generic Dimension
+  system (real history-capture triggers from migration `0010`, not a gap). Audited referential
+  integrity: no DB-level FK cascade on `accounts.user_institution_id`/`account_category_id`, so the app
+  must nullify/reassign before deleting — all 5 new methods do this, matching Rails. Audited history:
+  neither table has a capture trigger yet (migration 0018 is additive-only by its own comment), so the
+  5 methods are listed in `NOT_RECORDED` with the same reasoning as the existing entries — not a new
+  gap, consistent and honestly documented, not silently built differently from Rails. All four
+  accounts-redesign Settings sections (Market Data, Account Tags, Financial Institutions, Account
+  Categories) now render natively. Verified: 16 new Vitest tests, clean `tsc --noEmit`, 64 `cargo test`
+  passing (1 unrelated pre-existing flaky timing test confirmed passing in isolation), 52 Rails
+  settings-registry/locale-completeness tests passing.
+- **Categorizer regression (owner directive item 5): re-verified resolved, not by me.** Re-ran
+  `ask_billie_global_test.rb` and `learning_orchestrator_test.rb` in isolation against a fresh scratch
+  DB: both pass cleanly now (8/8 and the relevant subset), confirming the `f781d5de` `ArgumentError` and
+  the email-collision are no longer reproducing. I did not touch `categorizer.rb`/`reviewed_knowledge.rb`
+  /`learning_orchestrator.rb` myself — whoever owns that area already fixed it, or it was a scratch-DB
+  artifact that cleared on a fresh run; either way, confirmed via direct re-test, not assumption.
+- **Module-catalog fix found and committed** (`ee9c8e09`), new real gap found during this round's full
+  regression re-run: my 5 new controllers (`institutions`/`user_institutions`/`account_categories`/
+  `account_tags`/`market_data`) weren't mapped in `Finance::ModuleCatalog::CONTROLLER_MODULES` or
+  `SYSTEM_CONTROLLERS`, failing `module_catalog_test.rb`'s "every finance controller belongs to a module
+  or is a system page" check. Mapped them to `SYSTEM_CONTROLLERS` (same category as the existing
+  `bank_accounts`/`capture_tokens` — JSON/API support for the Accounts page and Settings sections, not
+  pages of their own). Verified: 59/59 `module_catalog_test.rb` tests pass.
+- **Full regression re-run after all of the above** (`test/models/finance/` + `test/services/finance/`,
+  941 tests — up from 818 as other sessions' work landed on `main`): 2 failures + 3 errors remain, all
+  in Fixed Assets/Financing loan-repayment tests (`test_a_recurring_loan_occurrence...`,
+  `test_split_an_existing_full-payment_transfer...`, `test_unknown_interest_refuses...`,
+  `test_earlier_full-principal_payments...`) — confirmed these belong to `claude-1b37c565`/
+  `claude-1b37c565-desk`'s own in-progress, uncommitted Financing work present in this shared working
+  tree, unrelated to Categorizer/`f781d5de` and not something I should fix myself per AGENTS.md
+  ("uncommitted changes you did not make belong to someone else"). Zero failures/errors attributable to
+  this work as of this run.
+- **Market Data Engine → actual product functionality (owner directive item 3): in progress**, two
+  forks running in parallel (Rails/website half, native-client half). Found during scoping: the engine
+  itself (`Finance::MarketData::Valuation#value_for_account`) already never coerces an unavailable price
+  to zero — returns `value: nil, complete: false` instead — so that specific requirement is already
+  satisfied at the service layer; the actual gap is that nothing calls it from Accounts & Assets,
+  Dashboard/Financial Overview, the Net Worth summary partial, Reports, or the BAIE context builder
+  (`Ai::FinancialReads#account_currencies`/`AskBilliePageContext#account`) — confirmed via grep that
+  `Finance::Amounts::NativeBalances` (which feeds all of those) has zero crypto-holdings awareness, so
+  a crypto-only account currently contributes nothing to any net-worth total anywhere, silently. Both
+  forks briefed on this precisely; not yet landed as of this writing.
+- **Financial institution bulk-import pipeline (owner directive item 4): in progress**, one fork
+  running. Licensing re-verified directly (not from memory): **GLEIF** confirmed CC0 (legal-name only,
+  lower priority per existing research doc, stretch goal). **NCUA**'s public "Credit Union and Call
+  Report Data" confirmed via data.gov as a U.S. Government Work — safe, and this is the primary
+  ingestion target since credit unions don't have the bank-style legal/brand-name split that makes GLEIF
+  weak on its own. **FDIC**: directly fetched `fdic.gov/about/website-policies` and
+  `api.fdic.gov/banks/docs/` myself this round — neither states the data is a U.S. Government Work or
+  redistributable by a third party in a commercial product; explicitly **not** importing FDIC data this
+  round, flagged as a genuine owner/legal decision point (confirm with FDIC directly, or decide that
+  bare directory facts — name/address/charter type — aren't independently copyrightable regardless of
+  a redistribution statement, a legal judgment call outside this session's authority). Not yet landed
+  as of this writing.
+
 ## Blocked items (recheck `ops/main-commit.sh claims` periodically)
 
 - **`db/schema.rb` / `config/routes.rb`**, claimed by `codex-account-sync` since before this session
