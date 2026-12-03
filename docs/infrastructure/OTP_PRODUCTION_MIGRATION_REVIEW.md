@@ -22,6 +22,14 @@ The Development source at 63198ffa and the reviewed integration source removed t
 
 Both revisions had 100% traffic at inspection. Public service origins are https://api.billieweather.com and https://id.billieweather.com. Multiple source tags point to the Identity digest, so it cannot identify a unique Identity commit.
 
-## Release dependency
+## Owner decision
+
+The owner deferred the removal in both environments and instructed A2 to retain the data. The exact
+original migration is preserved under `db/deferred/` outside the Rails migration path. Migration
+20261203160000 adds any missing nullable columns for installations that applied the earlier cleanup.
+On databases that still have them it preserves every existing value. No receipt for the deferred
+cleanup is synthesized. Earlier application images can keep reading the original columns.
+
+## Future cleanup dependency
 
 Keep the columns available through the application rollout and rollback window. Before a separately approved cleanup, recheck the live traffic revisions, all active authentication consumers, backup and restoration evidence, and seven aggregate counts. Record the migration receipt and basic service health after any authorized execution. No real-account login, production write, or runtime configuration change was part of this review.

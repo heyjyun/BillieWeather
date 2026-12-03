@@ -12,11 +12,11 @@ A2 recovered the shared schema claim after session #2 committed the original nin
 | 20261203152000 | Recurring partial-payment membership with owner-scoped foreign keys | Applied after the budget migration. Desktop migration 0022 passed a fresh SQLite upgrade through all 22 scripts and foreign-key checks. |
 
 The targeted tag, budget-action and recurring-matcher checks passed (39 tests, 115 assertions).
-The loan-servicing tables remain pending. The OTP cleanup already on main has **not** been applied to
-Development or Production. The December 2 fresh read-only check of the pinned Development branch
-found four non-NULL values each in consumed_timestep and otp_required_for_login among 28 users.
-The separate pinned Production read-only review found zero non-NULL values across all seven columns
-among 14 users. No authorization to remove these columns in Production has been granted.
+Loan servicing (153000), journal source fingerprints (154000) and budget method inputs (155000)
+subsequently landed. Per the owner's decision, the OTP cleanup is deferred in **both** environments.
+The original 140000 file is preserved byte-for-byte under db/deferred. The active 160000 compatibility
+migration only supplies missing columns and preserves populated rows. A future cleanup requires a separate
+review. See OTP_PRODUCTION_MIGRATION_REVIEW.md for the current rollback and data evidence.
 
 Durable, version-controlled record of pending Rails migrations and their integration status,
 consolidated from scattered notes in `.git/billie-coordination/DEMO_MASTER.md` (which is not
