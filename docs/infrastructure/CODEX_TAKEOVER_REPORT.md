@@ -113,7 +113,7 @@ A1 recovered the preceding BillieWeather-scoped Codex inventory, thread `01a2306
 | 40 | `8690257a-5490-4220-aac0-70e8c87c7e53` | Ask Billie historical release verification. Closed. |
 | 41 | `507d3c00-7f29-4dd8-8866-61fe535ecc45` | Demo documents and Drive upload. Out-of-scope document work. |
 | 42 | `d2efb3f8-d51f-4b2c-a5fe-c78e81846399` | Demo importer. Superseded by #22 and #24. |
-| 43 | `42d2955a-b9e7-48dd-9373-ef07d0456910` | Brand system. Historical mobile fix awaiting release-receipt check; no new implementation identified. |
+| 43 | `42d2955a-b9e7-48dd-9373-ef07d0456910` | Brand system. Mobile Explore Demo banner fix 8f613a7c is an ancestor of deployed 00fe4904. Engineering closure. |
 | 44 | `cf1ac0ec-bf65-4734-925c-8f549fe21415` | Synthetic dataset research. Superseded by #22. |
 | 45 | `430d78c1-5923-42f9-89d9-bb5714795660` | Older OCR issue review. Excluded with #9. |
 | 46 | `84bff0f1-53a2-47a4-b59f-300506543c2c` | Privacy policy and terms. Previous publication complete. |
@@ -148,3 +148,21 @@ Use Production revision `00fe4904` for these owner checks. Operational health an
 5. **Ask Billie and Settings.** Check that general questions remain available with financial tools enabled, then verify top-bar wrapping and the affected translations.
 
 Earlier Demo Studio (#24), receivables risk (#26), optional region (#39) and Google sign-in (#58/#61) remain separate owner acceptance items. No product acceptance has been claimed by the engineering agents. The owner retains manual acceptance.
+
+## Independent follow-up audit of the released source
+
+This audit covers the 65 original dispositions, current file claims, the committed application and the Universal client CI record for `00fe4904`. The Production receipt above still applies to that revision. These findings concern remaining engineering work.
+
+| Scope | Evidence and follow-up |
+|---|---|
+| Business invoice write-off | The existing invoice UI calls `Finance::ReceivableInvoice#write_off!`, which clears outstanding receivables. The invoice journal fingerprint omits write-off facts, and `Poster#post_invoice` only accrues the gross invoice. A written-off invoice can therefore continue contributing to Business accounts receivable. Add a dated, owner-scoped bad-debt entry and cover partial payment before write-off and idempotent replay. |
+| Automatic journal corrections | `AutomaticPosting#sync` reverses the old posting before it attempts the replacement. A missing FX rate returns a status that is only logged; the reversal can commit, and the job only retries deadlocks. Define and verify atomic correction, visible deferred work and safe retry when the rate becomes available. |
+| First-time Business activation | `Finance::ProfilesController#update` switches the default book to Business and redirects. Existing ledger sources do not receive a source-write callback on that change. The release’s zero eligible Development Business books did not exercise this path. Decide the opening/history policy and test activation with existing sources. |
+| Local settlement parity | Original #19 §7.5 explicitly requires an allocation model for partial and multiple settlements. The Web recorder supports multiple allocations; device recording and undo currently impose stricter one-to-one checks. Demonstrate which split/installment cases work locally before describing full cross-platform parity. |
+| Book scope and future Business work | The original #19 data model requested financial book IDs on accounts and transactions; current sources remain principally user-scoped and use the default book. Its prompt calls for a future Business functionality list and expressly limits the new Business interface. Periodic FX revaluation and credit notes appear in the historical residual list without an explicit requirement for their implementation in that original prompt. Track separately from fixing existing write-offs. |
+| Windows verification | The existing Universal workflow uses a hosted `windows-latest` runner, native Rust tests and unsigned NSIS/MSI artifacts. The release run stopped at its shared Linux test job: 2,278 passed, five failed and 26 skipped. The Windows desktop matrix was skipped. The documented Mac mini and MacBook pair provides no Windows runtime. A Windows artifact or runtime result from this source has yet to be verified. [Release CI run](https://github.com/heyjyun/BillieWeather/actions/runs/47040109235) |
+| Five shared CI failures | The Quick Add test’s supposed unknown institution, “My Credit Union,” appears twice in the global catalog; automatic matching currently takes the first ID. The native history fixture differs from the current generated triggers. Two privacy assertions report the new market-data transport as outside the reviewed network boundary. A third scans all Web download source and finds local SQL DELETE statements; the actual HTTP download uses GET. Preserve the first-party, download-only finance contract while fixing the specific code, fixture or boundary checks. None of the five failing test paths is OCR-claimed. |
+| Remaining dependencies | FDIC bulk ingestion was explicitly deferred pending data-use provenance, while NCUA ingestion landed. #31’s earlier provider-timeout report lacks a new reproduction. The eight official-account-sync claims and its unfinished admin feature lie outside the numbered Claude implementation workstreams. #43’s mobile fix is confirmed in the released source. |
+| OCR and claims | Comparing every one of the 223 changed paths from the takeover starting commit `a7875ccb` through `00fe4904` against all 36 current OCR claim prefixes found zero overlap. Pending OCR working-tree files remain in place. Other observed claims include 16 under the old #55 label, 11 under #6, one each under #2 and #58, and 13 under the Codex schema coordinator. A claim alone establishes neither active execution nor permission to discard work. |
+
+No live customer data, Production configuration, OCR file or unrelated project was changed during this follow-up audit.
