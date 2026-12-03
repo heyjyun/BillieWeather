@@ -1,0 +1,33 @@
+{
+  "$comment": "Compound budget scope attribution (Budget spec §8). Replayed by packages/finance-core/test/budgetScopes.test.ts and test/services/finance/budget_scopes_test.rb. Category tree: Food & dining > Groceries, Food & dining > Restaurants > Coffee; Shopping. Amounts are signed minor units (expense negative, refund positive).",
+  "tree": { "Groceries": "Food & dining", "Restaurants": "Food & dining", "Coffee": "Restaurants" },
+  "transactions": [
+    { "id": 1, "kind": "expense", "amountMinor": -5000, "category": "Groceries", "date": "2026-12-02", "accountId": 10, "tagIds": [100], "projectId": null, "merchantId": 7, "activity": "personal" },
+    { "id": 2, "kind": "expense", "amountMinor": -2500, "category": "Coffee", "date": "2026-12-03", "accountId": 11, "tagIds": [100, 101], "projectId": 50, "merchantId": 8, "activity": "personal" },
+    { "id": 3, "kind": "refund", "amountMinor": 1000, "category": "Groceries", "date": "2026-12-04", "accountId": 10, "tagIds": [], "projectId": null, "merchantId": 7, "activity": "personal" },
+    { "id": 4, "kind": "transfer", "amountMinor": -30000, "category": "Transfers", "date": "2026-12-05", "accountId": 10, "tagIds": [100], "projectId": null, "merchantId": null, "activity": "personal" },
+    { "id": 5, "kind": "card_payment", "amountMinor": -20000, "category": "Transfers", "date": "2026-12-05", "accountId": 10, "tagIds": [], "projectId": null, "merchantId": null, "activity": "personal" },
+    { "id": 6, "kind": "expense", "amountMinor": -8000, "category": "Shopping", "date": "2026-12-06", "accountId": 11, "tagIds": [101], "projectId": 50, "merchantId": 9, "activity": "business" },
+    { "id": 7, "kind": "expense", "amountMinor": -4000, "category": "Restaurants", "date": "2026-12-07", "accountId": 10, "tagIds": [101], "projectId": 50, "merchantId": 8, "activity": "personal", "excluded": true },
+    { "id": 8, "kind": "income", "amountMinor": 100000, "category": "Income", "date": "2026-12-01", "accountId": 10, "tagIds": [100], "projectId": 50, "merchantId": null, "activity": "personal" },
+    { "id": 9, "kind": "expense", "amountMinor": -6000, "category": "Shopping", "date": "2026-12-08", "accountId": 10, "tagIds": [101], "projectId": 50, "merchantId": 9, "activity": "personal",
+      "splits": [{ "category": "Groceries", "amountMinor": -3500 }, { "category": "Shopping", "amountMinor": -2500 }] },
+    { "id": 10, "kind": "expense", "amountMinor": -1200, "category": "Restaurants", "date": "2027-01-02", "accountId": 10, "tagIds": [], "projectId": null, "merchantId": 8, "activity": "personal" }
+  ],
+  "window": { "from": "2026-12-01", "to": "2026-12-31" },
+  "cases": [
+    { "name": "all eligible spending nets refunds and skips transfers, card payments, income and excluded rows", "scope": { "match": "all", "include": {} }, "spentMinor": 20500, "refundsMinor": 1000, "transactionIds": ["1", "2", "3", "6", "9"] },
+    { "name": "category with descendants", "scope": { "include": { "categories": ["Food & dining"] } }, "spentMinor": 10000, "refundsMinor": 1000, "transactionIds": ["1", "2", "3", "9"] },
+    { "name": "category without descendants", "scope": { "include": { "categories": ["Restaurants"], "includeDescendants": false } }, "spentMinor": 0, "refundsMinor": 0, "transactionIds": [] },
+    { "name": "parent and child both selected never double count", "scope": { "include": { "categories": ["Food & dining", "Groceries", "Coffee"] } }, "spentMinor": 10000, "refundsMinor": 1000, "transactionIds": ["1", "2", "3", "9"] },
+    { "name": "overlapping tags count once", "scope": { "include": { "tags": [100, 101] } }, "spentMinor": 21500, "refundsMinor": 0, "transactionIds": ["1", "2", "6", "9"] },
+    { "name": "AND across dimensions: project 50 and tag 101", "scope": { "match": "all", "include": { "projects": [50], "tags": [101] } }, "spentMinor": 16500, "refundsMinor": 0, "transactionIds": ["2", "6", "9"] },
+    { "name": "OR across dimensions: account 11 or merchant 7", "scope": { "match": "any", "include": { "accounts": [11], "merchants": [7] } }, "spentMinor": 14500, "refundsMinor": 1000, "transactionIds": ["1", "2", "3", "6"] },
+    { "name": "exclude a category subtree", "scope": { "include": {}, "exclude": { "categories": ["Restaurants"] } }, "spentMinor": 18000, "refundsMinor": 1000, "transactionIds": ["1", "3", "6", "9"] },
+    { "name": "business activity only", "scope": { "include": { "activity": ["business"] } }, "spentMinor": 8000, "refundsMinor": 0, "transactionIds": ["6"] },
+    { "name": "explicit include of an eligible row, explicit exclude wins over filters", "scope": { "include": { "categories": ["Shopping"] }, "includeTransactions": [1], "excludeTransactions": [6] }, "spentMinor": 7500, "refundsMinor": 0, "transactionIds": ["1", "9"] },
+    { "name": "explicit include never turns a transfer into spending", "scope": { "include": { "categories": ["Shopping"] }, "includeTransactions": [4] }, "spentMinor": 10500, "refundsMinor": 0, "transactionIds": ["6", "9"] },
+    { "name": "split lines are matched and counted at their own amounts", "scope": { "include": { "categories": ["Groceries"] } }, "spentMinor": 7500, "refundsMinor": 1000, "transactionIds": ["1", "3", "9"] }
+  ],
+  "consolidated": { "name": "monthly personal + trip (tag 101) + food: union counts each line once", "scopes": [{ "include": {} }, { "include": { "tags": [101] } }, { "include": { "categories": ["Food & dining"] } }], "spentMinor": 20500, "sumOfIndependentMinor": 47000 }
+}

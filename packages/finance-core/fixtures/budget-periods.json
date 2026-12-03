@@ -1,0 +1,52 @@
+{
+  "$comment": "Budget period windows (Budget spec §7). Replayed by packages/finance-core/test/budgetPeriods.test.ts and test/services/finance/budget_periods_test.rb; both must agree. expected null = outside the budget's life.",
+  "cases": [
+    { "name": "daily", "on": "2026-12-03", "config": { "kind": "daily" }, "expected": { "from": "2026-12-03", "to": "2026-12-03" } },
+    { "name": "weekly default Monday, on a Thursday", "on": "2026-12-03", "config": { "kind": "weekly" }, "expected": { "from": "2026-11-30", "to": "2026-12-06" } },
+    { "name": "weekly Monday start, on the Monday", "on": "2026-11-30", "config": { "kind": "weekly" }, "expected": { "from": "2026-11-30", "to": "2026-12-06" } },
+    { "name": "weekly Monday start, on a Sunday", "on": "2026-12-06", "config": { "kind": "weekly" }, "expected": { "from": "2026-11-30", "to": "2026-12-06" } },
+    { "name": "weekly Sunday start", "on": "2026-12-03", "config": { "kind": "weekly", "weekStartDay": 0 }, "expected": { "from": "2026-11-29", "to": "2026-12-05" } },
+    { "name": "weekly Saturday start crossing the year", "on": "2027-01-01", "config": { "kind": "weekly", "weekStartDay": 6 }, "expected": { "from": "2026-12-26", "to": "2027-01-01" } },
+    { "name": "biweekly from anchor", "on": "2026-12-03", "config": { "kind": "biweekly", "anchorDate": "2026-11-20" }, "expected": { "from": "2026-11-20", "to": "2026-12-03" } },
+    { "name": "biweekly next window", "on": "2026-12-04", "config": { "kind": "biweekly", "anchorDate": "2026-11-20" }, "expected": { "from": "2026-12-04", "to": "2026-12-17" } },
+    { "name": "biweekly before the anchor (no drift backwards)", "on": "2026-11-19", "config": { "kind": "biweekly", "anchorDate": "2026-11-20" }, "expected": { "from": "2026-11-06", "to": "2026-11-19" } },
+    { "name": "biweekly default anchor Monday 2024-01-01", "on": "2026-12-03", "config": { "kind": "biweekly" }, "expected": { "from": "2026-11-30", "to": "2026-12-13" } },
+    { "name": "month calendar", "on": "2026-12-03", "config": { "kind": "month" }, "expected": { "from": "2026-12-01", "to": "2026-12-31" } },
+    { "name": "month start day 10, before it", "on": "2026-10-03", "config": { "kind": "month", "monthStartDay": 10 }, "expected": { "from": "2026-09-10", "to": "2026-10-09" } },
+    { "name": "month start day 10 across the year", "on": "2026-12-20", "config": { "kind": "month", "monthStartDay": 10 }, "expected": { "from": "2026-12-10", "to": "2027-01-09" } },
+    { "name": "month start day 25 in January", "on": "2027-01-05", "config": { "kind": "month", "monthStartDay": 25 }, "expected": { "from": "2026-12-25", "to": "2027-01-24" } },
+    { "name": "February in a leap year", "on": "2028-02-29", "config": { "kind": "month" }, "expected": { "from": "2028-02-01", "to": "2028-02-29" } },
+    { "name": "February in a common year", "on": "2027-02-14", "config": { "kind": "month" }, "expected": { "from": "2027-02-01", "to": "2027-02-28" } },
+    { "name": "month start 28 over a leap February", "on": "2028-03-10", "config": { "kind": "month", "monthStartDay": 28 }, "expected": { "from": "2028-02-28", "to": "2028-03-27" } },
+    { "name": "quarter calendar Q4", "on": "2026-12-03", "config": { "kind": "quarter" }, "expected": { "from": "2026-10-01", "to": "2026-12-31" } },
+    { "name": "quarter calendar Q1 leap", "on": "2028-02-29", "config": { "kind": "quarter" }, "expected": { "from": "2028-01-01", "to": "2028-03-31" } },
+    { "name": "quarter fiscal April, in January", "on": "2027-01-15", "config": { "kind": "quarter", "fiscalYearStartMonth": 4 }, "expected": { "from": "2027-01-01", "to": "2027-03-31" } },
+    { "name": "quarter fiscal February, in January", "on": "2027-01-15", "config": { "kind": "quarter", "fiscalYearStartMonth": 2 }, "expected": { "from": "2026-11-01", "to": "2027-01-31" } },
+    { "name": "year calendar", "on": "2026-12-03", "config": { "kind": "year" }, "expected": { "from": "2026-01-01", "to": "2026-12-31" } },
+    { "name": "fiscal year April, in March", "on": "2027-03-31", "config": { "kind": "year", "fiscalYearStartMonth": 4 }, "expected": { "from": "2026-04-01", "to": "2027-03-31" } },
+    { "name": "fiscal year July, in July", "on": "2026-07-01", "config": { "kind": "year", "fiscalYearStartMonth": 7 }, "expected": { "from": "2026-07-01", "to": "2027-06-30" } },
+    { "name": "fiscal year including leap day", "on": "2028-02-29", "config": { "kind": "year", "fiscalYearStartMonth": 3 }, "expected": { "from": "2027-03-01", "to": "2028-02-29" } },
+    { "name": "custom range inside", "on": "2026-12-24", "config": { "kind": "custom_range", "startsOn": "2026-12-20", "endsOn": "2027-01-04" }, "expected": { "from": "2026-12-20", "to": "2027-01-04" } },
+    { "name": "custom range before start", "on": "2026-12-19", "config": { "kind": "custom_range", "startsOn": "2026-12-20", "endsOn": "2027-01-04" }, "expected": null },
+    { "name": "custom range after end", "on": "2027-01-05", "config": { "kind": "custom_range", "startsOn": "2026-12-20", "endsOn": "2027-01-04" }, "expected": null },
+    { "name": "one-time open-ended", "on": "2027-06-01", "config": { "kind": "one_time", "startsOn": "2026-12-01" }, "expected": { "from": "2026-12-01", "to": null } },
+    { "name": "one-time with end", "on": "2026-12-02", "config": { "kind": "one_time", "startsOn": "2026-12-01", "endsOn": "2026-12-31" }, "expected": { "from": "2026-12-01", "to": "2026-12-31" } },
+    { "name": "until goal reached", "on": "2030-01-01", "config": { "kind": "until_goal_reached", "startsOn": "2026-12-01" }, "expected": { "from": "2026-12-01", "to": null } },
+    { "name": "bounded recurring month clipped at start", "on": "2026-12-20", "config": { "kind": "month", "startsOn": "2026-12-15" }, "expected": { "from": "2026-12-15", "to": "2026-12-31" } },
+    { "name": "bounded recurring month clipped at end", "on": "2027-03-02", "config": { "kind": "month", "startsOn": "2026-12-15", "endsOn": "2027-03-10" }, "expected": { "from": "2027-03-01", "to": "2027-03-10" } },
+    { "name": "bounded recurring week after end", "on": "2027-03-11", "config": { "kind": "weekly", "endsOn": "2027-03-10" }, "expected": null }
+  ],
+  "windowsBetween": [
+    { "name": "months across a year end", "from": "2026-11-15", "to": "2027-02-01", "config": { "kind": "month" }, "expected": [["2026-11-01", "2026-11-30"], ["2026-12-01", "2026-12-31"], ["2027-01-01", "2027-01-31"], ["2027-02-01", "2027-02-28"]] },
+    { "name": "biweekly from a start", "from": "2026-12-01", "to": "2026-12-31", "config": { "kind": "biweekly", "startsOn": "2026-12-01" }, "expected": [["2026-12-01", "2026-12-14"], ["2026-12-15", "2026-12-28"], ["2026-12-29", "2027-01-11"]] },
+    { "name": "fiscal quarters", "from": "2026-04-01", "to": "2027-03-31", "config": { "kind": "quarter", "fiscalYearStartMonth": 4 }, "expected": [["2026-04-01", "2026-06-30"], ["2026-07-01", "2026-09-30"], ["2026-10-01", "2026-12-31"], ["2027-01-01", "2027-03-31"]] }
+  ],
+  "localDates": [
+    { "instant": "2026-12-01T03:00:00Z", "timeZone": "America/Chicago", "expected": "2026-11-30" },
+    { "instant": "2026-12-01T03:00:00Z", "timeZone": "Asia/Tokyo", "expected": "2026-12-01" },
+    { "instant": "2026-12-31T16:30:00Z", "timeZone": "Asia/Shanghai", "expected": "2027-01-01" },
+    { "instant": "2026-03-08T07:59:00Z", "timeZone": "America/Los_Angeles", "expected": "2026-03-07" },
+    { "instant": "2026-03-08T08:00:00Z", "timeZone": "America/Los_Angeles", "expected": "2026-03-08" },
+    { "instant": "2026-12-01T03:00:00Z", "timeZone": "Not/AZone", "expected": "2026-12-01" }
+  ]
+}
