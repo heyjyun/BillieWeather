@@ -9,7 +9,9 @@ import type { SqlDriver } from "./store";
  * `postedMinor`/`postingCurrency` are the confirmed component that moves a native balance (Amounts::Sql::POSTED_AMOUNT);
  * `posts` is false when the row has no confirmed component (pending, unsettled, cancelled).
  */
-export type DenominatedEntry = LedgerEntry & {currency: string | null; fx?: FxEvidence; postedMinor?: number; postingCurrency?: string | null; posts?: boolean};
+export type DenominatedEntry = LedgerEntry & {currency: string | null; fx?: FxEvidence; postedMinor?: number; postingCurrency?: string | null; posts?: boolean;
+  /** Which recurring rule's occurrence this entry is linked to (recurring/matcher.ts smart matching), and its own description, for Desktop Local reconciliation. Not part of the shared `LedgerEntry` contract. */
+  recurringRuleId?: number | null; description?: string | null};
 
 /** Live rows: not in the trash and not set aside as the settlement evidence of another entry (`settled_into_id`). */
 export const liveSql = (t = "t") => `${t}.deleted_at IS NULL AND ${t}.settled_into_id IS NULL`;

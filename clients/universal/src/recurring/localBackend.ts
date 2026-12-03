@@ -19,8 +19,8 @@ import { fetchAiStatus } from "../services/aiStatus";
 import { BackendError, type RecurringBackend, type RuleDraft } from "./backend";
 import type { AccountOption } from "./QuickAddRecurring";
 import { nextOccurrence } from "@billie/finance-core";
-import type { Filters, Frequency, Kind, Period, RuleRow, ScheduleStatus, Suggestion, Summary } from "./model";
-import { NEVER_AUTO_POST_RECORDING_METHODS, type RecurringRecordingMethod, type RecurringRule, type RecurringSummary, type RecurringSummaryPeriod, type RecurringTemplate } from "../services/ledger";
+import type { Filters, Frequency, Kind, MatchSuggestion, Period, RuleRow, ScheduleStatus, Suggestion, Summary } from "./model";
+import { NEVER_AUTO_POST_RECORDING_METHODS, type PendingMatch, type RecurringRecordingMethod, type RecurringRule, type RecurringSummary, type RecurringSummaryPeriod, type RecurringTemplate } from "../services/ledger";
 import type { DenominatedEntry } from "../services/fxLedger";
 
 type Ledger = {
@@ -35,6 +35,9 @@ type Ledger = {
   // Already public on LedgerStore (services/ledger.ts) — declared here only to keep this file's own
   // narrow view of what it depends on, not an addition to that file's surface.
   ledgerEntries(): Promise<DenominatedEntry[]>;
+  pendingMatches(today?: string): Promise<PendingMatch[]>;
+  confirmMatch(ruleId: number, date: string, transactionId: number): Promise<void>;
+  dismissMatch(ruleId: number, date: string): Promise<void>;
 };
 
 const MIN_OCCURRENCES = 3;
@@ -308,6 +311,24 @@ export function localBackend(options: { ledger: Ledger; accounts: () => AccountO
     // No local dismissal store exists yet: a dismissed suggestion is offered again next time
     // suggestions() runs (same scope cut as before, now that detection itself is real).
     async dismissSuggestion() {},
+    // Smart-match reconciliation (Finance::RecurringMatcher's desktop-local counterpart): pendingMatches()
+    // does the actual scoring (recurring/matching.ts) and self-exclusion of already-dismissed occurrences;
+    // this just shapes its output into the same MatchSuggestion contract web/recurringBackend.ts uses.
+    async matchSuggestions(): Promise<MatchSuggestion[]> {
+      const pending = await options.ledger.pendingMatches(options.today());
+      return pending.map((p) => ({
+        signature: `${p.ruleId}:${p.date}`, dismissKey: `${p.ruleId}:${p.date}`, ruleId: String(p.ruleId), ruleName: p.ruleName, date: p.date,
+        transactionId: String(p.transactionId), transactionLabel: p.transactionLabel, transactionAmount: centsToDecimalString(p.transactionAmountCents),
+        currency: p.currency, confidence: p.confidence, alternativeCount: p.alternativeCount,
+      }));
+    },
+    async confirmMatchSuggestion(suggestion: MatchSuggestion) {
+      await options.ledger.confirmMatch(Number(suggestion.ruleId), suggestion.date, Number(suggestion.transactionId));
+      return rowFor(suggestion.ruleId);
+    },
+    async dismissMatchSuggestion(suggestion: MatchSuggestion) {
+      await options.ledger.dismissMatch(Number(suggestion.ruleId), suggestion.date);
+    },
     async ask(text: string, onToken: (chunk: string) => void, signal?: AbortSignal) {
       const token = options.getToken();
       if (!token) throw new BackendError("unavailable");

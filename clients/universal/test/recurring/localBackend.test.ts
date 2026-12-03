@@ -157,3 +157,66 @@ describe("suggestions()", () => {
     expect(await backend.suggestions()).toHaveLength(0);
   });
 });
+
+// Desktop Local smart matching (Section 1, Recurring & Bills Final Closure phase): recurring/matching.ts's
+// scoring core, wired into LedgerStore.postDue/pendingMatches/confirmMatch/dismissMatch, surfaced here
+// through the same matchSuggestions()/confirmMatchSuggestion()/dismissMatchSuggestion() contract web's
+// recurringBackend.ts uses — parity with Finance::RecurringMatcher's Ruby behavior (recurring_matcher_test.rb).
+describe("smart-match reconciliation (matchSuggestions / confirmMatchSuggestion / dismissMatchSuggestion)", () => {
+  it("postDue links a confident, unambiguous existing transaction instead of posting a duplicate", async () => {
+    const { store, backend, checking, setToday } = await setup();
+    const created = await backend.create({ ...base, kind: "expense", amount: "60.00", accountId: String(checking.id), frequency: "monthly" });
+    const [existing] = await store.ledger.createEntry({ kind: "expense", amountCents: 6000, occurredOn: "2027-01-01", accountId: checking.id, merchant: "ISP Co" });
+    setToday("2027-01-01");
+    expect(await store.ledger.postDue("2027-01-01")).toBe(1);
+    expect(await store.transactions()).toHaveLength(1);
+    const [{ recurring_rule_id }] = await store.sql.select<{ recurring_rule_id: number }>("SELECT recurring_rule_id FROM transactions WHERE id = ?", [existing]);
+    expect(recurring_rule_id).toBe(Number(created.id));
+    expect((await store.ledger.recurringRules()).find((r) => r.id === Number(created.id))?.nextOn).toBe("2027-02-01");
+    expect(await backend.matchSuggestions!()).toHaveLength(0);
+  });
+
+  it("leaves an ambiguous occurrence pending (not posted, schedule not advanced) and surfaces it as a match suggestion", async () => {
+    const { store, backend, checking, setToday } = await setup();
+    const created = await backend.create({ ...base, kind: "expense", amount: "60.00", accountId: String(checking.id), frequency: "monthly" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 6000, occurredOn: "2027-01-01", accountId: checking.id, merchant: "ISP Co" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 6050, occurredOn: "2027-01-02", accountId: checking.id, merchant: "ISP Co" });
+    setToday("2027-01-01");
+    expect(await store.ledger.postDue("2027-01-01")).toBe(0);
+    expect(await store.transactions()).toHaveLength(2);
+    expect((await store.ledger.recurringRules()).find((r) => r.id === Number(created.id))?.nextOn).toBe("2027-01-01");
+
+    const suggestions = await backend.matchSuggestions!();
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0]).toMatchObject({ ruleId: created.id, ruleName: "Rule", date: "2027-01-01", alternativeCount: 1 });
+  });
+
+  it("confirmMatchSuggestion links the chosen transaction and advances the schedule", async () => {
+    const { store, backend, checking, setToday } = await setup();
+    const created = await backend.create({ ...base, kind: "expense", amount: "60.00", accountId: String(checking.id), frequency: "monthly" });
+    const [first] = await store.ledger.createEntry({ kind: "expense", amountCents: 6000, occurredOn: "2027-01-01", accountId: checking.id, merchant: "ISP Co" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 6050, occurredOn: "2027-01-02", accountId: checking.id, merchant: "ISP Co" });
+    setToday("2027-01-01");
+    const [suggestion] = await backend.matchSuggestions!();
+    expect(suggestion.transactionId).toBe(String(first));
+    await backend.confirmMatchSuggestion!(suggestion);
+    expect((await store.ledger.entry(first)).amountCents).toBe(-6000);
+    const [{ recurring_rule_id }] = await store.sql.select<{ recurring_rule_id: number }>("SELECT recurring_rule_id FROM transactions WHERE id = ?", [first]);
+    expect(recurring_rule_id).toBe(Number(created.id));
+    expect((await store.ledger.recurringRules()).find((r) => r.id === Number(created.id))?.nextOn).toBe("2027-02-01");
+    expect(await backend.matchSuggestions!()).toHaveLength(0);
+  });
+
+  it("dismissMatchSuggestion hides the occurrence from later matchSuggestions() calls, without linking or posting anything", async () => {
+    const { store, backend, checking, setToday } = await setup();
+    const created = await backend.create({ ...base, kind: "expense", amount: "60.00", accountId: String(checking.id), frequency: "monthly" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 6000, occurredOn: "2027-01-01", accountId: checking.id, merchant: "ISP Co" });
+    await store.ledger.createEntry({ kind: "expense", amountCents: 6050, occurredOn: "2027-01-02", accountId: checking.id, merchant: "ISP Co" });
+    setToday("2027-01-01");
+    const [suggestion] = await backend.matchSuggestions!();
+    await backend.dismissMatchSuggestion!(suggestion);
+    expect(await backend.matchSuggestions!()).toHaveLength(0);
+    expect(await store.transactions()).toHaveLength(2);
+    expect((await store.ledger.recurringRules()).find((r) => r.id === Number(created.id))?.nextOn).toBe("2027-01-01");
+  });
+});
