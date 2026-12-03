@@ -31,6 +31,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | 2026-12-03 06:40 | c1f39554 | Release checklist. Security review of BudgetDrafts (S6). Baseline regression. |
 | 2026-12-03 06:55 | 66fd7a08 | Rows updated for BudgetDrafts (C), the draft workspace (C, unmounted), budget methods calc (B, unwired) and platform parity (E). |
 | 2026-12-03 11:05 | d7a477cd | No Budget-agent commit since 06:24 (agents paused at the usage limit), so statuses are unchanged. Added run 2 results and the Milestone 1 interim section. |
+| 2026-12-03 11:15 | 97c396c7 | Rows refreshed for B 7fb59e51 (server-side method persistence, validation and monitoring) and D e742c275/376d2a1c/97c396c7 (periods, scopes, lifecycle, rollover, notifications and history services; template library API). D's period, notification and rollover tables are still a pending handoff migration, so those rows stay partial. Template API reviewed: scoped, bounded, no finding. |
 
 ## 1. Objective
 
@@ -97,19 +98,19 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R5.2.1 | Prominent search field with the spec placeholder | A | partial | `UB`:182-185 (Universal). Not on Web |
 | R5.2.2 | Search by name, category, keywords, synonyms and description | D | partial | `TPL#searchTemplates`:126-139 matches name, keywords and description. A category-name query doesn't match the category label |
 | R5.2.3 | Localized search terms | D | done | `TPL` keywords in zh/es/ja/ko. Tests: budget.test.ts "every system template has a Simplified Chinese…", "…Japanese and Korean…" |
-| R5.2.4 | User-created templates are searchable | D | missing | `searchTemplates` searches only `BUDGET_TEMPLATES`. Personal templates are a separate list (PersonalBudgetTemplates.tsx) |
+| R5.2.4 | User-created templates are searchable | D | done | GET /app/budget_templates/library searches system and personal templates (376d2a1c). test/controllers/finance/budget_templates_controller_test.rb "library lists and searches system and personal templates" |
 | R5.2.5 | "vacation", "holiday", "Japan trip" find travel; "new laptop" finds electronics | D | done | budget.test.ts "'japan trip' and 'new laptop' match…" |
 | R5.2.6 | No match offers "Create a custom budget with Billie" | A | partial | `UB`:192-196 offers the button, Universal only |
 | R5.2.7 | The search context is passed into Billie | A/C | missing | `UB`:195 only scrolls. The query is not handed to the Conversation |
 | R5.3.1 | Compact cards in a responsive grid with icon, name, description and category | A | partial | `UB`:198-206 has name and description. The `icon` field is not rendered and there is no category chip |
 | R5.3.2 | Horizontal category filters | A | done | `UB`:186-191, test budgets.test.tsx "the category filter narrows…" |
 | R5.3.3 | Limited initial set plus View All | A | done | `UB`:21,92,209-211 |
-| R5.4.1 | Start a budget from a predefined template | D | partial | `UB#useTemplate`:82-86 copies only method and period (and coerces quarter/custom to month). No allocations or scope |
+| R5.4.1 | Start a budget from a predefined template | D | partial | Method-specific system drafts (`/budget_templates/system/:id/draft`, 376d2a1c; fixtures budget-template-drafts.json e742c275). The Universal page still applies only method and period (`UB#useTemplate`) |
 | R5.4.2 | Customize every template | D | partial | The form fields are editable after use. Templates carry no allocation lines to customize |
 | R5.4.3 | Save an existing budget as a personal template | D | done | `BudgetTemplatesController#create` (Web), `budgetTemplates.ts#savePersonalTemplate` (device). Tests finance_budget_templates_test.rb, budgetTemplates.test.ts |
 | R5.4.4 | Duplicate a previous budget | D | missing | No duplicate action on Rails, TS or Billie |
-| R5.4.5 | Reuse a personal template for future periods | D | partial | Template draft → create form (`RC#index`:7). Not period-aware |
-| R5.4.6 | Create entirely custom templates | D | partial | Only "save from a budget". There is no template editor beyond name/description/method/period (`BudgetTemplatesController#update`:22) |
+| R5.4.5 | Reuse a personal template for future periods | D | partial | Template draft reuse moves the period to today (BudgetTemplatesController#reuse, 376d2a1c). Same test |
+| R5.4.6 | Create entirely custom templates | D | done | Create a custom template from a draft (376d2a1c, same controller test "personal template create … from a draft…") |
 | R5.4.7 | Recommendations (method/period/categories/view) stay editable | D | partial | method and period yes. Categories and view aren't part of a template |
 
 ## 6. Budgeting methods
@@ -117,74 +118,74 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
 | R6.0 | Methods independent of purpose and view | B | done | `method` column is independent of `purpose` and `view_preference` (`M1`) |
-| R6.1.1 | Category-based: amounts per category or subcategory | B | partial | Allocations have a `category` column (`M1`:64) that `BA#allocate`:58-66 never sets. Allocation lines are labels only, with no per-line actuals |
-| R6.1.2 | Hierarchical categories and user-defined allocations | B | partial | CategoryTree is used for the budget-level scope only (app/models/finance/budget.rb:52) |
-| R6.2.1 | Envelope balances | B | partial | `BE#envelope_status` exists (calc only, tested in budget_engine_test.rb). Not wired to persisted envelopes or actuals |
-| R6.2.2 | Spending against each envelope | B | missing | No per-allocation actuals in `Budget#status_on` |
+| R6.1.1 | Category-based: amounts per category or subcategory | B | done | Category lines link to category subtrees with overlap and over-allocation refusal (7fb59e51). test/services/finance/budget_actions_test.rb "category lines link to category subtrees…" |
+| R6.1.2 | Hierarchical categories and user-defined allocations | B | done | Same test (parent/child overlap refused) |
+| R6.2.1 | Envelope balances | B | done | Funded envelopes with available/spent/remaining in `method_status` (7fb59e51). test/services/finance/budget_actions_test.rb "envelopes: funding cannot be over-assigned…" |
+| R6.2.2 | Spending against each envelope | B | done | Per-envelope actuals from linked categories in `Budget::Actuals` (7fb59e51). Same test |
 | R6.2.3 | Reallocation between envelopes (allocation only, not a transfer) | B | done | `BA#transfer`:68-83, Billie `budget.transfer`. Tests: budget_plan_test.rb "confirmed transfers preserve the envelope total…", finance_budget_planning_test.rb |
-| R6.2.4 | Optional rollover | B/D | missing | `envelope_status` accepts `rollover`. Nothing persists or computes it |
-| R6.2.5 | Overspending visibility per envelope | B/A | missing | Depends on R6.2.2 |
+| R6.2.4 | Optional rollover | B/D | partial | Rollover counts as available (same test). Period-to-period carry: app/services/finance/budget_rollover.rb (97c396c7) (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
+| R6.2.5 | Overspending visibility per envelope | B/A | partial | Server status flags overspent envelopes (7fb59e51). No UI |
 | R6.2.6 | Envelopes are not bank accounts or assets | B | done | Allocations are plan rows only. No Transaction is created (`BA#transfer`) |
-| R6.3.1 | Percentage of income or an explicit funding base | B | partial | `Budget#percentage_plan` uses `amount` as the base (app/models/finance/budget.rb:28-31). No income-based base |
-| R6.3.2 | 50/30/20 and custom ratios | B | partial | Custom labels and percents (`BA#percentage`:97-115). No 50/30/20 preset |
-| R6.3.3 | Needs/wants/savings/debt groups and user-defined groups | B | partial | Free-text labels only. No group kinds |
+| R6.3.1 | Percentage of income or an explicit funding base | B | done | Income basis or explicit amount (`funding_basis`, app/models/finance/budget.rb:73). test/services/finance/budget_actions_test.rb "percentage shares: groups, 50/30/20 preset, income basis…" |
+| R6.3.2 | 50/30/20 and custom ratios | B | done | 50/30/20 preset plus custom shares (same test) |
+| R6.3.3 | Needs/wants/savings/debt groups and user-defined groups | B | done | Needs/wants/savings/debt groups (same test) |
 | R6.3.4 | Planned percentages are distinct from actual spending percentages | B | partial | Planned only. Actual percentages are not computed |
 | R6.3.5 | Validate the total and show unallocated | B | done | `BA#percentage`:109-112 rejects >100%. `BMP`:32 shows unallocated. Tests: finance_budget_planning_test.rb "percentage and business…", budgetPlanning.test.ts |
-| R6.4.1 | Zero-based: available, allocated and unallocated | B | partial | Server cap `BA#change`:213-216 (sum ≤ amount). `BMP`:53 shows unallocated. `BE#zero_based_summary` is not used by Rails views |
-| R6.4.2 | Savings, debt and spending allocation kinds | B | partial | `kind` column exists (`M1`:66) but `BA#allocate` never sets it. `BE#zero_based_summary` supports kinds |
-| R6.4.3 | Savings and reserves are not "spending all the money" | B | partial | Calc layer only (`BE`:83-91) |
+| R6.4.1 | Zero-based: available, allocated and unallocated | B | done | Balanced zero-based plans; drafts until every unit is assigned (7fb59e51). test/services/finance/budget_actions_test.rb "zero-based plans start as drafts…" |
+| R6.4.2 | Savings, debt and spending allocation kinds | B | done | Allocation kinds in zero-based lines (BudgetMethods.validate_zero_based_lines). Same test |
+| R6.4.3 | Savings and reserves are not "spending all the money" | B | done | Savings/debt are allocations, not spending (BudgetMethods zero-based status; parity fixtures c1f39554) |
 | R6.5.1 | Goal target amount | B | done | `finance_budget_goals`, `BA#set_goal`. Tests: budget_plan_test.rb, finance_budget_planning_test.rb |
-| R6.5.2 | Current progress | B | partial | Manually entered `contributed` (`BA#goal_contribution`). Not derived from transactions or accounts |
+| R6.5.2 | Current progress | B | done | Dated contributions persist (7fb59e51). test/services/finance/budget_actions_test.rb "goal: dated contributions, planned contribution and estimated completion persist" |
 | R6.5.3 | Remaining amount, target date, required contribution | B | done | `Budget#goal_projection`, `BE#goal_status`, `BMP`:60-61. Tests: budget_engine_test.rb, finance_budget_planning_test.rb |
-| R6.5.4 | Estimated completion date | B | partial | `BE#estimated_completion_date` exists and is tested. Never shown or wired |
+| R6.5.4 | Estimated completion date | B | done | Same test (estimated completion persisted and returned) |
 | R6.6.1 | Simple spending limit kept, as one method | B | done | `method` default "simple" (`M1`:10). Tests: finance_budgets_controller_test.rb |
 | R6.6.2 | Limit per period, category, tag, account scope or project | B/D | partial | Category and project only. No tag or account scope |
 | R6.6.3 | The simple limit no longer defines the whole module | A | partial | Still true on Web (`RV`) |
 | R6.7.1 | Revenue/expense: revenue, COGS, fixed and variable opex, operating profit and margin, tax reserve, capex, financing, cash reserves | B | partial | `Budget::FORECAST_FIELDS` (app/models/finance/budget.rb:25), `BE#revenue_expense_summary`. "Cash reserves" field is missing |
 | R6.7.2 | Profitability distinct from cash flow | B | done | `BE#revenue_expense_summary` operating_profit vs net_cash_impact. Test budget_engine_test.rb (6.7) |
 | R6.7.3 | Principal, capex, owner distributions and tax reserve are not opex | B | done | Same test |
-| R6.7.4 | Actual revenue/expense vs plan | B | missing | Forecast inputs only. No actuals from income/expense transactions |
+| R6.7.4 | Actual revenue/expense vs plan | B | done | Recorded revenue and operating spending vs plan (7fb59e51). test/services/finance/budget_actions_test.rb "revenue & expense compares recorded revenue…" |
 | R6.7.5 | Advanced fields optional | B/A | done | `BA#forecast`:118 defaults blanks to 0 |
 | R6.8.1 | Custom/hybrid combinations of compatible methods | B | partial | `hybrid` shows the percentage and forecast blocks (`BMP`:29,40). There is no explicit combination model |
-| R6.8.2 | Explicit compatibility and validation rules; no contradictory or duplicate calculations | B | missing | No compatibility rule set |
+| R6.8.2 | Explicit compatibility and validation rules; no contradictory or duplicate calculations | B | done | Hybrid component compatibility checks (`validate_hybrid_components`). test/services/finance/budget_actions_test.rb "hybrid: components are checked for compatibility and a daily cap is monitored" |
 | R6.8.3 | Billie explains and recommends methods | C | missing | No method-recommendation handler or answer path specific to budgets |
-| A08.1 / A12.6 | Each of the 8 methods has its own persistence, calculations, validation, editing and monitoring (not labels over one spending limit) | B | partial | Per-method calculation modules exist (app/services/finance/budget_methods.rb, packages/finance-core/src/budget/methods/*, c1f39554), but `Budget#status_on` monitoring is still one total against `amount` for every method. Not wired at HEAD |
+| A08.1 / A12.6 | Each of the 8 methods has its own persistence, calculations, validation, editing and monitoring (not labels over one spending limit) | B | partial | Server: `Budget#method_status` dispatches per method (app/models/finance/budget.rb:125-144), `plan_issues`/`activation_issues` per method, `BA` validates per method (7fb59e51). Tests in test/services/finance/budget_actions_test.rb (one per method). Not shown in any UI yet; legacy `status_on` remains the list figure |
 
 ## 7. Period and recurrence
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R7.1 | Daily, weekly, biweekly, monthly, quarterly, yearly, custom range, one-time, until goal reached | D | partial | `SCH` budget_periods = ["month","year"] only. `TPL` RecommendedPeriod lists all nine (hint only) |
-| R7.2 | Start and end dates | D | missing | No start_date/end_date columns (`M1`) |
+| R7.1 | Daily, weekly, biweekly, monthly, quarterly, yearly, custom range, one-time, until goal reached | D | partial | All nine kinds computed (app/services/finance/budget_periods.rb, packages/finance-core/src/budget/periods.ts, e742c275/97c396c7, budget_periods_test.rb). `SCH` budget_periods still persists month/year only (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
+| R7.2 | Start and end dates | D | partial | Start/end dates in period config (budget_periods.rb) (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
 | R7.3 | Recurring budgets | D | partial | month/year repeat implicitly. No explicit recurrence |
 | R7.4 | Automatic creation of the next period | D | missing | — |
 | R7.5 | Copy previous allocations | D | missing | — |
-| R7.6 | Optional rollover of unused allocation | D | missing | — |
-| R7.7 | Explicit handling of overspending carried forward | D | missing | — |
+| R7.6 | Optional rollover of unused allocation | D | partial | app/services/finance/budget_rollover.rb modes none/surplus/deficit/both, budget_rollover_test.rb (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
+| R7.7 | Explicit handling of overspending carried forward | D | partial | Deficit carry mode (same) (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
 | R7.8 | Period-specific overrides | D | missing | — |
 | R7.9 | User-configurable reminders | D | missing | — |
-| R7.10 | Recurring budgets keep historical period records; never overwrite | D | missing | No period records |
-| R7.11 | User timezone and local date conventions | D | partial | `finance_today` and the book's month_start_day (`RC#index`:12-21). Test budget_test.rb "status_on respects a non-default month start day" |
+| R7.10 | Recurring budgets keep historical period records; never overwrite | D | partial | Finance::BudgetPeriod append-only closed periods (app/models/finance/budget_period.rb) (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
+| R7.11 | User timezone and local date conventions | D | done | Local dates in the user's time zone (budget_periods_test.rb "local dates in the user's time zone…") and month_start_day |
 
 ## 8. Scope and financial associations
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
 | R8.1 | All eligible spending | D | done | Empty scope (`BA#resolve_scope`). Test budget_test.rb "status_on with neither category nor project…" |
-| R8.2 | Selected accounts | D | missing | — |
-| R8.3 | Selected categories (several) | D | partial | One category only. CHECK one_scope (app/models/finance/budget.rb:61) |
+| R8.2 | Selected accounts | D | partial | Account dimension in app/services/finance/budget_scopes.rb (97c396c7), budget_scopes_test.rb. Not persisted on budgets (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
+| R8.3 | Selected categories (several) | D | partial | Several categories in BudgetScopes (same) |
 | R8.4 | Categories and their descendants | D | done | `tree.with_children` (app/models/finance/budget.rb:52). Test budget_test.rb "status_on sums only the category's subtree…" |
-| R8.5 | Selected tags | D | missing | — |
+| R8.5 | Selected tags | D | partial | Tag dimension in BudgetScopes (same) |
 | R8.6 | Projects | D | done | project_id scope. Test budget_test.rb "status_on for a project…" |
 | R8.7 | Personal vs business activity | D | missing | — |
-| R8.8 | Combinations of filters | D | missing | `one_scope` forbids category+project |
-| R8.9 | Include or exclude specific transactions | D | missing | — |
-| R8.10 | Clear AND/OR semantics for combined filters | D | missing | — |
+| R8.8 | Combinations of filters | D | partial | Compound scopes in BudgetScopes (same) |
+| R8.9 | Include or exclude specific transactions | D | partial | Explicit include/exclude transactions in BudgetScopes (budget_scopes_test.rb "AND / OR across dimensions, excludes and explicit transaction choices") |
+| R8.10 | Clear AND/OR semantics for combined filters | D | partial | AND across dimensions, OR within (same test). Not persisted |
 | R8.11 | Preview matching transactions before activation | D/A | missing | — |
 | R8.12 | A transaction can appear in several independent budgets | B | done | Each budget computes its own status independently (`Budget#status_on`) |
-| R8.13 | Not counted twice in consolidated totals | B | missing | No consolidated multi-budget total exists |
+| R8.13 | Not counted twice in consolidated totals | B | partial | budget_scopes_test.rb "consolidated totals count each transaction once across overlapping budgets" (service only) |
 | R8.14 | Parent/child categories don't duplicate | B | done | A single `where(category: subtree)` query counts each row once (app/models/finance/budget.rb:52) |
-| R8.15 | Overlapping tags don't inflate totals | B | missing | No tag scope |
+| R8.15 | Overlapping tags don't inflate totals | B | partial | Tag overlap counted once in BudgetScopes (same consolidated test) |
 | R8.16 | Related budgets don't duplicate expenses | B | missing | Parent budget aggregation not implemented |
 | R8.17 | Card payments and internal transfers aren't spending | B | done | `Transaction.included.expense_kind` (transfer/card_payment have counts=null in `SCH`). Covered indirectly by budget_test.rb (kinds) |
 | R8.18 | Refunds handled consistently | B | done | refund counts as expense with sign in → netted. Test budget_test.rb "…net of refunds…" |
@@ -246,12 +247,12 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 |---|---|---|---|---|
 | R12.1 | Discover → Plan → Review → Activate → Monitor → Adjust → Complete → Review & Renew | D | partial | Manual state transitions only |
 | R12.2 | Persistent Draft/Scheduled/Active/Paused/Completed/Archived states | D | done | CHECK `finance_budgets_status` (`M1`:19). `BA#transition_status`. Test finance_budget_planning_test.rb "goal and lifecycle changes survive reload…" |
-| R12.3 | Drafts excluded from active totals and overspend alerts | D | missing | `BA#query`:187-193 and `RC#index`:10,22 include every status. Billie budget.query reports drafts and archived budgets as live |
+| R12.3 | Drafts excluded from active totals and overspend alerts | D | partial | `BA#query(active_only:)` and a `monitored` flag exist (7fb59e51), but no caller passes `active_only` (Billie budget.query and the page). See finding S4 |
 | R12.4 | Save drafts and return | D | partial | Drafts are saved and resumed through BudgetDrafts (confirm `activate: false`, `load`, `activate`). The Web/Universal UI for it is unmounted. See finding S4: drafts still appear in active totals |
-| R12.5 | Scheduled = confirmed with a future start date | D | missing | No start date (R7.2) |
+| R12.5 | Scheduled = confirmed with a future start date | D | partial | app/services/finance/budget_lifecycle.rb date guards and automatic transitions (97c396c7, budget_lifecycle_test.rb). Needs start dates (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
 | R12.6 | Active = monitored | D | partial | Everything is monitored regardless of status |
 | R12.7 | Paused: matching behavior defined and visible | D | missing | Paused budgets are still matched and shown the same way |
-| R12.8 | Completed when the period or condition ends | D | missing | No automatic completion |
+| R12.8 | Completed when the period or condition ends | D | partial | Same service (`apply_due`, automation revision, idempotent) |
 | R12.9 | Archived excluded from monitoring | D | missing | Same as R12.3 |
 | R12.10 | Preserve historical allocations and changes; revision history original vs adjusted | D | done | `finance_budget_revisions` snapshots before/after (`BA#change`:208-228). Tests finance_budget_planning_test.rb, budget_plan_test.rb. Create writes no revision (original plan only in the audit event) |
 
@@ -270,8 +271,8 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
 | R14.1 | Only after creation and activation | A | missing | No dashboard |
-| R14.2 | Metrics: planned, actual, remaining, expected/actual income, savings target, unallocated, forecast end of period, variance | A/B | missing | `BE#variance_analysis` exists (calc only, tested) |
-| R14.3 | Metrics chosen per method | A/B | missing | — |
+| R14.2 | Metrics: planned, actual, remaining, expected/actual income, savings target, unallocated, forecast end of period, variance | A/B | partial | Server `method_status` returns planned/actual/remaining/pace forecast/unallocated/goal/revenue variance per method (7fb59e51). No dashboard UI |
+| R14.3 | Metrics chosen per method | A/B | partial | Same |
 | R14.4 | States: on track / approaching / over / forecast over / insufficient data / goal achieved | A/B | partial | ok/warning/over from `Domain.budget_status`. The other three states are missing |
 | R14.5 | Actual vs forecast clearly separated; forecast never shown as transactions | A/B | missing | — |
 
@@ -298,7 +299,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 |---|---|---|---|---|
 | R16.1 | Actuals update automatically when records change | B | done | Computed at read time from transactions (`Budget#status_on`) |
 | R16.2 | Utilization and remaining | B | done | `Domain.budget_status` ratio and remaining |
-| R16.3 | Spending pace and expected end of period | B | partial | `BE#variance_analysis` (calc only) |
+| R16.3 | Spending pace and expected end of period | B | partial | Pace forecast in `method_status` (server). No UI |
 | R16.4 | Historical comparisons | B | missing | — |
 | R16.5 | Upcoming recurring expenses | B | missing | — |
 | R16.6 | Potential overspending and funding shortfalls | B | missing | — |
@@ -314,9 +315,9 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R17.1 | Budget-specific planning currency | B | partial | `currency` column (`M1`:12), unused. `status_on` uses the profile currency (app/models/finance/budget.rb:54) |
+| R17.1 | Budget-specific planning currency | B | partial | Planning currency validated and used for actuals (`planning_currency`, 7fb59e51; test/services/finance/budget_actions_test.rb "a planning currency is validated…"). No UI |
 | R17.2 | Transactions in several original currencies | B | done | `Fx::LedgerValues` sums with conversion (app/models/finance/budget.rb:54-56) |
-| R17.3 | Convert into the budget's planning currency | B | missing | Profile currency only |
+| R17.3 | Convert into the budget's planning currency | B | done | Actuals converted into the planning currency by Fx::LedgerValues (app/models/finance/budget.rb:116, 7fb59e51). Same test |
 | R17.4 | Convert into the reporting currency when required | B | done | Profile currency = reporting currency |
 | R17.5 | Rate source and timestamp | B | missing | Not shown on budgets |
 | R17.6 | Historical exchange rates | B | done | Booking-date rates. Test project_budget_fx_test.rb (ce0430fd) |
@@ -332,12 +333,12 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 |---|---|---|---|---|
 | R18.1 | Approaching limit | D | partial | `alert_percent` warning level (in-page only, no notification) |
 | R18.2 | Actual overspend | D | partial | "over" level in-page only |
-| R18.3 | Forecast overspend, deadlines, recurring, milestones, shortfalls, end-of-period review | D | missing | — |
+| R18.3 | Forecast overspend, deadlines, recurring, milestones, shortfalls, end-of-period review | D | partial | Eight notification kinds with dedupe (app/services/finance/budget_notifications.rb, budget_notifications_test.rb) (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
 | R18.4 | Configurable thresholds and preferences | D | partial | `alert_percent` only |
 | R18.5 | Warn at (%) not mandatory at creation; optional defaults | A/D | partial | Optional, default 90 in `BA#create`. Still shown on the permanent Web form |
 | R18.6 | Deterministic recurrence, rollover and scheduled creation | D | missing | — |
 | R18.7 | User automation distinct from AI recommendations | D | missing | — |
-| R18.8 | No repeated notifications for one event | D | missing | — |
+| R18.8 | No repeated notifications for one event | D | partial | Dedupe key, unique (user_id, dedupe_key) (Finance::BudgetNotification) (not persisted: its table is in the pending handoff migration docs/handoff/budget-engine/migrations, no db/migrate file yet) |
 
 ## 19. BAIE
 
@@ -482,9 +483,9 @@ Computed by script over every row that has a status (rows marked "—" are exclu
 
 | Status | Count |
 |---|---|
-| done | 99 |
-| partial | 132 |
-| missing | 82 |
+| done | 117 |
+| partial | 139 |
+| missing | 57 |
 | deferred | 0 |
 | **total** | **313** |
 
@@ -492,10 +493,10 @@ Requirements by owning agent (a row shared by two agents counts once for each):
 
 | Agent | done | partial | missing | deferred | total |
 |---|---|---|---|---|---|
-| A | 8 | 45 | 24 | 0 | 77 |
-| B | 36 | 32 | 24 | 0 | 92 |
+| A | 8 | 48 | 21 | 0 | 77 |
+| B | 51 | 27 | 14 | 0 | 92 |
 | C | 19 | 26 | 10 | 0 | 55 |
-| D | 24 | 36 | 31 | 0 | 91 |
+| D | 27 | 49 | 15 | 0 | 91 |
 | E | 3 | 11 | 0 | 0 | 14 |
 | F | 17 | 2 | 0 | 0 | 19 |
 | orchestrator | 1 | 1 | 3 | 0 | 5 |
@@ -541,7 +542,7 @@ tests that skip with the finding id while the defect exists and start asserting 
 | S1 | Low | app/services/finance/budget_actions.rb:137-145 (`transition_status`), app/models/finance/budget_revision.rb | The lifecycle `reason` is stored with no server-side length bound (only the HTML `maxlength=255`). A direct request can store megabytes in `finance_budget_revisions.reason`, which is rendered on every plan view | In `BA#transition_status`, return `invalid` when `reason.to_s.length > 255`, and add `validates :reason, length: {maximum: 255}, allow_nil: true` to BudgetRevision | D | open (blocking) | budget_security_test.rb "a lifecycle transition reason longer than 255 characters is rejected" (skips while open) |
 | S2 | Medium | app/controllers/finance/budgets_controller.rb:35-56, app/views/finance/budgets/_plan.html.erb | Web plan writes have no replay or idempotency protection. A double-submitted (or replayed) transfer form moves the amount twice, which breaks spec §9.5 / §22 "idempotent operations" for the Web path. Billie's path is protected | Render a hidden `budget[version]` (the budget's `updated_at.iso8601(6)`, already touched on every plan change by `BA#change`). In `RC#update`, refuse with the "conflict" alert when `values[:version]` is present and differs, and make it required for `transfer`. Agent A's JSON endpoints should send the same version | D (service), A (form/JSON) | open (blocking) | budget_security_test.rb "replaying the same Web transfer form moves the amount only once" (skips while open) |
 | S3 | Low | clients/universal/src/services/budgetPlanning.ts:84-87 (`applyEdit` "forecast") | `next.forecast = { ...edit.inputs }` persists every caller-supplied key, not only the eight FORECAST_FIELDS (mass assignment into the local plan document, which is synced into backups) | `next.forecast = Object.fromEntries(FORECAST_FIELDS.map((key) => [key, edit.inputs[key]])) as ForecastInputs;` | B/E | open (blocking) | budgetSecurity.test.ts "a forecast edit stores only the known forecast fields" (skips while open) |
-| S4 | Medium (financial correctness; more urgent now that BudgetDrafts saves real `draft` rows) | app/services/finance/budget_actions.rb:187-193 (`query`), app/controllers/finance/budgets_controller.rb:10,22 | Draft, paused and archived budgets are reported as live by `BA#query` (which Billie budget.query uses) and on the page. This violates spec §12 ("Drafts should not be included in active budget totals or active overspending alerts", "Archived … excluded from active monitoring") | `query` takes `statuses: %w[active]` by default (plus `scheduled` once start dates exist). Billie budget.query reports only those. The page groups non-active budgets separately and shows no over/warning level for them | D (C for the Billie card) | open (blocking) | budget_security_test.rb "archived and draft budgets are not reported as active budgets" (skips while open) |
+| S4 | Medium (financial correctness; more urgent now that BudgetDrafts saves real `draft` rows) | app/services/finance/budget_actions.rb:187-193 (`query`), app/controllers/finance/budgets_controller.rb:10,22 | Draft, paused and archived budgets are reported as live by `BA#query` (which Billie budget.query uses) and on the page. This violates spec §12 ("Drafts should not be included in active budget totals or active overspending alerts", "Archived … excluded from active monitoring") | (Update 11:10: 7fb59e51 added `BA#query(active_only: false)` and a `monitored` flag, but nothing passes it.) Default `active_only` to true, or pass it from BillieCommand::Handlers::BudgetQuery and the page; `query` takes `statuses: %w[active]` by default (plus `scheduled` once start dates exist). Billie budget.query reports only those. The page groups non-active budgets separately and shows no over/warning level for them | D (C for the Billie card) | open (blocking) | budget_security_test.rb "archived and draft budgets are not reported as active budgets" (skips while open) |
 | S6 | Low | app/services/finance/budget_drafts.rb:450-462 (`source_of`) | For non-"verified" line sources, `retrieved_at` is kept as any JSON value (an object or array of any size) and `currency` as an unbounded string. Both are stored in the draft revision snapshot and returned to the client | `"retrieved_at" => iso_time(raw["retrieved_at"])&.iso8601`, `"currency" => raw["currency"].to_s.upcase[/\A[A-Z]{3}\z/]` | C | open (blocking) | budget_security_test.rb "draft line sources store only a timestamp and a currency code" (skips while open) |
 | S5 | Info | app/services/billie_command/handlers/budget_plan.rb:55 | Preview parses `amount` with `to_d`, while execution uses `BA#planning_amount`'s strict regex. A preview can therefore show an amount that execution then refuses (`budget_invalid`). This is not a bypass, because execution validates | Validate with the same parser in `preview` (expose `BA#planning_amount` as a public class method) | C | open (non-blocking) | — |
 
