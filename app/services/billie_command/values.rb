@@ -88,8 +88,8 @@ module BillieCommand
       value
     end
 
-    def text(param, raw, max:)
-      value = Normalizer.call(raw.to_s)
+    def text(param, raw, max:, preserve_spelling: false)
+      value = Normalizer.call(raw.to_s, preserve_spelling: preserve_spelling)
       raise Invalid.new(param, "text_invalid") if value.empty?
       raise Invalid.new(param, "text_too_long") if value.length > (max || 200)
       value

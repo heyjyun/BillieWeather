@@ -102,6 +102,25 @@ class BillieCommandGatewayTest < ActiveSupport::TestCase
     assert BillieCommand::CommandRequest.find_by!(user_id: @user.id).corrected
   end
 
+  test "category clarification preserves the selected spelling through confirmation and posting" do
+    names = ["Project Food", "Ｐｒｏｊｅｃｔ Ｆｏｏｄ"]
+    names.each { |name| Finance::Category.create_for!(@user, name: name, kind: "expense") }
+    names.each do |selected|
+      g = gateway(plan("transaction.create", {"amount" => "12", "account" => "acct_1", "category_hint" => "project food"}))
+      g.interpret(body("Record the project purchase"))
+      question = last(g)
+      assert_equal "command.clarification_required", question[:event]
+      assert_equal names.sort, question[:payload][:fields].sole["options"].pluck("value").sort
+      answer = BillieCommand::Gateway.new(user: @user, urls: URLS)
+      answer.clarify(question[:execution_id], {"category_hint" => selected})
+      preview = last(answer)
+      assert_equal "command.confirmation_required", preview[:event]
+      assert_equal selected, preview[:payload]["cards"].sole["category"]
+      answer.confirm(preview[:execution_id], preview[:payload]["token"])
+      assert_equal selected, @user.finance_transactions.order(:id).last.category
+    end
+  end
+
   test "an ambiguous account name is a choice, never a guess" do
     @user.finance_bank_accounts.create!(manual: true, name: "Chase Freedom", account_type: "credit_card", currency: "USD")
     g = gateway(plan("transaction.create", {"amount" => "12", "account" => "Chase"}))

@@ -32,7 +32,7 @@ module BillieCommand
       def drafts_for(items, shared)
         clarifications = []
         drafts = items.each_with_index.map do |item, index|
-          prefix = items.many? ? "items.#{index}." : ""
+          prefix = shared.key?("items") ? "items.#{index}." : ""
           type = item["transaction_type"] || "expense"
           date = item["date"] || shared["date"] || today
           currency = item["currency"]
@@ -61,10 +61,19 @@ module BillieCommand
             currency = base_currency
           end
           description = [item["merchant"], item["description"]].compact.first || item["category_hint"] || item["note"] || I18n.t("billie_command.defaults.#{type}", default: type.capitalize)
-          category = personalization.merchant_category(item["merchant"]) if item["merchant"]
-          category = nil unless category && context.categories.include?(category)
-          category ||= resolver.category(item["category_hint"], allow_categorizer: true, amount: item["amount"]) if item["category_hint"]
-          category ||= resolver.suggested_category(description, (type == "income") ? item["amount"] : -item["amount"])
+          hint = item["category_hint"]
+          match = resolver.category_resolution(hint)
+          if match.status == :ambiguous
+            clarifications << clarification("#{prefix}category_hint", "category_unknown", options: match.options)
+            next
+          end
+          category = match.value
+          unless category
+            preferred = personalization.merchant_category(item["merchant"]) if item["merchant"]
+            category = preferred if preferred && context.categories.include?(preferred)
+            category ||= resolver.category(hint, allow_categorizer: true, amount: item["amount"]) if hint
+            category ||= resolver.suggested_category(description, (type == "income") ? item["amount"] : -item["amount"])
+          end
           {kind: type, amount: item["amount"], currency: currency, account: account, date: date, merchant: item["merchant"], description: description,
            category: category, note: item["note"], assumed_account: account_ref.nil? && account.present?}
         end

@@ -8,10 +8,11 @@ module BillieCommand
 
     module_function
 
-    def call(input)
-      text = input.to_s.unicode_normalize(:nfkc)
+    def call(input, preserve_spelling: false)
+      text = input.to_s
+      text = text.unicode_normalize(:nfkc) unless preserve_spelling
       text = text.gsub(/[\u0000-\u0008\u000B-\u001F\u007F​-‏ -‮⁠-⁯﻿]/, "")
-      PUNCTUATION.each { |from, to| text = text.gsub(from, to) }
+      PUNCTUATION.each { |from, to| text = text.gsub(from, to) } unless preserve_spelling
       text.gsub(/\s+/, " ").strip
     rescue ArgumentError, Encoding::CompatibilityError
       ""
