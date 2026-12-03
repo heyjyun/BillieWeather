@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { postAsEntered } from "../src/services/localSettlements";
 import { decimalToStorageCents } from "../src/services/fxLedger";
 import { webLifecycle } from "../src/services/webSync";
 import type { WebData } from "../src/services/store";
@@ -20,6 +21,22 @@ async function book() {
 }
 
 describe("multi-currency local ledger", () => {
+  it("posts a confirmed foreign entry once and preserves its original currency", async () => {
+    const b = await book();
+    try {
+      const id = await b.entry(10000, "ZXQ wallet");
+      await b.set(id, { currency: "USD", original_amount: "-100.00", original_currency: "USD", bank_posting_status: "pending", settlement_status: "unsettled" });
+      expect(await postAsEntered(b.store.sql, id)).toBe(true);
+      expect(await postAsEntered(b.store.sql, id)).toBe(false);
+      const [row] = await b.store.sql.select<{ original_amount: string; settlement_status: string }>("SELECT original_amount, settlement_status FROM transactions WHERE id=?", [id]);
+      expect(row).toEqual({ original_amount: "-100.00", settlement_status: "not_required" });
+      const audit = await b.store.sql.select("SELECT id FROM audit_events WHERE summary='Posted as entered' AND subject_id=?", [String(id)]);
+      expect(audit).toHaveLength(1);
+      const ledgers = await b.store.sql.select("SELECT id FROM account_currency_ledgers WHERE account_id=? AND currency_code='USD'", [b.card.id]);
+      expect(ledgers).toHaveLength(1);
+    } finally { b.db.close(); }
+  });
+
   it("keeps a pending foreign entry out of the native balance but in spending as its estimate", async () => {
     const b = await book();
     try {
