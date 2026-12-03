@@ -161,6 +161,22 @@ class BillieCommandLearningTest < ActiveSupport::TestCase
     assert_equal "disabled", unhealthy.reload.status
   end
 
+  test "shadow promotion uses exact evidence and counts each risky comparison once" do
+    rule = learned_rule(status: "shadow")
+    policy = BillieCommand::Evals::PromotionPolicy
+    30.times { rule.shadow_results.create!(authoritative_route: "system2", outcome: "agree", created_at: Time.current) }
+    evidence = {"matched" => 100_000, "correct" => 98_999, "precision" => 0.99}
+    offline = policy::Decision.new(pass: true, reasons: [], evidence: evidence)
+    refute policy.eligible(rule, offline_decision: offline).pass
+    evidence["correct"] = 99_000
+    assert policy.eligible(rule, offline_decision: offline).pass
+    rule.shadow_results.create!(authoritative_route: "system2", outcome: "differ",
+      differences: [{"field" => "amount", "risk" => true}, {"field" => "account", "risk" => true}], created_at: Time.current)
+    result = policy.eligible(rule, offline_decision: offline)
+    refute result.pass
+    assert_equal [31, 30, 1], result.evidence.values_at("shadow_compared", "shadow_agreed", "shadow_risk_differences")
+  end
+
   test "promotion needs real shadow evidence; insufficient evidence keeps a rule in shadow" do
     rule = learned_rule(status: "shadow")
     decision = BillieCommand::Evals::PromotionPolicy.eligible(rule)
