@@ -4,7 +4,7 @@
 <% page = Finance::AskBilliePageContext.page(controller_name) %>
 <% record_id = Finance::AskBilliePageContext.record_id(params[:id]) %>
 <% strings = %w[launcher title maximize restore minimize expand close financial_on thinking you billie clear_confirm error unavailable proposal_note].index_with { |key| t("billie.ask_billie_global.#{key}") }
-   strings.merge!("source" => t("billie.ai.ask.source"), "notices" => t("billie.ask_billie_global.notices"),
+   strings.merge!("helpful" => t("billie.admin.insight_metrics.helpful"), "not_helpful" => t("billie.admin.insight_metrics.not_helpful"), "source" => t("billie.ai.ask.source"), "notices" => t("billie.ask_billie_global.notices"),
      "reasons" => t("billie.ask_billie_global.reasons"), "permission" => t("billie.ask_billie_global.permission").slice(:status_allowed, :status_denied, :status_not_configured, :error)) %>
 <%= stylesheet_link_tag "/ask-billie-widget.css" %>
 <script type="module" src="/ask-billie-widget.js"></script>

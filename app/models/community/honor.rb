@@ -43,7 +43,9 @@ module Community
     end
 
     def revoke!(by:, reason: nil)
-      update!(revoked_at: Time.current, revoked_by: by, revoke_reason: reason)
+      with_lock do
+        update!(revoked_at: Time.current, revoked_by: by, revoke_reason: reason) if active?
+      end
     end
 
     private
