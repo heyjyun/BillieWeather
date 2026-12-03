@@ -40,6 +40,13 @@ class FinanceAccountTaxonomyTest < ActionDispatch::IntegrationTest
     assert_select "select[name='finance_bank_account[display_type]'] optgroup[label=?] option[selected][value='mortgage']", I18n.t("billie.ledger.account_groups.liabilities")
   end
 
+  test "typed institution with multiple registry matches is kept as a personal pick" do
+    post finance_accounts_path, params: {finance_bank_account: {custom_name: "Household", display_type: "checking"}, institution_name: "My Credit Union"}
+    account = @user.finance_bank_accounts.find_by!(custom_name: "Household")
+    assert_nil account.global_institution_id
+    assert_equal "My Credit Union", account.user_institution.name
+  end
+
   test "existing accounts keep their classification; a compatible subtype is never silently dropped" do
     legacy = @user.finance_bank_accounts.create!(manual: true, name: "Legacy loan", account_type: "loan", currency: "USD")
     assert_nil legacy.account_subtype
