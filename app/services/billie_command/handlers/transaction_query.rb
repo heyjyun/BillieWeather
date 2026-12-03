@@ -6,7 +6,14 @@ module BillieCommand
       def run(step)
         params = step.params
         from, to, preset = params["period"] || [nil, today, "all_time"]
-        category = params["category"] && resolver.category(params["category"])
+        if params["category"].present?
+          resolution = resolver.category_resolution(params["category"])
+          unless resolution.found?
+            options = resolution.options.presence || resolver.category_options
+            return Outcome.new(clarifications: [clarification("category", "category_unknown", options: options)])
+          end
+          category = resolution.value
+        end
         scope = resolver.transactions(query: params["query"], from: from, to: to, limit: nil)
         scope = scope.where(category: Finance::CategoryTree.new(user).subtree(category).presence || [category]) if category
         scope = scope.where("ABS(finance_transactions.amount) >= ?", params["min_amount"]) if params["min_amount"]

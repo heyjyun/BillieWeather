@@ -5,7 +5,14 @@ module BillieCommand
     # the integration contract in app/services/finance/budget_actions.rb.
     class BudgetQuery < Base
       def run(step)
-        category = step.params["category"] && resolver.category(step.params["category"])
+        if step.params["category"].present?
+          resolution = resolver.category_resolution(step.params["category"])
+          unless resolution.found?
+            options = resolution.options.presence || resolver.category_options
+            return Outcome.new(clarifications: [clarification("category", "category_unknown", options: options)])
+          end
+          category = resolution.value
+        end
         rows = Finance::BudgetActions.new(user).query(on: today, category: category)
         items = rows.map do |row|
           budget, status = row[:budget], row[:status]
