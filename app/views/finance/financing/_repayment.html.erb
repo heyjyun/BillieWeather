@@ -114,6 +114,20 @@
           <span><%= t("#{rp}.history_#{event.action == "update" ? "split" : "record"}") %></span>
           <% if after["payment_type"].present? && after["payment_type"] != "regular" %><span class="bw-tag"><%= t("#{rp}.payment_types.#{after["payment_type"]}", default: after["payment_type"]) %></span><% end %>
           <span><%= t("#{rp}.principal") %> <%= asset_money(BigDecimal(after["principal"].to_s), currency) %> · <%= t("#{rp}.interest") %> <%= asset_money(BigDecimal(after["interest"].to_s), currency) %><% if after["basis"] == "schedule" %> (<%= t("#{rp}.estimated") %>)<% end %></span>
+          <% if !item[:undone] && loan[:reconciled][event.id] %>
+            <span class="bw-tag" data-reconciled><%= t("#{fe}.reconciliation.reconciled") %></span>
+            <%= form_with url: finance_financing_loan_repayment_reconcile_path(account.id, event.id), class: "bw-inline-form", data: {turbo: false, financing_form: true} do %>
+              <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %><%= hidden_field_tag :frame, 1, id: nil if framed? %><%= hidden_field_tag :undo, 1, id: nil %>
+              <%= submit_tag t("#{fe}.reconciliation.unreconcile"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+            <% end %>
+          <% elsif !item[:undone] && (match = loan[:bank_matches][event.id]) %>
+            <%= form_with url: finance_financing_loan_repayment_reconcile_path(account.id, event.id), class: "bw-inline-form", data: {turbo: false, financing_form: true, bank_match: match.row.id} do %>
+              <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %><%= hidden_field_tag :frame, 1, id: nil if framed? %><%= hidden_field_tag :row_id, match.row.id, id: nil %>
+              <span class="bw-caption"><%= t("#{fe}.reconciliation.match", date: finance_date(match.row.booked_on), amount: asset_money(match.row.amount.to_d.abs, currency)) %></span>
+              <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: "reconcile-#{event.id}-confirm" %> <%= t("#{fe}.reconciliation.confirm_label") %></label>
+              <%= submit_tag t("#{fe}.reconciliation.reconcile"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+            <% end %>
+          <% end %>
           <% if item[:undone] %>
             <span class="bw-tag"><%= t("#{rp}.undone") %></span>
           <% else %>

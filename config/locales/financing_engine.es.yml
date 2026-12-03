@@ -19,6 +19,14 @@ es:
         FinancingScenario: Escenario de financiación
         LoanRepayment: "Pago de préstamo"
     financing_engine:
+      reconciliation:
+        match: "La fila bancaria del %{date} · %{amount} coincide con este pago."
+        confirm_label: "Confirmo que esta fila bancaria es este pago."
+        reconcile: "Conciliar"
+        reconciled: "Conciliado con la fila bancaria"
+        unreconcile: "Deshacer conciliación"
+        saved: "Pago conciliado con la fila bancaria; se cuenta una sola vez."
+        undone: "Conciliación revertida; la fila bancaria vuelve a estar activa."
       servicing:
         title: "Servicio del préstamo"
         variable: "tasa variable"
@@ -395,6 +403,10 @@ es:
           escrow: Depósito en garantía del préstamo · %{loan}
           summary: Pago de préstamo · %{loan}
         errors:
+          reconciled: "Este pago está conciliado con una fila bancaria. Deshaz la conciliación primero."
+          already_reconciled: "Este pago ya está conciliado."
+          bank_row_invalid: "Esa fila bancaria ya no coincide con este pago."
+          not_reconciled: "Este pago no está conciliado."
           payment_type_invalid: "Elige un tipo de pago."
           unknown_payment_type: "Elige un tipo de pago."
           unknown_day_count: "Elige un cómputo de días admitido."

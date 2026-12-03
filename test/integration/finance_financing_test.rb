@@ -422,6 +422,23 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a recorded repayment is reconciled with its imported bank row from the history, with confirmation" do
+    account, checking = repayment_setup
+    recorded = Finance::Financing::RepaymentRecorder.new(@user).record(loan_account_id: account.id, from_account_id: checking.id,
+      booked_on: @user.finance_today, payment: "1199.10", interest: "1000", client_key: "ui-rc")
+    statement = Finance::Statement.create!(user: @user, filename: "synthetic.csv", currency: "USD", sha256: SecureRandom.hex(32), transaction_count: 1, bank_account: checking)
+    row = Finance::Transaction.create!(user: @user, statement: statement, bank_account: checking, booked_on: @user.finance_today, description: "LOAN PMT",
+      original_description: "LOAN PMT", amount: BigDecimal("-1199.10"), kind: "expense", category: "Uncategorized", entry_origin: "import", category_source: "auto")
+    get finance_financing_path(account_id: account.id)
+    assert_select "#repayment-history-#{account.id} form[data-bank-match='#{row.id}']"
+    post finance_financing_loan_repayment_reconcile_path(account.id, recorded.event.id), params: {row_id: row.id}
+    assert_response :unprocessable_entity
+    post finance_financing_loan_repayment_reconcile_path(account.id, recorded.event.id), params: {row_id: row.id, confirm: "1"}
+    follow_redirect!
+    assert_select "#repayment-history-#{account.id} [data-reconciled]"
+    assert_equal recorded.entry_ids.first, row.reload.settled_into_id
+  end
+
   test "mark as paid without a known rate is refused with a reason and records nothing" do
     account, checking = repayment_setup
     Finance::LoanTerms.find_by!(bank_account_id: account.id).update!(contractual_rate: nil)

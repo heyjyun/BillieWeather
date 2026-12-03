@@ -19,6 +19,14 @@ en:
         FinancingScenario: Financing scenario
         LoanRepayment: "Loan repayment"
     financing_engine:
+      reconciliation:
+        match: "Bank row %{date} · %{amount} matches this payment."
+        confirm_label: "I confirm this bank row is this payment."
+        reconcile: "Reconcile"
+        reconciled: "Reconciled with the bank row"
+        unreconcile: "Unreconcile"
+        saved: "Repayment reconciled with the bank row; the payment is counted once."
+        undone: "Reconciliation reversed; the bank row is live again."
       servicing:
         title: "Loan servicing"
         variable: "variable rate"
@@ -395,6 +403,10 @@ en:
           escrow: Loan escrow · %{loan}
           summary: Loan repayment · %{loan}
         errors:
+          reconciled: "This repayment is reconciled with a bank row. Unreconcile it first."
+          already_reconciled: "This repayment is already reconciled."
+          bank_row_invalid: "That bank row no longer matches this payment."
+          not_reconciled: "This repayment is not reconciled."
           payment_type_invalid: "Choose a payment type."
           unknown_payment_type: "Choose a payment type."
           unknown_day_count: "Choose a supported interest day count."

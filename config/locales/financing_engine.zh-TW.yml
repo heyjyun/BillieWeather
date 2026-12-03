@@ -19,6 +19,14 @@ zh-TW:
         FinancingScenario: 融資方案
         LoanRepayment: "貸款還款"
     financing_engine:
+      reconciliation:
+        match: "%{date} 的銀行明細 %{amount} 與這筆還款一致。"
+        confirm_label: "我確認這條銀行明細就是這筆還款。"
+        reconcile: "對帳"
+        reconciled: "已與銀行明細對帳"
+        unreconcile: "取消對帳"
+        saved: "還款已與銀行明細對帳，這筆付款只計一次。"
+        undone: "已取消對帳，銀行明細重新生效。"
       servicing:
         title: "貸款服務設定"
         variable: "浮動利率"
@@ -395,6 +403,10 @@ zh-TW:
           escrow: 貸款代管款 · %{loan}
           summary: 貸款還款 · %{loan}
         errors:
+          reconciled: "這筆還款已與銀行明細對帳，請先取消對帳。"
+          already_reconciled: "這筆還款已經對帳。"
+          bank_row_invalid: "那條銀行明細與這筆還款不再一致。"
+          not_reconciled: "這筆還款尚未對帳。"
           payment_type_invalid: "請選擇還款類型。"
           unknown_payment_type: "請選擇還款類型。"
           unknown_day_count: "請選擇支援的計息天數規則。"
