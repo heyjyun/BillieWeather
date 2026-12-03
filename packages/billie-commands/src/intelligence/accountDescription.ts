@@ -50,7 +50,7 @@ const TYPE_WORDS: Array<[RegExp, AccountType]> = [
 /** Currency words that may stand right before an account word ("美元信用卡", "a USD credit card"). */
 const CURRENCY_WORDS: Array<[RegExp, string]> = [
   [/人民币|人民幣|rmb|cny|yuan/i, "CNY"], [/美元|美金|usd|us\s*dollar|dollar/i, "USD"], [/港币|港幣|港元|hkd/i, "HKD"],
-  [/欧元|歐元|eur|euro/i, "EUR"], [/英镑|英鎊|gbp|pound/i, "GBP"], [/日元|日圓|jpy|yen/i, "JPY"], [/新台币|台币|twd/i, "TWD"],
+  [/€|欧元|歐元|eur|euro/i, "EUR"], [/£|英镑|英鎊|gbp|pound/i, "GBP"], [/日元|日圓|jpy|yen/i, "JPY"], [/新台币|台币|twd/i, "TWD"],
 ];
 const CURRENCY_BEFORE = /(人民币|人民幣|rmb|cny|美元|美金|usd|us\s*dollar|港币|港幣|港元|hkd|欧元|歐元|eur|英镑|英鎊|gbp|日元|日圓|jpy|新台币|台币|twd)\s*$/i;
 /** A quantifier or possession right before the account word: the sentence introduces a NEW account. */
@@ -146,15 +146,15 @@ function amounts(text: string): LabeledAmount[] {
     const before = text.slice(Math.max(0, at - 24), at);
     const after = text.slice(at + m[0].length, at + m[0].length + 24);
     if (/^\s*(?:年|月|日|号|號|天|个月|個月|%|％|位|期)/.test(after) || /(?:尾号|尾號|ending\s*in|last\s*4)\s*$/i.test(before)) continue;
-    const unprefixed = before.replace(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd)\s*$/i, "");
-    const label = /^\s*(?:outstanding|owed)\b/i.test(after) ? "outstanding_balance" : LABELS.find(([re]) => re.test(unprefixed))?.[1];
+    const unprefixed = before.replace(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd|eur|gbp)\s*$/i, "");
+    const label = /^\s*(?:(?:USD|CNY|RMB|EUR|GBP)\s+)?(?:outstanding|owed)\b/i.test(after) ? "outstanding_balance" : LABELS.find(([re]) => re.test(unprefixed))?.[1];
     if (!label) continue;
     let minor = toMinor(m[1]);
     if (minor === null) continue;
     if (m[2] === "万" || m[2] === "萬") minor *= 10000n;
     if (m[2] === "k" || m[2] === "K") minor *= 1000n;
-    const prefix = before.match(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd)\s*$/i)?.[1];
-    const suffix = after.match(/^\s*(美元|美金|人民币|元|块|usd|cny|rmb|dollars?)/i)?.[1];
+    const prefix = before.match(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd|eur|gbp)\s*$/i)?.[1];
+    const suffix = after.match(/^\s*(美元|美金|人民币|元|块|usd|cny|rmb|eur|gbp|dollars?)/i)?.[1];
     const word = prefix ?? suffix ?? null;
     const currency = word ? (word === "$" || word === "US$" ? "USD" : word === "¥" || word === "￥" ? "CNY" : /^(元|块)$/.test(word) ? null : currencyWord(word)) : null;
     out.push({ label, minor, at, currency });
@@ -209,9 +209,13 @@ export function describeAccounts(input: string, options: DescribeOptions): Descr
   }
 
   if (credits.length) {
-    const limit = labeled.find((a) => a.label === "credit_limit");
-    const available = labeled.find((a) => a.label === "available_credit");
-    const owed = labeled.find((a) => a.label === "outstanding_balance");
+    const financialAmounts = ["credit_limit", "available_credit", "outstanding_balance"] as const;
+    const quotedCurrency = financialAmounts.map(label => labeled.find(a => a.label === label && a.currency)?.currency).find(Boolean);
+    const inCurrency = (label: typeof financialAmounts[number]) =>
+      labeled.find(a => a.label === label && (!a.currency || a.currency === quotedCurrency));
+    const limit = inCurrency("credit_limit");
+    const available = inCurrency("available_credit");
+    const owed = inCurrency("outstanding_balance");
     const currencies = credits.map((c) => c.currency).filter((c): c is string => Boolean(c));
     const settlementCurrency = settlement ? "CNY" : null;
     const facilityCurrency = settlementCurrency ?? (currencies.includes(credits[0].institution?.currency ?? "") ? credits[0].institution!.currency! : currencies[0]) ?? credits[0].institution?.currency ?? options.bookCurrency;
@@ -222,7 +226,7 @@ export function describeAccounts(input: string, options: DescribeOptions): Descr
       available_credit: available ? field(fromMinor(available.minor), "stated") : unknownField(),
       outstanding_balance: owed && !owedUnknown ? field(fromMinor(owed.minor), "stated") : unknownField(owedUnknown ? "owed_unknown_stated" : undefined),
       balance_date: available || owed ? field(options.today, "inferred") : unknownField(),
-      currency: field(limit?.currency ?? available?.currency ?? amountCurrency, limit?.currency || available?.currency ? "stated" : "inferred",
+      currency: field(quotedCurrency ?? amountCurrency, quotedCurrency ? "stated" : "inferred",
         { note: settlementCurrency ? "currency_settlement" : "currency_from_cards" }),
     });
     const unknownFacts = ["installment_principal", "interest_rate", "repayment_schedule", "statement_balance", "card_number"];

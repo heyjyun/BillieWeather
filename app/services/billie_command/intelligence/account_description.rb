@@ -38,7 +38,7 @@ module BillieCommand
 
       CURRENCY_WORDS = [
         [/人民币|人民幣|rmb|cny|yuan/i, "CNY"], [/美元|美金|usd|us\s*dollar|dollar/i, "USD"], [/港币|港幣|港元|hkd/i, "HKD"],
-        [/欧元|歐元|eur|euro/i, "EUR"], [/英镑|英鎊|gbp|pound/i, "GBP"], [/日元|日圓|jpy|yen/i, "JPY"], [/新台币|台币|twd/i, "TWD"]
+        [/€|欧元|歐元|eur|euro/i, "EUR"], [/£|英镑|英鎊|gbp|pound/i, "GBP"], [/日元|日圓|jpy|yen/i, "JPY"], [/新台币|台币|twd/i, "TWD"]
       ].freeze
       CURRENCY_BEFORE = /(人民币|人民幣|rmb|cny|美元|美金|usd|us\s*dollar|港币|港幣|港元|hkd|欧元|歐元|eur|英镑|英鎊|gbp|日元|日圓|jpy|新台币|台币|twd)\s*\z/i
       INTRODUCES = /(?:[一两二三四五六七八九几兩幾\d]\s*[个張张個只枚份]|有|还有|還有|以及|\b(?:a|an|one|two|three|another|my|also)\b)\s*(?:[\p{L}\s]{0,8})\z/i
@@ -113,9 +113,11 @@ module BillieCommand
 
         credits = found.select { |m| m.type == "credit_card" }
         if credits.any?
-          limit = labeled.find { |a| a.label == "credit_limit" }
-          available = labeled.find { |a| a.label == "available_credit" }
-          owed = labeled.find { |a| a.label == "outstanding_balance" }
+          quoted_currency = %w[credit_limit available_credit outstanding_balance].filter_map { |label| labeled.find { |a| a.label == label && a.currency }&.currency }.first
+          in_currency = ->(label) { labeled.find { |a| a.label == label && (a.currency.nil? || a.currency == quoted_currency) } }
+          limit = in_currency.call("credit_limit")
+          available = in_currency.call("available_credit")
+          owed = in_currency.call("outstanding_balance")
           currencies = credits.filter_map(&:currency)
           settlement_currency = settlement ? "CNY" : nil
           first_inst = credits.first.institution
@@ -126,7 +128,7 @@ module BillieCommand
               "available_credit" => available ? L.field(L.from_minor(available.minor), "stated") : L.unknown,
               "outstanding_balance" => (owed && !owed_unknown) ? L.field(L.from_minor(owed.minor), "stated") : L.unknown(note: owed_unknown ? "owed_unknown_stated" : nil),
               "balance_date" => (available || owed) ? L.field(@today, "inferred") : L.unknown,
-              "currency" => L.field(limit&.currency || available&.currency || amount_currency, (limit&.currency || available&.currency) ? "stated" : "inferred",
+              "currency" => L.field(quoted_currency || amount_currency, quoted_currency ? "stated" : "inferred",
                 note: settlement_currency ? "currency_settlement" : "currency_from_cards")
             }
           end
@@ -227,15 +229,15 @@ module BillieCommand
           before = text[[0, at - 24].max...at]
           after = text[match.end(0), 24].to_s
           next if after.match?(/\A\s*(?:年|月|日|号|號|天|个月|個月|%|％|位|期)/) || before.match?(/(?:尾号|尾號|ending\s*in|last\s*4)\s*\z/i)
-          unprefixed = before.sub(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd)\s*\z/i, "")
-          label = after.match?(/\A\s*(?:outstanding|owed)\b/i) ? "outstanding_balance" : LABELS.find { |re, _| re.match?(unprefixed) }&.last
+          unprefixed = before.sub(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd|eur|gbp)\s*\z/i, "")
+          label = after.match?(/\A\s*(?:(?:USD|CNY|RMB|EUR|GBP)\s+)?(?:outstanding|owed)\b/i) ? "outstanding_balance" : LABELS.find { |re, _| re.match?(unprefixed) }&.last
           next unless label
           minor = L.to_minor(match[1])
           next unless minor
           minor *= 10_000 if %w[万 萬].include?(match[2])
           minor *= 1000 if %w[k K].include?(match[2])
-          prefix = before[/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd)\s*\z/i, 1]
-          suffix = after[/\A\s*(美元|美金|人民币|元|块|usd|cny|rmb|dollars?)/i, 1]
+          prefix = before[/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd|eur|gbp)\s*\z/i, 1]
+          suffix = after[/\A\s*(美元|美金|人民币|元|块|usd|cny|rmb|eur|gbp|dollars?)/i, 1]
           word = prefix || suffix
           currency = if word.nil? then nil
           elsif %w[$ US$].include?(word) then "USD"

@@ -57,6 +57,14 @@ module BillieCommand
         assert_equal shape.(operations), shape.(ActionLanguage.expand(ActionLanguage.flatten(operations))), "the wire projection loses nothing"
       end
 
+      test "credit debt keeps its stated currency and only combines amounts in that currency" do
+        router = IntentRouter.new(entry: "accounts", book_currency: "USD", locale: "en", today: "2026-12-02")
+        ops, = router.describer.call("I have a Chase credit card with €500 outstanding")
+        assert_equal ["EUR", "500.00"], ActionLanguage.capture_rows(ops).sole.values_at("currency", "amount")
+        ops, = router.describer.call("I have a Chase credit card with a credit limit of $900 and €500 outstanding")
+        assert_equal ["USD", "900.00", ""], ActionLanguage.capture_rows(ops).sole.values_at("currency", "credit_limit", "amount")
+      end
+
       test "capture rows fold both cards into the one credit line" do
         router = IntentRouter.new(entry: "accounts", book_currency: "USD", locale: "en", today: "2026-12-02")
         operations, = router.describer.call(FIXTURES["cases"].first["input"])
