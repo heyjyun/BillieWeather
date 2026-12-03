@@ -1,0 +1,58 @@
+{
+  "budget_single": {
+    "command": "budget.delete"
+  },
+  "budget_period_needed": {
+    "command": "budget.delete",
+    "expected_question": [
+      "budget_period",
+      "ambiguous"
+    ]
+  },
+  "budget_annual": {
+    "command": "budget.delete",
+    "budget_period": "year"
+  },
+  "budget_year_absent": {
+    "command": "budget.delete",
+    "budget_period": "year",
+    "expected_question": [
+      "category",
+      "budget_not_found"
+    ]
+  },
+  "budget_category_absent": {
+    "command": "budget.delete",
+    "expected_question": [
+      "category",
+      "category_unknown"
+    ]
+  },
+  "budget_budget_absent": {
+    "command": "budget.delete",
+    "expected_question": [
+      "category",
+      "budget_not_found"
+    ]
+  },
+  "budget_other_book_scope": {
+    "command": "budget.delete",
+    "expected_question": [
+      "category",
+      "budget_not_found"
+    ]
+  },
+  "budget_this_book_scope": {
+    "command": "budget.delete"
+  },
+  "budget_explicit": {
+    "command": "budget.allocate"
+  },
+  "budget_foreign": {
+    "command": "budget.allocate",
+    "expected_question": [
+      "budget_id",
+      "budget_not_found"
+    ]
+  }
+}

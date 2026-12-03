@@ -1,0 +1,35 @@
+{
+  "budget_workshop": {
+    "categories": [
+      "Workshop supplies",
+      "Studio rent",
+      "Field travel",
+      "Partner allowance"
+    ],
+    "budgets": {
+      "supplies_month": [
+        "Workshop supplies",
+        "month"
+      ],
+      "supplies_year": [
+        "Workshop supplies",
+        "year"
+      ],
+      "rent_month": [
+        "Studio rent",
+        "month"
+      ]
+    }
+  },
+  "budget_partner": {
+    "categories": [
+      "Partner allowance"
+    ],
+    "budgets": {
+      "partner_year": [
+        "Partner allowance",
+        "year"
+      ]
+    }
+  }
+}
