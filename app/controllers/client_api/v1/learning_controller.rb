@@ -22,7 +22,7 @@ module ClientApi
       end
 
       def start
-        run = service.claim(scope, source: "local", actor: current_user, request_id: params[:request_id])
+        run = service.claim(scope, source: "local", actor: current_user, request_id: params[:request_id], replay_of: params[:replay_of])
         render json: service.report(scope).merge(request_run_id: run.id, request_run_status: run.status)
       end
 

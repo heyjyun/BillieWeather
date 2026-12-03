@@ -35,6 +35,17 @@ async function open() {
   await screen.findByRole("button", { name: "Start local learning" });
 }
 
+it("opens an identified failed cloud run for local review without a provider call", async () => {
+  const failed = "d12e0f60-35ea-42d0-9f4b-6898ced96660";
+  fixture.request.mockResolvedValue({...base, replayable_cloud_run_id: failed});
+  await open();
+  fireEvent.click(screen.getByRole("button", {name: "Review failed cloud run locally"}));
+  await waitFor(() => expect(fixture.request).toHaveBeenCalledWith("/learning/start", expect.objectContaining({
+    body: {scope: "tenant", request_id: expect.any(String), replay_of: failed},
+  })));
+  expect(fixture.provider).not.toHaveBeenCalled();
+});
+
 it("claims once and submits strictly the frozen version references with deterministic accounting", async () => {
   await open();
   fireEvent.click(screen.getByRole("button", { name: "Start local learning" }));

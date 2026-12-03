@@ -26,7 +26,7 @@ function Configuration({ state, busy, submit }: { state: LearningState; busy: bo
 function RunHistory({ state }: { state: LearningState }) {
   return <details><summary>Run history ({state.history.length})</summary>
     {state.history.length ? <table><thead><tr>{["Run", "Source", "Status", "Started", "Completed", "Knowledge version", "Cost"].map(head => <th scope="col" key={head}>{head}</th>)}</tr></thead>
-      <tbody>{state.history.map(run => <tr key={run.id}><th scope="row">{run.id}</th><td>{run.source}</td><td>{run.status}{run.restored_through != null && ` (through version ${run.restored_through})`}</td>
+      <tbody>{state.history.map(run => <tr key={run.id}><th scope="row">{run.id}</th><td>{run.source}</td><td>{run.status}{run.replay_of && ` (retry of ${run.replay_of})`}{run.restored_through != null && ` (through version ${run.restored_through})`}</td>
         <td>{date(run.started_at)}</td><td>{date(run.completed_at)}</td><td>{run.knowledge_version ?? "—"}</td><td>{cost(run.cost_micros)}</td></tr>)}</tbody></table>
       : <p>No runs recorded.</p>}
   </details>;
@@ -57,7 +57,7 @@ function ScopePanel({ token, scope }: { token: string; scope: LearningScope }) {
   const [analyzing, setAnalyzing] = useState(false);
   const mounted = useRef(false);
   const pending = useRef(false);
-  const requestId = useRef<string | null>(null);
+  const startRequest = useRef<{id: string; replayOf?: string} | null>(null);
   const agent = useRef<AbortController | null>(null);
   const refresh = useCallback(async (command?: LearningCommand, resume = false) => {
     if (pending.current || !mounted.current) return;
@@ -68,7 +68,7 @@ function ScopePanel({ token, scope }: { token: string; scope: LearningScope }) {
       setState(next);
       setLocal(previous => previous?.id === next.active_learning_run_id ? previous : null);
       if (command?.action === "start" || resume) {
-        requestId.current = null;
+        startRequest.current = null;
         const expectedRun = command?.action === "start" ? next.request_run_id : command?.action === "heartbeat" ? command.run_id : null;
         if (expectedRun == null || next.active_learning_run_id !== expectedRun || next.active_learning_source !== "local" ||
           (command?.action === "start" && next.request_run_status !== "running")) {
@@ -120,6 +120,12 @@ function ScopePanel({ token, scope }: { token: string; scope: LearningScope }) {
     finally { if (agent.current === controller) agent.current = null; if (mounted.current) setAnalyzing(false); }
   }
   const submit = (command: LearningCommand) => { void refresh(command); };
+  const start = (replayOf?: string) => {
+    if (!startRequest.current || startRequest.current.replayOf !== replayOf) {
+      startRequest.current = {id: crypto.randomUUID(), replayOf};
+    }
+    submit({action: "start", request_id: startRequest.current.id, ...(replayOf && {replay_of: replayOf})});
+  };
   const fields = state && [
     ["Mode", state.mode], ["Last successful local run", date(state.last_successful_local_learning_at)],
     ["Last successful cloud run", date(state.last_successful_cloud_learning_at)], ["Last successful run", date(state.last_successful_learning_at)],
@@ -145,9 +151,9 @@ function ScopePanel({ token, scope }: { token: string; scope: LearningScope }) {
             {scope === "global" && <><td>{c.public_merchant ?? "—"}</td><td>{c.category_key ?? "—"}</td></>}{scope === "tenant" && <td>{[c.rule_kind, c.origin].filter(Boolean).join(" · ") || "—"}</td>}<td>{c.state}</td><td>{c.evidence_count}</td></tr>)}</tbody></table>
           : <p>No pending candidate versions.</p>}
       </details>
-      {runId == null && <button className="bw-button" type="button" disabled={busy || state.pending_evidence <= 0} onClick={() => {
-        requestId.current ??= crypto.randomUUID(); submit({ action: "start", request_id: requestId.current });
-      }}>Start local learning</button>}
+      {runId == null && <button className="bw-button" type="button" disabled={busy || state.pending_evidence <= 0} onClick={() => start()}>Start local learning</button>}
+      {runId == null && state.replayable_cloud_run_id && <button className="bw-button" type="button" disabled={busy}
+        onClick={() => start(state.replayable_cloud_run_id!)}>Review failed cloud run locally</button>}
       {runId != null && state.active_learning_source === "local" && !local &&
         <button type="button" className="bw-button" disabled={busy} onClick={() => void refresh({ action: "heartbeat", run_id: runId }, true)}>Resume local review</button>}
       {local && local.id === runId && <>
