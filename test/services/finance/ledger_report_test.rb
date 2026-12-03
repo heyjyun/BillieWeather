@@ -29,6 +29,20 @@ class Finance::LedgerReportTest < ActiveSupport::TestCase
     assert_equal BigDecimal("30100"), BigDecimal(totals[:net_worth])
   end
 
+  test "fixed asset market value follows ownership and disposal on the report date" do
+    asset = Finance::FixedAsset.create!(user: @user, name: "Fixture home", category: "real_estate", currency: "USD",
+      acquired_on: @today - 10, ownership_percent: 50, disposed_on: @today, disposal_method: "sale")
+    asset.valuations.create!(user: @user, valued_on: @today - 5, amount: 400, source: "appraisal", method: "professional_appraisal")
+    asset.valuations.create!(user: @user, valued_on: @today - 5, amount: 800, source: "manual")
+    before_sale = Finance::LedgerReport.new(user: @user, start_date: @today - 10, end_date: @today - 1).net_worth
+    assert_equal 300, BigDecimal(before_sale.fetch(:totals).fetch(:net_worth))
+    assert_equal 30100, BigDecimal(Finance::LedgerReport.new(user: @user, start_date: @today, end_date: @today).net_worth.fetch(:totals).fetch(:net_worth))
+    unvalued = Finance::LedgerReport.new(user: @user, start_date: @today - 10, end_date: @today - 6).net_worth
+    assert_nil unvalued[:totals]
+    assert_equal 1, unvalued[:missing]
+    assert_equal 100, BigDecimal(unvalued.fetch(:known_totals).fetch(:net_worth))
+  end
+
   test "a past-dated report excludes crypto rather than back-applying today's price" do
     report = Finance::LedgerReport.new(user: @user, start_date: @today - 10, end_date: @today - 5)
     totals = report.net_worth[:totals]

@@ -58,7 +58,7 @@ module Finance
 
       # Newest confirmed valuation on or before `on` of the given kinds.
       def latest(asset, on:, kinds: %i[verified estimated])
-        asset.valuations.to_a.select { |v| v.confirmed? && v.valued_on <= on && kinds.include?(kind(v)) }.max_by { |v| [v.valued_on, v.id.to_i] }
+        asset.valuations.to_a.select { |v| v.confirmed? && v.valued_on <= on && kinds.include?(kind(v)) }.max_by { |v| [v.valued_on, (kind(v) == :verified) ? 1 : 0, v.id.to_i] }
       end
 
       def latest_market(asset, on:) = latest(asset, on: on)
