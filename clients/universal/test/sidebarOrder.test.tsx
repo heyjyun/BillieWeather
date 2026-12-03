@@ -4,7 +4,7 @@
 // (services/moduleSync.ts, hooks/useModules.tsx). Hiding never makes a module unusable. Synthetic only.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { isModuleEnabled, normalizePreferences, sidebarModules } from "@billie/shared-types";
+import { enabledModules, isModuleEnabled, normalizePreferences, sidebarModules } from "@billie/shared-types";
 import { ModulesProvider, useModules } from "../src/hooks/useModules";
 import { I18nProvider } from "../src/i18n";
 import { loadModulePreferences, preferencesKey } from "../src/services/modulePreferences";
@@ -54,8 +54,7 @@ it("moves entries with the arrow buttons and keeps the order across a restart", 
   expect(entries()).toEqual(["ai_assistant", "overview", "settings"]);
   // The full order is saved, category by category, so categories and hidden features keep their places.
   expect(loadModulePreferences("id:zxq").order?.slice(0, 2)).toEqual(["ai_assistant", "overview"]);
-  // Every module available in the app (catalog 7: 11 + the six Tax modules).
-  expect(loadModulePreferences("id:zxq").order).toHaveLength(17);
+  expect(loadModulePreferences("id:zxq").order?.slice().sort()).toEqual(enabledModules("app").map((module) => module.id).sort());
   view.unmount();
   mount();
   expect(entries()).toEqual(["ai_assistant", "overview", "settings"]);
