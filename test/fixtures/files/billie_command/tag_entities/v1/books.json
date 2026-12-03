@@ -1,0 +1,16 @@
+{
+  "tag_studio": {
+    "tags": {
+      "studio_field": "Field Notes",
+      "studio_travel": "差旅"
+    },
+    "merchant": "Synthetic counter"
+  },
+  "tag_coop": {
+    "tags": {
+      "coop_field": "Field Notes",
+      "coop_quilt": "Quilting"
+    },
+    "merchant": "Synthetic counter"
+  }
+}
