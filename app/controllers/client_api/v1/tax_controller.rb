@@ -309,7 +309,9 @@ module ClientApi
              currency: entry.denominated_currency.presence || summary.currency, category: entry.category,
              tax_class: mapping["tax_class"], tax_class_label: tt("classes.#{mapping["tax_class"]}"), suggested_treatment: treatment,
              treatment_label: tt("treatments.#{treatment}", default: treatment.to_s.humanize), review_status: mapping["review_status"],
-             status_label: status_label(mapping["review_status"]), confidence: mapping["confidence"], business_pct: mapping["business_pct"]}
+             status_label: status_label(mapping["review_status"]), confidence: mapping["confidence"],
+             confidence_tier: mapping["confidence_tier"], confidence_tier_label: mapping["confidence_tier"] && tt("preparation.confidence_tiers.#{mapping["confidence_tier"]}"),
+             business_pct: mapping["business_pct"]}
           end
         }
       end

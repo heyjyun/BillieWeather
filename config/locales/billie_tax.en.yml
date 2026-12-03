@@ -525,7 +525,10 @@ en:
         status: "Status"
         business_pct: "Business share"
         confirm: "Confirm"
-        confidence: "Suggestion confidence %{value}%"
+        confidence_tiers:
+          learned: "Matches your past choices"
+          matched: "Based on category rules"
+          weak: "Low-confidence guess"
         reset: "Undo"
         ledger_note: "Tax treatment is stored separately from your transactions. Editing a transaction marks its tax treatment for review again."
         deductions_title: "Deductions and credits from your records"

@@ -26,7 +26,7 @@
               <button type="submit" class="bw-button bw-button-outline bw-button-small"><%= t("billie.tax.preparation.confirm") %></button>
             <% end %>
           </td>
-          <td><%= tax_status_badge(m["review_status"]) %><% if m["review_status"] == "suggested" %><br><small class="bw-caption"><%= t("billie.tax.preparation.confidence", value: (m["confidence"].to_f * 100).round) %></small><% end %>
+          <td><%= tax_status_badge(m["review_status"]) %><% if m["review_status"] == "suggested" %><br><small class="bw-caption"><%= t("billie.tax.preparation.confidence_tiers.#{m["confidence_tier"]}") %></small><% end %>
             <% if m["review_status"] != "suggested" %><%= button_to t("billie.tax.preparation.reset"), finance_tax_mapping_path(entry.id, filter: @filter), method: :delete, class: "bw-text-link bw-button-link", form: {data: {turbo: false}} %><% end %></td>
         </tr><% end %>
       </tbody></table></div>

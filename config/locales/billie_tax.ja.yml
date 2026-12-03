@@ -525,7 +525,10 @@ ja:
         status: "ステータス"
         business_pct: "事業割合"
         confirm: "確定"
-        confidence: "提案の確度 %{value}%"
+        confidence_tiers:
+          learned: "過去の選択と一致"
+          matched: "カテゴリルールに基づく"
+          weak: "確度が低い推測"
         reset: "元に戻す"
         ledger_note: "税務上の扱いは取引とは別に保存されます。取引を編集すると、その税務上の扱いは再確認の対象になります。"
         deductions_title: "記録に基づく控除と税額控除"

@@ -33,7 +33,7 @@ function ReviewRow({ row, snapshot, tax }: { row: ReviewTransaction; snapshot: T
         <select aria-label={`${t.preparation.tax_class}: ${row.description}`} value={taxClass} disabled={!tax.online || busy} onChange={(event) => setTaxClass(event.target.value)}>
           {snapshot.tax_classes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
-        {row.confidence !== null && row.review_status === "suggested" && <small className="bw-caption"> {interpolate(t.preparation.confidence, { value: Math.round(row.confidence * 100) })}</small>}
+        {row.confidence_tier_label && row.review_status === "suggested" && <small className="bw-caption"> {row.confidence_tier_label}</small>}
       </td>
       <td>{PCT_CLASSES.has(taxClass) ? <input aria-label={`${t.preparation.business_pct}: ${row.description}`} type="number" min={0} max={100} value={pct} disabled={!tax.online || busy} onChange={(event) => setPct(event.target.value)} /> : "—"}</td>
       <td><StatusBadge status={row.review_status} label={row.status_label} /></td>
