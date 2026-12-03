@@ -11,13 +11,13 @@ module BillieCommand
       def confirmed = @confirmed ||= Preference.where(user_id: @user.id).confirmed.to_a
       def suggested = @suggested ||= Preference.where(user_id: @user.id, status: "suggested").to_a
 
-      # {"小蓝卡" => 12} for accounts the person still has (an alias to a closed account is ignored).
+      # Preserve a retired alias as an explicit unresolved reference so a default cannot replace it.
       def account_aliases
         aliases = confirmed.select { |preference| preference.kind == "account_alias" }
         return {} if aliases.empty?
 
-        ids = @user.finance_bank_accounts.pluck(:id).map(&:to_s)
-        aliases.select { |preference| ids.include?(preference.value) }.to_h { |preference| [preference.key, preference.value.to_i] }
+        ids = @user.finance_bank_accounts.where(archived_at: nil).pluck(:id).index_by(&:to_s)
+        aliases.to_h { |preference| [preference.key, ids[preference.value]] }
       end
 
       def category_aliases = confirmed.select { |p| p.kind == "category_alias" }.to_h { |p| [p.key, p.value] }

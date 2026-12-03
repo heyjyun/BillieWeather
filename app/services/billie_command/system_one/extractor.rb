@@ -9,7 +9,7 @@ module BillieCommand
     class Extractor
       Amount = Data.define(:value, :currency, :currency_word, :from, :to)
       Features = Data.define(:text, :lowered, :amounts, :date, :period, :horizon_days, :verbs, :negation, :question, :hypothetical,
-        :correction, :quoted_only, :accounts, :from_account, :to_account, :category_hint, :category_target, :page, :remainder, :segments) do
+        :correction, :quoted_only, :accounts, :unavailable_alias, :from_account, :to_account, :category_hint, :category_target, :page, :remainder, :segments) do
         def verb?(name) = verbs.include?(name)
         def amount = amounts.first
         def signals = [(:negation if negation), (:question if question), (:hypothetical if hypothetical), (:correction if correction), (:quoted_only if quoted_only)].compact
@@ -44,7 +44,8 @@ module BillieCommand
         neutral = lowered.gsub(Lexicon::A_NOT_A, " ") # "会不会" is a question, not a negation
         quoted = quoted_spans(text)
         amounts = extract_amounts(text, lowered)
-        accounts = account_mentions(lowered)
+        aliases = alias_targets(lowered)
+        accounts = account_mentions(lowered, aliases)
         from_account, to_account = transfer_accounts(text, amounts)
         period, horizon = extract_period(lowered)
         Features.new(
@@ -56,10 +57,18 @@ module BillieCommand
           hypothetical: Lexicon.includes_word?(lowered, Lexicon::HYPOTHETICAL),
           correction: Lexicon.includes_word?(lowered, Lexicon::CORRECTION),
           quoted_only: amounts.any? && amounts.all? { |a| quoted.any? { |range| range.cover?(a.from) } },
-          accounts: accounts, from_account: from_account, to_account: to_account,
+          accounts: accounts, unavailable_alias: aliases.include?(nil), from_account: from_account, to_account: to_account,
           category_hint: category_hint(lowered), category_target: category_target(lowered),
           page: page(lowered), remainder: remainder(text, amounts, accounts), segments: segments(text)
         )
+      end
+
+      # Resolve each explicitly aliased transfer leg before a raw bank name reaches the handler.
+      def transfer_reference(leg)
+        targets = alias_targets(leg)
+        return leg if targets.empty?
+        matches = account_mentions(leg, targets)
+        matches.first.to_s if matches.one?
       end
 
       private
@@ -150,9 +159,19 @@ module BillieCommand
         names.compact.map(&:downcase).sort_by { |n| -n.length }.reduce(lowered) { |text, name| (name.length >= 2) ? text.gsub(name, " ") : text }
       end
 
-      def account_mentions(lowered)
+      def alias_targets(text)
+        return [] if @aliases.empty?
+        compact = normalize(text)
+        @aliases.select do |name, _id|
+          key = normalize(name)
+          key.empty? ? text.include?(name) : compact.include?(key)
+        end.values
+      end
+
+      def account_mentions(lowered, aliases)
+        return [] if aliases.include?(nil)
         compact = normalize(lowered)
-        hits = @aliases.select { |name, _id| compact.include?(normalize(name)) }.values
+        hits = aliases
         hits += @accounts.select { |account| account[:names].any? { |name| name.length >= 3 && compact.include?(name) } }.map { |account| account[:id] }
         if hits.empty?
           # A distinctive word of the account's name ("Chase" for "Chase Sapphire"), when it points at one account only.
