@@ -33,7 +33,7 @@ const named = (name: "merchants" | "projects" | "tags", usedBy: string): History
 /** Parents before children. */
 export const HISTORY_TABLES: readonly HistoryTable[] = [
   {
-    name: "settings", key: ["key"], integer: false, columns: ["key", "value"], excluded: [], only: "ROW.key IN ('currency', 'month_start_day', 'web_sync_skip')",
+    name: "settings", key: ["key"], integer: false, columns: ["key", "value"], excluded: [], only: "(ROW.key IN ('currency', 'month_start_day', 'web_sync_skip') OR (ROW.key GLOB 'loan_repayment:*' AND ROW.key <> 'loan_repayment:sentinel') OR ROW.key GLOB 'budget_template:*')",
     usedBy: "ROW.key = 'currency' AND (EXISTS (SELECT 1 FROM transactions) OR EXISTS (SELECT 1 FROM statements WHERE source_format IS NOT 'manual') OR EXISTS (SELECT 1 FROM accounts))",
   },
   {

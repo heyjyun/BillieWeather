@@ -16,10 +16,10 @@ const fill = (text: string, values: Record<string, string | number>) => text.rep
 /** Typed amount -> integer cents, or null for blank / not a number (never 0 by default). */
 function cents(text: string): number | null {
   const trimmed = text.trim();
-  if (!trimmed) return null;
+  if (!/^\d+(?:[.,]\d{1,2})?$/.test(trimmed)) return null;
   try {
-    const value = decimalToCents(trimmed.replace(/,/g, ""));
-    return Number.isFinite(value) ? value : null;
+    const value = decimalToCents(trimmed.replace(",", "."));
+    return Number.isSafeInteger(value) ? value : null;
   } catch {
     return null;
   }
@@ -52,6 +52,7 @@ export function LoanPaymentPanel({ info, ruleId, currency, locale, money, backen
   const refresh = () => { setReload((value) => value + 1); onChanged?.(); };
   const parts = (["principal", "interest", "fees", "escrow"] as const).filter((part) => part === "principal" || part === "interest" || (info[part] != null && Number(info[part]) > 0));
 
+  if (ruleId === "manual" && !pending.length && !notice) return null;
   return (
     <section className="rb-loan-panel" aria-label={c.title} data-loan-status={info.status}>
       <h3>{c.title}</h3>
@@ -79,7 +80,7 @@ export function LoanPaymentPanel({ info, ruleId, currency, locale, money, backen
           <ul role="list">
             {pending.map((item) => (
               <PendingRow key={item.entryId} item={item} c={c} money={money} onDone={(result, text) => { setLast(result); setNotice(text); refresh(); }}
-                onError={(text) => setNotice(text)} allocate={actions.allocate} />
+                onError={(text) => setNotice(text)} actions={actions} refresh={refresh} />
             ))}
           </ul>
         </div>
@@ -97,23 +98,43 @@ export function LoanPaymentPanel({ info, ruleId, currency, locale, money, backen
   );
 }
 
-function PendingRow({ item, c, money, onDone, onError, allocate }: {
+function PendingRow({ item, c, money, onDone, onError, actions, refresh }: {
   item: PendingLoanRepayment; c: ReturnType<typeof loanPaymentCopy>; money: Money;
   onDone(result: AllocationResult, text: string): void; onError(text: string): void;
-  allocate: NonNullable<RecurringBackend["loanRepayments"]>["allocate"];
+  actions: NonNullable<RecurringBackend["loanRepayments"]>; refresh(): void;
 }) {
   const [interest, setInterest] = useState("");
   const [fees, setFees] = useState("");
   const [escrow, setEscrow] = useState("");
   const [busy, setBusy] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const [bankRows, setBankRows] = useState<Array<{ id: number; bookedOn: string; amountCents: number }>>([]);
+  useEffect(() => {
+    if (!actions.bankCandidates || item.bankRowId != null) return;
+    let live = true;
+    void actions.bankCandidates(item).then((rows) => { if (live) setBankRows(rows); });
+    return () => { live = false; };
+  }, [actions, item]);
+  const changeEvidence = async (rowId: number, unlink: boolean) => {
+    setBusy(true);
+    try {
+      if (unlink) await actions.unlinkBankRow!(rowId);
+      else await actions.linkBankRow!(item, rowId);
+      refresh();
+    } catch { onError(c.problems.failed); }
+    finally { setBusy(false); }
+  };
   const id = (field: string) => `loan-pending-${item.entryId}-${field}`;
   const submit = async () => {
     const interestCents = cents(interest);
     if (interestCents === null) { onError(c.interestRequired); return; }
+    const feesCents = cents(fees);
+    const escrowCents = cents(escrow);
+    if ((fees.trim() && feesCents === null) || (escrow.trim() && escrowCents === null)) { onError(c.problems.negative_amount); return; }
     setBusy(true);
     try {
-      const result = await allocate(item, { interestCents, feesCents: cents(fees), escrowCents: cents(escrow) },
-        { principal: c.principal, interest: c.interest, fees: c.fees, escrow: c.escrow });
+      const result = await actions.allocate(item, { interestCents, feesCents, escrowCents },
+        { principal: c.principal, interest: c.interest, fees: c.fees, escrow: c.escrow }, verified);
       onDone(result, fill(c.allocated, { principal: money(centsToDecimalString(result.principalCents), item.currency) }));
     } catch (error) {
       onError(error instanceof AllocationError ? c.problems[error.problem] : c.problems.failed);
@@ -123,7 +144,14 @@ function PendingRow({ item, c, money, onDone, onError, allocate }: {
   };
   return (
     <li className="rb-loan-pending-item" data-pending-entry={item.entryId}>
-      <span>{fill(c.pendingItem, { date: item.on, amount: money(centsToDecimalString(item.paymentCents), item.currency) })}</span>
+      {item.bankRowId != null && actions.unlinkBankRow && <button type="button" disabled={busy} onClick={() => void changeEvidence(item.bankRowId!, true)}>{c.unlinkBank} #{item.bankRowId}</button>}
+      {item.bankRowId == null && actions.linkBankRow && bankRows.map((row) => (
+        <button key={row.id} type="button" disabled={busy} onClick={() => void changeEvidence(row.id, false)}>
+          {c.linkBank} #{row.id} · {row.bookedOn} · {money(centsToDecimalString(row.amountCents), item.currency)}
+        </button>
+      ))}
+      <label><input type="checkbox" checked={verified} onChange={(event) => setVerified(event.target.checked)} /> {c.verified}</label>
+      <span>{item.loanName} · {fill(c.pendingItem, { date: item.on, amount: money(centsToDecimalString(item.paymentCents), item.currency) })}</span>
       <label htmlFor={id("interest")}>{c.interest}</label>
       <input id={id("interest")} inputMode="decimal" autoComplete="off" required value={interest} onChange={(e) => setInterest(e.target.value)} aria-describedby={id("help")} />
       <label htmlFor={id("fees")}>{c.fees}</label>

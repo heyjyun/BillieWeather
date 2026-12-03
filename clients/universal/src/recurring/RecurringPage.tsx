@@ -309,6 +309,12 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
         ))}
       </nav>
 
+      {backend.loanRepayments && (
+        <LoanPaymentPanel ruleId="manual" currency={summary.currency} locale={initial.locale} money={fmt.money} backend={backend}
+          info={{ status: "local", loanAccountId: "", date: null, basis: null, principal: null, interest: null, fees: null,
+            escrow: null, dayCount: null, financingUrl: null }} />
+      )}
+
       {showEmptyState ? (
         <RecurringEmptyState c={c} hasTransactionHistory={initial.hasTransactionHistory} onAddFirst={() => openQuickAdd(null)}
           onDetect={openReview} onUseTemplate={(t) => openQuickAdd(t)} />

@@ -1404,7 +1404,7 @@ export class LedgerStore {
     // One hidden statement row per book holds manual entries, so transactions.statement_id stays NOT NULL
     // without a table rebuild. It has no import batch, so the import trigger never fires for it.
     await this.db.execute(
-      "INSERT INTO statements (filename, currency, sha256, transaction_count, imported_at, source, source_format, source_sha256) VALUES ('', ?, ?, 0, ?, 'local', 'manual', ?)",
+      "INSERT INTO statements (filename, currency, sha256, transaction_count, imported_at, source, source_format, source_sha256) VALUES ('', ?, ?, 0, ?, 'local', 'manual', ?) ON CONFLICT(sha256) DO NOTHING",
       [currency, MANUAL_CONTAINER_SHA, now(), MANUAL_CONTAINER_SHA],
     );
     return this.manualContainerId(currency);
@@ -1482,7 +1482,7 @@ export class LedgerStore {
    * Creates a manual entry. Transfers and card payments create two legs and their link in one
    * statement; a refund with `refundOf` creates its link in the same statement. Returns the new ids.
    */
-  async createEntry(input: EntryInput, actor = "user", origin: "manual" | "recurring" = "manual", recurrence?: { ruleId: number; on: string }): Promise<number[]> {
+  async prepareEntry(input: EntryInput, actor = "user", origin: "manual" | "recurring" = "manual", recurrence?: { ruleId: number; on: string }): Promise<{ uuids: string[]; statements: SqlStatement[] }> {
     if (!isTransactionKind(input.kind)) throw new LedgerError("invalid_entry", "Unknown kind.", ["kind_invalid"]);
     const problems = await this.validate(input);
     if (problems.length > 0) throw new LedgerError(problems.includes("refund_too_large") ? "refund_too_large" : "invalid_entry", `Cannot save: ${problems.join(", ")}`, problems);
@@ -1541,8 +1541,7 @@ export class LedgerStore {
     // clearing of the insert-time helpers, the container's count and the operation-log event apply
     // together or not at all, so a failed save can be retried without adding the entry twice.
     // The helpers must never outlive the INSERT (migration 0009).
-    try {
-      await this.db.transaction([
+    return { uuids, statements: [
         { sql: `INSERT INTO transactions (${columns}) VALUES ${uuids.map(() => `(${placeholders(perRow)})`).join(", ")}`, params },
         { sql: `UPDATE transactions SET link_group = NULL, link_hint = NULL, link_target_id = NULL WHERE ${mine}`, params: uuids },
         ...tagIds.map((tagId) => ({ sql: `INSERT OR IGNORE INTO transaction_tags (transaction_id, tag_id) SELECT id, ? FROM transactions WHERE ${mine}`, params: [tagId, ...uuids] })),
@@ -1550,14 +1549,20 @@ export class LedgerStore {
         { sql: event.sql.replace(/\?\)$/, `(SELECT json_array(json_object('op', 'soft_delete', 'ids', json_group_array(id))) FROM (SELECT id FROM transactions WHERE ${mine} ORDER BY id)))`),
           params: [...(event.params ?? []).slice(0, -1), ...uuids] },
         { sql: "UPDATE statements SET transaction_count = (SELECT COUNT(*) FROM transactions WHERE statement_id = ?) WHERE id = ?", params: [containerId, containerId] },
-      ]);
+    ] };
+  }
+
+  async createEntry(input: EntryInput, actor = "user", origin: "manual" | "recurring" = "manual", recurrence?: { ruleId: number; on: string }): Promise<number[]> {
+    const { uuids, statements } = await this.prepareEntry(input, actor, origin, recurrence);
+    try {
+      await this.db.transaction(statements);
     } catch (error) {
       const message = String((error as Error)?.message ?? error);
       if (message.includes("refund_too_large")) throw new LedgerError("refund_too_large", "The refunds would be larger than the expense.", ["refund_too_large"]);
       if (message.includes("refund_target_invalid")) throw new LedgerError("invalid_entry", "That expense cannot be refunded.", ["refund_target_required"]);
       throw error;
     }
-    const written = await this.db.select<Row>(`SELECT id, uuid FROM transactions WHERE ${mine}`, uuids);
+    const written = await this.db.select<Row>(`SELECT id, uuid FROM transactions WHERE uuid IN (${placeholders(uuids.length)})`, uuids);
     if (written.length !== uuids.length) throw new LedgerError("invalid_entry", "The entry could not be read back.");
     return uuids.map((value) => Number(written.find((row) => row.uuid === value)!.id));
   }
