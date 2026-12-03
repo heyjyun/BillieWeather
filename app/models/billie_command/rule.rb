@@ -21,6 +21,16 @@ module BillieCommand
     scope :active, -> { where(status: "active") }
     scope :shadowing, -> { where(status: "shadow") }
 
+    # An empty version family has no row to lock yet. Serialize writers for
+    # the same key before reading versions or changing which version is active.
+    def self.with_version_lock(key)
+      transaction(requires_new: true) do
+        lock_id = Digest::SHA256.digest("billie-command-rule:#{key}").unpack1("q>")
+        connection.execute("SELECT pg_advisory_xact_lock(#{lock_id})")
+        yield
+      end
+    end
+
     def label = "#{rule_key} v#{version}"
   end
 end

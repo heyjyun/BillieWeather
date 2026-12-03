@@ -1,8 +1,11 @@
 require "test_helper"
+require "support/billie_method_stub"
 
 # Phase 7: sanitization, sample collection, pattern discovery, candidate generation, rule lifecycle and the
 # learning job. No AI provider is involved anywhere in learning.
 class BillieCommandLearningTest < ActiveSupport::TestCase
+  include BillieMethodStub
+
   setup do
     @user = create(:onboarded_user, usage_region: "US", time_zone: "Central Time (US & Canada)")
     @user.finance_bank_accounts.create!(manual: true, name: "Chase Sapphire", account_type: "credit_card", currency: "USD", last4: "1234")
@@ -118,6 +121,21 @@ class BillieCommandLearningTest < ActiveSupport::TestCase
     mutation = created.find { |r| r.intent == "transaction.create" }
     assert (%w[negation hypothetical quoted_only] - mutation.definition["forbid"]).empty?
     assert_empty BillieCommand::Learning::RuleGenerator.new(report).call, "same definitions are not generated twice"
+  end
+
+  test "a changed candidate baseline creates a new audited version and a failed audit can retry" do
+    report = BillieCommand::Learning::PatternDiscovery::Report.new(groups: [], conflicts: [], negatives: [], keywords: {"net_worth.query" => ["家底"]})
+    generator = BillieCommand::Learning::RuleGenerator.new(report)
+    previous = generator.call.sole
+    previous.update!(definition_digest: "historical-digest")
+    assert_raises(RuntimeError) do
+      stub_method(BillieCommand::RuleEvent, :create!, ->(**_) { raise "synthetic audit failure" }) { generator.call }
+    end
+    assert_equal [1], BillieCommand::Rule.where(rule_key: previous.rule_key).pluck(:version)
+    revised = generator.call.sole
+    assert_equal [2, "candidate", "created"], [revised.version, revised.status, revised.events.sole.action]
+    assert_equal 1, previous.events.count
+    assert_empty generator.call
   end
 
   test "invalid generated definitions are rejected" do

@@ -28,7 +28,7 @@ module BillieCommand
       # only by an administrator (Evals::PromotionPolicy.auto_activate? is false for them).
       def transition!(rule, to, reason:, actor_id: nil, evidence: {})
         raise Refused, "a reason is required" if reason.to_s.strip.empty?
-        Rule.transaction do
+        Rule.with_version_lock(rule.rule_key) do
           rule.lock!
           raise Refused, "#{rule.status} → #{to} is not allowed" unless allowed?(rule, to)
           if to == "active" && actor_id.nil? && !Evals::PromotionPolicy.auto_activate?(rule)
@@ -55,7 +55,7 @@ module BillieCommand
       def rollback!(rule, reason:, actor_id: nil)
         raise Refused, "a reason is required" if reason.to_s.strip.empty?
         restored = nil
-        Rule.transaction do
+        Rule.with_version_lock(rule.rule_key) do
           rule.lock!
           raise Refused, "only an active rule can be rolled back" unless rule.status == "active"
           rule.update!(status: "disabled", status_reason: "rolled back: #{reason}".first(200), disabled_at: Time.current)

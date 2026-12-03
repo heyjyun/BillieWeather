@@ -31,14 +31,17 @@ module BillieCommand
             next
           end
           digest = SystemOne::RuleDefinition.digest(definition)
-          next if Rule.where(definition_digest: digest).exists?
-          rule = Rule.create!(rule_key: definition["rule_key"], version: 1, intent: intent, locales: definition["locales"], status: "candidate",
-            risk_class: Registry.fetch(intent).risk, definition: definition, definition_digest: digest,
-            provenance: {"source" => "learned", "generator" => GENERATOR_VERSION, "based_on" => base["rule_key"], "samples" => support(intent),
-                         "cross_user" => Policy.cross_user?})
-          RuleEvent.create!(rule: rule, action: "created", to_status: "candidate", reason: "generated from #{support(intent)} sanitized samples",
-            actor_id: @actor_id, data: {"keywords" => words}, created_at: Time.current)
-          created << rule
+          Rule.with_version_lock(definition.fetch("rule_key")) do
+            family = Rule.where(rule_key: definition.fetch("rule_key"))
+            next if family.exists?(definition_digest: digest)
+            rule = Rule.create!(rule_key: definition["rule_key"], version: family.maximum(:version).to_i + 1, intent: intent, locales: definition["locales"], status: "candidate",
+              risk_class: Registry.fetch(intent).risk, definition: definition, definition_digest: digest,
+              provenance: {"source" => "learned", "generator" => GENERATOR_VERSION, "based_on" => base["rule_key"], "samples" => support(intent),
+                           "cross_user" => Policy.cross_user?})
+            RuleEvent.create!(rule: rule, action: "created", to_status: "candidate", reason: "generated from #{support(intent)} sanitized samples",
+              actor_id: @actor_id, data: {"keywords" => words}, created_at: Time.current)
+            created << rule
+          end
         end
         created
       end
