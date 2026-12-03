@@ -48,6 +48,7 @@ module Finance
         balance = Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: balance, from: profile.currency, to: currency)[:converted_amount]&.to_d
       end
       balance_available = !balance.nil?
+      balance_complete = balance_available && ((!multiple_units && profile&.manual_balance?) || balance_summary[:complete])
       current_balance = balance || BigDecimal(0)
       # Transactions already posted from a recurring rule are excluded from the statistical baseline
       # (linear average, Prophet, Chronos-2): their future occurrences are added back deterministically
@@ -123,22 +124,24 @@ module Finance
         I18n.t("billie.backend.forecast_adjustments", income: @income_adjustment.to_s("F"), expense: @expense_adjustment.to_s("F")),
         I18n.t("billie.backend.forecast_unknowns")
       ]
-      assumptions << I18n.t("billie.fx.known_only") if @fx_values.missing_ids.any?
+      evidence_warnings = []
+      evidence_warnings << I18n.t("billie.fx.known_only") if @fx_values.missing_ids.any? || recurring[:unvalued_count].positive?
       assumptions << I18n.t("billie.backend.forecast_no_transactions") unless last_known_overall
       if method == :linear && last_known_overall && last_known_overall < today - 89
         assumptions << I18n.t("billie.backend.forecast_stale_history", date: I18n.l(last_known_overall, format: I18n.t("billie.helpers.date_format")))
       end
       assumptions << I18n.t("billie.backend.forecast_no_balance") unless balance_available
-      assumptions << I18n.t("billie.backend.forecast_partial_balance") if balance_available && !profile.manual_balance? && !balance_summary[:complete]
+      evidence_warnings << I18n.t("billie.backend.forecast_partial_balance") if balance_available && !balance_complete
       assumptions << I18n.t("billie.backend.forecast_recurring_included", count: recurring[:included_count]) if recurring[:included_count].positive?
-      assumptions << I18n.t("billie.backend.forecast_recurring_unknown_excluded", count: recurring[:unknown_count]) if recurring[:unknown_count].positive?
+      evidence_warnings << I18n.t("billie.backend.forecast_recurring_unknown_excluded", count: recurring[:unknown_count]) if recurring[:unknown_count].positive?
+      assumptions.concat(evidence_warnings)
 
       {
-        currency: currency, fx_snapshot_id: sheet&.id, missing_valuations: @fx_values.missing_ids.size,
+        currency: currency, fx_snapshot_id: sheet&.id, missing_valuations: @fx_values.missing_ids.size, unvalued_recurring_rules: recurring[:unvalued_count],
         current_balance: (current_balance if balance_available),
         projected_balance: points.last&.fetch(:balance),
         balance_available: balance_available,
-        balance_complete: balance_summary[:complete],
+        balance_complete: balance_complete, evidence_warnings: evidence_warnings,
         daily_income: daily_income.round(2),
         daily_expenses: daily_expenses.round(2),
         history_days: history_days,
@@ -182,6 +185,7 @@ module Finance
       deltas = Hash.new { BigDecimal(0) }
       included = 0
       unknown = 0
+      unvalued = 0
       RecurringRule.where(user_id: @user.id, paused: false).find_each do |rule|
         next unless rule.schedule_status(today) == "active"
         kind = rule.kind
@@ -199,7 +203,10 @@ module Finance
         account = @user.finance_bank_accounts.find_by(id: template["account_id"])
         next unless account
         converted = (account.currency == currency) ? amount : Fx::Valuation.new(snapshot: sheet, on: today).convert(amount: amount, from: account.currency, to: currency)[:converted_amount]&.to_d
-        next unless converted
+        unless converted
+          unvalued += 1
+          next
+        end
         signed = if repayment then -converted
         elsif kind == "income" then converted * income_factor
         else -converted * expense_factor
@@ -207,7 +214,7 @@ module Finance
         included += 1
         dates.each { |date| deltas[[date, today].max] += signed }
       end
-      {deltas: deltas, included_count: included, unknown_count: unknown}
+      {deltas: deltas, included_count: included, unknown_count: unknown, unvalued_count: unvalued}
     end
 
     def liquid_to_loan?(rule)

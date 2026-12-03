@@ -703,12 +703,14 @@ export function CardView({ card, p, locale }: { card: Card; p: PanelMessages; lo
   if (type === "forecast") {
     const lowest = card.lowest as Card | undefined;
     const series = Array.isArray(card.series) ? (card.series as Card[]).map((point) => Number(point.amount)).filter((n) => Number.isFinite(n)) : [];
+    const warnings = Array.isArray(card.evidence_warnings) ? card.evidence_warnings.filter((v): v is string => typeof v === "string" && v.length > 0) : [];
     const verdict = card.shortfall === true ? fill(p.forecast.shortfallYes, { date: str(card.shortfall_on) ?? "" })
-      : card.shortfall === false ? fill(p.forecast.shortfallNo, { days: str(card.days) ?? "" }) : p.forecast.shortfallUnknown;
+      : card.shortfall === false ? fill(p.forecast.shortfallNo, { days: str(card.days) ?? "" }) : (warnings.length && card.balance_available ? null : p.forecast.shortfallUnknown);
     return (
       <section className="bwc-card" data-card="forecast">
         <div className="bwc-card-head"><span className="bwc-name">{fill(p.forecast.title, { days: str(card.days) ?? "" })}</span></div>
-        <p className={card.shortfall === true ? "bwc-danger-text" : ""} data-shortfall={String(card.shortfall ?? "unknown")}>{verdict}</p>
+        {verdict && <p className={card.shortfall === true ? "bwc-danger-text" : ""} data-shortfall={String(card.shortfall ?? "unknown")}>{verdict}</p>}
+        {warnings.map((warning) => <p key={warning}>{warning}</p>)}
         {series.length > 1 && <Sparkline values={series} />}
         <dl className="nlae-args">
           <Row label={p.forecast.current} value={str(card.current) ? money(card.current, currency, locale) : null} />
