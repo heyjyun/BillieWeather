@@ -1,6 +1,6 @@
 # Agent 4 handoff: OCR engine contract, orchestrator, capability controls
 
-Label `claude-fc3986bc-a4`. Design: [docs/architecture/ocr/OCR_ARCHITECTURE.md](../../architecture/ocr/OCR_ARCHITECTURE.md),
+Label `claude-fc3986bc-a4` (resumed 2026-12-03 by a replacement session after a usage limit). Design: [docs/architecture/ocr/OCR_ARCHITECTURE.md](../../architecture/ocr/OCR_ARCHITECTURE.md),
 decisions: [DECISIONS.md](../../architecture/ocr/DECISIONS.md).
 
 ## Claimed paths
@@ -61,6 +61,62 @@ Behaviour notes for reviewers:
 | `vite build` with the new `ocr/manifest.json` emission | PASS (see follow-ups) |
 | Real engines through the orchestrator | BLOCKED (Vision model preparation failed on this Mac, D-17) |
 
+## 2026-12-03 (replacement Agent 4, same label): CI fixes and Stage C2 completion
+
+| Item | Commit | Result |
+| --- | --- | --- |
+| (a) Rust `tests/vision_worker.rs::a_worker_whose_app_is_gone_stops_itself` failing on hosted macOS | `391f5cb0` | Cause: a non-interactive `sh` gives a background job `/dev/null` as stdin unless redirected, so the worker read an empty image and exited at once (`too_large`). The test passed only when the worker started more slowly than the 500 ms liveness check (reproduced: the test binary run directly failed 4/4; under `cargo test` it passed by start-up latency). Fix: `0<&0` in the test's shell line; assertion and 2 s limit unchanged. Worker code unchanged (its parent-death watcher works: stopped 2–420 ms after the app died). `cargo test -j 3 --test vision_worker`: PASS 4/4; direct runs 5/5 PASS |
+| (b) Rails `LocalOcr` E2BIG on Linux | `f0ffe1f9` | Only the test passed a 150 KB JSON as one `ruby -e` argument (Linux MAX_ARG_STRLEN 128 KiB). The test now writes it to a temp file and passes its path. Production `LocalOcr.recognize` already passes only languages + image path (no change needed). `bin/rails test test/services/finance/local_ocr_test.rb` in a `git archive HEAD` export with `TEST_ENV_NUMBER=_a4` (local Postgres, database created and dropped): PASS 5/5. Linux itself NOT TESTED locally (macOS has no per-argument limit) |
+| (c) Stage C2 | see Commits | below |
+
+Stage C2 work completed in this session:
+- Garbled detector: rule changed from "starts or ends with two digits" to "at least three digits", so `1'234.5é` is caught
+  (the uncommitted test already expected it and failed). All false-positive cases still pass.
+- ONNX registration: `deps.onnx` now accepts a v2 engine (Agent 3's `ppocrV6SmallEngineV2`) or a v1 engine, registered
+  through `lazyEngine()` (module imported on first use; its own `available()` / `health()`; a module that fails to load
+  is unavailable and Tesseract reads instead). `ocrEngine.ts` has `onnxEngineLoader(modules)`, which builds the engine
+  from the module's `ppocrV6SmallEngineV2({ assetBase })`; the module map is **empty**, so nothing is registered yet.
+- Vision languages: English alone keeps the request's Chinese, so today's default request (en, zh-Hans, zh-Hant) still
+  reaches Vision as `en-US,zh-Hans,zh-Hant` (the narrowing would otherwise have sent `en-US` only and lost Chinese).
+- Evidence (from `clients/universal`): `npx vitest run test/ocrOrchestrator test/desktopOcr.test.ts test/ocrDeferral.test.ts ../../packages/finance-core/test --maxWorkers=2`
+  PASS 699 (3 opt-in real-engine tests skipped); `npm run -s typecheck` PASS (no errors); `vite build` with OCR unset
+  PASS and emits no ONNX worker or ort-wasm file.
+
+### ONNX build gate (request to the lead / Agent 3, owner of `ocrAssets.ts`)
+
+Importing the ONNX module from app code in any form (`import.meta.glob` behind `import.meta.env` included) made
+`vite build` with OCR **off** emit an unreferenced `worker-*.js` and the 15 MB `ort-wasm-simd-threaded-*.wasm`
+(measured), i.e. into Production. So the app does not import it (DECISIONS.md D-22). To turn it on, in one commit:
+1. `ocrAssets()` plugin (ocrAssets.ts): `resolveId(id)` returns `"\0virtual:billie-ocr-onnx"` for
+   `"virtual:billie-ocr-onnx"`; `load(id)` returns, when `ppocrAssetsWanted(process.env)`,
+   `export const modules = { onnx: () => import(<absolute path of src/services/ocr/onnx/onnxEngine.ts>) };`, else
+   `export const modules = {};`.
+2. A declaration `declare module "virtual:billie-ocr-onnx" { export const modules: Record<string, () => Promise<unknown>>; }`.
+3. In `ocrEngine.ts` replace `const ONNX_MODULES = {}` by the virtual module's `modules` (Agent 4 can do 2 and 3).
+Then check `vite build` with OCR off has no `worker-*.js`/`ort-wasm*` and with `VITE_BILLIE_OCR_ENABLED=1
+VITE_BILLIE_OCR_ENGINES=apple-vision,onnx,tesseract` has both plus `ocr/onnx/*` in the manifest.
+
+## Stage C2 (2026-12-02): ONNX registration, routing by document type, second readings
+
+- **Structured native code** (`4154ca42`): `OcrPageError.native`; `visionEngine.ts` no longer parses messages.
+- **ONNX engine**: `registerPlatformEngines` registers `ppocr-v6-small` (family `onnx`) on macOS, Windows, Linux and Web
+  when `deps.onnx` is given and the `onnx` family is on. (Superseded 2026-12-03: see "ONNX build gate" above.) **The real adapter is NOT wired**: `services/ocr/onnx/` is
+  Agent 3's untracked work in progress with no engine export yet. To wire it, add one line in `ocrEngine.ts`
+  (`onnx: async () => (await import("./ocr/onnx/<module>")).<factory>()`), returning a v1 `OcrEngine`. Until then
+  nothing changes at run time even with `VITE_BILLIE_OCR_ENGINES` including `onnx`.
+- **Routing**: statements / scanned PDFs / generic: ONNX, Vision, Tesseract. Receipts / account screenshots: Vision, ONNX,
+  Tesseract. Tesseract is last resort and never selected for ja/ko; ONNX never for ko. `ENGINE_PRIORITY` in
+  `platformEngines.ts`.
+- **Garbled numbers**: `isGarbledNumericToken` / `garbledNumericTokens` / `hasGarbledNumericToken` in
+  `packages/finance-core/src/ocr/garbled.ts` (exported from `@billie/finance-core`). Vision pages with such a token are
+  re-read by the next engine; kept with warning `unverified_reading` when nobody else can read them. For Agent 5: use
+  the same detector to refuse a garbled amount, and treat `unverified_reading` as "review required".
+- **Vision languages**: one script only (`visionRequestLanguages`); callers still send en + zh-Hans + zh-Hant, so today
+  Vision receives `en-US,zh-Hans,zh-Hant` reordered by the first language. Passing the user's locale first is a caller
+  change (`readLocalDocument.ts`, finance-core `pipeline.ts`), not done.
+- `prepareOcr()` now prepares Vision whenever it is registered, not only when it is the first engine.
+- NOT TESTED: the real ONNX adapter; the installed app.
+
 ## Stage C integration (2026-12-02)
 
 - `VISION_EMBEDS_TESSERACT_FALLBACK = false`: macOS registers `apple-vision` (priority 0, `orchestrator/visionEngine.ts`,
@@ -79,8 +135,7 @@ Behaviour notes for reviewers:
   (44 files) 792 passed, 7 skipped; `tsc --noEmit` clean. NOT TESTED: the installed app (`ocr_status` from a running
   WebView is untested by Agent 1 too) and real Vision through the orchestrator (Agent 6, Stage D,
   `BILLIE_OCR_REAL_ORCHESTRATOR=1`).
-- Coupling to watch: the fault/unreadable distinction parses the native code in the adapter's page message
-  (`"... (ocr_crashed)."`). If `nativeEngines.ts` changes that format, `visionStageC.test.ts` fails.
+- (Resolved in `4154ca42`: the native code is a structured `native` field; the message is no longer parsed.)
 
 ## Follow-ups of 2026-12-02 (lead decisions)
 

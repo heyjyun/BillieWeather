@@ -578,3 +578,72 @@ describe("an engine that is not answering (QA D-17, D-16, D-07)", () => {
     expect(vision.state.maxInflight).toBe(1);
   });
 });
+
+describe("Stage C2: selection by document type, last resort, second readings", () => {
+  const trio = () => {
+    const env = setup();
+    const onnx = fakeEngine("ppocr-v6-small", env.clock, { family: "onnx", languages: ["en", "zh-Hans", "zh-Hant", "ja"] });
+    const vision = fakeEngine("apple-vision", env.clock, { family: "apple-vision", languages: ["en", "zh-Hans", "zh-Hant", "ja", "ko"] });
+    const tesseract = fakeEngine("tesseract-js", env.clock, { family: "tesseract" });
+    env.orchestrator.register(tesseract.engine, { priority: 10, lastResort: true, notForLanguages: ["ja", "ko"] });
+    env.orchestrator.register(vision.engine, { priority: 5, priorityFor: { receipt: 0, account_screenshot: 0 } });
+    env.orchestrator.register(onnx.engine, { priority: 2, notForLanguages: ["ko"] });
+    return { ...env, onnx, vision, tesseract };
+  };
+  const order = async (orchestrator: OcrOrchestrator, extra: Parameters<typeof request>[1]) => {
+    // Every engine fails in turn, so the attempts list is the full order.
+    const error = await orchestrator.recognize(request([1], extra)).then(() => null, (caught: OcrEngineError) => caught);
+    return error!.attempts.map((attempt) => attempt.engine.id);
+  };
+
+  it("statements and generic reads go ONNX, Vision, Tesseract; receipts and account screenshots Vision, ONNX, Tesseract", async () => {
+    const { orchestrator, onnx, vision, tesseract } = trio();
+    for (const fake of [onnx, vision, tesseract]) fake.engine.recognize = crashes as never;
+    expect(await order(orchestrator, { documentType: "statement" })).toEqual(["ppocr-v6-small", "apple-vision", "tesseract-js"]);
+    expect(await order(orchestrator, { documentType: "generic" })).toEqual(["ppocr-v6-small", "apple-vision", "tesseract-js"]);
+    expect(await order(orchestrator, { documentType: "receipt" })).toEqual(["apple-vision", "ppocr-v6-small", "tesseract-js"]);
+    expect(await order(orchestrator, { documentType: "account_screenshot" })).toEqual(["apple-vision", "ppocr-v6-small", "tesseract-js"]);
+  });
+
+  it("Tesseract is the last resort even when it alone covers every language, and is never used for Japanese or Korean", async () => {
+    const { orchestrator, onnx, vision, tesseract } = trio();
+    for (const fake of [onnx, vision, tesseract]) fake.engine.recognize = crashes as never;
+    // Tesseract's descriptor claims every language here; it still goes last.
+    expect(await order(orchestrator, { documentType: "statement", languages: ["en", "zh-Hans", "zh-Hant"] })).toEqual(["ppocr-v6-small", "apple-vision", "tesseract-js"]);
+    expect(await order(orchestrator, { documentType: "statement", languages: ["ja", "en"] })).toEqual(["ppocr-v6-small", "apple-vision"]);
+    expect(await order(orchestrator, { documentType: "statement", languages: ["ja-JP", "en"] })).toEqual(["ppocr-v6-small", "apple-vision"]);
+    expect(await order(orchestrator, { documentType: "statement", languages: ["ko", "en"] })).toEqual(["apple-vision"]); // ONNX has no Hangul
+  });
+
+  it("a page the first engine does not trust is read again by the next engine, whose reading wins; not a fault, one fallback", async () => {
+    const { orchestrator, clock } = setup({ breaker: { failureThreshold: 1, cooldownMs: 1_000, maxCooldownMs: 1_000 } });
+    const vision = fakeEngine("apple-vision", clock, { recognize: async ({ images: input }) => ({ ...output("apple-vision", input.map((image) => image.page)), reread: [2, 9] }) });
+    const onnx = fakeEngine("ppocr-v6-small", clock);
+    orchestrator.register(vision.engine, { priority: 0 });
+    orchestrator.register(onnx.engine, { priority: 2 });
+    const events: OcrEvent[] = [];
+    const result = await orchestrator.recognize(request([1, 2, 3], { onEvent: (event) => events.push(event) }));
+    expect(onnx.calls.recognize).toEqual([[2]]);
+    expect(result.pages.map((item) => [item.page, item.engine])).toEqual([[1, "apple-vision"], [2, "ppocr-v6-small"], [3, "apple-vision"]]);
+    expect(result).toMatchObject({ partial: false, errors: [] });
+    expect(events.filter((event) => event.type === "fallback")).toHaveLength(1);
+    expect(result.warnings).not.toContain("unverified_reading");
+    expect(orchestrator.status()[0]).toMatchObject({ breaker: "closed", consecutiveFailures: 0, heldForMs: 0 });
+  });
+
+  it("keeps the distrusted reading, marked, when no other engine can read the page", async () => {
+    const { orchestrator, clock } = setup();
+    orchestrator.register(fakeEngine("apple-vision", clock, { recognize: async ({ images: input }) => ({ ...output("apple-vision", input.map((image) => image.page)), reread: [2] }) }).engine, { priority: 0 });
+    orchestrator.register(fakeEngine("ppocr-v6-small", clock, { recognize: crashes }).engine, { priority: 2 });
+    const result = await orchestrator.recognize(request([1, 2]));
+    expect(result.pages.map((item) => [item.page, item.engine])).toEqual([[1, "apple-vision"], [2, "apple-vision"]]);
+    expect(result).toMatchObject({ partial: false, errors: [] });
+    expect(result.warnings).toContain("unverified_reading");
+
+    const alone = setup();
+    alone.orchestrator.register(fakeEngine("apple-vision", alone.clock, { recognize: async ({ images: input }) => ({ ...output("apple-vision", input.map((image) => image.page)), reread: [1] }) }).engine);
+    const single = await alone.orchestrator.recognize(request([1]));
+    expect(single.pages).toHaveLength(1);
+    expect(single.warnings).toContain("unverified_reading");
+  });
+});

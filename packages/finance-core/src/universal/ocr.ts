@@ -318,3 +318,4 @@ export function layoutToTable(pages: readonly OcrPage[], format: "image" | "pdf_
 // is exported from here so it is reachable through the existing `./universal` barrel.
 export * from "../ocr/contract";
 export * from "../ocr/policy";
+export * from "../ocr/garbled";

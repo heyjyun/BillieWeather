@@ -9,13 +9,39 @@ import { OCR_ENABLED, ocrDocumentTypeEnabled, ocrEngineFamilyEnabled, ocrWorkflo
 //   (src/services/ocr/tesseractEngine.ts; assets under /ocr/ from vite.config.ts).
 // Consumers receive an `OcrEngine` facade; the orchestrator does selection, deadlines, fallback,
 // circuit breaking, cancellation and local statistics. Only on-device engines can be registered.
-import { adaptLegacyEngine, describeLegacyEngine, ocrFamilyForId, OCR_PLATFORMS, type OcrDocumentType, type OcrEngine, type OcrImage, type OcrPlatform } from "@billie/finance-core";
+import { adaptLegacyEngine, describeLegacyEngine, ocrFamilyForId, OCR_PLATFORMS, type OcrDocumentType, type OcrEngine, type OcrEngineV2, type OcrImage, type OcrPlatform } from "@billie/finance-core";
 import { orchestratorFacade } from "./ocr/orchestrator/facade";
 import { OcrOrchestrator } from "./ocr/orchestrator/orchestrator";
 import { currentPlatformProbe, detectOcrPlatform } from "./ocr/orchestrator/platform";
 import { registerPlatformEngines } from "./ocr/orchestrator/platformEngines";
 import { localOcrStatsStorage, OcrStats } from "./ocr/orchestrator/stats";
 import { isTauri } from "./platform";
+
+/** The part of the PP-OCRv6 module (services/ocr/onnx/onnxEngine.ts) this file uses. */
+interface OnnxEngineModule {
+  ppocrV6SmallEngineV2?: (options: { assetBase: string }) => OcrEngineV2;
+}
+
+/**
+ * The ONNX module's loader, by path, in builds that ship the engine. Empty for now, so the engine is not
+ * registered and nothing changes: an `import.meta.glob` (or any import) of services/ocr/onnx here would make
+ * Vite build its Worker and copy onnxruntime-web's 15 MB WebAssembly into EVERY build, Production included,
+ * even behind a false build-time condition (verified with `vite build`: an unreferenced worker-*.js and
+ * ort-wasm-*.wasm). The switch therefore belongs to the build: the `ocrAssets()` Vite plugin should provide
+ * the module only when `ppocrAssetsWanted()` (docs/handoff/ocr/agent-4-architecture.md, "ONNX build gate").
+ */
+const ONNX_MODULES: Record<string, () => Promise<OnnxEngineModule>> = {};
+
+/** The ONNX engine's loader for registerPlatformEngines, or undefined when this build has no such module. */
+export function onnxEngineLoader(modules: Record<string, () => Promise<OnnxEngineModule>> = ONNX_MODULES, assetBase: string = import.meta.env.BASE_URL ?? "/"): (() => Promise<OcrEngineV2>) | undefined {
+  const load = Object.values(modules)[0];
+  if (!load) return undefined;
+  return async () => {
+    const factory = (await load()).ppocrV6SmallEngineV2;
+    if (typeof factory !== "function") throw new Error("The ONNX OCR module has no engine factory.");
+    return factory({ assetBase });
+  };
+}
 
 let orchestrator: OcrOrchestrator | null = null;
 const facades = new Map<OcrDocumentType, OcrEngine>();
@@ -138,8 +164,9 @@ export async function tesseractForThisApp(): Promise<OcrEngine> {
 export async function prepareOcr(): Promise<void> {
   if (!OCR_ENABLED || !isTauri()) return;
   try {
-    const current = ocrEngine() ?? (await initOcrEngine());
-    if (current?.info.id !== "apple-vision" || /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) return;
+    if (!ocrEngine()) await initOcrEngine();
+    // Vision may not be the first engine for every document type; prepare it whenever it is registered.
+    if (!orchestrator?.engines().some((engine) => engine.id === "apple-vision") || /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1) return;
     const { invoke } = await import("@tauri-apps/api/core");
     await invoke("ocr_prepare");
   } catch {
@@ -174,6 +201,7 @@ export async function initOcrEngine(workflow?: OcrWorkflow): Promise<OcrEngine |
           visionStatus: async () => (await import("./ocr/nativeEngines")).visionStatus(),
           prepareVision: async () => { await (await import("@tauri-apps/api/core")).invoke("ocr_prepare"); },
           tesseract: tesseractForThisApp,
+          onnx: onnxEngineLoader(),
         });
         if (started === generation && next.engines().length > 0) install(next);
         else void next.shutdown();

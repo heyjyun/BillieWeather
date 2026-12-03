@@ -9,7 +9,7 @@
 //   pages are `recognition_failed`; this wrapper marks the output `health: "fault"`, which counts
 //   toward the circuit breaker while the failed pages still go to the next engine.
 // - anything else (`recognition_failed`, `too_large`, ...) is about the page, not the engine.
-import { adaptLegacyEngine, type OcrEngine, type OcrEngineDescriptor, type OcrEngineHealth, type OcrEngineOutput, type OcrEngineV2 } from "@billie/finance-core";
+import { adaptLegacyEngine, hasGarbledNumericToken, type OcrEngine, type OcrEngineDescriptor, type OcrEngineHealth, type OcrEngineOutput, type OcrEngineV2 } from "@billie/finance-core";
 
 import type { VisionStatus } from "../nativeEngines";
 
@@ -38,6 +38,33 @@ export function visionOutputHealth(output: Pick<OcrEngineOutput, "errors">): "fa
   return unavailable ? "unavailable" : undefined;
 }
 
+/**
+ * The languages Vision is given: only the request's, narrowed to the script of its first (most likely)
+ * language. Vision breaks Chinese when it is paired with other scripts' languages (bench: all 8 languages
+ * together), so Chinese goes with English only, Japanese with English only, Korean alone, and Latin-script
+ * languages with each other (English alone keeps the request's Chinese: the default en, zh-Hans, zh-Hant).
+ */
+export function visionRequestLanguages(requested: readonly string[]): string[] {
+  const unique = [...new Set(requested)];
+  const group = (language: string) => (language.startsWith("zh") ? "zh" : language.startsWith("ja") ? "ja" : language.startsWith("ko") ? "ko" : "latin");
+  const first = unique[0];
+  if (first === undefined) return ["en"];
+  const script = group(first);
+  if (script === "ko") return unique.filter((language) => group(language) === "ko");
+  if (script === "latin") {
+    const latin = unique.filter((language) => group(language) === "latin");
+    // English with Chinese is the long-standing default request (en, zh-Hans, zh-Hant) and reads well;
+    // Chinese is dropped only when other Latin-script languages come with it.
+    return latin.length === 1 && latin[0] === "en" ? [...latin, ...unique.filter((language) => group(language) === "zh")] : latin;
+  }
+  return [...unique.filter((language) => group(language) === script), ...unique.filter((language) => language === "en")];
+}
+
+/** Pages on which Vision returned a garbled numeric token (digits replaced by letters): to be read again by the next engine. */
+export function visionPagesToReread(output: Pick<OcrEngineOutput, "pages">): number[] {
+  return output.pages.filter((page) => page.lines.some((line) => hasGarbledNumericToken(line.text) || line.words.some((word) => hasGarbledNumericToken(word.text)))).map((page) => page.page);
+}
+
 export function visionHealth(status: VisionStatus): OcrEngineHealth {
   if (status.phase === "unavailable") return { status: "unavailable", reason: "no_native_engine" };
   if (status.compilerBusy) return { status: "unavailable", reason: "compiler_busy" };
@@ -62,9 +89,10 @@ export function visionDesktopEngine(deps: VisionEngineDeps, descriptor: OcrEngin
       void deps.prepare().catch(() => undefined); // returns at once; readiness is reported by health()
     },
     async recognize(request) {
-      const output = await inner.recognize(request);
+      const output = await inner.recognize({ ...request, languages: visionRequestLanguages(request.languages) });
       const health = visionOutputHealth(output);
-      return health ? { ...output, health } : output;
+      const reread = visionPagesToReread(output);
+      return { ...output, ...(health ? { health } : {}), ...(reread.length > 0 ? { reread } : {}) };
     },
     cancel: () => inner.cancel?.() ?? Promise.resolve(),
     shutdown: () => inner.shutdown(),

@@ -5,7 +5,7 @@ import type { OcrEngine, OcrEvent } from "@billie/finance-core";
 import { appleVisionDesktopEngine, type VisionStatus } from "../../src/services/ocr/nativeEngines";
 import { OcrOrchestrator } from "../../src/services/ocr/orchestrator/orchestrator";
 import { registerPlatformEngines } from "../../src/services/ocr/orchestrator/platformEngines";
-import { visionHealth, visionOutputHealth } from "../../src/services/ocr/orchestrator/visionEngine";
+import { visionHealth, visionOutputHealth, visionRequestLanguages } from "../../src/services/ocr/orchestrator/visionEngine";
 import { output, page, request } from "./helpers";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -174,5 +174,70 @@ describe("mapping helpers", () => {
     expect(visionHealth({ phase: "idle", compilerBusy: false })).toEqual({ status: "uninitialized" });
     expect(visionHealth({ phase: "idle", compilerBusy: true })).toEqual({ status: "unavailable", reason: "compiler_busy" });
     expect(visionHealth({ phase: "unavailable", compilerBusy: false })).toEqual({ status: "unavailable", reason: "no_native_engine" });
+  });
+});
+
+describe("Stage C2 with the real Vision adapter", () => {
+  const withOnnx = async () => {
+    const onnxReads: number[][] = [];
+    const onnx: OcrEngine = { info: { id: "ppocr-v6-small", location: "device", languages: ["en"] },
+      recognize: async ({ images }) => { onnxReads.push(images.map((image) => image.page)); return output("ppocr-v6-small", images.map((image) => image.page)); } };
+    const tesseract: OcrEngine = { info: { id: "tesseract-js", location: "device", languages: ["en"] }, recognize: async ({ images }) => { tesseractReads.push(images.map((image) => image.page)); return output("tesseract-js", images.map((image) => image.page)); } };
+    const orchestrator = new OcrOrchestrator({ platform: "macos" });
+    const registered = await registerPlatformEngines(orchestrator, {
+      platform: "macos", allowed: () => true, hasWorker: true, desktopVision: async () => true,
+      nativeEngines: async () => ({ appleVisionDesktopEngine, mobilePluginEngine: () => { throw new Error("not on macOS"); } }),
+      tesseract: async () => tesseract, visionStatus: async () => status, prepareVision: async () => undefined, onnx: async () => onnx,
+    });
+    return { orchestrator, onnxReads, registered };
+  };
+  const visionReturns = (text: (pageNumber: number) => string) => invoke.mockReset().mockImplementation(async (command: string, _bytes: unknown, options?: { headers: Record<string, string> }) => {
+    if (command !== "ocr_recognize_image") return undefined;
+    const number = Number(options!.headers["x-ocr-page"]);
+    visionReads.push(number);
+    return { engine: { id: "apple-vision", version: "macOS-test" }, languages: ["en-US"], pages: [page(number, text(number))], errors: [], unsupported: [] };
+  });
+
+  it("a Vision receipt page with a garbled amount is read again by ONNX; clean pages stay Vision's", async () => {
+    visionReturns((number) => (number === 2 ? "Closing balance 36,237.9łł" : "TOTAL 48.60"));
+    const { orchestrator, onnxReads, registered } = await withOnnx();
+    expect(registered).toEqual(["apple-vision", "ppocr-v6-small", "tesseract-js"]);
+    const { events, onEvent } = collect();
+    const result = await orchestrator.recognize(request([1, 2, 3], { documentType: "receipt", onEvent }));
+    expect(visionReads).toEqual([1, 2, 3]);
+    expect(onnxReads).toEqual([[2]]);
+    expect(tesseractReads).toEqual([]);
+    expect(result.pages.map((item) => [item.page, item.engine])).toEqual([[1, "apple-vision"], [2, "ppocr-v6-small"], [3, "apple-vision"]]);
+    expect(events.filter((event) => event.type === "fallback")).toHaveLength(1);
+    expect(vision(orchestrator)).toMatchObject({ breaker: "closed", consecutiveFailures: 0, heldForMs: 0 });
+  });
+
+  it("statements go to ONNX first and Vision is not asked when ONNX reads everything", async () => {
+    const { orchestrator, onnxReads } = await withOnnx();
+    const result = await orchestrator.recognize(request([1, 2], { documentType: "statement" }));
+    expect(onnxReads).toEqual([[1, 2]]);
+    expect(visionReads).toEqual([]);
+    expect(result.engine.id).toBe("ppocr-v6-small");
+  });
+
+  it("Vision is given only the request's languages for one script: Chinese is never paired with ja/ko/es/fr/de", async () => {
+    const sent: string[] = [];
+    invoke.mockReset().mockImplementation(async (command: string, _bytes: unknown, options?: { headers: Record<string, string> }) => {
+      if (command !== "ocr_recognize_image") return undefined;
+      sent.push(options!.headers["x-ocr-languages"]);
+      return { engine: { id: "apple-vision", version: "macOS-test" }, languages: [], pages: [page(1)], errors: [], unsupported: [] };
+    });
+    const { orchestrator } = await withOnnx();
+    const read = (languages: string[]) => orchestrator.recognize(request([1], { documentType: "receipt", languages }));
+    await read(["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "fr", "de"]);
+    await read(["en", "es", "fr", "de", "zh-Hans", "ja", "ko"]);
+    await read(["ja", "en", "zh-Hans", "ko"]);
+    await read(["ko", "en", "zh-Hans"]);
+    await read(["en"]);
+    await read(["en", "zh-Hans", "zh-Hant"]); // today's default request: unchanged for Vision
+    await read(["en", "es", "zh-Hans"]);
+    expect(sent).toEqual(["zh-Hans,zh-Hant,en-US", "en-US,es-ES,fr-FR,de-DE", "ja-JP,en-US", "ko-KR", "en-US", "en-US,zh-Hans,zh-Hant", "en-US,es-ES"]);
+    for (const header of sent.filter((value) => value.includes("zh"))) expect(header).not.toMatch(/ja|ko|es|fr|de/);
+    expect(visionRequestLanguages([])).toEqual(["en"]);
   });
 });

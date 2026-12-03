@@ -7,7 +7,7 @@ import { mergeOcrResults, OCR_LANGUAGES, parseOcrResult, type OcrEngine, type Oc
 
 import { randomId } from "../ids";
 
-const VISION_LANGUAGES: Record<string, string> = { en: "en-US", "zh-Hans": "zh-Hans", "zh-Hant": "zh-Hant" };
+const VISION_LANGUAGES: Record<string, string> = { en: "en-US", "zh-Hans": "zh-Hans", "zh-Hant": "zh-Hant", ja: "ja-JP", ko: "ko-KR", es: "es-ES", fr: "fr-FR", de: "de-DE" };
 
 /** Page error code for an error thrown by a native read; everything not listed is a failed page. */
 type PageCode = (error: unknown) => "recognition_failed" | "engine_unavailable";

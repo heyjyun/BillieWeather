@@ -242,9 +242,11 @@ Eligible engines, in this order of filters:
 5. `available()` is true (probed once, bounded by the engine's init deadline, cached for the orchestrator's lifetime),
 6. shares at least one language with the request.
 
-Order: engines covering **all** requested languages before engines covering some (which add a
-`language_unsupported:<lang>` warning when used); then registration priority (lower first); then registration
-order. Statistics are collected (3.4) but **do not** reorder engines yet: that needs benchmark data and a
+Order: last-resort engines (Tesseract) after all others; then engines covering **all** requested languages before engines covering some (which add a
+`language_unsupported:<lang>` warning when used); then the registration's priority **for the request's document type** (`priorityFor`, else `priority`;
+lower first); then registration order. An engine registered with `notForLanguages` is never selected for a request
+that includes one of them. Stage C2 order: statements, scanned PDFs, generic: ONNX, Vision, Tesseract; receipts and
+account screenshots: Vision, ONNX, Tesseract. Statistics are collected (3.4) but **do not** reorder engines yet: that needs benchmark data and a
 recorded decision (DECISIONS.md D-9).
 
 ### 3.4 Local performance statistics
@@ -334,7 +336,8 @@ Registration today (`orchestrator/platformEngines.ts`):
 
 | Detected platform | Registered | Notes |
 | --- | --- | --- |
-| macOS, `ocr_capabilities` says Vision | `apple-vision` (priority 0, `visionEngine.ts`: the fallback-free adapter plus the native status probe) and `tesseract-js` (priority 10) | `VISION_EMBEDS_TESSERACT_FALLBACK = false` since Stage C |
+| macOS, `ocr_capabilities` says Vision | `apple-vision` (priority 5; 0 for receipts and account screenshots), `ppocr-v6-small` (priority 2, when the build ships the ONNX adapter and `onnx` is on), `tesseract-js` (last resort, never for ja/ko) | `VISION_EMBEDS_TESSERACT_FALLBACK = false` since Stage C |
+| Windows, Linux, Web | `ppocr-v6-small` (as above), then `tesseract-js` | |
 | macOS without Vision, Windows, Linux | `tesseract-js` (family `tesseract`) | |
 | Web (plain browser with Worker) | `tesseract-js` (family `browser`) | |
 | iOS | `apple-vision` via billie-ocr plugin (family `mobile`) | |
@@ -348,6 +351,9 @@ Since Stage C (2026-12-02) the orchestrator owns all fallback on the Mac. How Vi
 | `ocr_preparing`, `ocr_busy`, `engine_unavailable` | pages `engine_unavailable`, no further page sent | **hold** (10 s, doubling), breaker untouched; Tesseract reads the document; one `fallback` event |
 | `ocr_timeout`, the adapter's own 20 s deadline, `ocr_crashed` | pages `recognition_failed` | output marked `health: "fault"`: **one breaker fault**; the failed pages go to Tesseract |
 | `recognition_failed`, `too_large`, ... | page errors | about the page: no hold, no fault; engine-specific codes still fall back |
+
+Vision pages containing a garbled numeric token are listed in `reread` and read again by the next engine (D-20), and
+Vision is given only one script's languages (D-21).
 
 `health()` asks `ocr_status` before every attempt: `preparing`, `failed` or `compilerBusy` means Vision is passed over
 at once (no request, no deadline, no hold needed, `fallback` event emitted); `idle` starts `ocr_prepare` and the

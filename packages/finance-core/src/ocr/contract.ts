@@ -167,6 +167,11 @@ export type OcrEngineOutput = OcrResult & {
    * "unavailable": it was not ready for some pages; it is passed over for a while, not counted as a fault.
    */
   health?: "fault" | "unavailable";
+  /**
+   * Pages the engine read but does not trust (e.g. a garbled number): the next engine reads them too
+   * and its reading wins; if no other engine can, this reading is kept with a warning. Not a fault.
+   */
+  reread?: number[];
 };
 
 export interface OcrEngineV2 {

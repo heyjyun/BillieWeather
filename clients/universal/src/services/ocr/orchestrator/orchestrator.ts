@@ -44,6 +44,12 @@ export interface OcrRegistrationOptions {
    * Tesseract next to a Vision adapter that already embeds Tesseract as its page fallback.
    */
   standbyFor?: string;
+  /** Priority for particular document types (e.g. Vision first for receipts, ONNX first for statements). */
+  priorityFor?: Partial<Record<OcrDocumentType, number>>;
+  /** Tried only after every other engine, whatever the language coverage (Tesseract). */
+  lastResort?: boolean;
+  /** Never selected when the request includes one of these languages (prefix match: "ja" covers "ja-JP"). */
+  notForLanguages?: readonly string[];
 }
 
 export interface OcrOrchestratorOptions {
@@ -101,6 +107,9 @@ interface Entry {
   nextHoldMs: number;
   heldUntil: number;
   standbyFor: string | null;
+  priorityFor: Partial<Record<OcrDocumentType, number>>;
+  lastResort: boolean;
+  notForLanguages: readonly string[];
 }
 
 const MAX_HOLD_MS = 600_000;
@@ -180,6 +189,7 @@ export class OcrOrchestrator {
       gate: new Gate(Math.max(1, descriptor.maxConcurrency ?? 1), Number.POSITIVE_INFINITY, descriptor.id),
       lifecycle: "idle", init: null, available: null, lastError: null, generation: 0,
       holdMs: options.unavailableHoldMs ?? 60_000, nextHoldMs: options.unavailableHoldMs ?? 60_000, heldUntil: 0, standbyFor: options.standbyFor ?? null,
+      priorityFor: options.priorityFor ?? {}, lastResort: options.lastResort ?? false, notForLanguages: options.notForLanguages ?? [],
     });
     this.entries.sort((a, b) => a.priority - b.priority || a.order - b.order);
   }
@@ -295,14 +305,17 @@ export class OcrOrchestrator {
       if (request.documentType !== "generic" && !descriptor.documentTypes.includes(request.documentType) && !descriptor.documentTypes.includes("generic")) continue;
       const missing = request.languages.filter((language) => !descriptor.languages.includes(language));
       if (request.languages.length > 0 && missing.length === request.languages.length) continue;
+      if (request.languages.some((language) => entry.notForLanguages.some((excluded) => language === excluded || language.startsWith(`${excluded}-`)))) continue;
       if (!(await this.isAvailable(entry))) {
         attempts.push(this.attemptRecord(entry, "skipped", pages, [], 0, 0, "unavailable"));
         continue;
       }
       candidates.push({ entry, missing });
     }
-    // Full language coverage first; the sort is stable, so priority order holds within each group.
-    candidates.sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0));
+    // Last-resort engines last; then full language coverage first; then the priority for this document type.
+    const priority = (entry: Entry) => entry.priorityFor[request.documentType] ?? entry.priority;
+    candidates.sort((a, b) => Number(a.entry.lastResort) - Number(b.entry.lastResort) || Number(a.missing.length > 0) - Number(b.missing.length > 0)
+      || priority(a.entry) - priority(b.entry) || a.entry.order - b.entry.order);
     if (candidates.length === 0 && !attempts.length) throw new OcrEngineError(blockedByFlags > 0 ? "disabled" : "no_engine");
     return candidates;
   }
@@ -329,6 +342,7 @@ export class OcrOrchestrator {
       return unifyOcrResults([], { requestedPages: requested, attempts, durationMs: this.clock.now() - started, queuedMs, errors: final });
     }
     const answeredBy = new Set<string>(); // engines that answered normally in this request
+    const provisional = new Map<number, OcrEngineContribution>(); // readings the engine itself does not trust, kept unless another engine reads the page
     let ran = 0;
     let answered = false;
     let lastError: OcrEngineError | null = null;
@@ -401,8 +415,16 @@ export class OcrOrchestrator {
         return true;
       });
       const next: number[] = [];
+      const distrusted = new Set((Array.isArray(run.output?.reread) ? run.output.reread : []).filter((page) => seen.has(page)));
       for (const page of pending) {
-        if (seen.has(page)) { retryable.delete(page); continue; }
+        if (distrusted.has(page)) {
+          // Read, but the engine asks for a second reading: keep this one in reserve and let the next engine try.
+          retryable.delete(page);
+          if (!provisional.has(page)) provisional.set(page, { result: { ...output, pages: readPages.filter((item) => item.page === page) }, readingOrder: entry.descriptor.readingOrder ?? "geometric" });
+          next.push(page);
+          continue;
+        }
+        if (seen.has(page)) { retryable.delete(page); provisional.delete(page); continue; }
         const reported = output.errors.find((error) => error.page === page) ?? output.errors.find((error) => error.page === null);
         const error: OcrPageError = reported ? { page, code: reported.code, message: reported.message } : { page, code: "recognition_failed", message: "Text recognition failed." };
         if (OCR_FALLBACK_PAGE_CODES.includes(error.code)) {
@@ -437,7 +459,7 @@ export class OcrOrchestrator {
         emit({ type: "engine", id: reader });
       }
       pending = next;
-      contributions.push({ result: { ...output, pages: readPages }, readingOrder: entry.descriptor.readingOrder ?? "geometric" });
+      contributions.push({ result: { ...output, pages: readPages.filter((item) => !distrusted.has(item.page)) }, readingOrder: entry.descriptor.readingOrder ?? "geometric" });
       for (const warning of run.output?.warnings ?? []) if (typeof warning === "string" && WARNING.test(warning)) warnings.add(warning);
       const outcome: OcrAttemptOutcome = readPages.length === images.length ? "success" : readPages.length > 0 ? "partial" : "failed";
       this.stats?.record(key, outcome, { latencyMs: run.recognizeMs, ...(run.initRan ? { initMs: run.initMs } : {}), pages: readPages.length });
@@ -451,6 +473,13 @@ export class OcrOrchestrator {
       return fail(lastError ?? new OcrEngineError(attempts.some((attempt) => attempt.code === "unavailable") ? "unavailable" : "no_engine"));
     }
     if (usedFallback) warnings.add("fallback_used");
+    // No other engine read a distrusted page: its first reading is better than none, and is marked.
+    for (const [page, contribution] of provisional) {
+      if (!pending.includes(page)) continue;
+      contributions.push(contribution);
+      retryable.delete(page);
+      warnings.add("unverified_reading");
+    }
     const errors = [...final, ...retryable.values()].sort((a, b) => (a.page ?? 0) - (b.page ?? 0));
     return unifyOcrResults(contributions, { requestedPages: requested, attempts, durationMs: this.clock.now() - started, queuedMs, warnings: [...warnings], errors });
   }
