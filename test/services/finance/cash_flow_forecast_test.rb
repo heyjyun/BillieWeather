@@ -12,6 +12,8 @@ class Finance::CashFlowForecastTest < ActiveSupport::TestCase
       transaction("300", @user.finance_today - 9)
       transaction("-100", @user.finance_today)
       result = Finance::CashFlowForecast.new(user: @user, days: 30).to_h
+      assert result[:balance_complete]
+      assert_empty result[:evidence_warnings]
       assert_equal 10, result[:history_days]
       assert_equal BigDecimal(30), result[:daily_income]
       assert_equal BigDecimal(10), result[:daily_expenses]
@@ -136,6 +138,16 @@ class Finance::CashFlowForecastTest < ActiveSupport::TestCase
     result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear").to_h
     assert_equal BigDecimal(1000), result[:points].last[:balance]
     assert result[:assumptions].any? { |a| a.include?("1 upcoming recurring") && a.include?("unknown amount") }
+  end
+
+  test "a scheduled expense without a conversion quote makes the outlook partial" do
+    today = @user.finance_today
+    eur = Finance::BankAccount.create!(user: @user, manual: true, name: "FX wallet", account_type: "cash", currency: "EUR")
+    rule(kind: "expense", amount: "80", account: eur, start_on: today + 1)
+    sheet = Finance::Fx::Snapshot.new(base: "USD", effective_on: today, rates: {"USD" => "1"}, provider: "Test", fetched_at: Time.current.iso8601)
+    result = Finance::CashFlowForecast.new(user: @user, days: 10, engine: "linear", fx_snapshot: sheet).to_h(sync_balance: false)
+    assert_equal 1, result[:unvalued_recurring_rules]
+    assert_includes result[:evidence_warnings], I18n.t("billie.fx.known_only")
   end
 
   test "a cross-currency recurring rule is converted into the reporting currency" do
