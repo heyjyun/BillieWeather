@@ -1,0 +1,33 @@
+<section class="bw-panel bw-section-gap" id="business-trial-balance">
+  <h2><%= t("business_accounting.trial") %> · <%= @trial_balance[:currency] %></h2>
+  <p><%= finance_date(Date.iso8601(@trial_balance[:as_of])) %></p>
+  <% if @trial_balance[:rows].empty? %>
+    <p><%= t("business_accounting.empty") %></p>
+  <% else %>
+    <div class="bw-table-scroll"><table class="bw-table">
+      <thead><tr><% %w[account debit credit balance].each do |key| %><th scope="col"><%= t("business_accounting.#{key}") %></th><% end %></tr></thead>
+      <tbody>
+        <% @trial_balance[:rows].each do |row| %>
+          <tr>
+            <th scope="row"><%= link_to "#{row[:code]} · #{row[:name]}", finance_ledger_report_path(request.query_parameters.slice("preset", "start_date", "end_date", "dimension", "node").merge(ledger_account_id: row[:ledger_account_id], anchor: "business-general-ledger")) %></th>
+            <% %i[debit credit balance].each do |key| %><td><%= row[key] %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot><tr><th scope="row"><%= t("business_accounting.total") %></th><td><%= @trial_balance[:totals][:debit] %></td><td><%= @trial_balance[:totals][:credit] %></td><td></td></tr></tfoot>
+    </table></div>
+  <% end %>
+</section>
+<% if @general_ledger %>
+  <section class="bw-panel bw-section-gap" id="business-general-ledger">
+    <h2><%= t("business_accounting.ledger") %> · <%= @general_ledger[:ledger_account][:name] %> (<%= @general_ledger[:currency] %>)</h2>
+    <p><%= t("business_accounting.opening") %> <%= @general_ledger[:opening_balance] %></p>
+    <div class="bw-table-scroll"><table class="bw-table">
+      <thead><tr><% %w[date native debit credit balance].each do |key| %><th scope="col"><%= t("business_accounting.#{key}") %></th><% end %></tr></thead>
+      <tbody><% @general_ledger[:lines].each do |line| %>
+        <tr><td><%= finance_date(Date.iso8601(line[:date])) %></td><td><%= line[:native_amount] %> <%= line[:native_currency] %></td><td><%= line[:debit] %></td><td><%= line[:credit] %></td><td><%= line[:balance] %></td></tr>
+      <% end %></tbody>
+    </table></div>
+    <p><%= t("business_accounting.closing") %> <%= @general_ledger[:closing_balance] %></p>
+  </section>
+<% end %>

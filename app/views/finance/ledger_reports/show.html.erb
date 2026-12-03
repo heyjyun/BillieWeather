@@ -54,3 +54,4 @@
   </section>
 </div>
 <%= render "finance/fixed_assets/report_section", start_date: @period.start_date, end_date: @period.end_date if module_enabled?("fixed_assets") %>
+<%= render "accounting" if @trial_balance %>
