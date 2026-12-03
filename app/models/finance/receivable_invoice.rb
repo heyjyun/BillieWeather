@@ -22,6 +22,8 @@ module Finance
     belongs_to :user
     belongs_to :customer, class_name: "Finance::ReceivableCustomer", inverse_of: :invoices
     has_many :payments, -> { order(:received_on, :id) }, class_name: "Finance::ReceivablePayment", foreign_key: :invoice_id, inverse_of: :invoice
+    has_many :prediction_snapshots, class_name: "Finance::ReceivablePredictionSnapshot", foreign_key: :invoice_id, inverse_of: :invoice
+    has_many :collection_events, class_name: "Finance::ReceivableCollectionEvent", foreign_key: :invoice_id, inverse_of: :invoice
 
     validates :amount, numericality: {greater_than: 0, less_than: MONEY_LIMIT}
     validates :currency, format: {with: /\A[A-Z]{3}\z/}
@@ -65,7 +67,11 @@ module Finance
       [number.presence, customer&.name].compact.join(" · ")
     end
 
-    # Records money received. Refuses more than is owed and payments on closed invoices.
+    # Records money received. Refuses more than is owed and payments on closed invoices. Emits a
+    # partial_payment_recorded or full_payment_recorded collection event, and resolves any active
+    # payment promise (a payment arriving counts as the promise fulfilled, whether or not it's for
+    # the full promised amount — Receivables Intelligence 2.0 closed-loop data; see
+    # Finance::ReceivableCollectionEvent).
     def record_payment!(amount:, received_on:, note: nil, ledger_transaction_id: nil)
       transaction do
         lock!
@@ -74,10 +80,18 @@ module Finance
         raise InvalidOperation, "invalid_amount" unless value.positive? && value <= outstanding
         date = received_on.is_a?(Date) ? received_on : Date.iso8601(received_on.to_s)
         raise InvalidOperation, "before_issue" if date < issued_on
+        had_promise = promise_active?
         payment = payments.create!(user: user, amount: value, received_on: date, note: note.to_s.squish.first(200).presence,
           ledger_transaction_id: ledger_transaction_id)
         payments.reset
         refresh_status!
+        Finance::ReceivableCollectionEvent.record!(self, status == "paid" ? "full_payment_recorded" : "partial_payment_recorded",
+          metadata: {payment_id: payment.id, amount: value.to_s}, effective_on: date, source: "user")
+        if had_promise
+          update!(promised_payment_on: nil, promised_payment_amount: nil, promise_recorded_on: nil)
+          Finance::ReceivableCollectionEvent.record!(self, "payment_promise_fulfilled", metadata: {payment_id: payment.id},
+            effective_on: date, source: "user")
+        end
         payment
       end
     rescue ArgumentError, TypeError
@@ -94,10 +108,67 @@ module Finance
         date = on.is_a?(Date) ? on : Date.iso8601(on.to_s)
         raise InvalidOperation, "before_issue" if date < issued_on
         update!(status: "written_off", written_off_on: date, written_off_amount: remaining, write_off_reason: reason.to_s.squish.first(200).presence,
-          collection_hold_until: nil, hold_reason: nil)
+          collection_hold_until: nil, hold_reason: nil, promised_payment_on: nil, promised_payment_amount: nil, promise_recorded_on: nil)
+        Finance::ReceivableCollectionEvent.record!(self, "invoice_written_off", metadata: {written_off_amount: remaining.to_s, reason: reason},
+          effective_on: date, source: "user")
       end
     rescue ArgumentError, TypeError
       raise InvalidOperation, "invalid_date"
+    end
+
+    def promise_active? = promised_payment_on.present?
+
+    # Records that the customer promised to pay by a date (optionally for a specific amount). The
+    # Collection Assistant's "Record payment promise" action and the Invoice Intelligence drawer's
+    # "Payment promised" outcome both go through here.
+    def record_payment_promise!(on:, amount: nil, note: nil)
+      transaction do
+        lock!
+        raise InvalidOperation, "not_open" unless open?
+        date = on.is_a?(Date) ? on : Date.iso8601(on.to_s)
+        value = amount.nil? ? nil : BigDecimal(amount.to_s)
+        raise InvalidOperation, "invalid_amount" if value && (!value.positive? || value > outstanding)
+        update!(promised_payment_on: date, promised_payment_amount: value, promise_recorded_on: Date.current)
+        Finance::ReceivableCollectionEvent.record!(self, "payment_promise_recorded",
+          metadata: {promised_payment_on: date.iso8601, promised_payment_amount: value&.to_s, note: note.to_s.squish.first(200).presence}.compact,
+          effective_on: date, source: "user")
+      end
+    rescue ArgumentError, TypeError
+      raise InvalidOperation, "invalid_amount"
+    end
+
+    # Called by the outcome sweep once a promised date has passed with no payment. Never inferred
+    # from silence alone before the date arrives.
+    def payment_promise_missed!
+      raise InvalidOperation, "no_active_promise" unless promise_active?
+      transaction do
+        lock!
+        promised_on = promised_payment_on
+        update!(promised_payment_on: nil, promised_payment_amount: nil, promise_recorded_on: nil)
+        Finance::ReceivableCollectionEvent.record!(self, "payment_promise_missed", metadata: {promised_payment_on: promised_on.iso8601},
+          effective_on: promised_on, source: "system")
+      end
+    end
+
+    # Places the invoice on a temporary collection hold (dispute, agreed payment plan, or other) —
+    # the Invoice Intelligence drawer's "Disputed / On hold" outcome action.
+    def place_on_hold!(reason:, until_date:)
+      transaction do
+        lock!
+        raise InvalidOperation, "not_open" unless open?
+        raise InvalidOperation, "invalid_reason" unless HOLD_REASONS.include?(reason)
+        date = until_date.is_a?(Date) ? until_date : Date.iso8601(until_date.to_s)
+        update!(hold_reason: reason, collection_hold_until: date)
+        Finance::ReceivableCollectionEvent.record!(self, "invoice_disputed", metadata: {hold_reason: reason, collection_hold_until: date.iso8601},
+          effective_on: Date.current, source: "user")
+      end
+    rescue ArgumentError, TypeError
+      raise InvalidOperation, "invalid_date"
+    end
+
+    def release_hold!
+      raise InvalidOperation, "no_active_hold" unless collection_hold_until.present?
+      update!(hold_reason: nil, collection_hold_until: nil)
     end
 
     # A recorded history (an import of past invoices, Demo Data Studio's library) replayed on new, unsaved

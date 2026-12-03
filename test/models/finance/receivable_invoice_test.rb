@@ -53,4 +53,52 @@ class FinanceReceivableInvoiceTest < ActiveSupport::TestCase
     refute Finance::ReceivableCustomer.new(user: @user, name: "SYNTHETIC CLIENT").valid?
     assert Finance::ReceivableCustomer.create!(user: create(:user), name: "Synthetic Client")
   end
+
+  test "recording a payment emits a collection event, full vs partial" do
+    @invoice.record_payment!(amount: "40", received_on: Date.new(2026, 11, 2))
+    assert_equal ["partial_payment_recorded"], @invoice.collection_events.order(:id).pluck(:kind)
+    @invoice.record_payment!(amount: "60", received_on: Date.new(2026, 11, 9))
+    assert_equal ["partial_payment_recorded", "full_payment_recorded"], @invoice.collection_events.order(:id).pluck(:kind)
+  end
+
+  test "a write-off emits invoice_written_off and clears any active promise" do
+    @invoice.record_payment_promise!(on: Date.new(2026, 11, 15), amount: "100")
+    @invoice.write_off!(on: Date.new(2026, 11, 30), reason: "Closed business")
+    refute @invoice.reload.promise_active?
+    assert_includes @invoice.collection_events.order(:id).pluck(:kind), "invoice_written_off"
+  end
+
+  test "a payment promise is recorded, then fulfilled by any payment while it is active" do
+    @invoice.record_payment_promise!(on: Date.new(2026, 11, 20), amount: "100", note: "Said Friday")
+    assert @invoice.reload.promise_active?
+    assert_equal Date.new(2026, 11, 20), @invoice.promised_payment_on
+    @invoice.record_payment!(amount: "30", received_on: Date.new(2026, 11, 18))
+    refute @invoice.reload.promise_active?
+    assert_equal %w[payment_promise_recorded partial_payment_recorded payment_promise_fulfilled], @invoice.collection_events.order(:id).pluck(:kind)
+  end
+
+  test "a payment promise can be missed explicitly, but only while active" do
+    assert_raises(Finance::ReceivableInvoice::InvalidOperation) { @invoice.payment_promise_missed! }
+    @invoice.record_payment_promise!(on: Date.new(2026, 11, 20))
+    @invoice.payment_promise_missed!
+    refute @invoice.reload.promise_active?
+    assert_equal %w[payment_promise_recorded payment_promise_missed], @invoice.collection_events.order(:id).pluck(:kind)
+  end
+
+  test "a promised amount cannot exceed what is outstanding" do
+    assert_raises(Finance::ReceivableInvoice::InvalidOperation) { @invoice.record_payment_promise!(on: Date.new(2026, 11, 20), amount: "200") }
+  end
+
+  test "placing an invoice on hold and releasing it" do
+    @invoice.place_on_hold!(reason: "dispute", until_date: Date.new(2026, 11, 25))
+    @invoice.reload
+    assert @invoice.on_hold?(Date.new(2026, 11, 20))
+    assert_equal ["invoice_disputed"], @invoice.collection_events.order(:id).pluck(:kind)
+    @invoice.release_hold!
+    refute @invoice.reload.on_hold?(Date.new(2026, 11, 20))
+  end
+
+  test "hold reason must be a known value" do
+    assert_raises(Finance::ReceivableInvoice::InvalidOperation) { @invoice.place_on_hold!(reason: "bogus", until_date: Date.current) }
+  end
 end

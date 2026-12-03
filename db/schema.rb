@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1082,6 +1082,88 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
     t.check_constraint "valuation_refresh::text = ANY (ARRAY['manual'::character varying::text, 'weekly'::character varying::text, 'monthly'::character varying::text, 'quarterly'::character varying::text])", name: "finance_fixed_assets_valuation_refresh"
   end
 
+  create_table "finance_forecast_feedbacks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "forecast_snapshot_id", null: false
+    t.string "rating", limit: 20, null: false
+    t.jsonb "reasons", default: [], null: false
+    t.text "explanation"
+    t.datetime "withdrawn_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "forecast_snapshot_id"], name: "index_finance_forecast_feedbacks_owner_snapshot", unique: true
+    t.check_constraint "jsonb_typeof(reasons) = 'array'::text", name: "finance_forecast_feedbacks_reasons_shape"
+    t.check_constraint "rating::text = 'looks_right'::text AND reasons = '[]'::jsonb OR rating::text <> 'looks_right'::text", name: "finance_forecast_feedbacks_reasons_only_on_disagreement"
+    t.check_constraint "rating::text = ANY (ARRAY['looks_right'::character varying, 'too_optimistic'::character varying, 'too_conservative'::character varying, 'missing_something'::character varying]::text[])", name: "finance_forecast_feedbacks_rating"
+  end
+
+  create_table "finance_forecast_outcomes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "forecast_snapshot_id", null: false
+    t.string "state", limit: 20, default: "pending", null: false
+    t.datetime "evaluated_at", null: false
+    t.date "coverage_through"
+    t.decimal "predicted_ending_balance", precision: 15, scale: 2
+    t.decimal "actual_ending_balance", precision: 15, scale: 2
+    t.decimal "balance_error", precision: 15, scale: 2
+    t.decimal "predicted_net_cash_flow", precision: 15, scale: 2
+    t.decimal "actual_net_cash_flow", precision: 15, scale: 2
+    t.decimal "predicted_inflows", precision: 15, scale: 2
+    t.decimal "actual_inflows", precision: 15, scale: 2
+    t.decimal "predicted_outflows", precision: 15, scale: 2
+    t.decimal "actual_outflows", precision: 15, scale: 2
+    t.jsonb "error_causes", default: [], null: false
+    t.jsonb "evidence", default: {}, null: false
+    t.string "currency", limit: 3, null: false
+    t.integer "horizon_days", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "forecast_snapshot_id"], name: "index_finance_forecast_outcomes_owner_snapshot", unique: true
+    t.index ["user_id", "state", "horizon_days"], name: "index_finance_forecast_outcomes_owner_state_horizon"
+    t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_forecast_outcomes_currency"
+    t.check_constraint "error_causes <@ '[\"missing_account_data\", \"unexpected_income\", \"unexpected_expense\", \"payment_delay\", \"payment_amount_difference\", \"incorrect_recurring_pattern\", \"one_time_transaction_distortion\", \"seasonal_variation\", \"currency_movement\", \"model_estimation_error\", \"unknown_cause\"]'::jsonb", name: "finance_forecast_outcomes_error_causes_taxonomy"
+    t.check_constraint "horizon_days >= 1 AND horizon_days <= 90", name: "finance_forecast_outcomes_horizon_days"
+    t.check_constraint "jsonb_typeof(error_causes) = 'array'::text", name: "finance_forecast_outcomes_error_causes_shape"
+    t.check_constraint "state::text = ANY (ARRAY['pending'::character varying, 'partially_observed'::character varying, 'verified'::character varying, 'ambiguous'::character varying, 'insufficient_data'::character varying]::text[])", name: "finance_forecast_outcomes_state"
+  end
+
+  create_table "finance_forecast_snapshots", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.datetime "generated_at", null: false
+    t.date "generated_on", null: false
+    t.integer "days", null: false
+    t.string "requested_engine", limit: 10, null: false
+    t.string "method", limit: 10, null: false
+    t.decimal "income_adjustment", precision: 8, scale: 2, default: "0.0", null: false
+    t.decimal "expense_adjustment", precision: 8, scale: 2, default: "0.0", null: false
+    t.bigint "excluded_income_ids", default: [], null: false, array: true
+    t.string "currency", limit: 3, null: false
+    t.bigint "fx_snapshot_id"
+    t.decimal "starting_balance", precision: 15, scale: 2
+    t.boolean "balance_available", default: false, null: false
+    t.boolean "balance_complete", default: false, null: false
+    t.boolean "has_history", default: false, null: false
+    t.integer "history_days", default: 0, null: false
+    t.decimal "daily_income", precision: 15, scale: 2, default: "0.0", null: false
+    t.decimal "daily_expenses", precision: 15, scale: 2, default: "0.0", null: false
+    t.decimal "projected_ending_balance", precision: 15, scale: 2
+    t.jsonb "points", default: [], null: false
+    t.jsonb "assumptions", default: [], null: false
+    t.text "model_notice"
+    t.string "data_readiness", limit: 12, null: false
+    t.datetime "created_at", null: false
+    t.index ["id", "user_id"], name: "index_finance_forecast_snapshots_on_id_and_owner", unique: true
+    t.index ["user_id", "generated_at"], name: "index_finance_forecast_snapshots_owner_generated"
+    t.index ["user_id", "generated_on", "days", "requested_engine", "income_adjustment", "expense_adjustment"], name: "index_finance_forecast_snapshots_owner_shape_day", unique: true
+    t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_forecast_snapshots_currency"
+    t.check_constraint "data_readiness::text = ANY (ARRAY['ready'::character varying, 'partial'::character varying, 'outdated'::character varying, 'insufficient'::character varying]::text[])", name: "finance_forecast_snapshots_data_readiness"
+    t.check_constraint "days >= 1 AND days <= 90", name: "finance_forecast_snapshots_days"
+    t.check_constraint "jsonb_typeof(points) = 'array'::text AND jsonb_typeof(assumptions) = 'array'::text", name: "finance_forecast_snapshots_shape"
+    t.check_constraint "method::text = ANY (ARRAY['prophet'::character varying, 'chronos'::character varying, 'linear'::character varying]::text[])", name: "finance_forecast_snapshots_method"
+    t.check_constraint "requested_engine::text = ANY (ARRAY['prophet'::character varying, 'chronos'::character varying, 'linear'::character varying]::text[])", name: "finance_forecast_snapshots_requested_engine"
+    t.check_constraint "starting_balance IS NULL OR starting_balance > '-10000000000000'::bigint::numeric AND starting_balance < '10000000000000'::bigint::numeric", name: "finance_forecast_snapshots_starting_balance"
+  end
+
   create_table "finance_fx_snapshots", id: { type: :string, limit: 64 }, force: :cascade do |t|
     t.date "effective_on", null: false
     t.datetime "synchronized_at", null: false
@@ -1628,6 +1710,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
     t.check_constraint "status::text = ANY (ARRAY['needs_review'::character varying::text, 'possible_duplicate'::character varying::text, 'duplicate'::character varying::text, 'pending_bank_match'::character varying::text, 'cash'::character varying::text, 'matched'::character varying::text, 'dismissed'::character varying::text])", name: "finance_receipts_status"
   end
 
+  create_table "finance_receivable_collection_events", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "invoice_id", null: false
+    t.bigint "customer_id", null: false
+    t.bigint "prediction_snapshot_id"
+    t.string "kind", limit: 40, null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.date "effective_on", null: false
+    t.string "source", limit: 20, default: "user", null: false
+    t.string "idempotency_key", limit: 100
+    t.integer "schema_version", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invoice_id", "kind"], name: "index_finance_receivable_collection_events_on_invoice_and_kind"
+    t.index ["user_id", "idempotency_key"], name: "index_finance_receivable_collection_events_on_owner_idempotency", unique: true, where: "(idempotency_key IS NOT NULL)"
+    t.index ["user_id", "invoice_id", "occurred_at"], name: "index_finance_receivable_collection_events_on_owner_invoice"
+    t.check_constraint "kind::text = ANY (ARRAY['recommendation_viewed'::character varying::text, 'recommendation_accepted'::character varying::text, 'recommendation_dismissed'::character varying::text, 'recommendation_rated_helpful'::character varying::text, 'recommendation_rated_not_helpful'::character varying::text, 'collection_action_executed'::character varying::text, 'payment_promise_recorded'::character varying::text, 'payment_promise_fulfilled'::character varying::text, 'payment_promise_missed'::character varying::text, 'payment_match_suggested'::character varying::text, 'payment_match_confirmed'::character varying::text, 'payment_match_rejected'::character varying::text, 'partial_payment_recorded'::character varying::text, 'full_payment_recorded'::character varying::text, 'invoice_disputed'::character varying::text, 'invoice_written_off'::character varying::text, 'payment_reversed'::character varying::text, 'outcome_corrected'::character varying::text, 'customer_information_corrected'::character varying::text])", name: "finance_receivable_collection_events_kind"
+    t.check_constraint "source::text = ANY (ARRAY['user'::character varying::text, 'system'::character varying::text, 'scheduled_job'::character varying::text])", name: "finance_receivable_collection_events_source"
+  end
+
   create_table "finance_receivable_customers", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
@@ -1660,18 +1763,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
     t.text "note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "promised_payment_on"
+    t.decimal "promised_payment_amount", precision: 15, scale: 2
+    t.date "promise_recorded_on"
     t.index ["customer_id", "user_id"], name: "index_finance_receivable_invoices_on_customer_and_owner"
     t.index ["id", "user_id"], name: "index_finance_receivable_invoices_on_id_and_owner", unique: true
     t.index ["user_id", "status", "due_on"], name: "index_finance_receivable_invoices_on_owner_status_due"
     t.index ["uuid"], name: "index_finance_receivable_invoices_on_uuid", unique: true
+    t.check_constraint "(promised_payment_on IS NULL) = (promise_recorded_on IS NULL)", name: "finance_receivable_invoices_promise_presence"
     t.check_constraint "(status::text = 'paid'::text) = (paid_on IS NOT NULL)", name: "finance_receivable_invoices_paid_on"
     t.check_constraint "(status::text = 'written_off'::text) = (written_off_on IS NOT NULL) AND (written_off_on IS NULL) = (written_off_amount IS NULL)", name: "finance_receivable_invoices_write_off"
     t.check_constraint "amount > 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_receivable_invoices_amount"
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_receivable_invoices_currency"
     t.check_constraint "due_on >= issued_on", name: "finance_receivable_invoices_dates"
     t.check_constraint "hold_reason IS NULL OR (hold_reason::text = ANY (ARRAY['dispute'::character varying::text, 'payment_plan'::character varying::text, 'other'::character varying::text]))", name: "finance_receivable_invoices_hold_reason"
+    t.check_constraint "promised_payment_amount IS NULL OR promised_payment_amount > 0::numeric AND promised_payment_amount <= amount", name: "finance_receivable_invoices_promise_amount"
     t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'paid'::character varying::text, 'written_off'::character varying::text])", name: "finance_receivable_invoices_status"
     t.check_constraint "written_off_amount IS NULL OR written_off_amount > 0::numeric AND written_off_amount <= amount", name: "finance_receivable_invoices_write_off_amount"
+  end
+
+  create_table "finance_receivable_match_candidates", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "transaction_id", null: false
+    t.bigint "invoice_id", null: false
+    t.jsonb "evidence", default: {}, null: false
+    t.decimal "score", precision: 5, scale: 4, null: false
+    t.string "status", limit: 20, default: "suggested", null: false
+    t.bigint "decided_by_id"
+    t.datetime "decided_at"
+    t.bigint "resulting_payment_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invoice_id"], name: "index_finance_receivable_match_candidates_on_invoice"
+    t.index ["transaction_id", "invoice_id"], name: "index_finance_receivable_match_candidates_tx_invoice", unique: true
+    t.index ["user_id", "status"], name: "index_finance_receivable_match_candidates_on_owner_status"
+    t.check_constraint "(status::text = 'confirmed'::text) = (resulting_payment_id IS NOT NULL) OR status::text = 'reversed'::text", name: "finance_receivable_match_candidates_confirmed_has_payment"
+    t.check_constraint "score >= 0::numeric AND score <= 1::numeric", name: "finance_receivable_match_candidates_score"
+    t.check_constraint "status::text = ANY (ARRAY['suggested'::character varying::text, 'confirmed'::character varying::text, 'rejected'::character varying::text, 'reviewed_later'::character varying::text, 'reversed'::character varying::text])", name: "finance_receivable_match_candidates_status"
   end
 
   create_table "finance_receivable_payments", force: :cascade do |t|
@@ -1689,6 +1817,57 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
     t.index ["user_id", "received_on"], name: "index_finance_receivable_payments_on_owner_date"
     t.index ["uuid"], name: "index_finance_receivable_payments_on_uuid", unique: true
     t.check_constraint "amount > 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_receivable_payments_amount"
+  end
+
+  create_table "finance_receivable_prediction_feedbacks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "invoice_id", null: false
+    t.bigint "prediction_snapshot_id", null: false
+    t.string "verdict", limit: 20, null: false
+    t.jsonb "reasons", default: [], null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.index ["prediction_snapshot_id"], name: "index_finance_receivable_prediction_feedbacks_on_snapshot"
+    t.index ["user_id", "invoice_id", "created_at"], name: "index_finance_receivable_prediction_feedbacks_on_owner_invoice"
+    t.check_constraint "jsonb_typeof(reasons) = 'array'::text", name: "finance_receivable_prediction_feedbacks_reasons_shape"
+    t.check_constraint "verdict::text = ANY (ARRAY['looks_right'::character varying::text, 'too_high'::character varying::text, 'too_low'::character varying::text])", name: "finance_receivable_prediction_feedbacks_verdict"
+  end
+
+  create_table "finance_receivable_prediction_snapshots", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "invoice_id", null: false
+    t.bigint "customer_id", null: false
+    t.datetime "generated_at", null: false
+    t.date "generated_on", null: false
+    t.decimal "outstanding_amount", precision: 15, scale: 2, null: false
+    t.string "currency", limit: 3, null: false
+    t.date "due_on", null: false
+    t.string "features_version", limit: 40, null: false
+    t.jsonb "features", default: {}, null: false
+    t.string "scorer_version", limit: 40, null: false
+    t.decimal "probability_30", precision: 5, scale: 4
+    t.decimal "probability_60", precision: 5, scale: 4
+    t.decimal "probability_90", precision: 5, scale: 4
+    t.date "expected_payment_on"
+    t.decimal "expected_collection_amount", precision: 15, scale: 2
+    t.decimal "estimated_loss_amount", precision: 15, scale: 2
+    t.string "risk_level", limit: 10, null: false
+    t.string "risk_basis", limit: 20, null: false
+    t.string "confidence", limit: 10, null: false
+    t.boolean "calibrated", default: false, null: false
+    t.jsonb "evidence", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["id", "user_id"], name: "index_finance_receivable_prediction_snapshots_on_id_and_owner", unique: true
+    t.index ["user_id", "generated_at"], name: "index_finance_receivable_snapshots_owner_generated"
+    t.index ["user_id", "invoice_id", "generated_on"], name: "index_finance_receivable_snapshots_owner_invoice_day", unique: true
+    t.check_constraint "confidence::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text])", name: "finance_receivable_prediction_snapshots_confidence"
+    t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "finance_receivable_prediction_snapshots_currency"
+    t.check_constraint "outstanding_amount > 0::numeric AND outstanding_amount < '10000000000000'::bigint::numeric", name: "finance_receivable_prediction_snapshots_amount"
+    t.check_constraint "probability_30 IS NULL OR probability_30 >= 0::numeric AND probability_30 <= 1::numeric", name: "finance_receivable_prediction_snapshots_probability_30_range"
+    t.check_constraint "probability_60 IS NULL OR probability_60 >= 0::numeric AND probability_60 <= 1::numeric", name: "finance_receivable_prediction_snapshots_probability_60_range"
+    t.check_constraint "probability_90 IS NULL OR probability_90 >= 0::numeric AND probability_90 <= 1::numeric", name: "finance_receivable_prediction_snapshots_probability_90_range"
+    t.check_constraint "risk_basis::text = ANY (ARRAY['model'::character varying::text, 'aging_only'::character varying::text])", name: "finance_receivable_prediction_snapshots_risk_basis"
+    t.check_constraint "risk_level::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text])", name: "finance_receivable_prediction_snapshots_risk_level"
   end
 
   create_table "finance_recurring_match_members", force: :cascade do |t|
@@ -2470,6 +2649,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
   add_foreign_key "finance_fixed_asset_valuations", "users", on_delete: :cascade
   add_foreign_key "finance_fixed_assets", "finance_fixed_asset_categories", column: ["custom_category_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_fixed_assets_custom_category_owner"
   add_foreign_key "finance_fixed_assets", "users", on_delete: :cascade
+  add_foreign_key "finance_forecast_feedbacks", "finance_forecast_snapshots", column: ["forecast_snapshot_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_forecast_feedbacks_snapshot_owner", on_delete: :cascade
+  add_foreign_key "finance_forecast_feedbacks", "users", on_delete: :cascade
+  add_foreign_key "finance_forecast_outcomes", "finance_forecast_snapshots", column: ["forecast_snapshot_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_forecast_outcomes_snapshot_owner", on_delete: :cascade
+  add_foreign_key "finance_forecast_outcomes", "users", on_delete: :cascade
+  add_foreign_key "finance_forecast_snapshots", "users", on_delete: :cascade
   add_foreign_key "finance_insight_events", "finance_insights", column: "insight_id", on_delete: :cascade
   add_foreign_key "finance_insight_events", "users", on_delete: :cascade
   add_foreign_key "finance_insights", "users"
@@ -2513,9 +2697,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210100) do
   add_foreign_key "finance_receipts", "finance_receipts", column: ["duplicate_of_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receipts_duplicate_of_id_owner"
   add_foreign_key "finance_receipts", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receipts_transaction_id_owner"
   add_foreign_key "finance_receipts", "users"
+  add_foreign_key "finance_receivable_collection_events", "finance_receivable_customers", column: ["customer_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_collection_events_customer_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_collection_events", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_collection_events_invoice_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_collection_events", "finance_receivable_prediction_snapshots", column: ["prediction_snapshot_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_collection_events_snapshot_owner", on_delete: :nullify
+  add_foreign_key "finance_receivable_collection_events", "users", on_delete: :cascade
   add_foreign_key "finance_receivable_invoices", "finance_receivable_customers", column: ["customer_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_invoices_customer_id_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_match_candidates", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_match_candidates_invoice_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_match_candidates", "finance_receivable_payments", column: "resulting_payment_id", on_delete: :nullify
+  add_foreign_key "finance_receivable_match_candidates", "finance_transactions", column: "transaction_id", on_delete: :cascade
+  add_foreign_key "finance_receivable_match_candidates", "users", column: "decided_by_id", on_delete: :nullify
+  add_foreign_key "finance_receivable_match_candidates", "users", on_delete: :cascade
   add_foreign_key "finance_receivable_payments", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_payments_invoice_id_owner", on_delete: :cascade
   add_foreign_key "finance_receivable_payments", "finance_transactions", column: "ledger_transaction_id", on_delete: :nullify
+  add_foreign_key "finance_receivable_prediction_feedbacks", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_prediction_feedbacks_invoice_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_prediction_feedbacks", "finance_receivable_prediction_snapshots", column: ["prediction_snapshot_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_prediction_feedbacks_snapshot_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_prediction_feedbacks", "users", on_delete: :cascade
+  add_foreign_key "finance_receivable_prediction_snapshots", "finance_receivable_customers", column: ["customer_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_prediction_snapshots_customer_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_prediction_snapshots", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_prediction_snapshots_invoice_owner", on_delete: :cascade
+  add_foreign_key "finance_receivable_prediction_snapshots", "users", on_delete: :cascade
   add_foreign_key "finance_recurring_match_members", "finance_recurring_rules", column: ["recurring_rule_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "finance_recurring_match_members", "finance_transactions", column: ["primary_transaction_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "finance_recurring_match_members", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
