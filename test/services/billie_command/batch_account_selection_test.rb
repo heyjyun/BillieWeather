@@ -55,6 +55,16 @@ class BillieCommandBatchAccountSelectionTest < ActiveSupport::TestCase
     assert_empty @user.finance_transactions
   end
 
+  test "English and Chinese amount-last transfers keep decimal amounts separate from the destination" do
+    {"en" => "Transfer from Chase to BofA $25.75", "zh-CN" => "从Chase转到BofA 25.75美元"}.each do |locale, input|
+      event = interpret(input, locale: locale)
+      assert_equal "command.confirmation_required", event[:event], input
+      assert_equal ["transfer.create", @chase.display_name, @bofa.display_name, "25.75", "USD"],
+        event[:payload]["cards"].sole.values_at("intent", "from", "to", "amount", "currency"), input
+    end
+    assert_empty @user.finance_transactions
+  end
+
   private
 
   def account(name, last4)
