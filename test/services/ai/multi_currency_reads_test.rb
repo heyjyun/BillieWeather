@@ -70,6 +70,22 @@ class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
     assert_equal "invalid_arguments", @reads.call("billie_account_currencies", {"surprise" => 1})[:error]
   end
 
+  test "capped transaction evidence declares an extra matching row and a capped pending list" do
+    count = Ai::FinancialReads::LIMIT
+    count.times do |n|
+      @user.finance_transactions.create!(bank_account: @card, booked_on: @today, description: "Synthetic #{n}", amount: -1,
+        source_currency: "USD", kind: "expense", category: "Shopping", entry_origin: "manual")
+    end
+    page = @reads.call("billie_transaction_amounts", {pending_only: true}).fetch(:data)
+    assert_equal [count, true, count], [page[:limit], page[:has_more], page[:transactions].size]
+    single = @reads.call("billie_transaction_amounts", {transaction_id: @pending.id}).fetch(:data)
+    assert_equal false, single[:has_more]
+    portfolio = @reads.call("billie_account_currencies", {}).fetch(:data)
+    assert_equal [1, 0, count], portfolio.values_at(:total_active_accounts, :omitted_accounts, :pending_estimate_limit_per_account)
+    account = portfolio[:accounts].sole
+    assert_equal [count + 1, count], [account[:pending_estimate_count], account[:pending_estimates].size]
+  end
+
   test "invalid selectors cannot silently widen the advertised read" do
     [["billie_transaction_amounts", {pending_only: "true"}], ["billie_transaction_amounts", {transaction_id: nil}],
      ["billie_receivables_risk", {invoice_id: nil}], ["billie_forecast", {days: 30.0}],

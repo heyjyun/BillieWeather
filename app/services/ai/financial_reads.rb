@@ -179,7 +179,8 @@ module Ai
       # account's consolidated value here the same way Finance::MarketData::Portfolio's addition is
       # added everywhere else (never silently left out, never coerced to zero when a price is unavailable).
       crypto_rows = Finance::MarketData::Portfolio.for(@user, currency: to).rows.group_by { |r| r[:bank_account_id] }
-      accounts = balances.accounts.reject(&:archived?).first(LIMIT).map do |a|
+      active = balances.accounts.reject(&:archived?)
+      accounts = active.first(LIMIT).map do |a|
         rows = balances.for_account(a).map { |r| {currency: r.currency, native_balance: r.amount&.to_s("F"), primary: r.primary, observed_on: r.observed_on&.iso8601} }
         holdings = rows.reject { |r| r[:native_balance].nil? }.map { |r| {account: a.id.to_s, currency: r[:currency], amount: r[:native_balance], liability: a.liability?} }
         value = valuation.position(holdings: holdings, to: to)
@@ -191,11 +192,14 @@ module Ai
           net = total.to_s("F")
         end
         complete = value[:complete] && rows.none? { |r| r[:native_balance].nil? } && (crypto.empty? || crypto_known)
+        estimates = pending.fetch(a.id, []).sort_by { |estimate| -estimate.fetch(:transaction_id) }
         {name: redact(a.custom_name.presence || a.name), type: a.display_type, liability: a.liability?, currencies: rows,
          consolidated: {currency: to, net: net, complete: complete, basis: "market_reference"},
-         pending_estimates: pending.fetch(a.id, []).map { |p| p[:estimated]&.merge(estimated: true) || {estimated: true, amount: nil, incomplete: true} }}
+         pending_estimate_count: estimates.size,
+         pending_estimates: estimates.first(LIMIT).map { |p| p[:estimated]&.merge(estimated: true) || {estimated: true, amount: nil, incomplete: true} }}
       end
       {as_of: @today.iso8601, display_currency: to, snapshot_id: sheet&.id, accounts: accounts,
+       total_active_accounts: active.size, omitted_accounts: active.size - accounts.size, pending_estimate_limit_per_account: LIMIT, pending_estimate_order: "transaction_id_desc",
        rules: "native balances are confirmed bank postings; pending_estimates are not confirmed and are excluded from balances"}
     end
 
@@ -208,10 +212,11 @@ module Ai
         raise InvalidFxInput unless id.is_a?(Integer)
         scope = scope.where(id: id)
       end
-      rows = scope.limit(LIMIT).to_a
+      window = scope.limit(LIMIT + 1).to_a
+      rows = window.first(LIMIT)
       allocations = Finance::Amounts::Facts.allocations_for(rows.map(&:id))
       valuation = Finance::Fx::Valuation.new(snapshot: Finance::Fx::Store.new.latest(on: @today), on: @today)
-      {display_currency: to, transactions: rows.map do |t|
+      {display_currency: to, limit: LIMIT, has_more: window.size > LIMIT, order: "recent_first", transactions: rows.map do |t|
         r = t.resolved_amounts(allocations: allocations.fetch(t.id, []))
         display = Finance::Amounts::Display.convert(r, to: to, valuation: valuation)
         {id: t.id, date: t.booked_on.iso8601, description: redact(t.description), kind: t.kind,
