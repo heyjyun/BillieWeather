@@ -5,12 +5,14 @@ module Finance
   class InsightCardsController < BaseController
     rate_limit to: 60, within: 1.minute, by: -> { current_user.id }, only: [:create_event, :update_rating, :destroy_rating]
 
-    # An event that represents the person acting on the card also advances its action_state. Never
-    # "verified" here — only a verified-outcome job may write that (see Finance::Insight::OUTCOME_STATES).
-    EVENT_ACTION_STATE = {
-      "opened" => "reviewed", "action_initiated" => "action_initiated", "action_completed" => "action_completed",
-      "action_failed" => "action_failed", "deferred" => "deferred", "dismissed" => "dismissed", "restored" => "restored"
-    }.freeze
+    # Client-reported UI events only. action_initiated/action_completed/action_failed are deliberately
+    # excluded here — a client claiming its own action succeeded or failed is exactly the kind of
+    # unverified self-report the owner's instructions warn against ("never claim... without sufficient
+    # evidence"). Those states are only ever set server-side, by Finance::InsightActionTracking wrapping
+    # the real execution of a card's action. outcome_observed/outcome_verified are excluded for the same
+    # reason — only Finance::InsightOutcomes, checking actual subsequent financial data, may write those.
+    CLIENT_EVENT_KINDS = %w[displayed opened evidence_reviewed deferred dismissed restored].freeze
+    EVENT_ACTION_STATE = {"opened" => "reviewed", "deferred" => "deferred", "dismissed" => "dismissed", "restored" => "restored"}.freeze
 
     def index
       render json: {cards: filtered_insights.first(200).map { |insight| card_json(insight) }}
@@ -22,7 +24,7 @@ module Finance
 
     def create_event
       kind = params[:kind].to_s
-      return render json: {error: "invalid_event_kind"}, status: :unprocessable_entity unless InsightEvent::KINDS.include?(kind)
+      return render json: {error: "invalid_event_kind"}, status: :unprocessable_entity unless CLIENT_EVENT_KINDS.include?(kind)
       metadata = params[:metadata].is_a?(ActionController::Parameters) ? params[:metadata].permit!.to_h : {}
       InsightEvent.record!(insight, kind, metadata: metadata)
       # Dismissal, deferral or inactivity is never read as evidence the insight was wrong — this only

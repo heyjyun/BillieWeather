@@ -60,6 +60,15 @@ class Finance::InsightCardsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pending", @insight.outcome_state
   end
 
+  test "create_event refuses client-claimed action/outcome states — those are server-only" do
+    %w[action_initiated action_completed action_failed outcome_observed outcome_verified].each do |kind|
+      post finance_insight_card_events_path(@insight, format: :json), params: {kind: kind}
+      assert_response :unprocessable_entity, "expected #{kind} to be rejected from a client request"
+    end
+    assert_equal "new", @insight.reload.action_state
+    assert_equal "pending", @insight.outcome_state
+  end
+
   test "update_rating stores helpful feedback with an allowlisted reason" do
     put finance_insight_card_rating_path(@insight, format: :json), params: {rating: "helpful", reasons: ["clear_explanation"]}
     assert_response :success
