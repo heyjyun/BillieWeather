@@ -56,12 +56,12 @@ module Finance
 
     def present_pattern(row)
       {match_key: row.match_key, label: InsightPatterns.label(row.match_key), state: row.state,
-        evidence_months: row.evidence, since: row.created_at, expires_at: row.expires_at}
+       evidence_months: row.evidence, since: row.created_at, expires_at: row.expires_at}
     end
 
     def present_history(row, nodes)
       {version: row.version, match_key: row.match_key, category: nodes[row.category_id]&.name,
-        state: row.state, source: row.source, occurred_at: row.created_at}
+       state: row.state, source: row.source, occurred_at: row.created_at}
     end
 
     def provenance_text(row)
