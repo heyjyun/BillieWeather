@@ -1,0 +1,44 @@
+require "test_helper"
+require_relative "../../support/billie_method_stub"
+
+class Finance::LearningWorkerFairnessTest < ActiveSupport::TestCase
+  include BillieMethodStub
+
+  test "an eligible retry does not monopolize a single worker slot while a healthy overdue book is waiting" do
+    oldest = create(:onboarded_user, email: "oldest-#{SecureRandom.uuid}@example.com")
+    healthy = create(:onboarded_user, email: "healthy-#{SecureRandom.uuid}@example.com")
+    old_scope = overdue_scope(oldest, 3.days.ago)
+    healthy_scope = overdue_scope(healthy, 2.days.ago)
+    evaluate = Finance::LearningOrchestrator.method(:evaluate_book)
+    failing_book = ->(user, run, proposal) {
+      raise ActiveRecord::Deadlocked if user.id == oldest.id
+      evaluate.call(user, run, proposal)
+    }
+
+    stub_method(Finance::LearningOrchestrator, :evaluate_book, failing_book) do
+      assert_equal 0, Finance::LearningQueue.tick(limit: 1)
+      assert_equal "failed", old_scope.runs.sole.status
+      assert_empty healthy_scope.runs
+      # Model a subsequent scheduler invocation after the retry delay elapsed.
+      # Both books are eligible and the failing book still has the oldest deadline.
+      old_scope.update!(retry_at: 1.minute.ago)
+      assert_equal 1, Finance::LearningQueue.tick(limit: 1)
+    end
+
+    assert_equal "succeeded", healthy_scope.runs.sole.status
+    assert_equal healthy_scope.evidence_cursor, healthy_scope.reload.last_processed_evidence_cursor
+    assert_equal 0, old_scope.reload.last_processed_evidence_cursor
+    assert_equal 1, old_scope.runs.count
+    assert_empty healthy.ai_usage_events
+    assert_empty oldest.ai_usage_events
+  end
+
+  private
+
+  def overdue_scope(owner, deadline)
+    scope = Finance::LearningScope.for_user(owner)
+    scope.record!("decision_feedback")
+    scope.update!(next_cloud_learning_due_at: deadline)
+    scope
+  end
+end
