@@ -74,7 +74,7 @@ class Finance::FixedAssets::BookValueConsistencyTest < ActiveSupport::TestCase
     p = portfolio
     m = p.metrics_for(loaded(a))
     assert_equal 15_000, m[:current_value]
-    assert_equal "valuation", m[:value_basis]
+    assert_equal "estimated", m[:value_basis]
     assert_equal "8166.59".to_d, m[:book_value], "valuations never change the book value"
     # The year starts before any valuation, so there is no starting value and no revaluation is reported.
     assert_equal 0, p.non_cash_changes(from: YEAR, to: TODAY)[:revaluation]
@@ -121,8 +121,9 @@ class Finance::FixedAssets::BookValueConsistencyTest < ActiveSupport::TestCase
 
   test "legacy depreciation columns use the same engine; a blank legacy residual is 0" do
     a = asset(depreciation_method: "straight_line", useful_life_months: 120, purchase_price: 12_000, acquired_on: Date.new(2020, 1, 1))
-    # 100 a month from 2020-01; through 2026-11 = 83 months → 12,000 − 8,300 = 3,700.
-    assert_equal [3_700] * 5, figures(a).values
+    # Legacy fields keep the original convention (whole months elapsed since 2020-01-01): 82 months to TODAY at 100
+    # → 12,000 − 8,200 = 3,800, the same figure on every page.
+    assert_equal [3_800] * 5, figures(a).values
   end
 
   test "personal use: book depreciation only with an accounting policy, and a personal-use classification is valid" do

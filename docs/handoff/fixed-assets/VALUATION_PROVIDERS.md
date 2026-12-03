@@ -78,3 +78,34 @@ Engine rules (`ValuationEngine#estimate`):
 5. Tests: a MOCKED provider (see `FakeProvider` in `test/services/finance/fixed_assets/valuation_providers_test.rb`); no
    real request in CI. Assert that sensitive keys never reach the request and that the evidence is stored with its
    kind, source and timestamp.
+
+## Free and public sources: research (2026-12-02, owner decision: no purchases, licences or subscriptions)
+
+Desk research only: nothing was signed up for, bought, applied for, called from the app or scraped. Terms change;
+re-read them before building an adapter. None of these gives the market value of a specific asset; they are
+index or reference data. Used at all, they could only support an **estimated** (never verified) value, labelled
+"index-adjusted estimate" with the index name, period and attribution.
+
+| Source | What it is | Licence / terms found | Automated access | Fit |
+| --- | --- | --- | --- | --- |
+| FHFA House Price Index (US) | quarterly / monthly repeat-sales indexes by nation, state, metro, ZIP3/5 | free public download (CSV); data.gov lists CC0 1.0; FHFA holds trademarks on the index names (attribution without implying endorsement) | bulk files from fhfa.gov/data/hpi/datasets; FHFA publishes an API terms-of-service page (to read before use) | best candidate: index-adjust the person's own purchase price or last appraisal for US homes (estimate only) |
+| HM Land Registry Price Paid Data (England & Wales) | every residential sale lodged since 1995 | Open Government Licence v3.0, commercial use allowed, required attribution statement; third-party rights (e.g. addresses) not covered | monthly bulk CSV (full file about 5 GB), monthly updates | real completed sales, but needs address matching (sensitive data must stay on the server) and large storage; not for Phase 1 |
+| UK House Price Index (HM Land Registry / ONS) | regional indexes | Open Government Licence | downloadable CSV, linked-data endpoint | index-adjustment for UK homes (estimate only) |
+| FRED (St. Louis Fed) | aggregator of many series | the FRED API terms forbid storing, caching or archiving content against their terms; third-party series carry their own copyright, e.g. S&P Case-Shiller needs written permission | API key required (a registration) | **not usable** without registering a key; use the original publishers instead |
+| BLS CPI "Used cars and trucks" (CUUR0000SETA02) | US national price index for used vehicles | US government work; API terms ask to cite the retrieval date; service provided as is | v1 API needs no registration (small daily quota); v2 needs a key | weak signal for vehicles (national, not make/model); estimate only |
+| NHTSA vPIC | VIN decoding (make, model, year, trim) from manufacturers' data | free public Open Data service, no registration; quotas and rate limits apply | REST API and downloadable standalone database | **no prices**; useful only to fill vehicle details the person agrees to send (VIN is sensitive, so it would need its own consent) |
+
+Not usable without an agreement, a key or a paid plan (no action taken): commercial AVMs (Zillow, CoreLogic, ATTOM,
+Redfin data feeds), vehicle guides (Kelley Blue Book, Edmunds, Black Book, J.D. Power), watch and jewellery
+marketplaces, Japan's MLIT Real Estate Information Library API (requires applying for an API key).
+
+Recommendation (for the owner, no action taken): if index-adjusted estimates are wanted, the first adapter would be FHFA
+HPI from the bulk CSV, refreshed monthly by a scheduled job, stored as reference data. It would produce `model_estimate`
+evidence with a confidence weight no higher than asking prices (never `completed_sale`), with attribution "Source: FHFA House
+Price Index" plus the period, and always the "not a verified market value" label. It needs a storage table (a migration, so
+a `db/schema.rb` claim) and an owner decision on showing index-based estimates at all. Until then no adapter was added:
+an index applied to a single home is too easily read as that home's value.
+
+Sources consulted: fhfa.gov HPI datasets, FAQs, "public usage of FHFA data" and API terms pages; catalog.data.gov FHFA
+HPI entry; gov.uk Price Paid Data pages; fred.stlouisfed.org legal and API terms; bls.gov developers, FAQ and terms of
+service; vpic.nhtsa.dot.gov API FAQ.

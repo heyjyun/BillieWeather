@@ -42,7 +42,8 @@ class Finance::FixedAssets::Accounting::DisposalRegisterTest < ActiveSupport::Te
     assert_equal d(12_000), policy.capitalized_cost
     assert_equal Date.new(2025, 1, 10), policy.in_service_date
     assert_equal 60, policy.useful_life_months
-    assert_equal "full_month", policy.convention
+    # Legacy fields keep their original convention (no silent change of historical figures).
+    assert_equal "elapsed_months", policy.convention
 
     assert_equal "not_specified", Accounting::Policy.from_asset(asset.dup.tap { it.depreciation_method = "none" }).method
     assert_equal "straight_line",
@@ -66,9 +67,9 @@ class Finance::FixedAssets::Accounting::DisposalRegisterTest < ActiveSupport::Te
 
     assert_equal "FA-001", rows[0][:asset_ref]
     assert_equal "ppe", rows[0][:classification]
-    # 3 × 166.67 = 500.01; NBV 11,499.99.
-    assert_equal d("500.01"), rows[0][:accumulated_depreciation]
-    assert_equal d("11499.99"), rows[0][:net_book_value]
+    # Legacy fields, original convention: 2 whole months (Jan 10 → Mar 20) × 10,000 / 60 = 333.33; NBV 11,666.67.
+    assert_equal d("333.33"), rows[0][:accumulated_depreciation]
+    assert_equal d("11666.67"), rows[0][:net_book_value]
     assert_equal :ok, rows[0][:engine_status]
     assert_nil rows[1][:asset_ref]
     assert_equal :incomplete, rows[1][:engine_status]
@@ -77,7 +78,8 @@ class Finance::FixedAssets::Accounting::DisposalRegisterTest < ActiveSupport::Te
                                                       current_period_depreciation: "This month", engine_status: "Engine"})
     lines = CSV.parse(csv)
     assert_equal ["Ref", "Name", "NBV", "This month", "Engine"], lines[0]
-    assert_equal ["FA-001", "'=HYPERLINK(\"http://x\")", "11499.99", "166.67", "ok"], lines[1]
+    # Original convention rounds the book value once: 11,833.33 (end of February) − 11,666.67 = 166.66 this month.
+    assert_equal ["FA-001", "'=HYPERLINK(\"http://x\")", "11666.67", "166.66", "ok"], lines[1]
     assert_equal [nil, "'@SUM(A1)", nil, nil, "incomplete"], lines[2]
 
     # + and - text is neutralised; a negative amount is data and stays numeric.

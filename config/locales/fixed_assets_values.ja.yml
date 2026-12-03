@@ -1,0 +1,66 @@
+# Fixed Assets value semantics, valuation review and units-of-production usage (FixedAssets::Values, ::Usage).
+ja:
+  billie:
+    fixed_assets:
+      metrics:
+        value_as_of:
+          verified: 検証済みの価額（%{date}）
+          estimated: "%{date} の推定値（未検証）"
+      insights:
+        valuation_review_due: 評価の見直し時期です。
+      accounting_fields_options:
+        convention:
+          elapsed_months: 取得からの経過月数（従来方式）
+      values:
+        record_value: 評価額を記録
+        estimate_value: 根拠から推定
+        no_market_value: 市場価額が未記録です
+        no_verified: 鑑定・成約事例の記録がありません
+        stale: 古い評価
+        stale_hint: この資産種類の見直し期間より古い市場価額です。
+        stale_rule: "%{months} か月より古い市場価額は「古い評価」と表示されます。自動で更新されることはありません。"
+        book_never_market: 帳簿価額は会計上の数値であり、市場価額としては使いません。
+        basis:
+          verified: 検証済み（鑑定または成約事例）
+          estimated: 推定値（検証済みの市場価額ではありません）
+        kinds:
+          verified: 検証済みの市場価額
+          estimated: 推定市場価額
+          not_market: 帳簿価額の写し（市場価額ではありません）
+        book_equity: 帳簿上の純資産
+        book_equity_hint: 帳簿価額から負債を引いた額（会計上の数値で、市場価額ではありません）
+        excluded_from_market:
+          one: 市場価額のない資産 %{count} 件は含まれていません
+          other: 市場価額のない資産 %{count} 件は含まれていません
+        convention_kept: 以前の数値が変わらないよう、従来の減価償却項目の方式を維持しています。切り替えるには会計詳細で別の方式を選んでください。
+        next_review: 次回の評価見直し：%{date}
+        next_review_unset: 次回の評価見直し：本日
+        mark_reviewed: 見直し済み（価額は変更なし）
+        reviewed_notice: 見直しを記録しました。価額は変更していません。
+        review_manual: 先に見直し間隔を設定してください。
+        verified_market_value: 検証済みの市場価額
+        estimated_market_value: 推定市場価額
+      usage:
+        title: 使用量（生産高比例法）
+        intro: 減価償却は毎月の使用量に基づきます。入力のない月は「未記録」であり、0 ではありません。
+        units: 使用量
+        units_placeholder: 例：1,200
+        not_recorded: 未記録
+        missing:
+          one: 使用量が未記録の月が %{count} か月あります（%{months}）。入力するまで償却されません。
+          other: 使用量が未記録の月が %{count} か月あります（%{months}）。入力するまで償却されません。
+        preview: プレビュー
+        preview_title: プレビュー（まだ保存されていません）
+        confirm: 確認して保存
+        saved: 使用量を保存しました。
+        undo: 元に戻す
+        undone: 使用量を以前の値に戻しました。
+        errors:
+          not_units_method: この資産は生産高比例法で償却されていません。
+          period_invalid: 事業供用月から今月までの月を選んでください。
+          units_invalid: 使用量は 0 以上の数値で入力してください。
+          incomplete: 先に会計詳細（取得原価、残存価額、総使用量）を入力してください。
+          confirm_required: 保存するにはプレビューを確認してください。
+          not_found: 元に戻す操作はありません。
+          already_undone: この変更はすでに元に戻されています。
+          changed_since: その後に月の値が変更されたため、元に戻せません。

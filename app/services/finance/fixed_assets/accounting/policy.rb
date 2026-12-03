@@ -18,7 +18,13 @@ module Finance
         CLASSIFICATIONS = %w[ppe investment_property inventory_like_other not_classified personal_use_asset other].freeze
         METHODS = %w[straight_line declining_balance double_declining units_of_production non_depreciable
           not_specified].freeze
-        CONVENTIONS = %w[full_month mid_month].freeze
+        # elapsed_months: the original Fixed Assets convention (before the Accounting Engine): figures for a day count
+        # the whole months elapsed since the in-service date (anniversary based), straight-line or double-declining.
+        # Assets whose method comes from the legacy depreciation fields keep it, so their historical figures do not
+        # change (docs/architecture/fixed-assets.md § Depreciation conventions); choosing a convention in Accounting
+        # Details is the person's explicit opt-in to another one.
+        CONVENTIONS = %w[full_month mid_month elapsed_months].freeze
+        ELAPSED_METHODS = %w[straight_line double_declining].freeze
         DEFAULT_CONVENTION = "full_month"
         LAND_TYPES = %w[land].freeze
         # Legacy `depreciation_method` column → accounting method. Legacy declining was 2 / life (double-declining).
@@ -72,6 +78,8 @@ module Finance
             legacy_method_used = blank?(merged["method"]) && LEGACY_METHODS.key?(legacy_method.to_s) &&
               legacy_method.to_s != "none"
             fallback["residual_value"] = 0 if legacy_method_used && blank?(fallback["residual_value"])
+            opening = !blank?(merged["opening_accumulated_depreciation"]) || !blank?(merged["opening_as_of"])
+            fallback["convention"] = "elapsed_months" if legacy_method_used && !opening
             fallback.each { |key, value| merged[key] = value if blank?(merged[key]) }
             from_hash(merged)
           end
@@ -137,6 +145,7 @@ module Finance
 
         def land? = LAND_TYPES.include?(asset_type.to_s.downcase)
         def full_month? = convention == "full_month"
+        def elapsed_months? = convention == "elapsed_months"
         def opening? = !opening_accumulated_depreciation.nil? || !opening_as_of.nil?
       end
     end

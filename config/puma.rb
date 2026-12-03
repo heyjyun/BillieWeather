@@ -86,5 +86,19 @@ after_booted do
         sleep delay
       end
     end
+    # Daily Fixed Assets valuation review (Finance::FixedAssets::ValuationReview.run_due!): marks due reviews so the
+    # pages and Billie show the reminder. Database only: no outside request, no value created. A few minutes after
+    # boot, then every 24 hours.
+    Thread.new do
+      sleep 300
+      loop do
+        begin
+          Rails.application.executor.wrap { Finance::FixedAssetValuationRefreshJob.perform_now }
+        rescue => error
+          Rails.logger.warn("Fixed Assets valuation review failed (#{error.class})")
+        end
+        sleep 86_400
+      end
+    end
   end
 end

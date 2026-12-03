@@ -59,6 +59,12 @@ module Finance
       self.note = note.to_s.strip.presence
       self.asset_type = asset_type.presence
       self.details = FixedAssets::Taxonomy.clean_details(details)
+      # The Accounting Details form does not carry units-of-production usage: keep what FixedAssets::Usage recorded
+      # when an edit replaces the accounting hash without that key.
+      if persisted? && accounting.is_a?(Hash) && !accounting.key?("units_by_period") && !accounting.key?(:units_by_period) &&
+          (kept = accounting_in_database.to_h["units_by_period"]).present?
+        self.accounting = accounting.merge("units_by_period" => kept)
+      end
       self.accounting = FixedAssets::Taxonomy.clean_accounting(accounting)
       self.display_overrides = FixedAssets::DisplayOptions.clean_overrides(display_overrides)
     end

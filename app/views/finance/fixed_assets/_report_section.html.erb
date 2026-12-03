@@ -24,8 +24,8 @@
   <section class="bw-panel bw-section-gap" id="report-fixed-assets" aria-labelledby="report-fixed-assets-title">
     <h2 id="report-fixed-assets-title"><%= t("billie.fixed_assets.report.title") %></h2>
     <dl class="bw-asset-facts">
-      <div><dt><%= t("billie.fixed_assets.metrics.current_value") %></dt><dd><%= asset_money(totals[:current_value][:amount], changes[:currency]) %></dd></div>
-      <div><dt><%= t("billie.fixed_assets.metrics.equity") %></dt><dd><%= asset_money(totals[:equity][:amount], changes[:currency]) %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.metrics.current_value") %></dt><dd><%= asset_money(totals[:current_value][:amount], changes[:currency]) %><% if totals[:current_value][:unknown].positive? %><br><small class="bw-muted" id="report-value-excluded"><%= t("billie.fixed_assets.values.excluded_from_market", count: totals[:current_value][:unknown]) %></small><% end %></dd></div>
+      <div><dt><%= t("billie.fixed_assets.metrics.equity") %></dt><dd><%= asset_money(totals[:equity][:amount], changes[:currency]) %><% if totals[:equity][:unknown].positive? %><br><small class="bw-muted"><%= t("billie.fixed_assets.values.excluded_from_market", count: totals[:equity][:unknown]) %></small><% end %></dd></div>
       <div><dt><%= t("billie.fixed_assets.report.revaluation") %></dt><dd class="<%= asset_tone(changes[:revaluation]) %>"><%= asset_money(changes[:revaluation], changes[:currency], signed: true) %></dd></div>
       <div><dt><%= t("billie.fixed_assets.report.depreciation") %></dt><dd id="report-depreciation-total" data-amount="<%= changes[:depreciation].to_s("F") %>"><%= asset_money(changes[:depreciation], changes[:currency]) %></dd></div>
     </dl>
@@ -49,7 +49,7 @@
             <% schedule.each do |row| %>
               <tr data-asset-id="<%= row[:asset].id %>" data-status="<%= row[:status] %>">
                 <td><%= link_to row[:asset].name, finance_fixed_asset_path(row[:asset]), class: "bw-text-link" %></td>
-                <td><%= method_label.call(row) %></td>
+                <td><%= method_label.call(row) %><% if row[:configured] && row[:convention] && row[:status] == :ok %><br><small class="bw-muted" data-convention="<%= row[:convention] %>"><%= t("billie.fixed_assets.accounting_fields_options.convention.#{row[:convention]}") %></small><% end %></td>
                 <td class="bw-text-right bw-nowrap"><%= row[:acquired_in_period] && row[:configured] ? tag.span(t("billie.fixed_assets.reports_accounting.acquired_in_period"), class: "bw-muted") : book_cell.call(row, row[:opening_book_value]) %></td>
                 <td class="bw-text-right bw-nowrap" data-depreciation="<%= row[:depreciation]&.to_s("F") %>"><%= book_cell.call(row, row[:depreciation]) %></td>
                 <td class="bw-text-right bw-nowrap" data-book-value="<%= row[:closing_book_value]&.to_s("F") %>"><%= book_cell.call(row, row[:closing_book_value]) %></td>

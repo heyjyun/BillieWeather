@@ -48,17 +48,17 @@ served with a sandboxing CSP.
 reporting currency through `Fx::Valuation` (the central daily reference rates). An asset that has no rate is
 counted as `unknown` and left out of the total; it is never converted at 1:1.
 
-- Value = the latest valuation on or before today × ownership share. Without a valuation, the depreciated book
-  value is used and labelled as such. Without either, the value is **unknown**.
+- Value = the latest confirmed **market** valuation on or before today × ownership share (`FixedAssets::Values`, see
+  § Value semantics). Without one, the market value is **unknown**. Book value is never used as a market value
+  (owner decision 2026-12-02).
 - Cost basis = (purchase price + acquisition costs) × share + capital improvements from linked transactions.
 - Unrealized gain/loss = value − cost basis. Realized gain/loss (after disposal) = (sale price − selling
   costs) × share − cost basis.
 - Book depreciation (since 2026-12-02): one engine, `BookValue` → `Accounting::Engine` with `Policy.from_asset`
-  (Accounting Details, falling back to the legacy columns; legacy `declining_balance` = double-declining with switch to
-  straight-line). A day's figures are those at the end of its month; a period's charge covers every calendar month it
-  touches; a disposed asset stops depreciating in its disposal month; land / non-depreciable gives 0; no policy gives
-  "not specified" (never 0). Book value never reads valuations; market value never reads book value except the
-  labelled "depreciation" fallback of `Metrics#current_value` when no valuation exists.
+  (Accounting Details, falling back to the legacy columns; legacy `declining_balance` = double-declining). Conventions
+  are in § Depreciation conventions. A disposed asset stops depreciating at disposal; land / non-depreciable gives 0;
+  no policy gives "not specified" (never 0). Book value never reads valuations, and market value never reads book
+  value.
 - Income-producing assets only: NOI, cap rate (NOI / value), cash-on-cash ((NOI − debt service) / (cost −
   original principal)), and IRR (XIRR over the actual dated flows, after at least one year of ownership).
 - Total return = gain + net operating income actually received since acquisition. For an income-producing
@@ -76,8 +76,9 @@ treated as 0.
   local rule parser fills in what it can.
 - **Documents.** Text PDFs, TXT and CSV are read on the server. Images are read only when on-server OCR is
   enabled (`Finance::LocalOcr.available?`), and the OCR setting is never overridden.
-- **Insights** (`Insights`) come in two parts. The observations need no AI: stale valuations (with the book
-  value offered as a valuation), high loan-to-value, negative equity or NOI, missing inputs, and due
+- **Insights** (`Insights`) come in two parts. The observations need no AI: no market value, stale market
+  valuations (age per asset type), a due valuation review (each with "Record a value" / "Estimate from evidence", never
+  the book value), high loan-to-value, negative equity or NOI, missing inputs, and due
   reminders. The optional AI analysis needs consent and receives a minimized payload: categories, use and
   figures only, with no names, locations, notes or documents.
 
@@ -152,3 +153,59 @@ VariableRate). Background: `Finance::FixedAssetValuationRefreshJob` / `rake fixe
 - Valuation evidence: `FixedAssets::Valuation::{Provider, Registry, Evidence, Request}` (docs/handoff/fixed-assets/VALUATION_PROVIDERS.md).
 - Repayments and recurring sync: `Finance::Financing::{RepaymentSplit, RepaymentRecorder, LoanRecurringSync}`.
 - Shared Financing Engine entry partial: `render "finance/financing/entry", tool:, account_id:, asset_id:`.
+
+### Closure (2026-12-02 night): value semantics, conventions, reviews, usage
+
+#### Value semantics (`Finance::FixedAssets::Values`)
+
+One contract, read by Metrics, Portfolio (totals, net worth, Reports revaluation), Insights (and the AI payload), the
+asset page and Billie (`fixed_asset.query`). Each figure is for the person's share, in the asset's currency, and nil
+when an input is unknown; no figure ever stands in for another.
+
+| Figure | Source |
+| --- | --- |
+| acquisition cost | purchase price + acquisition costs (+ linked capital improvements) |
+| book value | `BookValue` (Accounting Engine): an accounting figure, never a market value |
+| estimated market value | newest confirmed unverified valuation: own estimate, asking prices, model / provider estimate, tax assessment, purchase price recorded as a value |
+| verified market value | newest confirmed valuation from a professional appraisal (method or source) or completed sales |
+| market value (headline) | the newer of the two (verified wins a tie), with `value_basis` "verified" / "estimated" and a stale flag |
+| outstanding debt | `Metrics#liabilities` (allocated loan balances; unknown with "Add later") |
+| book / estimated / verified / market equity | the matching value − debt |
+
+- A valuation that only copied the book value (method `book_value`, or the note the removed "Use the book value" button
+  wrote, in any language) stays in the history labelled "Book value copy, not a market value" and is not counted. No
+  stored record is changed. New valuations with method `book_value` are refused by the model.
+- Totals and net worth add only known market values and say how many assets were left out.
+- Stale: a market value older than 12 months (real estate, equipment), 6 (vehicles, other) or 3 (precious metals) is
+  flagged on the asset page, cards and Billie. Nothing is refreshed automatically.
+
+#### Depreciation conventions
+
+| Convention | Used for | Figures for a day | Period charge |
+| --- | --- | --- | --- |
+| `elapsed_months` (original) | assets whose method comes from the legacy depreciation fields, unless the person chooses another convention | whole months elapsed since acquisition (anniversary based); book value rounded once | book value the day before the period − book value at its end |
+| `full_month` (Engine default) | Accounting Details policies | end of the day's month; full charge in the in-service month | every calendar month the period touches |
+| `mid_month` | chosen in Accounting Details | half charges in the first and the month after the last | as full_month |
+
+Why: Phase 3 (e35f500a) moved legacy-field assets to `full_month`, which silently changed earlier book figures (e.g.
+24,000 → 23,500). The owner ruled that historical results must not change silently, so `Policy.from_asset` now gives
+legacy-field assets `elapsed_months`, which reproduces the pre-Engine `Depreciation` arithmetic exactly (tested day by
+day against a verbatim copy of it). Choosing a convention in Accounting Details is the explicit opt-in to another one;
+the asset page shows the convention in use and that it was kept. One deliberate correction remains: the original
+period charge (`book(from) − book(to)`) dropped an anniversary falling on a period's first day; the period charge now
+counts every anniversary inside the period once, so consecutive periods add up to the change in book value. The
+disposal cap (no depreciation after disposal) also stays.
+
+#### Valuation reviews
+
+Per asset: manual / weekly / monthly / quarterly (`valuation_refresh`). The daily scheduled review
+(`FixedAssetValuationRefreshJob`: a thread in `config/puma.rb` in Development and on Render, `rake
+fixed_assets:valuation_reviews` elsewhere) only marks due assets; it makes no outside request and creates no value.
+A due review shows on the asset page, in the observations and in the AI payload. Recording a confirmed market
+valuation (not a book-value copy) or "Reviewed, value unchanged" moves the next date; both are audited.
+
+#### Units-of-production usage (`FixedAssets::Usage`)
+
+Units used per calendar month live in `accounting.units_by_period` (kept when an Accounting Details edit does not carry
+them). The asset page lists the last 12 months (not recorded ≠ 0) and the months without usage; entry is Preview
+(nothing saved) → Confirm (saved, `FixedAssetUsage` audit event) → one-shot Undo (refused when the month changed since).

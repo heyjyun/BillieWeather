@@ -48,7 +48,7 @@ module FixedAssetsHelper
   def asset_card_figure(metric, asset, m, loan_terms: {})
     cur = asset.currency
     case metric
-    when "current_value" then {value: asset_money(m[:current_value], cur)}
+    when "current_value" then {value: asset_market_value(m, cur), note: asset_value_basis_note(m)}
     when "outstanding_debt"
       if asset.financing_unspecified? then {value: tag.span(t("billie.fixed_assets.financing.not_specified"), class: "bw-muted")}
       else {value: asset_money(m[:liabilities], cur)}
@@ -80,7 +80,7 @@ module FixedAssetsHelper
               else
                 ((rates.size > 1) ? t("billie.fixed_assets.display.multiple") : asset_unknown)
               end}
-    when "valuation_date" then {value: m[:value_on] ? finance_date(m[:value_on]) : asset_unknown}
+    when "valuation_date" then {value: m[:value_on] ? safe_join([finance_date(m[:value_on]), asset_stale_badge(m)].compact, " ") : asset_unknown}
     when "net_book_value", "accumulated_depreciation"
       summary = asset_accounting_summary(asset)
       key = (metric == "net_book_value") ? :net_book_value : :accumulated_depreciation
@@ -90,9 +90,10 @@ module FixedAssetsHelper
 
   def asset_terms(asset, loan_terms) = asset.liability_links.filter_map { |link| loan_terms[link.bank_account_id] }
 
-  # Change between the two latest confirmed valuations (the person's share); nil with fewer than two.
+  # Change between the two latest confirmed market valuations (the person's share); nil with fewer than two. A copy of
+  # the book value is not a market valuation (FixedAssets::Values).
   def asset_value_change(asset)
-    list = asset.valuations.select(&:confirmed?).sort_by { |v| [v.valued_on, v.id] }
+    list = asset.valuations.select { |v| v.confirmed? && Finance::FixedAssets::Values.market?(v) }.sort_by { |v| [v.valued_on, v.id] }
     return if list.size < 2
     ((list[-1].amount - list[-2].amount) * asset.share).round(2)
   end
@@ -121,5 +122,23 @@ module FixedAssetsHelper
     result.value.rows.select { |row| row.date <= finance_today }.sum(0.to_d, &:interest)
   end
 
-  def asset_icon(asset) = Finance::FixedAssets::Taxonomy::CATEGORY_ICONS.fetch(asset.category, "box")
+  # Market value of the person's share with a stale badge; "Unknown" (with the reason) when no market valuation
+  # exists. Never the book value.
+  def asset_market_value(m, currency)
+    return asset_unknown(t("billie.fixed_assets.values.no_market_value")) if m[:current_value].nil?
+    safe_join([asset_money(m[:current_value], currency), asset_stale_badge(m)].compact, " ")
+  end
+
+  def asset_stale_badge(m)
+    return unless m[:value_stale]
+    tag.span(t("billie.fixed_assets.values.stale"), class: "bw-badge fa-stale", data: {value_stale: true}, title: t("billie.fixed_assets.values.stale_hint"))
+  end
+
+  # "Estimated — not a verified market value" or "Verified (appraisal / completed sales)".
+  def asset_value_basis_note(m)
+    m[:value_basis] && t("billie.fixed_assets.values.basis.#{m[:value_basis]}")
+  end
+
+  # By Asset Type when it has its own glyph (car, truck, motorcycle, boat), else by category (FixedAssets::Icons).
+  def asset_icon(asset) = Finance::FixedAssets::Icons.for(asset)
 end

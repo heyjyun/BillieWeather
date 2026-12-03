@@ -37,12 +37,25 @@ module Finance
     validate { errors.add(:corrected_valuation, :invalid) if corrected_valuation && corrected_valuation.fixed_asset_id != fixed_asset_id }
     validate { errors.add(:evidence, :invalid) unless evidence.is_a?(Array) }
 
+    # Book value is an accounting figure, never a market value (FixedAssets::Values): no new valuation may copy it.
+    validate(on: :create) { errors.add(:method, :invalid) if FixedAssets::Values::NOT_MARKET_METHODS.include?(method) }
+
     before_validation { self.confirmed_at ||= Time.current if status == "confirmed" }
+
+    # A confirmed market valuation answers the asset's valuation review: the next review date moves on (only when a
+    # review interval is set; "manual" keeps no date).
+    after_commit :reschedule_review, on: %i[create update], if: -> { confirmed? && saved_change_to_status? || (confirmed? && saved_change_to_id?) }
 
     scope :confirmed, -> { where(status: "confirmed") }
     scope :suggested, -> { where(status: "suggested") }
 
     def confirmed? = status == "confirmed"
+
+    def reschedule_review
+      asset = fixed_asset
+      return unless asset && asset.valuation_refresh != "manual" && FixedAssets::Values.market?(self)
+      FixedAssets::ValuationReview.schedule_next!(asset)
+    end
     def suggested? = status == "suggested"
   end
 end

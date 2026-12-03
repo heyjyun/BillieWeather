@@ -1,0 +1,56 @@
+<%# Units-of-production usage (Finance::FixedAssets::Usage): a month without an entry is "not recorded", never 0.
+    Enter → Preview (nothing saved) → Confirm (saved and audited) → one-shot Undo. %>
+<% preview = flash[:usage_preview] %>
+<% undo_id = flash[:usage_undo] %>
+<section class="bw-panel bw-section-gap" id="asset-usage" aria-labelledby="asset-usage-title">
+  <h2 id="asset-usage-title"><%= t("billie.fixed_assets.usage.title") %></h2>
+  <p class="bw-caption"><%= t("billie.fixed_assets.usage.intro") %></p>
+  <% if undo_id %>
+    <div class="fa-undo-bar" role="status" id="usage-undo">
+      <span><%= t("billie.fixed_assets.usage.saved") %></span>
+      <%= button_to t("billie.fixed_assets.usage.undo"), finance_fixed_asset_usage_undo_path(asset), params: {event_id: undo_id}, class: "bw-link-button", form: {class: "bw-inline-form"} %>
+    </div>
+  <% end %>
+  <% missing = usage.missing_periods %>
+  <% if missing.any? %>
+    <p class="bw-caption" id="usage-missing" data-count="<%= missing.size %>"><%= t("billie.fixed_assets.usage.missing", count: missing.size, months: missing.last(6).join(", ")) %></p>
+  <% end %>
+  <% rows = usage.periods %>
+  <% if rows.any? %>
+    <div class="bw-table-scroll"><table class="bw-table" id="usage-table">
+      <thead><tr><th scope="col"><%= t("billie.fixed_assets.accounting.period") %></th><th scope="col" class="bw-text-right"><%= t("billie.fixed_assets.usage.units") %></th><th scope="col" class="bw-text-right"><%= t("billie.fixed_assets.accounting.depreciation") %></th></tr></thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr data-period="<%= row[:period] %>" data-missing="<%= row[:missing] %>">
+            <td><%= row[:period] %></td>
+            <td class="bw-text-right"><%= row[:units] ? number_with_delimiter(row[:units].to_s("F").sub(/\.0\z/, "")) : tag.span(t("billie.fixed_assets.usage.not_recorded"), class: "bw-muted") %></td>
+            <td class="bw-text-right bw-nowrap"><%= row[:charge] ? finance_money(row[:charge], cur) : "—" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% end %>
+  <% if preview %>
+    <div class="fa-suggestion" id="usage-preview" role="group" aria-label="<%= t("billie.fixed_assets.usage.preview_title") %>">
+      <strong><%= t("billie.fixed_assets.usage.preview_title") %> · <%= preview["period"] %></strong>
+      <dl class="fa-facts">
+        <div><dt><%= t("billie.fixed_assets.usage.units") %></dt><dd><%= preview["before_units"] || t("billie.fixed_assets.usage.not_recorded") %> → <%= preview["units"] || t("billie.fixed_assets.usage.not_recorded") %></dd></div>
+        <div><dt><%= t("billie.fixed_assets.accounting.depreciation") %></dt><dd><%= asset_money(preview["charge_before"]&.to_d, cur) %> → <%= asset_money(preview["charge_after"]&.to_d, cur) %></dd></div>
+        <div><dt><%= t("billie.fixed_assets.accounting.net_book_value") %></dt><dd><%= asset_money(preview["book_value_before"]&.to_d, cur) %> → <%= asset_money(preview["book_value_after"]&.to_d, cur) %></dd></div>
+      </dl>
+      <%= form_with url: finance_fixed_asset_usage_path(asset), class: "bw-inline-form", data: {turbo: false}, id: "usage-confirm" do %>
+        <%= hidden_field_tag :period, preview["period"], id: nil %>
+        <%= hidden_field_tag :units, preview["units"], id: nil %>
+        <%= hidden_field_tag :confirmed, "1", id: nil %>
+        <%= submit_tag t("billie.fixed_assets.usage.confirm"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+      <% end %>
+    </div>
+  <% end %>
+  <%= form_with url: finance_fixed_asset_usage_preview_path(asset), class: "bw-form", data: {turbo: false}, id: "usage-form" do %>
+    <div class="bw-form-grid">
+      <div class="bw-field"><%= label_tag :usage_period, t("billie.fixed_assets.accounting.period") %><%= month_field_tag :period, preview&.dig("period") || finance_today.strftime("%Y-%m"), id: "usage_period", max: finance_today.strftime("%Y-%m"), required: true %></div>
+      <div class="bw-field"><%= label_tag :usage_units, t("billie.fixed_assets.usage.units") %><%= text_field_tag :units, nil, id: "usage_units", inputmode: "decimal", placeholder: t("billie.fixed_assets.usage.units_placeholder") %></div>
+    </div>
+    <%= submit_tag t("billie.fixed_assets.usage.preview"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+  <% end %>
+</section>

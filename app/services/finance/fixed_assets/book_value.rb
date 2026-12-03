@@ -11,8 +11,12 @@ module Finance
     # - Figures are for 100% of the asset, in the asset's currency. Callers apply the ownership share.
     # - nil means "not specified / not calculable" (no accounting policy, missing or invalid input). It is never 0.
     #   Land and method "non_depreciable" are calculable: 0 depreciation, book value = capitalized cost.
-    # - Engine convention: figures for a day are those at the END of that day's month (a month's charge counts once
-    #   the month has started). A depreciation charge for a period covers every calendar month the period touches.
+    # - Engine conventions full_month / mid_month: figures for a day are those at the END of that day's month (a month's
+    #   charge counts once the month has started). A depreciation charge for a period covers every calendar month the
+    #   period touches.
+    # - Convention elapsed_months (assets on the legacy depreciation fields, the original arithmetic): figures for a day
+    #   count the whole months elapsed since acquisition, and a period's charge is the book value the day before the
+    #   period minus the book value at its end (every anniversary inside the period, its first day included).
     # - A disposed asset stops depreciating in its disposal month: figures for later days are those of the disposal
     #   day, so the carrying amount at disposal is the last book value.
     # - Book value never reads valuations, and valuations never change book value.
@@ -49,6 +53,11 @@ module Finance
         return unless calculable?(engine)
         to = effective_day(asset, to)
         return BigDecimal(0) if to < from
+        if elapsed?(engine)
+          opening = book_value(asset, on: from - 1, engine: engine)
+          closing = book_value(asset, on: to, engine: engine)
+          return opening && closing && opening - closing
+        end
         first = month_start(from)
         last = month_start(to)
         policy = engine.policy
@@ -82,6 +91,14 @@ module Finance
         {disposed_on: asset.disposed_on, method: asset.respond_to?(:disposal_method) ? asset.disposal_method : nil,
          proceeds: proceeds, costs: costs, carrying_amount: scale.call(carrying)}.merge(figures)
       end
+
+      def elapsed?(engine) = engine.policy.elapsed_months? && engine.depreciation_method != "non_depreciable"
+
+      # The day whose book value opens a period starting on `from` (consistent with #charge).
+      def opening_day(engine, from) = elapsed?(engine) ? from - 1 : month_start(from) - 1
+
+      # The convention used for an asset's book figures (shown on the asset page and in Reports).
+      def convention(engine) = engine.policy.convention
 
       def month_start(date) = Date.new(date.year, date.month, 1)
 

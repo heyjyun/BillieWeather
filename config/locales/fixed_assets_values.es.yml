@@ -1,0 +1,75 @@
+# Fixed Assets value semantics, valuation review and units-of-production usage (FixedAssets::Values, ::Usage).
+es:
+  billie:
+    fixed_assets:
+      metrics:
+        value_as_of:
+          verified: Valor verificado, %{date}
+          estimated: Estimado el %{date}, sin verificar
+      insights:
+        valuation_review_due: Toca revisar su valoración.
+      accounting_fields_options:
+        convention:
+          elapsed_months: Meses completos desde la adquisición (original)
+      values:
+        record_value: Registrar un valor
+        estimate_value: Estimar con evidencia
+        no_market_value: Sin valor de mercado registrado
+        no_verified: Sin tasación ni venta realizada registrada
+        stale: Desactualizado
+        stale_hint: Este valor de mercado es más antiguo que el plazo de revisión
+          de este tipo de activo.
+        stale_rule: Un valor de mercado de más de %{months} meses se marca como desactualizado;
+          nada se actualiza automáticamente.
+        book_never_market: El valor contable es una cifra contable y nunca se usa
+          como valor de mercado.
+        basis:
+          verified: Verificado (tasación o ventas realizadas)
+          estimated: Estimado, no es un valor de mercado verificado
+        kinds:
+          verified: Valor de mercado verificado
+          estimated: Valor de mercado estimado
+          not_market: Copia del valor contable, no es valor de mercado
+        book_equity: Patrimonio contable
+        book_equity_hint: Valor contable menos deuda (cifra contable, no de mercado)
+        excluded_from_market:
+          one: No se incluye %{count} activo sin valor de mercado
+          other: No se incluyen %{count} activos sin valor de mercado
+        convention_kept: Se mantiene de los campos de amortización originales para
+          que las cifras anteriores no cambien. Elige otra convención en Detalles
+          contables para cambiarla.
+        next_review: 'Próxima revisión de valoración: %{date}'
+        next_review_unset: 'Próxima revisión de valoración: hoy'
+        mark_reviewed: Revisado, valor sin cambios
+        reviewed_notice: Revisión registrada. El valor no se modificó.
+        review_manual: Primero elige un intervalo de revisión.
+        verified_market_value: Valor de mercado verificado
+        estimated_market_value: Valor de mercado estimado
+      usage:
+        title: Uso (unidades de producción)
+        intro: La amortización sigue las unidades usadas cada mes. Un mes sin dato
+          queda sin registrar, no es cero.
+        units: Unidades usadas
+        units_placeholder: p. ej. 1.200
+        not_recorded: Sin registrar
+        missing:
+          one: "%{count} mes no tiene uso registrado (%{months}); se amortiza cuando
+            lo introduzcas."
+          other: "%{count} meses no tienen uso registrado (%{months}); se amortizan
+            cuando los introduzcas."
+        preview: Vista previa
+        preview_title: 'Vista previa: aún no se ha guardado nada'
+        confirm: Confirmar y guardar
+        saved: Uso guardado.
+        undo: Deshacer
+        undone: Uso restaurado a la cifra anterior.
+        errors:
+          not_units_method: Este activo no se amortiza por unidades de producción.
+          period_invalid: Elige un mes entre el mes de puesta en servicio y este mes.
+          units_invalid: Introduce las unidades como un número igual o mayor que 0.
+          incomplete: Primero completa los Detalles contables (coste, valor residual,
+            unidades totales).
+          confirm_required: Confirma la vista previa para guardar.
+          not_found: No hay nada que deshacer.
+          already_undone: Este cambio ya se deshizo.
+          changed_since: El mes cambió desde entonces; ya no se puede deshacer.

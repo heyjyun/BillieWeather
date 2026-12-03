@@ -15,14 +15,10 @@
             <%= t("billie.fixed_assets.insights.#{row[:code]}", **params_for) %>
           <% end %>
         </span>
-        <% if (s = row[:suggestion]) %>
-          <%= form_with url: finance_fixed_asset_valuations_path(asset), class: "bw-inline-form", data: {turbo: false} do %>
-            <%= hidden_field_tag :amount, s[:amount].to_s("F"), id: nil %>
-            <%= hidden_field_tag :valued_on, s[:valued_on].iso8601, id: nil %>
-            <%= hidden_field_tag :source, s[:source], id: nil %>
-            <%= hidden_field_tag :note, t("billie.fixed_assets.insights.book_value_note"), id: nil %>
-            <%= submit_tag t("billie.fixed_assets.insights.use_book_value", amount: finance_money(s[:amount], asset.currency)), class: "bw-link-button" %>
-          <% end %>
+        <% if %i[no_value stale_value valuation_review_due].include?(row[:code]) && !asset.disposed? %>
+          <%# Never a book value as a market value: record a value or estimate one from evidence. %>
+          <%= link_to t("billie.fixed_assets.values.record_value"), finance_fixed_asset_path(asset, anchor: "valuation-form"), class: "bw-link-button", data: {observation_action: "record_value"} %>
+          <%= link_to t("billie.fixed_assets.values.estimate_value"), finance_fixed_asset_path(asset, estimate: 1, anchor: "estimate-market-value"), class: "bw-link-button", data: {observation_action: "estimate_value"} %>
         <% end %>
         <% if row[:flow] %>
           <%= button_to t("billie.fixed_assets.cash_flows.done"), finance_fixed_asset_complete_cash_flow_path(asset, row[:flow]), class: "bw-link-button", form: {class: "bw-inline-form"} %>

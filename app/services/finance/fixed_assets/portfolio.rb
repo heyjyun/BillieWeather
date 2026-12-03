@@ -10,7 +10,7 @@ module Finance
     # added to the accounts' net worth. Their loans are already loan accounts in that net worth, so adding
     # equity instead would count the loans twice.
     class Portfolio
-      TOTAL_KEYS = %i[current_value cost_basis liabilities equity unrealized_change noi total_return].freeze
+      TOTAL_KEYS = %i[current_value cost_basis book_value liabilities equity book_equity unrealized_change noi total_return].freeze
 
       attr_reader :user, :today, :currency, :converter
 
@@ -149,7 +149,7 @@ module Finance
           elsif row[:configured]
             depreciation_unknown += 1
           end
-          start, finish = asset.latest_valuation(on: from - 1), asset.latest_valuation(on: to)
+          start, finish = Values.latest_market(asset, on: from - 1), Values.latest_market(asset, on: to)
           if start && finish && finish.id != start.id
             change = converter.convert((finish.amount - start.amount) * asset.share, asset.currency, currency)
             change ? revaluation += change : unknown += 1
@@ -193,10 +193,10 @@ module Finance
           engine = BookValue.engine(asset)
           status = engine.status
           configured = status != :not_configured
-          opening_day = BookValue.month_start(from) - 1
+          opening_day = BookValue.opening_day(engine, from)
           started = asset.acquired_on || engine.policy.in_service_date
           added = started.present? && started > opening_day
-          {asset: asset, currency: asset.currency, status: status, configured: configured, method: engine.depreciation_method,
+          {asset: asset, currency: asset.currency, status: status, configured: configured, method: engine.depreciation_method, convention: BookValue.convention(engine),
            acquired_in_period: added,
            opening_book_value: added ? nil : share_of(asset, BookValue.book_value(asset, on: opening_day, engine: engine)),
            depreciation: share_of(asset, BookValue.charge(asset, from: from, to: to, engine: engine)),

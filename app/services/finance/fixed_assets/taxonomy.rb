@@ -12,7 +12,8 @@ module Finance
     # Fields marked sensitive (serial number, VIN, registration, address) are never sent to an outside
     # valuation provider or an AI model (enforced by Valuation::Request).
     module Taxonomy
-      CATEGORY_ICONS = {"real_estate" => "home", "vehicle" => "globe", "equipment" => "laptop", "precious_metals" => "badge", "other" => "layers"}.freeze
+      # One icon map for the module: FixedAssets::Icons (vehicles get the car glyph, never the globe).
+      CATEGORY_ICONS = Icons::CATEGORY_ICONS
 
       # type key => [category, search keywords (English; localized labels are searched too)]
       TYPES = {
@@ -74,7 +75,7 @@ module Finance
         "method" => F.call(:select, options: ACCOUNTING_METHODS), "declining_rate_percent" => F.call(:number), "total_units" => F.call(:number),
         "business_use_percent" => F.call(:number), "cost_center" => F.call(:text, max: 60), "department" => F.call(:text, max: 60),
         "opening_accumulated_depreciation" => F.call(:number), "opening_carrying_amount" => F.call(:number), "opening_as_of" => F.call(:date),
-        "convention" => F.call(:select, options: %w[full_month mid_month]), "notes" => F.call(:text, max: 1000)
+        "convention" => F.call(:select, options: %w[full_month mid_month elapsed_months]), "notes" => F.call(:text, max: 1000)
       }.freeze
 
       module_function
@@ -106,7 +107,26 @@ module Finance
       end
 
       def clean_details(raw) = clean(raw, DETAIL_KEYS.index_with { |key| COMMON_FIELDS[key] || CATEGORY_FIELDS.values.find { |f| f[key] }[key] })
-      def clean_accounting(raw) = clean(raw, ACCOUNTING_FIELDS)
+      # Accounting Details fields, plus units_by_period (units-of-production usage, written by FixedAssets::Usage, not
+      # by the Accounting Details form): {"YYYY-MM" => non-negative decimal string}, anything else dropped.
+      def clean_accounting(raw)
+        hash = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
+        cleaned = clean(hash, ACCOUNTING_FIELDS)
+        usage = hash["units_by_period"] || hash[:units_by_period]
+        cleaned["units_by_period"] = clean_usage(usage) unless usage.nil?
+        cleaned
+      end
+
+      def clean_usage(raw)
+        return {} unless raw.respond_to?(:to_h)
+        raw.to_h.each_with_object({}) do |(period, units), out|
+          key = period.to_s.strip
+          next unless key.match?(/\A\d{4}-(0[1-9]|1[0-2])\z/)
+          value = BigDecimal(units.to_s.delete(",").strip, exception: false)
+          next unless value&.finite? && !value.negative? && value < BigDecimal(10)**13
+          out[key] = value.to_s("F")
+        end.sort.first(1200).to_h
+      end
 
       # Keys whose value is out of range (the jsonb sections have no DB checks, so the model checks them).
       def accounting_errors(accounting)

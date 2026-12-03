@@ -46,6 +46,11 @@ Rails.application.routes.draw do
       post "valuations/:id/dismiss", action: :dismiss_valuation, as: :dismiss_valuation
       post "valuations/:id/correct", action: :correct_valuation, as: :correct_valuation
       patch "valuation-settings", action: :update_valuation_settings, as: :valuation_settings
+      post "valuation-reviewed", action: :mark_reviewed, as: :valuation_reviewed
+      # Units-of-production usage (preview → confirm → audit → one-shot undo).
+      post "usage/preview", action: :preview_usage, as: :usage_preview
+      post "usage", action: :record_usage, as: :usage
+      post "usage/undo", action: :undo_usage, as: :usage_undo
       post "loans", action: :create_liability, as: :liabilities
       patch "loans/:id", action: :update_liability, as: :liability
       delete "loans/:id", action: :destroy_liability

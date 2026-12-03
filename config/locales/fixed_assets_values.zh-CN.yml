@@ -1,0 +1,66 @@
+# Fixed Assets value semantics, valuation review and units-of-production usage (FixedAssets::Values, ::Usage).
+zh-CN:
+  billie:
+    fixed_assets:
+      metrics:
+        value_as_of:
+          verified: 已核实价值，%{date}
+          estimated: "%{date} 的估计值，未核实"
+      insights:
+        valuation_review_due: 该资产的估值复核已到期。
+      accounting_fields_options:
+        convention:
+          elapsed_months: 自取得起的整月数（原有方式）
+      values:
+        record_value: 记录价值
+        estimate_value: 根据证据估算
+        no_market_value: 尚无市场价值记录
+        no_verified: 尚无评估报告或成交记录
+        stale: 已过时
+        stale_hint: 此市场价值早于该类资产的复核期限。
+        stale_rule: 超过 %{months} 个月的市场价值会标为已过时；不会自动更新任何数值。
+        book_never_market: 账面价值是会计数字，永远不作为市场价值使用。
+        basis:
+          verified: 已核实（专业评估或成交记录）
+          estimated: 估计值，不是经过核实的市场价值
+        kinds:
+          verified: 已核实的市场价值
+          estimated: 估计市场价值
+          not_market: 账面价值副本，不是市场价值
+        book_equity: 账面净值
+        book_equity_hint: 账面价值减负债（会计数字，不是市场价值）
+        excluded_from_market:
+          one: "%{count} 项没有市场价值的资产未计入"
+          other: "%{count} 项没有市场价值的资产未计入"
+        convention_kept: 沿用原有折旧字段的计算方式，以免以前的数字发生变化。如需切换，请在会计信息中选择其他折旧惯例。
+        next_review: 下次估值复核：%{date}
+        next_review_unset: 下次估值复核：今天
+        mark_reviewed: 已复核，价值不变
+        reviewed_notice: 已记录复核，价值未作更改。
+        review_manual: 请先设置复核周期。
+        verified_market_value: 已核实的市场价值
+        estimated_market_value: 估计市场价值
+      usage:
+        title: 使用量（工作量法）
+        intro: 折旧按每月的使用量计算。没有填写的月份是“未记录”，不是 0。
+        units: 使用量
+        units_placeholder: 例如 1,200
+        not_recorded: 未记录
+        missing:
+          one: 有 %{count} 个月没有记录使用量（%{months}），填写后才会计提折旧。
+          other: 有 %{count} 个月没有记录使用量（%{months}），填写后才会计提折旧。
+        preview: 预览
+        preview_title: 预览：尚未保存
+        confirm: 确认并保存
+        saved: 使用量已保存。
+        undo: 撤销
+        undone: 使用量已恢复为原来的数字。
+        errors:
+          not_units_method: 该资产不是按工作量法折旧。
+          period_invalid: 请选择投入使用当月至本月之间的月份。
+          units_invalid: 请输入大于或等于 0 的使用量。
+          incomplete: 请先填写会计信息（入账成本、残值、总工作量）。
+          confirm_required: 请确认预览后再保存。
+          not_found: 没有可撤销的内容。
+          already_undone: 此更改已撤销。
+          changed_since: 该月份此后已被修改，无法撤销。
