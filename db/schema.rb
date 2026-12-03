@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_201000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1474,6 +1474,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_200000) do
     t.check_constraint "last4 IS NULL OR last4::text ~ '^[0-9]{4}$'::text", name: "finance_payment_instruments_last4"
   end
 
+  create_table "finance_pending_accounting_posts", force: :cascade do |t|
+    t.bigint "book_id", null: false
+    t.string "source_type", null: false
+    t.bigint "source_id", null: false
+    t.date "rate_on", null: false
+    t.index ["book_id", "source_type", "source_id"], name: "idx_on_book_id_source_type_source_id_d7c2e221cd", unique: true
+    t.index ["rate_on"], name: "index_finance_pending_accounting_posts_on_rate_on"
+  end
+
   create_table "finance_profiles", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "currency", default: "USD", null: false
@@ -2462,6 +2471,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_200000) do
   add_foreign_key "finance_organize_runs", "users"
   add_foreign_key "finance_payment_instruments", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_payment_instruments_account_owner", on_delete: :cascade
   add_foreign_key "finance_payment_instruments", "users"
+  add_foreign_key "finance_pending_accounting_posts", "finance_books", column: "book_id", on_delete: :cascade
   add_foreign_key "finance_profiles", "users"
   add_foreign_key "finance_projects", "users"
   add_foreign_key "finance_receipt_matches", "finance_receipts", column: ["receipt_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receipt_matches_receipt_id_owner", on_delete: :cascade
