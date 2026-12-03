@@ -1,20 +1,6 @@
 module Finance
-  # Structured, transport-agnostic budget actions: create, update, delete, query — the same
-  # capabilities Finance::BudgetsController exposes over HTTP, and the integration surface for the
-  # unified Billie NLP/Action Registry's budget capabilities (docs/architecture/budget-engine.md §7).
-  #
-  # This class has no ActionController and no billie_command dependency, only Finance::Budget/
-  # Finance::AuditEvent, so either caller can use it: a controller action, or a future
-  # BillieCommand::Handlers::Base#prepare/#execute pair. That handler wiring is not implemented here —
-  # app/services/billie_command/* is owned and actively developed by another session (the unified NLP/
-  # Answer-to-Action engine); duplicating or modifying it from this session would fork that
-  # architecture instead of integrating with it. What's needed on that side to call in is the
-  # "Integration contract" note at the bottom of this file.
-  #
-  # Every method takes/returns plain values (no param object parsing, no ActionController::Parameters)
-  # so a conversational draft assembled over several turns can be handed to these methods directly
-  # once it is structurally complete, exactly as the existing BudgetSet/BudgetQuery handlers already
-  # do for the narrower category-only case they cover today.
+  # Budget actions shared by the Web and Billie Command. Plan writes lock the owning budget,
+  # so each allocation, goal or lifecycle revision describes one committed change.
   class BudgetActions
     Result = Data.define(:ok, :budget, :errors) do
       def initialize(ok:, budget: nil, errors: []) = super
@@ -40,37 +26,91 @@ module Finance
 
     # period/amount/alert_percent follow Finance::Budget's own validations (one_scope, amount bounds,
     # alert_percent 1..100, known period) — this method does not re-validate; it reports Budget's errors.
-    def create(scope:, period:, amount:, alert_percent: nil)
+    def create(scope:, period:, amount:, alert_percent: nil, planning_method: "simple")
       attrs = resolve_scope(scope).merge(period: period, amount: normalize_amount(amount))
       attrs[:alert_percent] = alert_percent if alert_percent
       budget = @user.finance_budgets.new(attrs)
-      if budget.save
-        record_audit("create", budget, before: {}, after: audit_values(budget))
-        Result.new(ok: true, budget: budget)
-      else
-        Result.new(ok: false, budget: budget, errors: budget.errors.full_messages)
+      unless Domain::BUDGET_METHODS.include?(planning_method)
+        return Result.new(ok: false, errors: [I18n.t("budget_planning.invalid")])
       end
+      budget[:method] = planning_method
+      Budget.transaction do
+        budget.save!
+        record_audit("create", budget, before: {}, after: audit_values(budget))
+      end
+      Result.new(ok: true, budget: budget)
+    rescue ActiveRecord::RecordInvalid => error
+      Result.new(ok: false, budget: budget, errors: error.record.errors.full_messages)
+    rescue ActiveRecord::RecordNotUnique
+      Result.new(ok: false, errors: [I18n.t("budget_planning.duplicate")])
     end
 
     # The scope (category/project) is set only at creation, matching the controller: callers that want
     # to change scope create a new budget and delete the old one, not update one in place.
     def update(id, period: nil, amount: nil, alert_percent: nil)
-      budget = @user.finance_budgets.find(id)
-      before = audit_values(budget)
-      attrs = {period: period, amount: normalize_amount(amount), alert_percent: alert_percent}.compact
-      if budget.update(attrs)
-        record_audit("update", budget, before: before, after: audit_values(budget))
-        Result.new(ok: true, budget: budget)
-      else
-        Result.new(ok: false, budget: budget, errors: budget.errors.full_messages)
+      change(id, "update") do |budget|
+        budget.update!({period: period, amount: normalize_amount(amount), alert_percent: alert_percent}.compact)
+      end
+    rescue ActiveRecord::RecordNotUnique
+      Result.new(ok: false, errors: [I18n.t("budget_planning.duplicate")])
+    end
+
+    def allocate(id, label:, amount:)
+      planned = planning_amount(amount)
+      return invalid unless planned && label.is_a?(String) && label.strip.present?
+
+      change(id, "allocate") do |budget|
+        allocation = budget.allocations.find_or_initialize_by(label: label.strip)
+        allocation.update!(planned_amount: planned)
+      end
+    end
+
+    def transfer(id, from_label:, to_label:, amount:)
+      value = planning_amount(amount)
+      return invalid unless value&.positive? && from_label.is_a?(String) && to_label.is_a?(String) && from_label != to_label
+
+      change(id, "transfer") do |budget|
+        rows = budget.allocations.where(label: [from_label, to_label]).index_by(&:label)
+        unless rows.size == 2 && rows.fetch(from_label).planned_amount >= value
+          budget.errors.add(:base, I18n.t("budget_planning.invalid_transfer"))
+          raise ActiveRecord::RecordInvalid, budget
+        end
+        lines = rows.values.map { |row| {label: row.label, allocated: row.planned_amount} }
+        BudgetEngine.reallocate_envelopes(lines, from_label: from_label, to_label: to_label, amount: value).each do |line|
+          rows.fetch(line[:label]).update!(planned_amount: line[:allocated])
+        end
+      end
+    end
+
+    def set_goal(id, target_amount:, target_date: nil, frequency: nil)
+      value = planning_amount(target_amount)
+      return invalid unless value&.positive?
+      date = Date.iso8601(target_date.to_s) if target_date.present?
+
+      change(id, "goal") do |budget|
+        (budget.goal || budget.build_goal).update!(target_amount: value, target_date: date, frequency: frequency.presence)
+      end
+    rescue Date::Error
+      invalid
+    end
+
+    def transition_status(id, status:, reason: nil)
+      change(id, "transition", reason: reason) do |budget|
+        unless Budget::TRANSITIONS.fetch(budget.status).include?(status)
+          budget.errors.add(:base, I18n.t("budget_planning.invalid"))
+          raise ActiveRecord::RecordInvalid, budget
+        end
+        budget.update!(status: status)
       end
     end
 
     def delete(id)
       budget = @user.finance_budgets.find(id)
-      before = audit_values(budget)
-      budget.destroy!
-      record_audit("delete", budget, before: before, after: {})
+      budget.with_lock do
+        before = plan_snapshot(budget)
+        budget.destroy!
+        record_audit("delete", budget, before: before, after: {})
+      end
       Result.new(ok: true, budget: budget)
     end
 
@@ -85,6 +125,45 @@ module Finance
     end
 
     private
+
+    def invalid
+      Result.new(ok: false, errors: [I18n.t("budget_planning.invalid")])
+    end
+
+    def planning_amount(input)
+      text = input.to_s
+      return unless /\A(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?\z/.match?(text)
+      value = BigDecimal(normalize_amount(text))
+      value if value < 10**13
+    end
+
+    def change(id, operation, reason: nil)
+      budget = @user.finance_budgets.find(id)
+      budget.with_lock do
+        before = plan_snapshot(budget)
+        yield budget
+        if budget[:method] == "zero_based" && budget.allocations.sum(:planned_amount) > budget.amount
+          budget.errors.add(:base, I18n.t("budget_planning.over_limit"))
+          raise ActiveRecord::RecordInvalid, budget
+        end
+        after = plan_snapshot(budget)
+        if after != before
+          # Existing Billie Command previews and undo tokens fingerprint the parent record.
+          budget.touch
+          budget.revisions.create!(changed_by: @user, snapshot: {operation: operation, before: before, after: after}, reason: reason.presence)
+          record_audit("update", budget, before: before, after: after)
+        end
+      end
+      Result.new(ok: true, budget: budget)
+    rescue ActiveRecord::RecordInvalid => error
+      Result.new(ok: false, budget: budget, errors: error.record.errors.full_messages)
+    end
+
+    def plan_snapshot(budget)
+      audit_values(budget).merge("status" => budget.status, "method" => budget[:method],
+        "allocations" => budget.allocations.reorder(:id).pluck(:label, :planned_amount).to_h.transform_values { |v| v.to_s("F") },
+        "goal" => budget.reload_goal&.attributes&.slice("target_amount", "target_date", "frequency")&.as_json)
+    end
 
     def normalize_amount(amount)
       return nil if amount.nil?
@@ -108,32 +187,3 @@ module Finance
     end
   end
 end
-
-# Integration contract (for the session owning app/services/billie_command/*, not implemented there
-# by this session — see the class comment above and AGENTS.md "Working alongside other sessions"):
-#
-# BillieCommand::Handlers::BudgetSet and BudgetQuery can delegate to Finance::BudgetActions instead of
-# touching Finance::Budget directly, which immediately gains them:
-#   - project-scoped and everything-scoped budgets (today hardcoded to `project_id: nil`, category-only)
-#   - delete (no `budget.delete`/`budget.remove` command exists yet)
-#   - alert_percent in the same create/update call (today only amount is settable post-draft)
-# Mapping from a structured draft (the output of "NLP -> Answer -> multi-turn guidance -> structured
-# draft" in a BudgetSet#prepare-equivalent step) to this class:
-#   draft.scope          -> BudgetActions#resolve_scope / #create(scope:) / #update's untouched scope
-#   draft.period         -> period:
-#   draft.amount         -> amount: (string or numeric; thousands separators are stripped)
-#   draft.alert_percent  -> alert_percent: (defaults to Finance::Domain's 90 when omitted on create)
-# Result#ok / Result#errors map directly onto the existing Outcome#clarifications (one clarification
-# per Finance::Budget validation error) or a Refused for a hard failure, exactly as BudgetSet does
-# today for its narrower case. Result#budget is the saved/destroyed record for building the card and
-# undo payload the same way BudgetSet#execute already does. #resolve_scope/#create/#update raise
-# ActiveRecord::RecordNotFound for a project id outside the user — that should become a `not_found`-
-# style refusal, not a clarification (a user can't fix "that project id doesn't exist" by rephrasing).
-#
-# Budget methods beyond today's single spending-limit shape (envelope/percentage/zero-based/goal/
-# revenue-expense, §6.2-6.7) are not exposed here yet: they need the new tables in
-# docs/architecture/budget-engine.md §3, blocked on the db/schema.rb claim (see
-# docs/progress/BUDGET_ENGINE.md "Blockers"). Finance::BudgetEngine (app/services/finance/budget_engine.rb)
-# already has the pure calculations ready for whichever session picks that up once schema is free; this
-# class is the place a `budget.allocate`/`budget.set_goal`/etc. action would add its persistence-backed
-# methods alongside today's create/update/delete/query.

@@ -6,6 +6,16 @@ module Finance
     belongs_to :user
     belongs_to :project, class_name: "Finance::Project", optional: true
 
+    has_many :allocations, -> { order(:position, :id) }, class_name: "Finance::BudgetAllocation", inverse_of: :budget
+    has_one :goal, class_name: "Finance::BudgetGoal", inverse_of: :budget
+    has_many :revisions, -> { order(id: :desc) }, class_name: "Finance::BudgetRevision", inverse_of: :budget
+
+    TRANSITIONS = {
+      "draft" => %w[scheduled active archived], "scheduled" => %w[active archived],
+      "active" => %w[paused completed archived], "paused" => %w[active archived],
+      "completed" => %w[archived], "archived" => []
+    }.freeze
+
     validates :period, inclusion: {in: Domain::BUDGET_PERIODS}
     validates :amount, numericality: {greater_than: 0, less_than: 10**13}
     validates :alert_percent, numericality: {only_integer: true, in: 1..100}
