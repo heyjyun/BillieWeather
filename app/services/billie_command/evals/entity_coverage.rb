@@ -5,7 +5,7 @@ module BillieCommand
     # independent evidence outside this inventory.
     module EntityCoverage
       CASE_TARGET = 800
-      LINEAGE = %w[book_id incident_id variant_family].freeze
+      LINEAGE = EntityCorpus::LINEAGE_FIELDS
       STRATA = %w[expected_status stage entity_kind locale split].freeze
       FIELDS = (["id"] + LINEAGE + STRATA).freeze
       REQUIRED = (FIELDS - ["expected_status"]).freeze
@@ -14,6 +14,7 @@ module BillieCommand
 
       def summarize(rows)
         cases = {}
+        splits_by_lineage = LINEAGE.to_h { |field| [field, {}] }
         rows.each do |row|
           unless row.is_a?(Hash) && (row.keys - FIELDS).empty? && REQUIRED.all? { |field| row.key?(field) }
             raise ArgumentError, "expected entity inventory metadata only"
@@ -24,6 +25,12 @@ module BillieCommand
           id = row.fetch("id")
           if cases.key?(id) && cases.fetch(id) != row
             raise ArgumentError, "conflicting metadata for a duplicate case"
+          end
+          split = row.fetch("split")
+          raise ArgumentError, "unknown entity inventory split" unless EntityCorpus::SPLITS.include?(split)
+          splits_by_lineage.each do |field, index|
+            previous_split = index[row.fetch(field)] ||= split
+            raise ArgumentError, "#{field} crosses splits" unless previous_split == split
           end
           cases[id] ||= row.dup
         end
