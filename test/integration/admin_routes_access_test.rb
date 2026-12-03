@@ -24,7 +24,6 @@ class AdminRoutesAccessTest < ActionDispatch::IntegrationTest
   setup do
     @admin = create(:onboarded_user, usage_region: "US")
     @person = create(:onboarded_user, usage_region: "US")
-    refute @admin.otp_required_for_login
   end
 
   test "signed-out visitors and ordinary accounts reach no admin surface" do

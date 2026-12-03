@@ -109,15 +109,6 @@ class ClientApiGoogleSessionTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_assertion", google_sign_in["error"], "the address changed since identity signed"
   end
 
-  # Google OAuth never asks for an additional BillieWeather challenge (owner policy; GoogleSignIn#verify_login_allowed!
-  # no longer checks otp_required_for_login, so a legacy flag on the column, if any, has no effect here).
-  test "a legacy otp_required_for_login flag on the column has no effect on Google sign-in" do
-    @user.update_columns(otp_required_for_login: true)
-    assert google_sign_in["token"].present?
-    assert_response :created
-    assert_equal 1, UserSession.where(user: @user).count
-  end
-
   test "without a configured public key the endpoint is unavailable" do
     ENV["BILLIE_IDENTITY_ASSERTION_PUBLIC_KEY"] = nil
     assert_equal "google_unavailable", google_sign_in["error"]

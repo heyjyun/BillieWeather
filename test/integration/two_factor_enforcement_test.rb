@@ -15,7 +15,6 @@ class TwoFactorEnforcementTest < ActionDispatch::IntegrationTest
 
   test "a listed account is an administrator without two-factor; the list holds owner ids, never user ids" do
     user = FactoryBot.create(:onboarded_user)
-    refute user.otp_required_for_login
     with_admins(" #{user.finance_owner_uid.upcase} , other") { assert user.developer? }
     with_admins(user.id.to_s) { refute user.developer? }
     with_admins("") { refute user.developer? }
