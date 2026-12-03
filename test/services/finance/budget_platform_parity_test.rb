@@ -6,7 +6,7 @@ require "test_helper"
 # (Local Dev, Cloud Dev, Production) and the Tauri apps (Dev Mac, Stable Mac, Windows) never disagree.
 class Finance::BudgetPlatformParityTest < ActiveSupport::TestCase
   FIXTURE = JSON.parse(Rails.root.join("packages/finance-core/fixtures/budget-platform-parity.json").read)
-  CODED = %w[over_limit over_percent invalid_transfer].freeze
+  CODED = %w[over_limit over_percent invalid_transfer not_for_method not_balanced].freeze
 
   setup do
     @user = create(:onboarded_user, usage_region: "US")
@@ -43,7 +43,9 @@ class Finance::BudgetPlatformParityTest < ActiveSupport::TestCase
     created
     statuses = @actions.query(on: @on).to_h { |row| [row[:budget].id, row[:status]] }
     FIXTURE.fetch("budgets").each do |budget|
-      status = statuses.fetch(created.fetch(budget.fetch("key")).id)
+      record = created.fetch(budget.fetch("key")).reload
+      assert_equal [budget["key"], budget["method"], budget["lifecycle"]], [budget["key"], record[:method], record.status]
+      status = statuses.fetch(record.id)
       expected = budget.fetch("status")
       assert_equal [budget["key"], expected["from"], expected["to"], BigDecimal(expected["spent"]), BigDecimal(expected["remaining"]), expected["level"], 0],
         [budget["key"], status[:from].iso8601, status[:to].iso8601, status[:spent], status[:remaining], status[:level], status[:missing]]
@@ -59,43 +61,50 @@ class Finance::BudgetPlatformParityTest < ActiveSupport::TestCase
     assert_equal count, @user.finance_budgets.count
   end
 
-  test "applies the same plan operations, refusals and revision history as the device" do
-    budget = created.fetch(FIXTURE.fetch("planBudget"))
-    outcomes = FIXTURE.fetch("planOps").map do |op|
-      result = case op.fetch("op")
-      when "allocate" then @actions.allocate(budget.id, label: op["label"], amount: op["amount"])
-      when "transfer" then @actions.transfer(budget.id, from_label: op["from"], to_label: op["to"], amount: op["amount"])
-      when "percentage" then @actions.percentage(budget.id, label: op["label"], percent: op["percent"])
-      when "goal" then @actions.set_goal(budget.id, target_amount: op["target"], target_date: op["date"], frequency: op["frequency"])
-      when "contributed" then @actions.goal_contribution(budget.id, amount: op["amount"])
-      when "transition" then @actions.transition_status(budget.id, status: op["status"], reason: op["reason"])
-      when "forecast" then @actions.forecast(budget.id, inputs: op["inputs"])
-      when "update" then @actions.update(budget.id, amount: op["amount"])
-      end
-      next "ok" if result.ok
-      CODED.include?(op["expect"]) ? CODED.find { |code| result.errors.include?(I18n.t("budget_planning.#{code}")) } || "rejected" : "rejected"
-    end
-    assert_equal FIXTURE.fetch("planOps").map { |op| op.fetch("expect") }, outcomes
+  def message?(result, code)
+    [I18n.t("budget_planning.#{code}", default: ""), I18n.t("budget_planning.issues.#{code}", default: "")].reject(&:empty?).any? { |text| result.errors.any? { |error| error.start_with?(text) } }
+  end
 
-    final = FIXTURE.fetch("planFinal")
-    budget.reload
-    goal = budget.goal
-    actual = {
-      method: budget[:method], status: budget.status, amount: budget.amount,
-      allocations: budget.allocations.to_h { |row| [row.label, row.planned_amount] },
-      percentages: budget.method_inputs.fetch("percentages", {}).transform_values { |value| BigDecimal(value) },
-      goal: {target: goal.target_amount, date: goal.target_date&.iso8601, frequency: goal.frequency},
-      contributed: BigDecimal(budget.method_inputs.fetch("contributed")),
-      revisions: budget.revisions.count { |revision| revision.snapshot["operation"] != "update" }
-    }
-    expected = {
-      method: final["method"], status: final["status"], amount: BigDecimal(final["amount"]),
-      allocations: final["allocations"].transform_values { |value| BigDecimal(value) },
-      percentages: final["percentages"].transform_values { |value| BigDecimal(value) },
-      goal: {target: BigDecimal(final.dig("goal", "target")), date: final.dig("goal", "date"), frequency: final.dig("goal", "frequency")},
-      contributed: BigDecimal(final["contributed"]),
-      revisions: final["planRevisions"]
-    }
-    assert_equal expected, actual
+  FIXTURE.fetch("plans").each do |sequence|
+    test "applies the same #{sequence.fetch("budget")} plan operations, refusals and revision history as the device" do
+      budget = created.fetch(sequence.fetch("budget"))
+      outcomes = sequence.fetch("ops").map do |op|
+        result = case op.fetch("op")
+        when "allocate" then @actions.allocate(budget.id, label: op["label"], amount: op["amount"])
+        when "transfer" then @actions.transfer(budget.id, from_label: op["from"], to_label: op["to"], amount: op["amount"])
+        when "percentage" then @actions.percentage(budget.id, label: op["label"], percent: op["percent"])
+        when "goal" then @actions.set_goal(budget.id, target_amount: op["target"], target_date: op["date"], frequency: op["frequency"])
+        when "contributed" then @actions.goal_contribution(budget.id, amount: op["amount"])
+        when "transition" then @actions.transition_status(budget.id, status: op["status"], reason: op["reason"])
+        when "forecast" then @actions.forecast(budget.id, inputs: op["inputs"])
+        when "components" then @actions.set_components(budget.id, components: op["components"])
+        when "update" then @actions.update(budget.id, amount: op["amount"])
+        end
+        next "ok" if result.ok
+        (CODED.include?(op["expect"]) && CODED.find { |code| message?(result, code) }) || "rejected"
+      end
+      assert_equal sequence.fetch("ops").map { |op| op.fetch("expect") }, outcomes
+
+      final = sequence.fetch("final")
+      budget.reload
+      goal = budget.goal
+      actual = {
+        method: budget[:method], status: budget.status, amount: budget.amount,
+        allocations: budget.allocations.to_h { |row| [row.label, row.planned_amount] },
+        percentages: budget.method_inputs.fetch("percentages", {}).transform_values { |value| BigDecimal(value) },
+        goal: goal && {target: goal.target_amount, date: goal.target_date&.iso8601, frequency: goal.frequency},
+        contributed: budget.method_inputs["contributed"]&.then { |value| BigDecimal(value) },
+        revisions: budget.revisions.count { |revision| revision.snapshot["operation"] != "update" }
+      }
+      expected = {
+        method: final["method"], status: final["status"], amount: BigDecimal(final["amount"]),
+        allocations: final["allocations"].transform_values { |value| BigDecimal(value) },
+        percentages: final["percentages"].transform_values { |value| BigDecimal(value) },
+        goal: final["goal"] && {target: BigDecimal(final.dig("goal", "target")), date: final.dig("goal", "date"), frequency: final.dig("goal", "frequency")},
+        contributed: final["contributed"]&.then { |value| BigDecimal(value) },
+        revisions: final["planRevisions"]
+      }
+      assert_equal expected, actual
+    end
   end
 end

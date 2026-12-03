@@ -1,75 +1,495 @@
 {
-  "_comment": "Synthetic. One Budget scenario run through the device path (clients/universal: FinanceStore + SQLite budgets/budget_plans, test/budgetPlatformParity.test.ts) and the website path (Finance::BudgetActions + Finance::Budget#status_on, test/services/finance/budget_platform_parity_test.rb). Both must reach exactly these results (spec §22, §23). Amounts are decimal strings in the book currency; percents are decimal percent strings.",
+  "_comment": "Synthetic. One Budget scenario run through the device path (clients/universal: FinanceStore + SQLite budgets/budget_plans, test/budgetPlatformParity.test.ts) and the website path (Finance::BudgetActions + Finance::Budget#status_on, test/services/finance/budget_platform_parity_test.rb). Both must reach exactly these results (spec §22, §23). Amounts are decimal strings in the book currency; percents are decimal percent strings. Plan sequences follow method semantics (spec §6): a zero-based plan starts as a draft and activates only when balanced; operations that do not belong to a method are refused as not_for_method.",
   "currency": "USD",
   "monthStartDay": 10,
   "asOf": "2026-10-20",
   "entries": [
-    { "key": "food", "kind": "expense", "amount": "60.00", "on": "2026-10-12", "category": "Food & dining" },
-    { "key": "groceries", "kind": "expense", "amount": "25.50", "on": "2026-10-15", "category": "Groceries" },
-    { "key": "previous", "kind": "expense", "amount": "50.00", "on": "2026-10-05", "category": "Food & dining" },
-    { "key": "refund", "kind": "refund", "amount": "10.00", "on": "2026-10-16", "category": "Groceries", "refundOf": "groceries" },
-    { "key": "trip", "kind": "expense", "amount": "200.00", "on": "2026-10-18", "category": "Shopping", "project": "ZXQ Trip" },
-    { "key": "salary", "kind": "income", "amount": "1000.00", "on": "2026-10-11", "category": "Salary" },
-    { "key": "last_day", "kind": "expense", "amount": "30.00", "on": "2026-11-09", "category": "Fuel" },
-    { "key": "next_period", "kind": "expense", "amount": "40.00", "on": "2026-11-10", "category": "Fuel" }
+    {
+      "key": "food",
+      "kind": "expense",
+      "amount": "60.00",
+      "on": "2026-10-12",
+      "category": "Food & dining"
+    },
+    {
+      "key": "groceries",
+      "kind": "expense",
+      "amount": "25.50",
+      "on": "2026-10-15",
+      "category": "Groceries"
+    },
+    {
+      "key": "previous",
+      "kind": "expense",
+      "amount": "50.00",
+      "on": "2026-10-05",
+      "category": "Food & dining"
+    },
+    {
+      "key": "refund",
+      "kind": "refund",
+      "amount": "10.00",
+      "on": "2026-10-16",
+      "category": "Groceries",
+      "refundOf": "groceries"
+    },
+    {
+      "key": "trip",
+      "kind": "expense",
+      "amount": "200.00",
+      "on": "2026-10-18",
+      "category": "Shopping",
+      "project": "ZXQ Trip"
+    },
+    {
+      "key": "salary",
+      "kind": "income",
+      "amount": "1000.00",
+      "on": "2026-10-11",
+      "category": "Salary"
+    },
+    {
+      "key": "last_day",
+      "kind": "expense",
+      "amount": "30.00",
+      "on": "2026-11-09",
+      "category": "Fuel"
+    },
+    {
+      "key": "next_period",
+      "kind": "expense",
+      "amount": "40.00",
+      "on": "2026-11-10",
+      "category": "Fuel"
+    }
   ],
   "budgets": [
-    { "key": "food", "period": "month", "scope": "category:Food & dining", "amount": "100.00", "alert": 75, "method": "simple",
-      "status": { "from": "2026-10-10", "to": "2026-11-09", "spent": "75.50", "remaining": "24.50", "level": "warning" } },
-    { "key": "total", "period": "month", "scope": "", "amount": "400.00", "alert": 90, "method": "simple",
-      "status": { "from": "2026-10-10", "to": "2026-11-09", "spent": "305.50", "remaining": "94.50", "level": "ok" } },
-    { "key": "trip", "period": "year", "scope": "project:ZXQ Trip", "amount": "150.00", "alert": 90, "method": "simple",
-      "status": { "from": "2026-01-01", "to": "2026-12-31", "spent": "200.00", "remaining": "-50.00", "level": "over" } },
-    { "key": "plan", "period": "month", "scope": "category:Shopping", "amount": "110.00", "alert": 90, "method": "zero_based",
-      "status": { "from": "2026-10-10", "to": "2026-11-09", "spent": "200.00", "remaining": "-90.00", "level": "over" } }
+    {
+      "key": "food",
+      "period": "month",
+      "scope": "category:Food & dining",
+      "amount": "100.00",
+      "alert": 75,
+      "method": "simple",
+      "status": {
+        "from": "2026-10-10",
+        "to": "2026-11-09",
+        "spent": "75.50",
+        "remaining": "24.50",
+        "level": "warning"
+      },
+      "lifecycle": "active"
+    },
+    {
+      "key": "total",
+      "period": "month",
+      "scope": "",
+      "amount": "400.00",
+      "alert": 90,
+      "method": "simple",
+      "status": {
+        "from": "2026-10-10",
+        "to": "2026-11-09",
+        "spent": "305.50",
+        "remaining": "94.50",
+        "level": "ok"
+      },
+      "lifecycle": "active"
+    },
+    {
+      "key": "trip",
+      "period": "year",
+      "scope": "project:ZXQ Trip",
+      "amount": "150.00",
+      "alert": 90,
+      "method": "simple",
+      "status": {
+        "from": "2026-01-01",
+        "to": "2026-12-31",
+        "spent": "200.00",
+        "remaining": "-50.00",
+        "level": "over"
+      },
+      "lifecycle": "active"
+    },
+    {
+      "key": "plan",
+      "period": "month",
+      "scope": "category:Shopping",
+      "amount": "110.00",
+      "alert": 90,
+      "method": "zero_based",
+      "status": {
+        "from": "2026-10-10",
+        "to": "2026-11-09",
+        "spent": "200.00",
+        "remaining": "-90.00",
+        "level": "over"
+      },
+      "lifecycle": "draft"
+    },
+    {
+      "key": "mix",
+      "period": "year",
+      "scope": "category:Transport",
+      "amount": "500.00",
+      "alert": 90,
+      "method": "hybrid",
+      "status": {
+        "from": "2026-01-01",
+        "to": "2026-12-31",
+        "spent": "70.00",
+        "remaining": "430.00",
+        "level": "ok"
+      },
+      "lifecycle": "active"
+    }
   ],
   "createRejections": [
-    { "why": "duplicate scope and period", "period": "month", "scope": "category:Food & dining", "amount": "5.00", "alert": 90, "method": "simple" },
-    { "why": "zero amount", "period": "month", "scope": "category:Housing", "amount": "0.00", "alert": 90, "method": "simple" },
-    { "why": "unknown period", "period": "week", "scope": "category:Housing", "amount": "5.00", "alert": 90, "method": "simple" },
-    { "why": "unknown method", "period": "month", "scope": "category:Housing", "amount": "5.00", "alert": 90, "method": "envelopes" },
-    { "why": "alert above 100", "period": "month", "scope": "category:Housing", "amount": "5.00", "alert": 150, "method": "simple" },
-    { "why": "alert below 1", "period": "month", "scope": "category:Housing", "amount": "5.00", "alert": 0, "method": "simple" },
-    { "why": "amount at the 10^13 bound", "period": "month", "scope": "category:Housing", "amount": "10000000000000.00", "alert": 90, "method": "simple" }
+    {
+      "why": "duplicate scope and period",
+      "period": "month",
+      "scope": "category:Food & dining",
+      "amount": "5.00",
+      "alert": 90,
+      "method": "simple"
+    },
+    {
+      "why": "zero amount",
+      "period": "month",
+      "scope": "category:Housing",
+      "amount": "0.00",
+      "alert": 90,
+      "method": "simple"
+    },
+    {
+      "why": "unknown period",
+      "period": "week",
+      "scope": "category:Housing",
+      "amount": "5.00",
+      "alert": 90,
+      "method": "simple"
+    },
+    {
+      "why": "unknown method",
+      "period": "month",
+      "scope": "category:Housing",
+      "amount": "5.00",
+      "alert": 90,
+      "method": "envelopes"
+    },
+    {
+      "why": "alert above 100",
+      "period": "month",
+      "scope": "category:Housing",
+      "amount": "5.00",
+      "alert": 150,
+      "method": "simple"
+    },
+    {
+      "why": "alert below 1",
+      "period": "month",
+      "scope": "category:Housing",
+      "amount": "5.00",
+      "alert": 0,
+      "method": "simple"
+    },
+    {
+      "why": "amount at the 10^13 bound",
+      "period": "month",
+      "scope": "category:Housing",
+      "amount": "10000000000000.00",
+      "alert": 90,
+      "method": "simple"
+    }
   ],
-  "planBudget": "plan",
-  "planOps": [
-    { "op": "allocate", "label": "Food", "amount": "60.99", "expect": "ok" },
-    { "op": "allocate", "label": "Travel", "amount": "40.01", "expect": "ok" },
-    { "op": "transfer", "from": "Food", "to": "Travel", "amount": "5.01", "expect": "ok" },
-    { "op": "allocate", "label": "New", "amount": "10.00", "expect": "over_limit" },
-    { "op": "transfer", "from": "Food", "to": "Travel", "amount": "100.00", "expect": "invalid_transfer" },
-    { "op": "transfer", "from": "Food", "to": "Missing", "amount": "1.00", "expect": "invalid_transfer" },
-    { "op": "transfer", "from": "Food", "to": "Food", "amount": "1.00", "expect": "rejected" },
-    { "op": "transfer", "from": "Food", "to": "Travel", "amount": "0.00", "expect": "rejected" },
-    { "op": "allocate", "label": "", "amount": "1.00", "expect": "rejected" },
-    { "op": "update", "amount": "100.00", "expect": "rejected" },
-    { "op": "update", "amount": "120.00", "expect": "ok" },
-    { "op": "allocate", "label": "Food", "amount": "0.00", "expect": "ok" },
-    { "op": "goal", "target": "250.00", "date": "2027-02-30", "frequency": "weekly", "expect": "rejected" },
-    { "op": "goal", "target": "250.00", "date": "2027-04-22", "frequency": "daily", "expect": "rejected" },
-    { "op": "goal", "target": "0.00", "date": null, "frequency": null, "expect": "rejected" },
-    { "op": "contributed", "amount": "10.00", "expect": "rejected" },
-    { "op": "goal", "target": "250.00", "date": "2027-04-22", "frequency": "weekly", "expect": "ok" },
-    { "op": "contributed", "amount": "24.00", "expect": "ok" },
-    { "op": "percentage", "label": "Food", "percent": "12.25", "expect": "ok" },
-    { "op": "percentage", "label": "Rent", "percent": "90.00", "expect": "over_percent" },
-    { "op": "percentage", "label": "Rent", "percent": "87.75", "expect": "ok" },
-    { "op": "percentage", "label": "Food", "percent": "0", "expect": "ok" },
-    { "op": "transition", "status": "paused", "reason": "Seasonal pause", "expect": "ok" },
-    { "op": "transition", "status": "draft", "reason": "", "expect": "rejected" },
-    { "op": "transition", "status": "active", "reason": "", "expect": "ok" },
-    { "op": "allocate", "label": "Travel", "amount": "45.02", "expect": "ok" },
-    { "op": "forecast", "inputs": { "expected_revenue": "250.00", "cost_of_goods": "40.00", "fixed_operating_expenses": "0", "variable_operating_expenses": "0", "tax_reserve": "0", "capital_expenditures": "0", "financing_obligations": "0", "owner_distributions": "0" }, "expect": "ok" }
-  ],
-  "planFinal": {
-    "method": "zero_based",
-    "status": "active",
-    "amount": "120.00",
-    "allocations": { "Food": "0.00", "Travel": "45.02" },
-    "percentages": { "Rent": "87.75" },
-    "goal": { "target": "250.00", "date": "2027-04-22", "frequency": "weekly" },
-    "contributed": "24.00",
-    "planRevisions": 12
-  }
+  "plans": [
+    {
+      "budget": "plan",
+      "ops": [
+        {
+          "op": "allocate",
+          "label": "Food",
+          "amount": "60.99",
+          "expect": "ok"
+        },
+        {
+          "op": "allocate",
+          "label": "Travel",
+          "amount": "40.01",
+          "expect": "ok"
+        },
+        {
+          "op": "transfer",
+          "from": "Food",
+          "to": "Travel",
+          "amount": "5.01",
+          "expect": "ok"
+        },
+        {
+          "op": "allocate",
+          "label": "New",
+          "amount": "10.00",
+          "expect": "over_limit"
+        },
+        {
+          "op": "transfer",
+          "from": "Food",
+          "to": "Travel",
+          "amount": "100.00",
+          "expect": "invalid_transfer"
+        },
+        {
+          "op": "transfer",
+          "from": "Food",
+          "to": "Missing",
+          "amount": "1.00",
+          "expect": "invalid_transfer"
+        },
+        {
+          "op": "transfer",
+          "from": "Food",
+          "to": "Food",
+          "amount": "1.00",
+          "expect": "rejected"
+        },
+        {
+          "op": "transfer",
+          "from": "Food",
+          "to": "Travel",
+          "amount": "0.00",
+          "expect": "rejected"
+        },
+        {
+          "op": "allocate",
+          "label": "",
+          "amount": "1.00",
+          "expect": "rejected"
+        },
+        {
+          "op": "update",
+          "amount": "100.00",
+          "expect": "rejected"
+        },
+        {
+          "op": "update",
+          "amount": "120.00",
+          "expect": "ok"
+        },
+        {
+          "op": "allocate",
+          "label": "Food",
+          "amount": "0.00",
+          "expect": "ok"
+        },
+        {
+          "op": "goal",
+          "target": "250.00",
+          "date": "2027-02-30",
+          "frequency": "weekly",
+          "expect": "rejected"
+        },
+        {
+          "op": "goal",
+          "target": "250.00",
+          "date": "2027-04-22",
+          "frequency": "daily",
+          "expect": "rejected"
+        },
+        {
+          "op": "goal",
+          "target": "0.00",
+          "date": null,
+          "frequency": null,
+          "expect": "rejected"
+        },
+        {
+          "op": "contributed",
+          "amount": "10.00",
+          "expect": "rejected"
+        },
+        {
+          "op": "goal",
+          "target": "250.00",
+          "date": "2027-04-22",
+          "frequency": "weekly",
+          "expect": "ok"
+        },
+        {
+          "op": "contributed",
+          "amount": "24.00",
+          "expect": "ok"
+        },
+        {
+          "op": "percentage",
+          "label": "Food",
+          "percent": "12.25",
+          "expect": "not_for_method"
+        },
+        {
+          "op": "transition",
+          "status": "active",
+          "reason": "",
+          "expect": "not_balanced"
+        },
+        {
+          "op": "transition",
+          "status": "paused",
+          "reason": "",
+          "expect": "rejected"
+        },
+        {
+          "op": "allocate",
+          "label": "Travel",
+          "amount": "120.00",
+          "expect": "ok"
+        },
+        {
+          "op": "transition",
+          "status": "active",
+          "reason": "Balanced",
+          "expect": "ok"
+        },
+        {
+          "op": "transition",
+          "status": "paused",
+          "reason": "Seasonal pause",
+          "expect": "ok"
+        },
+        {
+          "op": "transition",
+          "status": "draft",
+          "reason": "",
+          "expect": "rejected"
+        },
+        {
+          "op": "transition",
+          "status": "active",
+          "reason": "",
+          "expect": "ok"
+        },
+        {
+          "op": "allocate",
+          "label": "Travel",
+          "amount": "120.00",
+          "expect": "ok"
+        },
+        {
+          "op": "forecast",
+          "inputs": {
+            "expected_revenue": "250.00",
+            "cost_of_goods": "40.00",
+            "fixed_operating_expenses": "0",
+            "variable_operating_expenses": "0",
+            "tax_reserve": "0",
+            "capital_expenditures": "0",
+            "financing_obligations": "0",
+            "owner_distributions": "0",
+            "cash_reserve": "0"
+          },
+          "expect": "not_for_method"
+        }
+      ],
+      "final": {
+        "method": "zero_based",
+        "status": "active",
+        "amount": "120.00",
+        "allocations": {
+          "Food": "0.00",
+          "Travel": "120.00"
+        },
+        "percentages": {},
+        "goal": {
+          "target": "250.00",
+          "date": "2027-04-22",
+          "frequency": "weekly"
+        },
+        "contributed": "24.00",
+        "planRevisions": 10
+      }
+    },
+    {
+      "budget": "mix",
+      "ops": [
+        {
+          "op": "components",
+          "components": [
+            "percentage"
+          ],
+          "expect": "rejected"
+        },
+        {
+          "op": "components",
+          "components": [
+            "percentage",
+            "revenue_expense"
+          ],
+          "expect": "ok"
+        },
+        {
+          "op": "percentage",
+          "label": "Food",
+          "percent": "12.25",
+          "expect": "ok"
+        },
+        {
+          "op": "percentage",
+          "label": "Rent",
+          "percent": "90.00",
+          "expect": "over_percent"
+        },
+        {
+          "op": "percentage",
+          "label": "Rent",
+          "percent": "87.75",
+          "expect": "ok"
+        },
+        {
+          "op": "percentage",
+          "label": "Food",
+          "percent": "0",
+          "expect": "ok"
+        },
+        {
+          "op": "forecast",
+          "inputs": {
+            "expected_revenue": "250.00",
+            "cost_of_goods": "40.00",
+            "fixed_operating_expenses": "0",
+            "variable_operating_expenses": "0",
+            "tax_reserve": "0",
+            "capital_expenditures": "0",
+            "financing_obligations": "0",
+            "owner_distributions": "0",
+            "cash_reserve": "0"
+          },
+          "expect": "ok"
+        },
+        {
+          "op": "transition",
+          "status": "paused",
+          "reason": "Seasonal pause",
+          "expect": "ok"
+        },
+        {
+          "op": "transition",
+          "status": "active",
+          "reason": "",
+          "expect": "ok"
+        }
+      ],
+      "final": {
+        "method": "hybrid",
+        "status": "active",
+        "amount": "500.00",
+        "allocations": {},
+        "percentages": {
+          "Rent": "87.75"
+        },
+        "goal": null,
+        "contributed": null,
+        "planRevisions": 7
+      }
+    }
+  ]
 }
