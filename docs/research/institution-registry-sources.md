@@ -69,20 +69,7 @@ single letter `"w"` and relied on there being few enough matches for "wells" to 
 top-20 — no longer a safe assumption at this scale, so the query was changed to `"wells"` (same
 behavior under test, just a realistic query instead of a single letter).
 
-**FDIC: still not ingested, and the open question is now *more* precisely scoped, not resolved.**
-Directly fetched FDIC's own https://www.fdic.gov/about/website-policies and
-https://api.fdic.gov/banks/docs/ (not secondhand commentary) on 2026-12-02: neither page states the
-BankFind data is a U.S. Government Work, public domain, or redistributable by a third party in a
-commercial product. They carry only a general accuracy disclaimer and a note about *external* sites'
-copyrighted content (which doesn't bear on FDIC's own data). This is a genuine open question, not
-an oversight — **owner decision needed**: either (a) get an explicit answer from FDIC (the
-website-policies page lists publicinfo@fdic.gov and https://ask.fdic.gov), or (b) decide independently
-that basic directory facts (institution name, address, charter type — not the API's
-output formatting or any curated commentary) aren't independently copyrightable under US law
-(*Feist Publications v. Rural Telephone*, which held that plain facts/directories lack the
-originality copyright protects) and accept that reasoning in place of an explicit redistribution
-grant. This pipeline is ready to ingest FDIC's BankFind institution directory the same way NCUA's
-was the moment either path clears — no engineering blocker remains, only the licensing decision.
+**FDIC BankFind institutions, December 3, 2026.** The FDIC Chief Data Office lists its Institutions Name and Location distribution with a public-domain license and express redistribution rights. The registry imports active institution names, FDIC certificate numbers, cities and states. Curated brand IDs and existing account references are preserved. Repeated imports update entries by certificate number. [FDIC dataset metadata](https://catalog.data.gov/dataset/fdic-institutions-name-and-location) · [BankFind API](https://api.fdic.gov/banks/docs/)
 
 **GLEIF: not attempted this round.** Still a stretch goal per the original recommendation above
 (confirmed CC0, but legal-name-only without a brand-mapping layer that doesn't exist yet) — NCUA was
