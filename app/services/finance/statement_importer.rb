@@ -74,6 +74,12 @@ module Finance
     def self.finish_import!(user)
       Categorizer.recategorize_uncategorized!(user: user)
       BalanceSync.call(user: user)
+      # Standing tag rules (Finance::TagRule) are a post-categorization step, deliberately not inside
+      # Categorizer#categorize itself (see Finance::TagRule's header comment) — this is the one place
+      # every import path (single file or Finance::ImportBatch) already funnels through to re-run
+      # automatic classification after new rows land, so freshly imported transactions pick up standing
+      # tag rules the same pass newly learned merchant categories do.
+      TagRuleApplier.apply!(user: user)
     end
 
     def call

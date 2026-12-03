@@ -102,15 +102,85 @@ class TagHandlersTest < ActiveSupport::TestCase
     assert_not Finance::TransactionTag.exists?(tag_id: tag.id, transaction_id: out_of_period.id)
     assert_not Finance::TransactionTag.exists?(tag_id: tag.id, transaction_id: other_merchant.id)
 
-    # One-off edit, not a standing rule: no merchant/category rule or knowledge row is ever created
-    # by this command (consistent with Finance::SmartCommand::WriteHandlers' own "a command does not
-    # remember merchant rules" behavior for bulk category edits).
+    # One-off edit, not a standing rule: no merchant/category rule, tag rule, or knowledge row is ever
+    # created by this command without an explicit `always: yes` (consistent with
+    # Finance::SmartCommand::WriteHandlers' own "a command does not remember merchant rules" behavior
+    # for bulk category edits).
     assert_equal 0, Finance::MerchantRule.where(user_id: @user.id).count
     assert_equal 0, Finance::KnowledgeRevision.where(user_id: @user.id).count
+    assert_equal 0, Finance::TagRule.where(user_id: @user.id).count
+    assert_equal false, outcome.card[:rule][:standing]
 
     handler(TagApply).undo(saved.undo)
     assert_equal 0, Finance::TransactionTag.where(tag_id: tag.id).count
     assert_nil Finance::Tag.find_by(id: tag.id)
+  end
+
+  # ---------------------------------------------------------------- tag.apply with always: yes
+
+  test "tag.apply with always: yes creates a standing rule and sweeps every matching transaction, not just the period's" do
+    in_period = transaction("2026-12-05", "Starbucks", "-6.50")
+    out_of_period = transaction("2026-11-20", "Starbucks", "-5.00")
+
+    period = [Date.new(2026, 12, 1), Date.new(2026, 12, 31), "this_month"]
+    step = command("tag.apply", {"tag" => "Study", "query" => "Starbucks", "period" => period, "create_tag" => "yes", "always" => "yes"})
+    outcome = handler(TagApply).prepare(step)
+    assert outcome.card, outcome.clarifications.inspect
+    assert_equal 1, outcome.data[:transaction_ids].size
+    assert_equal "starbucks", outcome.data[:rule_merchant_key]
+    assert outcome.card[:rule][:standing]
+    assert_equal "starbucks", outcome.card[:rule][:merchant_key]
+
+    saved = handler(TagApply).execute(outcome)
+    tag = Finance::Tag.find_by(user_id: @user.id, name: "Study")
+    rule = Finance::TagRule.find_by(user_id: @user.id, tag_id: tag.id)
+    assert rule
+    assert_equal "starbucks", rule.merchant_key
+
+    # The one-off batch tagged only the in-period match; creating the rule also swept the out-of-period
+    # one in the same pass (the rule has no period — it is about the merchant, going forward).
+    assert Finance::TransactionTag.exists?(tag_id: tag.id, transaction_id: in_period.id)
+    assert Finance::TransactionTag.exists?(tag_id: tag.id, transaction_id: out_of_period.id)
+
+    handler(TagApply).undo(saved.undo)
+    assert_nil Finance::TagRule.find_by(id: rule.id)
+    assert_equal 0, Finance::TransactionTag.where(tag_id: tag.id).count
+    assert_nil Finance::Tag.find_by(id: tag.id)
+  end
+
+  test "tag.apply with always: yes does not create a rule when the match spans more than one merchant" do
+    transaction("2026-12-05", "Starbucks", "-6.50")
+    whole_foods = transaction("2026-12-06", "Whole Foods", "-32.00")
+    # An empty query skips resolver.transactions' ILIKE filter entirely (EntityResolver#transactions),
+    # matching every transaction regardless of merchant — exactly the ambiguous case "always" must
+    # refuse to turn into a rule.
+    step = command("tag.apply", {"tag" => "Study", "query" => "", "create_tag" => "yes", "always" => "yes"})
+    outcome = handler(TagApply).prepare(step)
+    assert outcome.card
+    refute outcome.card[:rule][:standing]
+    assert_equal "ambiguous_merchant", outcome.card[:rule][:reason]
+    assert_nil outcome.data[:rule_merchant_key]
+
+    handler(TagApply).execute(outcome)
+    assert_equal 0, Finance::TagRule.where(user_id: @user.id).count
+    tag = Finance::Tag.find_by(user_id: @user.id, name: "Study")
+    # The one-off tagging itself still happened for every match, standing rule or not.
+    assert Finance::TransactionTag.exists?(tag_id: tag.id, transaction_id: whole_foods.id)
+  end
+
+  test "tag.apply with always: yes reuses an existing identical rule instead of duplicating it" do
+    transaction("2026-12-05", "Starbucks", "-6.50")
+    tag = Finance::Tag.create!(user: @user, name: "Study")
+    existing_rule = Finance::TagRule.create!(user: @user, tag: tag, merchant_key: "starbucks")
+
+    step = command("tag.apply", {"tag" => "Study", "query" => "Starbucks", "always" => "yes"})
+    outcome = handler(TagApply).prepare(step)
+    saved = handler(TagApply).execute(outcome)
+    assert_equal 1, Finance::TagRule.where(user_id: @user.id).count
+
+    handler(TagApply).undo(saved.undo)
+    # A rule this command did not create must survive its undo.
+    assert Finance::TagRule.exists?(existing_rule.id)
   end
 
   test "tag.apply reuses an existing tag without create_tag and does not recreate it" do

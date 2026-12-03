@@ -35,4 +35,22 @@ class Finance::DataDeletionTest < ActiveSupport::TestCase
     assert_equal 1, Finance::Profile.where(user: other).count
     assert_raises(ArgumentError) { Finance::DataDeletion.new(user: User.new) }
   end
+
+  test "deletes standing tag rules and their suppressions for one user and nothing else" do
+    user = create(:user)
+    other = create(:user)
+    [user, other].each do |person|
+      Finance::Profile.create!(user: person, currency: "USD")
+      tag = Finance::Tag.create!(user: person, name: "Study")
+      statement = Finance::Statement.create!(user: person, filename: "a.csv", currency: "USD", sha256: SecureRandom.hex(32), transaction_count: 1)
+      entry = Finance::Transaction.create!(user: person, statement: statement, booked_on: Date.current, description: "Starbucks", amount: -1, category: "Uncategorized")
+      rule = Finance::TagRule.create!(user: person, tag: tag, merchant_key: "starbucks")
+      Finance::TagRuleSuppression.create!(user: person, tag_rule: rule, finance_transaction: entry)
+    end
+    counts = Finance::DataDeletion.call(user: user)
+    assert_equal 1, counts["finance_tag_rules"]
+    assert_equal 1, counts["finance_tag_rule_suppressions"]
+    assert_equal 1, Finance::TagRule.where(user: other).count
+    assert_equal 1, Finance::TagRuleSuppression.where(user: other).count
+  end
 end

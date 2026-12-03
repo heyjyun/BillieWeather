@@ -9,8 +9,12 @@ module Finance
   # syncing take, inside one database transaction: it either removes everything or nothing.
   class DataDeletion
     # Order matters: children before the rows their foreign keys point at.
+    # TagRuleSuppression (-> TagRule, Transaction) before Transaction; TagRule (-> Tag, BankAccount,
+    # Project) before all three of those, same "children before the rows their foreign keys point at"
+    # rule the comment above describes (db/migrate/20261203150000's FKs are ON DELETE CASCADE too, so
+    # this ordering is defense-in-depth, not the only thing keeping it correct).
     MODELS = [::Tax::WorkspaceRevision, ::Tax::WorkspaceRecord, ::BillieCommand::Turn, KnowledgeRevision, CommandExecution, AuditEvent, FixedAssetTransaction, FixedAssetCashFlow, FixedAssetLiability, FixedAssetValuation, FixedAsset, FixedAssetCategory, FixedAssetPreference, FinancingScenario, LoanTerms, ReceivablePayment, ReceivableInvoice, ReceivableCustomer, OrganizeRun, CaptureToken, ReceiptMatch, Receipt, TransactionLink,
-      JournalLine, JournalEntry, SettlementAllocation, Settlement, Transaction, CreditFacilityInstrument, PaymentInstrument, AccountDisplayPreference, AccountCurrencyLedger, LedgerAccount, Budget, RecurringRule, Merchant, Project, Tag, CategorySetting,
+      JournalLine, JournalEntry, SettlementAllocation, Settlement, TagRuleSuppression, Transaction, CreditFacilityInstrument, PaymentInstrument, AccountDisplayPreference, AccountCurrencyLedger, LedgerAccount, Budget, RecurringRule, TagRule, Merchant, Project, Tag, CategorySetting,
       CreditFacilityProfile, StatementDraft, Statement, BankAccount, MerchantRule, CustomCategory, CategoryProposal, Category, Insight, AssistantMessage, Book, Profile].freeze
 
     def self.call(user:)

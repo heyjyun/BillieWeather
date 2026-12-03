@@ -40,6 +40,10 @@ class User < ApplicationRecord
   has_many :finance_transactions, class_name: "Finance::Transaction", dependent: :destroy
   has_many :finance_insights, class_name: "Finance::Insight", dependent: :destroy
   has_many :finance_merchant_rules, class_name: "Finance::MerchantRule", dependent: :destroy
+  # Standing "always tag future X as Y" rules (Finance::TagRule) and their per-transaction "don't
+  # re-add this" suppressions (Finance::TagRuleSuppression).
+  has_many :finance_tag_rules, class_name: "Finance::TagRule", dependent: :destroy
+  has_many :finance_tag_rule_suppressions, class_name: "Finance::TagRuleSuppression", dependent: :delete_all
   has_many :finance_custom_categories, class_name: "Finance::CustomCategory", dependent: :delete_all # legacy table, kept for rollback
   # The category tree (docs/architecture/category-hierarchy.md). One DELETE removes parents and children together.
   has_many :finance_categories, class_name: "Finance::Category", dependent: :delete_all
@@ -68,6 +72,9 @@ class User < ApplicationRecord
   has_many :finance_assistant_messages, class_name: "Finance::AssistantMessage", dependent: :delete_all
   # Feature Library view preferences (not financial data; kept by "Delete my financial data").
   has_many :finance_module_preferences, class_name: "Finance::ModulePreference", dependent: :delete_all
+  has_many :finance_user_institutions, class_name: "Finance::UserInstitution", dependent: :destroy
+  has_many :finance_account_categories, class_name: "Finance::AccountCategory", dependent: :destroy
+  has_many :finance_crypto_holdings, class_name: "Finance::CryptoHolding", dependent: :destroy
   has_many :user_sessions, dependent: :delete_all
   # Honorary badges (not roles: they grant no permissions) and private support-payment access.
   has_many :community_honors, class_name: "Community::Honor", dependent: :destroy
