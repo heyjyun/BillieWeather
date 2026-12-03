@@ -155,4 +155,12 @@ Rails.application.configure do
   # ✅ YOUR APPLICATION'S CONFIGURATION
   # If you need to customize your application's configuration, this is the place to do it. This helps avoid merge
   # conflicts in the future when Rails or Bullet Train update their own default settings.
+
+  # `db:migrate` (and the other migration rake tasks) dump db/schema.rb into the working tree
+  # unconditionally, even when DATABASE_HOST points at an isolated scratch cluster used for testing
+  # (AGENTS.md's "temporary PostgreSQL clusters in a scratch directory") rather than the real local
+  # database. An explicit DATABASE_HOST is only ever set for such a one-off cluster here -- the normal
+  # local Postgres connection in config/database.yml omits it -- so treat its presence as a signal to
+  # suppress the dump and never touch another session's db/schema.rb working tree.
+  config.active_record.dump_schema_after_migration = ENV["DATABASE_HOST"].to_s.empty?
 end
