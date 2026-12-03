@@ -9,6 +9,7 @@ const bundles = [
   ["clients/universal/web/recurring.tsx", "public/recurring-bills.js", "src/recurring/recurring.css"],
   ["clients/universal/web/categories.tsx", "public/categories.js", "src/categories/categories.css"],
   ["clients/universal/web/insights.tsx", "public/insights.js", "public/insights.css (hand-written, not generated)"],
+  ["clients/universal/web/budgets.tsx", "public/budgets.js", "src/pages/budgetsHome.css"],
 ];
 const outputs = process.argv.slice(2);
 for (const output of outputs) {
