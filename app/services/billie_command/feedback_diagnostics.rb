@@ -5,12 +5,13 @@ module BillieCommand
     module_function
 
     def preview(user, request_id)
-      row = CommandRequest.where(user_id: user.id).select(:request_id, :route, :status, :intent, :prompt_version, :validation_outcome, :execution_outcome)
+      row = CommandRequest.where(user_id: user.id).select(:request_id, :route, :status, :intent, :rule_id, :prompt_version, :validation_outcome, :execution_outcome)
         .find_by!(request_id: request_id)
       instruction = Ai::InstructionRegistry::REVISIONS[["command_plan", row.prompt_version]]
       {request_id: row.request_id, route: CommandRequest::ROUTES.find { |value| value == row.route },
         status: CommandRequest::STATUSES.find { |value| value == row.status },
         intent: Registry.fetch(row.intent)&.id, instruction_version: instruction&.version,
+        action_guard: (%w[negated hypothetical].find { |reason| row.rule_id == "guard:#{reason}" } if row.route == "system1_server"),
         validation: %w[valid clarification].find { |value| value == row.validation_outcome },
         execution: %w[read committed not_committed].find { |value| value == row.execution_outcome }}.compact
     end

@@ -30,7 +30,7 @@ module Finance
     def contribution_quote
       return head :forbidden unless Community::MembershipEntitlements.contribution_rewards?(current_user)
       preview = BillieCommand::FeedbackDiagnostics.preview(current_user, params[:request_id])
-      return head :conflict if %w[received interpreted clarification confirmation].include?(preview[:status])
+      return head :conflict unless BillieCommand::ContributionQuestions.reward_quote_available?(preview)
       items = @body["activities"]
       return head :unprocessable_entity unless items.is_a?(Array) && items.size <= 8 && items.all? { |item| BillieCredits::RewardPolicy::ACTIVITIES.key?(item) }
       render json: BillieCredits::RewardPolicy.quote(user: current_user, activities: items)
