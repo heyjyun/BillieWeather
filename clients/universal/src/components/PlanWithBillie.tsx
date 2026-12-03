@@ -12,7 +12,7 @@ import { BudgetDraftWorkspace } from "./BudgetDraftWorkspace";
  * server-side check and impact preview, explicit confirmation, reject and undo.
  *
  * `draftBackend` is optional so existing mounts keep working. Only website-ledger clients pass one
- * (services/budgetDrafts.ts `httpBudgetDraftBackend({ base: "/app/budget_drafts" })`); desktop apps keep
+ * (web/budgetDraftsBackend.ts `httpBudgetDraftBackend({ base: "/app/budget_drafts" })`); desktop apps keep
  * their local SQLite ledger and must not write budgets to the cloud from here.
  */
 export function PlanWithBillie({ heading, placeholder, suggestions, draftBackend, onDraftsChanged }: {
