@@ -14,13 +14,13 @@ import { currencyOptions, SearchableSelect } from "../components/SearchableSelec
 import { AccountsPage, type PageData } from "../accounts/AccountsPage";
 import type { QuickDraft } from "../accounts/QuickAdd";
 import { useFocusWhenLost } from "../hooks/useFocus";
-import { localBackend } from "../accounts/localBackend";
+import { bookAccountBackend } from "../accounts/bookAccountBackend";
+import { WebsiteBookEditor } from "../components/WebsiteBookEditor";
 import { UNIVERSAL_PRODUCT } from "@billie/commands";
 import copy from "../../../../packages/shared-types/schema/assistant-copy.json";
 import { institutions } from "../../../../public/account-capture.mjs";
 import { useAccount } from "../hooks/useAccount";
-import { websiteUrl } from "../services/account";
-import { openExternal } from "../services/session";
+import { LocalAssetsAndLoans } from "../components/LocalAssetsAndLoans";
 import { accountEvidence, statementObservations, type AccountEvidence, type StatementObservation } from "../services/statementObservations";
 import type { TableActions } from "../accounts/AccountTable";
 import { summarize, type AccountRow, type Summary } from "../accounts/model";
@@ -46,7 +46,8 @@ type AccountFormProps = { account: Account | null; currency: string; onDone: (me
 function AccountForm(props: AccountFormProps) {
   const { m } = useI18n();
   const { hasDraft, clearDraft } = useMode();
-  const draftKey = `account-${props.account?.id ?? "new"}`;
+  const { activeDatabaseId } = useFinance();
+  const draftKey = `${activeDatabaseId}:account-${props.account?.id ?? "new"}`;
   const [generation, setGeneration] = useState(0);
   const [restored, setRestored] = useState(() => hasDraft(draftKey));
   const finish = (done: () => void) => { clearDraft(draftKey); done(); };
@@ -219,13 +220,20 @@ function toRow(account: Account, evidence: AccountEvidence | undefined, differs:
 
 export type AccountsNavigate = (target: "transactions" | "entry", accountId: number) => void;
 
-export function Accounts({ create = false, onStatement, adjustId, suggestion, navigate }: { suggestion?: string; create?: boolean; onStatement?: () => void; adjustId?: number; navigate?: AccountsNavigate } = {}) {
+type AccountsProps = { suggestion?: string; create?: boolean; onStatement?: () => void; adjustId?: number; navigate?: AccountsNavigate };
+export function Accounts(props: AccountsProps = {}) {
+  const { activeDatabaseId } = useFinance();
+  return <BookAccounts key={activeDatabaseId} {...props} />;
+}
+function BookAccounts({ create = false, onStatement, adjustId, suggestion, navigate }: AccountsProps) {
   const { m, locale } = useI18n();
   const x = m.ledger.accounts;
   const finance = useFinance();
-  const { store, accounts, currency, refresh, ownerKey } = finance;
+  const { store, accounts, currency, refresh, ownerKey, activeDatabaseId } = finance;
+  const pageDraft = `${activeDatabaseId}:accounts-page`;
+  const newDraft = `${activeDatabaseId}:account-new`;
   // Which form is open is part of the draft too, so it reopens after a mode switch.
-  const [editing, setEditing] = useDraftState<Account | "new" | null>("accounts-page", "editing", null);
+  const [editing, setEditing] = useDraftState<Account | "new" | null>(pageDraft, "editing", null);
   const [adjusting, setAdjusting] = useState<Account | null>(null);
   useEffect(() => { if (adjustId) setAdjusting(accounts.find(a => a.id === adjustId) ?? null); }, [adjustId, accounts]);
   const [status, setStatus] = useState("");
@@ -300,12 +308,12 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
     reorder: (ids) => act(() => store.ledger.reorderAccounts(ids.map(Number).filter((id) => !byId.get(String(id))?.archived)), m.ledger.common.saved),
   };
   // The shared Accounts & Assets page (src/accounts/AccountsPage.tsx), the same one the website mounts.
-  // This device's ledger is its backend: one book currency, no server-side AI and no undo token.
+  // This device's ledger is its backend: private local accounts, with reviewed amounts in each account’s native currency.
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
   const curRef = useRef(cur);
   curRef.current = cur;
-  const [backend] = useState(() => localBackend({ ledger: store.ledger, credit: store.credit, rows: () => rowsRef.current, today: () => localToday(), primary: () => curRef.current, refresh }));
+  const [backend] = useState(() => bookAccountBackend({ ledger: store.ledger, credit: store.credit, rows: () => rowsRef.current, today: () => localToday(), primary: () => curRef.current, refresh }));
   // Credit lines saved before migration 0019 kept their facts in the note: give them a structured profile (idempotent).
   useEffect(() => { void store.credit.backfillFromNotes().catch(() => 0); }, [store]);
   const own = summaries.find((s) => s.currency === cur) ?? null;
@@ -313,23 +321,28 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
   const dec = (cents: number | null) => (cents === null ? null : (cents / 100).toFixed(2));
   const { hasDraft, clearDraft } = useMode();
   const [generation, setGeneration] = useState(0);
-  const [restored, setRestored] = useState(() => hasDraft("account-new"));
+  const [restored, setRestored] = useState(() => hasDraft(newDraft));
   // Quick Add's fields are a draft like the other forms: kept across a switch to the other mode and back.
   const draft: QuickDraft = {
-    use: (field, initial) => useDraftState(field === "open" ? "accounts-page" : "account-new", field, initial),
+    use: (field, initial) => useDraftState(field === "open" ? pageDraft : newDraft, field, initial),
     restored, generation, text: { restored: m.ledger.mode.draftRestored, discard: m.ledger.mode.draftDiscard },
-    discard: () => { clearDraft("account-new"); setRestored(false); setGeneration((g) => g + 1); },
-    clear: () => { clearDraft("account-new"); setRestored(false); },
+    discard: () => { clearDraft(newDraft); setRestored(false); setGeneration((g) => g + 1); },
+    clear: () => { clearDraft(newDraft); setRestored(false); },
   };
   const heading = useFocusWhenLost<HTMLHeadingElement>("accounts");
   const data: PageData = {
-    context: { locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: DISPLAY_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}` },
-    rows, currencies: [cur], groups: ACCOUNT_GROUPS,
+    context: { locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: DISPLAY_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}:${activeDatabaseId}` },
+    rows, currencies: [...CURRENCIES], groups: ACCOUNT_GROUPS,
     summary: own && { currency: cur, net: dec(own.worth), financial: dec(own.assets), liabilities: dec(own.liabilities), liquid: dec(own.available),
       complete: own.unknown === 0 && others === 0, unknown: own.unknown, unconverted: others },
-    command: { product: UNIVERSAL_PRODUCT, tenant: `local:${ownerKey ?? "preview"}` },
+    command: { product: UNIVERSAL_PRODUCT, tenant: `local:${ownerKey ?? "preview"}:${activeDatabaseId}` },
     suggestion: suggestion ?? null,
   };
+  function openPrivateRegister() {
+    const register = document.getElementById("local-assets-and-loans");
+    register?.focus();
+    register?.scrollIntoView?.({ block: "start" });
+  }
   return (
     <>
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
@@ -351,10 +364,12 @@ export function Accounts({ create = false, onStatement, adjustId, suggestion, na
         statement: () => onStatement?.(),
         edit: (row) => { const a = byId.get(row.id); if (a) setEditing(a); },
         transactions: (row) => navigate?.("transactions", Number(row.id)),
-        // The Financing Engine is a website module (module-catalog fixed_assets: web): open its loan tools there. The
-        // local account id means nothing to the website, so the person picks the loan on that page.
-        openFinancing: () => { const url = new URL(websiteUrl("/app/financing", locale)); url.searchParams.set("tool", "loans"); void openExternal(url.toString()); },
+        openFinancing: () => openPrivateRegister(),
       }} />
+      <button type="button" className="bw-link-button" onClick={openPrivateRegister}>{m.modules.names.fixed_assets}</button>
+      <WebsiteBookEditor page="accounts" />
+      <WebsiteBookEditor page="financing" />
+      <LocalAssetsAndLoans />
       <FxPosition />
     </>
   );

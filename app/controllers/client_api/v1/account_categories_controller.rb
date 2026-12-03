@@ -2,23 +2,27 @@ module ClientApi
   module V1
     # Native/mobile parity for Finance::AccountCategoriesController (accounts-redesign §9/§18).
     class AccountCategoriesController < BaseController
+      include ClientAccountClassification
+
       before_action :authenticate_client!
       before_action :load_category, only: [:update, :destroy, :move]
+      around_action(only: [:update, :destroy, :move]) { |_controller, action| guard_classification(@category, &action) }
       rate_limit to: 60, within: 1.minute, by: -> { current_user.id }, with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
 
       def index
         Finance::AccountCategory.restore_defaults!(current_user) unless current_user.finance_account_categories.exists?
         categories = current_user.finance_account_categories.ordered.includes(:children)
-        render json: {categories: categories.map { |c| category_json(c) }}
+        render_collection(:categories, categories.map { |c| category_json(c) })
       end
 
       def create
-        category = current_user.finance_account_categories.new(category_params)
-        if category.save
-          render json: category_json(category), status: :created
-        else
-          render json: {errors: category.errors.full_messages}, status: :unprocessable_entity
-        end
+        current_user.finance_account_categories.find(params[:parent_id]) if params[:parent_id].present?
+        category = create_classification(current_user.finance_account_categories, category_params)
+        render json: category_json(category), status: :created
+      rescue ActiveRecord::RecordInvalid => error
+        render json: {errors: error.record.errors.full_messages}, status: :unprocessable_entity
+      rescue ActiveRecord::RecordNotUnique
+        render json: {error: "changed"}, status: :conflict
       end
 
       def update
@@ -58,7 +62,7 @@ module ClientApi
       end
 
       def category_json(category)
-        {id: category.id, name: category.display_name, built_in: category.built_in_key.present?, parent_id: category.parent_id,
+        {revision: classification_revision(category), id: category.id, name: category.display_name, built_in: category.built_in_key.present?, parent_id: category.parent_id,
          sort_order: category.sort_order, hidden: category.hidden, account_count: category.bank_accounts.size}
       end
     end

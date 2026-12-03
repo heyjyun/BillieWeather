@@ -33,18 +33,7 @@ module Finance
 
     def merge
       other = current_user.finance_tags.find(params[:target_id])
-      # One at a time: an account/transaction already tagged with both old and new keeps just the new
-      # one rather than raising on the composite unique index.
-      [Finance::AccountTag.where(tag_id: @tag.id), Finance::TransactionTag.where(tag_id: @tag.id)].each do |scope|
-        scope.find_each do |row|
-          begin
-            row.update(tag_id: other.id)
-          rescue ActiveRecord::RecordNotUnique
-            row.destroy
-          end
-        end
-      end
-      @tag.destroy!
+      @tag.merge_into!(other)
       render json: tag_json(other)
     rescue ActiveRecord::RecordNotFound
       render json: {error: "target_not_found"}, status: :unprocessable_entity

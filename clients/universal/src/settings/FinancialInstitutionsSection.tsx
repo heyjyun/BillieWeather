@@ -1,3 +1,4 @@
+import { SharedAccountClassification } from "./SharedAccountClassification";
 // Settings → Transactions & Classification Rules → Financial Institutions (spec §10/§18). Personal
 // institutions are user_institutions rows attached to accounts (store.ledger.userInstitutions/
 // renameUserInstitution/mergeUserInstitution/removeUserInstitution). Mirrors
@@ -79,6 +80,7 @@ export function FinancialInstitutionsSection() {
           })}
         </ul>
       )}
+      <SharedAccountClassification kind="user_institutions" />
     </section>
   );
 }

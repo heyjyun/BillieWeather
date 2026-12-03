@@ -5,12 +5,24 @@ module ClientApi
     # account-scoped and server-synced (packages/shared-types/schema/settings-registry.json), unlike
     # the global registry, which every client already has offline (institutions.ts).
     class UserInstitutionsController < BaseController
+      include ClientAccountClassification
+
       before_action :authenticate_client!
       before_action :load_institution, only: [:update, :destroy, :merge]
+      around_action(only: [:update, :destroy, :merge]) { |_controller, action| guard_classification(@institution, &action) }
       rate_limit to: 60, within: 1.minute, by: -> { current_user.id }, with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
 
       def index
-        render json: {institutions: current_user.finance_user_institutions.order(:name).map { |i| institution_json(i) }}
+        render_collection(:institutions, current_user.finance_user_institutions.order(:name).map { |i| institution_json(i) })
+      end
+
+      def create
+        institution = create_classification(current_user.finance_user_institutions, institution_params)
+        render json: institution_json(institution), status: :created
+      rescue ActiveRecord::RecordInvalid => error
+        render json: {errors: error.record.errors.full_messages}, status: :unprocessable_entity
+      rescue ActiveRecord::RecordNotUnique
+        render json: {error: "changed"}, status: :conflict
       end
 
       def update
@@ -46,7 +58,7 @@ module ClientApi
       end
 
       def institution_json(institution)
-        {id: institution.id, name: institution.name, country: institution.country, institution_type: institution.institution_type,
+        {revision: classification_revision(institution), id: institution.id, name: institution.name, country: institution.country, institution_type: institution.institution_type,
          account_count: institution.bank_accounts.size}
       end
     end

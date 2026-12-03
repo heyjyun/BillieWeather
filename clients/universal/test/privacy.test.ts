@@ -60,7 +60,8 @@ describe("data isolation", () => {
   const SETTLEMENTS = join(ROOT, "src/services/cloudSettlements.ts");
   const RECURRING_MATCHES = join(ROOT, "src/services/cloudRecurringMatches.ts");
   const TAG_RULES = join(ROOT, "src/services/cloudTagRules.ts");
-  const NETWORK_FILES = [TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
+  const CLASSIFICATION = join(ROOT, "src/services/cloudAccountClassification.ts");
+  const NETWORK_FILES = [CLASSIFICATION, TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
@@ -198,6 +199,15 @@ describe("data isolation", () => {
     expect(source.match(/\bfetch\s*\(/g)).toHaveLength(1);
     expect(source.match(/api\/client\/v1\/[a-z/_-]+/g)).toEqual([endpoint]);
     expect(source).not.toMatch(/localStorage|sessionStorage|FinanceStore|https?:\/\//);
+  });
+
+  it("shared account classification sends only explicit labels, row revisions and relationships", () => {
+    const source = readFileSync(CLASSIFICATION, "utf8");
+    expect(source.match(/fetch\(/g)).toHaveLength(1);
+    expect(source).toContain('API_ORIGIN + "/api/client/v1/" + kind + suffix');
+    expect(source).toContain('["account_categories", "account_tags", "user_institutions"]');
+    expect(source).toContain('credentials: "omit", cache: "no-store", redirect: "error"');
+    expect(source).not.toMatch(/FinanceStore|localStorage|sessionStorage|ledger|account_id|statement_id|holding|amountCents/);
   });
 
   it("website tag rule writes use only the explicit rule fields and the signed-in server", () => {

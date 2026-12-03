@@ -86,7 +86,7 @@ it("categories follow the person's order in the sidebar, Sidebar customization a
   expect(groups.map((group) => group.dataset.moduleGroup)).toEqual(["financial", "intelligence", "analytics", "tax", "add_sync", "system"]);
   expect(groups.map((group) => [...group.querySelectorAll<HTMLElement>("[data-module]")].map((row) => row.dataset.module)))
     // The app saves the modules it can show; website-only ones follow in their category, and Tax keeps its place.
-    .toEqual([["transactions", "accounts", "categories", "budgets", "recurring", "fixed_assets"], ["overview", "ai_assistant"],
+    .toEqual([["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring"], ["overview", "ai_assistant"],
       ["reports", "forecast"], ["tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing"], ["import", "receipts"], ["data_management"]]);
 });
 
@@ -95,7 +95,7 @@ it("every built module opens for a new person from Settings, without changing th
   render(<App />);
   await screen.findByRole("navigation");
   const before = await fingerprint();
-  const pages: Array<[string, string]> = [["Accounts & Assets", "Accounts & Assets"], ["Categories", "Categories"], ["Reports", "Reports"]];
+  const pages: Array<[string, string]> = [["Accounts & Assets", "Accounts & Assets"], ["Fixed Assets", "Fixed Assets"], ["Categories", "Categories"], ["Reports", "Reports"]];
   for (const [name, heading] of pages) {
     await click((await sidebar()).getByRole("button", { name: "Settings" }));
     await screen.findByRole("heading", { name: "Settings & Privacy", level: 1 });
@@ -151,11 +151,9 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   expect(within(forecast).getByText("Not in the app yet")).toBeTruthy();
   expect(within(forecast).getByRole("button", { name: /Open on the website/ })).toBeTruthy();
   const fixedAssets = document.querySelector<HTMLElement>('[data-module="fixed_assets"]')!;
-  // Fixed Assets is built on the website: the app opens it there (no placeholder, no switch).
-  expect(fixedAssets.dataset.availability).toBe("unsupported");
-  expect(within(fixedAssets).getByRole("button", { name: /Open on the website/ })).toBeTruthy();
-  expect(within(fixedAssets).queryByRole("switch")).toBeNull();
-  expect(within(fixedAssets).queryByText("Not implemented")).toBeNull();
+  expect(fixedAssets.dataset.availability).toBe("available");
+  expect(within(fixedAssets).getByRole("switch")).toBeTruthy();
+  expect(within(fixedAssets).getByRole("button", { name: "Open Fixed Assets" })).toBeTruthy();
   // The six Tax modules are native pages in the app (its own Tax category, any region): each has its own switch,
   // hidden by default, and never an "Open on the website" fallback.
   const tax = document.querySelector<HTMLElement>('[data-module-group="tax"] [data-module="tax_preparation"]')!;
@@ -163,10 +161,10 @@ it("modules that are not built for the app say so, have no switch, and Settings 
   expect(within(tax).queryByRole("button", { name: /Open on the website/ })).toBeNull();
   expect(within(tax).getByRole("switch")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Not available yet" }));
-  // Forecast and Fixed Assets are website-only for now.
-  expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(2);
+  // Forecast opens on the website.
+  expect(document.querySelectorAll("#settings-feature-library li[data-module]")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Hidden" }));
-  expect([...document.querySelectorAll<HTMLElement>("#settings-feature-library li[data-module]")].map((item) => item.dataset.module)).toEqual(["transactions", "accounts", "categories", "budgets", "recurring", "reports", "tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing", "import", "receipts", "data_management"]);
+  expect([...document.querySelectorAll<HTMLElement>("#settings-feature-library li[data-module]")].map((item) => item.dataset.module)).toEqual(["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports", "tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing", "import", "receipts", "data_management"]);
   expect(screen.getByText("Always shown")).toBeTruthy();
   // Hiding every default entry, still leaves Settings.
   fireEvent.click(screen.getByRole("button", { name: "All" }));

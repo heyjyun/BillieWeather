@@ -63,7 +63,11 @@ const TaxComingSoon = lazy(() => import("./pages/tax/TaxComingSoon").then((modul
 const AiConnections = DEVELOPER_AI ? lazy(() => import("./pages/AiConnections").then((module) => ({ default: module.AiConnections }))) : null;
 const DevAiNavItem = DEVELOPER_AI ? lazy(() => import("./components/ai/DevNavItem")) : null;
 
-export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categories" | "recurring" | "budgets" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables"
+import { LocalAssetsAndLoans } from "./components/LocalAssetsAndLoans";
+import { SharedClassificationReconnect } from "./settings/SharedAccountClassification";
+import { WebsiteBookEditor } from "./components/WebsiteBookEditor";
+
+export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "fixedAssets" | "categories" | "recurring" | "budgets" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables"
   | "taxOverview" | "taxProfile" | "taxPlanning" | "taxPreparation" | "taxAdvisor" | "taxFiling";
 
 /**
@@ -74,7 +78,7 @@ export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "categ
  */
 export const PAGE_MODULES: Record<Page, readonly ModuleId[]> = {
   dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["import"], receipt: ["receipts"], addSync: ["transactions"],
-  assistant: ["ai_assistant"], accounts: ["accounts"], categories: ["categories"], lists: ["categories"], recurring: ["recurring"], budgets: ["budgets"], reports: ["reports"],
+  assistant: ["ai_assistant"], accounts: ["accounts"], fixedAssets: ["fixed_assets"], categories: ["categories"], lists: ["categories"], recurring: ["recurring"], budgets: ["budgets"], reports: ["reports"],
   data: ["data_management"], settings: [], features: [], "ai-connections": [], receivables: ["reports"],
   taxOverview: ["tax_overview"], taxProfile: ["tax_profile"], taxPlanning: ["tax_planning"], taxPreparation: ["tax_preparation"], taxAdvisor: ["tax_advisor"], taxFiling: ["tax_filing"],
 };
@@ -394,6 +398,7 @@ function Shell() {
             <span className="bw-caption">{m.modules.library.hiddenStillWorks}</span>
           </p>
         )}
+        <SharedClassificationReconnect />
         {blocked ? <ModuleUnavailable module={blocked} openLibrary={() => go("features")} /> : (
         <>
         {page === "dashboard" && <>
@@ -404,6 +409,7 @@ function Shell() {
         {page === "transactions" && <Transactions key={`${transactionFilter?.key ?? 0}-${transactionIntent?.key ?? 0}`} preset={transactionFilter?.filter} intent={transactionIntent?.intent} />}
         {page === "accounts" && <Accounts suggestion={focus?.startsWith("discover-") ? focus.slice(9) : undefined} create={focus === "new"} adjustId={focus?.startsWith("adjust-") ? Number(focus.slice(7)) : undefined} onStatement={() => go("import")}
           navigate={(target, accountId) => go("transactions", null, { accountId }, target === "entry" ? { entryKind: "expense" } : undefined)} />}
+        {page === "fixedAssets" && <><h1>{m.modules.names.fixed_assets}</h1><LocalAssetsAndLoans /><WebsiteBookEditor page="fixed-assets" /><WebsiteBookEditor page="financing" /></>}
         {page === "categories" && <Categories key={focus ?? ""} focus={focus} />}
         {page === "recurring" && <Recurring key={focus ?? ""} focus={focus} />}
         {page === "budgets" && <Budgets key={focus ?? ""} focus={focus} />}

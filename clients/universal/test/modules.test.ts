@@ -33,13 +33,13 @@ describe("module catalog", () => {
   });
 
   it("every built module is usable for a new account, in the sidebar or not", () => {
-    expect(ids(enabledModules("app"))).toEqual(["overview", "ai_assistant", "transactions", "accounts", "categories", "budgets", "recurring", "reports",
+    expect(ids(enabledModules("app"))).toEqual(["overview", "ai_assistant", "transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports",
       "tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing", "import", "receipts", "data_management"]);
     for (const id of ["import", "receipts", "budgets", "reports", "recurring", "data_management"]) {
       expect(isModuleEnabled(id, "app"), id).toBe(true);
       expect(isInSidebar(id, null, "app"), id).toBe(false);
     }
-    expect(ids(hiddenModules(null, "app"))).toEqual(["transactions", "accounts", "categories", "budgets", "recurring", "reports",
+    expect(ids(hiddenModules(null, "app"))).toEqual(["transactions", "accounts", "fixed_assets", "categories", "budgets", "recurring", "reports",
       "tax_overview", "tax_profile", "tax_planning", "tax_preparation", "tax_advisor", "tax_filing", "import", "receipts", "data_management"]);
   });
 
@@ -51,9 +51,9 @@ describe("module catalog", () => {
     expect(isModuleEnabled("forecast", "app")).toBe(false);
     expect(isModuleEnabled("forecast", "web")).toBe(true);
     const fixedAssets = moduleById("fixed_assets")!;
-    expect(availabilityOf(fixedAssets, "app")).toBe("unsupported");
+    expect(availabilityOf(fixedAssets, "app")).toBe("available");
     expect(availabilityOf(fixedAssets, "web")).toBe("available");
-    expect(alternateSurface(fixedAssets, "app")).toBe("web");
+    expect(alternateSurface(fixedAssets, "app")).toBeNull();
     expect(isModuleEnabled("fixed_assets", "web")).toBe(true);
     for (const id of ["ledgers", "goals", "household", "multi_currency"]) {
       const module = moduleById(id)!;

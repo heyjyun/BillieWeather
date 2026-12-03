@@ -1,3 +1,4 @@
+import { WebsiteBookEditor } from "../components/WebsiteBookEditor";
 import { PersonalBudgetTemplates } from "./PersonalBudgetTemplates";
 import { BudgetPlanPanel } from "./BudgetPlanPanel";
 import { PLANNING_METHODS, type PlanningMethod } from "../services/budgetPlanning";
@@ -21,10 +22,14 @@ const INITIAL_TEMPLATE_COUNT = 6;
 
 /** `focus: "budget-<cents>"` (from NextStep's overspend/underbudgeted nudges) opens the create form
  * pre-filled with that suggested amount. */
-export function Budgets({ focus = null }: { focus?: string | null } = {}) {
+export function Budgets(props: { focus?: string | null } = {}) {
+  const { activeDatabaseId } = useFinance();
+  return <BookBudgets key={activeDatabaseId} {...props} />;
+}
+function BookBudgets({ focus = null }: { focus?: string | null }) {
   const { m, t, locale } = useI18n();
   const x = m.ledger.budgets;
-  const { store, accounts, customCategories, categoryTree, currency, refresh, transactions } = useFinance();
+  const { store, activeDatabaseId, accounts, customCategories, categoryTree, currency, refresh, transactions } = useFinance();
   const cur = currency ?? accounts[0]?.currency ?? "USD";
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [projects, setProjects] = useState<Dimension[]>([]);
@@ -35,7 +40,7 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<TemplateCategory | null>(null);
   const [showAllTemplates, setShowAllTemplates] = useState(false);
-  const [budgetForm, setBudgetForm] = useDraftState("budgets-page", "budget", { method: "simple" as PlanningMethod, period: "month" as "month" | "year", scope: "", amount: focus?.startsWith("budget-") && /^\d+$/.test(focus.slice(7)) ? (Number(focus.slice(7)) / 100).toFixed(2) : "", alert: "90" });
+  const [budgetForm, setBudgetForm] = useDraftState(`${activeDatabaseId}:budgets-page`, "budget", { method: "simple" as PlanningMethod, period: "month" as "month" | "year", scope: "", amount: focus?.startsWith("budget-") && /^\d+$/.test(focus.slice(7)) ? (Number(focus.slice(7)) / 100).toFixed(2) : "", alert: "90" });
   const categories = allCategories(customCategories).filter((c) => categoryTree.kindOf(c) !== "transfer" && categoryTree.kindOf(c) !== "income");
   const choices = (names: readonly string[], value?: string | null) => categoryChoices(categoryTree, names, value);
 
@@ -66,7 +71,8 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
     event.preventDefault();
     const cents = parseAmount(budgetForm.amount);
     if (!cents) return setStatus(m.ledger.problems.amount_required);
-    const [kind, value] = budgetForm.scope.split(":");
+    const kind = budgetForm.scope.slice(0, 1);
+    const value = budgetForm.scope.slice(2);
     const saved = await act(() => store.ledger.saveBudget({ period: budgetForm.period, category: kind === "c" ? value : null, projectId: kind === "p" ? Number(value) : null, amountCents: cents, alertPercent: Number(budgetForm.alert) || 90, ...(budgetForm.method && budgetForm.method !== "simple" ? { planningMethod: budgetForm.method } : {}) }));
     if (!saved) return;
     setBudgetForm({ ...budgetForm, amount: "" });
@@ -93,6 +99,7 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
         <button type="button" className="bw-button bw-button-dark" onClick={() => setCreating((was) => !was)}>{creating ? x.cancel : x.newBudget}</button>
       </PageHeading>
       <p className="bw-caption">{x.subtitle}</p>
+      <WebsiteBookEditor page="budgets" />
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
       {status && <p className="bw-message bw-message-ok">{status}</p>}
 

@@ -44,7 +44,7 @@ module Finance
     end
 
     def move_to!(new_parent)
-      raise ArgumentError, "account categories are two levels only" if new_parent&.parent_id.present?
+      raise ArgumentError, "account categories are two levels only" if new_parent && (new_parent.id == id || new_parent.parent_id.present? || children.exists?)
       update!(parent: new_parent, built_in_key: new_parent ? nil : built_in_key)
     end
 
