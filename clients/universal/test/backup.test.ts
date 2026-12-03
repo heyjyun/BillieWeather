@@ -84,6 +84,27 @@ describe("local backup and restore", () => {
     expect(await copy.driver.select("SELECT value FROM settings WHERE key='website_tag_rule_book'")).toEqual([]);
   });
 
+  it("restores asset valuations, linked debt shares and dated lender terms before clearing the restored book", async () => {
+    const { store, driver } = await emptyDatabase();
+    const loan = await store.ledger.createAccount({ name: "Fixture loan", type: "loan", currency: "USD" });
+    await driver.transaction([
+      { sql: "INSERT INTO local_fixed_assets(uuid,name,category,currency) VALUES ('asset','Fixture property','real_estate','USD')" },
+      { sql: "INSERT INTO local_asset_valuations(uuid,asset_uuid,valued_on,value_minor,basis) VALUES ('value','asset','2026-11-01',123456,'owner_estimate')" },
+      { sql: "INSERT INTO local_asset_loans(asset_uuid,account_id,debt_share_bps) VALUES ('asset',?,8000)", params: [loan.id] },
+      { sql: "INSERT INTO local_loan_terms(account_id,effective_on,principal_minor,annual_percent,frequency,periods,first_payment_on) VALUES (?,'2026-11-01',50000,'3.125','monthly',12,'2026-12-01')", params: [loan.id] },
+    ]);
+    const copy = await emptyDatabase();
+    await restoreInto(copy.driver, await createBackup(driver));
+    const tables = ["local_fixed_assets", "local_asset_valuations", "local_asset_loans", "local_loan_terms"];
+    for (const table of tables) {
+      expect(await copy.driver.select(`SELECT * FROM ${table}`)).toEqual(await driver.select(`SELECT * FROM ${table}`));
+    }
+    await expect(copy.driver.execute("UPDATE local_fixed_assets SET currency='EUR'")).rejects.toThrow("asset_has_currency_evidence");
+    await copy.store.deleteAllData();
+    expect(await copy.store.hasContent()).toBe(false);
+    for (const table of tables) expect(await copy.driver.select(`SELECT * FROM ${table}`)).toEqual([]);
+  });
+
   it("encrypts with a passphrase and refuses a wrong one", async () => {
     const { driver } = await populated();
     const bytes = await serializeBackup(await createBackup(driver), "correct horse battery");

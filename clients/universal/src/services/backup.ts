@@ -26,6 +26,7 @@ type Cell = string | number | null;
 /** Tables restored in this order (parents before children, so foreign keys always resolve). */
 export const BACKUP_TABLES = [
   "settings", "user_institutions", "account_categories", "accounts", "merchants", "projects", "tags", "account_tags", "crypto_holdings", "credit_facility_profiles",
+  "local_fixed_assets", "local_asset_valuations", "local_asset_loans", "local_loan_terms",
   "recurring_rules", "account_currency_ledgers", "payment_instruments", "credit_facility_instruments", "account_display_preferences", "statements", "transactions", "settlements", "settlement_allocations", "recurring_match_members", "tag_rules", "tag_rule_suppressions", "tag_rule_pending", "transaction_tags", "transaction_links",
   "custom_categories", "category_meta", "categories", "merchant_rules", "budgets", "budget_plans", "import_templates", "organize_runs", "audit_events", "fx_snapshots", "fx_currency_balances", "fx_transaction_evidence",
   "local_journal_entries", "local_business_book",
@@ -131,7 +132,7 @@ async function verifyContent(value: unknown): Promise<BackupContent> {
     const columns = table.columns;
     if (columns.length === 0 || !columns.every((column) => typeof column === "string") || new Set(columns).size !== columns.length) throw damaged();
     if (!table.rows.every((row) => Array.isArray(row) && row.length === columns.length && row.every((cell) => cell === null || typeof cell === "string" || (typeof cell === "number" && Number.isFinite(cell))))) throw damaged();
-    const moneyColumns = columns.flatMap((column, index) => String(column).endsWith("_cents") ? [index] : []);
+    const moneyColumns = columns.flatMap((column, index) => (String(column).endsWith("_cents") || String(column).endsWith("_minor")) ? [index] : []);
     if (table.rows.some((row) => moneyColumns.some((index) => row[index] !== null && !safeInteger(row[index])))) throw damaged();
     if (manifest.rows[name] !== table.rows.length) throw damaged();
   }
