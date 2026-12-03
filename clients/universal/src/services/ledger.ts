@@ -2286,8 +2286,11 @@ export class LedgerStore {
   }
 
   async saveBudget(input: { id?: number; period: BudgetPeriod; category?: string | null; projectId?: number | null; amountCents: number; alertPercent?: number; planningMethod?: PlanningMethod }, actor = "user"): Promise<void> {
-    if (!["month", "year"].includes(input.period) || !Number.isInteger(input.amountCents) || input.amountCents <= 0) throw new LedgerError("invalid_budget", "Enter an amount above zero.");
-    const alert = Math.min(100, Math.max(1, Math.trunc(input.alertPercent ?? 90)));
+    // Same bounds as Finance::Budget (amount below 10^13 units, alert_percent an integer 1..100): the device
+    // book refuses what the website refuses instead of clamping it (fixtures/budget-platform-parity.json).
+    if (!["month", "year"].includes(input.period) || !Number.isSafeInteger(input.amountCents) || input.amountCents <= 0 || input.amountCents >= 10 ** 15) throw new LedgerError("invalid_budget", "Enter an amount above zero.");
+    const alert = input.alertPercent ?? 90;
+    if (!Number.isInteger(alert) || alert < 1 || alert > 100) throw new LedgerError("invalid_budget", "Choose a warning level from 1 to 100%.");
     const category = input.category ? await this.knownCategory(input.category) : null;
     if (input.category && !category) throw new LedgerError("invalid_budget", "Unknown category.");
     const stamp = now();
