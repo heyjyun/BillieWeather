@@ -73,3 +73,14 @@ copied or moved.
 | Director, same account | its own Cron heartbeat fires again after the reset; launchd `com.billieweather.director-resume` runs headless passes in the meantime |
 | Other sessions on the Director's account | after the reset time, the Director sends a SendMessage ("limit has reset, continue from your checkpoint"). An incoming message starts a new turn |
 | Sessions on another account | their own scheduler if they have one (for example `com.billieweather.tax-intelligence-resume`). Otherwise the Director posts a note in DEMO_MASTER.md and lists the session under owner follow-up. The Director never drives another account's session headlessly, and never resumes another session's ID, because two writers on one session are unsafe |
+
+## launchd jobs that start or resume Claude sessions (lessons from 2026-12-03)
+
+- Set `CLAUDE_CONFIG_DIR` to the account that owns the session. `claude --resume <id>` on the wrong account fails with
+  "No conversation found", and a fresh `claude -p` silently uses the default account.
+- Use `ProcessType Standard`. Under `Background` (with `LowPriorityIO`), a `claude` process for a non-default account hung at startup
+  with no output (reproduced 2/2; Standard succeeded 2/2).
+- Bound every probe call (`perl -e 'alarm 120; exec @ARGV' claude ...`) and redirect stdin from `/dev/null`, so one hang can't hold
+  the job's lock.
+- Write the "done" marker only when the session's checkpoint says `status: complete|blocked`, not after the first attempt.
+- Never edit a script while launchd is running it. Bash reads scripts incrementally, and an in-place edit corrupts the running instance.
