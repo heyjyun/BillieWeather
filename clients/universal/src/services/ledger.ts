@@ -1,3 +1,4 @@
+import { tagRuleRemovalSuppressions } from "./localTagRules";
 import { protectLocalSettlement } from "./localSettlements";
 import { initialBudgetPlan, type PlanningMethod } from "./budgetPlanning";
 // Manual bookkeeping on the device's SQLite database (migration 0007): accounts, manual entries of
@@ -1726,6 +1727,7 @@ export class LedgerStore {
     }
     if (input.tags) {
       const tagIds = await this.tagIds(input.tags, actor);
+      statements.push(...await tagRuleRemovalSuppressions(this.db, tagged, { keep: tagIds }));
       statements.push(...LedgerStore.tagStatements(tagged, tagIds, false));
       after.tags = tagIds.length === 0 ? [] : (await this.db.select<Row>(`SELECT name FROM tags WHERE id IN (${placeholders(tagIds.length)})`, tagIds)).map((row) => String(row.name));
     }
@@ -1872,6 +1874,7 @@ export class LedgerStore {
     }
     if (patch.addTags?.length) statements.push(...LedgerStore.tagStatements(ids, await this.tagIds(patch.addTags, actor), true));
     for (const tagId of await this.tagIds(patch.removeTags ?? [], actor)) {
+      statements.push(...await tagRuleRemovalSuppressions(this.db, ids, { remove: [tagId] }));
       statements.push({ sql: `DELETE FROM transaction_tags WHERE tag_id = ? AND transaction_id IN (${placeholders(ids.length)})`, params: [tagId, ...ids] });
     }
     if (statements.length > 0) await this.db.transaction(statements);
@@ -1880,7 +1883,9 @@ export class LedgerStore {
 
   /** Sets (or with `add`, adds) tags on entries. */
   async setTags(ids: readonly number[], names: readonly string[], actor = "user", add = false): Promise<void> {
-    const statements = LedgerStore.tagStatements(ids, await this.tagIds(names, actor), add);
+    const tagIds = await this.tagIds(names, actor);
+    const statements = add ? [] : await tagRuleRemovalSuppressions(this.db, ids, { keep: tagIds });
+    statements.push(...LedgerStore.tagStatements(ids, tagIds, add));
     if (statements.length > 0) await this.db.transaction(statements);
   }
 
