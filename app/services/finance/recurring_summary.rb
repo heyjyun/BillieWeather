@@ -23,7 +23,14 @@ module Finance
       @user.finance_recurring_rules.where(paused: false).find_each do |rule|
         window_end = [to_date, rule.end_on].compact.min
         next if window_end < [from_date, rule.start_on].max
-        dates = Domain.occurrences(rule.start_on, window_end, rule.frequency, rule.interval, 5000).select { |d| d >= from_date }
+        if rule.occurrence_limit
+          posted = rule.transactions.where.not(recurring_on: nil).distinct.pluck(:recurring_on)
+          remaining = [rule.occurrence_limit - posted.size, 0].max
+          planned = rule.upcoming(remaining, from: rule.next_on || rule.start_on, through: window_end)
+          dates = (posted | planned).select { |date| date.between?(from_date, window_end) }
+        else
+          dates = Domain.occurrences(rule.start_on, window_end, rule.frequency, rule.interval, 5000).select { |d| d >= from_date }
+        end
         next if dates.empty?
 
         t = rule.template

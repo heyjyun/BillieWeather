@@ -272,6 +272,7 @@ export type RecurringRecordingMethod = "smart_match" | "auto_record" | "confirm_
 export const NEVER_AUTO_POST_RECORDING_METHODS: ReadonlySet<RecurringRecordingMethod> = new Set(["confirm_before_recording", "forecast_only"]);
 
 export interface RecurringTemplate {
+  occurrencesLimit?: number | null;
   kind: TransactionKind;
   amountCents: number;
   accountId: number;
@@ -368,6 +369,7 @@ export interface RecurringRule {
   uuid: string;
   name: string;
   lastMatchOn?: string | null;
+  occurrencesPosted?: number;
   template: RecurringTemplate;
   frequency: Frequency;
   interval: number;
@@ -2224,11 +2226,12 @@ export class LedgerStore {
   async recurringRules(): Promise<RecurringRule[]> {
     const rows = await this.db.select<Row>(`SELECT r.*, (SELECT MAX(t.recurring_on) FROM transactions t
       JOIN recurring_match_members m ON m.transaction_id = t.id
-      WHERE t.recurring_rule_id = r.id) AS last_match_on
+      WHERE t.recurring_rule_id = r.id) AS last_match_on,
+      (SELECT COUNT(DISTINCT recurring_on) FROM transactions WHERE recurring_rule_id=r.id) AS occurrences_posted
       FROM recurring_rules r ORDER BY paused, next_on IS NULL, next_on, id`);
     return rows.map((row) => ({
       id: Number(row.id), uuid: String(row.uuid), name: String(row.name), template: JSON.parse(String(row.template)) as RecurringTemplate, frequency: String(row.frequency) as Frequency,
-      lastMatchOn: str(row.last_match_on), interval: Number(row.interval), startOn: String(row.start_on), endOn: str(row.end_on), nextOn: str(row.next_on), autoPost: Number(row.auto_post) === 1, paused: Number(row.paused) === 1,
+      lastMatchOn: str(row.last_match_on), occurrencesPosted: Number(row.occurrences_posted), interval: Number(row.interval), startOn: String(row.start_on), endOn: str(row.end_on), nextOn: str(row.next_on), autoPost: Number(row.auto_post) === 1, paused: Number(row.paused) === 1,
     }));
   }
 
@@ -2241,6 +2244,8 @@ export class LedgerStore {
     // schedule can be saved, but the real template keeps whatever amountCents the caller gave (0, by
     // convention) so postDue/confirmOccurrence's own entry validation refuses to post it until a real
     // amount is set — same two-step as Finance::RecurringRulesController#valid_template?.
+    const limit = input.template.occurrencesLimit;
+    if (limit != null && (!Number.isSafeInteger(limit) || limit < 1)) throw new LedgerError("invalid_schedule","The installment count must be a positive integer.");
     const unknownAmount = (input.template.amountKind ?? "fixed") === "unknown";
     if (unknownAmount && !NEVER_AUTO_POST_RECORDING_METHODS.has(input.template.recordingMethod ?? "smart_match" as RecurringRecordingMethod)) {
       throw new LedgerError("invalid_schedule", "An unknown amount needs Confirm Before Recording or Forecast Only.");
@@ -2289,7 +2294,10 @@ export class LedgerStore {
   private dueDatesForRule(rule: RecurringRule, today: string): string[] {
     if (rule.paused || !rule.nextOn || rule.nextOn > today) return [];
     const until = rule.endOn && rule.endOn < today ? rule.endOn : today;
-    return occurrences(rule.startOn, until, rule.frequency, rule.interval, 400).filter((date) => date >= rule.nextOn!);
+    const remaining = rule.template.occurrencesLimit == null ? 120 : rule.template.occurrencesLimit - (rule.occurrencesPosted ?? 0);
+    const dates: string[] = [];
+    for (let on=rule.nextOn; on<=until && dates.length<Math.min(120,remaining); on=nextOccurrence(rule.startOn,on,rule.frequency,rule.interval)) dates.push(on);
+    return dates;
   }
 
   /**
@@ -2699,7 +2707,15 @@ export class LedgerStore {
       const windowEnd = rule.endOn && rule.endOn < toDate ? rule.endOn : toDate;
       const windowStart = rule.startOn > fromDate ? rule.startOn : fromDate;
       if (windowEnd < windowStart) continue;
-      const dates = occurrences(rule.startOn, windowEnd, rule.frequency, rule.interval, 5000).filter((date) => date >= fromDate);
+      let dates: string[];
+      if (rule.template.occurrencesLimit != null) {
+        const posted = await this.db.select<{on_date:string}>("SELECT DISTINCT recurring_on AS on_date FROM transactions WHERE recurring_rule_id=? AND recurring_on IS NOT NULL",[rule.id]);
+        const known = new Set(posted.map(row=>row.on_date));
+        for (let date=rule.nextOn; date && date<=windowEnd && known.size<rule.template.occurrencesLimit; date=nextOccurrence(rule.startOn,date,rule.frequency,rule.interval)) known.add(date);
+        dates=[...known].filter(date=>date>=fromDate && date<=windowEnd);
+      } else {
+        dates=occurrences(rule.startOn,windowEnd,rule.frequency,rule.interval,5000).filter(date=>date>=fromDate);
+      }
       if (dates.length === 0) continue;
 
       const key = bucketKey[rule.template.kind];

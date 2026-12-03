@@ -38,6 +38,7 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal(-100, @user.finance_transactions.find_by(bank_account: @usd, recurring_rule: rule).amount)
     assert_equal 80, @user.finance_transactions.find_by(bank_account: @eur, recurring_rule: rule).amount
+    assert_equal 1, rule.occurrences_posted, "both transfer legs belong to one installment"
     # Posting again must not duplicate either leg (idempotent per (rule, date, account)).
     post post_due_finance_recurring_rules_path, as: :json
     assert_equal 2, @user.finance_transactions.where(recurring_rule: rule).count

@@ -243,3 +243,35 @@ describe("smart-match reconciliation (matchSuggestions / confirmMatchSuggestion 
     expect((await store.ledger.recurringRules()).find((r) => r.id === Number(created.id))?.nextOn).toBe("2027-01-01");
   });
 });
+
+it("counts paired installments once, respects the cap in previews, forecasts and posting, and filters by date and amount",async()=>{
+  const {backend,store,checking,savings,setToday}=await setup("2027-01-01");
+  const rule=await backend.create({...base,kind:"transfer",amount:"10.00",accountId:String(checking.id),toAccountId:String(savings.id),
+    frequency:"monthly",occurrencesLimit:2,recordingMethod:"auto_record"});
+  expect(rule.upcoming).toHaveLength(2);
+  const low=await backend.list({direction:"all",amountMax:"9.99"});
+  expect(low.rules).toEqual([]);
+  expect((await backend.list({direction:"all",dateFrom:"2027-03-01"})).rules).toEqual([]);
+  const before=await backend.summary("annual");
+  expect(Number(before.transfers.total)).toBe(20);
+  await store.record("create",scope=>scope.ledger.postDue("2027-01-01"));
+  const group=(await store.history.state()).undo!;
+  expect(await store.history.step("undo",group.id)).toBe("done");
+  expect(await store.history.step("redo",group.id)).toBe("done");
+  let row=(await backend.list({direction:"all"})).rules[0];
+  expect(row.occurrencesPosted).toBe(1);
+  expect(row.upcoming).toHaveLength(1);
+  setToday("2027-05-10");
+  await backend.postDue();
+  await backend.postDue();
+  row=(await backend.list({direction:"all"})).rules[0];
+  expect(row.occurrencesPosted).toBe(2);
+  expect(row.scheduleStatus).toBe("ended");
+  expect(row.upcoming).toEqual([]);
+  expect(await store.sql.select("SELECT count(*) AS n FROM transactions WHERE recurring_rule_id=?",[Number(rule.id)])).toEqual([{n:4}]);
+  expect(await store.ledger.confirmOccurrence(Number(rule.id),"2027-06-01")).toBe(false);
+  expect(Number((await backend.summary("annual")).transfers.total)).toBe(0);
+  expect(Number((await backend.summary("custom","2027-01-01","2027-02-28")).transfers.total)).toBe(20);
+  // Reassigning a sole member to another date counts as a replacement, but one leg of a pair cannot open a third installment.
+  await expect(store.sql.execute("UPDATE transactions SET recurring_on='2027-03-01' WHERE id=(SELECT MIN(id) FROM transactions WHERE recurring_rule_id=?)",[Number(rule.id)])).rejects.toThrow("recurring_occurrence_limit");
+});
