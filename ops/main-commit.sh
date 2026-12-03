@@ -8,6 +8,15 @@
 #   ops/main-commit.sh claims                             list active claims
 #   ops/main-commit.sh commit  <owner> -m <msg> <path>... serialized commit of exactly these paths
 #   ops/main-commit.sh lock    <owner> -- <command...>    run any index-changing git command under the lock
+#   ops/main-commit.sh admin-release <acting-owner> <stale-owner> [--force] -m <reason> <path>...
+#                                                          owner-authorized recovery of another
+#                                                          session's claim; refuses claims under
+#                                                          BILLIE_ADMIN_RELEASE_MIN_AGE_HOURS old
+#                                                          (default 6) unless --force; every use is
+#                                                          appended to billie-coordination/claim-recovery-audit.log.
+#                                                          Only use this under an explicit owner
+#                                                          instruction to recover a specific stale claim —
+#                                                          it does not ask for confirmation itself.
 #
 # <owner> is a stable session label, e.g. "claude-190ddcd1" or "codex-accounts" or "owner".
 # State lives in the shared git directory (one copy for every worktree), never in the tree:
@@ -94,6 +103,32 @@ case "$cmd" in
       awk -F'\t' -v o="$owner" '$2!=o' "$CLAIMS" >"$tmp"
     fi
     mv "$tmp" "$CLAIMS"; echo "released for $owner" ;;
+  admin-release)
+    acting="${1:?acting owner}"; shift
+    stale="${1:?stale owner}"; shift
+    force=0
+    if [[ "${1:-}" == --force ]]; then force=1; shift; fi
+    [[ "${1:-}" == -m && -n "${2:-}" ]] || die "usage: admin-release <acting-owner> <stale-owner> [--force] -m <reason> <path>..."
+    reason="$2"; shift 2; (( $# )) || die "name at least one path"
+    acquire "$acting"
+    min_age_hours="${BILLIE_ADMIN_RELEASE_MIN_AGE_HOURS:-6}"
+    now_epoch="$(date +%s)"
+    for p in "$@"; do
+      pn="$(norm "$p")"
+      ts="$(awk -F'\t' -v p="$pn" -v o="$stale" '$1==p && $2==o {print $3; exit}' "$CLAIMS")"
+      [[ -n "$ts" ]] || die "$pn is not claimed by $stale (nothing to recover)"
+      claim_epoch="$(date -j -f '%F %T' "$ts" +%s 2>/dev/null || date -d "$ts" +%s 2>/dev/null || echo 0)"
+      age_hours=$(( (now_epoch - claim_epoch) / 3600 ))
+      if (( age_hours < min_age_hours )) && (( force == 0 )); then
+        die "$pn claimed by $stale only ${age_hours}h ago (< ${min_age_hours}h minimum) — use --force if owner-authorized despite recency"
+      fi
+    done
+    tmp="$CLAIMS.tmp.$$"
+    keep="$(for p in "$@"; do norm "$p"; done)"
+    KEEP="$keep" awk -F'\t' -v o="$stale" 'BEGIN{n=split(ENVIRON["KEEP"],a,"\n");for(i=1;i<=n;i++)r[a[i]]=1} !($2==o && ($1 in r))' "$CLAIMS" >"$tmp"
+    mv "$tmp" "$CLAIMS"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$acting" "$stale" "$*" "$reason" >>"$STATE/claim-recovery-audit.log"
+    echo "admin-release: $acting recovered $stale's claim on: $* — reason: $reason (logged to billie-coordination/claim-recovery-audit.log)" ;;
   commit)
     owner="${1:?owner}"; shift
     [[ "${1:-}" == -m && -n "${2:-}" ]] || die "usage: commit <owner> -m <message> <path>..."
