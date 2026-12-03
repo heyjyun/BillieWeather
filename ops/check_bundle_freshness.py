@@ -20,6 +20,7 @@ BUNDLES = [
     "public/recurring-bills.js",
     "public/categories.js",
     "public/insights.js",
+    "public/budgets.js",
 ]
 
 
