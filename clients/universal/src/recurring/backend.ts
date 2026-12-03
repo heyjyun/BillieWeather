@@ -1,3 +1,4 @@
+import type { CommandClient } from "@billie/commands";
 // The Recurring & Bills backend contract. The website (web/recurringBackend.ts) implements this against
 // Rails JSON endpoints; a future desktop implementation backs it with local SQLite (store.ledger.*),
 // same split as clients/universal/src/accounts/backend.ts vs web/accountsBackend.ts.
@@ -43,17 +44,11 @@ export interface RuleDraft {
   secondMonthlyDay?: number | null;
 }
 
-/** A generic, not-yet-committed action preview from the Billie Command engine (see RecurringAssistant). */
-export interface CommandPreview {
-  executionId: string;
-  card: { type: string; label?: string; changes?: Array<{ field: string; before?: unknown; after?: unknown }>; [key: string]: unknown } | null;
-  requiresConfirmation: boolean;
-}
-
 export interface RecurringBackend {
   /** matchSuggestionsCount is optional so a backend that doesn't implement smart-match reconciliation
    * yet (e.g. clients/universal/src/recurring/localBackend.ts) stays a valid RecurringBackend. */
   list(filters: Filters): Promise<{ rules: RuleRow[]; suggestionsCount: number; matchSuggestionsCount?: number }>;
+  history?(id: string): Promise<string[]>;
   summary(period: Period, from?: string, to?: string): Promise<Summary>;
   create(draft: RuleDraft): Promise<RuleRow>;
   update(id: string, draft: Partial<RuleDraft>): Promise<RuleRow>;
@@ -80,16 +75,8 @@ export interface RecurringBackend {
    * other matchSuggestions members: not every backend implements smart-match reconciliation yet.
    */
   unlinkMatch?(ruleId: string, date: string): Promise<RuleRow>;
-  /**
-   * Natural-language action preview/execute, through the same Billie Command engine as the global
-   * assistant. `null` when this deployment hasn't wired recurring.* commands into the registry yet
-   * (BillieCommand::Registry entries pending — see docs/architecture/recurring-bills-redesign.md) —
-   * RecurringAssistant must degrade to Q&A-only when this is absent, not throw.
-   */
-  command?: {
-    preview(text: string): Promise<CommandPreview>;
-    confirm(executionId: string): Promise<void>;
-  };
+  /** The web command gateway operates on its signed-in ledger. */
+  command?: CommandClient;
   /** Plain-language Q&A (Ask Billie), always available. */
   ask(text: string, onToken: (chunk: string) => void, signal?: AbortSignal): Promise<void>;
   /**

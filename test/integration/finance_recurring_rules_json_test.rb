@@ -20,6 +20,34 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "the recurring HTML route ships the fallback, shared module and compatible initial data" do
+    get finance_recurring_rules_path
+    assert_response :success
+    assert_select "#recurring-bills [data-recurring-fallback] a[href=?]", new_finance_recurring_rule_path
+    assert_select "#recurring-bills [data-recurring-root]", count: 1
+    assert_select "script[src^='/recurring-bills.js']", count: 1
+    assert_select "link[href^='/recurring-bills.css']", count: 1
+    payload = JSON.parse(css_select("#recurring-bills").first["data-page"])
+    assert_empty payload.fetch("rules")
+    assert_equal "0.00", payload.dig("summary", "net_cash_flow", "total")
+    assert_equal finance_recurring_rules_path(format: :json), payload.dig("endpoints", "list")
+  end
+
+  test "posted history is scoped to the signed-in ledger and counts a transfer only once" do
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Transfer", frequency: "monthly", interval: 1,
+      start_on: today.iso8601, template: {kind: "transfer", account_id: @usd.id, to_account_id: @eur.id, amount: "10", destination_amount: "8"}}}
+    assert_response :created
+    rule = @user.finance_recurring_rules.sole
+    patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
+    assert_response :success
+    get finance_recurring_rules_path, as: :json, params: {history_for: rule.id}
+    assert_equal [today.iso8601], response.parsed_body["dates"]
+    sign_out @user
+    sign_in create(:onboarded_user, usage_region: "US")
+    get finance_recurring_rules_path, as: :json, params: {history_for: rule.id}
+    assert_response :not_found
+  end
+
   def today = @user.finance_today
 
   test "a cross-currency transfer rule without destination_amount is rejected at save time, not forever-failing at post_due" do
@@ -79,6 +107,18 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 0, @user.finance_transactions.where(recurring_rule: rule).count
     assert_operator rule.reload.next_on, :>, next_on_before
+  end
+
+  test "skipping a future scheduled payment advances it without posting" do
+    first = today + 7
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Weekly", frequency: "weekly", start_on: first.iso8601,
+      template: {kind: "expense", amount: "20", account_id: @usd.id}}}
+    assert_response :created
+    rule = @user.finance_recurring_rules.sole
+    patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "skip"}
+    assert_response :success
+    assert_equal first + 7, rule.reload.next_on
+    assert_empty rule.transactions
   end
 
   test "a recording_method of forecast_only or confirm_before_recording is never posted by post_due" do
@@ -156,6 +196,20 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
 
     post post_due_finance_recurring_rules_path, as: :json
     assert_equal 1, @user.finance_transactions.where(recurring_rule: rule).count, "the existing transaction was linked, not duplicated"
+  end
+
+  test "confirming a smart-match occurrence also reuses an imported payment" do
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Internet", frequency: "monthly", interval: "1", start_on: today.iso8601,
+                                                                            template: {kind: "expense", amount: "60", account_id: @usd.id, recording_method: "smart_match"}}}
+    rule = @user.finance_recurring_rules.sole
+    statement = @user.finance_statements.create!(filename: "test.csv", currency: "USD", sha256: "a" * 64, transaction_count: 1, bank_account: @usd)
+    imported = Finance::Transaction.create!(user: @user, bank_account: @usd, statement: statement, booked_on: today, description: "ISP Co", amount: "-60.00",
+      category: Finance::Transaction::UNCATEGORIZED, kind: "expense", entry_origin: "import")
+
+    patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
+    assert_response :success
+    assert_equal imported.id, @user.finance_transactions.sole.id
+    assert_equal rule.id, imported.reload.recurring_rule_id
   end
 
   test "an ambiguous smart_match pair surfaces as a match suggestion, confirming links it, and a confirmed match does not double-link" do

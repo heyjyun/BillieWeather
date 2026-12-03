@@ -21,7 +21,12 @@ module BillieCommand
         amount = (rule.template.is_a?(Hash) && rule.template["amount"]) ? money(BigDecimal(rule.template["amount"].to_s)) : nil
         verb = (rule.template.is_a?(Hash) && rule.template["kind"] == "income") ? "received" : "paid"
         changes = [{field: verb, before: nil, after: {date: date.iso8601, amount: amount}}]
-        if loans.loan_rule?(rule)
+        match = Finance::RecurringMatcher.new(user).evaluate(rule, date) if rule.recording_method == "smart_match"
+        raise Refused, "match_review_required" if match&.outcome == :pending
+        existing = match&.link_transaction
+        if existing
+          changes << {field: "matched_transaction_id", before: nil, after: existing.id}
+        elsif loans.loan_rule?(rule)
           # A loan payment is shown (and posted) with the Financing Engine's allocation; unknown interest is refused.
           split = loans.scheduled_split(rule, date)
           if split.ok?
@@ -36,7 +41,7 @@ module BillieCommand
           end
         end
         Outcome.new(card: {type: "change", entity: "recurring_rule", label: rule.name, changes: changes},
-          operations: [{op: "create", target: {kind: "transaction", id: "new", label: rule.name}, after: {recurring_rule_id: rule.id, recurring_on: date.iso8601}}],
+          operations: [{op: existing ? "update" : "create", target: {kind: "transaction", id: existing&.id&.to_s || "new", label: rule.name}, after: {recurring_rule_id: rule.id, recurring_on: date.iso8601}}],
           versions: {"recurring_rule:#{rule.id}" => version_of(rule)}, data: {rule_id: rule.id, date: date})
       end
 
@@ -44,15 +49,9 @@ module BillieCommand
         rule = user.finance_recurring_rules.find(prepared.data[:rule_id])
         date = prepared.data[:date]
         amount = (rule.template.is_a?(Hash) && rule.template["amount"]) ? money(BigDecimal(rule.template["amount"].to_s)) : nil
-        if loans.loan_rule?(rule)
-          loans.post_occurrence!(rule, date, actor: "user")
-        else
-          ledger.create(rule.template.symbolize_keys.merge(booked_on: date.iso8601), actor: "user", origin: "recurring", recurring: [rule, date])
-        end
-        last = rule.due_dates(today).last || (rule.next_on && rule.next_on - 1)
-        if last
-          rule.update_columns(next_on: Finance::Domain.next_occurrence(rule.start_on, last, rule.frequency, rule.interval), updated_at: Time.current)
-        end
+        result = Finance::RecurringPoster.call(user: user, today: today, rules: [rule], only_on: date)
+        raise Refused, result[:failed].first.last.first if result[:failed].any?
+        raise Refused, "already_posted" if result[:posted].zero?
         audit(rule, date, amount)
         Outcome.new(card: prepared.card.merge(saved: true, url: url(:finance_recurring_rules)))
       rescue Finance::Ledger::Invalid => error

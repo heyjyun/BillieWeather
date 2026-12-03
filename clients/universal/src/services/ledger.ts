@@ -2599,6 +2599,16 @@ export class LedgerStore {
     if (!on) return false;
     const exists = await this.db.select<Row>("SELECT 1 FROM transactions WHERE recurring_rule_id = ? AND recurring_on = ?", [rule.id, on]);
     if (exists.length === 0) {
+      if (recurringRecordingMethod(rule) === "smart_match") {
+        const candidate = await this.evaluateMatch(rule, on);
+        if (candidate.outcome === "pending") return false;
+        if (candidate.outcome === "linked" && candidate.linkTransaction) {
+          const next = nextOccurrence(rule.startOn, on, rule.frequency, rule.interval);
+          await this.linkRecurringOccurrence(candidate.linkTransaction.id, rule.id, on, "auto", [],
+            { expected: on, next: rule.endOn && next > rule.endOn ? null : next });
+          return true;
+        }
+      }
       try {
         await this.createEntry({ ...rule.template, occurredOn: on, refundOf: undefined }, "recurring", "recurring", { ruleId: rule.id, on });
       } catch (error) {

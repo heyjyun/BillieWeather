@@ -3,6 +3,9 @@
 import type { Frequency } from "./model";
 
 const en = {
+  merchant: "Merchant", destinationAmount: "Destination amount", transferFee: "Transfer fee", noHistory: "No recorded occurrences.",
+  actionFailed: "The action could not be completed. Check the entry before trying again.",
+  loading: "Loading recurring entries…", loadFailed: "Recurring entries could not be loaded.", retry: "Try again",
   title: "Recurring & Bills",
   subtitle: "Manage recurring income, expenses, and transfers. Stay ahead of your financial commitments.",
   add: "Add recurring",
@@ -91,7 +94,7 @@ const en = {
       detect: "Detect recurring transactions", review: "Review upcoming bills",
     },
     send: "Send", thinking: "Thinking…", confirm: "Confirm", cancel: "Cancel",
-    actionUnavailable: "Billie can answer questions about your recurring entries now; acting on requests like this is coming soon.",
+    actionUnavailable: "The action could not be completed. Check the entry before trying again.",
   },
   contextBar: {
     reviewNeeded: "{count} recurring transactions need review.", priceIncrease: "Your {name} increased by {percent}%.",
@@ -103,6 +106,9 @@ const en = {
 export type PageMessages = typeof en;
 
 const zhCN: PageMessages = {
+  merchant: "商家", destinationAmount: "到账金额", transferFee: "转账手续费", noHistory: "尚无已入账的周期记录。",
+  actionFailed: "操作未完成，请核对记录后重试。",
+  loading: "正在加载周期性交易…", loadFailed: "周期性交易加载失败。", retry: "重试",
   title: "定期收支与账单",
   subtitle: "管理定期收入、支出和转账，提前掌握你的财务安排。",
   add: "添加定期项目",
@@ -188,7 +194,7 @@ const zhCN: PageMessages = {
       detect: "检测定期交易", review: "查看即将到来的账单",
     },
     send: "发送", thinking: "思考中…", confirm: "确认", cancel: "取消",
-    actionUnavailable: "Billie 目前可以回答关于你定期项目的问题；处理此类请求的功能即将推出。",
+    actionUnavailable: "操作未完成，请核对记录后重试。",
   },
   contextBar: {
     reviewNeeded: "{count} 笔定期交易需要查看。", priceIncrease: "你的{name}上涨了 {percent}%。",
@@ -198,6 +204,9 @@ const zhCN: PageMessages = {
 };
 
 const zhTW: PageMessages = {
+  merchant: "商家", destinationAmount: "入帳金額", transferFee: "轉帳手續費", noHistory: "尚無已入帳的週期紀錄。",
+  actionFailed: "操作未完成，請核對紀錄後重試。",
+  loading: "正在載入週期性交易…", loadFailed: "週期性交易載入失敗。", retry: "重試",
   title: "定期收支與帳單",
   subtitle: "管理定期收入、支出與轉帳，提前掌握你的財務安排。",
   add: "新增定期項目",
@@ -283,7 +292,7 @@ const zhTW: PageMessages = {
       detect: "偵測定期交易", review: "查看即將到來的帳單",
     },
     send: "傳送", thinking: "思考中…", confirm: "確認", cancel: "取消",
-    actionUnavailable: "Billie 目前可以回答關於你定期項目的問題；處理這類請求的功能即將推出。",
+    actionUnavailable: "操作未完成，請核對紀錄後重試。",
   },
   contextBar: {
     reviewNeeded: "{count} 筆定期交易需要查看。", priceIncrease: "你的{name}上漲了 {percent}%。",
@@ -293,6 +302,9 @@ const zhTW: PageMessages = {
 };
 
 const ja: PageMessages = {
+  merchant: "取引先", destinationAmount: "振替先の金額", transferFee: "振替手数料", noHistory: "記帳済みの取引はありません。",
+  actionFailed: "操作を完了できませんでした。記録を確認してください。",
+  loading: "定期取引を読み込み中…", loadFailed: "定期取引を読み込めませんでした。", retry: "再試行",
   title: "定期収支・請求",
   subtitle: "定期的な収入、支出、振替を管理し、先々の支払いを把握しましょう。",
   add: "定期項目を追加",
@@ -378,7 +390,7 @@ const ja: PageMessages = {
       detect: "定期的な取引を検出", review: "今後の請求を確認",
     },
     send: "送信", thinking: "考え中…", confirm: "確認", cancel: "キャンセル",
-    actionUnavailable: "Billie は現在、定期項目についての質問にお答えできます。このような操作の実行は近日対応予定です。",
+    actionUnavailable: "操作を完了できませんでした。記録を確認してください。",
   },
   contextBar: {
     reviewNeeded: "{count} 件の定期取引を確認してください。", priceIncrease: "{name} が {percent}% 値上がりしました。",
@@ -388,6 +400,9 @@ const ja: PageMessages = {
 };
 
 const ko: PageMessages = {
+  merchant: "거래처", destinationAmount: "입금액", transferFee: "이체 수수료", noHistory: "기록된 거래가 없습니다.",
+  actionFailed: "작업을 완료할 수 없습니다. 기록을 확인하세요.",
+  loading: "정기 거래를 불러오는 중…", loadFailed: "정기 거래를 불러올 수 없습니다.", retry: "다시 시도",
   title: "정기 수입/지출 및 청구",
   subtitle: "정기 수입, 지출, 이체를 관리하고 재정 약속을 미리 파악하세요.",
   add: "정기 항목 추가",
@@ -473,7 +488,7 @@ const ko: PageMessages = {
       detect: "정기 거래 감지", review: "다가오는 청구 검토",
     },
     send: "보내기", thinking: "생각 중…", confirm: "확인", cancel: "취소",
-    actionUnavailable: "Billie는 현재 정기 항목에 대한 질문에 답할 수 있습니다. 이런 요청을 실제로 처리하는 기능은 곧 제공됩니다.",
+    actionUnavailable: "작업을 완료할 수 없습니다. 기록을 확인하세요.",
   },
   contextBar: {
     reviewNeeded: "{count}건의 정기 거래를 검토해야 합니다.", priceIncrease: "{name}이(가) {percent}% 인상되었습니다.",
@@ -483,6 +498,9 @@ const ko: PageMessages = {
 };
 
 const es: PageMessages = {
+  merchant: "Comercio", destinationAmount: "Importe de destino", transferFee: "Comisión de transferencia", noHistory: "No hay movimientos registrados.",
+  actionFailed: "No se pudo completar la acción. Revisa el movimiento antes de reintentar.",
+  loading: "Cargando movimientos recurrentes…", loadFailed: "No se pudieron cargar los movimientos recurrentes.", retry: "Reintentar",
   title: "Recurrentes y facturas",
   subtitle: "Gestiona ingresos, gastos y transferencias recurrentes. Adelántate a tus compromisos financieros.",
   add: "Añadir recurrente",
@@ -568,7 +586,7 @@ const es: PageMessages = {
       detect: "Detectar transacciones recurrentes", review: "Revisar próximas facturas",
     },
     send: "Enviar", thinking: "Pensando…", confirm: "Confirmar", cancel: "Cancelar",
-    actionUnavailable: "Billie ya puede responder preguntas sobre tus elementos recurrentes; actuar sobre este tipo de solicitudes llegará pronto.",
+    actionUnavailable: "No se pudo completar la acción. Revisa el movimiento antes de reintentar.",
   },
   contextBar: {
     reviewNeeded: "{count} transacciones recurrentes necesitan revisión.", priceIncrease: "Tu {name} subió un {percent}%.",

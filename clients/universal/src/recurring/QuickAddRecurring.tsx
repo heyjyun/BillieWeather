@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { localToday } from "@billie/finance-core";
 import type { RuleDraft } from "./backend";
 import type { AmountKind, Frequency, Kind, PersonalOrBusiness, RecordingMethod } from "./model";
 import type { PageMessages } from "./recurringMessages";
@@ -41,35 +42,39 @@ function emptyDraft(kind: Kind, currency: string, accountId: string): RuleDraft 
   return {
     name: "", kind, amount: "", currency, accountId, toAccountId: null, category: null, tags: [], note: null,
     amountKind: "fixed", recordingMethod: "smart_match", frequency: "monthly", interval: 1,
-    startOn: new Date().toISOString().slice(0, 10), endOn: null, occurrencesLimit: null, secondMonthlyDay: null,
+    startOn: localToday(), endOn: null, occurrencesLimit: null, secondMonthlyDay: null,
   };
 }
 
-export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categories, template, saving, error }: {
+export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categories, template, editing, saving, error }: {
   open: boolean; onClose: () => void; onSave: (draft: RuleDraft) => void; c: PageMessages;
-  accounts: AccountOption[]; categories: string[]; template: Template | null; saving: boolean; error: string | null;
+  editing?: RuleDraft | null; accounts: AccountOption[]; categories: string[]; template: Template | null; saving: boolean; error: string | null;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<RuleDraft>(() => emptyDraft(template?.kind ?? "expense", accounts[0]?.currency ?? "USD", accounts[0]?.id ?? ""));
   const [preset, setPreset] = useState<Preset>("monthly");
   const [customUnit, setCustomUnit] = useState<Frequency>("monthly");
   const [customInterval, setCustomInterval] = useState(1);
+  const [tagInput, setTagInput] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (open) {
-      const frequency = template?.frequency ?? "monthly";
-      setDraft({
+      const frequency = editing?.frequency ?? template?.frequency ?? "monthly";
+      setDraft(editing ?? {
         ...emptyDraft(template?.kind ?? "expense", accounts[0]?.currency ?? "USD", accounts[0]?.id ?? ""),
         name: template?.name ?? "", category: template?.category ?? null, frequency,
       });
-      setPreset(presetFor(frequency, 1));
+      setCustomUnit(frequency);
+      setCustomInterval(editing?.interval ?? 1);
+      setPreset(presetFor(frequency, editing?.interval ?? 1));
+      setTagInput(editing?.tags?.join(", ") ?? "");
       setFieldErrors({});
       dialogRef.current?.showModal();
     } else {
       dialogRef.current?.close();
     }
-  }, [open, template]);
+  }, [open, template, editing]);
 
   const set = <K extends keyof RuleDraft>(key: K, value: RuleDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
@@ -98,7 +103,7 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
   const submit = () => {
     if (!validate()) return;
     // An "unknown" amount is never sent as 0 — omit it entirely.
-    const payload: RuleDraft = { ...draft, amount: draft.amountKind === "unknown" ? null : draft.amount };
+    const payload: RuleDraft = { ...draft, tags: tagInput.split(/[,，]/).map(tag => tag.trim()).filter(Boolean), amount: draft.amountKind === "unknown" ? null : draft.amount };
     onSave(payload);
   };
 
@@ -107,7 +112,7 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
   return (
     <dialog ref={dialogRef} className="bw-modal rb-quick-add" onClose={onClose} onCancel={onClose}>
       <form method="dialog" className="bw-form bw-form-grid" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <h2>{c.quickAdd.title}</h2>
+        <h2>{editing ? c.detail.edit : c.quickAdd.title}</h2>
 
         <nav className="bw-segmented rb-kind-segmented" role="tablist" aria-label={c.quickAdd.title}>
           {kinds.map((k) => (
@@ -133,15 +138,13 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
 
         <label className="bw-field">
           {c.quickAdd.currency}
-          <select value={draft.currency} onChange={(e) => set("currency", e.target.value)}>
-            {[...new Set(accounts.map((a) => a.currency))].map((cur) => <option key={cur} value={cur}>{cur}</option>)}
-          </select>
+          <output>{accounts.find(a => a.id === draft.accountId)?.currency ?? draft.currency}</output>
         </label>
 
         <label className="bw-field">
           {c.quickAdd.frequency}
           <select value={preset} onChange={(e) => choosePreset(e.target.value as Preset)}>
-            {PRESETS.map((p) => <option key={p} value={p}>{c.quickAdd.presets[p]}</option>)}
+            {PRESETS.filter(p => !editing || p !== "twice_monthly").map((p) => <option key={p} value={p}>{c.quickAdd.presets[p]}</option>)}
           </select>
           {preset === "custom" && (
             <span className="bw-field-group rb-custom-frequency">
@@ -164,7 +167,7 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
 
         <label className="bw-field">
           {draft.kind === "transfer" ? c.quickAdd.fromAccount : c.quickAdd.account}
-          <select value={draft.accountId} onChange={(e) => set("accountId", e.target.value)}>
+          <select value={draft.accountId} onChange={(e) => { const id = e.target.value; setDraft(d => ({ ...d, accountId: id, currency: accounts.find(a => a.id === id)?.currency ?? d.currency, toAccountId: id === d.toAccountId ? null : d.toAccountId })); }}>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
           {fieldErrors.account && <span className="rb-field-error">{fieldErrors.account}</span>}
@@ -194,7 +197,11 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
 
           <label className="bw-field">
             {c.quickAdd.amountKind}
-            <select value={draft.amountKind} onChange={(e) => set("amountKind", e.target.value as AmountKind)}>
+            <select value={draft.amountKind} onChange={e => {
+              const amountKind = e.target.value as AmountKind;
+              setDraft(d => ({ ...d, amountKind, recordingMethod: amountKind === "unknown" && ["auto_record", "smart_match"].includes(d.recordingMethod)
+                ? "confirm_before_recording" : d.recordingMethod }));
+            }}>
               {(["fixed", "variable", "estimated", "unknown"] as const).map((k) => <option key={k} value={k}>{c.quickAdd.amountKinds[k]}</option>)}
             </select>
           </label>
@@ -210,6 +217,16 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
             </div>
           )}
 
+          <label className="bw-field">{c.merchant}
+            <input value={draft.merchantName ?? ""} onChange={e => set("merchantName", e.target.value)} />
+          </label>
+          {draft.kind === "transfer" && <>
+            {draft.toAccountId && accounts.find(a => a.id === draft.toAccountId)?.currency !== draft.currency &&
+              <label className="bw-field">{c.destinationAmount}<input inputMode="decimal" required value={draft.destinationAmount ?? ""}
+                onChange={e => set("destinationAmount", e.target.value)} /></label>}
+            <label className="bw-field">{c.transferFee}<input inputMode="decimal" value={draft.fee ?? ""}
+              onChange={e => set("fee", e.target.value)} /></label>
+          </>}
           <label className="bw-field">{c.quickAdd.endDate}
             <input type="date" value={draft.endOn ?? ""} onChange={(e) => set("endOn", e.target.value || null)} />
           </label>
@@ -221,7 +238,7 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
           <label className="bw-field">{c.quickAdd.recordingMethod}
             <select value={draft.recordingMethod} onChange={(e) => set("recordingMethod", e.target.value as RecordingMethod)}>
               {(["smart_match", "auto_record", "confirm_before_recording", "forecast_only"] as const).map((m) => (
-                <option key={m} value={m}>{c.quickAdd.recordingMethods[m]}</option>
+                <option key={m} value={m} disabled={draft.amountKind === "unknown" && (m === "auto_record" || m === "smart_match")}>{c.quickAdd.recordingMethods[m]}</option>
               ))}
             </select>
           </label>
@@ -232,7 +249,7 @@ export function QuickAddRecurring({ open, onClose, onSave, c, accounts, categori
           </label>
 
           <label className="bw-field">{c.quickAdd.tags}
-            <input value={(draft.tags ?? []).join(", ")} onChange={(e) => set("tags", e.target.value.split(",").map((t) => t.trim()).filter(Boolean))} />
+            <input value={tagInput} onChange={e => setTagInput(e.target.value)} />
           </label>
 
           <label className="bw-field">{c.quickAdd.notes}

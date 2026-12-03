@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { centsToDecimalString, decimalToCents } from "@billie/finance-core";
 import type { RecurringBackend } from "./backend";
 import type { AllocationResult, PendingLoanRepayment } from "./loanRepayment";
-import { AllocationError } from "./loanRepayment";
+import { AllocationError } from "./allocationError";
 import { loanPaymentCopy } from "./loanPaymentMessages";
 import type { LoanPaymentInfo } from "./model";
 

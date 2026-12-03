@@ -1,4 +1,4 @@
-import { indicatorClass, indicatorGlyph, isUnknownAmount, matchesExpenseGroup } from "../../src/recurring/model";
+import { indicatorClass, indicatorGlyph, isUnknownAmount, matchesExpenseGroup, scheduledDates } from "../../src/recurring/model";
 
 it("gives income/expense/transfer distinct, non-color-only glyphs", () => {
   expect(indicatorGlyph("income")).toBe("+");
@@ -19,4 +19,13 @@ it("matches an expense sub-group by category keyword, and passes everything when
   expect(matchesExpenseGroup("Streaming subscriptions", "subscriptions")).toBe(true);
   expect(matchesExpenseGroup(null, null)).toBe(true);
   expect(matchesExpenseGroup("anything", null)).toBe(true);
+});
+
+it("projects beyond the three preview dates, respects installments, skips and month-end anchoring", () => {
+  const schedule = { startOn: "2026-01-31", nextOn: "2026-01-31", endOn: null, paused: false, frequency: "monthly" as const,
+    interval: 1, occurrencesLimit: null, occurrencesPosted: 0 };
+  expect(scheduledDates(schedule, "2026-05-01", "2026-06-30")).toEqual(["2026-05-31", "2026-06-30"]);
+  expect(scheduledDates({ ...schedule, nextOn: "2026-03-31", occurrencesLimit: 3, occurrencesPosted: 1 },
+    "2026-04-01", "2026-06-30")).toEqual(["2026-04-30"]);
+  expect(scheduledDates({ ...schedule, paused: true }, "2026-01-01", "2026-06-30")).toEqual([]);
 });
