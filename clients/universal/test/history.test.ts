@@ -524,7 +524,7 @@ describe("upgrade from version 9", () => {
     migrate(db);
     const now = await open(db);
     expect(await withoutTree(now.sql)).toEqual({
-      ...before, tag_rules: [], tag_rule_suppressions: [], tag_rule_pending: [], recurring_match_members: [], budget_plans: [], account_currency_ledgers: [], payment_instruments: [],
+      ...before, local_journal_entries: [], local_business_book: [], credit_facility_profiles: [], credit_facility_instruments: [], tag_rules: [], tag_rule_suppressions: [], tag_rule_pending: [], recurring_match_members: [], budget_plans: [], account_currency_ledgers: [], payment_instruments: [],
       account_display_preferences: [], settlements: [], settlement_allocations: [],
       fx_snapshots: [],
       fx_currency_balances: [],

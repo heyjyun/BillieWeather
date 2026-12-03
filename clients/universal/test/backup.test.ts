@@ -62,6 +62,28 @@ describe("local backup and restore", () => {
     await importFile(target.store, fixtureBytes("type-category-symbols.csv"), "t.csv", "USD");
   });
 
+  it("preserves linked facility instruments and posted private-book journals without copying website rule caches", async () => {
+    const { store, driver } = await populated();
+    const [line] = await store.ledger.createAccounts([{ name: "Synthetic line", type: "credit_card", currency: "USD",
+      cards: [{ currency: "USD", label: "Synthetic card" }] }]);
+    await driver.transaction([
+      { sql: "INSERT INTO credit_facility_profiles(uuid,account_id,shared,created_at,updated_at) VALUES ('synthetic-profile',?,1,'2026-12-01','2026-12-01')", params: [line.id] },
+      { sql: "INSERT INTO credit_facility_instruments(credit_facility_profile_id,payment_instrument_id,currency_code,created_at,updated_at) SELECT p.id,i.id,'USD','2026-12-01','2026-12-01' FROM credit_facility_profiles p JOIN payment_instruments i ON i.account_id=p.account_id WHERE p.account_id=?", params: [line.id] },
+      { sql: "INSERT INTO local_business_book(id,functional_currency) VALUES (1,'USD')" },
+      { sql: "INSERT INTO local_journal_entries(source_key,version,entry_kind,recognition_date,memo,facts,lines) VALUES ('opening',1,'posting','2026-12-01','','{}',?)",
+        params: [JSON.stringify([{account:"cash",native:"12.34",currency:"USD",functional:1234},{account:"equity",native:"-12.34",currency:"USD",functional:-1234}])] },
+      { sql: "INSERT INTO settings(key,value) VALUES ('website_tag_rule_book','private cached snapshot')" },
+    ]);
+    const copy = await emptyDatabase();
+    await restoreInto(copy.driver, await createBackup(driver));
+    for (const table of ["credit_facility_profiles", "credit_facility_instruments", "local_business_book", "local_journal_entries"]) {
+      const original = await driver.select(`SELECT * FROM ${table}`);
+      expect(original).toHaveLength(1);
+      expect(await copy.driver.select(`SELECT * FROM ${table}`)).toEqual(original);
+    }
+    expect(await copy.driver.select("SELECT value FROM settings WHERE key='website_tag_rule_book'")).toEqual([]);
+  });
+
   it("encrypts with a passphrase and refuses a wrong one", async () => {
     const { driver } = await populated();
     const bytes = await serializeBackup(await createBackup(driver), "correct horse battery");
