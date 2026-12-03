@@ -7,7 +7,7 @@ module BillieCommand
     # usage (PrivacyRetention), security/audit events, or anything else with its own retention policy:
     #   billie_command_requests       raw text erased at raw_expires_at (≤ 30 days); rows deleted after 180 days
     #   billie_command_executions     plan/preview/result/undo data scrubbed after 30 days (rows cascade with requests)
-    #   billie_command_samples        personal samples deleted at expires_at
+    #   billie_command_samples        samples deleted at their recorded expires_at
     #   billie_command_shadow_results deleted after 180 days
     #   billie_command_turns          conversation turns deleted once expired (TTL policy: BillieCommand::Turn.ttl)
     # Rules, rule history, eval runs and personal preferences are kept (the person can delete preferences).
@@ -45,6 +45,7 @@ module BillieCommand
               failures += 1
               Rails.logger.warn("[billie_command_retention] user #{user_id} failed: #{error.class}")
             end
+            counts[:global_samples_deleted] += Sample.where(scope: "global", user_id: nil, expires_at: ..now).delete_all
             counts[:shadow_results_deleted] += ShadowResult.where(created_at: ...(now - SHADOW_DAYS.days)).delete_all
           ensure
             connection.select_value("SELECT pg_advisory_unlock(#{LOCK_KEY})")
@@ -62,19 +63,23 @@ module BillieCommand
       def users_with_work(now)
         ids = CommandRequest.where(raw_expires_at: ..now).distinct.pluck(:user_id)
         ids |= CommandRequest.where(created_at: ...(now - METADATA_DAYS.days)).distinct.pluck(:user_id)
-        ids |= CommandExecution.where(created_at: ...(now - PLAN_DAYS.days)).where.not(plan: {}).distinct.pluck(:user_id)
+        ids |= expired_payloads(now).distinct.pluck(:user_id)
         ids |= Turn.where(expires_at: ..now).distinct.pluck(:user_id)
         ids | Sample.where(scope: "personal", expires_at: ..now).distinct.pluck(:user_id)
+      end
+
+      def expired_payloads(now)
+        CommandExecution.where(created_at: ...(now - PLAN_DAYS.days))
+          .where("plan <> '{}' OR preview <> '{}' OR record_versions <> '{}' OR result IS NOT NULL OR undo_payload IS NOT NULL")
       end
 
       # Everything below is scoped to one person.
       def for_user(user_id, now)
         requests = CommandRequest.where(user_id: user_id)
-        executions = CommandExecution.where(user_id: user_id)
+        executions = expired_payloads(now).where(user_id: user_id)
         {
           raw_inputs_erased: requests.where(raw_expires_at: ..now).update_all(normalized_input: nil, raw_expires_at: nil),
-          executions_scrubbed: executions.where(created_at: ...(now - PLAN_DAYS.days)).where.not(plan: {})
-            .update_all(plan: {}, preview: {}, result: nil, undo_payload: nil, record_versions: {}),
+          executions_scrubbed: executions.update_all(plan: {}, preview: {}, result: nil, undo_payload: nil, record_versions: {}),
           # Executions are removed with their request (foreign key ON DELETE CASCADE).
           requests_deleted: requests.where(created_at: ...(now - METADATA_DAYS.days)).limit(BATCH * 20).delete_all,
           personal_samples_deleted: Sample.where(scope: "personal", user_id: user_id, expires_at: ..now).delete_all,
