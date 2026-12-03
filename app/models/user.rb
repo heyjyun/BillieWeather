@@ -75,6 +75,11 @@ class User < ApplicationRecord
   has_many :finance_user_institutions, class_name: "Finance::UserInstitution", dependent: :destroy
   has_many :finance_account_categories, class_name: "Finance::AccountCategory", dependent: :destroy
   has_many :finance_crypto_holdings, class_name: "Finance::CryptoHolding", dependent: :destroy
+  # Connect (Financial Data Hub §8): institution connections, the accounts they discover, and the
+  # audit log (Finance::ConnectionEvent) all go with the account they belong to.
+  has_many :finance_institution_connections, class_name: "Finance::InstitutionConnection", dependent: :destroy
+  has_many :finance_connected_accounts, class_name: "Finance::ConnectedAccount", dependent: :destroy
+  has_many :finance_connection_events, class_name: "Finance::ConnectionEvent", dependent: :destroy
   has_many :user_sessions, dependent: :delete_all
   # Honorary badges (not roles: they grant no permissions) and private support-payment access.
   has_many :community_honors, class_name: "Community::Honor", dependent: :destroy
