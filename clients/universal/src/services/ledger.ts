@@ -146,7 +146,7 @@ export function builtInCategoryKeyFor(baseType: AccountType, cryptoKind: string 
 
 export interface UserInstitutionRow { id: number; uuid: string; name: string; accountCount: number }
 /** A row in the two-level account category tree. `name` is null for a built-in row — the UI resolves its label from builtInKey. */
-export interface AccountCategoryRow { id: number; uuid: string; name: string | null; builtInKey: BuiltInCategoryKey | null; parentId: number | null; sortOrder: number; accountCount: number }
+export interface AccountCategoryRow { id: number; uuid: string; name: string | null; builtInKey: BuiltInCategoryKey | null; parentId: number | null; sortOrder: number; accountCount: number; hidden: boolean }
 export interface CryptoHoldingRow { id: number; cryptoAssetId: string; quantity: string; costBasis: string | null }
 
 /**
@@ -879,6 +879,11 @@ export class LedgerStore {
     return Number(created.id);
   }
 
+  async createUserInstitution(name: string, actor = "user"): Promise<number> {
+    if (!cleanName(name, 100)) throw new LedgerError("invalid_name", "Give it a name.");
+    return this.findOrCreateUserInstitution(name, actor);
+  }
+
   async userInstitutions(): Promise<UserInstitutionRow[]> {
     const rows = await this.db.select<Row>(
       `SELECT ui.*, (SELECT COUNT(*) FROM accounts a WHERE a.user_institution_id = ui.id) AS account_count FROM user_institutions ui ORDER BY ui.name COLLATE NOCASE`);
@@ -974,8 +979,45 @@ export class LedgerStore {
        ORDER BY c.parent_id IS NOT NULL, c.sort_order, c.name COLLATE NOCASE`);
     return rows.map((row) => ({
       id: Number(row.id), uuid: String(row.uuid), name: row.built_in_key ? null : String(row.name), builtInKey: str(row.built_in_key) as BuiltInCategoryKey | null,
-      parentId: num(row.parent_id), sortOrder: Number(row.sort_order), accountCount: Number(row.account_count),
+      parentId: num(row.parent_id), sortOrder: Number(row.sort_order), accountCount: Number(row.account_count), hidden: Boolean(row.hidden),
     }));
+  }
+
+  async createAccountCategory(name: string, parentId: number | null = null, actor = "user"): Promise<void> {
+    const clean = cleanName(name, 60);
+    if (!clean || name.trim().length > 60) throw new LedgerError("invalid_name", "Give it a name.");
+    const uuid = randomId();
+    const stamp = now();
+    await this.db.transaction([
+      { sql: `INSERT INTO account_categories (uuid,parent_id,name,sort_order,created_at,updated_at)
+        VALUES (?, ?, CASE WHEN ? IS NULL OR EXISTS (SELECT 1 FROM account_categories WHERE id=? AND parent_id IS NULL) THEN ? END,
+        (SELECT COALESCE(MAX(sort_order),0)+1 FROM account_categories),?,?)`, params: [uuid,parentId,parentId,parentId,clean,stamp,stamp] },
+      this.auditStatement({ actor, action: "create", subjectType: "account_category", subjectId: uuid, summary: clean }),
+    ]);
+  }
+
+  async moveAccountCategory(id: number, parentId: number | null, actor = "user"): Promise<void> {
+    const [row] = await this.db.select<Row>("SELECT uuid,parent_id FROM account_categories WHERE id=?", [id]);
+    if (!row) throw new LedgerError("not_found", "Category not found.");
+    if (row.parent_id === parentId) return;
+    const stamp = now();
+    await this.db.transaction([
+      { sql: `INSERT INTO settings(key,value) SELECT NULL, 'invalid_parent' WHERE ? IS NOT NULL AND
+        (? = ? OR EXISTS (SELECT 1 FROM account_categories WHERE parent_id=?) OR NOT EXISTS (SELECT 1 FROM account_categories WHERE id=? AND parent_id IS NULL))`,
+        params: [parentId,parentId,id,id,parentId] },
+      { sql: "UPDATE account_categories SET parent_id=?, built_in_key=CASE WHEN ? IS NULL THEN built_in_key ELSE NULL END, updated_at=? WHERE id=?", params: [parentId,parentId,stamp,id] },
+      this.auditStatement({ actor, action: "move", subjectType: "account_category", subjectId: String(row.uuid), changes: { parentId: [row.parent_id, parentId] } }),
+    ]);
+  }
+
+  async setAccountCategoryHidden(id: number, hidden: boolean, actor = "user"): Promise<void> {
+    const [row] = await this.db.select<Row>("SELECT uuid,hidden FROM account_categories WHERE id=?", [id]);
+    if (!row) throw new LedgerError("not_found", "Category not found.");
+    if (Boolean(row.hidden) === hidden) return;
+    await this.db.transaction([
+      { sql: "UPDATE account_categories SET hidden=?, updated_at=? WHERE id=?", params: [hidden ? 1 : 0, now(),id] },
+      this.auditStatement({ actor, action: "update", subjectType: "account_category", subjectId: String(row.uuid), changes: { hidden: [Boolean(row.hidden), hidden] } }),
+    ]);
   }
 
   /** Settings → Account Categories rename — mirrors Finance::AccountCategory#rename!: detaches a built-in
@@ -1229,6 +1271,18 @@ export class LedgerStore {
         { sql: "DELETE FROM transaction_tags WHERE tag_id = ?", params: [fromId] },
       ]
       : [{ sql: `UPDATE transactions SET ${kind}_id = ?, updated_at = ? WHERE ${kind}_id = ?`, params: [intoId, now(), fromId] }];
+    if (kind === "tag") {
+      // Preserve both kinds of tag membership and explicit suppression when rules on the two tags coincide.
+      const same = "old.merchant_key IS kept.merchant_key AND old.category IS kept.category AND old.account_id IS kept.account_id AND old.project_id IS kept.project_id";
+      statements.push(
+        { sql: "INSERT OR IGNORE INTO account_tags (account_id,tag_id) SELECT account_id,? FROM account_tags WHERE tag_id=?", params: [intoId,fromId] },
+        { sql: `INSERT OR IGNORE INTO tag_rule_suppressions(rule_id,transaction_id)
+          SELECT kept.id,s.transaction_id FROM tag_rules old JOIN tag_rule_suppressions s ON s.rule_id=old.id JOIN tag_rules kept ON ${same} WHERE old.tag_id=? AND kept.tag_id=?`, params:[fromId,intoId] },
+        { sql: `UPDATE tag_rules AS kept SET active=1 WHERE kept.tag_id=? AND EXISTS(SELECT 1 FROM tag_rules old WHERE old.tag_id=? AND old.active=1 AND ${same})`, params:[intoId,fromId] },
+        { sql: `DELETE FROM tag_rules AS old WHERE old.tag_id=? AND EXISTS(SELECT 1 FROM tag_rules kept WHERE kept.tag_id=? AND ${same})`, params:[fromId,intoId] },
+        { sql: "UPDATE tag_rules SET tag_id=? WHERE tag_id=?", params: [intoId,fromId] },
+      );
+    }
     if (kind === "project") statements.push({ sql: "UPDATE budgets SET project_id = ? WHERE project_id = ? AND NOT EXISTS (SELECT 1 FROM budgets b WHERE b.project_id = ? AND b.period = budgets.period)", params: [intoId, fromId, intoId] });
     await this.db.transaction([
       ...statements,

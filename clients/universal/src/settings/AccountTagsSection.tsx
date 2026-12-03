@@ -10,6 +10,10 @@ import { interpolate } from "../i18n";
 import { LedgerError, type Dimension } from "../services/ledger";
 
 export function AccountTagsSection() {
+  const { activeDatabaseId, ownerKey } = useFinance();
+  return <PrivateSettings key={JSON.stringify([ownerKey, activeDatabaseId])} />;
+}
+function PrivateSettings() {
   const { m } = useI18n();
   const x = m.settings.classification;
   const { store, accounts, refresh } = useFinance();
@@ -17,6 +21,8 @@ export function AccountTagsSection() {
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
   const [status, setStatus] = useState("");
+  const [targets, setTargets] = useState<Record<number, string>>({});
+  const [newName, setNewName] = useState("");
 
   async function reload() {
     const rows = await store.ledger.dimensions("tag");
@@ -42,6 +48,10 @@ export function AccountTagsSection() {
   return (
     <section className="bw-panel" id="settings-account-tags" aria-labelledby="settings-account-tags-heading">
       <h2 id="settings-account-tags-heading">{x.tagsTitle}</h2>
+      <form onSubmit={event => { event.preventDefault(); void act(async () => { await store.ledger.createDimension("tag", newName); setNewName(""); }); }}>
+        <label>{m.ledger.lists.newName}<input value={newName} maxLength={40} onChange={event => setNewName(event.target.value)} /></label>
+        <button type="submit" disabled={!newName.trim()}>{m.ledger.common.add}</button>
+      </form>
       <p className="bw-sr-status" role="status" aria-live="polite">{status}</p>
       {tags.length === 0 ? <p className="bw-caption">{x.noTags}</p> : (
         <ul className="bw-settings-capabilities">
@@ -58,6 +68,12 @@ export function AccountTagsSection() {
                   <span><strong>{tag.name}</strong> · {interpolate(x.accountsCount, { count: counts[tag.id] ?? 0 })}</span>
                   <div className="bw-row-actions">
                     <button type="button" className="bw-link-button" onClick={() => setRenaming({ id: tag.id, name: tag.name })}>{x.rename}</button>
+                    {tags.length > 1 && <form onSubmit={e => { e.preventDefault(); void act(() => store.ledger.mergeDimension("tag", tag.id, Number(targets[tag.id]))); }}>
+                      <label>{x.mergeInto}<select value={targets[tag.id] ?? ""} onChange={event => setTargets({ ...targets, [tag.id]: event.target.value })}>
+                        <option value="">—</option>{tags.filter(other => other.id !== tag.id).map(other => <option key={other.id} value={other.id}>{other.name}</option>)}
+                      </select></label>
+                      <button type="submit" disabled={!targets[tag.id]}>{x.mergeInto}</button>
+                    </form>}
                     <button type="button" className="bw-link-button bw-danger" onClick={() => void act(() => store.ledger.deleteDimension("tag", tag.id))}>{x.remove}</button>
                   </div>
                 </>
@@ -66,7 +82,7 @@ export function AccountTagsSection() {
           ))}
         </ul>
       )}
-      <SharedAccountClassification kind="account_tags" />
+      <SharedAccountClassification onCopied={async () => { await refresh(); await reload(); }} kind="account_tags" />
     </section>
   );
 }
