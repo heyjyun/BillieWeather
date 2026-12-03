@@ -69,14 +69,21 @@ module ClientApi
         I18n.with_locale(user_locale) do
           # Without the account's financial-data permission the server answers in general mode: no tools, no
           # records, whatever the app sends (docs/architecture/ask-billie-global.md#financial-data-permission).
-          if Finance::AskBillieGlobal.enabled? && !Finance::AskBillieGlobal.new(current_user).financial_access?
-            result = Finance::AskBillieGlobal.new(current_user).answer_general(params[:messages])
-            next render(json: result.merge(financial_context: false, notice_texts: []))
-          end
           guidance = {}
           if Finance::AskBillieGlobal.enabled?
-            question = Array(params[:messages]).rfind { |message| message.respond_to?(:[]) && message["role"] == "user" }&.dig("content")
-            guidance = Finance::AskBillieGlobal.new(current_user).app_guidance(question)
+            assistant = Finance::AskBillieGlobal.new(current_user)
+            messages = params[:messages]
+            last_turn = Array(messages).last
+            question = last_turn["content"] if last_turn.respond_to?(:key?) && last_turn["role"] == "user"
+            financial_access = assistant.financial_access?
+            product_help = Finance::AskBillieGuide.product_question?(question)
+            if !financial_access || product_help
+              # The financial thread can carry private user turns too. A standalone guide question
+              # needs only its current text; existing signed general-mode conversations stay intact.
+              result = assistant.answer_general((financial_access && product_help) ? [last_turn] : messages)
+              next render(json: result.merge(financial_context: false, notice_texts: []))
+            end
+            guidance = assistant.app_guidance(question)
           end
           result = scoped { Finance::AskBillie.new(current_user).call(messages: params[:messages], consent: true, target: target, read_only: true, instructions: guidance[:instructions]) }
           result = result.merge(financial_context: true, disclaimer: guidance[:disclaimer], notice_texts: Finance::AskBillieGlobal.notice_texts(result[:notices])).compact if Finance::AskBillieGlobal.enabled?

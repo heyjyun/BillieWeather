@@ -102,6 +102,17 @@ class ClientApiAskBillieGlobalTest < ActionDispatch::IntegrationTest
     assert_equal "denied", @user.reload.ask_billie_financial_access
   end
 
+  test "native product help stays tool-free inside a financial conversation" do
+    Finance::AskBilliePermission.update!(@user, "allowed")
+    headers = auth
+    with_managed { ask_general(headers, "What can BillieWeather do?") }
+    assert_response :success
+    assert_equal "Open Add & Sync.", response.parsed_body["answer"]
+    assert_equal false, response.parsed_body["financial_context"]
+    assert_nil @bodies.first["tools"]
+    refute_includes JSON.generate(@bodies), "Earlier question"
+  end
+
   test "without the permission the server answers in general mode: no tools and no records, whatever the app sends" do
     Finance::AskBilliePermission.update!(@user, "denied")
     headers = auth
