@@ -1,6 +1,10 @@
 module Finance
   class ProfilesController < BaseController
     def update
+      if params[:enable_business_accounting] == "1"
+        current_user.with_lock { Book.default_for(current_user).update!(book_type: "business") }
+        return redirect_to finance_ledger_report_path
+      end
       return use_statement_balance if params[:use_statement_balance] == "1"
 
       attributes = params.require(:finance_profile).permit(:currency, :current_balance, :cash_on_hand, :tax_country, :tax_profile)

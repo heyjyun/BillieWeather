@@ -188,8 +188,12 @@ Implementation: `app/services/finance/accounting/{chart_of_accounts,poster,repor
   nothing of its own (it is the same money as the payment).
 * Rounding: each line half-even at its currency precision; a residue of at most one functional minor unit per line
   goes to realized FX, anything larger is refused (`Poster::Unbalanced`).
-* Journals are posted on demand (`Poster#post_transaction`, `post_link`, `post_invoice`, `post_payment`), not on
-  every write, so a slow or failing posting never blocks bookkeeping. Not yet implemented: periodic revaluation of
+* Business books post confirmed sources after commit. Duplicate deliveries compare the financial facts against
+  the journal entry's source fingerprint. Changes reverse the immutable prior entry before posting its replacement.
+  Statement imports reconcile their bulk-inserted transactions. The Reports page enables Business accounting
+  for the owner's default book and offers a trial balance and per-account general ledger. To reconcile historical
+  sources or retry deferred work after an FX rate becomes available, run
+  `BOOK_ID=<id> bin/rails finance:multi_currency:reconcile_book` on the intended environment. Not yet implemented: periodic revaluation of
   open foreign positions, invoice write-offs/credit notes after posting.
 
 ## 7. Presentation

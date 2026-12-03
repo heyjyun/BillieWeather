@@ -204,7 +204,7 @@ module Finance
       # ---- opening balances, manual entries, reversals ----------------------------------------------------------
 
       # The account's opening balance (primary currency) against opening balance equity.
-      def post_opening_balance(account, on: account.created_at.to_date)
+      def post_opening_balance(account, on: account.opening_balance_on || account.created_at.to_date)
         own!(account)
         amount = dec(account.opening_balance)
         return result(:not_applicable, reason: :zero) if amount.zero? || account.currency.blank?
@@ -329,7 +329,7 @@ module Finance
         raise Unbalanced if lines.size < 2 || !lines.sum(0.to_d) { |l| l.functional }.zero?
         entry = JournalEntry.new(user_id: book.user_id, book: book, functional_currency: functional, recognition_date: on,
           posting_date: Date.current, entry_type: entry_type, source_type: source&.class&.name, source_id: source&.id,
-          source_key: key, reverses_entry: reverses, memo: memo&.to_s&.first(300))
+          source_key: key, source_fingerprint: AutomaticPosting.fingerprint(source), reverses_entry: reverses, memo: memo&.to_s&.first(300))
         lines.each do |l|
           own!(l.ledger_account)
           entry.lines.build(user_id: book.user_id, ledger_account: l.ledger_account, account_currency_ledger: l.currency_ledger,

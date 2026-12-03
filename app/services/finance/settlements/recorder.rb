@@ -117,6 +117,7 @@ module Finance
           currency = t.original_currency || t.denominated_currency or raise Error, :unsupported_currency
           AccountCurrencyLedger.ensure!(account, currency, origin: (account.currency == currency) ? "primary" : "user")
           t.update_columns(bank_posting_status: "posted", settlement_status: "not_required", reconciliation_status: "reconciled", updated_at: Time.current)
+          t.touch # enqueue Business journal reconciliation after commit
           TransactionLink.where(user_id: t.user_id, link_type: "pending_to_posted", status: "suggested", from_transaction_id: t.id)
             .update_all(status: "rejected", updated_at: Time.current)
           AuditEvent.record!(user: t.user, action: "update", subject: t, actor: actor,

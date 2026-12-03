@@ -3,6 +3,7 @@ module Finance
   # Automation only suggests; a person confirms.
   class TransactionLink < ActiveRecord::Base
     self.table_name = "finance_transaction_links"
+    include JournalSource
 
     belongs_to :user
     belongs_to :from_transaction, class_name: "Finance::Transaction"

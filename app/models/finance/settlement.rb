@@ -3,6 +3,7 @@ module Finance
   # Finance::Settlements::Recorder. Confirmed settlements are corrected by reversal, never edited.
   class Settlement < ActiveRecord::Base
     self.table_name = "finance_settlements"
+    include JournalSource
     RATE_SOURCES = %w[disclosed derived none].freeze
 
     belongs_to :user
