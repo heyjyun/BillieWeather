@@ -25,6 +25,29 @@ class Ai::StreamCancellationAccountingTest < ActiveSupport::TestCase
     end
   end
 
+  test "gateway timing measures delivered text and end-to-end time without publishing request contents" do
+    user = create(:onboarded_user, :with_managed_ai_consent)
+    request = Ai::Request.new(task: Ai::Tasks::CHAT, messages: [{role: "user", content: "Synthetic stream"}], max_output_tokens: 64)
+    timings = []
+    capture = ->(event) { timings << event.payload }
+    ActiveSupport::Notifications.subscribed(capture, "ai.gateway_timing") do
+      with_managed do
+        stub_method(Net::HTTP, :new, SyntheticStream.new) do
+          Ai::Gateway.complete(user: user, request: request) { |_text| }
+        end
+      end
+      sensitive = request.with(messages: [{role: "user", content: "secret: synthetic-fixture"}])
+      assert_equal :sensitive_content, assert_raises(Ai::Error) { Ai::Gateway.complete(user: user, request: sensitive) }.code
+    end
+    streamed, refused = timings
+    assert_equal 2, timings.size
+    assert_equal %i[completed duration_ms first_text_delta_ms streamed], streamed.keys.sort
+    assert_equal [true, true], streamed.values_at(:streamed, :completed)
+    assert_operator streamed[:first_text_delta_ms], :>=, 0
+    assert_operator streamed[:duration_ms], :>=, streamed[:first_text_delta_ms]
+    assert_equal [false, false, nil], refused.values_at(:streamed, :completed, :first_text_delta_ms)
+  end
+
   test "cancelling after the first delta stops the stream and settles one attempted transport at its estimate" do
     user = create(:onboarded_user, :with_managed_ai_consent, email: "stream-cancel-#{SecureRandom.uuid}@example.com")
     request = Ai::Request.new(task: Ai::Tasks::CHAT, instructions: "Be brief.", messages: [{role: "user", content: "Synthetic stream"}], max_output_tokens: 64)
