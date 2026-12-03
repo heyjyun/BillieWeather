@@ -192,3 +192,61 @@ Selected:
 
 Filled in as agents report. Sources of truth: `tools/ocr-bench/RESULTS.md`, `docs/qa/ocr/DEFECTS.md`,
 `docs/qa/ocr/ACCEPTANCE_MATRIX.md`.
+
+### 2026-12-03 00:51 — peer request received during the owner's pause (handle at the 05:51 restart)
+
+From session `tmp-d3`, which has since exited, so no reply could be delivered:
+1. The `ws` audit (GHSA-37g9-w4hg-h9qr) is blocked by `ws <= 8.22.2` in clients/universal/package-lock.json. The lead released its lockfile claim; the file was clean and its change is committed in f6980712. At restart, update only `ws` with npm if no one else has, and run `npm audit`.
+2. Two test failures to fix and commit independently of the unfinished OCR changes:
+   - Rust `tests/vision_worker.rs::a_worker_whose_app_is_gone_stops_itself` fails on hosted macOS.
+   - Rails LocalOcr on Linux passes a single argument over 128 KiB and raises E2BIG; send the payload over stdin or a temp file instead.
+3. Accounts:
+   - A5 adds the optional `origins?: Record<string,string>` to `NewAccount` in src/accounts/backend.ts.
+   - Forwarding origins in AccountAssistant.tsx and localBackend.ts is for claude-e7c99098, who owns those files.
+   - A5 handles currency and exact integer conversion for foreign accounts in the base-ledger integration.
+- 01:0x update (from tmp-85):
+  - `ws` is 8.23.1 in d327183c and `npm audit` reports 0, so item 1 is done.
+  - Correction: A5 holds AccountAssistant.tsx, localBackend.ts and backend.ts, so A5 forwards the origins: NewAccount.origins, fromCaptureRow `origins: row.origins`, and the localBackend batch context. Commit it on its own.
+  - A5 also checks the account capture regression at 10077120.
+  - A4 is to implement exact native account batches through a new adapter.
+- e7c99098 confirmed the handover: A5 owns forwarding the account origins, including the two reviewed field-provenance mappings. A5 must keep two existing paths in AccountAssistant.tsx working: the Billie Command review from 9a89aab2, and the local follow-ups via followUp() from c9b1b84e.
+
+### 2026-12-03 01:4x — restart after the owner's pause
+- The lead committed 36dfeb4e: tauri.mjs runs fetch-models and fails the build when the models don't verify. It applies only when OCR is on and the engines list names onnx.
+- A5 is done.
+  - 61c4b4e0: account origins forwarded (NewAccount.origins, fromCaptureRow, localBackend batchOrigins).
+  - 4c625cdf: on-device account-screenshot OCR (src/accounts/screenshotOcr.ts). It is inert unless the account_screenshot workflow is enabled.
+  - The 10077120 regression is fixed in source. **Open:** public/accounts-table.js still has to be rebuilt from committed source by its claim holder, `codex-release-artifacts`, and then test/system/finance_assistant_test.rb run.
+- A3, A4 and A6 hit the Fable 5.2 usage limit, which resets at 14:00. Opus replacements are running under the same claim labels.
+
+### 2026-12-03 — Stage C2, D and E
+- **Agent 4 (replacement):**
+  - 391f5cb0: vision_worker CI test. The background job's input was /dev/null, so the worker exited at once.
+  - f0ffe1f9: LocalOcr E2BIG, test only.
+  - b6716686: Stage C2 routing and garbled-token re-read.
+  - c010ff90: ONNX registered through `virtual:billie-ocr-onnx`.
+  - 25561b38: D-22 cancellation race.
+- **Agent 3 (replacement):** f50d1207 (PP-OCRv6 small engine), 38f9ac90 (ONNX build gate). Benchmark of the product engine pending.
+- **Agent 6 (replacement):**
+  - 0f05c76d: Stage D, plus TESSERACT_ADVISORY_REVIEW.md. Residual risk Medium; 5 advisories open and reachable via crafted images.
+  - Verdict: ready for Development only, with conditions; never Production.
+- **Lead:**
+  - 36dfeb4e: fetch-models gate.
+  - ee8a17d3: Stage E.
+    - ops/dev-ocr.env enables OCR for Dev.app only, with workflows receipt, account_screenshot and scanned_pdf.
+    - Engines are apple-vision and onnx. Tesseract is excluded because of the open advisories.
+    - A Stable build with OCR on is refused unless BILLIE_OCR_STABLE_AUTHORIZED=1.
+    - The browser.real skipped placeholder is fixed (it made the doctor gate always fail).
+    - Doctor real-engine gate: 44/44 passed, 0 skipped.
+- **Open for the owner:** check in the installed Dev app (no GUI automation allowed) that:
+  - assets load and there are no CSP errors;
+  - a receipt and a statement read correctly;
+  - cancel leaves no worker;
+  - nothing is written before Confirm.
+- **Dev deploy verified** (ops/dev-update.sh status): ee8a17d3 is deployed, Dev.app build 911, and the app embeds that commit.
+  - Build log: `Dev OCR settings: BILLIE_OCR_ENABLED=1 … ENGINES=apple-vision,onnx`, followed by "PP-OCR models verified".
+  - The binary embeds `ocr/onnx/*`, `ort-wasm-simd-threaded.wasm`, `ocr/manifest.json` and `ocr-sw.js`.
+- **Follow-up:** Tesseract assets (`ocr/core`, `ocr/lang`) still ship when the engine list excludes tesseract. They are dormant: initOcrEngine registers only families allowed by ocrEngineFamilyEnabled. Their asset gating should also follow the engine list.
+- **A3 benchmark** (b6877961, RESULTS.md §11): shipped engine, amounts exact clean/multi/degraded/complex = 100 / 99.8 / 99.2 / 100 %.
+  - Latency on a loaded machine: 12.0 s per receipt and 20.7 s per statement page. On a quiet machine, about 4.9 s and 10.7 s.
+  - Asset size: about 46.7 MB.
