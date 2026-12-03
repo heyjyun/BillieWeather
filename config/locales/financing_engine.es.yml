@@ -1,6 +1,19 @@
 es:
   billie:
     ledger:
+      errors:
+        loan_interest_unknown: "El interés de este pago de préstamo no se puede determinar con las condiciones del préstamo, así que no se registró (si no, contaría todo como capital). Regístralo en Financiación con el interés del estado de cuenta del prestamista."
+        loan_payment_unsupported: "Este pago de préstamo no se puede dividir con las condiciones del préstamo. Regístralo en Financiación."
+        not_a_loan_rule: "Este pago de préstamo no se puede dividir con las condiciones del préstamo. Regístralo en Financiación."
+        nothing_owed: "No se debe nada en este préstamo."
+        parts_exceed_payment: "Intereses, comisiones y depósito superan el pago. Regístralo en Financiación como pago parcial."
+        payment_exceeds_balance: "El capital superaría lo adeudado. Registra el pago final en Financiación."
+        from_account_invalid: "La cuenta de pago de este pago recurrente no está disponible."
+        currency_mismatch: "La cuenta de pago y el préstamo deben usar la misma moneda."
+        loan_invalid: "Esta cuenta de préstamo no está disponible."
+        interest_required: "Indica el interés (0 solo si realmente no hubo)."
+        unknown_day_count: "Este pago de préstamo no se puede dividir con las condiciones del préstamo. Regístralo en Financiación."
+        period_start_after_payment: "Este pago de préstamo no se puede dividir con las condiciones del préstamo. Regístralo en Financiación."
       subjects:
         LoanTerms: Condiciones del préstamo
         FinancingScenario: Escenario de financiación
@@ -277,6 +290,20 @@ es:
         in_term: en plazo
         past_maturity: vencido
       repayments:
+        payment_type: "Tipo de pago"
+        payment_types:
+          regular: "Pago programado"
+          principal_only: "Capital adicional o anticipado"
+          partial: "Pago parcial"
+        day_count: "Cómputo de días de interés"
+        day_counts:
+          periodic: "Por período de pago"
+          actual_365: "Días reales / 365"
+          actual_360: "Días reales / 360"
+          thirty_360: "30/360"
+        day_count_help: "Cómo calcula el interés tu prestamista. Los métodos de días reales cuentan desde el pago anterior (o el inicio del préstamo)."
+        partial_unpaid: "%{amount} de lo adeudado queda sin pagar. No se suma aquí al saldo del préstamo; regístralo cuando el prestamista lo cargue."
+        from_recurring: "Registrado por un pago recurrente como todo capital"
         title: Registrar pago
         intro: Registra un pago que ya hiciste. El capital es una transferencia que reduce lo que debes; los intereses, comisiones y depósito en garantía se registran como gastos. No se paga ni se envía nada.
         no_paying_account: Primero añade una cuenta en la misma moneda desde la que pagar.
@@ -305,8 +332,8 @@ es:
         saved: Pago registrado para %{name}.
         replayed: Este pago ya estaba registrado; no se añadió nada dos veces.
         split_title: Desglosar un pago existente
-        split_intro: Un pago ya registrado como una sola transferencia a este préstamo cuenta todo como capital. Desglósalo en capital e intereses; la fecha y la cuenta de pago se mantienen, y puedes deshacerlo.
-        split_none: No hay transferencias manuales de pago completo a este préstamo para desglosar. Los pagos importados de un extracto bancario no se pueden cambiar aquí.
+        split_intro: "Un pago registrado como una sola transferencia a este préstamo cuenta todo como capital, lo que subestima el interés y sobrestima lo que has devuelto. Incluye los pagos que un pago recurrente registró antes de que los pagos de préstamos se dividieran automáticamente. Revisa cada uno: el interés estimado usa el saldo y el período de interés de su propia fecha. Su fecha y cuenta de pago no cambian, y puedes deshacerlo."
+        split_none: "Ningún pago a este préstamo cuenta entero como capital. Los pagos importados de un extracto bancario no se pueden cambiar aquí."
         split_confirm_label: 'Confirmo: desglosar este pago de %{amount} en capital e intereses.'
         split_submit: Desglosar pago
         split_saved: Pago desglosado para %{name}.
@@ -323,6 +350,11 @@ es:
           escrow: Depósito en garantía del préstamo · %{loan}
           summary: Pago de préstamo · %{loan}
         errors:
+          payment_type_invalid: "Elige un tipo de pago."
+          unknown_payment_type: "Elige un tipo de pago."
+          unknown_day_count: "Elige un cómputo de días admitido."
+          period_start_after_payment: "El pago anterior es posterior a esta fecha. Revisa la fecha."
+          loan_interest_unknown: "El interés de este pago no se puede determinar con las condiciones del préstamo (sin tasa, frecuencia o fecha del pago anterior). Regístralo en Financiación con el interés del estado de cuenta del prestamista."
           generic: No se pudo registrar el pago. Revisa las cifras e inténtalo de nuevo.
           confirm_required: Marca la casilla de confirmación para registrar este pago.
           loan_invalid: Esta cuenta de préstamo no está disponible.
@@ -350,11 +382,12 @@ es:
           already_undone: Este pago ya se deshizo.
           not_found: No se encontró ese pago.
       recurring:
+        servicing_help: "El depósito en garantía y las comisiones que indiques forman parte de cada pago programado: se suman al importe recurrente y se registran como gastos, nunca como capital."
         rule_name: Pago de %{loan}
         create: Crear pago recurrente
         summary: "%{amount} %{frequency}, desde el %{date}, hasta la fecha de vencimiento si está registrada."
-        hint: El pago recurrente lo usa la previsión de flujo de caja (se cuenta una vez) y nunca registra nada por sí solo. Registra aquí cada pago real para que se desglose en capital e intereses. Marcarlo como pagado en Recurrentes y facturas registra todo el importe como capital; usa «Desglosar un pago existente» para corregirlo.
-        confirm_label: 'Confirmo: crear una transferencia recurrente de %{amount} a %{name}.'
+        hint: "El pago recurrente alimenta la previsión de flujo de caja (se cuenta una vez). Al marcar un vencimiento como pagado, se divide en capital, intereses, comisiones y depósito según las condiciones del préstamo; si el interés no se puede determinar, no se registra y debes registrar ese pago aquí."
+        confirm_label: "Confirmo: crear un pago recurrente de %{amount} (más el depósito y las comisiones indicados arriba) a %{name}."
         created: Pago recurrente «%{name}» creado.
         existing: 'Pago recurrente: %{name} (%{status}).'
         open_recurring: Abrir Recurrentes y facturas
@@ -363,6 +396,9 @@ es:
           paused: en pausa
           ended: finalizado
         errors:
+          day_count_invalid: "Elige un cómputo de días admitido."
+          escrow_invalid: "El depósito debe ser un importe de 0 o más, en céntimos."
+          fees_invalid: "Las comisiones deben ser un importe de 0 o más, en céntimos."
           generic: No se pudo crear el pago recurrente.
           rule_exists: Este préstamo ya tiene un pago recurrente.
           terms_missing: Para crear un pago recurrente, guarda primero las condiciones del préstamo.

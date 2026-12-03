@@ -43,7 +43,7 @@ module Finance
     TERM_TEXT = %w[lender loan_type rate_type payment_frequency prepayment_terms collateral status note].freeze
     TERM_FIELDS = (TERM_TEXT + TERM_MONEY + TERM_RATES + TERM_INTEGERS + TERM_DATES).freeze
     SCHEDULE_PREVIEW_ROWS = 24
-    REPAYMENT_FIELDS = %w[from_account_id booked_on payment interest fees escrow estimated_interest client_key note].freeze
+    REPAYMENT_FIELDS = %w[from_account_id booked_on payment payment_type day_count interest fees escrow estimated_interest client_key note].freeze
 
     helper_method :framed?, :financing_field_kind, :engine_params
 
@@ -135,9 +135,12 @@ module Finance
         @repayment_errors = {@account.id => t("billie.financing_engine.repayments.errors.confirm_required")} if params[:commit] == "record"
         return render_engine(status: (params[:commit] == "record") ? :unprocessable_entity : :ok)
       end
+      booked_on = date_or_nil(draft["booked_on"])
       result = recorder.record(loan_account_id: @account.id, from_account_id: draft["from_account_id"], booked_on: draft["booked_on"],
         payment: amount_param(draft["payment"]), interest: amount_param(draft["interest"]), fees: amount_param(draft["fees"]),
-        escrow: amount_param(draft["escrow"]), estimated_interest: draft["estimated_interest"], client_key: draft["client_key"], note: draft["note"])
+        escrow: amount_param(draft["escrow"]), estimated_interest: draft["estimated_interest"], client_key: draft["client_key"], note: draft["note"],
+        payment_type: draft["payment_type"].presence || "regular", day_count: draft["day_count"].presence,
+        period_start: (booked_on && loan_payments.period_start(@account, booked_on, terms: @terms)))
       flash[:notice] = result.replayed ? t("billie.financing_engine.repayments.replayed") : t("billie.financing_engine.repayments.saved", name: @account.display_name)
       redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
     rescue Ledger::Invalid => error
@@ -174,7 +177,9 @@ module Finance
       prepare_loan_action
       from = current_user.finance_bank_accounts.find_by(id: params[:from_account_id])
       sync = Financing::LoanRecurringSync.new(current_user)
-      rule = sync.create!(@account, @terms, from, confirmed: params[:confirm] == "1")
+      raw = params[:servicing].respond_to?(:to_unsafe_h) ? params[:servicing].to_unsafe_h : {}
+      servicing = {"day_count" => raw["day_count"].to_s.first(20), "escrow" => amount_param(raw["escrow"].to_s.first(40)), "fees" => amount_param(raw["fees"].to_s.first(40))}
+      rule = sync.create!(@account, @terms, from, confirmed: params[:confirm] == "1", servicing: servicing)
       flash[:notice] = t("billie.financing_engine.recurring.created", name: rule.name)
       redirect_to finance_financing_path(engine_params(tool: "loans", account_id: @account.id))
     rescue Financing::LoanRecurringSync::Refused => error
@@ -212,7 +217,16 @@ module Finance
       inputs = draft || {"booked_on" => finance_today.iso8601, "payment" => terms&.scheduled_payment&.then { |v| v.to_s("F").sub(/\.0\z/, "") },
                          "from_account_id" => paying_accounts(account).first&.id&.to_s}
       inputs = inputs.merge("client_key" => SecureRandom.uuid) if inputs["client_key"].blank?
-      estimate = Financing::RepaymentSplit.estimated_interest(terms: terms, owed: owed)
+      rule = Financing::LoanRecurringSync.new(current_user).rule_for(account)
+      inputs = inputs.merge("day_count" => (rule && account.account_type == "loan") ? loan_payments.servicing(rule)["day_count"] : "periodic") if inputs["day_count"].blank?
+      inputs = inputs.merge("payment_type" => "regular") if inputs["payment_type"].blank?
+      on = date_or_nil(inputs["booked_on"])
+      period_start = on && loan_payments.period_start(account, on, terms: terms)
+      principal_only = inputs["payment_type"] == "principal_only"
+      # A principal-only payment has no interest to estimate: a blank interest stays blank (none is booked).
+      estimate = if principal_only then Financing::Result.incomplete([:interest])
+      else Financing::RepaymentSplit.estimated_interest(terms: terms, owed: owed, day_count: inputs["day_count"], period_start: period_start, on: on)
+      end
       estimated_interest = estimate.ok? ? estimate.value : nil
       # A blank interest field takes the estimate (shown as Estimated); a typed one is the person's.
       interest = inputs["interest"].presence
@@ -223,9 +237,11 @@ module Finance
       inputs = inputs.merge("estimated_interest" => estimated_interest&.to_s("F"))
       split = if inputs["payment"].present?
         Financing::RepaymentSplit.call(terms: terms, owed: owed, payment: money_or_nil(inputs["payment"]), interest: money_or_nil(interest),
-          fees: money_or_nil(inputs["fees"]), escrow: money_or_nil(inputs["escrow"]), on: date_or_nil(inputs["booked_on"]))
+          fees: money_or_nil(inputs["fees"]), escrow: money_or_nil(inputs["escrow"]), on: on, payment_type: inputs["payment_type"],
+          day_count: inputs["day_count"], period_start: period_start)
       end
-      basis = if interest.nil? then :incomplete
+      basis = if interest.nil? && principal_only then :principal_only
+      elsif interest.nil? then :incomplete
       elsif estimated_interest && money_or_nil(interest) == estimated_interest then :schedule
       else :stated
       end
@@ -257,6 +273,8 @@ module Finance
     end
 
     def framed? = params[:frame] == "1" || request.xhr?
+
+    def loan_payments = (@loan_payments ||= Financing::LoanPayments.new(current_user, today: finance_today))
 
     def financing_field_kind(field) = KINDS.fetch(field, :money)
 
@@ -454,10 +472,11 @@ module Finance
           error.code
         end
       end
-      splits = recorder.splittable_transfers(account, limit: 5).map do |from_leg, _to|
-        amount = from_leg.amount.to_d.abs
-        estimate = Financing::RepaymentSplit.estimated_interest(terms: terms, owed: (owed ? owed + amount : nil))
-        {transaction: from_leg, amount: amount, estimated_interest: (estimate.value if estimate.ok?)}
+      # Earlier full-payment transfers into this loan (manual or posted by a recurring rule) that still count entirely as
+      # principal, with the interest the terms give for their own date (Financing::LoanPayments, the one allocation source).
+      splits = loan_payments.unallocated_payments(loan: account, limit: 5).map do |candidate|
+        {transaction: candidate.transfer, amount: candidate.amount, estimated_interest: candidate.estimate,
+         from_recurring: candidate.recurring_rule_id.present?}
       end
       {repayment: repayment_form(account, terms, owed), paying_accounts: paying_accounts(account), history: recorder.history(account, limit: 5),
        splits: splits, split_error: (@split_errors || {})[account.id], recurring_rule: rule, recurring_plan: recurring_plan,

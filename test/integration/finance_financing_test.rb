@@ -352,7 +352,7 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
     account, checking = repayment_setup
     get finance_financing_path(account_id: account.id)
     assert_select "#recurring-#{account.id} form[action=?]", finance_financing_loan_recurring_path(account.id)
-    assert_select "#recurring-#{account.id}", /never records anything by itself/
+    assert_select "#recurring-#{account.id}", /split into principal, interest, fees and escrow/
     assert_no_difference -> { Finance::RecurringRule.count } do
       post finance_financing_loan_recurring_path(account.id), params: {from_account_id: checking.id}
     end
@@ -367,6 +367,44 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_entity
     assert_select "#financing-recurring-error", /already has a recurring payment/
+  end
+
+  test "a loan rule created with escrow is marked as paid on Recurring & Bills as principal + interest + escrow, never all principal" do
+    account, checking = repayment_setup
+    post finance_financing_loan_recurring_path(account.id), params: {from_account_id: checking.id, confirm: "1",
+      servicing: {escrow: "250", fees: "", day_count: "periodic"}}
+    rule = Finance::RecurringRule.find_by!(user_id: @user.id)
+    assert_equal "1449.1", rule.template["amount"]
+    assert_equal({"day_count" => "periodic", "escrow" => "250.0"}, rule.template["loan"])
+    rule.update!(start_on: @user.finance_today - 1, next_on: @user.finance_today - 1)
+    patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
+    assert_response :success
+    owed = -Finance::BankAccount.balances_for(@user)[account.id].to_d
+    assert_equal BigDecimal("199800.90"), owed # 1,199.10 - 1,000.00 interest (200,000 x 6% / 12) reduces principal
+    escrow = Finance::Transaction.live.find_by!(user_id: @user.id, kind: "expense", amount: -250)
+    assert_equal checking.id, escrow.bank_account_id
+  end
+
+  test "mark as paid without a known rate is refused with a reason and records nothing" do
+    account, checking = repayment_setup
+    Finance::LoanTerms.find_by!(bank_account_id: account.id).update!(contractual_rate: nil)
+    rule = Finance::Financing::LoanRecurringSync.new(@user).create!(account, Finance::LoanTerms.find_by!(bank_account_id: account.id), checking, confirmed: true)
+    rule.update!(start_on: @user.finance_today - 1, next_on: @user.finance_today - 1)
+    assert_no_difference -> { Finance::Transaction.count } do
+      patch finance_recurring_rule_path(rule), as: :json, params: {occurrence_action: "confirm"}
+    end
+    assert_response :unprocessable_entity
+    assert_equal ["loan_interest_unknown"], response.parsed_body["errors"]
+  end
+
+  test "a full payment posted by a recurring rule is flagged for review with an as-of-date estimate" do
+    account, checking = repayment_setup
+    rule = Finance::Financing::LoanRecurringSync.new(@user).create!(account, Finance::LoanTerms.find_by!(bank_account_id: account.id), checking, confirmed: true)
+    Finance::Ledger.new(@user).create({kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "1199.10",
+      booked_on: (@user.finance_today - 2).iso8601}, actor: "recurring", origin: "recurring", recurring: [rule, @user.finance_today - 2])
+    get finance_financing_path(account_id: account.id)
+    assert_select "#split-#{account.id} [data-from-recurring]", /recurring payment as all principal/
+    assert_select "#split-#{account.id} input[name='split[interest]'][value='1000.0']"
   end
 
   test "repayment, split, history and recurring UI render in every interface language" do

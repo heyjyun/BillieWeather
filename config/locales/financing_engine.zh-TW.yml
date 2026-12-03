@@ -1,6 +1,19 @@
 zh-TW:
   billie:
     ledger:
+      errors:
+        loan_interest_unknown: "無法根據貸款條款確定這筆貸款還款的利息，因此沒有記錄（否則會全部算作本金）。請在融資頁面用貸款方對帳單上的利息記錄。"
+        loan_payment_unsupported: "無法根據貸款條款拆分這筆貸款還款。請在融資頁面記錄。"
+        not_a_loan_rule: "無法根據貸款條款拆分這筆貸款還款。請在融資頁面記錄。"
+        nothing_owed: "這筆貸款沒有欠款。"
+        parts_exceed_payment: "利息、費用和託管款超過了還款額。請在融資頁面記為部分還款。"
+        payment_exceeds_balance: "本金會超過欠款。請在融資頁面記錄最後一筆還款。"
+        from_account_invalid: "這筆週期還款的付款帳戶無法使用。"
+        currency_mismatch: "付款帳戶和貸款必須使用同一幣別。"
+        loan_invalid: "這個貸款帳戶無法使用。"
+        interest_required: "請輸入利息（只有確實沒有利息時才填 0）。"
+        unknown_day_count: "無法根據貸款條款拆分這筆貸款還款。請在融資頁面記錄。"
+        period_start_after_payment: "無法根據貸款條款拆分這筆貸款還款。請在融資頁面記錄。"
       subjects:
         LoanTerms: 貸款條件
         FinancingScenario: 融資方案
@@ -277,6 +290,20 @@ zh-TW:
         in_term: 期限內
         past_maturity: 已過到期日
       repayments:
+        payment_type: "還款類型"
+        payment_types:
+          regular: "按期還款"
+          principal_only: "額外或提前還本"
+          partial: "部分還款"
+        day_count: "計息天數規則"
+        day_counts:
+          periodic: "按還款週期"
+          actual_365: "實際天數 / 365"
+          actual_360: "實際天數 / 360"
+          thirty_360: "30/360"
+        day_count_help: "貸款方計算利息的方式。按實際天數的方法從上一次還款日（或貸款起始日）開始計算。"
+        partial_unpaid: "應還金額中有 %{amount} 未付。這裡不會把它加到貸款餘額上；貸款方實際收取時再記錄。"
+        from_recurring: "由週期還款全額記為本金"
         title: 記錄還款
         intro: 記錄一筆你已經完成的付款。本金是一筆減少欠款的轉帳；利息、手續費和代管款記為支出。不會付款或轉出資金。
         no_paying_account: 請先新增一個相同幣別的付款帳戶。
@@ -305,8 +332,8 @@ zh-TW:
         saved: 已為 %{name} 記錄還款。
         replayed: 這筆還款已記錄過，沒有重複新增。
         split_title: 拆分既有付款
-        split_intro: 以一筆轉帳記錄到此貸款的付款會全部計為本金。可將其拆分為本金和利息；日期和付款帳戶保持不變，而且可以復原。
-        split_none: 沒有可拆分的、手動記錄的向此貸款全額轉帳。從銀行對帳單匯入的付款不能在這裡修改。
+        split_intro: "以一筆轉帳記入這筆貸款的還款會全部算作本金，導致利息少計、已還本金多計。這也包括在貸款還款自動拆分之前由週期還款記下的款項。請逐筆核對：估算利息按該筆還款當天的餘額和計息期計算。日期和付款帳戶保持不變，並且可以復原。"
+        split_none: "這筆貸款沒有全額算作本金的還款。從銀行對帳單匯入的還款不能在這裡修改。"
         split_confirm_label: 我確認：將這筆 %{amount} 的付款拆分為本金和利息。
         split_submit: 拆分付款
         split_saved: 已為 %{name} 拆分付款。
@@ -323,6 +350,11 @@ zh-TW:
           escrow: 貸款代管款 · %{loan}
           summary: 貸款還款 · %{loan}
         errors:
+          payment_type_invalid: "請選擇還款類型。"
+          unknown_payment_type: "請選擇還款類型。"
+          unknown_day_count: "請選擇支援的計息天數規則。"
+          period_start_after_payment: "上一次還款日期晚於本次還款日期，請檢查日期。"
+          loan_interest_unknown: "無法根據貸款條款（利率、還款頻率或上次還款日期）確定這筆還款的利息。請在融資頁面用貸款方對帳單上的利息記錄。"
           generic: 無法記錄還款。請檢查金額後重試。
           confirm_required: 請勾選確認框以記錄這筆還款。
           loan_invalid: 此貸款帳戶無法使用。
@@ -350,11 +382,12 @@ zh-TW:
           already_undone: 這筆還款已復原。
           not_found: 找不到這筆還款。
       recurring:
+        servicing_help: "您填寫的託管款和費用屬於每期還款的一部分：會加到週期金額中，並記為支出，絕不算作本金。"
         rule_name: "%{loan} 還款"
         create: 建立週期還款
         summary: "%{amount}，%{frequency}，自 %{date} 起，若已記錄到期日則至到期日為止。"
-        hint: 週期還款用於現金流預測（只計算一次），本身不會記錄任何內容。請在這裡記錄每筆實際付款，以便拆分為本金和利息。在「週期與帳單」中標記為已付會把全額記為本金；可用「拆分既有付款」更正。
-        confirm_label: 我確認：建立一筆向 %{name} 轉帳 %{amount} 的週期轉帳。
+        hint: "週期還款用於現金流預測（只計一次）。將某期標記為已付時，會按貸款條款拆分為本金、利息、費用和託管款；如果無法確定利息，則不會記錄，請在這裡記錄該筆還款。"
+        confirm_label: "我確認：為 %{name} 建立一筆 %{amount}（加上上面填寫的託管款和費用）的週期還款。"
         created: 已建立週期還款「%{name}」。
         existing: 週期還款：%{name}（%{status}）。
         open_recurring: 開啟週期與帳單
@@ -363,6 +396,9 @@ zh-TW:
           paused: 已暫停
           ended: 已結束
         errors:
+          day_count_invalid: "請選擇支援的計息天數規則。"
+          escrow_invalid: "託管款必須是 0 或以上的金額（精確到分）。"
+          fees_invalid: "費用必須是 0 或以上的金額（精確到分）。"
           generic: 無法建立週期還款。
           rule_exists: 此貸款已有週期還款。
           terms_missing: 要建立週期還款，請先儲存貸款條件。

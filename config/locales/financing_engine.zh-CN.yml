@@ -1,6 +1,19 @@
 zh-CN:
   billie:
     ledger:
+      errors:
+        loan_interest_unknown: "无法根据贷款条款确定这笔贷款还款的利息，因此没有记录（否则会全部算作本金）。请在融资页面用贷款方对账单上的利息记录。"
+        loan_payment_unsupported: "无法根据贷款条款拆分这笔贷款还款。请在融资页面记录。"
+        not_a_loan_rule: "无法根据贷款条款拆分这笔贷款还款。请在融资页面记录。"
+        nothing_owed: "这笔贷款没有欠款。"
+        parts_exceed_payment: "利息、费用和托管款超过了还款额。请在融资页面记为部分还款。"
+        payment_exceeds_balance: "本金会超过欠款。请在融资页面记录最后一笔还款。"
+        from_account_invalid: "这笔周期还款的付款账户不可用。"
+        currency_mismatch: "付款账户和贷款必须使用同一币种。"
+        loan_invalid: "这个贷款账户不可用。"
+        interest_required: "请输入利息（只有确实没有利息时才填 0）。"
+        unknown_day_count: "无法根据贷款条款拆分这笔贷款还款。请在融资页面记录。"
+        period_start_after_payment: "无法根据贷款条款拆分这笔贷款还款。请在融资页面记录。"
       subjects:
         LoanTerms: 贷款条款
         FinancingScenario: 融资方案
@@ -277,6 +290,20 @@ zh-CN:
         in_term: 期限内
         past_maturity: 已过到期日
       repayments:
+        payment_type: "还款类型"
+        payment_types:
+          regular: "按期还款"
+          principal_only: "额外或提前还本"
+          partial: "部分还款"
+        day_count: "计息天数规则"
+        day_counts:
+          periodic: "按还款周期"
+          actual_365: "实际天数 / 365"
+          actual_360: "实际天数 / 360"
+          thirty_360: "30/360"
+        day_count_help: "贷款方计算利息的方式。按实际天数的方法从上一次还款日（或贷款起始日）开始计算。"
+        partial_unpaid: "应还金额中有 %{amount} 未付。这里不会把它加到贷款余额上；贷款方实际收取时再记录。"
+        from_recurring: "由周期还款全额记为本金"
         title: 记录还款
         intro: 记录一笔你已经完成的付款。本金是一笔减少欠款的转账；利息、手续费和代管款记为支出。不会付款或转出资金。
         no_paying_account: 请先添加一个相同币种的付款账户。
@@ -305,8 +332,8 @@ zh-CN:
         saved: 已为 %{name} 记录还款。
         replayed: 这笔还款已记录过，没有重复添加。
         split_title: 拆分已有付款
-        split_intro: 以一笔转账记录到此贷款的付款会全部计为本金。可将其拆分为本金和利息；日期和付款账户保持不变，并且可以撤销。
-        split_none: 没有可拆分的、手动记录的向此贷款全额转账。从银行对账单导入的付款不能在这里修改。
+        split_intro: "以一笔转账记入这笔贷款的还款会全部算作本金，导致利息少计、已还本金多计。这也包括在贷款还款自动拆分之前由周期还款记下的款项。请逐笔核对：估算利息按该笔还款当天的余额和计息期计算。日期和付款账户保持不变，并且可以撤销。"
+        split_none: "这笔贷款没有全额算作本金的还款。从银行对账单导入的还款不能在这里修改。"
         split_confirm_label: 我确认：将这笔 %{amount} 的付款拆分为本金和利息。
         split_submit: 拆分付款
         split_saved: 已为 %{name} 拆分付款。
@@ -323,6 +350,11 @@ zh-CN:
           escrow: 贷款代管款 · %{loan}
           summary: 贷款还款 · %{loan}
         errors:
+          payment_type_invalid: "请选择还款类型。"
+          unknown_payment_type: "请选择还款类型。"
+          unknown_day_count: "请选择支持的计息天数规则。"
+          period_start_after_payment: "上一次还款日期晚于本次还款日期，请检查日期。"
+          loan_interest_unknown: "无法根据贷款条款（利率、还款频率或上次还款日期）确定这笔还款的利息。请在融资页面用贷款方对账单上的利息记录。"
           generic: 无法记录还款。请检查金额后重试。
           confirm_required: 请勾选确认框以记录这笔还款。
           loan_invalid: 此贷款账户不可用。
@@ -350,11 +382,12 @@ zh-CN:
           already_undone: 这笔还款已撤销。
           not_found: 找不到这笔还款。
       recurring:
+        servicing_help: "您填写的托管款和费用属于每期还款的一部分：会加到周期金额中，并记为支出，绝不算作本金。"
         rule_name: "%{loan} 还款"
         create: 创建周期还款
         summary: "%{amount}，%{frequency}，从 %{date} 开始，若已记录到期日则至到期日为止。"
-        hint: 周期还款用于现金流预测（只计算一次），本身不会记录任何内容。请在这里记录每笔实际付款，以便拆分为本金和利息。在“周期与账单”中标记为已付会把全额记为本金；可用“拆分已有付款”更正。
-        confirm_label: 我确认：创建一笔向 %{name} 转账 %{amount} 的周期转账。
+        hint: "周期还款用于现金流预测（只计一次）。将某期标记为已付时，会按贷款条款拆分为本金、利息、费用和托管款；如果无法确定利息，则不会记录，请在这里记录该笔还款。"
+        confirm_label: "我确认：为 %{name} 创建一笔 %{amount}（加上上面填写的托管款和费用）的周期还款。"
         created: 已创建周期还款“%{name}”。
         existing: 周期还款：%{name}（%{status}）。
         open_recurring: 打开周期与账单
@@ -363,6 +396,9 @@ zh-CN:
           paused: 已暂停
           ended: 已结束
         errors:
+          day_count_invalid: "请选择支持的计息天数规则。"
+          escrow_invalid: "托管款必须是 0 或以上的金额（精确到分）。"
+          fees_invalid: "费用必须是 0 或以上的金额（精确到分）。"
           generic: 无法创建周期还款。
           rule_exists: 此贷款已有周期还款。
           terms_missing: 要创建周期还款，请先保存贷款条款。
