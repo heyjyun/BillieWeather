@@ -1,0 +1,63 @@
+{
+  "tx_repeat": {
+    "operation": "update"
+  },
+  "tx_same_day": {
+    "operation": "delete",
+    "date": "2026-11-24"
+  },
+  "tx_day_one": {
+    "operation": "update",
+    "date": "2026-11-23"
+  },
+  "tx_amount": {
+    "operation": "delete",
+    "date": "2026-11-24",
+    "amount": "18.00"
+  },
+  "tx_period": {
+    "operation": "update",
+    "period": [
+      "2026-11-20",
+      "2026-11-23"
+    ]
+  },
+  "tx_wrong_day": {
+    "operation": "delete",
+    "date": "2026-11-25"
+  },
+  "tx_unique_recent": {
+    "operation": "update"
+  },
+  "tx_past": {
+    "operation": "delete",
+    "date": "2026-09-01"
+  },
+  "tx_picked": {
+    "operation": "delete",
+    "selected_ref": "fare_tue"
+  },
+  "tx_foreign_selection": {
+    "operation": "update",
+    "selected_ref": "foreign_print"
+  },
+  "tx_deleted_selection": {
+    "operation": "delete",
+    "selected_ref": "withdrawn"
+  },
+  "tx_deleted_mention": {
+    "operation": "update"
+  },
+  "tx_other_owner": {
+    "operation": "delete"
+  },
+  "tx_literal_percent": {
+    "operation": "update"
+  },
+  "tx_local_text": {
+    "operation": "delete"
+  },
+  "tx_other_book": {
+    "operation": "update"
+  }
+}

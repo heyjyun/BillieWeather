@@ -1,0 +1,62 @@
+{
+  "tx_studio": {
+    "fare_mon": {
+      "description": "Metro pass",
+      "date": "2026-11-23",
+      "amount": "-12.00"
+    },
+    "fare_tue": {
+      "description": "Metro pass",
+      "date": "2026-11-24",
+      "amount": "-12.00"
+    },
+    "fare_rail": {
+      "description": "Metro pass",
+      "date": "2026-11-24",
+      "amount": "-18.00"
+    },
+    "print": {
+      "description": "Print shop",
+      "date": "2026-11-26",
+      "amount": "-32.00"
+    },
+    "old_print": {
+      "description": "Print shop",
+      "date": "2026-09-01",
+      "amount": "-32.00"
+    },
+    "withdrawn": {
+      "description": "Cancelled deposit",
+      "date": "2026-11-26",
+      "amount": "-8.00",
+      "deleted": true
+    },
+    "percent": {
+      "description": "Sale 20% receipt",
+      "date": "2026-11-25",
+      "amount": "-7.00"
+    },
+    "regular": {
+      "description": "Sale 200 receipt",
+      "date": "2026-11-25",
+      "amount": "-7.00"
+    },
+    "meal": {
+      "description": "早餐餐费",
+      "date": "2026-11-25",
+      "amount": "-5.50"
+    }
+  },
+  "tx_other": {
+    "foreign_print": {
+      "description": "Print shop",
+      "date": "2026-11-26",
+      "amount": "-32.00"
+    },
+    "foreign_only": {
+      "description": "Harbor ferry",
+      "date": "2026-11-24",
+      "amount": "-2.50"
+    }
+  }
+}
