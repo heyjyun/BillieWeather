@@ -43,4 +43,6 @@ export const NOT_RECORDED: Readonly<Record<string, string>> = {
   // no capture triggers yet (migration 0018 is additive-only), so they are not part of undo/redo.
   setAccountTags: "account tags are not yet wired into undo/redo", setCryptoHoldings: "crypto holdings are not yet wired into undo/redo",
   restoreAccountCategoryDefaults: "recreates built-in categories; not yet wired into undo/redo",
+  renameUserInstitution: "personal institutions have no capture trigger yet", mergeUserInstitution: "personal institutions have no capture trigger yet", removeUserInstitution: "personal institutions have no capture trigger yet",
+  renameAccountCategory: "account categories have no capture trigger yet", removeAccountCategory: "account categories have no capture trigger yet",
 };
