@@ -67,6 +67,13 @@ describe("local interpretation", () => {
     expect(result.kind === "create" && result.proposals.map((p) => [p.type, p.amount])).toEqual([["savings", "5000"], ["credit_card", "1200"]]);
   });
 
+  it("keeps a wallet and a card as separate proposals and assigns the owed amount to the card", async () => {
+    const result = await interpret("A Chase credit card with $500 outstanding and an Alipay wallet", env());
+    expect(result.kind === "create" && result.proposals.map(p => [p.type, p.institution, p.amount])).toEqual([
+      ["payment_app", "Alipay", ""], ["credit_card", "Chase", "500"],
+    ]);
+  });
+
   it("says merge is unsupported instead of guessing", async () => {
     expect((await interpret("Merge my two Chase accounts", env())).kind).toBe("merge");
   });
