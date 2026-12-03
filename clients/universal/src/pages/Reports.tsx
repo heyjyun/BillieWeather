@@ -1,3 +1,4 @@
+import { LocalBusinessAccounting } from "../components/LocalBusinessAccounting";
 import { AsyncButton, StatusIndicator, useInteractionCopy, useOperation } from "../components/Interaction";
 import type { PeriodPreset } from "@billie/shared-types";
 import { buildSnapshot, currencyExponent, minorToDecimalString, DIRECT_SUFFIX, localToday, resolvePeriod } from "@billie/finance-core";
@@ -77,10 +78,12 @@ export function Reports() {
   }
 
   const businessAccounting = <BusinessAccountingLink locale={locale} label={x.cloudBusinessAccounting} />;
-  if (transactions.length === 0) return <><PageHeading eyebrow={x.eyebrow} title={x.title}>{businessAccounting}</PageHeading><Empty title={x.emptyTitle} body={x.emptyBody} /></>;
+  const localAccounting = <LocalBusinessAccounting from={period.startDate} to={period.endDate} />;
+  if (transactions.length === 0) return <><PageHeading eyebrow={x.eyebrow} title={x.title}>{businessAccounting}</PageHeading>{localAccounting}<Empty title={x.emptyTitle} body={x.emptyBody} /></>;
   return (
     <>
       <PageHeading eyebrow={x.eyebrow} title={x.title}>{businessAccounting}<PeriodPicker value={preset} onChange={setPreset} /></PageHeading>
+      {localAccounting}
       <div className="bw-two-column">
         <section className="bw-panel bw-export">
           <h2>{x.csvTitle}</h2>
