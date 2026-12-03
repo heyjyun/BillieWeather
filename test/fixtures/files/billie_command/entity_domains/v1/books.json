@@ -1,0 +1,27 @@
+{
+  "workshop": {
+    "fixed_asset": {
+      "press_red": {"name": "Red Press"},
+      "press_blue": {"name": "Blue Press"},
+      "laser": {"name": "激光切割机"},
+      "meter": {"name": "Kiln Meter"},
+      "van": {"name": "Courier Van"}
+    },
+    "recurring_rule": {
+      "fiber": {"name": "Studio Fiber", "merchant": "Aster Networks"},
+      "mobile": {"name": "Studio Mobile", "merchant": "Aster Cellular"},
+      "wifi": {"name": "工作室网费", "merchant": "云桥通信"},
+      "lease": {"name": "Print_Lease", "merchant": "Pine Equipment"},
+      "fee": {"name": "10% Lease Fee", "merchant": "Birch Leasing"}
+    }
+  },
+  "closed_branch": {
+    "fixed_asset": {
+      "sold": {"name": "Retired Loader", "disposed": true},
+      "archived": {"name": "Old Crane", "archived": true}
+    },
+    "recurring_rule": {
+      "drain": {"name": "Monthly Drain Maintenance", "merchant": "Pipeline Crew"}
+    }
+  }
+}
