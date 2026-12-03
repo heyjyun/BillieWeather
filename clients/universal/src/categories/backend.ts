@@ -18,6 +18,7 @@ export interface AiPreviewResult { rows: SuggestionRow[]; sent: number; remainin
 export interface AiApplyResult { updated: number; batchId: string | null }
 
 export interface CategoriesBackend {
+  standingRules?: import("./standingRulesModel").RuleBackend;
   /** The category tree plus totals, re-fetched after any create/rename/move/merge/delete. */
   tree(): Promise<TreeData>;
   /** `parentName`/`kind` target an existing category by name (matches Finance::Category.create_for!'s

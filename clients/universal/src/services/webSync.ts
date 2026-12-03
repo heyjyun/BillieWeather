@@ -1,6 +1,8 @@
 // Downloads (read-only) the person's financial data from their BillieWeather web account so
 // it can be copied into this device's database. Only GET requests and never a request body;
 // nothing on this device is uploaded (enforced by test/privacy.test.ts).
+import type { RuleBook } from "../categories/standingRulesModel";
+import { cacheTagRuleBook } from "./localTagRules";
 import { expandKnowledge, type KnowledgeSnapshot } from "./knowledge";
 import type { Category, Currency, MerchantRule } from "@billie/shared-types";
 import { decimalToCents, type FxTransactionQuote } from "@billie/finance-core";
@@ -155,6 +157,8 @@ export interface WebDimensionRecord {
 }
 
 export interface WebDimensionsData {
+  unsupported?: boolean;
+  tagRuleBook?: RuleBook;
   merchants: WebDimensionRecord[];
   projects: WebDimensionRecord[];
   tags: WebDimensionRecord[];
@@ -164,25 +168,24 @@ export interface DimensionKindSyncResult { added: number; updated: number; remov
 export type DimensionSyncResult = Record<DimensionKind, DimensionKindSyncResult>;
 
 const DIMENSION_TABLE: Record<DimensionKind, string> = { merchant: "merchants", project: "projects", tag: "tags" };
-const DIMENSION_WIRE_KEY: Record<DimensionKind, keyof WebDimensionsData> = { merchant: "merchants", project: "projects", tag: "tags" };
+const DIMENSION_WIRE_KEY: Record<DimensionKind, "merchants" | "projects" | "tags"> = { merchant: "merchants", project: "projects", tag: "tags" };
 
 function parseDimensionRows(value: unknown): WebDimensionRecord[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry): WebDimensionRecord[] => {
     const item = entry as Record<string, unknown> | null;
-    if (!item || typeof item.id !== "number" || typeof item.name !== "string") return [];
+    if (!item || typeof item.id !== "number" || !Number.isSafeInteger(item.id) || item.id <= 0 || typeof item.name !== "string" || !item.name.trim()) throw new AccountError("unknown");
     return [{ remoteId: item.id, name: item.name, note: typeof item.note === "string" ? item.note : null, archived: item.archived === true }];
   });
 }
 
 /** Downloads the person's merchants, projects and tags (piggy-backed on `/categories`; see above). */
 export async function fetchWebDimensions(token: string, signal?: AbortSignal): Promise<WebDimensionsData> {
-  const empty = { merchants: [] as unknown, projects: [] as unknown, tags: [] as unknown };
-  const body = await get<{ merchants?: unknown; projects?: unknown; tags?: unknown }>("/categories", token, { missing: () => empty, signal }).catch((error: unknown) => {
-    if (error instanceof AccountError && error.code === "unknown") return empty;
-    throw error;
-  });
-  return { merchants: parseDimensionRows(body.merchants), projects: parseDimensionRows(body.projects), tags: parseDimensionRows(body.tags) };
+  const body = await get<{ merchants?: unknown; projects?: unknown; tags?: unknown; tag_rule_book?: RuleBook }>("/categories", token, { missing: () => ({}), signal });
+  const fields = [body.merchants, body.projects, body.tags];
+  if (fields.every(value => value === undefined)) return { merchants: [], projects: [], tags: [], unsupported: true };
+  if (!fields.every(Array.isArray)) throw new AccountError("unknown");
+  return { ...(body.tag_rule_book ? {tagRuleBook: body.tag_rule_book} : {}), merchants: parseDimensionRows(body.merchants), projects: parseDimensionRows(body.projects), tags: parseDimensionRows(body.tags) };
 }
 
 type LocalDimensionRow = { id: number; name: string; note: string | null; archived_at: string | null; remote_id: number | null };
@@ -247,6 +250,7 @@ export async function applyWebDimensions(store: FinanceStore, data: WebDimension
   const statements: SqlStatement[] = [];
   const result = {} as DimensionSyncResult;
   for (const kind of ["merchant", "project", "tag"] as const) {
+    if (data.unsupported) { result[kind] = {added:0, updated:0, removed:0}; continue; }
     const local = await sql.select<LocalDimensionRow>(`SELECT id, name, note, archived_at, remote_id FROM ${DIMENSION_TABLE[kind]}`);
     const merged = dimensionMergeStatements(kind, local, data[DIMENSION_WIRE_KEY[kind]], stamp);
     statements.push(...merged.statements);
@@ -274,7 +278,11 @@ export async function fetchWebTransactionDimensions(token: string, signal?: Abor
   for (let page = 0; page < 500; page += 1) {
     const body = await get<{ transactions: Array<{ id: number; merchant_id?: number | null; project_id?: number | null; tag_ids?: number[] }>; next_after_id: number | null }>(`/transactions?after_id=${afterId}`, token, { signal });
     for (const row of body.transactions) {
-      if (!Number.isSafeInteger(row.id)) continue;
+      if (!Number.isSafeInteger(row.id) || row.id <= afterId) throw new AccountError("unknown");
+      if (row.merchant_id === undefined && row.project_id === undefined && row.tag_ids === undefined) continue;
+      if (!(row.merchant_id === null || Number.isSafeInteger(row.merchant_id)) ||
+          !(row.project_id === null || Number.isSafeInteger(row.project_id)) ||
+          !Array.isArray(row.tag_ids) || !row.tag_ids.every(id => Number.isSafeInteger(id) && id > 0)) throw new AccountError("unknown");
       out.push({
         remoteId: row.id,
         merchantRemoteId: typeof row.merchant_id === "number" ? row.merchant_id : null,
@@ -283,7 +291,7 @@ export async function fetchWebTransactionDimensions(token: string, signal?: Abor
       });
     }
     if (!body.next_after_id) break;
-    if (page === 499 || !Number.isSafeInteger(body.next_after_id) || body.next_after_id <= afterId) break;
+    if (page === 499 || !Number.isSafeInteger(body.next_after_id) || body.next_after_id <= afterId || body.next_after_id !== body.transactions.at(-1)?.id) throw new AccountError("unknown");
     afterId = body.next_after_id;
   }
   return out;
@@ -338,10 +346,11 @@ export async function syncFromWeb(store: FinanceStore, token: string, options: {
   const result = await store.applyWebData(data);
   const dimensions = await fetchWebDimensions(token);
   const { localIdFor } = await applyWebDimensions(store, dimensions);
+  if (dimensions.tagRuleBook) await cacheTagRuleBook(store, dimensions.tagRuleBook);
   // Transaction-level merchant/project/tag assignments reference transactions that must already be
   // downloaded (applyWebData, just above) and dimensions that must already have a local id (applyWebDimensions,
   // just above) — this pass always runs last.
-  await applyWebTransactionDimensions(store, await fetchWebTransactionDimensions(token), localIdFor);
+  if (!dimensions.unsupported) await applyWebTransactionDimensions(store, await fetchWebTransactionDimensions(token), localIdFor);
   await store.markWebChecked(data.version);
   return { status: "updated", result };
 }

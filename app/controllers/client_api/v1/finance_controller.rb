@@ -28,7 +28,9 @@ module ClientApi
           rules.count, rules.maximum(:updated_at)&.utc&.iso8601(6),
           profile&.currency,
           categories.count, categories.maximum(:updated_at)&.utc&.iso8601(6),
-          *dimensions.flat_map { |scope| [scope.count, scope.maximum(:updated_at)&.utc&.iso8601(6)] }
+          *dimensions.flat_map { |scope| [scope.count, scope.maximum(:updated_at)&.utc&.iso8601(6)] },
+          current_user.finance_tag_rules.count, current_user.finance_tag_rules.maximum(:updated_at)&.utc&.iso8601(6),
+          profile&.updated_at&.utc&.iso8601(6)
         ]
         render json: {
           currency: profile&.currency,
@@ -228,7 +230,7 @@ module ClientApi
           tree: tree.as_wire,
           merchants: dimension_wire(Finance::Merchant),
           projects: dimension_wire(Finance::Project),
-          tags: dimension_wire(Finance::Tag)
+          tags: dimension_wire(Finance::Tag), tag_rule_book: Finance::TagRuleBook.read(current_user)
         }
       end
 

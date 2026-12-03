@@ -3,6 +3,7 @@ import { protectLocalSettlement } from "./localSettlements";
 // All reads and writes of local financial data. Talks only to the on-device SQLite
 // database through `SqlDriver` (Tauri's SQL plugin in the app, sql.js in tests and the
 // browser preview). Nothing here touches the network.
+import { drainTagRules, moveTagRuleCategory } from "./localTagRules";
 import { CreditFacilityStore } from "./creditFacilities";
 import { parseKnowledge } from "./knowledge";
 import type { Category, Currency, MerchantRule, ParsedStatement, Statement, Transaction } from "@billie/shared-types";
@@ -239,6 +240,17 @@ export interface WebSyncSettings {
   checkedAt: string | null;
 }
 
+// Children precede their parents. The append-only journals honor the existing audit_purge guard.
+const financialTables = [
+  "local_journal_entries", "local_business_book", "tag_rule_pending", "tag_rule_suppressions", "tag_rules",
+  "credit_facility_instruments", "credit_facility_profiles", "settlement_allocations", "settlements", "recurring_match_members",
+  "fx_transaction_evidence", "fx_currency_balances", "fx_snapshots", "transaction_tags", "transaction_links", "transactions",
+  "import_staging_rows", "statements", "merchant_rules", "custom_categories", "category_meta", "budget_plans", "budgets",
+  "recurring_rules", "categories", "account_tags", "crypto_holdings", "payment_instruments", "account_display_preferences",
+  "account_currency_ledgers", "accounts", "account_categories", "user_institutions", "merchants", "projects", "tags",
+  "import_templates", "organize_runs", "audit_events",
+] as const;
+
 export class FinanceStore {
   /** Manual bookkeeping on the same database (accounts, entries, links, budgets, …). */
   readonly ledger: LoanGuardedLedgerStore;
@@ -257,10 +269,13 @@ export class FinanceStore {
   }
 
   /** Runs `edit` on a store whose writes all belong to one history entry; they are undone and redone together. */
-  async record<T>(action: HistoryAction, edit: (store: FinanceStore) => Promise<T>): Promise<T> {
+  async record<T>(action: HistoryAction, edit: (store: FinanceStore) => Promise<T>, groupId?: string): Promise<T> {
     if (this.recording) return edit(this);
     try {
-      return await edit(new FinanceStore(recordingDriver(this.db, action), true, this.db));
+      const scoped = new FinanceStore(recordingDriver(this.db, action, groupId), true, this.db);
+      const result = await edit(scoped);
+      await drainTagRules(scoped.sql);
+      return result;
     } finally {
       this.history.changed();
     }
@@ -388,6 +403,7 @@ export class FinanceStore {
     // A category is a name held by several tables: all of them change together or none does.
     await this.db.transaction([
       ...this.ledger.renameCategoryMetaStatements(node.name, clean),
+      ...moveTagRuleCategory(node.name, clean),
       { sql: "UPDATE transactions SET category = $1, locally_modified = 1, updated_at = $2 WHERE category = $3", params: [clean, stamp, node.name] },
       { sql: "UPDATE merchant_rules SET category = $1, updated_at = $2 WHERE category = $3", params: [clean, stamp, node.name] },
       this.ledger.auditStatement({ action: "update", subjectType: "category", subjectId: clean, changes: { name: [node.name, clean] } }),
@@ -433,6 +449,7 @@ export class FinanceStore {
       target === UNCATEGORIZED
         ? { sql: "DELETE FROM merchant_rules WHERE category = $1", params: [node.name] }
         : { sql: "UPDATE merchant_rules SET category = $1, updated_at = $2 WHERE category = $3", params: [target, stamp, node.name] },
+      ...moveTagRuleCategory(node.name, target === UNCATEGORIZED ? null : target),
       ...this.ledger.deleteCategoryMetaStatements(tree, node.name, target, merging.childrenMoved),
       this.ledger.auditStatement({ action: "delete", subjectType: "category", subjectId: node.name, summary: `${ids.length} entries → ${target}`, changes: { entries: [ids, target] } }),
       ...merging.after,
@@ -1188,8 +1205,7 @@ export class FinanceStore {
       // The operation log is append-only (migration 0007) except while this flag is set.
       { sql: "INSERT INTO settings (key, value) VALUES ('audit_purge', '1') ON CONFLICT (key) DO UPDATE SET value = '1'" },
       ...CLEAR_HISTORY,
-      ...["transaction_tags", "transaction_links", "transactions", "statements", "merchant_rules", "custom_categories", "categories", "import_staging_rows", "import_templates",
-        "category_meta", "budgets", "recurring_rules", "merchants", "projects", "tags", "accounts", "organize_runs", "audit_events"].map((table) => ({ sql: `DELETE FROM ${table}` })),
+      ...financialTables.map((table) => ({ sql: `DELETE FROM ${table}` })),
       // The owner stays: an emptied database still belongs to the same account.
       options.forgetName
         ? { sql: "DELETE FROM settings WHERE key <> $1", params: ["owner_account_id"] }
@@ -1205,9 +1221,12 @@ export class FinanceStore {
 
   /** Any user content makes a slot occupied, including books with only rules or dimensions. */
   async hasContent(): Promise<boolean> {
-    const tables = ["statements", "accounts", "merchant_rules", "custom_categories", "category_meta", "budgets", "recurring_rules", "merchants", "projects", "tags", "import_templates", "organize_runs", "audit_events"];
-    // Seeded default categories alone are not content; a category the person made is.
-    const rows = await this.db.select<Row>(`${tables.map((table) => `SELECT 1 FROM ${table}`).join(" UNION ALL ")} UNION ALL SELECT 1 FROM categories WHERE system_key IS NULL UNION ALL SELECT 1 FROM settings WHERE key IN ('database_name', 'currency', 'book_uuid') LIMIT 1`);
+    const queries = financialTables.map(table => {
+      if (table === "categories") return "SELECT 1 FROM categories WHERE system_key IS NULL";
+      if (table === "account_categories") return "SELECT 1 FROM account_categories WHERE built_in_key IS NULL";
+      return `SELECT 1 FROM ${table}`;
+    });
+    const rows = await this.db.select<Row>(`${queries.join(" UNION ALL ")} UNION ALL SELECT 1 FROM settings WHERE key IN ('database_name', 'currency', 'book_uuid') LIMIT 1`);
     return rows.length > 0;
   }
 

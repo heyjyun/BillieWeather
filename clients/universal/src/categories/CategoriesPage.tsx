@@ -19,6 +19,7 @@ import { CategoriesDonut, CategoriesBar } from "./CategoriesCharts";
 import { TagsView } from "./TagsView";
 import { ReviewPanel } from "./ReviewPanel";
 import { SuggestionsPanel } from "./SuggestionsPanel";
+import { StandingRules } from "./StandingRules";
 import { ManageCategoriesDialog } from "./ManageCategoriesDialog";
 import { CategoriesAssistant } from "./CategoriesAssistant";
 import { CategoriesEmptyState } from "./CategoriesEmptyState";
@@ -286,6 +287,7 @@ export function CategoriesPage({ initial, backend }: { initial: PageData; backen
         </div>
       </header>
 
+      {backend.standingRules && <StandingRules backend={backend.standingRules} locale={initial.locale} changed={() => { void refreshTree(); void refreshTags(); }} />}
       <CategoriesAssistant c={c} backend={backend} locale={initial.locale} onActionCommitted={() => void refreshTree()} />
 
       {reviewCount > 0 && (

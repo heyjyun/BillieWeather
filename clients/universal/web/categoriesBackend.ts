@@ -115,6 +115,14 @@ function query(filters: Filters): string {
 
 export function webCategoriesBackend(endpoints: CategoriesEndpoints): CategoriesBackend {
   return {
+    standingRules: {
+      read: () => jsonCall("/app/tag_rules"),
+      save: (id, fields, revision) => jsonCallOrThrowMessage("/app/tag_rules" + (id ? "/" + encodeURIComponent(id) : ""), {
+        method: id ? "PATCH" : "POST", body: JSON.stringify({tag_rule: fields, revision})
+      }),
+      remove: (id, revision) => jsonCall("/app/tag_rules/" + encodeURIComponent(id), {method: "DELETE", body: JSON.stringify({revision})}),
+      undo: id => jsonCall("/app/tag_rules/undo/" + encodeURIComponent(id), {method: "POST", body: "{}"})
+    },
     async tree(): Promise<TreeData> {
       const j = await jsonCall<any>(endpoints.index);
       return {

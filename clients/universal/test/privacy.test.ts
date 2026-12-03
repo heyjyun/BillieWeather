@@ -59,7 +59,8 @@ describe("data isolation", () => {
   const MARKET_DATA = join(ROOT, "src/services/marketDataApi.ts");
   const SETTLEMENTS = join(ROOT, "src/services/cloudSettlements.ts");
   const RECURRING_MATCHES = join(ROOT, "src/services/cloudRecurringMatches.ts");
-  const NETWORK_FILES = [RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
+  const TAG_RULES = join(ROOT, "src/services/cloudTagRules.ts");
+  const NETWORK_FILES = [TAG_RULES, RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
@@ -197,6 +198,15 @@ describe("data isolation", () => {
     expect(source.match(/\bfetch\s*\(/g)).toHaveLength(1);
     expect(source.match(/api\/client\/v1\/[a-z/_-]+/g)).toEqual([endpoint]);
     expect(source).not.toMatch(/localStorage|sessionStorage|FinanceStore|https?:\/\//);
+  });
+
+  it("website tag rule writes use only the explicit rule fields and the signed-in server", () => {
+    const source = readFileSync(TAG_RULES, "utf8");
+    expect(source.match(/fetch\(/g)).toHaveLength(1);
+    expect(source).toContain('API_ORIGIN + "/api/client/v1/finance/tag-rules"');
+    expect(source).toMatch(/credentials: "omit",\s*cache: "no-store",\s*redirect: "error"/);
+    expect(source.replace(/\s/g, "")).toContain("tag_rule:{tag_id,merchant_key,category,bank_account_id,project_id,active}");
+    expect(source).not.toMatch(/FinanceStore|localStorage|sessionStorage|amountCents|statement_id/);
   });
 
   it("market data only reads the first-party price endpoint", () => {

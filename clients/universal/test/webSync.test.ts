@@ -241,8 +241,23 @@ describe("fetchWebDimensions", () => {
 
   it("answers empty lists for a server with no categories endpoint at all (older deploy)", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 404 }));
-    expect(await fetchWebDimensions("tok")).toEqual({ merchants: [], projects: [], tags: [] });
+    const response = await fetchWebDimensions("tok");
+    expect(response).toEqual({merchants: [], projects: [], tags: [], unsupported: true});
+    const {store} = await newStore();
+    await applyWebDimensions(store, {merchants: [], projects: [], tags: [{remoteId:9,name:"Study",note:null,archived:false}]});
+    await applyWebDimensions(store,response);
+    expect(await store.ledger.dimensions("tag")).toMatchObject([{name:"Study"}]);
   });
+});
+
+it("never treats a failed or partial dimension response as an authoritative empty book", async () => {
+  const serve = vi.spyOn(globalThis,"fetch");
+  try {
+    serve.mockResolvedValueOnce(new Response("{}", {status:503}));
+    await expect(fetchWebDimensions("token")).rejects.toThrow();
+    serve.mockResolvedValueOnce(new Response(JSON.stringify({merchants:[],tags:[]}),{status:200}));
+    await expect(fetchWebDimensions("token")).rejects.toThrow();
+  } finally { serve.mockRestore(); }
 });
 
 describe("applyWebDimensions", () => {

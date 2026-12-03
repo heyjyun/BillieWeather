@@ -1,3 +1,4 @@
+import { drainTagRules } from "../services/localTagRules";
 import { StatusIndicator } from "../components/Interaction";
 import type { Currency, MerchantRule, Statement, Transaction } from "@billie/shared-types";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -86,6 +87,7 @@ interface FinanceContextValue extends FinanceData {
 type Opened = { store: FinanceStore; persistent: boolean };
 
 async function readFinance(store: FinanceStore) {
+  await drainTagRules(store.sql);
   const [transactions, statements, rules, currency, settings, categories, accounts, merchants, projects, tags] = await Promise.all([
     store.transactions(), store.statements(), store.rules(), store.currency(),
     store.webSyncSettings(), store.categoryRows(), store.ledger.accounts({ includeArchived: true }),
