@@ -11,7 +11,7 @@ import type { Account, AccountInput, UserInstitutionRow } from "../services/ledg
 import type { CreditFacilityStore } from "../services/creditFacilities";
 
 type Ledger = {
-  createAccounts(inputs: AccountInput[], actor?: string, batch?: { key: string; source: "text" | "screenshot" }): Promise<Account[]>;
+  createAccounts(inputs: AccountInput[], actor?: string, batch?: { key: string; source: "text" | "screenshot"; origins?: Record<string, string>[] }): Promise<Account[]>;
   updateAccount(id: number, patch: Partial<AccountInput>, actor?: string): Promise<Account>;
   setAccountArchived(id: number, archived: boolean, actor?: string): Promise<void>;
   adjustBalance(accountId: number, targetCents: number, occurredOn: string, note?: string | null, actor?: string): Promise<number | null>;
@@ -25,6 +25,16 @@ const msg = (code: string, message: string, vars: Record<string, string | number
 const arg = (plan: ActionPlan, name: string) => plan.arguments[name]?.value;
 const base = (type: string) => ({ term_deposit: "savings", retirement: "investment", mortgage: "loan", auto_loan: "loan", personal_loan: "loan", custom: "other" } as Record<string, string>)[type] ?? type;
 const dec = (minor: number | null) => (minor === null ? null : (minor / 100).toFixed(2));
+
+/**
+ * Reviewed field provenance for the ledger's batch record, only when some row carries it. The review states
+ * "text" for a value read from the source; for any other source (a screenshot) that is the source itself,
+ * which is the only value the ledger accepts besides suggested / edited / unknown.
+ */
+export function batchOrigins(rows: NewAccount[], source: "text" | "screenshot"): { origins?: Record<string, string>[] } {
+  if (!rows.some((row) => row.origins)) return {};
+  return { origins: rows.map((row) => Object.fromEntries(Object.entries(row.origins ?? {}).map(([field, origin]) => [field, origin === "text" ? source : origin]))) };
+}
 
 /** Read commands over the page's rows: the same data shapes as Finance::SmartCommand::AccountHandlers. */
 export function readAccounts(actionId: string, args: Record<string, unknown>, rows: AccountRow[], today: string, primary: string): { summary: Msg; data: unknown } {
@@ -171,7 +181,7 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
           tagIds: r.tagIds, newTagName: r.newTagName ?? null, cryptoKind: r.cryptoKind ?? null, cryptoHoldings: r.cryptoHoldings };
       });
       try {
-        const created = await options.ledger.createAccounts(inputs, "user", source === "text" || source === "screenshot" ? { key, source } : undefined);
+        const created = await options.ledger.createAccounts(inputs, "user", source === "text" || source === "screenshot" ? { key, source, ...batchOrigins(rows, source) } : undefined);
         if (options.credit) {
           for (const [index, row] of rows.entries()) {
             const account = created[index];

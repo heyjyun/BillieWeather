@@ -39,6 +39,11 @@ export interface NewAccount {
   cards?: Array<{ currency: string; label: string; settles_into?: string; settlement_mode?: string; last4?: string }>;
   /** Facts the schema has no column for yet, as plain text (desktop stores it; the website rebuilds it server-side). */
   note?: string;
+  /**
+   * Reviewed field provenance per capture field (name, type, institution, currency, amount, date, last4):
+   * "text" = stated in the source, "suggested", "edited" by the person, "unknown". Stored with the audit record.
+   */
+  origins?: Record<string, string>;
   /** Accounts & Assets redesign (local client only; absent fields are simply not sent to the website). */
   globalInstitutionId?: string;
   institutionPick?: string;
