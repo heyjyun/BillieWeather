@@ -93,7 +93,8 @@ for i in json.load(sys.stdin):
   [[ "$(pg_dump --version | sed -E 's/[^0-9]*([0-9]+).*/\1/')" -ge 18 ]] || { echo "pg_dump must be 18+"; return 1; }
   [[ "$BILLIE_PROD_API_URL" == https://* ]] || { echo "BILLIE_PROD_API_URL must be https"; return 1; }
   local pending; pending="$(git ls-tree --name-only "$COMMIT" db/migrate/ | wc -l | tr -d ' ')"
-  echo "commit ${COMMIT:0:12} on origin/main ($(git log -1 --format=%s "$COMMIT" | cut -c1-60)); Render web on main, Auto-Deploy off; $pending Rails migration files; tools ok"
+  python3 -I ops/check_bundle_freshness.py "$COMMIT" || return 1
+  echo "commit ${COMMIT:0:12} on origin/main ($(git log -1 --format=%s "$COMMIT" | cut -c1-60)); Render web on main, Auto-Deploy off; $pending Rails migration files; tools ok; committed JS bundles fresh"
 }
 
 stage_backup() {

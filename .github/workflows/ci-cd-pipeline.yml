@@ -38,6 +38,11 @@ jobs:
     uses: ./.github/workflows/_database_schema_check.yml
     secrets: inherit
     needs: calculate_matrix
+  bundle_freshness:
+    name: 📦 Bundle Freshness
+    uses: ./.github/workflows/_bundle_freshness.yml
+    secrets: inherit
+    needs: calculate_matrix
   combine_runtime_logs:
     name: 🪵 Combine Runtime Logs
     uses: ./.github/workflows/_combine_runtime_logs.yml

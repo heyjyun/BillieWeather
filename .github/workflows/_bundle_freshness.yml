@@ -1,0 +1,33 @@
+# Catches a stale committed public/*.js bundle before it merges or releases: the root cause behind
+# 8a12e2c0 and 1928c840 (a clients/universal or packages/ source fix landed, but the hand-built
+# public/<name>.js artifact wasn't rebuilt, so every test against source passed while Production kept
+# serving the pre-fix bundle). See ops/check_bundle_freshness.py.
+name: "📦 ~ Bundle Freshness"
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+
+      - run: yarn install --frozen-lockfile
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: clients/universal/package-lock.json
+
+      - run: npm ci
+        working-directory: clients/universal
+
+      - name: Check committed bundles match a fresh build from source
+        run: python3 ops/check_bundle_freshness.py HEAD
