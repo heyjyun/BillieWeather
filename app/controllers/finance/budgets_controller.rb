@@ -3,6 +3,8 @@ module Finance
   # or one project. Progress counts spending net of refunds; 90% (by default) shows a warning.
   class BudgetsController < BaseController
     def index
+      @templates = BudgetTemplate.where(user_id: current_user.id).order(:name, :id)
+      @draft = params[:template_id].present? ? @templates.find(params[:template_id]).draft : {}
       @tree = CategoryTree.new(current_user)
       @projects = current_user.finance_projects.active.ordered.to_a
       @budgets = current_user.finance_budgets.includes(:project).order(:period, :category, :id).to_a
