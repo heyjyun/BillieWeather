@@ -89,6 +89,7 @@
       </table></div>
       <p class="bw-caption"><%= t("billie.fixed_assets.reports_accounting.disposals_note") %><% if disposals.any? { |row| row[:loans_linked] } %> <%= t("billie.fixed_assets.disposal.loans_not_settled") %><% end %></p>
     <% end %>
+    <p class="bw-caption" data-period-rule="<%= Finance::FixedAssets::Accounting::Policy::PERIOD_RULE_SINCE.iso8601 %>"><%= t("billie.fixed_assets.values.period_rule", date: finance_date(Finance::FixedAssets::Accounting::Policy::PERIOD_RULE_SINCE)) %></p>
     <%= link_to t("billie.fixed_assets.summary.open"), finance_fixed_assets_path, class: "bw-text-link" %>
   </section>
 <% end %>

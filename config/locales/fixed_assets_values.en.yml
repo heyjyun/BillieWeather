@@ -12,6 +12,7 @@ en:
         convention:
           elapsed_months: Whole months since acquisition (original)
       values:
+        period_rule: "Reporting periods: a depreciation month whose anniversary falls on a period's first day counts in that period (rule in effect since %{date}; before, it was left out, so consecutive periods did not add up). Each asset's convention is shown with it; nothing recorded was changed."
         record_value: Record a value
         estimate_value: Estimate from evidence
         no_market_value: No market value recorded
