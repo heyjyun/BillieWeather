@@ -129,3 +129,11 @@ The dedicated task monitor confirmed 85% weekly usage at 12:55 UTC, with no five
 - Phases 30/34. `aec5ba6c` adds isolated multi-grant projection with atomic failure, replay, partial consumption and full reversal; seven ledger/policy tests passed 35 assertions. No commercial policy or durable posting was activated. D01–D06 remain in the owner queue.
 
 At the build 1095 observation, Development Web and identity returned HTTP 200 on the staged build 1090. Desktop 938 remained open, Stable was build 179. Weekly usage reached 88% at 13:04 UTC. No five-hour window was present, and the reported credits balance was 65.25306.
+
+### Readiness check and paused-work handoff preparation
+
+The phase register has 40 ordered phase entries and 22 master deliverables. The research directory contains fourteen numbered reports and twelve workstream briefs. D01–D06 are outstanding. Repository coordination still shows a separate owner of the schema file.
+
+`9d95af28` adds `bin/rails baie:check_acceptance`. The offline check exited 1 as intended, with twelve open gates: two accuracy targets, the unmeasured 99% entity target, the 800-case requirement and eight external evidence gates. The seed parser's zero false mutation plans and foreign account references cannot establish system-wide execution safety. `678f79ea` makes the command interpreter preserve missing token or cost evidence across a repair and its original request. Six focused Rails tests passed 54 assertions. Independent local checks passed four economics simulations, six cloud configuration tests and one attended-worker CLI test.
+
+At 89% weekly usage the focused gate checks had completed. The first 465-test integration sweep saw one failure from loading the old expected report keys before the version-two reporter; its actual output included the two new gate fields. The fresh focused test passed, and a clean integrated rerun started with the current source. The dedicated monitor continues to watch for 90%. All implementation changes through `678f79ea` are committed on local main.
