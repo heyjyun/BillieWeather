@@ -29,7 +29,11 @@ module Ai
           estimated_tokens: proposed[:tokens], estimated_cost_micros: proposed[:cost_micros],
           estimated_billing_unit: units&.first, estimated_billing_quantity: units && units.last * attempts,
           accounted_cost_micros: proposed[:cost_micros]))
-        Finance::LearningRun::Context.run&.update!(cost_micros: nil, usage_event_id: reservation.id)
+        if (run = Finance::LearningRun::Context.run)
+          run.lock!
+          ids = Array(run.statistics["usage_event_ids"] || run.usage_event_id) | [reservation.id]
+          run.update!(cost_micros: nil, usage_event_id: reservation.id, statistics: run.statistics.merge("usage_event_ids" => ids))
+        end
         budget.event_ids << reservation.id if budget
         reservation
       end
@@ -61,14 +65,12 @@ module Ai
       account_exact_usage = reported && attempts == 1
       unused = attempts.zero?
       updated = user.with_lock do
-        run = Finance::LearningRun::Context.run
-        run&.update!(cost_micros: unused ? 0 : (actual || cost))
         if attempts.positive? && %w[S1 S2 S3].include?(target.tier)
           scope = Finance::LearningScope.for_user(user)
           scope.record!("signal_#{target.tier.downcase}") unless error
           scope.record!("external_classification", quantity: attempts) if !target.local? && reservation.task == Tasks::CATEGORIZE
         end
-        user.ai_usage_events.where(id: reservation.id).update_all(
+        affected = user.ai_usage_events.where(id: reservation.id).update_all(
           status: error ? "error" : "ok", error_code: error&.code&.to_s, model: model, reserved_until: nil,
           input_tokens: reported ? input : 0, output_tokens: reported ? output : 0, cost_micros: cost || 0,
           usage_reported: reported, provider_attempts: attempts, duration_ms: duration_ms,
@@ -90,6 +92,13 @@ module Ai
                                  end,
           tool_calls: Array(response&.tool_calls).first(20).map { |call| {name: call[:name].to_s.first(120)} }
         )
+        if (run = Finance::LearningRun::Context.run)
+          run.lock!
+          ids = Array(run.statistics["usage_event_ids"] || run.usage_event_id)
+          measured = TaskUsage.summary(user, ids)
+          run.update!(cost_micros: measured[:cost_micros], statistics: run.statistics.merge("cost_kind" => measured[:cost_kind]))
+        end
+        affected
       end
       Current.evaluation_budget&.settle!(reserved: reservation.estimated_cost_micros, observed: [actual, cost].compact.max)
       updated
