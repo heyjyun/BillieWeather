@@ -44,6 +44,9 @@ class SessionRevocationTest < ActionDispatch::IntegrationTest
     [:post, "/api/client/v1/finance/settlements"],
     [:get, "/api/client/v1/finance/recurring-matches"],
     [:post, "/api/client/v1/finance/recurring-matches"],
+    [:get, "/api/client/v1/finance/tag-rules"], [:post, "/api/client/v1/finance/tag-rules"],
+    [:patch, "/api/client/v1/finance/tag-rules/1"], [:put, "/api/client/v1/finance/tag-rules/1"],
+    [:delete, "/api/client/v1/finance/tag-rules/1"], [:post, "/api/client/v1/finance/tag-rules/undo/1"],
     # Tax Department (ClientApi::V1::TaxController, TaxAssistantController).
     [:get, "/api/client/v1/tax"], [:patch, "/api/client/v1/tax/facts"], [:patch, "/api/client/v1/tax/mappings"],
     [:post, "/api/client/v1/tax/scenarios"], [:delete, "/api/client/v1/tax/scenarios/1"],
