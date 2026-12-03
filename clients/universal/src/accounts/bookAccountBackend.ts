@@ -1,6 +1,6 @@
 import { currencyExponent, decimalToMinor, toStorageCents, isLiability, splitType, type DisplayType } from "@billie/finance-core";
 import { CURRENCIES, type Currency } from "@billie/shared-types";
-import { BackendError, type AccountBackend } from "./backend";
+import { BackendError, type AccountBackend, type NewAccount } from "./backend";
 import { localBackend } from "./localBackend";
 import type { AccountInput } from "../services/ledger";
 
@@ -40,7 +40,9 @@ export function bookAccountBackend(options: Parameters<typeof localBackend>[0]):
       };
     });
     try {
-      const created = await options.ledger.createAccounts(inputs, "user", source === "text" ? { key, source } : undefined);
+      const origins = rows.map(row => (row as NewAccount & { origins?: Record<string, string> }).origins);
+      const batch = source === "text" ? { key, source: "text" as const, ...(origins.some(Boolean) ? { origins: origins.map(fields => fields ?? {}) } : {}) } : undefined;
+      const created = await options.ledger.createAccounts(inputs, "user", batch);
       return { ids: created.map(account => String(account.id)) };
     } catch (error) {
       throw new BackendError((error as { code?: string }).code === "name_taken" ? "duplicate" : "invalid");
