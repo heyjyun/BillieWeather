@@ -415,4 +415,12 @@ class Finance::InsightGeneratorTest < ActiveSupport::TestCase
     stub_method(Ai::Router, :unavailable_reason, :quota) { assert_equal "limit_reached", Finance::InsightGenerator.ai_unavailable_reason(user) }
     stub_method(Ai::Router, :unavailable_reason, :timeout) { assert_equal "unavailable", Finance::InsightGenerator.ai_unavailable_reason(user) }
   end
+
+  test "ai_unavailable_message_key picks a reason-specific translation key, never the same generic one for every reason" do
+    assert_equal "billie_is_not_connected_yet_basic_analysis_is_available_without_an_ai_service", Finance::InsightGenerator.ai_unavailable_message_key("service_unavailable")
+    assert_equal "billie_is_turned_off_in_ai_settings_basic_analysis_is_available_either_way", Finance::InsightGenerator.ai_unavailable_message_key("ai_disabled")
+    assert_equal "billie_has_reached_its_usage_limit_for_now_basic_analysis_is_available_without_a", Finance::InsightGenerator.ai_unavailable_message_key("limit_reached")
+    assert_equal "billie_is_temporarily_unavailable_basic_analysis_is_available_without_an_ai_serv", Finance::InsightGenerator.ai_unavailable_message_key("unavailable")
+    assert_equal "billie_is_temporarily_unavailable_basic_analysis_is_available_without_an_ai_serv", Finance::InsightGenerator.ai_unavailable_message_key(nil)
+  end
 end

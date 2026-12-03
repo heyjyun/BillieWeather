@@ -124,6 +124,17 @@ module Finance
       end
     end
 
+    # billie.finance.ui translation key for each ai_unavailable_reason value — lets the Insights view
+    # show an accurate status (service off / user disabled it / usage limit / transient outage) instead
+    # of one generic "not connected" message that reads the same in every case.
+    AI_UNAVAILABLE_MESSAGE_KEYS = {
+      "service_unavailable" => "billie_is_not_connected_yet_basic_analysis_is_available_without_an_ai_service",
+      "ai_disabled" => "billie_is_turned_off_in_ai_settings_basic_analysis_is_available_either_way",
+      "limit_reached" => "billie_has_reached_its_usage_limit_for_now_basic_analysis_is_available_without_a"
+    }.freeze
+
+    def self.ai_unavailable_message_key(reason) = AI_UNAVAILABLE_MESSAGE_KEYS.fetch(reason, "billie_is_temporarily_unavailable_basic_analysis_is_available_without_an_ai_serv")
+
     def initialize(user:, provider: "rules", consent: false, kind: "general")
       @user = user
       @provider = provider.to_s
