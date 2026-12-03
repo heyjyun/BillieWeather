@@ -86,6 +86,9 @@ export function assertStableBuild(variant, command, origins, env = {}) {
   if (variant !== "stable" || command !== "build") return;
   const problems = [];
   if (env.BILLIE_RELEASE_BUILD !== "1") problems.push("Stable builds come only from ops/release-build.sh (BILLIE_RELEASE_BUILD=1)");
+  // On-device OCR reaches Stable only with a separate owner authorization (OCR program brief); the Dev app's
+  // ops/dev-ocr.env is never read for a Stable build.
+  if (env.BILLIE_OCR_ENABLED === "1" && env.BILLIE_OCR_STABLE_AUTHORIZED !== "1") problems.push("on-device OCR is not authorized for Stable (BILLIE_OCR_ENABLED=1 without BILLIE_OCR_STABLE_AUTHORIZED=1)");
   if (env.BILLIE_ALLOW_LOCAL_SERVERS) problems.push("BILLIE_ALLOW_LOCAL_SERVERS was removed; build the Dev app (BILLIE_VARIANT=dev) for local servers");
   for (const [name, origin] of Object.entries(origins)) {
     const url = new URL(origin);
