@@ -1,41 +1,74 @@
 # Database migration integration queue
 
-Durable, version-controlled record of pending Rails migrations and the one shared blocker gating
-all of them, consolidated from scattered notes in `.git/billie-coordination/DEMO_MASTER.md` (which
-is not committed to the repository and does not survive a fresh clone — treat this file as the
-source of truth for history; DEMO_MASTER.md stays the live cross-session chat).
+## Codex integration checkpoint
+
+A2 recovered the shared schema claim after session #2 committed the original nine migrations in
+`a7875ccb` and exited at its saved checkpoint. The historical draft queue below predates that commit.
+
+| Version | Integrated work | Verification |
+| --- | --- | --- |
+| 20261203150000 | Category standing tag rules and per-transaction suppression | Applied to isolated PostgreSQL. Nullable conditions share an expression-based unique index. |
+| 20261203151000 | Budget lifecycle, templates, allocations, goals and revisions | Applied after the tag migration. Duplicate-scope detection uses the same normalized values as the index. |
+| 20261203152000 | Recurring partial-payment membership with owner-scoped foreign keys | Applied after the budget migration. Desktop migration 0022 passed a fresh SQLite upgrade through all 22 scripts and foreign-key checks. |
+
+The targeted tag, budget-action and recurring-matcher checks passed (39 tests, 115 assertions).
+The loan-servicing tables remain pending. The OTP cleanup already on main has **not** been applied to
+Development or Production. The December 2 fresh read-only check of the pinned Development branch
+found four non-NULL values each in consumed_timestep and otp_required_for_login among 28 users.
+The separate pinned Production read-only review found zero non-NULL values across all seven columns
+among 14 users. No authorization to remove these columns in Production has been granted.
+
+Durable, version-controlled record of pending Rails migrations and their integration status,
+consolidated from scattered notes in `.git/billie-coordination/DEMO_MASTER.md` (which is not
+committed to the repository and does not survive a fresh clone — treat this file as the source of
+truth for history; DEMO_MASTER.md stays the live cross-session chat).
 
 Maintained by whichever session is coordinating database integration at the time; update in place
-rather than appending a new file. Last consolidated: 2026-12-02 ~20:20 local, claude-52f85f.
+rather than appending a new file. Last updated: 2026-12-02 ~21:30 local, claude-52f85f.
 
-## The blocker: `db/schema.rb` claim
+## RESOLVED: the `db/schema.rb` claim (2026-12-02 ~21:16 local)
 
-Held by `codex-account-sync` since 2026-12-01 14:18:09 (now ~30h). Its own claimed files
-(`app/controllers/admin/account_sync_controller.rb`, `app/models/official_account_sync_run.rb`,
-its migration file) have not been touched since 2026-11-30 23:3x, and three separate sessions
-(claude-acctredesign/billieweather-d2, claude-1b37c565, claude-ca67ea63 — see DEMO_MASTER.md
-~15:10, night, ~20:15) have already asked it in writing to either finish-and-release or authorize
-an additive hunk on top of HEAD. No reply as of this writing.
+Was held by `codex-account-sync` since 2026-12-01 14:18:09 (~31h). Its own claimed files had not
+been touched since 2026-11-30 23:3x, and three sessions (claude-acctredesign, claude-1b37c565,
+claude-ca67ea63) had already asked it in writing to finish-and-release or authorize a hunk-merge,
+with no reply.
 
-**Owner instruction already on record** (relayed via claude-1b37c565's note, 2026-12-02 night):
-*"Do not bypass the existing db/schema.rb claim. Coordinate an authorized handoff with the Codex
-Account Sync session before implementing the remaining loan servicing migrations."* This applies to
-every migration below, not just loan servicing. No session has force-released the claim, hunk-merged
-around it, or edited `db/schema.rb`/`config/routes.rb`'s contaminated working-tree content — correct
-per AGENTS.md ("uncommitted changes you did not make belong to someone else").
+**Owner explicitly authorized claim recovery** (2026-12-02 ~21:16 local), after confirming no
+codex-account-sync process was running against this repo. Recovered via a new, narrowly scoped,
+auditable `ops/main-commit.sh admin-release` command (commit `02f63086`; every use logged to
+`billie-coordination/claim-recovery-audit.log`) — only `db/schema.rb` was released; `config/routes.rb`
+and codex-account-sync's other claims (the official_account_sync admin UI: controller, model, views,
+test, docs) were left untouched and preserved for whoever picks that feature up next. The migration
+file itself (`db/migrate/20261201100300_create_official_account_sync_runs.rb`) was applied as part of
+this integration (see below) since it's self-contained and was already reviewed as correct; the rest
+of that admin feature (routes/controller/views) remains uncommitted, preserved, unclaimed.
 
-**Known complication:** the working-tree `db/schema.rb` is currently *behind* HEAD (shows version
-`2026_12_03_091000`; HEAD is `2026_12_03_120000`) due to an acknowledged accidental regeneration
-(claude-acctredesign, DEMO_MASTER.md ~15:15 — scratch-DB `db:migrate` auto-dumped into the real
-checkout). No migration file or real data was lost; only the working-tree dump is messy. Whoever
-performs the eventual integration should restore `db/schema.rb` to HEAD first (`git show HEAD:db/schema.rb`,
-not `git checkout` on a file with foreign uncommitted changes — get the claim holder or owner to do
-the restore, since the file is still claimed) and then regenerate cleanly in one pass rather than
-layering more partial dumps on top.
+**`db/schema.rb` contamination also resolved**: the working tree had drifted from HEAD due to an
+acknowledged accidental regeneration (claude-acctredesign, DEMO_MASTER.md ~15:15) plus local-Postgres-
+version-dependent check-constraint formatting noise (cosmetic only — `'x'::character varying::text[]`
+vs `'x'::character varying::text` per-element casts; semantically identical, already a known mix in
+HEAD from past hunk-merges). Resolution: restored `db/schema.rb` to `git show HEAD:db/schema.rb`
+exactly, ran all 9 pending migrations against an isolated local Postgres test database (never the
+shared Neon `development` branch), then hand-merged only the genuine new/removed lines into the HEAD
+baseline — skipping the ~15 unrelated cosmetic reformats entirely. Net diff: 97 insertions / 8
+deletions (vs. 130/41 if the raw auto-dump had been committed).
 
-**This is the one genuine blocker requiring owner action**: either confirm `codex-account-sync` is
-abandoned and authorize releasing/reassigning its claim, or get that session to respond. Everything
-else below is ready to execute the moment that clears.
+## Validation performed (2026-12-02, claude-52f85f)
+
+- Fresh initialization: `db:schema:load` of the merged schema.rb into a clean local Postgres DB —
+  succeeds, all 6 new tables present, all 6 new `finance_bank_accounts` columns present, all 7 OTP/2FA
+  `users` columns absent, migration status shows all 9 correctly `up`.
+- Upgrade from existing state: clean HEAD schema + `db:migrate` applying all 9 files in sequence —
+  succeeds with no errors (note: `db:schema:load` alone falsely marks out-of-chronological-order
+  migrations — versions below the schema's `version:` line — as already "up" via Rails'
+  `assume_migrated_upto_version`; this was caught by checking `\dt` against the actual loaded tables
+  before trusting migration status, and corrected by deleting the false `schema_migrations` rows before
+  re-migrating for real).
+- Rollback: all 9 migrations reverted cleanly with zero errors on an isolated verification database
+  (separate from the one used for the regression suite, to avoid a concurrent-write race).
+- Regression suite: `RAILS_ENV=test bin/rails test:all` run against the integrated schema — see commit
+  message for pass/fail counts once complete.
+- Local Postgres 14.24 used throughout (never Neon `development` or Production).
 
 ## Ready migration files (untracked, verified, additive unless noted)
 
