@@ -68,6 +68,7 @@ export const en = {
     duplicate: "This statement was already imported.", currencyMismatch: "This device keeps statements in {currency}. Delete local data to switch currency.",
   },
   reports: {
+    cloudBusinessAccounting: "Business accounting on the website",
     eyebrow: "TAKE IT WITH YOU", title: "Reports", emptyTitle: "Nothing to export yet", emptyBody: "Import a statement first.",
     csvTitle: "Categorized transactions (CSV)", csvBody: "Every transaction in the range with its category, ready for any spreadsheet. Text a spreadsheet could run as a formula is neutralized.",
     csvButton: "Export CSV", xlsxTitle: "Financial report (Excel)", xlsxBody: "Overview, monthly cash flow, spending by category, and all transactions in one .xlsx workbook.",

@@ -67,6 +67,7 @@ export const zhCN: Messages = {
     duplicate: "这个账单已经导入过了。", currencyMismatch: "本机账单使用 {currency}。如需更换币种，请先删除本地数据。",
   },
   reports: {
+    cloudBusinessAccounting: "在网站上打开企业会计",
     eyebrow: "随时带走", title: "报表", emptyTitle: "暂无可导出的内容", emptyBody: "请先导入账单。",
     csvTitle: "已分类交易（CSV）", csvBody: "所选时间范围内的全部交易及其分类，可用任何表格软件打开。可能被表格当作公式执行的文本已做安全处理。",
     csvButton: "导出 CSV", xlsxTitle: "财务报告（Excel）", xlsxBody: "概览、每月现金流、支出分类和全部交易，整合在一个 .xlsx 工作簿中。",

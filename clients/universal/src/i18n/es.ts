@@ -67,6 +67,7 @@ export const es: Messages = {
     duplicate: "Este extracto ya se importó.", currencyMismatch: "Este dispositivo guarda extractos en {currency}. Borra los datos locales para cambiar de moneda.",
   },
   reports: {
+    cloudBusinessAccounting: "Contabilidad empresarial en el sitio web",
     eyebrow: "LLÉVATELO", title: "Informes", emptyTitle: "Aún no hay nada que exportar", emptyBody: "Primero importa un extracto.",
     csvTitle: "Movimientos categorizados (CSV)", csvBody: "Todos los movimientos del periodo con su categoría, listos para cualquier hoja de cálculo. El texto que una hoja podría ejecutar como fórmula se neutraliza.",
     csvButton: "Exportar CSV", xlsxTitle: "Informe financiero (Excel)", xlsxBody: "Resumen, flujo de caja mensual, gastos por categoría y todos los movimientos en un libro .xlsx.",

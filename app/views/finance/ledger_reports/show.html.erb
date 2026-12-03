@@ -54,9 +54,11 @@
   </section>
 </div>
 <%= render "finance/fixed_assets/report_section", start_date: @period.start_date, end_date: @period.end_date if module_enabled?("fixed_assets") %>
+<div id="business-accounting">
 <% if @trial_balance %>
   <%= render "accounting" %>
 <% elsif response.status < 400 %>
   <%= button_to t("business_accounting.enable"), finance_profile_path, method: :patch,
     params: {enable_business_accounting: "1"}, class: "bw-button bw-button-outline" %>
 <% end %>
+</div>
