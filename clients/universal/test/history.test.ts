@@ -506,6 +506,17 @@ describe("the recorder", () => {
   }, 60_000);
 });
 
+it("keeps a transaction-created tag that an account uses outside the edit", async () => {
+  const made = await fresh();
+  await made.L.setBookCurrency("USD");
+  const account = await made.L.createAccount({ name: "Fixture", type: "checking" });
+  await made.L.createEntry({ kind: "expense", amountCents: 100, occurredOn: "2026-12-01", accountId: account.id, tags: ["Shared tag"] });
+  await made.sql.execute("INSERT INTO account_tags(account_id,tag_id) SELECT ?,id FROM tags WHERE name='Shared tag'", [account.id]);
+  expect(await step(made, "undo")).toBe("done");
+  expect(await made.sql.select("SELECT name FROM account_tags JOIN tags ON tags.id=tag_id")).toEqual([{ name: "Shared tag" }]);
+  await sound(made.sql);
+});
+
 it("undoes and restores classified accounts and the exact linked card facility together", async () => {
   const made = await fresh();
   await made.L.setBookCurrency("USD");
