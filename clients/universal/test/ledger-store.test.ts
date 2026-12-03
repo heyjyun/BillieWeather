@@ -104,6 +104,44 @@ describe("manual entry workflows", () => {
     await expect(L.entry(from)).rejects.toMatchObject({ code: "not_found" });
   });
 
+  it("a same-currency transfer still moves equal and opposite amounts (no destinationAmountCents needed)", async () => {
+    const { store, ids } = await book();
+    const L = store.ledger;
+    const [from, to] = await L.createEntry({ kind: "transfer", amountCents: 5000, occurredOn: "2026-10-01", accountId: ids.CHK, toAccountId: ids.CASH });
+    expect((await L.entry(from)).amountCents).toBe(-5000);
+    expect((await L.entry(to)).amountCents).toBe(5000);
+  });
+
+  it("a cross-currency transfer is rejected without an explicit destination amount, and posts the given amount on each leg when one is given", async () => {
+    // Today, every account in a local book shares the book's one currency (createAccount refuses a
+    // mismatched one, "Confirm the book currency") — multi-currency support (migration 0017) is a
+    // subledger under one account, not a second account in another currency, so this specific
+    // scenario cannot occur through any current UI/sync path. The leg computation itself doesn't
+    // know that, and must stay correct in case that restriction is ever lifted (and already mirrors
+    // the Rails side, which has no such restriction), so the account here is inserted directly.
+    const { store, ids } = await book();
+    const L = store.ledger;
+    const stamp = new Date().toISOString();
+    await store.sql.execute("INSERT INTO accounts (uuid, name, account_type, currency, created_at, updated_at) VALUES (?, ?, 'savings', 'EUR', ?, ?)",
+      ["eur-savings-fixture", "EUR Savings", stamp, stamp]);
+    const [{ id: eurId }] = await store.sql.select<{ id: number }>("SELECT id FROM accounts WHERE uuid = ?", ["eur-savings-fixture"]);
+    await expect(L.createEntry({ kind: "transfer", amountCents: 10000, occurredOn: "2026-10-01", accountId: ids.CHK, toAccountId: eurId }))
+      .rejects.toMatchObject({ code: "invalid_entry", problems: ["destination_amount_required"] });
+    const [from, to] = await L.createEntry({ kind: "transfer", amountCents: 10000, occurredOn: "2026-10-01", accountId: ids.CHK, toAccountId: eurId, destinationAmountCents: 9200 });
+    expect((await L.entry(from)).amountCents).toBe(-10000);
+    expect((await L.entry(to)).amountCents).toBe(9200);
+  });
+
+  it("a same-currency transfer with a fee is rejected without an explicit destination amount, and the source leg still moves the full amount when one is given", async () => {
+    const { store, ids } = await book();
+    const L = store.ledger;
+    await expect(L.createEntry({ kind: "transfer", amountCents: 10000, occurredOn: "2026-10-01", accountId: ids.CHK, toAccountId: ids.CASH, feeCents: 300 }))
+      .rejects.toMatchObject({ code: "invalid_entry", problems: ["destination_amount_required"] });
+    const [from, to] = await L.createEntry({ kind: "transfer", amountCents: 10000, occurredOn: "2026-10-01", accountId: ids.CHK, toAccountId: ids.CASH, feeCents: 300, destinationAmountCents: 9700 });
+    expect((await L.entry(from)).amountCents).toBe(-10000);
+    expect((await L.entry(to)).amountCents).toBe(9700);
+  });
+
   it("keeps the bank's original text when an imported row is edited, and locks edited fields against automation", async () => {
     const { store } = await newStore();
     await importFile(store, new TextEncoder().encode("Date,Description,Amount\n2026-01-03,ZXQ CAFE 123,-5.00\n2026-01-04,ZXQ CAFE 456,-6.00\n"), "c.csv", "USD");

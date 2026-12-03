@@ -2,13 +2,13 @@ import { AsyncButton, useOperation } from "./Interaction";
 // Create or edit one manual entry (记一笔): expense, income, transfer / card payment, refund or a
 // balance adjustment. The same form edits imported rows (category, description, merchant, project,
 // tags, note); their amount and date stay as the bank printed them.
-import { decimalToCents, centsToDecimalString, formatMoney, isLiability, localToday, UNCATEGORIZED, type EntryProblem, type TransactionKind } from "@billie/finance-core";
+import { decimalToCents, centsToDecimalString, formatMoney, isLiability, localToday, UNCATEGORIZED, type TransactionKind } from "@billie/finance-core";
 import { useEffect, useLayoutEffect, useMemo, useState, type FormEvent } from "react";
 import { radioGroupKeys, useOpenedPanel } from "../hooks/useFocus";
 import { useFinance } from "../hooks/useFinance";
 import { indented } from "./common";
 import { categoryLabel, useI18n } from "../i18n";
-import { LedgerError, type EntryDetail, type EntryInput } from "../services/ledger";
+import { LedgerError, type EntryDetail, type EntryInput, type LedgerEntryProblem } from "../services/ledger";
 import type { QuickEntry } from "../services/quickEntry";
 import { useDraftState, useMode } from "../hooks/useMode";
 
@@ -80,7 +80,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
   const [candidates, setCandidates] = useState<Awaited<ReturnType<typeof store.ledger.refundCandidates>>>([]);
   const [merchants, setMerchants] = useState<string[]>([]);
   const [projects, setProjects] = useState<string[]>([]);
-  const [problems, setProblems] = useState<EntryProblem[]>([]);
+  const [problems, setProblems] = useState<LedgerEntryProblem[]>([]);
   const [error, setError] = useState("");
   const op = useOperation();
   const busy = op.active !== null;
@@ -107,6 +107,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
   const needsCategory = kind === "expense" || kind === "income" || kind === "refund";
   const isTransfer = kind === "transfer" || kind === "card_payment";
   const toAccount = live.find((account) => account.id === toAccountId);
+  const fromAccount = live.find((account) => account.id === accountId);
 
   const panel = useOpenedPanel<HTMLFormElement>((form) => form.querySelector<HTMLElement>(".bw-form-grid input, .bw-form-grid select"));
   useLayoutEffect(() => {
@@ -150,7 +151,7 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
     }
   }
 
-  const problem = (key: EntryProblem) => (problems.includes(key) ? <small className="bw-field-error" role="alert">{m.ledger.problems[key]}</small> : null);
+  const problem = (key: LedgerEntryProblem) => (problems.includes(key) ? <small className="bw-field-error" role="alert">{m.ledger.problems[key]}</small> : null);
   return (
     <form ref={panel} className="bw-panel bw-entry-form" aria-label={editing ? x.editTitle : x.newTitle} onSubmit={submit} noValidate>
       <h2>{editing ? x.editTitle : x.newTitle}</h2>
@@ -190,7 +191,9 @@ function EntryFormFields({ entry, initialKind = "expense", prefill, initialAccou
             <span>{x.to}</span>
             <select value={toAccountId} onChange={(e) => setToAccountId(e.target.value === "" ? "" : Number(e.target.value))} disabled={imported}>
               <option value="">—</option>
-              {live.filter((account) => account.id !== accountId && !account.unassigned).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+              {/* Cross-currency transfers need a destination amount this form has no field for (they
+                  happen through Recurring & Bills instead), so the "to" account stays same-currency. */}
+              {live.filter((account) => account.id !== accountId && !account.unassigned && (!fromAccount || account.currency === fromAccount.currency)).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
             </select>
             {problem("accounts_same")}
             {toAccount && isLiability(toAccount.type) && <small>{m.ledger.kinds.card_payment}</small>}
