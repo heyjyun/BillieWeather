@@ -12,6 +12,7 @@ zh-TW:
         convention:
           elapsed_months: 自取得起的整月數（原有方式）
       values:
+        interest_recorded: "根據已記錄的貸款還款"
         period_rule: "報表期間：週年日落在期間第一天的折舊月份計入該期間（自 %{date} 起適用；此前會被漏掉，導致相鄰期間加總對不上）。每項資產的折舊口徑會一併顯示；已記錄的資料沒有改動。"
         record_value: 記錄價值
         estimate_value: 依據證據估算

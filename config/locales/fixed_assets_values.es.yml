@@ -12,6 +12,7 @@ es:
         convention:
           elapsed_months: Meses completos desde la adquisición (original)
       values:
+        interest_recorded: "Registrado a partir de los pagos del préstamo"
         period_rule: "Períodos del informe: un mes de amortización cuyo aniversario cae el primer día de un período cuenta en ese período (regla vigente desde el %{date}; antes se omitía y los períodos consecutivos no sumaban). La convención de cada activo se muestra junto a él; no se cambió nada registrado."
         record_value: Registrar un valor
         estimate_value: Estimar con evidencia
