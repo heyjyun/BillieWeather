@@ -88,8 +88,20 @@ module Finance
       # Nothing valued at all is unknown ("—"), never a total of 0.
       totals = rows.any? { |r| r[:converted_amount] } ? (result[:known_totals] || {}) : {}
       liquid_missing = result[:liquid_balances_missing].to_i
-      {currency: base, net: totals[:net_worth], financial: totals[:assets], liabilities: totals[:liabilities], liquid: (result[:available_funds] || result[:available_known_funds] if totals.any?),
-       complete: result[:complete] && liquid_missing.zero?, unknown: unknown, unconverted: unconverted, needsCurrency: undenominated,
+      # Crypto holdings carry no ledger balance (their account's own posted balance is always 0), so they
+      # are added on top here the same way Finance::FixedAssets::Portfolio's addition is added elsewhere
+      # (net_worth_query.rb, the net worth summary partial) — never silently left out of "financial"/"net"
+      # just because every other account happens to have no known balance.
+      crypto = MarketData::Portfolio.for(@user, currency: base)
+      crypto_addition = crypto.held? ? crypto.net_worth_addition : nil
+      crypto_known = crypto_addition && crypto_addition[:currency] == base
+      net = totals[:net_worth]
+      net = (BigDecimal(net || "0") + crypto_addition[:amount]).to_s("F") if crypto_known
+      financial = totals[:assets]
+      financial = (BigDecimal(financial || "0") + crypto_addition[:amount]).to_s("F") if crypto_known
+      {currency: base, net: net, financial: financial, liabilities: totals[:liabilities], liquid: (result[:available_funds] || result[:available_known_funds] if totals.any?),
+       complete: result[:complete] && liquid_missing.zero? && crypto_addition.to_h[:unknown].to_i.zero?,
+       unknown: unknown + crypto_addition.to_h[:unknown].to_i, unconverted: unconverted, needsCurrency: undenominated,
        override: (@profile.manual_balance? if @profile.respond_to?(:manual_balance?)) || false,
        ratesAsOf: result[:effective_on]}
     rescue ArgumentError

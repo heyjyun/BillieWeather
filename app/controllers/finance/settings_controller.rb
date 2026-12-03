@@ -1,6 +1,8 @@
 module Finance
   class SettingsController < BaseController
-    before_action :load_user, except: [:remove_rule, :update_rule]
+    before_action :load_user, except: [:remove_rule, :update_rule, :rename_user_institution, :merge_user_institution,
+      :remove_user_institution, :rename_account_category, :remove_account_category, :restore_account_category_defaults,
+      :rename_account_tag, :remove_account_tag]
     # Panels that fail validation are shown again in their own tab.
     FAILED_SECTION_CATEGORY = {region: "account", nickname: "account", password: "account", database: "data"}.freeze
     helper_method :settings_category
@@ -121,6 +123,66 @@ module Finance
       redirect_to settings_anchor_path("settings-rules"), status: :see_other
     end
 
+    # Settings → Transactions & Classification Rules → Financial Institutions (spec §18). Renaming or
+    # merging a personal institution never touches the global registry (InstitutionDomain is read-only
+    # reference data) or destroys the accounts that reference it.
+    def rename_user_institution
+      institution = current_user.finance_user_institutions.find(params[:institution_id])
+      alert = institution.update(name: params[:name]) ? nil : institution.errors.full_messages.to_sentence
+      redirect_to settings_anchor_path("settings-financial-institutions"), status: :see_other, alert: alert
+    end
+
+    def merge_user_institution
+      institution = current_user.finance_user_institutions.find(params[:institution_id])
+      other = current_user.finance_user_institutions.find(params[:target_id])
+      institution.merge_into!(other)
+      redirect_to settings_anchor_path("settings-financial-institutions"), status: :see_other
+    rescue ActiveRecord::RecordNotFound
+      redirect_to settings_anchor_path("settings-financial-institutions"), status: :see_other, alert: t("billie.accounts_redesign.settings.merge_target_missing")
+    end
+
+    def remove_user_institution
+      institution = current_user.finance_user_institutions.find(params[:institution_id])
+      institution.bank_accounts.update_all(user_institution_id: nil)
+      institution.destroy!
+      redirect_to settings_anchor_path("settings-financial-institutions"), status: :see_other
+    end
+
+    # Settings → Transactions & Classification Rules → Account Categories (spec §9/§18). Renaming,
+    # removing and restoring defaults reuse the same model methods the Quick Add category picker uses
+    # (app/models/finance/account_category.rb) — category changes never reach account_type/account_subtype.
+    def rename_account_category
+      category = current_user.finance_account_categories.find(params[:category_id])
+      category.rename!(params[:name])
+      redirect_to settings_anchor_path("settings-account-categories"), status: :see_other
+    rescue ActiveRecord::RecordInvalid => e
+      redirect_to settings_anchor_path("settings-account-categories"), status: :see_other, alert: e.record.errors.full_messages.to_sentence
+    end
+
+    # Never destroys accounts or subcategories: AccountCategory#remove! reassigns them (spec §9).
+    def remove_account_category
+      current_user.finance_account_categories.find(params[:category_id]).remove!
+      redirect_to settings_anchor_path("settings-account-categories"), status: :see_other
+    end
+
+    def restore_account_category_defaults
+      AccountCategory.restore_defaults!(current_user)
+      redirect_to settings_anchor_path("settings-account-categories"), status: :see_other
+    end
+
+    # Settings → Transactions & Classification Rules → Account Tags (spec §10/§18). Finance::Tag is
+    # shared with transaction tags — renaming or removing here affects both (by design: one tag list).
+    def rename_account_tag
+      tag = current_user.finance_tags.find(params[:tag_id])
+      alert = tag.update(name: params[:name]) ? nil : tag.errors.full_messages.to_sentence
+      redirect_to settings_anchor_path("settings-account-tags"), status: :see_other, alert: alert
+    end
+
+    def remove_account_tag
+      current_user.finance_tags.find(params[:tag_id]).destroy!
+      redirect_to settings_anchor_path("settings-account-tags"), status: :see_other
+    end
+
     private
 
     def settings_category
@@ -132,6 +194,10 @@ module Finance
     def load_user
       @user = current_user
       @merchant_rules = MerchantRule.where(user_id: @user.id).order(:merchant_key, :income)
+      @user_institutions = @user.finance_user_institutions.order(:name)
+      AccountCategory.restore_defaults!(@user) unless @user.finance_account_categories.exists?
+      @account_categories = @user.finance_account_categories.ordered.includes(:children)
+      @account_tags = @user.finance_tags.order(:name)
       @account_deletion = AccountDeletion.new(@user)
       @database = DatabaseOverview.new(@user)
       # What the person's apps reported about their local databases (display only).

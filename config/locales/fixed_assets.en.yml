@@ -366,7 +366,8 @@ en:
         title: Fixed assets
         open: Open Fixed Assets
         accounts_net_worth: Net worth (accounts)
-        total_net_worth: Net worth including fixed assets
+        crypto_value: Crypto value
+        total_net_worth: Total net worth
         no_double_count: Asset values are added once. Their loans are already in your accounts' net worth, so they are not subtracted again.
       report:
         title: Fixed assets (non-cash)

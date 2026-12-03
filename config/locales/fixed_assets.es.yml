@@ -366,7 +366,8 @@ es:
         title: Activos fijos
         open: Abrir Activos fijos
         accounts_net_worth: Patrimonio neto (cuentas)
-        total_net_worth: Patrimonio neto con activos fijos
+        crypto_value: Valor cripto
+        total_net_worth: Patrimonio neto total
         no_double_count: El valor de los activos se suma una sola vez. Sus préstamos ya están en el patrimonio neto de tus cuentas, así que no se restan otra vez.
       report:
         title: Activos fijos (no monetario)

@@ -39,6 +39,19 @@ class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
     assert_equal "invalid_arguments", @reads.call("billie_account_currencies", {"surprise" => 1})[:error]
   end
 
+  test "a crypto account's consolidated value includes its live holding value, never silently zero" do
+    crypto_account = Finance::BankAccount.create!(user: @user, manual: true, name: "Exchange", account_type: "investment", crypto_kind: "exchange", currency: "USD")
+    Finance::CryptoHolding.create!(bank_account: crypto_account, crypto_asset_id: "btc", quantity: "1")
+    Finance::MarketData::Store.write(Finance::MarketData::PricePoint.new(asset_id: "btc", price: BigDecimal("30000"), source: "coinbase", fetched_at: Time.current, stale: false))
+    original = Finance::MarketData::Providers.method(:chain_for)
+    Finance::MarketData::Providers.define_singleton_method(:chain_for) { |_asset_id| [] }
+    row = @reads.call("billie_account_currencies", {"to" => "USD"})[:data][:accounts].find { |a| a[:name] == "Exchange" }
+    assert_equal BigDecimal("30000"), BigDecimal(row.dig(:consolidated, :net))
+    assert row.dig(:consolidated, :complete)
+  ensure
+    Finance::MarketData::Providers.define_singleton_method(:chain_for, original) if original
+  end
+
   test "both reads are part of the financial query capability" do
     assert_includes Ai::Tools::CAPABILITIES.dig("financial_query", :tools), "billie_account_currencies"
     names = Ai::FinancialReads.definitions.map { |d| d[:name] }

@@ -1,3 +1,5 @@
+require "bigdecimal"
+
 module Ai
   # Deterministic projections over the same records and services as the financial pages.
   # Keep changes, source documents, private account identifiers, and notes out of tool responses.
@@ -145,12 +147,24 @@ module Ai
       sheet = Finance::Fx::Store.new.latest(on: @today)
       valuation = Finance::Fx::Valuation.new(snapshot: sheet, on: @today)
       pending = balances.pending.group_by { |p| p[:account_id] }
+      # Crypto holdings carry no native ledger balance of their own, so they are added into each
+      # account's consolidated value here the same way Finance::MarketData::Portfolio's addition is
+      # added everywhere else (never silently left out, never coerced to zero when a price is unavailable).
+      crypto_rows = Finance::MarketData::Portfolio.for(@user, currency: to).rows.group_by { |r| r[:bank_account_id] }
       accounts = balances.accounts.reject(&:archived?).first(LIMIT).map do |a|
         rows = balances.for_account(a).map { |r| {currency: r.currency, native_balance: r.amount&.to_s("F"), primary: r.primary, observed_on: r.observed_on&.iso8601} }
         holdings = rows.reject { |r| r[:native_balance].nil? }.map { |r| {account: a.id.to_s, currency: r[:currency], amount: r[:native_balance], liability: a.liability?} }
         value = valuation.position(holdings: holdings, to: to)
+        crypto = crypto_rows.fetch(a.id, [])
+        crypto_known = crypto.any? && crypto.all? { |r| r[:complete] }
+        net = value.dig(:totals, :net_worth)
+        if crypto_known
+          total = (net ? BigDecimal(net) : 0.to_d) + crypto.sum(0.to_d) { |r| BigDecimal(r[:value].to_s) }
+          net = total.to_s("F")
+        end
+        complete = value[:complete] && rows.none? { |r| r[:native_balance].nil? } && (crypto.empty? || crypto_known)
         {name: a.custom_name.presence || a.name, type: a.display_type, liability: a.liability?, currencies: rows,
-         consolidated: {currency: to, net: value.dig(:totals, :net_worth), complete: value[:complete] && rows.none? { |r| r[:native_balance].nil? }, basis: "market_reference"},
+         consolidated: {currency: to, net: net, complete: complete, basis: "market_reference"},
          pending_estimates: pending.fetch(a.id, []).map { |p| p[:estimated]&.merge(estimated: true) || {estimated: true, amount: nil, incomplete: true} }}
       end
       {as_of: @today.iso8601, display_currency: to, snapshot_id: sheet&.id, accounts: accounts,
