@@ -194,7 +194,16 @@ stage_acceptance() {
   code="$(http "$BILLIE_PROD_API_URL/up")"; checks+=("api /up $code"); [[ "$code" == 200 ]] || { echo "${checks[*]}"; return 1; }
   code="$(http "$BILLIE_PROD_API_URL/api/client/v1/account")"; checks+=("account no-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }
   code="$(http -H 'Authorization: Bearer invalid-token' "$BILLIE_PROD_API_URL/api/client/v1/account")"; checks+=("account bad-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }
-  code="$(http "$BILLIE_PROD_API_URL/users/sign_up")"; checks+=("web sign-up $code"); [[ "$code" =~ ^30 ]] || { echo "${checks[*]} (website sign-up must be closed)"; return 1; }
+  local signup_page
+  signup_page="$(curl --silent --show-error --max-time 90 -w $'\n%{http_code}' "$BILLIE_PROD_API_URL/users/sign_up")" || return 1
+  code="${signup_page##*$'\n'}"
+  checks+=("verified web sign-up $code")
+  if [[ "$code" != 200 || -z "$BILLIE_PROD_IDENTITY_URL" || "$signup_page" != *'id="verified-registration"'* ||
+        "$signup_page" != *"data-identity=\"${BILLIE_PROD_IDENTITY_URL%/}\""* || "$signup_page" != *'<form data-register '* ||
+        "$signup_page" != *'data-verify-email disabled'* ]]; then
+    echo "${checks[*]} (expected Identity-backed verified registration)"
+    return 1
+  fi
   code="$(http -X OPTIONS -H 'Origin: tauri://localhost' -H 'Access-Control-Request-Method: POST' "$BILLIE_PROD_API_URL/api/client/v1/session")"; checks+=("api CORS $code"); [[ "$code" =~ ^2 ]] || { echo "${checks[*]}"; return 1; }
   code="$(http "$BILLIE_PROD_API_URL/api/client/v1/module_preferences")"; checks+=("module sync no-token $code"); [[ "$code" == 401 ]] || { echo "${checks[*]}"; return 1; }
   if [[ -n "$BILLIE_PROD_IDENTITY_URL" ]]; then

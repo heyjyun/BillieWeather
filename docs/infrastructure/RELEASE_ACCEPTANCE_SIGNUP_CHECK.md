@@ -1,7 +1,11 @@
-# `ops/release.sh` acceptance check is inverted since the Identity sign-up rebuild
+# Verified sign-up release check
 
-Documenting only — not modifying `ops/release.sh`. Release gates are never self-edited; this is for
-owner review and approval of a replacement criterion.
+The Production release smoke requires the verified web registration page (HTTP 200), its pinned
+Identity endpoint and the email-verification controls rendered by Rails. Redirects, an unverified
+registration form and generic 200 responses fail. The separate Identity health and configuration
+checks still apply. No Production registration or login was performed.
+
+## Original finding
 
 ## The check (`stage_acceptance`, `ops/release.sh:197`)
 
@@ -42,28 +46,3 @@ So as written, `stage_acceptance` currently:
 
 This is inverted, not merely stale. It should be caught before it either blocks a good release or
 quietly approves a Production rollout with Identity down.
-
-## Proposed replacement (for owner approval, not applied)
-
-Check for the new 200 "verified" page instead of a redirect, with the existing Identity `/health`
-check (line 201 of this same function) as the real signal of a healthy state:
-
-```sh
-code="$(http "$BILLIE_PROD_API_URL/users/sign_up")"; checks+=("web sign-up $code")
-[[ "$code" == 200 || "$code" =~ ^30 ]] || { echo "${checks[*]} (unexpected sign-up response)"; return 1; }
-```
-
-i.e. accept either terminal state (200 = Identity-gated verify page, 30x = closed/invitation-only
-fallback) and rely on the existing Identity `/health` check plus `ops/production_features.py check`
-to catch an actually-broken deployment, rather than keying release acceptance on which of those two
-legitimate states `/users/sign_up` happens to be in. A stricter alternative, if the owner wants the
-acceptance check itself to assert the page content rather than just the status code, would fetch the
-body and assert it contains the verify-page's distinguishing text instead of a generic `http` status
-check — flagging that option rather than choosing it, since `ops/release.sh`'s other checks are all
-status-code-only today and introducing body assertions is a larger, separate change.
-
-## Status
-
-Found and documented 2026-12-02 during the consolidated database migration integration (unrelated to
-that work; flagged per explicit owner request to review this line). Not fixed. No release has been
-run or blocked by this session as a result of this finding.
