@@ -56,6 +56,9 @@ es:
         billie_insights_2: · Billie Insights
         billie_is_not_connected_yet_basic_analysis_is_available_without_an_ai_service: Billie aún no está conectado. El análisis básico está disponible sin un servicio de IA.
         billie_is_not_connected_yet_the_checklist_below_is_available_without_an_ai_servi: Billie aún no está conectado. La lista de abajo está disponible sin un servicio de IA.
+        billie_is_turned_off_in_ai_settings_basic_analysis_is_available_either_way: Billie está desactivado en Configuración de IA. El análisis básico está disponible de cualquier manera.
+        billie_has_reached_its_usage_limit_for_now_basic_analysis_is_available_without_a: Billie ha alcanzado su límite de uso por ahora. El análisis básico está disponible sin un servicio de IA.
+        billie_is_temporarily_unavailable_basic_analysis_is_available_without_an_ai_serv: Billie no está disponible temporalmente. El análisis básico está disponible sin un servicio de IA.
         billie_reviews_your_financial_summary_and_your_saved_tax_context_to_help_you_org: Billie revisa tu resumen financiero y el contexto fiscal guardado para ayudarte a organizar documentos y preparar preguntas para un profesional fiscal.
         bring_each_bank_account_together: Reúne todas tus cuentas bancarias
         bring_your_numbers_together: Reúne tus cifras.

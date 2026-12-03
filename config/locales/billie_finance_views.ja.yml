@@ -57,6 +57,9 @@ ja:
         billie_insights_2: "· Billie Insights"
         billie_is_not_connected_yet_basic_analysis_is_available_without_an_ai_service: Billie はまだ接続されていません。AI サービスがなくても基本分析を利用できます。
         billie_is_not_connected_yet_the_checklist_below_is_available_without_an_ai_servi: Billie はまだ接続されていません。下のチェックリストは AI サービスがなくても利用できます。
+        billie_is_turned_off_in_ai_settings_basic_analysis_is_available_either_way: Billie は AI 設定でオフになっています。基本分析はどちらの場合でも利用できます。
+        billie_has_reached_its_usage_limit_for_now_basic_analysis_is_available_without_a: Billie は現在、利用上限に達しています。AI サービスがなくても基本分析を利用できます。
+        billie_is_temporarily_unavailable_basic_analysis_is_available_without_an_ai_serv: Billie は一時的に利用できません。AI サービスがなくても基本分析を利用できます。
         billie_reviews_your_financial_summary_and_your_saved_tax_context_to_help_you_org: Billie が財務概要と保存済みの税務情報を確認し、記録の整理や税務専門家への質問の準備をお手伝いします。
         bring_each_bank_account_together: 銀行口座をまとめて把握
         bring_your_numbers_together: 収支をひとつにまとめる。
