@@ -24,7 +24,7 @@ module BillieCommand
         created = 0
         seed_definitions.each do |definition|
           digest = SystemOne::RuleDefinition.digest(definition)
-          Rule.transaction do
+          Rule.with_version_lock(definition.fetch("rule_key")) do
             versions = Rule.where(rule_key: definition["rule_key"]).lock.order(:version).to_a
             next if versions.any? { |rule| rule.definition_digest == digest && rule.provenance["source"] == "seed" }
             rule = Rule.create!(rule_key: definition["rule_key"], version: (versions.last&.version || 0) + 1, intent: definition["intent"],

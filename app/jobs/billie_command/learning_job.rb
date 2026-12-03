@@ -22,8 +22,8 @@ module BillieCommand
       pending_candidates.order(:id).limit(limit).each do |rule|
         digest = rule.definition_digest
         decision = Evals::PromotionPolicy.offline(rule)
-        rule.with_lock do
-          next unless rule.definition_digest == digest && pending_candidates.exists?(rule.id)
+        Rule.with_version_lock(rule.rule_key) do
+          next unless rule.reload.definition_digest == digest && pending_candidates.exists?(rule.id)
           evidence = decision.evidence.merge("corpus" => Evals::Corpus::CURRENT, "digest" => digest, "reasons" => decision.reasons)
           Learning::RuleLifecycle.transition!(rule, "evaluating", reason: "offline evaluation", actor_id: actor_id, evidence: evidence)
           if decision.pass
