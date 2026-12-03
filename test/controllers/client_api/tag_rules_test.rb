@@ -8,7 +8,7 @@ class ClientTagRulesTest < ActionDispatch::IntegrationTest
     tag = Finance::Tag.create!(user: owner, name: "Study")
     from = Finance::Category.create_for!(owner, name: "Fixture Course Reading", kind: "expense")
     to = Finance::Category.create_for!(owner, name: "Fixture Course Materials", kind: "expense")
-    source = Finance::TagRule.create!(user: owner, tag: tag, category: from.name)
+    Finance::TagRule.create!(user: owner, tag: tag, category: from.name)
     twin = Finance::TagRule.create!(user: owner, tag: tag, category: to.name, active: false)
     entry = Finance::Transaction.create!(user: owner, booked_on: "2026-01-01", description: "X", amount: "-2.00", category: from.name, entry_origin: "manual")
     Finance::TagRuleApplier.suppress!(user: owner, transaction: entry, tag_id: tag.id)

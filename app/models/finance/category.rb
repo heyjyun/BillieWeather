@@ -402,7 +402,7 @@ module Finance
         scope = Transaction.where(user_id: user_id, category: name)
         Transaction.sync_kinds_for_category!(scope, target, user_id) unless target == UNCATEGORIZED
         moved = scope.update_all(category: target, updated_at: now)
-        TagRuleBook.move_category(user_id, name, target == UNCATEGORIZED ? nil : target)
+        TagRuleBook.move_category(user_id, name, (target == UNCATEGORIZED) ? nil : target)
         rules = MerchantRule.where(user_id: user_id, category: name)
         if target == UNCATEGORIZED
           rules.delete_all

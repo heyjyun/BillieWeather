@@ -19,7 +19,7 @@ module StandingTagRuleActions
 
   def write_rule(action)
     result = current_user.with_lock do
-      rule = action == :create ? current_user.finance_tag_rules.new : current_user.finance_tag_rules.find(params[:id])
+      rule = (action == :create) ? current_user.finance_tag_rules.new : current_user.finance_tag_rules.find(params[:id])
       if rule.persisted? && params[:revision].present? && rule.updated_at.utc.iso8601(6) != params[:revision]
         next [nil, :conflict]
       end
@@ -35,7 +35,7 @@ module StandingTagRuleActions
       changed = (before.keys | after.keys).reject { |key| before[key] == after[key] }
       Finance::AuditEvent.record!(user: current_user, action: action.to_s, subject: rule,
         changes: {"before" => before.slice(*changed), "after" => after.slice(*changed)})
-      [Finance::TagRuleBook.row(rule).merge(applied: result[:applied], rule_batch_id: result[:batch_id]), action == :create ? :created : :ok]
+      [Finance::TagRuleBook.row(rule).merge(applied: result[:applied], rule_batch_id: result[:batch_id]), (action == :create) ? :created : :ok]
     end
     render json: result.first, status: result.last
   rescue ActiveRecord::RecordInvalid => error
