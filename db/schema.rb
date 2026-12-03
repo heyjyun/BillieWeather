@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -512,6 +512,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'generating'::character varying, 'ready'::character varying, 'failed'::character varying]::text[])", name: "demo_studio_workspaces_status"
   end
 
+  create_table "finance_account_categories", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "parent_id"
+    t.string "built_in_key", limit: 30
+    t.string "name", limit: 60, null: false
+    t.integer "sort_order", default: 0, null: false
+    t.boolean "hidden", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "user_id, COALESCE(parent_id, (0)::bigint), lower((name)::text)", name: "index_finance_account_categories_on_owner_parent_name", unique: true
+    t.index ["id", "user_id"], name: "index_finance_account_categories_on_id_and_owner", unique: true
+    t.index ["uuid"], name: "index_finance_account_categories_on_uuid", unique: true
+  end
+
   create_table "finance_account_currency_ledgers", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
@@ -540,6 +555,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.index ["user_id", "bank_account_id"], name: "index_finance_account_display_prefs_unique", unique: true
     t.index ["user_id"], name: "index_finance_account_display_preferences_on_user_id"
     t.check_constraint "currency_display_mode::text = ANY (ARRAY['single'::character varying, 'multi'::character varying]::text[])", name: "finance_account_display_mode"
+  end
+
+  create_table "finance_account_tags", primary_key: ["account_id", "tag_id"], force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "tag_id", null: false
+    t.bigint "user_id", null: false
+    t.index ["tag_id"], name: "index_finance_account_tags_on_tag_id"
+    t.index ["user_id", "tag_id"], name: "index_finance_account_tags_on_owner_tag"
   end
 
   create_table "finance_assistant_messages", force: :cascade do |t|
@@ -598,12 +621,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.boolean "balance_pending", default: false, null: false
     t.boolean "balance_snapshot", default: false, null: false
     t.string "account_subtype"
+    t.string "global_institution_id", limit: 40
+    t.bigint "user_institution_id"
+    t.bigint "account_category_id"
+    t.boolean "category_auto_assigned", default: true, null: false
+    t.string "crypto_kind", limit: 20
+    t.string "balance_source", limit: 20, default: "manual", null: false
+    t.index ["account_category_id"], name: "index_finance_bank_accounts_on_account_category_id"
+    t.index ["global_institution_id"], name: "index_finance_bank_accounts_on_global_institution_id"
     t.index ["id", "user_id"], name: "index_finance_bank_accounts_on_id_and_owner", unique: true
     t.index ["user_id", "identity_key"], name: "index_finance_bank_accounts_on_user_id_and_identity_key", unique: true
+    t.index ["user_institution_id"], name: "index_finance_bank_accounts_on_user_institution_id"
     t.index ["uuid"], name: "index_finance_bank_accounts_on_uuid", unique: true
     t.check_constraint "account_subtype IS NULL OR account_subtype::text = 'term_deposit'::text AND account_type::text = 'savings'::text OR account_subtype::text = 'retirement'::text AND account_type::text = 'investment'::text OR account_subtype::text = 'mortgage'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'auto_loan'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'personal_loan'::text AND account_type::text = 'loan'::text OR account_subtype::text = 'custom'::text AND account_type::text = 'other'::text", name: "finance_bank_accounts_subtype"
     t.check_constraint "account_type::text = ANY (ARRAY['checking'::character varying::text, 'savings'::character varying::text, 'cash'::character varying::text, 'payment_app'::character varying::text, 'investment'::character varying::text, 'receivable'::character varying::text, 'credit_card'::character varying::text, 'loan'::character varying::text, 'other'::character varying::text])", name: "finance_bank_accounts_type"
+    t.check_constraint "balance_source::text = ANY (ARRAY['default'::character varying, 'manual'::character varying, 'statement_import'::character varying, 'bank_sync'::character varying, 'calculated'::character varying]::text[])", name: "finance_bank_accounts_balance_source"
+    t.check_constraint "crypto_kind IS NULL OR (crypto_kind::text = ANY (ARRAY['exchange'::character varying, 'self_custody'::character varying, 'other'::character varying]::text[]))", name: "finance_bank_accounts_crypto_kind"
+    t.check_constraint "crypto_kind IS NULL OR account_type::text = 'investment'::text", name: "finance_bank_accounts_crypto_kind_requires_investment"
     t.check_constraint "due_day IS NULL OR due_day >= 1 AND due_day <= 31", name: "finance_bank_accounts_due_day"
+    t.check_constraint "global_institution_id IS NULL OR user_institution_id IS NULL", name: "finance_bank_accounts_one_institution_reference"
     t.check_constraint "manual OR identity_key IS NOT NULL", name: "finance_bank_accounts_identity_or_manual"
     t.check_constraint "statement_day IS NULL OR statement_day >= 1 AND statement_day <= 31", name: "finance_bank_accounts_statement_day"
   end
@@ -773,6 +809,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.check_constraint "installment_status::text = ANY (ARRAY['unknown'::character varying, 'present'::character varying, 'none'::character varying]::text[])", name: "finance_credit_facility_installments"
     t.check_constraint "outstanding_status::text = ANY (ARRAY['unknown'::character varying, 'known'::character varying]::text[])", name: "finance_credit_facility_outstanding"
     t.check_constraint "source::text = ANY (ARRAY['text'::character varying, 'screenshot'::character varying, 'ai'::character varying, 'manual'::character varying, 'statement'::character varying]::text[])", name: "finance_credit_facility_source"
+  end
+
+  create_table "finance_crypto_holdings", force: :cascade do |t|
+    t.bigint "bank_account_id", null: false
+    t.bigint "user_id", null: false
+    t.string "crypto_asset_id", limit: 20, null: false
+    t.decimal "quantity", precision: 30, scale: 10, default: "0.0", null: false
+    t.decimal "cost_basis", precision: 20, scale: 2
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bank_account_id", "crypto_asset_id"], name: "index_finance_crypto_holdings_on_account_and_asset", unique: true
+    t.index ["user_id"], name: "index_finance_crypto_holdings_on_user_id"
+    t.check_constraint "cost_basis IS NULL OR cost_basis >= 0::numeric", name: "finance_crypto_holdings_cost_basis_non_negative"
+    t.check_constraint "quantity >= 0::numeric", name: "finance_crypto_holdings_quantity_non_negative"
   end
 
   create_table "finance_currency_balances", force: :cascade do |t|
@@ -1244,6 +1294,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.string "label", limit: 80
     t.datetime "last_reported_at"
     t.index ["user_id", "device_id"], name: "index_finance_local_devices_on_user_id_and_device_id", unique: true
+  end
+
+  create_table "finance_market_prices", force: :cascade do |t|
+    t.string "asset_id", limit: 20, null: false
+    t.string "vs_currency", limit: 10, null: false
+    t.decimal "price", precision: 30, scale: 10, null: false
+    t.string "source", limit: 40, null: false
+    t.datetime "fetched_at", null: false
+    t.boolean "stale", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_id", "vs_currency"], name: "index_finance_market_prices_on_asset_id_and_vs_currency", unique: true
+    t.check_constraint "price > 0::numeric", name: "finance_market_prices_price_positive"
   end
 
   create_table "finance_merchant_rules", force: :cascade do |t|
@@ -1757,6 +1820,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.check_constraint "superseded_by_id IS NULL OR superseded_by_id <> id AND entry_origin::text = 'receipt'::text", name: "finance_transactions_superseded_receipt_only"
   end
 
+  create_table "finance_user_institutions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.string "name", limit: 100, null: false
+    t.string "country", limit: 2
+    t.string "institution_type", limit: 30
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "user_id, lower((name)::text)", name: "index_finance_user_institutions_on_owner_name", unique: true
+    t.index ["id", "user_id"], name: "index_finance_user_institutions_on_id_and_owner", unique: true
+    t.index ["uuid"], name: "index_finance_user_institutions_on_uuid", unique: true
+  end
+
   create_table "integrations_stripe_installations", force: :cascade do |t|
     t.bigint "team_id", null: false
     t.bigint "oauth_stripe_account_id", null: false
@@ -1900,6 +1976,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.index ["user_id"], name: "index_oauth_stripe_accounts_on_user_id"
   end
 
+  create_table "official_account_sync_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "source", null: false
+    t.string "destination", null: false
+    t.string "account_email", null: false
+    t.string "mode", null: false
+    t.string "status", null: false
+    t.bigint "actor_id", null: false
+    t.bigint "account_id", null: false
+    t.bigint "rollback_actor_id"
+    t.string "before_digest"
+    t.string "after_digest"
+    t.jsonb "summary", default: {}, null: false
+    t.text "sealed_data"
+    t.datetime "applied_at"
+    t.datetime "rolled_back_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_official_account_sync_runs_on_account_id_and_created_at"
+  end
+
   create_table "private_storage_files", force: :cascade do |t|
     t.string "key", null: false
     t.binary "data", null: false
@@ -2035,15 +2131,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.jsonb "ability_cache"
     t.datetime "last_notification_email_sent_at", precision: nil
     t.boolean "former_user", default: false, null: false
-    t.string "encrypted_otp_secret"
-    t.string "encrypted_otp_secret_iv"
-    t.string "encrypted_otp_secret_salt"
-    t.integer "consumed_timestep"
-    t.boolean "otp_required_for_login"
-    t.string "otp_backup_codes", array: true
     t.string "locale"
     t.bigint "platform_agent_of_id"
-    t.string "otp_secret"
     t.integer "failed_attempts", default: 0, null: false
     t.string "unlock_token"
     t.datetime "locked_at"
