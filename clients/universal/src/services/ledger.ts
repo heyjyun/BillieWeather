@@ -836,6 +836,46 @@ export class LedgerStore {
     return rows.map((row) => ({ id: Number(row.id), uuid: String(row.uuid), name: String(row.name), accountCount: Number(row.account_count) }));
   }
 
+  /** Settings → Financial Institutions rename — mirrors Finance::UserInstitution#update(name:). */
+  async renameUserInstitution(id: number, name: string, actor = "user"): Promise<void> {
+    const clean = cleanName(name, 100);
+    if (!clean) throw new LedgerError("invalid_name", "Give it a name.");
+    const [current] = await this.db.select<Row>("SELECT uuid, name FROM user_institutions WHERE id = ?", [id]);
+    if (!current) throw new LedgerError("not_found", "Not found.");
+    const clash = await this.db.select<Row>("SELECT id FROM user_institutions WHERE name = ? COLLATE NOCASE AND id <> ?", [clean, id]);
+    if (clash.length > 0) throw new LedgerError("name_taken", "That name is already used.");
+    await this.db.transaction([
+      { sql: "UPDATE user_institutions SET name = ?, updated_at = ? WHERE id = ?", params: [clean, now(), id] },
+      this.auditStatement({ actor, action: "update", subjectType: "user_institution", subjectId: String(current.uuid), changes: { name: [current.name, clean] } }),
+    ]);
+  }
+
+  /** Settings → Financial Institutions merge — mirrors Finance::UserInstitution#merge_into!: every account
+   * moves to `intoId` first, then the source row is gone (never touches transactions or balances). */
+  async mergeUserInstitution(fromId: number, intoId: number, actor = "user"): Promise<void> {
+    if (fromId === intoId) return;
+    const [from] = await this.db.select<Row>("SELECT uuid, name FROM user_institutions WHERE id = ?", [fromId]);
+    const [into] = await this.db.select<Row>("SELECT uuid, name FROM user_institutions WHERE id = ?", [intoId]);
+    if (!from || !into) throw new LedgerError("not_found", "Not found.");
+    await this.db.transaction([
+      { sql: "UPDATE accounts SET user_institution_id = ?, updated_at = ? WHERE user_institution_id = ?", params: [intoId, now(), fromId] },
+      { sql: "DELETE FROM user_institutions WHERE id = ?", params: [fromId] },
+      this.auditStatement({ actor, action: "merge", subjectType: "user_institution", subjectId: String(into.uuid), summary: `${from.name} → ${into.name}` }),
+    ]);
+  }
+
+  /** Settings → Financial Institutions remove — mirrors Finance::SettingsController#remove_user_institution:
+   * every account is detached (never destroyed) before the row goes. */
+  async removeUserInstitution(id: number, actor = "user"): Promise<void> {
+    const [current] = await this.db.select<Row>("SELECT uuid, name FROM user_institutions WHERE id = ?", [id]);
+    if (!current) throw new LedgerError("not_found", "Not found.");
+    await this.db.transaction([
+      { sql: "UPDATE accounts SET user_institution_id = NULL, updated_at = ? WHERE user_institution_id = ?", params: [now(), id] },
+      { sql: "DELETE FROM user_institutions WHERE id = ?", params: [id] },
+      this.auditStatement({ actor, action: "delete", subjectType: "user_institution", subjectId: String(current.uuid), summary: String(current.name) }),
+    ]);
+  }
+
   /** Create-or-reuse a top-level category by name (case-insensitive) — mirrors Finance::AccountCategory.find_or_create_for. */
   private async findOrCreateAccountCategory(name: string, actor: string): Promise<number> {
     const clean = cleanName(name, 60);
@@ -887,6 +927,37 @@ export class LedgerStore {
       id: Number(row.id), uuid: String(row.uuid), name: row.built_in_key ? null : String(row.name), builtInKey: str(row.built_in_key) as BuiltInCategoryKey | null,
       parentId: num(row.parent_id), sortOrder: Number(row.sort_order), accountCount: Number(row.account_count),
     }));
+  }
+
+  /** Settings → Account Categories rename — mirrors Finance::AccountCategory#rename!: detaches a built-in
+   * from its template (clears built_in_key) so restore-defaults reseeds the original under a fresh row
+   * instead of overwriting what the person renamed. */
+  async renameAccountCategory(id: number, name: string, actor = "user"): Promise<void> {
+    const clean = cleanName(name, 60);
+    if (!clean) throw new LedgerError("invalid_name", "Give it a name.");
+    const [current] = await this.db.select<Row>("SELECT uuid, name, built_in_key, parent_id FROM account_categories WHERE id = ?", [id]);
+    if (!current) throw new LedgerError("not_found", "Not found.");
+    const clash = await this.db.select<Row>(
+      "SELECT id FROM account_categories WHERE name = ? COLLATE NOCASE AND COALESCE(parent_id,0) = COALESCE(?,0) AND id <> ?", [clean, current.parent_id, id]);
+    if (clash.length > 0) throw new LedgerError("name_taken", "That name is already used.");
+    await this.db.transaction([
+      { sql: "UPDATE account_categories SET name = ?, built_in_key = NULL, updated_at = ? WHERE id = ?", params: [clean, now(), id] },
+      this.auditStatement({ actor, action: "update", subjectType: "account_category", subjectId: String(current.uuid), changes: { name: [current.built_in_key ? current.built_in_key : current.name, clean] } }),
+    ]);
+  }
+
+  /** Settings → Account Categories remove — mirrors Finance::AccountCategory#remove!: subcategories and
+   * accounts are reassigned (never destroyed), accounts falling back to auto-assignment, for a built-in
+   * or custom category alike. */
+  async removeAccountCategory(id: number, actor = "user"): Promise<void> {
+    const [current] = await this.db.select<Row>("SELECT uuid, name, built_in_key FROM account_categories WHERE id = ?", [id]);
+    if (!current) throw new LedgerError("not_found", "Not found.");
+    await this.db.transaction([
+      { sql: "UPDATE account_categories SET parent_id = NULL, updated_at = ? WHERE parent_id = ?", params: [now(), id] },
+      { sql: "UPDATE accounts SET account_category_id = NULL, category_auto_assigned = 1, updated_at = ? WHERE account_category_id = ?", params: [now(), id] },
+      { sql: "DELETE FROM account_categories WHERE id = ?", params: [id] },
+      this.auditStatement({ actor, action: "delete", subjectType: "account_category", subjectId: String(current.uuid), summary: String(current.built_in_key ?? current.name) }),
+    ]);
   }
 
   async accountTagIds(accountId: number): Promise<number[]> {

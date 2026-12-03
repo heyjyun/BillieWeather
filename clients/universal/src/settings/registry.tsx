@@ -16,8 +16,10 @@ import { AccountSection, AppearanceSection, RulesSection, SessionsSection } from
 import { AiLanguageSection, AiPrivacySection, DataDeletionSection, InterfaceLanguageSection, OfficialAiSection, ReportLanguageSection } from "./centerSections";
 import { CurrencySection } from "./CurrencySection";
 import { DataSection, DatabaseSection, SyncSection } from "./dataSections";
+import { AccountCategoriesSection } from "./AccountCategoriesSection";
 import { AccountTagsSection } from "./AccountTagsSection";
 import { DeveloperAiSettings, FeatureLibrarySection } from "./featureSections";
+import { FinancialInstitutionsSection } from "./FinancialInstitutionsSection";
 import { MarketDataSection } from "./MarketDataSection";
 import { SidebarCustomizationSection } from "./SidebarCustomization";
 
@@ -59,6 +61,8 @@ export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
   report_language: { render: () => <ReportLanguageSection /> },
   market_data: { render: () => <MarketDataSection /> },
   account_tags: { render: () => <AccountTagsSection /> },
+  financial_institutions: { render: () => <FinancialInstitutionsSection /> },
+  account_categories: { render: () => <AccountCategoriesSection /> },
 };
 
 /** Section ids the app still renders (as nothing) while the shared registry lists them. */

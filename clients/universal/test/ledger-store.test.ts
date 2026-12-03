@@ -240,6 +240,53 @@ describe("categories, merchants, projects and tags", () => {
   });
 });
 
+describe("financial institutions and account categories (accounts-redesign Settings)", () => {
+  it("renames, merges and removes personal institutions without destroying accounts", async () => {
+    const { store } = await book();
+    const L = store.ledger;
+    const chase = await L.createAccount({ name: "Checking at Chase", type: "checking", institutionPick: "Chase" });
+    const chaseToo = await L.createAccount({ name: "Savings at Chase", type: "savings", institutionPick: "chase" }); // reused case-insensitively
+    expect((await L.userInstitutions()).map((r) => [r.name, r.accountCount])).toEqual([["Chase", 2]]);
+    const [chaseRow] = await L.userInstitutions();
+    await expect(L.renameUserInstitution(chaseRow.id, "")).rejects.toMatchObject({ code: "invalid_name" });
+    await L.renameUserInstitution(chaseRow.id, "Chase Bank");
+    expect((await L.account(chase.id)).userInstitutionId).toBe(chaseRow.id);
+    const wells = await L.createAccount({ name: "Checking at Wells", type: "checking", institutionPick: "Wells Fargo" });
+    const [, wellsRow] = (await L.userInstitutions()).sort((a, b) => a.name.localeCompare(b.name));
+    await expect(L.mergeUserInstitution(chaseRow.id, 999999)).rejects.toMatchObject({ code: "not_found" });
+    await L.mergeUserInstitution(wellsRow.id, chaseRow.id);
+    expect(await L.userInstitutions()).toEqual([{ id: chaseRow.id, uuid: chaseRow.uuid, name: "Chase Bank", accountCount: 3 }]);
+    expect((await L.account(wells.id)).userInstitutionId).toBe(chaseRow.id);
+    await L.removeUserInstitution(chaseRow.id);
+    expect(await L.userInstitutions()).toEqual([]);
+    for (const id of [chase.id, chaseToo.id, wells.id]) expect((await L.account(id)).userInstitutionId).toBeNull();
+  });
+
+  it("renames and removes account categories, built-in or custom, reassigning children and accounts", async () => {
+    const { store, ids } = await book();
+    const L = store.ledger;
+    const liquid = (await L.accountCategories()).find((c) => c.builtInKey === "liquid")!;
+    expect(liquid.name).toBeNull();
+    await L.updateAccount(ids.CHK, { accountCategoryId: liquid.id });
+    expect((await L.account(ids.CHK)).accountCategoryId).toBe(liquid.id);
+    await L.renameAccountCategory(liquid.id, "My Everyday Money");
+    const renamed = (await L.accountCategories()).find((c) => c.id === liquid.id)!;
+    expect(renamed).toMatchObject({ name: "My Everyday Money", builtInKey: null });
+    expect((await L.account(ids.CHK)).accountCategoryId).toBe(liquid.id);
+    // Restoring defaults reseeds a fresh "liquid" row rather than touching the rename, same as Rails.
+    await L.restoreAccountCategoryDefaults();
+    const categories = await L.accountCategories();
+    expect(categories.filter((c) => c.builtInKey === "liquid")).toHaveLength(1);
+    expect(categories.find((c) => c.id === liquid.id)!.name).toBe("My Everyday Money");
+    await L.removeAccountCategory(renamed.id);
+    expect((await L.accountCategories()).find((c) => c.id === renamed.id)).toBeUndefined();
+    expect((await L.account(ids.CHK)).accountCategoryId).toBeNull();
+    expect((await L.account(ids.CHK)).categoryAutoAssigned).toBe(true);
+    await expect(L.renameAccountCategory(999999, "X")).rejects.toMatchObject({ code: "not_found" });
+    await expect(L.removeAccountCategory(999999)).rejects.toMatchObject({ code: "not_found" });
+  });
+});
+
 describe("budgets and recurring entries", () => {
   it("tracks a monthly category budget with a custom month start and a 90% warning", async () => {
     const { store, ids } = await book();
