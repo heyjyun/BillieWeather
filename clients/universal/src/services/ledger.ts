@@ -208,7 +208,7 @@ export interface EntryDetail {
   lockedFields: string[];
   categorySource: string;
   /** For a transfer / card payment: the other leg. */
-  counterpart: { id: number; accountId: number; accountName: string; amountCents: number } | null;
+  counterpart: { id: number; accountId: number; accountName: string; amountCents: number; feeCents?: number | null } | null;
   /** For a refund: the expense it refunds. */
   refundOf: { id: number; description: string; amountCents: number } | null;
   /** For an expense: refunds linked to it and what is still refundable. */
@@ -1435,8 +1435,24 @@ export class LedgerStore {
     return category && tree.isWithin(category, tree.nameForKey(SYSTEM_KEYS.business)) ? 1 : 0;
   }
 
+  /** Carries forward the bank amounts when editing a transfer from either side. Only a change to the
+   * sending amount or the two accounts requires a new destination figure on a cross-currency edit. */
+  private existingTransferInput(input: EntryInput, before: EntryDetail): EntryInput {
+    if ((input.kind !== "transfer" && input.kind !== "card_payment") || !before.counterpart) return input;
+    const debit = before.amountCents < 0 ? before : before.counterpart;
+    const credit = before.amountCents < 0 ? before.counterpart : before;
+    if (input.accountId !== debit.accountId || input.toAccountId !== credit.accountId) return input;
+    const unchanged = Math.abs(input.amountCents) === Math.abs(debit.amountCents);
+    return {
+      ...input, feeCents: input.feeCents ?? before.counterpart.feeCents,
+      destinationAmountCents: input.destinationAmountCents ?? (unchanged ? credit.amountCents : undefined)
+    };
+  }
+
   /** Validates a manual entry and returns the problems found (empty when it can be saved). */
   async validate(input: EntryInput, editingId?: number): Promise<LedgerEntryProblem[]> {
+    const editingTransfer = editingId && (input.kind === "transfer" || input.kind === "card_payment") ? await this.entry(editingId) : null;
+    if (editingTransfer) input = this.existingTransferInput(input, editingTransfer);
     const category = await this.knownCategory(input.category);
     let refundOf: { amountMinor: number; refundedMinor: number } | null | undefined;
     if (input.kind === "refund" && input.refundOf !== undefined) {
@@ -1460,11 +1476,20 @@ export class LedgerStore {
       // Same currency, no fee: the two legs are equal and opposite (transferLegs) — nothing new to
       // validate. Otherwise (a different currency, or a same-currency transfer with a fee) there is no
       // exchange rate to derive the destination leg from here, so it must be given explicitly.
-      if (from.currency !== to.currency || input.feeCents) {
+      const other = editingTransfer?.counterpart;
+      const debit = editingTransfer && other ? (editingTransfer.amountCents < 0 ? editingTransfer : other) : null;
+      const credit = editingTransfer && other ? (editingTransfer.amountCents < 0 ? other : editingTransfer) : null;
+      const legacyUnequal = from.currency === to.currency && other?.feeCents == null && debit?.accountId === from.id && credit?.accountId === to.id &&
+        Math.abs(debit.amountCents) !== credit.amountCents;
+      const keepLegacy = legacyUnequal && input.feeCents == null && debit.amountCents === -Math.abs(input.amountCents) && credit.amountCents === input.destinationAmountCents;
+      if (legacyUnequal || from.currency !== to.currency || (input.feeCents != null && input.feeCents !== 0) || input.destinationAmountCents != null) {
         const fee = input.feeCents ?? 0;
         const amount = Math.abs(input.amountCents);
         const destination = input.destinationAmountCents;
-        if (!Number.isInteger(fee) || fee < 0 || fee >= amount || destination == null || !Number.isInteger(destination) || destination <= 0) {
+        const sourceQuantum = 10 ** Math.max(0, 2 - currencyExponent(from.currency));
+        const targetQuantum = 10 ** Math.max(0, 2 - currencyExponent(to.currency));
+        if (amount % sourceQuantum || fee % sourceQuantum || (destination != null && destination % targetQuantum) || !Number.isSafeInteger(fee) || fee < 0 || fee >= amount || destination == null || !Number.isSafeInteger(destination) || destination <= 0 ||
+          (from.currency === to.currency && destination !== amount - fee && !keepLegacy)) {
           problems.push("destination_amount_required");
         }
       }
@@ -1495,8 +1520,8 @@ export class LedgerStore {
     const time = input.time && /^[0-2]\d:[0-5]\d$/.test(input.time) ? input.time : null;
     const note = input.note?.trim().slice(0, 500) || null;
     const columns = "statement_id, account_id, booked_on, occurred_at_time, description, amount_cents, category, kind, entry_origin, merchant_id, project_id, note, currency, direction, category_source, validation_status, locally_modified, user_locked_fields, recurring_rule_id, recurring_on, link_group, link_hint, link_target_id, updated_at, uuid";
-    const rowValues = (values: { accountId: number; amount: number; category: string; kind: TransactionKind; description: string; linkGroup?: string | null; linkHint?: string | null; linkTarget?: number | null; uuid: string }) => [
-      containerId, values.accountId, input.occurredOn, time, values.description, values.amount, values.category, values.kind, origin, merchantId, projectId, note, account.currency,
+    const rowValues = (values: { accountId: number; amount: number; category: string; kind: TransactionKind; description: string; currency?: string; linkGroup?: string | null; linkHint?: string | null; linkTarget?: number | null; uuid: string }) => [
+      containerId, values.accountId, input.occurredOn, time, values.description, values.amount, values.category, values.kind, origin, merchantId, projectId, note, values.currency ?? account.currency,
       values.amount < 0 ? "debit" : values.amount > 0 ? "credit" : "zero", "user", "user_confirmed", 1, JSON.stringify(["category", "kind"]),
       recurrence?.ruleId ?? null, recurrence?.on ?? null, values.linkGroup ?? null, values.linkHint ?? null, values.linkTarget ?? null, stamp, values.uuid,
     ];
@@ -1521,7 +1546,7 @@ export class LedgerStore {
       const transfers = await this.transferCategory(input.category);
       params = [
         ...rowValues({ accountId: account.id, amount: legs.from, category: transfers, kind, description, linkGroup: group, uuid }),
-        ...rowValues({ accountId: to.id, amount: legs.to, category: transfers, kind, description, linkGroup: group, linkHint: kind, uuid: uuids[1] }),
+        ...rowValues({ accountId: to.id, currency: to.currency, amount: legs.to, category: transfers, kind, description, linkGroup: group, linkHint: kind, uuid: uuids[1] }),
       ];
       first = { amountCents: legs.from, category: transfers, description };
     } else {
@@ -1544,6 +1569,7 @@ export class LedgerStore {
     // The helpers must never outlive the INSERT (migration 0009).
     return { uuids, statements: [
         { sql: `INSERT INTO transactions (${columns}) VALUES ${uuids.map(() => `(${placeholders(perRow)})`).join(", ")}`, params },
+        ...(uuids.length === 2 && input.feeCents != null ? [{ sql: "UPDATE transaction_links SET transfer_fee_cents=? WHERE from_transaction_id=(SELECT id FROM transactions WHERE uuid=?) AND to_transaction_id=(SELECT id FROM transactions WHERE uuid=?)", params: [input.feeCents, ...uuids] }] : []),
         { sql: `UPDATE transactions SET link_group = NULL, link_hint = NULL, link_target_id = NULL WHERE ${mine}`, params: uuids },
         ...tagIds.map((tagId) => ({ sql: `INSERT OR IGNORE INTO transaction_tags (transaction_id, tag_id) SELECT id, ? FROM transactions WHERE ${mine}`, params: [tagId, ...uuids] })),
         // Undo names rows by id, which only the INSERT above knows; the log is append-only, so it is computed here.
@@ -1582,7 +1608,7 @@ export class LedgerStore {
       const [other] = await this.db.select<Row>("SELECT t.id, t.account_id, t.amount_cents, t.description, t.booked_on, t.deleted_at, a.name AS account_name FROM transactions t LEFT JOIN accounts a ON a.id = t.account_id WHERE t.id = ?", [otherId]);
       if (!other) continue;
       if (link.link_type === "transfer" || link.link_type === "card_payment") {
-        counterpart = { id: otherId, accountId: Number(other.account_id), accountName: String(other.account_name ?? ""), amountCents: Number(other.amount_cents) };
+        counterpart = { id: otherId, accountId: Number(other.account_id), accountName: String(other.account_name ?? ""), amountCents: Number(other.amount_cents), feeCents: link.transfer_fee_cents == null ? null : Number(link.transfer_fee_cents) };
       } else if (link.link_type === "refund_of") {
         if (Number(link.from_transaction_id) === id) refundOf = { id: otherId, description: String(other.description), amountCents: Number(other.amount_cents) };
         else if (other.deleted_at === null) refunds.push({ id: otherId, amountCents: Number(link.amount_cents ?? other.amount_cents), occurredOn: String(other.booked_on) });
@@ -1606,6 +1632,7 @@ export class LedgerStore {
    */
   async updateEntry(id: number, input: EntryInput, actor = "user"): Promise<void> {
     const before = await this.entry(id);
+    input = this.existingTransferInput(input, before);
     if (before.deletedAt) throw new LedgerError("not_found", "Restore the entry from the trash first.");
     const refundTarget = input.kind === "refund" ? input.refundOf === undefined ? before.refundOf?.id : input.refundOf : undefined;
     const problems = await this.validate({ ...input, refundOf: refundTarget }, id);
@@ -1632,14 +1659,18 @@ export class LedgerStore {
       const toId = before.amountCents < 0 ? before.counterpart?.id ?? null : before.id;
       const to = await this.account(input.toAccountId!);
       const kind = transferKind(to.type);
-      // KNOWN GAP (docs/architecture/recurring-bills-redesign.md, Final Closure phase): editing an
-      // existing cross-currency/fee transfer still recomputes both legs as if same-currency,
-      // same-amount (createEntry's equivalent branch above is fixed). Left as-is here because this
-      // statement already spans both legs' CASE-based UPDATE plus undo-stack/transaction_links
-      // interactions; a safe fix needs its own dedicated change, not a quick patch.
-      const legs = transferLegs(input.amountCents);
+      const legs = input.destinationAmountCents != null ? { from: -Math.abs(input.amountCents), to: input.destinationAmountCents } : transferLegs(input.amountCents);
       const from = await this.account(input.accountId);
       const description = input.description?.trim() || `${from.name} → ${to.name}`;
+      if (!toId || fromId === toId) throw new LedgerError("invalid_entry", "Missing paired transfer leg.");
+      const originalDebit = before.amountCents < 0 ? before : before.counterpart!;
+      const originalCredit = before.amountCents < 0 ? before.counterpart! : before;
+      statements.push({
+        sql: `UPDATE history_state SET conflict=NOT EXISTS (SELECT 1 FROM transaction_links l JOIN transactions d ON d.id=l.from_transaction_id
+        JOIN transactions c ON c.id=l.to_transaction_id WHERE d.id=? AND c.id=? AND d.account_id=? AND c.account_id=? AND d.amount_cents=? AND c.amount_cents=?
+        AND d.deleted_at IS NULL AND c.deleted_at IS NULL AND l.status='confirmed' AND l.link_type IN ('transfer','card_payment') AND l.transfer_fee_cents IS ?) WHERE id=1`,
+        params: [fromId, toId, originalDebit.accountId, originalCredit.accountId, originalDebit.amountCents, originalCredit.amountCents, before.counterpart?.feeCents ?? null]
+      });
       for (const legId of [fromId, toId].filter((value): value is number => value !== null)) {
         const row = await snapshot(legId);
         undo.push({ op: "set", table: "transactions", id: legId, fields: { kind: row.kind, description: row.description, merchant_id: row.merchant_id, project_id: row.project_id, note: row.note, account_id: row.account_id } });
@@ -1647,18 +1678,27 @@ export class LedgerStore {
       // Both legs and their link change together.
       const ids = [fromId, ...(toId ? [toId] : [])];
       tagged = ids;
-      statements.push(protectLocalSettlement("SELECT id FROM transactions WHERE id IN (?,?)", [id,before.counterpart?.id ?? id]));
+      const changedMoney = `SELECT id FROM transactions WHERE (id=? AND (account_id IS NOT ? OR amount_cents IS NOT ? OR currency IS NOT ? OR booked_on IS NOT ?))
+        OR (id=? AND (account_id IS NOT ? OR amount_cents IS NOT ? OR currency IS NOT ? OR booked_on IS NOT ?))`;
+      const proposed = [fromId, from.id, legs.from, from.currency, input.occurredOn, toId, to.id, legs.to, to.currency, input.occurredOn];
+      statements.push(protectLocalSettlement(changedMoney, proposed),
+        {
+          sql: `UPDATE history_state SET conflict=EXISTS (SELECT 1 FROM transactions t JOIN (${changedMoney}) changed ON t.id=changed.id
+          WHERE t.remote_id IS NOT NULL OR t.entry_origin NOT IN ('manual','recurring') OR t.original_currency IS NOT NULL
+          OR EXISTS (SELECT 1 FROM fx_transaction_evidence WHERE transaction_id=t.id)) WHERE id=1`, params: proposed
+        });
       const transfers = await this.transferCategory(input.category);
       after = { ...after, amountCents: id === fromId ? legs.from : legs.to, kind, category: transfers, description, accountName: id === fromId ? from.name : to.name };
       statements.push({ sql:
         `UPDATE transactions SET
            account_id = CASE id WHEN ? THEN ? ELSE ? END,
+           currency = CASE id WHEN ? THEN ? ELSE ? END,
            amount_cents = CASE id WHEN ? THEN ? ELSE ? END,
            direction = CASE id WHEN ? THEN 'debit' ELSE 'credit' END,
            booked_on = ?, occurred_at_time = ?, kind = ?, category = ?, description = ?, note = ?, merchant_id = ?, project_id = ?, locally_modified = 1, updated_at = ?
          WHERE id IN (${placeholders(ids.length)})`,
-        params: [fromId, from.id, to.id, fromId, legs.from, legs.to, fromId, input.occurredOn, time, kind, transfers, description, note, merchantId, projectId, stamp, ...ids],
-      }, { sql: "UPDATE transaction_links SET link_type = ?, amount_cents = ? WHERE from_transaction_id = ? AND link_type IN ('transfer', 'card_payment')", params: [kind, legs.to, fromId] });
+        params: [fromId, from.id, to.id, fromId, from.currency, to.currency, fromId, legs.from, legs.to, fromId, input.occurredOn, time, kind, transfers, description, note, merchantId, projectId, stamp, ...ids],
+      }, { sql: "UPDATE transaction_links SET link_type = ?, amount_cents = ?,transfer_fee_cents=? WHERE from_transaction_id = ? AND link_type IN ('transfer', 'card_payment')", params: [kind, legs.to, input.feeCents ?? null, fromId] });
     } else {
       const category = categoryKindFor(input.kind) === null ? await this.transferCategory(input.category) : (await this.knownCategory(input.category)) ?? (input.kind === "income" ? await this.categoryForKey(SYSTEM_KEYS.income) : UNCATEGORIZED);
       const amount = input.kind === "adjustment" ? Math.trunc(input.amountCents) : signedAmount(input.kind, input.amountCents);
@@ -1777,7 +1817,8 @@ export class LedgerStore {
     const fromLeg = transfer && entry.amountCents > 0 && entry.counterpart ? entry.counterpart : null;
     return this.createEntry({
       kind: entry.kind === "opening_balance" || entry.kind === "ignored" ? "adjustment" : entry.kind,
-      amountCents: entry.kind === "adjustment" ? entry.amountCents : Math.abs(entry.amountCents),
+      amountCents: entry.kind === "adjustment" ? entry.amountCents : Math.abs(fromLeg?.amountCents ?? entry.amountCents),
+      ...(transfer && entry.counterpart ? { destinationAmountCents: fromLeg ? entry.amountCents : entry.counterpart.amountCents, feeCents: entry.counterpart.feeCents } : {}),
       occurredOn: occurredOn ?? entry.occurredOn, time: entry.time,
       accountId: fromLeg ? fromLeg.accountId : entry.accountId, toAccountId: transfer ? (fromLeg ? entry.accountId : entry.counterpart?.accountId ?? null) : null,
       category: entry.category, description: entry.description, note: entry.note, merchant: entry.merchant, project: entry.project, tags: entry.tags,
