@@ -139,6 +139,9 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
   };
   const [pockets, settlements, allocations, members, plans] =
     ["account_currency_ledgers","settlements","settlement_allocations","recurring_match_members","budget_plans"].map(table);
+  const assets = table("local_fixed_assets");
+  const assetChildren = ["local_asset_valuations", "local_asset_loans", "local_loan_terms"].map(table);
+  const shares = table("local_asset_loans");
   const rules = table("tag_rules");
   const suppressions = table("tag_rule_suppressions");
   const parents = ["settings", "accounts", "merchants", "projects", "tags", "recurring_rules", "custom_categories", "category_meta", "categories", "merchant_rules", "statements", "organize_runs"].map(table);
@@ -154,6 +157,11 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
     // Every row is as this edit left it (or already as it should become).
     ...HISTORY_TABLES.map((item) => refuseIf(`SELECT COUNT(*) FROM ${onRow(item)} WHERE ${changes(item)} AND ${current(item)} IS NOT c.${from} AND ${current(item)} IS NOT c.${to}`)),
     // Children leave first.
+    ...assetChildren.map(remove),
+    // Release changed shares before reassigning them. Intermediate rows would otherwise exceed 100%.
+    { sql: `DELETE FROM local_asset_loans WHERE ${keySql(shares, "local_asset_loans")} IN
+      (SELECT c.row_key FROM history_changes c WHERE ${changes(shares)} AND c.${from} IS NOT c.${to})` },
+    remove(assets),
     remove(suppressions),
     refuseIf(`SELECT COUNT(*) FROM tag_rule_suppressions WHERE rule_id IN ${gone(rules)} OR transaction_id IN ${gone(transactions)}`),
     remove(rules), remove(links), remove(tags), remove(allocations), remove(members), remove(plans),
@@ -169,6 +177,8 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
     ...parents.filter((item) => !item.updatesOnly).map(insert),
     { sql: `UPDATE statements SET import_batch_id = json_extract(c.${to}, '$.import_batch_id') FROM history_changes c WHERE ${changes(statements, ` AND c.${to} IS NOT NULL AND c.${from} IS NULL`)} AND statements.id = json_extract(c.row_key, '$[0]')` },
     ...parents.flatMap((item) => update(item) ?? []),
+    insert(assets), update(assets)!,
+    ...assetChildren.flatMap(item => [insert(item), update(item)!]),
     insert(transactions), update(transactions)!,
     remove(transactions),
     insert(rules), update(rules)!, insert(suppressions),
@@ -192,7 +202,7 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
 }
 
 /** SQLite refused because the result would not be valid (a constraint, or one of the book's own guards). */
-export const isRefusal = (error: unknown) => /history_conflict|constraint failed|refund_too_large|refund_target_invalid|transfer_leg_missing|import_incomplete|original_description_immutable/i
+export const isRefusal = (error: unknown) => /history_conflict|constraint failed|refund_too_large|refund_target_invalid|transfer_leg_missing|import_incomplete|original_description_immutable|invalid_asset_loan|asset_has_currency_evidence|loan_has_currency_evidence|recurring_occurrence_limit/i
   .test(String((error as Error)?.message ?? error));
 
 export class History {
