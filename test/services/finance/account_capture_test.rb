@@ -23,6 +23,16 @@ class Finance::AccountCaptureTest < ActiveSupport::TestCase
     assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Bad", currency: "usd")]) }
   end
 
+  test "reviewed balances and facility amounts must fit the currency and storage precision" do
+    yen = row(type: "credit_card", currency: "JPY", date: @user.finance_today.iso8601)
+    %w[amount credit_limit available_credit].each do |field|
+      assert_raises(Finance::AccountCapture::Invalid) { create!([yen.merge(field => "1.25")]) }
+    end
+    assert_empty @user.finance_bank_accounts
+    id = create!([yen.merge("amount" => "30.000", "credit_limit" => "100", "available_credit" => "70.00")]).first
+    assert_equal(-30, @user.finance_bank_accounts.find(id).balance)
+  end
+
   test "manual classification is tenant-scoped, atomic, and replayed once" do
     category = Finance::AccountCategory.find_or_create_for(user: @user, name: "Portfolio")
     tag = Finance::Tag.find_or_create_for(user: @user, name: "Joint")

@@ -100,10 +100,9 @@ module Finance
       type = row["type"].to_s
       raise Invalid unless type == "credit_card"
       available = row["available_credit"].to_s.strip.delete(",")
-      raise Invalid unless available.empty? || available.match?(/\A\d{1,12}(?:\.\d{1,2})?\z/)
+      available = capture_money(available, row["currency"])
       raise Invalid unless [nil, "true"].include?(row["shared_credit"]) && [nil, "true"].include?(row["installments"])
       limit = row["credit_limit"].to_s.strip.delete(",").presence&.to_d
-      available = available.presence&.to_d
       raise Invalid if available && limit && available > limit
       cards = row["cards"]
       raise Invalid unless cards.nil? || (cards.is_a?(Array) && cards.size.between?(1, MAX_CARDS))
@@ -134,18 +133,18 @@ module Finance
       raise Invalid unless name.length.between?(1, 60) && BankAccount::DISPLAY_TYPES.include?(type) && Fx::Registry::UNITS.key?(currency)
       raise Invalid if bank.size > 100 || !(suffix.empty? || suffix.match?(/\A\d{4}\z/))
       raise Invalid unless date.empty? || date.match?(/\A\d{4}-\d{2}-\d{2}\z/)
-      raise Invalid unless amount.empty? || amount.match?(/\A-?\d{1,12}(?:\.\d{1,2})?\z/)
+      signed = capture_money(amount, currency, signed: true)
       raise Invalid if amount.present? && date.blank?
       day = Date.iso8601(date) if date.present?
       today = @user.finance_today
       raise Invalid if day && day > today
-      signed = amount.presence&.to_d
       base = BankAccount::SUBTYPES[type] || type
       signed = -signed if signed && Domain.liability?(base)
       limit = row["credit_limit"].to_s.strip.delete(",")
-      raise Invalid unless limit.empty? || (limit.match?(/\A\d{1,12}(?:\.\d{1,2})?\z/) && Domain.liability?(base))
+      limit = capture_money(limit, currency)
+      raise Invalid if limit && !Domain.liability?(base)
       raise Invalid unless [nil, "true", "false"].include?(row["include"])
-      {credit_limit: limit.presence&.to_d, include_in_net_worth: row["include"] != "false", name: name, custom_name: name, account_type: type, currency: currency, bank_name: bank.presence, last4: suffix.presence,
+      {credit_limit: limit, include_in_net_worth: row["include"] != "false", name: name, custom_name: name, account_type: type, currency: currency, bank_name: bank.presence, last4: suffix.presence,
        balance_snapshot: snapshot && signed.present? && date.present?, opening_balance: signed || 0, balance_pending: signed.nil?, opening_balance_on: day,
        identity_key: BankAccount.statement_key(bank, suffix, base)}
     rescue Date::Error
@@ -153,6 +152,15 @@ module Finance
     end
 
     private
+
+    def capture_money(text, currency, signed: false)
+      return if text.empty?
+      raise Invalid unless text.match?(/\A[+-]?\d{1,12}(?:\.\d{1,30})?\z/)
+      value = BigDecimal(text)
+      places = [Fx::Registry::UNITS.fetch(currency) { raise Invalid }, 2].min
+      raise Invalid if (!signed && value.negative?) || value != value.round(places)
+      value
+    end
 
     def apply_classification(account, details)
       keys = %w[global_institution_id institution_name account_category_id new_category_name tag_ids new_tag_name crypto_kind holdings]
