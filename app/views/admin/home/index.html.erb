@@ -26,6 +26,10 @@
       <p><%= t("billie.community.admin.home_community") %></p>
       <small><%= t("billie.community.admin.home_counts", members: @founding_member_count, patrons: @patron_count, viewers: @viewer_count) %></small>
     <% end %>
+    <%= link_to admin_account_sync_path, class: "bw-panel bw-admin-home-card" do %>
+      <h2>Account Data Sync</h2>
+      <p>Transfer official account business records between environments.</p>
+    <% end %>
     <%= link_to admin_ai_catalog_path, class: "bw-panel bw-admin-home-card" do %>
       <span class="bw-feature-icon"><%= finance_icon "insights", size: 22 %></span>
       <h2><%= t("billie.ai.admin.title") %></h2>
