@@ -27,7 +27,8 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | When (CST) | HEAD | Change |
 |---|---|---|
-| 2026-12-03 06:30 | 3ee4df5f | First full pass, made before any Agent A–E commit in this effort. |
+| 2026-12-03 06:13 | 3ee4df5f | First full pass, made before any Agent A–E commit in this effort (committed 8c7ef4cd). |
+| 2026-12-03 06:40 | c1f39554 | Release checklist. Security review of BudgetDrafts (S6). Baseline regression. |
 
 ## 1. Objective
 
@@ -506,7 +507,7 @@ and the device services `BP` and clients/universal/src/services/budgetTemplates.
 today (no match for "budget" under app/controllers/client_api), so it has nothing to review yet. The new Web JSON
 endpoints from Agent A are reviewed when they land (see "Requirements for new endpoints" below).
 
-Regression tests: test/integration/budget_security_test.rb (Rails, 23 tests) and
+Regression tests: test/integration/budget_security_test.rb (Rails, 26 tests) and
 clients/universal/test/budgetSecurity.test.ts (device, 7 tests). The findings that still need a fix are written as
 tests that skip with the finding id while the defect exists and start asserting once it is fixed.
 
@@ -527,6 +528,7 @@ tests that skip with the finding id while the defect exists and start asserting 
 | Billie, exactly once | A second confirm of the same allocate or transfer proposal is a replay with no second write (gateway.rb:128-131) | "confirming twice executes once" |
 | Billie, foreign confirm | Another user cannot confirm (`CommandExecution.owned_by`, gateway.rb:724-727) | "another user cannot confirm a budget proposal" |
 | Billie, stale | A budget changed after the preview is not executed with the old preview (binding_digest/version_of re-issue) | "a stale proposal is not executed…" |
+| Drafts (Agent C, ba9adad3/b6b4feeb) | `/app/budget_drafts` confirm without a CSRF token is refused. A plan changed after its proposal returns `stale_proposal`. Foreign tokens and drafts are refused (Agent C's own test/controllers/finance/budget_drafts_controller_test.rb), and `confirmed` must be the JSON literal `true` | "draft confirmation without an authenticity token…", "a draft plan changed after its proposal…" |
 | Billie, deterministic validation | A zero-based over-limit allocation is refused at preview | "a Billie allocation that exceeds a zero-based limit is refused" |
 | Device validation | Non-integer, NaN, ∞, negative or ≥10^15 cents; padded, empty or long labels; bad basis points; bad dates and frequencies; invalid transitions; reason >255; replays and stale limits; unknown ids; template draft validation | budgetSecurity.test.ts |
 
@@ -537,7 +539,8 @@ tests that skip with the finding id while the defect exists and start asserting 
 | S1 | Low | app/services/finance/budget_actions.rb:137-145 (`transition_status`), app/models/finance/budget_revision.rb | The lifecycle `reason` is stored with no server-side length bound (only the HTML `maxlength=255`). A direct request can store megabytes in `finance_budget_revisions.reason`, which is rendered on every plan view | In `BA#transition_status`, return `invalid` when `reason.to_s.length > 255`, and add `validates :reason, length: {maximum: 255}, allow_nil: true` to BudgetRevision | D | open (blocking) | budget_security_test.rb "a lifecycle transition reason longer than 255 characters is rejected" (skips while open) |
 | S2 | Medium | app/controllers/finance/budgets_controller.rb:35-56, app/views/finance/budgets/_plan.html.erb | Web plan writes have no replay or idempotency protection. A double-submitted (or replayed) transfer form moves the amount twice, which breaks spec §9.5 / §22 "idempotent operations" for the Web path. Billie's path is protected | Render a hidden `budget[version]` (the budget's `updated_at.iso8601(6)`, already touched on every plan change by `BA#change`). In `RC#update`, refuse with the "conflict" alert when `values[:version]` is present and differs, and make it required for `transfer`. Agent A's JSON endpoints should send the same version | D (service), A (form/JSON) | open (blocking) | budget_security_test.rb "replaying the same Web transfer form moves the amount only once" (skips while open) |
 | S3 | Low | clients/universal/src/services/budgetPlanning.ts:84-87 (`applyEdit` "forecast") | `next.forecast = { ...edit.inputs }` persists every caller-supplied key, not only the eight FORECAST_FIELDS (mass assignment into the local plan document, which is synced into backups) | `next.forecast = Object.fromEntries(FORECAST_FIELDS.map((key) => [key, edit.inputs[key]])) as ForecastInputs;` | B/E | open (blocking) | budgetSecurity.test.ts "a forecast edit stores only the known forecast fields" (skips while open) |
-| S4 | Medium (financial correctness) | app/services/finance/budget_actions.rb:187-193 (`query`), app/controllers/finance/budgets_controller.rb:10,22 | Draft, paused and archived budgets are reported as live by `BA#query` (which Billie budget.query uses) and on the page. This violates spec §12 ("Drafts should not be included in active budget totals or active overspending alerts", "Archived … excluded from active monitoring") | `query` takes `statuses: %w[active]` by default (plus `scheduled` once start dates exist). Billie budget.query reports only those. The page groups non-active budgets separately and shows no over/warning level for them | D (C for the Billie card) | open (blocking) | budget_security_test.rb "archived and draft budgets are not reported as active budgets" (skips while open) |
+| S4 | Medium (financial correctness; more urgent now that BudgetDrafts saves real `draft` rows) | app/services/finance/budget_actions.rb:187-193 (`query`), app/controllers/finance/budgets_controller.rb:10,22 | Draft, paused and archived budgets are reported as live by `BA#query` (which Billie budget.query uses) and on the page. This violates spec §12 ("Drafts should not be included in active budget totals or active overspending alerts", "Archived … excluded from active monitoring") | `query` takes `statuses: %w[active]` by default (plus `scheduled` once start dates exist). Billie budget.query reports only those. The page groups non-active budgets separately and shows no over/warning level for them | D (C for the Billie card) | open (blocking) | budget_security_test.rb "archived and draft budgets are not reported as active budgets" (skips while open) |
+| S6 | Low | app/services/finance/budget_drafts.rb:450-462 (`source_of`) | For non-"verified" line sources, `retrieved_at` is kept as any JSON value (an object or array of any size) and `currency` as an unbounded string. Both are stored in the draft revision snapshot and returned to the client | `"retrieved_at" => iso_time(raw["retrieved_at"])&.iso8601`, `"currency" => raw["currency"].to_s.upcase[/\A[A-Z]{3}\z/]` | C | open (blocking) | budget_security_test.rb "draft line sources store only a timestamp and a currency code" (skips while open) |
 | S5 | Info | app/services/billie_command/handlers/budget_plan.rb:55 | Preview parses `amount` with `to_d`, while execution uses `BA#planning_amount`'s strict regex. A preview can therefore show an amount that execution then refuses (`budget_invalid`). This is not a bypass, because execution validates | Validate with the same parser in `preview` (expose `BA#planning_amount` as a public class method) | C | open (non-blocking) | — |
 
 No authorization bypass, IDOR, CSRF gap, XSS or confirmation bypass was found in the code at this revision.
@@ -554,6 +557,98 @@ No authorization bypass, IDOR, CSRF gap, XSS or confirmation bypass was found in
 
 (Filled in below.)
 
-## Release checklist
+## Release checklist (Agent F, read-only analysis; no release, deploy or migration command was run)
 
-(Filled in below.)
+Sources: docs/operations/AUTHORIZED_OPERATIONS.md, docs/operations/RELEASE_POLICY.md, docs/operations/PRODUCTION_FEATURE_FLAGS.md,
+ops/release.sh, ops/release_policy.py, ops/production-features.json, ops/cloud-run/{build-release.sh,deploy_prod.py},
+ops/production_features.py, ops/check_bundle_freshness.py, lib/billie_release.rb. docs/releases/PRODUCTION_LAUNCH_READINESS.md
+is marked "Superseded (2026-12-01) … kept as history only", so its gates don't apply.
+
+### Authorization
+
+A Production release needs an explicit owner instruction that names it (AUTHORIZED_OPERATIONS.md "Policy"). The session
+the owner instructs owns the release end to end, and only one Production release runs at a time. The release-ownership note
+in memory says the instructed session owns it, and the brief says the orchestrator owns release. Agents A–F never run release stages.
+
+### Milestone 1 (Web /app/budgets homepage): is it an application-only release?
+
+* **The Budget code itself needs no migration.** Both Budget migrations (`20261203151000`, `20261203155000`, commits
+  ae07b6fd and abe028be) are ancestors of the last Production deploy base `1928c840fb62`, so they are already in Production. Milestone 1 is
+  view, controller, JSON-endpoint and bundle work over existing tables. BudgetDrafts (ba9adad3/b6b4feeb) also uses only
+  existing columns (`finance_budgets.uuid` is already in db/schema.rb). If any Budget agent adds a migration, Milestone 1 becomes
+  a database release.
+* **The release class is decided by the whole diff since the base, not by the Budget work alone.**
+  `python3 -B ops/release_policy.py classify HEAD` (read-only: a git diff plus the local audit folder) returned at 06:20:
+  `database release (base 1928c840fb62): db/migrate/20261203220000_create_receivables_intelligence_tables.rb,
+  db/migrate/20261203220100_add_payment_promise_to_finance_receivable_invoices.rb,
+  db/migrate/20261203231000_add_response_artifact_to_finance_assistant_messages.rb, db/schema.rb, lib/billie_database_target.rb`.
+  Other sessions' committed migrations (Receivables 2.0 89b0937a; assistant comparison artifacts 5e698dee) mean that **any
+  release of current main is a database release**: a fresh backup plus a full restore rehearsal (`ops/release.sh rehearse`), then
+  `migrate` applies those migrations. Milestone 1 can be an application release only if its release commit has no
+  database path in its diff from the base. That is impossible on main once those commits are below it, unless those migrations
+  are deployed first in their own release (which then becomes the new base). Recommendation to the orchestrator: coordinate with the
+  Receivables and AI-assistant owners. Either ship one database release that includes Milestone 1, or wait for their release
+  and then ship Milestone 1 as an application release (backup + attested reuse of recovery evidence ≤ 7 days old).
+* Gates that apply to every class, in order: `classify` → `preflight` (commit on origin/main, so **a push is needed first, which
+  needs owner authorization**; Render Auto-Deploy off; tools; `ops/check_bundle_freshness.py`) → `backup` → `rehearse` (full for a database
+  release, attested reuse for an application release) → `migrate` (Neon restore point; for an application release it refuses any pending
+  migration) → `ops/cloud-run/build-release.sh <REL> <live rails image commit> <live identity image commit>` → in-place rollout
+  (RELEASE_POLICY.md "Rollout to the live services") → `acceptance` → `recovery`. `stable-build`/`install` are Stable-app
+  stages and need a separate owner instruction.
+* **Bundle gate, required for Milestone 1:** `ops/check_bundle_freshness.py` checks a hardcoded `BUNDLES` list
+  (financial-overview, accounts-table, recurring-bills, categories, insights). When Agent A adds a budgets bundle, it must also be added to
+  `clients/universal/scripts/build-overview.mjs` and to `BUNDLES` in ops/check_bundle_freshness.py, or preflight will not catch a stale
+  `public/budgets*.js`. That file is not Budget-owned, so the orchestrator should arrange the claim. The bundle must be built from a git-archive
+  export of the release commit.
+
+### Feature flags
+
+* ops/production-features.json has no Budget entry today. Budgets is a Feature Library module (`ModuleCatalog`, the `budgets`
+  module id in registry.rb:29/36), and its availability comes from the shared schema, not the environment (PRODUCTION_FEATURE_FLAGS.md
+  flag audit). So Milestone 1 needs **no new env flag**: the new homepage replaces the legacy view for everyone at rollout.
+* If the orchestrator wants a staged rollout (for example `BILLIE_FEATURE_BUDGETS_HOME=1` to switch `RC#index` between the new and
+  legacy views), add it under `required` in ops/production-features.json with `env`, `settings` and a probe
+  (`{"path": "/app/budgets", "expect": "redirect_sign_in"}`) after owner approval, and set it in the rollout. Otherwise
+  `production_features.py check` cannot prove it is on (the Receivables lesson). No such flag exists in code today
+  (`grep -rn BILLIE_FEATURE_BUDGET app config` finds nothing).
+* `BILLIE_BUDGET_DRAFT_TTL_MINUTES` (app/services/finance/budget_drafts.rb:47) is an optional tuning variable with a default of 30
+  and range 1–1440, not a feature switch.
+* Later Budget releases: Billie draft-to-action (`/app/budget_drafts`, Agent C) ships with the module and has no flag. It is safe on
+  because it never mutates without `confirmed: true` and a valid token. A new paid AI path (spec §10 external research) would
+  need its own approval and flag, because no paid service may be added without approval.
+
+### Later Budget releases
+
+* Any new Budget schema (periods, start/end dates, scopes, rollover, view preferences) is a new additive migration, so it is a
+  **database release**: full rehearsal, and `migrate` applies it after the Neon restore point. Never edit 20261203151000 or 20261203155000.
+* SQLite migrations (clients/universal/src-tauri/migrations) only ship in a Stable build (`stable-build`/`install`), which needs a
+  separate owner instruction. Dev.app gets them through `ops/dev-update.sh` on commit.
+
+### Verifying a deployment afterwards (the commands the existing tooling uses)
+
+Run these read-only, after the owner-authorized rollout. `REL` is the release commit, and the project and region are pinned in the tooling (`billieweather`,
+`us-east5`).
+
+1. **Image digest for the source SHA** (images are tagged with the commit by ops/cloud-run/cloudbuild.yaml `-t ${_REGISTRY}/${_SERVICE}:${_REVISION}`,
+   and build-release.sh `digest_for` reads them):
+   `gcloud artifacts docker images describe us-east5-docker.pkg.dev/billieweather/billie-images/rails:$REL --project=billieweather --format='value(image_summary.digest)'`
+2. **Serving revisions and traffic allocation** (what `production_features.live_revisions` reads):
+   `gcloud run services describe billie-prod-rails --project billieweather --region us-east5 --format=json`
+   Check `status.traffic[]` (`revisionName`, `percent`), and that `latestReadyRevision` gets 100%. deploy_prod.py `serves_latest`
+   applies the same rule to `trafficStatuses`.
+3. **The revision runs that digest:**
+   `gcloud run revisions describe <revision> --project billieweather --region us-east5 --format='value(spec.containers[0].image)'`
+   must equal `…/billie-images/rails@<digest from step 1>`.
+4. **Deployed source SHA as the app reports it:** the image bakes `BILLIE_SOURCE_REVISION=$REL` (ops/cloud-run/rails.Dockerfile:45-46).
+   `BillieRelease.revision` (lib/billie_release.rb:26) serves it in Settings › About and `GET /api/client/v1/about` (`revision`),
+   which must equal `REL`.
+5. **Approved features are live:** `SSL_CERT_FILE=<system roots> python3 -B ops/production_features.py check https://api.billieweather.com`,
+   then `ops/release.sh acceptance $REL` (health, auth boundaries, CORS, feature probes) and `ops/release.sh status $REL` for every gate.
+6. **Budget-specific smoke (anonymous, no data):** `/app/budgets` and `/app/budget_drafts` answer a sign-in redirect / 401, not 404.
+7. **Record** `~/BillieWeather-Releases/audit/$REL/production-rollout.json` (revisions, rollback revision, images, verification), and append the
+   `deploy` gate line so the next classification uses this release as its base.
+8. **Rollback:** `gcloud run services update-traffic billie-prod-rails --project billieweather --region us-east5 --to-revisions <previous revision>=100`
+   (the schema is additive). The database restore point is in the migrate report.
+
+Development verification (no owner approval needed, happens on commit): `ops/dev-update.sh status` must show the intended commit as deployed
+before Dev Web (:3000) or Dev.app are called updated (CLAUDE.md).

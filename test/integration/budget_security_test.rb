@@ -384,6 +384,47 @@ class BudgetSecurityTest < ActionDispatch::IntegrationTest
     assert_equal ["Rent"], budget.allocations.reload.map(&:label)
   end
 
+  # --- Budget drafts (Finance::BudgetDraftsController, Agent C) --------------------------------------
+
+  def draft_plan = {name: "Trip", method: "category", period: "year", amount: "900", lines: [{label: "Hotel", amount: "500"}]}
+
+  test "draft confirmation without an authenticity token is refused" do
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    sign_in_session @user
+    proposal = Finance::BudgetDrafts.new(@user).propose(draft_plan)
+    assert proposal.ok
+    begin
+      post confirm_finance_budget_drafts_path, params: {token: proposal.token, plan: proposal.plan, idempotency_key: "csrf-check-1", confirmed: true}, as: :json
+      assert_includes [403, 422], response.status
+    rescue ActionController::InvalidAuthenticityToken
+      # also a refusal
+    end
+    assert_equal 0, @user.finance_budgets.count
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
+  end
+
+  test "a draft plan changed after its proposal cannot be confirmed with the old token" do
+    drafts = Finance::BudgetDrafts.new(@user)
+    proposal = drafts.propose(draft_plan)
+    tampered = proposal.plan.deep_dup.merge("amount" => "9000.00")
+    result = drafts.confirm(token: proposal.token, plan: tampered, idempotency_key: "tamper-check-1", confirmed: true)
+    refute result.ok
+    assert_equal "stale_proposal", result.code
+    assert_equal 0, @user.finance_budgets.count
+  end
+
+  # Finding S6: a line source's retrieved_at and currency are stored as given (any JSON value, unbounded) unless the
+  # source kind is "verified". Skipped until BudgetDrafts#source_of normalizes them.
+  test "draft line sources store only a timestamp and a currency code" do
+    plan = draft_plan.merge(lines: [{label: "Hotel", amount: "500", source: {kind: "estimate", retrieved_at: {"nested" => "x" * 5000}, currency: "Y" * 500}}])
+    result = Finance::BudgetDrafts.new(@user).propose(plan)
+    source = result.plan&.dig("lines", 0, "source") || {}
+    skip "Blocking finding S6: BudgetDrafts#source_of keeps unvalidated retrieved_at/currency (owner: Agent C)" if result.ok && (source["retrieved_at"].is_a?(Hash) || source["currency"].to_s.length > 3)
+    assert(!result.ok || (source["retrieved_at"].nil? || source["retrieved_at"].is_a?(String)) && source["currency"].to_s.length <= 3)
+  end
+
   # --- Financial correctness (spec §24 "First-Time User" and "Financial Correctness") -----------------
 
   test "a brand-new user with no accounts or transactions can create a budget" do
