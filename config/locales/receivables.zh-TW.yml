@@ -17,6 +17,7 @@ zh-TW:
         forecast: 現金流量預測
         receivables: 應收帳款風險
         scenarios: 情境分析
+        performance: 預測表現
       kpi:
         total: 應收帳款總額
         open_count:

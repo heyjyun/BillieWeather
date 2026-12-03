@@ -147,6 +147,10 @@ Rails.application.routes.draw do
     end
     resources :bank_accounts, only: :update
     resource :forecast, only: :show, controller: :forecast
+    resources :forecast_feedbacks, only: [:create, :update, :destroy]
+    # Forecast Performance tab (docs/architecture/cash-flow-forecast-2.md §10): always available,
+    # independent of the Receivables Risk flag below.
+    get "forecast/performance", to: "forecast_performance#show", as: :forecast_performance
     # Receivables Risk and Scenario Analysis tabs (docs/architecture/receivables-risk.md). The routes do
     # not exist (404) while Finance::Receivables is off.
     constraints(->(_request) { Finance::Receivables.enabled? }) do

@@ -4,6 +4,7 @@ module Finance
       @forecast = CashFlowForecast.new(user: current_user, days: params.fetch(:days, 30),
         income_adjustment: params.fetch(:income_adjustment, 0), expense_adjustment: params.fetch(:expense_adjustment, 0),
         engine: params[:engine]).to_h
+      capture_snapshot
       load_receivables_layer
     rescue CashFlowForecast::InvalidScenario => error
       @forecast_error = error.message
@@ -13,6 +14,19 @@ module Finance
     end
 
     private
+
+    # Preserves this forecast as evidence for later reconciliation (docs/architecture/
+    # cash-flow-forecast-2.md §Immutable Forecast Snapshots). Never blocks the page: a failure here
+    # only means this view has nothing to attach feedback to, not that the forecast itself is wrong.
+    def capture_snapshot
+      balance_age_days = @balance_summary&.dig(:as_of_start)&.then { |date| (finance_today - date.to_date).to_i }
+      @forecast_snapshot = ForecastSnapshotter.capture!(user: current_user, forecast: @forecast, balance_age_days: balance_age_days)
+      @forecast_feedback = ForecastFeedback.for_user(current_user).find_by(forecast_snapshot_id: @forecast_snapshot.id)
+    rescue => error
+      Rails.logger.error("Forecast snapshot capture failed (#{error.class}).")
+      @forecast_snapshot = nil
+      @forecast_feedback = nil
+    end
 
     # Additive: expected receivable collections shown beside the forecast (flag on and invoices only).
     # A failure here never breaks the forecast page.

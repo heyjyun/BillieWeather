@@ -1,0 +1,27 @@
+<%# Shared by the first-time prompt and the "change your answer" disclosure in _feedback.html.erb. %>
+<% persisted = feedback.persisted? %>
+<%= form_with model: feedback, scope: :forecast_feedback,
+  url: (persisted ? finance_forecast_feedback_path(feedback) : finance_forecast_feedbacks_path),
+  method: (persisted ? :patch : :post), data: {turbo: false}, class: "bw-form" do |form| %>
+  <%= hidden_field_tag :forecast_snapshot_id, snapshot.id unless persisted %>
+  <% Finance::ForecastFeedback::RATINGS.each do |rating| %>
+    <label class="bw-checkbox-inline">
+      <%= form.radio_button :rating, rating, checked: feedback.rating == rating, required: true %>
+      <%= t("billie.finance.ui.forecast_feedback_rating_#{rating}") %>
+    </label>
+  <% end %>
+  <details class="bw-manual-override" <%= "open" if feedback.rating.present? && feedback.rating != "looks_right" %>>
+    <summary class="bw-text-link"><%= t("billie.finance.ui.forecast_feedback_reason_other") %></summary>
+    <% Finance::ForecastFeedback::REASONS.each do |reason| %>
+      <label class="bw-checkbox-inline">
+        <%= check_box_tag "forecast_feedback[reasons][]", reason, feedback.reasons.include?(reason) %>
+        <%= t("billie.finance.ui.forecast_feedback_reason_#{reason}") %>
+      </label>
+    <% end %>
+    <div class="bw-field">
+      <%= form.label :explanation, t("billie.finance.ui.forecast_feedback_explanation_label") %>
+      <%= form.text_area :explanation, rows: 2, maxlength: Finance::ForecastFeedback::EXPLANATION_LIMIT %>
+    </div>
+  </details>
+  <%= form.submit t("billie.finance.ui.forecast_feedback_submit"), class: "bw-button bw-button-outline" %>
+<% end %>

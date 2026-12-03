@@ -17,6 +17,7 @@ es:
         forecast: Previsión de flujo de caja
         receivables: Riesgo de cuentas por cobrar
         scenarios: Análisis de escenarios
+        performance: Rendimiento de la proyección
       kpi:
         total: Total por cobrar
         open_count:

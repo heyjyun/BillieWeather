@@ -1,0 +1,24 @@
+<%# Lightweight forecast feedback (docs/architecture/cash-flow-forecast-2.md §Data Loop A). A
+    subjective "does this look right" signal, not proof of accuracy — see the Forecast Performance
+    tab for that. %>
+<section class="bw-panel bw-panel-soft" id="forecast-feedback">
+  <div class="bw-panel-heading">
+    <div><h2><%= t("billie.finance.ui.forecast_feedback_question") %></h2></div>
+  </div>
+
+  <% if feedback && !feedback.withdrawn? %>
+    <span class="bw-pill"><%= t("billie.finance.ui.forecast_feedback_rating_#{feedback.rating}") %></span>
+    <% if feedback.reasons.any? %>
+      <p class="bw-caption"><%= feedback.reasons.map { |reason| t("billie.finance.ui.forecast_feedback_reason_#{reason}") }.to_sentence %></p>
+    <% end %>
+    <% if feedback.explanation.present? %><p class="bw-caption"><%= feedback.explanation %></p><% end %>
+    <details class="bw-manual-override">
+      <summary class="bw-text-link"><%= t("billie.finance.ui.forecast_feedback_edit") %></summary>
+      <%= render "finance/forecast/feedback_form", snapshot: snapshot, feedback: feedback %>
+    </details>
+    <%= button_to t("billie.finance.ui.forecast_feedback_withdraw"), finance_forecast_feedback_path(feedback), method: :delete,
+      class: "bw-text-link", form: {data: {turbo: false}} %>
+  <% else %>
+    <%= render "finance/forecast/feedback_form", snapshot: snapshot, feedback: feedback || Finance::ForecastFeedback.new %>
+  <% end %>
+</section>

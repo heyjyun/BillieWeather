@@ -145,8 +145,55 @@ es:
         flagged_for_tax_review: Marcada para revisión fiscal
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: Marcar una transacción no la convierte en deducible. Guarda los recibos y documentos justificativos, y confirma el tratamiento aplicable en tu jurisdicción.
         forecast_chart_description: Saldo proyectado de %{current} hoy a %{projected} en %{days} días
+        forecast_feedback_edit: Cambiar tu respuesta
+        forecast_feedback_explanation_label: "Cuéntanos más (opcional)"
+        forecast_feedback_question: "¿Esta proyección coincide con tus expectativas?"
+        forecast_feedback_reason_balances_inaccurate: Los saldos de las cuentas son incorrectos
+        forecast_feedback_reason_expenses_missing: Faltan gastos próximos
+        forecast_feedback_reason_income_incorrect: El ingreso esperado es incorrecto
+        forecast_feedback_reason_one_time_distorted: Transacciones puntuales distorsionaron la proyección
+        forecast_feedback_reason_other: Otro
+        forecast_feedback_reason_recurring_incorrect: Los patrones recurrentes son incorrectos
+        forecast_feedback_reason_timing_incorrect: El momento del pago es incorrecto
+        forecast_feedback_saved: "Gracias: tu opinión ayuda a mejorar las próximas proyecciones."
+        forecast_feedback_submit: Guardar comentario
+        forecast_feedback_thanks: Gracias por avisarnos.
+        forecast_feedback_rating_looks_right: Parece correcto
+        forecast_feedback_rating_missing_something: Falta algo
+        forecast_feedback_rating_too_conservative: Demasiado conservador
+        forecast_feedback_rating_too_optimistic: Demasiado optimista
+        forecast_feedback_withdraw: Retirar comentario
+        forecast_feedback_withdrawn: Tu comentario fue retirado.
         forecast_horizon: Horizonte de proyección
         forecast_model: Modelo de proyección
+        forecast_performance_bias: Sesgo (error medio con signo)
+        forecast_performance_cause_currency_movement: Movimiento de divisas
+        forecast_performance_cause_incorrect_recurring_pattern: Patrón recurrente incorrecto
+        forecast_performance_cause_missing_account_data: Faltan datos de la cuenta
+        forecast_performance_cause_model_estimation_error: Error de estimación del modelo
+        forecast_performance_cause_one_time_transaction_distortion: Distorsión por transacción puntual
+        forecast_performance_cause_payment_amount_difference: Diferencia en el monto del pago
+        forecast_performance_cause_payment_delay: Retraso en el pago
+        forecast_performance_cause_seasonal_variation: Variación estacional
+        forecast_performance_cause_unexpected_expense: Gasto inesperado
+        forecast_performance_cause_unexpected_income: Ingreso inesperado
+        forecast_performance_cause_unknown_cause: Causa desconocida
+        forecast_performance_empty: Todavía estamos reuniendo resultados reales para evaluar tus proyecciones.
+        forecast_performance_error_attribution: Atribución de errores
+        forecast_performance_error_attribution_empty: Aún no hay errores atribuidos.
+        forecast_performance_horizon_days: "Proyecciones a %{days} días"
+        forecast_performance_inflow_error: Error medio de ingresos
+        forecast_performance_learning_pending: El aprendizaje a partir de los resultados de tus proyecciones todavía
+          se está construyendo; aún no se ha promovido ninguna regla activa.
+        forecast_performance_learning_title: Lo que BillieWeather ha aprendido
+        forecast_performance_mae: Error medio del saldo
+        forecast_performance_mape: Error porcentual medio
+        forecast_performance_not_enough_data: Aún no hay suficientes datos
+        forecast_performance_outflow_error: Error medio de gastos
+        forecast_performance_subtitle: Qué tan bien han coincidido las proyecciones de BillieWeather con lo que
+          realmente ocurrió.
+        forecast_performance_title: Rendimiento de la proyección
+        forecast_performance_verified_count: Proyecciones verificadas
         forecast_starts_today: La proyección empieza hoy, %{date}.
         from_statements_to_clarity: DE LOS ESTADOS DE CUENTA A LA CLARIDAD
         gather_u_s_personal_tax_documents: Reúne los documentos para tus impuestos personales en EE. UU.

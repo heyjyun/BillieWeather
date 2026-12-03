@@ -1,0 +1,60 @@
+<% content_for :title, t("billie.finance.ui.forecast_performance_title") %>
+<div class="bw-page-heading">
+  <div>
+    <h1><%= t("billie.finance.ui.forecast_performance_title") %></h1>
+    <p><%= t("billie.finance.ui.forecast_performance_subtitle") %></p>
+  </div>
+</div>
+
+<% if @performance[:verified_count].zero? %>
+  <div class="bw-empty-state bw-balance-empty" id="forecast-performance-empty">
+    <span class="bw-empty-icon"><%= finance_icon "forecast", size: 28 %></span>
+    <p><%= t("billie.finance.ui.forecast_performance_empty") %></p>
+  </div>
+<% else %>
+  <section class="bw-panel" id="forecast-performance-horizons">
+    <div class="bw-metrics bw-metrics-three">
+      <% Finance::ForecastPerformance::HORIZONS.each do |days| %>
+        <% metrics = @performance[:by_horizon][days] %>
+        <article class="bw-metric" id="forecast-performance-horizon-<%= days %>">
+          <span><%= t("billie.finance.ui.forecast_performance_horizon_days", days: days) %></span>
+          <% if metrics[:verified_count].zero? || metrics[:mean_absolute_error].nil? %>
+            <strong><%= t("billie.finance.ui.forecast_performance_not_enough_data") %></strong>
+          <% else %>
+            <strong><%= finance_money(metrics[:mean_absolute_error], @profile.currency) %></strong>
+            <small><%= t("billie.finance.ui.forecast_performance_mae") %></small>
+            <% if metrics[:signed_bias] %><small><%= t("billie.finance.ui.forecast_performance_bias") %>: <%= finance_money(metrics[:signed_bias], @profile.currency) %></small><% end %>
+            <% if metrics[:mean_absolute_percentage_error] %>
+              <small><%= t("billie.finance.ui.forecast_performance_mape") %>: <%= number_to_percentage(metrics[:mean_absolute_percentage_error], precision: 1) %></small>
+            <% end %>
+            <small><%= t("billie.finance.ui.forecast_performance_inflow_error") %>: <%= finance_money(metrics[:mean_absolute_inflow_error], @profile.currency) if metrics[:mean_absolute_inflow_error] %></small>
+            <small><%= t("billie.finance.ui.forecast_performance_outflow_error") %>: <%= finance_money(metrics[:mean_absolute_outflow_error], @profile.currency) if metrics[:mean_absolute_outflow_error] %></small>
+            <small><%= t("billie.finance.ui.forecast_performance_verified_count") %>: <%= metrics[:verified_count] %></small>
+          <% end %>
+        </article>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="bw-panel" id="forecast-performance-error-attribution">
+    <div class="bw-panel-heading">
+      <div><h2><%= t("billie.finance.ui.forecast_performance_error_attribution") %></h2></div>
+    </div>
+    <% if @performance[:error_attribution].empty? %>
+      <p class="bw-caption"><%= t("billie.finance.ui.forecast_performance_error_attribution_empty") %></p>
+    <% else %>
+      <ul class="bw-list">
+        <% @performance[:error_attribution].each do |row| %>
+          <li><%= t("billie.finance.ui.forecast_performance_cause_#{row[:cause]}") %> — <%= row[:count] %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>
+
+<section class="bw-panel bw-panel-soft" id="forecast-performance-learning">
+  <div class="bw-panel-heading">
+    <div><h2><%= t("billie.finance.ui.forecast_performance_learning_title") %></h2></div>
+  </div>
+  <p class="bw-caption"><%= t("billie.finance.ui.forecast_performance_learning_pending") %></p>
+</section>

@@ -146,8 +146,53 @@ ko:
         flagged_for_tax_review: 세무 검토 대상으로 표시됨
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: 표시했다고 해서 세금 공제 대상이 되는 것은 아닙니다. 영수증과 증빙 자료를 보관하고 관할 지역에서 적용되는 처리 방법을 확인하세요.
         forecast_chart_description: 오늘 잔액 %{current}에서 %{days}일 후 %{projected}(으)로 예상되는 잔액
+        forecast_feedback_edit: 답변 변경
+        forecast_feedback_explanation_label: "자세히 알려주세요(선택 사항)"
+        forecast_feedback_question: 이 예측이 예상과 일치하나요?
+        forecast_feedback_reason_balances_inaccurate: 계좌 잔액이 정확하지 않음
+        forecast_feedback_reason_expenses_missing: 예정된 지출이 누락됨
+        forecast_feedback_reason_income_incorrect: 예상 수입이 정확하지 않음
+        forecast_feedback_reason_one_time_distorted: 일회성 거래로 예측이 왜곡됨
+        forecast_feedback_reason_other: 기타
+        forecast_feedback_reason_recurring_incorrect: 반복 패턴이 정확하지 않음
+        forecast_feedback_reason_timing_incorrect: 결제 시점이 정확하지 않음
+        forecast_feedback_saved: 감사합니다. 의견을 바탕으로 향후 예측을 개선하겠습니다.
+        forecast_feedback_submit: 피드백 저장
+        forecast_feedback_thanks: 알려주셔서 감사합니다.
+        forecast_feedback_rating_looks_right: 맞는 것 같아요
+        forecast_feedback_rating_missing_something: 빠진 부분이 있어요
+        forecast_feedback_rating_too_conservative: 너무 보수적이에요
+        forecast_feedback_rating_too_optimistic: 너무 낙관적이에요
+        forecast_feedback_withdraw: 피드백 철회
+        forecast_feedback_withdrawn: 피드백이 철회되었습니다.
         forecast_horizon: 예측 기간
         forecast_model: 예측 모델
+        forecast_performance_bias: 편향(부호 있는 평균 오차)
+        forecast_performance_cause_currency_movement: 환율 변동
+        forecast_performance_cause_incorrect_recurring_pattern: 반복 패턴 오류
+        forecast_performance_cause_missing_account_data: 계좌 데이터 누락
+        forecast_performance_cause_model_estimation_error: 모델 추정 오류
+        forecast_performance_cause_one_time_transaction_distortion: 일회성 거래로 인한 왜곡
+        forecast_performance_cause_payment_amount_difference: 결제 금액 차이
+        forecast_performance_cause_payment_delay: 결제 지연
+        forecast_performance_cause_seasonal_variation: 계절적 변동
+        forecast_performance_cause_unexpected_expense: 예상치 못한 지출
+        forecast_performance_cause_unexpected_income: 예상치 못한 수입
+        forecast_performance_cause_unknown_cause: 알 수 없는 원인
+        forecast_performance_empty: 예측을 평가하기 위한 실제 결과를 아직 수집하고 있습니다.
+        forecast_performance_error_attribution: 오차 원인 분석
+        forecast_performance_error_attribution_empty: 아직 분석된 오차가 없습니다.
+        forecast_performance_horizon_days: "%{days}일 예측"
+        forecast_performance_inflow_error: 평균 수입 오차
+        forecast_performance_learning_pending: 예측 결과를 통한 학습 기능은 아직 개발 중이며, 활성화된 규칙으로 승격된 항목은 없습니다.
+        forecast_performance_learning_title: BillieWeather가 학습한 내용
+        forecast_performance_mae: 평균 잔액 오차
+        forecast_performance_mape: 평균 오차율
+        forecast_performance_not_enough_data: 아직 데이터가 충분하지 않습니다
+        forecast_performance_outflow_error: 평균 지출 오차
+        forecast_performance_subtitle: BillieWeather의 예측이 실제 결과와 얼마나 일치했는지 보여줍니다.
+        forecast_performance_title: 예측 성과
+        forecast_performance_verified_count: 검증된 예측 수
         forecast_starts_today: 예측은 오늘(%{date})부터 시작합니다.
         from_statements_to_clarity: 명세서에서 명확한 재무 현황으로
         gather_u_s_personal_tax_documents: 미국 개인 세금 신고 서류 준비

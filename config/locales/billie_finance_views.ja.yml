@@ -146,8 +146,53 @@ ja:
         flagged_for_tax_review: 税務確認の対象
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: 取引に印を付けても、控除対象になるとは限りません。領収書と証拠書類を保管し、お住まいの地域で適用される取り扱いを確認してください。
         forecast_chart_description: 本日の残高 %{current} から %{days} 日後の %{projected} までの予測
+        forecast_feedback_edit: 回答を変更
+        forecast_feedback_explanation_label: "詳しく教えてください（任意）"
+        forecast_feedback_question: この予測はご予想と一致していますか？
+        forecast_feedback_reason_balances_inaccurate: 口座残高が正しくない
+        forecast_feedback_reason_expenses_missing: 今後の支出が反映されていない
+        forecast_feedback_reason_income_incorrect: 見込み収入が正しくない
+        forecast_feedback_reason_one_time_distorted: 一時的な取引が予測を歪めた
+        forecast_feedback_reason_other: その他
+        forecast_feedback_reason_recurring_incorrect: 定期的なパターンが正しくない
+        forecast_feedback_reason_timing_incorrect: 支払いのタイミングが正しくない
+        forecast_feedback_saved: ありがとうございます。いただいたご意見は今後の予測の改善に役立てます。
+        forecast_feedback_submit: フィードバックを保存
+        forecast_feedback_thanks: お知らせいただきありがとうございます。
+        forecast_feedback_rating_looks_right: 問題ない
+        forecast_feedback_rating_missing_something: 何か不足している
+        forecast_feedback_rating_too_conservative: 保守的すぎる
+        forecast_feedback_rating_too_optimistic: 楽観的すぎる
+        forecast_feedback_withdraw: フィードバックを取り下げる
+        forecast_feedback_withdrawn: フィードバックを取り下げました。
         forecast_horizon: 予測期間
         forecast_model: 予測モデル
+        forecast_performance_bias: バイアス（符号付き平均誤差）
+        forecast_performance_cause_currency_movement: 為替変動
+        forecast_performance_cause_incorrect_recurring_pattern: 定期パターンの誤り
+        forecast_performance_cause_missing_account_data: 口座データの不足
+        forecast_performance_cause_model_estimation_error: モデルの推定誤差
+        forecast_performance_cause_one_time_transaction_distortion: 一時的な取引による歪み
+        forecast_performance_cause_payment_amount_difference: 支払金額の差異
+        forecast_performance_cause_payment_delay: 支払いの遅延
+        forecast_performance_cause_seasonal_variation: 季節変動
+        forecast_performance_cause_unexpected_expense: 予期しない支出
+        forecast_performance_cause_unexpected_income: 予期しない収入
+        forecast_performance_cause_unknown_cause: 原因不明
+        forecast_performance_empty: 予測を評価するための実際の結果をまだ収集中です。
+        forecast_performance_error_attribution: 誤差の要因分析
+        forecast_performance_error_attribution_empty: まだ要因が特定された誤差はありません。
+        forecast_performance_horizon_days: "%{days}日先の予測"
+        forecast_performance_inflow_error: 収入の平均誤差
+        forecast_performance_learning_pending: 予測結果からの学習機能は現在開発中です。まだ有効なルールへ昇格したものはありません。
+        forecast_performance_learning_title: BillieWeatherが学習した内容
+        forecast_performance_mae: 残高の平均誤差
+        forecast_performance_mape: 平均誤差率
+        forecast_performance_not_enough_data: データがまだ十分ではありません
+        forecast_performance_outflow_error: 支出の平均誤差
+        forecast_performance_subtitle: BillieWeatherの予測が実際の結果とどれだけ一致していたか。
+        forecast_performance_title: 予測の精度
+        forecast_performance_verified_count: 検証済みの予測数
         forecast_starts_today: 予測は本日、%{date} から始まります。
         from_statements_to_clarity: 明細から、わかりやすい家計へ
         gather_u_s_personal_tax_documents: 米国の個人所得税の書類を集める

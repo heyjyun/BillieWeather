@@ -28,11 +28,13 @@ class FinanceReceivablesTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
-  test "the forecast module shows three tabs and the risk page shows only the person's own invoices" do
+  test "the forecast module shows four tabs and the risk page shows only the person's own invoices" do
     sign_in @user
     get finance_receivables_path
     assert_response :success
-    assert_select "#module-tabs a", count: 3
+    # Cash-flow Forecast, Receivables Risk, Scenario Analysis, Forecast Performance
+    # (docs/architecture/cash-flow-forecast-2.md §3).
+    assert_select "#module-tabs a", count: 4
     assert_select "#module-tabs a.is-active[href='#{finance_receivables_path}']"
     assert_select "#receivable-invoice-#{@invoice.id}[data-classification='overdue']"
     assert_select "#receivables-insufficient"
