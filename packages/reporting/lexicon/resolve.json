@@ -1,0 +1,133 @@
+{
+  "lexicon": "billie-report-resolve",
+  "version": 1,
+  "notes": "Deterministic natural-language lexicon for library-first report resolution (src/studio/resolve.ts; Ruby Finance::Reports::Resolver reads the same file for Level 0). Locales: en, es, zh-CN, zh-TW, ja, ko. Terms are lower-case and NFKC-normalized; Latin terms match on word boundaries, CJK/Hangul terms as substrings; the longest term wins and consumes its span. Only registry ids appear as values.",
+  "intent": [
+    "report", "reports", "chart", "graph", "plot", "visualize", "visualise", "show me", "show", "breakdown", "analysis", "analyze", "trend", "summary", "statement",
+    "informe", "reporte", "gráfico", "grafico", "muéstrame", "muestrame", "análisis", "analisis", "resumen", "tendencia",
+    "报告", "报表", "图表", "图", "显示", "分析", "汇总", "趋势", "統計", "统计",
+    "報告", "報表", "圖表", "圖", "顯示", "彙總", "趨勢",
+    "レポート", "グラフ", "チャート", "推移", "分析", "表示", "見せて", "集計",
+    "보고서", "리포트", "차트", "그래프", "분석", "보여", "추이", "요약"
+  ],
+  "open": ["open", "go to", "show the", "abrir", "abre", "打开", "打開", "开", "開いて", "開く", "열어", "열기"],
+  "templates": {
+    "general_financial_report": ["general report", "financial report", "overview report", "informe general", "informe financiero", "综合报告", "财务报告", "總體報告", "財務報告", "財務レポート", "総合レポート", "재무 보고서", "종합 보고서"],
+    "monthly_financial_report": ["monthly report", "month report", "informe mensual", "月度报告", "月报", "每月报告", "月度報告", "月報", "月次レポート", "월간 보고서", "월별 보고서"],
+    "annual_financial_review": ["annual review", "annual report", "yearly review", "year in review", "informe anual", "resumen anual", "年度回顾", "年度报告", "年度回顧", "年度報告", "年次レポート", "年間レポート", "연간 보고서", "연간 리뷰"],
+    "income_expense_report": ["income and expense", "income vs expense", "income vs expenses", "income and expenses", "ingresos y gastos", "收支报告", "收支", "收支報告", "収支レポート", "収支", "수입과 지출", "수입 지출", "수지"],
+    "spending_breakdown": ["spending breakdown", "expense breakdown", "where did my money go", "desglose de gastos", "支出明细", "支出构成", "支出分析", "支出明細", "支出構成", "支出内訳", "지출 내역", "지출 분석"],
+    "income_source_analysis": ["income sources", "income source", "fuentes de ingresos", "收入来源", "收入來源", "収入源", "수입원", "소득원"],
+    "historical_cash_flow": ["cash flow history", "historical cash flow", "historial de flujo de caja", "现金流历史", "現金流歷史", "キャッシュフロー推移", "현금흐름 내역"],
+    "net_worth_history": ["net worth history", "historial de patrimonio", "净资产历史", "淨資產歷史", "純資産推移", "순자산 추이"],
+    "asset_allocation": ["asset allocation", "distribución de activos", "资产配置", "資產配置", "資産配分", "자산 배분"],
+    "debt_liability_analysis": ["debt analysis", "liability analysis", "análisis de deudas", "负债分析", "債務分析", "負債分析", "부채 분석"],
+    "budget_vs_actual": ["budget vs actual", "budget versus actual", "presupuesto vs real", "预算对比", "预算执行", "預算對比", "預算執行", "予実", "予算実績", "예산 대비 실적", "예산 대비"],
+    "merchant_analysis": ["merchant analysis", "top merchants", "análisis de comercios", "商家分析", "店家分析", "加盟店分析", "가맹점 분석"],
+    "recurring_expense_analysis": ["recurring expenses", "subscriptions report", "gastos recurrentes", "定期支出", "订阅", "訂閱", "固定費", "サブスク", "정기 지출", "구독"],
+    "transaction_register": ["transaction register", "transaction list", "all transactions", "registro de transacciones", "交易明细", "交易清单", "交易明細", "取引一覧", "取引明細", "거래 내역", "거래 목록"],
+    "profit_and_loss": ["profit and loss", "p&l", "income statement", "pérdidas y ganancias", "estado de resultados", "损益表", "利润表", "損益表", "損益計算書", "손익계산서"],
+    "balance_sheet": ["balance sheet", "balance general", "资产负债表", "資產負債表", "貸借対照表", "재무상태표", "대차대조표"],
+    "cash_flow_statement": ["cash flow statement", "statement of cash flows", "estado de flujo de efectivo", "现金流量表", "現金流量表", "キャッシュフロー計算書", "현금흐름표"],
+    "project_profitability": ["project profitability", "rentabilidad de proyectos", "项目利润", "项目盈利", "專案獲利", "プロジェクト収益", "프로젝트 수익성"],
+    "business_expense_report": ["business expense report", "expense report", "informe de gastos", "费用报告", "報銷", "报销", "経費レポート", "経費精算", "경비 보고서"],
+    "tax_expense_summary": ["tax summary", "tax expense", "deductible expenses", "resumen fiscal", "税务汇总", "可抵扣", "稅務彙總", "税金サマリー", "控除", "세금 요약", "공제"],
+    "fixed_asset_report": ["fixed asset report", "fixed assets", "activos fijos", "固定资产", "固定資產", "固定資産", "고정자산"],
+    "revenue_analysis": ["revenue analysis", "sales analysis", "análisis de ingresos por ventas", "营收分析", "收入分析报告", "營收分析", "売上分析", "매출 분석"]
+  },
+  "metrics": {
+    "total_spending": ["spending", "spend", "spent", "expenses", "expense", "costs", "gastos", "gasto", "支出", "花费", "开销", "消费", "花销", "花費", "開銷", "消費", "出費", "費用", "지출", "소비", "비용"],
+    "total_income": ["income", "earnings", "earned", "ingresos", "ingreso", "收入", "所得", "収入", "수입", "소득"],
+    "surplus": ["surplus", "net income", "superávit", "结余", "盈余", "結餘", "盈餘", "黒字", "잉여", "흑자"],
+    "net_cash_flow": ["net cash flow", "cash flow", "flujo de caja", "flujo de efectivo", "现金流", "現金流", "キャッシュフロー", "현금흐름", "현금 흐름"],
+    "cash_inflows": ["cash inflows", "inflows", "entradas", "流入", "유입"],
+    "cash_outflows": ["cash outflows", "outflows", "salidas", "流出", "유출"],
+    "savings_rate": ["savings rate", "saving rate", "tasa de ahorro", "储蓄率", "儲蓄率", "貯蓄率", "저축률"],
+    "transaction_count": ["number of transactions", "transaction count", "how many transactions", "número de transacciones", "交易笔数", "交易次数", "交易筆數", "交易次數", "取引件数", "取引数", "거래 건수", "거래 수"],
+    "average_transaction": ["average transaction", "average spend", "transacción promedio", "平均交易", "平均每笔", "平均每筆", "平均取引", "평균 거래"],
+    "recurring_spending": ["recurring spending", "recurring costs", "gasto recurrente", "定期消费", "周期性支出", "週期性支出", "定期的な支出", "반복 지출"],
+    "budget_variance": ["budget variance", "variación del presupuesto", "预算差异", "預算差異", "予算差異", "예산 차이"],
+    "budget_amount": ["budget", "budgets", "presupuesto", "预算", "預算", "予算", "예산"],
+    "assets": ["assets", "activos", "资产", "資產", "資産", "자산"],
+    "liabilities": ["liabilities", "debts", "debt", "pasivos", "deudas", "负债", "負債", "债务", "債務", "부채"],
+    "net_worth": ["net worth", "patrimonio neto", "patrimonio", "净资产", "淨資產", "身家", "純資産", "순자산"],
+    "project_profit": ["project profit", "beneficio del proyecto", "项目利润", "專案利潤", "プロジェクト利益", "프로젝트 이익"],
+    "project_revenue": ["project revenue", "ingresos del proyecto", "项目收入", "專案收入", "プロジェクト売上", "프로젝트 매출"],
+    "project_expenses": ["project expenses", "project costs", "gastos del proyecto", "项目支出", "專案支出", "プロジェクト経費", "프로젝트 비용"]
+  },
+  "dimensions": {
+    "category": ["by category", "per category", "categories", "category", "por categoría", "por categoria", "categorías", "categoría", "categoria", "按类别", "类别", "分类", "類別", "分類", "カテゴリー別", "カテゴリ別", "カテゴリー", "カテゴリ", "費目別", "카테고리별", "카테고리", "범주"],
+    "merchant": ["by merchant", "per merchant", "merchants", "merchant", "vendors", "vendor", "stores", "store", "payees", "payee", "por comercio", "comercios", "comercio", "tiendas", "商家", "商户", "商戶", "店铺", "店家", "店舗別", "店舗", "加盟店", "가맹점별", "가맹점", "상점"],
+    "account": ["by account", "per account", "accounts", "account", "por cuenta", "cuentas", "cuenta", "账户", "帐户", "帳戶", "口座別", "口座", "계좌별", "계좌"],
+    "institution": ["by bank", "banks", "bank", "institutions", "institution", "por banco", "bancos", "banco", "银行", "銀行別", "銀行", "기관별", "은행별", "은행"],
+    "project": ["by project", "projects", "project", "por proyecto", "proyectos", "proyecto", "项目", "專案", "プロジェクト別", "プロジェクト", "프로젝트별", "프로젝트"],
+    "tag": ["by tag", "tags", "tag", "por etiqueta", "etiquetas", "etiqueta", "标签", "標籤", "タグ別", "タグ", "태그별", "태그"],
+    "currency": ["by currency", "currencies", "currency", "por moneda", "monedas", "moneda", "币种", "货币", "幣別", "貨幣", "通貨別", "通貨", "통화별", "통화"],
+    "transaction_type": ["transaction type", "por tipo", "交易类型", "交易類型", "取引種別", "거래 유형"],
+    "workspace": ["by workspace", "workspaces", "por espacio de trabajo", "工作区", "工作區", "ワークスペース", "워크스페이스"]
+  },
+  "granularities": {
+    "day": ["daily", "by day", "per day", "each day", "por día", "por dia", "diario", "diaria", "按天", "按日", "每天", "每日", "日別", "日ごと", "毎日", "일별", "매일"],
+    "week": ["weekly", "by week", "per week", "each week", "por semana", "semanal", "按周", "每周", "每週", "按週", "週別", "週ごと", "毎週", "주별", "매주"],
+    "month": ["monthly", "by month", "per month", "each month", "month by month", "over time", "por mes", "mensual", "mensuales", "a lo largo del tiempo", "按月", "每月", "逐月", "月度", "月別", "月ごと", "毎月", "月次", "월별", "매월", "달별"],
+    "quarter": ["quarterly", "by quarter", "per quarter", "por trimestre", "trimestral", "按季度", "每季度", "按季", "每季", "四半期別", "四半期ごと", "분기별"],
+    "year": ["yearly", "annually", "by year", "per year", "each year", "por año", "anual", "按年", "每年", "年度别", "年別", "年ごと", "毎年", "연도별", "연별", "매년"]
+  },
+  "trend": ["trend", "trends", "over time", "history", "tendencia", "evolución", "evolucion", "趋势", "走势", "趨勢", "走勢", "变化", "變化", "推移", "変化", "추이", "추세", "변화"],
+  "visualizations": {
+    "bar_stacked_100": ["100% stacked", "percent stacked", "百分比堆叠", "百分比堆疊", "100%積み上げ", "100% 누적"],
+    "bar_stacked": ["stacked bar", "stacked column", "barras apiladas", "堆叠柱状图", "堆叠条形图", "堆疊長條圖", "積み上げ棒グラフ", "積み上げ", "누적 막대"],
+    "bar_grouped": ["grouped bar", "clustered bar", "side by side bars", "barras agrupadas", "分组柱状图", "分組長條圖", "集合棒グラフ", "그룹 막대"],
+    "bar_horizontal": ["horizontal bar", "barras horizontales", "横向柱状图", "条形图", "橫條圖", "横棒グラフ", "가로 막대"],
+    "bar": ["bar chart", "bar graph", "column chart", "bars", "bar", "columns", "gráfico de barras", "grafico de barras", "barras", "柱状图", "柱形图", "柱狀圖", "長條圖", "直方图", "棒グラフ", "막대 그래프", "막대그래프", "막대 차트", "막대차트", "막대"],
+    "area_stacked": ["stacked area", "áreas apiladas", "堆叠面积图", "堆疊面積圖", "積み上げ面グラフ", "누적 영역"],
+    "area": ["area chart", "area graph", "gráfico de área", "面积图", "面積圖", "面グラフ", "영역 차트", "영역 그래프"],
+    "line": ["line chart", "line graph", "lines", "line", "gráfico de líneas", "grafico de lineas", "líneas", "折线图", "折線圖", "线图", "折れ線グラフ", "折れ線", "선 그래프", "선그래프", "꺾은선", "라인 차트"],
+    "donut": ["donut", "doughnut", "ring chart", "dona", "环形图", "圆环图", "環形圖", "甜甜圈", "ドーナツ", "도넛"],
+    "pie": ["pie chart", "pie", "gráfico circular", "grafico circular", "gráfico de pastel", "gráfico de tarta", "pastel", "饼图", "饼状图", "圆饼图", "餅圖", "圓餅圖", "圓形圖", "円グラフ", "パイチャート", "파이 차트", "파이차트", "원형 차트", "원 그래프", "파이"],
+    "treemap": ["treemap", "tree map", "mapa de árbol", "矩形树图", "树状图", "樹狀圖", "ツリーマップ", "트리맵"],
+    "waterfall": ["waterfall", "cascada", "瀑布图", "瀑布圖", "ウォーターフォール", "滝グラフ", "폭포", "워터폴"],
+    "calendar_heatmap": ["calendar heatmap", "calendar", "calendario", "日历热力图", "日曆熱力圖", "日历", "日曆", "カレンダー", "달력", "캘린더"],
+    "matrix_heatmap": ["heatmap", "heat map", "mapa de calor", "热力图", "熱力圖", "热图", "ヒートマップ", "히트맵", "열지도"],
+    "sankey": ["sankey", "flow diagram", "diagrama de flujo", "桑基图", "桑基圖", "サンキー", "생키", "샌키"],
+    "scatter": ["scatter plot", "scatter", "dispersión", "dispersion", "散点图", "散點圖", "散布図", "산점도"],
+    "radar": ["radar chart", "radar", "spider chart", "雷达图", "雷達圖", "レーダーチャート", "レーダー", "레이더"],
+    "pivot": ["pivot table", "pivot", "tabla dinámica", "tabla dinamica", "透视表", "樞紐分析表", "數據透視", "ピボット", "피벗"],
+    "table": ["table", "tabla", "表格", "テーブル", "一覧表", "표로", "테이블"],
+    "kpi": ["kpi", "single number", "número total", "指标卡", "指標卡", "kpiカード"]
+  },
+  "periods": {
+    "this_month": ["this month", "current month", "este mes", "本月", "这个月", "這個月", "当月", "今月", "이번 달", "이번달"],
+    "last_month": ["last month", "previous month", "past month", "el mes pasado", "mes pasado", "上个月", "上個月", "上月", "先月", "前月", "지난달", "지난 달", "저번 달"],
+    "last_3_months": ["last three months", "past three months", "last quarter year", "últimos tres meses", "近三个月", "最近三个月", "过去三个月", "近三個月", "最近三個月", "過去三個月", "直近3か月", "過去3か月", "최근 3개월"],
+    "last_6_months": ["last six months", "past six months", "half year", "últimos seis meses", "近六个月", "最近六个月", "过去六个月", "近半年", "最近半年", "近六個月", "過去六個月", "直近半年", "過去半年", "최근 6개월", "최근 반년"],
+    "last_12_months": ["last twelve months", "past twelve months", "past year", "last 12 months", "trailing twelve months", "últimos doce meses", "el último año", "近一年", "最近一年", "过去一年", "過去一年", "近十二个月", "直近1年", "過去1年", "최근 1년", "지난 1년"],
+    "year_to_date": ["year to date", "ytd", "this year", "current year", "este año", "en lo que va del año", "今年", "本年", "今年以来", "今年以來", "年初至今", "年初来", "올해", "연초 이후", "금년"],
+    "last_year": ["last year", "previous year", "el año pasado", "año pasado", "去年", "上一年", "昨年", "前年", "작년", "지난해", "전년"],
+    "all_time": ["all time", "all-time", "ever", "since the beginning", "todo el tiempo", "desde siempre", "全部时间", "所有时间", "全部時間", "所有時間", "历史以来", "全期間", "これまで", "전체 기간", "지금까지"]
+  },
+  "quarters": {
+    "last": ["last quarter", "previous quarter", "past quarter", "el trimestre pasado", "trimestre pasado", "上季度", "上个季度", "上個季度", "上一季度", "上一季", "上季", "前四半期", "지난 분기", "지난분기", "전 분기"],
+    "this": ["this quarter", "current quarter", "este trimestre", "本季度", "这个季度", "這個季度", "本季", "今四半期", "이번 분기", "이번분기"]
+  },
+  "comparisons": {
+    "previous_year": ["vs last year", "versus last year", "compared to last year", "compared with last year", "year over year", "year-over-year", "yoy", "frente al año pasado", "comparado con el año pasado", "interanual", "同比", "与去年相比", "和去年比", "與去年相比", "前年比", "前年同期比", "전년 대비", "작년 대비"],
+    "previous_period": ["vs previous period", "versus previous period", "compared to the previous period", "compared to previous period", "vs last month", "compared to last month", "period over period", "month over month", "frente al periodo anterior", "comparado con el mes pasado", "环比", "與上期相比", "与上期相比", "環比", "前期比", "前月比", "전월 대비", "전기 대비", "이전 기간 대비"]
+  },
+  "unsupported": {
+    "stock_returns": {"kind": "unknown_metric", "terms": ["stock returns", "stock return", "stock performance", "investment returns", "investment return", "portfolio return", "portfolio returns", "rentabilidad de acciones", "rendimiento de inversiones", "股票收益", "股票回报", "股票報酬", "投资回报", "投資回報", "投资收益率", "株式リターン", "投資リターン", "주식 수익률", "투자 수익률"]},
+    "market_prices": {"kind": "unavailable_data", "terms": ["stock price", "stock prices", "share price", "crypto price", "bitcoin price", "market price", "precio de las acciones", "股价", "股價", "币价", "株価", "주가"]},
+    "credit_score": {"kind": "unavailable_data", "terms": ["credit score", "fico", "puntaje de crédito", "信用分", "信用评分", "信用評分", "クレジットスコア", "신용 점수", "신용점수"]},
+    "forecast": {"kind": "out_of_scope_forecast", "terms": ["forecast", "predict", "prediction", "projection", "next month", "next year", "pronóstico", "predicción", "预测", "預測", "下个月", "下個月", "明年", "予測", "来月", "来年", "예측", "다음 달", "내년"]},
+    "new_renderer": {"kind": "unsupported_visualization", "terms": ["3d chart", "3d", "map chart", "geographic map", "gantt", "candlestick", "word cloud", "funnel chart", "bubble chart", "gráfico 3d", "mapa geográfico", "3d图", "地图", "地圖", "甘特图", "甘特圖", "k线图", "k線圖", "词云", "漏斗图", "3dグラフ", "地図", "ガントチャート", "ローソク足", "3d 차트", "지도", "간트", "캔들"]},
+    "code_execution": {"kind": "unsupported_code", "terms": ["sql", "python", "javascript", "script", "select * from", "drop table", "macro", "vba", "formula =", "脚本", "代码", "スクリプト", "스크립트"]}
+  },
+  "stopwords": {
+    "latin": ["a", "an", "the", "my", "me", "i", "of", "for", "in", "on", "at", "to", "by", "per", "as", "with", "and", "or", "please", "can", "you", "could", "would", "give", "make", "create", "build", "generate", "display", "view", "see", "what", "was", "were", "is", "are", "how", "much", "did", "do", "does", "all", "total", "totals", "overall", "using", "into", "from", "over", "during", "each", "every", "this", "that", "these", "those", "it", "its", "be", "been", "so", "far", "chart", "graph", "report", "reports", "plot", "show", "visualize", "visualise", "breakdown", "analysis", "analyze", "summary", "statement", "list", "versus", "vs", "compared", "comparison", "against", "time", "period", "amount", "amounts", "money", "where", "went", "go", "done", "spend", "about", "only", "just", "now", "want", "need", "like", "let", "lets", "let's", "out", "up", "get", "have", "has", "had", "new", "one", "other", "others", "rest",
+              "el", "la", "los", "las", "un", "una", "de", "del", "en", "por", "para", "con", "y", "o", "mi", "mis", "que", "como", "al", "lo", "se", "me", "muestra", "muéstrame", "muestrame", "dame", "crea", "genera", "haz", "ver", "informe", "reporte", "gráfico", "grafico", "análisis", "analisis", "resumen", "tendencia", "cuánto", "cuanto", "total", "todos", "todas", "mostrar", "frente", "comparado"]
+    ,
+    "cjk": ["按", "的", "我", "我们", "我們", "给", "給", "看", "看看", "显示", "顯示", "帮我", "幫我", "帮", "幫", "请", "請", "一下", "生成", "做", "做个", "做個", "个", "個", "张", "張", "用", "以", "和", "与", "與", "及", "对", "對", "比", "比较", "比較", "分析", "报告", "报表", "報告", "報表", "图表", "圖表", "图", "圖", "情况", "情況", "多少", "在", "中", "里", "裡", "期间", "期間", "总", "總", "总计", "總計", "所有", "全部", "形式", "方式", "呈现", "呈現", "展示", "画", "畫", "出", "成", "为", "為", "是", "了", "吗", "嗎", "呢", "把", "从", "從", "到", "以来", "以來", "各", "每", "了解", "统计", "統計", "汇总", "彙總",
+            "の", "を", "に", "で", "は", "が", "と", "も", "へ", "や", "から", "まで", "別", "ごと", "見せて", "みせて", "表示", "して", "ください", "下さい", "作成", "作って", "レポート", "グラフ", "チャート", "分析", "集計", "全体", "合計", "推移",
+            "의", "을", "를", "에", "에서", "별", "로", "으로", "과", "와", "은", "는", "이", "가", "도", "보여줘", "보여", "주세요", "줘", "만들어", "보고서", "리포트", "차트", "그래프", "분석", "내", "나의", "요약", "전체", "합계", "동안", "대한", "얼마"]
+  }
+}

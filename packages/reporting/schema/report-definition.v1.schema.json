@@ -1,0 +1,885 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://billieweather.com/schemas/report-definition.v1.schema.json",
+ "title": "BillieWeather Report Definition (billie-report/1)",
+ "description": "Backend-independent contract for every report (General Report, templates, Manual Builder, AI). Mirrors packages/reporting/src/studio/definition.ts. Structural only: semantic rules (visualization compatibility, custom range order and length, unique block ids, serialized size) are enforced by validateDefinition (TS) and Finance::Reports::DefinitionValidator (Ruby). Enumerations are generated from packages/reporting/registry/*.json; test/studio/schema.test.ts keeps them in step.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "title",
+  "period",
+  "comparison",
+  "currency",
+  "filters",
+  "blocks"
+ ],
+ "properties": {
+  "schema": {
+   "const": "billie-report/1"
+  },
+  "id": {
+   "type": "string",
+   "maxLength": 64
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 160,
+   "pattern": "\\S"
+  },
+  "description": {
+   "type": "string",
+   "maxLength": 1000,
+   "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+  },
+  "template": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "version"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "maxLength": 64
+    },
+    "version": {
+     "type": "integer"
+    }
+   }
+  },
+  "period": {
+   "$ref": "#/$defs/period"
+  },
+  "comparison": {
+   "enum": [
+    "none",
+    "previous_period",
+    "previous_year"
+   ]
+  },
+  "currency": {
+   "anyOf": [
+    {
+     "const": "base"
+    },
+    {
+     "type": "string",
+     "pattern": "^[A-Z]{3}$"
+    }
+   ]
+  },
+  "filters": {
+   "$ref": "#/$defs/filters"
+  },
+  "blocks": {
+   "type": "array",
+   "maxItems": 40,
+   "items": {
+    "$ref": "#/$defs/block"
+   }
+  },
+  "export": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "pageSize": {
+     "enum": [
+      "a4",
+      "letter"
+     ]
+    },
+    "orientation": {
+     "enum": [
+      "portrait",
+      "landscape"
+     ]
+    },
+    "language": {
+     "type": "string",
+     "maxLength": 16
+    },
+    "include": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "charts": {
+       "type": "boolean"
+      },
+      "tables": {
+       "type": "boolean"
+      },
+      "transactions": {
+       "type": "boolean"
+      },
+      "aiCommentary": {
+       "type": "boolean"
+      },
+      "methodology": {
+       "type": "boolean"
+      },
+      "dataQuality": {
+       "type": "boolean"
+      },
+      "exchangeRates": {
+       "type": "boolean"
+      },
+      "branding": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  },
+  "dataQuality": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "requireCompleteFx": {
+     "type": "boolean"
+    }
+   }
+  },
+  "origin": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "system",
+      "manual",
+      "ai",
+      "learned"
+     ]
+    },
+    "level": {
+     "enum": [
+      0,
+      1,
+      2
+     ]
+    },
+    "command": {
+     "type": "string",
+     "maxLength": 48
+    }
+   }
+  }
+ },
+ "$defs": {
+  "metricId": {
+   "enum": [
+    "total_income",
+    "total_spending",
+    "surplus",
+    "cash_inflows",
+    "cash_outflows",
+    "net_cash_flow",
+    "savings_rate",
+    "transaction_count",
+    "average_transaction",
+    "recurring_spending",
+    "budget_amount",
+    "budget_actual",
+    "budget_variance",
+    "assets",
+    "liabilities",
+    "net_worth",
+    "project_revenue",
+    "project_expenses",
+    "project_profit"
+   ]
+  },
+  "dimensionId": {
+   "enum": [
+    "date",
+    "category",
+    "merchant",
+    "account",
+    "institution",
+    "project",
+    "tag",
+    "currency",
+    "transaction_type",
+    "recurring",
+    "workspace"
+   ]
+  },
+  "visualizationId": {
+   "enum": [
+    "bar",
+    "bar_horizontal",
+    "bar_grouped",
+    "bar_stacked",
+    "bar_stacked_100",
+    "line",
+    "area",
+    "area_stacked",
+    "pie",
+    "donut",
+    "treemap",
+    "waterfall",
+    "calendar_heatmap",
+    "matrix_heatmap",
+    "sankey",
+    "scatter",
+    "radar",
+    "table",
+    "pivot",
+    "kpi"
+   ]
+  },
+  "exportFormatId": {
+   "enum": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "png",
+    "svg",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ]
+  },
+  "sectionId": {
+   "enum": [
+    "executive_summary",
+    "income_expense",
+    "income_sources",
+    "spending_composition",
+    "cash_flow_history",
+    "net_worth_history",
+    "assets_liabilities",
+    "budget_vs_actual",
+    "recurring_expenses",
+    "major_changes",
+    "merchant_analysis",
+    "transaction_register",
+    "data_quality"
+   ]
+  },
+  "blockId": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+  },
+  "date": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "period": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "preset"
+     ],
+     "properties": {
+      "preset": {
+       "enum": [
+        "this_month",
+        "last_month",
+        "last_3_months",
+        "last_6_months",
+        "last_12_months",
+        "year_to_date",
+        "last_year",
+        "all_time"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "preset",
+      "start",
+      "end"
+     ],
+     "properties": {
+      "preset": {
+       "const": "custom"
+      },
+      "start": {
+       "$ref": "#/$defs/date"
+      },
+      "end": {
+       "$ref": "#/$defs/date"
+      }
+     }
+    }
+   ]
+  },
+  "dimensionRef": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/dimensionId"
+    },
+    "granularity": {
+     "enum": [
+      "day",
+      "week",
+      "month",
+      "quarter",
+      "year"
+     ]
+    },
+    "level": {
+     "enum": [
+      1,
+      2,
+      "leaf"
+     ]
+    }
+   }
+  },
+  "filter": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "dimension",
+    "op",
+    "values"
+   ],
+   "properties": {
+    "dimension": {
+     "$ref": "#/$defs/dimensionId"
+    },
+    "op": {
+     "enum": [
+      "in",
+      "not_in"
+     ]
+    },
+    "values": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 200,
+     "items": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+     }
+    }
+   }
+  },
+  "filters": {
+   "type": "array",
+   "maxItems": 12,
+   "items": {
+    "$ref": "#/$defs/filter"
+   }
+  },
+  "query": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "metrics",
+    "dimensions"
+   ],
+   "properties": {
+    "metrics": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "$ref": "#/$defs/metricId"
+     }
+    },
+    "dimensions": {
+     "type": "array",
+     "maxItems": 2,
+     "items": {
+      "$ref": "#/$defs/dimensionRef"
+     }
+    },
+    "filters": {
+     "$ref": "#/$defs/filters"
+    },
+    "sort": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "by",
+      "direction"
+     ],
+     "properties": {
+      "by": {
+       "enum": [
+        "label",
+        "value"
+       ]
+      },
+      "metric": {
+       "$ref": "#/$defs/metricId"
+      },
+      "direction": {
+       "enum": [
+        "asc",
+        "desc"
+       ]
+      }
+     }
+    },
+    "top": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "n",
+      "other"
+     ],
+     "properties": {
+      "n": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100
+      },
+      "other": {
+       "type": "boolean"
+      }
+     }
+    },
+    "comparison": {
+     "type": "boolean"
+    }
+   }
+  },
+  "visualization": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "type": {
+     "$ref": "#/$defs/visualizationId"
+    },
+    "options": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "legend": {
+       "type": "boolean"
+      },
+      "dataLabels": {
+       "type": "boolean"
+      },
+      "normalize": {
+       "enum": [
+        "none",
+        "percent_of_total",
+        "index_to_max"
+       ]
+      },
+      "conceptual": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  },
+  "block": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "text",
+      "level"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "heading"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "text": {
+       "type": "string",
+       "maxLength": 160
+      },
+      "level": {
+       "enum": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "text"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "text"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "text": {
+       "type": "string",
+       "maxLength": 8000,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "divider"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "metrics"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "metric"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "metrics": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 6,
+       "items": {
+        "$ref": "#/$defs/metricId"
+       }
+      },
+      "comparison": {
+       "type": "boolean"
+      },
+      "width": {
+       "enum": [
+        "full",
+        "half",
+        "third"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "query",
+      "visualization"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "chart"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "query": {
+       "$ref": "#/$defs/query"
+      },
+      "visualization": {
+       "$ref": "#/$defs/visualization"
+      },
+      "width": {
+       "enum": [
+        "full",
+        "half",
+        "third"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "query"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "table"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "query": {
+       "$ref": "#/$defs/query"
+      },
+      "width": {
+       "enum": [
+        "full",
+        "half",
+        "third"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "query"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "pivot"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "query": {
+       "$ref": "#/$defs/query"
+      },
+      "width": {
+       "enum": [
+        "full",
+        "half",
+        "third"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "limit"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "transactions"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "filters": {
+       "$ref": "#/$defs/filters"
+      },
+      "limit": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 10000
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "section"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "section"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "section": {
+       "$ref": "#/$defs/sectionId"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "type",
+      "content"
+     ],
+     "properties": {
+      "id": {
+       "$ref": "#/$defs/blockId"
+      },
+      "type": {
+       "const": "ai_commentary"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "description": {
+       "type": "string",
+       "maxLength": 640,
+       "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+      },
+      "content": {
+       "oneOf": [
+        {
+         "type": "null"
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "text",
+          "generatedAt",
+          "layer",
+          "basedOnResult"
+         ],
+         "properties": {
+          "text": {
+           "type": "string",
+           "maxLength": 8000,
+           "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]*$"
+          },
+          "generatedAt": {
+           "type": "string",
+           "maxLength": 40
+          },
+          "layer": {
+           "enum": [
+            "S2",
+            "S3"
+           ]
+          },
+          "basedOnResult": {
+           "type": "string",
+           "maxLength": 128
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}
