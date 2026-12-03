@@ -30,6 +30,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | 2026-12-03 06:13 | 3ee4df5f | First full pass, made before any Agent A–E commit in this effort (evidence from 3ee4df5f; committed 8c7ef4cd). |
 | 2026-12-03 06:40 | c1f39554 | Release checklist. Security review of BudgetDrafts (S6). Baseline regression. |
 | 2026-12-03 06:55 | 66fd7a08 | Rows updated for BudgetDrafts (C), the draft workspace (C, unmounted), budget methods calc (B, unwired) and platform parity (E). |
+| 2026-12-03 11:05 | d7a477cd | No Budget-agent commit since 06:24 (agents paused at the usage limit), so statuses are unchanged. Added run 2 results and the Milestone 1 interim section. |
 
 ## 1. Objective
 
@@ -570,6 +571,7 @@ No network, Neon or AI provider is touched.
 | Run | Commit | Rails | Vitest | tsc |
 |---|---|---|---|---|
 | baseline (05:57–06:25) | 57962ba5 (before any Budget-agent commit) | 32 files: **267 tests, 11162 assertions, 1 failure, 0 errors, 0 skips** | 16 files: **335 tests, 334 passed, 1 failed** | 0 errors |
+| run 2 (06:30–06:57) | 7a0161eb (incl. Budget commits through 66fd7a08: drafts, methods, parity, draft workspace, Agent F tests) | 37 files: **323 tests, 23932 assertions, 1 failure, 0 errors, 4 skips** (the 4 skips are findings S1, S2, S4, S6) | 22 files: **400 tests, 399 passed, 0 failed, 1 skipped** (finding S3) | **12 errors**, all in clients/universal/test/webMountFallback.test.tsx (TS5097 `.tsx` import extension) |
 
 Pre-existing failures (not Budget work; not fixed here):
 * `BillieLocalizationTest#test_application_translation_catalogs_have_matching_keys_and_interpolation_variables`: config/locales/billie_contribution.zh-CN.yml
@@ -579,6 +581,39 @@ Pre-existing failures (not Budget work; not fixed here):
   default-timeout overrun (19.3 s when rerun alone at 06:22, while the machine was also running other sessions' tsc and vitest). The test dates from 364f9b4a
   (11-25, undo/redo history) and replays every statement of an undo while dumping every table. It is a timing issue owned by the history/ledger infrastructure, not a
   Budget assertion. Suggested fix for its owner: give that test an explicit timeout (e.g. 60_000).
+
+* Run 2, the same BillieLocalizationTest now fails later in the same loop: `Interpolation mismatch for zh-CN.billie.admin.insight_metrics.days`
+  (config/locales/billie_insight_metrics.zh-CN.yml, from 448b33e6 "Add AI Insight 2.0 evaluation metrics", 03:53). It was already wrong at baseline,
+  but hidden there because the earlier missing-file assertion ended the test first. It belongs to AI Insight, not Budget.
+* Run 2 tsc: the 12 TS5097 errors come from b1122b17 (06:26, "Add a safe-fallback mount guard to accounts.tsx and insights.tsx…", Web mount fallback,
+  not Budget). 663a594f (06:40, "Restore Development TypeScript build for Web mount fallback tests") fixed them on main after run 2's export.
+* Run 2 history.test.ts passed. The baseline failure was load-dependent timing, which confirms it isn't a Budget regression.
+* No Budget suite regressed between the baseline and run 2. Budget-related Rails tests grew from 267 to 323 and Vitest from 335 to 400 as agents B, C, E and F added suites.
+
+## Milestone 1 (Web /app/budgets homepage): interim verification for the orchestrator
+
+Status at 2026-12-03 11:05 CST: **not yet verifiable, because Agent A has not committed the Web homepage.** `git log` since 06:25 shows no commit touching
+app/views/finance/budgets, app/controllers/finance/budgets_controller.rb, clients/universal/web/budgets* or public/budgets*. Agent A's work is
+uncommitted in the shared tree (claimed by `claude-70fccfb2-budget-A`): the controller and index.html.erb modified; web/budgets.tsx, web/budgetsBackend.ts,
+src/pages/BudgetsHome.tsx, public/budgets.{js,css}, budgets_home locales and test/integration/finance_budgets_homepage_test.rb untracked.
+
+Pre-review of that uncommitted work (read-only; it may still change before commit):
+* data-page embedding is `data-page="<%= @payload.to_json %>"` (ERB-escaped, no `raw`/`html_safe`). Good. budget_security_test.rb now parses it after
+  injecting hostile names.
+* The new JSON responses (`index.json`, create/update/destroy JSON) stay in `Finance::BudgetsController < BaseController` (CSRF + auth), and every
+  write still goes through `BA`. `recent_history` is scoped with `where(finance_budgets: {user_id: current_user.id})`. `?suggestion=` is regex-guarded.
+* web/budgetsBackend.ts sends `X-CSRF-Token` and `credentials: "same-origin"` on non-GET. No `innerHTML`/`dangerouslySetInnerHTML` in web/budgets.tsx,
+  web/budgetsBackend.ts or src/pages/BudgetsHome.tsx.
+* build-overview.mjs gains `["clients/universal/web/budgets.tsx", "public/budgets.js", …]`. ops/check_bundle_freshness.py `BUNDLES` still lacks
+  `public/budgets.js` (release checklist "Bundle gate"). The runner now checks budgets.js freshness itself.
+* S2 (no replay protection on plan writes) still applies to the new JSON writes. The JSON responses expose `updated_at`, which could serve as the version token.
+
+What I run as soon as A's commit lands (procedure ready; results are added here at once):
+1. `run_budget_regression.sh m1` on the export of that commit: every Rails budget suite, including finance_budgets_homepage_test.rb and budget_security_test.rb
+   (the XSS test then exercises the real data-page JSON), the Vitest budget suites including budgetsWeb.test.tsx, tsc, and a freshness check that the committed
+   public/budgets.js equals a fresh build of that commit.
+2. `python3 -B ops/release_policy.py classify <sha>` (read-only) to confirm the release class (see the release checklist: current main is a database release
+   because of other sessions' migrations).
 
 ## Release checklist (Agent F, read-only analysis; no release, deploy or migration command was run)
 
