@@ -95,6 +95,12 @@ describe("local backup and restore", () => {
     await restoreInto(restored.driver, backup);
     expect(await restored.driver.select("SELECT key FROM settings WHERE key GLOB 'cloud_loan_allocation:*'")).toEqual([]);
     await expect(restoreInto(source.driver, backup)).rejects.toMatchObject({ code: "target_not_empty" });
+    await source.driver.execute("DELETE FROM settings WHERE key GLOB 'cloud_loan_allocation:*'");
+    await source.driver.execute("INSERT INTO settings(key,value) VALUES ('website_account_tags',?)", [
+      JSON.stringify({ owner: "fixture", data: { rows: [], pending: { action: "create", name: "Unsent" } } }),
+    ]);
+    expect(await source.store.hasContent()).toBe(true);
+    await expect(restoreInto(source.driver, backup)).rejects.toMatchObject({ code: "target_not_empty" });
   });
 
   it("restores asset valuations, linked debt shares and dated lender terms before clearing the restored book", async () => {
