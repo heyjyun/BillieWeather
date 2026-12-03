@@ -1,3 +1,4 @@
+import { syncLocalBusinessJournal } from "../services/localBusinessJournal";
 import { drainTagRules } from "../services/localTagRules";
 import { StatusIndicator } from "../components/Interaction";
 import type { Currency, MerchantRule, Statement, Transaction } from "@billie/shared-types";
@@ -88,6 +89,7 @@ type Opened = { store: FinanceStore; persistent: boolean };
 
 async function readFinance(store: FinanceStore) {
   await drainTagRules(store.sql);
+  await syncLocalBusinessJournal(store.sql);
   const [transactions, statements, rules, currency, settings, categories, accounts, merchants, projects, tags] = await Promise.all([
     store.transactions(), store.statements(), store.rules(), store.currency(),
     store.webSyncSettings(), store.categoryRows(), store.ledger.accounts({ includeArchived: true }),
