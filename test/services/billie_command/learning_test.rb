@@ -189,6 +189,20 @@ class BillieCommandLearningTest < ActiveSupport::TestCase
     assert_equal "disabled", unhealthy.reload.status
   end
 
+  test "evaluated candidates and mutation rules awaiting an administrator leave capacity for other rules" do
+    first = learned_rule
+    waiting = learned_rule
+    mutation = learned_rule(intent: "transaction.create", status: "eligible")
+    read = learned_rule(status: "eligible")
+    first.events.create!(action: "evaluated", data: {"digest" => first.definition_digest, "corpus" => BillieCommand::Evals::Corpus::CURRENT}, created_at: Time.current)
+    BillieCommand::LearningJob.perform_now(limit: 1)
+    assert waiting.events.where(action: "evaluated").exists?
+    assert_equal 1, first.events.where(action: "evaluated").count
+    assert_equal "active", read.reload.status
+    assert_equal "eligible", mutation.reload.status
+    assert_equal 0, BillieCommand::LearningJob.perform_now(limit: 1)[:kept_candidate]
+  end
+
   test "shadow promotion uses exact evidence and counts each risky comparison once" do
     rule = learned_rule(status: "shadow")
     policy = BillieCommand::Evals::PromotionPolicy

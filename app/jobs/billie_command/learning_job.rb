@@ -19,17 +19,20 @@ module BillieCommand
       report = Learning::PatternDiscovery.new(samples, known_keywords: known).call
       summary[:conflicts] = report.conflicts.size
       summary[:candidates_created] = Learning::RuleGenerator.new(report, actor_id: actor_id).call(limit: limit).size
-      Rule.where(status: "candidate").where("provenance->>'source' = 'learned'").order(:id).limit(limit).each do |rule|
-        next if rule.events.where(action: "evaluated").where("data->>'corpus' = ?", Evals::Corpus::CURRENT).where("data->>'digest' = ?", rule.definition_digest).exists?
+      pending_candidates.order(:id).limit(limit).each do |rule|
+        digest = rule.definition_digest
         decision = Evals::PromotionPolicy.offline(rule)
-        evidence = decision.evidence.merge("digest" => rule.definition_digest, "reasons" => decision.reasons)
-        Learning::RuleLifecycle.transition!(rule, "evaluating", reason: "offline evaluation", actor_id: actor_id, evidence: evidence)
-        if decision.pass
-          Learning::RuleLifecycle.transition!(rule, "shadow", reason: "offline evaluation passed", actor_id: actor_id, evidence: evidence)
-          summary[:to_shadow] += 1
-        else
-          Learning::RuleLifecycle.transition!(rule, "candidate", reason: "offline evaluation: #{decision.reasons.join("; ")}".first(200), actor_id: actor_id, evidence: evidence)
-          summary[:kept_candidate] += 1
+        rule.with_lock do
+          next unless rule.definition_digest == digest && pending_candidates.exists?(rule.id)
+          evidence = decision.evidence.merge("corpus" => Evals::Corpus::CURRENT, "digest" => digest, "reasons" => decision.reasons)
+          Learning::RuleLifecycle.transition!(rule, "evaluating", reason: "offline evaluation", actor_id: actor_id, evidence: evidence)
+          if decision.pass
+            Learning::RuleLifecycle.transition!(rule, "shadow", reason: "offline evaluation passed", actor_id: actor_id, evidence: evidence)
+            summary[:to_shadow] += 1
+          else
+            Learning::RuleLifecycle.transition!(rule, "candidate", reason: "offline evaluation: #{decision.reasons.join("; ")}".first(200), actor_id: actor_id, evidence: evidence)
+            summary[:kept_candidate] += 1
+          end
         end
       end
       Rule.where(status: "shadow").order(:id).limit(limit).each do |rule|
@@ -38,8 +41,7 @@ module BillieCommand
         Learning::RuleLifecycle.transition!(rule, "eligible", reason: "promotion policy met", actor_id: actor_id, evidence: decision.evidence)
         summary[:to_eligible] += 1
       end
-      Rule.where(status: "eligible").order(:id).limit(limit).each do |rule|
-        next unless Evals::PromotionPolicy.auto_activate?(rule)
+      Rule.where(status: "eligible", risk_class: "read").order(:id).limit(limit).each do |rule|
         Learning::RuleLifecycle.transition!(rule, "active", reason: "automatic activation (read-risk rule, policy met)", actor_id: actor_id)
         summary[:activated] += 1
       end
@@ -48,6 +50,12 @@ module BillieCommand
     end
 
     private
+
+    def pending_candidates
+      evaluated = RuleEvent.where(action: "evaluated").where("data->>'corpus' = ?", Evals::Corpus::CURRENT)
+        .where("data->>'digest' = billie_command_rules.definition_digest")
+      Rule.where(status: "candidate").where("provenance->>'source' = 'learned'").where.not(id: evaluated.select(:rule_id))
+    end
 
     def health(summary, actor_id)
       Rule.where(status: %w[shadow active]).where("provenance->>'source' = 'learned'").find_each do |rule|
