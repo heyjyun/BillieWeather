@@ -50,7 +50,11 @@ module BillieCommand
         engine = RuleEngine.new(loaded.map { |r| {definition: r.definition, version: r.version} }, today: @context.today, locale: @context.locale)
         if (match = engine.match(features))
           parameters = personalize(match.intent, match.parameters, features)
-          step = {"intent" => match.intent, "parameters" => parameters, "missing_fields" => [], "ambiguities" => []}
+          # An explicitly named but unresolved account must not fall through to an
+          # ordinary default/only-account shortcut in the transaction handler.
+          unresolved_account = match.intent == "transaction.create" && !parameters.key?("account") &&
+            (features.accounts.many? || Execution::EntityResolver::ACCOUNT_ENDING.match?(features.lowered))
+          step = {"intent" => match.intent, "parameters" => parameters, "missing_fields" => (unresolved_account ? ["account"] : []), "ambiguities" => []}
           return result(:plan, features, plan: Protocol.sanitize_plan({"kind" => "plan", "steps" => [step]}), layer: "rule",
             rule_key: match.rule_key, rule_version: match.version, confidence: 1.0)
         end

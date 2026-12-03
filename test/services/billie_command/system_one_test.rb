@@ -171,6 +171,15 @@ class BillieCommandSystemOneTest < ActiveSupport::TestCase
     assert_equal @bofa, resolver.account("BofA ending in 7314").value
   end
 
+  test "an unresolved explicit card suffix cannot be silently replaced by the confirmed expense default" do
+    @chase.update!(last4: "7314")
+    @bofa.update!(last4: "6128")
+    BillieCommand::Preference.create!(user: @user, kind: "default_account", key: "expense", value: @bofa.id.to_s, status: "confirmed", provenance: "explicit")
+    event = command("午饭25刀，用Chase尾号6128的信用卡")
+    assert_equal "command.clarification_required", event[:event]
+    assert_includes event[:payload][:fields].pluck("field"), "account"
+  end
+
   test "expense choices offer spending accounts first and never a loan" do
     event = command("午饭25刀")
     options = event[:payload][:fields].first["options"].map { |o| o["value"] }

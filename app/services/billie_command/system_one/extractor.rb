@@ -146,10 +146,11 @@ module BillieCommand
         if hits.empty?
           # A distinctive word of the account's name ("Chase" for "Chase Sapphire"), when it points at one account only.
           by_token = @accounts.select { |account| Array(account[:tokens]).any? { |token| Lexicon.word_in?(lowered, token) } }
-          hits += by_token.map { |account| account[:id] } if by_token.one?
+          hits += by_token.map { |account| account[:id] }
         end
-        if (tail = lowered[/(?:尾号|尾號|ending\s*in|ending|••|x{2,})\s*(\d{4})/i, 1])
-          hits += @accounts.select { |account| account[:last4] == tail }.map { |account| account[:id] }
+        if (tail = lowered[Execution::EntityResolver::ACCOUNT_ENDING, 1])
+          suffix_matches = @accounts.select { |account| account[:last4] == tail }.map { |account| account[:id] }
+          hits = hits.empty? ? suffix_matches : hits & suffix_matches
         end
         hits.uniq
       end
