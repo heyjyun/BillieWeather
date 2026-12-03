@@ -129,3 +129,16 @@ it("compares spending with recorded months and the person's own budget",()=>{
   expect(options[0]).toMatchObject({label:"overBudget",detail:"USD 20.00"});
   expect(options.find(item=>item.kind === "report")).toMatchObject({label:"spendingChange",detail:expect.stringContaining("USD 100.00")});
 });
+
+it("pulls and withdraws a verified response style in the local book", async () => {
+  const {store} = await newStore();
+  const fetcher = vi.spyOn(globalThis, "fetch");
+  try {
+    fetcher.mockResolvedValueOnce(new Response(JSON.stringify({ response_style: "concise" })));
+    await syncAssistantChoices(store, "test");
+    expect((await assistantState(store)).response_style).toBe("concise");
+    fetcher.mockResolvedValueOnce(new Response("{}"));
+    await syncAssistantChoices(store, "test");
+    expect((await assistantState(store)).response_style).toBeUndefined();
+  } finally { fetcher.mockRestore(); }
+});

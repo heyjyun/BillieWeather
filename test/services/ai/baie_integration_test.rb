@@ -56,6 +56,16 @@ class Ai::BaieIntegrationTest < ActiveSupport::TestCase
     [result, http]
   end
 
+  test "the configured Gemini chat interface admits text streams and refuses tool streams" do
+    chat = Ai::Managed.provider("gemini")
+    request = Ai::Request.new(task: Ai::Tasks::CHAT, messages: [])
+    assert chat.supports_request?(request, stream: true, require_tools: false)
+    with_tools = request.with(tools: [{name: "billie_budgets"}])
+    assert chat.supports_request?(with_tools, stream: false, require_tools: true)
+    refute chat.supports_request?(with_tools, stream: true, require_tools: true)
+    refute Ai::Managed.provider("gemini_decisions").supports_request?(request, stream: false, require_tools: false)
+  end
+
   test "S1 posts to the Decisions API with only the Google key header and applies answers at or above 0.95" do
     result, http = call(http_response(Net::HTTPOK, "200", answers(choice("c0", 0.95), choice("c1", 0.5))))
     sent = http.requests.sole

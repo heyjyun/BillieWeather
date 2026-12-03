@@ -23,9 +23,7 @@ module Ai
         begin
           raise Error, :unavailable if Rails.cache.read(circuit_key(target))
           definition = target.definition
-          raise Error, :unsupported if (require_tools || request.tools.present?) && !definition.tools
-          raise Error, :unsupported if request.schema && !definition.structured
-          raise Error, :unsupported if on_delta && !definition.streaming
+          raise Error, :unsupported unless definition.supports_request?(request, stream: !!on_delta, require_tools: require_tools)
           effort = (target.processor == "openai") ? request.reasoning_effort.presence : nil
           routed = request.with(model: target.model, reasoning_effort: effort)
           adapter = target.adapter

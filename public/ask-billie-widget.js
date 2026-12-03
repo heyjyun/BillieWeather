@@ -5,6 +5,8 @@
 // an account-level permission stored on the server (one-time prompt, then Settings › Privacy & Permissions);
 // the server decides the mode of every answer, so nothing here can turn financial data on.
 // Answers are always rendered as text, never as HTML.
+import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./billie-response.mjs";
+
 (function () {
   "use strict";
 
@@ -31,33 +33,6 @@
       var value = summary.vars && summary.vars[key];
       return (typeof value === "string" || typeof value === "number") ? String(value) : "";
     });
-  }
-
-  // Parses a text/event-stream body; calls onEvent(name, data) for each complete event.
-  async function readEvents(response, onEvent) {
-    var reader = response.body.getReader();
-    var decoder = new TextDecoder();
-    var buffer = "";
-    for (;;) {
-      var chunk = await reader.read();
-      if (chunk.done) break;
-      buffer += decoder.decode(chunk.value, { stream: true });
-      var index;
-      while ((index = buffer.search(/\r?\n\r?\n/)) >= 0) {
-        var block = buffer.slice(0, index);
-        buffer = buffer.slice(index).replace(/^\r?\n\r?\n/, "");
-        var name = "message";
-        var data = [];
-        block.split(/\r?\n/).forEach(function (line) {
-          if (line.indexOf("event:") === 0) name = line.slice(6).trim();
-          else if (line.indexOf("data:") === 0) data.push(line.slice(5).replace(/^ /, ""));
-        });
-        if (!data.length) continue;
-        var payload;
-        try { payload = JSON.parse(data.join("\n")); } catch (error) { continue; }
-        onEvent(name, payload);
-      }
-    }
   }
 
   function setup(root) {
@@ -92,6 +67,9 @@
     delete state.financial; // the retired per-tab switch; never read again
     var loaded = false;
     var busy = false;
+    var activeRequest;
+    var stop = q("[data-abw-stop]");
+    if (stop) stop.addEventListener("click", function () { activeRequest?.abort(); });
     // From the server (GET show): {available, reason, permission: {state}, financial_access, provider}.
     var server = null;
     var reasonShown = false;
@@ -154,6 +132,7 @@
       var author = el("span", "abw-author", role === "user" ? strings.you : strings.billie);
       if (options.financial) author.appendChild(el("span", "abw-badge", strings.financial_on));
       var content = el("div", "abw-bubble", text);
+      if (role === "assistant" && !options.pending) renderNarrative(content, text);
       if (options.pending) {
         content.textContent = "";
         var dots = el("span", "abw-typing");
@@ -175,7 +154,9 @@
     function finishAnswer(item, result) {
       var content = item.querySelector(".abw-bubble");
       item.classList.remove("abw-message-pending");
-      content.textContent = result.answer || "";
+      renderNarrative(content, result.answer || "");
+      const labels = monthlyLabels(result.layout);
+      if (labels && result.monthly_summary) renderMonthly(content, labels, result.monthly_summary.currency, result.monthly_summary.monthly);
       var author = item.querySelector(".abw-author");
       if (result.financial_context) author.appendChild(el("span", "abw-badge", strings.financial_on));
       (result.notices || []).forEach(function (notice) {
@@ -194,6 +175,8 @@
 
     function setBusy(value) {
       busy = value;
+      if (stop) stop.hidden = !activeRequest;
+      if (send) send.hidden = !!activeRequest;
       input.disabled = value;
       if (send) { send.disabled = value; send.setAttribute("aria-busy", String(value)); }
       root.classList.toggle("abw-busy", value);
@@ -208,6 +191,7 @@
       input.value = "";
       state.draft = "";
       persist();
+      activeRequest = new AbortController();
       setBusy(true);
       var payload = { question: question, page: root.dataset.page, record_id: root.dataset.recordId || null };
       var text = "";
@@ -216,14 +200,14 @@
       try {
         var streamable = typeof ReadableStream !== "undefined" && typeof TextDecoder !== "undefined";
         var response = await fetch(streamable ? root.dataset.streamUrl : root.dataset.messagesUrl, {
-          method: "POST", credentials: "same-origin", body: JSON.stringify(payload),
+          method: "POST", credentials: "same-origin", signal: activeRequest.signal, body: JSON.stringify(payload),
           headers: Object.assign(jsonHeaders(), streamable ? { "Accept": "text/event-stream" } : {})
         });
         var type = response.headers.get("Content-Type") || "";
         if (streamable && response.ok && type.indexOf("text/event-stream") === 0 && response.body) {
           await readEvents(response, function (name, data) {
             if (name === "delta" && typeof data.text === "string") {
-              text += data.text;
+              text = (text + data.text).slice(0, 8000);
               var content = pending.querySelector(".abw-bubble");
               content.textContent = text;
               scroll.scrollTop = scroll.scrollHeight;
@@ -243,7 +227,7 @@
       } catch (error) {
         failed = strings.error;
       }
-      if (done) {
+      if (done && !failed && !activeRequest.signal.aborted) {
         if (done.financial_context) asked.querySelector(".abw-author").appendChild(el("span", "abw-badge", strings.financial_on));
         finishAnswer(pending, done);
       } else {
@@ -253,8 +237,9 @@
         state.draft = question;
         persist();
         if (empty && !log.querySelector(".abw-message")) { empty.hidden = false; suggestions.hidden = false; }
-        showError(failed || strings.error);
+        showError(activeRequest.signal.aborted ? "" : failed || strings.error);
       }
+      activeRequest = null;
       setBusy(false);
       applyServer();
       if (state.view === "open" && !input.disabled) input.focus({preventScroll: true});

@@ -6,7 +6,7 @@ export type ChatMessage = {role: "user" | "assistant"; content: string; turnToke
 /** notices: fixed server texts (e.g. "collection probabilities are uncalibrated estimates"); disclaimer: tax disclaimer. */
 /** financial: the server used the person's records for this answer (its decision, from the account permission). */
 export type ChatAnswer = {answer: string; provider: string; financial: boolean; turnToken?: string; tokens?: number; costMicros?: number; sources: string[]; notices: string[]; disclaimer?: string;
-  monthly?: {currency: string; rows: {month: string; income: string; expenses: string}[]}};
+  layout?: unknown; monthly?: {currency: string; rows: {month: string; income: string; expenses: string}[]}};
 
 function record(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -15,14 +15,15 @@ function count(value: unknown): number | undefined {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }
 
-export async function askWebsiteLedger(token: string, routeKey: string, messages: ChatMessage[], signal: AbortSignal): Promise<ChatAnswer> {
+export async function askWebsiteLedger(token: string, routeKey: string, messages: ChatMessage[], signal: AbortSignal, consumeStream?: (response: Response) => Promise<unknown>): Promise<ChatAnswer> {
   const response = await fetch(`${API_ORIGIN}/api/client/v1/ai/ask`, {
     method: "POST", credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "no-referrer", signal,
-    headers: {Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}`},
+    headers: {Accept: consumeStream ? "text/event-stream" : "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}`},
     body: JSON.stringify({consent: true, route_key: routeKey, messages: messages.slice(-12).map(({role, content, turnToken}) => (turnToken ? {role, content, turn_token: turnToken} : {role, content}))}),
   });
   if (!response.ok) throw new Error(response.status === 409 ? "route_changed" : response.status === 403 ? "permission_required" : "unavailable");
-  const json: unknown = await response.json();
+  const json: unknown = consumeStream && response.headers?.get("Content-Type")?.startsWith("text/event-stream")
+    ? await consumeStream(response) : await response.json();
   if (!record(json) || typeof json.answer !== "string" || !json.answer.trim() || typeof json.provider !== "string") throw new Error("invalid_result");
   const usage = record(json.usage) ? json.usage : {};
   const sources: string[] = [];
@@ -37,6 +38,7 @@ export async function askWebsiteLedger(token: string, routeKey: string, messages
   const result: ChatAnswer = {answer: json.answer, provider: json.provider, financial: json.financial_context === true, tokens: count(usage.tokens), costMicros: count(usage.estimated_cost_micros), sources, notices};
   if (typeof json.turn_token === "string" && /^[0-9a-f]{64}$/.test(json.turn_token)) result.turnToken = json.turn_token;
   if (typeof json.disclaimer === "string" && json.disclaimer.trim() && json.disclaimer.length <= 500) result.disclaimer = json.disclaimer;
+  if (json.layout !== undefined) result.layout = json.layout;
   const summary = json.monthly_summary;
   if (record(summary) && typeof summary.currency === "string" && Array.isArray(summary.monthly)) {
     const rows = summary.monthly.flatMap(row => record(row) && typeof row.month === "string" && typeof row.income === "string" && typeof row.expenses === "string"

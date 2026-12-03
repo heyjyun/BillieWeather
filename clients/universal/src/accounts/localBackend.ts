@@ -93,6 +93,10 @@ export function readAccounts(actionId: string, args: Record<string, unknown>, ro
 const isCreditLine = (r: NewAccount) => r.type === "credit_card" && Boolean(r.availableCredit || r.sharedCredit || r.installments || r.cards?.length);
 
 export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]; today: () => string; primary: () => string; refresh: () => Promise<void>; credit?: Pick<CreditFacilityStore, "save"> }): AccountBackend {
+  // Only this book backend can issue its approval handle. Keeping a weak reference
+  // preserves a retry result while the reviewed plan is open, including concurrent retries.
+  const previews = new WeakMap<ActionPlan, { fingerprint: string; expires: number; result?: Promise<ExecResult> }>();
+  const stale = (): ExecResult => ({ status: "rejected", code: "stale_preview", summary: msg("stale_preview", "Review the change again.") });
   const find = (id: unknown) => options.rows().find((r) => r.id === String(id) && !r.readonly);
   function prepare(plan: ActionPlan): { operations: Operation[]; problem?: Msg } {
     const id = plan.intent?.actionId ?? "";
@@ -127,11 +131,32 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
       default: return { operations: [], problem: msg("unknown_action", "That action is not available.") };
     }
   }
+  async function applyChange(plan: ActionPlan, operations: Operation[]): Promise<ExecResult> {
+    const id = plan.intent?.actionId;
+    const row = find(arg(plan, "account"))!;
+    const accountId = Number(row.id);
+    try {
+      if (id === "accounts.update_balance") {
+        const money = arg(plan, "balance") as { amountMinor: number };
+        await options.ledger.adjustBalance(accountId, row.liability ? -money.amountMinor : money.amountMinor, (arg(plan, "date") as string) || options.today());
+        return { status: "succeeded", summary: msg("balance_updated", "{name}: balance updated.", { name: row.name }), operations, undo: null };
+      }
+      if (id === "accounts.rename") { const name = String(arg(plan, "name")).trim(); await options.ledger.updateAccount(accountId, { name }); return { status: "succeeded", summary: msg("account_renamed", "Renamed to {name}.", { name }), operations, undo: null }; }
+      if (id === "accounts.set_type") { await options.ledger.updateAccount(accountId, { type: String(arg(plan, "type")) as never }); return { status: "succeeded", summary: msg("account_type_changed", "{name} is now {type}.", { name: row.name, type: String(arg(plan, "type")) }), operations, undo: null }; }
+      if (id === "accounts.archive") { await options.ledger.setAccountArchived(accountId, true); return { status: "succeeded", summary: msg("account_archived_done", "{name} was archived.", { name: row.name }), operations, undo: null }; }
+    } catch {
+      return { status: "failed", code: "handler_error", summary: msg("handler_error", "The action could not be completed.") };
+    }
+    return { status: "rejected", code: "unknown_action", summary: msg("unknown_action", "That action is not available.") };
+  }
   return {
     async preview(plan) {
       const { operations, problem } = prepare(plan);
       if (problem) return { ok: false, plan, rejection: { code: problem.code, summary: problem } } as PreviewResult;
-      return { ok: true, plan: { ...plan, operations, fingerprint: JSON.stringify(operations) } };
+      const fingerprint = JSON.stringify(operations);
+      const reviewed = { ...plan, operations, fingerprint };
+      previews.set(reviewed, { fingerprint, expires: Date.now() + 10 * 60_000 });
+      return { ok: true, plan: reviewed };
     },
     async execute(plan): Promise<ExecResult> {
       const id = plan.intent?.actionId ?? "";
@@ -141,25 +166,14 @@ export function localBackend(options: { ledger: Ledger; rows: () => AccountRow[]
         const result = readAccounts(id, args, options.rows(), options.today(), options.primary());
         return { status: "succeeded", ...result };
       }
+      const approval = previews.get(plan);
+      if (!approval || approval.expires <= Date.now()) return stale();
+      if (approval.result) return approval.result;
       const { operations, problem } = prepare(plan);
       if (problem) return { status: "rejected", code: problem.code, summary: problem };
-      // The preview the person confirmed must still describe the change (same rule as the website).
-      if (plan.fingerprint && plan.fingerprint !== JSON.stringify(operations)) return { status: "rejected", code: "stale_preview", summary: msg("stale_preview", "The data changed since the preview.") };
-      const row = find(arg(plan, "account"))!;
-      const accountId = Number(row.id);
-      try {
-        if (id === "accounts.update_balance") {
-          const money = arg(plan, "balance") as { amountMinor: number };
-          await options.ledger.adjustBalance(accountId, row.liability ? -money.amountMinor : money.amountMinor, (arg(plan, "date") as string) || options.today());
-          return { status: "succeeded", summary: msg("balance_updated", "{name}: balance updated.", { name: row.name }), operations, undo: null };
-        }
-        if (id === "accounts.rename") { const name = String(arg(plan, "name")).trim(); await options.ledger.updateAccount(accountId, { name }); return { status: "succeeded", summary: msg("account_renamed", "Renamed to {name}.", { name }), operations, undo: null }; }
-        if (id === "accounts.set_type") { await options.ledger.updateAccount(accountId, { type: String(arg(plan, "type")) as never }); return { status: "succeeded", summary: msg("account_type_changed", "{name} is now {type}.", { name: row.name, type: String(arg(plan, "type")) }), operations, undo: null }; }
-        if (id === "accounts.archive") { await options.ledger.setAccountArchived(accountId, true); return { status: "succeeded", summary: msg("account_archived_done", "{name} was archived.", { name: row.name }), operations, undo: null }; }
-      } catch {
-        return { status: "failed", code: "handler_error", summary: msg("handler_error", "The action could not be completed.") };
-      }
-      return { status: "rejected", code: "unknown_action", summary: msg("unknown_action", "That action is not available.") };
+      if (approval.fingerprint !== JSON.stringify(operations)) return stale();
+      approval.result = applyChange(plan, operations);
+      return approval.result;
     },
     async createAccounts(rows: NewAccount[], source, key) {
       const book = options.primary();

@@ -39,7 +39,7 @@ module Finance
       Ask Billie to use their financial data in Settings › Privacy & Permissions › Ask Billie.
       Never infer their balances, transactions, tax profile or jurisdiction.
       Give general tax education and ask for the jurisdiction and filing period when relevant.
-      Answer concisely in plain text.
+      Answer brief questions directly. Use Markdown headings, bullet lists or tables when they clarify a comparison.
     TEXT
 
     RECEIVABLES_INSTRUCTIONS = <<~TEXT.freeze
@@ -50,7 +50,7 @@ module Finance
       or a value is insufficient_data or null, say there is not enough payment history and give no number.
     TEXT
 
-    Answer = Data.define(:answer, :provider, :financial_context, :proposals, :sources, :monthly_summary, :usage, :notices, :disclaimer, :context, :messages)
+    Answer = Data.define(:answer, :provider, :financial_context, :proposals, :sources, :monthly_summary, :usage, :notices, :disclaimer, :context, :messages, :layout)
 
     # Why Ask Billie cannot answer, most actionable first. nil when it can.
     REASONS = %w[service_unavailable ai_disabled permission_required limit_reached unavailable].freeze
@@ -69,7 +69,7 @@ module Finance
     # actionable texts (billie.ask_billie_global.reasons.*).
     def availability
       self.class.scope do
-        target = Ai::Router.first_allowed(@user, Ai::Tasks::CHAT)
+        target = Ai::Router.first_allowed(@user, Ai::Tasks::CONVERSATION)
         next {available: true, reason: nil, provider: target.name, target: target} if target
         {available: false, reason: unavailable_reason, provider: nil, target: nil}
       end
@@ -79,7 +79,7 @@ module Finance
     def app_target
       self.class.scope do
         (Ai::Router.first_allowed(@user, Ai::Tasks::AGENT, tools: true) if AskBilliePermission.allowed?(@user)) ||
-          Ai::Router.first_allowed(@user, Ai::Tasks::CHAT)
+          Ai::Router.first_allowed(@user, Ai::Tasks::CONVERSATION)
       end
     end
 
@@ -106,7 +106,7 @@ module Finance
     # an assistant turn is kept only with the turn_token this server signed for that exact answer in general mode
     # (#general_turn_token). Answers produced with financial data never get one, so after the permission is denied
     # or revoked they are dropped even if an app sends them back. The person's own questions are kept.
-    def answer_general(messages)
+    def answer_general(messages, &on_delta)
       conversation = Array(messages).filter_map do |message|
         next unless message.respond_to?(:[])
         role, content = message["role"], message["content"]
@@ -116,7 +116,7 @@ module Finance
       end.last(InsightChat::MAX_TURNS).drop_while { |message| message[:role] != "user" }
       raise InvalidQuestion, I18n.t("billie.insight_chat.errors.invalid_question") unless conversation.last&.fetch(:role) == "user"
       validate!(conversation.last[:content])
-      result = self.class.scope { general(conversation, AskBilliePageContext.new(user: @user, page: "other")) }
+      result = self.class.scope { general(conversation, AskBilliePageContext.new(user: @user, page: "other"), &on_delta) }
       result.merge(sources: [], proposals: [], notices: [], turn_token: general_turn_token(result[:answer]))
     end
 
@@ -133,7 +133,7 @@ module Finance
 
     private def ask_scoped(question:, page:, record_id:, &on_delta)
       question = validate!(question)
-      product_help = AskBillieGuide.product_question?(question)
+      product_help = ResponsePreference.requested(question) || AskBillieGuide.product_question?(question)
       financial_context = !product_help && financial_access?
       context = AskBilliePageContext.new(user: @user, page: page, record_id: record_id)
       scope = @user.finance_assistant_messages
@@ -153,7 +153,7 @@ module Finance
           @user.finance_assistant_messages.create!(role: "assistant", content: result.fetch(:answer).first(AssistantMessage::MAX_LENGTH),
             page: context.page, financial_context: financial_context == true, provider: result[:provider].to_s.first(120))]
       end
-      Answer.new(answer: result.fetch(:answer), provider: result[:provider], financial_context: financial_context == true,
+      Answer.new(layout: BillieResponse.layout(monthly_summary: result[:monthly_summary]), answer: result.fetch(:answer), provider: result[:provider], financial_context: financial_context == true,
         proposals: result.fetch(:proposals, []), sources: result.fetch(:sources, []), monthly_summary: result[:monthly_summary],
         usage: result.fetch(:usage, {}), notices: result.fetch(:notices, []), disclaimer: (((financial_context == true) ? tax_disclaimer : I18n.t("billie.ask_billie_global.tax.general")) if tax),
         context: {page: context.page, label: context.label, record: financial_context == true && context.record?}, messages: stored.map(&:as_json))
@@ -188,7 +188,7 @@ module Finance
     end
 
     def unavailable_reason
-      tier = Ai::Router.tier(Ai::Tasks::CHAT)
+      tier = Ai::Router.tier(Ai::Tasks::CONVERSATION)
       target = Ai::LayerConfig.target(tier) if Ai::CredentialRegistry.live_enabled?
       return "service_unavailable" unless target
       preference = Ai::Preference.for(@user)
@@ -226,21 +226,23 @@ module Finance
       extra = [(tax_instructions if tax), (RECEIVABLES_INSTRUCTIONS if Ai::FinancialReads.receivables_available?),
         AskBillieGuide.instructions(page: context.label)].compact.join("\n")
       # AskBillie reads string keys (the shape the browser used to send).
-      result = AskBillie.new(@user).call(messages: conversation.map(&:stringify_keys), consent: true, read_only: true, context: context.to_h, instructions: extra)
-      on_delta&.call(result[:answer])
-      result
+      AskBillie.new(@user).call(messages: conversation.map(&:stringify_keys), consent: true, read_only: true, context: context.to_h, instructions: extra, &on_delta)
     rescue AskBillie::InvalidQuestion => error
       raise InvalidQuestion, error.message
     end
 
     def general(conversation, context, &on_delta)
-      raise Ai::Error, :not_configured unless Ai::Router.available?(@user, Ai::Tasks::CHAT)
+      if (local = ResponsePreference.respond(@user, conversation.last[:content]))
+        on_delta&.call(local[:answer])
+        return local
+      end
+      raise Ai::Error, :not_configured unless Ai::Router.available?(@user, Ai::Tasks::CONVERSATION)
       language = InsightGenerator.output_language(@user)
-      instructions = [GENERAL_INSTRUCTIONS, AskBillieGuide.instructions(page: context.label),
+      instructions = [GENERAL_INSTRUCTIONS, ResponsePreference.guidance(@user), AskBillieGuide.instructions(page: context.label),
         "Reply in #{language} unless the person writes in another language; then reply in the person's language."].compact.join("\n")
-      request = Ai::Request.new(task: Ai::Tasks::CHAT, instructions: instructions, max_output_tokens: 1500, timeout: 45,
-        messages: conversation.map { |message| message.merge(content: message[:content].first(InsightChat::MAX_ANSWER_LENGTH)) })
-      target = Ai::Router.first_allowed(@user, Ai::Tasks::CHAT)
+      request = Ai::Request.new(task: Ai::Tasks::CONVERSATION, instructions: instructions, max_output_tokens: 1500, timeout: 45,
+        messages: ConversationWindow.call(conversation))
+      target = Ai::Router.first_allowed(@user, Ai::Tasks::CONVERSATION)
       streaming = on_delta && target&.definition&.streaming
       result = if streaming
         Ai::Gateway.complete(user: @user, request: request) { |delta| on_delta.call(delta) }

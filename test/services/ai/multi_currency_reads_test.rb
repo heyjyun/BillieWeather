@@ -24,6 +24,27 @@ class Ai::MultiCurrencyReadsTest < ActiveSupport::TestCase
     assert_equal [{amount: "-100.00", currency: "USD", estimated: true}], account[:pending_estimates]
   end
 
+  test "merchant memory retrieves only confirmed mappings owned by the caller" do
+    @user.finance_merchant_rules.create!(merchant_key: "星巴克", category: "Shopping", income: false)
+    query = {"merchant" => "星巴克"}
+    assert_equal ["Shopping"], @reads.call("billie_memory", query).dig(:data, :matches).pluck(:category)
+    assert_empty Ai::FinancialReads.new(create(:user)).call("billie_memory", query).dig(:data, :matches)
+    assert_equal "invalid_arguments", @reads.call("billie_memory", {"merchant" => []})[:error]
+  end
+
+  test "only confirmed and current personal experience is retrievable" do
+    intent = "account.create"
+    attributes = {request_id: SecureRandom.uuid, schema_version: "1.0", client: "web", intent: intent, status: "completed",
+      confirmation_outcome: "confirmed", execution_outcome: "committed"}
+    row = BillieCommand::CommandRequest.create!(**attributes, user: @user)
+    query = {"operation" => intent}
+    assert_predicate @reads.call("billie_memory", query).dig(:data, :last_confirmed_on), :present?
+    assert_nil Ai::FinancialReads.new(create(:user)).call("billie_memory", query).dig(:data, :last_confirmed_on)
+    row.update!(undone: true)
+    assert_nil @reads.call("billie_memory", query).dig(:data, :last_confirmed_on)
+    assert_equal "invalid_arguments", @reads.call("billie_memory", {"operation" => "unknown"})[:error]
+  end
+
   test "settled purchases expose the bank settlement and its rate source" do
     Finance::Settlements::Recorder.attach!(transaction: @pending, amount: -725, currency: "CNY", on: @today)
     row = @reads.call("billie_transaction_amounts", {"transaction_id" => @pending.id})[:data][:transactions].sole

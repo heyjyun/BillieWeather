@@ -18,11 +18,11 @@ module BillieCommand
       end
 
       def interpret(input, cancel: nil)
-        cache_key = cache_key_for(input)
+        compiled = PromptCompiler.compile(input: input, context: @context, user: @user)
+        cache_key = cache_key_for(compiled)
         if (cached = Rails.cache.read(cache_key))
           return Result.new(**cached.symbolize_keys.merge(cached: true, input_tokens: 0, output_tokens: 0, cost_micros: 0, cost_kind: "none", usage_event_ids: []))
         end
-        compiled = PromptCompiler.compile(input: input, context: @context, user: @user)
         usage_ids = []
         response = call(compiled, compiled.message, usage_ids, cancel)
         plan, problem = parse(response.response, compiled)
@@ -31,7 +31,7 @@ module BillieCommand
           repaired = true
           retry_compiled = (problem == :not_offered) ? PromptCompiler.compile(input: input, context: @context, user: @user, full: true) : compiled
           note = "Your previous answer was rejected (#{problem}). Answer again following the schema and using only the listed commands."
-          response = call(retry_compiled, JSON.generate({user_request: input, note: note}), usage_ids, cancel)
+          response = call(retry_compiled, JSON.generate(JSON.parse(retry_compiled.message).merge("note" => note)), usage_ids, cancel)
           plan, problem = parse(response.response, retry_compiled)
           raise Ai::Error, :invalid_result if problem
         end
@@ -71,7 +71,7 @@ module BillieCommand
         end
         plan = Protocol.sanitize_plan({"kind" => raw["kind"], "steps" => steps, "question" => raw["question"].presence, "reason" => raw["reason"].presence})
         offered = plan["steps"].all? { |step| compiled.command_ids.include?(step["intent"]) }
-        return [nil, :not_offered] if !offered && !compiled.fallback
+        return [nil, :not_offered] unless offered
         [plan, nil]
       rescue Ai::Error, Protocol::Invalid, TypeError, NoMethodError
         [nil, :malformed]
@@ -85,9 +85,9 @@ module BillieCommand
         end
       end
 
-      def cache_key_for(input)
+      def cache_key_for(compiled)
         digest = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base,
-          [PromptCompiler::VERSION, @user.id, @context.today.iso8601, @context.locale, @context.accounts, @context.categories.size, Normalizer.call(input)].to_json)
+          [@user.id, compiled.instructions, compiled.message, @context.account_refs.transform_values(&:id)].to_json)
         "billie_command/s2/#{digest}"
       end
     end

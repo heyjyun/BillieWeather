@@ -17,7 +17,7 @@ const en = {
   billie: "Billie",
   empty: "What would you like help with? Ask about BillieWeather, your books, or another topic.",
   placeholder: "Ask a question…",
-  send: "Send",
+  send: "Send", cancel: "Cancel",
   thinking: "Billie is thinking…",
   clear: "Clear conversation",
   offline: "Sign in and connect to the internet to use Ask Billie.",
@@ -58,7 +58,7 @@ export type AskBillieCopy = typeof en;
 
 const es: AskBillieCopy = {
   launcher: "Ask Billie", title: "Ask Billie", subtitle: "Tu contador y guía con IA", expand: "Ampliar", restore: "Restaurar tamaño", minimize: "Minimizar",
-  you: "Tú", billie: "Billie", empty: "¿En qué te ayudo? Pregunta sobre BillieWeather, tus cuentas u otro tema.", placeholder: "Haz una pregunta…", send: "Enviar",
+  you: "Tú", billie: "Billie", empty: "¿En qué te ayudo? Pregunta sobre BillieWeather, tus cuentas u otro tema.", placeholder: "Haz una pregunta…", send: "Enviar", cancel: "Cancelar",
   thinking: "Billie está pensando…", clear: "Borrar conversación", offline: "Inicia sesión y conéctate a internet para usar Ask Billie.",
   error: "Billie no pudo responder. Inténtalo de nuevo.", financialOn: "Usando tus datos financieros", privacySettings: "Privacidad y permisos",
   prompt: {
@@ -88,7 +88,7 @@ const es: AskBillieCopy = {
 
 const ja: AskBillieCopy = {
   launcher: "Billie に質問", title: "Billie に質問", subtitle: "AI 会計士＆ガイド", expand: "拡大", restore: "元のサイズに戻す", minimize: "最小化",
-  you: "あなた", billie: "Billie", empty: "何をお手伝いしましょう？ BillieWeather、帳簿、その他のことを質問できます。", placeholder: "質問を入力…", send: "送信",
+  you: "あなた", billie: "Billie", empty: "何をお手伝いしましょう？ BillieWeather、帳簿、その他のことを質問できます。", placeholder: "質問を入力…", send: "送信", cancel: "キャンセル",
   thinking: "Billie が考えています…", clear: "会話を消去", offline: "Billie に質問を使うには、サインインしてインターネットに接続してください。",
   error: "Billie が回答できませんでした。もう一度お試しください。", financialOn: "財務データを使用中", privacySettings: "プライバシーと権限",
   prompt: {
@@ -118,7 +118,7 @@ const ja: AskBillieCopy = {
 
 const ko: AskBillieCopy = {
   launcher: "Billie에게 묻기", title: "Billie에게 묻기", subtitle: "AI 회계사 & 가이드", expand: "확대", restore: "원래 크기", minimize: "최소화",
-  you: "나", billie: "Billie", empty: "무엇을 도와드릴까요? BillieWeather, 장부 또는 다른 주제에 대해 물어보세요.", placeholder: "질문을 입력하세요…", send: "보내기",
+  you: "나", billie: "Billie", empty: "무엇을 도와드릴까요? BillieWeather, 장부 또는 다른 주제에 대해 물어보세요.", placeholder: "질문을 입력하세요…", send: "보내기", cancel: "취소",
   thinking: "Billie가 생각 중…", clear: "대화 지우기", offline: "Billie에게 묻기를 사용하려면 로그인하고 인터넷에 연결하세요.",
   error: "Billie가 답하지 못했습니다. 다시 시도하세요.", financialOn: "재무 데이터 사용 중", privacySettings: "개인정보 및 권한",
   prompt: {
@@ -148,7 +148,7 @@ const ko: AskBillieCopy = {
 
 const zhCN: AskBillieCopy = {
   launcher: "问问 Billie", title: "问问 Billie", subtitle: "你的 AI 会计与向导", expand: "放大", restore: "恢复大小", minimize: "最小化",
-  you: "你", billie: "Billie", empty: "需要什么帮助？可以问 BillieWeather、你的账目或其他话题。", placeholder: "输入问题…", send: "发送",
+  you: "你", billie: "Billie", empty: "需要什么帮助？可以问 BillieWeather、你的账目或其他话题。", placeholder: "输入问题…", send: "发送", cancel: "取消",
   thinking: "Billie 正在思考…", clear: "清除对话", offline: "登录并联网后即可使用问问 Billie。",
   error: "Billie 无法回答，请重试。", financialOn: "正在使用你的财务数据", privacySettings: "隐私与权限",
   prompt: {
@@ -178,7 +178,7 @@ const zhCN: AskBillieCopy = {
 
 const zhTW: AskBillieCopy = {
   launcher: "問問 Billie", title: "問問 Billie", subtitle: "你的 AI 會計與嚮導", expand: "放大", restore: "還原大小", minimize: "最小化",
-  you: "你", billie: "Billie", empty: "需要什麼幫助？可以問 BillieWeather、你的帳目或其他話題。", placeholder: "輸入問題…", send: "傳送",
+  you: "你", billie: "Billie", empty: "需要什麼幫助？可以問 BillieWeather、你的帳目或其他話題。", placeholder: "輸入問題…", send: "傳送", cancel: "取消",
   thinking: "Billie 正在思考…", clear: "清除對話", offline: "登入並連上網路後即可使用問問 Billie。",
   error: "Billie 無法回答，請重試。", financialOn: "正在使用你的財務資料", privacySettings: "隱私與權限",
   prompt: {
