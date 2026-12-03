@@ -207,6 +207,25 @@ describe("smart-match reconciliation (matchSuggestions / confirmMatchSuggestion 
     expect(await backend.matchSuggestions!()).toHaveLength(0);
   });
 
+  it("reserves both payments on confirmation, retries without new rows, and releases both on undo", async () => {
+    const { store, backend, checking, setToday } = await setup();
+    const rule = await backend.create({ ...base, kind: "expense", amount: "100.00", accountId: String(checking.id), frequency: "monthly" });
+    for (const amount of [6000, 4000]) {
+      await store.ledger.createEntry({ kind: "expense", amountCents: amount, occurredOn: "2027-01-01", accountId: checking.id, merchant: "ISP" });
+    }
+    setToday("2027-01-01");
+    const [pair] = await backend.matchSuggestions!();
+    expect(pair.partialWithIds).toHaveLength(1);
+    expect(Number(pair.combinedAmount)).toBe(100);
+    await Promise.all([backend.confirmMatchSuggestion!(pair), backend.confirmMatchSuggestion!(pair)]);
+    expect(await store.sql.select("SELECT * FROM recurring_match_members")).toHaveLength(2);
+    expect(await store.sql.select("SELECT * FROM audit_events WHERE action = 'link'")).toHaveLength(2);
+    expect(await store.ledger.postDue("2027-01-01")).toBe(0);
+    await backend.unlinkMatch!(rule.id, pair.date);
+    expect(await store.sql.select("SELECT * FROM recurring_match_members")).toHaveLength(0);
+    expect(await store.transactions()).toHaveLength(2);
+  });
+
   it("dismissMatchSuggestion hides the occurrence from later matchSuggestions() calls, without linking or posting anything", async () => {
     const { store, backend, checking, setToday } = await setup();
     const created = await backend.create({ ...base, kind: "expense", amount: "60.00", accountId: String(checking.id), frequency: "monthly" });

@@ -36,8 +36,9 @@ type Ledger = {
   // narrow view of what it depends on, not an addition to that file's surface.
   ledgerEntries(): Promise<DenominatedEntry[]>;
   pendingMatches(today?: string): Promise<PendingMatch[]>;
-  confirmMatch(ruleId: number, date: string, transactionId: number): Promise<void>;
-  dismissMatch(ruleId: number, date: string): Promise<void>;
+  confirmMatch(ruleId: number, date: string, transactionId: number, today?: string, partialWithIds?: number[]): Promise<void>;
+  dismissMatch(ruleId: number, date: string, ids: number[]): Promise<void>;
+  unlinkMatch(ruleId: number, date: string): Promise<void>;
 };
 
 const MIN_OCCURRENCES = 3;
@@ -184,7 +185,7 @@ function ruleRowFromLocal(rule: RecurringRule, currencyOf: (accountId: number) =
     amountKind: t.amountKind ?? "fixed", estimatedMin: t.estimatedMinCents != null ? centsToDecimalString(t.estimatedMinCents) : null,
     estimatedMax: t.estimatedMaxCents != null ? centsToDecimalString(t.estimatedMaxCents) : null,
     frequency: rule.frequency, interval: rule.interval, startOn: rule.startOn, endOn: rule.endOn, occurrencesLimit: null,
-    nextOn: rule.nextOn, paused: rule.paused, scheduleStatus: scheduleStatusOf(rule, today), recordingMethod: t.recordingMethod ?? "smart_match",
+    lastMatchOn: rule.lastMatchOn, nextOn: rule.nextOn, paused: rule.paused, scheduleStatus: scheduleStatusOf(rule, today), recordingMethod: t.recordingMethod ?? "smart_match",
     personalOrBusiness: t.personalOrBusiness ?? null, note: t.note ?? null, description: t.description ?? null,
     upcoming: upcomingDates(rule),
     // Fixed-asset cash-flow linkage (Finance::FixedAssetCashFlow#recurring_rule_id) has no desktop
@@ -320,14 +321,19 @@ export function localBackend(options: { ledger: Ledger; accounts: () => AccountO
         signature: `${p.ruleId}:${p.date}`, dismissKey: `${p.ruleId}:${p.date}`, ruleId: String(p.ruleId), ruleName: p.ruleName, date: p.date,
         transactionId: String(p.transactionId), transactionLabel: p.transactionLabel, transactionAmount: centsToDecimalString(p.transactionAmountCents),
         currency: p.currency, confidence: p.confidence, alternativeCount: p.alternativeCount,
+        partialWithIds: p.partialWithIds.map(String), combinedAmount: p.combinedAmountCents != null ? centsToDecimalString(p.combinedAmountCents) : null,
       }));
     },
     async confirmMatchSuggestion(suggestion: MatchSuggestion) {
-      await options.ledger.confirmMatch(Number(suggestion.ruleId), suggestion.date, Number(suggestion.transactionId));
+      await options.ledger.confirmMatch(Number(suggestion.ruleId), suggestion.date, Number(suggestion.transactionId), options.today(), suggestion.partialWithIds.map(Number));
       return rowFor(suggestion.ruleId);
     },
     async dismissMatchSuggestion(suggestion: MatchSuggestion) {
-      await options.ledger.dismissMatch(Number(suggestion.ruleId), suggestion.date);
+      await options.ledger.dismissMatch(Number(suggestion.ruleId), suggestion.date, [suggestion.transactionId, ...suggestion.partialWithIds].map(Number));
+    },
+    async unlinkMatch(ruleId: string, date: string) {
+      await options.ledger.unlinkMatch(Number(ruleId), date);
+      return rowFor(ruleId);
     },
     async ask(text: string, onToken: (chunk: string) => void, signal?: AbortSignal) {
       const token = options.getToken();

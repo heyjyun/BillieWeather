@@ -114,11 +114,12 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
 
   const selected = rules.find((r) => r.id === selectedId) ?? null;
 
-  const runDetailAction = async (action: "toggle" | "skip" | "confirm" | "destroy") => {
+  const runDetailAction = async (action: "toggle" | "skip" | "confirm" | "unlink" | "destroy") => {
     if (!selected) return;
     if (action === "toggle") await backend.toggle(selected.id);
     else if (action === "skip") await backend.skip(selected.id);
     else if (action === "confirm") await backend.confirmOccurrence(selected.id);
+    else if (action === "unlink") { if (selected.lastMatchOn) await backend.unlinkMatch?.(selected.id, selected.lastMatchOn); }
     else { await backend.destroy(selected.id); setSelectedId(null); }
     await reloadRules(filters);
     await reloadSummary(period, customRange);
@@ -137,13 +138,13 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
   };
   const confirmMatchSuggestion = async (s: MatchSuggestion) => {
     await backend.confirmMatchSuggestion?.(s);
-    setMatchSuggestions((list) => list?.filter((x) => x.signature !== s.signature) ?? null);
+    setMatchSuggestions((await backend.matchSuggestions?.()) ?? []);
     await reloadRules(filters);
     await reloadSummary(period, customRange);
   };
   const dismissMatchSuggestion = async (s: MatchSuggestion) => {
     await backend.dismissMatchSuggestion?.(s);
-    setMatchSuggestions((list) => list?.filter((x) => x.signature !== s.signature) ?? null);
+    setMatchSuggestions((await backend.matchSuggestions?.()) ?? []);
   };
 
   const showEmptyState = rules.length === 0 && filters.direction === "all" && !filters.category && !filters.accountId;
@@ -201,7 +202,8 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
               {matchSuggestions.map((s) => (
                 <li key={s.signature} className="rb-suggestion-row">
                   <span>
-                    {s.ruleName} — {fmt.date(s.date)} — {fmt.money(s.transactionAmount, s.currency)} ({s.transactionLabel})
+                    {s.ruleName} — {fmt.date(s.date)} — {fmt.money(s.combinedAmount ?? s.transactionAmount, s.currency)} ({s.transactionLabel})
+                    {s.partialWithIds.length > 0 && ` — ${c.matching.payments.replace("{ids}", [s.transactionId, ...s.partialWithIds].join(", "))}`}
                     {s.alternativeCount > 0 && ` — ${c.matching.alsoFound.replace("{count}", String(s.alternativeCount))}`}
                   </span>
                   <span className="rb-suggestion-actions">
@@ -324,6 +326,11 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
             <h2>{selected.name}</h2>
             <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => setSelectedId(null)}>{c.detail.close}</button>
           </div>
+          {selected.lastMatchOn && backend.unlinkMatch && (
+            <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void runDetailAction("unlink")}>
+              {c.matching.undo.replace("{date}", fmt.date(selected.lastMatchOn))}
+            </button>
+          )}
           <dl className="rb-detail-grid">
             <dt>{c.list.category}</dt><dd>{selected.category ?? "—"}</dd>
             <dt>{c.list.frequency}</dt><dd>{selected.frequency}</dd>

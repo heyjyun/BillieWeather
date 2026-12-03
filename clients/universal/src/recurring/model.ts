@@ -37,6 +37,7 @@ export interface RuleRow {
   endOn: string | null;
   occurrencesLimit: number | null;
   /** Entries already posted toward occurrencesLimit; null (or absent) when the schedule is open-ended. */
+  lastMatchOn?: string | null;
   occurrencesPosted?: number | null;
   nextOn: string | null;
   paused: boolean;
@@ -121,6 +122,16 @@ export interface MatchSuggestion {
   confidence: number;
   /** How many other, less-confident candidates also exist for this same occurrence. */
   alternativeCount: number;
+  /** Other transaction ids that, summed with transactionId's own amount, also matched the expected
+   * amount — a partial-payment/installment combination (recurring/matching.ts's combinationCandidates(),
+   * Finance::RecurringMatcher#combination_candidates). Confirming still only links transactionId: the
+   * (recurring_rule_id, recurring_on, account) schema only allows one linked row per occurrence, so the
+   * other member(s) stay ordinary, unlinked transactions rather than a second link. Empty for a normal
+   * (non-combination) suggestion. */
+  partialWithIds: string[];
+  /** The combination's total amount (transactionAmount plus every partialWithIds member's amount),
+   * formatted like transactionAmount — present only when partialWithIds is non-empty. */
+  combinedAmount?: string | null;
 }
 
 export interface Filters {

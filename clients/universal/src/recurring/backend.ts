@@ -73,6 +73,14 @@ export interface RecurringBackend {
   confirmMatchSuggestion?(suggestion: MatchSuggestion): Promise<RuleRow>;
   dismissMatchSuggestion?(suggestion: MatchSuggestion): Promise<void>;
   /**
+   * Undoes an already-confirmed (or auto-linked) match for one rule's occurrence — Finance::RecurringMatcher's
+   * `unlink_match` occurrence action. Takes the rule id and occurrence date directly rather than a
+   * `MatchSuggestion` (the occurrence is no longer a *pending* suggestion once linked, so there is no
+   * suggestion object left to pass by the time this is relevant). Optional for the same reason as the
+   * other matchSuggestions members: not every backend implements smart-match reconciliation yet.
+   */
+  unlinkMatch?(ruleId: string, date: string): Promise<RuleRow>;
+  /**
    * Natural-language action preview/execute, through the same Billie Command engine as the global
    * assistant. `null` when this deployment hasn't wired recurring.* commands into the registry yet
    * (BillieCommand::Registry entries pending — see docs/architecture/recurring-bills-redesign.md) —

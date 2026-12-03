@@ -138,6 +138,38 @@ class Finance::RecurringMatcherTest < ActiveSupport::TestCase
     assert_equal 2, Finance::AuditEvent.where(user_id: @user.id, subject_id: r.id.to_s).count, "link + the self-heal unlink"
   end
 
+  test "a confirmed split reserves both payments once, excludes competing matches, and releases both on correction" do
+    r = rule(amount: "100.00")
+    due = @user.finance_today
+    first = transaction("-60", due - 1)
+    second = transaction("-40", due)
+    matcher = Finance::RecurringMatcher.new(@user)
+    refute matcher.review!(r, due, second.id, [])
+    assert matcher.review!(r, due, second.id, [first.id])
+    assert matcher.review!(r, due, second.id, [first.id])
+    assert_equal [first.id, second.id], Finance::RecurringMatchMember.order(:transaction_id).pluck(:transaction_id)
+    assert_equal 2, Finance::AuditEvent.where(user_id: @user.id, subject_id: r.id.to_s).count
+    assert_equal :none, matcher.evaluate(rule(amount: "60"), due).outcome
+    assert_equal 0, Finance::RecurringPoster.call(user: @user, today: due, rules: [r])[:posted]
+    matcher.unlink!(second.reload)
+    assert_equal 0, Finance::RecurringMatchMember.count
+    assert_equal :none, matcher.evaluate(r, due).outcome
+    assert_equal 2, @user.finance_transactions.count
+  end
+
+  test "rejecting the displayed pair allows the schedule to resolve without hiding other candidates" do
+    r = rule(amount: "100.00")
+    due = @user.finance_today
+    first = transaction("-60", due - 1)
+    second = transaction("-40", due)
+    matcher = Finance::RecurringMatcher.new(@user)
+    assert matcher.review!(r, due, second.id, [first.id], reject: true)
+    assert_equal :none, matcher.evaluate(r, due).outcome
+    alternative = transaction("-40", due + 1)
+    assert_equal :pending, matcher.evaluate(r, due).outcome
+    assert matcher.review!(r, due, alternative.id, [first.id])
+  end
+
   test "two unlinked transactions whose sum matches the expected amount surface as a partial-payment candidate, never auto-linked" do
     r = rule(amount: "100.00")
     first = transaction("-60.00", @user.finance_today)
