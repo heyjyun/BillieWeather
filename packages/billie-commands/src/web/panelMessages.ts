@@ -24,6 +24,7 @@ export const panelEn = {
   },
   types: { expense: "Expense", income: "Income" },
   card: {
+    currentBudget: "Current budget", previousMonthSpending: "Last month’s spending",
     account: "Account", category: "Category", date: "Date", amount: "Amount", assumedAccount: "Your only account was used.", count: "{count} transaction(s)",
     entries: "{count} entries", total: "Total", internal: "Internal record — no money is moved.", allTime: "All time", incomplete: "Incomplete: {count} item(s) could not be valued.",
     knownSoFar: "Known so far: {amount}", details: "View details", open: "Open", destructive: "This deletes data.", before: "Before", after: "After", none: "—",
@@ -98,6 +99,7 @@ export const panelZhCN: PanelMessages = {
   },
   types: { expense: "支出", income: "收入" },
   card: {
+    currentBudget: "当前预算", previousMonthSpending: "上月支出",
     account: "账户", category: "类别", date: "日期", amount: "金额", assumedAccount: "使用了你唯一的账户。", count: "{count} 笔交易", entries: "{count} 笔记录", total: "合计",
     internal: "内部记录——不会实际转移资金。", allTime: "全部时间", incomplete: "不完整：有 {count} 项无法估值。", knownSoFar: "已知部分：{amount}", details: "查看详情", open: "打开",
     destructive: "此操作会删除数据。", before: "之前", after: "之后", none: "—", changes: "{count} 处更改", unknown: "未知", saved: "已保存", spent: "已用 {spent} / {amount}",
@@ -154,6 +156,7 @@ export const panelZhTW: PanelMessages = {
   },
   types: { expense: "支出", income: "收入" },
   card: {
+    currentBudget: "目前預算", previousMonthSpending: "上月支出",
     account: "帳戶", category: "類別", date: "日期", amount: "金額", assumedAccount: "使用了你唯一的帳戶。", count: "{count} 筆交易", entries: "{count} 筆紀錄", total: "合計",
     internal: "內部紀錄——不會實際轉移資金。", allTime: "全部時間", incomplete: "不完整：有 {count} 項無法估值。", knownSoFar: "已知部分：{amount}", details: "查看詳情", open: "開啟",
     destructive: "此操作會刪除資料。", before: "之前", after: "之後", none: "—", changes: "{count} 處變更", unknown: "未知", saved: "已儲存", spent: "已用 {spent} / {amount}",
@@ -210,6 +213,7 @@ export const panelJa: PanelMessages = {
   },
   types: { expense: "支出", income: "収入" },
   card: {
+    currentBudget: "現在の予算", previousMonthSpending: "先月の支出",
     account: "口座", category: "カテゴリー", date: "日付", amount: "金額", assumedAccount: "唯一の口座を使用しました。", count: "{count} 件の取引", entries: "{count} 件の記録", total: "合計",
     internal: "内部記録です。実際にお金は移動しません。", allTime: "全期間", incomplete: "不完全：{count} 件を評価できませんでした。", knownSoFar: "判明分：{amount}", details: "詳細を見る", open: "開く",
     destructive: "この操作はデータを削除します。", before: "変更前", after: "変更後", none: "—", changes: "{count} 件の変更", unknown: "不明", saved: "保存済み", spent: "{amount} のうち {spent} を使用",
@@ -266,6 +270,7 @@ export const panelKo: PanelMessages = {
   },
   types: { expense: "지출", income: "수입" },
   card: {
+    currentBudget: "현재 예산", previousMonthSpending: "지난달 지출",
     account: "계좌", category: "카테고리", date: "날짜", amount: "금액", assumedAccount: "유일한 계좌를 사용했습니다.", count: "거래 {count}건", entries: "기록 {count}건", total: "합계",
     internal: "내부 기록입니다. 실제로 돈이 이동하지 않습니다.", allTime: "전체 기간", incomplete: "불완전: {count}개 항목을 평가할 수 없습니다.", knownSoFar: "확인된 금액: {amount}", details: "자세히 보기", open: "열기",
     destructive: "이 작업은 데이터를 삭제합니다.", before: "이전", after: "이후", none: "—", changes: "변경 {count}건", unknown: "알 수 없음", saved: "저장됨", spent: "{amount} 중 {spent} 사용",
@@ -322,6 +327,7 @@ export const panelEs: PanelMessages = {
   },
   types: { expense: "Gasto", income: "Ingreso" },
   card: {
+    currentBudget: "Presupuesto actual", previousMonthSpending: "Gastos del mes pasado",
     account: "Cuenta", category: "Categoría", date: "Fecha", amount: "Importe", assumedAccount: "Se usó tu única cuenta.", count: "{count} transacción(es)", entries: "{count} movimientos", total: "Total",
     internal: "Registro interno: no se mueve dinero.", allTime: "Todo el periodo", incomplete: "Incompleto: no se pudieron valorar {count} elemento(s).", knownSoFar: "Conocido hasta ahora: {amount}", details: "Ver detalles", open: "Abrir",
     destructive: "Esto elimina datos.", before: "Antes", after: "Después", none: "—", changes: "{count} cambio(s)", unknown: "Desconocido", saved: "Guardado", spent: "Usado {spent} de {amount}",

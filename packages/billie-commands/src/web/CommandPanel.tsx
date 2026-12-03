@@ -556,6 +556,17 @@ function Row({ label, value }: { label: string; value: string | null }) {
   return <div><dt>{label}</dt><dd>{value}</dd></div>;
 }
 
+function BudgetBasis({ card, p }: { card: Card; p: PanelMessages }) {
+  if (card.entity !== "budget" || !card.basis || typeof card.basis !== "object") return null;
+  const basis = card.basis as Card;
+  const label = basis.source === "budget" ? p.card.currentBudget
+    : basis.source === "spending.query" && basis.period === "last_month" ? p.card.previousMonthSpending : null;
+  const currency = basis.currency ?? card.currency;
+  if (!label || typeof basis.amount !== "string" || !/^-?\d{1,18}(?:\.\d{1,6})?$/.test(basis.amount)
+    || typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return null;
+  return <dl className="nlae-args"><Row label={label} value={`${currency} ${basis.amount}`} /></dl>;
+}
+
 export function CardView({ card, p, locale }: { card: Card; p: PanelMessages; locale: string }) {
   const type = str(card.type);
   const currency = card.currency;
@@ -683,6 +694,7 @@ export function CardView({ card, p, locale }: { card: Card; p: PanelMessages; lo
             </li>
           ))}
         </ul>
+        <BudgetBasis card={card} p={p} />
         {card.count !== undefined && changes.length > 1 && <p className="nlae-muted">{fill(p.card.changes, { count: str(card.count) ?? changes.length })}</p>}
         <DetailsLink card={card} p={p} />
       </section>
