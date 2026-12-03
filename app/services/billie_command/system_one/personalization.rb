@@ -13,8 +13,11 @@ module BillieCommand
 
       # {"小蓝卡" => 12} for accounts the person still has (an alias to a closed account is ignored).
       def account_aliases
+        aliases = confirmed.select { |preference| preference.kind == "account_alias" }
+        return {} if aliases.empty?
+
         ids = @user.finance_bank_accounts.pluck(:id).map(&:to_s)
-        confirmed.select { |p| p.kind == "account_alias" && ids.include?(p.value) }.to_h { |p| [p.key, p.value.to_i] }
+        aliases.select { |preference| ids.include?(preference.value) }.to_h { |preference| [preference.key, preference.value.to_i] }
       end
 
       def category_aliases = confirmed.select { |p| p.kind == "category_alias" }.to_h { |p| [p.key, p.value] }
