@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_152000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_153000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1271,6 +1271,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_152000) do
     t.check_constraint "account_class::text = ANY (ARRAY['asset'::character varying, 'liability'::character varying, 'equity'::character varying, 'income'::character varying, 'expense'::character varying]::text[])", name: "finance_ledger_accounts_class"
   end
 
+  create_table "finance_loan_rate_periods", force: :cascade do |t|
+    t.bigint "profile_id", null: false
+    t.date "effective_on"
+    t.decimal "annual_rate", null: false
+    t.string "source"
+    t.string "note"
+    t.index ["profile_id", "effective_on"], name: "index_finance_loan_rate_periods_on_profile_id_and_effective_on", unique: true
+    t.index ["profile_id"], name: "index_finance_loan_rate_periods_on_profile_id"
+    t.index ["profile_id"], name: "one_undated_rate_per_loan_profile", unique: true, where: "(effective_on IS NULL)"
+    t.check_constraint "annual_rate >= 0::numeric AND annual_rate < 100::numeric", name: "loan_rate_period_valid_rate"
+  end
+
+  create_table "finance_loan_servicing_profiles", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "bank_account_id", null: false
+    t.string "day_count", null: false
+    t.decimal "fees", precision: 15, scale: 2
+    t.decimal "escrow", precision: 15, scale: 2
+    t.integer "version", null: false
+    t.index ["bank_account_id"], name: "index_finance_loan_servicing_profiles_on_bank_account_id", unique: true
+  end
+
   create_table "finance_loan_terms", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "bank_account_id", null: false
@@ -2419,6 +2441,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_152000) do
   add_foreign_key "finance_ledger_accounts", "finance_books", column: "book_id"
   add_foreign_key "finance_ledger_accounts", "finance_ledger_accounts", column: "parent_id"
   add_foreign_key "finance_ledger_accounts", "users"
+  add_foreign_key "finance_loan_rate_periods", "finance_loan_servicing_profiles", column: "profile_id", on_delete: :cascade
+  add_foreign_key "finance_loan_servicing_profiles", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "finance_loan_terms", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_loan_terms_account_owner", on_delete: :cascade
   add_foreign_key "finance_loan_terms", "users", on_delete: :cascade
   add_foreign_key "finance_local_database_audits", "users", on_delete: :cascade
