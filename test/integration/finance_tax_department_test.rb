@@ -2,7 +2,8 @@ require "test_helper"
 
 # The Tax Department on the website (docs/architecture/tax-department.md): six pages, every tab renders (with
 # missing translations raising in tests), the natural-language flow only proposes, confirmed facts calculate,
-# transaction mapping, exports, Tax Advisor / Tax Filing as coming-soon placeholders, independence from AI Insight and isolation.
+# transaction mapping, exports, Tax Filing's readiness/export/filing-record journey, Tax Advisor as a coming-soon
+# placeholder, independence from AI Insight and isolation.
 class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
@@ -179,22 +180,35 @@ class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
     refute_match(/^=HYPERLINK/, response.body)
   end
 
-  test "Tax Advisor and Tax Filing are coming-soon placeholders: no forms, sharing, invitations or filing" do
-    %w[tax_advisor tax_filing].each do |page|
-      get path_for(page)
-      assert_response :success
-      feature = page.delete_prefix("tax_")
-      assert_select "[data-coming-soon=#{feature}]", 1
-      assert_select ".bw-badge-soon", text: I18n.t("billie.tax.coming_soon.badge")
-      assert_select "[data-coming-soon] form", 0, "#{page} has no forms"
-      assert_match I18n.t("billie.tax.coming_soon.#{feature}.not_yet"), response.body
-    end
+  test "Tax Advisor is still a coming-soon placeholder: no forms, sharing, invitations or filing" do
+    get finance_tax_advisor_path
+    assert_response :success
+    assert_select "[data-coming-soon=advisor]", 1
+    assert_select ".bw-badge-soon", text: I18n.t("billie.tax.coming_soon.badge")
+    assert_select "[data-coming-soon] form", 0, "tax_advisor has no forms"
+    assert_match I18n.t("billie.tax.coming_soon.advisor.not_yet"), response.body
     assert_raises(ActionController::RoutingError, NameError) { Rails.application.routes.recognize_path("/app/tax/advisor/grants", method: :post) }
-    refute Rails.application.routes.url_helpers.respond_to?(:finance_tax_filing_records_path), "no filing records endpoint"
     assert_equal 0, Tax::WorkspaceRevision.where(user_id: @user.id).count
-    Finance::ModulePreference.set!(user: @user, module_key: "tax_filing", sidebar_visible: true)
+  end
+
+  test "Tax Filing is a real readiness -> export -> filing-record journey, never files anything itself" do
     get finance_tax_filing_path
     assert_response :success
+    assert_select "[data-coming-soon]", 0, "tax_filing is no longer a placeholder"
+    assert_select "form[action=?]", finance_record_tax_filing_path
+    assert_match I18n.t("billie.tax.preparation.export_json"), response.body
+    assert_equal 0, Tax::WorkspaceRevision.where(user_id: @user.id).count, "visiting never writes"
+    assert_raises(ActionController::RoutingError, NameError) { Rails.application.routes.recognize_path("/app/tax/filing/efile", method: :post) }
+
+    post finance_record_tax_filing_path, params: {status: "filed", method: "cpa_or_advisor", filed_on: "2027-03-15", confirmation_number: "abc123"}
+    assert_redirected_to finance_tax_filing_path
+    filing = Tax::Filing.current(workspace, workspace.active_subject["id"], @year)
+    assert_equal "filed", filing["status"]
+    assert_equal "cpa_or_advisor", filing["method"]
+    assert_equal "abc123", filing["confirmation_number"]
+
+    post finance_record_tax_filing_path, params: {status: "bogus"}
+    assert_match I18n.t("billie.tax.errors.invalid"), flash[:alert].to_s
   end
 
   test "another account's transactions and Tax workspace are not reachable" do

@@ -298,7 +298,13 @@ module Tax
 
     def advisor_answer = answer(I18n.t("billie.tax.coming_soon.advisor.not_yet") + " " + I18n.t("billie.tax.coming_soon.advisor.now"), lines: [], links: [link("tax_advisor")])
 
-    def filing_answer = answer(I18n.t("billie.tax.coming_soon.filing.not_yet") + " " + I18n.t("billie.tax.coming_soon.filing.now"), lines: [], links: [link("tax_filing")])
+    def filing_answer
+      checklist = Readiness.checklist(profile, summary, assessment)
+      current = Filing.current(workspace, @subject_id, @tax_year)
+      lines = [{"label" => I18n.t("billie.tax.readiness.title"), "value" => I18n.t("billie.tax.readiness.score", score: checklist["score"])}]
+      lines << {"label" => I18n.t("billie.tax.filing.status_label"), "value" => I18n.t("billie.tax.filing.statuses.#{current["status"]}")} if current
+      answer(t("filing.text", score: checklist["score"]), lines: lines, links: [link("tax_filing")])
+    end
 
     def scenario_answer(comparison)
       if comparison["status"] == "not_calculated"

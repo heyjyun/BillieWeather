@@ -13,7 +13,7 @@ es:
         tax_advisor:
           intro: "Trabaja con tu contador o asesor fiscal dentro de BillieWeather. Esta función llegará pronto."
         tax_filing:
-          intro: "Presenta tu declaración desde BillieWeather. Esta función llegará pronto."
+          intro: "Comprueba qué está listo, exporta tu paquete de papeles de trabajo y registra cómo y cuándo presentaste realmente tu declaración. BillieWeather nunca presenta, paga ni envía nada en tu nombre."
       tabs:
         tax_overview:
           overview: "Resumen"
@@ -681,6 +681,8 @@ es:
             other: "%{count} elementos a considerar. Solo los marcados como incluidos están en tu estimación."
         readiness:
           text: "Estás preparado al %{score}%. Los puntos pendientes aparecen abajo."
+        filing:
+          text: "Estás %{score}% listo para presentar. Consulta los puntos de preparación y tu registro de presentación en Declaración de impuestos."
         lines:
           total_tax: "Impuesto estimado"
           paid: "Pagado hasta ahora"
@@ -715,6 +717,51 @@ es:
             profile_update: "Cambios propuestos en el Perfil Fiscal"
             transaction_review: "Tratamiento fiscal propuesto para transacciones"
             scenario_create: "Escenario de planificación propuesto"
+      filing:
+        saved: "Registro de presentación guardado."
+        steps:
+          profile: "Completa tu perfil fiscal"
+          income: "Revisa los ingresos"
+          deductions: "Revisa deducciones y documentos"
+          documents: "Reúne los documentos de respaldo"
+          review: "Resuelve lo que falta"
+          export: "Exporta tu paquete de papeles de trabajo"
+          file: "Registra lo que ocurrió"
+        step_help:
+          profile: "A tu perfil fiscal le falta información que la estimación necesita. Complétalo antes de prepararte para presentar."
+          income: "Algunas transacciones relevantes para impuestos aún necesitan una decisión en Preparación de impuestos."
+          deductions: "Algunas transacciones confirmadas cambiaron después de clasificarlas y necesitan otra revisión."
+          documents: "Sube o marca los documentos que tu situación requiere antes de exportar."
+          review: "Algunos puntos de preparación de abajo todavía necesitan atención."
+          export: "La preparación se ve bien. Exporta tu paquete de papeles de trabajo para usarlo tú mismo o compartirlo con un preparador."
+          file: "Has registrado la presentación de este año. Puedes actualizarla en cualquier momento si algo cambia."
+        method_label: "¿Cómo vas a presentar tu declaración?"
+        methods:
+          self_prepared: "La preparo yo mismo"
+          tax_software: "Software de impuestos (por ejemplo, TurboTax, FreeTaxUSA, H&R Block)"
+          cpa_or_advisor: "Un contador público o asesor fiscal"
+          irs_free_file: "IRS Free File"
+          other: "De otra manera"
+          undecided: "Aún no decidido"
+        status_label: "Estado"
+        statuses:
+          not_started: "No iniciado"
+          in_progress: "En progreso"
+          filed: "Presentada"
+          accepted: "Aceptada"
+          rejected: "Rechazada — necesita corrección"
+          amended: "Enmendada"
+        filed_on: "Fecha de presentación"
+        confirmation_number: "Número de confirmación"
+        final_liability: "Impuesto final adeudado (cuando se conozca)"
+        actual_payments: "Pagos reales realizados"
+        refund_amount: "Reembolso recibido"
+        note: "Nota"
+        save: "Guardar registro de presentación"
+        current_title: "Tu registro de presentación"
+        current_empty: "Nada registrado todavía."
+        current_updated: "Última actualización %{date}"
+        disclaimer: "BillieWeather nunca presenta, paga ni envía nada en tu nombre. Esta página solo registra lo que tú indiques."
       coming_soon:
         badge: "Próximamente"
         planned: "Previsto"

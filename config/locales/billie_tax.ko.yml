@@ -13,7 +13,7 @@ ko:
         tax_advisor:
           intro: "BillieWeather에서 회계사나 세무 상담사와 함께 작업하세요. 이 기능은 곧 제공될 예정입니다."
         tax_filing:
-          intro: "BillieWeather에서 세금 신고를 하세요. 이 기능은 곧 제공될 예정입니다."
+          intro: "준비 상태를 확인하고, 작업 서류 패키지를 내보내고, 실제로 언제 어떻게 신고했는지 기록하세요. BillieWeather는 사용자를 대신해 신고, 납부, 제출하지 않습니다."
       tabs:
         tax_overview:
           overview: "개요"
@@ -681,6 +681,8 @@ ko:
             other: "검토할 항목이 %{count}개 있습니다. '예상에 포함'으로 표시된 항목만 예상 세금에 들어갑니다."
         readiness:
           text: "준비 상태는 %{score}%입니다. 남은 항목은 아래와 같습니다."
+        filing:
+          text: "신고 준비 상태는 %{score}%입니다. 준비 상태 항목과 세금 신고 페이지의 신고 기록을 확인하세요."
         lines:
           total_tax: "예상 세금"
           paid: "지금까지 납부"
@@ -715,6 +717,51 @@ ko:
             profile_update: "세금 프로필 변경 제안"
             transaction_review: "거래 세금 처리 제안"
             scenario_create: "계획 시나리오 제안"
+      filing:
+        saved: "신고 기록이 저장되었습니다."
+        steps:
+          profile: "세금 프로필 완성하기"
+          income: "소득 검토하기"
+          deductions: "공제 및 서류 검토하기"
+          documents: "증빙 서류 모으기"
+          review: "누락된 항목 해결하기"
+          export: "작업 서류 패키지 내보내기"
+          file: "결과 기록하기"
+        step_help:
+          profile: "예상 세액 계산에 필요한 정보가 세금 프로필에 빠져 있습니다. 신고를 준비하기 전에 완성하세요."
+          income: "세금 준비에서 아직 결정이 필요한 거래가 있습니다."
+          deductions: "분류 후 변경된 확인된 거래가 있어 다시 확인이 필요합니다."
+          documents: "내보내기 전에 상황에 맞는 서류를 업로드하거나 상태를 표시하세요."
+          review: "아래 준비 상태 항목 중 아직 주의가 필요한 것이 있습니다."
+          export: "준비 상태가 좋습니다. 작업 서류 패키지를 내보내 직접 사용하거나 세무 전문가와 공유하세요."
+          file: "올해 신고를 기록했습니다. 변경 사항이 있으면 언제든지 업데이트할 수 있습니다."
+        method_label: "어떻게 신고하시나요?"
+        methods:
+          self_prepared: "직접 준비"
+          tax_software: "세금 소프트웨어 (예: TurboTax, FreeTaxUSA, H&R Block)"
+          cpa_or_advisor: "공인회계사 또는 세무 전문가"
+          irs_free_file: "IRS Free File"
+          other: "다른 방법"
+          undecided: "아직 결정하지 않음"
+        status_label: "상태"
+        statuses:
+          not_started: "시작 전"
+          in_progress: "진행 중"
+          filed: "신고 완료"
+          accepted: "승인됨"
+          rejected: "거부됨 — 수정 필요"
+          amended: "수정 신고됨"
+        filed_on: "신고일"
+        confirmation_number: "확인 번호"
+        final_liability: "최종 세액 (확인되는 대로)"
+        actual_payments: "실제 납부 금액"
+        refund_amount: "환급받은 금액"
+        note: "메모"
+        save: "신고 기록 저장"
+        current_title: "나의 신고 기록"
+        current_empty: "아직 기록된 내용이 없습니다."
+        current_updated: "마지막 업데이트 %{date}"
+        disclaimer: "BillieWeather는 사용자를 대신해 신고, 납부, 제출하지 않습니다. 이 페이지는 사용자가 입력한 내용만 기록합니다."
       coming_soon:
         badge: "출시 예정"
         planned: "계획된 기능"

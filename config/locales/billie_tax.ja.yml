@@ -13,7 +13,7 @@ ja:
         tax_advisor:
           intro: "BillieWeather で会計士や税理士と連携します。この機能は近日公開予定です。"
         tax_filing:
-          intro: "BillieWeather から確定申告を行います。この機能は近日公開予定です。"
+          intro: "準備状況を確認し、作業用書類一式を書き出して、実際にいつ・どのように申告したかを記録します。BillieWeather があなたに代わって申告・納付・提出することはありません。"
       tabs:
         tax_overview:
           overview: "概要"
@@ -681,6 +681,8 @@ ja:
             other: "検討できる項目が %{count} 件あります。「見積もりに含む」と表示された項目だけが見積もりに含まれます。"
         readiness:
           text: "準備状況は %{score}% です。未完了の項目は以下のとおりです。"
+        filing:
+          text: "申告の準備状況は %{score}% です。準備状況の項目と「確定申告」ページの申告記録をご確認ください。"
         lines:
           total_tax: "税額の見積もり"
           paid: "納付済み"
@@ -715,6 +717,51 @@ ja:
             profile_update: "税務プロフィールの変更案"
             transaction_review: "取引の税務上の扱いの提案"
             scenario_create: "計画シナリオの提案"
+      filing:
+        saved: "申告記録を保存しました。"
+        steps:
+          profile: "税務プロフィールを完成させる"
+          income: "収入を確認する"
+          deductions: "控除と書類を確認する"
+          documents: "必要書類を集める"
+          review: "未完了の項目を解消する"
+          export: "作業用書類一式を書き出す"
+          file: "結果を記録する"
+        step_help:
+          profile: "見積もりに必要な情報が税務プロフィールに不足しています。申告準備の前に完成させてください。"
+          income: "「確定申告」でまだ判断が必要な取引があります。"
+          deductions: "分類後に変更された確認済みの取引があり、再確認が必要です。"
+          documents: "書き出す前に、状況に応じた必要書類をアップロードするか、状態を記録してください。"
+          review: "以下の準備状況の項目にまだ対応が必要なものがあります。"
+          export: "準備は整っています。作業用書類一式を書き出して、自分で使うか、担当の専門家と共有してください。"
+          file: "今年分の申告を記録しました。内容が変わったらいつでも更新できます。"
+        method_label: "どのように申告しますか？"
+        methods:
+          self_prepared: "自分で準備する"
+          tax_software: "税務ソフト（TurboTax、FreeTaxUSA、H&R Block など）"
+          cpa_or_advisor: "公認会計士・税理士"
+          irs_free_file: "IRS Free File"
+          other: "その他の方法"
+          undecided: "まだ決めていない"
+        status_label: "状況"
+        statuses:
+          not_started: "未着手"
+          in_progress: "進行中"
+          filed: "申告済み"
+          accepted: "受理された"
+          rejected: "却下 — 修正が必要"
+          amended: "修正申告済み"
+        filed_on: "申告日"
+        confirmation_number: "確認番号"
+        final_liability: "最終的な納税額（判明次第）"
+        actual_payments: "実際に支払った金額"
+        refund_amount: "受け取った還付金"
+        note: "メモ"
+        save: "申告記録を保存"
+        current_title: "あなたの申告記録"
+        current_empty: "まだ記録がありません。"
+        current_updated: "最終更新日 %{date}"
+        disclaimer: "BillieWeather があなたに代わって申告・納付・提出することはありません。このページはあなたが入力した内容を記録するだけです。"
       coming_soon:
         badge: "近日公開"
         planned: "予定している機能"
