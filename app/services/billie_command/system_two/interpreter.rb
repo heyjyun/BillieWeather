@@ -35,12 +35,10 @@ module BillieCommand
           plan, problem = parse(response.response, retry_compiled)
           raise Ai::Error, :invalid_result if problem
         end
-        events = Ai::UsageEvent.where(user_id: @user.id, id: usage_ids).to_a
-        actual = events.map(&:actual_cost_micros).compact
+        usage = Ai::TaskUsage.summary(@user, usage_ids, token_breakdown: true)
         result = Result.new(plan: plan, provider: response.target.processor, model: response.response.model.presence || response.target.model,
-          prompt_version: PromptCompiler::VERSION, input_tokens: events.sum { |e| e.input_tokens.to_i }, output_tokens: events.sum { |e| e.output_tokens.to_i },
-          cost_micros: (actual.size == events.size && events.any?) ? actual.sum : events.sum { |e| e.cost_micros.to_i },
-          cost_kind: (actual.size == events.size && events.any?) ? "actual" : "estimated", usage_event_ids: usage_ids, repaired: repaired, cached: false)
+          prompt_version: PromptCompiler::VERSION, input_tokens: usage[:input_tokens], output_tokens: usage[:output_tokens],
+          cost_micros: usage[:cost_micros], cost_kind: usage[:cost_kind], usage_event_ids: usage_ids, repaired: repaired, cached: false)
         # Short-lived and per person, keyed by date and context: never reused across people or days.
         Rails.cache.write(cache_key, {plan: plan, provider: result.provider, model: result.model, prompt_version: result.prompt_version, repaired: repaired}, expires_in: CACHE_TTL) if cache
         result
