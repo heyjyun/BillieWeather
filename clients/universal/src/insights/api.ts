@@ -4,6 +4,7 @@
 // (InsightsApiError("unavailable")) rather than throwing an unhandled error, so the UI can show an
 // empty/unavailable state instead of crashing while that lands.
 import {API_ORIGIN} from "../services/account";
+import type {CommandEvent} from "@billie/commands";
 import type {InsightCardData, InsightEventKind, InsightRating, InsightFeedback, InsightsClient, LearningOverview} from "./types";
 
 export class InsightsApiError extends Error {
@@ -35,20 +36,20 @@ export function createInsightsClient(token: string): InsightsClient {
   return {
     async listCards(view, filters = {}) {
       const params = new URLSearchParams({view, ...filters});
-      const response = await call(token, `/cards?${params.toString()}`);
+      const response = await call(token, `?${params.toString()}`);
       const body = (await response.json().catch(() => null)) as {cards?: InsightCardData[]} | null;
       return body?.cards ?? [];
     },
     async recordEvent(id: string, kind: InsightEventKind) {
-      await call(token, `/cards/${encodeURIComponent(id)}/events`, {method: "POST", body: JSON.stringify({kind})});
+      await call(token, `/${encodeURIComponent(id)}/events`, {method: "POST", body: JSON.stringify({kind})});
     },
     async rate(id: string, rating: InsightRating, reasons: string[], note: string) {
-      const response = await call(token, `/cards/${encodeURIComponent(id)}/rating`, {method: "PUT", body: JSON.stringify({rating, reasons, note})});
+      const response = await call(token, `/${encodeURIComponent(id)}/rating`, {method: "PUT", body: JSON.stringify({rating, reasons, note})});
       const body = (await response.json().catch(() => null)) as {feedback?: InsightFeedback} | null;
       return body?.feedback ?? {rating, reasons, note};
     },
     async withdrawRating(id: string) {
-      await call(token, `/cards/${encodeURIComponent(id)}/rating`, {method: "DELETE"});
+      await call(token, `/${encodeURIComponent(id)}/rating`, {method: "DELETE"});
     },
     async getLearning() {
       const response = await call(token, "/learning");
@@ -57,6 +58,16 @@ export function createInsightsClient(token: string): InsightsClient {
     async rejectCandidate(matchKey: string) {
       const response = await call(token, "/learning/candidates/reject", {method: "POST", body: JSON.stringify({match_key: matchKey})});
       return (await response.json()) as LearningOverview;
+    },
+    async proposeAction(id: string) {
+      const response = await call(token, `/${encodeURIComponent(id)}/propose_action`, {method: "POST", body: "{}"});
+      return (await response.json()) as {events: CommandEvent[]; card: InsightCardData};
+    },
+    async confirmAction(id: string, executionId: string, confirmToken: string, acknowledged: boolean) {
+      const response = await call(token, `/${encodeURIComponent(id)}/confirm_action`, {
+        method: "POST", body: JSON.stringify({execution_id: executionId, token: confirmToken, acknowledged}),
+      });
+      return (await response.json()) as {events: CommandEvent[]; card: InsightCardData};
     },
   };
 }

@@ -46,9 +46,27 @@ module Finance
     end
 
     def recommended_action_for(insight)
+      if (suggestion = content(insight)["categorization_suggestion"]).is_a?(Hash)
+        return categorization_action(suggestion)
+      end
       item = first_item(insight, "actions")
       return nil unless item
       {type: "generated_suggestion", label: item["title"], detail: item["body"], requires_confirmation: true}
+    end
+
+    # The one deterministic, non-AI insight type with a real executable action (AI Insight 2.0 Phase
+    # 2, Workstream 2): `steps` is a BillieCommand registry plan — `transaction.recategorize` — the
+    # person's own confirmation still gates execution (BillieCommand::Gateway never auto-executes a
+    # mutation). Every other insight's recommended_action has no `steps` and stays advisory-only.
+    def categorization_action(suggestion)
+      match_key = suggestion["match_key"]
+      category = suggestion["category"]
+      {
+        type: "categorize_merchant", label: "Categorize \"#{match_key}\" as #{category}",
+        detail: "Billie noticed transactions from \"#{match_key}\" and suggests the #{category} category.",
+        requires_confirmation: true,
+        steps: [{"intent" => "transaction.recategorize", "parameters" => {"query" => match_key, "category" => category}}]
+      }
     end
 
     def content(insight) = insight.content.is_a?(Hash) ? insight.content : {}

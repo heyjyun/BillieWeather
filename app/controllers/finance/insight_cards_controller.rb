@@ -3,7 +3,7 @@ module Finance
   # rating for the structured insight cards. Generation itself stays in InsightsController#generate;
   # this controller only reads and records feedback on cards that already exist.
   class InsightCardsController < BaseController
-    rate_limit to: 60, within: 1.minute, by: -> { current_user.id }, only: [:create_event, :update_rating, :destroy_rating]
+    rate_limit to: 60, within: 1.minute, by: -> { current_user.id }, only: [:create_event, :update_rating, :destroy_rating, :propose_action, :confirm_action]
 
     # Client-reported UI events only. action_initiated/action_completed/action_failed are deliberately
     # excluded here — a client claiming its own action succeeded or failed is exactly the kind of
@@ -16,6 +16,7 @@ module Finance
     EVENT_ACTION_STATE = {"opened" => "reviewed", "deferred" => "deferred", "dismissed" => "dismissed", "restored" => "restored"}.freeze
 
     def index
+      CategorizationInsights.sync!(current_user)
       render json: {cards: filtered_insights.first(200).map { |insight| card_json(insight) }}
     end
 
@@ -52,10 +53,63 @@ module Finance
       render json: {error: "invalid_rating"}, status: :unprocessable_entity
     end
 
+    # Proposes this card's recommended_action.steps through BillieCommand::Gateway#propose — the same
+    # pipeline, validator and risk policy any typed command goes through; nothing executes here. Only
+    # insights with real `steps` (today: Finance::CategorizationInsights' output) can reach this; every
+    # advisory-only insight (recommended_action with no steps) is refused.
+    def propose_action
+      steps = InsightCardPresentation.recommended_action_for(insight)&.dig(:steps)
+      return render json: {error: "no_executable_action"}, status: :unprocessable_entity if steps.blank?
+      gateway = BillieCommand::Gateway.new(user: current_user, urls: url_builder)
+      gateway.propose(steps, label: "insight:#{insight.id}")
+      events = gateway.events.log
+      confirmation = events.find { |event| event[:event] == "command.confirmation_required" }
+      if confirmation
+        InsightActionTracking.mark_initiated!(insight, metadata: {"execution_id" => confirmation[:execution_id]})
+      end
+      render json: {events: events, card: card_json(insight.reload)}
+    end
+
+    # Confirms a previously proposed action. The `execution_id` the client sends must match the one
+    # this insight's own last propose recorded — defense against confirming the wrong card's action —
+    # and action_completed/action_failed are recorded only from BillieCommand::Gateway's own reported
+    # outcome, never from the client's say-so (the same self-report risk create_event already guards
+    # against for client-reported lifecycle events).
+    def confirm_action
+      execution_id = params[:execution_id].to_s
+      return render json: {error: "execution_mismatch"}, status: :unprocessable_entity if execution_id.blank? || execution_id != last_execution_id
+      gateway = BillieCommand::Gateway.new(user: current_user, urls: url_builder)
+      gateway.confirm(execution_id, params[:token].to_s, acknowledged: params[:acknowledged] == true)
+      events = gateway.events.log
+      metadata = {"execution_id" => execution_id}
+      if events.any? { |event| event[:event] == "command.completed" }
+        InsightActionTracking.mark_completed!(insight, metadata: metadata)
+      elsif events.any? { |event| event[:event] == "command.failed" }
+        InsightActionTracking.mark_failed!(insight, metadata: metadata)
+      end
+      # Anything else (stale preview re-issued, clarification, still awaiting) leaves action_state at
+      # action_initiated — it is not yet known to have succeeded or failed, so neither event is honest.
+      render json: {events: events, card: card_json(insight.reload)}
+    end
+
     private
 
     def insight = @insight ||= current_user.finance_insights.cards.find(params[:id])
     def rating_key = "insight_rating:#{insight.id}"
+
+    def last_execution_id
+      insight.insight_events.where(kind: "action_initiated").order(occurred_at: :desc, id: :desc).first&.metadata&.dig("execution_id")
+    end
+
+    # Only `transaction.recategorize`'s own card note (app/services/billie_command/handlers/
+    # recategorize.rb) needs a destination URL today; anything else is refused rather than silently
+    # resolved wrong.
+    def url_builder
+      ->(name, **params) {
+        raise ArgumentError, "unknown destination" unless name.to_s == "finance_transactions"
+        finance_transactions_path(params.compact.reject { |_key, value| value.to_s.empty? })
+      }
+    end
 
     def filtered_insights
       scope = current_user.finance_insights.cards

@@ -1,6 +1,8 @@
 // Matches docs/architecture/ai-insight-2-contract.md. Shared by the desktop app (src/pages/Insights.tsx,
 // via api.ts / client_api/v1) and the Web bundle (web/insights.tsx, via web/insightsBackend.ts, same-origin
-// session + CSRF). Neither transport is referenced here — these are plain data shapes only.
+// session + CSRF). Neither transport is referenced here — these are plain data shapes only (CommandEvent
+// is itself just a data shape — see packages/billie-commands/src/web/commandClient.ts).
+import type {CommandEvent} from "@billie/commands";
 
 export type InsightPriority = "high" | "medium" | "low";
 export type InsightActionState = "new" | "reviewed" | "action_initiated" | "action_completed" | "action_failed" | "deferred" | "dismissed" | "restored";
@@ -27,10 +29,21 @@ export interface InsightImpact {
   direction?: "savings" | "cost" | "risk" | "neutral";
 }
 
+// A command.recategorize-shaped BillieCommand registry step — see BillieCommand::Protocol.sanitize_step.
+export interface InsightActionStep {
+  intent: string;
+  parameters: Record<string, string>;
+}
+
 export interface InsightRecommendedAction {
   type: string;
   label: string;
+  detail?: string;
   requires_confirmation: boolean;
+  /** Present only for the one deterministic, non-AI insight type with a real executable action
+   * (Finance::CategorizationInsights → transaction.recategorize). Absent everywhere else: the action
+   * stays advisory-only, same as before this field existed. */
+  steps?: InsightActionStep[];
 }
 
 export interface InsightDataFreshness {
@@ -110,4 +123,8 @@ export interface InsightsClient {
   withdrawRating(id: string): Promise<void>;
   getLearning(): Promise<LearningOverview>;
   rejectCandidate(matchKey: string): Promise<LearningOverview>;
+  /** Proposes a card's recommended_action.steps through BillieCommand::Gateway#propose — same pipeline,
+   * validator and risk policy as any typed command. Only called when `steps` is present. */
+  proposeAction(id: string): Promise<{events: CommandEvent[]; card: InsightCardData}>;
+  confirmAction(id: string, executionId: string, token: string, acknowledged: boolean): Promise<{events: CommandEvent[]; card: InsightCardData}>;
 }

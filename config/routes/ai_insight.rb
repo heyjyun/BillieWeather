@@ -9,6 +9,8 @@ Rails.application.routes.draw do
       post "insights/cards/:id/events", action: :create_event, as: :insight_card_events
       put "insights/cards/:id/rating", action: :update_rating, as: :insight_card_rating
       delete "insights/cards/:id/rating", action: :destroy_rating, as: :insight_card_destroy_rating
+      post "insights/cards/:id/propose_action", action: :propose_action, as: :insight_card_propose_action
+      post "insights/cards/:id/confirm_action", action: :confirm_action, as: :insight_card_confirm_action
     end
     scope controller: :insight_learning, defaults: {format: :json} do
       get "insights/learning", action: :show, as: :insight_learning
@@ -30,5 +32,7 @@ Rails.application.routes.draw do
     post ":id/events", action: :create_event, as: :events, constraints: {id: /\d+/}
     put ":id/rating", action: :update_rating, as: :rating, constraints: {id: /\d+/}
     delete ":id/rating", action: :destroy_rating, as: :destroy_rating, constraints: {id: /\d+/}
+    post ":id/propose_action", action: :propose_action, as: :propose_action, constraints: {id: /\d+/}
+    post ":id/confirm_action", action: :confirm_action, as: :confirm_action, constraints: {id: /\d+/}
   end
 end

@@ -20,6 +20,9 @@ module Finance
     # Finance::InsightOutcomes). Dismissal, inactivity or a deferred action must never move this state.
 
     belongs_to :user
+    # DB-level on_delete: :cascade already handles deletion (see finance_insight_events' migration); no
+    # `dependent:` needed here.
+    has_many :insight_events, class_name: "Finance::InsightEvent", inverse_of: :insight
 
     validates :source, inclusion: {in: ["rules", *MANAGED_SOURCES]}
     validates :kind, inclusion: {in: KINDS}
