@@ -1,138 +1,146 @@
 <% if @missing_valuations.to_i.positive? %><p role="status"><%= t("billie.fx.known_only") %></p><% end %>
 <% content_for :title, t("billie.categories.title") %>
 <% ai_service_name = Finance::AiCategorizer.service_name(current_user) if @ai_available %>
-<div class="bw-page-heading">
-  <div>
-    <span class="bw-eyebrow"><%= t("billie.categories.eyebrow") %></span>
-    <h1><%= t("billie.categories.title") %></h1>
-    <p><%= t("billie.categories.intro") %></p>
+<%# The React bundle (clients/universal/web/categories.tsx → public/categories.js) replaces everything
+    inside this div once it mounts — same pattern as #recurring-bills in
+    app/views/finance/recurring_rules/index.html.erb. Everything below stays a complete, functional
+    no-JS fallback: the same category tree, totals, AI panel, add-category form and proposals this page
+    has always rendered, each form posting to the real controller actions with data: {turbo: false}. %>
+<div id="categories-app" class="cat-host" data-page="<%= page_json.to_json %>">
+  <div class="bw-page-heading">
+    <div>
+      <span class="bw-eyebrow"><%= t("billie.categories.eyebrow") %></span>
+      <h1><%= t("billie.categories.title") %></h1>
+      <p><%= t("billie.categories.intro") %></p>
+    </div>
   </div>
-</div>
 
-<div class="bw-two-column bw-section-gap">
-  <section class="bw-panel" aria-labelledby="ai-heading">
-    <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.categories.ai_eyebrow") %></span><h2 id="ai-heading"><%= t("billie.categories.ai_title") %></h2></div><%= finance_icon "insights" %></div>
-    <p><%= t("billie.categories.ai_body", count: @uncategorized_count) %></p>
-    <% if @ai_available %>
-      <%= form_with url: ai_categorize_finance_categories_path, data: {turbo: false}, class: "bw-form bw-ai-form" do |form| %>
-        <%= hidden_field_tag :name, @selected, id: nil if @selected %>
-        <label class="bw-checkbox-inline"><%= form.check_box :consent, {required: true}, "1", "0" %><span><%= t("billie.categories.ai_consent", service: ai_service_name, max: Finance::AiCategorizer::MAX_ITEMS) %></span></label>
-        <%= form.submit t("billie.categories.ai_button"), data: {feedback_label: t("billie.interaction.classify")}, class: "bw-button bw-button-dark bw-full-width", disabled: @uncategorized_count.zero? %>
+  <div class="bw-two-column bw-section-gap">
+    <section class="bw-panel" aria-labelledby="ai-heading">
+      <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.categories.ai_eyebrow") %></span><h2 id="ai-heading"><%= t("billie.categories.ai_title") %></h2></div><%= finance_icon "insights" %></div>
+      <p><%= t("billie.categories.ai_body", count: @uncategorized_count) %></p>
+      <% if @ai_available %>
+        <%= form_with url: ai_categorize_finance_categories_path, data: {turbo: false}, class: "bw-form bw-ai-form" do |form| %>
+          <%= hidden_field_tag :name, @selected, id: nil if @selected %>
+          <label class="bw-checkbox-inline"><%= form.check_box :consent, {required: true}, "1", "0" %><span><%= t("billie.categories.ai_consent", service: ai_service_name, max: Finance::AiCategorizer::MAX_ITEMS) %></span></label>
+          <%= form.submit t("billie.categories.ai_button"), data: {feedback_label: t("billie.interaction.classify")}, class: "bw-button bw-button-dark bw-full-width", disabled: @uncategorized_count.zero? %>
+        <% end %>
+        <p class="bw-caption"><%= t("billie.categories.ai_note") %></p>
+      <% else %>
+        <p class="bw-caption bw-ai-unavailable"><%= t("billie.categories.ai_unavailable") %></p>
       <% end %>
-      <p class="bw-caption"><%= t("billie.categories.ai_note") %></p>
-    <% else %>
-      <p class="bw-caption bw-ai-unavailable"><%= t("billie.categories.ai_unavailable") %></p>
-    <% end %>
-    <% if flash[:ai_batch_id].present? %>
-      <%= button_to t("billie.categories.ai_undo"), finance_undo_activity_path(flash[:ai_batch_id]), class: "bw-button bw-button-small bw-button-outline", form: {id: "ai-undo", data: {turbo: false, confirm: t("billie.ledger.activity.undo_confirm")}} %>
-    <% end %>
-  </section>
-
-  <section class="bw-panel" aria-labelledby="custom-heading">
-    <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.categories.custom_eyebrow") %></span><h2 id="custom-heading"><%= t("billie.categories.custom_title") %></h2></div><%= finance_icon "transactions" %></div>
-    <p><%= t("billie.categories.tree_add_body", count: Finance::Category::MAX_PER_USER) %></p>
-    <%= form_with url: finance_categories_path, scope: :category, data: {turbo: false}, class: "bw-form bw-form-grid bw-cat-add" do |form| %>
-      <div class="bw-field"><%= form.label :name, t("billie.categories.new_name") %><%= form.text_field :name, required: true, maxlength: Finance::Category::MAX_LENGTH, placeholder: t("billie.categories.new_placeholder") %></div>
-      <div class="bw-field"><%= form.label :parent_name, t("billie.ledger.categories.parent_label") %><%= form.select :parent_name, [[t("billie.ledger.categories.no_parent"), ""]] + @tree.options(include_hidden: true, label: method(:finance_label)).reject { |_label, value| value == Finance::Transaction::UNCATEGORIZED }, selected: @selected && @selected != Finance::Transaction::UNCATEGORIZED ? @selected : "" %></div>
-      <div class="bw-field"><%= form.label :category_kind, t("billie.categories.new_kind") %><%= form.select :category_kind, [[t("billie.ledger.categories.tree_expense"), "expense"], [t("billie.ledger.categories.tree_income"), "income"]] %></div>
-      <%= form.submit t("billie.categories.add"), class: "bw-button bw-button-dark" %>
-    <% end %>
-    <div class="bw-cat-suggested" id="add-suggested">
-      <p class="bw-caption"><%= t("billie.categories.suggested_body", count: @missing_suggestions) %></p>
-      <%= button_to t("billie.categories.suggested_button"), add_suggested_finance_categories_path, class: "bw-button bw-button-outline", disabled: @missing_suggestions.zero?, form: {data: {turbo: false}} %>
-    </div>
-  </section>
-</div>
-
-<% if @proposals.any? %>
-  <section class="bw-panel bw-section-gap" id="category-proposals" aria-labelledby="proposals-heading">
-    <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.categories.ai_eyebrow") %></span><h2 id="proposals-heading"><%= t("billie.categories.proposals_title") %></h2><p><%= t("billie.categories.proposals_body") %></p></div><%= finance_icon "insights" %></div>
-    <ul class="bw-category-list">
-      <% @proposals.each do |proposal| %>
-        <li class="bw-cat-proposal" id="proposal-<%= proposal.id %>">
-          <p><strong><%= finance_label(proposal.parent_name) %> › <%= proposal.name %></strong> <small class="bw-caption"><%= t("billie.categories.proposal_fits", count: proposal.transaction_ids.length, merchants: proposal.texts.first(3).join(", ")) %></small></p>
-          <div class="bw-cat-add">
-            <%= form_with url: approve_finance_category_proposal_path(proposal), method: :post, data: {turbo: false}, class: "bw-form bw-cat-add" do |form| %>
-              <div class="bw-field"><%= label_tag "proposal-name-#{proposal.id}", t("billie.categories.proposal_name") %><%= text_field_tag :name, proposal.name, id: "proposal-name-#{proposal.id}", required: true, maxlength: Finance::Category::MAX_LENGTH %></div>
-              <%= form.submit t("billie.categories.proposal_approve"), class: "bw-button bw-button-dark" %>
-            <% end %>
-            <%= button_to t("billie.categories.proposal_dismiss"), dismiss_finance_category_proposal_path(proposal), class: "bw-button bw-button-outline", form: {data: {turbo: false}} %>
-          </div>
-        </li>
+      <% if flash[:ai_batch_id].present? %>
+        <%= button_to t("billie.categories.ai_undo"), finance_undo_activity_path(flash[:ai_batch_id]), class: "bw-button bw-button-small bw-button-outline", form: {id: "ai-undo", data: {turbo: false, confirm: t("billie.ledger.activity.undo_confirm")}} %>
       <% end %>
-    </ul>
-  </section>
-<% end %>
+    </section>
 
-<div class="bw-two-column bw-section-gap bw-cat-overview">
-  <section class="bw-panel" id="categories-spending-monthly" aria-labelledby="monthly-heading">
-    <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.spending.monthly_eyebrow") %></span><h2 id="monthly-heading"><%= t("billie.spending.monthly_title") %></h2><p><%= t("billie.spending.monthly_body", count: @spending_monthly.size) %></p></div></div>
-    <%= render "finance/shared/spending_monthly", monthly: @spending_monthly, currency: @report_currency %>
-  </section>
-  <section class="bw-panel bw-mix-panel" id="categories-spending-mix" aria-labelledby="mix-heading">
-    <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.spending.eyebrow") %></span><h2 id="mix-heading"><%= t("billie.spending.mix_title") %></h2><p><%= t("billie.spending.mix_body_all") %></p></div></div>
-    <%= render "finance/shared/spending_mix", mix: @spending_mix, currency: @report_currency, empty_text: t("billie.spending.no_spending"), link: true %>
-  </section>
-</div>
-
-<% if manual_mode? %>
-  <%= render "finance/categories/tree", tree: @tree %>
-<% else %>
-  <details class="bw-panel bw-section-gap">
-    <summary><%= t("billie.ledger.categories.tree_title") %></summary>
-    <%= render "finance/categories/tree", tree: @tree %>
-  </details>
-<% end %>
-
-<section class="bw-panel bw-panel-flush bw-section-gap" aria-labelledby="all-heading">
-  <div class="bw-panel-heading"><div><h2 id="all-heading"><%= t("billie.categories.all_title") %></h2><p><%= t("billie.categories.all_body") %></p></div></div>
-  <div class="bw-table-scroll"><table class="bw-table">
-    <thead><tr>
-      <th scope="col"><%= t("billie.categories.col_category") %></th>
-      <th scope="col" class="bw-text-right"><%= t("billie.categories.col_count") %></th>
-      <th scope="col" class="bw-text-right"><%= t("billie.categories.col_spent") %></th>
-      <th scope="col" class="bw-text-right"><%= t("billie.categories.col_received") %></th>
-      <th scope="col" class="bw-text-right"><%= t("billie.categories.col_share") %></th>
-      <th scope="col"><%= t("billie.categories.col_last") %></th>
-      <th scope="col"><span class="bw-sr-only"><%= t("billie.finance.ui.action") %></span></th>
-    </tr></thead>
-    <tbody>
-      <% @category_rows.each do |row| %>
-        <tr class="<%= 'is-selected' if row[:name] == @selected %>">
-          <td style="padding-left: <%= 16 + row[:depth] * 18 %>px"><% if row[:spent].positive? && @tree.kind_of(row[:name]) != "transfer" %><i class="bw-viz-swatch bw-viz-<%= @spending_tones[row[:name]] %> bw-cat-swatch" aria-hidden="true"></i><% end %><span class="bw-category"><%= finance_label(row[:name]) %></span><% if row[:custom] %> <small class="bw-cat-kind"><%= t("billie.categories.custom_label") %></small><% end %></td>
-          <td class="bw-text-right"><%= number_with_delimiter(row[:count]) %></td>
-          <td class="bw-text-right bw-nowrap"><%= finance_money(row[:spent], @report_currency) %></td>
-          <td class="bw-text-right bw-nowrap"><%= finance_money(row[:received], @report_currency) %></td>
-          <td class="bw-text-right"><%= row[:share] ? number_to_percentage(row[:share] * 100, precision: 0) : "—" %></td>
-          <td class="bw-nowrap"><%= finance_date(row[:last_on]) %></td>
-          <td class="bw-text-right"><%= link_to t("billie.categories.view"), finance_categories_path(name: row[:name], anchor: "detail"), class: "bw-table-link", "aria-label": t("billie.categories.view_label", name: finance_label(row[:name])) %></td>
-        </tr>
+    <section class="bw-panel" aria-labelledby="custom-heading">
+      <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.categories.custom_eyebrow") %></span><h2 id="custom-heading"><%= t("billie.categories.custom_title") %></h2></div><%= finance_icon "transactions" %></div>
+      <p><%= t("billie.categories.tree_add_body", count: Finance::Category::MAX_PER_USER) %></p>
+      <%= form_with url: finance_categories_path, scope: :category, data: {turbo: false}, class: "bw-form bw-form-grid bw-cat-add" do |form| %>
+        <div class="bw-field"><%= form.label :name, t("billie.categories.new_name") %><%= form.text_field :name, required: true, maxlength: Finance::Category::MAX_LENGTH, placeholder: t("billie.categories.new_placeholder") %></div>
+        <div class="bw-field"><%= form.label :parent_name, t("billie.ledger.categories.parent_label") %><%= form.select :parent_name, [[t("billie.ledger.categories.no_parent"), ""]] + @tree.options(include_hidden: true, label: method(:finance_label)).reject { |_label, value| value == Finance::Transaction::UNCATEGORIZED }, selected: @selected && @selected != Finance::Transaction::UNCATEGORIZED ? @selected : "" %></div>
+        <div class="bw-field"><%= form.label :category_kind, t("billie.categories.new_kind") %><%= form.select :category_kind, [[t("billie.ledger.categories.tree_expense"), "expense"], [t("billie.ledger.categories.tree_income"), "income"]] %></div>
+        <%= form.submit t("billie.categories.add"), class: "bw-button bw-button-dark" %>
       <% end %>
-    </tbody>
-  </table></div>
-  <p class="bw-table-footnote"><%= t("billie.categories.footnote") %></p>
-</section>
-
-<% if @selected %>
-  <section class="bw-panel bw-panel-flush bw-section-gap" id="detail" aria-labelledby="detail-heading">
-    <div class="bw-panel-heading">
-      <div>
-        <span class="bw-eyebrow"><%= t("billie.categories.detail_eyebrow") %></span>
-        <h2 id="detail-heading"><%= finance_label(@selected) %></h2>
-        <p><%= t("billie.categories.detail_summary", count: @selected_row[:count], spent: finance_money(@selected_row[:spent], @report_currency), received: finance_money(@selected_row[:received], @report_currency)) %></p>
+      <div class="bw-cat-suggested" id="add-suggested">
+        <p class="bw-caption"><%= t("billie.categories.suggested_body", count: @missing_suggestions) %></p>
+        <%= button_to t("billie.categories.suggested_button"), add_suggested_finance_categories_path, class: "bw-button bw-button-outline", disabled: @missing_suggestions.zero?, form: {data: {turbo: false}} %>
       </div>
-      <%= link_to t("billie.categories.open_in_transactions"), finance_transactions_path(category: @selected), class: "bw-button bw-button-outline" %>
-    </div>
-    <%= render "finance/categories/insights", trend: @selected_trend, merchants: @selected_merchants, tone: @selected_tone, spent: @selected_row[:spent], currency: @report_currency %>
-    <% if @selected_record %>
-      <% if @selected_row[:depth].positive? || @tree.node(@selected)&.children&.any? %><p class="bw-caption bw-cat-path"><%= finance_category_trail(@tree, @selected) %></p><% end %>
-      <%= render "finance/categories/arrange", name: @selected, tree: @tree, record: @selected_record %>
-    <% end %>
-    <% if @selected_transactions.any? %>
-      <%= render "finance/shared/transactions_table", transactions: @selected_transactions, currency: @report_currency %>
-      <% if @selected_row[:count] > @selected_transactions.length %><p class="bw-table-footnote"><%= t("billie.categories.detail_more", shown: @selected_transactions.length, total: @selected_row[:count]) %></p><% end %>
-    <% else %>
-      <div class="bw-empty-state"><h3><%= t("billie.categories.detail_empty_title") %></h3><p><%= t("billie.categories.detail_empty_body") %></p></div>
-    <% end %>
+    </section>
+  </div>
+
+  <% if @proposals.any? %>
+    <section class="bw-panel bw-section-gap" id="category-proposals" aria-labelledby="proposals-heading">
+      <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.categories.ai_eyebrow") %></span><h2 id="proposals-heading"><%= t("billie.categories.proposals_title") %></h2><p><%= t("billie.categories.proposals_body") %></p></div><%= finance_icon "insights" %></div>
+      <ul class="bw-category-list">
+        <% @proposals.each do |proposal| %>
+          <li class="bw-cat-proposal" id="proposal-<%= proposal.id %>">
+            <p><strong><%= finance_label(proposal.parent_name) %> › <%= proposal.name %></strong> <small class="bw-caption"><%= t("billie.categories.proposal_fits", count: proposal.transaction_ids.length, merchants: proposal.texts.first(3).join(", ")) %></small></p>
+            <div class="bw-cat-add">
+              <%= form_with url: approve_finance_category_proposal_path(proposal), method: :post, data: {turbo: false}, class: "bw-form bw-cat-add" do |form| %>
+                <div class="bw-field"><%= label_tag "proposal-name-#{proposal.id}", t("billie.categories.proposal_name") %><%= text_field_tag :name, proposal.name, id: "proposal-name-#{proposal.id}", required: true, maxlength: Finance::Category::MAX_LENGTH %></div>
+                <%= form.submit t("billie.categories.proposal_approve"), class: "bw-button bw-button-dark" %>
+              <% end %>
+              <%= button_to t("billie.categories.proposal_dismiss"), dismiss_finance_category_proposal_path(proposal), class: "bw-button bw-button-outline", form: {data: {turbo: false}} %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <div class="bw-two-column bw-section-gap bw-cat-overview">
+    <section class="bw-panel" id="categories-spending-monthly" aria-labelledby="monthly-heading">
+      <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.spending.monthly_eyebrow") %></span><h2 id="monthly-heading"><%= t("billie.spending.monthly_title") %></h2><p><%= t("billie.spending.monthly_body", count: @spending_monthly.size) %></p></div></div>
+      <%= render "finance/shared/spending_monthly", monthly: @spending_monthly, currency: @report_currency %>
+    </section>
+    <section class="bw-panel bw-mix-panel" id="categories-spending-mix" aria-labelledby="mix-heading">
+      <div class="bw-panel-heading"><div><span class="bw-eyebrow"><%= t("billie.spending.eyebrow") %></span><h2 id="mix-heading"><%= t("billie.spending.mix_title") %></h2><p><%= t("billie.spending.mix_body_all") %></p></div></div>
+      <%= render "finance/shared/spending_mix", mix: @spending_mix, currency: @report_currency, empty_text: t("billie.spending.no_spending"), link: true %>
+    </section>
+  </div>
+
+  <% if manual_mode? %>
+    <%= render "finance/categories/tree", tree: @tree %>
+  <% else %>
+    <details class="bw-panel bw-section-gap">
+      <summary><%= t("billie.ledger.categories.tree_title") %></summary>
+      <%= render "finance/categories/tree", tree: @tree %>
+    </details>
+  <% end %>
+
+  <section class="bw-panel bw-panel-flush bw-section-gap" aria-labelledby="all-heading">
+    <div class="bw-panel-heading"><div><h2 id="all-heading"><%= t("billie.categories.all_title") %></h2><p><%= t("billie.categories.all_body") %></p></div></div>
+    <div class="bw-table-scroll"><table class="bw-table">
+      <thead><tr>
+        <th scope="col"><%= t("billie.categories.col_category") %></th>
+        <th scope="col" class="bw-text-right"><%= t("billie.categories.col_count") %></th>
+        <th scope="col" class="bw-text-right"><%= t("billie.categories.col_spent") %></th>
+        <th scope="col" class="bw-text-right"><%= t("billie.categories.col_received") %></th>
+        <th scope="col" class="bw-text-right"><%= t("billie.categories.col_share") %></th>
+        <th scope="col"><%= t("billie.categories.col_last") %></th>
+        <th scope="col"><span class="bw-sr-only"><%= t("billie.finance.ui.action") %></span></th>
+      </tr></thead>
+      <tbody>
+        <% @category_rows.each do |row| %>
+          <tr class="<%= 'is-selected' if row[:name] == @selected %>">
+            <td style="padding-left: <%= 16 + row[:depth] * 18 %>px"><% if row[:spent].positive? && @tree.kind_of(row[:name]) != "transfer" %><i class="bw-viz-swatch bw-viz-<%= @spending_tones[row[:name]] %> bw-cat-swatch" aria-hidden="true"></i><% end %><span class="bw-category"><%= finance_label(row[:name]) %></span><% if row[:custom] %> <small class="bw-cat-kind"><%= t("billie.categories.custom_label") %></small><% end %></td>
+            <td class="bw-text-right"><%= number_with_delimiter(row[:count]) %></td>
+            <td class="bw-text-right bw-nowrap"><%= finance_money(row[:spent], @report_currency) %></td>
+            <td class="bw-text-right bw-nowrap"><%= finance_money(row[:received], @report_currency) %></td>
+            <td class="bw-text-right"><%= row[:share] ? number_to_percentage(row[:share] * 100, precision: 0) : "—" %></td>
+            <td class="bw-nowrap"><%= finance_date(row[:last_on]) %></td>
+            <td class="bw-text-right"><%= link_to t("billie.categories.view"), finance_categories_path(name: row[:name], anchor: "detail"), class: "bw-table-link", "aria-label": t("billie.categories.view_label", name: finance_label(row[:name])) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+    <p class="bw-table-footnote"><%= t("billie.categories.footnote") %></p>
   </section>
-<% end %>
+
+  <% if @selected %>
+    <section class="bw-panel bw-panel-flush bw-section-gap" id="detail" aria-labelledby="detail-heading">
+      <div class="bw-panel-heading">
+        <div>
+          <span class="bw-eyebrow"><%= t("billie.categories.detail_eyebrow") %></span>
+          <h2 id="detail-heading"><%= finance_label(@selected) %></h2>
+          <p><%= t("billie.categories.detail_summary", count: @selected_row[:count], spent: finance_money(@selected_row[:spent], @report_currency), received: finance_money(@selected_row[:received], @report_currency)) %></p>
+        </div>
+        <%= link_to t("billie.categories.open_in_transactions"), finance_transactions_path(category: @selected), class: "bw-button bw-button-outline" %>
+      </div>
+      <%= render "finance/categories/insights", trend: @selected_trend, merchants: @selected_merchants, tone: @selected_tone, spent: @selected_row[:spent], currency: @report_currency %>
+      <% if @selected_record %>
+        <% if @selected_row[:depth].positive? || @tree.node(@selected)&.children&.any? %><p class="bw-caption bw-cat-path"><%= finance_category_trail(@tree, @selected) %></p><% end %>
+        <%= render "finance/categories/arrange", name: @selected, tree: @tree, record: @selected_record %>
+      <% end %>
+      <% if @selected_transactions.any? %>
+        <%= render "finance/shared/transactions_table", transactions: @selected_transactions, currency: @report_currency %>
+        <% if @selected_row[:count] > @selected_transactions.length %><p class="bw-table-footnote"><%= t("billie.categories.detail_more", shown: @selected_transactions.length, total: @selected_row[:count]) %></p><% end %>
+      <% else %>
+        <div class="bw-empty-state"><h3><%= t("billie.categories.detail_empty_title") %></h3><p><%= t("billie.categories.detail_empty_body") %></p></div>
+      <% end %>
+    </section>
+  <% end %>
+</div>
+<script src="/categories.js" defer></script>

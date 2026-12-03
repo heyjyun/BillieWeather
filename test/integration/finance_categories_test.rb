@@ -173,6 +173,59 @@ class FinanceCategoriesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "ai_preview computes suggestions without writing anything, and ai_apply writes only the rows left checked" do
+    sign_in @user
+    Finance::Category.create_for!(@user, name: "Pets")
+    with_managed do
+      stub_method(Net::HTTP, :new, transport(->(body) {
+        JSON.parse(body.fetch("input")).fetch("items").transform_values do |item|
+          case item.fetch("text")
+          when /zorblax/i then "Pets"
+          when /qwerty/i then "Shopping"
+          else "Uncategorized"
+          end
+        end
+      })) do
+        post finance_categories_ai_preview_path, params: {consent: "1"}, as: :json
+      end
+    end
+    assert_response :success
+    body = response.parsed_body
+    rows = body.fetch("rows")
+    # The two Zorblax descriptions clean to different text (one still has "CARD" in it after the card
+    # number is stripped), so they are two separate suggestion rows, both mapped to "Pets" by the stub.
+    assert_equal ["Pets", "Pets", "Shopping"], rows.map { |row| row["category"] }.sort
+    # Preview never writes: both groups are still exactly as imported.
+    assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "Zorblax Pet Supply 77").category
+    assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "QWERTY STUDIO 555-123-4567").category
+
+    pets_rows = rows.select { |row| row["category"] == "Pets" }
+    shopping_row = rows.find { |row| row["category"] == "Shopping" }
+    post finance_categories_ai_apply_path, params: {
+      assignments: pets_rows.map { |row| {ids: row.fetch("ids"), category: "Pets"} }, model: body.fetch("model"), usage_event_id: body["usage_event_id"]
+    }, as: :json
+    assert_response :success
+    assert_equal 2, response.parsed_body["updated"]
+    assert_equal "Pets", @user.finance_transactions.find_by!(description: "Zorblax Pet Supply 77").category
+    assert_equal "Pets", @user.finance_transactions.find_by!(description: "ZORBLAX PET SUPPLY #4421 CARD 4111111111111111").category
+    # The row left unchecked (Shopping) was never applied, even though the preview offered it.
+    assert_equal "Uncategorized", @user.finance_transactions.find_by!(description: "QWERTY STUDIO 555-123-4567").category
+    refute_nil shopping_row
+  end
+
+  test "ai_apply never overwrites a category the person already chose" do
+    sign_in @user
+    Finance::Category.create_for!(@user, name: "Pets")
+    pet = @user.finance_transactions.find_by!(description: "Zorblax Pet Supply 77")
+    patch finance_transaction_path(pet), params: {finance_transaction: {category: "Shopping"}}
+    # Finance::Ledger#apply_ai_categories (invariant I-16) only ever touches Categorizer.automatic rows,
+    # so this is a no-op, not an overwrite — `updated` comes back 0 and the person's own choice stands.
+    post finance_categories_ai_apply_path, params: {assignments: [{ids: [pet.id], category: "Pets"}], model: "openai"}, as: :json
+    assert_response :success
+    assert_equal 0, response.parsed_body["updated"]
+    assert_equal "Shopping", pet.reload.category
+  end
+
   test "the apps' categorize endpoint answers with category names and stores nothing" do
     auth = sign_in_app
     with_managed do
