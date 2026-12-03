@@ -95,8 +95,10 @@ module BillieCommand
 
       def category_resolution(hint)
         return Resolution.missing if hint.blank?
-        text = hint.to_s.strip.unicode_normalize(:nfkc)
+        literal = hint.to_s.strip
         names = @context.categories
+        return Resolution.found(literal) if names.include?(literal)
+        text = literal.unicode_normalize(:nfkc)
         matches = names.select { |name| name.unicode_normalize(:nfkc).casecmp?(text) }
         if matches.empty?
           matches = names.select { |name| Finance::DefaultCategories.names_in_all_locales(name).any? { |label| label.casecmp?(text) } }

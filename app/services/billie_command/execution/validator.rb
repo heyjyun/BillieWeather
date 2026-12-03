@@ -61,7 +61,8 @@ module BillieCommand
           allowed = Array(spec.values)
           raise Values::Invalid.new(spec.name, "value_invalid") unless allowed.include?(text)
           text
-        when "text", "category", "account" then Values.text(spec.name, value, max: spec.max)
+        when "category" then Values.text(spec.name, value, max: spec.max, preserve_spelling: true)
+        when "text", "account" then Values.text(spec.name, value, max: spec.max)
         when "items" then items(spec, value)
         when "operations"
           begin

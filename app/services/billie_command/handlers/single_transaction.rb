@@ -7,9 +7,10 @@ module BillieCommand
 
       def find_one(step)
         params = step.params
-        if params["transaction_id"].to_s.match?(/\A\d+\z/)
-          entry = Finance::Transaction.live.where(user_id: user.id).find_by(id: params["transaction_id"])
-          return [entry, nil] if entry
+        if params["transaction_id"].present?
+          id = params["transaction_id"].to_s
+          entry = Finance::Transaction.live.where(user_id: user.id).find_by(id: id) if id.match?(/\A\d{1,18}\z/)
+          return entry ? [entry, nil] : [nil, clarification("transaction_id", "transaction_not_found")]
         end
         from, to = if params["date"] then [params["date"], params["date"]]
         elsif params["period"] then params["period"].first(2)
