@@ -19,7 +19,7 @@ module Finance
       end
 
       def holdings
-        @holdings ||= CryptoHolding.where(user_id: user.id).to_a
+        @holdings ||= CryptoHolding.where(user_id: user.id).includes(:bank_account).to_a
       end
 
       def held? = holdings.any?
@@ -30,15 +30,16 @@ module Finance
       def rows
         return [] unless held?
         @rows ||= Valuation.new(display_currency: currency).value_for_account(holdings)[:rows]
-          .zip(holdings).map { |row, holding| row.merge(bank_account_id: holding.bank_account_id) }
+          .zip(holdings).map { |row, holding| row.merge(bank_account_id: holding.bank_account_id, included: holding.bank_account.include_in_net_worth?) }
       end
 
       # {amount:, unknown:, currency:} mirroring Finance::FixedAssets::Portfolio#net_worth_addition:
       # sums only the holdings with a known price and counts the rest, so a total is never silently
       # low (and never silently zero when every holding's price happens to be unavailable).
       def net_worth_addition
-        unknown = rows.count { |r| !r[:complete] }
-        amount = rows.sum(0.to_d) { |r| r[:complete] ? BigDecimal(r[:value].to_s) : 0.to_d }
+        included = rows.select { |row| row[:included] }
+        unknown = included.count { |r| !r[:complete] }
+        amount = included.sum(0.to_d) { |r| r[:complete] ? BigDecimal(r[:value].to_s) : 0.to_d }
         {amount: amount.round(2), unknown: unknown, currency: currency}
       end
     end

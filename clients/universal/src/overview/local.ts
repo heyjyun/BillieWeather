@@ -1,8 +1,12 @@
-import { buildSnapshot, isCounted, kindOf, newestFirst } from "@billie/finance-core";
+import { convertFx, buildSnapshot, isCounted, kindOf, newestFirst } from "@billie/finance-core";
 import type { Transaction, Statement, Currency } from "@billie/shared-types";
 import type { useFinance } from "../hooks/useFinance";
 import type { Account } from "../services/ledger";
 import { project, position, schedule, within, type Sources, type Scope, type Day, type Position } from "./model";
+
+import { localCryptoValues } from "../services/localCryptoPortfolio";
+import { FxCache } from "../services/fxCache";
+import { decimalToStorageCents } from "../services/fxLedger";
 
 export function currencyLookup(
   accounts: Pick<Account, "id" | "currency">[],
@@ -85,7 +89,20 @@ export function localSources(
   }
   return {
     flow: async () => flow(),
-    position: async () => holdings(),
+    position: async () => {
+      const result = holdings();
+      const selected = new Map(accounts.filter(account => account.cryptoKind && account.currency === scope.currency && (!scope.account || String(account.id) === scope.account)).map(account => [account.id, account]));
+      if (!selected.size || !store?.sql) return result;
+      const crypto = (await localCryptoValues(store.sql, today)).filter(holding => selected.has(holding.accountId));
+      if (!crypto.length) return result;
+      const sheet = scope.currency === "USD" ? null : await new FxCache(store.sql).asOf(today);
+      for (const holding of crypto) {
+        const converted = convertFx(holding.value, "USD", scope.currency, today, sheet).converted_amount;
+        result.holdings.push({ type: "investment", liability: false, archived: selected.get(holding.accountId)!.archived, included: holding.included,
+          balance: converted === null ? null : decimalToStorageCents(converted) });
+      }
+      return result;
+    },
     spending: async () =>
       snapshot().categories.map((cat) => ({
         amount: cat.amountCents,

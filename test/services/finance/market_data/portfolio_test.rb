@@ -22,6 +22,9 @@ class Finance::MarketData::PortfolioTest < ActiveSupport::TestCase
     known = Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "btc", quantity: "2")
     unknown = Finance::CryptoHolding.create!(bank_account: account, crypto_asset_id: "doge", quantity: "1")
     MD::Store.write(MD::PricePoint.new(asset_id: "btc", price: BigDecimal("100"), source: "coinbase", fetched_at: Time.current, stale: false))
+    account.update!(archived_at: Time.current)
+    excluded = Finance::BankAccount.create!(user: user, manual: true, name: "Excluded", include_in_net_worth: false, account_type: "investment", crypto_kind: "exchange", currency: "USD")
+    Finance::CryptoHolding.create!(bank_account: excluded, crypto_asset_id: "btc", quantity: "100")
     failing = failing_provider
     stub_chain_for(->(asset_id) { (asset_id == "btc") ? [] : [failing] }) do
       portfolio = MD::Portfolio.for(user, currency: "USD")
@@ -31,7 +34,7 @@ class Finance::MarketData::PortfolioTest < ActiveSupport::TestCase
       assert_equal 1, addition[:unknown]
       assert_equal "USD", addition[:currency]
       rows = portfolio.rows
-      assert_equal 2, rows.size
+      assert_equal 3, rows.size
       assert_equal account.id, rows.first[:bank_account_id]
       refute rows.find { |r| r[:asset_id] == "doge" }[:complete]
     end

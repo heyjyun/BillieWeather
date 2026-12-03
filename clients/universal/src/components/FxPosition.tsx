@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { centsToDecimalString, fxPosition, fxPositionChange, localToday, type FxHolding } from "@billie/finance-core";
-import { currencyPockets } from "../services/fxLedger";
+import { fxPosition, fxPositionChange, localToday, type FxHolding } from "@billie/finance-core";
+import { localPositionRows } from "../services/fxLedger";
 import { useFx } from "../hooks/useFx";
 import { useFinance } from "../hooks/useFinance";
-import { localSources } from "../overview/local";
+
 
 import { useI18n } from "../i18n";
 import translations from "../i18n/fx.json";
@@ -19,23 +19,10 @@ export function FxPosition() {
   useEffect(() => {
     let active = true;
     async function holdings(day: string) {
-      const codes = [...new Set(finance.accounts.map(a => a.currency))];
-      const groups = await Promise.all(codes.map(async currency => {
-        const accounts = finance.accounts.filter(a => a.currency === currency);
-        const scope = {currency, account: "", period: {preset: "all_time" as const, startDate: null, endDate: null}};
-        const position = await localSources(finance, scope, day, name => name).position();
-        return position.holdings.flatMap((h, i) => h.included ? [{
-          account: accounts[i].name, currency, liability: h.liability,
-          amount: h.balance !== null && Number.isSafeInteger(h.balance) ? centsToDecimalString(h.balance) : null,
-        }] : []);
-      }));
-      const rows = groups.flat();
-      const accounts = new Map(finance.accounts.filter(a => a.includeInNetWorth).map(a => [a.id, a]));
-      for (const pocket of await currencyPockets(finance.store.sql, day)) {
-        const account = accounts.get(pocket.account_id);
-        if (account) rows.push({account:account.name, currency:pocket.currency, amount:pocket.amount, liability:account.accountClass === "liability"});
-      }
-      return rows;
+      const accounts = await finance.store.ledger.accounts({ includeArchived: true });
+      const entries = await finance.store.ledger.ledgerEntries();
+      const names = new Map(accounts.map(account => [account.uuid, account.name]));
+      return (await localPositionRows(finance.store.sql, accounts, entries, day)).map(row => ({ ...row, account: names.get(row.account) ?? row.account }));
     }
     void Promise.all([holdings(today), from ? holdings(from) : Promise.resolve([])]).then(([rows, opening]) => {
       if (active) setBalances({owner: finance.store, rows, opening, from});

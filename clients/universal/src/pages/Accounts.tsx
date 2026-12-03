@@ -23,9 +23,8 @@ import { useAccount } from "../hooks/useAccount";
 import { LocalAssetsAndLoans } from "../components/LocalAssetsAndLoans";
 import { accountEvidence, statementObservations, type AccountEvidence, type StatementObservation } from "../services/statementObservations";
 import type { TableActions } from "../accounts/AccountTable";
-import { summarize, type AccountRow, type Summary } from "../accounts/model";
-import { localSources } from "../overview/local";
-import type { Period } from "@billie/shared-types";
+import type { AccountRow } from "../accounts/model";
+import { localAccountSummary } from "../services/fxLedger";
 import { parseAmount } from "../components/EntryForm";
 import { useFinance } from "../hooks/useFinance";
 import { useI18n } from "../i18n";
@@ -37,8 +36,6 @@ import type { CurrencyBalance, CurrencyDisplayMode } from "../accounts/model";
 const bookCurrencies = currencyOptions(CURRENCIES);
 
 const today = () => localToday();
-// Position does not depend on a period; the overview's source still takes one.
-const ALL_TIME: Period = { preset: "all_time", startDate: null, endDate: null };
 
 type AccountFormProps = { account: Account | null; currency: string; onDone: (message: string) => void; onCancel: () => void };
 
@@ -242,7 +239,7 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
   const cur = currency ?? accounts[0]?.currency ?? bookCurrency;
   const {state: fx} = useFx();
   const [evidence, setEvidence] = useState<{ dates: Map<number, AccountEvidence>; differs: Set<number> }>({ dates: new Map(), differs: new Set() });
-  const [summaries, setSummaries] = useState<Summary[]>([]);
+  const [summary, setSummary] = useState<PageData["summary"]>(null);
   useEffect(() => {
     let live = true;
     void Promise.all([accountEvidence(store, today), statementObservations(store, today)]).then(([dates, observed]) => {
@@ -252,13 +249,11 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
   }, [store, accounts, today]);
   useEffect(() => {
     let live = true;
-    // The dashboard's own position for each currency, so both pages always agree.
-    const codes = [...new Set([cur, ...accounts.map((a) => a.currency)])];
-    void Promise.all(codes.map(async (code) => summarize(code, await localSources(finance, { currency: code, account: "", period: ALL_TIME }, today, (name) => name).position())))
-      .then((rows) => { if (live) setSummaries(rows.filter((row) => row.currency === cur || accounts.some((a) => a.currency === row.currency))); })
-      .catch(() => {});
+    const base = fx?.preferences.base_currency ?? cur;
+    void Promise.resolve().then(() => store.ledger.ledgerEntries()).then(entries => localAccountSummary(store.sql, accounts, entries, base, today, fx?.sheet ?? null))
+      .then(value => { if (live) setSummary(value); }).catch(() => { if (live) setSummary(null); });
     return () => { live = false; };
-  }, [finance, accounts, cur, today]);
+  }, [store, accounts, cur, today, fx?.preferences.base_currency, fx?.sheet]);
   // Currency subledgers and the Currency Display choice (multi-currency-ledger.md §7), read from this device's book.
   const [subledgers, setSubledgers] = useState<{ natives: Map<number, CurrencyBalance[]>; modes: Map<number, CurrencyDisplayMode> }>({ natives: new Map(), modes: new Map() });
   useEffect(() => {
@@ -316,9 +311,6 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
   const [backend] = useState(() => bookAccountBackend({ ledger: store.ledger, credit: store.credit, rows: () => rowsRef.current, today: () => localToday(), primary: () => curRef.current, refresh }));
   // Credit lines saved before migration 0019 kept their facts in the note: give them a structured profile (idempotent).
   useEffect(() => { void store.credit.backfillFromNotes().catch(() => 0); }, [store]);
-  const own = summaries.find((s) => s.currency === cur) ?? null;
-  const others = accounts.filter((a) => a.currency !== cur && !a.archived && a.includeInNetWorth).length;
-  const dec = (cents: number | null) => (cents === null ? null : (cents / 100).toFixed(2));
   const { hasDraft, clearDraft } = useMode();
   const [generation, setGeneration] = useState(0);
   const [restored, setRestored] = useState(() => hasDraft(newDraft));
@@ -333,8 +325,7 @@ function BookAccounts({ create = false, onStatement, adjustId, suggestion, navig
   const data: PageData = {
     context: { locale, primary: cur, today, typeNames: m.ledger.accountTypes, typeOrder: DISPLAY_TYPES, storageKey: `billie.accounts.table.v1:${ownerKey ?? "preview"}:${activeDatabaseId}` },
     rows, currencies: [...CURRENCIES], groups: ACCOUNT_GROUPS,
-    summary: own && { currency: cur, net: dec(own.worth), financial: dec(own.assets), liabilities: dec(own.liabilities), liquid: dec(own.available),
-      complete: own.unknown === 0 && others === 0, unknown: own.unknown, unconverted: others },
+    summary,
     command: { product: UNIVERSAL_PRODUCT, tenant: `local:${ownerKey ?? "preview"}:${activeDatabaseId}` },
     suggestion: suggestion ?? null,
   };
