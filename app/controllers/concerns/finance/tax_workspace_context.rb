@@ -10,16 +10,14 @@ module Finance
       "tax_profile" => %w[profile income business history],
       "tax_planning" => %w[forecast opportunities scenarios],
       "tax_preparation" => %w[income_expenses deductions documents review],
-      # Tax Filing is real but a single linear journey (no tabs); Tax Advisor is still a coming-soon
-      # placeholder (see COMING_SOON below) -- tabs and "still a placeholder" are independent facts.
+      # Tax Filing and Tax Advisor are each a single linear page (no tabs).
       "tax_filing" => [],
       "tax_advisor" => []
     }.freeze
-    COMING_SOON = %w[tax_advisor].freeze
 
     included do
       helper_method :tax_workspace, :tax_profile, :tax_year, :tax_subject, :tax_tab, :tax_tabs, :tax_years,
-        :tax_assessment, :tax_summary, :tax_assistant, :tax_coming_soon?
+        :tax_assessment, :tax_summary, :tax_assistant
       before_action :select_tax_context
     end
 
@@ -41,8 +39,6 @@ module Finance
     end
 
     def tax_tabs = TABS.fetch(current_module_id)
-
-    def tax_coming_soon? = COMING_SOON.include?(current_module_id)
 
     def tax_tab
       requested = params[:tab].to_s

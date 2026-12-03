@@ -11,7 +11,7 @@ es:
         tax_preparation:
           intro: "Clasifica ingresos y gastos para impuestos, confirma deducciones, reúne documentos y exporta un papel de trabajo para revisión."
         tax_advisor:
-          intro: "Trabaja con tu contador o asesor fiscal dentro de BillieWeather. Esta función llegará pronto."
+          intro: "Encuentra un asesor fiscal en directorios oficiales, o guarda los contactos de los asesores con los que ya trabajas."
         tax_filing:
           intro: "Comprueba qué está listo, exporta tu paquete de papeles de trabajo y registra cómo y cuándo presentaste realmente tu declaración. BillieWeather nunca presenta, paga ni envía nada en tu nombre."
       tabs:
@@ -683,6 +683,11 @@ es:
           text: "Estás preparado al %{score}%. Los puntos pendientes aparecen abajo."
         filing:
           text: "Estás %{score}% listo para presentar. Consulta los puntos de preparación y tu registro de presentación en Declaración de impuestos."
+        advisor:
+          text:
+            zero: "Todavía no has guardado ningún asesor. En Asesor fiscal puedes buscar uno en directorios oficiales."
+            one: "Tienes %{count} asesor guardado. En Asesor fiscal también puedes buscar en directorios oficiales."
+            other: "Tienes %{count} asesores guardados. En Asesor fiscal también puedes buscar en directorios oficiales."
         lines:
           total_tax: "Impuesto estimado"
           paid: "Pagado hasta ahora"
@@ -762,30 +767,37 @@ es:
         current_empty: "Nada registrado todavía."
         current_updated: "Última actualización %{date}"
         disclaimer: "BillieWeather nunca presenta, paga ni envía nada en tu nombre. Esta página solo registra lo que tú indiques."
-      coming_soon:
-        badge: "Próximamente"
-        planned: "Previsto"
-        available_now: "Lo que puedes usar hoy"
-        advisor:
-          title: "El Asesor Fiscal llegará pronto"
-          body: "Pronto podrás invitar a tu contador o asesor fiscal, compartir solo los registros que elijas durante un tiempo limitado y guardar cada revisión en un mismo lugar."
-          items:
-            item_1: "Invitar a un contador o asesor fiscal por correo electrónico"
-            item_2: "Compartir registros seleccionados de un año fiscal y un periodo elegidos"
-            item_3: "Solicitar revisiones y guardar los comentarios del asesor junto a tus registros"
-            item_4: "Revocar el acceso en cualquier momento, con un registro de cada acceso"
-          not_yet: "Por ahora no se comparte nada con nadie y BillieWeather no verifica a ningún asesor."
-          now: "Mientras tanto, exporta una hoja de trabajo no oficial desde Preparación de Impuestos y envíala tú mismo a tu asesor."
-        filing:
-          title: "La Presentación de Impuestos llegará pronto"
-          body: "Pronto podrás comprobar que tu declaración está lista, previsualizarla y presentarla a través de un proveedor autorizado."
-          items:
-            item_1: "Una comprobación de preparación antes de presentar"
-            item_2: "Una vista previa de tu declaración a partir de tus registros confirmados"
-            item_3: "La presentación a través de un proveedor de e-file autorizado por el IRS"
-            item_4: "Un registro de lo presentado, cuándo y su estado"
-          not_yet: "Hoy BillieWeather no presenta declaraciones, no realiza pagos ni contacta con las autoridades fiscales."
-          now: "Mientras tanto, usa Resumen Fiscal para plazos y pagos, y exporta una hoja de trabajo desde Preparación de Impuestos para tu programa o preparador de impuestos."
+      advisor:
+        directories_title: "Encuentra un asesor fiscal"
+        directories_help: "BillieWeather no usa búsquedas de pago ni muestra asesores que no haya verificado; estos son directorios oficiales que puedes consultar tú mismo."
+        directories:
+          irs_rpo:
+            name: "Directorio del IRS de preparadores de declaraciones federales"
+            description: "Busca por código postal preparadores con credenciales del IRS (CPA, abogado, agente inscrito) o un registro del Programa Anual de Temporada de Presentación."
+          quickbooks_tax_advisor:
+            name: "Buscar asesor fiscal de QuickBooks"
+            description: "Busca en el directorio de Intuit de ProAdvisors especializados en impuestos."
+          state_board:
+            name: "La junta de contabilidad de tu estado"
+            description: "Busca \"junta de contabilidad de [tu estado]\" para verificar la licencia de un CPA antes de trabajar con él."
+        directories_disclaimer: "Estos son sitios externos que BillieWeather no opera. Verifica tú mismo las credenciales de cualquier asesor."
+        contacts_title: "Tus asesores"
+        contacts_help: "Guarda una lista privada de los asesores con los que ya trabajas. BillieWeather no comparte tus registros con ellos."
+        contacts_empty: "Todavía no hay asesores guardados."
+        name_label: "Nombre"
+        firm_label: "Despacho (opcional)"
+        contact_method_label: "Cómo contactarlo"
+        contact_methods:
+          email: "Correo electrónico"
+          phone: "Teléfono"
+          website: "Sitio web"
+          other: "Otro"
+        contact_value_label: "Datos de contacto"
+        note_label: "Nota (opcional)"
+        save: "Guardar asesor"
+        contacts:
+          saved: "Asesor guardado."
+          removed: "Asesor eliminado."
       actions:
         language_proposal: "Datos sugeridos a partir de lo que escribiste"
         proposal_applied: "Datos sugeridos confirmados"

@@ -68,7 +68,10 @@ class Tax::AssistantTest < ActiveSupport::TestCase
     assert_equal "filing", filing.answer["topic"]
     assert_match(/\d+%/, filing.answer["text"])
     assert_equal "tax_filing", filing.answer["links"].first["page"]
-    assert_equal "advisor", assistant.ask("Can my CPA see my records?").answer["topic"]
+    advisor = assistant.ask("Can my CPA see my records?")
+    assert_equal "advisor", advisor.answer["topic"]
+    assert_match "haven't saved an advisor", advisor.answer["text"]
+    assert_equal "tax_advisor", advisor.answer["links"].first["page"]
   end
 
   test "an unsupported jurisdiction is explained with its authority, never calculated" do

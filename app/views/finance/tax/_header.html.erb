@@ -8,15 +8,11 @@
     <h1><%= t("billie.modules.names.#{page}") %></h1>
     <p><%= t("billie.tax.pages.#{page}.intro") %></p>
   </div>
-  <% if tax_coming_soon? %>
-    <span class="bw-badge bw-badge-soon"><%= t("billie.tax.coming_soon.badge") %></span>
-  <% else %>
   <%= form_with url: tax_page_path(page), method: :get, local: true, class: "bw-tax-context", data: {turbo: false} do %>
     <%= hidden_field_tag :tab, tax_tab if tax_tabs.any? %>
     <label><span><%= t("billie.tax.context.year") %></span><%= select_tag :year, options_for_select(tax_years, tax_year), id: "tax-year" %></label>
     <label><span><%= t("billie.tax.context.subject") %></span><%= select_tag :subject, options_for_select(tax_workspace.subjects.map { |row| [tax_subject_label(row), row["id"]] }, tax_subject["id"]), id: "tax-subject" %></label>
     <button type="submit" class="bw-button bw-button-outline bw-button-small"><%= t("billie.tax.context.apply") %></button>
-  <% end %>
   <% end %>
 </div>
 <% if tax_tabs.any? %>

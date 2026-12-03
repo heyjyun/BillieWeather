@@ -11,7 +11,7 @@ ko:
         tax_preparation:
           intro: "세금 목적으로 수입과 지출을 분류하고, 공제를 확인하고, 서류를 모으고, 검토용 작업 문서를 내보내세요."
         tax_advisor:
-          intro: "BillieWeather에서 회계사나 세무 상담사와 함께 작업하세요. 이 기능은 곧 제공될 예정입니다."
+          intro: "공식 디렉터리에서 세무사를 찾거나, 이미 함께 일하는 세무사의 연락처를 저장하세요."
         tax_filing:
           intro: "준비 상태를 확인하고, 작업 서류 패키지를 내보내고, 실제로 언제 어떻게 신고했는지 기록하세요. BillieWeather는 사용자를 대신해 신고, 납부, 제출하지 않습니다."
       tabs:
@@ -683,6 +683,11 @@ ko:
           text: "준비 상태는 %{score}%입니다. 남은 항목은 아래와 같습니다."
         filing:
           text: "신고 준비 상태는 %{score}%입니다. 준비 상태 항목과 세금 신고 페이지의 신고 기록을 확인하세요."
+        advisor:
+          text:
+            zero: "아직 저장된 세무사가 없습니다. 세무사 찾기 페이지에서 공식 디렉터리를 검색할 수 있습니다."
+            one: "세무사 %{count}명을 저장했습니다. 세무사 찾기 페이지에서 공식 디렉터리도 검색할 수 있습니다."
+            other: "세무사 %{count}명을 저장했습니다. 세무사 찾기 페이지에서 공식 디렉터리도 검색할 수 있습니다."
         lines:
           total_tax: "예상 세금"
           paid: "지금까지 납부"
@@ -762,30 +767,37 @@ ko:
         current_empty: "아직 기록된 내용이 없습니다."
         current_updated: "마지막 업데이트 %{date}"
         disclaimer: "BillieWeather는 사용자를 대신해 신고, 납부, 제출하지 않습니다. 이 페이지는 사용자가 입력한 내용만 기록합니다."
-      coming_soon:
-        badge: "출시 예정"
-        planned: "계획된 기능"
-        available_now: "지금 사용할 수 있는 기능"
-        advisor:
-          title: "세무 상담사 기능이 곧 제공됩니다"
-          body: "곧 회계사나 세무 상담사를 초대하고, 선택한 기록만 기간을 정해 공유하며, 모든 검토 내용을 한곳에서 관리할 수 있습니다."
-          items:
-            item_1: "이메일로 회계사 또는 세무 상담사 초대"
-            item_2: "선택한 과세 연도와 기간의 기록 공유"
-            item_3: "검토를 요청하고 상담사의 피드백을 기록과 함께 보관"
-            item_4: "언제든지 접근 권한을 취소하고 모든 접근 기록 보관"
-          not_yet: "아직 누구와도 데이터를 공유하지 않으며, BillieWeather는 상담사를 인증하지 않습니다."
-          now: "그때까지는 세금 준비에서 비공식 작업 문서를 내보내 직접 상담사에게 보내세요."
-        filing:
-          title: "세금 신고 기능이 곧 제공됩니다"
-          body: "곧 신고 준비 상태를 확인하고, 신고서를 미리 보고, 인증된 제공업체를 통해 신고할 수 있습니다."
-          items:
-            item_1: "신고 전 준비 상태 확인"
-            item_2: "확인된 기록을 바탕으로 한 신고서 미리 보기"
-            item_3: "IRS 인증 전자 신고 제공업체를 통한 신고"
-            item_4: "신고 내용, 시점 및 상태 기록"
-          not_yet: "현재 BillieWeather는 세금 신고, 납부 또는 세무 당국 연락을 하지 않습니다."
-          now: "그때까지는 세금 개요에서 기한과 납부를 확인하고, 세금 준비에서 작업 문서를 내보내 세금 소프트웨어나 세무 대리인에게 사용하세요."
+      advisor:
+        directories_title: "세무사 찾기"
+        directories_help: "BillieWeather는 유료 검색을 사용하지 않으며 직접 검증하지 않은 세무사를 올리지 않습니다. 아래는 직접 검색할 수 있는 공식 디렉터리입니다."
+        directories:
+          irs_rpo:
+            name: "IRS 연방 세금 신고 대리인 디렉터리"
+            description: "우편번호로 IRS 자격(CPA, 변호사, 등록 대리인) 또는 연간 신고 시즌 프로그램 기록이 있는 대리인을 검색할 수 있습니다."
+          quickbooks_tax_advisor:
+            name: "QuickBooks 세무사 찾기"
+            description: "세무 전문 ProAdvisor를 위한 Intuit 디렉터리를 검색할 수 있습니다."
+          state_board:
+            name: "해당 주의 회계 위원회"
+            description: "의뢰하기 전에 \"[해당 주] board of accountancy\"를 검색해 CPA의 자격을 확인하세요."
+        directories_disclaimer: "이는 BillieWeather가 운영하지 않는 외부 사이트입니다. 세무사의 자격은 직접 확인하세요."
+        contacts_title: "내 세무사"
+        contacts_help: "이미 함께 일하는 세무사의 비공개 목록을 관리하세요. BillieWeather는 사용자의 기록을 세무사와 공유하지 않습니다."
+        contacts_empty: "아직 저장된 세무사가 없습니다."
+        name_label: "이름"
+        firm_label: "소속 (선택)"
+        contact_method_label: "연락 방법"
+        contact_methods:
+          email: "이메일"
+          phone: "전화"
+          website: "웹사이트"
+          other: "기타"
+        contact_value_label: "연락처"
+        note_label: "메모 (선택)"
+        save: "세무사 저장"
+        contacts:
+          saved: "세무사를 저장했습니다."
+          removed: "세무사를 삭제했습니다."
       actions:
         language_proposal: "입력한 내용에서 제안된 사실"
         proposal_applied: "제안된 사실 확인됨"

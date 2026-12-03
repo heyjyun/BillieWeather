@@ -11,7 +11,7 @@ en:
         tax_preparation:
           intro: "Classify income and expenses for tax, confirm deductions, collect documents and export a workpaper for review."
         tax_advisor:
-          intro: "Work with your accountant or tax advisor inside BillieWeather. This feature is coming soon."
+          intro: "Find a tax advisor through official directories, or keep a list of the ones you already work with."
         tax_filing:
           intro: "Check what's ready, export your workpaper package, and record how and when you actually filed. BillieWeather never files, pays or submits anything for you."
       tabs:
@@ -683,6 +683,11 @@ en:
           text: "You are %{score}% ready. Open items are listed below."
         filing:
           text: "You are %{score}% ready to file. See the readiness items and your filing record on Tax Filing."
+        advisor:
+          text:
+            zero: "You haven't saved an advisor yet. Tax Advisor lists official directories to help you find one."
+            one: "You have %{count} advisor saved. Tax Advisor also lists official directories to find one."
+            other: "You have %{count} advisors saved. Tax Advisor also lists official directories to find one."
         lines:
           total_tax: "Estimated tax"
           paid: "Paid so far"
@@ -762,30 +767,37 @@ en:
         current_empty: "Nothing recorded yet."
         current_updated: "Last updated %{date}"
         disclaimer: "BillieWeather never files, pays or submits anything on your behalf. This page only tracks what you tell it."
-      coming_soon:
-        badge: "Coming soon"
-        planned: "Planned"
-        available_now: "What you can use today"
-        advisor:
-          title: "Tax Advisor is coming soon"
-          body: "Soon you will be able to invite your accountant or tax advisor, share exactly the records you choose for a limited time, and keep every review in one place."
-          items:
-            item_1: "Invite an accountant or tax advisor by email"
-            item_2: "Share selected records for a chosen tax year and period"
-            item_3: "Request reviews and keep the advisor's feedback with your records"
-            item_4: "Revoke access at any time, with a record of every access"
-          not_yet: "Nothing is shared with anyone yet, and no advisor is verified by BillieWeather."
-          now: "Until then, export an unofficial workpaper from Tax Preparation and send it to your advisor yourself."
-        filing:
-          title: "Tax Filing is coming soon"
-          body: "Soon you will be able to check that your return is ready, preview it, and file through an authorized provider."
-          items:
-            item_1: "A filing readiness check before you file"
-            item_2: "A preview of your return from your confirmed records"
-            item_3: "Filing through an IRS-authorized e-file provider"
-            item_4: "A record of what was filed, when, and its status"
-          not_yet: "BillieWeather does not file tax returns, submit payments or contact tax authorities today."
-          now: "Until then, use Tax Overview for deadlines and payments, and export a workpaper from Tax Preparation for your tax software or preparer."
+      advisor:
+        directories_title: "Find a tax advisor"
+        directories_help: "BillieWeather runs no paid search and lists no advisor it has not verified itself, so these are official directories you can search yourself."
+        directories:
+          irs_rpo:
+            name: "IRS Directory of Federal Tax Return Preparers"
+            description: "Search by ZIP code for preparers with IRS credentials (CPA, attorney, enrolled agent) or an Annual Filing Season Program record."
+          quickbooks_tax_advisor:
+            name: "QuickBooks Find a Tax Advisor"
+            description: "Search Intuit's directory of ProAdvisors who specialize in tax."
+          state_board:
+            name: "Your state board of accountancy"
+            description: "Search \"[your state] board of accountancy\" to verify a CPA's license before you work with them."
+        directories_disclaimer: "These are external sites BillieWeather does not operate. Verify any advisor's credentials yourself."
+        contacts_title: "Your advisors"
+        contacts_help: "Keep a private list of the advisors you already work with. BillieWeather does not share your records with them."
+        contacts_empty: "No advisors saved yet."
+        name_label: "Name"
+        firm_label: "Firm (optional)"
+        contact_method_label: "How to reach them"
+        contact_methods:
+          email: "Email"
+          phone: "Phone"
+          website: "Website"
+          other: "Other"
+        contact_value_label: "Contact details"
+        note_label: "Note (optional)"
+        save: "Save advisor"
+        contacts:
+          saved: "Advisor saved."
+          removed: "Advisor removed."
       actions:
         language_proposal: "Facts suggested from what you wrote"
         proposal_applied: "Suggested facts confirmed"

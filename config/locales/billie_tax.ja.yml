@@ -11,7 +11,7 @@ ja:
         tax_preparation:
           intro: "収入と支出を税務上で分類し、控除を確認し、書類を集め、レビュー用のワークペーパーを書き出します。"
         tax_advisor:
-          intro: "BillieWeather で会計士や税理士と連携します。この機能は近日公開予定です。"
+          intro: "公式ディレクトリで税理士を探すか、すでに依頼している税理士の連絡先を保存できます。"
         tax_filing:
           intro: "準備状況を確認し、作業用書類一式を書き出して、実際にいつ・どのように申告したかを記録します。BillieWeather があなたに代わって申告・納付・提出することはありません。"
       tabs:
@@ -683,6 +683,11 @@ ja:
           text: "準備状況は %{score}% です。未完了の項目は以下のとおりです。"
         filing:
           text: "申告の準備状況は %{score}% です。準備状況の項目と「確定申告」ページの申告記録をご確認ください。"
+        advisor:
+          text:
+            zero: "まだ税理士を保存していません。「税理士」ページで公式ディレクトリから探せます。"
+            one: "税理士を %{count} 件保存しています。「税理士」ページでは公式ディレクトリからも探せます。"
+            other: "税理士を %{count} 件保存しています。「税理士」ページでは公式ディレクトリからも探せます。"
         lines:
           total_tax: "税額の見積もり"
           paid: "納付済み"
@@ -762,30 +767,37 @@ ja:
         current_empty: "まだ記録がありません。"
         current_updated: "最終更新日 %{date}"
         disclaimer: "BillieWeather があなたに代わって申告・納付・提出することはありません。このページはあなたが入力した内容を記録するだけです。"
-      coming_soon:
-        badge: "近日公開"
-        planned: "予定している機能"
-        available_now: "現在ご利用いただけるもの"
-        advisor:
-          title: "税務アドバイザー機能は近日公開予定です"
-          body: "まもなく、会計士や税理士を招待し、選んだ記録だけを期間を限って共有し、すべてのレビューを一か所で管理できるようになります。"
-          items:
-            item_1: "会計士や税理士をメールで招待"
-            item_2: "選んだ課税年度と期間の記録を共有"
-            item_3: "レビューを依頼し、アドバイザーのフィードバックを記録と一緒に保存"
-            item_4: "いつでもアクセスを取り消し、すべてのアクセス履歴を保存"
-          not_yet: "現時点では誰とも共有されず、BillieWeather がアドバイザーを認証することもありません。"
-          now: "それまでは「税務準備」から非公式のワークペーパーを書き出し、ご自身でアドバイザーに送ってください。"
-        filing:
-          title: "税務申告機能は近日公開予定です"
-          body: "まもなく、申告の準備状況を確認し、申告書をプレビューして、認定事業者を通じて申告できるようになります。"
-          items:
-            item_1: "申告前の準備状況チェック"
-            item_2: "確認済みの記録に基づく申告書のプレビュー"
-            item_3: "IRS 認定の電子申告事業者を通じた申告"
-            item_4: "申告内容・日時・状況の記録"
-          not_yet: "現在、BillieWeather は申告、納付、税務当局への連絡を行いません。"
-          now: "それまでは「税務概要」で期限と納付を確認し、「税務準備」からワークペーパーを書き出して申告ソフトや税理士にお使いください。"
+      advisor:
+        directories_title: "税理士を探す"
+        directories_help: "BillieWeather は有料の検索サービスを利用せず、確認していない税理士を掲載することもありません。以下はご自身で検索できる公式のディレクトリです。"
+        directories:
+          irs_rpo:
+            name: "IRS 連邦税務申告代理人ディレクトリ"
+            description: "郵便番号で、IRS の資格（公認会計士、弁護士、登録代理人）または年間申告シーズンプログラムの記録を持つ代理人を検索できます。"
+          quickbooks_tax_advisor:
+            name: "QuickBooks 税理士検索"
+            description: "Intuit の税務専門 ProAdvisor ディレクトリを検索できます。"
+          state_board:
+            name: "お住まいの州の会計士委員会"
+            description: "依頼する前に「[州名] board of accountancy」で検索し、公認会計士の資格を確認してください。"
+        directories_disclaimer: "これらは BillieWeather が運営していない外部サイトです。税理士の資格はご自身で確認してください。"
+        contacts_title: "あなたの税理士"
+        contacts_help: "すでに依頼している税理士を非公開のリストで管理できます。BillieWeather があなたの記録を税理士と共有することはありません。"
+        contacts_empty: "まだ税理士が保存されていません。"
+        name_label: "名前"
+        firm_label: "事務所（任意）"
+        contact_method_label: "連絡方法"
+        contact_methods:
+          email: "メール"
+          phone: "電話"
+          website: "ウェブサイト"
+          other: "その他"
+        contact_value_label: "連絡先"
+        note_label: "メモ（任意）"
+        save: "税理士を保存"
+        contacts:
+          saved: "税理士を保存しました。"
+          removed: "税理士を削除しました。"
       actions:
         language_proposal: "入力された文章から提案された情報"
         proposal_applied: "提案された情報を確定"

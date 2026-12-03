@@ -31,8 +31,11 @@ Rails.application.routes.draw do
       patch "documents", to: "tax_preparation#update_document", as: :tax_documents
       get "export", to: "tax_preparation#export", as: :tax_export
 
-      # Coming soon: placeholder page only (no invitations, sharing, payments or live directory search).
+      # Tax Advisor: honest external directory links plus the person's own advisor contact list (Tax::Advisor).
+      # No invitations, access grants, sharing or live directory search.
       get "advisor", to: "tax_advisor#show", as: :tax_advisor
+      post "advisor/contacts", to: "tax_advisor#create_contact", as: :tax_advisor_contacts
+      delete "advisor/contacts/:id", to: "tax_advisor#destroy_contact", as: :tax_advisor_contact
 
       # Tax Filing: readiness -> export (reuses tax_preparation#export) -> the person's own filing record.
       # BillieWeather never files, pays or transmits anything.

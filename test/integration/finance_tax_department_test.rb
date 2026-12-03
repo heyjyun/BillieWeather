@@ -180,15 +180,26 @@ class FinanceTaxDepartmentTest < ActionDispatch::IntegrationTest
     refute_match(/^=HYPERLINK/, response.body)
   end
 
-  test "Tax Advisor is still a coming-soon placeholder: no forms, sharing, invitations or filing" do
+  test "Tax Advisor lists honest external directories and the person's own advisor contacts, never a live search or grants" do
     get finance_tax_advisor_path
     assert_response :success
-    assert_select "[data-coming-soon=advisor]", 1
-    assert_select ".bw-badge-soon", text: I18n.t("billie.tax.coming_soon.badge")
-    assert_select "[data-coming-soon] form", 0, "tax_advisor has no forms"
-    assert_match I18n.t("billie.tax.coming_soon.advisor.not_yet"), response.body
+    assert_select "[data-coming-soon]", 0, "tax_advisor is no longer a placeholder"
+    assert_match "irs.treasury.gov/rpo", response.body
+    assert_match I18n.t("billie.tax.advisor.contacts_empty"), response.body
+    assert_equal 0, Tax::WorkspaceRevision.where(user_id: @user.id).count, "visiting never writes"
     assert_raises(ActionController::RoutingError, NameError) { Rails.application.routes.recognize_path("/app/tax/advisor/grants", method: :post) }
-    assert_equal 0, Tax::WorkspaceRevision.where(user_id: @user.id).count
+
+    post finance_tax_advisor_contacts_path, params: {name: "Jamie Lin", firm: "Lin Tax LLC", contact_method: "email", contact_value: "jamie@example.com"}
+    assert_redirected_to finance_tax_advisor_path
+    contact = workspace.advisors.find { |row| row["subject_id"] == workspace.active_subject["id"] }
+    assert_equal "Jamie Lin", contact["name"]
+
+    post finance_tax_advisor_contacts_path, params: {name: ""}
+    assert_match I18n.t("billie.tax.errors.invalid"), flash[:alert].to_s
+
+    delete finance_tax_advisor_contact_path(contact["id"])
+    assert_redirected_to finance_tax_advisor_path
+    assert_empty workspace.advisors
   end
 
   test "Tax Filing is a real readiness -> export -> filing-record journey, never files anything itself" do

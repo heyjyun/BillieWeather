@@ -296,7 +296,10 @@ module Tax
       answer(t("readiness.text", score: checklist["score"]), lines: lines, links: [link("tax_preparation", tab: "review")])
     end
 
-    def advisor_answer = answer(I18n.t("billie.tax.coming_soon.advisor.not_yet") + " " + I18n.t("billie.tax.coming_soon.advisor.now"), lines: [], links: [link("tax_advisor")])
+    def advisor_answer
+      count = Advisor.contacts(workspace, @subject_id).length
+      answer(t("advisor.text", count: count), lines: [], links: [link("tax_advisor")])
+    end
 
     def filing_answer
       checklist = Readiness.checklist(profile, summary, assessment)
