@@ -58,6 +58,7 @@ module Finance
       @insight = current_user.finance_insights.general.latest_first.first
       @insight_stale = insight_stale?(@insight)
       @ai_available = InsightGenerator.ai_available?(current_user)
+      @ai_unavailable_reason = @ai_available ? nil : InsightGenerator.ai_unavailable_reason(current_user)
       @ask_billie_target = Ai::Router.first_allowed(current_user, Ai::Tasks::AGENT, tools: true)
       @ask_billie_uses_tools = @ask_billie_target.present?
       unless @ask_billie_uses_tools || Ai::Preference.for(current_user).task_overrides.key?(Ai::Tasks::AGENT)

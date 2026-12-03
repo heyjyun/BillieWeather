@@ -110,6 +110,20 @@ module Finance
 
     def self.ai_service_name(user = nil, task = Ai::Tasks::INSIGHTS) = Ai::Router.service_name(user, task)
 
+    # Same shared vocabulary as Finance::AskBillieGlobal's reasons ("service_unavailable"/"ai_disabled"/
+    # "limit_reached"/"unavailable") so the Insights page can show an accurate status instead of a single
+    # generic "not connected" message — nil when AI is actually available. Never suggests connecting a
+    # personal AI account: that only exists in the Mac Dev app.
+    def self.ai_unavailable_reason(user, task = Ai::Tasks::INSIGHTS)
+      case Ai::Router.unavailable_reason(user, task)
+      when nil then nil
+      when :not_configured then "service_unavailable"
+      when :blocked_by_policy then "ai_disabled"
+      when :limit_reached, :rate_limited, :quota then "limit_reached"
+      else "unavailable"
+      end
+    end
+
     def initialize(user:, provider: "rules", consent: false, kind: "general")
       @user = user
       @provider = provider.to_s
