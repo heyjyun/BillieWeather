@@ -64,7 +64,7 @@ module Finance
       "statement_drafts" => "import", "receipts" => "receipts", "reconciliation" => "receipts",
       "manual" => "transactions", "entries" => "transactions", "audit_events" => "transactions",
       "reviews" => "transactions", "add_sync" => "transactions",
-      "insights" => "ai_assistant", "tax_preparation" => "tax_preparation",
+      "insights" => "ai_assistant", "insight_cards" => "ai_assistant", "insight_learning" => "ai_assistant", "tax_preparation" => "tax_preparation",
       "tax_overview" => "tax_overview", "tax_profile" => "tax_profile", "tax_planning" => "tax_planning",
       "tax_advisor" => "tax_advisor", "tax_filing" => "tax_filing", "tax_assistant" => "tax_overview",
       "accounts" => "accounts", "account_captures" => "accounts",
