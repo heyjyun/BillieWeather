@@ -14,11 +14,11 @@ class AiMerchantMemoryPrecedenceTest < ActiveSupport::TestCase
     account = owner.finance_bank_accounts.create!(name: "Cash", manual: true, account_type: "checking", currency: "USD")
     evidence = 3.times.map do |day|
       owner.finance_transactions.create!(entry_origin: "manual", bank_account: account, booked_on: Date.current - day,
-        amount: "-2.00", description: "sbux", kind: "expense", category: private_node.name, category_source: "user")
+        amount: "-2.00", description: "sbux", original_description: "sbux", kind: "expense", category: private_node.name, category_source: "user", user_locked_fields: ["category"])
     end
     owner.update!(finance_knowledge_version: 1)
     Finance::Knowledge.history(owner).create!(version: 1, match_key: "sbux", category_id: private_node.id, state: "active",
-      source: "evaluation", evidence: evidence.map(&:id), expires_at: 30.days.from_now)
+      source: "evaluation", evidence: evidence.map(&:id), expires_at: 1.day.from_now)
     owner_tools = tools_for(owner)
     other_tools = tools_for(other)
     assert_includes owner_tools.definitions.pluck(:name), "billie_memory"
@@ -26,7 +26,15 @@ class AiMerchantMemoryPrecedenceTest < ActiveSupport::TestCase
     assert_equal "verified_personal_knowledge", personal[:source]
     assert_equal [private_node.name], personal.fetch(:matches).pluck(:category)
 
+    travel 2.days do
+      assert_equal({source: "unknown", matches: []}, merchant_memory(owner_tools))
+      assert_equal "published_financial_knowledge", merchant_memory(other_tools)[:source]
+    end
     evidence.first.update!(category: public_node.name)
+    # The next lookup rechecks current evidence even before the correction worker appends its next revision.
+    assert_equal "active", Finance::Knowledge.head(owner, "sbux").state
+    assert_equal({source: "unknown", matches: []}, merchant_memory(owner_tools))
+    assert_equal "published_financial_knowledge", merchant_memory(other_tools)[:source]
     Finance::Knowledge.review(owner, evidence.first, tree, correction_only: true)
     assert_equal "candidate", Finance::Knowledge.head(owner, "sbux").state
     assert_equal({source: "unknown", matches: []}, merchant_memory(owner_tools))
