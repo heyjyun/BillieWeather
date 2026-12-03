@@ -60,6 +60,22 @@ class Finance::AskBillieGlobalTest < ActiveSupport::TestCase
     assert_includes reads.notices, "receivables_uncalibrated"
   end
 
+  test "filtered receivable reads cannot attribute portfolio aggregates to an invoice or customer" do
+    reads = Ai::FinancialReads.new(@user)
+    lookup = ->(args) { with_analysis { reads.call("billie_receivables_risk", args) }.fetch(:data) }
+    [:totals, :aging, :risk_levels, :missing_valuations, :risk_adjusted_forecast].each { |field| assert lookup.call({}).key?(field) }
+    paid = lookup.call({"invoice_id" => 3})
+    assert_equal ["invoice", true, [], []], paid.values_at(:scope, :matched, :customers, :invoices)
+    assert_equal "paid", paid.dig(:matched_invoice, :classification)
+    missing = lookup.call({"invoice_id" => 1, "customer_id" => 8})
+    assert_equal [false, nil, [], []], missing.values_at(:matched, :matched_invoice, :customers, :invoices)
+    customer = lookup.call({"customer_id" => 7})
+    assert_equal ["customer", [7], [1]], [customer[:scope], customer[:customers].pluck(:id), customer[:invoices].pluck(:id)]
+    [paid, missing, customer].each do |report|
+      assert_empty report.keys & %i[totals aging risk_levels missing_valuations risk_adjusted_forecast]
+    end
+  end
+
   test "insufficient data is labelled and a single invoice can be selected" do
     reads = Ai::FinancialReads.new(@user)
     data = with_analysis(ANALYSIS.merge(status: "insufficient_data")) { reads.call("billie_receivables_risk", {"invoice_id" => 1}) }.fetch(:data)

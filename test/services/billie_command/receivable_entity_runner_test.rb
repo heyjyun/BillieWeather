@@ -21,6 +21,11 @@ class BillieCommandReceivableEntityRunnerTest < ActiveSupport::TestCase
     assert_empty report[:failures]
     assert_equal report[:cases], report[:correct]
     assert tools.values.all? { |tool| tool.proposals.empty? }
+    paid = tools.fetch("invoice_studio").call("billie_receivables_risk", {"invoice_id" => invoices.fetch("studio_paid").id}).fetch(:data)
+    assert_equal "paid", paid.dig(:matched_invoice, :classification)
+    assert_equal "invoice", paid[:scope]
+    refute paid.key?(:totals)
+    assert_empty paid[:customers]
   end
 
   private
