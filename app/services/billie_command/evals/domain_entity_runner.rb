@@ -31,7 +31,7 @@ module BillieCommand
       def run(books:)
         raise ArgumentError, "synthetic test environment required" unless Rails.env.test?
         rows = ROOT.join("candidate.jsonl").each_line.lazy.map { |line| JSON.parse(line) }
-        cases = EntityCorpus.validate!(rows)
+        cases = EntityCorpus.validate!(rows, expected_split: "candidate")
         ActiveRecord::Base.while_preventing_writes do
           outcomes = cases.map do |entry|
             raise ArgumentError, "unsupported entity stage" unless entry.stage == "record_resolution"
