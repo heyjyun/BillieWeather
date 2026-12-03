@@ -38,7 +38,7 @@ class BudgetHandlersTest < ActiveSupport::TestCase
     assert_nil @user.finance_budgets.find_by(id: budget.id)
   end
 
-  test "budget.create accepts a project scope (not yet reachable from the registry, exercised directly)" do
+  test "budget.create accepts a project scope" do
     trip = Finance::Project.create!(user: @user, name: "Japan trip")
     step = command("budget.create", {"project" => trip.id.to_s, "amount" => "4000", "budget_period" => "year"})
     outcome = handler(BudgetSet).prepare(step)
@@ -47,6 +47,42 @@ class BudgetHandlersTest < ActiveSupport::TestCase
     budget = @user.finance_budgets.find_by(project_id: trip.id)
     assert budget
     assert_equal "year", budget.period
+  end
+
+  test "project budget adjustments use that project spending only when an existing budget is unavailable" do
+    project = Finance::Project.create!(user: @user, name: "Expo")
+    account = @user.finance_bank_accounts.create!(name: "Cash", manual: true, account_type: "checking", currency: "USD")
+    [project, nil].each do |scope|
+      @user.finance_transactions.create!(bank_account: account, project: scope, booked_on: @context.today.prev_month.beginning_of_month,
+        amount: scope ? "-80" : "-900", entry_origin: "manual", kind: "expense", description: "Materials",
+        category: Finance::Transaction::UNCATEGORIZED, category_source: "user")
+    end
+    validator = Execution::Validator.new(user: @user, context: @context)
+    params = {"project" => project.id.to_s, "change_percent" => "10", "change_direction" => "decrease", "base" => "last_month_spending"}
+    step = validator.step({"intent" => "budget.update", "parameters" => params, "missing_fields" => [], "ambiguities" => []})
+    assert_empty step.issues
+    preview = handler(BudgetSet).prepare(step)
+    assert_equal [project.id.to_s, "USD", "80.00"], preview.card[:basis].values_at(:project_id, :currency, :amount)
+    assert_equal "72.00", preview.data[:amount]
+    Finance::Budget.create!(user: @user, project: project, period: "month", amount: 500, alert_percent: 90)
+    assert_equal "450.00", handler(BudgetSet).prepare(step).data[:amount]
+    step.params["category"] = "Housing"
+    assert_raises(Base::Refused) { handler(BudgetSet).prepare(step) }
+  end
+
+  test "a project with zero spending or a rounded zero cannot produce a relative budget preview" do
+    project = @user.finance_projects.create!(name: "Small project")
+    step = command("budget.update", {"project" => project.id.to_s, "base" => "last_month_spending", "change_percent" => 99,
+      "change_direction" => "decrease"})
+    result = handler(BudgetSet).prepare(step)
+    assert_equal "amount", result.clarifications.sole[:field]
+    assert_empty result.operations
+    account = @user.finance_bank_accounts.create!(name: "Cash", manual: true, account_type: "checking", currency: "USD")
+    @user.finance_transactions.create!(bank_account: account, project: project, amount: "-0.01", booked_on: @context.today.prev_month,
+      entry_origin: "manual", kind: "expense", description: "Small fee", category: Finance::Transaction::UNCATEGORIZED, category_source: "user")
+    result = handler(BudgetSet).prepare(step)
+    assert_equal "amount", result.clarifications.sole[:field]
+    assert_empty result.operations
   end
 
   test "budget.update changes an existing budget's amount and undo restores it" do

@@ -431,8 +431,14 @@ module BillieCommand
       return nil if steps.empty? || steps.size > Protocol::MAX_STEPS || steps.none? { |step| Registry.fetch(step["intent"])&.mutation? }
       steps.each_with_index do |step, index|
         next unless step["intent"] == "budget.update" && step.dig("parameters", "change_percent")
-        spending = steps.first(index).find { |s| s["intent"] == "spending.query" && s.dig("parameters", "category") == step.dig("parameters", "category") }
-        step["parameters"]["base"] = "last_month_spending" if spending && spending.dig("parameters", "period").to_s.then { |p| p.empty? || p.include?("last_month") || p == last_month_range }
+        budget_params = step.fetch("parameters")
+        next if budget_params["project"].present?
+        matching_read = steps.first(index).any? do |read|
+          params = read.fetch("parameters")
+          read["intent"] == "spending.query" && params["category"] == budget_params["category"] &&
+            params["query"].blank? && ["last_month", last_month_range].include?(params["period"])
+        end
+        budget_params["base"] = "last_month_spending" if matching_read
       end
       Protocol.sanitize_plan({"kind" => "plan", "steps" => steps})
     end
