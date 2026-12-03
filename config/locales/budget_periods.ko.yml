@@ -1,0 +1,13 @@
+ko:
+  # Budget spec §7 period names (Finance::Domain::BUDGET_PERIOD_KINDS); month/year live in billie_ledger.*.yml.
+  billie:
+    ledger:
+      budgets:
+        periods:
+          daily: 매일
+          weekly: 매주
+          biweekly: 2주마다
+          quarter: 분기별
+          custom_range: 기간 지정
+          one_time: 일회성
+          until_goal_reached: 목표 달성 시까지
