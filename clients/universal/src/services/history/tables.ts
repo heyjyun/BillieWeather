@@ -84,6 +84,7 @@ export const HISTORY_TABLES: readonly HistoryTable[] = [
     columns: ["id", "uuid", "link_type", "from_transaction_id", "to_transaction_id", "amount_cents", "status", "decided_by", "created_at"], excluded: [],
   },
   { name: "budgets", key: ["id"], integer: true, columns: ["id", "uuid", "period", "category", "project_id", "amount_cents", "alert_percent", "created_at"], excluded: ["updated_at"] },
+  { name: "budget_plans", key: ["budget_id"], integer: false, columns: ["budget_id", "document"], excluded: [] },
   { name: "organize_runs", key: ["id"], integer: true, updatesOnly: true, columns: ["id", "status", "applied_at", "undone_at", "batch_id"], excluded: ["uuid", "created_at", "engine", "proposals"] },
 ];
 
