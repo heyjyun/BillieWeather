@@ -12,6 +12,21 @@ module BillieCommand
 
       module_function
 
+      def candidate_inventory
+        roots = [EntityRunner::ROOT, DomainEntityRunner::ROOT,
+          TransactionEntityRunner::ROOT, BudgetEntityRunner::ROOT,
+          TagEntityRunner::ROOT, ReceivableEntityRunner::ROOT]
+        records = roots.flat_map do |root|
+          root.join("candidate.jsonl").each_line.map { |line| JSON.parse(line) }
+        end
+        cases = EntityCorpus.validate!(records, expected_split: "candidate")
+        inventory = cases.map do |entry|
+          entry.to_h.stringify_keys.slice(*EntityCoverage::REQUIRED)
+            .merge("expected_status" => entry.expect.status)
+        end
+        summarize(inventory)
+      end
+
       def summarize(rows)
         cases = {}
         splits_by_lineage = LINEAGE.to_h { |field| [field, {}] }

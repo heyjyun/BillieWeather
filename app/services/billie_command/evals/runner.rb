@@ -144,6 +144,7 @@ module BillieCommand
         account_cases = outcomes.select { |o| o.kase.expected_params.key?("account") }
         planned = outcomes.select { |o| %w[plan clarify].include?(o.status) }
         right = should_plan.count { |o| o.correct_intent }
+        first_pass_correct = specified.count { |o| o.correct_status && o.correct_intent && o.slot_misses.empty? }
         precise = planned.count { |o| o.correct_intent && %w[plan clarify].include?(o.kase.expected_status) }
         by_key = ->(key) {
           relevant = outcomes.select { |o| o.correct_intent && o.kase.expected_params.key?(key) }
@@ -157,8 +158,10 @@ module BillieCommand
           "cases" => total,
           "status_accuracy" => ratio(outcomes.count(&:correct_status), total),
           "local_resolution_rate" => ratio(should_plan.count { |o| %w[plan clarify].include?(o.status) }, should_plan.size),
+          "intent_cases" => should_plan.size, "intent_correct" => right,
+          "first_pass_correct" => first_pass_correct,
           "specified_cases" => specified.size,
-          "first_pass_plan_accuracy" => ratio(specified.count { |o| o.correct_status && o.correct_intent && o.slot_misses.empty? }, specified.size),
+          "first_pass_plan_accuracy" => ratio(first_pass_correct, specified.size),
           "unnecessary_clarification_rate" => ratio(specified.count { |o| o.status == "clarify" }, specified.size),
           "account_cases" => account_cases.size,
           "account_slot_accuracy_end_to_end" => ratio(account_cases.count { |o| o.correct_intent && !o.slot_misses.include?("account") }, account_cases.size),
