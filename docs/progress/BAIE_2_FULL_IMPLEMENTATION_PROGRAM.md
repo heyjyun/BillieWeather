@@ -1,0 +1,64 @@
+# BAIE 2.0 implementation program
+
+Baseline is Development build 935, main 37548e66. Integration is local main only. Use the existing file-claim coordinator before each edit. The earlier implementation matrix and measured baseline are in [BAIE adaptive runtime](BAIE_ADAPTIVE_RUNTIME.md). Production release is on hold.
+
+## Dependencies and execution queue
+
+An arrow indicates that the downstream result consumes the upstream contract.
+
+- Audit → router and tier assignments → task planning → financial tools → cross-module answers.
+- Entity resolution → permission-scoped context → retrieval and memory → structured responses → client restoration.
+- Confirmed business outcomes → learning queue → candidate verification and versioned publication → local synchronization → downstream evaluation.
+- Independent held-out data → regression measurement → safety and client verification → release decision.
+- Schema-dependent work must coordinate with the owner of db/schema.rb. Evaluation, router, retrieval and client contract work can proceed independently.
+
+| Phase | State at intake | Implementation evidence | Executable work and verification |
+|---|---|---|---|
+| 01 Architecture | Partial | Ai::Gateway, BillieCommand::Gateway, universal Accounts interpreter, Finance::AskBillieGlobal | Trace the four entry points, compare contracts, record parallel owners and measure duplicate behavior. |
+| 02 API router | Partial | Ai::Router selects a single target. Gateway supports ordered targets and reserves each call. | Add bounded S2→S3 failover for eligible tasks. Test hard refusals, pinned routes and first output. Verify adapter capabilities and interface selection. |
+| 03 Tiers | Partial | Ai::Tasks, LayerConfig, Managed, Categorizer, SystemOne, SystemTwo | Trace confidence thresholds and escalation, verify low-confidence ambiguous paths and cost constraints. |
+| 04 Task planning | Partial | BillieCommand::Protocol, Execution::Validator, RiskPolicy, billie-actions/1 | Compare lifecycle fields, idempotency, authorization and multi-step behavior across entry points. |
+| 05 Entities | Partial | Execution::EntityResolver, SystemOne::Extractor, finance-core, Universal accounts | Inventory each entity kind, resolve aliases and collisions, verify create/update intent and multilingual corrections. |
+| 06 Context | Partial | ContextBuilder, PromptCompiler, AskBilliePageContext, ConversationWindow | Check permission filtering before truncation, relevance, summaries and invalidation. |
+| 07 Memory | Partial; schema work blocked | AssistantMessage, ResponsePreference, Knowledge, execution history | Design additive artifact persistence, restore consent-scoped history and exercise revoke, expiry and deletion. |
+| 08 Retrieval | Partial | FinancialReads, Knowledge, ReviewedKnowledge | Verify freshness, ranking and source precedence; measure relevance on synthetic account and knowledge cases. |
+| 09 Knowledge | Partial | MerchantRule, ReviewedKnowledge, Knowledge | Verify conflict precedence, effective dates, provenance and invalidation for every supported source. |
+| 10 Learning | Partial | LearningOrchestrator, command learning registry | Trace confirmed outcomes through promotion, measure downstream improvement, demonstrate rollback. |
+| 11 Worker | Partial | CloudLearning, personal and global learning scopes | Verify claiming, lease expiry, dead-letter handling, weekly scheduling, offline sync and observability. |
+| 12 Interaction | Partial | billie-response/1, AskBilliePanel, Web widget, legacy confirmation cards | Exercise streamed and historical structured responses, cancellation, corrections and safe recovery. |
+| 13 Tools | Partial | Ai::FinancialReads, Ai::CommandTools, command Registry, ModuleCatalog | Map requested modules to schemas, permissions, side effects and real entry points; identify missing tools. |
+| 14 Cross-module | Partial | FinancialReads, cash-flow and receivable analysis | Trace figures to authoritative sources, validate missing data, mixed currencies and estimates. |
+| 15 Feedback | Partial; some module paths claimed | ForecastEvaluation, AssistantFeedback, command events, receivables migrations in progress | Map each predicted/realized pair to a confirmed event, verify deduplication and revocation. |
+| 16 Evaluation | Partial | 268 command cases across three splits; just nine held-out account-slot cases | Build separate versioned entity corpus with at least 800 representative cases, preserve sealed split, measure ambiguity and resolution. |
+| 17 Cost and reliability | Partial | UsageMeter, LayerMetrics, Billing, gateway circuits | Verify per-attempt and per-task totals, timing, cache effects and cutoff after output. Live evaluation requires separate authorization. |
+| 18 Security | Partial | Command risk policy, policy checks, receipts and scoped execution records | Review code and test tenant boundaries, malicious data, stale previews, durable retries, erasure and learning isolation. Independent sign-off pending. |
+| 19 Clients | Partial | Web and Universal clients share accounts/presentation code; build 935 installed | Verify authenticated transport, restored cards, revocation and Web/Dev/Stable visibility. |
+| 20 Release | Blocked | 935 installed; S1 intent 97.30%, explicit plans 97.30%, account resolution 7/9 | Re-run isolated suites, record exact build and health, evaluate every gate; owner controls remote and Production. |
+
+## Verification discipline
+
+Tests use synthetic data and local fixtures. Record independent review only with identifiable reviewer evidence. Runtime discovery of code or configuration alone cannot verify deployed cloud schedules, live model quality or financial calculation correctness. Treat generated template variations separately from independently authored cases.
+
+## Feedback, instruction optimization and Billie Credits
+
+The owner expanded this program with phases 21–29. These extend phases 07–12 and 16–20. The normal entry points, worker and contributor UI must be exercised together before the lifecycle can pass. Independent review and Production authorization remain separate gates.
+
+| Phase | State and evidence | Implementation queue and acceptance |
+|---|---|---|
+| 21 Feedback | Partial. Insight rating supports reasons, optional note and withdrawal. | Reuse existing controls across AI surfaces; add issue kinds, optional expected behavior, separate consents, filtered preview and attachment lifecycle. |
+| 22 Processing | Partial. LearningScope receives a decision_feedback count without submission identity. | Persist submission, minimize and bind server-observed diagnostics, deduplicate, cluster, classify component and independently reproduce. |
+| 23 Instructions | Partial. Command plan prefix has a version; agent and general answer use in-code text. | Centralize active bindings with release provenance and immutable versions; exercise rollback, capability restrictions and rejection. |
+| 24 Optimization | Partial. Command rules already have offline and shadow gates. | Produce reviewed candidates and synthetic regressions from confirmed aggregate issues. Compare against disjoint data, cost, safety and latency before controlled release. |
+| 25 Credits | Missing. Existing AI usage accounting serves another purpose. | Implement append-only idempotent contribution postings, lock balances, configurable caps and quality-based review; validate reversal and redemption concurrency. Commercial redemption remains off. |
+| 26 Contributors | Partial. Users can edit and withdraw insight ratings. | Add submission status, reward history, privacy controls and resolution notifications in Settings and Ask Billie. |
+| 27 Administration | Partial. Developer and evaluation surfaces already exist. | Add gated feedback distribution, review, candidate/evaluation history, rollback and reward adjustments; test denial on ordinary Web and Stable. |
+| 28 Governance | Partial. Owner scoping and deletion exist for insight profile data. | Separate operational records from consented anonymous contribution data, propagate retention/withdrawal, test erasure and prevent promotion of private content. |
+| 29 Operation | Partial. Existing maintenance job can process learning without a running client. | Exercise intake → processing → verified contribution → evaluation → controlled candidate → rollback/withdrawal on the real local worker entry point. |
+
+Feedback schema and credit ledger migrations require the existing db/schema.rb claim. Insight card controllers and components are also under active ownership. Independent instruction-registry work, diagnostic minimization contracts and tests can proceed. Feedback text, optional materials and private financial details must never directly become instructions or authorize a reward.
+
+## Platform credit program
+
+Phases 30–40 and the Answer & Earn contribution flow are tracked in [Billie Credits System](BILLIE_CREDITS_SYSTEM.md). The contribution experience spans phases 21–29 and 37. Submitters see contextual questions and a potential quote; only validation can authorize issuance. Ordinary clarifications, financial management, feedback and internal learning have no credit charge.
+
+Checkpoint from build 935: general conversation can recover from an unavailable S2 target on S3 before emitting output. Pinned targets and quota refusals do not use another tier. The execution resolver intersects institution and card suffix criteria. The first four production instruction bindings now load reviewed, digest-checked repository revisions. The combined AI, System One and command protocol test run passed 149 tests and 1,232 assertions. The tests use synthetic data and mocked providers.

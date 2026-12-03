@@ -1,0 +1,76 @@
+[
+  {
+    "id": "command_plan",
+    "version": "bc-2026-12-03.1",
+    "status": "active",
+    "scope": [
+      "intent",
+      "entities",
+      "task_planning",
+      "structured_output"
+    ],
+    "requires": [
+      "json_schema"
+    ],
+    "provenance": {
+      "commit": "37548e66",
+      "source": "app/services/billie_command/system_two/prompt_compiler.rb"
+    },
+    "sha256": "6fbc4b4f9780f1ce0c457f7f51418baa372f03ae933edf1a1849ecf4f700d97a",
+    "evaluations": []
+  },
+  {
+    "id": "financial_agent",
+    "version": "2026-12-03.1",
+    "status": "active",
+    "scope": [
+      "financial_explanation",
+      "tool_selection",
+      "complex_reasoning"
+    ],
+    "requires": [
+      "tools"
+    ],
+    "provenance": {
+      "commit": "37548e66",
+      "source": "app/services/ai/agent.rb"
+    },
+    "sha256": "c676a63caf8912206a1c7807b6e77ed027d82844a1a6ba0075be2e1d5e32cefd",
+    "evaluations": []
+  },
+  {
+    "id": "general_answer",
+    "version": "2026-12-03.1",
+    "status": "active",
+    "scope": [
+      "financial_explanation"
+    ],
+    "requires": [
+      "text"
+    ],
+    "provenance": {
+      "commit": "37548e66",
+      "source": "app/services/finance/ask_billie_global.rb"
+    },
+    "sha256": "8c392a9e070838dc6fda8f90dd5292a6ee5792865d9d67dfd7a4ed4c28b7b312",
+    "evaluations": []
+  },
+  {
+    "id": "receivables_guidance",
+    "version": "2026-12-03.1",
+    "status": "active",
+    "scope": [
+      "financial_explanation",
+      "tool_selection"
+    ],
+    "requires": [
+      "tools"
+    ],
+    "provenance": {
+      "commit": "37548e66",
+      "source": "app/services/finance/ask_billie_global.rb"
+    },
+    "sha256": "ba58bc2bf52d5383d0f4e14e00acce530e4e425fcfda27f74fbc2d0485c3acfd",
+    "evaluations": []
+  }
+]

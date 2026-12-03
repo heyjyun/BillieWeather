@@ -38,7 +38,10 @@ module Ai
 
     def candidates(_user, task)
       return [] unless CredentialRegistry.live_enabled?
-      [LayerConfig.target(tier(task))].compact
+      # Only general conversation can move to a second tier during a request.
+      # Command interpretation has a separate two-call budget including repair.
+      tiers = (task == Tasks::CONVERSATION) ? %w[S2 S3] : [tier(task)]
+      tiers.filter_map { |candidate| LayerConfig.target(candidate) }
     end
 
     def execution_targets(user, task, target = nil)

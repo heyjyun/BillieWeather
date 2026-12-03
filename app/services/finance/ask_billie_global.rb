@@ -33,22 +33,9 @@ module Finance
       enabled? && user.present? && !(user.respond_to?(:demo?) && user.demo?)
     end
 
-    GENERAL_INSTRUCTIONS = <<~TEXT.freeze
-      Answer the question using general knowledge and product guidance. Financial record access is off.
-      When the answer needs the person's records, explain what evidence is missing and that they can allow
-      Ask Billie to use their financial data in Settings › Privacy & Permissions › Ask Billie.
-      Never infer their balances, transactions, tax profile or jurisdiction.
-      Give general tax education and ask for the jurisdiction and filing period when relevant.
-      Answer brief questions directly. Use Markdown headings, bullet lists or tables when they clarify a comparison.
-    TEXT
+    GENERAL_INSTRUCTIONS = Ai::InstructionRegistry.active("general_answer").text
 
-    RECEIVABLES_INSTRUCTIONS = <<~TEXT.freeze
-      Receivables: use billie_receivables_risk for questions about invoices, customers paying, collection
-      probability or bad-debt exposure. Its probabilities are uncalibrated estimates unless the tool's
-      probability_label is "calibrated": always call them uncalibrated estimates and never present them as
-      calibrated probabilities, guarantees or predictions of a specific customer's intent. When the status
-      or a value is insufficient_data or null, say there is not enough payment history and give no number.
-    TEXT
+    RECEIVABLES_INSTRUCTIONS = Ai::InstructionRegistry.active("receivables_guidance").text
 
     Answer = Data.define(:answer, :provider, :financial_context, :proposals, :sources, :monthly_summary, :usage, :notices, :disclaimer, :context, :messages, :layout)
 

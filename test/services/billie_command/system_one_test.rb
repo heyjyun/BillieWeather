@@ -158,6 +158,19 @@ class BillieCommandSystemOneTest < ActiveSupport::TestCase
 
   # ---------- account eligibility ----------
 
+  test "a suffix and an institution must refer to the same active owned account" do
+    @chase.update!(last4: "7314")
+    @bofa.update!(last4: "6128")
+    resolver = BillieCommand::Execution::EntityResolver.new(@user, BillieCommand::ContextBuilder.new(@user).build(locale: "en"))
+    assert_equal :missing, resolver.account("Chase ending in 6128").status
+    assert_equal @chase, resolver.account("Chase ending in 7314").value
+    assert_equal @chase, resolver.account("尾號７３１４的卡").value
+    @bofa.update!(last4: "7314")
+    resolver = BillieCommand::Execution::EntityResolver.new(@user, BillieCommand::ContextBuilder.new(@user).build(locale: "en"))
+    assert_equal :ambiguous, resolver.account("card ending in 7314").status
+    assert_equal @bofa, resolver.account("BofA ending in 7314").value
+  end
+
   test "expense choices offer spending accounts first and never a loan" do
     event = command("午饭25刀")
     options = event[:payload][:fields].first["options"].map { |o| o["value"] }
