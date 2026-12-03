@@ -81,6 +81,11 @@ Rails.application.routes.draw do
     resources :capture_tokens, only: [:create, :destroy]
     post "reconciliation/relationships", to: "reconciliation#decide", as: :relationship_decision
     get "reconciliation", to: "reconciliation#show", as: :reconciliation
+    # Financial Data Hub (spec: Financial Data Hub V3): the single Import/Scan/Paste/Connect entry
+    # point that replaces the standalone Statement Import and Receipt Scan nav entries (module
+    # financial_data_hub). Placeholder until the Hub view itself is built; redirects to the existing
+    # Statement Import page so nothing 404s.
+    get "data-hub", to: "data_hub#index", as: :data_hub
     # Default Mode / Manual Mode (progressive disclosure; see Finance::ManualWorkspace).
     patch "mode", to: "modes#update", as: :mode
     get "manual", to: "manual#show", as: :manual
