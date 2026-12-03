@@ -35,7 +35,7 @@ class Finance::CloudLearningLeaseReplayTest < ActiveSupport::TestCase
         assert authorize.call
         expired_id = scope.reload.active_learning_run_id
         scope.update!(learning_lease_expires_at: 1.second.ago)
-        assert_equal 1, Finance::LearningQueue.tick
+        assert_equal({completed_batches: 1, skipped_batches: 0, failed_batches: 0}, Finance::LearningOrchestrator.tick_report)
         replacement_due = scope.reload.next_cloud_learning_due_at
         refute authorize.call, "the original run lost its lease"
         Ai::Gateway::Result.new(response: Ai::Response.new(text: {pattern: "pattern/net_outflow"}.to_json),
@@ -44,7 +44,8 @@ class Finance::CloudLearningLeaseReplayTest < ActiveSupport::TestCase
 
       stub_method(Finance::Snapshot, :new, Struct.new(:to_h).new(snapshot)) do
         stub_method(Ai::Gateway, :complete, transport) do
-          assert_equal 0, Finance::LearningQueue.tick, "the replaced run cannot complete"
+          assert_equal({completed_batches: 0, skipped_batches: 1, failed_batches: 0}, Finance::LearningOrchestrator.tick_report)
+          assert_equal({completed_batches: 0, skipped_batches: 0, failed_batches: 0}, Finance::LearningOrchestrator.tick_report)
           assert_equal 0, Finance::LearningQueue.tick, "the replacement consumed the evidence"
         end
       end
