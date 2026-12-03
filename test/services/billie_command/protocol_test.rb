@@ -222,6 +222,25 @@ class BillieCommandProtocolTest < ActiveSupport::TestCase
     end
   end
 
+  test "retention clears remaining preview fields and honors existing shared sample expiry" do
+    now = Time.current
+    request = BillieCommand::CommandRequest.create!(user: @user, request_id: SecureRandom.uuid, schema_version: "1.0", client: "web", status: "completed")
+    execution = request.executions.create!(user: @user, status: "completed", risk: "low", plan_digest: "x", plan: {},
+      preview: {"label" => "synthetic"}, result: {"count" => 3}, undo_payload: {"key" => "synthetic"},
+      record_versions: {"id" => 1}, expires_at: now, idempotency_key: "synthetic", created_at: now - 31.days)
+    attributes = {scope: "global", source: "synthetic", intent: "spending.query", template: "synthetic"}
+    expired, future, evergreen = [now, now + 1.day, nil].map.with_index do |deadline, i|
+      BillieCommand::Sample.create!(**attributes, template_digest: Digest::SHA256.hexdigest(i.to_s), expires_at: deadline)
+    end
+    retention = BillieCommand::Observability::Retention
+    counts = retention.call(now: now)[:counts]
+    assert_equal [1, 1], counts.values_at("global_samples_deleted", "executions_scrubbed")
+    assert_equal [{}, {}, nil, nil, {}], execution.reload.values_at(:plan, :preview, :result, :undo_payload, :record_versions)
+    refute BillieCommand::Sample.exists?(expired.id)
+    assert_equal 2, BillieCommand::Sample.where(id: [future.id, evergreen.id]).count
+    assert_equal 0, retention.call(now: now)[:counts].values.sum
+  end
+
   test "a person's command records are removed with the person (cascading foreign keys)" do
     %w[billie_command_requests billie_command_executions].each do |table|
       fk = ActiveRecord::Base.connection.foreign_keys(table).find { |key| key.to_table == "users" }
