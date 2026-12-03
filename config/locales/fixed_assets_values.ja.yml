@@ -12,6 +12,7 @@ ja:
         convention:
           elapsed_months: 取得からの経過月数（従来方式）
       values:
+        interest_recorded: "記録したローン返済から計算"
         period_rule: "レポート期間：記念日が期間の初日にあたる償却月は、その期間に含めます（%{date} から適用。以前は含めず、連続する期間の合計が合いませんでした）。各資産の規則はその横に表示します。記録済みのデータは変更していません。"
         record_value: 評価額を記録
         estimate_value: 根拠から推定

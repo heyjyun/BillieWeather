@@ -71,8 +71,14 @@ module FixedAssetsHelper
       flow = (m[:noi] && m[:annual_debt_service]) ? ((m[:noi] - m[:annual_debt_service]) / 12).round(2) : nil
       {value: asset_money(flow, cur, signed: true)}
     when "interest_paid"
-      paid = asset_terms(asset, loan_terms).map { |t| asset_interest_paid(t) }
-      {value: (paid.any? && paid.none?(&:nil?)) ? asset_money(paid.sum, cur) : asset_unknown, note: t("billie.fixed_assets.display.estimated_from_terms")}
+      list = asset_terms(asset, loan_terms)
+      # Recorded interest (the Financing Engine's LoanPayments#totals) wins; the schedule estimate is only a labelled fallback.
+      if (recorded = asset_recorded_interest(list))
+        {value: asset_money(recorded, cur), note: t("billie.fixed_assets.values.interest_recorded")}
+      else
+        paid = list.map { |t| asset_interest_paid(t) }
+        {value: (paid.any? && paid.none?(&:nil?)) ? asset_money(paid.sum, cur) : asset_unknown, note: t("billie.fixed_assets.display.estimated_from_terms")}
+      end
     when "interest_rate"
       rates = asset_terms(asset, loan_terms).map(&:contractual_rate)
       {value: if rates.size == 1 && rates.first
@@ -111,6 +117,17 @@ module FixedAssetsHelper
     # Same figures as Reports and the register: BookValue stops depreciating at the disposal date.
     summary = Finance::FixedAssets::BookValue.summary(asset, on: finance_today)
     @asset_accounting[asset.id] = %i[ok non_depreciable].include?(summary[:status]) ? summary : nil
+  end
+
+  # Interest actually recorded on these loans (Financing::LoanPayments#totals, undone repayments excluded), or nil unless
+  # every loan has at least one recorded repayment (then the figure would be partial).
+  def asset_recorded_interest(terms_list)
+    ids = terms_list.map(&:bank_account_id)
+    return nil if ids.empty?
+    totals = (@asset_repayment_totals ||= Finance::Financing::LoanPayments.new(current_user, today: finance_today).totals(from: Date.new(1900, 1, 1), to: finance_today))
+    rows = ids.map { |id| totals[id] }
+    return nil if rows.any? { |row| row.nil? || row["payments"].zero? }
+    rows.sum(BigDecimal(0)) { |row| row["interest"] }
   end
 
   # Interest paid to date, estimated from the loan's terms (fixed rate, level payments). nil when a term is missing.
