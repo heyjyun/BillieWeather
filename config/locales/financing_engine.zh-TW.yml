@@ -19,6 +19,46 @@ zh-TW:
         FinancingScenario: 融資方案
         LoanRepayment: "貸款還款"
     financing_engine:
+      servicing:
+        title: "貸款服務設定"
+        variable: "浮動利率"
+        intro: "貸款方如何收取這筆貸款的費用。所有還款拆分（融資頁面、週期帳單、Billie）都使用這些設定。"
+        fees: "每期費用"
+        escrow: "每期託管款"
+        per_payment_help: "隨每期還款收取，記為支出，絕不算作本金。週期還款金額會隨之更新。"
+        confirm_label: "我確認 %{name} 的這些服務設定。"
+        save: "儲存服務設定"
+        saved: "已儲存 %{name} 的貸款服務設定。"
+        rates_title: "利率歷史"
+        rates_none: "沒有記錄利率變動。所有還款都按 %{rate} 計算。"
+        unknown: "未知"
+        from_date: "自 %{date} 起"
+        from_start: "自貸款開始起"
+        remove_rate: "刪除"
+        effective_on: "生效日期"
+        annual_rate: "年利率（%）"
+        note: "備註"
+        rate_help: "每個利率從其生效日期起適用，直到下一次變動。跨越變動的還款期，利息按各利率實際適用的天數分段計算。以前的還款保留記帳時的數字。"
+        rate_confirm_label: "我確認這次利率變動。"
+        add_rate: "新增利率變動"
+        rate_saved: "已更新 %{name} 的利率歷史。"
+        undone: "已復原服務設定的修改。"
+        history_title: "最近修改"
+        history_update: "已修改"
+        history_delete: "已復原"
+        errors:
+          generic: "無法儲存服務設定。"
+          confirm_required: "請勾選確認框後儲存。"
+          day_count_invalid: "請選擇支援的計息天數規則。"
+          fees_invalid: "費用必須是 0 或以上的金額（精確到分）。"
+          escrow_invalid: "託管款必須是 0 或以上的金額（精確到分）。"
+          rate_invalid: "請輸入 0 到 100 以下的年利率。"
+          date_invalid: "請輸入有效日期。"
+          rate_before_origination: "利率變動日期早於貸款開始日期。"
+          rate_not_found: "找不到這次利率變動。"
+          changed_since: "之後設定已有變動，無法自動復原。"
+          not_found: "找不到這次修改。"
+          loan_invalid: "這個貸款帳戶無法使用。"
       review:
         title: "%{year} 年貸款還款"
         paid_line: "本金 %{principal} · 費用和託管款 %{fees} · %{count} 筆（金額為利息）"
@@ -387,12 +427,12 @@ zh-TW:
           already_undone: 這筆還款已復原。
           not_found: 找不到這筆還款。
       recurring:
-        servicing_help: "您填寫的託管款和費用屬於每期還款的一部分：會加到週期金額中，並記為支出，絕不算作本金。"
+        servicing_help: "週期金額已包含貸款服務設定中的費用和託管款。"
         rule_name: "%{loan} 還款"
         create: 建立週期還款
         summary: "%{amount}，%{frequency}，自 %{date} 起，若已記錄到期日則至到期日為止。"
         hint: "週期還款用於現金流預測（只計一次）。將某期標記為已付時，會按貸款條款拆分為本金、利息、費用和託管款；如果無法確定利息，則不會記錄，請在這裡記錄該筆還款。"
-        confirm_label: "我確認：為 %{name} 建立一筆 %{amount}（加上上面填寫的託管款和費用）的週期還款。"
+        confirm_label: "我確認：為 %{name} 建立一筆 %{amount} 的週期還款。"
         created: 已建立週期還款「%{name}」。
         existing: 週期還款：%{name}（%{status}）。
         open_recurring: 開啟週期與帳單

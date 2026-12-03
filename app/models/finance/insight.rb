@@ -2,7 +2,9 @@ module Finance
   class Insight < ActiveRecord::Base
     self.table_name = "finance_insights"
 
-    KINDS = %w[general tax].freeze
+    # loan_servicing: Finance::Financing::LoanServicing's interim store (one versioned document per loan) until its
+    # dedicated tables can be migrated; never shown as an insight (every insight query is kind-scoped).
+    KINDS = %w[general tax loan_servicing].freeze
 
     MANAGED_SOURCES = %w[openai gemini].freeze
 

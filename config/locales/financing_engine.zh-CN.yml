@@ -19,6 +19,46 @@ zh-CN:
         FinancingScenario: 融资方案
         LoanRepayment: "贷款还款"
     financing_engine:
+      servicing:
+        title: "贷款服务设置"
+        variable: "浮动利率"
+        intro: "贷款方如何收取这笔贷款的费用。所有还款拆分（融资页面、周期账单、Billie）都使用这些设置。"
+        fees: "每期费用"
+        escrow: "每期托管款"
+        per_payment_help: "随每期还款收取，记为支出，绝不算作本金。周期还款金额会随之更新。"
+        confirm_label: "我确认 %{name} 的这些服务设置。"
+        save: "保存服务设置"
+        saved: "已保存 %{name} 的贷款服务设置。"
+        rates_title: "利率历史"
+        rates_none: "没有记录利率变动。所有还款都按 %{rate} 计算。"
+        unknown: "未知"
+        from_date: "自 %{date} 起"
+        from_start: "自贷款开始起"
+        remove_rate: "删除"
+        effective_on: "生效日期"
+        annual_rate: "年利率（%）"
+        note: "备注"
+        rate_help: "每个利率从其生效日期起适用，直到下一次变动。跨越变动的还款期，利息按各利率实际适用的天数分段计算。以前的还款保留记账时的数字。"
+        rate_confirm_label: "我确认这次利率变动。"
+        add_rate: "添加利率变动"
+        rate_saved: "已更新 %{name} 的利率历史。"
+        undone: "已撤销服务设置的修改。"
+        history_title: "最近修改"
+        history_update: "已修改"
+        history_delete: "已撤销"
+        errors:
+          generic: "无法保存服务设置。"
+          confirm_required: "请勾选确认框后保存。"
+          day_count_invalid: "请选择支持的计息天数规则。"
+          fees_invalid: "费用必须是 0 或以上的金额（精确到分）。"
+          escrow_invalid: "托管款必须是 0 或以上的金额（精确到分）。"
+          rate_invalid: "请输入 0 到 100 以下的年利率。"
+          date_invalid: "请输入有效日期。"
+          rate_before_origination: "利率变动日期早于贷款开始日期。"
+          rate_not_found: "找不到这次利率变动。"
+          changed_since: "之后设置已有改动，无法自动撤销。"
+          not_found: "找不到这次修改。"
+          loan_invalid: "这个贷款账户不可用。"
       review:
         title: "%{year} 年贷款还款"
         paid_line: "本金 %{principal} · 费用和托管款 %{fees} · %{count} 笔（金额为利息）"
@@ -387,12 +427,12 @@ zh-CN:
           already_undone: 这笔还款已撤销。
           not_found: 找不到这笔还款。
       recurring:
-        servicing_help: "您填写的托管款和费用属于每期还款的一部分：会加到周期金额中，并记为支出，绝不算作本金。"
+        servicing_help: "周期金额已包含贷款服务设置中的费用和托管款。"
         rule_name: "%{loan} 还款"
         create: 创建周期还款
         summary: "%{amount}，%{frequency}，从 %{date} 开始，若已记录到期日则至到期日为止。"
         hint: "周期还款用于现金流预测（只计一次）。将某期标记为已付时，会按贷款条款拆分为本金、利息、费用和托管款；如果无法确定利息，则不会记录，请在这里记录该笔还款。"
-        confirm_label: "我确认：为 %{name} 创建一笔 %{amount}（加上上面填写的托管款和费用）的周期还款。"
+        confirm_label: "我确认：为 %{name} 创建一笔 %{amount} 的周期还款。"
         created: 已创建周期还款“%{name}”。
         existing: 周期还款：%{name}（%{status}）。
         open_recurring: 打开周期与账单

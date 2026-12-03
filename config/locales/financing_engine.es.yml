@@ -19,6 +19,46 @@ es:
         FinancingScenario: Escenario de financiación
         LoanRepayment: "Pago de préstamo"
     financing_engine:
+      servicing:
+        title: "Servicio del préstamo"
+        variable: "tasa variable"
+        intro: "Cómo cobra tu prestamista este préstamo. Toda división de pagos (Financiación, Pagos recurrentes, Billie) usa estos ajustes."
+        fees: "Comisiones por pago"
+        escrow: "Depósito por pago"
+        per_payment_help: "Se cobran con cada pago programado y se registran como gastos, nunca como capital. El importe del pago recurrente se actualiza en consecuencia."
+        confirm_label: "Confirmo estos ajustes de servicio para %{name}."
+        save: "Guardar servicio"
+        saved: "Servicio del préstamo guardado para %{name}."
+        rates_title: "Historial de tasas de interés"
+        rates_none: "No hay cambios de tasa. %{rate} se aplica a todos los pagos."
+        unknown: "desconocida"
+        from_date: "desde el %{date}"
+        from_start: "desde el inicio del préstamo"
+        remove_rate: "Quitar"
+        effective_on: "Fecha de vigencia"
+        annual_rate: "Tasa anual (%)"
+        note: "Nota"
+        rate_help: "Cada tasa se aplica desde su fecha hasta el siguiente cambio. Si un período de pago abarca un cambio, cada tasa se aplica a sus días. Los pagos pasados conservan las cifras con que se registraron."
+        rate_confirm_label: "Confirmo este cambio de tasa."
+        add_rate: "Añadir cambio de tasa"
+        rate_saved: "Historial de tasas actualizado para %{name}."
+        undone: "Cambio de servicio deshecho."
+        history_title: "Cambios recientes"
+        history_update: "Cambiado"
+        history_delete: "Deshecho"
+        errors:
+          generic: "No se pudieron guardar los ajustes."
+          confirm_required: "Marca la casilla de confirmación para guardar."
+          day_count_invalid: "Elige un cómputo de días admitido."
+          fees_invalid: "Las comisiones deben ser un importe de 0 o más, en céntimos."
+          escrow_invalid: "El depósito debe ser un importe de 0 o más, en céntimos."
+          rate_invalid: "Indica una tasa anual entre 0 y menos de 100."
+          date_invalid: "Indica una fecha válida."
+          rate_before_origination: "El cambio de tasa es anterior al inicio del préstamo."
+          rate_not_found: "No se encontró ese cambio de tasa."
+          changed_since: "Los ajustes cambiaron desde entonces; no se puede deshacer automáticamente."
+          not_found: "No se encontró ese cambio."
+          loan_invalid: "Esta cuenta de préstamo no está disponible."
       review:
         title: "Pagos de préstamos en %{year}"
         paid_line: "Capital %{principal} · comisiones y depósito %{fees} · %{count} pagos (se muestra el interés)"
@@ -387,12 +427,12 @@ es:
           already_undone: Este pago ya se deshizo.
           not_found: No se encontró ese pago.
       recurring:
-        servicing_help: "El depósito en garantía y las comisiones que indiques forman parte de cada pago programado: se suman al importe recurrente y se registran como gastos, nunca como capital."
+        servicing_help: "El importe recurrente incluye las comisiones y el depósito del servicio del préstamo."
         rule_name: Pago de %{loan}
         create: Crear pago recurrente
         summary: "%{amount} %{frequency}, desde el %{date}, hasta la fecha de vencimiento si está registrada."
         hint: "El pago recurrente alimenta la previsión de flujo de caja (se cuenta una vez). Al marcar un vencimiento como pagado, se divide en capital, intereses, comisiones y depósito según las condiciones del préstamo; si el interés no se puede determinar, no se registra y debes registrar ese pago aquí."
-        confirm_label: "Confirmo: crear un pago recurrente de %{amount} (más el depósito y las comisiones indicados arriba) a %{name}."
+        confirm_label: "Confirmo: crear un pago recurrente de %{amount} a %{name}."
         created: Pago recurrente «%{name}» creado.
         existing: 'Pago recurrente: %{name} (%{status}).'
         open_recurring: Abrir Recurrentes y facturas

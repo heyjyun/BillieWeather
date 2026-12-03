@@ -19,6 +19,46 @@ ko:
         FinancingScenario: 금융 시나리오
         LoanRepayment: "대출 상환"
     financing_engine:
+      servicing:
+        title: "대출 관리 설정"
+        variable: "변동 금리"
+        intro: "대출 기관이 이 대출에 청구하는 방식입니다. 모든 상환 분할(금융, 정기 결제, Billie)이 이 설정을 사용합니다."
+        fees: "회당 수수료"
+        escrow: "회당 에스크로"
+        per_payment_help: "매 정기 상환에서 징수되며 비용으로 기록되고 원금이 되지 않습니다. 정기 결제 금액도 이에 맞춰 갱신됩니다."
+        confirm_label: "%{name}의 관리 설정을 확인합니다."
+        save: "설정 저장"
+        saved: "%{name}의 대출 관리 설정을 저장했습니다."
+        rates_title: "금리 기록"
+        rates_none: "기록된 금리 변경이 없습니다. 모든 상환에 %{rate}이(가) 적용됩니다."
+        unknown: "알 수 없음"
+        from_date: "%{date}부터"
+        from_start: "대출 시작부터"
+        remove_rate: "삭제"
+        effective_on: "적용일"
+        annual_rate: "연이율(%)"
+        note: "메모"
+        rate_help: "각 금리는 해당 날짜부터 다음 변경까지 적용됩니다. 변경을 걸친 상환 기간의 이자는 각 금리를 적용된 일수만큼 계산합니다. 과거 상환은 기록 당시 금액을 유지합니다."
+        rate_confirm_label: "이 금리 변경을 확인합니다."
+        add_rate: "금리 변경 추가"
+        rate_saved: "%{name}의 금리 기록을 갱신했습니다."
+        undone: "관리 설정 변경을 되돌렸습니다."
+        history_title: "최근 변경"
+        history_update: "변경됨"
+        history_delete: "되돌림"
+        errors:
+          generic: "관리 설정을 저장하지 못했습니다."
+          confirm_required: "저장하려면 확인란을 선택하세요."
+          day_count_invalid: "지원되는 이자 일수 계산을 선택하세요."
+          fees_invalid: "수수료는 0 이상의 금액(센트 단위)이어야 합니다."
+          escrow_invalid: "에스크로는 0 이상의 금액(센트 단위)이어야 합니다."
+          rate_invalid: "연이율은 0 이상 100 미만이어야 합니다."
+          date_invalid: "올바른 날짜를 입력하세요."
+          rate_before_origination: "금리 변경일이 대출 시작 전입니다."
+          rate_not_found: "해당 금리 변경을 찾을 수 없습니다."
+          changed_since: "이후 설정이 바뀌어 자동으로 되돌릴 수 없습니다."
+          not_found: "해당 변경을 찾을 수 없습니다."
+          loan_invalid: "이 대출 계좌를 사용할 수 없습니다."
       review:
         title: "%{year}년 대출 상환"
         paid_line: "원금 %{principal} · 수수료와 에스크로 %{fees} · %{count}건 (금액은 이자)"
@@ -387,12 +427,12 @@ ko:
           already_undone: 이 상환은 이미 되돌려졌습니다.
           not_found: 그 상환을 찾을 수 없습니다.
       recurring:
-        servicing_help: "입력한 에스크로와 수수료는 매 정기 상환에 포함되어 정기 금액에 더해지고 비용으로 기록됩니다. 원금이 되지 않습니다."
+        servicing_help: "정기 금액에는 대출 관리 설정의 수수료와 에스크로가 포함됩니다."
         rule_name: "%{loan} 상환"
         create: 반복 결제 만들기
         summary: "%{amount}(%{frequency}), %{date}부터, 만기일이 기록되어 있으면 그날까지."
         hint: "정기 상환은 현금 흐름 예측에 사용됩니다(한 번만 계산). 납부 완료로 표시하면 대출 조건에 따라 원금·이자·수수료·에스크로로 나뉩니다. 이자를 정할 수 없으면 기록되지 않으니 그 상환은 여기서 기록하세요."
-        confirm_label: "확인: %{name}에 %{amount}(위에 입력한 에스크로와 수수료 추가)의 정기 상환 1건을 만듭니다."
+        confirm_label: "확인: %{name}에 %{amount}의 정기 상환 1건을 만듭니다."
         created: 반복 결제 “%{name}”을(를) 만들었습니다.
         existing: '반복 결제: %{name}(%{status}).'
         open_recurring: 반복 및 청구서 열기

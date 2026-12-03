@@ -115,11 +115,43 @@ transfer). For such a rule:
   count and schedule-estimated interest actually recorded per loan and period, excluding undone payments. It is for
   Reports, Tax and Accounts & Assets. It is read-only and never fills gaps.
 
+## Loan servicing (LoanServicing)
+
+`Finance::Financing::LoanServicing` is the canonical servicing record of a loan:
+- the loan-level day count;
+- fees and escrow collected with every payment;
+- effective-dated rate periods. A period applies from its date until the next one; an undated period applies from the
+  start; with no periods, the terms' `contractual_rate` applies on every date.
+
+`LoanPayments#split(loan:, payment:, on:, …)` is the single split used by every surface: the repayment form, Billie,
+`RepaymentRecorder`, recurring occurrences and the correction estimates. It combines:
+- the terms;
+- the servicing profile;
+- the balance owed on that date;
+- the interest period ending on that date.
+
+Behaviour:
+- **Rates across a change.** When an interest period spans a rate change, each rate applies to the days it was in
+  force. Actual-day and 30/360 conventions sum the segments; the periodic convention prorates the period by days.
+  Past payments keep the figures they were recorded with; nothing is recomputed silently.
+- **Rate changes.** Adding a rate change records the earlier terms rate as the "from the start" period, so history
+  is kept. `LoanTerms#contractual_rate` follows the rate in force today.
+- **Rule amount sync.** Changing fees or escrow, or the scheduled payment in the terms, updates the repayment rule
+  amount (scheduled + fees + escrow). The change is audited.
+- **Audit and undo.** Every servicing change is an audited `LoanServicing` update and can be undone until something
+  changes after it.
+- **Storage.** Interim storage is one versioned JSON document per loan in `finance_insights` (kind `loan_servicing`;
+  every reader of that table is kind-scoped; deleted with the person's data). The dedicated tables
+  (`finance_loan_servicing_profiles`, `finance_loan_rate_periods`) wait for the `db/schema.rb` handoff requested from
+  codex-account-sync in billie-coordination/DEMO_MASTER.md. Only the adapter methods `read_document` and
+  `write_document` change then. Rules created by f3f35bab that carried a `"loan"` servicing hash are still read as
+  the profile's defaults until the profile is first saved.
+
 ## Known limitations / financial-correctness risks
 
-1. Variable rates: the allocation uses the loan terms' current `contractual_rate` on the posting date, and each
-   recorded payment keeps its own figures. A dated rate history per loan needs a schema change (blocked by the
-   `db/schema.rb` claim). `VariableRate` schedules take an explicit rate path for simulations.
+1. Variable rates: allocations use the dated rate history (LoanServicing). Future resets are applied only when the
+   person records them; the engine never guesses a future rate. `VariableRate` projects schedules from an explicit
+   rate path.
 2. Schedule-based interest is an estimate of the lender's figure. It is labelled (`basis: schedule`) and correctable:
    undo, then re-record with the statement figure. Lender rounding or posting-date differences of a few cents remain
    possible.

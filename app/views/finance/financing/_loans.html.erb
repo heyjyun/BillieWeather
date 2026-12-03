@@ -83,6 +83,7 @@
             <%= submit_tag t("#{fe}.loans.save_terms"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
           <% end %>
         </details>
+        <%= render "finance/financing/servicing", loan: loan if loan[:servicing] %>
         <%= render "finance/financing/repayment", loan: loan %>
       </li>
     <% end %>

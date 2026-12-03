@@ -53,8 +53,12 @@ module Finance
       # terms: a Finance::LoanTerms (or anything answering contractual_rate / payment_frequency / scheduled_payment),
       # or nil. owed: positive outstanding principal before this payment. period_start: the previous payment date (or
       # the origination date) for the actual-day conventions.
+      #
+      # servicing: a LoanServicing::Profile with effective-dated rate periods (or nil). With periods, the interest of a
+      # period that spans a rate change is computed piecewise: each rate applies to the days it was in force
+      # (periodic convention: the period's interest prorated by days). A date no period covers is unknown.
       def self.call(terms:, owed:, payment:, on: nil, interest: nil, fees: nil, escrow: nil, payment_type: "regular", day_count: nil,
-        period_start: nil)
+        period_start: nil, servicing: nil)
         payment_type = (payment_type.presence || "regular").to_s
         day_count = (day_count.presence || "periodic").to_s
         return Result.unsupported(:unknown_payment_type) unless PAYMENT_TYPES.include?(payment_type)
@@ -73,7 +77,7 @@ module Finance
         basis, interest_amount, days = if payment_type == "principal_only"
           stated_interest ? [:stated, stated_interest, nil] : [:principal_only, Decimals.zero, nil]
         else
-          interest_for(terms, owed, stated_interest, day_count, period_start, on)
+          interest_for(terms, owed, stated_interest, day_count, period_start, on, servicing)
         end
         return Result.unsupported(basis) if %i[unknown_frequency period_start_after_payment].include?(basis)
         if basis == :incomplete
@@ -115,13 +119,13 @@ module Finance
 
       # The interest of one payment on `owed` from the terms alone: ok(BigDecimal) / incomplete([:interest]) when the
       # terms lack a rate, frequency or period start / unsupported. Used to pre-fill a form; never a fallback for 0.
-      def self.estimated_interest(terms:, owed:, day_count: nil, period_start: nil, on: nil)
+      def self.estimated_interest(terms:, owed:, day_count: nil, period_start: nil, on: nil, servicing: nil)
         day_count = (day_count.presence || "periodic").to_s
         return Result.unsupported(:unknown_day_count) unless DAY_COUNTS.include?(day_count)
         owed = Decimals.parse(owed)
         return Result.incomplete([:owed]) if owed.nil?
         return Result.unsupported(:nothing_owed) unless owed.positive?
-        basis, amount, = interest_for(terms, owed, nil, day_count, period_start, on)
+        basis, amount, = interest_for(terms, owed, nil, day_count, period_start, on, servicing)
         case basis
         when :schedule then Result.ok(amount)
         when :incomplete then Result.incomplete([:interest])
@@ -139,22 +143,41 @@ module Finance
       end
 
       # [basis, interest, days] -- basis :stated / :schedule / :incomplete / :unknown_frequency / :period_start_after_payment.
-      def self.interest_for(terms, owed, stated, day_count, period_start, on)
+      def self.interest_for(terms, owed, stated, day_count, period_start, on, servicing = nil)
         return [:stated, stated, nil] if stated
-        rate = Decimals.parse(terms&.contractual_rate)
-        return [:incomplete, nil, nil] if rate.nil?
+        fallback = Decimals.parse(terms&.contractual_rate)
+        dated = servicing.respond_to?(:periods) && servicing.periods.any?
+        return [:incomplete, nil, nil] if fallback.nil? && !dated
+        frequency = nil
         if day_count == "periodic"
           frequency_key = terms&.payment_frequency
           return [:incomplete, nil, nil] if frequency_key.blank?
           frequency = Frequency.fetch(frequency_key)
           return [:unknown_frequency, nil, nil] unless frequency
-          return [:schedule, Decimals.cents(owed * frequency.periodic_rate(rate)), nil]
         end
-        return [:incomplete, nil, nil] unless period_start.is_a?(Date) && on.is_a?(Date)
-        return [:period_start_after_payment, nil, nil] if period_start > on
-        days = (day_count == "thirty_360") ? days_30_360(period_start, on) : (on - period_start).to_i
-        yearly = Decimals.div(rate, BigDecimal(100))
-        [:schedule, Decimals.cents(owed * yearly * BigDecimal(days) / BigDecimal(DENOMINATOR.fetch(day_count))), days]
+        has_period = period_start.is_a?(Date) && on.is_a?(Date)
+        return [:period_start_after_payment, nil, nil] if has_period && period_start > on
+
+        if day_count == "periodic"
+          unless dated && has_period && period_start < on
+            rate = dated ? servicing.rate_on(on.is_a?(Date) ? on : Date.current, fallback: fallback) : fallback
+            return [:incomplete, nil, nil] if rate.nil?
+            return [:schedule, Decimals.cents(owed * frequency.periodic_rate(rate)), nil]
+          end
+          segments = servicing.segments(period_start, on, fallback: fallback)
+          return [:incomplete, nil, nil] if segments.any? { |_a, _b, rate| rate.nil? }
+          total = BigDecimal((on - period_start).to_i)
+          sum = segments.sum(BigDecimal(0)) { |a, b, rate| owed * frequency.periodic_rate(rate) * BigDecimal((b - a).to_i) / total }
+          return [:schedule, Decimals.cents(sum), (on - period_start).to_i]
+        end
+
+        return [:incomplete, nil, nil] unless has_period
+        segments = dated ? servicing.segments(period_start, on, fallback: fallback) : [[period_start, on, fallback]]
+        return [:incomplete, nil, nil] if segments.any? { |_a, _b, rate| rate.nil? }
+        denominator = BigDecimal(DENOMINATOR.fetch(day_count))
+        days_of = ->(a, b) { (day_count == "thirty_360") ? days_30_360(a, b) : (b - a).to_i }
+        sum = segments.sum(BigDecimal(0)) { |a, b, rate| owed * Decimals.div(rate, BigDecimal(100)) * BigDecimal(days_of.call(a, b)) / denominator }
+        [:schedule, Decimals.cents(sum), days_of.call(period_start, on)]
       end
       private_class_method :interest_for
     end

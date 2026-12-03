@@ -19,6 +19,46 @@ ja:
         FinancingScenario: 資金計画シナリオ
         LoanRepayment: "ローン返済"
     financing_engine:
+      servicing:
+        title: "ローンの管理設定"
+        variable: "変動金利"
+        intro: "貸し手がこのローンにどう請求するかの設定です。支払いの分割（資金調達、定期支払い、Billie）はすべてこの設定を使います。"
+        fees: "1回あたりの手数料"
+        escrow: "1回あたりのエスクロー"
+        per_payment_help: "毎回の定期支払いで徴収され、費用として記録されます。元金にはなりません。定期支払いの金額もこれに合わせて更新されます。"
+        confirm_label: "%{name} のこの管理設定を確認しました。"
+        save: "設定を保存"
+        saved: "%{name} のローン管理設定を保存しました。"
+        rates_title: "金利の履歴"
+        rates_none: "金利変更は記録されていません。すべての支払いに %{rate} が適用されます。"
+        unknown: "不明"
+        from_date: "%{date} から"
+        from_start: "ローン開始時から"
+        remove_rate: "削除"
+        effective_on: "適用開始日"
+        annual_rate: "年利（%）"
+        note: "メモ"
+        rate_help: "各金利はその日付から次の変更まで適用されます。変更をまたぐ支払期間の利息は、各金利を適用された日数分で計算します。過去の支払いは記録時の金額のままです。"
+        rate_confirm_label: "この金利変更を確認しました。"
+        add_rate: "金利変更を追加"
+        rate_saved: "%{name} の金利履歴を更新しました。"
+        undone: "管理設定の変更を取り消しました。"
+        history_title: "最近の変更"
+        history_update: "変更"
+        history_delete: "取り消し済み"
+        errors:
+          generic: "管理設定を保存できませんでした。"
+          confirm_required: "保存するには確認ボックスにチェックしてください。"
+          day_count_invalid: "対応している日数計算を選んでください。"
+          fees_invalid: "手数料は0以上の金額（セント単位）で入力してください。"
+          escrow_invalid: "エスクローは0以上の金額（セント単位）で入力してください。"
+          rate_invalid: "年利は0以上100未満で入力してください。"
+          date_invalid: "有効な日付を入力してください。"
+          rate_before_origination: "金利変更日がローン開始より前です。"
+          rate_not_found: "その金利変更が見つかりません。"
+          changed_since: "その後設定が変わったため、自動で取り消せません。"
+          not_found: "その変更が見つかりません。"
+          loan_invalid: "このローン口座は利用できません。"
       review:
         title: "%{year}年のローン返済"
         paid_line: "元金 %{principal}・手数料とエスクロー %{fees}・%{count}件（金額は利息）"
@@ -387,12 +427,12 @@ ja:
           already_undone: この返済はすでに取り消されています。
           not_found: その返済が見つかりません。
       recurring:
-        servicing_help: "入力したエスクローと手数料は毎回の定期支払いに含まれ、定期金額に加算されて費用として記録されます。元金にはなりません。"
+        servicing_help: "定期金額にはローン管理設定の手数料とエスクローが含まれます。"
         rule_name: "%{loan} の返済"
         create: 定期支払いを作成
         summary: "%{amount}（%{frequency}）、%{date} から、満期日が記録されていればその日まで。"
         hint: "定期支払いはキャッシュフロー予測に使われます（1回だけ計上）。支払済みにすると、ローン条件に基づいて元金・利息・手数料・エスクローに分割されます。利息を決められない場合は記録されないので、その支払いはここで記録してください。"
-        confirm_label: "確認：%{name} への %{amount}（上で入力したエスクローと手数料を加算）の定期支払いを1件作成します。"
+        confirm_label: "確認：%{name} への %{amount} の定期支払いを1件作成します。"
         created: 定期支払い「%{name}」を作成しました。
         existing: 定期支払い：%{name}（%{status}）。
         open_recurring: 定期・請求を開く

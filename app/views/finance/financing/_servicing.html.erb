@@ -1,0 +1,73 @@
+<%# Loan servicing (Finance::Financing::LoanServicing): day count, fees / escrow per payment, dated rate history. %>
+<% fe = "billie.financing_engine" %><% sv = "#{fe}.servicing" %>
+<% account = loan[:account]; profile = loan[:servicing]; currency = account.currency.presence || @currency %>
+<% sid = ->(field) { "servicing-#{account.id}-#{field}" } %>
+<details class="bw-financing-terms bw-financing-servicing" id="servicing-<%= account.id %>" <%= "open" if loan[:servicing_error] %>>
+  <summary><%= t("#{sv}.title") %>
+    <span class="bw-caption"> · <%= t("#{fe}.repayments.day_counts.#{profile.day_count}") %><% if profile.variable? %> · <%= t("#{sv}.variable") %><% end %></span></summary>
+  <% if loan[:servicing_error] %><div class="bw-flash bw-flash-error" role="alert" id="financing-servicing-error"><%= loan[:servicing_error] %></div><% end %>
+  <p class="bw-caption"><%= t("#{sv}.intro") %></p>
+  <%= form_with url: finance_financing_loan_servicing_path(account.id), method: :patch, class: "bw-form", data: {turbo: false, financing_form: true} do %>
+    <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %>
+    <%= hidden_field_tag :frame, 1, id: nil if framed? %>
+    <div class="bw-form-grid bw-financing-grid">
+      <div class="bw-field"><%= label_tag sid.call(:day_count), t("#{fe}.repayments.day_count") %><%= select_tag "servicing[day_count]", options_for_select(Finance::Financing::RepaymentSplit::DAY_COUNTS.map { |key| [t("#{fe}.repayments.day_counts.#{key}"), key] }, profile.day_count), id: sid.call(:day_count) %></div>
+      <div class="bw-field"><%= label_tag sid.call(:fees), t("#{sv}.fees") %><%= text_field_tag "servicing[fees]", profile.fees&.to_s("F"), id: sid.call(:fees), inputmode: "decimal", autocomplete: "off" %></div>
+      <div class="bw-field"><%= label_tag sid.call(:escrow), t("#{sv}.escrow") %><%= text_field_tag "servicing[escrow]", profile.escrow&.to_s("F"), id: sid.call(:escrow), inputmode: "decimal", autocomplete: "off" %></div>
+    </div>
+    <p class="bw-caption"><%= t("#{sv}.per_payment_help") %></p>
+    <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: sid.call(:confirm) %> <%= t("#{sv}.confirm_label", name: account.display_name) %></label>
+    <%= submit_tag t("#{sv}.save"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+  <% end %>
+
+  <h4 class="bw-caption"><%= t("#{sv}.rates_title") %></h4>
+  <% if profile.periods.empty? %>
+    <p class="bw-muted" data-rate-history="none"><%= t("#{sv}.rates_none", rate: (loan[:saved_terms]&.contractual_rate ? "#{loan[:saved_terms].contractual_rate.to_d.to_s("F")}%" : t("#{sv}.unknown"))) %></p>
+  <% else %>
+    <ul class="bw-financing-scenario-list" role="list" data-rate-history="<%= profile.periods.size %>">
+      <% profile.periods.each do |period| %>
+        <li>
+          <span><%= period.effective_on ? t("#{sv}.from_date", date: finance_date(period.effective_on)) : t("#{sv}.from_start") %></span>
+          <span><%= period.annual_rate.to_s("F") %>%</span>
+          <% if period.note %><span class="bw-caption"><%= period.note %></span><% end %>
+          <% if period.effective_on %>
+            <%= form_with url: finance_financing_loan_servicing_rates_path(account.id), class: "bw-inline-form", data: {turbo: false, financing_form: true} do %>
+              <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %><%= hidden_field_tag :frame, 1, id: nil if framed? %>
+              <%= hidden_field_tag "rate[effective_on]", period.effective_on.iso8601, id: nil %><%= hidden_field_tag :remove, 1, id: nil %><%= hidden_field_tag :confirm, 1, id: nil %>
+              <%= submit_tag t("#{sv}.remove_rate"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with url: finance_financing_loan_servicing_rates_path(account.id), class: "bw-form", data: {turbo: false, financing_form: true} do %>
+    <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %><%= hidden_field_tag :frame, 1, id: nil if framed? %>
+    <div class="bw-form-grid bw-financing-grid">
+      <div class="bw-field"><%= label_tag sid.call(:effective_on), t("#{sv}.effective_on") %><%= date_field_tag "rate[effective_on]", nil, id: sid.call(:effective_on), required: true %></div>
+      <div class="bw-field"><%= label_tag sid.call(:annual_rate), t("#{sv}.annual_rate") %><%= text_field_tag "rate[annual_rate]", nil, id: sid.call(:annual_rate), inputmode: "decimal", autocomplete: "off", required: true %></div>
+      <div class="bw-field"><%= label_tag sid.call(:note), t("#{sv}.note") %><%= text_field_tag "rate[note]", nil, id: sid.call(:note), maxlength: 200 %></div>
+    </div>
+    <p class="bw-caption"><%= t("#{sv}.rate_help") %></p>
+    <label class="bw-checkbox-inline"><%= check_box_tag :confirm, "1", false, id: sid.call(:rate_confirm) %> <%= t("#{sv}.rate_confirm_label") %></label>
+    <%= submit_tag t("#{sv}.add_rate"), class: "bw-button bw-button-dark bw-button-small", name: nil %>
+  <% end %>
+
+  <% if loan[:servicing_history].any? %>
+    <h4 class="bw-caption"><%= t("#{sv}.history_title") %></h4>
+    <ul class="bw-financing-scenario-list" role="list">
+      <% loan[:servicing_history].each do |event| %>
+        <li data-servicing-event="<%= event.id %>">
+          <span><%= l(event.created_at.to_date) %></span>
+          <span><%= t("#{sv}.history_#{event.action}", default: event.action) %></span>
+          <% if event.action == "update" %>
+            <%= form_with url: finance_financing_loan_servicing_undo_path(account.id, event.id), class: "bw-inline-form", data: {turbo: false, financing_form: true} do %>
+              <%= hidden_field_tag :asset_id, @asset.id, id: nil if @asset %><%= hidden_field_tag :frame, 1, id: nil if framed? %>
+              <%= submit_tag t("#{fe}.repayments.undo"), class: "bw-button bw-button-outline bw-button-small", name: nil %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</details>

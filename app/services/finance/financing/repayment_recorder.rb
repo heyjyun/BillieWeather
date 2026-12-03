@@ -68,7 +68,7 @@ module Finance
 
       # RepaymentSplit for the form (interest nil -> estimated from the terms, or incomplete).
       def preview(loan:, payment:, on:, interest: nil, fees: nil, escrow: nil)
-        RepaymentSplit.call(terms: terms_for(loan), owed: owed(loan), payment: payment, on: on, interest: interest, fees: fees, escrow: escrow)
+        LoanPayments.new(@user).split(loan: loan, payment: payment, on: on, interest: interest, fees: fees, escrow: escrow)
       end
 
       # Writes one repayment. `interest` is required (may be "0" when the person says so). `estimated_interest`
@@ -76,11 +76,11 @@ module Finance
       #
       # payment_type: "regular" / "principal_only" (an additional or early repayment: interest may be blank = none) /
       # "partial" (below what was due; RepaymentSplit applies it interest first and reports what stays unpaid).
-      # day_count / period_start: the interest convention used for the estimate (LoanPayments passes the loan's).
+      # day_count: overrides the loan's convention (LoanServicing) for this payment only; blank = the loan's.
       # occurrence: [rule, date] when the caller already knows which recurring occurrence this payment is (a
       # recurring loan occurrence posted through LoanPayments); otherwise the closest unpaid one is matched.
       def record(loan_account_id:, from_account_id:, booked_on:, payment:, interest:, client_key:, fees: nil, escrow: nil,
-        estimated_interest: nil, note: nil, actor: "user", payment_type: "regular", day_count: nil, period_start: nil, occurrence: nil)
+        estimated_interest: nil, note: nil, actor: "user", payment_type: "regular", day_count: nil, occurrence: nil)
         raise Invalid, "client_key_missing" if client_key.blank?
         batch_id = self.class.batch_id_for(@user, client_key)
         date = parse_date!(booked_on)
@@ -103,9 +103,9 @@ module Finance
           end
           loan = loan!(loan_account_id)
           from = paying_account!(from_account_id, loan)
-          split = RepaymentSplit.call(terms: terms_for(loan), owed: owed(loan), payment: payment_value, on: date,
-            interest: interest_value, fees: fees_value, escrow: escrow_value, payment_type: payment_type, day_count: day_count,
-            period_start: period_start)
+          # The authoritative split (LoanPayments#split): owed on that date, the loan's day count and dated rates.
+          split = LoanPayments.new(@user).split(loan: loan, payment: payment_value, on: date, interest: interest_value,
+            fees: fees_value, escrow: escrow_value, payment_type: payment_type, day_count: day_count)
           raise Invalid, (split.incomplete? ? "interest_required" : split.reason.to_s) unless split.ok?
           parts = split.value
           estimate = BigDecimal(estimated_interest.to_s.strip.delete(","), exception: false) if estimated_interest.present?

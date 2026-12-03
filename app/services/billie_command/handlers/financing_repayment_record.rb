@@ -20,14 +20,9 @@ module BillieCommand
 
         date = step.params["date"] || today
         payment_type = step.params["payment_type"].presence || "regular"
-        terms = loan_payments.terms_for(loan)
-        rule = Finance::Financing::LoanRecurringSync.new(user).rule_for(loan)
-        day_count = rule ? loan_payments.servicing(rule)["day_count"] : "periodic"
-        period_start = loan_payments.period_start(loan, date, terms: terms)
-        owed = loan_payments.owed_before(loan, date)
-        split = Finance::Financing::RepaymentSplit.call(terms: terms, owed: owed, payment: step.params["amount"], on: date,
-          interest: step.params["interest"], fees: step.params["fees"], escrow: step.params["escrow"], payment_type: payment_type,
-          day_count: day_count, period_start: period_start)
+        # Unstated fees / escrow are the loan's per-payment amounts (LoanServicing); the split is the engine's.
+        split = loan_payments.split(loan: loan, payment: step.params["amount"], on: date, interest: step.params["interest"],
+          fees: step.params["fees"] || :servicing, escrow: step.params["escrow"] || :servicing, payment_type: payment_type)
         return Outcome.new(clarifications: [clarification("interest", "interest_unknown")]) if split.incomplete?
         raise Refused, "repayment_#{split.reason}" unless split.ok?
 
@@ -47,7 +42,7 @@ module BillieCommand
           versions: {"account:#{loan.id}" => version_of(loan), "account:#{from.id}" => version_of(from)},
           data: {loan_id: loan.id, from_id: from.id, date: date, payment: parts.payment.to_s("F"), interest: parts.interest.to_s("F"),
                  fees: parts.fees.to_s("F"), escrow: parts.escrow.to_s("F"), estimated: estimated, payment_type: payment_type,
-                 day_count: day_count, period_start: period_start, stated_interest: step.params["interest"]&.to_s})
+                 stated_interest: step.params["interest"]&.to_s})
       end
 
       def execute(prepared)
@@ -56,8 +51,8 @@ module BillieCommand
         interest = (data[:payment_type] == "partial" && data[:stated_interest].present?) ? data[:stated_interest] : data[:interest]
         recorded = Finance::Financing::RepaymentRecorder.new(user).record(loan_account_id: data[:loan_id], from_account_id: data[:from_id],
           booked_on: data[:date], payment: data[:payment], interest: interest, fees: data[:fees], escrow: data[:escrow],
-          estimated_interest: (data[:estimated] ? data[:interest] : nil), payment_type: data[:payment_type], day_count: data[:day_count],
-          period_start: data[:period_start], client_key: "billie:#{SecureRandom.uuid}", actor: "user")
+          estimated_interest: (data[:estimated] ? data[:interest] : nil), payment_type: data[:payment_type],
+          client_key: "billie:#{SecureRandom.uuid}", actor: "user")
         Outcome.new(card: prepared.card.merge(saved: true, url: own_path(:finance_financing, tool: "loans", account_id: data[:loan_id])),
           undo: {"event_id" => recorded.event.id})
       rescue Finance::Ledger::Invalid => error
