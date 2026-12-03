@@ -4,7 +4,7 @@ import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { OCR_ASSETS, ocrAssetManifest, PPOCR_MODEL_DIR, ppocrAssets, ppocrAssetsWanted } from "../../ocrAssets";
+import { OCR_ASSETS, ocrAssetManifest, ocrOnnxModuleSource, PPOCR_ENGINE_MODULE, PPOCR_MODEL_DIR, ppocrAssets, ppocrAssetsWanted } from "../../ocrAssets";
 import { PPOCR_ASSET_NAMES, PPOCR_MODEL_FILES } from "../../src/services/ocr/onnx/assetNames";
 import { verifiedModelDir } from "./realModels";
 
@@ -58,6 +58,26 @@ describe("PP-OCR assets in the build", () => {
     const partial = dir();
     for (const name of [PPOCR_MODEL_FILES.classifier, PPOCR_MODEL_FILES.dictionary]) copyFileSync(join(real!, name), join(partial, name));
     expect(ppocrAssets(partial, ON)).toEqual({});
+  });
+
+  it("build gate: virtual:billie-ocr-onnx exports the engine module only when the build ships every PP-OCR asset, never on mobile", () => {
+    const shipped = Object.fromEntries(PPOCR_ASSET_NAMES.map((name) => [name, `/x/${name}`]));
+    const { [PPOCR_ASSET_NAMES[0]]: _missing, ...partial } = shipped;
+    expect(ocrOnnxModuleSource({}, undefined)).toBe("export const modules = {};\n");
+    expect(ocrOnnxModuleSource(partial, undefined)).toBe("export const modules = {};\n");
+    for (const platform of ["ios", "android"]) expect(ocrOnnxModuleSource(shipped, platform)).toBe("export const modules = {};\n");
+    for (const platform of [undefined, "macos", "windows", "linux"]) {
+      expect(ocrOnnxModuleSource(shipped, platform)).toBe(`export const modules = { onnx: () => import(${JSON.stringify(PPOCR_ENGINE_MODULE)}) };\n`);
+    }
+    expect(PPOCR_ENGINE_MODULE.replace(/\\/g, "/")).toMatch(/clients\/universal\/src\/services\/ocr\/onnx\/onnxEngine\.ts$/);
+    // This test run's build has no onnx engine, so the virtual module is empty.
+    expect(ocrOnnxModuleSource()).toBe("export const modules = {};\n");
+  });
+
+  it("build gate: the engine module exports the factory the app's loader calls (ocrEngine.ts onnxEngineLoader)", async () => {
+    const engineModule = await import("../../src/services/ocr/onnx/onnxEngine");
+    expect(typeof engineModule.ppocrV6SmallEngineV2).toBe("function");
+    expect(engineModule.ppocrV6SmallEngineV2({ assetBase: "/" }).descriptor.id).toBe("ppocr-v6-small");
   });
 
   it("the default model directory is the gitignored clients/universal/ocr-models", () => {
