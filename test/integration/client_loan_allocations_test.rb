@@ -7,7 +7,7 @@ class ClientLoanAllocationsTest < ActionDispatch::IntegrationTest
     @user = create(:onboarded_user)
     @auth = {"Authorization" => "Bearer #{ClientApi::SessionToken.issue(@user).first}"}
     @cash, @loan = %w[checking loan].map do |type|
-      Finance::BankAccount.create!(user: @user, manual: true, name: type, account_type: type, currency: "USD", opening_balance: (type == "loan" ? -5000 : 5000), opening_balance_on: "2026-01-01")
+      Finance::BankAccount.create!(user: @user, manual: true, name: type, account_type: type, currency: "USD", opening_balance: (type == "loan") ? -5000 : 5000, opening_balance_on: "2026-01-01")
     end
     recorder = Finance::Financing::RepaymentRecorder.new(@user)
     @pending = %w[2026-12-01 2026-12-02].map do |day|
