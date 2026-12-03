@@ -12,7 +12,7 @@ module Finance
       end
 
       def page
-        {pending: @recorder.pending.filter_map { |event| card(event) }}
+        {owner_id: @user.finance_owner_uid, pending: @recorder.pending.filter_map { |event| card(event) }}
       end
 
       def apply!(params)
@@ -30,11 +30,12 @@ module Finance
         end
 
         # Bind the receipt to the complete intent. Reusing a key for a different split cannot replay another result.
-        intent = Digest::SHA256.hexdigest(JSON.generate([id, revision, client_key, *parts.values]))
-        key = "device-loan-allocation-#{intent}"
+        intent = Digest::SHA256.hexdigest(JSON.generate([id, revision, client_key, *parts.values.map { |v| BigDecimal(v || "0").to_s("F") }]))
+        key = "device-loan-allocation-#{client_key}"
         @user.with_lock do
           batch_id = RepaymentRecorder.batch_id_for(@user, key)
-          if AuditEvent.exists?(user_id: @user.id, subject_type: RepaymentRecorder::SUBJECT, action: "create", batch_id: batch_id)
+          if (receipt = AuditEvent.find_by(user_id: @user.id, subject_type: RepaymentRecorder::SUBJECT, action: "create", batch_id: batch_id))
+            raise Changed unless receipt.undo_data.dig("allocates", "device_intent") == intent
             return {event_id: id, replayed: true}
           end
           event = AuditEvent.lock.where(user_id: @user.id, subject_type: RepaymentRecorder::SUBJECT, action: "create").find(id)
@@ -43,7 +44,7 @@ module Finance
           raise Changed unless details && ActiveSupport::SecurityUtils.secure_compare(details[:revision], revision)
           scale = Fx::Registry::UNITS.fetch(details[:currency])
           raise Invalid unless parts.values.compact.all? { |v| (BigDecimal(v) * (10**scale)).frac.zero? }
-          @recorder.allocate_deferred(event_id: id, client_key: key, confirmed: true, **parts)
+          @recorder.allocate_deferred(event_id: id, client_key: key, confirmed: true, device_intent: intent, **parts)
           {event_id: id, replayed: false}
         end
       rescue RepaymentRecorder::Invalid => error

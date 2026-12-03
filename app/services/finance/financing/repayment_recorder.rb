@@ -300,7 +300,7 @@ module Finance
       # repayment was reconciled with a bank row, the new entries take over that reconciliation in the same transaction,
       # so the bank row is never counted twice. Any failure rolls everything back. Idempotent on client_key; undo puts the
       # pending repayment back.
-      def allocate_deferred(event_id:, interest:, client_key:, confirmed:, fees: nil, escrow: nil, payment_type: "regular", actor: "user")
+      def allocate_deferred(event_id:, interest:, client_key:, confirmed:, fees: nil, escrow: nil, payment_type: "regular", actor: "user", device_intent: nil)
         raise Invalid, "confirm_required" unless confirmed
         raise Invalid, "client_key_missing" if client_key.blank?
         result = nil
@@ -323,7 +323,7 @@ module Finance
           result = record(loan_account_id: after["loan_account_id"], from_account_id: after["from_account_id"], booked_on: after["booked_on"],
             payment: after["payment"], interest: interest, fees: fees, escrow: escrow, payment_type: payment_type, client_key: client_key,
             actor: actor, occurrence: tag, allocates: {"event_id" => event.id, "entry_id" => entry.id,
-              "recurring_rule_id" => tag&.first&.id, "recurring_on" => tag&.last&.iso8601})
+              "recurring_rule_id" => tag&.first&.id, "recurring_on" => tag&.last&.iso8601, "device_intent" => device_intent}.compact)
           reconciliation.reconcile!(event_id: result.event.id, row_id: row_id, confirmed: true, actor: actor) if row_id
         end
         result
