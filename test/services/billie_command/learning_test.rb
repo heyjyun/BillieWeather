@@ -42,13 +42,41 @@ class BillieCommandLearningTest < ActiveSupport::TestCase
     refute_match(/chase|6\.5/i, samples.first.template)
     assert samples.first.expires_at > 80.days.from_now
     assert_equal 0, BillieCommand::Sample.where(scope: "global").count, "cross-user learning is off by default"
+    previous_setting = ENV["BILLIE_COMMAND_CROSS_USER_LEARNING"]
     ENV["BILLIE_COMMAND_CROSS_USER_LEARNING"] = "1"
     BillieCommand::Learning::SampleCollector.record(request: request, text: "午饭25刀", plan: plan, outcome: :confirmed)
-    assert_equal 1, BillieCommand::Sample.where(scope: "global", user_id: nil).count
+    assert_equal 0, BillieCommand::Sample.where(scope: "global", user_id: nil).count
     BillieCommand::Learning::SampleCollector.record(request: request, text: "晚饭30刀", plan: plan, outcome: :system2)
-    assert_equal 1, BillieCommand::Sample.where(scope: "global").count, "System 2 interpretations are never global ground truth"
+    assert_equal 0, BillieCommand::Sample.where(scope: "global").count
+    personal = samples.first
+    legacy = personal.dup
+    legacy.assign_attributes(scope: "global", user_id: nil)
+    refute legacy.valid?
+    legacy.save!(validate: false) # Historical row predating separate-consent enforcement.
+    refute BillieCommand::Learning::Policy.global_scope.exists?(legacy.id)
+    assert BillieCommand::Learning::Policy.global_scope.exists?(sample("curated synthetic sample", "net_worth.query").id)
   ensure
-    ENV.delete("BILLIE_COMMAND_CROSS_USER_LEARNING")
+    ENV["BILLIE_COMMAND_CROSS_USER_LEARNING"] = previous_setting
+  end
+
+  test "stashed learning evidence stays with its original request and owner" do
+    new_request = ->(owner) {
+      BillieCommand::CommandRequest.create!(user: owner, request_id: SecureRandom.uuid, schema_version: "1.0", client: "web", status: "completed")
+    }
+    original = new_request.call(@user)
+    other_request = new_request.call(@user)
+    foreign = new_request.call(create(:onboarded_user))
+    plan = {"learning" => {"template" => "[amount]", "digest" => Digest::SHA256.hexdigest("[amount]"), "slots" => ["amount"]},
+      "steps" => [{"intent" => "transaction.create", "parameters" => {"amount" => "15"}}]}
+    execution = original.executions.create!(user: @user, status: "committed", risk: "write", plan: plan, plan_digest: "b" * 64,
+      expires_at: 1.day.from_now, idempotency_key: SecureRandom.uuid)
+    collect = ->(request) {
+      BillieCommand::Learning::SampleCollector.record_stashed(request: request, execution: execution, outcome: :confirmed)
+    }
+    assert_empty collect.call(foreign)
+    assert_empty collect.call(other_request)
+    assert_equal ["personal"], collect.call(original).map(&:scope)
+    assert_equal execution.id, BillieCommand::Sample.sole.label.fetch("execution_id")
   end
 
   test "the synthetic train split seeds the global pool once (idempotent)" do

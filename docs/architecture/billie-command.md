@@ -238,7 +238,7 @@ disabling or rolling back a rule needs no redeploy. Samples (`billie_command_sam
 (`Learning::Sanitizer`): raw text is sanitized while it is in memory during interpret and only the template is kept on
 the execution; a confirmed commit records a personal "confirmed" sample, an answered question a "correction", a
 System 2 plan a "system2_candidate" (never ground truth); undo withdraws the confirmed sample. Personal samples expire
-after 90 days. Cross-user learning is OFF (`BILLIE_COMMAND_CROSS_USER_LEARNING`), so global samples come only from
+after 90 days. Ordinary command collection has no separate consent grant for global improvement. The worker reads global samples only from
 the synthetic corpus train split and human review. `PatternDiscovery` groups templates, detects conflicts and negative
 examples; `RuleGenerator` proposes candidate rules as data; `RuleLifecycle` moves them candidate → evaluating → shadow
 → eligible → active, retires the previous active version, and rolls back to the last validated version.

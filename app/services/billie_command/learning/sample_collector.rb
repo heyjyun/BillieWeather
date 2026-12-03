@@ -8,9 +8,7 @@ module BillieCommand
     #   correction         the person answered a clarification (the answer is ground truth for that field)
     #   system2_candidate  a System 2 interpretation — a candidate label only, never ground truth
     #   deterministic      a System 1 rule's own match (used for coverage statistics, not to learn new rules)
-    # Personal samples belong to the person and expire after Policy::SAMPLE_DAYS. A global copy (no person link)
-    # is kept only for sources Policy allows (synthetic/human-reviewed; confirmed/corrections only when
-    # cross-user learning is authorized).
+    # Personal samples belong to the person and expire after Policy::SAMPLE_DAYS. The shared learning pool accepts separately curated sources.
     module SampleCollector
       OUTCOMES = {confirmed: "confirmed", correction: "correction", system2: "system2_candidate", deterministic: "deterministic"}.freeze
 
@@ -30,11 +28,7 @@ module BillieCommand
         label = {"intent" => step["intent"], "parameters" => step["parameters"].to_h.keys.sort, "route" => request.route}
         attrs = {source: source, locale: request.locale, intent: step["intent"], template: sanitized.template, template_digest: sanitized.digest,
                  slots: sanitized.slots, label: label, negative: false}
-        samples = [Sample.create!(attrs.merge(scope: "personal", user_id: user.id, expires_at: Policy::SAMPLE_DAYS.days.from_now))]
-        if Policy.global?(source) && !Sample.where(scope: "global", template_digest: sanitized.digest, intent: step["intent"]).exists?
-          samples << Sample.create!(attrs.merge(scope: "global", user_id: nil, expires_at: Policy::SAMPLE_DAYS.days.from_now))
-        end
-        samples
+        [Sample.create!(attrs.merge(scope: "personal", user_id: user.id, expires_at: Policy::SAMPLE_DAYS.days.from_now))]
       rescue => error
         Rails.logger.warn("[billie_command] sample not recorded: #{error.class}")
         []
@@ -60,6 +54,7 @@ module BillieCommand
       # cancelled preview is not a negative label (its reason is unknown); it stays as the request's
       # confirmation_outcome only.
       def record_stashed(request:, execution:, outcome:, feedback: nil)
+        return [] unless execution.user_id == request.user_id && execution.command_request_id == request.id
         stash = execution.plan.is_a?(Hash) ? execution.plan["learning"] : nil
         step = Array(execution.plan["steps"]).find { |s| Registry.fetch(s["intent"])&.mutation? } || Array(execution.plan["steps"]).first
         return [] unless stash.is_a?(Hash) && step && Registry.known?(step["intent"])
@@ -68,11 +63,7 @@ module BillieCommand
         label["feedback"] = feedback.slice("edited_fields", "deselected", "intent_kind") if feedback.is_a?(Hash)
         attrs = {source: source, locale: request.locale, intent: step["intent"], template: stash["template"], template_digest: stash["digest"],
                  slots: stash["slots"], label: label, negative: false}
-        samples = [Sample.create!(attrs.merge(scope: "personal", user_id: request.user_id, expires_at: Policy::SAMPLE_DAYS.days.from_now))]
-        if feedback.nil? && Policy.global?(source) && !Sample.where(scope: "global", template_digest: stash["digest"], intent: step["intent"]).exists?
-          samples << Sample.create!(attrs.merge(scope: "global", user_id: nil, expires_at: Policy::SAMPLE_DAYS.days.from_now))
-        end
-        samples
+        [Sample.create!(attrs.merge(scope: "personal", user_id: request.user_id, expires_at: Policy::SAMPLE_DAYS.days.from_now))]
       rescue => error
         Rails.logger.warn("[billie_command] sample not recorded: #{error.class}")
         []
