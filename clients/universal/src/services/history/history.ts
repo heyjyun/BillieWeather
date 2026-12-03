@@ -193,7 +193,7 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
     refuseIf(`SELECT (SELECT COUNT(*) FROM transactions WHERE statement_id IN ${gone(statements)}) + (SELECT COUNT(*) FROM transactions WHERE recurring_rule_id IN ${gone(table("recurring_rules"))})`),
     refuseIf(`SELECT COUNT(*) FROM transactions WHERE payment_instrument_id IN ${gone(table("payment_instruments"))}`),
     remove(table("payment_instruments")),
-    refuseIf(`SELECT (SELECT COUNT(*) FROM account_tags WHERE account_id IN ${gone(table("accounts"))} OR tag_id IN ${gone(table("tags"))})
+    refuseIf(`SELECT (SELECT COUNT(*) FROM account_tags WHERE account_id IN ${gone(table("accounts"))})
       + (SELECT COUNT(*) FROM crypto_holdings WHERE account_id IN ${gone(table("accounts"))})
       + (SELECT COUNT(*) FROM credit_facility_profiles WHERE account_id IN ${gone(table("accounts"))})
       + (SELECT COUNT(*) FROM payment_instruments WHERE account_id IN ${gone(table("accounts"))})
