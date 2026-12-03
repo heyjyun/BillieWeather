@@ -148,8 +148,53 @@ zh-CN:
         flagged_for_tax_review: 已标记为税务复核
         flagging_a_transaction_does_not_make_it_deductible_save_receipts_and_supporting: 标记交易并不代表可以抵税。请保存收据和证明材料，并确认所在税务管辖地区的适用规则。
         forecast_chart_description: 预计余额从今天的 %{current} 变为 %{days} 天后的 %{projected}
+        forecast_feedback_edit: 修改你的回答
+        forecast_feedback_explanation_label: "补充说明（可选）"
+        forecast_feedback_question: 这份预测符合你的预期吗？
+        forecast_feedback_reason_balances_inaccurate: 账户余额不准确
+        forecast_feedback_reason_expenses_missing: 缺少即将发生的支出
+        forecast_feedback_reason_income_incorrect: 预计收入不正确
+        forecast_feedback_reason_one_time_distorted: 一次性交易影响了预测
+        forecast_feedback_reason_other: 其他
+        forecast_feedback_reason_recurring_incorrect: 周期性规律不正确
+        forecast_feedback_reason_timing_incorrect: 付款时间不正确
+        forecast_feedback_saved: 谢谢，你的反馈将帮助改进未来的预测。
+        forecast_feedback_submit: 保存反馈
+        forecast_feedback_thanks: 感谢你的反馈。
+        forecast_feedback_rating_looks_right: 看起来没问题
+        forecast_feedback_rating_missing_something: 缺少了一些内容
+        forecast_feedback_rating_too_conservative: 过于保守
+        forecast_feedback_rating_too_optimistic: 过于乐观
+        forecast_feedback_withdraw: 撤回反馈
+        forecast_feedback_withdrawn: 你的反馈已撤回。
         forecast_horizon: 预测时长
         forecast_model: 预测模型
+        forecast_performance_bias: 偏差（带符号的平均误差）
+        forecast_performance_cause_currency_movement: 汇率变动
+        forecast_performance_cause_incorrect_recurring_pattern: 周期性规律不正确
+        forecast_performance_cause_missing_account_data: 账户数据缺失
+        forecast_performance_cause_model_estimation_error: 模型估算误差
+        forecast_performance_cause_one_time_transaction_distortion: 一次性交易造成的偏差
+        forecast_performance_cause_payment_amount_difference: 付款金额差异
+        forecast_performance_cause_payment_delay: 付款延迟
+        forecast_performance_cause_seasonal_variation: 季节性波动
+        forecast_performance_cause_unexpected_expense: 意外支出
+        forecast_performance_cause_unexpected_income: 意外收入
+        forecast_performance_cause_unknown_cause: 原因不明
+        forecast_performance_empty: 我们仍在收集实际结果，以便评估你的预测。
+        forecast_performance_error_attribution: 误差归因
+        forecast_performance_error_attribution_empty: 目前还没有已归因的误差。
+        forecast_performance_horizon_days: "%{days} 天预测"
+        forecast_performance_inflow_error: 平均收入误差
+        forecast_performance_learning_pending: 基于预测结果的学习功能仍在建设中，目前还没有规则被提升为有效规则。
+        forecast_performance_learning_title: BillieWeather 已经学到的内容
+        forecast_performance_mae: 平均余额误差
+        forecast_performance_mape: 平均百分比误差
+        forecast_performance_not_enough_data: 数据还不够充分
+        forecast_performance_outflow_error: 平均支出误差
+        forecast_performance_subtitle: BillieWeather 的预测与实际结果的吻合程度。
+        forecast_performance_title: 预测表现
+        forecast_performance_verified_count: 已验证的预测数
         forecast_starts_today: 预测从今天（%{date}）开始。
         from_statements_to_clarity: 汇集账单，看清收支
         gather_u_s_personal_tax_documents: 收集美国个人报税资料

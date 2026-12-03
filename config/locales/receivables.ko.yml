@@ -17,6 +17,7 @@ ko:
         forecast: 현금 흐름 예측
         receivables: 매출채권 위험
         scenarios: 시나리오 분석
+        performance: 예측 성과
       kpi:
         total: 매출채권 합계
         open_count:

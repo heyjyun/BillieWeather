@@ -17,6 +17,7 @@ ja:
         forecast: キャッシュフロー予測
         receivables: 売掛金リスク
         scenarios: シナリオ分析
+        performance: 予測の精度
       kpi:
         total: 売掛金合計
         open_count:

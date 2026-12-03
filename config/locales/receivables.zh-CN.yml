@@ -17,6 +17,7 @@ zh-CN:
         forecast: 现金流预测
         receivables: 应收账款风险
         scenarios: 情景分析
+        performance: 预测表现
       kpi:
         total: 应收账款总额
         open_count:

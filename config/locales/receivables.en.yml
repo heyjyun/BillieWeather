@@ -18,6 +18,7 @@ en:
         forecast: Cash-flow Forecast
         receivables: Receivables Risk
         scenarios: Scenario Analysis
+        performance: Forecast Performance
       kpi:
         total: Total receivables
         open_count:

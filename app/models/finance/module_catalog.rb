@@ -74,20 +74,24 @@ module Finance
       "budget_templates" => "budgets",
       "ledger_reports" => "reports", "reports" => "reports",
       "recurring_rules" => "recurring",
-      "forecast" => "forecast", "forecast_scenarios" => "forecast", "receivables" => "forecast", "receivable_invoices" => "forecast"
+      "forecast" => "forecast", "forecast_scenarios" => "forecast", "receivables" => "forecast", "receivable_invoices" => "forecast",
+      "forecast_feedbacks" => "forecast", "forecast_performance" => "forecast"
     }.freeze
     # Website pages of modules with more than one page, shown as tabs above the page:
     # [label translation key, route helper, controllers that mark the tab active].
     WEB_TABS = {
       "reports" => [["billie.ledger.report.title", "finance_ledger_report", %w[ledger_reports]], ["billie.export.title", "finance_report", %w[reports]]],
       "categories" => [["billie.categories.nav", "finance_categories", %w[categories]], ["billie.ledger.nav.lists", "finance_dimension_index", %w[dimensions]]],
-      # Receivables Risk (docs/architecture/receivables-risk.md): only while Finance::Receivables.enabled?
-      # at boot, so with the flag off the Cash-flow Forecast page has no tabs, exactly as before.
-      "forecast" => (if Receivables.enabled?
-                       [["billie.receivables.tabs.forecast", "finance_forecast", %w[forecast]],
-                         ["billie.receivables.tabs.receivables", "finance_receivables", %w[receivables receivable_invoices]],
-                         ["billie.receivables.tabs.scenarios", "finance_forecast_scenarios", %w[forecast_scenarios]]]
-                     end)
+      # Receivables Risk and Scenario Analysis (docs/architecture/receivables-risk.md) only show while
+      # Finance::Receivables.enabled? at boot. Cash-flow Forecast and Forecast Performance
+      # (docs/architecture/cash-flow-forecast-2.md) always show, so the Forecast page always has at
+      # least two tabs now, unlike before.
+      "forecast" => [["billie.receivables.tabs.forecast", "finance_forecast", %w[forecast]]] +
+        (Receivables.enabled? ?
+           [["billie.receivables.tabs.receivables", "finance_receivables", %w[receivables receivable_invoices]],
+             ["billie.receivables.tabs.scenarios", "finance_forecast_scenarios", %w[forecast_scenarios]]] :
+           []) +
+        [["billie.receivables.tabs.performance", "finance_forecast_performance", %w[forecast_performance]]]
     }.compact.freeze
     # institutions/user_institutions/account_categories/account_tags/market_data back the Accounts &
     # Assets page (institution picker, category/tag assignment, crypto pricing) and the Settings

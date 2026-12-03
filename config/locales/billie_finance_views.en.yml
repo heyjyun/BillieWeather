@@ -180,8 +180,54 @@ en:
           does not make it deductible. Save receipts and supporting documents, and confirm the applicable treatment
           for your jurisdiction.
         forecast_chart_description: Projected balance from %{current} today to %{projected} in %{days} days
+        forecast_feedback_edit: Change your answer
+        forecast_feedback_explanation_label: "Tell us more (optional)"
+        forecast_feedback_question: Does this forecast match your expectations?
+        forecast_feedback_reason_balances_inaccurate: Account balances are inaccurate
+        forecast_feedback_reason_expenses_missing: Upcoming expenses are missing
+        forecast_feedback_reason_income_incorrect: Expected income is incorrect
+        forecast_feedback_reason_one_time_distorted: One-time transactions distorted the forecast
+        forecast_feedback_reason_other: Other
+        forecast_feedback_reason_recurring_incorrect: Recurring patterns are incorrect
+        forecast_feedback_reason_timing_incorrect: Payment timing is incorrect
+        forecast_feedback_saved: Thanks — your feedback helps improve future forecasts.
+        forecast_feedback_submit: Save feedback
+        forecast_feedback_thanks: Thanks for letting us know.
+        forecast_feedback_rating_looks_right: Looks right
+        forecast_feedback_rating_missing_something: Missing something
+        forecast_feedback_rating_too_conservative: Too conservative
+        forecast_feedback_rating_too_optimistic: Too optimistic
+        forecast_feedback_withdraw: Withdraw feedback
+        forecast_feedback_withdrawn: Your feedback was withdrawn.
         forecast_horizon: Forecast horizon
         forecast_model: Forecast model
+        forecast_performance_bias: Bias (signed average error)
+        forecast_performance_cause_currency_movement: Currency movement
+        forecast_performance_cause_incorrect_recurring_pattern: Incorrect recurring pattern
+        forecast_performance_cause_missing_account_data: Missing account data
+        forecast_performance_cause_model_estimation_error: Model estimation error
+        forecast_performance_cause_one_time_transaction_distortion: One-time transaction distortion
+        forecast_performance_cause_payment_amount_difference: Payment amount difference
+        forecast_performance_cause_payment_delay: Payment delay
+        forecast_performance_cause_seasonal_variation: Seasonal variation
+        forecast_performance_cause_unexpected_expense: Unexpected expense
+        forecast_performance_cause_unexpected_income: Unexpected income
+        forecast_performance_cause_unknown_cause: Unknown cause
+        forecast_performance_empty: We're still collecting actual outcomes to evaluate your forecasts.
+        forecast_performance_error_attribution: Error attribution
+        forecast_performance_error_attribution_empty: No attributed errors yet.
+        forecast_performance_horizon_days: "%{days}-day forecasts"
+        forecast_performance_inflow_error: Average inflow error
+        forecast_performance_learning_pending: Learning from your forecast outcomes is still being built — nothing
+          has been promoted to an active rule yet.
+        forecast_performance_learning_title: What BillieWeather has learned
+        forecast_performance_mae: Average balance error
+        forecast_performance_mape: Average percentage error
+        forecast_performance_not_enough_data: Not enough data yet
+        forecast_performance_outflow_error: Average outflow error
+        forecast_performance_subtitle: How well BillieWeather's forecasts have matched what actually happened.
+        forecast_performance_title: Forecast Performance
+        forecast_performance_verified_count: Verified forecasts
         forecast_starts_today: The forecast starts today, %{date}.
         from_statements_to_clarity: FROM STATEMENTS TO CLARITY
         gather_u_s_personal_tax_documents: Gather U.S. personal tax documents
