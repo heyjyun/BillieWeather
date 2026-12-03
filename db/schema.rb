@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_232000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1902,6 +1902,81 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
     t.check_constraint "frequency::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'monthly'::character varying::text, 'yearly'::character varying::text])", name: "finance_recurring_frequency"
   end
 
+  create_table "finance_report_definitions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", null: false
+    t.string "kind", limit: 16, default: "report", null: false
+    t.string "status", limit: 16, default: "saved", null: false
+    t.string "title", limit: 160, null: false
+    t.string "schema_version", limit: 32, null: false
+    t.string "template_key", limit: 64
+    t.integer "template_version"
+    t.string "origin", limit: 16, default: "manual", null: false
+    t.jsonb "definition", null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "last_opened_at"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["id", "user_id"], name: "index_finance_report_definitions_on_id_and_owner", unique: true
+    t.index ["user_id", "deleted_at", "updated_at"], name: "index_finance_report_definitions_owner_live"
+    t.index ["user_id", "uuid"], name: "index_finance_report_definitions_on_user_id_and_uuid", unique: true
+    t.check_constraint "kind::text = ANY (ARRAY['report'::character varying, 'template'::character varying]::text[])", name: "finance_report_definitions_kind"
+    t.check_constraint "origin::text = ANY (ARRAY['system'::character varying, 'manual'::character varying, 'ai'::character varying, 'learned'::character varying]::text[])", name: "finance_report_definitions_origin"
+    t.check_constraint "pg_column_size(definition) <= 262144", name: "finance_report_definitions_size"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'saved'::character varying]::text[])", name: "finance_report_definitions_status"
+  end
+
+  create_table "finance_report_exports", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", null: false
+    t.bigint "report_definition_id"
+    t.bigint "report_snapshot_id"
+    t.string "title", limit: 160, null: false
+    t.string "format", limit: 8, null: false
+    t.string "scope", limit: 8, default: "report", null: false
+    t.string "block_key", limit: 64
+    t.string "filename", limit: 200, null: false
+    t.bigint "byte_size"
+    t.string "sha256", limit: 64
+    t.string "status", limit: 12, null: false
+    t.string "error_code", limit: 40
+    t.string "platform", limit: 16, default: "web", null: false
+    t.datetime "created_at", null: false
+    t.index ["report_definition_id", "user_id"], name: "index_finance_report_exports_definition_owner"
+    t.index ["report_snapshot_id", "user_id"], name: "index_finance_report_exports_snapshot_owner"
+    t.index ["user_id", "created_at"], name: "index_finance_report_exports_on_user_id_and_created_at"
+    t.index ["user_id", "uuid"], name: "index_finance_report_exports_on_user_id_and_uuid", unique: true
+    t.check_constraint "byte_size IS NULL OR byte_size >= 0", name: "finance_report_exports_byte_size"
+    t.check_constraint "format::text = ANY (ARRAY['pdf'::character varying, 'xlsx'::character varying, 'csv'::character varying, 'png'::character varying, 'svg'::character varying, 'html'::character varying, 'json'::character varying, 'docx'::character varying, 'pptx'::character varying, 'zip'::character varying]::text[])", name: "finance_report_exports_format"
+    t.check_constraint "platform::text = ANY (ARRAY['web'::character varying, 'macos'::character varying, 'windows'::character varying, 'ios'::character varying, 'android'::character varying]::text[])", name: "finance_report_exports_platform"
+    t.check_constraint "scope::text = ANY (ARRAY['report'::character varying, 'block'::character varying]::text[])", name: "finance_report_exports_scope"
+    t.check_constraint "status::text = ANY (ARRAY['completed'::character varying, 'failed'::character varying]::text[])", name: "finance_report_exports_status"
+  end
+
+  create_table "finance_report_snapshots", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.uuid "uuid", null: false
+    t.bigint "report_definition_id"
+    t.string "title", limit: 160, null: false
+    t.date "period_start"
+    t.date "period_end", null: false
+    t.string "currency", limit: 3, null: false
+    t.string "calculation_version", limit: 40, null: false
+    t.string "facts_digest", limit: 64, null: false
+    t.jsonb "definition", null: false
+    t.jsonb "result", null: false
+    t.jsonb "exchange_rates", default: [], null: false
+    t.datetime "generated_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["id", "user_id"], name: "index_finance_report_snapshots_on_id_and_owner", unique: true
+    t.index ["report_definition_id", "user_id"], name: "index_finance_report_snapshots_definition_owner"
+    t.index ["user_id", "generated_at"], name: "index_finance_report_snapshots_on_user_id_and_generated_at"
+    t.index ["user_id", "uuid"], name: "index_finance_report_snapshots_on_user_id_and_uuid", unique: true
+    t.check_constraint "period_start IS NULL OR period_start <= period_end", name: "finance_report_snapshots_period"
+    t.check_constraint "pg_column_size(result) <= 4194304", name: "finance_report_snapshots_size"
+  end
+
   create_table "finance_settlement_allocations", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "settlement_id", null: false
@@ -2723,6 +2798,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
   add_foreign_key "finance_recurring_match_members", "finance_transactions", column: ["primary_transaction_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "finance_recurring_match_members", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "finance_recurring_rules", "users"
+  add_foreign_key "finance_report_definitions", "users", on_delete: :cascade
+  add_foreign_key "finance_report_exports", "finance_report_definitions", column: ["report_definition_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_report_exports_definition_owner"
+  add_foreign_key "finance_report_exports", "finance_report_snapshots", column: ["report_snapshot_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_report_exports_snapshot_owner"
+  add_foreign_key "finance_report_exports", "users", on_delete: :cascade
+  add_foreign_key "finance_report_snapshots", "finance_report_definitions", column: ["report_definition_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_report_snapshots_definition_owner"
+  add_foreign_key "finance_report_snapshots", "users", on_delete: :cascade
   add_foreign_key "finance_settlement_allocations", "finance_settlements", column: ["settlement_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlement_allocations_settlement_owner", on_delete: :cascade
   add_foreign_key "finance_settlement_allocations", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlement_allocations_transaction_owner", on_delete: :cascade
   add_foreign_key "finance_settlement_allocations", "users"
