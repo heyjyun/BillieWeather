@@ -343,6 +343,7 @@ zh-TW:
         in_term: 期限內
         past_maturity: 已過到期日
       repayments:
+        manual_transfer_notice: "這筆轉入 %{loan} 的款項會全部算作本金。如果其中有利息、費用或託管款，請在 融資 → 我的貸款 中拆分。"
         payment_type: "還款類型"
         payment_types:
           regular: "按期還款"

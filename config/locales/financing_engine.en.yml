@@ -343,6 +343,7 @@ en:
         in_term: in term
         past_maturity: past maturity
       repayments:
+        manual_transfer_notice: "This payment to %{loan} counts entirely as principal. If part of it was interest, fees or escrow, split it on Financing → My Loans."
         payment_type: "Payment type"
         payment_types:
           regular: "Scheduled payment"

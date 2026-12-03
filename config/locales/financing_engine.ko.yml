@@ -343,6 +343,7 @@ ko:
         in_term: 기간 중
         past_maturity: 만기 경과
       repayments:
+        manual_transfer_notice: "%{loan}에 대한 이 상환은 전액 원금으로 계산됩니다. 이자·수수료·에스크로가 포함되었다면 금융 → 내 대출에서 분할하세요."
         payment_type: "상환 유형"
         payment_types:
           regular: "정기 상환"

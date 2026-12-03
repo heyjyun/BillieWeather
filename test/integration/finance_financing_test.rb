@@ -439,6 +439,12 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
     assert_equal recorded.entry_ids.first, row.reload.settled_into_id
   end
 
+  test "a manual transfer into a loan says at once that it counts entirely as principal" do
+    account, checking = repayment_setup
+    post finance_entries_path, params: {entry: {kind: "transfer", account_id: checking.id, to_account_id: account.id, amount: "500", booked_on: @user.finance_today.iso8601}}
+    assert_match(/counts entirely as principal/, flash[:notice])
+  end
+
   test "mark as paid without a known rate is refused with a reason and records nothing" do
     account, checking = repayment_setup
     Finance::LoanTerms.find_by!(bank_account_id: account.id).update!(contractual_rate: nil)
