@@ -506,6 +506,26 @@ describe("the recorder", () => {
   }, 60_000);
 });
 
+it("undoes and restores classified accounts and the exact linked card facility together", async () => {
+  const made = await fresh();
+  await made.L.setBookCurrency("USD");
+  const before = await dump(made.sql);
+  await made.L.createAccounts([{
+    name: "Fixture credit line", type: "credit_card", currency: "USD", newCategoryName: "Fixture facilities",
+    newTagName: "Fixture tag", cards: [{ currency: "EUR", label: "Fixture card", settlesInto: "USD", settlementMode: "partial" }],
+    creditProfile: { shared: true, availableCredit: "123.45", availableCreditOn: "2026-12-01",
+      outstandingKnown: false, installments: "unknown", source: "text" },
+  }]);
+  const after = await dump(made.sql);
+  expect(after.credit_facility_instruments).toHaveLength(1);
+  expect(after.account_tags).toHaveLength(1);
+  expect(await step(made, "undo")).toBe("done");
+  expect(await dump(made.sql)).toEqual(before);
+  expect(await step(made, "redo")).toBe("done");
+  expect(await dump(made.sql)).toEqual(after);
+  await sound(made.sql);
+});
+
 describe("upgrade from version 9", () => {
   it("keeps every row and starts with an empty history", async () => {
     const SQL = await initSqlJs();
