@@ -104,6 +104,7 @@ en:
         household: Household
         forecast: "Cash Flow Forecast"
         multi_currency: Multi-Currency
+        financial_data_hub: "Financial Data Hub"
       descriptions:
         tax_overview: "Your tax picture in one place: estimated liability, payments, obligations, readiness and next steps."
         tax_profile: "Describe your tax situation in plain words; Billie keeps a structured, sourced profile that you confirm."
@@ -116,6 +117,7 @@ en:
         import: "Import and review bank statements."
         receipts: "Capture receipts and review matches."
         data_management: "Manage local databases, backups and transfers."
+        financial_data_hub: "Connect institutions and manage imported financial data in one place."
         transactions: Your overview, every transaction, and adding or importing new ones.
         ai_assistant: "Insights, questions about your money and help organizing your records."
         ledgers: Separate books for personal, business or shared spending.
