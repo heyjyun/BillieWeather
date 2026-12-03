@@ -8,8 +8,9 @@ const en = {
     suggestions: ["What file types can I import?", "How does BillieWeather check for duplicates?", "Is a bank connection available yet?"],
   },
   paste: {
-    title: "Paste rows", body: "Paste tab-separated or comma-separated rows copied from a statement or spreadsheet.",
-    placeholder: "Paste rows here…", note: "Not available yet. Pasted rows are not reviewed or saved anywhere in this build.",
+    title: "Paste rows", body: "Paste tab-separated or comma-separated rows copied from a statement or spreadsheet. They go through the same review as an imported file: nothing is saved until you check and confirm it.",
+    placeholder: "Paste rows here…", preview: "Preview pasted rows",
+    note: "Free-form text and natural-language descriptions are not read yet — only rows with a consistent column structure.",
   },
 };
 
@@ -23,8 +24,9 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
       suggestions: ["我可以导入哪些文件类型？", "BillieWeather 如何检查重复？", "银行连接功能上线了吗？"],
     },
     paste: {
-      title: "粘贴行数据", body: "粘贴从账单或表格中复制的、以制表符或逗号分隔的行。",
-      placeholder: "在此粘贴行数据……", note: "暂未提供。此版本不会核对或保存粘贴的行数据。",
+      title: "粘贴行数据", body: "粘贴从账单或表格中复制的、以制表符或逗号分隔的行。核对流程与导入文件完全相同：在你核对并确认之前，不会保存任何内容。",
+      placeholder: "在此粘贴行数据……", preview: "预览粘贴的行数据",
+      note: "暂不支持自由文本或自然语言描述——仅支持具有固定列结构的行数据。",
     },
   },
   "zh-TW": {
@@ -35,8 +37,9 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
       suggestions: ["我可以匯入哪些檔案類型？", "BillieWeather 如何檢查重複？", "銀行連接功能上線了嗎？"],
     },
     paste: {
-      title: "貼上資料列", body: "貼上從帳單或試算表複製的、以定位點或逗號分隔的資料列。",
-      placeholder: "在此貼上資料列……", note: "尚未提供。此版本不會核對或儲存貼上的資料列。",
+      title: "貼上資料列", body: "貼上從帳單或試算表複製的、以定位點或逗號分隔的資料列。核對流程與匯入檔案完全相同：在你核對並確認之前，不會儲存任何內容。",
+      placeholder: "在此貼上資料列……", preview: "預覽貼上的資料列",
+      note: "尚不支援自由文字或自然語言描述——僅支援具有固定欄位結構的資料列。",
     },
   },
   ja: {
@@ -47,8 +50,9 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
       suggestions: ["どのファイル形式をインポートできますか？", "BillieWeather は重複をどう確認しますか？", "銀行連携はもう使えますか？"],
     },
     paste: {
-      title: "行を貼り付け", body: "明細や表からコピーした、タブまたはカンマ区切りの行を貼り付けます。",
-      placeholder: "ここに行を貼り付け…", note: "まだ利用できません。貼り付けた行はこのビルドでは確認も保存もされません。",
+      title: "行を貼り付け", body: "明細や表からコピーした、タブまたはカンマ区切りの行を貼り付けます。確認手順はファイルのインポートと同じで、確認して承認するまで何も保存されません。",
+      placeholder: "ここに行を貼り付け…", preview: "貼り付けた行をプレビュー",
+      note: "自由形式のテキストや自然文の説明にはまだ対応していません。列構造が一定の行のみ対応しています。",
     },
   },
   ko: {
@@ -59,8 +63,9 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
       suggestions: ["어떤 파일 형식을 가져올 수 있나요?", "BillieWeather는 중복을 어떻게 확인하나요?", "은행 연결 기능이 제공되나요?"],
     },
     paste: {
-      title: "행 붙여넣기", body: "명세서나 스프레드시트에서 복사한 탭 또는 쉼표로 구분된 행을 붙여넣으세요.",
-      placeholder: "여기에 행 붙여넣기…", note: "아직 제공되지 않습니다. 이 빌드에서는 붙여넣은 행을 검토하거나 저장하지 않습니다.",
+      title: "행 붙여넣기", body: "명세서나 스프레드시트에서 복사한 탭 또는 쉼표로 구분된 행을 붙여넣으세요. 검토 과정은 파일 가져오기와 동일하며, 확인하고 승인하기 전까지는 아무것도 저장되지 않습니다.",
+      placeholder: "여기에 행 붙여넣기…", preview: "붙여넣은 행 미리보기",
+      note: "자유 형식 텍스트나 자연어 설명은 아직 인식되지 않습니다 — 일정한 열 구조를 가진 행만 지원됩니다.",
     },
   },
   es: {
@@ -71,8 +76,9 @@ export const financialDataHubCopy: Record<Locale, typeof en> = {
       suggestions: ["¿Qué tipos de archivo puedo importar?", "¿Cómo revisa BillieWeather los duplicados?", "¿Ya está disponible la conexión bancaria?"],
     },
     paste: {
-      title: "Pegar filas", body: "Pega filas separadas por tabulaciones o comas copiadas de un estado de cuenta u hoja de cálculo.",
-      placeholder: "Pega las filas aquí…", note: "Aún no disponible. Las filas pegadas no se revisan ni se guardan en esta versión.",
+      title: "Pegar filas", body: "Pega filas separadas por tabulaciones o comas copiadas de un estado de cuenta u hoja de cálculo. Pasan por la misma revisión que un archivo importado: nada se guarda hasta que lo revises y confirmes.",
+      placeholder: "Pega las filas aquí…", preview: "Previsualizar filas pegadas",
+      note: "El texto libre y las descripciones en lenguaje natural aún no se interpretan — solo filas con una estructura de columnas constante.",
     },
   },
 };

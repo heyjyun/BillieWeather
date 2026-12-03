@@ -3,20 +3,102 @@
 // module-catalog.json, module `financial_data_hub`). Four equal ingestion modes — Import, Scan, Paste,
 // Connect — share one inline workspace: switching modes changes which tab panel is shown, it never
 // navigates to a different page. Import and Scan embed the existing, unchanged Statement Import
-// (pages/Import.tsx) and Receipt Scan (pages/Receipt.tsx) pages. Paste and Connect have no backend yet
-// on this device, so both say so plainly instead of pretending to work (never fabricate a completed
-// import, scan, paste or connection).
+// (pages/Import.tsx) and Receipt Scan (pages/Receipt.tsx) pages. Paste runs pasted rows through the
+// same universal import pipeline those pages use (services/pasteImport.ts), with the same
+// preview-before-commit review. Connect has no backend wired into this page yet, so it says so
+// plainly instead of pretending to work (never fabricate a completed import, scan, paste or connection).
 import { lazy, Suspense, useRef, useState, type KeyboardEvent } from "react";
 import { PageHeading } from "../components/common";
 import { ModuleIcon } from "../components/ModuleIcon";
 import { PlanWithBillie } from "../components/PlanWithBillie";
+import { ImportPreview } from "../components/ImportPreview";
 import { ocrWorkflowEnabled } from "../services/ocrFeature";
-import { useI18n } from "../i18n";
+import { commitDraft, importContext, ImportBlockedError } from "../services/universalImport";
+import { createPastedDraft } from "../services/pasteImport";
+import { allCategories, ImportPipelineError, type ImportContext, type ImportDraft } from "@billie/finance-core";
+import { openFailure } from "../services/databases";
+import { useFinance } from "../hooks/useFinance";
+import { interpolate, useI18n } from "../i18n";
 import { financialDataHubCopy } from "../i18n/financialDataHub";
 import "./financialDataHub.css";
 
 const Import = lazy(() => import("./Import").then((module) => ({ default: module.Import })));
 const Receipt = lazy(() => import("./Receipt").then((module) => ({ default: module.Receipt })));
+
+function PasteWorkspace({ hub }: { hub: (typeof financialDataHubCopy)["en"]["paste"] }) {
+  const { m } = useI18n();
+  const u = m.universal;
+  const { store, refresh, currency: deviceCurrency, customCategories } = useFinance();
+  const [text, setText] = useState("");
+  const [pending, setPending] = useState<{ draft: ImportDraft; context: ImportContext } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  function errorText(error: unknown): string {
+    if (error instanceof ImportPipelineError) return u.errors[error.code] ?? m.import.genericError;
+    if (error instanceof ImportBlockedError) return u.errors.blocked;
+    const refused = openFailure(String((error as Error)?.message ?? error));
+    return refused === "other" ? m.import.genericError : `${m.import.genericError} ${m.boot.failure[refused]}`;
+  }
+
+  async function preview() {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const context = await importContext(store, null);
+      const draft = await createPastedDraft(text, context, deviceCurrency ?? "USD");
+      setPending({ draft, context });
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirm(draft: ImportDraft) {
+    if (!pending) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await commitDraft(store, draft, pending.context);
+      await refresh();
+      const skipped = draft.rows.filter((row) => row.status !== "rejected").length - result.transactions;
+      setMessage(interpolate(u.result, { file: draft.filename, count: result.transactions, skipped, rejected: draft.summary.rejected }));
+      setPending(null);
+      setText("");
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function cancel() {
+    setPending(null);
+    setError(null);
+  }
+
+  if (pending) {
+    return <ImportPreview key={pending.draft.fileSha256} draft={pending.draft} context={pending.context} categories={allCategories(customCategories)} busy={busy} error={error}
+      onChange={(draft) => setPending((current) => current && { ...current, draft })} onConfirm={(draft) => void confirm(draft)} onCancel={cancel} />;
+  }
+  return (
+    <section className="bw-panel" aria-labelledby="hub-paste-heading">
+      <h2 id="hub-paste-heading">{hub.title}</h2>
+      <p>{hub.body}</p>
+      {message && <p className="bw-success-line" role="status">{message}</p>}
+      {error && <p className="bw-field-error" role="alert">{error}</p>}
+      <textarea className="bw-hub-paste-area" rows={8} placeholder={hub.placeholder} value={text} onChange={(event) => setText(event.target.value)}
+        aria-describedby="hub-paste-note" disabled={busy} />
+      <div className="bw-capability-actions">
+        <button type="button" className="bw-button bw-button-dark" disabled={busy || text.trim() === ""} onClick={() => void preview()}>{hub.preview}</button>
+      </div>
+      <p className="bw-caption" id="hub-paste-note">{hub.note}</p>
+    </section>
+  );
+}
 
 type Tab = "import" | "scan" | "paste" | "connect";
 
@@ -67,14 +149,7 @@ export function FinancialDataHub() {
           {tab === "import" && <Import onReceipt={() => select("scan")} />}
           {tab === "scan" && scanAvailable && <Receipt />}
         </Suspense>
-        {tab === "paste" && (
-          <section className="bw-panel" aria-labelledby="hub-paste-heading">
-            <h2 id="hub-paste-heading">{hub.paste.title}</h2>
-            <p>{hub.paste.body}</p>
-            <textarea className="bw-hub-paste-area" rows={8} placeholder={hub.paste.placeholder} disabled aria-describedby="hub-paste-note" />
-            <p className="bw-caption" id="hub-paste-note">{hub.paste.note}</p>
-          </section>
-        )}
+        {tab === "paste" && <PasteWorkspace hub={hub.paste} />}
         {tab === "connect" && (
           <section className="bw-panel" aria-labelledby="hub-connect-heading">
             <h2 id="hub-connect-heading">{x.connect.title}</h2>
