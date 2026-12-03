@@ -144,7 +144,9 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
   const shares = table("local_asset_loans");
   const rules = table("tag_rules");
   const suppressions = table("tag_rule_suppressions");
-  const parents = ["settings", "accounts", "merchants", "projects", "tags", "recurring_rules", "custom_categories", "category_meta", "categories", "merchant_rules", "statements", "organize_runs"].map(table);
+  const accountChildren = ["account_tags", "crypto_holdings", "account_display_preferences", "payment_instruments",
+    "credit_facility_profiles", "credit_facility_instruments"].map(table);
+  const parents = ["settings", "user_institutions", "account_categories", "accounts", "merchants", "projects", "tags", "recurring_rules", "custom_categories", "category_meta", "categories", "merchant_rules", "statements", "organize_runs"].map(table);
   const lists = ["custom_categories", "category_meta", "categories", "merchant_rules", "budgets"].map(table);
   const [transactions, tags, links, budgets, statements] = ["transactions", "transaction_tags", "transaction_links", "budgets", "statements"].map(table);
   return [
@@ -157,6 +159,9 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
     // Every row is as this edit left it (or already as it should become).
     ...HISTORY_TABLES.map((item) => refuseIf(`SELECT COUNT(*) FROM ${onRow(item)} WHERE ${changes(item)} AND ${current(item)} IS NOT c.${from} AND ${current(item)} IS NOT c.${to}`)),
     // Children leave first.
+    remove(table("credit_facility_instruments")),
+    refuseIf(`SELECT COUNT(*) FROM credit_facility_instruments WHERE credit_facility_profile_id IN ${gone(table("credit_facility_profiles"))} OR payment_instrument_id IN ${gone(table("payment_instruments"))}`),
+    ...accountChildren.filter(t => !["credit_facility_instruments", "payment_instruments"].includes(t.name)).map(remove),
     ...assetChildren.map(remove),
     // Release changed shares before reassigning them. Intermediate rows would otherwise exceed 100%.
     { sql: `DELETE FROM local_asset_loans WHERE ${keySql(shares, "local_asset_loans")} IN
@@ -179,13 +184,21 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
     ...parents.flatMap((item) => update(item) ?? []),
     insert(assets), update(assets)!,
     ...assetChildren.flatMap(item => [insert(item), update(item)!]),
+    ...accountChildren.flatMap(item => [insert(item), ...[update(item)].filter(step => step !== null)]),
     insert(transactions), update(transactions)!,
     remove(transactions),
     insert(rules), update(rules)!, insert(suppressions),
     insert(tags), insert(links), update(links)!, insert(budgets), update(budgets)!,
     ...[pockets, settlements, allocations, members, plans].flatMap(item => [insert(item), update(item)!]),
     refuseIf(`SELECT (SELECT COUNT(*) FROM transactions WHERE statement_id IN ${gone(statements)}) + (SELECT COUNT(*) FROM transactions WHERE recurring_rule_id IN ${gone(table("recurring_rules"))})`),
-    ...["statements", "recurring_rules", "tags", "projects", "merchants", "accounts", "settings"].map((name) => remove(table(name))),
+    refuseIf(`SELECT COUNT(*) FROM transactions WHERE payment_instrument_id IN ${gone(table("payment_instruments"))}`),
+    remove(table("payment_instruments")),
+    refuseIf(`SELECT (SELECT COUNT(*) FROM account_tags WHERE account_id IN ${gone(table("accounts"))} OR tag_id IN ${gone(table("tags"))})
+      + (SELECT COUNT(*) FROM crypto_holdings WHERE account_id IN ${gone(table("accounts"))})
+      + (SELECT COUNT(*) FROM credit_facility_profiles WHERE account_id IN ${gone(table("accounts"))})
+      + (SELECT COUNT(*) FROM payment_instruments WHERE account_id IN ${gone(table("accounts"))})
+      + (SELECT COUNT(*) FROM account_display_preferences WHERE account_id IN ${gone(table("accounts"))})`),
+    ...["statements", "recurring_rules", "tags", "projects", "merchants", "accounts", "account_categories", "user_institutions", "settings"].map((name) => remove(table(name))),
     { sql: "UPDATE statements SET transaction_count = (SELECT COUNT(*) FROM transactions WHERE statement_id = statements.id) WHERE source_format = 'manual'" },
     // The result is exactly the other side of the edit, whatever other triggers did meanwhile...
     ...HISTORY_TABLES.map((item) => refuseIf(`SELECT COUNT(*) FROM ${onRow(item)} WHERE ${changes(item)} AND ${current(item)} IS NOT c.${to}${kept(item)}`)),
