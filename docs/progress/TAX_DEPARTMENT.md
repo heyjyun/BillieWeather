@@ -112,3 +112,71 @@ See the phase table. Commits are listed below as they land.
 Advisor accounts/invitations and e-filing (coming soon; need product decisions and authorization); professional review
 of rule packs; more jurisdictions (only with official sources); sync of the Tax profile to finance_profiles; removal of the
 interim finance_insights rows after reconciliation; Production release only on explicit owner instruction.
+
+## Tax Intelligence 2.0 (2026-12-03, owner spec "BillieWeather — Tax Intelligence 2.0")
+
+Owner session label: `claude-3de05676` (account 2). Scheduled start 2026-12-03 05:51 America/Chicago via a launchd
+resume job (`com.billieweather.tax-intelligence-resume`), fixed once by the Acting Engineering Director (account 1
+config dir, then launchd `ProcessType`) and resumed several times across the day as the 5-hour usage window reset.
+
+Audit first (per CLAUDE.md "preserve and improve... instead of unnecessarily rebuilding"): the Tax Department above
+was already built, not the "legacy admin form" the owner's spec assumed. No part of it was rebuilt. Work this pass:
+
+- The spec's six named classification bugs were each checked against the actual code with file:line evidence
+  (not reproduced from a description): HOA-as-tax, payroll-as-complete-wages, mixed personal/business, duplicate
+  income/deduction and multi-currency all had no evidence, or were already handled conservatively (see commit
+  5380af75's message for the per-bug findings). One was real and fixed: `Tax::TransactionMapping`'s
+  `CONFIDENCE = {category: 0.7, root: 0.6, kind: 0.4}` was a fixed constant shown to the person as a false-precision
+  percentage, identical across unrelated transactions. Replaced with qualitative tiers (learned/matched/weak) in
+  the service, the Rails view, the client API, the TS type, the native React view, and all 6 locales.
+- Tax Filing replaced its coming-soon placeholder with a real readiness → export → outcome journey
+  (`Tax::Filing`, reusing `Tax::Readiness`/`Tax::Workpaper` unchanged; no migration — the workspace already
+  reserved an empty `filings` collection). The person records their own method/status/filed-on/confirmation
+  number/amounts; BillieWeather never files, pays or transmits anything.
+- Tax Advisor replaced its coming-soon placeholder with honest external directories (IRS preparer directory,
+  QuickBooks tax-advisor search, a pointer to the person's state board) plus a private "my advisors" contact list
+  (`Tax::Advisor`, reusing the reserved `advisors` collection). No paid geolocation/directory API was activated;
+  web research found none with a free tier compatible with bulk/systematic lookups (Google Places is paid, OSM
+  Nominatim forbids systematic use), so live search was deliberately not built rather than faked. The scoped,
+  revocable advisor-access-grant feature the spec also asked for (the workspace already reserves `grants` and
+  `reviews` collections for it, from the 2026-12-02 prototype D10 later removed) was deliberately **not** rebuilt
+  this pass: it is a real access-control feature that deserves its own design/security review, not a rushed
+  implementation under repeated same-day session interruptions.
+- Two leftover rendering bugs found and fixed while building the above: the shared `coming_soon.html.erb` view
+  and `TaxWorkspaceContext::COMING_SOON` were dead once both modules became real (removed, along with the
+  now-unreachable `tax_coming_soon?` branch in the shared Tax header partial); the Tax Overview "next steps"
+  links still showed a hardcoded "Coming soon" badge on both the Advisor and Filing links (missed when Filing
+  was built) — removed from both.
+
+Not done this pass, disclosed rather than silently skipped:
+- Native app (clients/universal / Tauri macOS+Windows) parity: the website got both new journeys; the native
+  Tax pages still show their own coming-soon placeholder for Filing and Advisor. The owner's spec asked for
+  Web/macOS/Windows parity; this is a known, disclosed gap, not a claim of parity that doesn't exist.
+- The spec's competitive-research request covering FreeTaxUSA, Keeper Tax, H&R Block, the QuickBooks ProAdvisor
+  program and IRS/state preparer directories was done ad hoc (WebSearch, used to source the Advisor directory
+  links above and to decide against a live geo/directory API) but not written up as its own document the way
+  `docs/research/tax-competitive-matrix.md` covers QBO/TurboTax/Xero from the 2026-12-02 pass.
+- The shared design system / sidebar-scrolling bug the spec described (Preparation/Advisor/Filing hidden behind
+  Settings) was checked by reading `public/billie.css`'s `.bw-module-nav`/`.bw-business-nav`/`.bw-system-nav`
+  rules: at ≥761px the sidebar is a CSS grid (`grid-template-rows: auto auto minmax(0,1fr) auto auto`) with the
+  scrollable module list in its own row and Settings pinned in the row below it, which does not reproduce the
+  described bug as committed. Not independently re-confirmed with a live browser screenshot (no Playwright
+  available in this checkout without installing it, and the shared Dev build pipeline was mid-failure on an
+  unrelated commit at the time — see below), so treat this as a code-reading conclusion, not a tested one.
+
+Tests: `bin/rails test test/services/tax/ test/integration/finance_tax_department_test.rb` — 74 tests, 0 failures
+(1 pre-existing error from another session's in-progress, uncommitted migration leaving `feedback_reports`
+missing in the shared local test DB — not caused by this work). `test/i18n/locale_completeness_test.rb` —
+`billie_tax` passes in all 6 languages; 3 unrelated pre-existing failures (feedback/modules/receivables zh-CN,
+not this work). `standardrb` on every new/changed file — the only violations are on pre-existing lines this
+session did not touch.
+
+Commits: 5380af75 (confidence-tier fix) · 221f7172 (Tax Filing) · b69e46b1 (Tax Advisor + coming-soon cleanup).
+
+Deployed: committed to `main`; Development auto-deploys from committed `main` via `ops/dev-update.sh`, but at
+the time this pass ended the deploy pipeline was mid-failure on a TypeScript error in `clients/universal/src/App.tsx`
+from another session's unrelated, already-claimed commit (`a6cf610e`, Financial Data Hub) — that session had
+already re-claimed `App.tsx` and was actively fixing it, so no action was taken here. This work had not yet been
+verified live on Development when this pass ended; it is tested and committed, not yet confirmed deployed/operational.
+
+Production: not touched. No explicit owner authorization for a Production release was given during this pass.
