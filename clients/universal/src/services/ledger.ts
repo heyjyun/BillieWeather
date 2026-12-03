@@ -715,7 +715,7 @@ export class LedgerStore {
       const profileUuid = profile ? randomId() : null;
       if (profile) {
         if (baseType !== "credit_card") throw new LedgerError("invalid_entry", "Only a credit account can have a credit profile.");
-        validateAvailableCredit(profile.availableCredit, input.creditLimitCents ?? null);
+        validateAvailableCredit(profile.availableCredit, input.creditLimitCents ?? null, accountCurrency);
         plan.push({ sql: `INSERT INTO credit_facility_profiles (uuid,account_id,shared,available_credit,available_credit_on,outstanding_status,installment_status,source,created_at,updated_at)
           VALUES (?,(SELECT id FROM accounts WHERE uuid=?),?,?,?,?,?,?,?,?)`, params: [profileUuid, uuids[i], profile.shared || (input.cards?.length ?? 0) > 1 ? 1 : 0,
             profile.availableCredit, profile.availableCredit ? profile.availableCreditOn : null, profile.outstandingKnown ? "known" : "unknown", profile.installments, profile.source, stamp, stamp] });
