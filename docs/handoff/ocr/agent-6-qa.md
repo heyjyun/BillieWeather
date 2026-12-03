@@ -55,11 +55,26 @@ bundle exec ruby docs/qa/ocr/scripts/pdf-inflate-bomb.rb 200
   `e2e/ocr.html` (`runOcr`, `runReceipt`) and `scripts/tauri.mjs` (`cspWithOrigin`) read-only. If you rename
   those, tell me (or keep the names).
 
-## Open / next (Stage D)
+## Stage D (2026-12-03, replacement Agent 6, same label) — done
 
-- D-21 (lead note): real-browser PDF rendering fails on exports with symlinked `node_modules` (pdf.js
-  `workerSrc`). For browser runs that render PDFs use a real `node_modules` in the export (disk permitting) or
-  the checkout at a recorded clean commit; verify the cause myself before calling it an artefact.
+Resumed the previous Agent 6's uncommitted harness changes (worker-mode Vision, WebP/TIFF/BMP gate cases,
+`unsupported` page-limit expectation per the current `readLocalDocument` contract) and finished Stage D at
+`main` f0ffe1f9. Results: [DEFECTS.md](../../qa/ocr/DEFECTS.md) (Stage D section; D-22…D-24 new),
+[ACCEPTANCE_MATRIX.md](../../qa/ocr/ACCEPTANCE_MATRIX.md) (Stage D matrix + readiness verdict),
+[TESSERACT_ADVISORY_REVIEW.md](../../qa/ocr/TESSERACT_ADVISORY_REVIEW.md) (owner-requested advisory review;
+limits not counted as remediation). D-21 confirmed as an export artefact (Vite leaves the `?url` import of the
+pdf.js worker unresolved when `node_modules` is a symlink).
 
-- Run `appWorker.accept.ts` with a cargo-built binary once cargo is allowed for me (or A1 provides the path).
-- Run `railsBrowser.real` against a disposable Rails test server; WKWebView-in-app CSP check needs Stage E.
+Not done / for whoever resumes:
+- `cargo test` (in-app Vision queue, `vision_worker.rs`): not run, free disk was at the 15 GB stop line.
+- ONNX engine (f50d1207), C2 (b6716686), ONNX build gate (38f9ac90) landed during Stage D and were re-tested
+  at 317726ba in Node (see DEFECTS). Missing: a real-browser/WebView ONNX run (no such suite yet).
+- Disk: exports, the Rails test DBs (`_a6qa`, the previous agent's `_a6ocr`) and `$TMPDIR/a6-d` were deleted.
+- In-app checks (packaged asset load, WKWebView CSP, restart recovery, cold ANE compile): need the Dev app;
+  listed as condition 5 of the readiness verdict.
+
+Reproduce Stage D: export `git archive <sha> clients/universal packages public app config ops test/fixtures
+docs/design`, symlink both `node_modules`, copy `test/ocr-acceptance` in, then
+`BILLIE_QA_APP_BINARY=<cargo binary> npx vitest run --config test/ocr-acceptance/vitest.config.ts --maxWorkers=2`;
+real suites `npx vitest run --maxWorkers=2 test/ocr/<name>.real.test.ts`;
+`BILLIE_OCR_REAL_ORCHESTRATOR=1 npx vitest run --maxWorkers=2 test/ocrOrchestrator`.

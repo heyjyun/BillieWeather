@@ -1,7 +1,7 @@
 // Shared helpers for the Agent 6 acceptance harness. Synthetic inputs only: every image and PDF here
 // is generated in memory; no real financial document is ever read.
-import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -60,6 +60,38 @@ export function whitePng(width: number, height: number): Uint8Array {
 export function lyingPng(width: number, height: number): Uint8Array {
   return new Uint8Array(Buffer.concat([PNG_SIGNATURE, ihdr(width, height), chunk("IDAT", deflateSync(Buffer.alloc(64, 0xff))), chunk("IEND", new Uint8Array())]));
 }
+
+/** A valid uncompressed baseline TIFF (little-endian, 8-bit grey, all white). Leptonica's libtiff would decode it. */
+export function whiteTiff(width: number, height: number): Uint8Array {
+  const pixels = Buffer.alloc(width * height, 0xff);
+  const entries: Array<[number, number, number, number]> = [
+    [256, 4, 1, width], [257, 4, 1, height], [258, 3, 1, 8], [259, 3, 1, 1], [262, 3, 1, 1],
+    [273, 4, 1, 8], [277, 3, 1, 1], [278, 4, 1, height], [279, 4, 1, pixels.length],
+  ];
+  const ifd = Buffer.alloc(2 + entries.length * 12 + 4);
+  ifd.writeUInt16LE(entries.length, 0);
+  entries.forEach(([tag, type, count, value], index) => {
+    const at = 2 + index * 12;
+    ifd.writeUInt16LE(tag, at); ifd.writeUInt16LE(type, at + 2); ifd.writeUInt32LE(count, at + 4);
+    if (type === 3) ifd.writeUInt16LE(value, at + 8); else ifd.writeUInt32LE(value, at + 8);
+  });
+  const header = Buffer.alloc(8);
+  header.write("II", 0, "ascii"); header.writeUInt16LE(42, 2); header.writeUInt32LE(8 + pixels.length, 4);
+  return new Uint8Array(Buffer.concat([header, pixels, ifd]));
+}
+
+/** A valid 24-bit BMP, all white. tesseract.js would convert it with bmp-js and Leptonica would read it. */
+export function whiteBmp(width: number, height: number): Uint8Array {
+  const row = Math.ceil((width * 3) / 4) * 4;
+  const out = Buffer.alloc(54 + row * height, 0xff);
+  out.write("BM", 0, "ascii"); out.writeUInt32LE(out.length, 2); out.writeUInt32LE(0, 6); out.writeUInt32LE(54, 10);
+  out.writeUInt32LE(40, 14); out.writeInt32LE(width, 18); out.writeInt32LE(height, 22); out.writeUInt16LE(1, 26); out.writeUInt16LE(24, 28);
+  out.writeUInt32LE(0, 30); out.writeUInt32LE(row * height, 34); out.writeInt32LE(2835, 38); out.writeInt32LE(2835, 42); out.writeUInt32LE(0, 46); out.writeUInt32LE(0, 50);
+  return new Uint8Array(out);
+}
+
+/** The smallest valid lossless WebP (1 x 1). libwebp would decode it. */
+export const TINY_WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x1a, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c, 0x0d, 0x00, 0x00, 0x00, 0x2f, 0x00, 0x00, 0x00, 0x10, 0x07, 0x10, 0x11, 0x11, 0x88, 0x88, 0xfe, 0x07, 0x00]);
 
 /** Malformed inputs every engine must refuse with a clean, bounded error (no crash, no hang). */
 export function malformedCorpus(): Record<string, Uint8Array> {
@@ -135,15 +167,33 @@ export function buildVisionCli(): { cli: string; cleanup: () => void } {
   return { cli, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
-/** Runs a command under /usr/bin/time -l (macOS) and returns stdout, wall time and peak RSS. */
-export function measured(command: string, args: string[], timeoutMs: number): { stdout: string; status: number | null; ms: number; maxRssBytes: number | null; killed: boolean } {
-  const started = Date.now();
-  const result = spawnSync("/usr/bin/time", ["-l", command, ...args], { encoding: "utf8", timeout: timeoutMs, killSignal: "SIGKILL", maxBuffer: 64 * 1024 * 1024 });
-  // SIGKILL on timeout reaches /usr/bin/time only; its child (the measured command) would be orphaned
-  // and keep running (observed: Vision CLIs left waiting on the Neural Engine compiler). Kill it by path.
-  if (result.signal === "SIGKILL") spawnSync("/usr/bin/pkill", ["-9", "-f", command]);
-  const rss = /(\d+)\s+maximum resident set size/.exec(result.stderr ?? "");
-  return { stdout: result.stdout ?? "", status: result.status, ms: Date.now() - started, maxRssBytes: rss ? Number(rss[1]) : null, killed: result.signal === "SIGKILL" };
+/**
+ * Runs a command under /usr/bin/time -l (macOS) in its own process group and returns stdout, wall time
+ * and peak RSS. On timeout the whole group is killed, so the measured command is never orphaned (a
+ * SIGKILL to /usr/bin/time alone left Vision processes waiting on the Neural Engine compiler).
+ * `stdinFile` feeds a file to the command's stdin (the app's worker mode reads the image there).
+ */
+export function measured(command: string, args: string[], timeoutMs: number, stdinFile?: string): Promise<{ stdout: string; status: number | null; ms: number; maxRssBytes: number | null; killed: boolean }> {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const input = stdinFile === undefined ? "ignore" as const : openSync(stdinFile, "r");
+    const child = spawn("/usr/bin/time", ["-l", command, ...args], { detached: true, stdio: [input, "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    let killed = false;
+    child.stdout!.on("data", (data) => { stdout += String(data); });
+    child.stderr!.on("data", (data) => { stderr += String(data); });
+    const timer = setTimeout(() => {
+      killed = true;
+      try { process.kill(-child.pid!, "SIGKILL"); } catch { /* already gone */ }
+    }, timeoutMs);
+    child.on("close", (status) => {
+      clearTimeout(timer);
+      if (typeof input === "number") closeSync(input);
+      const rss = /(\d+)\s+maximum resident set size/.exec(stderr);
+      resolve({ stdout, status: killed ? null : status, ms: Date.now() - started, maxRssBytes: rss ? Number(rss[1]) : null, killed });
+    });
+  });
 }
 
 export function writeTemp(dir: string, name: string, bytes: Uint8Array): string {

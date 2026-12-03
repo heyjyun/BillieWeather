@@ -8,6 +8,9 @@ user of the website). Each finding names its evidence: **code** (read), **run** 
 
 ## Summary by severity
 
+Stage A table below; Stage D status of every id (most are now fixed and verified) is in [DEFECTS.md](DEFECTS.md),
+and the Tesseract advisory verdict in [TESSERACT_ADVISORY_REVIEW.md](TESSERACT_ADVISORY_REVIEW.md).
+
 | Sev | Id | Finding | Evidence |
 | --- | --- | --- | --- |
 | High | D-01 | No pixel limit on the Tesseract path or the shared document path: a ~100 KB PNG that decodes to 100 MP (400 MB RGBA) goes straight to Tesseract WASM (desktop fallback, Windows/Linux, WebApp, Rails browser OCR). Vision and ML Kit refuse > 60 MP; Tesseract and `readLocalDocument` do not | code; run: Tesseract-Node decoded the 100 MP PNG (no error, RSS 692 MB); Chromium/WebKit failed only after 27.7/24.8 s; Vision refused it in 23 ms |
@@ -50,6 +53,27 @@ user of the website). Each finding names its evidence: **code** (read), **run** 
 - **Rating: Medium.** Action (owner A1 for the engine, lead for dependency policy): rebuild or upgrade
   tesseract.js-core on Tesseract ≥ 5.5.5 with a current Leptonica/zlib/libpng, or document the accepted risk;
   add D-01's pixel limit regardless.
+
+## Tesseract advisory review (owner request; Stage D, 2026-12-03 at `f0ffe1f9`)
+
+Full review: [TESSERACT_ADVISORY_REVIEW.md](TESSERACT_ADVISORY_REVIEW.md). It replaces the Stage C draft that
+stood here, with corrections: two Tesseract advisories (GHSA-vf7v, GHSA-5vh6) are outside our version range;
+libpng CVE-2026-46675 / -33416 / -34757 and the 2026 zlib 1.4 set were added and judged unreachable; IJG libjpeg
+is 9a (2014), so CVE-2018-11212 was added. Resource limits are **not** counted as remediation.
+
+- **(i) Fixed in what ships:** none of the 29 Tesseract advisories; no library CVE published after the 2022 pins.
+- **(ii) Mitigated by architecture:** 26 Tesseract advisories (19 need a crafted model, and models come only
+  from pinned, hash-verified bundled assets; 5 are in code that is compiled out or never run; 2 are out of
+  range), all libpng/zlib advisories (APIs not used by Leptonica's `png_read_png` reader), Leptonica
+  stream/JPEG 2000/sarray issues, and every libwebp/libtiff/giflib CVE (only PNG and JPEG reach the WASM decoder;
+  test-enforced in `documentLimits.accept.ts`).
+- **(iii) Open, reachable by an attacker-supplied image:** GHSA-jrf4-mx9r-v94h (use-after-free, multi-language
+  reads, the default with Chinese), GHSA-fhxm-qh9p-wc39 (heap OOB write, wide images), GHSA-xwwv-9h8h-xx8h
+  (hangs/crashes), CVE-2020-14153 (OOB read in the JPEG decoder), CVE-2018-11212 (possible divide by zero, DoS).
+- **Residual risk: Medium** (integrity of recognized values, availability; WebAssembly in a Worker with no host
+  access; every value is reviewed before it reaches the ledger). Remediation: rebuild the core from Tesseract
+  ≥ 5.5.5 with current libraries and without webp/tiff/gif; meanwhile pass pre-decoded RGBA instead of encoded
+  files; keep Tesseract last-resort and ship ONNX as the primary engine on Windows/Linux/Web.
 
 ## Area by area
 

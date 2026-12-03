@@ -9,7 +9,7 @@ import type { OcrEngine } from "@billie/finance-core";
 import { readLocalDocument, ReceiptError } from "../../src/services/ocr/readLocalDocument";
 import { tesseractEngine } from "../../src/services/ocr/tesseractEngine";
 import { OCR_ASSETS } from "../../ocrAssets";
-import { emptyPagesPdf, malformedCorpus, report, whitePng } from "./helpers";
+import { emptyPagesPdf, malformedCorpus, report, TINY_WEBP, whiteBmp, whitePng, whiteTiff } from "./helpers";
 
 const require = createRequire(import.meta.url);
 const NODE_WORKER = join(dirname(require.resolve("tesseract.js/package.json")), "src/worker-script/node/index.js");
@@ -59,11 +59,11 @@ describe("shared document path (readLocalDocument)", () => {
     expect(calls).toEqual([]);
   });
 
-  it("refuses an image over 60 megapixels before any engine decodes it (decompression bomb)", async () => {
+  it("refuses an image over the 50 MP policy before any engine decodes it (decompression bomb)", async () => {
     const { engine, calls } = countingEngine();
     const code = await outcome(readLocalDocument(whitePng(10_000, 10_000), "bomb.png", async () => engine, 5));
-    // Policy (Apple Vision and ML Kit adapters already refuse > 60 MP): the shared path must refuse
-    // it too, so the Tesseract fallback and the browser never decode it.
+    // Shared policy (packages/finance-core/src/ocr/policy.ts: 50 MP, side 16 384 px): refused here, so
+    // neither the Tesseract fallback nor the browser ever decodes it.
     expect(calls).toEqual([]);
     expect(code).toBe("too_large");
   });
@@ -74,7 +74,10 @@ describe("shared document path (readLocalDocument)", () => {
       const started = Date.now();
       const code = await outcome(readLocalDocument(emptyPagesPdf(pages), "many.pdf", async () => engine, 5));
       report(`readLocalDocument ${pages}-page PDF: ${code} in ${Date.now() - started} ms`);
-      expect(code).toBe("pdf_unreadable"); // the page-limit error surfaces as an unreadable PDF to the person
+      // Lead decision D-18 (docs/architecture/ocr/DECISIONS.md) with Agent 5's 1e7f0a9: a PDF over the page
+      // limit is a document this product does not take ("unsupported"), read from its structure before any
+      // text or page is processed. It was "pdf_unreadable" at the Stage A baseline.
+      expect(code).toBe("unsupported");
       expect(Date.now() - started).toBeLessThan(5_000);
     }
     expect(calls).toEqual([]);
@@ -82,7 +85,7 @@ describe("shared document path (readLocalDocument)", () => {
 });
 
 describe("bundled Tesseract (real engine, Node)", () => {
-  it("refuses an image over 60 megapixels with too_large, quickly, instead of decoding it", async () => {
+  it("refuses an image over the 50 MP policy with too_large, quickly, instead of decoding it", async () => {
     const started = Date.now();
     const result = await realTesseract().recognize({ images: [{ page: 1, bytes: whitePng(10_000, 10_000), kind: "png" }], languages: ["en"] });
     const ms = Date.now() - started;
@@ -90,6 +93,20 @@ describe("bundled Tesseract (real engine, Node)", () => {
     expect(result.errors.map((error) => error.code)).toEqual(["too_large"]);
     expect(ms).toBeLessThan(5_000);
   }, 300_000);
+
+  // Security (SECURITY_PRIVACY_AUDIT.md, advisory review): the 2022 core bundles libwebp, libtiff and giflib
+  // builds with known decoder defects. Only PNG and JPEG may ever reach the WebAssembly decoder; a VALID file
+  // of any other format (one the core could decode) must be refused before the worker is given it.
+  it.each([
+    ["webp", TINY_WEBP], ["tiff", whiteTiff(64, 64)], ["bmp (as png kind)", whiteBmp(64, 64)],
+  ] as const)("a valid %s image never reaches the WebAssembly decoder", async (label, bytes) => {
+    const kind = label === "webp" ? "webp" : label === "tiff" ? "tiff" : "png";
+    const result = await realTesseract().recognize({ images: [{ page: 1, bytes, kind } as never], languages: ["en"] });
+    report(`tesseract ${label}: pages ${result.pages.length}, errors ${JSON.stringify(result.errors.map((error) => error.code))}`);
+    // Decoded, an all-white image comes back as a page with no lines and no error. Refused, it is an error and no page.
+    expect(result.pages).toEqual([]);
+    expect(result.errors.length).toBe(1);
+  }, 120_000);
 
   it("acknowledges cancellation within 1 s (owner target) and the next document still reads", async () => {
     const engine = realTesseract();
