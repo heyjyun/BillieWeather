@@ -302,6 +302,29 @@ Queued for the next free agents:
 - cross-platform consistency (19);
 - before/after examples and release-readiness report (M18, M22).
 
+### Owner directive 2 (2026-12-03): decisions, full implementation and Production deployment
+
+- **Governance.** Claude Code is the primary owner and coordinator of BAIE. Codex is no longer a participant. The Acting Engineering Director role has ended, and every Director-specific requirement is revoked. Coordinate directly with active Claude sessions.
+- **Usage limits.** The usage limits revoked earlier stay revoked. If a real platform limit interrupts work, resume from this register. Each lane's open items are listed under its row.
+- **D01–D06 are decided.** See [the owner register](../research/feedback-learning-credit-economy/13_OWNER_DECISION_REGISTER.md). This supersedes the "Development only / flags off in Production" wording in the takeover section above.
+- **Production deployment.** Completed BAIE functionality deploys to **Production** once the functional, security, privacy, migration, regression, bundle and API-contract checks pass. Each batch: integrate on main → tests → migration verification → security/privacy check → bundle verification → contract validation → Production deploy (one release at a time; coordinate with any session running a release) → verify the deployed runtime → record the commit and build here.
+- **Unchanged constraints:**
+  - Real-money purchases stay disabled.
+  - Real-model smoke tests are prepared but not run until spending is authorized.
+  - Stable desktop apps are never silently replaced, and Development clients never point at Production.
+  - No GUI-driven acceptance; the owner does visual acceptance.
+
+New lanes:
+
+| Lane | Scope |
+|---|---|
+| memory | AI-mediated personal memory (D06): internal recall/update/forget APIs reached only through Billie tools, provenance, retrieval audit, forget propagation, no client-facing memory endpoint |
+| router | Capability registry and automatic API/model routing (02, 03, 17), the real-model smoke suite prepared under D03, offline tool-selection and tool-argument accuracy |
+
+The history lane's scope now includes cross-restart and cross-device history for Web, Mac and Windows, scoped per book, with export and deletion.
+
+The schema lock is held by `claude-583ee38e-connect`, which is session billieweather-a7 on a second account and unreachable by SendMessage. A release request was posted in `.git/billie-coordination/DEMO_MASTER.md` at 14:30 CST. The claim is not removed.
+
 ### Budget command handoff (agreed with claude-70fccfb2, 2026-12-03)
 
 These budget command items were assigned to Codex and never picked up:
