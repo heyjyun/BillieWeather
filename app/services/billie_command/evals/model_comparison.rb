@@ -1,3 +1,6 @@
+require "digest"
+require "json"
+
 module BillieCommand
   module Evals
     # Compares sanitized observations from two executions of the same declared
@@ -11,6 +14,17 @@ module BillieCommand
       Record = Data.define(:mode, :failed, :match, :cost, :cost_kind)
 
       module_function
+
+      # Bind both runs to the same version and labeled input without writing
+      # the original case identifier, text or expected label into the report.
+      def case_token(item, version)
+        Digest::SHA256.hexdigest(JSON.generate([version, item.to_h]))
+      end
+
+      def score(item, plan)
+        observed = Array(plan["steps"]).first
+        {intent_match: (observed&.fetch("intent", nil) == item.expected_intent if item.expected_intent)}
+      end
 
       def compare(case_ids:, baseline:, candidate:)
         ids = {}

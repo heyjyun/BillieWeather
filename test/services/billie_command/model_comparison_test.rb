@@ -8,6 +8,20 @@ class BillieCommandModelComparisonTest < Minitest::Test
     {case_id: id, cached: false, intent_match: match, cost_micros: cost, cost_kind: "actual"}.merge(attrs)
   end
 
+  def test_comparison_tokens_bind_the_exact_labeled_input_without_emitting_its_contents
+    sample = Data.define(:id, :text, :expect) { def expected_intent = expect["intent"] }
+    item = sample.new(id: "synthetic-name", text: "synthetic question", expect: {"status" => "plan", "intent" => "spending.query"})
+    token = Comparison.case_token(item, "v1")
+    assert_match(/\A[0-9a-f]{64}\z/, token)
+    assert_equal token, Comparison.case_token(item, "v1")
+    refute_equal token, Comparison.case_token(item.with(text: "changed question"), "v1")
+    refute_equal token, Comparison.case_token(item.with(expect: {"status" => "abstain"}), "v1")
+    refute_equal token, Comparison.case_token(item, "v2")
+    assert_equal({intent_match: true}, Comparison.score(item, {"steps" => [{"intent" => "spending.query"}]}))
+    assert_equal({intent_match: false}, Comparison.score(item, {}))
+    assert_equal({intent_match: nil}, Comparison.score(item.with(expect: {"status" => "abstain"}), {}))
+  end
+
   def test_pairs_by_id_and_separates_cache_hits_from_live_and_unknown_modes
     ids = %w[a b c d e]
     baseline = [row("a", false), row("b", true), row("c", true, 0, cached: true, cost_kind: "none"),
