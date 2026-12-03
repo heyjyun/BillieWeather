@@ -2,7 +2,7 @@ require "test_helper"
 
 class BillieCommandBatchAccountSelectionTest < ActiveSupport::TestCase
   setup do
-    @user = create(:onboarded_user, usage_region: "US")
+    @user = create(:onboarded_user, email: "batch-#{SecureRandom.uuid}@example.test", usage_region: "US")
     @chase = account("Chase Checking", "7314")
     @bofa = account("BofA Checking", "6128")
   end
