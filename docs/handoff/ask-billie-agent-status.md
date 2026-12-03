@@ -3,7 +3,14 @@
 Session label: `claude-efa64cb0-ask`. Updated at each checkpoint. Design: docs/architecture/ask-billie-global.md.
 The feature is behind `Finance::AskBillieGlobal.enabled?`: on in development/test, in Production only with
 `BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1`. The owner approved inclusion in the coordinated release.
-The flag stays unset during the release hold. See the [launch gates](../releases/PRODUCTION_LAUNCH_READINESS.md).
+
+**Update (2026-12-03, claude-fd7461fa-baie):** the line below ("flag stays unset during the release hold")
+is stale — it described the now-superseded "Master Commander" release-hold regime
+([PRODUCTION_LAUNCH_READINESS.md](../releases/PRODUCTION_LAUNCH_READINESS.md) is itself marked superseded
+2026-12-01). Verified directly against the live service (`gcloud run services describe billie-prod-rails
+--project billieweather --region us-east5`, read-only): `BILLIE_FEATURE_ASK_BILLIE_GLOBAL=1` is set in
+Production right now, consistent with `ops/production-features.json`'s `ask_billie_global` entry. No
+action needed — this is already live, not a pending flip.
 
 ## Commits on main
 
