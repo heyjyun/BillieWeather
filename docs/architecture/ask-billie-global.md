@@ -149,6 +149,8 @@ of `done`.
 
 ## History, deletion and logging
 
+A Web assistant turn can store a versioned monthly comparison alongside its narrative. The financial summary tool withholds the comparison when any required valuation is missing. The saved artifact contains the currency, month, income and expense strings for at most twelve rows. The authenticated history endpoint reconstructs the table only when current financial access permits it. Legacy, unsupported and malformed artifacts yield the narrative alone. Clearing the conversation removes the stored artifacts with the message rows.
+
 Turns are stored in `finance_assistant_messages` (user_id FK with `ON DELETE CASCADE`, role check, 8,000-character
 limit). The browser never sends earlier turns. The server rebuilds the last 11 turns plus the new question. The
 panel's "Clear history" button calls `DELETE /app/assistant/messages`. "Delete my financial data"
