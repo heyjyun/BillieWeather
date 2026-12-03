@@ -1,3 +1,4 @@
+import { protectLocalSettlement } from "./localSettlements";
 import { initialBudgetPlan, type PlanningMethod } from "./budgetPlanning";
 // Manual bookkeeping on the device's SQLite database (migration 0007): accounts, manual entries of
 // every kind, transfers and refunds with their links, the trash, categories' tree, merchants,
@@ -1646,6 +1647,7 @@ export class LedgerStore {
       // Both legs and their link change together.
       const ids = [fromId, ...(toId ? [toId] : [])];
       tagged = ids;
+      statements.push(protectLocalSettlement("SELECT id FROM transactions WHERE id IN (?,?)", [id,before.counterpart?.id ?? id]));
       const transfers = await this.transferCategory(input.category);
       after = { ...after, amountCents: id === fromId ? legs.from : legs.to, kind, category: transfers, description, accountName: id === fromId ? from.name : to.name };
       statements.push({ sql:
@@ -1671,6 +1673,8 @@ export class LedgerStore {
       if (input.accountId !== before.accountId) locked.add("account");
       // Imported rows keep the bank's amount and date (they are evidence); manual entries change freely.
       const manual = before.origin === "manual" || before.origin === "recurring";
+      statements.push(protectLocalSettlement(`SELECT id FROM transactions WHERE id=? AND (kind IS NOT ? OR account_id IS NOT ?
+        OR (? AND (amount_cents IS NOT ? OR booked_on IS NOT ?)))`, [id,input.kind,input.accountId,manual ? 1 : 0,amount,input.occurredOn]));
       after = { ...after, ...(manual ? { amountCents: amount } : { occurredOn: before.occurredOn }), kind: input.kind, category, description, accountName: (await this.account(input.accountId)).name };
       statements.push({
         sql: `UPDATE transactions SET account_id = ?, ${manual ? "amount_cents = ?, booked_on = ?, direction = ?," : ""} occurred_at_time = ?, kind = ?, category = ?, description = ?, note = ?, merchant_id = ?, project_id = ?,
@@ -1716,6 +1720,7 @@ export class LedgerStore {
     if (liveIds.length === 0) return [];
     const stamp = now();
     await this.db.transaction([
+      protectLocalSettlement(`SELECT id FROM transactions WHERE id IN (${placeholders(liveIds.length)})`,liveIds),
       { sql: `UPDATE transactions SET deleted_at = ?, locally_modified = 1, updated_at = ? WHERE id IN (${placeholders(liveIds.length)})`, params: [stamp, stamp, ...liveIds] },
       this.auditStatement({ actor, action: liveIds.length > 1 ? "batch_delete" : "delete", subjectType: "transaction", subjectId: liveIds.length === 1 ? String(live[0].uuid) : null, batchId,
         summary: liveIds.length === 1 ? String(live[0].description) : `${liveIds.length} entries`, undo: [{ op: "restore", ids: liveIds, deletedAt: stamp }] }),

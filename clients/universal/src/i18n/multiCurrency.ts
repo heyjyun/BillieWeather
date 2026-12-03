@@ -5,6 +5,7 @@
 // Self-contained (no React, no i18n provider) so the shared accounts table can import it.
 
 const en = {
+  review: { awaitBank: "Await bank settlement", title: "Review settlement", confirm: "Confirm", reject: "Reject", manual: "Record bank settlement", amount: "Signed amount", currency: "Currency", on: "Settlement date", rate: "Disclosed exchange rate (optional)", fee: "Fee (optional)", reverse: "Reverse settlement" },
   postAsEntered: "Post as entered",
   postFailed: "The entry could not be posted. Refresh and review its settlement.",
   display: {
@@ -63,6 +64,7 @@ export type MultiCurrencyLocale = "en" | "zh-CN" | "zh-TW" | "ja" | "ko" | "es";
 export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCopy> = {
   en,
   "zh-CN": {
+    review: { awaitBank: "等待银行结算", title: "核对结算", confirm: "确认", reject: "拒绝", manual: "记录银行结算", amount: "带正负号的金额", currency: "币种", on: "结算日期", rate: "披露汇率（可选）", fee: "手续费（可选）", reverse: "撤销结算" },
     postAsEntered: "按录入金额入账",
     postFailed: "无法入账。请刷新并检查结算状态。",
     display: {
@@ -116,6 +118,7 @@ export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCop
     },
   },
   "zh-TW": {
+    review: { awaitBank: "等待銀行結算", title: "核對結算", confirm: "確認", reject: "拒絕", manual: "記錄銀行結算", amount: "含正負號的金額", currency: "幣別", on: "結算日期", rate: "揭露匯率（選填）", fee: "手續費（選填）", reverse: "撤銷結算" },
     postAsEntered: "按輸入金額入帳",
     postFailed: "無法入帳。請重新整理並檢查結算狀態。",
     display: {
@@ -169,6 +172,7 @@ export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCop
     },
   },
   "ja": {
+    review: { awaitBank: "銀行決済待ちにする", title: "決済を確認", confirm: "確定", reject: "却下", manual: "銀行決済を記録", amount: "符号付き金額", currency: "通貨", on: "決済日", rate: "開示為替レート（任意）", fee: "手数料（任意）", reverse: "決済を取り消す" },
     postAsEntered: "入力額で計上",
     postFailed: "計上できません。更新して決済状況を確認してください。",
     display: {
@@ -222,6 +226,7 @@ export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCop
     },
   },
   "ko": {
+    review: { awaitBank: "은행 정산 대기로 표시", title: "정산 검토", confirm: "확인", reject: "거부", manual: "은행 정산 기록", amount: "부호 있는 금액", currency: "통화", on: "정산일", rate: "공시 환율(선택)", fee: "수수료(선택)", reverse: "정산 취소" },
     postAsEntered: "입력 금액으로 기장",
     postFailed: "기장할 수 없습니다. 새로 고침 후 정산 상태를 확인하세요.",
     display: {
@@ -275,6 +280,7 @@ export const multiCurrencyMessages: Record<MultiCurrencyLocale, MultiCurrencyCop
     },
   },
   "es": {
+    review: { awaitBank: "Marcar pendiente de liquidación", title: "Revisar liquidación", confirm: "Confirmar", reject: "Rechazar", manual: "Registrar liquidación bancaria", amount: "Importe con signo", currency: "Moneda", on: "Fecha de liquidación", rate: "Tipo de cambio declarado (opcional)", fee: "Comisión (opcional)", reverse: "Revertir liquidación" },
     postAsEntered: "Contabilizar el importe registrado",
     postFailed: "No se pudo contabilizar. Actualice y revise la liquidación.",
     display: {

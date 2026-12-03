@@ -7,7 +7,7 @@ import { displayConvert, type DisplayConversion } from "../../../../packages/fin
 import { multiCurrencyCopy } from "../i18n/multiCurrency";
 import { entryAmounts, entryStatus, type EntryAmounts } from "../services/transactionAmounts";
 import type { SqlDriver } from "../services/store";
-import { postAsEntered } from "../services/localSettlements";
+import { awaitBankSettlement, postAsEntered, settlementReview, confirmLocalSettlement, rejectSettlementMatch, reverseLocalSettlement } from "../services/localSettlements";
 import { FxCache } from "../services/fxCache";
 import "../accounts/currency.css";
 
@@ -94,33 +94,61 @@ async function displayPreference(db: SqlDriver, fallback: string | null): Promis
 /** Loads the entry's facts, the display currency and the cached market sheet from this device's book. */
 export function TransactionAmounts({ db, id, locale, fallbackCurrency, today, onPosted }: { onPosted?: () => Promise<void>; db: SqlDriver; id: number; locale: string; fallbackCurrency: string | null; today: string }) {
   const [state, setState] = useState<{ amounts: EntryAmounts; to: string | null; sheet: FxSnapshot | null } | null>(null);
+  const [review, setReview] = useState<Awaited<ReturnType<typeof settlementReview>> | null>(null);
   const [revision, setRevision] = useState(0);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     setState(null);
+    setReview(null);
     setFailed(false);
     let live = true;
     void Promise.all([entryAmounts(db, id), displayPreference(db, fallbackCurrency), new FxCache(db).asOf(today).catch(() => null)])
       .then(([amounts, to, sheet]) => { if (live) setState(amounts ? { amounts, to, sheet } : null); });
+    if (onPosted) void settlementReview(db,id).then(value => { if (live) setReview(value); }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [db, id, fallbackCurrency, today, revision]);
+  }, [db, id, fallbackCurrency, today, revision, !!onPosted]);
   if (!state) return null;
   const facts = state.amounts.resolution;
-  async function confirm() {
+  async function perform(action: () => Promise<unknown>) {
     setSaving(true);
     setFailed(false);
     try {
-      if (!await postAsEntered(db, id)) { setFailed(true); return; }
+      if (await action() === false) { setFailed(true); return; }
       setRevision((n) => n + 1);
       await onPosted?.();
     } catch { setFailed(true); }
     finally { setSaving(false); }
   }
+  const c = multiCurrencyCopy(locale).review;
   return <>
     <AmountDetails amounts={state.amounts} locale={locale} displayCurrency={state.to} sheet={state.sheet} today={today} />
-    {onPosted && facts.settlement_status === "unsettled" && ["pending", "posted"].includes(facts.bank_posting_status) &&
-      <button type="button" className="bw-button bw-button-outline" disabled={saving} onClick={confirm}>{multiCurrencyCopy(locale).postAsEntered}</button>}
+    {onPosted && review?.markable && <button type="button" disabled={saving} onClick={() => perform(() => awaitBankSettlement(db,id))}>{c.awaitBank}</button>}
+    {onPosted && review?.editable && facts.settlement_status === "unsettled" && ["pending", "posted"].includes(facts.bank_posting_status) &&
+      <button type="button" className="bw-button bw-button-outline" disabled={saving} onClick={() => perform(() => postAsEntered(db,id))}>{multiCurrencyCopy(locale).postAsEntered}</button>}
+    {onPosted && review?.editable && <details>
+      <summary>{c.title}</summary>
+      {review.candidates.map(row => <div key={row.id}>
+        <span>{row.day} · {row.description} · {row.amount} {row.currency} </span>
+        <button type="button" disabled={saving} onClick={() => perform(() => confirmLocalSettlement(db,id,{source:row.id}))}>{c.confirm}</button>
+        <button type="button" disabled={saving} onClick={() => perform(() => rejectSettlementMatch(db,id,row.id))}>{c.reject}</button>
+      </div>)}
+      <fieldset disabled={saving}><legend>{c.manual}</legend><form onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const get = (key: string) => String(data.get(key) ?? "").trim();
+        void perform(() => confirmLocalSettlement(db,id,{amount:get("amount"),currency:get("currency").toUpperCase(),on:get("on"),rate:get("rate"),fee:get("fee")}));
+      }}>
+        <label>{c.amount} <input name="amount" required inputMode="decimal" /></label>
+        <label>{c.currency} <input name="currency" required maxLength={3} defaultValue={fallbackCurrency ?? ""} /></label>
+        <label>{c.on} <input name="on" type="date" required defaultValue={today} /></label>
+        <label>{c.rate} <input name="rate" inputMode="decimal" /></label>
+        <label>{c.fee} <input name="fee" inputMode="decimal" /></label>
+        <button type="submit">{c.manual}</button>
+      </form></fieldset>
+    </details>}
+    {onPosted && review?.settlementId !== undefined && <button type="button" disabled={saving}
+      onClick={() => perform(() => reverseLocalSettlement(db,id,review.settlementId!))}>{c.reverse}</button>}
     {failed && <p role="alert">{multiCurrencyCopy(locale).postFailed}</p>}
   </>;
 }

@@ -138,6 +138,8 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
       params: touched(item) ? [stamp] : [],
     };
   };
+  const [pockets, settlements, allocations, members, plans] =
+    ["account_currency_ledgers","settlements","settlement_allocations","recurring_match_members","budget_plans"].map(table);
   const parents = ["settings", "accounts", "merchants", "projects", "tags", "recurring_rules", "custom_categories", "category_meta", "categories", "merchant_rules", "statements", "organize_runs"].map(table);
   const lists = ["custom_categories", "category_meta", "categories", "merchant_rules", "budgets"].map(table);
   const [transactions, tags, links, budgets, statements] = ["transactions", "transaction_tags", "transaction_links", "budgets", "statements"].map(table);
@@ -151,7 +153,13 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
     // Every row is as this edit left it (or already as it should become).
     ...HISTORY_TABLES.map((item) => refuseIf(`SELECT COUNT(*) FROM ${onRow(item)} WHERE ${changes(item)} AND ${current(item)} IS NOT c.${from} AND ${current(item)} IS NOT c.${to}`)),
     // Children leave first.
-    remove(links), remove(tags), ...lists.map(remove),
+    remove(links), remove(tags), remove(allocations), remove(members), remove(plans),
+    refuseIf(`SELECT (SELECT COUNT(*) FROM settlement_allocations WHERE settlement_id IN ${gone(settlements)} OR transaction_id IN ${gone(transactions)})
+      + (SELECT COUNT(*) FROM recurring_match_members WHERE transaction_id IN ${gone(transactions)} OR primary_transaction_id IN ${gone(transactions)} OR recurring_rule_id IN ${gone(table("recurring_rules"))})
+      + (SELECT COUNT(*) FROM budget_plans WHERE budget_id IN ${gone(budgets)})`),
+    remove(settlements),
+    refuseIf(`SELECT COUNT(*) FROM settlements WHERE account_currency_ledger_id IN ${gone(pockets)} OR source_transaction_id IN ${gone(transactions)}`),
+    remove(pockets), ...lists.map(remove),
     // Nothing outside this edit may hang on an entry, statement or schedule that is about to leave.
     refuseIf(`SELECT (SELECT COUNT(*) FROM transaction_links WHERE from_transaction_id IN ${gone(transactions)} OR to_transaction_id IN ${gone(transactions)})
       + (SELECT COUNT(*) FROM transaction_tags WHERE transaction_id IN ${gone(transactions)})`),
@@ -161,6 +169,7 @@ export function replayStatements(group: number, direction: HistoryDirection): Sq
     insert(transactions), update(transactions)!,
     remove(transactions),
     insert(tags), insert(links), update(links)!, insert(budgets), update(budgets)!,
+    ...[pockets, settlements, allocations, members, plans].flatMap(item => [insert(item), update(item)!]),
     refuseIf(`SELECT (SELECT COUNT(*) FROM transactions WHERE statement_id IN ${gone(statements)}) + (SELECT COUNT(*) FROM transactions WHERE recurring_rule_id IN ${gone(table("recurring_rules"))})`),
     ...["statements", "recurring_rules", "tags", "projects", "merchants", "accounts", "settings"].map((name) => remove(table(name))),
     { sql: "UPDATE statements SET transaction_count = (SELECT COUNT(*) FROM transactions WHERE statement_id = statements.id) WHERE source_format = 'manual'" },

@@ -77,6 +77,12 @@ export const HISTORY_TABLES: readonly HistoryTable[] = [
       "settled_into_id", "payment_instrument_id", "reverses_transaction_id"],
     excluded: ["updated_at", "link_group", "link_hint", "link_target_id"],
   },
+  { name: "account_currency_ledgers", key: ["id"], integer: false, columns: ["id", "account_id", "currency_code", "status", "origin", "created_at"], excluded: ["updated_at"] },
+  { name: "settlements", key: ["id"], integer: false,
+    columns: ["id", "uuid", "remote_id", "account_id", "account_currency_ledger_id", "settled_amount", "settled_currency", "settlement_date", "effective_fx_rate",
+      "rate_from_currency", "rate_source", "fee_amount", "status", "reverses_settlement_id", "bank_reference", "source_transaction_id", "decided_by", "fingerprint", "created_at"], excluded: ["updated_at"] },
+  { name: "settlement_allocations", key: ["id"], integer: false,
+    columns: ["id", "settlement_id", "transaction_id", "settled_amount", "original_amount", "created_at"], excluded: ["updated_at"] },
   { name: "recurring_match_members", key: ["transaction_id"], integer: false, columns: ["transaction_id", "recurring_rule_id", "primary_transaction_id"], excluded: [] },
   { name: "transaction_tags", key: ["transaction_id", "tag_id"], integer: false, columns: ["transaction_id", "tag_id"], excluded: [] },
   {

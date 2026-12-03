@@ -1,3 +1,4 @@
+import { protectLocalSettlement } from "./localSettlements";
 // All reads and writes of local financial data. Talks only to the on-device SQLite
 // database through `SqlDriver` (Tauri's SQL plugin in the app, sql.js in tests and the
 // browser preview). Nothing here touches the network.
@@ -1425,6 +1426,7 @@ export class FinanceStore {
       if (!row || String(row.sha256) === MANUAL_CONTAINER_SHA) throw new StoreError("not_found", "Statement not found.");
       skipped.add(String(row.sha256));
       removed += Number(row.entries);
+      statements.push(protectLocalSettlement("SELECT id FROM transactions WHERE statement_id=?",[id]));
       // Links and tags are removed explicitly (sql.js in tests runs without foreign-key cascades).
       statements.push(
         { sql: "DELETE FROM transaction_links WHERE from_transaction_id IN (SELECT id FROM transactions WHERE statement_id = $1) OR to_transaction_id IN (SELECT id FROM transactions WHERE statement_id = $1)", params: [id] },
