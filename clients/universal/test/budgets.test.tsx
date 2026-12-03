@@ -28,7 +28,7 @@ function setup(budgets: Array<ReturnType<typeof budget>> = []) {
   const saveBudget = vi.fn(async () => undefined);
   const deleteBudget = vi.fn(async () => undefined);
   finance.current = {
-    store: { ledger: { budgets: async () => budgets, dimensions: async () => [], monthStartDay: async () => 1, setMonthStartDay: async () => undefined, saveBudget, deleteBudget } },
+    store: { sql: { select: async () => [] }, ledger: { budgets: async () => budgets, dimensions: async () => [], monthStartDay: async () => 1, setMonthStartDay: async () => undefined, saveBudget, deleteBudget } },
     categoryTree: new CategoryTree([]), customCategories: [], accounts: [{ id: 1, name: "Checking", currency: "USD" }],
     currency: "USD", transactions: [], refresh: vi.fn(async () => undefined),
   };

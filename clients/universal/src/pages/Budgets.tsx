@@ -1,3 +1,4 @@
+import { PersonalBudgetTemplates } from "./PersonalBudgetTemplates";
 import { BudgetPlanPanel } from "./BudgetPlanPanel";
 import { PLANNING_METHODS, type PlanningMethod } from "../services/budgetPlanning";
 import planningCopy from "../i18n/budgetPlanning.json";
@@ -140,6 +141,8 @@ export function Budgets({ focus = null }: { focus?: string | null } = {}) {
           </form>
         </section>
       )}
+
+      <PersonalBudgetTemplates draft={{ ...budgetForm, method: budgetForm.method ?? "simple" }} creating={creating} onUse={(draft) => { setBudgetForm(draft); setCreating(true); }} />
 
       {budgets.length > 0 && (
         <section className="bw-panel bw-section-gap" aria-labelledby="my-budgets-heading">

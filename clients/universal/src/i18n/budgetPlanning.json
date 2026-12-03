@@ -32,7 +32,16 @@
     "invalid_transfer": "Choose two different envelopes and an amount within the source allocation.",
     "duplicate": "A budget already exists for this scope and period.",
     "over_limit": "Allocations exceed the available budget.",
-    "conflict": "This budget changed. Review the latest plan and try again."
+    "conflict": "This budget changed. Review the latest plan and try again.",
+    "category": "Category budget",
+    "percentage": "Percentage budget",
+    "revenue_expense": "Revenue and expense",
+    "hybrid": "Hybrid",
+    "template_name": "Template name",
+    "save_template": "Save as template",
+    "my_templates": "My templates",
+    "use_template": "Use template",
+    "edit_template": "Edit template"
   },
   "zh-CN": {
     "method": "预算方法",
@@ -67,7 +76,16 @@
     "invalid_transfer": "请选择两个不同的信封，且金额不得超过转出信封的分配额。",
     "duplicate": "此范围和周期已有预算。",
     "over_limit": "分配额超过可用预算。",
-    "conflict": "预算已变更，请核对最新计划后重试。"
+    "conflict": "预算已变更，请核对最新计划后重试。",
+    "category": "分类预算",
+    "percentage": "百分比预算",
+    "revenue_expense": "收入与支出",
+    "hybrid": "混合预算",
+    "template_name": "模板名称",
+    "save_template": "保存为模板",
+    "my_templates": "我的模板",
+    "use_template": "使用模板",
+    "edit_template": "编辑模板"
   },
   "zh-TW": {
     "method": "預算方法",
@@ -102,7 +120,16 @@
     "invalid_transfer": "請選擇兩個不同的信封，且金額不得超過轉出信封的分配額。",
     "duplicate": "此範圍和週期已有預算。",
     "over_limit": "分配額超過可用預算。",
-    "conflict": "預算已變更，請核對最新計畫後重試。"
+    "conflict": "預算已變更，請核對最新計畫後重試。",
+    "category": "分類預算",
+    "percentage": "百分比預算",
+    "revenue_expense": "收入與支出",
+    "hybrid": "混合預算",
+    "template_name": "範本名稱",
+    "save_template": "儲存為範本",
+    "my_templates": "我的範本",
+    "use_template": "使用範本",
+    "edit_template": "編輯範本"
   },
   "es": {
     "method": "Método de presupuesto",
@@ -137,7 +164,16 @@
     "invalid_transfer": "Selecciona dos sobres distintos y un importe disponible en el sobre de origen.",
     "duplicate": "Ya existe un presupuesto para este ámbito y período.",
     "over_limit": "Las asignaciones superan el presupuesto disponible.",
-    "conflict": "El presupuesto ha cambiado. Revisa el plan actualizado e inténtalo de nuevo."
+    "conflict": "El presupuesto ha cambiado. Revisa el plan actualizado e inténtalo de nuevo.",
+    "category": "Por categoría",
+    "percentage": "Por porcentaje",
+    "revenue_expense": "Ingresos y gastos",
+    "hybrid": "Híbrido",
+    "template_name": "Nombre de plantilla",
+    "save_template": "Guardar como plantilla",
+    "my_templates": "Mis plantillas",
+    "use_template": "Usar plantilla",
+    "edit_template": "Editar plantilla"
   },
   "ja": {
     "method": "予算方式",
@@ -172,7 +208,16 @@
     "invalid_transfer": "異なる封筒を選び、振替元の配分額以内の金額を入力してください。",
     "duplicate": "同じ範囲と期間の予算がすでにあります。",
     "over_limit": "配分額が利用可能な予算を超えています。",
-    "conflict": "予算が変更されました。最新の計画を確認して再試行してください。"
+    "conflict": "予算が変更されました。最新の計画を確認して再試行してください。",
+    "category": "カテゴリ別予算",
+    "percentage": "比率予算",
+    "revenue_expense": "収入と支出",
+    "hybrid": "複合予算",
+    "template_name": "テンプレート名",
+    "save_template": "テンプレートとして保存",
+    "my_templates": "マイテンプレート",
+    "use_template": "テンプレートを使用",
+    "edit_template": "テンプレートを編集"
   },
   "ko": {
     "method": "예산 방식",
@@ -207,6 +252,15 @@
     "invalid_transfer": "다른 두 봉투를 선택하고 출금 봉투의 배분액 이내로 입력하세요.",
     "duplicate": "같은 범위와 기간에 예산이 이미 있습니다.",
     "over_limit": "배분액이 사용 가능한 예산을 초과합니다.",
-    "conflict": "예산이 변경되었습니다. 최신 계획을 확인한 후 다시 시도하세요."
+    "conflict": "예산이 변경되었습니다. 최신 계획을 확인한 후 다시 시도하세요.",
+    "category": "카테고리 예산",
+    "percentage": "비율 예산",
+    "revenue_expense": "수입 및 지출",
+    "hybrid": "혼합 예산",
+    "template_name": "템플릿 이름",
+    "save_template": "템플릿으로 저장",
+    "my_templates": "내 템플릿",
+    "use_template": "템플릿 사용",
+    "edit_template": "템플릿 수정"
   }
 }

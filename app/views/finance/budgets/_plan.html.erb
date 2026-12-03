@@ -40,6 +40,11 @@
       <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
     <% end %>
   <% end %>
+  <%= form_with url: finance_budget_templates_path, scope: :template, class: "bw-form bw-form-grid" do |f| %>
+    <%= f.hidden_field :budget_id, value: budget.id %>
+    <div><%= f.label :name, t("budget_planning.template_name") %><%= f.text_field :name, required: true, maxlength: 100 %></div>
+    <%= f.submit t("budget_planning.save_template"), class: "bw-button bw-button-outline" %>
+  <% end %>
   <% recent = budget.revisions.limit(20).to_a %>
   <% if recent.any? %>
     <h3><%= t("budget_planning.history") %></h3>

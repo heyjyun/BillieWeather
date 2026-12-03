@@ -1,0 +1,18 @@
+<section class="bw-panel bw-section-gap">
+  <h2><%= t("budget_planning.my_templates") %></h2>
+  <% @templates.each do |template| %>
+    <div class="bw-section-gap">
+      <strong><%= template.name %></strong>
+      <%= link_to t("budget_planning.use_template"), finance_budgets_path(template_id: template.id), class: "bw-button bw-button-outline" %>
+      <details><summary><%= t("budget_planning.edit_template") %></summary>
+        <%= form_with url: finance_budget_template_path(template), method: :patch, scope: :template, namespace: "template_#{template.id}", class: "bw-form bw-form-grid" do |f| %>
+          <div><%= f.label :name, t("budget_planning.template_name") %><%= f.text_field :name, value: template.name, required: true, maxlength: 100 %></div>
+          <div><%= f.label :recommended_method, t("budget_planning.method") %><%= f.select :recommended_method, Finance::Domain::BUDGET_METHODS.map { |key| [t("budget_planning.#{key}"), key] }, selected: template.recommended_method %></div>
+          <div><%= f.label :recommended_period, t("billie.ledger.budgets.period") %><%= f.select :recommended_period, Finance::Domain::BUDGET_PERIODS.map { |key| [t("billie.ledger.budgets.periods.#{key}"), key] }, selected: template.recommended_period %></div>
+          <%= f.submit t("billie.ledger.save"), class: "bw-button bw-button-outline" %>
+        <% end %>
+        <%= button_to t("billie.ledger.lists.delete"), finance_budget_template_path(template), method: :delete, class: "bw-button bw-button-danger-outline" %>
+      </details>
+    </div>
+  <% end %>
+</section>

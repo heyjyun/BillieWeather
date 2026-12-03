@@ -71,6 +71,7 @@ module Finance
       "fixed_assets" => "fixed_assets", "fixed_asset_records" => "fixed_assets", "financing" => "fixed_assets",
       "categories" => "categories", "category_proposals" => "categories", "dimensions" => "categories",
       "budgets" => "budgets",
+      "budget_templates" => "budgets",
       "ledger_reports" => "reports", "reports" => "reports",
       "recurring_rules" => "recurring",
       "forecast" => "forecast", "forecast_scenarios" => "forecast", "receivables" => "forecast", "receivable_invoices" => "forecast"
