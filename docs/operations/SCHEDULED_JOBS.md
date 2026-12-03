@@ -11,11 +11,12 @@ Cloud Run Jobs, started by Cloud Scheduler.
 | `billie-prod-identity-retention` | `billie-prod-identity-retention` | `23 * * * *` | `python -m identity_api.maintenance --apply` on the Identity image |
 | `billie-prod-privacy-retention` | `billie-prod-privacy-retention` | `41 9 * * *` (daily) | `rake billie:release:check billie:privacy:cleanup` on the Rails image |
 | `billie-prod-command-retention` | `billie-prod-command-retention` | `41 4 * * *` (daily) | `rake billie:release:check billie:command:retention` on the Rails image |
+| `billie-prod-insight-outcomes` | `billie-prod-insight-outcomes` | `17 * * * *` | `rake billie:release:check finance:insight_outcomes_sweep` on the Rails image |
 
 - Cloud Scheduler is not offered in us-east5. The trigger lives in us-east4 and calls the us-east5 Run API
   (`POST https://run.googleapis.com/v2/projects/billieweather/locations/us-east5/jobs/<job>:run`) with an OAuth
   token for `billie-prod-scheduler@billieweather.iam.gserviceaccount.com`. That account has no project role, only
-  `roles/run.invoker` on these three jobs.
+  `roles/run.invoker` on each of these jobs individually.
 - Retries: the trigger retries a failed start twice (60 s backoff); the task retries once. Each job is idempotent.
 - Cost: Cloud Scheduler's free tier covers three jobs per billing account; each execution is under a minute of
   1 vCPU. Inside the project budget (USD 50 alert).
@@ -89,6 +90,62 @@ section; until a release containing it is live the trigger stays **paused** (the
 that rollout: re-render, PATCH, run once, then
 `gcloud scheduler jobs resume billie-prod-command-retention --project billieweather --location us-east4`.
 Cost: a fourth Scheduler job is outside the free tier of three (about USD 0.10 a month), inside the project budget.
+
+## AI Insight outcome sweep (`billie-prod-insight-outcomes`)
+
+Added 2026-12-03 by session `claude-fd7461fa-sched` (owner instruction: AI Insight 2.0 Phase 2,
+behavioral/outcome feedback loop §3). Runs the existing `finance:insight_outcomes_sweep` rake task
+(`lib/tasks/finance_insights.rake`, built in AI Insight 2.0 Phase 1): for every user with at least one
+`Finance::Insight` card in `action_state: "action_completed"` and `outcome_state` still `pending` or
+`observed`, `Finance::InsightOutcomes.sweep!` advances it conservatively — elapsed time alone only ever
+reaches `observed`; `verified` requires a registered per-category verifier (none ship by default,
+documented in `app/services/finance/insight_outcomes.rb`). It never deletes or rewrites financial
+records, touches no table besides `finance_insights`/`finance_insight_events`, and a rerun on an
+already-advanced insight is a no-op — safe exactly like the other jobs on this page.
+
+Render the body with `python3 ops/cloud-run/insight_outcomes_job.py rails.json` (reuses
+`scheduled_jobs.py`, same pattern as the command-retention job). The job name is in
+`BillieDatabaseTarget`'s allowlist (`lib/billie_database_target.rb`) from the commit that adds this
+section; **until a release containing it is live, the trigger stays paused** (the guard would refuse
+the start) — exactly the command-retention job's own sequencing. State as of 2026-12-03: the Cloud Run
+Job `billie-prod-insight-outcomes` (us-east5) and Cloud Scheduler trigger (us-east4, schedule
+`17 * * * *`, `billie-prod-scheduler@...` granted `roles/run.invoker` on this job only) are both
+**provisioned and the trigger is PAUSED**, rendered from the then-live `billie-prod-rails` image. After
+a release containing the allowlist entry ships:
+
+```sh
+gcloud run services describe billie-prod-rails --project billieweather --region us-east5 --format=json > rails.json
+python3 ops/cloud-run/insight_outcomes_job.py rails.json > insight-outcomes-job.json
+curl -X PATCH -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
+  --data @insight-outcomes-job.json https://run.googleapis.com/v2/projects/billieweather/locations/us-east5/jobs/billie-prod-insight-outcomes
+gcloud run jobs execute billie-prod-insight-outcomes --project billieweather --region us-east5 --wait   # one manual run first
+gcloud scheduler jobs resume billie-prod-insight-outcomes --project billieweather --location us-east4
+```
+
+Cost: a fifth Scheduler job plus a fifth Cloud Run Job, both outside the three-job free tier (about
+USD 0.10/month combined, same order as the command-retention job); inside the project budget.
+
+### Development / local Mac: the learning loop runs even with Dev.app closed
+
+Cloud Scheduler is Production-only infrastructure; Development has no equivalent always-on compute, so
+this uses a per-user launchd LaunchAgent instead, the same pattern as
+`ops/install-recovery-agent.sh`/`com.billieweather.agent-recover`: `ops/install-insight-outcomes-agent.sh`
+installs `com.billieweather.insight-outcomes`, which runs `ops/insight-outcomes-sweep.sh` hourly
+(`StartInterval 3600`, `RunAtLoad true`) against whatever Development runtime `ops/dev-update.sh` has
+currently deployed (`~/.billieweather-dev/dev-update/runtime/current`), independent of whether
+`BillieWeather Dev.app` itself is open.
+
+Unlike the recovery agent's template, this one does **not** point `launchd` at a script under the live
+`~/Documents/...` checkout — confirmed empirically on this Mac that launchd cannot read/execute files
+there (`Operation not permitted`, matching the reason `ops/dev-update.sh`'s own agent keeps a copy of
+itself outside `~/Documents` — see that script's comments). `ops/install-insight-outcomes-agent.sh`
+copies `ops/insight-outcomes-sweep.sh` to `~/.billieweather-dev/dev-update/bin/insight-outcomes-sweep.sh`
+and points the LaunchAgent there instead; re-run the installer after editing the source script to
+refresh that copy. It also does not gate on `~/.billieweather-dev/role == devbox` (unlike the recovery
+agent) — that flag is specific to agent-session recovery and was unset on this already-fully-functional
+Development Mac, so gating on it would have refused installation on the very machine that needs it.
+Installed and verified 2026-12-03: `launchctl list` shows `com.billieweather.insight-outcomes` exiting
+0, and `~/.billieweather-dev/logs/insight-outcomes.log` shows a real completed sweep run.
 
 ## Re-pointing after a release
 
