@@ -186,6 +186,14 @@ class BillieCommandGatewayIntelligenceTest < ActiveSupport::TestCase
     assert_equal BigDecimal("360"), @user.finance_budgets.find_by!(category: "Food & dining").amount
   end
 
+  test "a current-month spending question cannot supply a previous-month budget basis" do
+    @user.finance_transactions.create!(bank_account: @bofa, entry_origin: "manual", kind: "expense",
+      amount: "-400.00", booked_on: "2026-11-20", description: "Lunch", category: "Food & dining")
+    _gateway, event = preview("这个月餐饮花了多少钱？下个月餐饮预算减少10%", page: "overview", locale: "zh-CN")
+    assert_equal "command.clarification_required", event[:event]
+    assert_empty @user.finance_budgets
+  end
+
   test "hybrid: an existing budget is reduced by the percentage, decimal-safe" do
     @user.finance_budgets.create!(period: "month", category: "Food & dining", amount: BigDecimal("333.33"))
     _g, event = preview("上个月餐饮花了多少钱？下个月餐饮预算减少10%", page: "overview", locale: "zh-CN")

@@ -6,7 +6,7 @@ module BillieCommand
     class AmountQuery < Base
       def self.sign = raise(NotImplementedError)
 
-      def run(step)
+      def run(step, project: nil)
         params = step.params
         from, to, preset = params["period"] || Values.period("period", "this_month", today)
         category = nil
@@ -15,6 +15,7 @@ module BillieCommand
           return Outcome.new(clarifications: [clarification("category", "category_unknown", options: resolver.category_options(params["category"]))]) unless category
         end
         rows = scope(params["query"], category, from, to)
+        rows = rows.where(project_id: project.id) if project
         values = Finance::Fx::LedgerValues.new(currency: base_currency)
         total = values.sum(rows)
         missing = values.missing_ids.size
