@@ -18,6 +18,24 @@ module BillieCredits
       @settlements = {}
     end
 
+    # Return a separate projection only after every posting succeeds. A caller
+    # specifies each grant allocation; the simulator does not select grant order.
+    def project_batch(postings)
+      raise Invalid, "expected a posting batch" unless postings.is_a?(Array)
+      projection = dup
+      postings.each { |event| projection.append(event) }
+      projection
+    end
+
+    def initialize_copy(original)
+      super
+      @entries = @entries.dup # immutable posted JSON
+      @grants = @grants.transform_values(&:dup)
+      @holds = @holds.dup # records are replaced or deleted, never mutated
+      @settlements = @settlements.dup
+    end
+    private :initialize_copy
+
     def append(input)
       # Freeze a detached JSON value so a caller cannot alter a posted event by reference.
       event = JSON.parse(JSON.generate(input), freeze: true)
