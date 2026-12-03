@@ -141,6 +141,24 @@ export function assertNoDeveloperAi(variant, args) {
   if (named || args.includes("--all-features")) throw new Error("Refusing to build BillieWeather Stable with the developer-ai feature (Dev app only).");
 }
 
+/**
+ * A build needs the PP-OCR ONNX models only when OCR is on and the engine list names onnx ("all" included).
+ * The default list (src/services/ocrFeature.ts DEFAULT_OCR_ENGINES) leaves onnx out, so an unset list needs none.
+ */
+export function ocrModelsNeeded(env = {}) {
+  if (env.BILLIE_OCR_ENABLED !== "1") return false;
+  const engines = (env.BILLIE_OCR_ENGINES ?? "").split(",").map((part) => part.trim().toLowerCase());
+  return engines.includes("onnx") || engines.includes("all");
+}
+
+/** Fetches and verifies the models against models.lock.json; a build that needs them fails without them. */
+export function ensureOcrModels(env, run = spawnSync) {
+  if (!ocrModelsNeeded(env)) return;
+  const script = join(root, "src/services/ocr/onnx/models/fetch-models.mjs");
+  const result = run(process.execPath, [script], { cwd: root, stdio: "inherit", env });
+  if (result.status !== 0) throw new Error("Refusing to build with the onnx OCR engine: its models are missing or fail verification (fetch-models.mjs).");
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const origin = apiOrigin(process.env.BILLIE_API_URL);
   const identity = identityOrigin(process.env.BILLIE_IDENTITY_URL);
@@ -152,6 +170,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     assertReleaseOrigins(process.argv[2], origins, variant === "dev");
     assertStableBuild(variant, process.argv[2], origins, process.env);
     assertNoDeveloperAi(variant, process.argv.slice(3));
+    if (["build", "dev"].includes(process.argv[2])) ensureOcrModels(process.env);
   } catch (error) {
     console.error(`\n${error.message}\n`);
     process.exit(1);
