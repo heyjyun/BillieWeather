@@ -49,6 +49,7 @@ const Manual = lazy(() => import("./pages/Manual").then((module) => ({ default: 
 const Receipt = lazy(() => import("./pages/Receipt").then((module) => ({ default: module.Receipt })));
 const FeatureLibrary = lazy(() => import("./pages/FeatureLibrary").then((module) => ({ default: module.FeatureLibrary })));
 const AddSync = lazy(() => import("./pages/AddSync").then((module) => ({ default: module.AddSync })));
+const FinancialDataHub = lazy(() => import("./pages/FinancialDataHub").then((module) => ({ default: module.FinancialDataHub })));
 const Assistant = lazy(() => import("./pages/Assistant").then((module) => ({ default: module.Assistant })));
 // AI Insight 2.0 Financial Intelligence Center (For You / History / Learning). Not yet reachable from
 // the sidebar or Dashboard's "insight" action — those touch packages/shared-types/schema/module-catalog.json
@@ -73,7 +74,7 @@ import { LocalAssetsAndLoans } from "./components/LocalAssetsAndLoans";
 import { SharedClassificationReconnect } from "./settings/SharedAccountClassification";
 import { WebsiteBookEditor } from "./components/WebsiteBookEditor";
 
-export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "fixedAssets" | "categories" | "recurring" | "budgets" | "lists" | "import" | "receipt" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables" | "insights"
+export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "fixedAssets" | "categories" | "recurring" | "budgets" | "lists" | "import" | "receipt" | "dataHub" | "reports" | "data" | "settings" | "features" | "addSync" | "assistant" | "ai-connections" | "receivables" | "insights"
   | "taxOverview" | "taxProfile" | "taxPlanning" | "taxPreparation" | "taxAdvisor" | "taxFiling";
 
 /**
@@ -83,7 +84,7 @@ export type Page = "dashboard" | "manual" | "transactions" | "accounts" | "fixed
  * AI Connections (Mac Dev App only) is not a module: its page checks the device-local switch itself.
  */
 export const PAGE_MODULES: Record<Page, readonly ModuleId[]> = {
-  dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["financial_data_hub"], receipt: ["financial_data_hub"], addSync: ["transactions"],
+  dashboard: ["overview"], transactions: ["transactions"], manual: ["transactions"], import: ["financial_data_hub"], receipt: ["financial_data_hub"], dataHub: ["financial_data_hub"], addSync: ["transactions"],
   assistant: ["ai_assistant"], insights: ["ai_assistant"], accounts: ["accounts"], fixedAssets: ["fixed_assets"], categories: ["categories"], lists: ["categories"], recurring: ["recurring"], budgets: ["budgets"], reports: ["reports"],
   data: ["data_management"], settings: [], features: [], "ai-connections": [], receivables: ["reports"],
   taxOverview: ["tax_overview"], taxProfile: ["tax_profile"], taxPlanning: ["tax_planning"], taxPreparation: ["tax_preparation"], taxAdvisor: ["tax_advisor"], taxFiling: ["tax_filing"],
@@ -422,6 +423,7 @@ function Shell() {
         {page === "lists" && <Lists />}
         {page === "import" && <Import onReceipt={() => go("receipt")} />}
         {page === "receipt" && <Receipt />}
+        {page === "dataHub" && <FinancialDataHub />}
         {page === "reports" && <Reports />}
         {page === "receivables" && <Receivables data={receivables} />}
         {["dashboard", "accounts", "reports"].includes(page) && <LocalCryptoPortfolio key={JSON.stringify([ownerKey, activeDatabaseId, page])} editable={page === "accounts"} />}
