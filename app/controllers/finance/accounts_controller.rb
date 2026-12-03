@@ -9,6 +9,7 @@ module Finance
     before_action :load_account, except: [:index, :new, :create, :reorder]
 
     def index
+      AccountCategory.restore_defaults!(current_user) unless current_user.finance_account_categories.exists?
       accounts = current_user.finance_bank_accounts.ordered.to_a
       if session[:last_account_capture]
         @last_capture = current_user.finance_command_executions.where(action_id: AccountCapture::ACTION, idempotency_key: session[:last_account_capture], undone_at: nil)

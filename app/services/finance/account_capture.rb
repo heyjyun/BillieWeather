@@ -35,7 +35,13 @@ module Finance
       end
       # A balance read from a statement or screenshot is a dated snapshot: entries up to that day are already in it.
       # A balance typed into Quick Add is an opening balance, like the manual account form: later entries move it.
-      attributes = rows.map { |row| attributes_for(row.except("origins", *FACILITY), snapshot: source != "manual").merge(facility_for(row)) }
+      attributes = rows.map do |row|
+        details = row["classification"]
+        raise Invalid if row.key?("classification") && (source != "manual" || !details.is_a?(Hash))
+        attrs = attributes_for(row.except("origins", "classification", *FACILITY), snapshot: source != "manual").merge(facility_for(row))
+        attrs[:classification] = details.sort.to_h if details.present?
+        attrs
+      end
       digest = Digest::SHA256.hexdigest([ACTION, source, attributes, origins].to_json)
       @user.with_lock do
         execution = @user.finance_command_executions.find_by(idempotency_key: key)
@@ -48,8 +54,11 @@ module Finance
         sort = @user.finance_bank_accounts.maximum(:sort_order).to_i
         ids = attributes.each_with_index.map do |attrs, index|
           facility = attrs.delete(:facility)
+          details = attrs.delete(:classification)
           account = @user.finance_bank_accounts.new(attrs.merge(manual: true, sort_order: sort += 1))
           raise Duplicate if duplicate?(account)
+          apply_classification(account, details) if details
+          AccountCategoryAssignment.apply!(account) if source == "manual"
           account.save!
           create_facility(account, facility, source) if facility
           AuditEvent.record!(user: @user, actor: "user", action: "create", subject: account, summary: account.display_name,
@@ -123,7 +132,7 @@ module Finance
       raise Invalid unless row.is_a?(Hash) && (row.keys - FIELDS - OPTIONAL).empty? && row.values.all? { |v| v.is_a?(String) }
       name, type, currency, bank, suffix, amount, date = FIELDS.map { |key| row[key].to_s.strip }
       raise Invalid unless name.length.between?(1, 60) && BankAccount::DISPLAY_TYPES.include?(type) && Fx::Registry::UNITS.key?(currency)
-      raise Invalid if bank.size > 60 || !(suffix.empty? || suffix.match?(/\A\d{4}\z/))
+      raise Invalid if bank.size > 100 || !(suffix.empty? || suffix.match?(/\A\d{4}\z/))
       raise Invalid unless date.empty? || date.match?(/\A\d{4}-\d{2}-\d{2}\z/)
       raise Invalid unless amount.empty? || amount.match?(/\A-?\d{1,12}(?:\.\d{1,2})?\z/)
       raise Invalid if amount.present? && date.blank?
@@ -145,6 +154,47 @@ module Finance
 
     private
 
+    def apply_classification(account, details)
+      keys = %w[global_institution_id institution_name account_category_id new_category_name tag_ids new_tag_name crypto_kind holdings]
+      raise Invalid if (details.keys - keys).any?
+      %w[global_institution_id institution_name new_category_name new_tag_name crypto_kind].each do |key|
+        raise Invalid if details.key?(key) && !details[key].is_a?(String)
+      end
+      if details.key?("account_category_id")
+        raise Invalid unless details["account_category_id"].is_a?(Integer) && details["account_category_id"].positive?
+      end
+      raise Invalid if details["global_institution_id"].present? && details["institution_name"].present?
+      account.global_institution_id = details["global_institution_id"]
+      account.user_institution = InstitutionSearch.resolve_custom!(user: @user, name: details["institution_name"]) if details["institution_name"].present?
+      category = if details["new_category_name"].present?
+        AccountCategory.find_or_create_for(user: @user, name: details["new_category_name"])
+      elsif details["account_category_id"]
+        @user.finance_account_categories.find(details["account_category_id"])
+      end
+      if category
+        account.account_category = category
+        account.category_auto_assigned = false
+      end
+
+      ids = details.fetch("tag_ids", [])
+      raise Invalid unless ids.is_a?(Array) && ids.all? { |id| id.is_a?(Integer) && id.positive? }
+      tags = @user.finance_tags.find(ids.uniq)
+      tags << Tag.find_or_create_for(user: @user, name: details["new_tag_name"]) if details["new_tag_name"].present?
+      account.tags = tags.uniq
+      account.crypto_kind = details["crypto_kind"]
+      holdings = details.fetch("holdings", [])
+      raise Invalid unless holdings.is_a?(Array) && (holdings.empty? || account.crypto?)
+      holdings.each do |holding|
+        raise Invalid unless holding.is_a?(Hash) && (holding.keys - %w[asset quantity cost_basis]).empty?
+        raise Invalid unless holding["quantity"].to_s.match?(/\A(?:\d{1,20}(?:\.\d{1,10})?|\.\d{1,10})\z/)
+        cost = holding["cost_basis"]
+        raise Invalid if cost.present? && !cost.to_s.match?(/\A(?:\d{1,18}(?:\.\d{1,2})?|\.\d{1,2})\z/)
+        account.crypto_holdings.build(user: @user, crypto_asset_id: holding["asset"], quantity: holding["quantity"], cost_basis: cost)
+      end
+    rescue ActiveRecord::RecordNotFound
+      raise Invalid
+    end
+
     # The line's profile, its currency subledgers (the primary currency, and each card currency the person stated) and
     # one payment instrument per card linked to the profile. All inside the batch's transaction.
     def create_facility(account, facility, source)
@@ -161,7 +211,12 @@ module Finance
     end
 
     def fingerprint(account)
-      Digest::SHA256.hexdigest(account.attributes.sort.to_json)
+      facts = account.attributes.sort
+      tags = account.tag_ids.sort
+      holdings = account.crypto_holdings.order(:id).pluck(:crypto_asset_id, :quantity, :cost_basis)
+      facts << ["tags", tags] if tags.any?
+      facts << ["holdings", holdings] if holdings.any?
+      Digest::SHA256.hexdigest(facts.to_json)
     end
   end
 end

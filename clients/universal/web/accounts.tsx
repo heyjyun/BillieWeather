@@ -4,10 +4,14 @@ import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { AccountsPage, type PageData } from "../src/accounts/AccountsPage";
 import type { TableActions } from "../src/accounts/AccountTable";
+import type { ClassificationCategory, ClassificationTag } from "../src/accounts/backend";
+import { INSTITUTIONS, institutionDisplayName } from "../../../packages/finance-core/src/institutions";
 import { webBackend, type WebEndpoints } from "./accountsBackend";
 
 type Links = Record<"edit" | "transactions" | "entry" | "adjust" | "statements" | "archive" | "unarchive" | "destroy" | "reorder" | "manual" | "fx" | "profile", string>;
-interface Data extends PageData { links: Links; endpoints: WebEndpoints; ai: { available: boolean; consented: boolean } }
+interface Data extends PageData {
+  classification: { personalInstitutions: string[]; categories: ClassificationCategory[]; tags: ClassificationTag[] };
+  links: Links; endpoints: WebEndpoints; ai: { available: boolean; consented: boolean } }
 
 const token = () => document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")?.content ?? "";
 const link = (template: string, id: string) => template.replace("__ID__", encodeURIComponent(id));
@@ -43,6 +47,12 @@ function WebAccounts({ initial }: { initial: Data }) {
   const go = (url: string) => location.assign(url);
   const refresh = async () => { const next = await reload(); if (next) setData(next); };
   const [backend] = useState(() => webBackend(initial.endpoints, initial.ai, async () => {}));
+  backend.classification = {
+    institutionNames: async () => [...new Set([...data.classification.personalInstitutions,
+      ...INSTITUTIONS.map((institution) => institutionDisplayName(institution, data.context.locale))])].sort(),
+    categories: async () => data.classification.categories,
+    tags: async () => data.classification.tags,
+  };
   backend.refresh = refresh; // always the latest closure
   const table: TableActions = {
     open: () => {},

@@ -23,6 +23,31 @@ class Finance::AccountCaptureTest < ActiveSupport::TestCase
     assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Bad", currency: "usd")]) }
   end
 
+  test "manual classification is tenant-scoped, atomic, and replayed once" do
+    category = Finance::AccountCategory.find_or_create_for(user: @user, name: "Portfolio")
+    tag = Finance::Tag.find_or_create_for(user: @user, name: "Joint")
+    details = {"institution_name" => "Member Cooperative", "account_category_id" => category.id, "tag_ids" => [tag.id],
+      "crypto_kind" => "exchange", "holdings" => [{"asset" => "btc", "quantity" => "0.0000000001", "cost_basis" => "42.31"}]}
+    key = SecureRandom.uuid
+    input = row(type: "investment", classification: details)
+    call = -> { @capture.call(key: key, rows: [input], source: "manual", confirmed: true) }
+    id = call.call.sole
+    assert_equal [id], call.call
+    account = @user.finance_bank_accounts.find(id)
+    assert_equal [category.id, false, [tag.id], "Member Cooperative", "exchange"],
+      [account.account_category_id, account.category_auto_assigned, account.tag_ids, account.user_institution.name, account.crypto_kind]
+    holding = account.crypto_holdings.sole
+    assert_equal [BigDecimal("0.0000000001"), BigDecimal("42.31")], [holding.quantity, holding.cost_basis]
+    holding.update!(quantity: "2")
+    assert_raises(Finance::AccountCapture::Invalid) { @capture.undo(key) }
+
+    foreign_tag = Finance::Tag.find_or_create_for(user: create(:onboarded_user), name: "Foreign")
+    assert_no_difference("Finance::BankAccount.count") do
+      assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Malformed", classification: {"account_category_id" => [category.id]})]) }
+      assert_raises(Finance::AccountCapture::Invalid) { create!([row(name: "Other", classification: {"tag_ids" => [foreign_tag.id]})]) }
+    end
+  end
+
   test "a typed balance is an opening balance that later entries move; a balance read from a screenshot is a dated snapshot" do
     typed = @user.finance_bank_accounts.find(create!([row(name: "Typed", amount: "100", date: @user.finance_today.iso8601)]).first)
     read = @user.finance_bank_accounts.find(create!([row(name: "Read", amount: "100", date: @user.finance_today.iso8601)], source: "screenshot").first)
