@@ -117,3 +117,42 @@ adapter's 20 s deadline) or a crash is, reported through `OcrEngineOutput.health
 them inside a result. Trade-off: the fault/unreadable distinction reads the native code from the adapter's page message,
 which a test pins against the real adapter. A fallback event is also emitted when a preferred engine is passed over
 without being tried. A PDF over the page limit is `unsupported` (Agent 5, 1e7f0a9).
+
+## D-19 Engine order by document type; ONNX registered; Tesseract last resort (Accepted, 2026-12-02, Stage C2)
+
+From the benchmark (tools/ocr-bench/RESULTS.md, docs/progress/OCR_PROGRAM.md): statements, scanned PDFs and generic
+reads go ONNX (`ppocr-v6-small`), then Apple Vision, then Tesseract; receipts and account screenshots go Vision
+(speed), then ONNX, then Tesseract; without Vision, ONNX then Tesseract. Implemented as a per-document-type priority on
+the registration (`priorityFor`). Tesseract is `lastResort` (after every other engine whatever the language coverage)
+and is never selected when the request includes Japanese or Korean; ONNX is never selected for Korean (no Hangul). The
+ONNX engine is registered on macOS, Windows, Linux and the Web only when the build provides the adapter and the `onnx`
+family is on. It is registered lazily (`lazyEngine` in platformEngines.ts): its module is imported on first use, a v2
+adapter's own `available()` / `health()` are used, and a module that fails to load is simply unavailable.
+
+## D-20 A page with a garbled number is read again (Accepted, 2026-12-02, Stage C2)
+
+`isGarbledNumericToken` (finance-core `ocr/garbled.ts`, pure, reusable by the financial layer) recognises a number
+whose digits were replaced by letters (`36,237.9łł`, `52.175,3ą`). The Vision engine lists such pages in
+`OcrEngineOutput.reread`; the orchestrator, which still never inspects text itself, sends them to the next engine,
+whose reading wins. It is not a fault and not a hold, and a `fallback` event is emitted. If no other engine can read
+the page, Vision's reading is kept and the result carries the `unverified_reading` warning: a marked reading is better
+than a missing page, and the financial layer can refuse the amount with the same detector. The detector prefers
+missing a garble to re-reading clean pages: units, identifiers, month-name dates and CJK counters are not flagged.
+Amount validation as a second trigger is the financial layer's (not done here).
+
+## D-21 Vision gets one script's languages (Accepted, 2026-12-02, Stage C2)
+
+`visionRequestLanguages` narrows the request to the script of its first language: Chinese with English only, Japanese
+with English only, Korean alone, Latin-script languages together; English alone keeps the request's Chinese, so today's
+default request (en, zh-Hans, zh-Hant) reaches Vision unchanged. Vision is never given all eight languages, which
+breaks Chinese. Callers still pass en + zh-Hans + zh-Hant today; choosing the first language from the user's locale or
+the document is the callers' job (readLocalDocument.ts, pipeline.ts).
+
+## D-22 The ONNX module is provided by the build, not imported by the app (Accepted, 2026-12-03)
+
+Any import of `services/ocr/onnx/onnxEngine.ts` from app code, even an `import.meta.glob` behind a false build-time
+condition, makes Vite build its Worker and copy onnxruntime-web's 15 MB WebAssembly into every build (verified with
+`vite build`: an unreferenced `worker-*.js` and `ort-wasm-*.wasm` in a build with OCR off). Production builds must not
+carry them. So `ocrEngine.ts` takes the module from a map that is empty today (`onnxEngineLoader`, engine not
+registered), and the `ocrAssets()` Vite plugin is to provide it only when `ppocrAssetsWanted()` (handoff note, "ONNX
+build gate"). Rejected: a glob guarded by `import.meta.env` (still emits the assets); a plain dynamic import (same).

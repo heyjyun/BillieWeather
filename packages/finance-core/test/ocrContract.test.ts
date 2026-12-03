@@ -1,7 +1,7 @@
 // OCR engine contract v2: the unified result stays a superset of the v1 result, structured errors
 // carry no free text, and v1 engines keep working through the adapter. Synthetic data only.
 import {
-  adaptLegacyEngine, checkOcrImage, checkOcrPageCount, describeLegacyEngine, OCR_DOCUMENT_POLICY, ocrImageDimensions, OCR_CONFIDENCE_NOTE, OCR_ENGINE_ERROR_CODES, OCR_ENGINE_ID, OcrEngineError, ocrFamilyForId, parseOcrResult,
+  adaptLegacyEngine, checkOcrImage, garbledNumericTokens, hasGarbledNumericToken, isGarbledNumericToken, checkOcrPageCount, describeLegacyEngine, OCR_DOCUMENT_POLICY, ocrImageDimensions, OCR_CONFIDENCE_NOTE, OCR_ENGINE_ERROR_CODES, OCR_ENGINE_ID, OcrEngineError, ocrFamilyForId, parseOcrResult,
   toOcrEngineError, unifyOcrPage, unifyOcrResults, type OcrEngine, type OcrLine, type OcrPage, type OcrResult,
 } from "../src/index";
 
@@ -196,5 +196,19 @@ describe("native error codes", () => {
       { page: 3, code: "recognition_failed", message: "x" },
     ] });
     expect(parsed.errors).toEqual([{ page: 1, code: "recognition_failed", message: "x", native: "ocr_crashed" }, { page: 2, code: "recognition_failed", message: "x" }, { page: 3, code: "recognition_failed", message: "x" }]);
+  });
+});
+
+describe("garbled numeric tokens", () => {
+  it("recognises amounts whose digits were replaced by letters (benchmark examples)", () => {
+    for (const token of ["36,237.9łł", "52.175,3ą", "$36,237.9łł", "(52.175,3ą)", "-12,204.5ó", "1,2O4.50", "12,3l5.00", "14.521,O0", "1'234.5é"]) expect(isGarbledNumericToken(token), token).toBe(true);
+    expect(garbledNumericTokens("Closing balance 36,237.9łł USD on 2026-11-30")).toEqual(["36,237.9łł"]);
+    expect(hasGarbledNumericToken("TOTAL 52.175,3ą")).toBe(true);
+  });
+
+  it("leaves identifiers, units, dates, clean amounts and CJK counters alone", () => {
+    for (const token of ["ABC123", "INV-2026-01", "12kg", "12.5kg", "1.5kg", "36,237.90", "52.175,30", "$1,204.50", "(12.00)", "12.Mar.2026", "02.Jan.24", "10.30am",
+      "1,234.56円", "12.5元", "3.5万", "US$36,237.90", "Q4.2026", "café", "Zażółć", "4521", "2026-11-30", "v1.2", "A4", "3x", "", "łł"]) expect(isGarbledNumericToken(token), token).toBe(false);
+    expect(hasGarbledNumericToken("ZXQ MERCHANT 4521 TOTAL 1,234.56")).toBe(false);
   });
 });

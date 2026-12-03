@@ -3,7 +3,7 @@
 import { OcrUnavailableError, type OcrEngine, type OcrEngineFamily, type OcrResult } from "@billie/finance-core";
 import { orchestratorFacade } from "../../src/services/ocr/orchestrator/facade";
 import { OcrOrchestrator } from "../../src/services/ocr/orchestrator/orchestrator";
-import { registerPlatformEngines, VISION_EMBEDS_TESSERACT_FALLBACK, type PlatformEngineDeps } from "../../src/services/ocr/orchestrator/platformEngines";
+import { lazyEngine, registerPlatformEngines, VISION_EMBEDS_TESSERACT_FALLBACK, type PlatformEngineDeps } from "../../src/services/ocr/orchestrator/platformEngines";
 import { fakeEngine, ManualClock, output, page, request } from "./helpers";
 
 function legacy(id: string, result: (pages: number[]) => OcrResult = (pages) => output(id, pages)): OcrEngine & { calls: number[][] } {
@@ -56,7 +56,60 @@ describe("platform registration", () => {
     const result = await on.orchestrator.recognize(request([1]));
     expect(on.fallbacks).toEqual([undefined]);
     expect(result.attempts.map((attempt) => attempt.engine.id)).toEqual(["apple-vision"]);
-    expect(on.orchestrator.status().map((status) => [status.descriptor.id, status.priority])).toEqual([["apple-vision", 0], ["tesseract-js", 10]]);
+    expect(on.orchestrator.status().map((status) => [status.descriptor.id, status.priority])).toEqual([["apple-vision", 5], ["tesseract-js", 10]]);
+  });
+
+  it("registers the ONNX engine on the desktop and the Web when the build ships it and the onnx family is on", async () => {
+    const withOnnx = async (platform: PlatformEngineDeps["platform"], off: OcrEngineFamily[] = []) => {
+      const orchestrator = new OcrOrchestrator({ platform });
+      return registerPlatformEngines(orchestrator, { ...deps(platform, { off }).value, onnx: async () => legacy("ppocr-v6-small") });
+    };
+    expect(await withOnnx("macos")).toEqual(["apple-vision", "ppocr-v6-small", "tesseract-js"]);
+    expect(await withOnnx("windows")).toEqual(["ppocr-v6-small", "tesseract-js"]);
+    expect(await withOnnx("linux")).toEqual(["ppocr-v6-small", "tesseract-js"]);
+    expect(await withOnnx("web")).toEqual(["ppocr-v6-small", "tesseract-js"]);
+    expect(await withOnnx("windows", ["onnx"])).toEqual(["tesseract-js"]);
+    expect(await withOnnx("ios")).toEqual(["apple-vision"]);
+    expect(await withOnnx("android")).toEqual(["mlkit-text-v2"]);
+    expect((await ids("windows")).registered).toEqual(["tesseract-js"]); // a build without the adapter
+  });
+
+  it("registers a v2 ONNX engine lazily: nothing is imported until it is needed, and its own probe and health are used", async () => {
+    const orchestrator = new OcrOrchestrator({ platform: "windows" });
+    let imports = 0;
+    const v2 = fakeEngine("ppocr-v6-small", new ManualClock(), { family: "onnx" });
+    const registered = await registerPlatformEngines(orchestrator, { ...deps("windows").value, onnx: async () => { imports += 1; return v2.engine; } });
+    expect(registered).toEqual(["ppocr-v6-small", "tesseract-js"]);
+    expect(imports).toBe(0);
+    const result = await orchestrator.recognize(request([1, 2], { documentType: "statement" }));
+    expect(imports).toBe(1);
+    expect(result.engine.id).toBe("ppocr-v6-small");
+    expect(v2.calls.recognize).toEqual([[1, 2]]);
+  });
+
+  it("an ONNX module that fails to load or reports its assets missing is passed over for Tesseract", async () => {
+    for (const load of [async () => { throw new Error("module missing"); }, async () => fakeEngine("ppocr-v6-small", new ManualClock(), { available: false }).engine]) {
+      const orchestrator = new OcrOrchestrator({ platform: "web" });
+      await registerPlatformEngines(orchestrator, { ...deps("web").value, onnx: load });
+      const result = await orchestrator.recognize(request([1], { documentType: "statement" }));
+      expect(result.engine.id).toBe("tesseract-js");
+    }
+    const lazy = lazyEngine(async () => { throw new Error("module missing"); }, { id: "ppocr-v6-small", version: "unknown", family: "onnx", location: "device", platforms: ["web"], languages: ["en"], documentTypes: ["generic"], maxConcurrency: 1 });
+    expect(await lazy.available()).toBe(false);
+    expect(await lazy.health()).toEqual({ status: "uninitialized" });
+    await expect(lazy.shutdown()).resolves.toBeUndefined();
+  });
+
+  it("the app's ONNX loader is inert without the module (this build) and builds the engine from the module's factory when present", async () => {
+    const { onnxEngineLoader } = await import("../../src/services/ocrEngine");
+    expect(onnxEngineLoader({})).toBeUndefined();
+    expect(onnxEngineLoader()).toBeUndefined(); // no build ships the module yet (ONNX build gate pending)
+    const options: unknown[] = [];
+    const engine = fakeEngine("ppocr-v6-small", new ManualClock()).engine;
+    const load = onnxEngineLoader({ "./ocr/onnx/onnxEngine.ts": async () => ({ ppocrV6SmallEngineV2: (value: { assetBase: string }) => { options.push(value); return engine; } }) }, "./");
+    expect(await load!()).toBe(engine);
+    expect(options).toEqual([{ assetBase: "./" }]);
+    await expect(onnxEngineLoader({ "./ocr/onnx/onnxEngine.ts": async () => ({}) })!()).rejects.toThrow("no engine factory");
   });
 
   it("follows the engine family switches", async () => {
