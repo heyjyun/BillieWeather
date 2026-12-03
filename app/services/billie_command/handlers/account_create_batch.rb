@@ -49,7 +49,7 @@ module BillieCommand
       # Every row is validated exactly as Finance::AccountCapture will validate it at execution.
       def validate!(rows)
         rows.each do |row|
-          capture.attributes_for(row.except(*Finance::AccountCapture::FACILITY))
+          capture.attributes_for(row.except("origins", *Finance::AccountCapture::FACILITY))
           capture.facility_for(row)
         end
       rescue Finance::AccountCapture::Invalid, Date::Error

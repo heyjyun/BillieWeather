@@ -28,6 +28,7 @@ module BillieCommand
       end.freeze
 
       TYPE_WORDS = [
+        [/电子钱包|電子錢包|钱包|錢包|ウォレット|지갑|billetera|\b(?:digital\s+|e-)?wallets?\b/i, "payment_app"],
         [/信用卡|credit\s*cards?/i, "credit_card"],
         [/储蓄卡|儲蓄卡|储蓄账户|儲蓄帳戶|储蓄帐户|定期存款|活期账户|存折|savings\s+accounts?|savings/i, "savings"],
         [/借记卡|借記卡|支票账户|checking\s+accounts?|checking|debit\s*cards?/i, "checking"],
@@ -55,7 +56,7 @@ module BillieCommand
       PARTIAL = /有些|有的|部分|一部分|some\b|partly|partially|part\s+of/i
       OWED_UNKNOWN = /(?:欠款|欠多少|owe|owed|outstanding)[^。.!?？！]{0,14}(?:不知道|不清楚|不确定|不確定|说不清|說不清|unknown|not\s+sure|don'?t\s+know)|(?:不知道|不清楚|not\s+sure|don'?t\s+know)[^。.!?？！]{0,10}(?:欠|owe)/i
       NUMBER = /(?<![\d.])(\d+(?:\.\d{1,2})?)(?:\s*(万|萬|k|K))?(?![\d.]*\d)/
-      DEFAULT_TYPE_NAMES = {"savings" => "Savings", "checking" => "Checking", "credit_card" => "Credit card", "loan" => "Loan", "investment" => "Investment", "cash" => "Cash"}.freeze
+      DEFAULT_TYPE_NAMES = {"savings" => "Savings", "checking" => "Checking", "credit_card" => "Credit card", "loan" => "Loan", "investment" => "Investment", "cash" => "Cash", "payment_app" => "Wallet"}.freeze
       UNKNOWN_FACTS = %w[installment_principal interest_rate repayment_schedule statement_balance card_number].freeze
 
       Mention = Data.define(:type, :at, :finish, :currency, :institution)
@@ -224,10 +225,10 @@ module BillieCommand
           match = Regexp.last_match
           at = match.begin(0)
           before = text[[0, at - 24].max...at]
-          after = text[match.end(0), 6].to_s
+          after = text[match.end(0), 24].to_s
           next if after.match?(/\A\s*(?:年|月|日|号|號|天|个月|個月|%|％|位|期)/) || before.match?(/(?:尾号|尾號|ending\s*in|last\s*4)\s*\z/i)
           unprefixed = before.sub(/(US\$|\$|¥|￥|€|£|人民币|美元|rmb|cny|usd)\s*\z/i, "")
-          label = LABELS.find { |re, _| re.match?(unprefixed) }&.last
+          label = after.match?(/\A\s*(?:outstanding|owed)\b/i) ? "outstanding_balance" : LABELS.find { |re, _| re.match?(unprefixed) }&.last
           next unless label
           minor = L.to_minor(match[1])
           next unless minor

@@ -62,7 +62,7 @@ export function webBackend(endpoints: WebEndpoints, ai: { available: boolean; co
           } } : {}),
           ...(r.creditLimit ? { credit_limit: r.creditLimit } : {}), ...(r.include === false ? { include: "false" } : {}),
           ...(r.availableCredit ? { available_credit: r.availableCredit } : {}), ...(r.sharedCredit ? { shared_credit: "true" } : {}),
-          ...(r.installments ? { installments: "true" } : {}), ...(r.cards?.length ? { cards: r.cards } : {}), origins: {},
+          ...(r.installments ? { installments: "true" } : {}), ...(r.cards?.length ? { cards: r.cards } : {}), origins: (r as NewAccount & { origins?: Record<string, string> }).origins ?? {},
         })),
       };
       const result = await call<{ ids: Array<string | number> }>(endpoints.capture, body);
