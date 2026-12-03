@@ -47,7 +47,7 @@ module Finance
         merchant, canonical, key, decision = CATALOG.fetch(id)
         raise ArgumentError unless aliases.fetch(canonical).include?(merchant) && Knowledge.merchant(merchant) == merchant &&
           within_key?(engine.category_key(canonical, -1), key) && DefaultCategories.entry(key)&.kind == "expense"
-        raise ArgumentError unless decision.nil? || (decision.is_a?(Hash) && decision["decision"] == "override" && decision["reviewed"].to_s.match?(/\A\d{4}-\d{2}-\d{2}\z/))
+        raise ArgumentError unless decision.nil? || valid_override?(decision)
         system0 = engine.category_key(merchant, -1)
         status = if system0.nil? then "publishable"
         elsif within_key?(system0, key) then "superseded"
@@ -57,6 +57,16 @@ module Finance
         {"id" => id, "merchant" => merchant, "key" => key, "status" => status, "system0_key" => system0}.compact
       end
     end
+
+    def valid_override?(decision)
+      return false unless decision.is_a?(Hash) && decision["decision"] == "override"
+      return false unless decision["reason"].is_a?(String) && decision["reason"].present?
+      date = decision["reviewed"]
+      date.is_a?(String) && date.match?(/\A\d{4}-\d{2}-\d{2}\z/) && Date.iso8601(date).iso8601 == date
+    rescue Date::Error
+      false
+    end
+    private_class_method :valid_override?
 
     # The rules that may be published from these catalog ids.
     def validated_rules(ids)
@@ -82,7 +92,11 @@ module Finance
       return [] unless scope&.published_until&.future?
       allowed = CATALOG.values.flat_map { |merchant, _, key, _| [{"merchant" => merchant, "key" => key}, {"merchant" => merchant, "key" => key, "override" => true}] }
       return [] unless scope.published_rules.is_a?(Array) && (scope.published_rules - allowed).empty?
-      scope.published_rules.map { |r| r.symbolize_keys.merge(expires: scope.published_until.to_i) }
+      overrides = CATALOG.values.filter_map { |merchant, _, key, decision| [merchant, key] if valid_override?(decision) }
+      scope.published_rules.filter_map do |rule|
+        next if rule["override"] && !overrides.include?(rule.values_at("merchant", "key"))
+        rule.symbolize_keys.merge(expires: scope.published_until.to_i)
+      end
     end
   end
 end

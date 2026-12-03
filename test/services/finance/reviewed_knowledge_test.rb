@@ -78,6 +78,15 @@ class Finance::ReviewedKnowledgeTest < ActiveSupport::TestCase
     with_catalog({2 => ["sbux", "starbucks", "food", {"decision" => "maybe"}]}) { assert_raises(ArgumentError) { K.assess([2]) } }
   end
 
+  test "a reviewed override requires its reason and a real calendar date before publication" do
+    decision = {"decision" => "override", "reviewed" => "2026-12-02", "reason" => "reviewed alias conflict"}
+    [decision.except("reason"), decision.merge("reason" => "  "), decision.merge("reviewed" => "2026-02-30")].each do |invalid|
+      with_catalog({2 => ["sbux", "starbucks", "food", invalid]}) do
+        assert_raises(ArgumentError) { K.validated_rules([2]) }
+      end
+    end
+  end
+
   test "integrity failures still refuse the publication" do
     with_catalog({9 => ["not an alias", "starbucks", "food"]}) { assert_raises(ArgumentError) { K.assess([9]) } }
     with_catalog({9 => ["sbux", "starbucks", "income"]}) { assert_raises(ArgumentError) { K.assess([9]) } }
