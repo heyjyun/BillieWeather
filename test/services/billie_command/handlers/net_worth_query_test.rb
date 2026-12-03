@@ -41,6 +41,7 @@ class NetWorthQueryTest < ActiveSupport::TestCase
       refute_nil crypto_line
       assert_equal 1, crypto_line[:unknown]
       assert card[:missing].to_i >= 1
+      assert_nil card[:amount], "unknown holdings must not produce a complete net worth"
     end
   end
 
