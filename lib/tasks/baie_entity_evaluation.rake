@@ -23,3 +23,12 @@ namespace :baie do
     puts JSON.pretty_generate(BillieCommand::Evals::EntityCoverage.summarize(inventory))
   end
 end
+
+namespace :baie do
+  desc "Check first-turn account mentions on the separate offline candidate corpus"
+  task evaluate_account_mentions: :environment do
+    report = BillieCommand::Evals::AccountMentionRunner.run
+    puts JSON.generate(report)
+    abort "First-turn account regression detected" unless report[:failures].empty?
+  end
+end

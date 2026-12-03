@@ -41,6 +41,14 @@ module BillieCommand
         (raw["missing_fields"] & command.params.map(&:name)).each do |field|
           issues << {field: field, code: "missing"} unless params.key?(field) || issues.any? { |issue| issue[:field] == field }
         end
+        if command.id == "transaction.batch_create"
+          raw["missing_fields"].uniq.each do |field|
+            match = /\Aitems\.(0|[1-9]\d?)\.account\z/.match(field)
+            next unless match
+            item = params["items"]&.at(match[1].to_i)
+            issues << {field: field, code: "missing"} if item && item["account"].blank?
+          end
+        end
         command.required.each do |field|
           issues << {field: field, code: "missing"} unless params.key?(field) || issues.any? { |issue| issue[:field] == field }
         end
