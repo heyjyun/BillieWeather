@@ -57,6 +57,21 @@ class Finance::LearningWorkerFairnessTest < ActiveSupport::TestCase
     assert_empty owner.ai_usage_events
   end
 
+  test "attended replay rejects an obsolete evidence cursor or knowledge revision" do
+    owner = create(:onboarded_user)
+    worker = Finance::LearningOrchestrator
+    scope = overdue_scope(owner, 10.minutes.ago)
+    failed = worker.claim(scope, source: "cloud", actor: nil, request_id: SecureRandom.uuid)
+    worker.fail_run(scope, failed)
+    owner.increment!(:finance_knowledge_version)
+    assert_nil worker.report(scope)[:replayable_cloud_run_id]
+    assert_raises(worker::Conflict) { worker.claim(scope, source: "local", actor: owner, request_id: SecureRandom.uuid, replay_of: failed.id) }
+    owner.decrement!(:finance_knowledge_version)
+    scope.record!("decision_feedback")
+    assert_raises(worker::Conflict) { worker.claim(scope, source: "local", actor: owner, request_id: SecureRandom.uuid, replay_of: failed.id) }
+    assert_nil scope.reload.active_learning_run_id
+  end
+
   private
 
   def overdue_scope(owner, deadline)

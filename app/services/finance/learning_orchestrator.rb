@@ -54,8 +54,17 @@ module Finance
       clear_active(scope)
     end
 
-    def claim(scope, source:, actor:, request_id:)
+    def replayable_run(scope, user)
+      return if scope.active_learning_run_id
+      run = scope.runs.order(started_at: :desc, id: :desc).first
+      return unless run&.status == "failed" && run.source == "cloud" && run.catalog_digest == scope.catalog_digest
+      return unless run.statistics["input_knowledge_version"] == (user ? user.finance_knowledge_version : scope.knowledge_version)
+      run if run.from_cursor == scope.last_processed_evidence_cursor && run.to_cursor == scope.evidence_cursor
+    end
+
+    def claim(scope, source:, actor:, request_id:, replay_of: nil)
       raise ArgumentError unless UUID.match?(request_id.to_s) && %w[local cloud].include?(source)
+      raise ArgumentError unless replay_of.nil? || (source == "local" && replay_of.is_a?(String) && UUID.match?(replay_of))
       locked(scope, skip_busy: source == "cloud") do |user|
         raise Conflict if source == "local" && (!actor&.persisted? || (user && user.id != actor.id))
         raise Conflict if source == "cloud" && actor
@@ -64,9 +73,11 @@ module Finance
         previous = scope.runs.find_by(request_id: request_id)
         if previous
           raise Conflict unless previous.source == source && previous.actor_id == actor&.id
+          raise Conflict unless previous.statistics["replay_of"] == replay_of
           next previous
         end
         raise Conflict if scope.active_learning_run_id || scope.evidence_cursor <= scope.last_processed_evidence_cursor
+        raise Conflict if replay_of && replayable_run(scope, user)&.id != replay_of
         if source == "cloud"
           eligible = scope.cloud_fallback_enabled && scope.next_cloud_learning_due_at <= time &&
             (!scope.retry_at || scope.retry_at <= time) && (!user || user.active_for_authentication?)
@@ -74,7 +85,8 @@ module Finance
         end
         run = scope.runs.create!(id: SecureRandom.uuid, source: source, actor_id: actor&.id, request_id: request_id,
           started_at: time, heartbeat_at: time, status: "running", from_cursor: scope.last_processed_evidence_cursor,
-          to_cursor: scope.evidence_cursor, candidates: available(scope, user), catalog_digest: scope.catalog_digest)
+          to_cursor: scope.evidence_cursor, candidates: available(scope, user), catalog_digest: scope.catalog_digest,
+          statistics: {input_knowledge_version: user ? user.finance_knowledge_version : scope.knowledge_version, replay_of: replay_of}.compact)
         scope.update!(active_learning_run_id: run.id, active_learning_source: source, learning_lease_expires_at: time + LEASE)
         run
       end
@@ -169,7 +181,7 @@ module Finance
             :last_processed_evidence_cursor => run.to_cursor, :next_cloud_learning_due_at => time + scope.learning_interval_seconds)
         end
         # Provenance of a public publication: which reviewed entries System 0 already covers or contradicts.
-        stats = statistics(scope, run)
+        stats = run.statistics.merge(statistics(scope, run))
         stats = stats.merge(reviewed: assessment.map { |entry| entry.slice("id", "status", "system0_key") }) if scope.global?
         run.update!(status: partial ? "partial" : "succeeded", completed_at: time,
           proposal_digest: digest, statistics: stats, knowledge_version: scope.knowledge_version, published_rules: scope.published_rules)
@@ -286,6 +298,7 @@ module Finance
         scope.slice(:last_successful_local_learning_at, :last_successful_cloud_learning_at, :last_successful_learning_at,
           :next_cloud_learning_due_at, :learning_interval_seconds, :active_learning_run_id, :active_learning_source,
           :learning_lease_expires_at, :last_processed_evidence_cursor, :cloud_fallback_enabled).merge(
+            replayable_cloud_run_id: replayable_run(scope, user)&.id,
             cloud_retry_after: (scope.retry_at if scope.cloud_fallback_enabled && scope.retry_at && scope.retry_at > time),
             scope: scope.global? ? "global" : "tenant", mode: scope.active_learning_source || "collecting",
             knowledge_version: user ? user.finance_knowledge_version : scope.knowledge_version,
@@ -293,7 +306,7 @@ module Finance
             candidates: active ? active.candidates : available(scope, user),
             history: scope.runs.order(started_at: :desc).limit(50).map { |r|
               r.slice(:id, :source, :status, :started_at, :completed_at, :knowledge_version, :cost_micros)
-                .merge(restored_through: r.statistics["restored_through"])
+                .merge(restored_through: r.statistics["restored_through"], replay_of: r.statistics["replay_of"])
             },
             metrics: {"s0_coverage_delta" => nil, "external_inference_reduction" => nil}.merge(metrics)
           )
