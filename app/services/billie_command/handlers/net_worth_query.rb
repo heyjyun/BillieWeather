@@ -14,7 +14,8 @@ module BillieCommand
         crypto = Finance::MarketData::Portfolio.for(user, currency: currency)
         crypto_addition = crypto.held? ? crypto.net_worth_addition : nil
         convertible = [addition, crypto_addition].compact.all? { |a| a[:currency] == currency }
-        total = if accounts[:net_worth] && convertible
+        missing = accounts[:missing].to_i + addition.to_h[:unknown].to_i + crypto_addition.to_h[:unknown].to_i
+        total = if accounts[:net_worth] && convertible && missing.zero?
           accounts[:net_worth] + (addition ? addition[:amount] : 0) + (crypto_addition ? crypto_addition[:amount] : 0)
         end
         breakdown = [
@@ -24,7 +25,7 @@ module BillieCommand
           ({key: "crypto", amount: money(crypto_addition[:amount]), unknown: crypto_addition[:unknown]} if crypto_addition)
         ].compact
         Outcome.new(card: {type: "query", metric: "net_worth", currency: currency, amount: total && money(total),
-                           missing: accounts[:missing].to_i + addition.to_h[:unknown].to_i + crypto_addition.to_h[:unknown].to_i,
+                           missing: missing,
                            breakdown: breakdown, url: url(:finance_accounts)}.compact)
       end
     end

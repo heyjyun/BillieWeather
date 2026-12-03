@@ -12,9 +12,9 @@
   <% accounts = Finance::BankAccount.net_worth_for(current_user) %>
   <% totals = portfolio.totals if portfolio.held.any? %>
   <% convertible = crypto_addition.nil? || crypto_addition[:currency] == cur %>
-  <% total_known = accounts[:net_worth] && convertible %>
-  <% total = total_known ? accounts[:net_worth] + addition[:amount] + (crypto_addition ? crypto_addition[:amount] : 0) : nil %>
   <% excluded = addition[:unknown] + crypto_addition.to_h[:unknown].to_i %>
+  <% total_known = accounts[:net_worth] && convertible && excluded.zero? %>
+  <% total = total_known ? accounts[:net_worth] + addition[:amount] + (crypto_addition ? crypto_addition[:amount] : 0) : nil %>
   <section class="bw-panel bw-section-gap" id="<%= local_assigns.fetch(:id, "fixed-assets-summary") %>" aria-labelledby="<%= local_assigns.fetch(:id, "fixed-assets-summary") %>-title" data-fixed-assets-summary>
     <div class="bw-asset-summary-head">
       <h2 id="<%= local_assigns.fetch(:id, "fixed-assets-summary") %>-title"><%= t("billie.fixed_assets.summary.title") %></h2>
