@@ -2,7 +2,7 @@
 
 Scope covers the master development directive, full implementation program, feedback and instruction optimization extension, Billie Credits platform, and research program. The Answer & Earn directive defines the contribution experience. The later Founding Member amendment governs reward eligibility throughout phases 21–40. The task-local execution and subscription controls apply to every workstream.
 
-The engineering baseline is Development build 935 at `37548e66`. This register includes repository evidence through `fa59bff7`. A local commit, a passing synthetic test, Development installation, and Production authorization are separate milestones. Verify the current commit and installed build before recording further acceptance.
+The engineering baseline is Development build 935 at `37548e66`. This register includes repository evidence through the integration checkpoints below. A local commit, a passing synthetic test, Development installation, and Production authorization are separate milestones. Verify the current commit and installed build before recording further acceptance.
 
 ## Evidence and dependencies
 
@@ -48,7 +48,7 @@ The engineering baseline is Development build 935 at `37548e66`. This register i
 | 02 API/model router | Partial, bounded configured S2→S3 recovery | Verify each supported capability and per-attempt admission, including quota refusal and no retry after streamed output; 01. |
 | 03 S0–S3 | Partial, tier configuration, deterministic extraction and high-tier gateways | Preserve assigned models; exercise confidence thresholds, ambiguity and escalation cost; 02. |
 | 04 Unified task engine | Partial, versioned commands, risk checks and proposal previews | Exercise plan→clarification→confirmation→execution/retry/rollback across server/device; 02–03. |
-| 05 Entity resolution | Partial, explicit unresolved account references request clarification and first four candidate entity kinds evaluated | Verify collisions, aliases, multilingual correction and action preservation across supported entities; 04/16. |
+| 05 Entity resolution | Partial, explicit unresolved account references request clarification and five candidate entity kinds evaluated | Verify collisions, aliases, multilingual correction and action preservation across supported entities; 04/16. |
 | 06 Context | Partial, scoped context builder and bounded conversation history | Verify relevant data survives truncation, permissions change safely, stale context invalidates; 04–05. |
 | 07 Memory | Partial, personal turns, preferences and confirmed operations | Verify consent, durable artifacts, retrieval, expiration and erasure; 06 and schema coordination for persistence. |
 | 08 Retrieval | Partial, reviewed and personal knowledge plus financial reads | Measure ranking, scope, freshness and authoritative fallback; 05–07. |
@@ -59,7 +59,7 @@ The engineering baseline is Development build 935 at `37548e66`. This register i
 | 13 Tool registry | Partial, financial reads, commands and module catalog | Trace discovery, input/output contracts, authorization and side effects per module; 01/04. |
 | 14 Cross-module intelligence | Partial, forecasts and receivable reads | Trace every amount to authorized source or labeled estimate; test mixed currencies, missing data and dismissal; 08/13. |
 | 15 Financial feedback loops | Partial, feedback and forecast event paths | Pair predicted and confirmed business outcomes across modules, deduplicate, handle withdrawals; 10/13–14 and module owners. |
-| 16 Continuous evaluation | Partial, command suite and two candidate financial-entity inventories | At commit a6e8a11e, the entity inventories contain 37 unique record-resolution cases, 3 books and 22 variant families. Reach ≥800 representative cases, validate disjoint lineage, retain sealed independent labels, and measure end-to-end intent and entity accuracy. Candidate counts cannot establish held-out performance. |
+| 16 Continuous evaluation | Partial, command suite and three candidate financial-entity inventories | At build 950, the candidate entity inventories contain 53 record-resolution cases across 5 books, 43 incidents and 28 variant families. Reach ≥800 representative cases, validate disjoint lineage, retain sealed independent labels, and measure end-to-end intent and entity accuracy. Candidate counts cannot establish held-out performance. |
 | 17 Cost/latency/reliability | Partial, meters, circuits and offline timings | Verify attempt/task totals, cache behavior, latency and failure cutoffs. D03 gates paid live evidence; 02/16. |
 | 18 Security/privacy | Partial, scoped authorization, ownership, mutation and membership tests | Verify isolation, prompt/data trust boundaries, stale previews, erasure and idempotency; independent critical review before release. |
 | 19 Cross-platform | Partial, Web, Universal and Development client evidence | Verify authentication, full history restore, revocation, Dev/Stable environment routing and developer-only capability visibility; 12/18. |
@@ -118,4 +118,21 @@ For each accepted scope, record exact commit, tests, observed failures, fix stat
 
 ## Integrated evidence after build 940
 
-Builds 941–942 added protected corpus partitions and scoped financial record evaluation. All 37 candidate cases passed across three synthetic books. The combined focused suites passed 10 tests and 76 assertions. Phase 16 still requires 763 further cases, representative coverage and an independent sealed evaluation.
+Builds 941–942 added protected corpus partitions and scoped financial record evaluation. All 37 candidate cases passed across three synthetic books. The combined focused suites passed 10 tests and 76 assertions. At that checkpoint phase 16 required 763 further cases, representative coverage and an independent sealed evaluation.
+
+### Integrated verification at build 950
+
+The scoped transaction and budget read handlers now require clarification before returning results for an ambiguous or missing explicit category. Single and batch creation preserve category choices through validation. A real Gateway test selected each of two Unicode-distinct categories and confirmed the stored transaction. Missing or foreign transaction selections return a clarification before update or deletion. The gateway, protocol and related focused suites passed 58 tests and 654 assertions.
+
+The combined entity suite passed 13 tests and 91 assertions. The candidate inventory exposes 29 unique-match outcomes, 16 missing and 8 clarification cases. All 53 passed against the corresponding resolver or preview handler. No independent sealed entity benchmark is accepted. The 800-case gate remains 747 cases short.
+
+The 336-test command/AI run had one latency failure (p95 167.6 ms). A second timing sample was 246.6 ms. Fixed-vocabulary compilation and an empty-alias fast path preserve scoped behavior without retaining user vocabulary. A fresh 120-command sample recorded p95 26.6 ms; the grouped System One/evaluation run passed 36 tests and 255 assertions. Recheck the broader suite and keep production latency verification open.
+
+### Integration and research reconciliation after build 950
+
+- The updated command and AI suites passed 345 tests and 2,232 assertions. The 120-command local p95 was 40.3 ms in that broader run. The Universal command and assistant suites passed 52 tests in seven files.
+- Phases 09–11 now validate override review dates and reasons, remove withdrawn override precedence from server reads and fresh synchronization snapshots, and permit audited rollback to zero despite an invalid current catalog. The focused publication, withdrawal and orchestrator suites passed 17 tests and 86 assertions. Offline-device invalidation timing remains open.
+- Phase 13 has a [13-domain trace](BAIE_TOOL_COVERAGE.md). Reports, Financial Data Hub, statements/receipts and data management have partial tool coverage. Verification via a registered tool does not certify every module or the client transport.
+- Research reports 00–13 and the twelve topic files are present. Report 11 records nine distinct review findings. D01–D05 remain with the owner. An earlier progress note counted ten findings; the review table is authoritative.
+
+The registered read-only inbox tool passed its two-owner statement/receipt integration test (eight assertions), including expiry, duplicate review and dismissal. The fixture follows the database constraints for review TTL and duplicate links.
