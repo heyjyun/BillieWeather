@@ -3,6 +3,20 @@ module Ai
   # remain unattributed. Group in PostgreSQL so the report size is independent of volume.
   module LayerMetrics
     DAYS = 90
+    # A retry can contain usage for its final response only. Estimates cover all
+    # attempts, while actual charges and measured tokens require a single attempt.
+    # Rows explicitly settled without a provider call do not affect totals.
+    USAGE_TOTALS = {
+      input_tokens: "provider_attempts = 1 AND usage_reported AND input_tokens IS NOT NULL",
+      output_tokens: "provider_attempts = 1 AND usage_reported AND output_tokens IS NOT NULL",
+      estimated_tokens: "estimated_tokens IS NOT NULL",
+      estimated_cost_micros: "estimated_cost_micros IS NOT NULL",
+      actual_cost_micros: "provider_attempts = 1 AND actual_cost_micros IS NOT NULL"
+    }.map do |column, complete|
+      "CASE WHEN BOOL_AND(status <> 'reserved' AND provider_attempts IS NOT NULL AND " \
+        "(provider_attempts = 0 OR COALESCE((#{complete}), FALSE))) " \
+        "THEN SUM(#{column}) FILTER (WHERE provider_attempts > 0) END AS #{column}"
+    end.join(", ").freeze
     SUMMARY = <<~SQL.squish.freeze
       COUNT(*) FILTER (WHERE provider_attempts > 0) AS requests,
       COALESCE(SUM(provider_attempts), 0) AS attempts,
@@ -12,11 +26,7 @@ module Ai
       COUNT(*) FILTER (WHERE status = 'error' AND provider_attempts IS NULL) AS unconfirmed,
       COUNT(*) FILTER (WHERE error_code = 'rate_limited') AS rate_limited,
       COUNT(*) FILTER (WHERE error_code = 'quota') AS quota_exhausted,
-      SUM(input_tokens) FILTER (WHERE usage_reported) AS input_tokens,
-      SUM(output_tokens) FILTER (WHERE usage_reported) AS output_tokens,
-      SUM(estimated_tokens) FILTER (WHERE provider_attempts > 0) AS estimated_tokens,
-      SUM(estimated_cost_micros) FILTER (WHERE provider_attempts > 0) AS estimated_cost_micros,
-      SUM(actual_cost_micros) AS actual_cost_micros,
+      #{USAGE_TOTALS},
       COUNT(actual_cost_micros) AS actual_cost_reports,
       COUNT(*) FILTER (WHERE usage_reported) AS token_reports,
       COUNT(estimated_cost_micros) FILTER (WHERE provider_attempts > 0) AS cost_estimates,
@@ -55,12 +65,13 @@ module Ai
               s0_decisions: 0, learned_decisions: 0, external_decisions: 0, learning_promotions: 0,
               input_tokens: nil, output_tokens: nil, estimated_cost_micros: nil, actual_cost_micros: nil}
       }
-      recent.where("provider_attempts > 0").group(:simulated, Arel.sql("DATE(created_at)"))
-        .pluck(:simulated, Arel.sql("DATE(created_at), COUNT(*), SUM(input_tokens) FILTER (WHERE usage_reported),
-          SUM(output_tokens) FILTER (WHERE usage_reported), SUM(estimated_cost_micros), SUM(actual_cost_micros)"))
-        .each do |sim, day, count, input, output, estimate, actual|
-          history[[sim, day]].merge!(requests: count, input_tokens: input&.to_i, output_tokens: output&.to_i,
-            estimated_cost_micros: estimate&.to_i, actual_cost_micros: actual&.to_i)
+      recent.group(:simulated, Arel.sql("DATE(created_at)"))
+        .having("COUNT(*) FILTER (WHERE provider_attempts > 0 OR provider_attempts IS NULL OR status = 'reserved') > 0")
+        .select(:simulated, Arel.sql("DATE(created_at) AS day, COUNT(*) FILTER (WHERE provider_attempts > 0) AS requests, #{USAGE_TOTALS}"))
+        .each do |row|
+          history[[row.simulated, row.day]].merge!(requests: row.requests.to_i, input_tokens: row.input_tokens&.to_i,
+            output_tokens: row.output_tokens&.to_i, estimated_cost_micros: row.estimated_cost_micros&.to_i,
+            actual_cost_micros: row.actual_cost_micros&.to_i)
       end
       events.since(since).where(intelligence_layer: "S0").group(:simulated, Arel.sql("DATE(created_at)"))
         .pluck(:simulated, Arel.sql("DATE(created_at), SUM(s0_decisions), SUM(learned_decisions)")).each do |sim, day, all, learned|
