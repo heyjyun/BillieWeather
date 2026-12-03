@@ -13,7 +13,7 @@ en:
         tax_advisor:
           intro: "Work with your accountant or tax advisor inside BillieWeather. This feature is coming soon."
         tax_filing:
-          intro: "File your return from BillieWeather. This feature is coming soon."
+          intro: "Check what's ready, export your workpaper package, and record how and when you actually filed. BillieWeather never files, pays or submits anything for you."
       tabs:
         tax_overview:
           overview: "Overview"
@@ -681,6 +681,8 @@ en:
             other: "%{count} items to consider. Only items marked as included are in your estimate."
         readiness:
           text: "You are %{score}% ready. Open items are listed below."
+        filing:
+          text: "You are %{score}% ready to file. See the readiness items and your filing record on Tax Filing."
         lines:
           total_tax: "Estimated tax"
           paid: "Paid so far"
@@ -715,6 +717,51 @@ en:
             profile_update: "Proposed Tax Profile changes"
             transaction_review: "Proposed tax treatment for transactions"
             scenario_create: "Proposed planning scenario"
+      filing:
+        saved: "Filing record saved."
+        steps:
+          profile: "Complete your tax profile"
+          income: "Review income"
+          deductions: "Review deductions and documents"
+          documents: "Collect supporting documents"
+          review: "Resolve what's missing"
+          export: "Export your workpaper package"
+          file: "Record what happened"
+        step_help:
+          profile: "Your tax profile is missing information the estimate needs. Finish it before preparing to file."
+          income: "Some tax-relevant transactions still need a decision in Tax Preparation."
+          deductions: "Some confirmed transactions changed since you classified them and need another look."
+          documents: "Upload or mark the documents your situation expects before you export."
+          review: "A few readiness items below still need attention."
+          export: "Readiness looks good. Export your workpaper package to use yourself or share with a preparer."
+          file: "You've recorded this year's filing. You can update it any time if something changes."
+        method_label: "How are you filing?"
+        methods:
+          self_prepared: "Preparing it myself"
+          tax_software: "Tax software (e.g. TurboTax, FreeTaxUSA, H&R Block)"
+          cpa_or_advisor: "A CPA or tax advisor"
+          irs_free_file: "IRS Free File"
+          other: "Another way"
+          undecided: "Not decided yet"
+        status_label: "Status"
+        statuses:
+          not_started: "Not started"
+          in_progress: "In progress"
+          filed: "Filed"
+          accepted: "Accepted"
+          rejected: "Rejected — needs correction"
+          amended: "Amended"
+        filed_on: "Filed on"
+        confirmation_number: "Confirmation number"
+        final_liability: "Final tax liability (once known)"
+        actual_payments: "Actual payments made"
+        refund_amount: "Refund received"
+        note: "Note"
+        save: "Save filing record"
+        current_title: "Your filing record"
+        current_empty: "Nothing recorded yet."
+        current_updated: "Last updated %{date}"
+        disclaimer: "BillieWeather never files, pays or submits anything on your behalf. This page only tracks what you tell it."
       coming_soon:
         badge: "Coming soon"
         planned: "Planned"

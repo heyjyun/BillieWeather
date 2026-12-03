@@ -13,7 +13,7 @@ zh-TW:
         tax_advisor:
           intro: "在 BillieWeather 中與您的會計師或稅務顧問協作。此功能即將推出。"
         tax_filing:
-          intro: "在 BillieWeather 中申報納稅。此功能即將推出。"
+          intro: "查看準備情況，匯出工作底稿包，並記錄您實際申報的時間與方式。BillieWeather 不會代您申報、繳納或提交任何內容。"
       tabs:
         tax_overview:
           overview: "概覽"
@@ -681,6 +681,8 @@ zh-TW:
             other: "有 %{count} 項值得考慮。只有標示為「已計入估算」的項目包含在估算中。"
         readiness:
           text: "準備完成度 %{score}%。未完成的項目如下。"
+        filing:
+          text: "您的申報準備完成度為 %{score}%。請查看準備情況項目以及「報稅」頁面上的申報記錄。"
         lines:
           total_tax: "估算稅額"
           paid: "目前已繳"
@@ -715,6 +717,51 @@ zh-TW:
             profile_update: "建議的稅務檔案修改"
             transaction_review: "建議的交易稅務處理"
             scenario_create: "建議的規劃情境"
+      filing:
+        saved: "申報記錄已儲存。"
+        steps:
+          profile: "完善您的稅務檔案"
+          income: "審核收入"
+          deductions: "審核扣除額與文件"
+          documents: "收集佐證文件"
+          review: "解決缺漏項目"
+          export: "匯出工作底稿包"
+          file: "記錄實際情況"
+        step_help:
+          profile: "您的稅務檔案缺少估算所需的資訊。請在準備申報前完成它。"
+          income: "「稅務準備」中仍有一些與稅務相關的交易需要您做出判斷。"
+          deductions: "部分已確認的交易在分類後發生變動，需要重新檢視。"
+          documents: "匯出前，請上傳或標示您情況所需的文件。"
+          review: "下方部分準備情況項目仍需留意。"
+          export: "準備情況良好。匯出您的工作底稿包以供自用或與報稅人員分享。"
+          file: "您已記錄今年的申報情況。如有變動，可隨時更新。"
+        method_label: "您打算如何申報？"
+        methods:
+          self_prepared: "自己準備"
+          tax_software: "報稅軟體（例如 TurboTax、FreeTaxUSA、H&R Block）"
+          cpa_or_advisor: "會計師或稅務顧問"
+          irs_free_file: "IRS Free File"
+          other: "其他方式"
+          undecided: "尚未決定"
+        status_label: "狀態"
+        statuses:
+          not_started: "尚未開始"
+          in_progress: "進行中"
+          filed: "已申報"
+          accepted: "已受理"
+          rejected: "已被退回 — 需要更正"
+          amended: "已更正申報"
+        filed_on: "申報日期"
+        confirmation_number: "確認號碼"
+        final_liability: "最終應納稅額（確定後填寫）"
+        actual_payments: "實際繳納金額"
+        refund_amount: "收到的退稅"
+        note: "備註"
+        save: "儲存申報記錄"
+        current_title: "您的申報記錄"
+        current_empty: "尚無記錄。"
+        current_updated: "最近更新於 %{date}"
+        disclaimer: "BillieWeather 不會代您申報、繳納或提交任何內容。此頁面僅記錄您自己填寫的內容。"
       coming_soon:
         badge: "即將推出"
         planned: "規劃內容"

@@ -66,7 +66,8 @@ class Tax::AssistantTest < ActiveSupport::TestCase
     assert_equal "readiness", assistant.ask("Am I ready to prepare my tax return?").answer["topic"]
     filing = assistant.ask("Can I e-file my tax return here?")
     assert_equal "filing", filing.answer["topic"]
-    assert_match I18n.t("billie.tax.coming_soon.filing.not_yet"), filing.answer["text"]
+    assert_match(/\d+%/, filing.answer["text"])
+    assert_equal "tax_filing", filing.answer["links"].first["page"]
     assert_equal "advisor", assistant.ask("Can my CPA see my records?").answer["topic"]
   end
 

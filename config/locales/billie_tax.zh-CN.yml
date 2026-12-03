@@ -13,7 +13,7 @@ zh-CN:
         tax_advisor:
           intro: "在 BillieWeather 中与您的会计师或税务顾问协作。此功能即将推出。"
         tax_filing:
-          intro: "在 BillieWeather 中申报纳税。此功能即将推出。"
+          intro: "查看准备情况，导出工作底稿包，并记录您实际申报的时间和方式。BillieWeather 不会代您申报、缴纳或提交任何内容。"
       tabs:
         tax_overview:
           overview: "概览"
@@ -681,6 +681,8 @@ zh-CN:
             other: "有 %{count} 项值得考虑。只有标记为“已计入估算”的项目包含在估算中。"
         readiness:
           text: "准备完成度 %{score}%。未完成的项目如下。"
+        filing:
+          text: "您的申报准备完成度为 %{score}%。请查看准备情况项目以及“报税”页面上的申报记录。"
         lines:
           total_tax: "估算税额"
           paid: "目前已缴"
@@ -715,6 +717,51 @@ zh-CN:
             profile_update: "建议的税务档案修改"
             transaction_review: "建议的交易税务处理"
             scenario_create: "建议的规划情景"
+      filing:
+        saved: "申报记录已保存。"
+        steps:
+          profile: "完善您的税务档案"
+          income: "审核收入"
+          deductions: "审核扣除项和文件"
+          documents: "收集支持文件"
+          review: "解决缺失项"
+          export: "导出工作底稿包"
+          file: "记录实际情况"
+        step_help:
+          profile: "您的税务档案缺少估算所需的信息。请在准备申报前完善它。"
+          income: "在“税务准备”中仍有一些与税务相关的交易需要您做出判断。"
+          deductions: "一些已确认的交易在分类后发生了变化，需要重新查看。"
+          documents: "导出前，请上传或标记您情况所需的文件。"
+          review: "下面的部分准备情况项目仍需关注。"
+          export: "准备情况良好。导出您的工作底稿包以供自用或与报税人员共享。"
+          file: "您已记录今年的申报情况。如有变化，可随时更新。"
+        method_label: "您打算如何申报？"
+        methods:
+          self_prepared: "自己准备"
+          tax_software: "报税软件（例如 TurboTax、FreeTaxUSA、H&R Block）"
+          cpa_or_advisor: "注册会计师或税务顾问"
+          irs_free_file: "IRS Free File"
+          other: "其他方式"
+          undecided: "尚未决定"
+        status_label: "状态"
+        statuses:
+          not_started: "尚未开始"
+          in_progress: "进行中"
+          filed: "已申报"
+          accepted: "已受理"
+          rejected: "已被退回 — 需要更正"
+          amended: "已更正申报"
+        filed_on: "申报日期"
+        confirmation_number: "确认号码"
+        final_liability: "最终应纳税额（确定后填写）"
+        actual_payments: "实际缴纳金额"
+        refund_amount: "收到的退税"
+        note: "备注"
+        save: "保存申报记录"
+        current_title: "您的申报记录"
+        current_empty: "尚无记录。"
+        current_updated: "最近更新于 %{date}"
+        disclaimer: "BillieWeather 不会代您申报、缴纳或提交任何内容。此页面仅记录您自己填写的内容。"
       coming_soon:
         badge: "即将推出"
         planned: "计划内容"

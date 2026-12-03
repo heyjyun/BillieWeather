@@ -31,9 +31,13 @@ Rails.application.routes.draw do
       patch "documents", to: "tax_preparation#update_document", as: :tax_documents
       get "export", to: "tax_preparation#export", as: :tax_export
 
-      # Coming soon: placeholder pages only (no invitations, sharing, payments or e-filing).
+      # Coming soon: placeholder page only (no invitations, sharing, payments or live directory search).
       get "advisor", to: "tax_advisor#show", as: :tax_advisor
+
+      # Tax Filing: readiness -> export (reuses tax_preparation#export) -> the person's own filing record.
+      # BillieWeather never files, pays or transmits anything.
       get "filing", to: "tax_filing#show", as: :tax_filing
+      post "filing/record", to: "tax_filing#record", as: :record_tax_filing
     end
   end
 

@@ -1,0 +1,57 @@
+<%= render "finance/tax/header" %>
+<section class="bw-panel bw-section-gap" aria-labelledby="tax-filing-step-title">
+  <div class="bw-panel-heading">
+    <h2 id="tax-filing-step-title"><%= t("billie.tax.filing.steps.#{@step}") %></h2>
+    <span class="bw-pill"><%= t("billie.tax.readiness.score", score: @readiness["score"]) %></span>
+  </div>
+  <p class="bw-caption"><%= t("billie.tax.filing.step_help.#{@step}") %></p>
+  <ul class="bw-tax-checklist">
+    <% @readiness["items"].each do |item| %><li><%= tax_status_badge(item["status"]) %> <%= t("billie.tax.readiness.items.#{item["code"]}", count: item["count"] || 0) %></li><% end %>
+  </ul>
+  <div class="bw-inline-actions">
+    <%= link_to t("billie.modules.names.tax_profile"), finance_tax_profile_path, class: "bw-text-link" %>
+    <%= link_to t("billie.modules.names.tax_preparation"), finance_tax_preparation_path(tab: "review"), class: "bw-text-link" %>
+  </div>
+</section>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="tax-filing-export-title">
+  <h2 id="tax-filing-export-title"><%= t("billie.tax.preparation.export_title") %></h2>
+  <p class="bw-caption"><%= t("billie.tax.preparation.export_help") %></p>
+  <div class="bw-inline-actions">
+    <%= link_to t("billie.tax.preparation.export_json"), finance_tax_export_path(format: :json), class: "bw-button bw-button-outline" %>
+    <%= link_to t("billie.tax.preparation.export_csv"), finance_tax_export_path(format: :csv), class: "bw-button bw-button-outline" %>
+  </div>
+</section>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="tax-filing-record-title">
+  <h2 id="tax-filing-record-title"><%= t("billie.tax.filing.current_title") %></h2>
+  <% if @filing %>
+    <p>
+      <span class="bw-pill"><%= t("billie.tax.filing.statuses.#{@filing["status"]}") %></span>
+      <% if @filing["method"] %><%= t("billie.tax.filing.methods.#{@filing["method"]}") %><% end %>
+    </p>
+    <% if @filing["updated_at"] %><p class="bw-caption"><%= t("billie.tax.filing.current_updated", date: l(Time.iso8601(@filing["updated_at"]), format: :short)) %></p><% end %>
+  <% else %>
+    <p class="bw-caption"><%= t("billie.tax.filing.current_empty") %></p>
+  <% end %>
+  <%= form_with url: finance_record_tax_filing_path, method: :post, local: true, data: {turbo: false}, class: "bw-form bw-tax-filing-form" do %>
+    <label><span><%= t("billie.tax.filing.method_label") %></span>
+      <select name="method">
+        <% Tax::Filing::METHODS.each do |m| %><option value="<%= m %>" <%= "selected" if (@filing ? @filing["method"] : "undecided") == m %>><%= t("billie.tax.filing.methods.#{m}") %></option><% end %>
+      </select>
+    </label>
+    <label><span><%= t("billie.tax.filing.status_label") %></span>
+      <select name="status" required>
+        <% Tax::Filing::STATUSES.each do |s| %><option value="<%= s %>" <%= "selected" if (@filing ? @filing["status"] : "not_started") == s %>><%= t("billie.tax.filing.statuses.#{s}") %></option><% end %>
+      </select>
+    </label>
+    <label><span><%= t("billie.tax.filing.filed_on") %></span><input type="date" name="filed_on" value="<%= @filing&.dig("filed_on") %>"></label>
+    <label><span><%= t("billie.tax.filing.confirmation_number") %></span><input type="text" name="confirmation_number" value="<%= @filing&.dig("confirmation_number") %>" maxlength="80"></label>
+    <label><span><%= t("billie.tax.filing.final_liability") %></span><input type="text" inputmode="decimal" name="final_liability" value="<%= @filing&.dig("final_liability") %>"></label>
+    <label><span><%= t("billie.tax.filing.actual_payments") %></span><input type="text" inputmode="decimal" name="actual_payments" value="<%= @filing&.dig("actual_payments") %>"></label>
+    <label><span><%= t("billie.tax.filing.refund_amount") %></span><input type="text" inputmode="decimal" name="refund_amount" value="<%= @filing&.dig("refund_amount") %>"></label>
+    <label class="bw-tax-filing-note"><span><%= t("billie.tax.filing.note") %></span><textarea name="note" maxlength="300"><%= @filing&.dig("note") %></textarea></label>
+    <div class="bw-inline-actions"><button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.filing.save") %></button></div>
+  <% end %>
+  <p class="bw-caption"><%= t("billie.tax.filing.disclaimer") %></p>
+</section>
