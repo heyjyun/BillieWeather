@@ -28,4 +28,11 @@ namespace :baie do
   task acceptance_report: :environment do
     puts JSON.pretty_generate(BillieCommand::Evals::AcceptanceReport.run)
   end
+
+  desc "Check all Phase 20 gates offline; exit nonzero when evidence is missing or a target is unmet"
+  task check_acceptance: :environment do
+    report = BillieCommand::Evals::AcceptanceReport.run
+    puts JSON.pretty_generate(report)
+    abort "Phase 20 gates remain open" if report[:blocking_gates].any?
+  end
 end
