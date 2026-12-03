@@ -1,0 +1,74 @@
+/* Categories page — new classes are prefixed cat- to avoid clashing with the global bw-* vocabulary
+   defined in public/billie.css (reused as-is for page shell, panels, buttons, tables, forms, modal),
+   same convention as src/recurring/recurring.css's rb- prefix. */
+.cat-page { display: flex; flex-direction: column; gap: 1rem; }
+
+.cat-assistant { display: flex; flex-direction: column; gap: 0.5rem; }
+.cat-assistant-title { margin: 0; font-size: 1rem; }
+.cat-assistant-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cat-assistant-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; max-height: 14rem; overflow-y: auto; }
+.cat-assistant-user { align-self: flex-end; background: var(--bw-button-dark-bg, #1a1a1a); color: #fff; padding: 0.35rem 0.6rem; border-radius: 0.6rem; }
+.cat-assistant-billie { align-self: flex-start; background: var(--bw-panel-bg, #f3f3f3); padding: 0.35rem 0.6rem; border-radius: 0.6rem; }
+.cat-assistant-preview { border: 1px solid var(--bw-panel-border, #e5e5e5); border-radius: 0.5rem; padding: 0.5rem; }
+.cat-assistant-form { display: flex; gap: 0.4rem; }
+.cat-assistant-form input { flex: 1; }
+
+.cat-context-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 1rem; }
+
+.cat-review-list, .cat-suggestions-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.cat-review-row, .cat-suggestion-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.4rem 0; border-bottom: 1px solid var(--bw-panel-border, #e5e5e5); flex-wrap: wrap; }
+.cat-review-main { display: flex; flex-direction: column; gap: 0.1rem; }
+.cat-review-note { opacity: 0.75; }
+.cat-review-none { font-style: italic; }
+.cat-review-actions { display: flex; align-items: center; gap: 0.4rem; }
+.cat-suggestions-toolbar { display: flex; gap: 0.75rem; margin-bottom: 0.4rem; }
+
+.cat-proposals ul { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.cat-proposal-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.3rem 0; border-bottom: 1px solid var(--bw-panel-border, #e5e5e5); }
+.cat-proposal-row input { width: 10rem; }
+
+.cat-filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.cat-filter-more > summary { cursor: pointer; }
+.cat-filter-more-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+.cat-tag-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+
+.cat-view-nav { margin-block: 0.25rem; }
+
+.cat-donut-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.cat-donut-row svg { width: 13rem; height: 13rem; flex-shrink: 0; }
+.cat-donut-hole { fill: var(--bw-panel-bg, #fff); }
+.cat-legend { list-style: none; margin: 0; padding: 0; flex: 1 1 14rem; }
+.cat-legend li { display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0; }
+.cat-legend i { width: 0.7rem; height: 0.7rem; border-radius: 0.2rem; display: inline-block; flex-shrink: 0; }
+.cat-legend-amount { margin-inline-start: auto; opacity: 0.85; }
+
+.cat-bar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.cat-bar-row { display: flex; align-items: center; gap: 0.6rem; width: 100%; background: none; border: none; padding: 0.2rem 0; text-align: start; cursor: pointer; }
+.cat-bar-name { flex: 0 0 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-bar-track { flex: 1; background: var(--bw-panel-bg, #eee); border-radius: 999px; height: 0.6rem; overflow: hidden; display: block; }
+.cat-bar-track span { display: block; height: 100%; background: var(--bw-accent, #2f6fed); border-radius: inherit; }
+
+.cat-tree-section { padding-block: 0.5rem; }
+.cat-tree-root, .cat-tree-children { list-style: none; margin: 0; padding: 0; }
+.cat-tree-children { padding-inline-start: 1.1rem; }
+.cat-tree-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.25rem 0; }
+.cat-tree-name { background: none; border: none; cursor: pointer; text-align: start; padding: 0; font: inherit; color: inherit; }
+.cat-tree-custom { opacity: 0.6; }
+.cat-tree-stats { display: flex; align-items: center; gap: 0.6rem; flex-shrink: 0; }
+.cat-tree-section summary { cursor: pointer; list-style: none; }
+.cat-tree-section summary::-webkit-details-marker { display: none; }
+
+.cat-detail-list { list-style: none; margin: 0; padding: 0; }
+.cat-detail-row { display: flex; justify-content: space-between; padding: 0.25rem 0; border-bottom: 1px solid var(--bw-panel-border, #e5e5e5); }
+
+.cat-manage-tabs { display: flex; gap: 0.5rem; margin-block: 0.5rem; }
+.cat-manage-tabs button { background: none; border: none; padding: 0.3rem 0.7rem; border-radius: 0.4rem 0.4rem 0 0; cursor: pointer; opacity: 0.7; }
+.cat-manage-tabs button.cat-tab-active { opacity: 1; background: var(--bw-panel-bg, #f3f3f3); font-weight: 600; }
+.cat-manage-body { display: flex; flex-direction: column; gap: 0.75rem; }
+.cat-manage-body fieldset { border: 1px solid var(--bw-panel-border, #e5e5e5); border-radius: 0.5rem; padding: 0.6rem 0.75rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.cat-manage-body legend { font-size: 0.85em; opacity: 0.75; padding: 0 0.3rem; }
+.cat-manage-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; width: 100%; }
+
+.cat-empty-state { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+
+[data-theme="dark"] .cat-manage-tabs button.cat-tab-active { background: var(--bw-panel-bg-dark, #1c1c1c); }

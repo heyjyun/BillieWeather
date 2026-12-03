@@ -8,9 +8,14 @@ module Finance
     DETAIL_LIMIT = 100
 
     before_action :load_category, only: [:update, :destroy, :move, :reorder, :expand, :merge]
+    helper_method :category_tree_json, :category_row_json, :proposal_json, :categories_endpoints, :page_json
 
     def index
       load_page
+      respond_to do |format|
+        format.html
+        format.json { render json: page_json }
+      end
     end
 
     def create
@@ -18,7 +23,10 @@ module Finance
       category = Category.create_for!(current_user, name: attrs[:name], parent: attrs[:parent_name].presence, kind: attrs[:category_kind])
       AuditEvent.record!(user: current_user, action: "create", subject: ["Category", category.name], summary: category.name,
         changes: {"before" => {}, "after" => {"name" => category.name, "parent" => category.parent&.name}})
-      redirect_to finance_categories_path(name: category.name), notice: I18n.t("billie.categories.created", name: category.name)
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: category.name), notice: I18n.t("billie.categories.created", name: category.name) }
+        format.json { render json: {name: category.name}, status: :created }
+      end
     rescue ActiveRecord::RecordInvalid => error
       fail_with(error.record)
     end
@@ -30,7 +38,10 @@ module Finance
           AuditEvent.record!(user: current_user, action: "update", subject: ["Category", @category.name], summary: @category.name,
             changes: {"before" => {"name" => old_name}, "after" => {"name" => @category.name}})
         end
-        redirect_to finance_categories_path(name: @category.name), notice: I18n.t("billie.categories.renamed", old: old_name, name: @category.name)
+        respond_to do |format|
+          format.html { redirect_to finance_categories_path(name: @category.name), notice: I18n.t("billie.categories.renamed", old: old_name, name: @category.name) }
+          format.json { render json: {name: @category.name} }
+        end
       else
         fail_with(@category)
       end
@@ -47,9 +58,15 @@ module Finance
         changes: {"before" => {"name" => name}, "after" => {"moved_to" => destination, "entries" => moved}})
       notice = (destination == Transaction::UNCATEGORIZED) ? I18n.t("billie.categories.deleted", name: name, count: moved) :
         I18n.t("billie.categories.deleted_into", name: name, into: destination, count: moved)
-      redirect_to finance_categories_path, notice: notice
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path, notice: notice }
+        format.json { render json: {moved: moved, destination: destination} }
+      end
     rescue Category::Invalid => error
-      redirect_to finance_categories_path(name: @category.name), alert: category_error(error.code)
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: @category.name), alert: category_error(error.code) }
+        format.json { render json: {error: category_error(error.code)}, status: :unprocessable_entity }
+      end
     end
 
     # Merges this category into another: like delete with that destination, and its subcategories
@@ -60,9 +77,15 @@ module Finance
       moved = @category.merge_into!(target)
       AuditEvent.record!(user: current_user, action: "merge", subject: ["Category", name], summary: name,
         changes: {"before" => {"name" => name}, "after" => {"moved_to" => target.name, "entries" => moved}})
-      redirect_to finance_categories_path(name: target.name), notice: I18n.t("billie.ledger.categories.merged", name: name, into: target.name, count: moved)
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: target.name), notice: I18n.t("billie.ledger.categories.merged", name: name, into: target.name, count: moved) }
+        format.json { render json: {name: target.name, moved: moved} }
+      end
     rescue Category::Invalid => error
-      redirect_to finance_categories_path(name: @category.name), alert: category_error(error.code)
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: @category.name), alert: category_error(error.code) }
+        format.json { render json: {error: category_error(error.code)}, status: :unprocessable_entity }
+      end
     end
 
     # Moves a category (with its subcategories) under another one, or to the top level.
@@ -74,15 +97,24 @@ module Finance
       @category.move_to!(parent)
       AuditEvent.record!(user: current_user, action: "update", subject: ["Category", @category.name], summary: @category.name,
         changes: {"before" => before, "after" => {"parent" => parent&.name, "kind" => @category.category_kind}})
-      redirect_to finance_categories_path(name: @category.name), notice: I18n.t("billie.ledger.categories.arranged", name: @category.name)
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: @category.name), notice: I18n.t("billie.ledger.categories.arranged", name: @category.name) }
+        format.json { render json: {name: @category.name, parent: parent&.name} }
+      end
     rescue Category::Invalid => error
-      redirect_to finance_categories_path(name: @category.name), alert: category_error(error.code)
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: @category.name), alert: category_error(error.code) }
+        format.json { render json: {error: category_error(error.code)}, status: :unprocessable_entity }
+      end
     end
 
     # One step up or down among its siblings.
     def reorder
       @category.reorder!((params[:direction] == "up") ? -1 : 1)
-      redirect_to finance_categories_path(name: @category.name, anchor: "category-tree")
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: @category.name, anchor: "category-tree") }
+        format.json { render json: {name: @category.name} }
+      end
     end
 
     # Opening or closing a category's subcategories in the tree is remembered (default: closed).
@@ -117,11 +149,20 @@ module Finance
       Profile.where(user_id: current_user.id).touch_all
       AuditEvent.record!(user: current_user, action: "update", subject: ["Category", category.name], summary: category.name,
         changes: {"before" => before, "after" => arrangement_of(category.reload)})
-      redirect_to finance_categories_path(name: category.name), notice: I18n.t("billie.ledger.categories.arranged", name: category.name)
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: category.name), notice: I18n.t("billie.ledger.categories.arranged", name: category.name) }
+        format.json { render json: {name: category.name} }
+      end
     rescue Category::Invalid => error
-      redirect_to finance_categories_path(name: category.name), alert: category_error(error.code)
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: category.name), alert: category_error(error.code) }
+        format.json { render json: {error: category_error(error.code)}, status: :unprocessable_entity }
+      end
     rescue ActiveRecord::RecordInvalid
-      redirect_to finance_categories_path(name: category.name), alert: I18n.t("billie.ledger.errors.parent_invalid")
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(name: category.name), alert: I18n.t("billie.ledger.errors.parent_invalid") }
+        format.json { render json: {error: I18n.t("billie.ledger.errors.parent_invalid")}, status: :unprocessable_entity }
+      end
     end
 
     # Adds the default categories this person doesn't have yet (never renames, moves or duplicates).
@@ -131,8 +172,11 @@ module Finance
         AuditEvent.record!(user: current_user, action: "create", subject: ["Category", "suggested"], summary: I18n.t("billie.categories.suggested_summary"),
           changes: {"before" => {}, "after" => {"added" => added}})
       end
-      redirect_to finance_categories_path(anchor: "category-tree"),
-        notice: added.any? ? I18n.t("billie.categories.suggested_added", count: added.length) : I18n.t("billie.categories.suggested_none")
+      notice = added.any? ? I18n.t("billie.categories.suggested_added", count: added.length) : I18n.t("billie.categories.suggested_none")
+      respond_to do |format|
+        format.html { redirect_to finance_categories_path(anchor: "category-tree"), notice: notice }
+        format.json { render json: {added: added} }
+      end
     end
 
     def ai_categorize
@@ -149,10 +193,270 @@ module Finance
       render :index, status: (error.code == :wait) ? :too_many_requests : :unprocessable_entity
     end
 
+    # ---------- JSON-only actions for the React page (clients/universal/web/categories.tsx) ----------
+
+    # The filtered, same-page transaction list the donut/bar/tags views, filters and drill-down all read
+    # from (dedupe-safe: one row per transaction; the client sums spending itself, excluding `is_transfer`
+    # rows and summing `amount_report_currency`, never raw `amount` across currencies).
+    def transactions
+      tree = CategoryTree.new(current_user)
+      scope = filtered_transactions(tree)
+      total = scope.count
+      rows = scope.includes(:bank_account, :merchant, :project, :tags, statement: :bank_account).order(booked_on: :desc, id: :desc).limit(500).to_a
+      currency = Fx::Preferences.new(current_user).read[:base_currency]
+      valuation = Fx::LedgerValues.new(currency: currency)
+      converted = valuation.grouped(current_user.finance_transactions.live.where(id: rows.map(&:id)), :id)
+      render json: {
+        rows: rows.map { |entry| transaction_json(entry, tree, converted[entry.id]) },
+        total_count: total, shown_count: rows.length, report_currency: currency, missing_valuations: valuation.missing_ids.size
+      }
+    end
+
+    # Uncategorized transactions nobody has reviewed yet (Categorizer.automatic: never a person's own
+    # choice). A separate, manual, per-row flow from "AI Suggestions" below — no AI call, no fabricated
+    # confidence or counterparty: only what the transaction itself carries.
+    def review_queue
+      scope = Categorizer.automatic(current_user).order(booked_on: :desc, id: :desc)
+      rows = scope.includes(:bank_account, statement: :bank_account).limit(200).to_a
+      render json: {rows: rows.map { |entry| review_row_json(entry) }, total_count: Categorizer.automatic(current_user).count}
+    end
+
+    # One row of the review queue, accepted with a category the person picked (not AI). Reuses
+    # Finance::Ledger#update so this is audited and tracked exactly like an edit from the Transactions page.
+    def accept_review
+      entry = current_user.finance_transactions.live.find(params[:id])
+      category = params[:category].to_s
+      tree = CategoryTree.new(current_user)
+      return render json: {error: category_error(:category_unknown)}, status: :unprocessable_entity unless tree.include?(category) || category == Transaction::UNCATEGORIZED
+      Ledger.new(current_user).update(entry, {category: category}, verify_category: true)
+      render json: {id: entry.id.to_s, category: entry.reload.category}
+    rescue Ledger::Invalid => error
+      render json: {error: ledger_errors(error.codes)}, status: :unprocessable_entity
+    end
+
+    # Computes AI category suggestions (a real, audited, rate-limited request to the person's chosen
+    # provider) without writing anything — the "AI Suggestions" preview-before-apply panel's data.
+    def ai_preview
+      result = AiCategorizer.new(user: current_user, consent: params[:consent] == "1").preview
+      render json: {rows: result.rows, sent: result.sent, remaining: result.remaining, proposals: result.proposals,
+                    model: result.model, usage_event_id: result.usage_event_id}
+    rescue AiCategorizer::Error => error
+      render json: {error: error.message, code: error.code}, status: (error.code == :wait) ? :too_many_requests : :unprocessable_entity
+    end
+
+    # Applies only the rows the person left checked (and possibly re-categorized) in that panel.
+    def ai_apply
+      permitted = params.permit(assignments: [:category, {ids: []}]).to_h
+      assignments = Array(permitted["assignments"]).map(&:symbolize_keys)
+      applied = AiCategorizer.apply!(user: current_user, assignments: assignments, model: params[:model].presence || "openai",
+        usage_event_id: params[:usage_event_id].presence)
+      render json: {updated: applied[:updated], batch_id: applied[:batch_id]}
+    rescue AiCategorizer::Error => error
+      render json: {error: error.message}, status: :unprocessable_entity
+    end
+
+    def tags_index
+      tags = current_user.finance_tags.ordered.to_a
+      counts = TransactionTag.joins(:finance_transaction).where(finance_transactions: {user_id: current_user.id, deleted_at: nil, superseded_by_id: nil}).group(:tag_id).count
+      render json: {tags: tags.map { |tag| {id: tag.id.to_s, name: tag.name, count: counts[tag.id].to_i} }}
+    end
+
+    def create_tag
+      tag = current_user.finance_tags.new(name: params[:name].to_s.squish, sort_order: (current_user.finance_tags.maximum(:sort_order) || 0) + 1)
+      if tag.save
+        audit!("create", tag, {}, {"name" => tag.name})
+        render json: {id: tag.id.to_s, name: tag.name}, status: :created
+      else
+        render json: {error: tag.errors.full_messages.to_sentence}, status: :unprocessable_entity
+      end
+    end
+
+    def rename_tag
+      tag = current_user.finance_tags.find(params[:id])
+      before = {"name" => tag.name}
+      if tag.update(name: params[:name].to_s.squish)
+        audit!("update", tag, before, {"name" => tag.name})
+        render json: {id: tag.id.to_s, name: tag.name}
+      else
+        render json: {error: tag.errors.full_messages.to_sentence}, status: :unprocessable_entity
+      end
+    end
+
+    def destroy_tag
+      tag = current_user.finance_tags.find(params[:id])
+      count = TransactionTag.where(tag_id: tag.id).count
+      tag.destroy!
+      audit!("delete", tag, {"name" => tag.name, "entries" => count}, {})
+      render json: {id: tag.id.to_s}
+    end
+
+    # Bulk-applies one tag to every selected transaction in one action (not one request per row).
+    def apply_tag
+      tag = current_user.finance_tags.find(params[:id])
+      ids = Array(params[:transaction_ids]).map(&:to_i)
+      scope = current_user.finance_transactions.live.where(id: ids)
+      applied = scope.pluck(:id).count { |id| TransactionTag.find_or_create_by(transaction_id: id, tag_id: tag.id) }
+      render json: {tag: tag.name, applied: applied}
+    end
+
     private
 
     def load_category
       @category = Category.for_user(current_user).find(params[:id])
+    end
+
+    # Date range, account(s), type, category (+ its subtree), tags (match any/all), merchant, project,
+    # currency — the Categories page's filter bar. Params are plain query params (GET), not a form object.
+    def filtered_transactions(tree)
+      scope = current_user.finance_transactions.live
+      if params[:date_from].present?
+        date = begin
+          Date.iso8601(params[:date_from])
+        rescue
+          nil
+        end
+        scope = scope.where(booked_on: date..) if date
+      end
+      if params[:date_to].present?
+        date = begin
+          Date.iso8601(params[:date_to])
+        rescue
+          nil
+        end
+        scope = scope.where(booked_on: ..date) if date
+      end
+      account_ids = Array(params[:account_id]).reject(&:blank?)
+      scope = scope_for_accounts(scope, account_ids) if account_ids.any?
+      case params[:type].presence
+      when "income" then scope = scope.income_kind
+      when "expense" then scope = scope.where(kind: "expense")
+      when "transfer" then scope = scope.where(kind: "transfer")
+      end
+      if params[:category].present? && (tree.include?(params[:category]) || params[:category] == Transaction::UNCATEGORIZED)
+        scope = scope.where(category: tree.subtree(params[:category]))
+      end
+      tag_names = Array(params[:tags]).reject(&:blank?)
+      if tag_names.any?
+        tag_ids = current_user.finance_tags.where(name: tag_names).pluck(:id)
+        if params[:tag_mode] == "all"
+          tag_ids.each { |tag_id| scope = scope.where(id: TransactionTag.where(tag_id: tag_id).select(:transaction_id)) }
+        elsif tag_ids.any?
+          scope = scope.where(id: TransactionTag.where(tag_id: tag_ids).select(:transaction_id))
+        else
+          scope = scope.none
+        end
+      end
+      scope = scope.where(merchant_id: params[:merchant_id]) if params[:merchant_id].present?
+      scope = scope.where(project_id: params[:project_id]) if params[:project_id].present?
+      if params[:currency].present?
+        currency_account_ids = current_user.finance_bank_accounts.where(currency: params[:currency]).pluck(:id)
+        scope = scope_for_accounts(scope, currency_account_ids)
+      end
+      scope
+    end
+
+    # A statement-imported entry carries its account via `statement.bank_account`, not its own
+    # `bank_account_id` (only set for manually-added or API entries — same split
+    # Finance::TransactionsController's own filtering and CSV export already rely on). Matches either.
+    def scope_for_accounts(scope, account_ids)
+      statement_ids = Statement.where(bank_account_id: account_ids).select(:id)
+      scope.where("finance_transactions.bank_account_id IN (?) OR finance_transactions.statement_id IN (?)", account_ids, statement_ids)
+    end
+
+    def effective_account(entry)
+      entry.bank_account || entry.statement&.bank_account
+    end
+
+    def transaction_json(entry, tree, converted_amount)
+      account = effective_account(entry)
+      {id: entry.id.to_s, description: entry.description, original_description: entry.original_description,
+       amount: entry.amount.to_s, currency: account&.currency, amount_report_currency: converted_amount&.to_s,
+       booked_on: entry.booked_on&.iso8601, category: entry.category, tags: entry.tags.map(&:name),
+       merchant_name: entry.merchant&.name, project_name: entry.project&.name, account_id: account&.id&.to_s,
+       account_name: account&.name, kind: entry.kind, excluded: entry.excluded,
+       is_transfer: entry.kind == "transfer" || tree.kind_of(entry.category) == "transfer", note: entry.note}
+    end
+
+    # No fabricated confidence, counterparty or "likely a transfer" guess: only the transaction's real
+    # fields. A P2P-style entry (Venmo/Zelle text in the description) shows exactly what it shows anyone
+    # else — if that is only "Uncategorized", the panel says so instead of inventing detail.
+    def review_row_json(entry)
+      account = effective_account(entry)
+      {id: entry.id.to_s, description: entry.description, original_description: entry.original_description,
+       amount: entry.amount.to_s, currency: account&.currency, booked_on: entry.booked_on&.iso8601,
+       direction: entry.amount.positive? ? "in" : "out", account_name: account&.name, note: entry.note,
+       kind: entry.kind}
+    end
+
+    def category_tree_json(tree)
+      stats = @category_rows.index_by { |row| row[:name] }
+      build = lambda do |node|
+        row = stats[node.name] || {}
+        {id: @category_records[node.name]&.id&.to_s, name: node.name, kind: node.kind, depth: node.depth, hidden: node.hidden, custom: node.key.nil?,
+         count: row[:count].to_i, spent: row[:spent].to_s, received: row[:received].to_s, share: row[:share],
+         last_on: row[:last_on]&.iso8601, children: node.children.map { |child| build.call(child) }}
+      end
+      tree.roots.map { |root| build.call(root) }
+    end
+
+    def category_row_json(row)
+      {id: @category_records[row[:name]]&.id&.to_s, name: row[:name], depth: row[:depth], custom: row[:custom], count: row[:count].to_i, spent: row[:spent].to_s,
+       received: row[:received].to_s, share: row[:share], last_on: row[:last_on]&.iso8601}
+    end
+
+    def proposal_json(proposal)
+      {id: proposal.id, parent_name: proposal.parent_name, name: proposal.name, count: proposal.transaction_ids.length,
+       examples: proposal.texts.first(3)}
+    end
+
+    # Every endpoint the React bundle calls, so it never hardcodes a URL. "__ID__" is replaced per-row
+    # client-side (same convention as clients/universal/web/recurring.tsx's endpoints map).
+    def categories_endpoints
+      {
+        index: finance_categories_path(format: :json),
+        create: finance_categories_path,
+        update: finance_category_path("__ID__"),
+        destroy: finance_category_path("__ID__"),
+        move: move_finance_category_path("__ID__"),
+        reorder: reorder_finance_category_path("__ID__"),
+        merge: merge_finance_category_path("__ID__"),
+        arrange: arrange_finance_categories_path,
+        add_suggested: add_suggested_finance_categories_path,
+        expand: expand_finance_category_path("__ID__", format: :json),
+        transactions: finance_categories_transactions_path,
+        review: finance_categories_review_path,
+        accept_review: finance_accept_categories_review_path("__ID__"),
+        ai_preview: finance_categories_ai_preview_path,
+        ai_apply: finance_categories_ai_apply_path,
+        tags: finance_categories_tags_list_path,
+        create_tag: finance_categories_create_tag_path,
+        rename_tag: finance_categories_rename_tag_path("__ID__"),
+        destroy_tag: finance_categories_destroy_tag_path("__ID__"),
+        apply_tag: finance_categories_apply_tag_path("__ID__"),
+        approve_proposal: approve_finance_category_proposal_path("__ID__"),
+        dismiss_proposal: dismiss_finance_category_proposal_path("__ID__"),
+        undo: finance_undo_activity_path("__ID__"),
+        assistant_stream: finance_assistant_stream_path,
+        # Drill-down's "Open in Transactions" (spec item 6): the real Transactions page, filtered to this
+        # category — "__CATEGORY__" is replaced client-side with the selected category name.
+        open_in_transactions: finance_transactions_path(category: "__CATEGORY__")
+      }
+    end
+
+    def page_json
+      tag_counts = TransactionTag.joins(:finance_transaction).where(finance_transactions: {user_id: current_user.id, deleted_at: nil, superseded_by_id: nil}).group(:tag_id).count
+      {
+        tree: category_tree_json(@tree), category_rows: @category_rows.map { |row| category_row_json(row) },
+        uncategorized_count: @uncategorized_count, proposals: @proposals.map { |proposal| proposal_json(proposal) },
+        missing_suggestions: @missing_suggestions, ai_available: @ai_available, report_currency: @report_currency,
+        spending_mix: @spending_mix, spending_monthly: @spending_monthly,
+        review_count: Categorizer.automatic(current_user).count, locale: I18n.locale, today: finance_today.iso8601,
+        accounts: @accounts.map { |a| {id: a.id.to_s, name: a.name, currency: a.currency} },
+        merchants: @merchants.map { |m| {id: m.id.to_s, name: m.name} },
+        projects: @projects.map { |p| {id: p.id.to_s, name: p.name} },
+        tags: @tag_rows.map { |tag| {id: tag.id.to_s, name: tag.name, count: tag_counts[tag.id].to_i} },
+        endpoints: categories_endpoints
+      }
     end
 
     def arrangement_of(category)
@@ -164,9 +468,14 @@ module Finance
     end
 
     def fail_with(category)
-      load_page
-      flash.now[:alert] = error_message(category)
-      render :index, status: :unprocessable_entity
+      respond_to do |format|
+        format.html do
+          load_page
+          flash.now[:alert] = error_message(category)
+          render :index, status: :unprocessable_entity
+        end
+        format.json { render json: {error: error_message(category)}, status: :unprocessable_entity }
+      end
     end
 
     def error_message(category)
@@ -224,6 +533,10 @@ module Finance
       @proposals = current_user.finance_category_proposals.pending.order(:id).to_a
       @missing_suggestions = @tree.missing_defaults.length
       @ai_available = AiCategorizer.available?(current_user)
+      @accounts = current_user.finance_bank_accounts.ordered.to_a
+      @merchants = current_user.finance_merchants.ordered.to_a
+      @projects = current_user.finance_projects.ordered.to_a
+      @tag_rows = current_user.finance_tags.ordered.to_a
     end
   end
 end

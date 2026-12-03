@@ -234,6 +234,52 @@ module Finance
         proposals: proposals)
     end
 
+    PreviewResult = Struct.new(:rows, :sent, :remaining, :proposals, :model, :usage_event_id, keyword_init: true)
+
+    # Like `call`, but never writes a category to a transaction: computes the same AI suggestions
+    # (still a real, audited, rate-limited request to the person's chosen provider) and returns them for
+    # the Categories page's "AI Suggestions" preview panel to show, let the person deselect or edit a
+    # row, and only then send to `self.class.apply!`. Subcategory proposals are stored right away, same
+    # as `call` (they already have their own separate approve/dismiss review — Finance::CategoryProposal
+    # — so storing them here does not skip any confirmation).
+    def preview
+      raise Error, :consent_required unless @consent
+      groups = uncategorized_groups
+      raise Error, :nothing_to_do if groups.empty?
+      raise Error, :not_configured unless self.class.available?(@user)
+      self.class.claim_run!(@user)
+      batch = groups.first(MAX_ITEMS)
+      items = batch.each_with_index.map { |group, index| {key: (index + 1).to_s, text: group[:text], direction: group[:direction]} }
+      tree = CategoryTree.new(@user)
+      result = self.class.suggest_with_proposals(items: items, categories: offered_paths(tree), user: @user, income_names: tree.income_names, existing_names: tree.names)
+      suggestions = result[:assignments]
+      rows = batch.each_with_index.filter_map do |group, index|
+        category = suggestions[(index + 1).to_s]
+        next unless category
+        {ids: group[:ids].map(&:to_s), text: group[:text], direction: group[:direction], category: category}
+      end
+      proposals_stored = store_proposals(result[:proposals], batch)
+      PreviewResult.new(rows: rows, sent: items.length, remaining: [groups.length - batch.length, 0].max,
+        proposals: proposals_stored, model: result[:provider] || "openai", usage_event_id: result[:usage_event_id])
+    end
+
+    # Applies only the rows the person left checked (and possibly re-categorized) in the preview panel.
+    # `assignments`: [{ids:, category:}]. Never overwrites a transaction's already-chosen category
+    # (Ledger#apply_ai_categories only touches Categorizer.automatic rows) and silently drops any row
+    # whose category is not a real category the person has (so the client cannot write an invented one).
+    # Raises Error(:nothing_to_do) when nothing valid is left to apply.
+    def self.apply!(user:, assignments:, model: "openai", usage_event_id: nil)
+      tree = CategoryTree.new(user)
+      valid = Array(assignments).filter_map do |entry|
+        ids = Array(entry[:ids] || entry["ids"]).map(&:to_i).select(&:positive?)
+        category = (entry[:category] || entry["category"]).to_s
+        next if ids.empty? || category.empty? || category == UNCATEGORIZED || !tree.include?(category)
+        {ids: ids, category: category}
+      end
+      raise Error, :nothing_to_do if valid.empty?
+      Ledger.new(user).apply_ai_categories(valid, model: model, usage_event_id: usage_event_id)
+    end
+
     private
 
     # Every visible category as its full path (hidden subtrees and the transfer subtree left out).
