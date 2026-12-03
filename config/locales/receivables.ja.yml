@@ -165,7 +165,7 @@ ja:
         already_submitted: この予測には既にフィードバック済みです。
       promise:
         title: 支払い約束を記録
-        on: 約束された支払日
+        "on": 約束された支払日
         amount: 約束された金額（任意）
         note: メモ
         save: 約束を保存
@@ -198,6 +198,10 @@ ja:
           improving: この顧客の最近の支払いは通常より早くなっています
           stable: この顧客の支払いタイミングは安定しています
           insufficient_data: 判断するための最近の履歴が不足しています
+      observations:
+        typical_delay: "通常%{low}〜%{high}日遅れて支払う傾向"
+        deteriorating_behavior: この顧客の最近の支払いは、自身の平均より遅くなっています。確認する価値があります。
+        improving_behavior: この顧客の最近の支払いは、自身の平均より早くなっています。
       performance:
         title: 予測性能と学習
         intro: 最近の予測が実際の結果とどれだけ一致したか、あなた自身の請求書のみから計算しています。
@@ -205,8 +209,10 @@ ja:
         coverage: "%{generated}件中%{scored}件の予測にスコアが付きました"
         horizon_days: "%{days}日先の見通し"
         brier_score: "Brierスコア: %{score}"
+        collection_rate_label: 回収率
         collection_rate: "予測%{predicted}、実績%{observed}"
         collection_amount: "見込み%{expected}、実際の回収額%{actual}"
+        loss_label: 損失
         loss: "見積損失%{estimated}、確定損失%{realized}"
         payment_date_error: "%{count}件の請求書で、予測支払日との平均誤差は%{days}日でした"
         model_version: "モデル: %{version}"

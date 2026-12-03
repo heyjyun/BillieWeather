@@ -166,7 +166,7 @@ en:
         already_submitted: You already gave feedback on this prediction.
       promise:
         title: Record a payment promise
-        on: Promised payment date
+        "on": Promised payment date
         amount: Promised amount (optional)
         note: Note
         save: Save promise
@@ -199,6 +199,10 @@ en:
           improving: Recent payments have been earlier than usual for this customer
           stable: Payment timing is steady for this customer
           insufficient_data: Not enough recent history to tell
+      observations:
+        typical_delay: "Typically pays %{low}–%{high} days late"
+        deteriorating_behavior: Recent payments are later than this customer's own average — worth checking on.
+        improving_behavior: Recent payments are earlier than this customer's own average.
       performance:
         title: Prediction Performance & Learning
         intro: How well recent predictions matched what actually happened, computed only from your own invoices.
@@ -206,8 +210,10 @@ en:
         coverage: "%{scored} of %{generated} predictions were scored"
         horizon_days: "%{days}-day outlook"
         brier_score: "Brier score: %{score}"
+        collection_rate_label: Collection rate
         collection_rate: "Predicted %{predicted}, observed %{observed}"
         collection_amount: "Expected %{expected}, actually collected %{actual}"
+        loss_label: Loss
         loss: "Estimated loss %{estimated}, realized loss %{realized}"
         payment_date_error: "On average %{days} days off on the expected payment date, across %{count} invoices"
         model_version: "Model: %{version}"

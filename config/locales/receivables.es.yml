@@ -165,7 +165,7 @@ es:
         already_submitted: Ya has dado tu opinión sobre esta predicción.
       promise:
         title: Registrar una promesa de pago
-        on: Fecha de pago prometida
+        "on": Fecha de pago prometida
         amount: Importe prometido (opcional)
         note: Nota
         save: Guardar promesa
@@ -198,6 +198,10 @@ es:
           improving: Los pagos recientes han sido más puntuales de lo habitual en este cliente
           stable: El ritmo de pago de este cliente es estable
           insufficient_data: No hay suficiente historial reciente para saberlo
+      observations:
+        typical_delay: "Normalmente paga con %{low}–%{high} días de retraso"
+        deteriorating_behavior: Los pagos recientes han sido más tardíos que el promedio habitual de este cliente — conviene revisarlo.
+        improving_behavior: Los pagos recientes han sido más puntuales que el promedio habitual de este cliente.
       performance:
         title: Rendimiento de las predicciones y aprendizaje
         intro: Qué tan bien coincidieron las predicciones recientes con lo que realmente ocurrió, calculado solo con tus propias facturas.
@@ -205,8 +209,10 @@ es:
         coverage: "%{scored} de %{generated} predicciones fueron evaluadas"
         horizon_days: "Previsión a %{days} días"
         brier_score: "Puntuación de Brier: %{score}"
+        collection_rate_label: Tasa de cobro
         collection_rate: "Predicho %{predicted}, observado %{observed}"
         collection_amount: "Esperado %{expected}, realmente cobrado %{actual}"
+        loss_label: Pérdida
         loss: "Pérdida estimada %{estimated}, pérdida realizada %{realized}"
         payment_date_error: "En promedio, %{days} días de diferencia en la fecha de pago esperada, en %{count} facturas"
         model_version: "Modelo: %{version}"
