@@ -133,12 +133,21 @@ module BillieCommand
       # Confirmed personal preferences fill what the person did not say (and are recorded as used).
       def personalize(intent, parameters, features)
         out = parameters.dup
-        aliases = @personalization.category_aliases
-        if (word = aliases.keys.find { |key| features.lowered.include?(key) })
-          out["category_hint"] = aliases[word] if out.key?("category_hint") || intent == "transaction.create"
-          out["category"] = aliases[word] if intent.end_with?(".query") && out.key?("category")
-          @personalization.touch_used!("category_alias", word)
+        field = if out.key?("category_hint") || intent == "transaction.create"
+          "category_hint"
+        elsif intent.end_with?(".query") && Registry.fetch(intent)&.param("category")
+          "category"
         end
+        return out unless field
+        aliases = @personalization.category_aliases
+        words = aliases.keys.select { |key| Lexicon.word_in?(features.lowered, key) }
+        # A longer phrase includes its own shorter alias. Independent conflicting
+        # phrases do not supply a single category for this operation.
+        phrases = words.reject { |word| words.any? { |other| other != word && Lexicon.word_in?(other, word) } }
+        return out unless phrases.any? && phrases.map { |word| aliases[word] }.uniq.one?
+        word = phrases.max_by { |phrase| [phrase.length, phrase] }
+        out[field] = aliases.fetch(word)
+        @personalization.touch_used!("category_alias", word)
         out
       end
 
