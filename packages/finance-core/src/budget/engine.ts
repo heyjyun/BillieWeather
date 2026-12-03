@@ -4,6 +4,7 @@
 // packages/finance-core/src/ledger/domain.ts's `budgetStatus` for the single-limit case; the functions
 // here generalize it to the other budgeting methods in the spec.
 import { budgetStatus, type BudgetStatus } from "../ledger/domain";
+import { splitByShares } from "./methods/percentage";
 
 export type AllocationKind = "spending" | "savings" | "debt" | "tax_reserve" | "capex" | "financing" | "owner_distribution";
 
@@ -109,14 +110,16 @@ export interface PercentagePlanSummary {
 export function percentagePlan(fundingBaseMinor: number, allocations: readonly PercentageAllocationInput[]): PercentagePlanSummary {
   const allocatedPercent = round2(sum(allocations.map((a) => a.percent)));
   const isValid = allocatedPercent <= 100 + 1e-9;
-  const resolved = allocations.map((a) => ({ ...a, plannedMinor: Math.round((fundingBaseMinor * a.percent) / 100) }));
+  // Largest-remainder split (methods/percentage.ts), so planned lines + unallocated always equal the base.
+  const split = splitByShares(fundingBaseMinor, allocations.map((a) => Math.round(a.percent * 100)));
+  const resolved = allocations.map((a, index) => ({ ...a, plannedMinor: split.lines[index] }));
   const unallocatedPercent = round2(Math.max(0, 100 - allocatedPercent));
   return {
     fundingBaseMinor,
     allocations: resolved,
     allocatedPercent,
     unallocatedPercent,
-    unallocatedMinor: Math.round((fundingBaseMinor * unallocatedPercent) / 100),
+    unallocatedMinor: Math.max(0, fundingBaseMinor - split.allocatedMinor),
     isValid,
   };
 }
