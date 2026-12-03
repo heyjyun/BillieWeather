@@ -203,8 +203,7 @@
       question = (question || "").trim();
       if (!question || busy || !canSend()) return;
       showError("");
-      var useData = !!server.financial_access;
-      var asked = bubble("user", question, { financial: useData });
+      var asked = bubble("user", question);
       var pending = bubble("assistant", "", { pending: true });
       input.value = "";
       state.draft = "";
@@ -245,6 +244,7 @@
         failed = strings.error;
       }
       if (done) {
+        if (done.financial_context) asked.querySelector(".abw-author").appendChild(el("span", "abw-badge", strings.financial_on));
         finishAnswer(pending, done);
       } else {
         pending.remove();

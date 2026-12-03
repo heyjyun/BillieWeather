@@ -132,12 +132,13 @@ module Finance
     def self.turn_key = Rails.application.key_generator.generate_key("ask-billie/general-turn/v1", 32)
 
     private def ask_scoped(question:, page:, record_id:, &on_delta)
-      financial_context = financial_access?
       question = validate!(question)
+      product_help = AskBillieGuide.product_question?(question)
+      financial_context = !product_help && financial_access?
       context = AskBilliePageContext.new(user: @user, page: page, record_id: record_id)
       scope = @user.finance_assistant_messages
       scope = scope.where(financial_context: false) unless financial_context == true
-      history = scope.recent(AssistantMessage::HISTORY - 1).map { |message| {role: message.role, content: message.content} }
+      history = (product_help ? [] : scope.recent(AssistantMessage::HISTORY - 1)).map { |message| {role: message.role, content: message.content} }
       conversation = history + [{role: "user", content: question}]
       tax = tax_question?(question, context.page)
 

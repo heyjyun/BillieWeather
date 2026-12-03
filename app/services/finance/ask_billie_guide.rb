@@ -1,6 +1,32 @@
 module Finance
   # Product facts for the floating assistant. Building this context needs no ledger access.
   module AskBillieGuide
+    # These standalone questions describe the product itself. A mixed question about personal
+    # records still follows the financial route and requires evidence from a successful read.
+    CAPABILITY_QUESTIONS = [
+      /what can (?:ask )?(?:billie(?:weather)?|you) (?:do(?: for me)?|help(?: me)? with)/,
+      /how (?:does billieweather work|can (?:billie(?:weather)?|you) help me)/,
+      /(?:billie(?:weather)?|你)\s*(?:可以|能|能够|能夠)(?:帮我|幫我)?(?:做什么|做什麼|做甚麼)/,
+      /(?:qué puede hacer billie(?:weather)?(?: por mí)?|en qué (?:me )?puede ayudar(?:me)? billie(?:weather)?)/,
+      /billie(?:weather)?\s*(?:で何ができますか|は何ができますか)/,
+      /billie(?:weather)?\s*(?:로 무엇을 할 수 있나요|는 무엇을 할 수 있나요)/
+    ].freeze
+
+    def self.product_question?(question)
+      return false unless question.is_a?(String) && question.length.between?(1, 250)
+      text = normalize_question(question)
+      return true if CAPABILITY_QUESTIONS.any? { |pattern| text.match?(/\A(?:#{pattern})\z/) }
+      %w[en es ja ko zh-CN zh-TW].any? do |locale|
+        %w[getting_started import_statement].any? do |key|
+          text == normalize_question(I18n.t("billie.ask_billie_global.suggestions.#{key}", locale: locale))
+        end
+      end
+    end
+
+    def self.normalize_question(question)
+      question.unicode_normalize(:nfkc).downcase.strip.delete_prefix("¿").sub(/[?!.。]+\z/, "").squish
+    end
+
     def self.instructions(page:)
       modules = ModuleCatalog.enabled_modules.map { |item| I18n.t("billie.modules.names.#{item.id}") }
       <<~GUIDE

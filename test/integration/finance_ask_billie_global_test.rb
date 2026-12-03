@@ -243,6 +243,22 @@ class FinanceAskBillieGlobalTest < ActionDispatch::IntegrationTest
     assert_empty @bodies
   end
 
+  test "a product guide question with financial access enabled sends no records or financial conversation" do
+    sign_in @user
+    allow_financial!
+    @user.finance_assistant_messages.create!(role: "user", content: "PRIVATE PREVIOUS TURN", financial_context: true)
+    with_mock([{role: "assistant", content: "Open Accounts to add an account."}]) do
+      ask!("BillieWeather 能帮我做什么？")
+    end
+    assert_response :success
+    assert_equal "Open Accounts to add an account.", response.parsed_body["answer"]
+    refute response.parsed_body["financial_context"]
+    assert_nil @bodies.first["tools"]
+    refute_includes sent_text, "PRIVATE PREVIOUS TURN"
+    refute_includes sent_text, @entry.description
+    refute Finance::AskBillieGuide.product_question?("What can BillieWeather do? Show my balance.")
+  end
+
   test "general answers stream as server-sent events from the mocked adapter" do
     sign_in @user
     with_mock([], stream_chunks: ["Keep ", "a cash ", "buffer."]) do
