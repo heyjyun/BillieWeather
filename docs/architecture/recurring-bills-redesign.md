@@ -774,3 +774,126 @@ against disjoint file sets (claims checked before and after each, same disciplin
   - One cosmetic (non-financial) gap it flagged: the `index` action's `@due` badge counter used the old
     naive existence check instead of the new self-healing-aware one. Fixed in commit `91f77f6d`.
 
+## Desktop cross-currency transfer bug — actually fixed, plus a correction to the earlier analysis
+
+`ledger.ts` was released by `claude-acctredesign` and re-claimed here (with `localBackend.ts`). The fix
+landed, but the prior phase's "no new migration, since each leg already has its own `amount_cents`/
+`currency` columns" note was wrong — building the fix end-to-end surfaced a second, previously
+undocumented blocker underneath the one already known:
+
+- `EntryInput` gained `destinationAmountCents`/`feeCents` (mirroring `RecurringTemplate`'s fields of the
+  same name, reserved since the Completion phase) and a new, `ledger.ts`-local `LedgerEntryProblem`
+  type (`EntryProblem | "destination_amount_required"`) — local rather than widening the shared
+  `EntryProblem` union in `packages/finance-core/src/ledger/domain.ts`, which stayed unedited and
+  unclaimed throughout (still owned by `claude-ca67ea63`'s Budget Engine work at the time). `validate()`
+  now requires an explicit `destinationAmountCents` whenever the two accounts' currencies differ or a
+  fee is given; `createEntry()`'s transfer branch uses it for the "to" leg instead of always negating
+  the "from" leg via `transferLegs()`. Scoped to `createEntry()` only — `updateEntry()` has the identical
+  bug for editing an already-posted transfer, left as a documented, not-yet-fixed boundary (comment at
+  its own `transferLegs` call site) because that statement already spans both legs' CASE-based UPDATE
+  plus undo-stack/`transaction_links` interactions, too much to safely fold into this change.
+- **The real, previously-missed blocker**: migration 0007's `transactions_link_pair` trigger aborts any
+  transfer insert with `transfer_leg_missing` unless the two legs sharing a `link_group` are exactly
+  equal-and-opposite in `amount_cents` — found by writing the regression test for a fee-bearing transfer
+  and watching it fail at the SQL layer even after the TS-level fix above. The trigger's amount-based
+  sibling lookup was never necessary for correctness (each transfer's `link_group` is a fresh UUID, so
+  there is always exactly one sibling row to find); migration `0020_transfer_fx_legs.sql` drops and
+  recreates the trigger matching the sibling by `link_group` alone. Additive, no data migration, no
+  `transaction_links` schema change. Claimed and released `clients/universal/src-tauri/migrations`
+  (no other session held it).
+- **A genuine cross-primary-currency transfer is not actually reachable today**, independent of either
+  fix above: `createAccounts()`/`applyWebData()` both enforce exactly one currency for every account in
+  a local book ("Confirm the book currency" / `currency_mismatch`); migration 0017's multi-currency
+  support is a currency *subledger* under one account (e.g. a card billing in a different currency than
+  its account), not a second standalone account in another currency, so `createEntry()`'s "to" account
+  can never actually have a different primary `currency` than the "from" account's on this platform as
+  currently built. The `account.currency !== to.currency` branch is therefore defensive/forward-looking
+  (kept because it costs nothing, matches the Rails side which has no such restriction, and the matching
+  `RecurringTemplate` fields were already reserved for this), not something a real user can hit yet. The
+  one scenario that **is** reachable and **was** actually broken is a same-currency transfer with a fee
+  (destination leg smaller than the source leg) — e.g. an international wire fee or a cash-advance
+  surcharge modeled as a transfer rather than a separate expense.
+- Tests added to `test/ledger-store.test.ts`: a same-currency/no-fee regression (unchanged behavior),
+  a same-currency-with-fee case (rejected without `destinationAmountCents`, correct asymmetric legs once
+  given — the case that is actually reachable), and a cross-currency case using a directly-SQL-inserted
+  second-currency account (since no supported path creates one) to keep the defensive branch covered.
+  `EntryForm.tsx`'s manual transfer UI has no field for `destinationAmountCents`, so its "to account"
+  picker now filters to same-currency accounts only, to avoid regressing a manual transfer into an
+  unfixable `destination_amount_required` dead end; its `problems` state widened from `EntryProblem[]`
+  to `LedgerEntryProblem[]` to type-check against `validate()`'s widened return type. Added the
+  `destination_amount_required` message to `clients/universal/src/i18n/ledger.ts` and to all 5 other
+  locales in `ledgerLocales.ts`.
+- `postDue()`/`confirmOccurrence()` already spread `rule.template` straight into `createEntry()`'s
+  `EntryInput`, so a `smart_match`/`auto_record` recurring transfer rule with `destinationAmountCents`/
+  `feeCents` set now posts correctly with no additional wiring — Section 1/2's desktop recurring
+  execution gap for cross-currency/fee transfer rules is closed by this same change.
+
+## Desktop Local smart-match reconciliation (Section 1, Final Closure phase)
+
+Ports `Finance::RecurringMatcher`/`RecurringPoster`'s `smart_match` recording method to Desktop Local
+(SQLite), reusing the pre-existing, platform-agnostic scoring core in `recurring/matching.ts`
+(`evaluate()`/`candidatesFor()`/`combinationCandidates()`, `MATCH_WINDOW_DAYS = 5`,
+`CONFIDENCE_FLOOR = 0.7`) rather than writing a second scorer. That core predates this phase and was not
+changed; only the write path around it is new.
+
+- **`postDue()` rewiring**: for a `smart_match` rule, each due date now calls a new private
+  `evaluateMatch(rule, on)` (builds a `MatchTemplate` from the rule, pulls unlinked live transactions in
+  the rule's account and a `MATCH_WINDOW_DAYS`-wide date window via the new `shiftIsoDate()` helper, and
+  calls `evaluate()`). The outcome is handled exactly like `recurring_poster.rb`'s
+  `if only_on.nil? && rule.recording_method == "smart_match"` gate: `"linked"` links the transaction and
+  advances `next_on` without creating a new ledger entry; `"pending"` leaves the occurrence unposted and
+  **does not** advance `next_on`, so it is retried (and surfaced to the person) on the next open; `"none"`
+  falls through to the ordinary `createEntry()` posting. `confirmOccurrence()` (the explicit single-
+  occurrence "confirm"/"mark as paid" action) is deliberately untouched — confirmed against
+  `recurring_poster.rb` that `only_on.nil?` is false on that path, so Rails never consults the matcher
+  there either, making this parity rather than an omission.
+- **New `ledger.ts` methods**: `linkRecurringOccurrence(transactionId, ruleId, on)` /
+  `unlinkRecurringOccurrence(transactionId)` (set/clear the link, audited as `"link"`, same category as
+  the existing transfer/refund link actions), `pendingMatches(today = localToday())` (the ambiguous/
+  no-decision occurrences across all `smart_match` rules, as `PendingMatch` records —
+  `{ruleId, ruleName, date, transactionId, transactionLabel, transactionAmountCents, currency,
+  confidence, alternativeCount, partialWithIds}` — the "live" matches currently awaiting a decision, not
+  a stored table), `confirmMatch(ruleId, date, transactionId)` (person resolves a pending match by
+  picking one candidate; links it and advances the schedule, audited as `"schedule"` like
+  `confirmOccurrence`), and `dismissMatch(ruleId, date)` (person rejects every candidate for that
+  occurrence; recorded as an `audit_events` row rather than a new table, since the only state that needs
+  to persist is "don't offer this one again" and the append-only log already does that — same reasoning
+  as the pre-existing no-op `dismissSuggestion()` it replaces). `today` is threaded as an explicit
+  parameter (defaulting to the real wall clock) so tests can simulate a fixed date instead of
+  `pendingMatches()` silently using `localToday()` internally.
+- **`localBackend.ts` wiring**: `matchSuggestions()`, `confirmMatchSuggestion(suggestion)`,
+  `dismissMatchSuggestion(suggestion)` call the above and map the local `PendingMatch` shape into the
+  shared `MatchSuggestion` contract (`recurring/model.ts`). `MatchSuggestion` has no `partialWithIds`
+  field yet (a pre-existing gap in the shared contract, not introduced or fixed this round), so the local
+  mapping correctly omits it rather than inventing a field the contract doesn't define.
+- **`fxLedger.ts`**: `DenominatedEntry` gained `recurringRuleId?: number | null` and
+  `description?: string | null`, sourced from `ledgerEntries()`'s now-extended query
+  (`t.recurring_rule_id, t.description`). Local-only additions on the Desktop Local type, not on the
+  shared `LedgerEntry` from `domain.ts` (which stayed unclaimed and unedited, as above).
+- **`history/policy.ts`**: registered the new writes so `test/history.test.ts`'s regex-based "every
+  write method is accounted for" scan stays exhaustive — `linkRecurringOccurrence`/
+  `unlinkRecurringOccurrence` as `"link"`, `confirmMatch` as `"schedule"` in `RECORDED_LEDGER`; `dismissMatch`
+  documented in `NOT_RECORDED` for completeness (the scanner doesn't actually flag it, since it delegates
+  to the existing `audit()` helper rather than calling `db.execute`/`db.transaction` directly in its own
+  body, but the entry keeps the registry's coverage honest for a human reader).
+- **Shared cross-platform parity fixtures** (the Section 1 "shared test fixtures and parity tests"
+  requirement): `packages/finance-core/fixtures/recurring-matching-cases.json` is a new fixture file —
+  8 cases covering fixed/variable amounts, a just-outside-tolerance rejection, an ambiguous-pending pair,
+  a transfer rule matching its FROM leg regardless of the TO account's currency, a two-transaction
+  partial-payment combination, account isolation, and the no-candidate case — replayed by both
+  `clients/universal/test/recurring/matchingFixtures.test.ts` (calls `matching.ts`'s `evaluate()`
+  directly) and `test/services/finance/recurring_matcher_fixtures_test.rb` (calls
+  `Finance::RecurringMatcher#evaluate`). Both pass on all 8 cases, so the deterministic scoring core is
+  verified identical across platforms, not just independently plausible on each. BAIE's learned-evidence
+  confidence boost and its rejected-transaction memory (Rails-only; `matching.ts`'s own file header notes
+  it has no TS equivalent yet) are out of scope for this fixture and stay covered by the pre-existing
+  `recurring_matcher_test.rb` instead. The Ruby test creates a fresh `user`/accounts inside its per-case
+  loop (not in a shared `setup`) so one case's leftover unlinked transaction can never contaminate the
+  next case's candidate pool.
+- **Known gap carried forward, not addressed this round**: `MatchSuggestion` (`recurring/model.ts`) has
+  no field for a partial-payment combination's other member transaction IDs, so a Desktop Local ambiguous
+  partial-payment suggestion cannot surface which other transaction it would combine with to the UI layer
+  today (the underlying `PendingMatch.partialWithIds` is computed and available; only the shared contract
+  is missing the field). Left as a pre-existing contract gap rather than widened here, since it affects
+  the shared type consumed by Web/Desktop Cloud as well and deserves its own deliberate change.
+
