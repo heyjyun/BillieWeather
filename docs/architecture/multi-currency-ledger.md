@@ -20,7 +20,7 @@ rate provider, a second accounting database or a per-edition schema: Personal an
 | Settlement | `finance_settlements` | `settlements` |
 | Settlement allocation | `finance_settlement_allocations` | `settlement_allocations` |
 | Market rates | `finance_fx_snapshots` (existing, unchanged) | `fx_snapshots` cache (existing) |
-| Ledger account / journal entry / journal line | `finance_ledger_accounts`, `finance_journal_entries`, `finance_journal_lines` | not on device (server-side accounting) |
+| Ledger account / journal entry / journal line | `finance_ledger_accounts`, `finance_journal_entries`, `finance_journal_lines` | opt-in private-book accounting in `local_business_book` and `local_journal_entries`; each entry stores its balanced lines and native amounts |
 | Reconciliation | `reconciliation_status` + `finance_transaction_links(pending_to_posted)` + settlements | same columns |
 | Currency Display preference | `finance_account_display_preferences` (per viewer × account) | `account_display_preferences` |
 | Audit | `finance_audit_events` (existing) | `audit_events` (existing) |
@@ -184,7 +184,7 @@ Implementation: `app/services/finance/accounting/{chart_of_accounts,poster,repor
 * Expense/refund lines on a foreign-currency subledger are valued at the market reference of the recognition
   date; average carrying value applies to settling positions (transfers, card repayments, receivable payments).
 * Excluded rows (`excluded: true`) are still posted: the money moved even if the person hides it from totals.
-* Invoice income posts to the Income root ledger account. An income row matched to a receivable payment posts
+* Invoice income posts to the Income root ledger account. An unbanked receipt debits Undeposited funds. Linking the receipt to a bank account replaces that posting. An income row matched to a receivable payment posts
   nothing of its own (it is the same money as the payment).
 * Rounding: each line half-even at its currency precision; a residue of at most one functional minor unit per line
   goes to realized FX, anything larger is refused (`Poster::Unbalanced`).
@@ -230,7 +230,7 @@ Implementation: `app/services/finance/accounting/{chart_of_accounts,poster,repor
   entry counts only its settled part there; the remaining estimate is shown by the Resolver (entry details,
   NativeBalances#pending) but not added to the aggregate, because one row cannot carry two currencies in one sum.
 * While a suggestion is open (or after a reversal) the entry's estimate and the live bank row both count until a
-  person decides on the Reconciliation page. The local apps have no settlement decisions yet (web only).
+  person decides on the Reconciliation page. The native apps record, review and reverse private-book settlements in SQLite. Authenticated website-book decisions use the server API.
 * Rows in a currency other than the account's primary currency no longer add into the primary balance (`balance`,
   `balances_for`, `adjust`); they are the account's subledger in that currency and appear converted in net worth.
   On mixed legacy accounts the primary balance therefore changes; verification reports each such account (§10).
