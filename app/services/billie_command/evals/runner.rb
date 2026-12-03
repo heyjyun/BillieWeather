@@ -29,10 +29,11 @@ module BillieCommand
 
       MUTATIONS = Registry::COMMANDS.select(&:mutation?).map(&:id).to_set.freeze
 
-      def initialize(rules: nil, subject: nil, version: Corpus::CURRENT)
+      def initialize(rules: nil, subject: nil, version: Corpus::CURRENT, semantic_fallback: true)
         @rules = rules
         @subject = subject || (rules ? "rules:custom" : "system1:active")
         @version = version
+        @semantic_fallback = semantic_fallback
       end
 
       def run(split: nil, store: false, actor_id: nil, cases: nil)
@@ -58,7 +59,7 @@ module BillieCommand
 
       def evaluate(kase, rules)
         locale = %w[en zh-CN zh-TW].include?(kase.locale) ? kase.locale : nil
-        parser = FixtureContext.parser(rules: rules, locale: locale)
+        parser = FixtureContext.parser(rules: rules, locale: locale, semantic_fallback: @semantic_fallback)
         t = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         result = parser.parse(Normalizer.call(kase.text))
         ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - t) * 1000).round(2)

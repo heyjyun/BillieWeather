@@ -30,11 +30,12 @@ module BillieCommand
         end
       end
 
-      def initialize(user:, context:, personalization: Personalization.new(user), rules: nil)
+      def initialize(user:, context:, personalization: Personalization.new(user), rules: nil, semantic_fallback: true)
         @user = user
         @context = context
         @personalization = personalization
         @rules = rules
+        @semantic_fallback = semantic_fallback
       end
 
       def parse(text)
@@ -64,7 +65,7 @@ module BillieCommand
           return result(:plan, features, plan: Protocol.sanitize_plan({"kind" => "plan", "steps" => [step]}), layer: "rule",
             rule_key: match.rule_key, rule_version: match.version, confidence: 1.0)
         end
-        if !action_like && (hit = self.class.semantic_matcher.match(text))
+        if @semantic_fallback && !action_like && (hit = self.class.semantic_matcher.match(text))
           parameters = {"period" => RuleEngine::Slots.new(features, today: @context.today).value("period")}.compact
           parameters = {} unless %w[spending.query income.query transaction.query].include?(hit.intent)
           step = {"intent" => hit.intent, "parameters" => parameters, "missing_fields" => [], "ambiguities" => []}
