@@ -1,6 +1,9 @@
 <section class="bw-panel bw-section-gap" id="business-trial-balance">
   <h2><%= t("business_accounting.trial") %> · <%= @trial_balance[:currency] %></h2>
   <p><%= finance_date(Date.iso8601(@trial_balance[:as_of])) %></p>
+  <% if @pending_rate_count.to_i.positive? %>
+    <p role="status"><%= t("business_accounting.pending_rates", count: @pending_rate_count) %></p>
+  <% end %>
   <% if @trial_balance[:rows].empty? %>
     <p><%= t("business_accounting.empty") %></p>
   <% else %>

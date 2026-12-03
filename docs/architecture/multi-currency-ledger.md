@@ -191,10 +191,9 @@ Implementation: `app/services/finance/accounting/{chart_of_accounts,poster,repor
 * Business books post confirmed sources after commit. Duplicate deliveries compare the financial facts against
   the journal entry's source fingerprint. Changes reverse the immutable prior entry before posting its replacement.
   Statement imports reconcile their bulk-inserted transactions. The Reports page enables Business accounting
-  for the owner's default book and offers a trial balance and per-account general ledger. To reconcile historical
-  sources or retry deferred work after an FX rate becomes available, run
+  for the owner's default book, reconciles existing sources on activation, and offers a trial balance and per-account general ledger. Written-off invoice balances are recognized as bad debt on the write-off date. A missing rate preserves the prior journal and queues the source for replay by the FX synchronization job. To reconcile a book on demand, run
   `BOOK_ID=<id> bin/rails finance:multi_currency:reconcile_book` on the intended environment. Not yet implemented: periodic revaluation of
-  open foreign positions, invoice write-offs/credit notes after posting.
+  open foreign positions and separate credit-note journals.
 
 ## 7. Presentation
 

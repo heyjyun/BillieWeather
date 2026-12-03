@@ -19,7 +19,9 @@ module Finance
       # One request per distinct day across books. Retry dates without a successful archive
       # according to persistent backoff; successful weekend fallbacks also satisfy that date.
       def pending_history(on:, limit: 7)
-        Transaction.live.included.where(booked_on: ...on)
+        transaction_dates = Transaction.live.included.where(booked_on: ...on).select(:booked_on)
+        pending_dates = PendingAccountingPost.where(rate_on: ...on).select("rate_on AS booked_on")
+        Transaction.unscoped.from("(#{transaction_dates.to_sql} UNION #{pending_dates.to_sql}) finance_transactions")
           .where("NOT EXISTS (SELECT 1 FROM finance_fx_snapshots WHERE effective_on = finance_transactions.booked_on)")
           .where(<<~SQL.squish)
             NOT EXISTS (SELECT 1 FROM finance_fx_sync_states

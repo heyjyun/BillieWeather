@@ -16,6 +16,7 @@ module Finance
         "opening_balance_equity" => {code: "3000", name: "Opening balance equity", account_class: "equity"},
         "uncategorized_income" => {code: "4000", name: "Uncategorized income", account_class: "income"},
         "uncategorized_expense" => {code: "6000", name: "Uncategorized expense", account_class: "expense"},
+        "bad_debt" => {code: "6800", name: "Bad debt expense", account_class: "expense"},
         "fees" => {code: "6900", name: "Fees and charges", account_class: "expense"},
         "realized_fx" => {code: "7900", name: "Realized FX gain/loss", account_class: "expense"}
       }.freeze
