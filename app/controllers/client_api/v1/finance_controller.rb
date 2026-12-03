@@ -33,7 +33,7 @@ module ClientApi
         render json: {
           currency: profile&.currency,
           name: current_user.cloud_database_name,
-          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", "multi-currency-v1", current_user.finance_knowledge_version, Finance::LearningScope.where(scope_key: "global").pick(:knowledge_version).to_i]).to_json),
+          version: Digest::SHA256.hexdigest((parts + ["fx-evidence-v1", "multi-currency-v1", "settlement-allocations-v1", current_user.finance_knowledge_version, Finance::LearningScope.where(scope_key: "global").pick(:knowledge_version).to_i]).to_json),
           statement_count: parts[0], transaction_count: parts[2], rule_count: parts[4],
           bank_account_count: overview.bank_account_count,
           pending_import_count: overview.pending_import_count,
@@ -344,6 +344,8 @@ module ClientApi
          bank_posting_status: transaction.bank_posting_status, settlement_status: transaction.settlement_status,
          reconciliation_status: transaction.reconciliation_status, settled_amount: decimal(transaction.settled_amount),
          settled_currency: transaction.settled_currency, settled_on: transaction.settled_on&.iso8601,
+         settled_into_id: transaction.settled_into_id,
+         settlement_allocations: allocations.map { |a| Finance::Amounts::Facts.allocation(a).transform_values { |v| v.is_a?(BigDecimal) ? v.to_s("F") : v } },
          settlement: resolution && {confirmed: resolution[:confirmed], estimated: resolution[:estimated],
                                     estimate_incomplete: resolution[:estimate_incomplete], effective_rate: resolution[:effective_rate],
                                     allocation_count: allocations.size}}

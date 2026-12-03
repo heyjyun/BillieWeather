@@ -46,6 +46,14 @@ zh-CN:
         currencies: 各币种余额
         more: 另有 %{count} 种货币
       settlements:
+        reverse: "撤销结算"
+        full: "全额结算"
+        partial: "部分结算"
+        group: "合并结算"
+        portion: "本次结清的原币金额"
+        partners: "其他交易及其带符号银行金额"
+        more: "加载更多"
+        empty: "没有待核对的银行结算。"
         heading: "银行结算"
         intro: "其他币种的记录正在等待银行实际扣款金额。请确认建议的银行流水、输入银行金额,或按录入金额入账。"
         entry: "你的记录:"

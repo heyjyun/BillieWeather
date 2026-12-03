@@ -46,6 +46,14 @@ es:
         currencies: Saldos por moneda
         more: "+%{count} monedas"
       settlements:
+        reverse: "Revertir liquidación"
+        full: "Liquidación total"
+        partial: "Liquidación parcial"
+        group: "Liquidar varios movimientos"
+        portion: "Importe original cubierto"
+        partners: "Otros movimientos e importes bancarios con signo"
+        more: "Cargar más"
+        empty: "No hay liquidaciones bancarias que revisar."
         heading: "Liquidaciones bancarias"
         intro: "Las entradas en otra moneda esperan el importe que tu banco cobró realmente. Confirma una fila bancaria sugerida, introduce el importe del banco o registra la entrada tal como se introdujo."
         entry: "Tu entrada:"

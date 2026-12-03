@@ -46,6 +46,14 @@ zh-TW:
         currencies: 各幣別餘額
         more: 另有 %{count} 種貨幣
       settlements:
+        reverse: "撤銷結算"
+        full: "全額結算"
+        partial: "部分結算"
+        group: "合併結算"
+        portion: "本次結清的原幣金額"
+        partners: "其他交易及其含正負號的銀行金額"
+        more: "載入更多"
+        empty: "沒有待核對的銀行結算。"
         heading: "銀行結算"
         intro: "其他幣別的記錄正在等待銀行實際扣款金額。請確認建議的銀行明細、輸入銀行金額,或按輸入金額入帳。"
         entry: "你的記錄:"

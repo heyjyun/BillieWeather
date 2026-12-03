@@ -46,6 +46,14 @@ ko:
         currencies: 통화별 잔액
         more: 외 %{count}개 통화
       settlements:
+        reverse: "정산 취소"
+        full: "전액 정산"
+        partial: "부분 정산"
+        group: "여러 거래 함께 정산"
+        portion: "정산할 원래 통화 금액"
+        partners: "추가 거래 및 부호 있는 은행 금액"
+        more: "더 보기"
+        empty: "검토할 은행 정산이 없습니다."
         heading: "은행 정산"
         intro: "다른 통화로 된 항목은 은행이 실제로 청구한 금액을 기다립니다. 제안된 은행 거래를 확인하거나, 은행 금액을 입력하거나, 입력한 대로 반영하세요."
         entry: "내 항목:"

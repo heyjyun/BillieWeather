@@ -46,6 +46,14 @@ en:
         currencies: Currency balances
         more: "+%{count} currencies"
       settlements:
+        reverse: "Reverse settlement"
+        full: "Full settlement"
+        partial: "Partial settlement"
+        group: "Settle entries together"
+        portion: "Original amount covered"
+        partners: "Additional entries and their signed bank amounts"
+        more: "Load more"
+        empty: "No bank settlements to review."
         heading: "Bank settlements"
         intro: "Entries in another currency wait for the amount your bank actually charged. Confirm a suggested bank row, enter the bank amount, or post the entry as entered."
         entry: "Your entry:"

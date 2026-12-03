@@ -58,9 +58,39 @@ it("remembers a rejected pair and records a separate exact manual amount with a 
     await expect(confirmLocalSettlement(sql, id, { source })).rejects.toThrow();
     await expect(confirmLocalSettlement(sql, id, { amount: "-12", currency: "USD", on: "2026-02-31" })).rejects.toThrow();
     await expect(confirmLocalSettlement(sql, id, { amount: "12", currency: "USD", on: "2026-11-21" })).rejects.toThrow();
-    await confirmLocalSettlement(sql, id, { amount: "-12.3456", currency: "USD", on: "2026-11-21", fee: "0.1200", rate: "1.212345678912" });
+    await expect(confirmLocalSettlement(sql, id, { amount: "-12.3456", currency: "USD", on: "2026-11-21" })).rejects.toThrow();
+    await confirmLocalSettlement(sql, id, { amount: "-12.34", currency: "USD", on: "2026-11-21", fee: "0.1200", rate: "1.212345678912" });
     expect(await sql.select("SELECT settled_amount,effective_fx_rate,rate_source,fee_amount FROM settlements")).toEqual([
-      { settled_amount: "-12.3456", effective_fx_rate: "1.212345678912", rate_source: "disclosed", fee_amount: "0.1200" }]);
+      { settled_amount: "-12.34", effective_fx_rate: "1.212345678912", rate_source: "disclosed", fee_amount: "0.1200" }]);
+    expect(await sql.select("SELECT settled_into_id FROM transactions WHERE id=?", [source])).toEqual([{ settled_into_id: null }]);
+  } finally { db.close(); }
+});
+
+it("guards partial retries and reverses both members of a grouped settlement while retaining earlier cash", async () => {
+  const { store, db, sql, id, source } = await fixture();
+  try {
+    const review = await settlementReview(sql, id);
+    const first = { revision: review.revision, amount: "-4.80", originalPortion: "-4.00", currency: "USD", on: "2026-11-20" };
+    await confirmLocalSettlement(sql, id, first);
+    await expect(confirmLocalSettlement(sql, id, first)).rejects.toThrow("entry_changed");
+    expect((await entryAmounts(sql, id))?.resolution.estimated?.amount).toBe("-6.00");
+    const account = (await store.ledger.entry(id)).accountId!;
+    const [other] = await store.ledger.createEntry({ kind: "expense", accountId: account, occurredOn: "2026-11-21", category: "Shopping", description: "Second", amountCents: 1000 });
+    await awaitBankSettlement(sql, other);
+    await sql.execute("UPDATE transactions SET amount_cents=-1720 WHERE id=?", [source]);
+    const latest = await settlementReview(sql, id);
+    const evidence = latest.bankRows.find(row => row.id === source)!;
+    await confirmLocalSettlement(sql, id, {
+      revision: latest.revision, statementRow: source, sourceRevision: evidence.revision, amount: "-7.20", currency: "USD", on: "2026-11-21",
+      parts: [{ id: other, revision: latest.partners.find(p => p.id === other)!.revision, amount: "-10.00" }]
+    });
+    expect((await entryAmounts(sql, id))?.resolution.confirmed?.amount).toBe("-12.00");
+    expect(await sql.select("SELECT settled_into_id FROM transactions WHERE id=?", [source])).toEqual([{ settled_into_id: id }]);
+    const group = (await settlementReview(sql, other)).settlementId!;
+    await reverseLocalSettlement(sql, other, group);
+    expect((await entryAmounts(sql, id))?.resolution.settlement_status).toBe("partially_settled");
+    expect((await entryAmounts(sql, id))?.resolution.confirmed?.amount).toBe("-4.80");
+    expect((await entryAmounts(sql, other))?.resolution.settlement_status).toBe("unsettled");
     expect(await sql.select("SELECT settled_into_id FROM transactions WHERE id=?", [source])).toEqual([{ settled_into_id: null }]);
   } finally { db.close(); }
 });

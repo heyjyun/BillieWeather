@@ -8,6 +8,7 @@ import { multiCurrencyCopy } from "../i18n/multiCurrency";
 import { entryAmounts, entryStatus, type EntryAmounts } from "../services/transactionAmounts";
 import type { SqlDriver } from "../services/store";
 import { awaitBankSettlement, postAsEntered, settlementReview, confirmLocalSettlement, rejectSettlementMatch, reverseLocalSettlement } from "../services/localSettlements";
+import { SettlementForm } from "./SettlementForm";
 import { FxCache } from "../services/fxCache";
 import "../accounts/currency.css";
 
@@ -133,22 +134,11 @@ export function TransactionAmounts({ db, id, locale, fallbackCurrency, today, on
         <button type="button" disabled={saving} onClick={() => perform(() => confirmLocalSettlement(db,id,{source:row.id}))}>{c.confirm}</button>
         <button type="button" disabled={saving} onClick={() => perform(() => rejectSettlementMatch(db,id,row.id))}>{c.reject}</button>
       </div>)}
-      <fieldset disabled={saving}><legend>{c.manual}</legend><form onSubmit={event => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const get = (key: string) => String(data.get(key) ?? "").trim();
-        void perform(() => confirmLocalSettlement(db,id,{amount:get("amount"),currency:get("currency").toUpperCase(),on:get("on"),rate:get("rate"),fee:get("fee")}));
-      }}>
-        <label>{c.amount} <input name="amount" required inputMode="decimal" /></label>
-        <label>{c.currency} <input name="currency" required maxLength={3} defaultValue={fallbackCurrency ?? ""} /></label>
-        <label>{c.on} <input name="on" type="date" required defaultValue={today} /></label>
-        <label>{c.rate} <input name="rate" inputMode="decimal" /></label>
-        <label>{c.fee} <input name="fee" inputMode="decimal" /></label>
-        <button type="submit">{c.manual}</button>
-      </form></fieldset>
+      <SettlementForm locale={locale} day={today} currency={fallbackCurrency ?? ""} partners={review.partners} bankRows={review.bankRows}
+        disabled={saving} onSubmit={input=>void perform(()=>confirmLocalSettlement(db,id,{...input,revision:review.revision,parts:input.parts?.map(part=>({...part,revision:review.partners.find(p=>p.id===part.id)?.revision}))}))} />
     </details>}
-    {onPosted && review?.settlementId !== undefined && <button type="button" disabled={saving}
-      onClick={() => perform(() => reverseLocalSettlement(db,id,review.settlementId!))}>{c.reverse}</button>}
+    {onPosted && review?.settlementIds.map(settlement=><button type="button" key={settlement} disabled={saving}
+      onClick={() => perform(() => reverseLocalSettlement(db,id,settlement))}>{c.reverse} #{settlement}</button>)}
     {failed && <p role="alert">{multiCurrencyCopy(locale).postFailed}</p>}
   </>;
 }

@@ -23,7 +23,7 @@
   <p class="bw-success-line" id="reconciliation-all-clear" role="status"><%= finance_icon "check", size: 18 %> <span><%= personal_message(:reconciled) %></span></p>
 <% end %>
 
-<% if @settlement_suggestions.any? || @awaiting_settlement.any? %>
+<% if @settlement_suggestions.any? || @awaiting_settlement.any? || @settlement_review[:settlements].any? %>
   <%# Entries awaiting the bank's settlement (docs/architecture/multi-currency-ledger.md §5). Nothing here is decided by AI or market rates. %>
   <% st = "billie.multi_currency.settlements" %>
   <% row_text = ->(row) { "#{row.bank_account&.display_name} · #{finance_date(row.booked_on)} · #{row.description} · #{finance_money(row.amount, row.denominated_currency || currency)}" } %>
@@ -54,6 +54,52 @@
         <% end %>
         <%= button_to t("#{st}.as_entered"), finance_relationship_decision_path, params: {settlement_entry: entry.id, decision: "as_entered"}, class: "bw-button bw-button-outline" %>
       </div>
+    <% end %>
+    <% @settlement_review[:entries].each do |entry| %>
+      <details>
+        <summary><%= t("#{st}.partial") %> · <%= entry[:description] %> · <%= entry[:on] %></summary>
+        <%= form_with url: finance_relationship_decision_path, scope: :settlement_review do |f| %>
+          <%= f.hidden_field :decision, value: "record" %><%= f.hidden_field :partial, value: "1" %>
+          <%= f.hidden_field :id, value: entry[:id] %><%= f.hidden_field :revision, value: entry[:revision] %>
+          <label><%= t("#{st}.bank_amount") %> <%= f.text_field :amount, required: true, inputmode: "decimal" %></label>
+          <label><%= t("#{st}.portion") %> <%= f.text_field :original_portion, required: true, inputmode: "decimal" %> <%= entry.dig(:original,:currency) %></label>
+          <label><%= t("#{st}.bank_row") %> <%= f.select :bank_row, entry[:bank_rows].map { |r| ["#{r[:day]} · #{r[:description]} · #{r[:amount]} #{r[:currency]}", "#{r[:id]}:#{r[:revision]}"] }, include_blank: true %></label>
+          <label><%= t("#{st}.currency") %> <%= f.text_field :currency, required: true, value: entry[:currency], maxlength: 3 %></label>
+          <label><%= t("#{st}.date") %> <%= f.date_field :on, required: true, value: finance_today %></label>
+          <%= f.submit t("#{st}.record"), class: "bw-button bw-button-outline" %>
+        <% end %>
+      </details>
+    <% end %>
+    <% @settlement_review[:entries].group_by { |e| e[:account] }.each_value do |entries| %>
+      <% next if entries.size < 2 %>
+      <details><summary><%= t("#{st}.group") %> · <%= entries.first[:currency] %></summary>
+        <%= form_with url: finance_relationship_decision_path, scope: :settlement_review do |f| %>
+          <%= f.hidden_field :decision, value: "group" %>
+          <fieldset><legend><%= t("#{st}.partners") %></legend>
+            <% entries.each do |entry| %>
+              <%= hidden_field_tag "settlement_review[parts][#{entry[:id]}][id]", entry[:id] %>
+              <%= hidden_field_tag "settlement_review[parts][#{entry[:id]}][revision]", entry[:revision] %>
+              <label><%= entry[:on] %> · <%= entry[:description] %>
+                <%= text_field_tag "settlement_review[parts][#{entry[:id]}][amount]", nil, inputmode: "decimal" %>
+              </label>
+            <% end %>
+          </fieldset>
+          <label><%= t("#{st}.bank_row") %> <%= f.select :bank_row, entries.flat_map { |e| e[:bank_rows] }.uniq { |r| r[:id] }.map { |r| ["#{r[:day]} · #{r[:description]} · #{r[:amount]} #{r[:currency]}", "#{r[:id]}:#{r[:revision]}"] }, include_blank: true %></label>
+          <label><%= t("#{st}.currency") %> <%= f.text_field :currency, required: true, value: entries.first[:currency], maxlength: 3 %></label>
+          <label><%= t("#{st}.date") %> <%= f.date_field :on, required: true, value: finance_today %></label>
+          <%= f.submit t("#{st}.group"), class: "bw-button bw-button-outline" %>
+        <% end %>
+      </details>
+    <% end %>
+    <% @settlement_review[:settlements].each do |settlement| %>
+      <p>#<%= settlement[:id] %> · <%= settlement[:on] %> · <%= settlement[:amount] %> <%= settlement[:currency] %>
+        <%= button_to t("#{st}.reverse"), finance_relationship_decision_path,
+          params: {settlement_review: {decision: "reverse", id: settlement[:id], revision: settlement[:revision]}}, class: "bw-button bw-button-outline" %>
+      </p>
+    <% end %>
+    <% if @settlement_review[:next_after] %><%= link_to t("#{st}.more"), finance_reconciliation_path(settlement_after:@settlement_review[:next_after],anchor:"bank-settlements") %><% end %>
+    <% if @settlement_review[:next_before] %>
+      <%= link_to t("#{st}.more"), finance_reconciliation_path(settlement_before: @settlement_review[:next_before], anchor: "bank-settlements") %>
     <% end %>
   </section>
 <% end %>

@@ -19,7 +19,7 @@ export function entryStatus(posting: string | null | undefined, settlement: stri
 
 export interface EntryAmounts { resolution: AmountResolution; settledOn: string | null }
 
-type FactRow = { amount_cents: number; currency: string | null; original_amount: string | null; original_currency: string | null; entry_origin: string | null;
+type FactRow = { remote_id:number|null; web_allocations:string|null; amount_cents: number; currency: string | null; original_amount: string | null; original_currency: string | null; entry_origin: string | null;
   bank_posting_status: string | null; settlement_status: string | null; settled_on: string | null };
 type AllocationRow = { settled_amount: string; original_amount: string | null; settled_currency: string; settlement_date: string; effective_fx_rate: string | null;
   rate_from_currency: string | null; rate_source: string };
@@ -29,7 +29,7 @@ export async function entryAmounts(db: SqlDriver, id: number): Promise<EntryAmou
   let row: FactRow | undefined;
   let allocations: AllocationRow[] = [];
   try {
-    [row] = await db.select<FactRow>(`SELECT t.amount_cents,
+    [row] = await db.select<FactRow>(`SELECT t.amount_cents,t.remote_id,e.settlement_allocations AS web_allocations,
         CASE WHEN e.transaction_id IS NOT NULL THEN e.currency ELSE COALESCE(NULLIF(t.currency,''), s.currency, a.currency) END AS currency,
         t.original_amount, t.original_currency, t.entry_origin, t.bank_posting_status, t.settlement_status, t.settled_on
       FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id LEFT JOIN fx_transaction_evidence e ON e.transaction_id=t.id LEFT JOIN statements s ON s.id=t.statement_id
@@ -46,7 +46,7 @@ export async function entryAmounts(db: SqlDriver, id: number): Promise<EntryAmou
     user_entered: USER_ENTERED.has(String(row.entry_origin ?? "")),
     bank_posting_status: (row.bank_posting_status ?? "posted") as BankPostingStatus,
     settlement_status: (row.settlement_status ?? "not_required") as SettlementStatus,
-    allocations: allocations.map((a) => ({ settled_amount: String(a.settled_amount), settled_currency: a.settled_currency, original_amount: a.original_amount ?? null,
+    allocations: row.remote_id!==null && row.web_allocations ? JSON.parse(row.web_allocations) : allocations.map((a) => ({ settled_amount: String(a.settled_amount), settled_currency: a.settled_currency, original_amount: a.original_amount ?? null,
       settlement_date: a.settlement_date, rate: a.effective_fx_rate ?? null, rate_from: a.rate_from_currency ?? null, rate_source: a.rate_source as RateSource })),
   };
   try {

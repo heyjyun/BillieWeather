@@ -142,10 +142,10 @@ module Finance
     # Finance::RecurringDetector's pattern suggestions, reusing the same "recurring:<id>" dismissal
     # namespace Finance::AssistantFeedback already allowlists (SUBJECT regex), distinct from
     # RecurringDetector's own "discover:<id>" keys so the two features' dismissals never collide.
-    def suggestions
+    def suggestions(repair_stale: true)
       state = Finance::Profile.find_by(user_id: @user.id)&.assistant_state || {}
       rules = @user.finance_recurring_rules.where(paused: false).select { |r| r.recording_method == "smart_match" }
-      rules.flat_map { |rule| pending_dates(rule).map { |date| suggestion_for(rule, date) } }
+      rules.flat_map { |rule| pending_dates(rule, repair_stale: repair_stale).map { |date| suggestion_for(rule, date) } }
         .compact
         .reject { |s| dismissed?(state, s.dismiss_key) }
         .sort_by { |s| -s.confidence }
@@ -157,15 +157,15 @@ module Finance
     # of the rule's own kind is already linked to it. A linked transaction that was later refunded,
     # reversed, or deleted elsewhere self-heals here: its stale link is released (as an "auto_reversal",
     # not a learning signal) and the occurrence reopens for a fresh match or a normal post.
-    def pending_dates(rule)
-      rule.due_dates(@user.finance_today).reject { |date| resolved?(rule, date) }
+    def pending_dates(rule, repair_stale:)
+      rule.due_dates(@user.finance_today).reject { |date| resolved?(rule, date, repair_stale: repair_stale) }
     end
 
-    def resolved?(rule, date)
+    def resolved?(rule, date, repair_stale:)
       linked = @user.finance_transactions.where(recurring_rule_id: rule.id, recurring_on: date).first
       return false unless linked
       stale = linked.deleted_at || linked.superseded_by_id || linked.settled_into_id || linked.kind != rule.template["kind"]
-      unlink!(linked, source: "auto_reversal") if stale
+      unlink!(linked, source: "auto_reversal") if stale && repair_stale
       !stale
     end
 

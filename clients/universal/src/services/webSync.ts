@@ -42,12 +42,28 @@ export const fetchReceivablesData = (token: string, signal?: AbortSignal): Promi
 const DECIMAL = /^[+-]?\d{1,30}(?:\.\d{1,30})?$/;
 const text = (value: unknown, valid: (v: string) => boolean) => typeof value === "string" && valid(value) ? value : null;
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => typeof value === "string" && (allowed as readonly string[]).includes(value) ? value as T : fallback;
+function allocationFacts(raw: unknown) {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) throw new AccountError("unknown");
+  return raw.map(value => {
+    if (!value || typeof value !== "object" || typeof value.settled_amount !== "string" || !DECIMAL.test(value.settled_amount) ||
+        !/^[A-Z]{3}$/.test(value.settled_currency) || !/^\d{4}-\d\d-\d\d$/.test(value.settlement_date) ||
+        (value.original_amount!=null && (typeof value.original_amount!=="string" || !DECIMAL.test(value.original_amount))) ||
+        !["none","derived","disclosed"].includes(value.rate_source) || (value.rate_source==="none" ? value.rate!=null :
+        (typeof value.rate!=="string" || !DECIMAL.test(value.rate) || !/^[A-Z]{3}$/.test(value.rate_from)))) throw new AccountError("unknown");
+    return {settled_amount:value.settled_amount,settled_currency:value.settled_currency,settlement_date:value.settlement_date,
+      original_amount:value.original_amount,rate:value.rate,rate_from:value.rate_from,rate_source:value.rate_source};
+  });
+}
 export function webLifecycle(row: Record<string, unknown>): WebLifecycle | undefined {
   if (!("bank_posting_status" in row) && !("settlement_status" in row)) return undefined;
   const code = (v: string) => /^[A-Z]{3}$/.test(v);
   const settledAmount = text(row.settled_amount, (v) => DECIMAL.test(v));
   const settledCurrency = text(row.settled_currency, code);
+  if (row.settled_into_id!=null && (typeof row.settled_into_id!=="number" || !Number.isSafeInteger(row.settled_into_id) || row.settled_into_id<=0)) throw new AccountError("unknown");
   return {
+    ...(row.settled_into_id!==undefined ? {settledIntoRemoteId:row.settled_into_id as number|null} : {}),
+    ...(row.settlement_allocations!==undefined ? {allocations:allocationFacts(row.settlement_allocations)} : {}),
     originalAmount: text(row.original_amount, (v) => DECIMAL.test(v)), originalCurrency: text(row.original_currency, code),
     bankPostingStatus: oneOf(row.bank_posting_status, ["pending", "posted", "cancelled", "reversed"] as const, "posted"),
     settlementStatus: oneOf(row.settlement_status, ["not_required", "unsettled", "partially_settled", "settled"] as const, "not_required"),

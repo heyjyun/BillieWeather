@@ -1,3 +1,4 @@
+import type { AllocationFacts } from "../../../../packages/finance-core/src/amounts";
 import { protectLocalSettlement } from "./localSettlements";
 // All reads and writes of local financial data. Talks only to the on-device SQLite
 // database through `SqlDriver` (Tauri's SQL plugin in the app, sql.js in tests and the
@@ -116,6 +117,8 @@ export interface WebData {
 
 /** Multi-currency lifecycle of a downloaded row (migration 0017 columns). Decimals are exact strings. */
 export interface WebLifecycle {
+  allocations?: AllocationFacts[];
+  settledIntoRemoteId?: number | null;
   originalAmount: string | null;
   originalCurrency: string | null;
   bankPostingStatus: "pending" | "posted" | "cancelled" | "reversed";
@@ -1583,6 +1586,7 @@ export class FinanceStore {
     const inserts: unknown[][] = [];
     const evidence: unknown[][] = [];
     const lifecycles: unknown[][] = [];
+    const retired: unknown[][] = [];
     for (const transaction of incoming) {
       seen.add(transaction.remoteId);
       const row = existingTx.get(transaction.remoteId);
@@ -1591,11 +1595,13 @@ export class FinanceStore {
         continue;
       }
       const l = transaction.lifecycle;
+      if (l?.settledIntoRemoteId !== undefined) retired.push([transaction.remoteId,l.settledIntoRemoteId]);
       if (l) lifecycles.push([transaction.remoteId, l.originalAmount, l.originalCurrency, l.bankPostingStatus, l.settlementStatus, l.reconciliationStatus, l.settledAmount, l.settledCurrency, l.settledOn]);
       if (transaction.sourceCurrency !== undefined) {
         evidence.push([transaction.remoteId, transaction.sourceCurrency,
           transaction.fx?.settlement ? JSON.stringify(transaction.fx.settlement) : null,
-          transaction.fx?.confirmed ? JSON.stringify(transaction.fx.confirmed) : null]);
+          transaction.fx?.confirmed ? JSON.stringify(transaction.fx.confirmed) : null,
+          l?.allocations ? JSON.stringify(l.allocations) : null]);
       }
       if (!row) {
         const category = FinanceStore.knownCategory(transaction.category, custom);
@@ -1634,15 +1640,16 @@ export class FinanceStore {
     }
     for (let start = 0; start < evidence.length; start += 100) {
       const batch = evidence.slice(start, start + 100);
-      const values = batch.map(() => "(?,?,?,?)").join(",");
+      const values = batch.map(() => "(?,?,?,?,?)").join(",");
       // A legacy or partial server answer cannot erase an already confirmed quote.
       statements.push({
-        sql: `WITH incoming(remote_id,currency,settlement,confirmed) AS (VALUES ${values})
-          INSERT INTO fx_transaction_evidence(transaction_id,currency,settlement,confirmed)
-          SELECT t.id,i.currency,i.settlement,i.confirmed FROM incoming i JOIN transactions t ON t.remote_id=i.remote_id WHERE true
+        sql: `WITH incoming(remote_id,currency,settlement,confirmed,allocations) AS (VALUES ${values})
+          INSERT INTO fx_transaction_evidence(transaction_id,currency,settlement,confirmed,settlement_allocations)
+          SELECT t.id,i.currency,i.settlement,i.confirmed,i.allocations FROM incoming i JOIN transactions t ON t.remote_id=i.remote_id WHERE true
           ON CONFLICT(transaction_id) DO UPDATE SET currency=excluded.currency,
             settlement=coalesce(fx_transaction_evidence.settlement,excluded.settlement),
-            confirmed=coalesce(fx_transaction_evidence.confirmed,excluded.confirmed)`,
+            confirmed=coalesce(fx_transaction_evidence.confirmed,excluded.confirmed),
+            settlement_allocations=coalesce(excluded.settlement_allocations,fx_transaction_evidence.settlement_allocations)`,
         params: batch.flat(),
       });
     }
@@ -1671,6 +1678,15 @@ export class FinanceStore {
     // Last, when rows that moved to another statement on the website have moved here too.
     for (const localId of leaving) statements.push({ sql: "DELETE FROM statements WHERE id = $1", params: [localId] });
     result.statementsRemoved = leaving.length;
+
+    // Keep the physical bank row live if its economic entry is not part of this device's download.
+    // Both sides use the remote id only for lookup; the SQLite reference always names a local id.
+    for (let start=0;start<retired.length;start+=100) {
+      const batch=retired.slice(start,start+100);
+      statements.push({sql:`WITH incoming(source,target) AS (VALUES ${batch.map(()=>"(?,?)").join(",")})
+        UPDATE transactions SET settled_into_id=(SELECT t.id FROM transactions t WHERE t.remote_id=incoming.target AND t.deleted_at IS NULL)
+        FROM incoming WHERE transactions.remote_id=incoming.source`,params:batch.flat()});
+    }
 
     // Remembered rules: this device's own rules win.
     for (const rule of web.rules) {
