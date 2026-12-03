@@ -9,6 +9,8 @@ export const REFRESH_INTERVALS = data.refresh_intervals;
 export const DEFAULT_REFRESH_INTERVAL = data.default_refresh_interval as RefreshIntervalKey;
 export const PRICING_STATUSES = Object.keys(data.pricing_statuses) as PricingStatus[];
 export const PROVIDERS = data.providers;
+/** Providers considered and not used, with the reason (Settings → Market Data, read-only). */
+export const EXCLUDED_PROVIDERS: Readonly<Record<string, string>> = data.excluded_providers;
 
 export function refreshIntervalSeconds(key: RefreshIntervalKey): number | null {
   return REFRESH_INTERVALS[key]?.seconds ?? null;

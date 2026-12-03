@@ -17,6 +17,7 @@ import { AiLanguageSection, AiPrivacySection, DataDeletionSection, InterfaceLang
 import { CurrencySection } from "./CurrencySection";
 import { DataSection, DatabaseSection, SyncSection } from "./dataSections";
 import { DeveloperAiSettings, FeatureLibrarySection } from "./featureSections";
+import { MarketDataSection } from "./MarketDataSection";
 import { SidebarCustomizationSection } from "./SidebarCustomization";
 
 export type Go = (page: Page, part?: string | null, filter?: undefined, intent?: TransactionIntent) => void;
@@ -55,6 +56,7 @@ export const SECTION_RENDERERS: Readonly<Record<string, SectionRenderer>> = {
   interface_language: { render: () => <InterfaceLanguageSection /> },
   ai_language: { render: () => <AiLanguageSection /> },
   report_language: { render: () => <ReportLanguageSection /> },
+  market_data: { render: () => <MarketDataSection /> },
 };
 
 /** Section ids the app still renders (as nothing) while the shared registry lists them. */

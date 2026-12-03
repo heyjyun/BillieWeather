@@ -83,6 +83,19 @@ export const ja: Messages = {
     accountOnline: "アカウント情報（メールアドレス、ニックネーム、言語、地域、登録日）は BillieWeather アカウントに保存され、どの端末でも同じになります。",
     rulesTitle: "記憶したカテゴリルール", rulesEmpty: "「記憶する」をオンにしてカテゴリを変えると、ルールがここに表示されます。",
     moneyIn: "入金", moneyOut: "出金", forget: "削除",
+    classification: {
+      institutionsTitle: "金融機関", categoriesTitle: "口座カテゴリ", tagsTitle: "口座タグ",
+      mergeTargetMissing: "統合先の機関を選択してください。",
+      noPersonalInstitutions: "まだ個人の金融機関はありません。クイック口座追加でカスタム名を入力すると自動的に作成されます。",
+      noCategories: "まだカテゴリがありません。", noTags: "まだタグがありません。口座から追加できます。",
+      rename: "名前を変更", remove: "削除", mergeInto: "統合先", restoreDefaults: "デフォルトのカテゴリを復元",
+      builtIn: "組み込み", accountsCount: "{count} 件の口座",
+    },
+    marketData: {
+      title: "市場データと評価", refreshFrequency: "更新頻度",
+      refreshIntervals: { realtime: "リアルタイム配信", every_5s: "5秒ごと", every_30s: "30秒ごと", every_minute: "1分ごと", every_5m: "5分ごと", every_15m: "15分ごと", manual: "手動更新" },
+      providersTitle: "使用中の価格情報ソース", excludedProvidersTitle: "使用していない理由",
+    },
   },
   sync: {
     checking: "BillieWeather ウェブ版のデータを確認しています…",
