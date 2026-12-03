@@ -38,6 +38,9 @@ module BillieCommand
 
       def run(split: nil, store: false, actor_id: nil, cases: nil)
         split ||= cases ? "custom" : "heldout"
+        open_split = Array(split).all? { |name| %w[train candidate].include?(name.to_s) }
+        persist_diagnostics = cases.nil? && open_split
+        inspect_failures = open_split || (cases && split == "custom")
         started = Time.current
         cases ||= Corpus.load(version: @version, split: split)
         rules = @rules || ((@subject == "system1:seed") ? seed_rules : Learning::RuleRegistry.active)
@@ -45,9 +48,9 @@ module BillieCommand
         result = Result.new(subject: @subject, corpus_version: @version, split: Array(split).join("+"), metrics: metrics(outcomes),
           by_family: outcomes.group_by { |o| o.kase.family }.transform_values { |list| metrics(list) },
           by_locale: outcomes.group_by { |o| o.kase.locale }.transform_values { |list| metrics(list) },
-          failures: outcomes.reject { |o| o.correct_status && o.correct_intent != false && o.slot_misses.empty? && !o.foreign_account && !o.false_mutation }.map { |o| failure(o) },
+          failures: inspect_failures ? outcomes.reject { |o| o.correct_status && o.correct_intent != false && o.slot_misses.empty? && !o.foreign_account && !o.false_mutation }.map { |o| failure(o) } : [],
           outcomes: outcomes)
-        store!(result, started, actor_id) if store
+        store!(result, started, actor_id, persist_diagnostics) if store
         result
       end
 
@@ -195,10 +198,10 @@ module BillieCommand
          "false_mutation" => o.false_mutation, "foreign_account" => o.foreign_account}
       end
 
-      def store!(result, started, actor_id)
+      def store!(result, started, actor_id, persist_diagnostics)
         EvalRun.create!(corpus_version: result.corpus_version, split: result.split.first(16), subject: result.subject.first(80), status: "finished",
           cases: result.metrics["cases"], metrics: result.metrics, by_family: result.by_family, by_locale: result.by_locale,
-          failures: result.failures.first(200), gate_passed: result.gate_violations(Gate::FLOORS).empty?, actor_id: actor_id, started_at: started, finished_at: Time.current)
+          failures: persist_diagnostics ? result.failures.first(200) : [], gate_passed: result.gate_violations(Gate::FLOORS).empty?, actor_id: actor_id, started_at: started, finished_at: Time.current)
       end
     end
   end
