@@ -150,6 +150,15 @@ it("keeps lender forecasts separate from the ledger, uses exact half-up interest
     };
     await saveLoanTerms(store, loan.id, draft);
     const terms = (await assetRecords(store.sql)).terms[0];
+    expect(() =>
+      projectLoan({
+        ...terms,
+        principal_minor: 999999999999999,
+        annual_percent: "999",
+        periods: 1,
+        frequency: "annually",
+      }),
+    ).toThrow("loan_projection_out_of_range");
     expect(
       await localLoanEstimate(
         store.sql,
