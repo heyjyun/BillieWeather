@@ -62,7 +62,8 @@ module BillieCommand
         operations, = router.describer.call(FIXTURES["cases"].first["input"])
         rows = ActionLanguage.capture_rows(ActionLanguage.expand(ActionLanguage.flatten(operations)))
         assert_equal 2, rows.size
-        assert_equal({"name" => "China Merchants Bank Savings", "type" => "savings", "currency" => "CNY", "institution" => "China Merchants Bank", "last4" => "", "amount" => "338950.46", "date" => "2026-12-02"}, rows[0])
+        assert_equal({"name" => "China Merchants Bank Savings", "type" => "savings", "currency" => "CNY", "institution" => "China Merchants Bank", "last4" => "", "amount" => "338950.46", "date" => "2026-12-02"}, rows[0].except("origins"))
+        assert_equal ["suggested", "text"], rows[0].fetch("origins").values_at("name", "amount")
         assert_equal "", rows[1]["amount"]
         assert_equal "170000.00", rows[1]["credit_limit"]
         assert_equal "99251.30", rows[1]["available_credit"]

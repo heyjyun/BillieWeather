@@ -27,6 +27,7 @@ export interface CaptureCard { currency: string; label: string; settles_into?: s
 /** One persisted account; cards are details of their credit line, not accounts. */
 export interface CaptureRow {
   ref: string;
+  origins?: Record<string, "edited" | "suggested" | "text" | "unknown">;
   name: string; type: string; currency: string; institution: string; last4: string; amount: string; date: string;
   credit_limit?: string; available_credit?: string; shared_credit?: "true"; installments?: "true"; cards?: CaptureCard[];
   /** Plain description of the facts without a column (desktop stores it; the website rebuilds it server side). */
@@ -48,6 +49,12 @@ export function captureRows(plan: ActionPlan, locale: string): CaptureRow[] {
   return chosen.filter((op) => op.entity !== "payment_instrument").map((op) => {
     const base: CaptureRow = { ref: op.ref, name: v(op, "name"), type: v(op, "account_type") || (op.entity === "credit_facility" ? "credit_card" : "other"), currency: v(op, "currency"),
       institution: v(op, "institution"), last4: v(op, "last4"), amount: "", date: "" };
+    const fields = {name: "name", type: "account_type", currency: "currency", institution: "institution", last4: "last4",
+      amount: op.entity === "credit_facility" ? "outstanding_balance" : "balance", date: "balance_date"};
+    base.origins = Object.fromEntries(Object.entries(fields).map(([key, field]) => {
+      const state = op.fields[field]?.state ?? "unknown";
+      return [key, state === "stated" ? "text" : state === "inferred" || state === "derived" ? "suggested" : state];
+    }));
     if (op.entity !== "credit_facility") {
       const amount = v(op, "balance");
       return { ...base, amount, date: amount ? v(op, "balance_date") : "" };

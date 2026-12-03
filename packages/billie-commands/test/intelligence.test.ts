@@ -92,7 +92,7 @@ describe("billie-actions/1 plan operations", () => {
     const p = editField(setSelected(plan(), "op2", false), "op1", "currency", "USD");
     const rows = captureRows(p, "en");
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ type: "savings", currency: "USD" });
+    expect(rows[0]).toMatchObject({ type: "savings", currency: "USD", origins: {currency: "edited", name: "suggested", amount: "text"} });
   });
 
   it("the registry lists only operations with a handler as executable", () => {
