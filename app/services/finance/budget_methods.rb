@@ -171,7 +171,7 @@ module Finance
     def validate_category_lines(total, lines)
       issues = label_issues(lines.map { |line| line[:label] })
       lines.each do |line|
-        issues << issue("missing_category", line[:label]) if line[:category].blank?
+        issues << issue("missing_category", line[:label], "warning") if line[:category].blank? # manual line: shown, not blocking
         issues << issue("invalid_amount", line[:label]) unless non_negative_money?(line[:planned])
       end
       issues.concat(category_overlap_issues(lines))

@@ -31,10 +31,15 @@ class FinanceBudgetPlanningTest < ActionDispatch::IntegrationTest
   test "goal and lifecycle changes survive reload and appear only to the owner" do
     change("goal", target_amount: "99.99", target_date: "2027-04-15", frequency: "weekly")
     assert_equal Date.new(2027, 4, 15), @budget.reload.goal.target_date
+    assert_equal "draft", @budget.status, "a zero-based budget starts as a draft"
+    change("transition", status: "active")
+    assert_equal "draft", @budget.reload.status, "an unbalanced zero-based plan cannot be activated"
+    change("allocate", label: "Everything", amount: "110")
+    change("transition", status: "active")
     change("transition", status: "paused", reason: "Seasonal pause")
     change("transition", status: "draft")
     assert_equal "paused", @budget.reload.status
-    assert_equal 2, @budget.revisions.count
+    assert_equal 4, @budget.revisions.count
     get finance_budgets_path(plan: @budget.id)
     assert_response :success
     assert_select "#budget-plan li", /Seasonal pause/
@@ -47,7 +52,7 @@ class FinanceBudgetPlanningTest < ActionDispatch::IntegrationTest
     sign_in other
     change("allocate", label: "Foreign", amount: "5")
     assert_response :not_found
-    assert_empty @budget.allocations
+    assert_not @budget.allocations.exists?(label: "Foreign")
   end
   test "percentage and business projections preserve explicit assumptions, including a zero contribution" do
     @budget.update_column(:method, "hybrid")

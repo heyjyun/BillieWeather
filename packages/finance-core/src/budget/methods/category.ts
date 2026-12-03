@@ -55,7 +55,8 @@ export interface CategoryPlanStatus {
 export function validateCategoryLines(totalMinor: number, lines: readonly CategoryLineInput[]): MethodIssue[] {
   const issues = labelIssues(lines.map((line) => line.label));
   for (const line of lines) {
-    if (!line.category) issues.push(issue("missing_category", line.label));
+    // A line without a category is tracked manually (no actual spending is matched): shown, not blocking.
+    if (!line.category) issues.push(issue("missing_category", line.label, "warning"));
     if (!isNonNegativeMinor(line.plannedMinor)) issues.push(issue("invalid_amount", line.label));
   }
   issues.push(...categoryOverlapIssues(lines));

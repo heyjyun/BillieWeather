@@ -263,20 +263,17 @@ module Finance
 
     def persist(plan, uuid:, origin:)
       created = actions.create(scope: plan["scope"], period: plan["period"], amount: plan["amount"],
-        alert_percent: plan["alert_percent"], planning_method: plan["method"])
+        alert_percent: plan["alert_percent"], planning_method: plan["method"], status: "draft",
+        name: plan["name"], purpose: plan["purpose"], currency: plan["currency"], uuid: uuid)
       raise ActiveRecord::Rollback unless created.ok
       budget = created.budget
-      # Draft metadata BudgetActions#create does not take yet (requested hook, see the report); the row was
-      # inserted in this same transaction, so nobody ever observes it as active.
-      budget.update_columns(status: "draft", name: plan["name"], purpose: plan["purpose"], currency: plan["currency"], uuid: uuid)
-      plan["lines"].each_with_index do |line, index|
+      plan["lines"].each do |line|
         result = if plan["method"] == "percentage"
-          actions.percentage(budget.id, label: line["label"], percent: line["percent"])
+          actions.percentage(budget.id, label: line["label"], percent: line["percent"], category: line["category"])
         elsif line["amount"]
-          actions.allocate(budget.id, label: line["label"], amount: line["amount"])
+          actions.allocate(budget.id, label: line["label"], amount: line["amount"], kind: line["kind"], category: line["category"])
         end
         raise ActiveRecord::Rollback if result && !result.ok
-        budget.allocations.find_by(label: line["label"])&.update_columns(kind: line["kind"], category: line["category"], position: index)
       end
       raise ActiveRecord::Rollback if plan["forecast"] && !actions.forecast(budget.id, inputs: plan["forecast"]).ok
       if (goal = plan["goal"])
