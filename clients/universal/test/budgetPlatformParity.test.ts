@@ -11,16 +11,16 @@ import type { FinanceStore } from "../src/services/store";
 import { FIXTURES, newStore } from "./helpers";
 
 type Status = { from: string; to: string; spent: string; remaining: string; level: string };
-type FixtureBudget = { key: string; period: "month" | "year"; scope: string; amount: string; alert: number; method: string; status?: Status };
+type FixtureBudget = { key: string; period: "month" | "year"; scope: string; amount: string; alert: number; method: string; lifecycle?: string; status?: Status };
 type Op = Record<string, unknown> & { op: string; expect: string };
 const fixture = JSON.parse(readFileSync(join(FIXTURES, "budget-platform-parity.json"), "utf8")) as {
   currency: string; monthStartDay: number; asOf: string;
   entries: { key: string; kind: "expense" | "refund" | "income"; amount: string; on: string; category: string; project?: string; refundOf?: string }[];
   budgets: FixtureBudget[]; createRejections: (FixtureBudget & { why: string })[];
-  planBudget: string; planOps: Op[];
-  planFinal: { method: string; status: string; amount: string; allocations: Record<string, string>; percentages: Record<string, string>;
-    goal: { target: string; date: string | null; frequency: string | null }; contributed: string; planRevisions: number };
+  plans: { budget: string; ops: Op[]; final: { method: string; status: string; amount: string; allocations: Record<string, string>; percentages: Record<string, string>;
+    goal: { target: string; date: string | null; frequency: string | null } | null; contributed: string | null; planRevisions: number } }[];
 };
+const CODED = ["over_limit", "over_percent", "invalid_transfer", "not_for_method", "not_balanced"];
 const cents = (value: string) => decimalToCents(value);
 /** "12.25" percent → 1225 basis points (same two-decimal grammar as Finance::BudgetActions#planning_amount). */
 const basisPoints = (percent: string) => decimalToCents(percent);
@@ -71,6 +71,7 @@ function edit(op: Op): PlanEdit | null {
       const inputs = op.inputs as Record<string, string>;
       return { operation: "forecast", inputs: Object.fromEntries(FORECAST_FIELDS.map((key) => [key, cents(inputs[key])])) as ForecastInputs };
     }
+    case "components": return { operation: "components", components: op.components as never };
     default: return null;
   }
 }
@@ -86,6 +87,8 @@ describe("Budget platform parity: device SQLite book", () => {
         key: budget.key, from: budget.status!.from, to: budget.status!.to, spent: cents(budget.status!.spent), remaining: cents(budget.status!.remaining), level: budget.status!.level,
       });
       expect(row.missingValuations).toBe(0);
+      const { plan } = await loadBudgetPlan(store, row.id);
+      expect([budget.key, plan.method, plan.status]).toEqual([budget.key, budget.method, budget.lifecycle]);
     }
   });
 
@@ -99,14 +102,14 @@ describe("Budget platform parity: device SQLite book", () => {
     expect((await store.ledger.budgets(fixture.asOf)).length).toBe(before);
   });
 
-  it("applies the same plan operations, refusals and revision history as the website", async () => {
+  it.each(fixture.plans.map((plan) => [plan.budget, plan] as const))("applies the same %s plan operations, refusals and revision history as the website", async (_key, sequence) => {
     const store = await book();
     for (const budget of fixture.budgets) await create(store, budget);
-    const planBudget = fixture.budgets.find((budget) => budget.key === fixture.planBudget)!;
+    const planBudget = fixture.budgets.find((budget) => budget.key === sequence.budget)!;
     const row = await keyOf(store)(planBudget);
     let current: StoredPlan = await loadBudgetPlan(store, row.id);
     const outcomes: string[] = [];
-    for (const op of fixture.planOps) {
+    for (const op of sequence.ops) {
       try {
         if (op.op === "update") {
           await store.ledger.saveBudget({ id: row.id, period: planBudget.period, category: row.category, projectId: row.projectId, amountCents: cents(String(op.amount)), alertPercent: row.alertPercent });
@@ -116,25 +119,26 @@ describe("Budget platform parity: device SQLite book", () => {
         outcomes.push("ok");
       } catch (error) {
         const code = String((error as Error).message);
-        outcomes.push(["over_limit", "over_percent", "invalid_transfer"].includes(op.expect) ? code : "rejected");
+        outcomes.push(CODED.includes(op.expect) ? code : "rejected");
       }
       current = await loadBudgetPlan(store, row.id);
     }
-    expect(outcomes).toEqual(fixture.planOps.map((op) => op.expect));
+    expect(outcomes).toEqual(sequence.ops.map((op) => op.expect));
 
-    const final = fixture.planFinal;
+    const final = sequence.final;
     const plan = current.plan;
     expect({
       method: plan.method, status: plan.status, amount: current.limit,
       allocations: Object.fromEntries(plan.allocations.map((line) => [line.label, line.amountCents])),
       percentages: Object.fromEntries((plan.percentages ?? []).map((split) => [split.label, split.basisPoints])),
-      goal: plan.goal, contributed: plan.contributedCents, revisions: plan.revisions.length,
+      goal: plan.goal ? { amountCents: plan.goal.amountCents, date: plan.goal.date, frequency: plan.goal.frequency } : null,
+      contributed: plan.contributedCents ?? null, revisions: plan.revisions.length,
     }).toEqual({
       method: final.method, status: final.status, amount: cents(final.amount),
       allocations: Object.fromEntries(Object.entries(final.allocations).map(([label, value]) => [label, cents(value)])),
       percentages: Object.fromEntries(Object.entries(final.percentages).map(([label, value]) => [label, basisPoints(value)])),
-      goal: { amountCents: cents(final.goal.target), date: final.goal.date, frequency: final.goal.frequency },
-      contributed: cents(final.contributed), revisions: final.planRevisions,
+      goal: final.goal && { amountCents: cents(final.goal.target), date: final.goal.date, frequency: final.goal.frequency },
+      contributed: final.contributed === null ? null : cents(final.contributed), revisions: final.planRevisions,
     });
   });
 });
