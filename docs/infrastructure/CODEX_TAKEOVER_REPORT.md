@@ -1,8 +1,20 @@
 # BillieWeather takeover and release record
 
-**Production deployment succeeded.** The integrated source is `00fe49049f9e311e2c2fea85988eaa81dc1156d1` on origin/main. The Production Rails and Identity images were built, backup and restore rehearsal passed, and the reviewed migrations completed. The release receipt timestamp is December 2, 2026 at 11:11 p.m. Chicago time (05:11 UTC on December 3). Both Cloud Run revisions received 100% traffic and passed the operational checks. The owner deferred OTP column removal in both environments and retained the existing data.
+**Production application update blocked; Production database update completed.** The serving application remains `00fe49049f9e311e2c2fea85988eaa81dc1156d1`. The subsequent migration gate for source `f9f34143fc1516980c2ac52f44d26f1b37c0d5b7` passed. No application rollout receipt for the newer integration exists at this checkpoint. The independent verification below separates the observed database, client build and application states.
 
-## Deployment and migration evidence
+## December 3 integration checkpoint
+
+| Area | Evidence and scope |
+|---|---|
+| Database | The owner subsequently authorized data-preserving retirement in both environments. The original destructive version `20261203140000` remains deferred. Its replacement `20261203200000` checks for populated secrets and preserves nonsecret metadata. Development passed encrypted backup, PostgreSQL 18 restoration and an up/down comparison, and retained four metadata rows. Production independently passed encrypted backup, PostgreSQL 18 restore and migration rehearsal. A8 applied the two rehearsed migrations. Read-only verification found 14 users, zero retired columns, zero archived metadata rows, real receipts for `20261203200000` and `20261203201000`, and no receipt for the deferred original. [Database and recovery record](OTP_PRODUCTION_MIGRATION_REVIEW.md) |
+| Serving and rollback | `billie-prod-rails-00018-bgx` and `billie-prod-identity-00012-wzw` remain the serving application revisions. Both health endpoints returned 200, with an expected anonymous 401 at the protected account endpoint. The earlier Rails revision 00017 reads the retired columns and now requires a coordinated database restore or a compatible forward fix. The earlier release table below describes the December 2 rollout. |
+| Windows and CI | The hosted run for `f9f34143` passed its shared Linux tests and Windows desktop build. A4 verified the Windows MSI/NSIS archive. The macOS job failed at the OCR worker. The current Linux OCR E2BIG failure is a separate tracked blocker. The Windows build establishes a receipt for that commit only; subsequent changes have their own build requirements. [Universal client run](https://github.com/heyjyun/BillieWeather/actions/runs/47050723312) |
+| OCR ownership | The original OCR lead received the coordination message, released only the clean dependency lockfile and confirmed a scheduled 05:51 Chicago restart. That is a scheduled restart, not confirmation of a completed repair. The `ws` update to 8.23.1 is in `d327183c`; A0 reported zero findings from npm audit. Engine paths, unfinished OCR work and its repair remain with the original owner. |
+| Accounts and reporting | `0d914b8e` integrated the licensed FDIC directory. `93d68f1d` added atomic reviewed multi-currency accounts, cards and holdings; `e14e041b` made asset/financing replay dependency-aware. `ccc66521` includes dated fixed-asset market values in reported net worth, and `aafc5127` withholds the total when a holding lacks a valuation. Shared Accounts provenance remains open for reconciliation. |
+| Financing and shared devices | `18bb485e` binds replay receipts to the owner-confirmed allocation. `ba951a14` queues explicitly reviewed Website allocations for offline delivery, and `cc3c411d` covers revoked-session access to institutions and loan allocation. These commits are on main and have no newer serving-application receipt. |
+| Earlier audit findings | `f870ed2e` adds Business history reconciliation, invoice write-offs and retry for missing rates; `63750bbd` covers partial/grouped settlements on local and authenticated server books. `77316522`, `a87c7b06` and `270e0b28` address ambiguous institution names, the native history fixture and the privacy/transport guards. `97a7194d` records BAIE layer bindings and per-environment secret version metadata. These supersede the corresponding historical findings below. No owner product acceptance is claimed. |
+
+## December 2 application rollout and migration evidence
 
 | Target | Release evidence |
 |---|---|
@@ -149,9 +161,9 @@ Use Production revision `00fe4904` for these owner checks. Operational health an
 
 Earlier Demo Studio (#24), receivables risk (#26), optional region (#39) and Google sign-in (#58/#61) remain separate owner acceptance items. No product acceptance has been claimed by the engineering agents. The owner retains manual acceptance.
 
-## Independent follow-up audit of the released source
+## Historical independent audit of the December 2 application source
 
-This audit covers the 65 original dispositions, current file claims, the committed application and the Universal client CI record for `00fe4904`. The Production receipt above still applies to that revision. These findings concern remaining engineering work.
+This audit covers the 65 original dispositions, current file claims, the committed application and the Universal client CI record for `00fe4904`. The Production receipt above still applies to that revision. These findings describe the state of 00fe4904. The December 3 checkpoint above records subsequent fixes and remaining release gates.
 
 | Scope | Evidence and follow-up |
 |---|---|
