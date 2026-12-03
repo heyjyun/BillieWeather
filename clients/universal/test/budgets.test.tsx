@@ -24,6 +24,8 @@ function budget(id: number, overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
+function setupWith(budgets: Array<ReturnType<typeof budget>>) { return setup(budgets); }
+
 function setup(budgets: Array<ReturnType<typeof budget>> = []) {
   const saveBudget = vi.fn(async () => undefined);
   const deleteBudget = vi.fn(async () => undefined);
@@ -61,6 +63,9 @@ it("deletes a budget through My Budgets", async () => {
   render(<I18nProvider><Budgets /></I18nProvider>);
   await screen.findByText("Dining");
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  expect(deleteBudget).not.toHaveBeenCalled();
+  expect(screen.getByText("Delete this budget?")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Delete budget" }));
   await waitFor(() => expect(deleteBudget).toHaveBeenCalledWith(1));
 });
 
@@ -100,4 +105,39 @@ it("Quick Creation submits a simple spending-limit budget with the entered scope
   fireEvent.change(screen.getByLabelText("Warn at (%)"), { target: { value: "80" } });
   fireEvent.submit(screen.getByRole("form", { name: "Add budget" }));
   await waitFor(() => expect(saveBudget).toHaveBeenCalledWith({ period: "month", category: null, projectId: null, amountCents: 25000, alertPercent: 80 }));
+});
+
+it("keeps Plan with Billie visible with active budgets and never shows a permanent creation form (spec §3.1/§3.2)", async () => {
+  setup([budget(1)]);
+  render(<I18nProvider><Budgets /></I18nProvider>);
+  await screen.findByRole("heading", { name: "My Budgets" });
+  expect(screen.getByRole("heading", { name: "Plan with Billie" })).toBeTruthy();
+  expect(screen.queryByRole("form", { name: "Add budget" })).toBeNull();
+  expect(screen.queryByLabelText("Warn at (%)")).toBeNull();
+  expect(screen.getByRole("heading", { name: "Insights & history" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "New budget" }));
+  const form = await screen.findByRole("form", { name: "Add budget" });
+  for (const label of ["For", "Period", "Budget method", "Amount", "Warn at (%)"]) expect(within(form).getByLabelText(label)).toBeTruthy();
+});
+
+it("edits a budget's period, amount and alert in place, keeping its scope", async () => {
+  const { saveBudget } = setupWith([budget(1)]);
+  render(<I18nProvider><Budgets /></I18nProvider>);
+  await screen.findByText("Dining");
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const form = await screen.findByRole("form", { name: "Edit: Dining" });
+  fireEvent.change(within(form).getByLabelText("Period"), { target: { value: "year" } });
+  fireEvent.change(within(form).getByLabelText("Amount"), { target: { value: "600" } });
+  fireEvent.change(within(form).getByLabelText("Warn at (%)"), { target: { value: "75" } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(saveBudget).toHaveBeenCalledWith({ id: 1, period: "year", category: "Dining", projectId: null, amountCents: 60000, alertPercent: 75 }));
+});
+
+it("a template opens the New budget flow with its recommended method", async () => {
+  setup([]);
+  render(<I18nProvider><Budgets /></I18nProvider>);
+  const templates = within(await screen.findByRole("heading", { name: "Templates" }).then((h) => h.closest("section")!));
+  fireEvent.click(templates.getAllByRole("button", { name: "Use this template" })[0]);
+  const form = await screen.findByRole("form", { name: "Add budget" });
+  expect((within(form).getByLabelText("Budget method") as HTMLSelectElement).value).toBe("category");
 });
