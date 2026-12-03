@@ -1,0 +1,559 @@
+# Budget requirement traceability matrix
+
+Owner: Agent F (claim `claude-70fccfb2-budget-F`), Budget completion effort (orchestrator billieweather-cf, label claude-70fccfb2).
+Spec: the owner-approved 26-section Budget specification ("01 original spec") plus the owner amendments
+"Resume" (08), "Continue" (09), "Continue" (12), "Migration" (13) and "Unattended" (02). The spec is authoritative; where code and spec disagree, the spec wins.
+
+**Method.** I split each spec section into atomic requirements (`R<section>.<n>`; amendment requirements are `A08.n`, `A09.n`, `A12.n`, `A13.n`).
+Each status comes from code and test evidence in the repository at the commit named in the revision log, never from claims in the progress docs.
+
+* **done**: implemented, persisted where relevant, reachable from a real entry point, and covered by an automated test.
+* **partial**: some of the requirement exists (for example a calculation exists but is not connected, or one platform only), or it has no test.
+* **missing**: no implementation found.
+* **deferred**: explicitly out of scope for now by owner or brief decision (the reason is cited).
+
+Owners: A = Web homepage and shared UI; B = the eight methods and calculations; C = Billie planning, draft-to-action and BAIE;
+D = templates, periods, scopes, lifecycle, rollover, history, automation and migrations; E = cross-platform, sync and parity; F = tests, security and release.
+
+Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/services/finance/budget_engine.rb,
+`TSE` = packages/finance-core/src/budget/engine.ts, `TPL` = packages/finance-core/src/budget/templates.ts,
+`UB` = clients/universal/src/pages/Budgets.tsx, `BPP` = clients/universal/src/pages/BudgetPlanPanel.tsx,
+`BMP` = clients/universal/src/pages/BudgetMethodPlan.tsx, `BP` = clients/universal/src/services/budgetPlanning.ts,
+`RV` = app/views/finance/budgets/index.html.erb, `RC` = app/controllers/finance/budgets_controller.rb,
+`M1` = db/migrate/20261203151000_budget_methods_lifecycle_and_templates.rb, `M2` = db/migrate/20261203155000_add_budget_method_inputs.rb,
+`SCH` = packages/finance-core/schema/financial-schema.json.
+
+## Revision log
+
+| When (CST) | HEAD | Change |
+|---|---|---|
+| 2026-12-03 06:30 | 3ee4df5f | First full pass, made before any Agent A–E commit in this effort. |
+
+## 1. Objective
+
+| ID | Requirement (short) | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R1.1 | Replace the spending-limit form with an AI-native planning and management system | A | partial | Universal `UB` has Plan with Billie, My Budgets and Templates (a12d73e5). The Web route still renders the legacy form and table: `RV`:4-13, `RC#index` |
+| R1.2 | "Discover and create before you manage": the planning flow comes first | A/C | partial | `UB`:106-118 shows the empty state and Plan with Billie. Web `RV` does not |
+| R1.3 | Billie takes part in the whole lifecycle, not only Q&A | C | partial | budget.create/update/delete/query/allocate/transfer/set_goal are registered (app/services/billie_command/registry.rb:127-154). No draft/activate/rollover/review commands |
+| R1.4 | One unified engine supports personal, household, travel, shopping, goals, freelance, business and custom | B | partial | One `Finance::Budget` model plus `BE`/`TSE`. Purpose is only a column (`M1`:9) that nothing writes |
+
+## 2. Core product architecture
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R2.1 | Purpose/Type is a separate dimension | D | partial | `finance_budgets.purpose` column (`M1`:9). No writer, no UI, no validation |
+| R2.2 | Template is a separate dimension | D | done | `TPL` (37 system templates) plus `finance_budget_templates` (`M1`:40). Tests: finance_budget_templates_test.rb, packages/finance-core/test/budget.test.ts §5 |
+| R2.3 | Method is a separate dimension | B | done | `finance_budgets.method` with a CHECK of 8 values (`M1`:10,18). `SCH` budget_methods |
+| R2.4 | Period is a separate dimension | D | partial | `period` exists, but `SCH` budget_periods = month/year only |
+| R2.5 | Scope is a separate dimension | D | partial | Only all spending, one category or one project (`BA#resolve_scope`:16-25) |
+| R2.6 | View is a separate dimension | A | partial | `view_preference` column (`M1`:14). No reader or writer in Rails or TS |
+| R2.7 | AI assistance is a separate dimension | C | partial | Billie Command handlers (app/services/billie_command/handlers/budget_*.rb) |
+| R2.8 | Automation rules are a separate dimension | D | missing | No recurrence, rollover or notification rule entity |
+| R2.9 | Lifecycle is a separate dimension | D | partial | `status` with a CHECK of 6 states and `Budget::TRANSITIONS` (app/models/finance/budget.rb:13-17). Manual only, and status does not change monitoring |
+| R2.10 | The dimensions can be configured independently (the five example combinations) | B/D | missing | Travel + custom range + card view, table/progress/timeline/variance views and the timeline view all need periods and views that don't exist |
+| R2.11 | Changing the view never changes the method, allocations, associations or data | A | missing | No view switching exists (R15) |
+| R2.12 | One engine, no hardcoded per-type systems | B | done | `BE` and `TSE` are shared, method-agnostic calculations; there are no per-purpose models |
+
+## 3. Main Budgets page
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R3.1 | Order: header, Billie, My Budgets, Templates, insights | A | partial | `UB`:98-212 has header, Billie, (empty state), My Budgets, Templates. No insights section. Web `RV` has none of it |
+| R3.1.1 | Header "Budgets / Plan your money around what matters to you." | A | partial | `UB`:98-101 (x.title, x.subtitle). Web `RV`:3 uses the legacy intro |
+| R3.1.2 | Primary action "+ New Budget" | A | partial | `UB`:99. Missing on Web |
+| R3.1.3 | Secondary actions: search, history, view preferences | A | missing | Only template search exists. No budget search, history or view-preference action |
+| R3.1.4 | No permanent creation form; remove Applies to/Period/Limit/Warn at from the page | A | partial | `UB` hides the form behind `creating`. Web `RV`:4-13 still shows it permanently |
+| R3.1.5 | These fields stay available inside the create/edit workflow | A | partial | `UB`:120-149 (Universal only) |
+| R3.2.1 | Persistent "Plan with Billie" right below the header, in every state | A | partial | `UB`:106 renders it unconditionally (test: clients/universal/test/budgets.test.tsx). Not on Web |
+| R3.2.2 | Placeholder "What are you planning for? I'll help you build a budget." | A | partial | `UB`:106 passes x.billie.placeholder (Universal only) |
+| R3.2.3 | Horizontal suggested prompts | A | partial | `UB`:94 passes suggestions to the Conversation component |
+| R3.2.4 | Suggestions adapt to budget state (empty vs active) | A | partial | `UB`:94 has only two sets (empty / any budgets) |
+| R3.2.5 | Reuse the existing Billie conversation; no second assistant | A/C | done | clients/universal/src/components/PlanWithBillie.tsx:1-28 reuses `Conversation` from AskBilliePanel |
+| R3.2.6 | Compact when idle, expands on interaction | A | missing | No idle or expanded state in PlanWithBillie.tsx |
+| R3.2.7 | Not replaced by a generic banner or "Add account" | A | done | `UB`:106 (Universal) |
+
+## 4. First-time experience
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R4.1 | Compact empty state "Create your first budget" | A | partial | `UB`:108-118, test budgets.test.tsx "shows the first-time empty state". Web `RV`:39 shows "empty" in the table |
+| R4.2 | Three entry points: Create with Billie, Explore templates, Create manually | A | partial | `UB`:112-116 (Universal only). "Create with Billie" only scrolls the page |
+| R4.3 | The AI path is recommended but optional | A | partial | `UB`:113 is the dark (primary) button |
+| R4.4 | No zero-valued analytics before a budget exists | A | partial | `UB`:154 hides My Budgets when there are none. Web `RV` shows an empty table |
+| R4.5 | No bank, import or onboarding prerequisite | A/C | partial | `BA#create` needs no account. Not tested for a user with no accounts or transactions |
+| R4.6 | Without history, Billie builds the budget from conversation and estimates | C | missing | No draft-from-conversation path (R9.4) |
+| R4.7 | Keep uncertainty; never invent values or treat unknown as zero | B/C | partial | `BE#goal_status` and `BE#estimated_completion_date` return nil rather than guess. Status shows `missing` FX count (app/models/finance/budget.rb:56). No "unknown amount" in drafts |
+
+## 5. Template library
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R5.1.1 | The 11 categories with the named examples | D | done | `TPL`:14-39 (11 categories), 37 templates. Test packages/finance-core/test/budget.test.ts "every system template belongs to a declared category" |
+| R5.1.2 | Extensible through structured definitions, not per-template UI | D | done | `TPL` is data. `UB`:198-206 is one generic card |
+| R5.2.1 | Prominent search field with the spec placeholder | A | partial | `UB`:182-185 (Universal). Not on Web |
+| R5.2.2 | Search by name, category, keywords, synonyms and description | D | partial | `TPL#searchTemplates`:126-139 matches name, keywords and description. A category-name query doesn't match the category label |
+| R5.2.3 | Localized search terms | D | done | `TPL` keywords in zh/es/ja/ko. Tests: budget.test.ts "every system template has a Simplified Chinese…", "…Japanese and Korean…" |
+| R5.2.4 | User-created templates are searchable | D | missing | `searchTemplates` searches only `BUDGET_TEMPLATES`. Personal templates are a separate list (PersonalBudgetTemplates.tsx) |
+| R5.2.5 | "vacation", "holiday", "Japan trip" find travel; "new laptop" finds electronics | D | done | budget.test.ts "'japan trip' and 'new laptop' match…" |
+| R5.2.6 | No match offers "Create a custom budget with Billie" | A | partial | `UB`:192-196 offers the button, Universal only |
+| R5.2.7 | The search context is passed into Billie | A/C | missing | `UB`:195 only scrolls. The query is not handed to the Conversation |
+| R5.3.1 | Compact cards in a responsive grid with icon, name, description and category | A | partial | `UB`:198-206 has name and description. The `icon` field is not rendered and there is no category chip |
+| R5.3.2 | Horizontal category filters | A | done | `UB`:186-191, test budgets.test.tsx "the category filter narrows…" |
+| R5.3.3 | Limited initial set plus View All | A | done | `UB`:21,92,209-211 |
+| R5.4.1 | Start a budget from a predefined template | D | partial | `UB#useTemplate`:82-86 copies only method and period (and coerces quarter/custom to month). No allocations or scope |
+| R5.4.2 | Customize every template | D | partial | The form fields are editable after use. Templates carry no allocation lines to customize |
+| R5.4.3 | Save an existing budget as a personal template | D | done | `BudgetTemplatesController#create` (Web), `budgetTemplates.ts#savePersonalTemplate` (device). Tests finance_budget_templates_test.rb, budgetTemplates.test.ts |
+| R5.4.4 | Duplicate a previous budget | D | missing | No duplicate action on Rails, TS or Billie |
+| R5.4.5 | Reuse a personal template for future periods | D | partial | Template draft → create form (`RC#index`:7). Not period-aware |
+| R5.4.6 | Create entirely custom templates | D | partial | Only "save from a budget". There is no template editor beyond name/description/method/period (`BudgetTemplatesController#update`:22) |
+| R5.4.7 | Recommendations (method/period/categories/view) stay editable | D | partial | method and period yes. Categories and view aren't part of a template |
+
+## 6. Budgeting methods
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R6.0 | Methods independent of purpose and view | B | done | `method` column is independent of `purpose` and `view_preference` (`M1`) |
+| R6.1.1 | Category-based: amounts per category or subcategory | B | partial | Allocations have a `category` column (`M1`:64) that `BA#allocate`:58-66 never sets. Allocation lines are labels only, with no per-line actuals |
+| R6.1.2 | Hierarchical categories and user-defined allocations | B | partial | CategoryTree is used for the budget-level scope only (app/models/finance/budget.rb:52) |
+| R6.2.1 | Envelope balances | B | partial | `BE#envelope_status` exists (calc only, tested in budget_engine_test.rb). Not wired to persisted envelopes or actuals |
+| R6.2.2 | Spending against each envelope | B | missing | No per-allocation actuals in `Budget#status_on` |
+| R6.2.3 | Reallocation between envelopes (allocation only, not a transfer) | B | done | `BA#transfer`:68-83, Billie `budget.transfer`. Tests: budget_plan_test.rb "confirmed transfers preserve the envelope total…", finance_budget_planning_test.rb |
+| R6.2.4 | Optional rollover | B/D | missing | `envelope_status` accepts `rollover`. Nothing persists or computes it |
+| R6.2.5 | Overspending visibility per envelope | B/A | missing | Depends on R6.2.2 |
+| R6.2.6 | Envelopes are not bank accounts or assets | B | done | Allocations are plan rows only. No Transaction is created (`BA#transfer`) |
+| R6.3.1 | Percentage of income or an explicit funding base | B | partial | `Budget#percentage_plan` uses `amount` as the base (app/models/finance/budget.rb:28-31). No income-based base |
+| R6.3.2 | 50/30/20 and custom ratios | B | partial | Custom labels and percents (`BA#percentage`:97-115). No 50/30/20 preset |
+| R6.3.3 | Needs/wants/savings/debt groups and user-defined groups | B | partial | Free-text labels only. No group kinds |
+| R6.3.4 | Planned percentages are distinct from actual spending percentages | B | partial | Planned only. Actual percentages are not computed |
+| R6.3.5 | Validate the total and show unallocated | B | done | `BA#percentage`:109-112 rejects >100%. `BMP`:32 shows unallocated. Tests: finance_budget_planning_test.rb "percentage and business…", budgetPlanning.test.ts |
+| R6.4.1 | Zero-based: available, allocated and unallocated | B | partial | Server cap `BA#change`:213-216 (sum ≤ amount). `BMP`:53 shows unallocated. `BE#zero_based_summary` is not used by Rails views |
+| R6.4.2 | Savings, debt and spending allocation kinds | B | partial | `kind` column exists (`M1`:66) but `BA#allocate` never sets it. `BE#zero_based_summary` supports kinds |
+| R6.4.3 | Savings and reserves are not "spending all the money" | B | partial | Calc layer only (`BE`:83-91) |
+| R6.5.1 | Goal target amount | B | done | `finance_budget_goals`, `BA#set_goal`. Tests: budget_plan_test.rb, finance_budget_planning_test.rb |
+| R6.5.2 | Current progress | B | partial | Manually entered `contributed` (`BA#goal_contribution`). Not derived from transactions or accounts |
+| R6.5.3 | Remaining amount, target date, required contribution | B | done | `Budget#goal_projection`, `BE#goal_status`, `BMP`:60-61. Tests: budget_engine_test.rb, finance_budget_planning_test.rb |
+| R6.5.4 | Estimated completion date | B | partial | `BE#estimated_completion_date` exists and is tested. Never shown or wired |
+| R6.6.1 | Simple spending limit kept, as one method | B | done | `method` default "simple" (`M1`:10). Tests: finance_budgets_controller_test.rb |
+| R6.6.2 | Limit per period, category, tag, account scope or project | B/D | partial | Category and project only. No tag or account scope |
+| R6.6.3 | The simple limit no longer defines the whole module | A | partial | Still true on Web (`RV`) |
+| R6.7.1 | Revenue/expense: revenue, COGS, fixed and variable opex, operating profit and margin, tax reserve, capex, financing, cash reserves | B | partial | `Budget::FORECAST_FIELDS` (app/models/finance/budget.rb:25), `BE#revenue_expense_summary`. "Cash reserves" field is missing |
+| R6.7.2 | Profitability distinct from cash flow | B | done | `BE#revenue_expense_summary` operating_profit vs net_cash_impact. Test budget_engine_test.rb (6.7) |
+| R6.7.3 | Principal, capex, owner distributions and tax reserve are not opex | B | done | Same test |
+| R6.7.4 | Actual revenue/expense vs plan | B | missing | Forecast inputs only. No actuals from income/expense transactions |
+| R6.7.5 | Advanced fields optional | B/A | done | `BA#forecast`:118 defaults blanks to 0 |
+| R6.8.1 | Custom/hybrid combinations of compatible methods | B | partial | `hybrid` shows the percentage and forecast blocks (`BMP`:29,40). There is no explicit combination model |
+| R6.8.2 | Explicit compatibility and validation rules; no contradictory or duplicate calculations | B | missing | No compatibility rule set |
+| R6.8.3 | Billie explains and recommends methods | C | missing | No method-recommendation handler or answer path specific to budgets |
+| A08.1 / A12.6 | Each of the 8 methods has its own persistence, calculations, validation, editing and monitoring (not labels over one spending limit) | B | partial | Persistence is shared (allocations / goal / method_inputs). Monitoring (`Budget#status_on`) is identical for every method: one total against `amount` |
+
+## 7. Period and recurrence
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R7.1 | Daily, weekly, biweekly, monthly, quarterly, yearly, custom range, one-time, until goal reached | D | partial | `SCH` budget_periods = ["month","year"] only. `TPL` RecommendedPeriod lists all nine (hint only) |
+| R7.2 | Start and end dates | D | missing | No start_date/end_date columns (`M1`) |
+| R7.3 | Recurring budgets | D | partial | month/year repeat implicitly. No explicit recurrence |
+| R7.4 | Automatic creation of the next period | D | missing | — |
+| R7.5 | Copy previous allocations | D | missing | — |
+| R7.6 | Optional rollover of unused allocation | D | missing | — |
+| R7.7 | Explicit handling of overspending carried forward | D | missing | — |
+| R7.8 | Period-specific overrides | D | missing | — |
+| R7.9 | User-configurable reminders | D | missing | — |
+| R7.10 | Recurring budgets keep historical period records; never overwrite | D | missing | No period records |
+| R7.11 | User timezone and local date conventions | D | partial | `finance_today` and the book's month_start_day (`RC#index`:12-21). Test budget_test.rb "status_on respects a non-default month start day" |
+
+## 8. Scope and financial associations
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R8.1 | All eligible spending | D | done | Empty scope (`BA#resolve_scope`). Test budget_test.rb "status_on with neither category nor project…" |
+| R8.2 | Selected accounts | D | missing | — |
+| R8.3 | Selected categories (several) | D | partial | One category only. CHECK one_scope (app/models/finance/budget.rb:61) |
+| R8.4 | Categories and their descendants | D | done | `tree.with_children` (app/models/finance/budget.rb:52). Test budget_test.rb "status_on sums only the category's subtree…" |
+| R8.5 | Selected tags | D | missing | — |
+| R8.6 | Projects | D | done | project_id scope. Test budget_test.rb "status_on for a project…" |
+| R8.7 | Personal vs business activity | D | missing | — |
+| R8.8 | Combinations of filters | D | missing | `one_scope` forbids category+project |
+| R8.9 | Include or exclude specific transactions | D | missing | — |
+| R8.10 | Clear AND/OR semantics for combined filters | D | missing | — |
+| R8.11 | Preview matching transactions before activation | D/A | missing | — |
+| R8.12 | A transaction can appear in several independent budgets | B | done | Each budget computes its own status independently (`Budget#status_on`) |
+| R8.13 | Not counted twice in consolidated totals | B | missing | No consolidated multi-budget total exists |
+| R8.14 | Parent/child categories don't duplicate | B | done | A single `where(category: subtree)` query counts each row once (app/models/finance/budget.rb:52) |
+| R8.15 | Overlapping tags don't inflate totals | B | missing | No tag scope |
+| R8.16 | Related budgets don't duplicate expenses | B | missing | Parent budget aggregation not implemented |
+| R8.17 | Card payments and internal transfers aren't spending | B | done | `Transaction.included.expense_kind` (transfer/card_payment have counts=null in `SCH`). Covered indirectly by budget_test.rb (kinds) |
+| R8.18 | Refunds handled consistently | B | done | refund counts as expense with sign in → netted. Test budget_test.rb "…net of refunds…" |
+| R8.19 | Split transactions use their allocated amounts | B | missing | No split-transaction concept in the budget path |
+| R8.20 | Independent monitoring is distinct from consolidated reporting | B | missing | — |
+| R8.21 | Parent/child budgets with no cycles and no duplicate aggregation | D | partial | `parent_budget_id` FK (`M1`:13,16). No writer, no cycle validation |
+
+## 9. Billie planning assistant
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R9.1.1 | Reuse NL→Answer and NL→Action | C | done | Budget commands in the shared registry (registry.rb:127-154) through BillieCommand::Gateway |
+| R9.1.2 | Classify education / recommendation / analysis / new / modify / compare / affordability / forecast | C | partial | The intent router has ANSWER/ACTION/HYBRID (87350745). No budget-specific sub-intents for compare, affordability or forecast |
+| R9.1.3 | Informational questions get answers without mutating | C | done | budget.query is read-only (risk "read", registry.rb:127). Test budget_handlers_test.rb "budget.query lists…" |
+| R9.1.4 | Action requests give structured, validated, editable proposals | C | partial | Previews and confirmation exist for set/delete/allocate/transfer/goal. Edits at confirmation are generic (gateway.rb `edits:`) |
+| R9.2.1 | Use accounts, transactions, categories, recurring, fixed assets, liabilities, history, income, forecast and goals | C | partial | spending.query basis for relative changes (budget_set.rb:91-102). Nothing else feeds budget planning |
+| R9.2.2 | Don't ask for information the system already has | C | partial | Same as above |
+| R9.2.3 | Detect stable vs irregular income; conservative scenarios | C | missing | — |
+| R9.3.1 | Discovery: how much, which method, affordability, priorities, savings, realism | C | missing | — |
+| R9.3.2 | Concise follow-ups, progressive disclosure, no questionnaire | C | partial | The generic clarification mechanism (budget_set.rb clarifications) |
+| R9.4.1 | Structured draft with name, purpose, method, period, currency, funding, allocations, savings, goals, scope, recurrence/rollover, assumptions and warnings | C | missing | budget.create takes only amount, category, project and period (registry.rb:129-133) |
+| R9.4.2 | The draft is a real editable budget draft, not text | C/D | missing | `status: draft` exists, but no draft is created by Billie or by the UI |
+| R9.4.3 | Edit amounts, add/remove categories, change method/period/funding/scope, continue discussing, save, confirm/activate | C/A | missing | — |
+| R9.4.4 | Dependent totals recalculate immediately | A/B | missing | — |
+| R9.5.1 | The seven example NL requests map to typed operations | C | partial | Amount set, relative %, allocate, transfer and goal exist. Missing: trip budget with purpose, "reduce next month by $500" across budgets, "increase dining without reducing savings", conservative freelance budget, quarterly business budget, duplicate-and-increase |
+| R9.5.2 | No arbitrary SQL; domain services with typed schemas | C | done | Handlers call `BA` only (budget_set.rb:58-74, budget_plan.rb:22-37) |
+| R9.5.3 | 8-step flow: propose, validate, display, edit, impact, confirm, execute, return | C | partial | Gateway propose/confirm (gateway.rb:122-160). The impact preview shows before/after amounts only |
+| R9.5.4 | Idempotency; stale proposals, duplicate submissions and concurrent edits | C/F | done | gateway.rb:128-131 (replay), 147-151 (stale re-issue via binding_digest + version_of). Tests: budget_plan_test.rb, plus budget_security_test.rb (F, this effort) |
+| R9.5.5 | Never silently modify active budgets from AI | C | done | Every budget mutation needs confirmation (`risk` medium/high, registry.rb) |
+
+## 10. External research and cost estimation
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R10.1 | Estimate costs for travel, purchases, moving, weddings and similar when history is insufficient | C | missing | — |
+| R10.2 | Japan-trip example: dates, origin, travelers, lodging, transport, food, activities, shopping, contingency, FX | C | missing | — |
+| R10.3 | A structured, editable travel budget (not advice) | C | missing | — |
+| R10.4 | Label verified / historical / user / AI / unknown sources | C | missing | — |
+| R10.5 | Show source, currency, retrieval time and limits | C | missing | — |
+| R10.6 | Never fabricate prices or sources | C | partial | Holds trivially today because there is no external research path |
+| R10.7 | Without research, give labeled estimates or ask | C | missing | — |
+| R10.8 | Use approved integrations or BAIE; no new paid APIs | C | done | No budget-specific provider was added (grep: none in app/services/billie_command/handlers/budget_*) |
+
+## 11. Creation workflow
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R11.1 | Four paths: Billie, template, manual, duplicate | D/A | partial | Manual works (`RC#create`, `UB#addBudget`). Template is partial (R5.4.1). Billie creates only simple amount budgets. Duplicate is missing |
+| R11.2 | All paths use the same engine and validation | D | done | `RC`, Billie BudgetSet and the template draft all go through `BA#create` (budget_set.rb:66, `RC`:27) |
+| R11.3 | Compact modal, drawer or workspace; no permanent form | A | partial | Universal toggle section. Web permanent form (`RV`:4-13) |
+| R11.4 | Quick creation: name, purpose/template, amount, period, currency | A/D | partial | No name, purpose or currency field in `UB`:129-148 or `RV` (name/currency columns exist, `M1`:8,12) |
+| R11.5 | Sensible editable defaults | A | done | `UB`:43 defaults (simple, month, 90%) |
+| R11.6 | Advanced: method, allocations, funding, scope, recurrence, rollover, notifications, parent, accounting, goals | A/D | partial | Method and scope at creation. Allocations, goal and forecast after creation in the Plan panel. Recurrence, rollover, notifications and parent are missing |
+| R11.7 | Not every field required | A | done | Only amount is required (`UB`:145) |
+
+## 12. Lifecycle
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R12.1 | Discover → Plan → Review → Activate → Monitor → Adjust → Complete → Review & Renew | D | partial | Manual state transitions only |
+| R12.2 | Persistent Draft/Scheduled/Active/Paused/Completed/Archived states | D | done | CHECK `finance_budgets_status` (`M1`:19). `BA#transition_status`. Test finance_budget_planning_test.rb "goal and lifecycle changes survive reload…" |
+| R12.3 | Drafts excluded from active totals and overspend alerts | D | missing | `BA#query`:187-193 and `RC#index`:10,22 include every status. Billie budget.query reports drafts and archived budgets as live |
+| R12.4 | Save drafts and return | D | missing | Nothing creates a draft. `BA#create` always gives "active" (`M1`:11 default), and `TRANSITIONS` has no edge into draft (app/models/finance/budget.rb:13-17) |
+| R12.5 | Scheduled = confirmed with a future start date | D | missing | No start date (R7.2) |
+| R12.6 | Active = monitored | D | partial | Everything is monitored regardless of status |
+| R12.7 | Paused: matching behavior defined and visible | D | missing | Paused budgets are still matched and shown the same way |
+| R12.8 | Completed when the period or condition ends | D | missing | No automatic completion |
+| R12.9 | Archived excluded from monitoring | D | missing | Same as R12.3 |
+| R12.10 | Preserve historical allocations and changes; revision history original vs adjusted | D | done | `finance_budget_revisions` snapshots before/after (`BA#change`:208-228). Tests finance_budget_planning_test.rb, budget_plan_test.rb. Create writes no revision (original plan only in the audit event) |
+
+## 13. My Budgets
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R13.1 | Dedicated section with multiple simultaneous budgets | A | partial | `UB`:154-178 (Universal). Web table `RV`:14-41. The unique scope index allows one budget per (period, category, project) (`M1`:35) |
+| R13.2 | Search and filter by name, purpose, status, period, method, currency, categories/tags | A | missing | — |
+| R13.3 | Sort: recent, upcoming, ending soon, name, amount, remaining | A | missing | Fixed order `period, category, id` |
+| R13.4 | Card and list presentations | A | missing | List only |
+| R13.5 | Method-specific summaries (spending, savings goal, business) | A/B | missing | Every row shows spent / limit |
+
+## 14. Active budget dashboard
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R14.1 | Only after creation and activation | A | missing | No dashboard |
+| R14.2 | Metrics: planned, actual, remaining, expected/actual income, savings target, unallocated, forecast end of period, variance | A/B | missing | `BE#variance_analysis` exists (calc only, tested) |
+| R14.3 | Metrics chosen per method | A/B | missing | — |
+| R14.4 | States: on track / approaching / over / forecast over / insufficient data / goal achieved | A/B | partial | ok/warning/over from `Domain.budget_status`. The other three states are missing |
+| R14.5 | Actual vs forecast clearly separated; forecast never shown as transactions | A/B | missing | — |
+
+## 15. Views
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R15.1 | View is a presentation preference | A | partial | `view_preference` column only |
+| R15.2 | Table view | A | partial | Web legacy table `RV`:16 (not method-aware) |
+| R15.3 | Card view | A | missing | — |
+| R15.4 | Progress view | A | partial | Usage bar per budget (`UB`:163) |
+| R15.5 | Pie/donut with a dataset label; never for negative or mixed values | A | missing | — |
+| R15.6 | Bar chart planned vs actual | A | missing | — |
+| R15.7 | Timeline/calendar | A | missing | — |
+| R15.8 | Trend | A | missing | — |
+| R15.9 | Variance analysis | A/B | missing | Calc only (`BE#variance_analysis`) |
+| R15.10 | Switching doesn't modify data; preference persisted per budget; shared calculations | A | missing | — |
+| R15.11 | Interactive charts, compact layouts, responsive | A | missing | — |
+| R15.12 | Selecting a category, tag, envelope or segment shows its transactions in context | A | missing | — |
+
+## 16. Monitoring, forecasting and adjustments
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R16.1 | Actuals update automatically when records change | B | done | Computed at read time from transactions (`Budget#status_on`) |
+| R16.2 | Utilization and remaining | B | done | `Domain.budget_status` ratio and remaining |
+| R16.3 | Spending pace and expected end of period | B | partial | `BE#variance_analysis` (calc only) |
+| R16.4 | Historical comparisons | B | missing | — |
+| R16.5 | Upcoming recurring expenses | B | missing | — |
+| R16.6 | Potential overspending and funding shortfalls | B | missing | — |
+| R16.7 | Goal progress | B | partial | Manual contribution only (R6.5.2) |
+| R16.8 | Budget variance | B | partial | Calc only |
+| R16.9 | Billie proactively explains and recommends (the "75% of dining" example) | C | missing | — |
+| R16.10 | Recommendations state assumptions and impact | C | partial | budget.update relative cards show a basis (571b9dba, budgetPreviewBasis.test.tsx) |
+| R16.11 | Accept / edit / dismiss / reallocate / increase / decrease / change plans | C | partial | Accept, edit and increase/decrease exist through confirmation. No dismiss and no recommendation object |
+| R16.12 | AI never modifies confirmed plans automatically | C | done | Confirmation is required (R9.5.5) |
+| R16.13 | Show limitations instead of fabricating forecasts | B | partial | `forecast_reliable` flag in `BE` (unused by the UI) |
+
+## 17. Multi-currency
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R17.1 | Budget-specific planning currency | B | partial | `currency` column (`M1`:12), unused. `status_on` uses the profile currency (app/models/finance/budget.rb:54) |
+| R17.2 | Transactions in several original currencies | B | done | `Fx::LedgerValues` sums with conversion (app/models/finance/budget.rb:54-56) |
+| R17.3 | Convert into the budget's planning currency | B | missing | Profile currency only |
+| R17.4 | Convert into the reporting currency when required | B | done | Profile currency = reporting currency |
+| R17.5 | Rate source and timestamp | B | missing | Not shown on budgets |
+| R17.6 | Historical exchange rates | B | done | Booking-date rates. Test project_budget_fx_test.rb (ce0430fd) |
+| R17.7 | Unavailable rates handled explicitly; never 1:1 | B | done | `missing` count plus "known only" note (`RV`:24, `UB`:166). Test project_budget_fx_test.rb |
+| R17.8 | Plan in home currency and view local-currency amounts | B | missing | — |
+| R17.9 | Preserve original amounts and currencies | B | done | Read-only conversion |
+| R17.10 | Use the shared FX service | B | done | `Fx::LedgerValues` |
+| R17.11 | Distinguish historical actuals, current estimates and projected FX costs | B | missing | — |
+
+## 18. Notifications and automation
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R18.1 | Approaching limit | D | partial | `alert_percent` warning level (in-page only, no notification) |
+| R18.2 | Actual overspend | D | partial | "over" level in-page only |
+| R18.3 | Forecast overspend, deadlines, recurring, milestones, shortfalls, end-of-period review | D | missing | — |
+| R18.4 | Configurable thresholds and preferences | D | partial | `alert_percent` only |
+| R18.5 | Warn at (%) not mandatory at creation; optional defaults | A/D | partial | Optional, default 90 in `BA#create`. Still shown on the permanent Web form |
+| R18.6 | Deterministic recurrence, rollover and scheduled creation | D | missing | — |
+| R18.7 | User automation distinct from AI recommendations | D | missing | — |
+| R18.8 | No repeated notifications for one event | D | missing | — |
+
+## 19. BAIE
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R19.1 | S0: calculations, validation, matching, aggregation, rollover, recurrence, FX, transitions, rules, execution | B/D | partial | `BE`/`BA` are deterministic. Rollover and recurrence are missing |
+| R19.2 | S1: intent, purpose, template recommendation, association suggestions, anomalies | C | partial | Intent classification and entity resolution (codex-baie budget entity evals, test/services/billie_command/budget_entity_runner_test.rb). No purpose or template recommendation |
+| R19.3 | S2: explanations, summaries, conversational planning, draft generation | C | partial | Answers only. No draft generation |
+| R19.4 | S3: complex, irregular-income, business, trade-offs, affordability, scenarios, research | C | missing | — |
+| R19.5 | No LLM for deterministic calculations | B/C | done | Amounts are computed in `BE`/`BA`/handlers (budget_set.rb:40) |
+| R19.6 | All AI plans pass application validation | C | done | Handlers call `BA`, which validates (budget_plan.rb:32) |
+| R19.7 | Reuse model routing; no new providers or credentials | C | done | No new provider |
+| R19.8 | Capture accepted/rejected feedback through existing learning | C | partial | Generic Learning::SampleCollector in the gateway. Not budget-specific |
+| R19.9 | No paid AI calls in tests | F | done | Tests use fixtures (budget_entities/v1). This runner makes no network calls |
+
+## 20. UI/UX
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R20.1 | Existing visual identity and design system | A | partial | `bw-*` classes (Universal) |
+| R20.2 | Clean, compact, AI-native, responsive, beginner-friendly | A | partial | — |
+| R20.3 | Avoid the listed anti-patterns (permanent forms, tall lists, duplicate metrics, …) | A | partial | Web permanent form violates this |
+| R20.4 | Accessibility, keyboard navigation, focus states, chart labels, contrast | A | partial | aria labels and role=status in `UB`. No charts yet |
+| R20.5 | Selected language incl. English and Chinese; no hardcoded English | A/E | partial | clients/universal/src/i18n/budgetPlanning.json has en, zh-CN, zh-TW, es, ja, ko. `TPL` names and descriptions are English only (`TPL`:44-47 notes the fallback) and are rendered raw in `UB`:201-202 |
+| A08.5 | Keep all six supported languages | A/E | partial | Same as R20.5 |
+
+## 21. Feature availability
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R21.1 | Everything available; no paywalls or upgrade prompts | A | done | No entitlement checks in `RC`, `BA`, `UB` |
+| R21.2 | Structure allows future entitlements | A/D | partial | No explicit entitlement seam; ModuleCatalog gates the module as a whole |
+
+## 22. Data architecture and correctness
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R22.1 | Normalized, extensible, backend-independent domain model | D | partial | Tables in `M1`. TS and Rails share `SCH` enums. `method_inputs` jsonb holds percentages/forecast/contributed (`M2`) |
+| R22.2 | Conceptual entities (Period, FundingSource, Scope, Rule, Adjustment, ViewPreference, TransactionAssociation, NotificationPreference) | D | partial | Budget, Template, Allocation, Goal and Revision exist. The others are missing |
+| R22.3 | Decimal-safe money | B | done | BigDecimal (`BE`), integer cents (`TSE`, `BP`:51-53) |
+| R22.4 | Explicit currency handling | B | partial | R17 |
+| R22.5 | Consistent rounding | B | done | `round(2)` / `ceil(2)` in `BE`, mirrored in `TSE`. Tests budget_engine_test.rb ↔ budget.test.ts |
+| R22.6 | Server-side validation | B/F | partial | Model plus `BA#planning_amount`. Gaps: see the security findings (transition reason length) |
+| R22.7 | Tenant and user isolation | F | done | Every query goes through `@user.finance_budgets` / `templates.find` scoped to user_id. Tests finance_budgets_controller_test.rb, finance_budget_templates_test.rb, budget_security_test.rb (F) |
+| R22.8 | Authorization checks | F | done | `authenticate_user!` (app/controllers/finance/base_controller.rb:4). Test budget_security_test.rb (F) |
+| R22.9 | Referential integrity | D | done | FKs with cascade (`M1`:16,56,70,82,93-94) |
+| R22.10 | Transactional writes | D | done | `with_lock` + transaction (`BA#change`). Test finance_budget_planning_test.rb "…no partial write or revision" |
+| R22.11 | Idempotent operations | C/D | partial | Billie confirm replay is idempotent. A double Web form submit of allocate is naturally idempotent, but a double transfer applies twice (no idempotency key on `RC#update`) |
+| R22.12 | Revision history | D | done | R12.10 |
+| R22.13 | Safe deletion and archival | D | partial | Delete cascades and is audited. Billie undo restores (budget_delete.rb). Web delete is hard delete with a confirm dialog |
+| R22.14 | Consistent web and local behavior | E | partial | Same enums and transitions (`BP`:5-10 vs app/models/finance/budget.rb:13-17). Different storage (`budget_plans` JSON vs tables) |
+| R22.15 | Decoupled from Rails for a future backend | D | partial | `SCH` and engine ports |
+| R22.16 | Preserve existing budgets; migrate to Simple Spending Limit | D | done | `M1`:10-11 defaults method=simple, status=active. Additive only |
+| R22.17 | Keep amounts, categories, projects, periods, thresholds, ownership and history | D | done | No column changed (`M1`) |
+| R22.18 | Never delete or reset user data | D | done | `M1` and `M2` are additive |
+| R22.19 | Safe, reversible migrations | D | done | `M1#down`, `M2` change. Unique index guarded (`M1`:27-38) |
+| A09.2 | PostgreSQL unique-index correction | D | done | `M1`:27-38 |
+
+## 23. Cross-platform
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R23.1 | Web application | A/E | partial | Legacy view on Web (Milestone 1 target) |
+| R23.2 | Development desktop app | E | partial | `UB` with SQLite `budget_plans` (0023) and settings-key templates (0025). Tests budgetPlanning.test.ts, budgetTemplates.test.ts |
+| R23.3 | Local SQLite | E | partial | Same |
+| R23.4 | Shared TS components | E | partial | `UB`/`BPP`/`BMP` are shared, but not mounted on Web |
+| R23.5 | Backend services | E | partial | `BA`/`BE` |
+| R23.6 | Shared contracts and fixtures prevent discrepancies | E/B | partial | `SCH` enums. budget_engine_test.rb mirrors budget.test.ts case by case, but there is no shared JSON fixture file |
+| R23.7 | Respect offline and sync behavior | E | partial | No budget sync. Website-book budgets are edited through WebsiteBookEditor (a link out) |
+| R23.8 | No Developer-only AI Connections in budget UIs | E/F | done | `UB` and PlanWithBillie don't reference AI Connections (grep) |
+| R23.9 | Dev and Prod isolated; don't replace Stable | F | done | Process rule. This effort does no deploys |
+| A08.5b / A09.5 | Web and Dev desktop parity verified | E | partial | Not verified (Web lacks the Universal page) |
+
+## 24. Testing and acceptance
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R24.1 | A user with no accounts or transactions can create a budget | F | done | budget_security_test.rb "a brand-new user with no accounts or transactions can create a budget" (F) |
+| R24.2 | Billie guides without bank connections | C | missing | Depends on R9.4 |
+| R24.3 | No misleading stats before activation | A | partial | `UB` empty state. Web empty table |
+| R24.4 | Persistent Billie interface available | A | partial | budgets.test.tsx (Universal). Web missing |
+| R24.5 | Travel and shopping searches; synonyms and localized terms; category filters | D | done | budget.test.ts §5, budgets.test.tsx |
+| R24.6 | No-match search passed to Billie | A/C | partial | Button only (R5.2.7) |
+| R24.7 | Create, customize, save and reuse personal templates | D | done | finance_budget_templates_test.rb, budgetTemplates.test.ts |
+| R24.8 | Each method has a functional creation workflow | B | partial | Creation records the method. Method-specific creation fields are missing |
+| R24.9 | Multiple independent budgets | B | done | finance_budgets_controller_test.rb (category and project budgets) |
+| R24.10 | Drafts edited, saved and activated | D | missing | R12.4 |
+| R24.11 | Invalid allocations rejected | B | done | finance_budget_planning_test.rb "…rejected changes leave no partial write…", budgetPlanning.test.ts |
+| R24.12 | Unknown values handled explicitly | B | partial | R4.7 |
+| R24.13 | Informational requests don't mutate | C/F | done | budget_security_test.rb "budget.query never mutates" (F) |
+| R24.14 | Action requests produce structured proposals | C | done | budget_handlers_test.rb, budget_plan_test.rb |
+| R24.15 | Proposals editable before confirmation | C | partial | Generic gateway edits. No budget-specific test |
+| R24.16 | Rejected proposals don't change budgets | C/F | done | budget_security_test.rb "an unconfirmed or cancelled proposal changes nothing" (F) |
+| R24.17 | Confirmed proposals execute exactly once | C/F | done | budget_security_test.rb "confirming twice executes once" (F) |
+| R24.18 | Unauthorized or stale proposals rejected | C/F | done | budget_security_test.rb "another user cannot confirm…", "a stale proposal is re-issued…" (F) |
+| R24.19 | AI amounts validated deterministically | C/F | done | budget_security_test.rb "a Billie allocation that exceeds a zero-based limit is refused" (F), budget_handlers_test.rb |
+| R24.20 | Parent/child categories not double-counted | B | done | budget_test.rb subtree test |
+| R24.21 | Overlapping tags | B | missing | R8.15 |
+| R24.22 | Independent overlapping budgets valid | B | done | budget_security_test.rb "overlapping category and total budgets each count a transaction once" (F) |
+| R24.23 | Transfers and card payments excluded | B | done | budget_security_test.rb "transfers and card payments are not budget spending" (F) |
+| R24.24 | Refunds and splits | B | partial | Refunds: budget_test.rb. Splits: missing (R8.19) |
+| R24.25 | Multi-currency accurate; missing rates explicit | B | done | project_budget_fx_test.rb, budget_test.rb |
+| R24.26 | Savings allocations not spending | B | partial | Calc test only (budget_engine_test.rb 6.4) |
+| R24.27 | Business profit vs cash flow | B | done | budget_engine_test.rb 6.7 |
+| R24.28 | Recurrence and rollover keep history | D | missing | R7 |
+| R24.29 | View switching, consistent totals, persistence, contextual transactions | A | missing | R15 |
+| R24.30 | Each lifecycle state behaves correctly | D | partial | Transition table tested. Behavioral effects are missing (R12.3–R12.9) |
+| R24.31 | Recurring budgets generate periods without overwriting | D | missing | R7.4 |
+| R24.32 | Historical revisions accessible | D | done | finance_budget_planning_test.rb |
+| R24.33 | Existing budgets migrate without loss | D | partial | Migration is additive. No migration data test with pre-existing rows |
+| R24.34 | User/tenant isolation | F | done | budget_security_test.rb (F), finance_budgets_controller_test.rb |
+| R24.35 | Backend authz independent of UI | F | done | budget_security_test.rb direct request tests (F) |
+| R24.36 | Web and local results consistent | E/B | partial | Mirrored engine tests. No cross-runtime fixture comparison |
+| R24.37 | Localization works | A/E | partial | R20.5 |
+| R24.38 | Existing modules don't regress | F | done | Regression runner (see "Regression results" below) |
+| R24.39 | No commercial AI credits used | F | done | Runner uses fixtures only |
+| R24.40 | Not complete just because the UI renders | all | — | Process rule applied in every status in this matrix |
+
+## 25. Workflow
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R25.1 | Inspect, identify, review and plan before changing | all | done | docs/architecture/budget-engine.md, this matrix |
+| R25.2 | main only, claims, no branches or worktrees, respect others | all | done | ops/main-commit.sh claims (claude-70fccfb2-budget-*) |
+| R25.3 | Parallelize the streams | orchestrator | done | Agents A–F |
+| R25.4 | No unnecessary deps, queries or paid services | all | done | — |
+| R25.5 | Programmatic verification, no GUI | F | done | Headless runner |
+| R25.6 | Deploy to Development through the authorized workflow; no Prod without authorization | orchestrator | missing | Not done in this effort yet (see the release checklist) |
+| A08.6 / A12.9 | Verify the Development deployment actually runs the commit | orchestrator | missing | — |
+| A12.8 / A13.7 | Full repository-wide regression after integration | F/orchestrator | partial | Budget-scoped regression only (see the results below) |
+
+## 26. Final report
+
+| ID | Requirement | Owner | Status | Evidence |
+|---|---|---|---|---|
+| R26.1 | Structured report covering the 14 listed topics, separating done / partial / blocked | orchestrator | missing | Produced at the end. This matrix is its source |
+| R26.2 | Don't describe placeholders or mocks as complete | all | done | Status rules at the top of this file |
+
+## Totals
+
+Computed by script over every row that has a status (rows marked "—" are excluded).
+
+| Status | Count |
+|---|---|
+| done | 95 |
+| partial | 126 |
+| missing | 92 |
+| deferred | 0 |
+| **total** | **313** |
+
+Requirements by owning agent (a row shared by two agents counts once for each):
+
+| Agent | done | partial | missing | deferred | total |
+|---|---|---|---|---|---|
+| A | 8 | 43 | 26 | 0 | 77 |
+| B | 34 | 33 | 25 | 0 | 92 |
+| C | 17 | 21 | 17 | 0 | 55 |
+| D | 23 | 34 | 34 | 0 | 91 |
+| E | 1 | 13 | 0 | 0 | 14 |
+| F | 17 | 2 | 0 | 0 | 19 |
+| orchestrator | 1 | 1 | 3 | 0 | 5 |
+| all | 4 | 0 | 0 | 0 | 4 |
+
+## Security review (Agent F)
+
+Scope: `RC`, app/controllers/finance/budget_templates_controller.rb, `BA`, the Billie budget handlers
+(app/services/billie_command/handlers/budget_{set,delete,plan,query}.rb) and their Gateway path, the Rails budget views,
+and the device services `BP` and clients/universal/src/services/budgetTemplates.ts. client_api has no budget endpoint
+today (no match for "budget" under app/controllers/client_api), so it has nothing to review yet. The new Web JSON
+endpoints from Agent A are reviewed when they land (see "Requirements for new endpoints" below).
+
+Regression tests: test/integration/budget_security_test.rb (Rails, 23 tests) and
+clients/universal/test/budgetSecurity.test.ts (device, 7 tests). The findings that still need a fix are written as
+tests that skip with the finding id while the defect exists and start asserting once it is fixed.
+
+### Verified controls (tests pass)
+
+| Area | Result | Test |
+|---|---|---|
+| Authentication | Every budget/template HTML route redirects to sign-in and every JSON route returns 401. Nothing changes | "signed-out requests cannot read or write…" |
+| IDOR, budgets | update, allocate, transfer, goal, percentage, forecast, contributed, transition, destroy and `?plan=` on another user's budget all return 404 with no change (every lookup is `@user.finance_budgets.find`) | "every plan operation on another user's budget…" |
+| IDOR, templates | create-from-foreign-budget, draft, update, destroy and `?template_id=` all return 404. Index lists only your own templates | "templates cannot be created from…" |
+| IDOR, project scope | A foreign `project:<id>` returns 404 (`BA#resolve_scope`) | "a project scope or template from another user…" |
+| CSRF | HTML POST/PATCH/DELETE and JSON POST/PATCH without a token are refused (ApplicationController `protect_from_forgery with: :exception`; no budget controller skips it) | "budget and template writes without an authenticity token are refused" |
+| Mass assignment | `user_id`, `status`, `id`, `parent_budget_id`, `method_inputs`, `currency`, `category` and `project_id` are ignored on create/update. Template `user_id` and `recommended_scope` are ignored | "create and update ignore…", "template update cannot move…" |
+| Input validation | Negative, zero, non-numeric, scientific and ≥10^13 amounts; alert 0, 101 or 50.5; unknown period or method; zero-based over-limit; label >100; transfer over balance, to itself or to a missing envelope; goal 0, 2027-02-30 or "daily"; percent >100 or <0; negative forecast; contribution without a goal; invalid transitions; an unknown operation returns 400 | "invalid amounts…", "invalid plan edits…", "percentage splits…" |
+| Escaping | Project name, allocation label, revision reason and template name containing `"><script>` / `onerror` are escaped on the Budgets page. Any JSON `data-page` attribute must parse back intact | "user-controlled names are escaped…" |
+| Billie, read-only | `budget.query` never mutates | "budget.query never mutates budgets" |
+| Billie, confirmation | An unconfirmed proposal changes nothing. A cancelled one cannot be confirmed later | "an unconfirmed or cancelled proposal changes nothing" |
+| Billie, exactly once | A second confirm of the same allocate or transfer proposal is a replay with no second write (gateway.rb:128-131) | "confirming twice executes once" |
+| Billie, foreign confirm | Another user cannot confirm (`CommandExecution.owned_by`, gateway.rb:724-727) | "another user cannot confirm a budget proposal" |
+| Billie, stale | A budget changed after the preview is not executed with the old preview (binding_digest/version_of re-issue) | "a stale proposal is not executed…" |
+| Billie, deterministic validation | A zero-based over-limit allocation is refused at preview | "a Billie allocation that exceeds a zero-based limit is refused" |
+| Device validation | Non-integer, NaN, ∞, negative or ≥10^15 cents; padded, empty or long labels; bad basis points; bad dates and frequencies; invalid transitions; reason >255; replays and stale limits; unknown ids; template draft validation | budgetSecurity.test.ts |
+
+### Findings
+
+| ID | Severity | Where | Finding | Precise fix | Owner | Status | Regression test |
+|---|---|---|---|---|---|---|---|
+| S1 | Low | app/services/finance/budget_actions.rb:137-145 (`transition_status`), app/models/finance/budget_revision.rb | The lifecycle `reason` is stored with no server-side length bound (only the HTML `maxlength=255`). A direct request can store megabytes in `finance_budget_revisions.reason`, which is rendered on every plan view | In `BA#transition_status`, return `invalid` when `reason.to_s.length > 255`, and add `validates :reason, length: {maximum: 255}, allow_nil: true` to BudgetRevision | D | open (blocking) | budget_security_test.rb "a lifecycle transition reason longer than 255 characters is rejected" (skips while open) |
+| S2 | Medium | app/controllers/finance/budgets_controller.rb:35-56, app/views/finance/budgets/_plan.html.erb | Web plan writes have no replay or idempotency protection. A double-submitted (or replayed) transfer form moves the amount twice, which breaks spec §9.5 / §22 "idempotent operations" for the Web path. Billie's path is protected | Render a hidden `budget[version]` (the budget's `updated_at.iso8601(6)`, already touched on every plan change by `BA#change`). In `RC#update`, refuse with the "conflict" alert when `values[:version]` is present and differs, and make it required for `transfer`. Agent A's JSON endpoints should send the same version | D (service), A (form/JSON) | open (blocking) | budget_security_test.rb "replaying the same Web transfer form moves the amount only once" (skips while open) |
+| S3 | Low | clients/universal/src/services/budgetPlanning.ts:84-87 (`applyEdit` "forecast") | `next.forecast = { ...edit.inputs }` persists every caller-supplied key, not only the eight FORECAST_FIELDS (mass assignment into the local plan document, which is synced into backups) | `next.forecast = Object.fromEntries(FORECAST_FIELDS.map((key) => [key, edit.inputs[key]])) as ForecastInputs;` | B/E | open (blocking) | budgetSecurity.test.ts "a forecast edit stores only the known forecast fields" (skips while open) |
+| S4 | Medium (financial correctness) | app/services/finance/budget_actions.rb:187-193 (`query`), app/controllers/finance/budgets_controller.rb:10,22 | Draft, paused and archived budgets are reported as live by `BA#query` (which Billie budget.query uses) and on the page. This violates spec §12 ("Drafts should not be included in active budget totals or active overspending alerts", "Archived … excluded from active monitoring") | `query` takes `statuses: %w[active]` by default (plus `scheduled` once start dates exist). Billie budget.query reports only those. The page groups non-active budgets separately and shows no over/warning level for them | D (C for the Billie card) | open (blocking) | budget_security_test.rb "archived and draft budgets are not reported as active budgets" (skips while open) |
+| S5 | Info | app/services/billie_command/handlers/budget_plan.rb:55 | Preview parses `amount` with `to_d`, while execution uses `BA#planning_amount`'s strict regex. A preview can therefore show an amount that execution then refuses (`budget_invalid`). This is not a bypass, because execution validates | Validate with the same parser in `preview` (expose `BA#planning_amount` as a public class method) | C | open (non-blocking) | — |
+
+No authorization bypass, IDOR, CSRF gap, XSS or confirmation bypass was found in the code at this revision.
+
+### Requirements for new endpoints (Agent A Web JSON, any new BudgetActions or Billie operation)
+
+1. Inherit `Finance::BaseController`. Never `skip_forgery_protection` or `skip_before_action :verify_authenticity_token`. The fetch client sends `X-CSRF-Token` from `<meta name="csrf-token">` (the pattern clients/universal/web/accountsBackend.ts:16,27 already uses).
+2. Every lookup goes through `current_user.finance_budgets` / `BudgetTemplate.where(user_id: current_user.id)`, and a foreign id is a 404, never a 403 or validation message that leaks existence.
+3. Use `params.require(...).permit(...)` with explicit scalar keys. `status`, `user_id` and `method_inputs` never come from the client wholesale; status changes only through `BA#transition_status`.
+4. The `data-page` payload must be `data-page="<%= {...}.to_json %>"`: ERB-escaped, never `raw`, `html_safe` or `<%==`. If JSON goes into a `<script>` tag instead, use `json_escape(... .to_json)`. budget_security_test.rb parses every JSON `data-page` attribute after injecting hostile names, so this is regression-tested automatically once the view lands.
+5. Plan writes carry the version token (S2), and financial writes from Billie keep going through `Gateway#propose` → `confirm`.
+
+## Regression results
+
+(Filled in below.)
+
+## Release checklist
+
+(Filled in below.)
