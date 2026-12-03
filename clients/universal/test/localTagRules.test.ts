@@ -155,3 +155,22 @@ it("recognizes accounting-only books and purges their protected journal, custom 
     db.close();
   }
 });
+
+it("protects only newly rule-tagged downloaded entries from being overwritten by later sync", async () => {
+  const { store, api, fields, entry, db } = await setup();
+  try {
+    const first = await entry("North Books");
+    const other = await entry("Unrelated Shop");
+    await store.sql.execute("UPDATE transactions SET remote_id=id,locally_modified=0");
+    const result = await api.save(null, fields);
+    expect(result.applied).toBe(1);
+    expect(await store.sql.select("SELECT id,locally_modified FROM transactions ORDER BY id")).toEqual([
+      { id: first, locally_modified: 1 },
+      { id: other, locally_modified: 0 },
+    ]);
+    await api.undo(result.rule_batch_id!);
+    expect(await store.sql.select("SELECT id FROM transactions WHERE locally_modified=1")).toEqual([]);
+  } finally {
+    db.close();
+  }
+});

@@ -64,6 +64,19 @@ export async function tagRuleRemovalSuppressions(
     }));
 }
 
+/** A device rule is a local edit. Preserve newly tagged server copies on the next download. */
+function applyTags(select: string, params: unknown[]): SqlStatement[] {
+  return [
+    {
+      sql: `WITH additions(entry,tag) AS (${select})
+        UPDATE transactions SET locally_modified=1 WHERE remote_id IS NOT NULL AND locally_modified=0 AND id IN
+          (SELECT entry FROM additions WHERE NOT EXISTS (SELECT 1 FROM transaction_tags WHERE transaction_id=entry AND tag_id=tag))`,
+      params,
+    },
+    { sql: `INSERT OR IGNORE INTO transaction_tags(transaction_id,tag_id) ${select}`, params },
+  ];
+}
+
 /** One atomic write against the current row and rule. If the entry changed after reading, its queue marker remains for retry. */
 export async function drainTagRules(db: SqlDriver): Promise<number> {
   const pending = await db.select<{ id: number; original: string }>(
@@ -75,14 +88,13 @@ export async function drainTagRules(db: SqlDriver): Promise<number> {
     const page = JSON.stringify(pending.slice(offset, offset + 500).map((row) => ({ ...row, key: merchantKey(row.original) })));
     const unchanged = `json_extract(j.value,'$.id')=t.id AND json_extract(j.value,'$.original')=${origin}`;
     statements.push(
-      {
-        sql: `INSERT OR IGNORE INTO transaction_tags(transaction_id,tag_id)
-          SELECT t.id,r.tag_id FROM json_each(?) j JOIN transactions t ON ${unchanged} JOIN tag_rules r ON ${conditions}
+      ...applyTags(
+        `SELECT t.id,r.tag_id FROM json_each(?) j JOIN transactions t ON ${unchanged} JOIN tag_rules r ON ${conditions}
           WHERE t.deleted_at IS NULL AND r.active=1 AND r.remote_id IS NULL
             AND (r.merchant_key IS NULL OR r.merchant_key=json_extract(j.value,'$.key'))
             AND NOT EXISTS (SELECT 1 FROM tag_rule_suppressions s WHERE s.rule_id=r.id AND s.transaction_id=t.id)`,
-        params: [page],
-      },
+        [page],
+      ),
       {
         sql: `DELETE FROM tag_rule_pending WHERE transaction_id IN (
           SELECT t.id FROM json_each(?) j JOIN transactions t ON ${unchanged})`,
@@ -91,7 +103,7 @@ export async function drainTagRules(db: SqlDriver): Promise<number> {
     );
   }
   const results = await db.transaction(statements);
-  return results.reduce((n, result, i) => n + (i % 2 === 0 ? result.rowsAffected : 0), 0);
+  return results.reduce((n, result, i) => n + (i % 3 === 1 ? result.rowsAffected : 0), 0);
 }
 
 const ruleRevision = (alias: string) =>
@@ -157,15 +169,18 @@ export function localTagRules(store: FinanceStore): RuleBackend {
                 sql: "INSERT INTO tag_rules(tag_id,merchant_key,category,account_id,project_id,active) VALUES (?,?,?,?,?,?)",
                 params,
               };
-          const sweep: SqlStatement = {
-            sql: `INSERT OR IGNORE INTO transaction_tags(transaction_id,tag_id)
-          SELECT t.id,r.tag_id FROM transactions t JOIN tag_rules r ON ${conditions} JOIN json_each(?) j ON json_extract(j.value,'$.id')=t.id
-          WHERE changes()>0 AND r.tag_id=? AND r.merchant_key IS ? AND r.category IS ? AND r.account_id IS ? AND r.project_id IS ? AND r.id=COALESCE(?,r.id) AND r.active=1 AND r.remote_id IS NULL AND t.deleted_at IS NULL
-            AND ${origin}=json_extract(j.value,'$.original')
-            AND NOT EXISTS (SELECT 1 FROM tag_rule_suppressions s WHERE s.rule_id=r.id AND s.transaction_id=t.id)`,
-            params: [JSON.stringify(targets), ...params.slice(0, 5), id],
-          };
-          return scoped.sql.transaction([write, sweep]);
+          const sweep = applyTags(
+            `SELECT t.id,r.tag_id FROM transactions t JOIN tag_rules r ON ${conditions}
+            JOIN json_each(?) j ON json_extract(j.value,'$.id')=t.id
+            WHERE r.tag_id=? AND r.merchant_key IS ? AND r.category IS ? AND r.account_id IS ? AND r.project_id IS ?
+              AND r.id=COALESCE(?,r.id) AND r.active=1 AND r.remote_id IS NULL AND t.deleted_at IS NULL
+              AND ${origin}=json_extract(j.value,'$.original')
+              AND NOT EXISTS (SELECT 1 FROM tag_rule_suppressions s WHERE s.rule_id=r.id AND s.transaction_id=t.id)`,
+            [JSON.stringify(targets), ...params.slice(0, 5), id],
+          );
+          // The edit and sweep roll back together if another window already changed this revision.
+          const stale: SqlStatement = { sql: "UPDATE history_state SET conflict=1 WHERE id=1 AND changes()=0" };
+          return scoped.sql.transaction([write, stale, ...sweep]);
         },
         groupId,
       );
@@ -174,7 +189,7 @@ export function localTagRules(store: FinanceStore): RuleBackend {
         "SELECT id FROM history_groups WHERE uuid=? AND undone_at IS NULL",
         [groupId],
       );
-      return { applied: result[1].rowsAffected, rule_batch_id: result[1].rowsAffected && group?.id ? String(group.id) : null };
+      return { applied: result[3].rowsAffected, rule_batch_id: result[3].rowsAffected && group?.id ? String(group.id) : null };
     },
     async remove(id, revision) {
       await store.record("delete", async (scoped) => {
