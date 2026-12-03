@@ -44,6 +44,7 @@ module UntitledApplication
     # Module route files loaded after config/routes.rb (each one calls routes.draw itself).
     config.paths["config/routes.rb"] << Rails.root.join("config/routes/finance_fixed_assets.rb").to_s
     config.paths["config/routes.rb"] << Rails.root.join("config/routes/finance_settlements.rb").to_s
+    config.paths["config/routes.rb"] << Rails.root.join("config/routes/finance_loan_allocations.rb").to_s
 
     BulletTrain::Api.set_configuration(self)
   end
