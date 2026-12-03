@@ -38,10 +38,9 @@ module Finance
       instructions = [instructions, ResponsePreference.guidance(@user), extra.presence].compact.join("\n")
       tools = Ai::Tools.new(user: @user, executor: executor, skill: skill, read_only: read_only)
       result = Ai::Agent.new(user: @user, tools: tools, messages: messages, locale_instruction: instructions).run(target: target, &on_delta)
-      events = @user.ai_usage_events.where(id: result.usage_event_ids).to_a
-      exact = events.all? { |event| event.usage_reported && event.provider_attempts == 1 }
-      usage = {requests: events.size, tokens: (events.sum(&:tokens) if exact),
-               estimated_cost_micros: (events.sum(&:cost_micros) if exact && events.all? { |event| event.accounted_cost_micros.present? })}
+      measured = Ai::TaskUsage.summary(@user, result.usage_event_ids)
+      usage = {requests: measured[:usage_events], tokens: measured[:tokens],
+               estimated_cost_micros: measured[:cost_micros], cost_kind: measured[:cost_kind]}
       {answer: result.text.first(InsightChat::MAX_ANSWER_LENGTH), provider: result.provider_name,
        proposals: result.proposals, sources: result.sources.uniq, monthly_summary: result.monthly_summary, usage: usage.compact, notices: tools.notices}
     end
