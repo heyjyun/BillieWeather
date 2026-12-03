@@ -287,7 +287,24 @@ module Finance
        frequency: rule.frequency, interval: rule.interval, start_on: rule.start_on, end_on: rule.end_on,
        next_on: rule.next_on, paused: rule.paused, schedule_status: rule.schedule_status(finance_today), auto_post: rule.auto_post,
        upcoming: rule.upcoming(3, from: finance_today), fixed_asset_cash_flow_id: asset_source&.id,
-       occurrences_limit: rule.occurrence_limit, occurrences_posted: rule.occurrence_limit ? rule.occurrences_posted : nil}
+       occurrences_limit: rule.occurrence_limit, occurrences_posted: rule.occurrence_limit ? rule.occurrences_posted : nil,
+       loan_payment: loan_payment_json(rule)}
+    end
+
+    # A loan repayment rule's next occurrence as the Financing Engine allocates it (Financing::LoanPayments): status ok
+    # with principal / interest / fees / escrow, or incomplete (interest unknown: "mark as paid" is refused and the
+    # payment is recorded on the Financing page), or nil for any other rule. Clients display it; they never split.
+    def loan_payment_json(rule)
+      loans = (@loan_payments ||= Financing::LoanPayments.new(current_user, today: finance_today))
+      loan = loans.loan_for_rule(rule)
+      return nil unless loan
+      date = rule.due_dates(finance_today).first || rule.upcoming(1, from: finance_today).first
+      split = date && loans.scheduled_split(rule, date)
+      parts = split&.ok? ? split.value : nil
+      {loan_account_id: loan.id, date: date, status: split ? split.status : :incomplete, basis: parts&.basis,
+       principal: parts&.principal&.to_s("F"), interest: parts&.interest&.to_s("F"), fees: parts&.fees&.to_s("F"),
+       escrow: parts&.escrow&.to_s("F"), day_count: loans.servicing(rule)["day_count"],
+       financing_url: finance_financing_path(tool: "loans", account_id: loan.id)}
     end
 
     def suggestion_json(suggestion)

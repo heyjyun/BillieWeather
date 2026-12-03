@@ -385,6 +385,18 @@ class FinanceFinancingTest < ActionDispatch::IntegrationTest
     assert_equal checking.id, escrow.bank_account_id
   end
 
+  test "Recurring & Bills JSON carries the Financing Engine allocation of a loan rule's next payment (clients never split)" do
+    account, checking = repayment_setup
+    rule = Finance::Financing::LoanRecurringSync.new(@user).create!(account, Finance::LoanTerms.find_by!(bank_account_id: account.id), checking, confirmed: true)
+    get finance_recurring_rules_path, as: :json
+    assert_response :success
+    loan = response.parsed_body["rules"].find { |row| row["id"] == rule.id }["loan_payment"]
+    assert_equal [account.id, "ok", "199.1", "1000.0"], loan.values_at("loan_account_id", "status", "principal", "interest")
+    Finance::LoanTerms.find_by!(bank_account_id: account.id).update!(contractual_rate: nil)
+    get finance_recurring_rules_path, as: :json
+    assert_equal ["incomplete", nil], response.parsed_body["rules"].find { |row| row["id"] == rule.id }["loan_payment"].values_at("status", "interest")
+  end
+
   test "mark as paid without a known rate is refused with a reason and records nothing" do
     account, checking = repayment_setup
     Finance::LoanTerms.find_by!(bank_account_id: account.id).update!(contractual_rate: nil)
