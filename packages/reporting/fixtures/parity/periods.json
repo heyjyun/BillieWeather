@@ -1,0 +1,199 @@
+{
+ "description": "Period presets and comparison windows; run by test/studio/period.test.ts and test/services/finance/reports/period_test.rb.",
+ "cases": [
+  {
+   "today": "2026-12-03",
+   "period": {
+    "preset": "this_month"
+   },
+   "expected": {
+    "start": "2026-12-01",
+    "end": "2026-12-03"
+   },
+   "previous_period": [
+    "2026-11-28",
+    "2026-11-30"
+   ],
+   "previous_year": [
+    "2025-12-01",
+    "2025-12-03"
+   ]
+  },
+  {
+   "today": "2026-12-03",
+   "period": {
+    "preset": "last_month"
+   },
+   "expected": {
+    "start": "2026-11-01",
+    "end": "2026-11-30"
+   },
+   "previous_period": [
+    "2026-10-01",
+    "2026-10-31"
+   ],
+   "previous_year": [
+    "2025-11-01",
+    "2025-11-30"
+   ]
+  },
+  {
+   "today": "2026-12-03",
+   "period": {
+    "preset": "last_3_months"
+   },
+   "expected": {
+    "start": "2026-10-01",
+    "end": "2026-12-03"
+   },
+   "previous_period": [
+    "2026-07-29",
+    "2026-09-30"
+   ],
+   "previous_year": [
+    "2025-10-01",
+    "2025-12-03"
+   ]
+  },
+  {
+   "today": "2026-12-03",
+   "period": {
+    "preset": "last_6_months"
+   },
+   "expected": {
+    "start": "2026-07-01",
+    "end": "2026-12-03"
+   },
+   "previous_period": [
+    "2026-01-26",
+    "2026-06-30"
+   ],
+   "previous_year": [
+    "2025-07-01",
+    "2025-12-03"
+   ]
+  },
+  {
+   "today": "2026-12-03",
+   "period": {
+    "preset": "last_12_months"
+   },
+   "expected": {
+    "start": "2026-01-01",
+    "end": "2026-12-03"
+   },
+   "previous_period": [
+    "2025-01-29",
+    "2025-12-31"
+   ],
+   "previous_year": [
+    "2025-01-01",
+    "2025-12-03"
+   ]
+  },
+  {
+   "today": "2026-12-03",
+   "period": {
+    "preset": "year_to_date"
+   },
+   "expected": {
+    "start": "2026-01-01",
+    "end": "2026-12-03"
+   },
+   "previous_period": [
+    "2025-01-29",
+    "2025-12-31"
+   ],
+   "previous_year": [
+    "2025-01-01",
+    "2025-12-03"
+   ]
+  },
+  {
+   "today": "2026-12-03",
+   "period": {
+    "preset": "last_year"
+   },
+   "expected": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+   },
+   "previous_period": [
+    "2024-01-01",
+    "2024-12-31"
+   ],
+   "previous_year": [
+    "2024-01-01",
+    "2024-12-31"
+   ]
+  },
+  {
+   "today": "2026-12-03",
+   "period": {
+    "preset": "all_time"
+   },
+   "expected": {
+    "start": null,
+    "end": "2026-12-03"
+   },
+   "previous_period": null,
+   "previous_year": null
+  },
+  {
+   "today": "2025-03-10",
+   "period": {
+    "preset": "last_month"
+   },
+   "expected": {
+    "start": "2025-02-01",
+    "end": "2025-02-28"
+   },
+   "previous_period": [
+    "2025-01-01",
+    "2025-01-31"
+   ],
+   "previous_year": [
+    "2024-02-01",
+    "2024-02-29"
+   ]
+  },
+  {
+   "today": "2024-03-31",
+   "period": {
+    "preset": "custom",
+    "start": "2024-02-29",
+    "end": "2024-03-31"
+   },
+   "expected": {
+    "start": "2024-02-29",
+    "end": "2024-03-31"
+   },
+   "previous_period": [
+    "2024-01-28",
+    "2024-02-28"
+   ],
+   "previous_year": [
+    "2023-02-28",
+    "2023-03-31"
+   ]
+  },
+  {
+   "today": "2026-01-15",
+   "period": {
+    "preset": "last_3_months"
+   },
+   "expected": {
+    "start": "2025-11-01",
+    "end": "2026-01-15"
+   },
+   "previous_period": [
+    "2025-08-17",
+    "2025-10-31"
+   ],
+   "previous_year": [
+    "2024-11-01",
+    "2025-01-15"
+   ]
+  }
+ ]
+}
