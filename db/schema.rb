@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_153000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_155000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -728,6 +728,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_153000) do
     t.string "currency"
     t.bigint "parent_budget_id"
     t.string "view_preference"
+    t.jsonb "method_inputs", default: {}, null: false
     t.index "user_id, period, COALESCE(category, ''::character varying), COALESCE(project_id, (0)::bigint)", name: "index_finance_budgets_on_scope", unique: true
     t.index ["parent_budget_id"], name: "index_finance_budgets_on_parent_budget_id"
     t.index ["project_id"], name: "index_finance_budgets_on_project_id"
@@ -1121,6 +1122,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_153000) do
     t.string "memo", limit: 300
     t.string "created_by", default: "system", null: false
     t.datetime "created_at", null: false
+    t.string "source_fingerprint", limit: 64
     t.index ["book_id", "source_key"], name: "index_finance_journal_entries_on_book_id_and_source_key", unique: true
     t.index ["book_id"], name: "index_finance_journal_entries_on_book_id"
     t.index ["id", "user_id"], name: "index_finance_journal_entries_on_id_and_owner", unique: true
