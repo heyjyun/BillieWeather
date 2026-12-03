@@ -58,7 +58,18 @@ module BillieCommand
           if match.intent == "transaction.batch_create"
             missing = bind_batch_accounts(parameters, features, scoped_extractor)
             return result(:abstain, features, reason: "unbound_batch_account") unless missing && missing.size <= 10
-          elsif match.intent == "transaction.create" && !parameters.key?("account") && unresolved_account?(features)
+          elsif match.intent == "transfer.create"
+            %w[from_account to_account].each do |field|
+              next unless parameters[field]
+              ref = scoped_extractor.transfer_reference(parameters[field])
+              if ref
+                parameters[field] = ref
+              else
+                parameters.delete(field)
+                missing << field
+              end
+            end
+          elsif %w[transaction.create balance.query].include?(match.intent) && !parameters.key?("account") && unresolved_account?(features)
             missing << "account"
           end
           step = {"intent" => match.intent, "parameters" => parameters, "missing_fields" => missing, "ambiguities" => []}
@@ -68,7 +79,12 @@ module BillieCommand
         if @semantic_fallback && !action_like && (hit = self.class.semantic_matcher.match(text))
           parameters = {"period" => RuleEngine::Slots.new(features, today: @context.today).value("period")}.compact
           parameters = {} unless %w[spending.query income.query transaction.query].include?(hit.intent)
-          step = {"intent" => hit.intent, "parameters" => parameters, "missing_fields" => [], "ambiguities" => []}
+          missing = []
+          if hit.intent == "balance.query"
+            parameters["account"] = features.accounts.first.to_s if features.accounts.one?
+            missing << "account" if parameters["account"].nil? && unresolved_account?(features)
+          end
+          step = {"intent" => hit.intent, "parameters" => parameters, "missing_fields" => missing, "ambiguities" => []}
           return result(:plan, features, plan: Protocol.sanitize_plan({"kind" => "plan", "steps" => [step]}), layer: "semantic",
             rule_key: "semantic:#{hit.intent}", rule_version: SemanticMatcher::THRESHOLD.to_s, confidence: hit.score)
         end
@@ -78,11 +94,11 @@ module BillieCommand
       private
 
       def unresolved_account?(features)
-        features.accounts.many? || Execution::EntityResolver::ACCOUNT_ENDING.match?(features.lowered)
+        features.unavailable_alias || features.accounts.many? || Execution::EntityResolver::ACCOUNT_ENDING.match?(features.lowered)
       end
 
       def bind_batch_accounts(parameters, features, scoped_extractor)
-        return [] if features.accounts.empty? && !Execution::EntityResolver::ACCOUNT_ENDING.match?(features.lowered)
+        return [] if features.accounts.empty? && !unresolved_account?(features)
         items = parameters["items"]
         return unless items.is_a?(Array)
         index = 0
