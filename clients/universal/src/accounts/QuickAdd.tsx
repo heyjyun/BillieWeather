@@ -110,7 +110,11 @@ export function QuickAdd({ copy, locale, currency, currencies, typeNames, groups
     setSaving(true);
     try {
       const typed = institution.trim();
-      const exactGlobal = classification && typed ? INSTITUTIONS.find((candidate) => institutionDisplayName(candidate, locale).toLowerCase() === typed.toLowerCase()) : undefined;
+      const label = typed.toLowerCase();
+      const matches = classification && typed
+        ? INSTITUTIONS.filter((candidate) => institutionDisplayName(candidate, locale).toLowerCase() === label)
+        : [];
+      const exactGlobal = matches.length === 1 ? matches[0] : undefined;
       const completeHoldings = cryptoHoldings.filter((holding) => holding.cryptoAssetId && holding.quantity.trim());
       await backend.createAccounts([{ name: finalName, type, currency: cur, institution: typed, last4, amount: normalized ?? "", date: normalized ? asOf || today : "",
         creditLimit: liability && limitValue ? limitValue : undefined, include,

@@ -44,14 +44,14 @@ it("resolves a typed institution that exactly matches a global name to globalIns
   expect(row.institutionPick).toBeUndefined();
 });
 
-it("sends free text that does not match a global institution as institutionPick", async () => {
+it.each(["My Credit Union", "ZXQ Local Member Bank"])("keeps ambiguous or unknown institution %s as a personal pick", async (label) => {
   const { backend } = setup();
   await waitFor(() => expect(screen.getByPlaceholderText("e.g. Chase, HSBC")).toBeTruthy());
-  fireEvent.change(screen.getByPlaceholderText("e.g. Chase, HSBC"), { target: { value: "My Credit Union" } });
+  fireEvent.change(screen.getByPlaceholderText("e.g. Chase, HSBC"), { target: { value: label } });
   fireEvent.change(document.querySelector<HTMLSelectElement>(".qa-form select")!, { target: { value: "checking" } });
   fireEvent.submit(document.querySelector("form")!);
   const row = await lastRow(backend);
-  expect(row.institutionPick).toBe("My Credit Union");
+  expect(row.institutionPick).toBe(label);
   expect(row.globalInstitutionId).toBeUndefined();
 });
 

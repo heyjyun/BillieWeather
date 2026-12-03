@@ -217,9 +217,9 @@ module Finance
       typed = params[:institution_name].to_s.squish
       return if typed.blank? || account_params[:global_institution_id].present? || account_params[:user_institution_id].present?
       return if @account.persisted? && typed.casecmp(@account.institution_display_name.to_s.squish).zero?
-      exact_global = InstitutionDomain.search(typed, locale: I18n.locale).find { |i| InstitutionDomain.display_name(i, locale: I18n.locale.to_s).casecmp(typed).zero? }
-      if exact_global
-        @account.global_institution_id = exact_global["id"]
+      matches = InstitutionDomain.all.select { |institution| InstitutionDomain.display_name(institution, locale: I18n.locale).casecmp?(typed) }
+      if matches.one?
+        @account.global_institution_id = matches.first.fetch("id")
         @account.user_institution = nil
       else
         @account.user_institution = InstitutionSearch.resolve_custom!(user: current_user, name: typed)
