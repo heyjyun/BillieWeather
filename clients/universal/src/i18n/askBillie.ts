@@ -7,6 +7,7 @@ export type AskBillieReason = "service_unavailable" | "ai_disabled" | "permissio
 export type AskBilliePermissionState = "not_configured" | "allowed" | "denied";
 
 const en = {
+  reportedCost: "Reported cost", estimatedCost: "Estimated cost",
   launcher: "Ask Billie",
   title: "Ask Billie",
   subtitle: "Your AI Accountant & Guide",
@@ -57,6 +58,7 @@ const en = {
 export type AskBillieCopy = typeof en;
 
 const es: AskBillieCopy = {
+  reportedCost: "Coste informado", estimatedCost: "Coste estimado",
   launcher: "Ask Billie", title: "Ask Billie", subtitle: "Tu contador y guía con IA", expand: "Ampliar", restore: "Restaurar tamaño", minimize: "Minimizar",
   you: "Tú", billie: "Billie", empty: "¿En qué te ayudo? Pregunta sobre BillieWeather, tus cuentas u otro tema.", placeholder: "Haz una pregunta…", send: "Enviar", cancel: "Cancelar",
   thinking: "Billie está pensando…", clear: "Borrar conversación", offline: "Inicia sesión y conéctate a internet para usar Ask Billie.",
@@ -87,6 +89,7 @@ const es: AskBillieCopy = {
 };
 
 const ja: AskBillieCopy = {
+  reportedCost: "報告された費用", estimatedCost: "推定費用",
   launcher: "Billie に質問", title: "Billie に質問", subtitle: "AI 会計士＆ガイド", expand: "拡大", restore: "元のサイズに戻す", minimize: "最小化",
   you: "あなた", billie: "Billie", empty: "何をお手伝いしましょう？ BillieWeather、帳簿、その他のことを質問できます。", placeholder: "質問を入力…", send: "送信", cancel: "キャンセル",
   thinking: "Billie が考えています…", clear: "会話を消去", offline: "Billie に質問を使うには、サインインしてインターネットに接続してください。",
@@ -117,6 +120,7 @@ const ja: AskBillieCopy = {
 };
 
 const ko: AskBillieCopy = {
+  reportedCost: "보고된 비용", estimatedCost: "예상 비용",
   launcher: "Billie에게 묻기", title: "Billie에게 묻기", subtitle: "AI 회계사 & 가이드", expand: "확대", restore: "원래 크기", minimize: "최소화",
   you: "나", billie: "Billie", empty: "무엇을 도와드릴까요? BillieWeather, 장부 또는 다른 주제에 대해 물어보세요.", placeholder: "질문을 입력하세요…", send: "보내기", cancel: "취소",
   thinking: "Billie가 생각 중…", clear: "대화 지우기", offline: "Billie에게 묻기를 사용하려면 로그인하고 인터넷에 연결하세요.",
@@ -147,6 +151,7 @@ const ko: AskBillieCopy = {
 };
 
 const zhCN: AskBillieCopy = {
+  reportedCost: "已报告费用", estimatedCost: "估算费用",
   launcher: "问问 Billie", title: "问问 Billie", subtitle: "你的 AI 会计与向导", expand: "放大", restore: "恢复大小", minimize: "最小化",
   you: "你", billie: "Billie", empty: "需要什么帮助？可以问 BillieWeather、你的账目或其他话题。", placeholder: "输入问题…", send: "发送", cancel: "取消",
   thinking: "Billie 正在思考…", clear: "清除对话", offline: "登录并联网后即可使用问问 Billie。",
@@ -177,6 +182,7 @@ const zhCN: AskBillieCopy = {
 };
 
 const zhTW: AskBillieCopy = {
+  reportedCost: "已回報費用", estimatedCost: "估算費用",
   launcher: "問問 Billie", title: "問問 Billie", subtitle: "你的 AI 會計與嚮導", expand: "放大", restore: "還原大小", minimize: "最小化",
   you: "你", billie: "Billie", empty: "需要什麼幫助？可以問 BillieWeather、你的帳目或其他話題。", placeholder: "輸入問題…", send: "傳送", cancel: "取消",
   thinking: "Billie 正在思考…", clear: "清除對話", offline: "登入並連上網路後即可使用問問 Billie。",
