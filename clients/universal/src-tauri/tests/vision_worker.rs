@@ -63,8 +63,11 @@ fn a_worker_whose_app_is_gone_stops_itself() {
     use std::io::{BufRead, BufReader};
     let alive = |pid: &str| std::process::Command::new("/bin/kill").args(["-0", pid]).stderr(Stdio::null()).status().unwrap().success();
     // The shell stands in for the app: it starts the worker, which inherits this test's open stdin, and waits.
+    // `0<&0` is required: a non-interactive shell gives a background job /dev/null as its input unless the
+    // input is redirected explicitly, and a worker reading an empty image ends at once ("too_large"). Without
+    // it this test only passed when the worker happened to start more slowly than the 500 ms check below.
     let mut app = std::process::Command::new("/bin/sh")
-        .args(["-c", r#""$0" --billie-vision-worker en-US 1 > /dev/null & echo $!; wait"#, env!("CARGO_BIN_EXE_billieweather")])
+        .args(["-c", r#""$0" --billie-vision-worker en-US 1 0<&0 > /dev/null & echo $!; wait"#, env!("CARGO_BIN_EXE_billieweather")])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
