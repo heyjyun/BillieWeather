@@ -6,6 +6,9 @@ module BillieCommand
     class RuleEngine
       Match = Data.define(:rule_key, :version, :intent, :parameters, :priority, :residual)
       QUERY_TEXT_NOISE = %w[查找 找一下 找出 找 交易记录 交易 记录 的 show me find search transactions transaction all my 超过 以上 over above more than 元 块 刀 美元].freeze
+      QUERY_NOISE_PATTERNS = QUERY_TEXT_NOISE.sort_by { |word| -word.length }.map do |word|
+        /(?<![a-z])#{Regexp.escape(word)}(?![a-z])/i
+      end.freeze
       COMPARE = %w[比较 比較 对比 對比 每月 每个月 按月 compare comparison monthly by\ month month\ by\ month].freeze
       MIN_AMOUNT = %w[超过 超過 以上 大于 大於 over above more\ than greater\ than at\ least >].freeze
 
@@ -165,7 +168,7 @@ module BillieCommand
 
         def query_text
           rest = @f.remainder.downcase
-          QUERY_TEXT_NOISE.sort_by { |w| -w.length }.each { |w| rest = rest.gsub(/(?<![a-z])#{Regexp.escape(w)}(?![a-z])/i, " ") }
+          QUERY_NOISE_PATTERNS.each { |pattern| rest = rest.gsub(pattern, " ") }
           rest = rest.gsub(/\s+/, " ").strip
           rest.length.between?(2, 40) ? rest : nil
         end

@@ -16,6 +16,12 @@ module BillieCommand
       end
 
       NUMBER = /(?<![\d.])(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?:\s*(万|萬|k|K))?(?!\.?\d)/
+      CURRENCY_SUFFIXES = Lexicon::CURRENCY_WORDS.keys.sort_by { |word| -word.length }.freeze
+      DAYS_BY_LENGTH = Lexicon::DAYS.sort_by { |word, _| -word.length }.each(&:freeze).freeze
+      PERIODS_BY_LENGTH = Lexicon::PERIODS.sort_by { |word, _| -word.length }.each(&:freeze).freeze
+      CATEGORIES_BY_LENGTH = Lexicon::CATEGORY_WORDS.sort_by { |word, _| -word.length }.each(&:freeze).freeze
+      RECATEGORIZE_BY_LENGTH = Lexicon::RECATEGORIZE_VERBS.sort_by { |w| -w.length }.freeze
+      PAGES_BY_LENGTH = Lexicon::PAGES.sort_by { |word, _| -word.length }.each(&:freeze).freeze
       ISO_PREFIXES = (Lexicon::CURRENCY_WORDS.values.compact.uniq + %w[RMB NTD]).freeze
       PREFIX_CURRENCY = /((?<![a-z])(?:#{Regexp.union(ISO_PREFIXES)})|US\$|HK\$|NT\$|\$|¥|￥|€|£|人民币)\s*\z/i
       # Numbers that are not money: day/month/year counts, dates, times, percentages, card tails, quantities of days.
@@ -102,13 +108,13 @@ module BillieCommand
 
       def suffix_currency(after)
         head = after.lstrip.downcase
-        Lexicon::CURRENCY_WORDS.keys.sort_by { |word| -word.length }.find do |word|
+        CURRENCY_SUFFIXES.find do |word|
           head.start_with?(word) && (word.match?(/[a-z]\z/) ? !head[word.length].to_s.match?(/[a-z]/) : true)
         end&.then { |word| after.lstrip[0, word.length] }
       end
 
       def extract_date(lowered)
-        Lexicon::DAYS.sort_by { |word, _| -word.length }.each { |word, value| return value if Lexicon.word_in?(lowered, word) }
+        DAYS_BY_LENGTH.each { |word, value| return value if Lexicon.word_in?(lowered, word) }
         if (match = lowered.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))
           return format("%04d-%02d-%02d", *match.captures.map(&:to_i))
         end
@@ -136,7 +142,7 @@ module BillieCommand
             return ["days:#{days}", nil] if days
           end
         end
-        Lexicon::PERIODS.sort_by { |word, _| -word.length }.each { |word, value| return [value, nil] if Lexicon.word_in?(lowered, word) }
+        PERIODS_BY_LENGTH.each { |word, value| return [value, nil] if Lexicon.word_in?(lowered, word) }
         [nil, nil]
       end
 
@@ -202,12 +208,12 @@ module BillieCommand
       end
 
       def category_hint(lowered)
-        Lexicon::CATEGORY_WORDS.sort_by { |word, _| -word.length }.find { |word, _| Lexicon.word_in?(lowered, word) }&.last
+        CATEGORIES_BY_LENGTH.find { |word, _| Lexicon.word_in?(lowered, word) }&.last
       end
 
       # The category named after a recategorize verb ("归类为交通", "to Transportation").
       def category_target(lowered)
-        marker = Lexicon::RECATEGORIZE_VERBS.sort_by { |w| -w.length }.find { |w| Lexicon.word_in?(lowered, w) }
+        marker = RECATEGORIZE_BY_LENGTH.find { |w| Lexicon.word_in?(lowered, w) }
         latin_marker = marker&.match?(/\A[a-z]/)
         tail = if marker && !latin_marker && (index = lowered.index(marker)) then lowered[(index + marker.length)..]
         elsif (match = lowered.match(/\b(?:to|as|into|under)\s+([^,;]+)\z/)) then match[1]
@@ -218,7 +224,7 @@ module BillieCommand
       end
 
       def page(lowered)
-        Lexicon::PAGES.sort_by { |word, _| -word.length }.find { |word, _| Lexicon.word_in?(lowered, word) }&.last
+        PAGES_BY_LENGTH.find { |word, _| Lexicon.word_in?(lowered, word) }&.last
       end
 
       def remainder(text, amounts, account_ids)
