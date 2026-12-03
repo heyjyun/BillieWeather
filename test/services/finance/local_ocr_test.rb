@@ -22,13 +22,19 @@ class Finance::LocalOcrTest < ActiveSupport::TestCase
   test "a result larger than the 64 KB pipe buffer is read completely and quickly" do
     json = ocr_json(2_000)
     assert_operator json.bytesize, :>, 150_000
-    (output, status), seconds = elapsed { Finance::LocalOcr.run(*ruby_command("STDOUT.write(#{json.dump})")) }
-    assert status.success?
-    assert_equal json, output
-    assert_operator seconds, :<, 10
-    parsed = Finance::LocalOcr.parse_output(output)
-    assert_equal 2_000, parsed[:lines].length
-    assert_equal "fake-ocr 1", parsed[:engine]
+    # The payload goes through a file: one argument over 128 KiB exceeds Linux's MAX_ARG_STRLEN (E2BIG).
+    # LocalOcr itself only ever passes the languages and an image path on the command line.
+    Tempfile.create(["ocr-result", ".json"]) do |file|
+      file.write(json)
+      file.flush
+      (output, status), seconds = elapsed { Finance::LocalOcr.run(*ruby_command("STDOUT.write(File.read(ARGV[0]))"), file.path) }
+      assert status.success?
+      assert_equal json, output
+      assert_operator seconds, :<, 10
+      parsed = Finance::LocalOcr.parse_output(output)
+      assert_equal 2_000, parsed[:lines].length
+      assert_equal "fake-ocr 1", parsed[:engine]
+    end
   end
 
   test "a large stderr does not block the command either" do
