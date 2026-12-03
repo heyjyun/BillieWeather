@@ -1,0 +1,121 @@
+# BAIE 2.0 master task register
+
+Scope covers the master development directive, full implementation program, feedback and instruction optimization extension, Billie Credits platform, and research program. The Answer & Earn directive defines the contribution experience. The later Founding Member amendment governs reward eligibility throughout phases 21–40. The task-local execution and subscription controls apply to every workstream.
+
+The engineering baseline is Development build 935 at `37548e66`. This register includes repository evidence through `fa59bff7`. A local commit, a passing synthetic test, Development installation, and Production authorization are separate milestones. Verify the current commit and installed build before recording further acceptance.
+
+## Evidence and dependencies
+
+- [Runtime audit and measured baselines](BAIE_ADAPTIVE_RUNTIME.md) records the original account incident, entry points, tests, experience examples and measured limitations.
+- [Full program](BAIE_2_FULL_IMPLEMENTATION_PROGRAM.md) records existing implementation and test runs for phases 01–29. [Billie Credits](BILLIE_CREDITS_SYSTEM.md) records the platform baseline and simulated accounting.
+- [Research progress and assignments](../research/feedback-learning-credit-economy/PROGRESS.md) tracks research and coordination. [Delivery waves](../research/feedback-learning-credit-economy/12_IMPLEMENTATION_ROADMAP.md) classify new implementation, extension contracts and commercial deferrals. [Owner decisions](../research/feedback-learning-credit-economy/13_OWNER_DECISION_REGISTER.md) is the single owner queue.
+- Phase 01 feeds 02–06. Phases 05–09 feed 10–15. Phases 16–19 verify these implementations and feed 20. Evaluation tooling, code review and client checks can proceed against existing contracts in parallel.
+- Research/review → D01 → private intake and entitlements (A), candidate learning and instruction controls (B), durable accounting (C) → contributor/admin clients and operation (D). A supplies reviewed submissions to B/C. B depends on versioned instructions and disjoint evaluation. C depends on coordinated migrations. D requires stored, authorized histories. Each wave can prepare its independent tests and contracts within its authorization.
+- A **partial** item has identifiable code or documentation and an open acceptance test. **Design** means the architecture or simulation exists while runtime acceptance remains open. **Pending** denotes missing evidence. An owner decision blocks only its named operation.
+
+## Master directive deliverables
+
+| ID | Deliverable and current evidence | Remaining acceptance and phase dependency |
+|---|---|---|
+| M01 | Incident root cause documented and reproduced in the Accounts interpreter | Closed for the reported declaration; preserve regression in 05. |
+| M02 | Existing capability inventory in runtime audit and program tables | Partial across all normal entry points; finish 01/13. |
+| M03 | Architecture and implementation docs exist for runtime, research and credit contracts | Reconcile each approved wave with implemented APIs and migration state. |
+| M04 | Shared context window, permission-filtered inputs and several personal memory reads | Prove restoration, revocation and deletion across clients, 06–07. |
+| M05 | Runtime selects configured tiers and recovers within tested constraints | Evaluate escalation and failures across task families, 02–04/17. |
+| M06 | Capability preflight and bounded fallback operate on selected gateways | Verify interface choice, pinned targets, refusal and streaming under all supported adapters, 02–03. |
+| M07 | Versioned capabilities, module availability and server command registry | Test availability, permission and semantic discovery across modules, 05/13. |
+| M08 | Finance reads, command previews and confirmed execution exist | Verify read/write schemas, retries, authorization and module coverage, 04/13–14. |
+| M09 | Personal merchant knowledge and deterministic financial reads are retrievable | Measure ranking, scope, freshness, missing evidence and numerical traceability, 08–09. |
+| M10 | billie-response/1 binds supported layouts to financial tool results | Exercise protocol compatibility, artifact restore and failure recovery, 12/19. |
+| M11 | Inert Markdown and incremental answers on supported Web/native paths | Verify disconnect, cancel, resume and restored final answer, 12/19. |
+| M12 | Comparison layouts and interactive command previews exist | Verify mapping to supported controls, safe fallbacks and complete history, 12/19. |
+| M13 | Pending plan edits preserve selected subtype and manual account suffix in incident tests | Verify revision, correction, interruption and resumption across entry points, 04/06/12. |
+| M14 | Personal learning and reviewed knowledge paths exist | Demonstrate controlled promotion, downstream quality, revocation and erasure, 07/10/15. |
+| M15 | Cloud worker, scopes and synchronization code exist | Demonstrate offline-client processing, leases, replay and deletion propagation, 11/29. |
+| M16 | Scoped command, Web ownership and founder quote checks have regression evidence | Complete tenant, mutation, stored-file, consent and concurrency suites; obtain independent critical review, 18/28/38. |
+| M17 | Command benchmark and separate candidate entity corpus exist | Meet phase 16 numerical and representative coverage gates; run sealed evaluations. |
+| M18 | Runtime audit records before/after account declaration, correction and ambiguity examples | Extend cross-module and client examples as their behavior passes, 12–15/19. |
+| M19 | Runtime audit reports offline accuracy, latency and test denominators | Collect representative end-to-end quality, reliability and authorized cost measurements, 16–17. |
+| M20 | Independent research challenge recorded; production safeguards require separate review | Close independent security-critical code and execution review, 18/20. |
+| M21 | Program matrices and owner register identify implementation gaps and blocked operations | Maintain named dependency, risk, evidence and next action at each checkpoint. |
+| M22 | Development milestones and Production hold recorded | Verify exact installed revision, complete phase 20 gates and obtain authorization for remote/Production release. |
+
+## Engineering phases and acceptance
+
+| Phase | Evidence/status | Next acceptance and dependency |
+|---|---|---|
+| 01 Architecture audit | Partial, entry-point and incident traces | Compare Accounts, command gateway, general AI and page-scoped financial answers for duplicated logic and divergent authorization. |
+| 02 API/model router | Partial, bounded configured S2→S3 recovery | Verify each supported capability and per-attempt admission, including quota refusal and no retry after streamed output; 01. |
+| 03 S0–S3 | Partial, tier configuration, deterministic extraction and high-tier gateways | Preserve assigned models; exercise confidence thresholds, ambiguity and escalation cost; 02. |
+| 04 Unified task engine | Partial, versioned commands, risk checks and proposal previews | Exercise plan→clarification→confirmation→execution/retry/rollback across server/device; 02–03. |
+| 05 Entity resolution | Partial, explicit unresolved account references request clarification and first four candidate entity kinds evaluated | Verify collisions, aliases, multilingual correction and action preservation across supported entities; 04/16. |
+| 06 Context | Partial, scoped context builder and bounded conversation history | Verify relevant data survives truncation, permissions change safely, stale context invalidates; 04–05. |
+| 07 Memory | Partial, personal turns, preferences and confirmed operations | Verify consent, durable artifacts, retrieval, expiration and erasure; 06 and schema coordination for persistence. |
+| 08 Retrieval | Partial, reviewed and personal knowledge plus financial reads | Measure ranking, scope, freshness and authoritative fallback; 05–07. |
+| 09 Financial knowledge | Partial, dated/source-specific merchant and reviewed records | Verify provenance, contradiction resolution and invalidation per supported source; 07–08. |
+| 10 Self-learning | Partial, learning orchestrator and command registry | Demonstrate normalization, deduplication, evidence validation, candidate comparison, promotion, downstream measurement and rollback; 09/16. |
+| 11 Independent worker | Partial, existing worker and local sync paths | Verify disconnected clients, leasing, retries, dead letters, observed scheduling and safe replay; 10. |
+| 12 Interaction | Partial, streamed Markdown, structured cards, previews and edits | Restore versioned interactive history and test cancellation, correction and failure across clients; 04/06/19. |
+| 13 Tool registry | Partial, financial reads, commands and module catalog | Trace discovery, input/output contracts, authorization and side effects per module; 01/04. |
+| 14 Cross-module intelligence | Partial, forecasts and receivable reads | Trace every amount to authorized source or labeled estimate; test mixed currencies, missing data and dismissal; 08/13. |
+| 15 Financial feedback loops | Partial, feedback and forecast event paths | Pair predicted and confirmed business outcomes across modules, deduplicate, handle withdrawals; 10/13–14 and module owners. |
+| 16 Continuous evaluation | Partial, command suite and two candidate financial-entity inventories | At commit a6e8a11e, the entity inventories contain 37 unique record-resolution cases, 3 books and 22 variant families. Reach ≥800 representative cases, validate disjoint lineage, retain sealed independent labels, and measure end-to-end intent and entity accuracy. Candidate counts cannot establish held-out performance. |
+| 17 Cost/latency/reliability | Partial, meters, circuits and offline timings | Verify attempt/task totals, cache behavior, latency and failure cutoffs. D03 gates paid live evidence; 02/16. |
+| 18 Security/privacy | Partial, scoped authorization, ownership, mutation and membership tests | Verify isolation, prompt/data trust boundaries, stale previews, erasure and idempotency; independent critical review before release. |
+| 19 Cross-platform | Partial, Web, Universal and Development client evidence | Verify authentication, full history restore, revocation, Dev/Stable environment routing and developer-only capability visibility; 12/18. |
+| 20 Production readiness | Hold | Require ≥98% held-out S1 intent, ≥98% explicit first-turn plans, ≥99% unambiguous entity resolution, safe ambiguity handling, zero unauthorized mutations and cross-tenant references, restored history, verified tools/learning/clients and independent security review. Require release authorization after verification, 01–19. |
+| 21 Universal feedback | Partial, private Web message ratings and command diagnostic preview | Exercise report, correction, expected behavior, optional materials and consent through supported AI surfaces; D01 for new intake. |
+| 22 Feedback intelligence | Design plus existing signal counts | Persist minimized, deduplicated events with server-observed context, component diagnosis, validation and withdrawal; 21/28. |
+| 23 Instruction registry | Partial, four digest-checked repository bindings | Verify immutable revisions, active scope and capability enforcement, evidence history and rollback on each covered entry point; 16/18. |
+| 24 Instruction optimization | Design plus offline/shadow command checks | Convert validated failures into component-appropriate candidates/regressions; compare independent quality, safety, cost and latency, monitor and roll back; 16/22–23. |
+| 25 Contribution credits | Partial, founder quotes and synthetic ledger | Bind validated novelty, quality and caps to exactly-once durable postings; 28/30–32/35, D01/D04. |
+| 26 Contributor experience | Partial, ratings, withdrawal and founder identification | Verify submitted/pending/validated/rejected history, notifications, privacy and opportunities; 21–22/25/35. |
+| 27 Feedback administration | Design, existing developer/evaluation surfaces | Exercise authorized review, aggregate distributions, candidate history, rollback and audited adjustments; deny ordinary access; 22–26/38. |
+| 28 Privacy and governance | Partial, personal ownership and selected deletion paths | Separate private operational data from consented, anonymized learning, propagate withdrawal and attachment erasure; D05 gates global attachment policy. |
+| 29 Integration and continuous operation | Design, existing worker | Replay intake→validation→candidate→evaluation→controlled promotion/rollback and exercise withdrawal on real worker entry point; 11/21–28. |
+| 30 Wallet/ledger | Design and pure grant-level replay simulator | Persist immutable idempotent wallet postings under transaction locks, reconcile pending/available/reserved across concurrent connections; schema coordination/D01. |
+| 31 Issuance/expiration | Design | Validate source policies, grant ordering, active holds, reversals and earned balances after membership change; 30. D02 controls commercial expiration. |
+| 32 Reward policies | Partial, versioned potential quote | Apply reviewed quality and novelty, configurable limits, duplicate resistance and policy version at validated issuance; 22/25/30/35, D04. |
+| 33 Metering/pricing | Partial, existing provider usage and cost accounting | Separate feature tariffs and customer units from provider charges and reconciled invoice values; 17/30, D02 for activation. |
+| 34 Reservation/settlement | Partial, single-wallet simulation | Prove atomic multi-grant allocation, partial settlement, release, reversal, crash recovery and replay under contention; 30–33. |
+| 35 Membership/entitlements | Partial, authoritative audited Community::Honor grant with scoped checks | Enforce current founder eligibility at submission, validation and issuance, test revocation races; independent wallet/subscription contracts; 18/30. |
+| 36 Credit Center | Partial, membership settings; durable financial history pending | Show wallet balances/grant history to eligible wallet owners and dedicated founder dashboard; 25/30/35 with D02 commercial controls. |
+| 37 Answer & Earn integration | Partial, founder-only quotes and contextual diagnostic preview | Verify complete submission→pending→validated→ledger/history, ordinary feedback and optional invitations; 21–26/30–36. |
+| 38 Fraud/admin | Design plus quote authorization checks | Test spoofing, replay, automation, collusion, rate limits, malicious inputs and audited review/adjustments; 18/25/28/30–35. |
+| 39 Economy analytics | Design and synthetic scenarios | Reconcile issued/spent/outstanding units, provider costs, reversals and forecast liability from authoritative postings; 30–34/38. |
+| 40 Platform integration | Pending | Verify owner-scoped feedback→validation→issuance→reserve/spend→reconciliation, revocation, client recovery, worker replay and privacy deletion; 21–39. |
+
+## Contribution acceptance contract
+
+All users retain ordinary reports, corrections, descriptions and optional supporting materials. Only eligible Founding Members can receive contribution credits, access the rewards dashboard or receive optional rewarded active-learning invitations. Verify server checks on submission, validation and issuance against the audited membership designation, independent of plan, payment or balance. Preserve legitimately earned credits after a membership change and keep the ordinary wallet reusable.
+
+- Show **Help Billie get it right**, **Answer & Earn Credits**, **Teach Billie something new**, **Submit & Earn Credits**, and **Your feedback helps Billie become smarter.** Offer issue, correction and contribution actions at relevant AI responses. Gate reward wording on entitlement.
+- Derive concise optional questions from request, response, plan and suspected failure. Test original intent, entity, category, missed context, financial conclusion/calculation and extracted field. Permit expected behavior, explanations and privacy-filtered diagnostic preview. Prefer deterministic generation when sufficient.
+- Display potential integer rewards for each activity and their total before submission. Keep claims pending until validated. Reward usefulness, novelty and quality. Mandatory clarification earns nothing. Invitations should target high-information uncertainty, recurring errors or unseen language with minimal interruption.
+- Founder settings show status, credits earned, pending rewards, validated contributions, history, opportunities and benefits. Preserve the specified copy **Help shape the future of BillieWeather.**, **Answer & Earn Credits**, **Exclusive to Founding Members**, and **You're not just using Billie. You're helping build it.**
+- Convert eligible validated signals to instruction candidates, regressions, entity/retrieval improvements or defect reports through scoped workers and review. Raw feedback cannot enter production instructions or automatically become global knowledge. Verify permission-controlled attachment access, opt-in, revocation and deletion separately from submission and issuance.
+
+## Research deliverables and handoff
+
+Twelve scoped [workstream findings](../research/feedback-learning-credit-economy/workstreams/) cover product, membership, UX, active learning, NLP instruction governance, evaluation data, wallet, economics, governance, fraud, infrastructure and BAIE integration. The integrated package is committed at `a84fdd77`. The independent reviewer challenged the architecture with repository evidence; security release sign-off and owner acceptance remain outstanding.
+
+| Documents in the [research directory](../research/feedback-learning-credit-economy/) | Acceptance and downstream consumer |
+|---|---|
+| 00 Executive summary; 01 Product architecture; 02 Founding Member program | Distinguish ordinary and rewarded pathways, membership designation and entitlements; A/D. |
+| 03 Feedback and active learning; 04 NLP instruction optimization; 05 Evaluation and learning data | Define optional adaptive questions, diagnosed candidates, partitioning, quality comparison and rollback; A/B. |
+| 06 Billie Credits architecture; 07 Credit economics | Define grant/reserve/settle/reverse semantics, assess simulations and cost assumptions; C/D and D02/D04. |
+| 08 Privacy, security and fraud; 09 Database and API architecture | State tenant/consent boundaries, retention, attachment access, relational ownership, state machines, worker and event contracts; A–D. |
+| 10 BAIE integration matrix; 11 Independent architecture review | Map existing capabilities and gaps, reconcile review findings, preserve implementation and release gates. |
+| 12 Implementation roadmap; 13 Owner decision register; PROGRESS | Maintain wave dependencies, relative complexity, classifications, decision options, recommendation, risks and restart conditions. |
+
+## Current-task workflow and checkpoints
+
+The lead owns integration, critical review and final validation. Assign non-overlapping files on local main using the claim coordinator. Preserve unrelated changes and current environment isolation. Use runtime capacity for concurrent independent lanes, reassign finished agents to eligible work and record dependencies. A schema claim conflict is a coordination dependency. Use the decision register for owner-controlled actions and mark only affected workstreams WAITING_FOR_OWNER. D01 governs new architecture implementation, D02 commercial activation, D03 paid evaluation, D04 reward amounts/caps, and D05 global attachment retention. Keep owner-controlled remote publication and Production deployment gated even when local tests pass.
+
+Use one dedicated monitor exclusively for this task. At 85% in either subscription window checkpoint progress and stop spawning. At 90% checkpoint and pause the entire task and all child agents including the monitor until explicit owner resumption. Preserve unfinished work, file claims, verifier results, active assignments and the owner queue. Unknown or stale windows and inability to enforce a credit cutoff must be reported. Never infer that the five-hour window is safe from the weekly reading. Do not use the owner's existing 66 Codex credits, introduce paid model/API operations, activate commercial features, change global settings, install persistent services or affect other sessions. Account usage and Billie product credits have separate balances and control paths.
+
+For each accepted scope, record exact commit, tests, observed failures, fix status, independent reviewer if applicable, installed Development revision and residual gates. Continue all authorized independent work around a blocked decision. Inclusion in this register does not approve implementation, authorize release or certify a benchmark.
+
+## Integrated evidence after build 940
+
+Builds 941–942 added protected corpus partitions and scoped financial record evaluation. All 37 candidate cases passed across three synthetic books. The combined focused suites passed 10 tests and 76 assertions. Phase 16 still requires 763 further cases, representative coverage and an independent sealed evaluation.
