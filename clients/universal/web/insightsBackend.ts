@@ -1,6 +1,6 @@
 // Web's WebInsightsClient: GET/PUT/DELETE/POST /app/insights/* (Rails session + CSRF, same-origin).
 // docs/architecture/ai-insight-2-contract.md; the desktop equivalent is src/insights/api.ts (bearer token).
-import type {InsightCardData, InsightEventKind, InsightFeedback, InsightRating, InsightsClient} from "../src/insights/types";
+import type {InsightCardData, InsightEventKind, InsightFeedback, InsightRating, InsightsClient, LearningOverview} from "../src/insights/types";
 
 const csrf = () => document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")?.content ?? "";
 
@@ -34,6 +34,14 @@ export function webInsightsClient(basePath = "/app/insights"): InsightsClient {
     },
     async withdrawRating(id: string) {
       await call(`${basePath}/cards/${encodeURIComponent(id)}/rating`, "DELETE");
+    },
+    async getLearning() {
+      const response = await call(`${basePath}/learning`, "GET");
+      return (await response.json()) as LearningOverview;
+    },
+    async rejectCandidate(matchKey: string) {
+      const response = await call(`${basePath}/learning/candidates/reject`, "POST", {match_key: matchKey});
+      return (await response.json()) as LearningOverview;
     },
   };
 }

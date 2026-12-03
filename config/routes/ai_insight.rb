@@ -16,11 +16,19 @@ Rails.application.routes.draw do
     end
   end
 
+  # Declared before the insight_cards scope below: its bare ":id" route would otherwise match
+  # "/api/client/v1/insights/learning" too (as insight_cards#show with id="learning"), since Rails
+  # routes match in declaration order.
+  scope "api/client/v1/insights/learning", module: "client_api/v1", controller: "insight_learning", as: "client_api_v1_insight_learning", defaults: {format: :json} do
+    get "/", action: :show
+    post "candidates/reject", action: :reject_candidate, as: :reject_candidate
+  end
+
   scope "api/client/v1/insights", module: "client_api/v1", controller: "insight_cards", as: "client_api_v1_insight_cards", defaults: {format: :json} do
     get "/", action: :index
-    get ":id", action: :show, as: :show
-    post ":id/events", action: :create_event, as: :events
-    put ":id/rating", action: :update_rating, as: :rating
-    delete ":id/rating", action: :destroy_rating, as: :destroy_rating
+    get ":id", action: :show, as: :show, constraints: {id: /\d+/}
+    post ":id/events", action: :create_event, as: :events, constraints: {id: /\d+/}
+    put ":id/rating", action: :update_rating, as: :rating, constraints: {id: /\d+/}
+    delete ":id/rating", action: :destroy_rating, as: :destroy_rating, constraints: {id: /\d+/}
   end
 end

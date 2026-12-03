@@ -4,7 +4,7 @@
 // (InsightsApiError("unavailable")) rather than throwing an unhandled error, so the UI can show an
 // empty/unavailable state instead of crashing while that lands.
 import {API_ORIGIN} from "../services/account";
-import type {InsightCardData, InsightEventKind, InsightRating, InsightFeedback, InsightsClient} from "./types";
+import type {InsightCardData, InsightEventKind, InsightRating, InsightFeedback, InsightsClient, LearningOverview} from "./types";
 
 export class InsightsApiError extends Error {
   constructor(readonly code: "unauthorized" | "network" | "unavailable" | "failed") {
@@ -49,6 +49,14 @@ export function createInsightsClient(token: string): InsightsClient {
     },
     async withdrawRating(id: string) {
       await call(token, `/cards/${encodeURIComponent(id)}/rating`, {method: "DELETE"});
+    },
+    async getLearning() {
+      const response = await call(token, "/learning");
+      return (await response.json()) as LearningOverview;
+    },
+    async rejectCandidate(matchKey: string) {
+      const response = await call(token, "/learning/candidates/reject", {method: "POST", body: JSON.stringify({match_key: matchKey})});
+      return (await response.json()) as LearningOverview;
     },
   };
 }

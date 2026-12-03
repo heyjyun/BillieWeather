@@ -6,7 +6,7 @@ import {FeedbackControls} from "./FeedbackControls";
 interface Props {
   card: InsightCardData;
   copy: InsightsCopy;
-  onEvent: (kind: "opened" | "evidence_reviewed" | "action_initiated" | "deferred" | "dismissed") => Promise<void>;
+  onEvent: (kind: "opened" | "evidence_reviewed" | "deferred" | "dismissed") => Promise<void>;
   onRate: (rating: InsightRating, reasons: string[], note: string) => Promise<void>;
   onWithdrawRating: () => Promise<void>;
   formatMoney: (amountCents: number, currency: string) => string;
@@ -28,6 +28,11 @@ export function InsightCard({card, copy, onEvent, onRate, onWithdrawRating, form
 
   if (dismissed) return null;
 
+  function revealWhy() {
+    setShowWhy(true);
+    if (!reviewedEvidence) { setReviewedEvidence(true); void onEvent("evidence_reviewed"); }
+  }
+
   return (
     <article className={`bw-panel fic-card fic-priority-${card.priority}`} aria-labelledby={`fic-title-${card.id}`}>
       <div className="fic-card-head">
@@ -42,11 +47,18 @@ export function InsightCard({card, copy, onEvent, onRate, onWithdrawRating, form
 
       <div className="fic-card-actions">
         {card.recommended_action ? (
-          <button type="button" className="bw-button bw-button-dark" onClick={() => void onEvent("action_initiated")}>
+          // Today's recommended_action is advisory text (Finance::InsightGenerator produces a
+          // {title, body} suggestion, not a structured, executable command) — there is nothing server-
+          // side to actually initiate yet. Expanding the detail panel is honest about what this button
+          // does; claiming "action_initiated" here would be an unverified self-report of progress that
+          // never happened, exactly what the owner's instructions warn against. Once the generator (or
+          // whatever replaces it) emits a real executable action, wire this through BillieCommand's
+          // confirmation flow and Finance::InsightActionTracking instead.
+          <button type="button" className="bw-button bw-button-dark" onClick={revealWhy}>
             {card.recommended_action.label}
           </button>
         ) : null}
-        <button type="button" className="bw-chat-clear" onClick={() => { setShowWhy((v) => !v); if (!reviewedEvidence) { setReviewedEvidence(true); void onEvent("evidence_reviewed"); } }}>
+        <button type="button" className="bw-chat-clear" onClick={() => (showWhy ? setShowWhy(false) : revealWhy())}>
           {copy.whyAmISeeingThis}
         </button>
         <button type="button" className="bw-chat-clear" onClick={() => void onEvent("deferred")}>{copy.later}</button>
