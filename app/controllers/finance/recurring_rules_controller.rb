@@ -14,6 +14,7 @@ module Finance
         return render json: {dates: dates}
       end
       @rules = filtered_rules.order(:paused, :next_on, :name).to_a
+      @account_currencies = current_user.finance_bank_accounts.pluck(:id, :currency).to_h
       @due = @rules.sum { |rule| rule.due_dates(finance_today).count { |date| !current_user.finance_transactions.live.where(recurring_rule_id: rule.id, recurring_on: date).exists? } }
       @summary = RecurringSummary.new(current_user).call(period: params[:period] || "this_month", from: params[:from], to: params[:to])
       @suggestions = RecurringDetector.new(current_user).call

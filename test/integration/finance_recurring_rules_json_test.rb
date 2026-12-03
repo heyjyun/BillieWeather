@@ -33,6 +33,20 @@ class FinanceRecurringRulesJsonTest < ActionDispatch::IntegrationTest
     assert_equal finance_recurring_rules_path(format: :json), payload.dig("endpoints", "list")
   end
 
+  test "the populated HTML route renders a foreign-currency rule in the fallback and initial data" do
+    post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Euro rent", frequency: "monthly", start_on: today.iso8601,
+      template: {kind: "expense", amount: "120", account_id: @eur.id}}}
+    assert_response :created
+    get finance_recurring_rules_path
+    assert_response :success
+    assert_select "[data-recurring-fallback] tbody tr", count: 1 do
+      assert_select "td", text: /Euro rent/
+      assert_select "td", text: /€120/
+    end
+    payload = JSON.parse(css_select("#recurring-bills").first["data-page"])
+    assert_equal "EUR", payload.fetch("rules").sole.fetch("currency")
+  end
+
   test "posted history is scoped to the signed-in ledger and counts a transfer only once" do
     post finance_recurring_rules_path, as: :json, params: {recurring_rule: {name: "Transfer", frequency: "monthly", interval: 1,
       start_on: today.iso8601, template: {kind: "transfer", account_id: @usd.id, to_account_id: @eur.id, amount: "10", destination_amount: "8"}}}
