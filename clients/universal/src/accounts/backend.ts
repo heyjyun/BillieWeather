@@ -77,8 +77,11 @@ export interface AccountBackend {
   undoCreate?(key: string, ids: string[]): Promise<boolean>;
   /** Billie AI (server-side, website only). */
   ai?: { available: boolean; consented: boolean; interpret(text: string, signal?: AbortSignal): Promise<AiAnswer> };
-  /** Text lines read from an account screenshot (OCR). */
-  recognize?(file: File): Promise<string>;
+  /**
+   * Text lines read from an account screenshot (OCR): server OCR on the website, on-device OCR in the
+   * apps (screenshotOcr.ts). `signal` cancels a local read; the web backend ignores it.
+   */
+  recognize?(file: File, signal?: AbortSignal): Promise<string>;
   /** Reloads accounts and the summary after a change. */
   refresh(): Promise<void>;
   /**

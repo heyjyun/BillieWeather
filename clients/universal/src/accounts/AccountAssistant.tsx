@@ -447,7 +447,7 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
     setView({ kind: "working" });
     try {
       step("ocr");
-      const lines = await backend.recognize(selected);
+      const lines = await backend.recognize(selected, controller.signal);
       step("identify");
       // The balance is chosen by the financial reader: never a credit limit or available credit.
       const found = screenshotProposals(lines).proposals;
@@ -455,7 +455,7 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
       if (!found.length) { setView({ kind: "message", tone: "info", text: a.notUnderstood }); return; }
       const proposals = (await interpret(found.map((f) => [f.institution, f.type.replace("_", " "), f.last4 ? `ending in ${f.last4}` : "", f.amount].filter(Boolean).join(" ")).join("; "), env, engine));
       setView({ kind: "review-create", proposals: proposals.kind === "create" ? proposals.proposals.map((p, i) => ({ ...p, amount: found[i]?.amount.replace(/^-/, "") ?? p.amount, currency: found[i]?.currency || p.currency })) : [], source: "screenshot", updates: [] });
-    } catch (error) { fail(error); } finally { end(); if (file.current) file.current.value = ""; }
+    } catch (error) { fail(error, () => void screenshot(selected)); } finally { end(); if (file.current) file.current.value = ""; }
   }
 
   async function showAccounts(type: string | null) {
