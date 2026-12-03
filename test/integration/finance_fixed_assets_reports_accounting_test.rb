@@ -59,4 +59,12 @@ class FinanceFixedAssetsReportsAccountingTest < ActionDispatch::IntegrationTest
     assert_select "#suggestion-#{suggestion.id} [data-unverified]", "Not a verified market value"
     assert_select "#suggestion-#{suggestion.id}", /Synthetic listing · Asking price \(not a sale\)/
   end
+
+  test "Reports state the dated reporting-period rule" do
+    Finance::FixedAsset.create!(user: @user, name: "Synthetic van", category: "vehicle", currency: "USD", purchase_price: 30_000,
+      acquired_on: Date.new(2024, 1, 15), depreciation_method: "straight_line", useful_life_months: 60)
+    get finance_ledger_report_path
+    assert_response :success
+    assert_select "[data-period-rule='2026-12-02']"
+  end
 end

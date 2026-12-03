@@ -12,6 +12,7 @@ ko:
         convention:
           elapsed_months: 취득 후 경과 개월 수(기존 방식)
       values:
+        period_rule: "보고 기간: 기념일이 기간 첫날에 해당하는 감가상각 월은 그 기간에 포함됩니다(%{date}부터 적용. 이전에는 빠져서 연속 기간의 합이 맞지 않았습니다). 각 자산의 규칙은 함께 표시되며, 기록된 내용은 바뀌지 않았습니다."
         record_value: 가치 기록
         estimate_value: 근거로 추정
         no_market_value: 기록된 시장 가치 없음

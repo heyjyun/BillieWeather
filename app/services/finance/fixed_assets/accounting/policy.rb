@@ -24,6 +24,10 @@ module Finance
         # change (docs/architecture/fixed-assets.md § Depreciation conventions); choosing a convention in Accounting
         # Details is the person's explicit opt-in to another one.
         CONVENTIONS = %w[full_month mid_month elapsed_months].freeze
+        # Reporting-period rule (owner-approved 2026-12-02): an anniversary that falls on a period's first day counts in
+        # that period, so consecutive periods add up. Nothing stored is recomputed: every figure is derived on demand and
+        # each asset's convention stays as recorded (explicit changes are audited with the asset). Shown on Reports.
+        PERIOD_RULE_SINCE = Date.new(2026, 12, 2)
         ELAPSED_METHODS = %w[straight_line double_declining].freeze
         DEFAULT_CONVENTION = "full_month"
         LAND_TYPES = %w[land].freeze

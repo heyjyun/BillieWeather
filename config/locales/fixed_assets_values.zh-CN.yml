@@ -12,6 +12,7 @@ zh-CN:
         convention:
           elapsed_months: 自取得起的整月数（原有方式）
       values:
+        period_rule: "报表期间：周年日落在期间第一天的折旧月份计入该期间（自 %{date} 起适用；此前会被漏掉，导致相邻期间加总对不上）。每项资产的折旧口径会一并显示；已记录的数据没有改动。"
         record_value: 记录价值
         estimate_value: 根据证据估算
         no_market_value: 尚无市场价值记录
