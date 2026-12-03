@@ -1,5 +1,6 @@
 en:
   budget_planning:
+    undo: "Undo"
     method: "Budget method"
     simple: "Spending limit"
     envelope: "Envelope"
@@ -34,6 +35,7 @@ en:
     over_limit: "Allocations exceed the available budget."
 zh-CN:
   budget_planning:
+    undo: "撤销"
     method: "预算方法"
     simple: "支出上限"
     envelope: "信封"
@@ -68,6 +70,7 @@ zh-CN:
     over_limit: "分配额超过可用预算。"
 zh-TW:
   budget_planning:
+    undo: "復原"
     method: "預算方法"
     simple: "支出上限"
     envelope: "信封"
@@ -102,6 +105,7 @@ zh-TW:
     over_limit: "分配額超過可用預算。"
 es:
   budget_planning:
+    undo: "Deshacer"
     method: "Método de presupuesto"
     simple: "Límite de gasto"
     envelope: "Sobre"
@@ -136,6 +140,7 @@ es:
     over_limit: "Las asignaciones superan el presupuesto disponible."
 ja:
   budget_planning:
+    undo: "元に戻す"
     method: "予算方式"
     simple: "支出上限"
     envelope: "封筒"
@@ -170,6 +175,7 @@ ja:
     over_limit: "配分額が利用可能な予算を超えています。"
 ko:
   budget_planning:
+    undo: "실행 취소"
     method: "예산 방식"
     simple: "지출 한도"
     envelope: "봉투"

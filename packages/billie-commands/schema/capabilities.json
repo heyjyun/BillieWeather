@@ -594,6 +594,11 @@
           "max": 60
         },
         {
+          "name": "project",
+          "type": "record_id",
+          "required": false
+        },
+        {
           "name": "budget_period",
           "type": "enum",
           "required": false,
@@ -677,6 +682,11 @@
           ]
         },
         {
+          "name": "project",
+          "type": "record_id",
+          "required": false
+        },
+        {
           "name": "change_percent",
           "type": "integer",
           "required": false,
@@ -700,6 +710,110 @@
             "budget",
             "last_month_spending"
           ]
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.allocate",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Set the planned amount of one named envelope in a budget. Ask the user to choose a budget when unspecified.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "required": true,
+          "max": 100
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": true
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.transfer",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Move a planned amount between two existing envelopes of one budget. No bank transaction is created.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "from_label",
+          "type": "text",
+          "required": true,
+          "max": 100
+        },
+        {
+          "name": "to_label",
+          "type": "text",
+          "required": true,
+          "max": 100
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "required": true
+        }
+      ],
+      "examples": [],
+      "platforms": {
+        "web": "server",
+        "desktop": null
+      }
+    },
+    {
+      "id": "budget.set_goal",
+      "type": "action",
+      "module": "budgets",
+      "kind": "write",
+      "description": "Set the target amount and optional target date of a budget goal.",
+      "risk": "medium",
+      "confirmation": "confirm",
+      "undo": "reversible",
+      "params": [
+        {
+          "name": "budget_id",
+          "type": "record_id",
+          "required": false
+        },
+        {
+          "name": "target_amount",
+          "type": "decimal",
+          "required": true
+        },
+        {
+          "name": "target_date",
+          "type": "date",
+          "required": false
         }
       ],
       "examples": [],
@@ -2292,7 +2406,10 @@
       "executable_writes": [
         "budget.create",
         "budget.delete",
-        "budget.update"
+        "budget.update",
+        "budget.allocate",
+        "budget.transfer",
+        "budget.set_goal"
       ],
       "desktop_writes": []
     },
