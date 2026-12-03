@@ -27,3 +27,7 @@
 .fic-reason-selected { background: var(--bw-color-accent, var(--accent, currentColor)); color: var(--bw-color-on-accent, #fff); }
 .fic-note { min-height: 44px; padding: 8px; border: 1px solid var(--bw-color-border-strong, var(--border)); border-radius: var(--bw-radius-md); background: var(--bw-color-surface, transparent); color: inherit; font: inherit; }
 .fic-feedback-actions { display: flex; gap: 8px; }
+.fic-learning { display: flex; flex-direction: column; gap: 18px; }
+.fic-learning-section h2 { margin: 0 0 6px; text-transform: none; }
+.fic-learning-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fic-learning-list li { padding: 10px 12px; border: 1px solid var(--bw-color-border, var(--border)); border-radius: var(--bw-radius-md); }
