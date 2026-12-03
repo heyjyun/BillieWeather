@@ -82,6 +82,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
     import_sample
     Finance::Budget.create!(user: @user, period: "month", amount: "123.00")
     Finance::Book.default_for(@user) # the Budgets page creates the default book on first visit
+    Finance::AccountCategory.restore_defaults!(@user) # Establish the built-in categories before comparing user records.
     before = finance_fingerprint
 
     toggle("budgets", true)
@@ -309,6 +310,7 @@ class FinanceFeatureLibraryTest < ActionDispatch::IntegrationTest
 
   test "a category checkbox shows or hides every feature of the category; partly shown categories are mixed" do
     import_sample
+    Finance::AccountCategory.restore_defaults!(@user) # Establish the built-in categories before comparing user records.
     before = finance_fingerprint
     get finance_feature_library_path
     assert_select "form[data-category-toggle=intelligence] [role=checkbox][aria-checked=true]"
