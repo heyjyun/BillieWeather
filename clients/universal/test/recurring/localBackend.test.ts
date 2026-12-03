@@ -16,7 +16,7 @@ async function setup(initialToday = "2027-01-01") {
     { id: String(savings.id), name: "Savings", currency: "USD" },
   ];
   let today = initialToday;
-  const backend = localBackend({ ledger: store.ledger, accounts, today: () => today, getToken: () => null });
+  const backend = localBackend({ store, ledger: store.ledger, accounts, today: () => today, getToken: () => null });
   return { store, checking, savings, backend, setToday: (value: string) => { today = value; } };
 }
 
@@ -136,6 +136,10 @@ describe("suggestions()", () => {
     expect(suggestion.nextExpectedDate).toBe("2027-01-05");
     expect(suggestion.supportingTransactionIds).toHaveLength(3);
     expect(suggestion.confidence).toBeGreaterThan(0);
+    expect((await backend.list({direction:"all"})).suggestionsCount).toBe(1);
+    await backend.dismissSuggestion(suggestion);
+    expect(await backend.suggestions()).toEqual([]);
+    expect((await backend.list({direction:"all"})).suggestionsCount).toBe(0);
   });
 
   it("does not suggest fewer than three occurrences, inconsistent intervals, or a pattern that already has a rule", async () => {

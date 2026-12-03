@@ -18,7 +18,7 @@ async function setup(initialToday = "2027-01-01") {
   let today = initialToday;
   const host: LoanRepaymentHost = { ledger: store.ledger, recurringOccurrenceEntries: (ids) => store.recurringOccurrenceEntries(ids) };
   let opened = 0;
-  const backend = withLoanRepayments(localBackend({ ledger: store.ledger, accounts, today: () => today, getToken: () => null }), host, () => today,
+  const backend = withLoanRepayments(localBackend({ store, ledger: store.ledger, accounts, today: () => today, getToken: () => null }), host, () => today,
     { financingUrl: "https://example.test/app/financing?tool=loans", openFinancing: () => { opened += 1; } });
   const balance = async (id: number) => (await store.ledger.accounts({ includeArchived: true })).find((a) => a.id === id)!.balanceCents;
   return { store, host, backend, checking, loan, card, balance, setToday: (value: string) => { today = value; }, opened: () => opened };
