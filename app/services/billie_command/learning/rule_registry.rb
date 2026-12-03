@@ -33,7 +33,7 @@ module BillieCommand
             RuleEvent.create!(rule: rule, action: "activated", from_status: nil, to_status: "active", reason: "seed", actor_id: actor_id, created_at: Time.current)
             versions.select { |old| old.status == "active" }.each do |old|
               old.update!(status: "retired", status_reason: "superseded by v#{rule.version}")
-              RuleEvent.create!(rule: old, action: "retired", from_status: "active", to_status: "retired", reason: "superseded by v#{rule.version}", actor_id: actor_id, created_at: Time.current)
+              RuleEvent.create!(rule: old, action: "retired", from_status: "active", to_status: "retired", reason: "superseded by v#{rule.version}", data: {superseded_by_version: rule.version}, actor_id: actor_id, created_at: Time.current)
             end
             created += 1
           end
@@ -60,7 +60,7 @@ module BillieCommand
         revision = Rule.pick(Arel.sql("count(*)"), Arel.sql("max(updated_at)"))
         if @cache.nil? || revision != @revision
           rules = Rule.where(status: %w[active shadow]).order(:rule_key, :version).to_a
-          @cache = if rules.empty?
+          @cache = if rules.empty? && (revision.first.zero? || !Rule.where("provenance->>'source' = 'seed'").exists?)
             # No synced rules (fresh database, tests): the seed rules, in memory, are the active set.
             {"active" => seed_definitions.map { |definition| Loaded.new(definition: definition, version: 1, id: nil) }, "shadow" => []}
           else
@@ -77,7 +77,10 @@ module BillieCommand
         end
         @checked_at = monotonic
       rescue ActiveRecord::StatementInvalid
-        @cache = {"active" => seed_definitions.map { |definition| Loaded.new(definition: definition, version: 1, id: nil) }, "shadow" => []}
+        # The database may contain emergency disables. Fall back to abstention
+        # while the registry is unavailable and recheck on the next refresh.
+        @cache = {"active" => [], "shadow" => []}
+        @revision = nil
         @checked_at = monotonic
       end
 
