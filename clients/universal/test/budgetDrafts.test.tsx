@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BudgetDraftWorkspace } from "../src/components/BudgetDraftWorkspace";
 import { PlanWithBillie } from "../src/components/PlanWithBillie";
 import { I18nProvider } from "../src/i18n";
-import { httpBudgetDraftBackend, localTotals, toMinor, type BudgetDraftBackend, type DraftPlan, type DraftResponse } from "../src/services/budgetDrafts";
+import { httpBudgetDraftBackend } from "../web/budgetDraftsBackend";
+import { localTotals, toMinor, type BudgetDraftBackend, type DraftPlan, type DraftResponse } from "../src/services/budgetDrafts";
 
 vi.mock("../src/hooks/useAccount", () => ({ useAccount: () => ({ account: null, offline: true, getToken: () => null }) }));
 afterEach(cleanup);

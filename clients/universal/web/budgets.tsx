@@ -13,7 +13,8 @@ import { I18nProvider, isLocale, useI18n, type Locale } from "../src/i18n";
 import homeCopy from "../src/i18n/budgetsHome.json";
 import { BudgetsHome, type BillieSlotProps, type BudgetSummary } from "../src/pages/BudgetsHome";
 import { BudgetDraftWorkspace } from "../src/components/BudgetDraftWorkspace";
-import { httpBudgetDraftBackend, type BudgetDraftBackend } from "../src/services/budgetDrafts";
+import type { BudgetDraftBackend } from "../src/services/budgetDrafts";
+import { httpBudgetDraftBackend } from "./budgetDraftsBackend";
 import { draftFromJson, snapshotFromJson, webBudgetsBackend, withId, type BudgetsEndpoints } from "./budgetsBackend";
 
 const WAIT_MS = 8000;
