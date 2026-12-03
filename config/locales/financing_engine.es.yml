@@ -343,6 +343,7 @@ es:
         in_term: en plazo
         past_maturity: vencido
       repayments:
+        manual_transfer_notice: "Este pago a %{loan} cuenta entero como capital. Si una parte fue interés, comisiones o depósito, divídelo en Financiación → Mis préstamos."
         payment_type: "Tipo de pago"
         payment_types:
           regular: "Pago programado"

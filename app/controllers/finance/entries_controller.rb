@@ -30,7 +30,11 @@ module Finance
     def create
       @form = entry_params
       entry = ledger.create(@form)
-      redirect_to after_save_path, notice: I18n.t("billie.ledger.entries.created", kind: I18n.t("billie.ledger.kinds.#{entry.kind}"))
+      notice = I18n.t("billie.ledger.entries.created", kind: I18n.t("billie.ledger.kinds.#{entry.kind}"))
+      # A transfer into a loan account counts entirely as principal: say so now, not only later on the Financing page.
+      loan = %w[transfer card_payment].include?(entry.kind) && current_user.finance_bank_accounts.find_by(id: @form[:to_account_id], account_type: "loan")
+      notice = "#{notice} #{I18n.t("billie.financing_engine.repayments.manual_transfer_notice", loan: loan.display_name)}" if loan
+      redirect_to after_save_path, notice: notice
     rescue Ledger::Invalid => error
       flash.now[:alert] = ledger_errors(error.codes)
       render :new, status: :unprocessable_entity

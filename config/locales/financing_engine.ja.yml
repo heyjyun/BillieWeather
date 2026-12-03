@@ -343,6 +343,7 @@ ja:
         in_term: 期間中
         past_maturity: 満期経過
       repayments:
+        manual_transfer_notice: "%{loan} へのこの支払いは全額が元金として計上されます。利息・手数料・エスクローが含まれる場合は「資金調達」→「マイローン」で分割してください。"
         payment_type: "支払いの種類"
         payment_types:
           regular: "定期返済"
