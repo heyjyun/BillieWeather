@@ -38,11 +38,12 @@ module BillieCommand
           if to == "active"
             Rule.where(rule_key: rule.rule_key, status: "active").where.not(id: rule.id).lock.each do |old|
               old.update!(status: "retired", status_reason: "superseded by v#{rule.version}")
-              event(old, "retired", "active", "retired", "superseded by v#{rule.version}", actor_id, {})
+              event(old, "retired", "active", "retired", "superseded by v#{rule.version}", actor_id, {superseded_by_version: rule.version})
             end
           end
           rule.update!(status: to, status_reason: reason.to_s.first(200), promoted_at: (to == "active") ? Time.current : rule.promoted_at,
             disabled_at: (to == "disabled") ? Time.current : rule.disabled_at)
+          evidence = evidence.to_h.stringify_keys.merge("manual_retirement" => true) if to == "retired"
           event(rule, ACTION.fetch(to), from, to, reason, actor_id, evidence)
         end
         RuleRegistry.invalidate!
@@ -59,8 +60,10 @@ module BillieCommand
           raise Refused, "only an active rule can be rolled back" unless rule.status == "active"
           rule.update!(status: "disabled", status_reason: "rolled back: #{reason}".first(200), disabled_at: Time.current)
           event(rule, "rolled_back", "active", "disabled", reason, actor_id, {})
-          previous = Rule.where(rule_key: rule.rule_key, status: %w[retired disabled]).where("version < ?", rule.version).order(version: :desc)
-            .find { |candidate| candidate.events.where(action: "activated").exists? && valid?(candidate) }
+          previous = Rule.where(rule_key: rule.rule_key, status: "retired").where("version < ?", rule.version).order(version: :desc)
+            .find do |candidate|
+              superseded?(candidate) && candidate.events.where(action: "activated").exists? && valid?(candidate)
+            end
           if previous
             previous.update!(status: "active", status_reason: "restored by rollback of v#{rule.version}", promoted_at: Time.current, disabled_at: nil)
             event(previous, "activated", previous.status_before_last_save, "active", "restored by rollback of v#{rule.version}: #{reason}", actor_id, {})
@@ -69,6 +72,12 @@ module BillieCommand
         end
         RuleRegistry.invalidate!
         restored
+      end
+
+      def superseded?(candidate)
+        retirement = candidate.events.where(action: "retired").order(id: :desc).first
+        return false unless retirement && !retirement.data["manual_retirement"]
+        retirement.data.key?("superseded_by_version") || retirement.reason.to_s.match?(/\Asuperseded by v\d+\z/)
       end
 
       def valid?(rule)
