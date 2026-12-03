@@ -12,6 +12,7 @@
 // Automatic protection before schema migrations is separate: src-tauri/src/snapshot.rs copies the
 // database files byte for byte before a new migration runs.
 import type { SqlDriver, SqlStatement } from "./store";
+import { pendingCloudWrite } from "./pendingCloudWrites";
 import { randomId } from "./ids";
 import { LOCAL_SCHEMA_VERSION } from "./migrations";
 
@@ -279,7 +280,7 @@ export async function restoreInto(db: SqlDriver, content: BackupContent, options
   const setup = new Set([...DEVICE_SETTINGS, ...(seeded ? ["category_seed"] : [])]);
   for (const table of BACKUP_TABLES) {
     if (!existing.has(table)) continue;
-    const where = table === "settings" ? ` WHERE key NOT IN (${[...setup].map(() => "?").join(", ")})` : table === "categories" && seeded ? " WHERE system_key IS NULL" : "";
+    const where = table === "settings" ? ` WHERE key NOT IN (${[...setup].map(() => "?").join(", ")}) OR ${pendingCloudWrite}` : table === "categories" && seeded ? " WHERE system_key IS NULL" : "";
     const used = await db.select<Row>(`SELECT 1 FROM ${table}${where} LIMIT 1`, table === "settings" ? [...setup] : []);
     if (used.length) throw new BackupError("target_not_empty", "Backups are restored into a new, empty database only.");
   }
