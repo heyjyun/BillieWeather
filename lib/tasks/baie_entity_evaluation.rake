@@ -11,7 +11,8 @@ namespace :baie do
   desc "Report combined candidate entity coverage without running financial operations"
   task entity_inventory: :environment do
     roots = [BillieCommand::Evals::EntityRunner::ROOT, BillieCommand::Evals::DomainEntityRunner::ROOT,
-      BillieCommand::Evals::TransactionEntityRunner::ROOT, BillieCommand::Evals::BudgetEntityRunner::ROOT]
+      BillieCommand::Evals::TransactionEntityRunner::ROOT, BillieCommand::Evals::BudgetEntityRunner::ROOT,
+      BillieCommand::Evals::TagEntityRunner::ROOT]
     records = roots.flat_map do |root|
       root.join("candidate.jsonl").each_line.map { |line| JSON.parse(line) }
     end
