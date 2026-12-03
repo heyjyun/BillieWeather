@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_152000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -665,6 +665,52 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
     t.check_constraint "month_start_day >= 1 AND month_start_day <= 28", name: "finance_books_month_start"
   end
 
+  create_table "finance_budget_allocations", force: :cascade do |t|
+    t.bigint "budget_id", null: false
+    t.string "label", null: false
+    t.string "category"
+    t.decimal "planned_amount", precision: 15, scale: 2, null: false
+    t.string "kind"
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_id"], name: "index_finance_budget_allocations_on_budget_id"
+  end
+
+  create_table "finance_budget_goals", force: :cascade do |t|
+    t.bigint "budget_id", null: false
+    t.decimal "target_amount", precision: 15, scale: 2, null: false
+    t.date "target_date"
+    t.string "frequency"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_id"], name: "index_finance_budget_goals_on_budget_id", unique: true
+  end
+
+  create_table "finance_budget_revisions", force: :cascade do |t|
+    t.bigint "budget_id", null: false
+    t.bigint "changed_by_id", null: false
+    t.jsonb "snapshot", default: {}, null: false
+    t.string "reason"
+    t.datetime "created_at", null: false
+    t.index ["budget_id"], name: "index_finance_budget_revisions_on_budget_id"
+  end
+
+  create_table "finance_budget_templates", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "category", null: false
+    t.string "name", null: false
+    t.string "description"
+    t.jsonb "keywords", default: [], null: false
+    t.string "recommended_method", null: false
+    t.string "recommended_period", null: false
+    t.jsonb "recommended_scope", default: {}, null: false
+    t.string "icon"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_finance_budget_templates_on_user_id"
+  end
+
   create_table "finance_budgets", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
@@ -675,12 +721,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
     t.integer "alert_percent", default: 90, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "name"
+    t.string "purpose"
+    t.string "method", default: "simple", null: false
+    t.string "status", default: "active", null: false
+    t.string "currency"
+    t.bigint "parent_budget_id"
+    t.string "view_preference"
+    t.index "user_id, period, COALESCE(category, ''::character varying), COALESCE(project_id, (0)::bigint)", name: "index_finance_budgets_on_scope", unique: true
+    t.index ["parent_budget_id"], name: "index_finance_budgets_on_parent_budget_id"
     t.index ["project_id"], name: "index_finance_budgets_on_project_id"
     t.index ["user_id"], name: "index_finance_budgets_on_user_id"
     t.index ["uuid"], name: "index_finance_budgets_on_uuid", unique: true
     t.check_constraint "alert_percent >= 1 AND alert_percent <= 100", name: "finance_budgets_alert"
     t.check_constraint "amount > 0::numeric", name: "finance_budgets_amount"
+    t.check_constraint "method::text = ANY (ARRAY['simple'::text, 'category'::text, 'envelope'::text, 'percentage'::text, 'zero_based'::text, 'goal'::text, 'revenue_expense'::text, 'hybrid'::text])", name: "finance_budgets_method"
     t.check_constraint "period::text = ANY (ARRAY['month'::character varying::text, 'year'::character varying::text])", name: "finance_budgets_period"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::text, 'scheduled'::text, 'active'::text, 'paused'::text, 'completed'::text, 'archived'::text])", name: "finance_budgets_status"
   end
 
   create_table "finance_capture_tokens", force: :cascade do |t|
@@ -1571,6 +1628,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
     t.check_constraint "amount > 0::numeric AND amount < '10000000000000'::bigint::numeric", name: "finance_receivable_payments_amount"
   end
 
+  create_table "finance_recurring_match_members", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "recurring_rule_id", null: false
+    t.bigint "primary_transaction_id", null: false
+    t.bigint "transaction_id", null: false
+    t.index ["primary_transaction_id"], name: "idx_on_primary_transaction_id_8d701d4048"
+    t.index ["recurring_rule_id"], name: "index_finance_recurring_match_members_on_recurring_rule_id"
+    t.index ["transaction_id"], name: "index_finance_recurring_match_members_on_transaction_id", unique: true
+  end
+
   create_table "finance_recurring_rules", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.uuid "uuid", default: -> { "gen_random_uuid()" }, null: false
@@ -1696,6 +1763,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
     t.index ["user_id", "sha256"], name: "index_finance_statements_on_user_id_and_sha256", unique: true
     t.check_constraint "sha256::text ~ '^[0-9a-f]{64}$'::text", name: "finance_statements_sha256"
     t.check_constraint "transaction_count > 0", name: "finance_statements_rows"
+  end
+
+  create_table "finance_tag_rule_suppressions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "tag_rule_id", null: false
+    t.bigint "transaction_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["tag_rule_id", "transaction_id"], name: "index_finance_tag_rule_suppressions_on_rule_transaction", unique: true
+    t.index ["transaction_id"], name: "index_finance_tag_rule_suppressions_on_transaction_id"
+    t.index ["user_id"], name: "index_finance_tag_rule_suppressions_on_user_id"
+  end
+
+  create_table "finance_tag_rules", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "tag_id", null: false
+    t.string "merchant_key"
+    t.string "category"
+    t.bigint "bank_account_id"
+    t.bigint "project_id"
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "user_id, tag_id, COALESCE(merchant_key, ''::character varying), COALESCE(category, ''::character varying), COALESCE(bank_account_id, (0)::bigint), COALESCE(project_id, (0)::bigint)", name: "index_finance_tag_rules_on_owner_tag_conditions", unique: true
+    t.index ["tag_id"], name: "index_finance_tag_rules_on_tag_id"
+    t.index ["user_id"], name: "index_finance_tag_rules_on_user_id"
+    t.check_constraint "merchant_key IS NOT NULL OR category IS NOT NULL OR bank_account_id IS NOT NULL OR project_id IS NOT NULL", name: "finance_tag_rules_condition_present"
   end
 
   create_table "finance_tags", force: :cascade do |t|
@@ -2268,6 +2361,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
   add_foreign_key "finance_audit_events", "users"
   add_foreign_key "finance_bank_accounts", "users"
   add_foreign_key "finance_books", "users", on_delete: :cascade
+  add_foreign_key "finance_budget_allocations", "finance_budgets", column: "budget_id", on_delete: :cascade
+  add_foreign_key "finance_budget_goals", "finance_budgets", column: "budget_id", on_delete: :cascade
+  add_foreign_key "finance_budget_revisions", "finance_budgets", column: "budget_id", on_delete: :cascade
+  add_foreign_key "finance_budget_revisions", "users", column: "changed_by_id", on_delete: :cascade
+  add_foreign_key "finance_budget_templates", "users", on_delete: :cascade
+  add_foreign_key "finance_budgets", "finance_budgets", column: "parent_budget_id", on_delete: :nullify
   add_foreign_key "finance_budgets", "finance_projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_budgets_project_owner", on_delete: :cascade
   add_foreign_key "finance_budgets", "users"
   add_foreign_key "finance_capture_tokens", "users"
@@ -2344,6 +2443,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
   add_foreign_key "finance_receivable_invoices", "finance_receivable_customers", column: ["customer_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_invoices_customer_id_owner", on_delete: :cascade
   add_foreign_key "finance_receivable_payments", "finance_receivable_invoices", column: ["invoice_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_receivable_payments_invoice_id_owner", on_delete: :cascade
   add_foreign_key "finance_receivable_payments", "finance_transactions", column: "ledger_transaction_id", on_delete: :nullify
+  add_foreign_key "finance_recurring_match_members", "finance_recurring_rules", column: ["recurring_rule_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
+  add_foreign_key "finance_recurring_match_members", "finance_transactions", column: ["primary_transaction_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
+  add_foreign_key "finance_recurring_match_members", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "finance_recurring_rules", "users"
   add_foreign_key "finance_settlement_allocations", "finance_settlements", column: ["settlement_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlement_allocations_settlement_owner", on_delete: :cascade
   add_foreign_key "finance_settlement_allocations", "finance_transactions", column: ["transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_finance_settlement_allocations_transaction_owner", on_delete: :cascade
@@ -2359,6 +2461,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
   add_foreign_key "finance_statement_drafts", "users"
   add_foreign_key "finance_statements", "finance_bank_accounts", column: ["bank_account_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_statements_bank_account_owner"
   add_foreign_key "finance_statements", "users"
+  add_foreign_key "finance_tag_rule_suppressions", "finance_tag_rules", column: "tag_rule_id", on_delete: :cascade
+  add_foreign_key "finance_tag_rule_suppressions", "finance_transactions", column: "transaction_id", on_delete: :cascade
+  add_foreign_key "finance_tag_rule_suppressions", "users"
+  add_foreign_key "finance_tag_rules", "finance_bank_accounts", column: "bank_account_id", on_delete: :cascade
+  add_foreign_key "finance_tag_rules", "finance_projects", column: "project_id", on_delete: :cascade
+  add_foreign_key "finance_tag_rules", "finance_tags", column: "tag_id", on_delete: :cascade
+  add_foreign_key "finance_tag_rules", "users"
   add_foreign_key "finance_tags", "users"
   add_foreign_key "finance_transaction_links", "finance_transactions", column: ["from_transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_transaction_links_from_transaction_owner", on_delete: :cascade
   add_foreign_key "finance_transaction_links", "finance_transactions", column: ["to_transaction_id", "user_id"], primary_key: ["id", "user_id"], name: "fk_transaction_links_to_transaction_owner", on_delete: :cascade
