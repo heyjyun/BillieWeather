@@ -13,18 +13,41 @@ module Finance
       finance_tax_overview finance_tax_profile finance_tax_planning finance_tax_preparation finance_fixed_asset finance_financing].freeze
 
     before_action :authenticate_user!
-    before_action :parse_body, except: [:show, :registry]
+    before_action :parse_body, except: [:show, :registry, :feedback_preview]
     # A body that is not JSON never reaches an action (Rails parses JSON bodies as soon as params are read).
     rescue_from ActionDispatch::Http::Parameters::ParseError, with: -> { render json: {error: "malformed"}, status: :bad_request }
     before_action { response.headers["Cache-Control"] = "no-store, private" }
     rate_limit to: 40, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: :interpret, scope: "billie_command/interpret",
       with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
-    rate_limit to: 120, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: %i[clarify confirm cancel undo show registry reset_conversation], scope: "billie_command/other",
+    rate_limit to: 120, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: %i[clarify confirm cancel undo show registry reset_conversation feedback_preview contribution_quote], scope: "billie_command/other",
       with: -> { render json: {error: "rate_limited"}, status: :too_many_requests }
 
     def interpret
       return stream_interpret if request.headers["Accept"].to_s.include?("text/event-stream")
       render json: {events: run { |gateway| gateway.interpret(@body) }}
+    end
+
+    def contribution_quote
+      return head :forbidden unless Community::MembershipEntitlements.contribution_rewards?(current_user)
+      preview = BillieCommand::FeedbackDiagnostics.preview(current_user, params[:request_id])
+      return head :conflict if %w[received interpreted clarification confirmation].include?(preview[:status])
+      items = @body["activities"]
+      return head :unprocessable_entity unless items.is_a?(Array) && items.size <= 8 && items.all? { |item| BillieCredits::RewardPolicy::ACTIVITIES.key?(item) }
+      render json: BillieCredits::RewardPolicy.quote(user: current_user, activities: items)
+    rescue Community::MembershipEntitlements::Ineligible
+      head :forbidden
+    rescue ActiveRecord::RecordNotFound
+      head :not_found
+    end
+
+    def feedback_preview
+      preview = BillieCommand::FeedbackDiagnostics.preview(current_user, params[:request_id])
+      reason = params[:reason]
+      return head :unprocessable_entity if reason && !BillieCommand::ContributionQuestions::REASONS.include?(reason)
+      render json: {diagnostics: preview, question: BillieCommand::ContributionQuestions.for(preview, reason: reason),
+        reward_invitation: BillieCommand::ContributionQuestions.eligible_for_invitation?(preview) && Community::MembershipEntitlements.contribution_rewards?(current_user)}
+    rescue ActiveRecord::RecordNotFound
+      head :not_found
     end
 
     def clarify

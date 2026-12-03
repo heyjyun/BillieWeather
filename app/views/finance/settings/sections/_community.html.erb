@@ -2,6 +2,14 @@
   <h2 id="settings-community-heading"><%= t("billie.community.settings.heading") %></h2>
   <p><%= t("billie.community.settings.intro") %></p>
   <p><%= community_badges(@user) %></p>
+  <% if Community::MembershipEntitlements.contribution_rewards?(@user) %>
+    <section aria-labelledby="founding-member-contributions">
+      <h3 id="founding-member-contributions"><%= t("billie.contribution.heading") %></h3>
+      <p><%= t("billie.contribution.invitation") %></p>
+      <p><%= t("billie.contribution.exclusive") %></p>
+      <p><%= t("billie.contribution.member_message") %></p>
+    </section>
+  <% end %>
   <% if @user.founding_patron? %>
     <%= form_with model: @user, scope: :user, url: supporter_recognition_finance_settings_path, method: :patch, data: {turbo: false}, class: "bw-form" do |form| %>
       <label class="bw-checkbox-label">

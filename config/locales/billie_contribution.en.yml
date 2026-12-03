@@ -1,0 +1,16 @@
+en:
+  billie:
+    contribution:
+      heading: "Answer & Earn Credits"
+      invitation: "Help shape the future of BillieWeather."
+      exclusive: "Exclusive to Founding Members"
+      member_message: "You're not just using Billie. You're helping build it."
+      questions:
+        intent: "What were you trying to do?"
+        entity: "Which account or financial item did you mean?"
+        classification: "Which category should Billie have used?"
+        context: "What detail from the conversation did Billie miss?"
+        financial_reasoning: "Which figure or conclusion should Billie check?"
+        extraction: "Which field was read incorrectly?"
+        suggested_action: "What change did you expect Billie to propose?"
+        unhelpful: "What would have made this answer useful?"

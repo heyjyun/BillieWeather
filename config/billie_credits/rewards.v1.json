@@ -1,0 +1,14 @@
+{
+  "version": "contributions/1",
+  "contribution_rewards_enabled": true,
+  "activities": {
+    "basic_feedback": 10,
+    "detailed_description": 20,
+    "expected_behavior": 20,
+    "authorized_diagnostics": 20,
+    "supporting_material": 30,
+    "reproducible_bug": 100,
+    "systemic_instruction_defect": 200,
+    "evaluation_contribution": 300
+  }
+}

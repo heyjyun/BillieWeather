@@ -1,6 +1,6 @@
 module Community
   # An honorary badge granted by an admin. Badges stack: one person can hold
-  # Founding Member and Founding Patron at the same time. They grant no permissions.
+  # Founding Member and Founding Patron at the same time. Contribution reward eligibility uses the active Founding Member grant.
   class Honor < ActiveRecord::Base
     self.table_name = "community_honors"
 

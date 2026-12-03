@@ -5,6 +5,8 @@ Rails.application.routes.draw do
     post "interpret", action: :interpret
     get "registry", action: :registry
     post "undo", action: :undo
+    post "requests/:request_id/contribution-quote", action: :contribution_quote, as: :contribution_quote
+    get "requests/:request_id/feedback-preview", action: :feedback_preview, as: :feedback_preview
     get "executions/:id", action: :show, as: :execution
     post "executions/:id/clarify", action: :clarify, as: :clarify
     post "executions/:id/confirm", action: :confirm, as: :confirm
