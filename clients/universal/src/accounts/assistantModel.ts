@@ -16,7 +16,7 @@
 // The AI never runs from here; it only proposes, and its proposals pass the same review, the same
 // trusted-side validation and the same confirmation as any local interpretation.
 import { NaturalLanguageEngine, type ActionPlan, type EntityCandidate, type ParseContext } from "@nlae/core";
-import { ACCOUNT_GROUP_OPTIONS, ACCOUNT_TYPE_OPTIONS, accountsRegistry, captureRows, editField, planAccounts, routeIntent, toMinor, fromMinor,
+import { ACCOUNT_GROUP_OPTIONS, ACCOUNT_TYPE_OPTIONS, INSTITUTIONS, normalizeText, accountsRegistry, captureRows, editField, planAccounts, routeIntent, toMinor, fromMinor,
   type ActionPlan as ActionLanguagePlan, type CaptureRow, type Operation, type Route } from "@billie/commands";
 import { proposeAccounts, subtypeBase } from "../../../../public/account-capture.mjs";
 import { suggestedName } from "../../../../public/account-assistant.mjs";
@@ -319,10 +319,49 @@ export function withBareBalance(plan: ActionPlan, input: string, env: Pick<Assis
     arguments: { ...plan.arguments, balance: { value: { amountMinor, currency: row.currency, comparator: "eq" }, source: "input", raw } } } as ActionPlan;
 }
 
+// An institution-only ownership statement leaves the subtype unknown. Resolve it against
+// this book before the generic update command asks the person to identify an account.
+async function declaredBalance(input: string, env: AssistantEnv, engine: ReturnType<typeof createEngine>): Promise<Interpretation | null> {
+  const text = normalizeText(input);
+  const declaration = text.match(/^(?:我(?:们|們)?(?:有|持有)(?:一[个個])?|(?:i|we)\s+(?:have|hold|own)\s+(?:an?\s+)?)(.{1,80}?)[,，\s]+(?:余额|餘額|balance)\s*(?:为|為|是|is|of|[:：=])?\s*(.+?)[。.]?$/iu);
+  if (!declaration) return null;
+  const institutionName = declaration[1].trim();
+  const institutions = INSTITUTIONS.filter(inst => new RegExp('^(?:' + inst.pattern.source + ')(?:银行|銀行|账户|帳戶|\\s+account)?$', 'i').test(institutionName));
+  if (institutions.length !== 1) return null;
+  const institution = institutions[0];
+  const match = new RegExp('^(?:' + AMOUNT.source + ')$', 'i').exec(declaration[2]);
+  if (!match) return null;
+  const [, prefix, whole, fraction, suffix] = match;
+  const currency = currencyOf(prefix ?? "", env) ?? currencyOf(suffix ?? "", env);
+  if (!currency || (prefix && suffix && currencyOf(suffix, env) !== currency)) return null;
+  const minor = toMinor(whole.replace(/,/g, "") + "." + (fraction ?? "").padEnd(2, "0"));
+  if (minor === null || minor > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  const label = env.locale.startsWith("zh") ? institution.zh : institution.en;
+  const alias = new RegExp('^(?:' + institution.pattern.source + ')$', 'i');
+  const matches = env.rows.filter(row => !row.readonly && !row.archived && row.currency === currency &&
+    (alias.test(row.institution?.trim() ?? "") || (!row.institution && alias.test(row.name.trim()))));
+  if (!matches.length) {
+    const draft = proposal(env, { name: label, institution: label, currency, type: "", amount: fromMinor(minor) });
+    return { kind: "create", proposals: [draft] };
+  }
+  const plan = await engine.interpret(input, parseContext(env), { actionId: "accounts.update_balance", intentConfirmed: true,
+    answers: { balance: { value: { currency, amountMinor: Number(minor), comparator: "eq" }, source: "input" },
+      ...(matches.length === 1 ? { account: { value: matches[0].id, source: "input" as const } } : {}) } });
+  if (matches.length > 1) {
+    delete plan.arguments.account;
+    plan.status = "needs_clarification";
+    plan.clarification = { kind: "choose", param: "account", code: "account_ambiguous", message: "Which account?", options: matches.map(row => ({ value: row.id, label: row.name })) };
+    plan.ambiguity = { ambiguous: true, reasons: ["account_ambiguous"] };
+  }
+  return { kind: "plan", plan, source: "text" };
+}
+
 export async function interpret(text: string, env: AssistantEnv, engine = createEngine(env), learned?: LearningStore): Promise<Interpretation> {
   const input = text.trim().slice(0, 2000);
   if (!input) return { kind: "none" };
   if (MERGE.test(input)) return { kind: "merge" };
+  const declaration = await declaredBalance(input, env, engine);
+  if (declaration) return declaration;
   const money = cash(input, env);
   const plan = withBareBalance(await engine.interpret(input, parseContext(env)), input, env);
   if (money && !(strong(plan) && plan.arguments.account)) return money;
