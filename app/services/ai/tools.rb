@@ -48,8 +48,8 @@ module Ai
       allowed_actions += [FinancialReads::RECEIVABLES_TOOL]
       allowed_actions = Skills.tools_for(skill) if skill.present?
       @allowed_reads = allowed_actions.select { |id| id.start_with?("billie_") }
-      # A selected skill with a single parameterless read already determines its first action.
-      if skill.present? && allowed_actions.one? && @allowed_reads.one? && !FinancialReads::PARAMETERS.key?(@allowed_reads.first)
+      # A selected skill with a single read requiring no arguments already determines its first action.
+      if skill.present? && allowed_actions.one? && @allowed_reads.one? && Array(FinancialReads::PARAMETERS.dig(@allowed_reads.first, :required)).empty?
         @initial_read_tool = @allowed_reads.first
       end
       @actions = (executor.actions & allowed_actions).filter_map { |id| manifest.action(id) }.index_by { |action| self.class.tool_name(action["id"]) }

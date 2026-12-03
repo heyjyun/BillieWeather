@@ -16,7 +16,7 @@ module Ai
       "billie_budgets" => ["current budget periods, spending and remaining amounts", :budgets],
       "billie_recurring" => ["next dates and amounts of upcoming configured recurring entries", :recurring],
       "billie_audit" => ["review counts for duplicate candidates and uncategorized entries", :audit],
-      "billie_inbox" => ["counts of statement drafts and receipts awaiting review; no document contents", :inbox],
+      "billie_inbox" => ["counts of statement drafts and receipts awaiting review, optionally imported statements awaiting account assignment", :inbox],
       "billie_reconcile" => ["counts by discrepancy type in the reconciliation center, within its review window", :reconcile],
       "billie_tax_records" => ["flagged ledger records for a specified filing period and the user-provided tax profile; record preparation only", :tax_records],
       "billie_settings" => ["AI permissions and configured monthly limits", :settings],
@@ -37,6 +37,7 @@ module Ai
     FX_PAIR = {from: {type: "string"}, to: {type: "string"}, on: {type: "string", format: "date"},
                snapshot_id: {type: "string", pattern: "^[0-9a-f]{64}$"}}.freeze
     PARAMETERS = {
+      "billie_inbox" => {properties: {include_statement_assignments: {type: "boolean"}}},
       "billie_fx_rate" => {properties: FX_PAIR, required: %w[from to]},
       "billie_fx_convert" => {properties: FX_PAIR.merge(amount: {type: "string", maxLength: 62}), required: %w[from to amount]},
       "billie_fx_position" => {properties: {on: {type: "string", format: "date"}, to: {type: "string"}}},
@@ -242,8 +243,12 @@ module Ai
       {duplicate_candidates: duplicates.count, uncategorized_entries: entries.included.where(category: Finance::Transaction::UNCATEGORIZED).count}
     end
 
-    def inbox(_arguments)
-      {statement_drafts: @user.finance_statement_drafts.active.count, receipts: Finance::Receipt.awaiting_review_for(@user).count}
+    def inbox(arguments)
+      include_assignments = arguments.fetch("include_statement_assignments", false)
+      raise InvalidFxInput unless [true, false].include?(include_assignments)
+      counts = {statement_drafts: @user.finance_statement_drafts.active.count, receipts: Finance::Receipt.awaiting_review_for(@user).count}
+      counts[:unassigned_statements] = @user.finance_statements.where(bank_account_id: nil).count if include_assignments
+      counts
     end
 
     def reconcile(_arguments)
