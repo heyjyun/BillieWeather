@@ -630,6 +630,12 @@ module BillieCommand
     def question_for(step, issue)
       field = issue[:field]
       spec = step.command.param(field)
+      if step.command.id == "transaction.batch_create" && (match = /\Aitems\.(\d+)\.account\z/.match(field))
+        item = step.params.fetch("items").fetch(match[1].to_i)
+        purpose = item["transaction_type"] == "income" ? :income : :spending
+        options = resolver.account_options(purpose, currency: item["currency"])
+        return {field: field, code: issue[:code], type: "account", options: options.first(50)}
+      end
       options = case spec&.type
       when "account" then resolver.account_options(account_purpose(step, field))
       when "category" then resolver.category_options

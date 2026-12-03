@@ -150,7 +150,8 @@ module BillieCommand
         @categorizer ||= Finance::Categorizer.new(user: @user)
       end
 
-      ACCOUNT_ENDING = /(?:尾[号码號碼]|ending(?: in)?|•{2,}|x{2,})\s*(\d{4})(?!\d)/i
+      ACCOUNT_ENDING_PREFIX = /(?:尾[号码號碼]|(?<![a-z])ending(?:\s+in)?|(?<![a-z])last\s+(?:4|four)(?:\s+digits)?|•{2,}|x{2,})(?:\s*[:：])?/i
+      ACCOUNT_ENDING = /#{ACCOUNT_ENDING_PREFIX}\s*(\d{4})(?!\d)/
 
       def match_accounts(text, eligible)
         text = text.unicode_normalize(:nfkc)

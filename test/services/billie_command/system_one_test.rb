@@ -171,6 +171,21 @@ class BillieCommandSystemOneTest < ActiveSupport::TestCase
     assert_equal @bofa, resolver.account("BofA ending in 7314").value
   end
 
+  test "the parser distinguishes spending amounts from suffixes and asks before choosing between two suffixes" do
+    @chase.update!(last4: "7314")
+    @bofa.update!(last4: "6128")
+    endings = BillieCommand::Execution::EntityResolver::ACCOUNT_ENDING
+    refute_match endings, "spending 7314"
+    assert_equal "7314", "card last four digits 7314"[endings, 1]
+    assert_equal @chase.id.to_s, step("午饭25刀，用尾碼7314的卡").dig("parameters", "account")
+    punctuated = step("午饭25刀，用尾号：7314的卡").fetch("parameters")
+    assert_equal ["25.00", @chase.id.to_s], punctuated.values_at("amount", "account")
+    event = command("午饭25刀，用尾号7314或尾号6128的卡")
+    assert_equal "command.clarification_required", event[:event]
+    assert_includes event[:payload][:fields].pluck("field"), "account"
+    assert_empty @user.finance_transactions
+  end
+
   test "an unresolved explicit card suffix cannot be silently replaced by the confirmed expense default" do
     @chase.update!(last4: "7314")
     @bofa.update!(last4: "6128")

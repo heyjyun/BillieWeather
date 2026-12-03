@@ -38,7 +38,8 @@ module BillieCommand
       end
 
       def parse(text)
-        features = extractor.call(text)
+        scoped_extractor = extractor
+        features = scoped_extractor.call(text)
         action_like = features.amounts.any? || ACTION_VERBS.any? { |verb| features.verb?(verb) }
         if action_like && (features.negation || features.hypothetical)
           return result(:no_action, features, reason: features.negation ? "negated" : "hypothetical",
@@ -52,9 +53,14 @@ module BillieCommand
           parameters = personalize(match.intent, match.parameters, features)
           # An explicitly named but unresolved account must not fall through to an
           # ordinary default/only-account shortcut in the transaction handler.
-          unresolved_account = match.intent == "transaction.create" && !parameters.key?("account") &&
-            (features.accounts.many? || Execution::EntityResolver::ACCOUNT_ENDING.match?(features.lowered))
-          step = {"intent" => match.intent, "parameters" => parameters, "missing_fields" => (unresolved_account ? ["account"] : []), "ambiguities" => []}
+          missing = []
+          if match.intent == "transaction.batch_create"
+            missing = bind_batch_accounts(parameters, features, scoped_extractor)
+            return result(:abstain, features, reason: "unbound_batch_account") unless missing && missing.size <= 10
+          elsif match.intent == "transaction.create" && !parameters.key?("account") && unresolved_account?(features)
+            missing << "account"
+          end
+          step = {"intent" => match.intent, "parameters" => parameters, "missing_fields" => missing, "ambiguities" => []}
           return result(:plan, features, plan: Protocol.sanitize_plan({"kind" => "plan", "steps" => [step]}), layer: "rule",
             rule_key: match.rule_key, rule_version: match.version, confidence: 1.0)
         end
@@ -69,6 +75,33 @@ module BillieCommand
       end
 
       private
+
+      def unresolved_account?(features)
+        features.accounts.many? || Execution::EntityResolver::ACCOUNT_ENDING.match?(features.lowered)
+      end
+
+      def bind_batch_accounts(parameters, features, scoped_extractor)
+        return [] if features.accounts.empty? && !Execution::EntityResolver::ACCOUNT_ENDING.match?(features.lowered)
+        items = parameters["items"]
+        return unless items.is_a?(Array)
+        index = 0
+        missing = []
+        features.segments.each do |segment|
+          part = scoped_extractor.call(segment)
+          if part.amounts.empty?
+            return if part.accounts.any? || unresolved_account?(part)
+            next
+          end
+          return unless part.amounts.one? && items[index]
+          if part.accounts.one?
+            items[index]["account"] = part.accounts.first.to_s
+          elsif unresolved_account?(part)
+            missing << "items.#{index}.account"
+          end
+          index += 1
+        end
+        missing if index == items.size
+      end
 
       def extractor
         accounts = @context.account_refs.values.map do |account|

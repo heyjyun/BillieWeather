@@ -19,7 +19,18 @@ module BillieCommand
       PREFIX_CURRENCY = /(US\$|HK\$|NT\$|\$|¥|￥|€|£|人民币|RMB|CNY|USD|EUR|GBP)\s*\z/i
       # Numbers that are not money: day/month/year counts, dates, times, percentages, card tails, quantities of days.
       NOT_MONEY_AFTER = /\A(\s*(天|日|号|號|月|年|周|週|个月|個月|点|點|:|%|％|days?\b|weeks?\b|months?\b|years?\b|am\b|pm\b|次|个|個|号码|位)|[-\/]\d)/i
-      NOT_MONEY_BEFORE = /(尾号|尾號|ending\s*in|ending|last\s*4|•+|x{2,}|\d+[-\/]|过去|過去|最近|未来|未來|next|past|last|前)\s*\z/i
+      NOT_MONEY_BEFORE = /(#{Execution::EntityResolver::ACCOUNT_ENDING_PREFIX}|•+|\d+[-\/]|过去|過去|最近|未来|未來|next|past|last|前)\s*\z/i
+
+      REMAINDER_NOISE = (Lexicon::FILLERS + Lexicon::DAYS.keys + Lexicon::PERIODS.keys +
+        Lexicon::CURRENCY_WORDS.keys.select { |word| word.length > 1 }).uniq.sort_by { |word| -word.length }.map do |word|
+        if word.ascii_only? && word.match?(/[a-z]/)
+          /(?<![a-z])#{Regexp.escape(word)}(?![a-z])/i
+        else
+          word
+        end
+      end.freeze
+
+      TRAILING_TRANSFER_DATE = /\s+(?:on\s+)?(?:#{Regexp.union(Lexicon::DAYS.keys)}|\d{4}-\d{1,2}-\d{1,2})\s*\z/i
 
       def initialize(accounts: [], aliases: {}, categories: [])
         @accounts = accounts # [{id:, names: [normalized names]}]
@@ -34,7 +45,7 @@ module BillieCommand
         quoted = quoted_spans(text)
         amounts = extract_amounts(text, lowered)
         accounts = account_mentions(lowered)
-        from_account, to_account = transfer_accounts(lowered)
+        from_account, to_account = transfer_accounts(text, amounts)
         period, horizon = extract_period(lowered)
         Features.new(
           text: text, lowered: lowered, amounts: amounts,
@@ -148,7 +159,9 @@ module BillieCommand
           by_token = @accounts.select { |account| Array(account[:tokens]).any? { |token| Lexicon.word_in?(lowered, token) } }
           hits += by_token.map { |account| account[:id] }
         end
-        if (tail = lowered[Execution::EntityResolver::ACCOUNT_ENDING, 1])
+        if (ending = Execution::EntityResolver::ACCOUNT_ENDING.match(lowered))
+          return [] if Execution::EntityResolver::ACCOUNT_ENDING.match?(lowered, ending.end(0))
+          tail = ending[1]
           suffix_matches = @accounts.select { |account| account[:last4] == tail }.map { |account| account[:id] }
           hits = hits.empty? ? suffix_matches : hits & suffix_matches
         end
@@ -156,12 +169,14 @@ module BillieCommand
       end
 
       # "从 A 转 500 到 B" / "from A to B": the names on each side, as written.
-      def transfer_accounts(lowered)
-        if (match = lowered.match(/(?:从|從)\s*(.+?)\s*(?:转|轉|划|到).*?(?:到|至|进|進)\s*(.+?)(?:\s|$|，|,|。)/)) ||
-            (match = lowered.match(/from\s+(?:my\s+)?(.+?)\s+to\s+(?:my\s+)?(.+?)(?:\s+account)?(?:\s|$|,|\.)/))
-          from = match[1].gsub(Extractor::NUMBER, "").gsub(/(美元|美金|刀|元|块|usd|dollars?|\$|转|轉)/i, "").strip
-          to = match[2].strip
-          return [from.presence, to.presence]
+      def transfer_accounts(text, amounts)
+        return [nil, nil] unless text.match?(/从|從|\bfrom\b/i)
+        legs = text.dup
+        amounts.reverse_each { |amount| legs[amount.from...amount.to] = " " }
+        lowered = legs.downcase
+        if (match = lowered.match(/(?:从|從)\s*(.+?)\s*(?:转|轉|划).*?(?:到|至|进|進)\s*([^,，。;；]+)/)) ||
+            (match = lowered.match(/\bfrom\s+(?:my\s+)?(.+?)\s+to\s+(?:my\s+)?([^,.;]+)/))
+          return [match[1].strip.presence, match[2].sub(TRAILING_TRANSFER_DATE, "").strip.presence]
         end
         [nil, nil]
       end
@@ -192,14 +207,7 @@ module BillieCommand
         rest = rest.downcase
         names = @accounts.select { |a| account_ids.include?(a[:id]) }.flat_map { |a| a[:raw_names] }.compact
         (names + @aliases.keys).sort_by { |n| -n.length }.each { |name| rest = rest.gsub(name.downcase, " ") }
-        words = Lexicon::FILLERS + Lexicon::DAYS.keys + Lexicon::PERIODS.keys + Lexicon::CURRENCY_WORDS.keys.select { |w| w.length > 1 }
-        words.sort_by { |w| -w.length }.each do |word|
-          rest = if word.match?(/\A[\x20-\x7e]+\z/) && word.match?(/[a-z]/)
-            rest.gsub(/(?<![a-z])#{Regexp.escape(word)}(?![a-z])/i, " ")
-          else
-            rest.gsub(word, " ")
-          end
-        end
+        REMAINDER_NOISE.each { |pattern| rest.gsub!(pattern, " ") }
         rest.gsub(/[，,。.!！?？:：;；$¥￥€£()（）]/, " ").gsub(/\s+/, " ").strip
       end
 
