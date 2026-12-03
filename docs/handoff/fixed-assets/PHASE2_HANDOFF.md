@@ -56,19 +56,16 @@ display_options, additional_details, accounting_details, accounting_engine, regi
 `financing.{engine, simulation, loan_management, scenarios}`.
 Billie action types: `fixed_asset.create`, `fixed_asset.valuation.create`, `fixed_asset.loan.link`, `financing.open`.
 
-## Open items (updated 2026-12-02 night, Final Closure)
+## Open items (updated 2026-12-02 late night, Remaining Blockers Resolution)
 
 | # | Item | Status |
 | --- | --- | --- |
-| 1 | Global Billie registration | DONE: 10 commands (8 from Phase 3, plus `financing.repayment.record` / `financing.repayment.review`, daf34296). `recurring.confirm` posts loan rules with the engine's split (f3f35bab) |
-| 2 | Financing Engine entry points | DONE: Fixed Assets, Forecast, Recurring, Accounts & Assets (Rails panel, plus a drawer entry in the shared React page) and the Tax Deductions tab (343bed91). The website drawer button needs the next rebuild of `public/accounts-table.js` from committed main (another session has an uncommitted rebuild) |
-| 3 | Recurring loan payment allocation | DONE (f3f35bab): `Financing::LoanPayments` is authoritative. Every posting path allocates principal / interest / fees / escrow; unknown interest is refused; canonical event key; day counts; partial, principal-only and payoff payments; correction of earlier full-principal payments; forecast dedup; `#totals` read contract; recurring JSON `loan_payment` (34cc63bc). OPEN: the desktop offline recurring poster (`clients/universal/src/recurring/localBackend.ts`, claimed by another session) has no loan terms, and the React Recurring page does not yet display `loan_payment` |
-| 4 | Reports on the Accounting Engine | DONE. Original depreciation convention restored for legacy assets (`elapsed_months`, 8dbfb041); the convention is shown |
-| 5 | Market-data providers | Architecture DONE; free/public sources researched (VALUATION_PROVIDERS.md); no adapter. An index-based adapter needs a migration and an owner decision on showing index estimates |
-| 6 | Valuation review scheduling | DONE (8dbfb041): daily in-process review thread plus rake task; "Reviewed, value unchanged" action |
-| 7 | Desktop apps | Fixed Assets and Financing open the website; Accounts drawer entry in Dev.app (343bed91) |
-| 8 | Tax-specific depreciation | Out of scope by design |
-| 9 | Units-of-production usage entry | DONE (8dbfb041) |
-| 10 | Vehicle icons | DONE (343bed91, 8dbfb041) |
-| 11 | Book value as market value | DONE (8dbfb041): `FixedAssets::Values` contract; unknown stays unknown; "use book value" removed |
-| 12 | Loan servicing columns (dated rate history, day count on the loan) | BLOCKED: needs a migration; `db/schema.rb` is claimed by codex-account-sync (Codex, unreachable). Day count, escrow and fees live in the repayment rule template meanwhile |
+| 1 | Loan servicing model | DONE on interim storage (1ade1ce0): `Financing::LoanServicing` holds dated rate periods, the loan-level day count, and fees and escrow per payment. Changes are audited and undoable. `LoanPayments#split` is the one split. BLOCKED: dedicated tables need the `db/schema.rb` handoff from codex-account-sync (requested in billie-coordination/DEMO_MASTER.md; no reply yet) |
+| 2 | Desktop offline loan repayments | DONE (86aba9d6): a pending repayment is an adjustment on the paying account; the loan is untouched until the person allocates it on the desktop or on the website. Defence-in-depth guard inside `ledger.ts` is BLOCKED on claude-c3d3766f's claim; exact patch in DESKTOP_LOAN_REPAYMENT_PATCH.md |
+| 3 | Reconciliation with bank rows | DONE (233c3b90): a split repayment is settled against its single imported bank row; reversible |
+| 4 | React Recurring loan display | DONE (86aba9d6, bundle 9d76ce5c) |
+| 5 | Accounts drawer financing entry (website) | DONE (bundle 9d76ce5c). Risk: claude-acctredesign's older uncommitted bundle must be rebuilt from main before it is committed |
+| 6 | Consumers on the authoritative contracts | DONE: the asset card's interest paid now comes from recorded repayments (8d930804); Tax uses `#totals` (343bed91); Recurring uses `loan_payment` |
+| 7 | Reporting-period rule | DONE (dbdf47dd): the dated rule is stated in Reports; nothing persisted is rewritten |
+| 8 | Manual transfer into a loan typed by hand (web or desktop) | Website: the person is told at save time that it counts entirely as principal and where to split it. The transfer is also listed in Financing "Split an existing payment" and in Billie `financing.repayment.review`. Desktop: a typed transfer is unchanged (ledger.ts is claimed by claude-c3d3766f). Blocking or splitting at entry is a product decision |
+| 9 | Index-based valuation | Approved as a future optional estimate (owner, 2026-12-02); not a blocker |
