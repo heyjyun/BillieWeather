@@ -1,6 +1,7 @@
 // The Recurring & Bills backend contract. The website (web/recurringBackend.ts) implements this against
 // Rails JSON endpoints; a future desktop implementation backs it with local SQLite (store.ledger.*),
 // same split as clients/universal/src/accounts/backend.ts vs web/accountsBackend.ts.
+import type { AllocationParts, AllocationResult, PartLabels, PendingLoanRepayment } from "./loanRepayment";
 import type { Filters, Frequency, Kind, MatchSuggestion, PersonalOrBusiness, Period, RecordingMethod, RuleRow, Suggestion, Summary } from "./model";
 
 export class BackendError extends Error {
@@ -83,4 +84,16 @@ export interface RecurringBackend {
   };
   /** Plain-language Q&A (Ask Billie), always available. */
   ask(text: string, onToken: (chunk: string) => void, signal?: AbortSignal): Promise<void>;
+  /**
+   * Desktop only (src/recurring/loanRepayment.ts): loan payments recorded as "allocation pending" because
+   * this device has no loan terms, and their allocation once the person enters the lender's interest. The
+   * website allocates on its Financing page instead, so its backend leaves this out.
+   */
+  loanRepayments?: {
+    pending(ruleId: string): Promise<PendingLoanRepayment[]>;
+    allocate(pending: PendingLoanRepayment, parts: AllocationParts, labels?: PartLabels): Promise<AllocationResult>;
+    undo(result: AllocationResult): Promise<void>;
+    /** Opens the website's Financing page (loans tool). */
+    openFinancing(): void;
+  };
 }

@@ -1,10 +1,11 @@
 import { indicatorClass, indicatorGlyph, type RuleRow } from "./model";
 import { frequencyText, type PageMessages } from "./recurringMessages";
+import { LoanBadge } from "./LoanPaymentPanel";
 
 export interface ListFormats { money: (amount: string | null, currency: string) => string; date: (iso: string | null) => string }
 
-export function RecurringList({ rows, c, fmt, selectedId, onSelect }: {
-  rows: RuleRow[]; c: PageMessages; fmt: ListFormats; selectedId: string | null; onSelect: (id: string) => void;
+export function RecurringList({ rows, c, fmt, selectedId, onSelect, locale = "en" }: {
+  rows: RuleRow[]; c: PageMessages; fmt: ListFormats; selectedId: string | null; onSelect: (id: string) => void; locale?: string;
 }) {
   if (!rows.length) return <p className="bw-empty-state rb-list-empty">{c.list.noneMatch}</p>;
   return (
@@ -29,6 +30,7 @@ export function RecurringList({ rows, c, fmt, selectedId, onSelect }: {
                 <span className={"rb-kind-glyph " + indicatorClass(row.kind)} aria-hidden="true">{indicatorGlyph(row.kind)}</span>
                 {row.name}
                 {row.paused && <span className="rb-badge rb-badge-paused">{c.status.paused}</span>}
+                <LoanBadge info={row.loanPayment} locale={locale} />
               </td>
               <td>{row.category ?? "—"}</td>
               <td>{frequencyText(c, row.frequency, row.interval)}</td>

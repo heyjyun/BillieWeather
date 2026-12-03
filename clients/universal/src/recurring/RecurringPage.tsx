@@ -9,6 +9,7 @@ import { RecurringAssistant } from "./RecurringAssistant";
 import { RecurringEmptyState } from "./RecurringEmptyState";
 import { pageCopy } from "./recurringMessages";
 import "./recurring.css";
+import { LoanPaymentPanel } from "./LoanPaymentPanel";
 
 export interface PageData {
   rules: RuleRow[];
@@ -310,7 +311,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
         <RecurringEmptyState c={c} hasTransactionHistory={initial.hasTransactionHistory} onAddFirst={() => openQuickAdd(null)}
           onDetect={openReview} onUseTemplate={(t) => openQuickAdd(t)} />
       ) : viewStyle === "list" ? (
-        <RecurringList rows={visibleRules} c={c} fmt={fmt} selectedId={selectedId} onSelect={setSelectedId} />
+        <RecurringList locale={initial.locale} rows={visibleRules} c={c} fmt={fmt} selectedId={selectedId} onSelect={setSelectedId} />
       ) : viewStyle === "calendar" ? (
         <RecurringCalendar rows={visibleRules} c={c} fmt={fmt} locale={initial.locale} />
       ) : (
@@ -335,6 +336,10 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
             {selected.tags.length > 0 && <><dt>{c.detail.tags}</dt><dd>{selected.tags.join(", ")}</dd></>}
             {selected.note && <><dt>{c.detail.notes}</dt><dd>{selected.note}</dd></>}
           </dl>
+          {selected.loanPayment && (
+            <LoanPaymentPanel info={selected.loanPayment} ruleId={selected.id} currency={selected.currency} locale={initial.locale} money={fmt.money}
+              backend={backend} onChanged={() => { void reloadRules(filters); void reloadSummary(period, customRange); }} />
+          )}
           <div className="rb-detail-actions">
             {initial.editUrlTemplate && (
               <a className="bw-button bw-button-outline" href={initial.editUrlTemplate.replace("__ID__", selected.id)}>{c.detail.edit}</a>
