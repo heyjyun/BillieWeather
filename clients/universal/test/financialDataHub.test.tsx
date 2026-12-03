@@ -48,3 +48,17 @@ it("previews pasted rows through the same review as an import, without navigatin
   expect(await screen.findByText("Connect Financial Accounts")).toBeTruthy();
   expect(screen.getByText(/Not available yet/)).toBeTruthy();
 });
+
+// Design compliance (spec §17, mandatory): one main heading and no id used twice on any tab, the same
+// check test/integration/page_structure_test.rb makes for every signed-in Rails page — this is the
+// desktop SPA's equivalent "automated layout check" for a page that test can't see (it never navigates).
+it("has exactly one h1 and no duplicate id on every tab (design compliance, spec §17)", async () => {
+  render(<I18nProvider><FinancialDataHub /></I18nProvider>);
+  for (const name of [/Import/, /Scan/, /Paste/, /Connect/]) {
+    fireEvent.click(screen.getByRole("tab", { name }));
+    await screen.findByRole("tab", { name, selected: true });
+    const ids = Array.from(document.querySelectorAll("[id]")).map((node) => node.id);
+    expect(ids.length).toBe(new Set(ids).size);
+    expect(document.querySelectorAll("h1").length).toBe(1);
+  }
+});
