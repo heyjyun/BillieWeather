@@ -173,6 +173,7 @@ module Finance
         stats = stats.merge(reviewed: assessment.map { |entry| entry.slice("id", "status", "system0_key") }) if scope.global?
         run.update!(status: partial ? "partial" : "succeeded", completed_at: time,
           proposal_digest: digest, statistics: stats, knowledge_version: scope.knowledge_version, published_rules: scope.published_rules)
+        scope.update!(retry_at: nil) if scope.retry_at
         scope.learning_queue&.update!(checked_at: time, failures: 0, processed_version: scope.knowledge_version)
         clear_active(scope)
         run
@@ -266,7 +267,8 @@ module Finance
 
     def report(scope)
       locked(scope) do |user|
-        reap(scope, now)
+        time = now
+        reap(scope, time)
         active = scope.runs.find_by(id: scope.active_learning_run_id) if scope.active_learning_run_id
         events = scope.events.where("cursor > ?", scope.last_processed_evidence_cursor)
         events = events.where(cursor: ..active.to_cursor) if active
@@ -284,6 +286,7 @@ module Finance
         scope.slice(:last_successful_local_learning_at, :last_successful_cloud_learning_at, :last_successful_learning_at,
           :next_cloud_learning_due_at, :learning_interval_seconds, :active_learning_run_id, :active_learning_source,
           :learning_lease_expires_at, :last_processed_evidence_cursor, :cloud_fallback_enabled).merge(
+            cloud_retry_after: (scope.retry_at if scope.cloud_fallback_enabled && scope.retry_at && scope.retry_at > time),
             scope: scope.global? ? "global" : "tenant", mode: scope.active_learning_source || "collecting",
             knowledge_version: user ? user.finance_knowledge_version : scope.knowledge_version,
             pending_evidence: scope.evidence_cursor - scope.last_processed_evidence_cursor, evidence: events.group(:kind).sum(:quantity),
