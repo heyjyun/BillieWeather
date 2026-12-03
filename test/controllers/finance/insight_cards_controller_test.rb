@@ -69,6 +69,11 @@ class Finance::InsightCardsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pending", @insight.outcome_state
   end
 
+  test "create_event rejects oversized metadata instead of storing it" do
+    post finance_insight_card_events_path(@insight, format: :json), params: {kind: "displayed", metadata: {note: "a" * 3000}}
+    assert_response :unprocessable_entity
+  end
+
   test "update_rating stores helpful feedback with an allowlisted reason" do
     put finance_insight_card_rating_path(@insight, format: :json), params: {rating: "helpful", reasons: ["clear_explanation"]}
     assert_response :success

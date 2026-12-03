@@ -13,6 +13,7 @@ module ClientApi
       # only server-side execution tracking (Finance::InsightActionTracking) or the outcome sweep
       # (Finance::InsightOutcomes) may write those, never a client's own say-so.
       CLIENT_EVENT_KINDS = %w[displayed opened evidence_reviewed deferred dismissed restored].freeze
+      METADATA_MAX_BYTES = 2.kilobytes
       EVENT_ACTION_STATE = {"opened" => "reviewed", "deferred" => "deferred", "dismissed" => "dismissed", "restored" => "restored"}.freeze
 
       def index
@@ -26,6 +27,7 @@ module ClientApi
       def create_event
         kind = params[:kind].to_s
         return render json: {error: "invalid_event_kind"}, status: :unprocessable_entity unless CLIENT_EVENT_KINDS.include?(kind)
+        return render json: {error: "metadata_too_large"}, status: :unprocessable_entity if params[:metadata].to_s.bytesize > METADATA_MAX_BYTES
         metadata = params[:metadata].is_a?(ActionController::Parameters) ? params[:metadata].permit!.to_h : {}
         Finance::InsightEvent.record!(insight, kind, metadata: metadata)
         insight.update!(action_state: EVENT_ACTION_STATE[kind]) if EVENT_ACTION_STATE.key?(kind)

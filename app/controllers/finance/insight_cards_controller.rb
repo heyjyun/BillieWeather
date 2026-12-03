@@ -12,6 +12,7 @@ module Finance
     # the real execution of a card's action. outcome_observed/outcome_verified are excluded for the same
     # reason — only Finance::InsightOutcomes, checking actual subsequent financial data, may write those.
     CLIENT_EVENT_KINDS = %w[displayed opened evidence_reviewed deferred dismissed restored].freeze
+    METADATA_MAX_BYTES = 2.kilobytes
     EVENT_ACTION_STATE = {"opened" => "reviewed", "deferred" => "deferred", "dismissed" => "dismissed", "restored" => "restored"}.freeze
 
     def index
@@ -25,6 +26,7 @@ module Finance
     def create_event
       kind = params[:kind].to_s
       return render json: {error: "invalid_event_kind"}, status: :unprocessable_entity unless CLIENT_EVENT_KINDS.include?(kind)
+      return render json: {error: "metadata_too_large"}, status: :unprocessable_entity if params[:metadata].to_s.bytesize > METADATA_MAX_BYTES
       metadata = params[:metadata].is_a?(ActionController::Parameters) ? params[:metadata].permit!.to_h : {}
       InsightEvent.record!(insight, kind, metadata: metadata)
       # Dismissal, deferral or inactivity is never read as evidence the insight was wrong — this only
