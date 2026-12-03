@@ -96,6 +96,15 @@ module BillieCommand
 
       CN_DIGITS = {"零" => 0, "一" => 1, "二" => 2, "两" => 2, "兩" => 2, "三" => 3, "四" => 4, "五" => 5, "六" => 6, "七" => 7, "八" => 8, "九" => 9}.freeze
 
+      # Compile only fixed vocabulary. User account names and mutable rule keywords
+      # follow the same matching rules without retaining them between requests.
+      LATIN_WORD = /\A(?=[\x20-\x7e]*[a-z])[\x20-\x7e]+\z/i
+      LATIN_PATTERNS = [CNY_CONTEXT, EXPENSE_VERBS, INCOME_VERBS, TRANSFER_VERBS, RECATEGORIZE_VERBS,
+        DELETE_VERBS, UPDATE_VERBS, NAVIGATION_VERBS, QUERY_WORDS, NEGATION, QUESTION, HYPOTHETICAL,
+        CORRECTION, DAYS.keys, PERIODS.keys, CATEGORY_WORDS.keys, PAGES.keys].flatten.uniq
+        .select { |word| LATIN_WORD.match?(word) }
+        .to_h { |word| [word, /(?<![a-z])#{Regexp.escape(word)}(?![a-z])/i] }.freeze
+
       module_function
 
       # 1..999 in Chinese numerals ("三" → 3, "十五" → 15, "九十" → 90, "一百二十" → 120); digits pass through.
@@ -120,7 +129,9 @@ module BillieCommand
 
       # Latin words match on word boundaries; CJK words match as substrings.
       def word_in?(text, word)
-        if word.match?(/\A[\x20-\x7e]+\z/) && word.match?(/[a-z]/i)
+        if (pattern = LATIN_PATTERNS[word])
+          text.match?(pattern)
+        elsif word.ascii_only? && LATIN_WORD.match?(word)
           text.match?(/(?<![a-z])#{Regexp.escape(word)}(?![a-z])/i)
         else
           text.include?(word)
