@@ -1,0 +1,16 @@
+es:
+  billie:
+    contribution:
+      heading: "Responde y gana créditos"
+      invitation: "Ayuda a dar forma al futuro de BillieWeather."
+      exclusive: "Exclusivo para Miembros Fundadores"
+      member_message: "No solo usas Billie. Estás ayudando a construirlo."
+      questions:
+        intent: "¿Qué intentabas hacer?"
+        entity: "¿A qué cuenta o elemento financiero te referías?"
+        classification: "¿Qué categoría debería haber usado Billie?"
+        context: "¿Qué detalle de la conversación pasó por alto Billie?"
+        financial_reasoning: "¿Qué cifra o conclusión debería verificar Billie?"
+        extraction: "¿Qué campo se leyó incorrectamente?"
+        suggested_action: "¿Qué cambio esperabas que propusiera Billie?"
+        unhelpful: "¿Qué habría hecho que esta respuesta fuera útil?"

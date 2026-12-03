@@ -250,7 +250,7 @@ def release(commit):
     if any(not deploy.get("finishedAt") and deploy["status"] not in {"live", "deactivated"}
            for deploy in deploys()):
         raise OperationError("A Render deployment is already in progress")
-    deployed = read_json(["render", "deploys", "create", SERVICE, "--commit", commit, "--confirm", "-o", "json"])
+    deployed = read_json(["render", "deploys", "create", SERVICE, "--commit", commit, "--clear-cache", "--confirm", "-o", "json"])
     deploy_id = deployed.get("deploy", deployed)["id"]
     for _ in range(120):
         current = next((row for row in deploys() if row["id"] == deploy_id), None)
