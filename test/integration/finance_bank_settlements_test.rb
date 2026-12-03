@@ -32,7 +32,8 @@ class FinanceBankSettlementsTest < ActionDispatch::IntegrationTest
     assert_equal ["settled", BigDecimal("-725"), "CNY"], [entry.settlement_status, entry.settled_amount, entry.settled_currency]
     assert_equal BigDecimal("-725"), @card.reload.balance
     get finance_reconciliation_path
-    assert_select "#bank-settlements", false
+    assert_select "#awaiting-settlement-#{entry.id}", false
+    assert_select "#bank-settlements button", text: I18n.t("billie.multi_currency.settlements.reverse")
   end
 
   test "bad input is refused with a message and records nothing" do

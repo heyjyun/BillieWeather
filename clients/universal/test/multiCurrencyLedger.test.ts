@@ -1,3 +1,4 @@
+import { entryAmounts } from "../src/services/transactionAmounts";
 import { describe, expect, it } from "vitest";
 import { postAsEntered } from "../src/services/localSettlements";
 import { decimalToStorageCents } from "../src/services/fxLedger";
@@ -102,9 +103,10 @@ describe("multi-currency local ledger", () => {
     const { db, store } = await newStore();
     try {
       const row = (remoteId: number, amountCents: number, lifecycle: WebData["transactions"][number]["lifecycle"]) =>
-        ({ remoteId, remoteStatementId: 501, bookedOn: "2026-11-02", description: `ZXQ WEB ${remoteId}`, amountCents, category: "Shopping" as const, taxReview: false, excluded: false, lifecycle });
+        ({ remoteId, remoteStatementId: 501, bookedOn: "2026-11-02", description: `ZXQ WEB ${remoteId}`, amountCents, category: "Shopping" as const, taxReview: false, excluded: false, lifecycle, sourceCurrency:"USD" });
       const settled = webLifecycle({ bank_posting_status: "posted", settlement_status: "settled", reconciliation_status: "reconciled", original_amount: "-100.0",
-        original_currency: "EUR", settled_amount: "-108.5", settled_currency: "USD", settled_on: "2026-11-04" });
+        original_currency: "EUR", settled_amount: "-108.5", settled_currency: "USD", settled_on: "2026-11-04",settlement_allocations:[{settled_amount:"-108.50",settled_currency:"USD",original_amount:"-100.00",
+          settlement_date:"2026-11-04",rate:"1.085",rate_from:"EUR",rate_source:"derived"}] });
       const odd = webLifecycle({ bank_posting_status: "lost", settlement_status: "unsettled", settled_amount: "1e3", settled_currency: "USD", original_amount: 12.5 });
       expect(webLifecycle({ amount: "-1.00" })).toBeUndefined();
       expect(odd).toMatchObject({ bankPostingStatus: "posted", settlementStatus: "unsettled", settledAmount: null, settledCurrency: null, originalAmount: null });
@@ -117,9 +119,18 @@ describe("multi-currency local ledger", () => {
         { remote_id: 9101, original_amount: "-100.0", original_currency: "EUR", bank_posting_status: "posted", settlement_status: "settled", reconciliation_status: "reconciled", settled_amount: "-108.5", settled_currency: "USD", settled_on: "2026-11-04" },
         { remote_id: 9102, original_amount: null, original_currency: null, bank_posting_status: "posted", settlement_status: "not_required", reconciliation_status: "unreconciled", settled_amount: null, settled_currency: null, settled_on: null },
       ]);
+      const [{id}]=await store.sql.select<{id:number}>("SELECT id FROM transactions WHERE remote_id=9101");
+      const projection=(await entryAmounts(store.sql,id))!.resolution;
+      expect(projection.confirmed?.amount).toBe("-108.50");
+      expect(projection.effective_rate?.rate).toBe("1.085");
       // The settled row moves its account by the settled amount, not the recorded one.
       const [account] = (await store.ledger.accounts()).filter((a) => a.entryCount > 0);
       expect(account.balanceCents).toBe(-10850 - 2000);
+      const evidence=webLifecycle({bank_posting_status:"posted",settlement_status:"not_required",settled_into_id:9101});
+      await store.applyWebData({...data,transactions:[data.transactions[0],row(9102,-2000,evidence)]});
+      expect((await store.transactions()).map(t=>t.description)).toEqual(["ZXQ WEB 9101"]);
+      await store.applyWebData({...data,transactions:[row(9102,-2000,evidence)]});
+      expect((await store.transactions()).map(t=>t.description)).toEqual(["ZXQ WEB 9102"]);
     } finally { db.close(); }
   });
 });

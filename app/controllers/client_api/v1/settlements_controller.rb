@@ -9,7 +9,7 @@ module ClientApi
         ActiveRecord::RecordInvalid, ArgumentError, with: -> { head :unprocessable_entity }
 
       def show
-        render json: review.page(before: params[:before])
+        render json: review.page(before: params[:before], after: params[:after])
       end
 
       def create

@@ -1,3 +1,5 @@
+import { CloudRecurringMatches } from "../components/CloudRecurringMatches";
+import { CloudSettlements } from "../components/CloudSettlements";
 import { AsyncButton, useInteractionCopy, useOperation } from "../components/Interaction";
 // Data page: every database the person has: each local database on this device and the
 // BillieWeather cloud. For each one: its name, size and share of the total, what it holds, and
@@ -371,6 +373,11 @@ export function Data({ focus = null }: { focus?: string | null } = {}) {
                 <button type="button" className="bw-button bw-button-outline bw-button-small" disabled={busy} onClick={() => setRenaming({ target: "cloud", value: cloud.summary.name ?? "" })}>{d.rename}</button>
                 <button type="button" className="bw-button bw-button-danger-outline bw-button-small" disabled={busy} onClick={() => setDeleting({ target: "cloud", typed: "" })}>{d.deleteDb}</button>
               </div>
+              <CloudRecurringMatches key={"matches-"+email} locale={locale} getToken={getToken} onChange={loadCloud} />
+              <CloudSettlements key={email} locale={locale} getToken={getToken} onChange={async () => {
+                await loadCloud();
+                if (syncEnabled) await syncNow(true);
+              }} />
               {deletePanel("cloud", cloud.summary.statements, cloud.summary.transactions)}
             </>
           )}

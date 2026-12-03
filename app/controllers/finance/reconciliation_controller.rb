@@ -10,6 +10,7 @@ module Finance
         .where(finance_transactions: {deleted_at: nil, superseded_by_id: nil}).count
       # Entries awaiting the bank's settlement (multi-currency-ledger.md §5): suggested matches to confirm or reject,
       # and entries with no candidate, which take the bank amount by hand or post as entered.
+      @settlement_review = Settlements::DeviceReview.new(current_user).page(before: params[:settlement_before], after: params[:settlement_after])
       @settlement_suggestions = Settlements::Reconciler.new(current_user).open_suggestions
       suggested = @settlement_suggestions.map(&:from_transaction_id)
       @awaiting_settlement = current_user.finance_transactions.live.pending_settlement.where.not(bank_posting_status: "cancelled")
@@ -17,6 +18,7 @@ module Finance
     end
 
     def decide
+      return decide_review if params[:settlement_review].present?
       return decide_settlement if params[:settlement_link].present? || params[:settlement_entry].present?
       TransferReview.new(current_user).decide(params[:revision], params[:decision])
       redirect_to finance_reconciliation_path
@@ -25,6 +27,23 @@ module Finance
     end
 
     private
+
+    def decide_review
+      input = params.require(:settlement_review)
+      if input[:bank_row].present?
+        source, revision = input[:bank_row].to_s.split(":",2)
+        input = input.merge(source:source,source_revision:revision)
+      end
+      if input[:decision] == "group"
+        parts = input.require(:parts).values.select { |part| part[:amount].present? }
+        input = input.merge(parts: parts)
+      end
+      Settlements::DeviceReview.new(current_user).apply!(input)
+      redirect_to finance_reconciliation_path(anchor: "bank-settlements"), notice: t("billie.multi_currency.settlements.saved")
+    rescue Settlements::DeviceReview::Stale, Settlements::DeviceReview::Invalid, Settlements::Recorder::Error,
+        ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound, ArgumentError
+      redirect_to finance_reconciliation_path(anchor: "bank-settlements"), alert: t("billie.multi_currency.settlements.errors.generic")
+    end
 
     SETTLEMENT_ERRORS = %w[already_settled cancelled duplicate_settlement invalid_amount mixed_settlement not_live not_suggested unsupported_currency zero_amount].freeze
 
