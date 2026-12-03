@@ -66,6 +66,14 @@ Architecture and contracts: [docs/architecture/reports-2.md](../architecture/rep
 | 24 | Definition of done | coord | pending |
 | 25 | Final delivery report | coord | pending |
 
+## Owner decisions recorded
+
+- 2026-12-03 (second takeover instruction): Development implementation, integration, testing and Development deployment are authorized without further approval. Production activation and Stable desktop distribution stay disabled until explicitly authorized. Cross-user learning and cross-user template promotion stay disabled; built-in templates, personal templates, My Reports and per-user learning proceed.
+
+## Usage-limit recovery
+
+When a workstream agent stops on a usage limit, its on-disk work is kept (uncommitted files stay claimed under `claude-681be306`). The coordinator schedules an in-session one-shot resume (CronCreate) for just after the reported reset time; it resumes each stopped agent with SendMessage. Limitation: the in-session timer only fires while this Claude Code session is open and idle.
+
 ## Pending owner decisions
 
 1. Production enablement of Reports 2.0 (set BILLIE_FEATURE_REPORTS_STUDIO=1 and deploy) and any Stable desktop release: need an explicit owner instruction (AUTHORIZED_OPERATIONS.md). Until then Reports 2.0 stays Development-only.
