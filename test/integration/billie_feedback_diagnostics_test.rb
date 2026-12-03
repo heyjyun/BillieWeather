@@ -25,6 +25,29 @@ class BillieFeedbackDiagnosticsTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Cache-Control"], "no-store"
   end
 
+  test "the same request identifier in two books selects each owner's diagnostics and reward entitlement" do
+    member, ordinary = create_list(:onboarded_user, 2)
+    Community::Honor.grant!(user: member, kind: "founding_member", by: nil)
+    id = SecureRandom.uuid
+    shared = {schema_version: "1.0", client: "web", request_id: id, input_digest: "b" * 64, route: "system1_server"}
+    BillieCommand::CommandRequest.create!(**shared, user: member, status: "completed", intent: "forecast.run")
+    BillieCommand::CommandRequest.create!(**shared, user: ordinary, status: "clarification", validation_outcome: "clarification")
+    preview = finance_billie_command_feedback_preview_path(request_id: id)
+    quote = finance_billie_command_contribution_quote_path(request_id: id)
+    [[ordinary, "entity", {"status" => "clarification", "validation" => "clarification"}, :forbidden],
+     [member, "financial_reasoning", {"status" => "completed", "intent" => "forecast.run"}, :success]].each do |user, reason, expected, quote_status|
+      sign_in user
+      get preview, as: :json
+      assert_response :success
+      assert_equal expected.merge("request_id" => id, "route" => "system1_server"), response.parsed_body.fetch("diagnostics")
+      assert_equal reason, response.parsed_body.dig("question", "reason")
+      assert_includes response.headers["Cache-Control"], "no-store"
+      post quote, params: {activities: ["basic_feedback"]}, as: :json
+      assert_response quote_status
+      sign_out :user
+    end
+  end
+
   test "an ordinary contributor can preview redacted metadata until its own retention deadline" do
     owner = create(:onboarded_user)
     sign_in owner

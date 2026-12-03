@@ -14,12 +14,17 @@ module BillieCommand
     def eligible_for_invitation?(preview)
       # Required clarification is part of the original task. Only a terminal
       # failure can suggest an optional separate contribution without interrupting it.
-      preview[:action_guard].nil? && %w[failed unsupported rejected].include?(preview[:status])
+      return false if preview[:action_guard] || preview[:validation] == "clarification"
+      case preview[:status]
+      when "unsupported" then preview[:learning_signal] == "unrecognized_task"
+      when "failed" then preview[:learning_signal] == "invalid_plan"
+      else false
+      end
     end
 
     def reward_quote_available?(preview)
       return false unless %w[completed failed rejected unsupported cancelled].include?(preview[:status])
-      !(preview[:status] == "cancelled" && preview[:validation] == "clarification")
+      !(preview[:status] != "completed" && preview[:validation] == "clarification")
     end
 
     def infer(preview)
