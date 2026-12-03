@@ -16,18 +16,31 @@ module Finance
     rate_limit to: 10, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: :create, scope: "finance/assistant",
       with: -> { render json: {error: I18n.t("billie.insight_chat.errors.rate_limited"), code: "rate_limited"}, status: :too_many_requests }
 
+    rate_limit to: 30, within: 1.minute, by: -> { current_user&.id || request.remote_ip }, only: :rate,
+      with: -> { head :too_many_requests }
+
+    def rate
+      return head :content_too_large if request.raw_post.bytesize > 1024
+      rating = request.delete? ? nil : params[:rating]
+      return head :unprocessable_entity unless request.delete? || AssistantFeedback::RATINGS.include?(rating)
+      render json: {rating: MessageRating.apply!(current_user, params[:id], rating)}
+    rescue ActiveRecord::RecordNotFound
+      head :not_found
+    end
+
     # Panel state: history, suggestions for this page, the account's financial-data permission, whether answers
     # are available, from whom, and if not, why (an actionable reason code).
     def show
       context = AskBilliePageContext.new(user: current_user, page: params[:page], record_id: params[:record_id])
       assistant = AskBillieGlobal.new(current_user)
       availability = assistant.availability
+      ratings = MessageRating.history(current_user)
       render json: {
         available: availability[:available], reason: availability[:reason], provider: availability[:provider],
         permission: AskBilliePermission.as_json(current_user), financial_access: assistant.financial_access?, read_only: true,
         context: {page: context.page, label: context.label}, suggestions: context.suggestions,
         jurisdiction: assistant.jurisdiction[:country],
-        messages: current_user.finance_assistant_messages.recent(40).map(&:as_json)
+        messages: current_user.finance_assistant_messages.recent(40).map { |m| m.as_json.merge(rating: ratings[m.id.to_s]) }
       }
     end
 
@@ -54,7 +67,7 @@ module Finance
 
     # Deletes the person's whole Ask Billie history.
     def destroy
-      render json: {deleted: current_user.finance_assistant_messages.delete_all}
+      render json: {deleted: MessageRating.clear_history!(current_user)}
     end
 
     private

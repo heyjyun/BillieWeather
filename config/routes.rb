@@ -222,6 +222,8 @@ Rails.application.routes.draw do
     scope "assistant", controller: :assistant, as: :assistant, defaults: {format: :json} do
       get "/", action: :show
       post "messages", action: :create, as: :messages
+      put "messages/:id/rating", action: :rate, as: :message_rating
+      delete "messages/:id/rating", action: :rate
       delete "messages", action: :destroy
       patch "permission", action: :update_permission, as: :permission
     end

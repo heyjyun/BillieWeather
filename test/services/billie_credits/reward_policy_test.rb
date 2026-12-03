@@ -16,7 +16,10 @@ class BillieCredits::RewardPolicyTest < ActiveSupport::TestCase
 
   test "revoked membership is rejected even with cached badges" do
     @member.community_honors.load
-    @grant.revoke!(by: nil)
+    first_admin = create(:onboarded_user)
+    @grant.revoke!(by: first_admin, reason: "membership ended")
+    @grant.revoke!(by: nil, reason: "duplicate request")
+    assert_equal [first_admin.id, "membership ended"], [@grant.reload.revoked_by_id, @grant.revoke_reason]
     assert_raises(Community::MembershipEntitlements::Ineligible) { BillieCredits::RewardPolicy.quote(user: @member, activities: ["basic_feedback"]) }
   end
 

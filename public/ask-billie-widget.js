@@ -151,12 +151,42 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
       return item;
     }
 
+    function ratingControls(item, message) {
+      if (message?.role !== "assistant" || !Number.isSafeInteger(message.id)) return;
+      const group = el("div", "abw-rating");
+      let current = message.rating || null;
+      const buttons = ["helpful", "not_helpful"].map(rating => {
+        const button = el("button", "bw-text-link", strings[rating]);
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(current === rating));
+        button.addEventListener("click", async () => {
+          const remove = current === rating;
+          buttons.forEach(control => { control.disabled = true; });
+          try {
+            const response = await fetch(root.dataset.messagesUrl + "/" + message.id + "/rating", {
+              method: remove ? "DELETE" : "PUT", credentials: "same-origin", headers: jsonHeaders(),
+              body: remove ? undefined : JSON.stringify({ rating })
+            });
+            if (!response.ok) throw new Error("feedback");
+            current = (await response.json()).rating;
+            buttons.forEach(control => control.setAttribute("aria-pressed", String(control.dataset.rating === current)));
+          } catch { showError(strings.error); }
+          finally { buttons.forEach(control => { control.disabled = false; }); }
+        });
+        button.dataset.rating = rating;
+        group.append(button);
+        return button;
+      });
+      item.append(group);
+    }
+
     function finishAnswer(item, result) {
       var content = item.querySelector(".abw-bubble");
       item.classList.remove("abw-message-pending");
       renderNarrative(content, result.answer || "");
       const labels = monthlyLabels(result.layout);
       if (labels && result.monthly_summary) renderMonthly(content, labels, result.monthly_summary.currency, result.monthly_summary.monthly);
+      ratingControls(item, result.messages?.find(message => message.role === "assistant"));
       var author = item.querySelector(".abw-author");
       if (result.financial_context) author.appendChild(el("span", "abw-badge", strings.financial_on));
       (result.notices || []).forEach(function (notice) {
@@ -259,7 +289,8 @@ import { readEvents, monthlyLabels, renderMonthly, renderNarrative } from "./bil
           server = data;
           if (keepLog) { applyServer(); return; }
           (data.messages || []).forEach(function (message) {
-            bubble(message.role, message.content, { financial: message.role === "user" && message.financial_context });
+            const item = bubble(message.role, message.content, { financial: message.financial_context });
+            ratingControls(item, message);
           });
           if (suggestions) {
             suggestions.replaceChildren();

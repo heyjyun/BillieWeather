@@ -48,6 +48,8 @@ class AskBillieWidgetTest < ApplicationSystemTestCase
           find("[data-abw-input]").set("How can I improve my business cash flow?")
           find("[data-abw-send]").click
           assert_text "Keep a cash buffer."
+          click_button "Helpful", exact: true
+          assert_selector "button[data-rating=helpful][aria-pressed=true]"
         end
         assert_equal 2, person.finance_assistant_messages.count
         assert_equal "denied", person.reload.ask_billie_financial_access
@@ -57,6 +59,9 @@ class AskBillieWidgetTest < ApplicationSystemTestCase
         within("#ask-billie-widget") do
           assert_selector "#ask-billie-panel"
           assert_text "Keep a cash buffer."
+          assert_selector "button[data-rating=helpful][aria-pressed=true]"
+          click_button "Helpful", exact: true
+          assert_selector "button[data-rating=helpful][aria-pressed=false]"
           assert_no_text "Can Ask Billie use your financial data?", wait: 0.5
           find("[data-abw-input]").send_keys(:escape)
           assert_no_selector "#ask-billie-panel"
