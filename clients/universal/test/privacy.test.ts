@@ -56,7 +56,8 @@ describe("data isolation", () => {
   // what-if; POST Billie questions with the explicit per-question AI consent flag, and the proposal items they kept.
   // Never the device ledger, statements or balances.
   const TAX_API = join(ROOT, "src/services/tax/api.ts");
-  const NETWORK_FILES = [ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
+  const MARKET_DATA = join(ROOT, "src/services/marketDataApi.ts");
+  const NETWORK_FILES = [MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
@@ -180,9 +181,18 @@ describe("data isolation", () => {
     const source = readFileSync(WEB_SYNC, "utf8");
     expect([...source.matchAll(/method:\s*"(\w+)"/g)].map((match) => match[1])).toEqual(["GET"]);
     expect(source).not.toMatch(/\bbody\s*:/);
-    expect(source).not.toMatch(/\b(POST|PATCH|PUT|DELETE)\b/);
+    expect(source.replace(/sql: ["`]DELETE FROM/g, "")).not.toMatch(/\b(POST|PATCH|PUT|DELETE)\b/);
     expect(source).toMatch(/const FINANCE = `\$\{API_ORIGIN\}\/api\/client\/v1\/finance`/);
     expect(source.match(/fetch\(/g)?.length).toBe(1);
+  });
+
+  it("market data only reads the first-party price endpoint", () => {
+    const source = readFileSync(MARKET_DATA, "utf8");
+    expect(source.match(/fetch\(.*$/gm)).toEqual(["fetch(`${MARKET_DATA}/prices?${params.toString()}`, {"]);
+    expect(source).toContain("`${API_ORIGIN}/api/client/v1/market_data`");
+    expect(source.match(/params\.append\(.*$/gm)).toEqual(['params.append("asset_ids[]", id);']);
+    expect(source.match(/method: "\w+"/g)).toEqual(['method: "GET"']);
+    expect(source).not.toMatch(/\bbody\s*:|FinanceStore|localStorage|sessionStorage/);
   });
 
   it("About BillieWeather only reads the server's release: one GET, no body, one endpoint", () => {
