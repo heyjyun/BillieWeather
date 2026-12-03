@@ -9,7 +9,6 @@ class DemoStudio::AccessTest < ActiveSupport::TestCase
   setup { @admin = create(:onboarded_user, email: DemoStudio::Access::EMAIL, usage_region: "US") }
 
   test "a listed administrator is authorized without any binding or second factor" do
-    refute @admin.otp_required_for_login
     with_env("BILLIE_ADMIN_OWNER_IDS" => @admin.finance_owner_uid) do
       assert DemoStudio::Access.eligible?(@admin)
       assert DemoStudio::Access.authorized?(@admin)

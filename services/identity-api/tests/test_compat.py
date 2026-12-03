@@ -71,10 +71,9 @@ def test_python_rows_match_the_shape_rails_writes(client, mail, sql):
         "reset_password_token": None, "reset_password_sent_at": None, "remember_created_at": None, "sign_in_count": 0,
         "current_sign_in_at": None, "last_sign_in_at": None, "current_sign_in_ip": None, "last_sign_in_ip": None,
         "first_name": None, "last_name": None, "time_zone": None, "last_seen_at": None, "profile_photo_id": None,
-        "ability_cache": {}, "last_notification_email_sent_at": None, "former_user": False, "encrypted_otp_secret": None,
-        "encrypted_otp_secret_iv": None, "encrypted_otp_secret_salt": None, "consumed_timestep": None,
-        "otp_required_for_login": None, "otp_backup_codes": None, "locale": None, "platform_agent_of_id": None,
-        "otp_secret": None, "failed_attempts": 0, "unlock_token": None, "locked_at": None, "google_uid": None,
+        "ability_cache": {}, "last_notification_email_sent_at": None, "former_user": False,
+        "locale": None, "platform_agent_of_id": None,
+        "failed_attempts": 0, "unlock_token": None, "locked_at": None, "google_uid": None,
         "usage_region": "XG", "usage_region_pending": False, "nickname": "Ref", "supporter_recognition_public": False,
         "cloud_database_name": None, "finance_ai_categorized_at": None,
     }

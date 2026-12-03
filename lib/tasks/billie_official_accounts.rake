@@ -7,9 +7,9 @@
 # keeps requiring the emailed code. These tasks need shell access to an environment's database credentials, and
 # the database's environment marker must match TARGET (environment separation). Nothing else gates them.
 #
-# Owner policy (2026-11-30): sign-in is single factor. These accounts are not given two-factor; each needs its
-# own password: eight decimal digits, or at least eight characters from three character classes.
-# Address-like, common and reused passwords are refused.
+# Owner policy (2026-11-30): sign-in is single factor. These accounts each need their own password: eight
+# decimal digits, or at least eight characters from three character classes. Address-like, common and reused
+# passwords are refused.
 #
 # provision, per address:
 # - Missing account: asks for the password twice at a hidden prompt (never in argv, env, files or logs) and
@@ -18,10 +18,9 @@
 # - Existing account: never re-created, password and data unchanged.
 # - The address is recorded as `unverified` in identity.email_verifications, never verified.
 #
-# single_factor (same TARGET checks): for the four addresses only, removes the two-factor requirement this task
-# used to impose (secret and backup codes cleared), sets a new strong password and revokes the account's
-# sessions. The password is typed twice at a hidden prompt, or with GENERATE=1 generated and written once to a
-# 0600 file outside the repository. It is never printed. Nothing else about the account changes.
+# single_factor (same TARGET checks): for the four addresses only, sets a new strong password and revokes the
+# account's sessions. The password is typed twice at a hidden prompt, or with GENERATE=1 generated and written
+# once to a 0600 file outside the repository. It is never printed. Nothing else about the account changes.
 #
 # Neither task grants Developer Access. That stays the per-environment BILLIE_ADMIN_OWNER_IDS list of
 # finance_owner_uid values (User#developer?); since 2026-12-01 no second factor is involved.
@@ -181,10 +180,10 @@ module BillieOfficialAccounts
     end
   end
 
-  # Removes the two-factor requirement this task used to impose, sets a new strong password and revokes the
-  # sessions of each existing official account. Returns [report, path of the generated-passwords file or nil].
-  # A generated password is written and flushed to the file inside that account's transaction, so a failed write
-  # rolls the change back instead of leaving an account whose password nobody holds.
+  # Sets a new strong password and revokes the sessions of each existing official account. Returns
+  # [report, path of the generated-passwords file or nil]. A generated password is written and flushed to the
+  # file inside that account's transaction, so a failed write rolls the change back instead of leaving an
+  # account whose password nobody holds.
   def single_factor(target, prompt:, generate: false, out: $stdout, home: Dir.home)
     file = nil
     path = nil
@@ -193,9 +192,6 @@ module BillieOfficialAccounts
       status = ActiveRecord::Base.transaction do
         user = User.find_by(email: email)
         next "missing (run provision)" unless user
-        # update_columns: the old secret may be unreadable with this environment's keys; never decrypt it.
-        User.where(id: user.id).update_all(otp_required_for_login: false, otp_secret: nil, otp_backup_codes: nil)
-        user.reload
         password = if generate
           set_generated_password!(user, others: chosen)
         else
@@ -239,7 +235,7 @@ namespace :billie do
       abort "Refused: #{error.message}"
     end
 
-    desc "Remove imposed two-factor from the official accounts, set strong passwords, revoke sessions. TARGET=… [GENERATE=1]"
+    desc "Set strong passwords for the official accounts and revoke their sessions. TARGET=… [GENERATE=1]"
     task single_factor: :environment do
       target = ENV["TARGET"].to_s
       BillieOfficialAccounts.check!(target)

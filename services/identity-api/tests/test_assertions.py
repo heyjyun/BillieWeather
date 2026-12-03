@@ -103,14 +103,6 @@ def test_locked_linked_accounts_get_no_assertion(signing, google, sql, columns, 
     assert refused.status_code == 409 and refused.json()["error"] == "flow_not_ready"
 
 
-def test_a_legacy_otp_required_for_login_flag_on_the_column_no_longer_blocks_the_assertion(signing, google, sql):
-    linked_user(sql)
-    flow = AppFlow(signing)
-    signed_in_to_google(google, flow)
-    sql.execute("UPDATE public.users SET otp_required_for_login = true")
-    assert flow.post("assertion").status_code == 200
-
-
 def test_assertion_needs_a_ready_linked_flow_and_the_verifier(signing, google, sql, clock):
     existing_user(sql)
     flow = AppFlow(signing)

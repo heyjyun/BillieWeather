@@ -204,13 +204,6 @@ class GoogleSignInTest < ActionDispatch::IntegrationTest
     assert user.reload.access_locked?
   end
 
-  test "a legacy otp_required_for_login flag on the column no longer blocks Google sign-in" do
-    user = existing_user(google_uid: "google-subject-123")
-    user.update!(otp_required_for_login: true)
-    google_callback
-    assert_redirected_to finance_dashboard_path
-  end
-
   test "unverified and mismatched Google claims never create accounts" do
     invalid_auths = [
       google_auth(verified: false),
