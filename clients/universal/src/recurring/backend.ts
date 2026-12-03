@@ -99,7 +99,10 @@ export interface RecurringBackend {
    */
   loanRepayments?: {
     pending(ruleId: string): Promise<PendingLoanRepayment[]>;
-    allocate(pending: PendingLoanRepayment, parts: AllocationParts, labels?: PartLabels): Promise<AllocationResult>;
+    allocate(pending: PendingLoanRepayment, parts: AllocationParts, labels?: PartLabels, statementVerified?: boolean): Promise<AllocationResult>;
+    bankCandidates?(item: PendingLoanRepayment): Promise<Array<{ id: number; bookedOn: string; amountCents: number }>>;
+    linkBankRow?(item: PendingLoanRepayment, rowId: number): Promise<void>;
+    unlinkBankRow?(rowId: number): Promise<void>;
     undo(result: AllocationResult): Promise<void>;
     /** Opens the website's Financing page (loans tool). */
     openFinancing(): void;

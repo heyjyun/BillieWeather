@@ -4,6 +4,28 @@ Owner instruction (2026-12-02 night): never silently record an entire loan payme
 allocation is unknown. On the desktop, if full offline allocation is not supported, a safe pending-repayment
 workflow must keep the payment without reducing outstanding principal.
 
+## Integrated implementation
+
+The desktop FinanceStore now routes manual entries and recurring payments through the same guarded
+ledger. An ordinary payment into a loan with no allocation records one pending cash outflow. Entering
+the lender's interest, fees and escrow allocates the remainder to principal. Zero interest is an
+explicit input. The manual pending list and recurring schedule details both use this implementation.
+A person can label entered figures as verified against a lender statement and separately link a
+matching imported bank transaction as cash evidence. The bank row does not determine the split.
+
+The pending or allocated entries, evidence links, audit events and journal receipt commit in one
+SQLite transaction. A duplicate operation key protects direct postings, and an allocation key
+protects each pending item from being allocated twice. The allocation can be reversed while its
+financial lines remain unchanged. Local editing history and backup include the loan records.
+
+The device still has no lender amortization schedule. It cannot estimate a missing rate or split,
+and offline allocation requires both accounts to share a currency. The web Financing Engine owns
+contract estimates. Device-only manual postings stay in the local book under the existing sync policy.
+
+## Historical handoff
+
+The patch proposal and earlier limitations below describe the state before this integration.
+
 ## The defect
 
 `LedgerStore#postDue` and `#confirmOccurrence` (`clients/universal/src/services/ledger.ts`, claimed by

@@ -10,7 +10,8 @@ import { detectDuplicates, type FxEvidence } from "@billie/finance-core";
 import { aiGroups, Categorizer, CATEGORY_MAX, categoryNameProblem, CategoryTree, defaultCategory, flatDefaultCategories, isUncategorized, matchAiCategory, SYSTEM_KEYS, UNCATEGORIZED, type AiProposal, type CategoryKindName, type CategoryRow, merchantKey, normalizeCategoryName, normalizeRegion, normalizeRegionSource, parseDetection, recategorizeUncategorized, serializeDetection, type RegionDetection, type RegionSource, ruleFor, titleizeMerchant, transactionsMatchingRule, type AiGroup, type CategoryNameProblem, type ExistingTransaction, type ImportReport, type ImportTemplate, type PlannedRow, type PlannedStatement } from "@billie/finance-core";
 import { randomId } from "./ids";
 import { CLEAR_HISTORY, History, recordingDriver, type HistoryAction } from "./history/history";
-import { LedgerError, LedgerStore, MANUAL_CONTAINER_SHA } from "./ledger";
+import { LedgerError, MANUAL_CONTAINER_SHA } from "./ledger";
+import { LoanGuardedLedgerStore } from "../recurring/loanLedger";
 
 export interface SqlStatement {
   sql: string;
@@ -236,7 +237,7 @@ export interface WebSyncSettings {
 
 export class FinanceStore {
   /** Manual bookkeeping on the same database (accounts, entries, links, budgets, …). */
-  readonly ledger: LedgerStore;
+  readonly ledger: LoanGuardedLedgerStore;
 
   /** Undo and Redo of the edits made through `record` (the interface's store records every edit, history/recorded.ts). */
   readonly history: History;
@@ -246,7 +247,7 @@ export class FinanceStore {
 
   /** `base`: the plain connection under a recording store (setup such as seeding categories is never part of an edit). */
   constructor(private db: SqlDriver, private recording = false, base: SqlDriver = db) {
-    this.ledger = new LedgerStore(db, base);
+    this.ledger = new LoanGuardedLedgerStore(db, base);
     this.credit = new CreditFacilityStore(db);
     this.history = new History(db, (action, entry) => this.ledger.auditStatement({ action, subjectType: "history", subjectId: entry.id, summary: entry.description }));
   }

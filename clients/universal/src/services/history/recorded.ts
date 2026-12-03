@@ -24,6 +24,10 @@ function wrap<T extends object>(target: T, policy: Policy, run: (action: History
 type Methods = Record<string, (...args: unknown[]) => Promise<unknown>>;
 
 export function recordedStore(store: FinanceStore): FinanceStore {
-  const ledger = wrap(store.ledger, RECORDED_LEDGER as Policy, (action, method, args) => store.record(action, (scoped) => (scoped.ledger as unknown as Methods)[method](...args)));
+  const loans = wrap(store.ledger.loans, {
+    recordPending: "create", allocate: "edit", recordSplit: "create", recordPrincipalOnly: "create",
+    undo: "edit", linkBankRow: "link", unlinkBankRow: "link",
+  }, (action, method, args) => store.record(action, (scoped) => (scoped.ledger.loans as unknown as Methods)[method](...args)));
+  const ledger = wrap(store.ledger, RECORDED_LEDGER as Policy, (action, method, args) => store.record(action, (scoped) => (scoped.ledger as unknown as Methods)[method](...args)), { loans });
   return wrap(store, RECORDED_STORE as Policy, (action, method, args) => store.record(action, (scoped) => (scoped as unknown as Methods)[method](...args)), { ledger });
 }
