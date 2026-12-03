@@ -18,6 +18,21 @@ class BillieContributionInvitationGuardsTest < ActionDispatch::IntegrationTest
     assert_equal true, preview(genuine).fetch("reward_invitation")
   end
 
+  test "operational refusals and invalid mandatory answers do not generate rewarded invitations" do
+    founder!
+    %w[ai_not_allowed ai_unavailable sensitive_content execution_error synthetic_private_code].each do |code|
+      result = preview(record("failed", route: "system2", error_code: code))
+      assert_equal false, result.fetch("reward_invitation")
+      refute_includes result.fetch("diagnostics").values, code
+    end
+    invalid = record("failed", route: "system1_server", validation_outcome: "clarification", error_code: "clarification_invalid")
+    assert_equal false, preview(invalid).fetch("reward_invitation")
+    post finance_billie_command_contribution_quote_path(request_id: invalid.request_id),
+      params: {activities: ["basic_feedback"]}, as: :json
+    assert_response :conflict
+    assert_equal true, preview(record("failed", route: "system2", error_code: "ai_invalid_result")).fetch("reward_invitation")
+  end
+
   test "cancelling a required clarification cannot turn that activity into a quoted reward" do
     founder!
     cancelled = record("cancelled", route: "system1_server", intent: "transaction.create",
