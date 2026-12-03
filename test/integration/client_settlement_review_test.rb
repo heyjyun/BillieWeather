@@ -28,6 +28,10 @@ class ClientSettlementReviewTest < ActionDispatch::IntegrationTest
     entries = list
     partial = {decision: "record", id: @first.id, revision: entries.fetch(@first.id)["revision"], amount: "-4.80", currency: "USD", on: "2026-12-02",
                partial: true, original_portion: "-4.00"}
+    write(partial.merge(partial: "true"))
+    assert_response :unprocessable_entity
+    write(partial.merge(original_portion: "-4.001"))
+    assert_response :unprocessable_entity
     write(partial)
     assert_response :success
     assert_equal "partially_settled", @first.reload.settlement_status

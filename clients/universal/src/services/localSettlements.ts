@@ -100,7 +100,7 @@ function original(entry: Fact) {
   return { amount: null, currency: null };
 }
 type Allocation = { id: number; amount: string; portion: string | null; currency: string; on: string };
-function localRevision(entry: Fact) { return JSON.stringify([entry.id, entry.account, entry.day, entry.cents, entry.currency, entry.original, entry.originalCurrency, entry.status, entry.allocations]); }
+function localRevision(entry: Fact) { return JSON.stringify([entry.id, entry.account, entry.day, entry.description, entry.merchant, entry.cents, entry.currency, entry.original, entry.originalCurrency, entry.status, entry.allocations]); }
 function allocations(entry: Fact): Allocation[] { return JSON.parse(entry.allocations); }
 function decimal4(value: bigint) {
   const abs = value < 0n ? -value : value;
@@ -227,6 +227,7 @@ export async function confirmLocalSettlement(db: SqlDriver, id: number, input: M
     if (values.originalPortion) {
       const part = scaled(values.originalPortion, 4);
       const remaining = left.amount && scaled(left.amount, 4);
+      if (!left.currency || part % (10n ** BigInt(4 - Math.min(currencyExponent(left.currency),4))) !== 0n) throw new Error("invalid_portion");
       if (!remaining || part === 0n || (part < 0n) !== (remaining < 0n) || ((part < 0n) ? part <= remaining : part >= remaining)) throw new Error("invalid_portion");
     }
     return { entry, amount, portion, previous };
