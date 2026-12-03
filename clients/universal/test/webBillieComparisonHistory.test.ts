@@ -58,3 +58,32 @@ it("rehydrates authorized saved comparisons as inert financial data and clears t
   expect(freshWidget.queryByRole("table")).toBeNull();
   expect(fetcher).toHaveBeenCalledTimes(3);
 });
+
+it("refreshes authorization on reopening the same widget and removes the revoked comparison", async () => {
+  const narrative = {id: 8, role: "assistant", financial_context: true, content: "Saved monthly comparison"};
+  const markdown = {type: "markdown", ref: "answer"};
+  const allowed = {
+    ...narrative,
+    layout: {version: "billie-response/1", blocks: [markdown, {type: "monthly_comparison", ref: "monthly_summary", labels: ["Month", "Income", "Expenses"]}]},
+    monthly_summary: {currency: "USD", monthly: [{month: "2026-10", income: "27.91", expenses: "3.45"}]},
+  };
+  let access = true;
+  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({
+    available: true, financial_access: access, permission: {state: access ? "allowed" : "denied"},
+    messages: [access ? allowed : {...narrative, layout: {version: "billie-response/1", blocks: [markdown]}}],
+  }));
+  const widget = openWidget();
+  const table = await widget.findByRole("table");
+  expect(within(table).getByText("27.91")).toBeTruthy();
+
+  fireEvent.click(widget.getByRole("button", {name: "Minimize"}));
+  access = false;
+  fireEvent.click(document.querySelector<HTMLButtonElement>("[data-abw-launcher]")!);
+  await waitFor(() => {
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(document.querySelector("[data-abw-log] table")).toBeNull();
+    expect(widget.queryByText("27.91")).toBeNull();
+    expect(widget.queryByText("3.45")).toBeNull();
+    expect(widget.getByText(narrative.content)).toBeTruthy();
+  });
+});
