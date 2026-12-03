@@ -57,7 +57,9 @@ describe("data isolation", () => {
   // Never the device ledger, statements or balances.
   const TAX_API = join(ROOT, "src/services/tax/api.ts");
   const MARKET_DATA = join(ROOT, "src/services/marketDataApi.ts");
-  const NETWORK_FILES = [MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
+  const SETTLEMENTS = join(ROOT, "src/services/cloudSettlements.ts");
+  const RECURRING_MATCHES = join(ROOT, "src/services/cloudRecurringMatches.ts");
+  const NETWORK_FILES = [RECURRING_MATCHES, SETTLEMENTS, MARKET_DATA, ABOUT, ACCOUNT, WEB_SYNC, CLOUD, MANAGE, UPLOAD, REPORT, AI, AI_STATUS, AI_CONVERSATION, RECEIPT, REGISTRATION, MODULE_PREFS, DEV_STATUS, COMMAND_API, TAX_API, join(ROOT, "src/services/assistantPreferences.ts")];
 
   // Developer AI: BillieWeather Mac Dev App only (docs/architecture/ai-architecture-v2.md §2–§4). These
   // native modules talk to ChatGPT, local model servers and the developer's own cloud API endpoints,
@@ -184,6 +186,17 @@ describe("data isolation", () => {
     expect(source.replace(/sql: ["`]DELETE FROM/g, "")).not.toMatch(/\b(POST|PATCH|PUT|DELETE)\b/);
     expect(source).toMatch(/const FINANCE = `\$\{API_ORIGIN\}\/api\/client\/v1\/finance`/);
     expect(source.match(/fetch\(/g)?.length).toBe(1);
+  });
+
+  it.each([
+    [SETTLEMENTS, "api/client/v1/finance/settlements"],
+    [RECURRING_MATCHES, "api/client/v1/finance/recurring-matches"],
+  ])("only the signed-in review service can send actions to its own endpoint: %s", (file, endpoint) => {
+    const source = readFileSync(file, "utf8");
+    expect(source.match(/^import .*$/gm)).toEqual(['import { API_ORIGIN } from "./account";']);
+    expect(source.match(/\bfetch\s*\(/g)).toHaveLength(1);
+    expect(source.match(/api\/client\/v1\/[a-z/_-]+/g)).toEqual([endpoint]);
+    expect(source).not.toMatch(/localStorage|sessionStorage|FinanceStore|https?:\/\//);
   });
 
   it("market data only reads the first-party price endpoint", () => {
