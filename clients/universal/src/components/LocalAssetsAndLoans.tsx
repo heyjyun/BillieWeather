@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { CloudLoanAllocations } from "./CloudLoanAllocations";
 import { CURRENCIES } from "@billie/shared-types";
 import { centsToDecimalString, localToday } from "@billie/finance-core";
 import { useFinance } from "../hooks/useFinance";
@@ -124,6 +125,7 @@ function PrivateRegister() {
       className="bw-panel bw-section-gap"
     >
       <h2>{c.title}</h2>
+      <CloudLoanAllocations />
       {failed && (
         <p role="alert">
           {c.error}{" "}
