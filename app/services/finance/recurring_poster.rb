@@ -16,7 +16,7 @@ module Finance
 
     # Returns {posted:, failed: [[rule_name, codes]]}. `only_on` posts exactly that one date for the
     # given rule(s) regardless of recording_method (an explicit "confirm receipt"/"mark as paid" for
-    # one occurrence, which always posts — reconciliation is for the person's own initiative only); without
+    # one occurrence, still checking for a matching imported payment); without
     # it, rules whose recording_method is confirm_before_recording or forecast_only are never posted on
     # the person's own initiative (post_due, or auto_post on page open).
     #
@@ -36,7 +36,7 @@ module Finance
         pending = false
         dates.each do |date|
           next if Transaction.live.where(user_id: @user.id, recurring_rule_id: rule.id, recurring_on: date).exists?
-          if only_on.nil? && rule.recording_method == "smart_match"
+          if rule.recording_method == "smart_match"
             evaluation = @matcher.evaluate(rule, date)
             case evaluation.outcome
             when :linked
@@ -67,6 +67,7 @@ module Finance
         rescue ActiveRecord::RecordNotUnique
           next
         end
+        failed << [rule.name, ["match_review_required"]] if only_on && pending
         last = dates.last || (rule.next_on && rule.next_on - 1)
         rule.update_columns(next_on: Domain.next_occurrence(rule.start_on, last, rule.frequency, rule.interval), updated_at: Time.current) if last && !pending && failed.none? { |name, _| name == rule.name }
       end

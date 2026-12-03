@@ -1,5 +1,6 @@
 <% content_for :title, t("billie.ledger.recurring.title") %>
 
+<%= stylesheet_link_tag "/recurring-bills.css" %>
 <div id="recurring-bills" class="rb-host" data-page="<%=
   {
     rules: @rules.map { |rule| rule_json(rule, asset_source: @asset_sources[rule.id]) },
@@ -21,12 +22,11 @@
       post_due: post_due_finance_recurring_rules_path(format: :json),
       next_steps: finance_next_steps_path,
       assistant_stream: finance_assistant_stream_path,
-      # commandPreview/commandConfirm intentionally omitted: BillieCommand::Registry has no recurring.*
-      # mutation commands registered yet (see docs/architecture/recurring-bills-redesign.md's Blockers
-      # section) — RecurringAssistant.tsx degrades to Q&A-only while these are absent.
     },
   }.to_json
 %>">
+  <div data-recurring-root></div>
+  <div data-recurring-fallback>
   <%# No-JS fallback: the server-rendered table/empty-state. Kept functionally complete (skip, confirm,
       pause/resume, delete all wired to the live controller) so the page still works without JavaScript. %>
   <div class="bw-page-heading"><div><span class="bw-eyebrow"><%= t("billie.ledger.recurring.eyebrow") %></span><h1><%= t("billie.ledger.recurring.title") %></h1><p><%= t("billie.ledger.recurring.intro") %></p></div>
@@ -44,7 +44,8 @@
           <% @rules.each do |rule| %>
             <tr><td><strong><%= rule.name %></strong><small class="bw-muted"><%= t("billie.ledger.kinds.#{rule.template["kind"]}", default: "") %><%= " · #{t("billie.ledger.recurring.paused")}" if rule.paused %></small><% if (source = @asset_sources[rule.id]) %><small class="bw-muted" data-fixed-asset-source><%= link_to t("billie.fixed_assets.recurring.from_asset", name: source.fixed_asset.name), finance_fixed_asset_path(source.fixed_asset, anchor: "cash-flow-#{source.id}"), class: "bw-text-link" %></small><% end %></td>
               <td><%= t("billie.ledger.recurring.every", count: rule.interval, unit: t("billie.ledger.recurring.frequencies.#{rule.frequency}")) %></td>
-              <td class="bw-text-right bw-nowrap"><%= finance_money(BigDecimal(rule.template["amount"].to_s.presence || "0", exception: false) || 0, @profile.currency) %></td>
+              <td class="bw-text-right bw-nowrap"><% currency = @account_currencies[rule.template["account_id"].to_i] %>
+                <%= rule.amount_kind == "unknown" || currency.nil? ? "—" : finance_money(rule.template["amount"], currency) %></td>
               <td class="bw-nowrap"><%= rule.paused ? "—" : rule.upcoming(3, from: rule.next_on || rule.start_on).map { |d| finance_date(d) }.join(", ") %></td>
               <td class="bw-text-right bw-nowrap">
                 <%= link_to t("billie.ledger.accounts.edit"), edit_finance_recurring_rule_path(rule), class: "bw-table-link" %>
@@ -62,5 +63,6 @@
       <div class="bw-empty-state"><h3><%= t("billie.ledger.recurring.empty") %></h3></div>
     <% end %>
   </section>
+  </div>
 </div>
-<script src="/recurring-bills.js" defer></script>
+<script src="/recurring-bills.js?v=<%= BillieRelease.revision %>" defer></script>

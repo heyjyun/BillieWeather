@@ -12,6 +12,7 @@ import "./recurring.css";
 import { LoanPaymentPanel } from "./LoanPaymentPanel";
 
 export interface PageData {
+  financingEntry?: { url: string; label: string };
   rules: RuleRow[];
   summary: Summary;
   suggestionsCount: number;
@@ -54,6 +55,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [quickAdd, setQuickAdd] = useState<{ open: boolean; template: Template | null }>({ open: false, template: null });
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<RuleRow | null>(null);
   const [saving, setSaving] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -76,8 +78,31 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
     setSummary(s);
   }, [backend]);
 
-  useEffect(() => { void reloadRules(filters); }, [filters, reloadRules]);
-  useEffect(() => { void reloadSummary(period, customRange); }, [period, customRange, reloadSummary]);
+  const [actionFailed, setActionFailed] = useState(false);
+  const handleAction = (work: Promise<unknown>) => {
+    setActionFailed(false);
+    void work.catch(() => setActionFailed(true));
+  };
+  const [listFailed, setListFailed] = useState(false);
+  const [summaryFailed, setSummaryFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (filters === EMPTY_FILTERS && retry === 0 && reloadToken.current === 0) return;
+    let live = true;
+    void reloadRules(filters).then(() => { if (live) setListFailed(false); },
+      () => { if (live) setListFailed(true); });
+    return () => { live = false; };
+  }, [filters, retry, reloadRules]);
+  const summaryChanged = useRef(false);
+  useEffect(() => {
+    if (!summaryChanged.current && period === "this_month" && retry === 0) return;
+    summaryChanged.current = true;
+    let live = true;
+    void backend.summary(period, customRange?.from, customRange?.to).then(value => {
+      if (live) { setSummary(value); setSummaryFailed(false); }
+    }, () => { if (live) setSummaryFailed(true); });
+    return () => { live = false; };
+  }, [backend, period, customRange, retry]);
 
   const visibleRules = useMemo(
     () => rules.filter((r) => matchesExpenseGroup(r.category, filters.expenseGroup)),
@@ -86,7 +111,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
 
   const setDirection = (direction: Direction) => setFilters((f) => ({ ...f, direction, expenseGroup: direction === "expense" ? f.expenseGroup : null }));
 
-  const openQuickAdd = (template: Template | null = null) => { setSaveError(null); setQuickAdd({ open: true, template }); };
+  const openQuickAdd = (template: Template | null = null) => { setEditing(null); setSaveError(null); setQuickAdd({ open: true, template }); };
   const closeQuickAdd = () => setQuickAdd({ open: false, template: null });
 
   const saveDraft = async (draft: RuleDraft) => {
@@ -95,8 +120,9 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
     try {
       // "Twice a month" isn't a single schedule the server can store (frequency+interval has no such
       // value) — it's created as two linked monthly rules, one per occurrence day.
-      await backend.create({ ...draft, secondMonthlyDay: null });
-      if (draft.secondMonthlyDay) {
+      if (editing) await backend.update(editing.id, draft);
+      else await backend.create({ ...draft, secondMonthlyDay: null });
+      if (!editing && draft.secondMonthlyDay) {
         const start = new Date(draft.startOn + "T00:00:00Z");
         start.setUTCDate(draft.secondMonthlyDay);
         if (start <= new Date(draft.startOn + "T00:00:00Z")) start.setUTCMonth(start.getUTCMonth() + 1);
@@ -113,6 +139,18 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
   };
 
   const selected = rules.find((r) => r.id === selectedId) ?? null;
+
+  const [history, setHistory] = useState<string[] | null>(null);
+  const [historyFailed, setHistoryFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setHistory(null);
+    setHistoryFailed(false);
+    if (selected && backend.history) void backend.history(selected.id).then(dates => {
+      if (live) setHistory(dates);
+    }, () => { if (live) setHistoryFailed(true); });
+    return () => { live = false; };
+  }, [backend, selected, retry]);
 
   const runDetailAction = async (action: "toggle" | "skip" | "confirm" | "unlink" | "destroy") => {
     if (!selected) return;
@@ -157,16 +195,20 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
           <p className="bw-page-subtitle">{c.subtitle}</p>
         </div>
         <div className="bw-heading-actions">
+          {initial.financingEntry && <a className="bw-button bw-button-outline" href={initial.financingEntry.url}
+            data-open-financing="true" data-tool="loans">{initial.financingEntry.label}</a>}
           <button type="button" className="bw-button bw-button-dark" onClick={() => openQuickAdd(null)}>{c.add}</button>
         </div>
       </header>
 
-      <RecurringAssistant c={c} backend={backend} onActionCommitted={() => { void reloadRules(filters); void reloadSummary(period, customRange); }} />
+      {actionFailed && <p role="alert">{c.actionFailed}</p>}
+      {(listFailed || summaryFailed) && <p role="alert">{c.loadFailed} <button type="button" onClick={() => setRetry(n => n + 1)}>{c.retry}</button></p>}
+      <RecurringAssistant locale={initial.locale} c={c} backend={backend} onActionCommitted={() => { handleAction(Promise.all([reloadRules(filters), reloadSummary(period, customRange)])); }} />
 
       {suggestionsCount > 0 && (
         <div className="bw-panel rb-context-bar">
           <span>{c.detection.reviewBar.replace("{count}", String(suggestionsCount))} — {c.detection.reviewHint}</span>
-          <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={openReview}>{c.detection.review}</button>
+          <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => handleAction(openReview())}>{c.detection.review}</button>
         </div>
       )}
 
@@ -178,8 +220,8 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
                 <li key={s.signature} className="rb-suggestion-row">
                   <span>{s.name} — {s.frequency} — {s.estimatedAmount ?? (s.amountRange ? `${s.amountRange.min}–${s.amountRange.max}` : "?")}</span>
                   <span className="rb-suggestion-actions">
-                    <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => void confirmSuggestion(s)}>{c.detection.confirm}</button>
-                    <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void dismissSuggestion(s)}>{c.detection.dismiss}</button>
+                    <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => handleAction(confirmSuggestion(s))}>{c.detection.confirm}</button>
+                    <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => handleAction(dismissSuggestion(s))}>{c.detection.dismiss}</button>
                   </span>
                 </li>
               ))}
@@ -191,7 +233,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
       {matchSuggestionsCount > 0 && (
         <div className="bw-panel rb-context-bar">
           <span>{c.matching.reviewBar.replace("{count}", String(matchSuggestionsCount))} — {c.matching.reviewHint}</span>
-          <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={openMatchReview}>{c.matching.review}</button>
+          <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => handleAction(openMatchReview())}>{c.matching.review}</button>
         </div>
       )}
 
@@ -207,8 +249,8 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
                     {s.alternativeCount > 0 && ` — ${c.matching.alsoFound.replace("{count}", String(s.alternativeCount))}`}
                   </span>
                   <span className="rb-suggestion-actions">
-                    <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => void confirmMatchSuggestion(s)}>{c.matching.confirm}</button>
-                    <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void dismissMatchSuggestion(s)}>{c.matching.dismiss}</button>
+                    <button type="button" className="bw-button bw-button-small bw-button-dark" onClick={() => handleAction(confirmMatchSuggestion(s))}>{c.matching.confirm}</button>
+                    <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => handleAction(dismissMatchSuggestion(s))}>{c.matching.dismiss}</button>
                   </span>
                 </li>
               ))}
@@ -317,13 +359,13 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
 
       {showEmptyState ? (
         <RecurringEmptyState c={c} hasTransactionHistory={initial.hasTransactionHistory} onAddFirst={() => openQuickAdd(null)}
-          onDetect={openReview} onUseTemplate={(t) => openQuickAdd(t)} />
+          onDetect={() => handleAction(openReview())} onUseTemplate={(t) => openQuickAdd(t)} />
       ) : viewStyle === "list" ? (
         <RecurringList locale={initial.locale} rows={visibleRules} c={c} fmt={fmt} selectedId={selectedId} onSelect={setSelectedId} />
       ) : viewStyle === "calendar" ? (
-        <RecurringCalendar rows={visibleRules} c={c} fmt={fmt} locale={initial.locale} />
+        <RecurringCalendar today={initial.today} rows={visibleRules} c={c} fmt={fmt} locale={initial.locale} />
       ) : (
-        <RecurringCharts rows={visibleRules} c={c} fmt={fmt} onSelectCategory={(cat) => setFilters((f) => ({ ...f, category: cat }))} />
+        <RecurringCharts today={initial.today} rows={visibleRules} c={c} fmt={fmt} onSelectCategory={(cat) => setFilters((f) => ({ ...f, category: cat }))} />
       )}
 
       {selected && (
@@ -333,7 +375,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
             <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => setSelectedId(null)}>{c.detail.close}</button>
           </div>
           {selected.lastMatchOn && backend.unlinkMatch && (
-            <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => void runDetailAction("unlink")}>
+            <button type="button" className="bw-button bw-button-small bw-button-outline" onClick={() => handleAction(runDetailAction("unlink"))}>
               {c.matching.undo.replace("{date}", fmt.date(selected.lastMatchOn))}
             </button>
           )}
@@ -349,19 +391,26 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
             {selected.tags.length > 0 && <><dt>{c.detail.tags}</dt><dd>{selected.tags.join(", ")}</dd></>}
             {selected.note && <><dt>{c.detail.notes}</dt><dd>{selected.note}</dd></>}
           </dl>
+          {backend.history && <section><h3>{c.detail.history}</h3>
+            {historyFailed ? <button type="button" onClick={() => setRetry(n => n + 1)}>{c.retry}</button> :
+              history === null ? <p role="status">{c.loading}</p> : history.length ?
+                <ul>{history.map(date => <li key={date}>{fmt.date(date)}</li>)}</ul> : <p>{c.noHistory}</p>}
+          </section>}
           {selected.loanPayment && (
             <LoanPaymentPanel info={selected.loanPayment} ruleId={selected.id} currency={selected.currency} locale={initial.locale} money={fmt.money}
-              backend={backend} onChanged={() => { void reloadRules(filters); void reloadSummary(period, customRange); }} />
+              backend={backend} onChanged={() => { handleAction(Promise.all([reloadRules(filters), reloadSummary(period, customRange)])); }} />
           )}
           <div className="rb-detail-actions">
-            {initial.editUrlTemplate && (
+            {initial.editUrlTemplate ? (
               <a className="bw-button bw-button-outline" href={initial.editUrlTemplate.replace("__ID__", selected.id)}>{c.detail.edit}</a>
-            )}
-            <button type="button" className="bw-button bw-button-outline" onClick={() => void runDetailAction("toggle")}>
+            ) : <button type="button" className="bw-button bw-button-outline" onClick={() => {
+              openQuickAdd(); setEditing(selected);
+            }}>{c.detail.edit}</button>}
+            <button type="button" className="bw-button bw-button-outline" onClick={() => handleAction(runDetailAction("toggle"))}>
               {selected.paused ? c.detail.resume : c.detail.pause}
             </button>
-            <button type="button" className="bw-button bw-button-outline" onClick={() => void runDetailAction("skip")}>{c.detail.skip}</button>
-            <button type="button" className="bw-button bw-button-outline" onClick={() => void runDetailAction("confirm")}>
+            <button type="button" className="bw-button bw-button-outline" disabled={selected.scheduleStatus !== "active"} onClick={() => handleAction(runDetailAction("skip"))}>{c.detail.skip}</button>
+            <button type="button" className="bw-button bw-button-outline" disabled={selected.scheduleStatus !== "active" || !selected.nextOn || selected.nextOn > initial.today} onClick={() => handleAction(runDetailAction("confirm"))}>
               {selected.kind === "income" ? c.detail.confirmReceipt : c.detail.markPaid}
             </button>
             <button type="button" className="bw-button bw-button-danger-outline" onClick={() => setConfirmingDestroy(true)}>{c.detail.delete}</button>
@@ -370,7 +419,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
             <div className="bw-confirm" role="alertdialog" aria-labelledby="rb-destroy-question" tabIndex={-1}
               onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setConfirmingDestroy(false); } }}>
               <p id="rb-destroy-question">{c.detail.deleteConfirm}</p>
-              <button type="button" className="bw-button bw-button-danger" onClick={() => { setConfirmingDestroy(false); void runDetailAction("destroy"); }}>{c.detail.delete}</button>
+              <button type="button" className="bw-button bw-button-danger" onClick={() => { setConfirmingDestroy(false); handleAction(runDetailAction("destroy")); }}>{c.detail.delete}</button>
               <button type="button" className="bw-link-button" autoFocus onClick={() => setConfirmingDestroy(false)}>{c.quickAdd.cancel}</button>
             </div>
           )}
@@ -378,7 +427,7 @@ export function RecurringPage({ initial, backend }: { initial: PageData; backend
       )}
 
       <QuickAddRecurring open={quickAdd.open} onClose={closeQuickAdd} onSave={saveDraft} c={c}
-        accounts={initial.accounts} categories={initial.categories} template={quickAdd.template} saving={saving} error={saveError} />
+        accounts={initial.accounts} categories={initial.categories} editing={editing} template={quickAdd.template} saving={saving} error={saveError} />
     </div>
   );
 }

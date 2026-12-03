@@ -11,8 +11,7 @@ import type { FinanceStore } from "../services/store";
 //     back to category instead of a normalized description when there is no merchant, and "already
 //     has a rule" is approximated by matching a candidate group's (account, kind, merchant-or-category)
 //     signature against existing rules' own templates, rather than a persisted transaction<->rule link.
-//   - `command` stays undefined: there is no local Billie Command engine on desktop (same reason the
-//     website's is undefined today — recurring.* isn't registered in BillieCommand::Registry yet).
+//   - The website command gateway writes to the server ledger. Local books do not expose it.
 //   - `ask` calls the server's non-streaming website-ledger endpoint (services/aiConversation.ts) and
 //     delivers the whole answer as a single onToken call — desktop has no SSE stream for this.
 import { decimalToCents, centsToDecimalString, type TransactionKind } from "@billie/finance-core";
@@ -186,6 +185,8 @@ function ruleRowFromLocal(rule: RecurringRule, currencyOf: (accountId: number) =
   return {
     id: String(rule.id), uuid: rule.uuid, name: rule.name, kind: t.kind as Kind, category: t.category ?? null,
     tags: t.tags ?? [], merchantName: t.merchant ?? null, accountId: String(t.accountId), toAccountId: t.toAccountId != null ? String(t.toAccountId) : null,
+    destinationAmount: t.destinationAmountCents == null ? null : centsToDecimalString(t.destinationAmountCents),
+    fee: t.feeCents == null ? null : centsToDecimalString(t.feeCents),
     currency: currencyOf(t.accountId), amount: unknownAmount ? null : centsToDecimalString(t.amountCents),
     amountKind: t.amountKind ?? "fixed", estimatedMin: t.estimatedMinCents != null ? centsToDecimalString(t.estimatedMinCents) : null,
     estimatedMax: t.estimatedMaxCents != null ? centsToDecimalString(t.estimatedMaxCents) : null,
@@ -266,6 +267,10 @@ export function localBackend(options: { store: FinanceStore; ledger: Ledger; acc
       const [discoveries, matches] = await Promise.all([discover(rules), options.ledger.pendingMatches(today)]);
       return { rules: rows, suggestionsCount: discoveries.length, matchSuggestionsCount: matches.length };
     },
+    async history(id) {
+      const entries = await options.store.recurringOccurrenceEntries([Number(id)]);
+      return [...new Set(entries.filter(entry => !entry.deleted).map(entry => entry.on))].sort().reverse();
+    },
     async summary(period: Period, from?: string, to?: string): Promise<Summary> {
       return options.ledger.recurringSummary(period, from ?? null, to ?? null, options.today());
     },
@@ -283,7 +288,7 @@ export function localBackend(options: { store: FinanceStore; ledger: Ledger; acc
         id: existing.id, name: draft.name ?? existing.name, template: draftTemplate(draft, existing.template),
         frequency: draft.frequency ?? existing.frequency, interval: draft.interval ?? existing.interval,
         startOn: draft.startOn ?? existing.startOn, endOn: draft.endOn !== undefined ? draft.endOn ?? null : existing.endOn,
-        autoPost: existing.autoPost,
+        autoPost: draft.recordingMethod && draft.recordingMethod !== existing.template.recordingMethod ? !NEVER_AUTO_POST_RECORDING_METHODS.has(draft.recordingMethod) : existing.autoPost,
       });
       return rowFor(id);
     },

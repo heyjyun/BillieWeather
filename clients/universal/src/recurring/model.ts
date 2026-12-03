@@ -1,3 +1,4 @@
+import { nextOccurrence } from "@billie/finance-core";
 // Shared types for the Recurring & Bills page (web and, later, the desktop client). Mirrors the
 // JSON contract in docs/architecture/recurring-bills-redesign.md — keep both in sync.
 export type Kind = "expense" | "income" | "transfer";
@@ -28,6 +29,8 @@ export interface RuleRow {
   currency: string;
   /** Decimal string, e.g. "1500.00"; null when amountKind is "unknown". */
   amount: string | null;
+  destinationAmount?: string | null;
+  fee?: string | null;
   amountKind: AmountKind;
   estimatedMin: string | null;
   estimatedMax: string | null;
@@ -181,4 +184,25 @@ export function matchesExpenseGroup(category: string | null, group: Filters["exp
     case "taxes": return /tax/.test(c);
     default: return true;
   }
+}
+
+/** Scheduled dates in the displayed window, respecting skipped, paused and exhausted schedules. */
+export function scheduledDates(rule: Pick<RuleRow, "nextOn" | "startOn" | "endOn" | "paused" | "frequency" | "interval" | "occurrencesLimit" | "occurrencesPosted">,
+  from: string, through: string): string[] {
+  if (rule.paused || !rule.nextOn || !rule.startOn) return [];
+  const end = rule.endOn && rule.endOn < through ? rule.endOn : through;
+  let remaining = rule.occurrencesLimit == null ? Infinity : rule.occurrencesLimit - (rule.occurrencesPosted ?? 0);
+  let date = rule.nextOn;
+  if (date < from && remaining === Infinity) {
+    const previous = new Date(from + "T00:00:00Z");
+    previous.setUTCDate(previous.getUTCDate() - 1);
+    date = nextOccurrence(rule.startOn, previous.toISOString().slice(0, 10), rule.frequency, rule.interval);
+  }
+  const dates: string[] = [];
+  while (date <= end && remaining > 0) {
+    if (date >= from) dates.push(date);
+    remaining--;
+    date = nextOccurrence(rule.startOn, date, rule.frequency, rule.interval);
+  }
+  return dates;
 }

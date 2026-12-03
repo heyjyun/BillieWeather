@@ -8,11 +8,8 @@
 //   - "confirm a suggestion" is a normal `create` with a draft built from the suggestion's own fields.
 //   - "dismiss a suggestion" is a PATCH to the existing Ask Billie `next_steps` endpoint
 //     (Finance::AssistantFeedback, key "discover:<dismissKey>").
-// `command` (natural-language ACTION preview/confirm) is only wired up when the server payload supplies
-// `commandEndpoints` — BillieCommand::Registry does not have recurring.* mutation commands registered
-// yet (see the design doc's "Blockers" section), so until then it stays undefined and RecurringAssistant
-// degrades to Q&A-only, by design.
-import { BackendError, type CommandPreview, type RecurringBackend, type RuleDraft } from "../src/recurring/backend";
+import { commandEndpoints, createCommandClient } from "@billie/commands";
+import { BackendError, type RecurringBackend, type RuleDraft } from "../src/recurring/backend";
 import type { AccountOption } from "../src/recurring/QuickAddRecurring";
 import type { Filters, LoanPaymentInfo, MatchSuggestion, Period, RuleRow, Suggestion, Summary } from "../src/recurring/model";
 
@@ -24,8 +21,6 @@ export interface RecurringEndpoints {
   postDue: string;
   nextSteps: string; // PATCH {key, value} — reused for suggestion dismissal
   assistantStream: string;
-  commandPreview?: string;
-  commandConfirm?: string; // "__ID__" placeholder
 }
 
 const csrf = () => document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")?.content ?? "";
@@ -45,7 +40,8 @@ async function jsonCall<T>(url: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 404) throw new BackendError("not_found", 404);
   if (response.status === 422) throw new BackendError("invalid", 422);
   if (!response.ok) throw new BackendError("failed", response.status);
-  try { return (await response.json()) as T; } catch { return undefined as T; }
+  if (response.status === 204) return undefined as T;
+  try { return (await response.json()) as T; } catch { throw new BackendError("invalid"); }
 }
 
 function query(filters: Filters, extra: Record<string, string> = {}): string {
@@ -57,9 +53,6 @@ function query(filters: Filters, extra: Record<string, string> = {}): string {
   if (filters.currency) params.set("currency", filters.currency);
   if (filters.frequency) params.set("frequency", filters.frequency);
   if (filters.status) params.set("status", filters.status);
-  // date_from/date_to/amount_min/amount_max/personal_or_business: sent for forward-compatibility, but
-  // Finance::RecurringRulesController#filtered_rules doesn't implement amount/date-range filtering yet
-  // (deferred — see the design doc's Phase 1 "Deferred" list); the server silently ignores them today.
   if (filters.dateFrom) params.set("date_from", filters.dateFrom);
   if (filters.dateTo) params.set("date_to", filters.dateTo);
   if (filters.amountMin) params.set("amount_min", filters.amountMin);
@@ -73,9 +66,10 @@ function draftToBody(draft: Partial<RuleDraft>) {
   return {
     recurring_rule: {
       name: draft.name, frequency: draft.frequency, interval: draft.interval, start_on: draft.startOn, end_on: draft.endOn ?? null,
+      auto_post: draft.recordingMethod === undefined ? undefined : ["smart_match", "auto_record"].includes(draft.recordingMethod),
       template: {
         kind: draft.kind, amount: draft.amount, account_id: draft.accountId, to_account_id: draft.toAccountId ?? null,
-        category: draft.category ?? null, tag_names: draft.tags ?? [], merchant_name: draft.merchantName ?? null,
+        category: draft.category ?? null, tag_names: draft.tags?.join(", "), merchant_name: draft.merchantName ?? null,
         note: draft.note ?? null, description: draft.description ?? null, destination_amount: draft.destinationAmount ?? null,
         fee: draft.fee ?? null, amount_kind: draft.amountKind, estimated_min: draft.estimatedMin ?? null,
         estimated_max: draft.estimatedMax ?? null, recording_method: draft.recordingMethod, personal_or_business: draft.personalOrBusiness ?? null,
@@ -85,10 +79,14 @@ function draftToBody(draft: Partial<RuleDraft>) {
   };
 }
 
-function ruleFromJson(j: any): RuleRow {
+export function ruleFromJson(j: any): RuleRow {
+  if (!j || j.id == null || typeof j.name !== "string" || !["income", "expense", "transfer"].includes(j.kind)) {
+    throw new BackendError("invalid");
+  }
   return {
-    id: String(j.id), uuid: j.uuid, name: j.name, kind: j.kind, category: j.category ?? null, tags: j.tag_names ?? [],
+    id: String(j.id), uuid: j.uuid, name: j.name, kind: j.kind, category: j.category ?? null, tags: Array.isArray(j.tag_names) ? j.tag_names : String(j.tag_names ?? "").split(/[,，]/).map(tag => tag.trim()).filter(Boolean),
     merchantName: j.merchant_name ?? null, accountId: String(j.account_id), toAccountId: j.to_account_id ? String(j.to_account_id) : null,
+    destinationAmount: j.destination_amount ?? null, fee: j.fee ?? null,
     currency: j.currency, amount: j.amount ?? null, amountKind: j.amount_kind ?? "fixed", estimatedMin: j.estimated_min ?? null,
     estimatedMax: j.estimated_max ?? null, frequency: j.frequency, interval: j.interval ?? 1, startOn: j.start_on, endOn: j.end_on ?? null,
     lastMatchOn: j.last_match_on ?? null, occurrencesLimit: j.occurrences_limit ?? null, occurrencesPosted: j.occurrences_posted ?? null, nextOn: j.next_on ?? null, paused: !!j.paused, scheduleStatus: j.schedule_status ?? "active",
@@ -109,7 +107,10 @@ export function loanPaymentFromJson(j: any): LoanPaymentInfo | null {
   };
 }
 
-function summaryFromJson(j: any): Summary {
+export function summaryFromJson(j: any): Summary {
+  if (!j || typeof j.currency !== "string" || ![j.income, j.expenses, j.transfers, j.net_cash_flow].every(
+    bucket => bucket && (bucket.total === null || typeof bucket.total === "string" || typeof bucket.total === "number")
+  )) throw new BackendError("invalid");
   return {
     period: j.period, from: j.from, to: j.to, currency: j.currency,
     income: j.income, expenses: j.expenses, transfers: j.transfers, netCashFlow: j.net_cash_flow,
@@ -143,7 +144,11 @@ export function webRecurringBackend(endpoints: RecurringEndpoints, accounts: Acc
     async list(filters: Filters) {
       const q = query(filters);
       const result = await jsonCall<{ rules: unknown[]; suggestions: unknown[]; match_suggestions: unknown[] }>(`${endpoints.list}${q ? `?${q}` : ""}`);
-      return { rules: result.rules.map(ruleFromJson), suggestionsCount: result.suggestions.length, matchSuggestionsCount: result.match_suggestions.length };
+      return { rules: result.rules.map(ruleFromJson), suggestionsCount: result.suggestions?.length ?? 0, matchSuggestionsCount: result.match_suggestions?.length ?? 0 };
+    },
+    async history(id) {
+      const result = await jsonCall<{ dates: string[] }>(`${endpoints.list}?history_for=${encodeURIComponent(id)}`);
+      return result.dates;
     },
     async summary(period: Period, from?: string, to?: string) {
       const extra: Record<string, string> = { period };
@@ -216,15 +221,7 @@ export function webRecurringBackend(endpoints: RecurringEndpoints, accounts: Acc
         body: JSON.stringify({ occurrence_action: "unlink_match", date }),
       }));
     },
-    command: endpoints.commandPreview && endpoints.commandConfirm ? {
-      async preview(text: string): Promise<CommandPreview> {
-        const result = await jsonCall<any>(endpoints.commandPreview!, { method: "POST", body: JSON.stringify({ text, page: "recurring_rules" }) });
-        return { executionId: result.execution_id, card: result.card ?? null, requiresConfirmation: !!result.requires_confirmation };
-      },
-      async confirm(executionId: string) {
-        await jsonCall<void>(withId(endpoints.commandConfirm!, executionId), { method: "POST" });
-      },
-    } : undefined,
+    command: createCommandClient({ endpoints: commandEndpoints(), csrfToken: csrf }),
     async ask(text: string, onToken: (chunk: string) => void, signal?: AbortSignal) {
       let response: Response;
       try {

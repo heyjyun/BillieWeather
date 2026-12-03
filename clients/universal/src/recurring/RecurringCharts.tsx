@@ -1,7 +1,7 @@
 // Hand-rolled inline SVG, no charting library — follows clients/universal/src/overview/charts.tsx's
 // convention (compute scales yourself, build polylines/rects/arcs by hand).
 import { useMemo, useState } from "react";
-import type { RuleRow } from "./model";
+import { scheduledDates, type RuleRow } from "./model";
 import type { ListFormats } from "./RecurringList";
 import type { PageMessages } from "./recurringMessages";
 
@@ -10,15 +10,31 @@ const PALETTE = ["#f2b705", "#1f6f54", "#2f6fed", "#d9534f", "#7b5bd6", "#2aa7a0
 function monthKey(iso: string) { return iso.slice(0, 7); }
 function amountOf(row: RuleRow): number { return row.amount === null ? 0 : Number(row.amount); }
 
-export function RecurringCharts({ rows, c, fmt, onSelectCategory }: {
-  rows: RuleRow[]; c: PageMessages; fmt: ListFormats; onSelectCategory: (category: string | null) => void;
-}) {
+interface ChartProps {
+  rows: RuleRow[]; c: PageMessages; fmt: ListFormats; today: string; onSelectCategory: (category: string | null) => void;
+}
+
+export function RecurringCharts(props: ChartProps) {
+  const currencies = [...new Set(props.rows.map(row => row.currency))];
+  if (!currencies.length) return <p className="bw-empty-state">{props.c.list.noneMatch}</p>;
+  return <>{currencies.map(currency => <section key={currency} aria-label={currency}>
+    <h3>{currency}</h3>
+    <CurrencyCharts {...props} rows={props.rows.filter(row => row.currency === currency)} />
+  </section>)}</>;
+}
+
+function CurrencyCharts({ rows, c, fmt, today, onSelectCategory }: ChartProps) {
+  const end = new Date(today + "T00:00:00Z");
+  end.setUTCDate(1);
+  end.setUTCMonth(end.getUTCMonth() + 6, 0);
+  const through = end.toISOString().slice(0, 10);
+  const amounts = useMemo(() => rows.filter(row => row.kind !== "transfer" && row.amount !== null && row.amountKind !== "unknown")
+    .map(row => ({ row, dates: scheduledDates(row, today, through) })), [rows, today, through]);
   // Income vs expenses per month over the next 6 months of scheduled occurrences.
   const monthly = useMemo(() => {
     const map = new Map<string, { income: number; expenses: number }>();
-    for (const row of rows) {
-      if (row.kind === "transfer") continue;
-      for (const date of row.upcoming) {
+    for (const { row, dates } of amounts) {
+      for (const date of dates) {
         const key = monthKey(date);
         const bucket = map.get(key) ?? { income: 0, expenses: 0 };
         if (row.kind === "income") bucket.income += amountOf(row); else bucket.expenses += amountOf(row);
@@ -26,17 +42,17 @@ export function RecurringCharts({ rows, c, fmt, onSelectCategory }: {
       }
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(0, 6);
-  }, [rows]);
+  }, [amounts]);
 
   const expenseByCategory = useMemo(() => {
     const map = new Map<string, number>();
-    for (const row of rows) {
+    for (const { row, dates } of amounts) {
       if (row.kind !== "expense") continue;
       const key = row.category ?? "—";
-      map.set(key, (map.get(key) ?? 0) + amountOf(row));
+      map.set(key, (map.get(key) ?? 0) + amountOf(row) * dates.length);
     }
     return [...map.entries()].filter(([, v]) => v > 0).sort(([, a], [, b]) => b - a);
-  }, [rows]);
+  }, [amounts]);
 
   const subscriptionTrend = useMemo(
     () => monthly.map(([key, v]) => ({ key, value: v.expenses })),
@@ -58,7 +74,7 @@ export function RecurringCharts({ rows, c, fmt, onSelectCategory }: {
   const radius = 64, cx = 80, cy = 80;
   const point = (a: number) => [cx + radius * Math.sin(a), cy - radius * Math.cos(a)] as const;
 
-  if (!rows.length) return <p className="bw-empty-state">{c.list.noneMatch}</p>;
+
 
   return (
     <div className="rb-charts">

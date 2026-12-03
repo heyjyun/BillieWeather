@@ -89,7 +89,7 @@ class RecurringHandlersTest < ActiveSupport::TestCase
   end
 
   test "recurring.confirm posts the next due occurrence once and refuses a repeat" do
-    rule = @user.finance_recurring_rules.create!(name: "Paycheck", frequency: "monthly", interval: 1, start_on: Date.new(2026, 11, 1),
+    rule = @user.finance_recurring_rules.create!(name: "Paycheck", frequency: "monthly", interval: 1, start_on: @user.finance_today,
       template: {"kind" => "income", "amount" => "4000.00", "account_id" => @checking.id})
     step = command("recurring.confirm", {"rule" => "Paycheck"})
     outcome = handler(RecurringConfirm).prepare(step)
@@ -98,5 +98,22 @@ class RecurringHandlersTest < ActiveSupport::TestCase
     assert_equal 1, @user.finance_transactions.where(recurring_rule_id: rule.id).count
 
     assert_raises(Base::Refused) { handler(RecurringConfirm).prepare(step) }
+  end
+
+  test "recurring.confirm previews and links an existing payment without skipping later overdue dates" do
+    first = @user.finance_today.prev_month
+    rule = @user.finance_recurring_rules.create!(name: "Internet", frequency: "monthly", interval: 1, start_on: first,
+      template: {"kind" => "expense", "amount" => "60", "account_id" => @checking.id})
+    statement = @user.finance_statements.create!(filename: "test.csv", currency: "USD", sha256: "a" * 64, transaction_count: 1, bank_account: @checking)
+    payment = @user.finance_transactions.create!(bank_account: @checking, statement: statement, booked_on: first, description: "Internet", amount: "-60",
+      category: Finance::Transaction::UNCATEGORIZED, kind: "expense", entry_origin: "import")
+    action = handler(RecurringConfirm)
+    outcome = action.prepare(command("recurring.confirm", {"rule" => "Internet"}))
+    assert_equal "update", outcome.operations.sole[:op]
+    assert_equal payment.id.to_s, outcome.operations.sole.dig(:target, :id)
+    action.execute(outcome)
+    assert_equal rule.id, payment.reload.recurring_rule_id
+    assert_equal payment.id, @user.finance_transactions.sole.id
+    assert_equal first.next_month, rule.reload.next_on
   end
 end

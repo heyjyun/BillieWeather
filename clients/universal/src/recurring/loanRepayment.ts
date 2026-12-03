@@ -1,3 +1,5 @@
+import { AllocationError } from "./allocationError";
+export { AllocationError } from "./allocationError";
 // Loan repayments on the desktop's local ledger (docs/handoff/fixed-assets/DESKTOP_LOAN_REPAYMENT_PATCH.md).
 //
 // The website splits every loan payment through the Financing Engine (Finance::Financing::LoanPayments). The
@@ -116,12 +118,7 @@ export function undoAllocation(host: LoanRepaymentHost, result: AllocationResult
   return host.ledger.loans.undo(result.key);
 }
 
-export class AllocationError extends Error {
-  constructor(readonly problem: AllocationProblem) {
-    super(problem);
-    this.name = "AllocationError";
-  }
-}
+
 
 /**
  * Wraps the desktop RecurringBackend so "Mark as paid" and "Post due" go through the safe paths above, and

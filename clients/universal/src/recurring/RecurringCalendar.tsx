@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { indicatorClass, indicatorGlyph, type RuleRow } from "./model";
+import { indicatorClass, indicatorGlyph, scheduledDates, type RuleRow } from "./model";
 import type { ListFormats } from "./RecurringList";
 import type { PageMessages } from "./recurringMessages";
 
@@ -24,24 +24,24 @@ function monthGrid(year: number, month: number): Array<{ iso: string; inMonth: b
   return cells;
 }
 
-export function RecurringCalendar({ rows, c, fmt, locale }: { rows: RuleRow[]; c: PageMessages; fmt: ListFormats; locale: string }) {
-  const today = new Date();
-  const [year, setYear] = useState(today.getUTCFullYear());
-  const [month, setMonth] = useState(today.getUTCMonth());
+export function RecurringCalendar({ rows, c, fmt, locale, today }: { rows: RuleRow[]; c: PageMessages; fmt: ListFormats; locale: string; today: string }) {
+  const initial = new Date(today + "T00:00:00Z");
+  const [year, setYear] = useState(initial.getUTCFullYear());
+  const [month, setMonth] = useState(initial.getUTCMonth());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
+  const cells = useMemo(() => monthGrid(year, month), [year, month]);
   const byDate = useMemo(() => {
     const map = new Map<string, Occurrence[]>();
     for (const rule of rows) {
-      for (const date of rule.upcoming) {
+      for (const date of scheduledDates(rule, cells[0].iso, cells[cells.length - 1].iso)) {
         if (!map.has(date)) map.set(date, []);
         map.get(date)!.push({ date, rule });
       }
     }
     return map;
-  }, [rows]);
+  }, [rows, cells]);
 
-  const cells = useMemo(() => monthGrid(year, month), [year, month]);
   const monthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month, 1)));
   const weekdayLabels = useMemo(() => {
     const fmtWd = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });

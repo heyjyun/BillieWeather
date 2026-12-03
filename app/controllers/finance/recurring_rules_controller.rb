@@ -8,6 +8,11 @@ module Finance
     helper_method :rule_json, :suggestion_json, :match_suggestion_json
 
     def index
+      if request.format.json? && params[:history_for].present?
+        rule = current_user.finance_recurring_rules.find(params[:history_for])
+        dates = rule.transactions.live.where.not(recurring_on: nil).distinct.order(recurring_on: :desc).pluck(:recurring_on)
+        return render json: {dates: dates}
+      end
       @rules = filtered_rules.order(:paused, :next_on, :name).to_a
       @due = @rules.sum { |rule| rule.due_dates(finance_today).count { |date| !current_user.finance_transactions.live.where(recurring_rule_id: rule.id, recurring_on: date).exists? } }
       @summary = RecurringSummary.new(current_user).call(period: params[:period] || "this_month", from: params[:from], to: params[:to])
@@ -112,7 +117,7 @@ module Finance
     # reuses the existing `update` route instead of adding new member routes; switch to real routes
     # (POST .../:id/skip, POST .../:id/confirm) once that claim releases.
     def skip_occurrence
-      date = @rule.due_dates(finance_today).first
+      date = @rule.upcoming(1, from: @rule.next_on || @rule.start_on).first unless @rule.paused
       before = {"next_on" => @rule.next_on}
       if date
         @rule.update_columns(next_on: Domain.next_occurrence(@rule.start_on, date, @rule.frequency, @rule.interval), updated_at: Time.current)
@@ -280,11 +285,12 @@ module Finance
     def rule_json(rule, asset_source: :lookup)
       @last_match_dates ||= current_user.finance_transactions.where(id: RecurringMatchMember.where(user_id: current_user.id).select(:transaction_id))
         .where.not(recurring_rule_id: nil).group(:recurring_rule_id).maximum(:recurring_on)
+      @account_currencies ||= current_user.finance_bank_accounts.pluck(:id, :currency).to_h
       t = rule.template
       asset_source = Finance::FixedAssetCashFlow.find_by(user_id: current_user.id, recurring_rule_id: rule.id) if asset_source == :lookup
       {id: rule.id, uuid: rule.uuid, name: rule.name, kind: t["kind"], category: t["category"], tag_names: t["tag_names"],
        merchant_name: t["merchant_name"], account_id: t["account_id"], to_account_id: t["to_account_id"],
-       amount: t["amount"], destination_amount: t["destination_amount"], fee: t["fee"], amount_kind: rule.amount_kind,
+       currency: @account_currencies[t["account_id"].to_i], amount: t["amount"], destination_amount: t["destination_amount"], fee: t["fee"], amount_kind: rule.amount_kind,
        estimated_min: t["estimated_min"], estimated_max: t["estimated_max"], recording_method: rule.recording_method,
        personal_or_business: t["personal_or_business"], note: t["note"], description: t["description"],
        frequency: rule.frequency, interval: rule.interval, start_on: rule.start_on, end_on: rule.end_on,
