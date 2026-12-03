@@ -3,3 +3,4 @@ export * from "./definition";
 export * from "./facts";
 export * from "./registry";
 export * from "./validate";
+export * from "./format";
