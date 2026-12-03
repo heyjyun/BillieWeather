@@ -1,0 +1,27 @@
+{
+  "registry": "billie-report-visualizations",
+  "version": 1,
+  "notes": "Compatibility rules enforced by src/studio/compatibility.ts. dims = [min, max] dimensions; metrics = [min, max]; orderedPrimary = first dimension must be ordered (time); composition = values must be nonnegative parts of a whole; sameUnit = all metrics share a unit unless normalized; flow = money-flow graph (Sankey) built only from actual flows unless options.conceptual.",
+  "visualizations": [
+    {"id": "bar", "version": 1, "family": "bar", "dims": [1, 1], "metrics": [1, 1], "sameUnit": true, "exports": ["png", "svg"]},
+    {"id": "bar_horizontal", "version": 1, "family": "bar", "dims": [1, 1], "metrics": [1, 1], "sameUnit": true, "exports": ["png", "svg"]},
+    {"id": "bar_grouped", "version": 1, "family": "bar", "dims": [1, 2], "metrics": [1, 4], "sameUnit": true, "exports": ["png", "svg"]},
+    {"id": "bar_stacked", "version": 1, "family": "bar", "dims": [1, 2], "metrics": [1, 4], "sameUnit": true, "additive": true, "exports": ["png", "svg"]},
+    {"id": "bar_stacked_100", "version": 1, "family": "bar", "dims": [2, 2], "metrics": [1, 1], "sameUnit": true, "composition": true, "exports": ["png", "svg"]},
+    {"id": "line", "version": 1, "family": "line", "dims": [1, 2], "metrics": [1, 4], "sameUnit": true, "orderedPrimary": true, "exports": ["png", "svg"]},
+    {"id": "area", "version": 1, "family": "line", "dims": [1, 1], "metrics": [1, 2], "sameUnit": true, "orderedPrimary": true, "exports": ["png", "svg"]},
+    {"id": "area_stacked", "version": 1, "family": "line", "dims": [1, 2], "metrics": [1, 4], "sameUnit": true, "orderedPrimary": true, "additive": true, "exports": ["png", "svg"]},
+    {"id": "pie", "version": 1, "family": "composition", "dims": [1, 1], "metrics": [1, 1], "composition": true, "maxSlices": 12, "exports": ["png", "svg"]},
+    {"id": "donut", "version": 1, "family": "composition", "dims": [1, 1], "metrics": [1, 1], "composition": true, "maxSlices": 12, "exports": ["png", "svg"]},
+    {"id": "treemap", "version": 1, "family": "composition", "dims": [1, 2], "metrics": [1, 1], "composition": true, "exports": ["png", "svg"]},
+    {"id": "waterfall", "version": 1, "family": "bar", "dims": [1, 1], "metrics": [1, 1], "unit": "money", "reconciles": true, "exports": ["png", "svg"]},
+    {"id": "calendar_heatmap", "version": 1, "family": "heatmap", "dims": [1, 1], "metrics": [1, 1], "orderedPrimary": true, "granularity": "day", "exports": ["png", "svg"]},
+    {"id": "matrix_heatmap", "version": 1, "family": "heatmap", "dims": [2, 2], "metrics": [1, 1], "exports": ["png", "svg"]},
+    {"id": "sankey", "version": 1, "family": "flow", "dims": [1, 1], "metrics": [0, 0], "flow": true, "exports": ["png", "svg"]},
+    {"id": "scatter", "version": 1, "family": "scatter", "dims": [1, 1], "metrics": [2, 2], "numericAxes": true, "exports": ["png", "svg"]},
+    {"id": "radar", "version": 1, "family": "radar", "dims": [1, 1], "metrics": [3, 8], "sameUnit": true, "normalizable": true, "exports": ["png", "svg"]},
+    {"id": "table", "version": 1, "family": "table", "dims": [0, 2], "metrics": [1, 8], "exports": ["csv", "xlsx"]},
+    {"id": "pivot", "version": 1, "family": "table", "dims": [2, 2], "metrics": [1, 1], "exports": ["csv", "xlsx"]},
+    {"id": "kpi", "version": 1, "family": "kpi", "dims": [0, 0], "metrics": [1, 6], "exports": ["png", "svg"]}
+  ]
+}

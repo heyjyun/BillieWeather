@@ -1,0 +1,17 @@
+{
+  "registry": "billie-report-exports",
+  "version": 1,
+  "notes": "scopes: report = whole report, block = one chart/table, data = aggregated data, transactions = authorized entry-level data. Every listed format is implemented in src/export; a format must not be listed until it is.",
+  "formats": [
+    {"id": "pdf", "version": 1, "mime": "application/pdf", "extension": "pdf", "scopes": ["report", "block"], "printable": true},
+    {"id": "xlsx", "version": 1, "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "extension": "xlsx", "scopes": ["report", "block", "data", "transactions"], "printable": false},
+    {"id": "csv", "version": 1, "mime": "text/csv;charset=utf-8", "extension": "csv", "scopes": ["block", "data", "transactions"], "printable": false},
+    {"id": "png", "version": 1, "mime": "image/png", "extension": "png", "scopes": ["block"], "printable": false},
+    {"id": "svg", "version": 1, "mime": "image/svg+xml", "extension": "svg", "scopes": ["block"], "printable": false},
+    {"id": "html", "version": 1, "mime": "text/html;charset=utf-8", "extension": "html", "scopes": ["report"], "printable": true},
+    {"id": "json", "version": 1, "mime": "application/json", "extension": "json", "scopes": ["report", "block", "data"], "printable": false},
+    {"id": "docx", "version": 1, "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "extension": "docx", "scopes": ["report"], "printable": true},
+    {"id": "pptx", "version": 1, "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation", "extension": "pptx", "scopes": ["report"], "printable": false},
+    {"id": "zip", "version": 1, "mime": "application/zip", "extension": "zip", "scopes": ["report"], "printable": false}
+  ]
+}

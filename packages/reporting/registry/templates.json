@@ -1,0 +1,1561 @@
+{
+ "registry": "billie-report-templates",
+ "version": 1,
+ "notes": "System templates. requires = data/features that must be present for the template to be offered (adapted to workspace and data availability). basis = accounting basis disclosed for business statements; these are management reports from the ledger, not audited statements.",
+ "templates": [
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "general_financial_report",
+   "audience": "personal",
+   "group": "overview",
+   "keywords": [
+    "general",
+    "overview",
+    "summary",
+    "full report",
+    "standard"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "General Financial Report",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "executive_summary",
+      "type": "section",
+      "section": "executive_summary"
+     },
+     {
+      "id": "income_expense",
+      "type": "section",
+      "section": "income_expense"
+     },
+     {
+      "id": "income_sources",
+      "type": "section",
+      "section": "income_sources"
+     },
+     {
+      "id": "spending_composition",
+      "type": "section",
+      "section": "spending_composition"
+     },
+     {
+      "id": "cash_flow_history",
+      "type": "section",
+      "section": "cash_flow_history"
+     },
+     {
+      "id": "net_worth_history",
+      "type": "section",
+      "section": "net_worth_history"
+     },
+     {
+      "id": "assets_liabilities",
+      "type": "section",
+      "section": "assets_liabilities"
+     },
+     {
+      "id": "budget_vs_actual",
+      "type": "section",
+      "section": "budget_vs_actual"
+     },
+     {
+      "id": "recurring_expenses",
+      "type": "section",
+      "section": "recurring_expenses"
+     },
+     {
+      "id": "major_changes",
+      "type": "section",
+      "section": "major_changes"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "monthly_financial_report",
+   "audience": "personal",
+   "group": "overview",
+   "keywords": [
+    "monthly",
+    "month",
+    "this month",
+    "last month"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Monthly Financial Report",
+    "period": {
+     "preset": "last_month"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "executive_summary",
+      "type": "section",
+      "section": "executive_summary"
+     },
+     {
+      "id": "income_expense",
+      "type": "section",
+      "section": "income_expense"
+     },
+     {
+      "id": "spending_composition",
+      "type": "section",
+      "section": "spending_composition"
+     },
+     {
+      "id": "budget_vs_actual",
+      "type": "section",
+      "section": "budget_vs_actual"
+     },
+     {
+      "id": "major_changes",
+      "type": "section",
+      "section": "major_changes"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "annual_financial_review",
+   "audience": "personal",
+   "group": "overview",
+   "keywords": [
+    "annual",
+    "year",
+    "yearly",
+    "review",
+    "last year"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Annual Financial Review",
+    "period": {
+     "preset": "last_year"
+    },
+    "comparison": "previous_year",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "executive_summary",
+      "type": "section",
+      "section": "executive_summary"
+     },
+     {
+      "id": "income_expense",
+      "type": "section",
+      "section": "income_expense"
+     },
+     {
+      "id": "income_sources",
+      "type": "section",
+      "section": "income_sources"
+     },
+     {
+      "id": "spending_composition",
+      "type": "section",
+      "section": "spending_composition"
+     },
+     {
+      "id": "cash_flow_history",
+      "type": "section",
+      "section": "cash_flow_history"
+     },
+     {
+      "id": "net_worth_history",
+      "type": "section",
+      "section": "net_worth_history"
+     },
+     {
+      "id": "assets_liabilities",
+      "type": "section",
+      "section": "assets_liabilities"
+     },
+     {
+      "id": "major_changes",
+      "type": "section",
+      "section": "major_changes"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "income_expense_report",
+   "audience": "personal",
+   "group": "cash_flow",
+   "keywords": [
+    "income",
+    "expense",
+    "spending",
+    "earned",
+    "spent"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Income and Expense Report",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "income_expense",
+      "type": "section",
+      "section": "income_expense"
+     },
+     {
+      "id": "chart-1",
+      "type": "chart",
+      "title": "Income and spending by month",
+      "query": {
+       "metrics": [
+        "total_income",
+        "total_spending"
+       ],
+       "dimensions": [
+        {
+         "id": "date",
+         "granularity": "month"
+        }
+       ]
+      },
+      "visualization": {
+       "type": "bar_grouped"
+      },
+      "width": "full"
+     },
+     {
+      "id": "table-2",
+      "type": "table",
+      "title": "By category",
+      "query": {
+       "metrics": [
+        "total_income",
+        "total_spending"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 1
+        }
+       ]
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "spending_breakdown",
+   "audience": "personal",
+   "group": "spending",
+   "keywords": [
+    "spending",
+    "breakdown",
+    "where",
+    "categories",
+    "expenses by category"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Spending Breakdown",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "chart-3",
+      "type": "chart",
+      "title": "Spending by category",
+      "query": {
+       "metrics": [
+        "total_spending"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 1
+        }
+       ],
+       "top": {
+        "n": 8,
+        "other": true
+       }
+      },
+      "visualization": {
+       "type": "donut"
+      },
+      "width": "half"
+     },
+     {
+      "id": "chart-4",
+      "type": "chart",
+      "title": "Spending by category and month",
+      "query": {
+       "metrics": [
+        "total_spending"
+       ],
+       "dimensions": [
+        {
+         "id": "date",
+         "granularity": "month"
+        },
+        {
+         "id": "category",
+         "level": 1
+        }
+       ],
+       "top": {
+        "n": 6,
+        "other": true
+       }
+      },
+      "visualization": {
+       "type": "bar_stacked"
+      },
+      "width": "half"
+     },
+     {
+      "id": "chart-5",
+      "type": "chart",
+      "title": "Spending treemap",
+      "query": {
+       "metrics": [
+        "total_spending"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 1
+        },
+        {
+         "id": "category",
+         "level": 2
+        }
+       ]
+      },
+      "visualization": {
+       "type": "treemap"
+      },
+      "width": "full"
+     },
+     {
+      "id": "table-6",
+      "type": "table",
+      "title": "Spending by category",
+      "query": {
+       "metrics": [
+        "total_spending",
+        "transaction_count"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 2
+        }
+       ],
+       "comparison": true
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "income_source_analysis",
+   "audience": "personal",
+   "group": "income",
+   "keywords": [
+    "income sources",
+    "salary",
+    "earnings",
+    "where income"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Income Source Analysis",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "income_sources",
+      "type": "section",
+      "section": "income_sources"
+     },
+     {
+      "id": "chart-7",
+      "type": "chart",
+      "title": "Income by month",
+      "query": {
+       "metrics": [
+        "total_income"
+       ],
+       "dimensions": [
+        {
+         "id": "date",
+         "granularity": "month"
+        },
+        {
+         "id": "category",
+         "level": 1
+        }
+       ]
+      },
+      "visualization": {
+       "type": "area_stacked"
+      },
+      "width": "full"
+     },
+     {
+      "id": "table-8",
+      "type": "table",
+      "title": "Income by source",
+      "query": {
+       "metrics": [
+        "total_income",
+        "transaction_count"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 2
+        }
+       ],
+       "comparison": true
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "historical_cash_flow",
+   "audience": "personal",
+   "group": "cash_flow",
+   "keywords": [
+    "cash flow",
+    "inflows",
+    "outflows",
+    "net cash"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Historical Cash Flow",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "cash_flow_history",
+      "type": "section",
+      "section": "cash_flow_history"
+     },
+     {
+      "id": "chart-9",
+      "type": "chart",
+      "title": "Monthly net cash flow",
+      "query": {
+       "metrics": [
+        "net_cash_flow"
+       ],
+       "dimensions": [
+        {
+         "id": "date",
+         "granularity": "month"
+        }
+       ]
+      },
+      "visualization": {
+       "type": "waterfall"
+      },
+      "width": "full"
+     },
+     {
+      "id": "chart-10",
+      "type": "chart",
+      "title": "Money flow",
+      "query": {
+       "metrics": [],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 1
+        }
+       ]
+      },
+      "visualization": {
+       "type": "sankey"
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "balances"
+   ],
+   "id": "net_worth_history",
+   "audience": "personal",
+   "group": "balance",
+   "keywords": [
+    "net worth",
+    "wealth",
+    "history",
+    "assets minus liabilities"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Net Worth History",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "net_worth_history",
+      "type": "section",
+      "section": "net_worth_history"
+     },
+     {
+      "id": "assets_liabilities",
+      "type": "section",
+      "section": "assets_liabilities"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "accounts"
+   ],
+   "id": "asset_allocation",
+   "audience": "personal",
+   "group": "balance",
+   "keywords": [
+    "asset allocation",
+    "allocation",
+    "portfolio",
+    "assets"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Asset Allocation",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "assets_liabilities",
+      "type": "section",
+      "section": "assets_liabilities"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "accounts"
+   ],
+   "id": "debt_liability_analysis",
+   "audience": "personal",
+   "group": "balance",
+   "keywords": [
+    "debt",
+    "liabilities",
+    "loans",
+    "credit card balance"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Debt and Liability Analysis",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "assets_liabilities",
+      "type": "section",
+      "section": "assets_liabilities"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "budgets"
+   ],
+   "id": "budget_vs_actual",
+   "audience": "personal",
+   "group": "planning",
+   "keywords": [
+    "budget",
+    "budget vs actual",
+    "over budget",
+    "variance"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Budget versus Actual",
+    "period": {
+     "preset": "this_month"
+    },
+    "comparison": "none",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "budget_vs_actual",
+      "type": "section",
+      "section": "budget_vs_actual"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "merchant_analysis",
+   "audience": "personal",
+   "group": "spending",
+   "keywords": [
+    "merchant",
+    "merchants",
+    "stores",
+    "vendors",
+    "top merchants"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Merchant Analysis",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "merchant_analysis",
+      "type": "section",
+      "section": "merchant_analysis"
+     },
+     {
+      "id": "chart-11",
+      "type": "chart",
+      "title": "Top merchants",
+      "query": {
+       "metrics": [
+        "total_spending"
+       ],
+       "dimensions": [
+        {
+         "id": "merchant"
+        }
+       ],
+       "top": {
+        "n": 15,
+        "other": true
+       }
+      },
+      "visualization": {
+       "type": "bar_horizontal"
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "recurring_expense_analysis",
+   "audience": "personal",
+   "group": "spending",
+   "keywords": [
+    "recurring",
+    "subscriptions",
+    "bills",
+    "fixed costs"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Recurring Expense Analysis",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "recurring_expenses",
+      "type": "section",
+      "section": "recurring_expenses"
+     },
+     {
+      "id": "chart-12",
+      "type": "chart",
+      "title": "Recurring vs one-off spending",
+      "query": {
+       "metrics": [
+        "total_spending"
+       ],
+       "dimensions": [
+        {
+         "id": "date",
+         "granularity": "month"
+        },
+        {
+         "id": "recurring"
+        }
+       ]
+      },
+      "visualization": {
+       "type": "bar_stacked"
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [],
+   "id": "transaction_register",
+   "audience": "personal",
+   "group": "records",
+   "keywords": [
+    "transactions",
+    "register",
+    "list",
+    "ledger",
+    "all entries"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Transaction Register",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "none",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "transactions-1",
+      "type": "transactions",
+      "limit": 5000
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "business_accounting"
+   ],
+   "id": "profit_and_loss",
+   "audience": "business",
+   "group": "statements",
+   "keywords": [
+    "profit and loss",
+    "p&l",
+    "income statement",
+    "pnl"
+   ],
+   "basis": "cash_basis_management",
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Profit and Loss (cash basis, management)",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [
+     {
+      "dimension": "workspace",
+      "op": "in",
+      "values": [
+       "business"
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "income_expense",
+      "type": "section",
+      "section": "income_expense"
+     },
+     {
+      "id": "table-13",
+      "type": "table",
+      "title": "Revenue and expenses by category",
+      "query": {
+       "metrics": [
+        "total_income",
+        "total_spending"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 2
+        }
+       ],
+       "comparison": true
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "business_accounting",
+    "accounts"
+   ],
+   "id": "balance_sheet",
+   "audience": "business",
+   "group": "statements",
+   "keywords": [
+    "balance sheet",
+    "statement of financial position"
+   ],
+   "basis": "point_in_time_balances",
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Balance Sheet (point in time)",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "none",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "assets_liabilities",
+      "type": "section",
+      "section": "assets_liabilities"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "business_accounting"
+   ],
+   "id": "cash_flow_statement",
+   "audience": "business",
+   "group": "statements",
+   "keywords": [
+    "cash flow statement",
+    "statement of cash flows"
+   ],
+   "basis": "direct_method_cash",
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Cash Flow Statement (direct method, cash)",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [
+     {
+      "dimension": "workspace",
+      "op": "in",
+      "values": [
+       "business"
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "cash_flow_history",
+      "type": "section",
+      "section": "cash_flow_history"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "projects"
+   ],
+   "id": "project_profitability",
+   "audience": "business",
+   "group": "projects",
+   "keywords": [
+    "project",
+    "projects",
+    "project profit",
+    "job costing"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Project Profitability",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "table-14",
+      "type": "table",
+      "title": "Profit by project",
+      "query": {
+       "metrics": [
+        "project_revenue",
+        "project_expenses",
+        "project_profit"
+       ],
+       "dimensions": [
+        {
+         "id": "project"
+        }
+       ]
+      },
+      "width": "full"
+     },
+     {
+      "id": "chart-15",
+      "type": "chart",
+      "title": "Revenue and expenses by project",
+      "query": {
+       "metrics": [
+        "project_revenue",
+        "project_expenses"
+       ],
+       "dimensions": [
+        {
+         "id": "project"
+        }
+       ]
+      },
+      "visualization": {
+       "type": "bar_grouped"
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "business_accounting"
+   ],
+   "id": "business_expense_report",
+   "audience": "business",
+   "group": "spending",
+   "keywords": [
+    "business expenses",
+    "expense report",
+    "reimbursement"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Business Expense Report",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "none",
+    "currency": "base",
+    "filters": [
+     {
+      "dimension": "workspace",
+      "op": "in",
+      "values": [
+       "business"
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "table-16",
+      "type": "table",
+      "title": "Business expenses by category",
+      "query": {
+       "metrics": [
+        "total_spending",
+        "transaction_count"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 2
+        }
+       ]
+      },
+      "width": "full"
+     },
+     {
+      "id": "transactions-2",
+      "type": "transactions",
+      "limit": 2000
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "tax"
+   ],
+   "id": "tax_expense_summary",
+   "audience": "business",
+   "group": "tax",
+   "keywords": [
+    "tax",
+    "deductible",
+    "tax summary",
+    "schedule c"
+   ],
+   "basis": "tax_review_flags",
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Tax Expense Summary",
+    "period": {
+     "preset": "last_year"
+    },
+    "comparison": "none",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "table-17",
+      "type": "table",
+      "title": "Expenses by category",
+      "query": {
+       "metrics": [
+        "total_spending",
+        "transaction_count"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 2
+        }
+       ]
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "fixed_assets",
+    "accounts"
+   ],
+   "id": "fixed_asset_report",
+   "audience": "business",
+   "group": "assets",
+   "keywords": [
+    "fixed assets",
+    "property",
+    "equipment",
+    "vehicles",
+    "depreciation"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Fixed Asset Report",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "none",
+    "currency": "base",
+    "filters": [],
+    "blocks": [
+     {
+      "id": "assets_liabilities",
+      "type": "section",
+      "section": "assets_liabilities"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  },
+  {
+   "version": 1,
+   "scope": "system",
+   "formats": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "html",
+    "json",
+    "docx",
+    "pptx",
+    "zip"
+   ],
+   "requires": [
+    "business_accounting"
+   ],
+   "id": "revenue_analysis",
+   "audience": "business",
+   "group": "income",
+   "keywords": [
+    "revenue",
+    "sales",
+    "revenue analysis",
+    "top customers"
+   ],
+   "definition": {
+    "schema": "billie-report/1",
+    "title": "Revenue Analysis",
+    "period": {
+     "preset": "last_12_months"
+    },
+    "comparison": "previous_period",
+    "currency": "base",
+    "filters": [
+     {
+      "dimension": "workspace",
+      "op": "in",
+      "values": [
+       "business"
+      ]
+     }
+    ],
+    "blocks": [
+     {
+      "id": "chart-18",
+      "type": "chart",
+      "title": "Revenue by month",
+      "query": {
+       "metrics": [
+        "total_income"
+       ],
+       "dimensions": [
+        {
+         "id": "date",
+         "granularity": "month"
+        }
+       ]
+      },
+      "visualization": {
+       "type": "line"
+      },
+      "width": "full"
+     },
+     {
+      "id": "table-19",
+      "type": "table",
+      "title": "Revenue by category",
+      "query": {
+       "metrics": [
+        "total_income",
+        "transaction_count"
+       ],
+       "dimensions": [
+        {
+         "id": "category",
+         "level": 2
+        }
+       ],
+       "comparison": true
+      },
+      "width": "full"
+     },
+     {
+      "id": "data_quality",
+      "type": "section",
+      "section": "data_quality"
+     }
+    ]
+   }
+  }
+ ]
+}

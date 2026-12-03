@@ -1,0 +1,18 @@
+{
+  "registry": "billie-report-dimensions",
+  "version": 1,
+  "notes": "ordered = has a natural order (line/area/waterfall need one). multiValued = one entry can belong to several values (tags): rows overlap and totals are computed over unique entries. sources = fact lists the dimension exists on.",
+  "dimensions": [
+    {"id": "date", "version": 1, "type": "time", "ordered": true, "multiValued": false, "granularities": ["day", "week", "month", "quarter", "year"], "sources": ["transactions", "balances", "budgets"]},
+    {"id": "category", "version": 1, "type": "hierarchy", "ordered": false, "multiValued": false, "levels": [1, 2, "leaf"], "sources": ["transactions", "budgets", "recurring"]},
+    {"id": "merchant", "version": 1, "type": "categorical", "ordered": false, "multiValued": false, "sources": ["transactions"]},
+    {"id": "account", "version": 1, "type": "categorical", "ordered": false, "multiValued": false, "sources": ["transactions", "accounts"]},
+    {"id": "institution", "version": 1, "type": "categorical", "ordered": false, "multiValued": false, "sources": ["transactions", "accounts"]},
+    {"id": "project", "version": 1, "type": "categorical", "ordered": false, "multiValued": false, "sources": ["transactions"], "requires": ["projects"]},
+    {"id": "tag", "version": 1, "type": "categorical", "ordered": false, "multiValued": true, "sources": ["transactions"]},
+    {"id": "currency", "version": 1, "type": "categorical", "ordered": false, "multiValued": false, "sources": ["transactions", "accounts"]},
+    {"id": "transaction_type", "version": 1, "type": "categorical", "ordered": false, "multiValued": false, "sources": ["transactions"]},
+    {"id": "recurring", "version": 1, "type": "categorical", "ordered": false, "multiValued": false, "sources": ["transactions"]},
+    {"id": "workspace", "version": 1, "type": "categorical", "ordered": false, "multiValued": false, "sources": ["transactions"]}
+  ]
+}
