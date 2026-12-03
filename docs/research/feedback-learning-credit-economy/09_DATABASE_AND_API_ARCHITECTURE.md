@@ -1,0 +1,14 @@
+# Database and API architecture
+
+Use PostgreSQL in the existing deployment. Suggested tables are feedback_submissions (owner and status), feedback_consents (purpose, version, digest, timestamps and withdrawals), attachment metadata, feedback_clusters, evaluation_derivations, reward_claims, credit_wallets, credit_grants, credit_postings, credit_reservations and a transactional outbox. Give each record its own stable UUID. Public APIs use opaque ids and versioned JSON independent of Ruby. Feedback membership can change; record the grant id at each reward decision. Financial records remain authoritative in their existing tables.
+
+| Contract | Operation and result | Failure behavior |
+|---|---|---|
+| feedback/1 | Preview the server-derived metadata, submit a rating or optional report, list owned submissions, withdraw | Refuse foreign requests; a changed preview requires new consent; repeated withdrawal is safe |
+| reward-claim/1 | Apply server policy to a verified, optional member contribution; return pending, rejected or issued | Ordinary feedback still succeeds when reward entitlement fails; review duplicates retain their original decision |
+| billie-credits/1 | Quote, reserve eligible grants, settle once, release or reverse | Reject mismatched replays, expired holds, unsupported source restrictions and overspend atomically |
+| learning-event/1 | Outbox event includes id, tenant scope, schema version, kind, source reference and cursor | Retry after lease expiry, deduplicate by event id, quarantine invalid payloads and alert on repeated failures |
+
+The existing learning job sets task maxRetries to zero. Scheduler retry concerns launching the job and is separate from retrying application work. The generic feedback outbox is proposed. Use a short database transaction to claim a bounded batch with SKIP LOCKED. Release locks before slow work. Complete only with matching lease token and source version. Record retry count, deadline, cursor lag, validation rejection reason and dead-letter count. A crash after posting and before acknowledgement must replay the stored result. Synchronize deletions and withdrawal tombstones as well as additions. Existing LearningOrchestrator provides a lease/cursor pattern; cloud scheduler code proves deployability, not that the production job is currently running.
+
+Alternative: Sidekiq plus Redis is already present in the codebase but the final production Active Job adapter is inline. Adding an always-on worker would add infrastructure and still require a transactional outbox to prevent dual-write loss. Prefer the existing scheduled Cloud Run job for the pilot. Private object storage limits PostgreSQL growth for screened files; metadata plus purge work must be idempotent. Download authorization and orphan cleanup are required for either the database-backed or object-backed file store.
