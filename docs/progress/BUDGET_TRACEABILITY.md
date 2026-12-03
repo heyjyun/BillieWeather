@@ -27,8 +27,9 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | When (CST) | HEAD | Change |
 |---|---|---|
-| 2026-12-03 06:13 | 3ee4df5f | First full pass, made before any Agent A–E commit in this effort (committed 8c7ef4cd). |
+| 2026-12-03 06:13 | 3ee4df5f | First full pass, made before any Agent A–E commit in this effort (evidence from 3ee4df5f; committed 8c7ef4cd). |
 | 2026-12-03 06:40 | c1f39554 | Release checklist. Security review of BudgetDrafts (S6). Baseline regression. |
+| 2026-12-03 06:55 | 66fd7a08 | Rows updated for BudgetDrafts (C), the draft workspace (C, unmounted), budget methods calc (B, unwired) and platform parity (E). |
 
 ## 1. Objective
 
@@ -83,8 +84,8 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R4.3 | The AI path is recommended but optional | A | partial | `UB`:113 is the dark (primary) button |
 | R4.4 | No zero-valued analytics before a budget exists | A | partial | `UB`:154 hides My Budgets when there are none. Web `RV` shows an empty table |
 | R4.5 | No bank, import or onboarding prerequisite | A/C | partial | `BA#create` needs no account. Not tested for a user with no accounts or transactions |
-| R4.6 | Without history, Billie builds the budget from conversation and estimates | C | missing | No draft-from-conversation path (R9.4) |
-| R4.7 | Keep uncertainty; never invent values or treat unknown as zero | B/C | partial | `BE#goal_status` and `BE#estimated_completion_date` return nil rather than guess. Status shows `missing` FX count (app/models/finance/budget.rb:56). No "unknown amount" in drafts |
+| R4.6 | Without history, Billie builds the budget from conversation and estimates | C | partial | app/services/finance/budget_drafts.rb (ba9adad3) + /app/budget_drafts (b6b4feeb) accepts conversation or manual estimates with `source.kind` user/estimate/unknown (test/services/finance/budget_drafts_test.rb "irregular income and unknown values are explicit"). No NL → plan handler yet |
+| R4.7 | Keep uncertainty; never invent values or treat unknown as zero | B/C | partial | `BE` returns nil instead of guessing. Draft lines with `source.kind: unknown` may omit an amount (budget_drafts.rb normalize). Status shows the `missing` FX count |
 
 ## 5. Template library
 
@@ -146,7 +147,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R6.8.1 | Custom/hybrid combinations of compatible methods | B | partial | `hybrid` shows the percentage and forecast blocks (`BMP`:29,40). There is no explicit combination model |
 | R6.8.2 | Explicit compatibility and validation rules; no contradictory or duplicate calculations | B | missing | No compatibility rule set |
 | R6.8.3 | Billie explains and recommends methods | C | missing | No method-recommendation handler or answer path specific to budgets |
-| A08.1 / A12.6 | Each of the 8 methods has its own persistence, calculations, validation, editing and monitoring (not labels over one spending limit) | B | partial | Persistence is shared (allocations / goal / method_inputs). Monitoring (`Budget#status_on`) is identical for every method: one total against `amount` |
+| A08.1 / A12.6 | Each of the 8 methods has its own persistence, calculations, validation, editing and monitoring (not labels over one spending limit) | B | partial | Per-method calculation modules exist (app/services/finance/budget_methods.rb, packages/finance-core/src/budget/methods/*, c1f39554), but `Budget#status_on` monitoring is still one total against `amount` for every method. Not wired at HEAD |
 
 ## 7. Period and recurrence
 
@@ -200,16 +201,16 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R9.1.4 | Action requests give structured, validated, editable proposals | C | partial | Previews and confirmation exist for set/delete/allocate/transfer/goal. Edits at confirmation are generic (gateway.rb `edits:`) |
 | R9.2.1 | Use accounts, transactions, categories, recurring, fixed assets, liabilities, history, income, forecast and goals | C | partial | spending.query basis for relative changes (budget_set.rb:91-102). Nothing else feeds budget planning |
 | R9.2.2 | Don't ask for information the system already has | C | partial | Same as above |
-| R9.2.3 | Detect stable vs irregular income; conservative scenarios | C | missing | — |
+| R9.2.3 | Detect stable vs irregular income; conservative scenarios | C | partial | Drafts carry `funding.income_stability` stable/irregular/unknown (budget_drafts.rb STABILITY). Nothing detects it from income history |
 | R9.3.1 | Discovery: how much, which method, affordability, priorities, savings, realism | C | missing | — |
 | R9.3.2 | Concise follow-ups, progressive disclosure, no questionnaire | C | partial | The generic clarification mechanism (budget_set.rb clarifications) |
-| R9.4.1 | Structured draft with name, purpose, method, period, currency, funding, allocations, savings, goals, scope, recurrence/rollover, assumptions and warnings | C | missing | budget.create takes only amount, category, project and period (registry.rb:129-133) |
-| R9.4.2 | The draft is a real editable budget draft, not text | C/D | missing | `status: draft` exists, but no draft is created by Billie or by the UI |
-| R9.4.3 | Edit amounts, add/remove categories, change method/period/funding/scope, continue discussing, save, confirm/activate | C/A | missing | — |
-| R9.4.4 | Dependent totals recalculate immediately | A/B | missing | — |
+| R9.4.1 | Structured draft with name, purpose, method, period, currency, funding, allocations, savings, goals, scope, recurrence/rollover, assumptions and warnings | C | partial | Whole-plan shape with name, purpose, method, period, currency, scope, amount, lines (kind, source), goal, forecast, funding and assumptions (app/services/finance/budget_drafts.rb (ba9adad3) + /app/budget_drafts (b6b4feeb)). Recurrence and rollover aren't in the shape. No Billie Command handler produces it from language yet |
+| R9.4.2 | The draft is a real editable budget draft, not text | C/D | done | Confirm with `activate: false` saves a real `status: draft` budget. Load, edit and activate (app/services/finance/budget_drafts.rb (ba9adad3) + /app/budget_drafts (b6b4feeb)). Test budget_drafts_test.rb "save draft, load, edit, then activate…" |
+| R9.4.3 | Edit amounts, add/remove categories, change method/period/funding/scope, continue discussing, save, confirm/activate | C/A | partial | clients/universal/src/components/BudgetDraftWorkspace.tsx (66fd7a08) edits lines, amounts, method, period and scope, then saves or activates. Test budgetDrafts.test.tsx. Not mounted on any page yet: `draftBackend` is passed only in tests |
+| R9.4.4 | Dependent totals recalculate immediately | A/B | partial | BudgetDraftWorkspace recalculates totals instantly (66fd7a08), but it is not mounted (R9.4.3) |
 | R9.5.1 | The seven example NL requests map to typed operations | C | partial | Amount set, relative %, allocate, transfer and goal exist. Missing: trip budget with purpose, "reduce next month by $500" across budgets, "increase dining without reducing savings", conservative freelance budget, quarterly business budget, duplicate-and-increase |
 | R9.5.2 | No arbitrary SQL; domain services with typed schemas | C | done | Handlers call `BA` only (budget_set.rb:58-74, budget_plan.rb:22-37) |
-| R9.5.3 | 8-step flow: propose, validate, display, edit, impact, confirm, execute, return | C | partial | Gateway propose/confirm (gateway.rb:122-160). The impact preview shows before/after amounts only |
+| R9.5.3 | 8-step flow: propose, validate, display, edit, impact, confirm, execute, return | C | partial | Billie Command flow for single operations. Whole-plan flow: propose → server validation → impact preview → edit (revise) → explicit `confirmed: true` → execute → result + undo (budget_drafts.rb). UI unmounted |
 | R9.5.4 | Idempotency; stale proposals, duplicate submissions and concurrent edits | C/F | done | gateway.rb:128-131 (replay), 147-151 (stale re-issue via binding_digest + version_of). Tests: budget_plan_test.rb, plus budget_security_test.rb (F, this effort) |
 | R9.5.5 | Never silently modify active budgets from AI | C | done | Every budget mutation needs confirmation (`risk` medium/high, registry.rb) |
 
@@ -220,8 +221,8 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R10.1 | Estimate costs for travel, purchases, moving, weddings and similar when history is insufficient | C | missing | — |
 | R10.2 | Japan-trip example: dates, origin, travelers, lodging, transport, food, activities, shopping, contingency, FX | C | missing | — |
 | R10.3 | A structured, editable travel budget (not advice) | C | missing | — |
-| R10.4 | Label verified / historical / user / AI / unknown sources | C | missing | — |
-| R10.5 | Show source, currency, retrieval time and limits | C | missing | — |
+| R10.4 | Label verified / historical / user / AI / unknown sources | C | partial | Draft line `source.kind` verified/historical/user/estimate/unknown (budget_drafts.rb SOURCE_KINDS). No research path produces them |
+| R10.5 | Show source, currency, retrieval time and limits | C | partial | "verified" requires provider + retrieved_at (budget_drafts.rb source_of). See finding S6 |
 | R10.6 | Never fabricate prices or sources | C | partial | Holds trivially today because there is no external research path |
 | R10.7 | Without research, give labeled estimates or ask | C | missing | — |
 | R10.8 | Use approved integrations or BAIE; no new paid APIs | C | done | No budget-specific provider was added (grep: none in app/services/billie_command/handlers/budget_*) |
@@ -230,7 +231,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 
 | ID | Requirement | Owner | Status | Evidence |
 |---|---|---|---|---|
-| R11.1 | Four paths: Billie, template, manual, duplicate | D/A | partial | Manual works (`RC#create`, `UB#addBudget`). Template is partial (R5.4.1). Billie creates only simple amount budgets. Duplicate is missing |
+| R11.1 | Four paths: Billie, template, manual, duplicate | D/A | partial | Manual works. Billie: whole-plan drafts (budget_drafts.rb) plus simple amounts via Billie Command. Template is partial (R5.4.1). Duplicate is missing |
 | R11.2 | All paths use the same engine and validation | D | done | `RC`, Billie BudgetSet and the template draft all go through `BA#create` (budget_set.rb:66, `RC`:27) |
 | R11.3 | Compact modal, drawer or workspace; no permanent form | A | partial | Universal toggle section. Web permanent form (`RV`:4-13) |
 | R11.4 | Quick creation: name, purpose/template, amount, period, currency | A/D | partial | No name, purpose or currency field in `UB`:129-148 or `RV` (name/currency columns exist, `M1`:8,12) |
@@ -245,7 +246,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R12.1 | Discover → Plan → Review → Activate → Monitor → Adjust → Complete → Review & Renew | D | partial | Manual state transitions only |
 | R12.2 | Persistent Draft/Scheduled/Active/Paused/Completed/Archived states | D | done | CHECK `finance_budgets_status` (`M1`:19). `BA#transition_status`. Test finance_budget_planning_test.rb "goal and lifecycle changes survive reload…" |
 | R12.3 | Drafts excluded from active totals and overspend alerts | D | missing | `BA#query`:187-193 and `RC#index`:10,22 include every status. Billie budget.query reports drafts and archived budgets as live |
-| R12.4 | Save drafts and return | D | missing | Nothing creates a draft. `BA#create` always gives "active" (`M1`:11 default), and `TRANSITIONS` has no edge into draft (app/models/finance/budget.rb:13-17) |
+| R12.4 | Save drafts and return | D | partial | Drafts are saved and resumed through BudgetDrafts (confirm `activate: false`, `load`, `activate`). The Web/Universal UI for it is unmounted. See finding S4: drafts still appear in active totals |
 | R12.5 | Scheduled = confirmed with a future start date | D | missing | No start date (R7.2) |
 | R12.6 | Active = monitored | D | partial | Everything is monitored regardless of status |
 | R12.7 | Paused: matching behavior defined and visible | D | missing | Paused budgets are still matched and shown the same way |
@@ -386,7 +387,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R22.11 | Idempotent operations | C/D | partial | Billie confirm replay is idempotent. A double Web form submit of allocate is naturally idempotent, but a double transfer applies twice (no idempotency key on `RC#update`) |
 | R22.12 | Revision history | D | done | R12.10 |
 | R22.13 | Safe deletion and archival | D | partial | Delete cascades and is audited. Billie undo restores (budget_delete.rb). Web delete is hard delete with a confirm dialog |
-| R22.14 | Consistent web and local behavior | E | partial | Same enums and transitions (`BP`:5-10 vs app/models/finance/budget.rb:13-17). Different storage (`budget_plans` JSON vs tables) |
+| R22.14 | Consistent web and local behavior | E | partial | Same enums and transitions. The parity fixture pins identical results for plan operations (b2ebd610). Storage differs (`budget_plans` JSON vs tables) |
 | R22.15 | Decoupled from Rails for a future backend | D | partial | `SCH` and engine ports |
 | R22.16 | Preserve existing budgets; migrate to Simple Spending Limit | D | done | `M1`:10-11 defaults method=simple, status=active. Additive only |
 | R22.17 | Keep amounts, categories, projects, periods, thresholds, ownership and history | D | done | No column changed (`M1`) |
@@ -403,7 +404,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R23.3 | Local SQLite | E | partial | Same |
 | R23.4 | Shared TS components | E | partial | `UB`/`BPP`/`BMP` are shared, but not mounted on Web |
 | R23.5 | Backend services | E | partial | `BA`/`BE` |
-| R23.6 | Shared contracts and fixtures prevent discrepancies | E/B | partial | `SCH` enums. budget_engine_test.rb mirrors budget.test.ts case by case, but there is no shared JSON fixture file |
+| R23.6 | Shared contracts and fixtures prevent discrepancies | E/B | done | packages/finance-core/fixtures/budget-platform-parity.json run by test/services/finance/budget_platform_parity_test.rb and clients/universal/test/budgetPlatformParity.test.ts (b2ebd610). Method calc parity: budgetMethodsParity.test.ts (c1f39554) |
 | R23.7 | Respect offline and sync behavior | E | partial | No budget sync. Website-book budgets are edited through WebsiteBookEditor (a link out) |
 | R23.8 | No Developer-only AI Connections in budget UIs | E/F | done | `UB` and PlanWithBillie don't reference AI Connections (grep) |
 | R23.9 | Dev and Prod isolated; don't replace Stable | F | done | Process rule. This effort does no deploys |
@@ -422,12 +423,12 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R24.7 | Create, customize, save and reuse personal templates | D | done | finance_budget_templates_test.rb, budgetTemplates.test.ts |
 | R24.8 | Each method has a functional creation workflow | B | partial | Creation records the method. Method-specific creation fields are missing |
 | R24.9 | Multiple independent budgets | B | done | finance_budgets_controller_test.rb (category and project budgets) |
-| R24.10 | Drafts edited, saved and activated | D | missing | R12.4 |
+| R24.10 | Drafts edited, saved and activated | D | partial | budget_drafts_test.rb "save draft, load, edit, then activate a saved draft" (service + JSON). No mounted UI |
 | R24.11 | Invalid allocations rejected | B | done | finance_budget_planning_test.rb "…rejected changes leave no partial write…", budgetPlanning.test.ts |
 | R24.12 | Unknown values handled explicitly | B | partial | R4.7 |
 | R24.13 | Informational requests don't mutate | C/F | done | budget_security_test.rb "budget.query never mutates" (F) |
 | R24.14 | Action requests produce structured proposals | C | done | budget_handlers_test.rb, budget_plan_test.rb |
-| R24.15 | Proposals editable before confirmation | C | partial | Generic gateway edits. No budget-specific test |
+| R24.15 | Proposals editable before confirmation | C | done | budget_drafts_test.rb "edit then confirm executes exactly the edited plan, once…", budget_security_test.rb "a draft plan changed after its proposal…" |
 | R24.16 | Rejected proposals don't change budgets | C/F | done | budget_security_test.rb "an unconfirmed or cancelled proposal changes nothing" (F) |
 | R24.17 | Confirmed proposals execute exactly once | C/F | done | budget_security_test.rb "confirming twice executes once" (F) |
 | R24.18 | Unauthorized or stale proposals rejected | C/F | done | budget_security_test.rb "another user cannot confirm…", "a stale proposal is re-issued…" (F) |
@@ -448,7 +449,7 @@ Abbreviations: `BA` = app/services/finance/budget_actions.rb, `BE` = app/service
 | R24.33 | Existing budgets migrate without loss | D | partial | Migration is additive. No migration data test with pre-existing rows |
 | R24.34 | User/tenant isolation | F | done | budget_security_test.rb (F), finance_budgets_controller_test.rb |
 | R24.35 | Backend authz independent of UI | F | done | budget_security_test.rb direct request tests (F) |
-| R24.36 | Web and local results consistent | E/B | partial | Mirrored engine tests. No cross-runtime fixture comparison |
+| R24.36 | Web and local results consistent | E/B | done | Same shared fixtures (b2ebd610, c1f39554) |
 | R24.37 | Localization works | A/E | partial | R20.5 |
 | R24.38 | Existing modules don't regress | F | done | Regression runner (see "Regression results" below) |
 | R24.39 | No commercial AI credits used | F | done | Runner uses fixtures only |
@@ -480,9 +481,9 @@ Computed by script over every row that has a status (rows marked "—" are exclu
 
 | Status | Count |
 |---|---|
-| done | 95 |
-| partial | 126 |
-| missing | 92 |
+| done | 99 |
+| partial | 132 |
+| missing | 82 |
 | deferred | 0 |
 | **total** | **313** |
 
@@ -490,11 +491,11 @@ Requirements by owning agent (a row shared by two agents counts once for each):
 
 | Agent | done | partial | missing | deferred | total |
 |---|---|---|---|---|---|
-| A | 8 | 43 | 26 | 0 | 77 |
-| B | 34 | 33 | 25 | 0 | 92 |
-| C | 17 | 21 | 17 | 0 | 55 |
-| D | 23 | 34 | 34 | 0 | 91 |
-| E | 1 | 13 | 0 | 0 | 14 |
+| A | 8 | 45 | 24 | 0 | 77 |
+| B | 36 | 32 | 24 | 0 | 92 |
+| C | 19 | 26 | 10 | 0 | 55 |
+| D | 24 | 36 | 31 | 0 | 91 |
+| E | 3 | 11 | 0 | 0 | 14 |
 | F | 17 | 2 | 0 | 0 | 19 |
 | orchestrator | 1 | 1 | 3 | 0 | 5 |
 | all | 4 | 0 | 0 | 0 | 4 |
@@ -555,7 +556,29 @@ No authorization bypass, IDOR, CSRF gap, XSS or confirmation bypass was found in
 
 ## Regression results
 
-(Filled in below.)
+Runner: `run_budget_regression.sh <label>` (in Agent F's scratch dir; a copy of the procedure follows so anyone can reproduce it).
+1. `git archive HEAD | tar -x` into a fresh export. Overlay only Agent F's own new test files, and symlink node_modules (root, clients/universal, packages/*).
+2. Rails: `TEST_ENV_NUMBER=_budgetF RAILS_ENV=test bin/rails db:create db:schema:load`, then `bin/rails test` on every `test/**/*budget*_test.rb`
+   plus the related suites: domain_contract, schema_integrity, billie_command integration, gateway, protocol, category_query_scope,
+   conversation, conversation_lifecycle, gateway_intelligence, demo_studio library_batch and demo_studio_library, page_structure,
+   billie_localization, finance_feature_library, privacy_data_deletion, finance_manual_mode, ai command_tools and assistant_safety. The database is dropped at the end.
+3. Client: `node node_modules/vitest/vitest.mjs run` on clients/universal/test/*budget*.test.ts(x), ledger-store, backup, history, fxLedger,
+   multiCurrencyLedger, packages/finance-core/test/{budget*,ledger,parity,core,spending,fx}.test.ts and
+   packages/billie-commands/test/commandPanelHandoff.test.tsx. Then `npx tsc --noEmit` in clients/universal.
+No network, Neon or AI provider is touched.
+
+| Run | Commit | Rails | Vitest | tsc |
+|---|---|---|---|---|
+| baseline (05:57–06:25) | 57962ba5 (before any Budget-agent commit) | 32 files: **267 tests, 11162 assertions, 1 failure, 0 errors, 0 skips** | 16 files: **335 tests, 334 passed, 1 failed** | 0 errors |
+
+Pre-existing failures (not Budget work; not fixed here):
+* `BillieLocalizationTest#test_application_translation_catalogs_have_matching_keys_and_interpolation_variables`: config/locales/billie_contribution.zh-CN.yml
+  was missing. It was introduced by a717fd4e (05:09, "Gate contribution quotes on active founding membership…", contribution/credits work) and fixed on main by
+  fcc9d77a (06:14, "Add missing billie_contribution translations…").
+* clients/universal/test/history.test.ts "a refused write leaves neither the change nor history behind, at every statement of an undo": a 10 s
+  default-timeout overrun (19.3 s when rerun alone at 06:22, while the machine was also running other sessions' tsc and vitest). The test dates from 364f9b4a
+  (11-25, undo/redo history) and replays every statement of an undo while dumping every table. It is a timing issue owned by the history/ledger infrastructure, not a
+  Budget assertion. Suggested fix for its owner: give that test an explicit timeout (e.g. 60_000).
 
 ## Release checklist (Agent F, read-only analysis; no release, deploy or migration command was run)
 
