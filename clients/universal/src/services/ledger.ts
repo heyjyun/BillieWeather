@@ -1,3 +1,4 @@
+import { initialBudgetPlan, type PlanningMethod } from "./budgetPlanning";
 // Manual bookkeeping on the device's SQLite database (migration 0007): accounts, manual entries of
 // every kind, transfers and refunds with their links, the trash, categories' tree, merchants,
 // projects, tags, budgets, recurring entries, reports and the operation log.
@@ -2067,7 +2068,7 @@ export class LedgerStore {
     }));
   }
 
-  async saveBudget(input: { id?: number; period: BudgetPeriod; category?: string | null; projectId?: number | null; amountCents: number; alertPercent?: number }, actor = "user"): Promise<void> {
+  async saveBudget(input: { id?: number; period: BudgetPeriod; category?: string | null; projectId?: number | null; amountCents: number; alertPercent?: number; planningMethod?: PlanningMethod }, actor = "user"): Promise<void> {
     if (!["month", "year"].includes(input.period) || !Number.isInteger(input.amountCents) || input.amountCents <= 0) throw new LedgerError("invalid_budget", "Enter an amount above zero.");
     const alert = Math.min(100, Math.max(1, Math.trunc(input.alertPercent ?? 90)));
     const category = input.category ? await this.knownCategory(input.category) : null;
@@ -2079,6 +2080,10 @@ export class LedgerStore {
           ? { sql: "UPDATE budgets SET period = ?, category = ?, project_id = ?, amount_cents = ?, alert_percent = ?, updated_at = ? WHERE id = ?", params: [input.period, category, input.projectId ?? null, input.amountCents, alert, stamp, input.id] }
           : { sql: "INSERT INTO budgets (uuid, period, category, project_id, amount_cents, alert_percent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             params: [randomId(), input.period, category, input.projectId ?? null, input.amountCents, alert, stamp, stamp] },
+        ...(!input.id && input.planningMethod && input.planningMethod !== "simple" ? [{
+          sql: "INSERT INTO budget_plans (budget_id, document) VALUES (last_insert_rowid(), ?)",
+          params: [JSON.stringify(initialBudgetPlan(input.planningMethod))],
+        }] : []),
         this.auditStatement({ actor, action: input.id ? "update" : "create", subjectType: "budget", subjectId: input.id ?? null, summary: `${input.period} ${category ?? "all"}`, changes: { amountCents: [null, input.amountCents] } }),
       ]);
     } catch (error) {
