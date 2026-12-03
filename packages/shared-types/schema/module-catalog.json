@@ -111,15 +111,9 @@
       "depends_on": []
     },
     {
-      "id": "import", "group": "add_sync", "default_sidebar_visible": false, "order": 110, "icon": "upload",
+      "id": "financial_data_hub", "group": "add_sync", "default_sidebar_visible": false, "order": 110, "icon": "upload",
       "availability": { "web": "available", "app": "available" },
-      "destination": { "web": "finance_statements", "app": "import" },
-      "depends_on": []
-    },
-    {
-      "id": "receipts", "group": "add_sync", "default_sidebar_visible": false, "order": 120, "icon": "camera",
-      "availability": { "web": "available", "app": "available" },
-      "destination": { "web": "finance_receipts", "app": "receipt" },
+      "destination": { "web": "finance_data_hub", "app": "import" },
       "depends_on": []
     },
     {

@@ -57,11 +57,12 @@ module Finance
     # Which module each finance controller belongs to. Controllers not listed are system pages
     # (settings, profile, mode switch, command bar, device metadata, financial data deletion) and are
     # never hidden. A test checks every Finance controller is either here or in SYSTEM_CONTROLLERS.
-    TRANSACTION_MODULES = %w[transactions overview import receipts].freeze
+    TRANSACTION_MODULES = %w[transactions overview financial_data_hub].freeze
 
     CONTROLLER_MODULES = {
-      "dashboard" => "overview", "transactions" => "transactions", "statements" => "import",
-      "statement_drafts" => "import", "receipts" => "receipts", "reconciliation" => "receipts",
+      "dashboard" => "overview", "transactions" => "transactions", "statements" => "financial_data_hub",
+      "statement_drafts" => "financial_data_hub", "receipts" => "financial_data_hub", "reconciliation" => "financial_data_hub", "data_hub" => "financial_data_hub",
+      "connections" => "financial_data_hub",
       "manual" => "transactions", "entries" => "transactions", "audit_events" => "transactions",
       "reviews" => "transactions", "add_sync" => "transactions",
       "insights" => "ai_assistant", "insight_cards" => "ai_assistant", "insight_learning" => "ai_assistant", "tax_preparation" => "tax_preparation",

@@ -26,7 +26,7 @@ import catalog from "../schema/module-catalog.json";
 export type Surface = "web" | "app";
 export type ModuleAvailability = "available" | "coming_soon" | "unsupported";
 export type ModuleId =
-  | "transactions" | "ai_assistant" | "overview" | "import" | "receipts" | "data_management" | "ledgers" | "accounts" | "categories" | "budgets"
+  | "transactions" | "ai_assistant" | "overview" | "financial_data_hub" | "data_management" | "ledgers" | "accounts" | "categories" | "budgets"
   | "fixed_assets" | "reports" | "recurring" | "goals" | "household" | "forecast" | "multi_currency"
   | "tax_overview" | "tax_profile" | "tax_planning" | "tax_preparation" | "tax_advisor" | "tax_filing";
 
