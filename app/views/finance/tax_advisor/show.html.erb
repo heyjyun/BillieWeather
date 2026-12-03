@@ -1,0 +1,50 @@
+<%= render "finance/tax/header" %>
+<section class="bw-panel bw-section-gap" aria-labelledby="tax-advisor-directories-title">
+  <h2 id="tax-advisor-directories-title"><%= t("billie.tax.advisor.directories_title") %></h2>
+  <p class="bw-caption"><%= t("billie.tax.advisor.directories_help") %></p>
+  <ul class="bw-tax-advisor-directories">
+    <% @directories.each do |d| %>
+      <li>
+        <% if d[:url] %>
+          <%= link_to t("billie.tax.advisor.directories.#{d[:key]}.name"), d[:url], class: "bw-text-link", target: "_blank", rel: "noopener noreferrer" %>
+        <% else %>
+          <strong><%= t("billie.tax.advisor.directories.#{d[:key]}.name") %></strong>
+        <% end %>
+        <p class="bw-caption"><%= t("billie.tax.advisor.directories.#{d[:key]}.description") %></p>
+      </li>
+    <% end %>
+  </ul>
+  <p class="bw-caption"><%= t("billie.tax.advisor.directories_disclaimer") %></p>
+</section>
+
+<section class="bw-panel bw-section-gap" aria-labelledby="tax-advisor-contacts-title">
+  <h2 id="tax-advisor-contacts-title"><%= t("billie.tax.advisor.contacts_title") %></h2>
+  <p class="bw-caption"><%= t("billie.tax.advisor.contacts_help") %></p>
+  <% if @contacts.empty? %>
+    <p class="bw-caption"><%= t("billie.tax.advisor.contacts_empty") %></p>
+  <% else %>
+    <ul class="bw-tax-advisor-contacts">
+      <% @contacts.each do |c| %>
+        <li>
+          <strong><%= c["name"] %></strong><% if c["firm"] %> &middot; <%= c["firm"] %><% end %>
+          <% if c["contact_method"] %><p class="bw-caption"><%= t("billie.tax.advisor.contact_methods.#{c["contact_method"]}") %>: <%= c["contact_value"] %></p><% end %>
+          <% if c["note"] %><p class="bw-caption"><%= c["note"] %></p><% end %>
+          <%= button_to t("billie.tax.common.remove"), finance_tax_advisor_contact_path(c["id"]), method: :delete, class: "bw-button bw-button-outline bw-button-small", form: {data: {turbo: false}} %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with url: finance_tax_advisor_contacts_path, method: :post, local: true, data: {turbo: false}, class: "bw-form bw-tax-advisor-form" do %>
+    <label><span><%= t("billie.tax.advisor.name_label") %></span><input type="text" name="name" maxlength="120" required></label>
+    <label><span><%= t("billie.tax.advisor.firm_label") %></span><input type="text" name="firm" maxlength="120"></label>
+    <label><span><%= t("billie.tax.advisor.contact_method_label") %></span>
+      <select name="contact_method">
+        <option value=""></option>
+        <% Tax::Advisor::CONTACT_METHODS.each do |m| %><option value="<%= m %>"><%= t("billie.tax.advisor.contact_methods.#{m}") %></option><% end %>
+      </select>
+    </label>
+    <label><span><%= t("billie.tax.advisor.contact_value_label") %></span><input type="text" name="contact_value" maxlength="160"></label>
+    <label class="bw-tax-advisor-note"><span><%= t("billie.tax.advisor.note_label") %></span><textarea name="note" maxlength="300"></textarea></label>
+    <div class="bw-inline-actions"><button type="submit" class="bw-button bw-button-outline"><%= t("billie.tax.advisor.save") %></button></div>
+  <% end %>
+</section>

@@ -11,7 +11,7 @@ zh-TW:
         tax_preparation:
           intro: "為報稅分類收入與支出、確認扣除額、蒐集文件，並匯出工作底稿供審閱。"
         tax_advisor:
-          intro: "在 BillieWeather 中與您的會計師或稅務顧問協作。此功能即將推出。"
+          intro: "透過官方目錄查找稅務顧問，或儲存您已經合作的顧問的聯絡方式。"
         tax_filing:
           intro: "查看準備情況，匯出工作底稿包，並記錄您實際申報的時間與方式。BillieWeather 不會代您申報、繳納或提交任何內容。"
       tabs:
@@ -683,6 +683,11 @@ zh-TW:
           text: "準備完成度 %{score}%。未完成的項目如下。"
         filing:
           text: "您的申報準備完成度為 %{score}%。請查看準備情況項目以及「報稅」頁面上的申報記錄。"
+        advisor:
+          text:
+            zero: "您還沒有儲存任何稅務顧問。可以在「稅務顧問」頁面查看官方目錄。"
+            one: "您已儲存 %{count} 位稅務顧問。在「稅務顧問」頁面也可以查看官方目錄。"
+            other: "您已儲存 %{count} 位稅務顧問。在「稅務顧問」頁面也可以查看官方目錄。"
         lines:
           total_tax: "估算稅額"
           paid: "目前已繳"
@@ -762,30 +767,37 @@ zh-TW:
         current_empty: "尚無記錄。"
         current_updated: "最近更新於 %{date}"
         disclaimer: "BillieWeather 不會代您申報、繳納或提交任何內容。此頁面僅記錄您自己填寫的內容。"
-      coming_soon:
-        badge: "即將推出"
-        planned: "規劃內容"
-        available_now: "現在可以使用"
-        advisor:
-          title: "稅務顧問功能即將推出"
-          body: "很快您就可以邀請會計師或稅務顧問，在限定時間內只分享您選擇的紀錄，並把每一次審閱集中保存。"
-          items:
-            item_1: "透過電子郵件邀請會計師或稅務顧問"
-            item_2: "依所選課稅年度和期限分享指定紀錄"
-            item_3: "發起審閱請求，並將顧問的回饋與紀錄一起保存"
-            item_4: "隨時撤銷存取權限，並保留每次存取的紀錄"
-          not_yet: "目前不會與任何人分享資料，BillieWeather 也不會認證任何顧問。"
-          now: "在此之前，您可以在「稅務準備」中匯出非官方工作底稿，自行寄給顧問。"
-        filing:
-          title: "稅務申報功能即將推出"
-          body: "很快您就可以檢查申報是否準備就緒、預覽申報書，並透過授權服務商進行申報。"
-          items:
-            item_1: "申報前的準備情況檢查"
-            item_2: "依已確認紀錄產生的申報書預覽"
-            item_3: "透過 IRS 授權的電子申報服務商申報"
-            item_4: "紀錄申報內容、時間和狀態"
-          not_yet: "BillieWeather 目前不會申報納稅、提交付款或聯絡稅務機關。"
-          now: "在此之前，請在「稅務總覽」中查看截止日期和繳款，並在「稅務準備」中匯出工作底稿供報稅軟體或報稅人員使用。"
+      advisor:
+        directories_title: "查找稅務顧問"
+        directories_help: "BillieWeather 不使用付費搜尋，也不會列出未經自行核實的顧問；以下是您可以自行查詢的官方目錄。"
+        directories:
+          irs_rpo:
+            name: "IRS 聯邦報稅代理人目錄"
+            description: "依郵遞區號搜尋具有 IRS 資格（註冊會計師、律師、註冊代理人）或年度報稅季計畫記錄的代理人。"
+          quickbooks_tax_advisor:
+            name: "QuickBooks 稅務顧問查找"
+            description: "搜尋 Intuit 旗下專注稅務的 ProAdvisor 目錄。"
+          state_board:
+            name: "您所在州的會計委員會"
+            description: "在委託之前，搜尋「[您所在州] board of accountancy」以核實註冊會計師的執照。"
+        directories_disclaimer: "這些是 BillieWeather 不營運的外部網站，請自行核實顧問的資格。"
+        contacts_title: "您的顧問"
+        contacts_help: "儲存一份您已經合作的顧問的私人清單。BillieWeather 不會與他們共用您的記錄。"
+        contacts_empty: "尚未儲存任何顧問。"
+        name_label: "姓名"
+        firm_label: "事務所（選填）"
+        contact_method_label: "聯絡方式"
+        contact_methods:
+          email: "電子郵件"
+          phone: "電話"
+          website: "網站"
+          other: "其他"
+        contact_value_label: "聯絡方式詳情"
+        note_label: "備註（選填）"
+        save: "儲存顧問"
+        contacts:
+          saved: "已儲存顧問。"
+          removed: "已移除顧問。"
       actions:
         language_proposal: "從您的描述建議的事實"
         proposal_applied: "已確認建議的事實"

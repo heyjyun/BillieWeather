@@ -38,8 +38,8 @@
     <div class="bw-tax-links">
       <%= link_to t("billie.tax.overview.links.planning"), finance_tax_planning_path, class: "bw-button bw-button-outline" %>
       <%= link_to t("billie.tax.overview.links.preparation"), finance_tax_preparation_path, class: "bw-button bw-button-outline" %>
-      <%= link_to finance_tax_advisor_path, class: "bw-button bw-button-outline" do %><%= t("billie.modules.names.tax_advisor") %> <span class="bw-badge bw-badge-soon"><%= t("billie.tax.coming_soon.badge") %></span><% end %>
-      <%= link_to finance_tax_filing_path, class: "bw-button bw-button-outline" do %><%= t("billie.modules.names.tax_filing") %> <span class="bw-badge bw-badge-soon"><%= t("billie.tax.coming_soon.badge") %></span><% end %>
+      <%= link_to t("billie.modules.names.tax_advisor"), finance_tax_advisor_path, class: "bw-button bw-button-outline" %>
+      <%= link_to t("billie.modules.names.tax_filing"), finance_tax_filing_path, class: "bw-button bw-button-outline" %>
     </div>
   </section>
 <% elsif tax_tab == "obligations" %>
