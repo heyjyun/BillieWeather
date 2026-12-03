@@ -1,8 +1,8 @@
 // Accounts & Assets contextual AI, client side (src/accounts/assistantModel.ts, localBackend.ts): local
 // interpretation first, value-free learned patterns, and the device ledger as a trusted backend.
 import { describe, expect, it, vi } from "vitest";
-import { WEB_PRODUCT } from "@billie/commands";
-import { LearningStore, amountsIn, createEngine, interpret, templateOf, type AssistantEnv } from "../src/accounts/assistantModel";
+import { WEB_PRODUCT, followUp } from "@billie/commands";
+import { LearningStore, amountsIn, createEngine, interpret, finalRows, reviewedPlan, proposalsFromPlan, templateOf, type AssistantEnv } from "../src/accounts/assistantModel";
 import { localBackend, readAccounts } from "../src/accounts/localBackend";
 import type { AccountRow } from "../src/accounts/model";
 
@@ -34,7 +34,13 @@ describe("local interpretation", () => {
   ])("prepares an editable institution-only declaration: %s", async (text, institution, amount, currency) => {
     const result = await interpret(text, env({ rows: [], locale: "zh-CN" }));
     expect(result.kind).toBe("create");
-    if (result.kind === "create") expect(result.proposals[0]).toMatchObject({ institution, amount, currency, last4: "", type: "" });
+    if (result.kind !== "create") return;
+    expect(result.proposals[0]).toMatchObject({ institution, amount, currency, last4: "", type: "" });
+    expect(result.plan?.operations[0].fields.account_type.state).toBe("unknown");
+    expect(() => finalRows(result.plan!, result.proposals, "zh-CN")).toThrow();
+    const edited = reviewedPlan(result.plan!, [{ ...result.proposals[0], type: "savings", last4: "4532" }]);
+    const corrected = followUp("余额改成123.45", edited, { bookCurrency: currency, locale: "zh-CN", today });
+    expect(finalRows(corrected!.plan, proposalsFromPlan(corrected!.plan, env()), "zh-CN")[0]).toMatchObject({ institution, type: "savings", last4: "4532", amount: "123.45", currency });
   });
 
   it.each([1, 2])("resolves a declared balance against %i eligible matches", async count => {

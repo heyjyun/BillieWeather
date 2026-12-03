@@ -16,7 +16,7 @@
 // The AI never runs from here; it only proposes, and its proposals pass the same review, the same
 // trusted-side validation and the same confirmation as any local interpretation.
 import { NaturalLanguageEngine, type ActionPlan, type EntityCandidate, type ParseContext } from "@nlae/core";
-import { ACCOUNT_GROUP_OPTIONS, ACCOUNT_TYPE_OPTIONS, INSTITUTIONS, normalizeText, accountsRegistry, captureRows, editField, planAccounts, routeIntent, toMinor, fromMinor,
+import { ACCOUNT_GROUP_OPTIONS, ACCOUNT_TYPE_OPTIONS, INSTITUTIONS, ACTION_LANGUAGE, field, unknownField, normalizeText, accountsRegistry, captureRows, editField, planAccounts, routeIntent, toMinor, fromMinor,
   type ActionPlan as ActionLanguagePlan, type CaptureRow, type Operation, type Route } from "@billie/commands";
 import { proposeAccounts, subtypeBase } from "../../../../public/account-capture.mjs";
 import { suggestedName } from "../../../../public/account-assistant.mjs";
@@ -237,7 +237,7 @@ export function proposalsFromPlan(plan: ActionLanguagePlan, env: AssistantEnv): 
     };
     const base = role === "card" ? { key: "", ...fields, last4: "", duplicateOf: null, include: true } as Proposal : proposal(env, fields);
     return {
-      ...base, key: keys.get(op.ref)!, ref: op.ref, role, parent, include: op.selected === false ? false : role === "card" ? true : base.include,
+      ...base, last4: fv(op, "last4"), key: keys.get(op.ref)!, ref: op.ref, role, parent, include: op.selected === false ? false : role === "card" ? true : base.include,
       ...(role === "facility" ? { creditLimit: shownAmount(fv(op, "credit_limit")), availableCredit: shownAmount(fv(op, "available_credit")), shared: fv(op, "shared") === "true", installments: fv(op, "installments") === "true" } : {}),
       ...(role === "card" ? { settlesInto: fv(op, "settles_into"), settlementMode: fv(op, "settlement_mode") } : {}),
       unknowns: op.unknown,
@@ -269,7 +269,7 @@ export function selectProposal(list: Proposal[], key: string, include: boolean):
  * The person's final, edited proposals applied to the original plan (no model call), then validated and
  * folded into the rows the trusted side persists. Throws PlanInvalid when the edited plan is not valid.
  */
-export function finalRows(plan: ActionLanguagePlan, proposals: Proposal[], locale: string): CaptureRow[] {
+export function reviewedPlan(plan: ActionLanguagePlan, proposals: Proposal[]): ActionLanguagePlan {
   let next = plan;
   for (const p of proposals) {
     const op = plan.operations.find((o) => o.ref === p.ref);
@@ -288,7 +288,11 @@ export function finalRows(plan: ActionLanguagePlan, proposals: Proposal[], local
     }
     next = { ...next, operations: next.operations.map((o) => (o.ref === p.ref ? { ...o, selected: p.include } : o)) };
   }
-  return captureRows(next, locale);
+  return next;
+}
+
+export function finalRows(plan: ActionLanguagePlan, proposals: Proposal[], locale: string): CaptureRow[] {
+  return captureRows(reviewedPlan(plan, proposals), locale);
 }
 
 /** True when the engine found a real command (not just "show"/"list" with nothing to show). */
@@ -341,8 +345,17 @@ async function declaredBalance(input: string, env: AssistantEnv, engine: ReturnT
   const matches = env.rows.filter(row => !row.readonly && !row.archived && row.currency === currency &&
     (alias.test(row.institution?.trim() ?? "") || (!row.institution && alias.test(row.name.trim()))));
   if (!matches.length) {
-    const draft = proposal(env, { name: label, institution: label, currency, type: "", amount: fromMinor(minor) });
-    return { kind: "create", proposals: [draft] };
+    const plan: ActionLanguagePlan = {
+      language: ACTION_LANGUAGE, system: 0, idempotencyKey: env.newKey(), confirmation: "explicit",
+      intent: { kind: "ACTION", operation: "account.create_batch", confidence: 1, reasons: ["ownership_declaration"] },
+      queries: [], clarification: null, operations: [{
+        ref: "op1", operation: "account.create", entity: "account", selected: true, relationships: [], dependsOn: [],
+        fields: { name: field(label, "inferred"), institution: field(label, "stated"), account_type: unknownField(),
+          currency: field(currency, "stated"), balance: field(fromMinor(minor), "stated"), balance_date: field(env.today, "inferred") },
+        unknown: ["account_type", "last4"],
+      }],
+    };
+    return { kind: "create", proposals: proposalsFromPlan(plan, env), plan };
   }
   const plan = await engine.interpret(input, parseContext(env), { actionId: "accounts.update_balance", intentConfirmed: true,
     answers: { balance: { value: { currency, amountMinor: Number(minor), comparator: "eq" }, source: "input" },

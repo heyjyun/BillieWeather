@@ -11,7 +11,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { ActionPlan, ArgumentValue } from "@nlae/core";
 import { AccountBatchEditor, CardView, PANEL_STRINGS, PlanInvalid, commandProposalClient, followUp, isCommandProposal, type ActionPlan as ActionLanguagePlan, type CaptureRow, type CommandProposal, type FollowUp } from "@billie/commands";
-import { createEngine, finalRows, interpret, LearningStore, newProposal, parseContext, proposalsFromPlan, selectProposal, typeIn, utilizedCredit, type AssistantEnv, type CashUpdate, type Proposal } from "./assistantModel";
+import { createEngine, reviewedPlan, finalRows, interpret, LearningStore, newProposal, parseContext, proposalsFromPlan, selectProposal, typeIn, utilizedCredit, type AssistantEnv, type CashUpdate, type Proposal } from "./assistantModel";
 import { BackendError, newKey, toNewAccount, type AccountBackend, type AiProposal, type ExecResult, type Msg, type NewAccount, type Operation, type PreviewResult } from "./backend";
 import { CurrencySelect, Field, TextInput, TypeSelect, normalizeAmount } from "./fields";
 import { fill } from "./messages";
@@ -132,7 +132,7 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
       const open = view;
       let edited: FollowUp | null = null;
       try {
-        edited = followUp(sentence, open.plan!, { bookCurrency: env.currency, locale: env.locale, today: env.today, typeNames: env.typeNames });
+        edited = followUp(sentence, reviewedPlan(open.plan!, open.proposals), { bookCurrency: env.currency, locale: env.locale, today: env.today, typeNames: env.typeNames });
       } catch {
         setAnnounce(copy.intelligence.invalidPlan);
         setView({ ...open, note: copy.intelligence.invalidPlan });
@@ -549,6 +549,7 @@ export function AccountAssistant({ copy, env: baseEnv, backend, groupNames, grou
       case "review-create": return (
         <CreateReview key={view.proposals.map((p) => p.key).join()} {...view} copy={copy} env={env} groups={groups} groupNames={groupNames} currencies={currencies} money={money}
           sourceLabel={sourceLabel(view.source)} onCancel={() => { setView({ kind: "message", tone: "info", text: a.state.cancelled }); setAnnounce(a.state.cancelled); }}
+          onEdit={(proposals) => setView({ ...view, proposals })}
           answerText={view.answer ? tr(view.answer.summary) : undefined} answerData={view.answer?.data}
           onConfirm={(proposals) => void confirmCreate(proposals, view.updates, view.source, view.plan)} />
       );
@@ -789,21 +790,20 @@ function CommandReview({ proposals, note, copy, locale, onDone, onCancel }: {
   );
 }
 
-function CreateReview({ proposals: initial, updates, note, copy, env, groups, groupNames, currencies, money, sourceLabel, onCancel, onConfirm, answerText, answerData }: {
-  proposals: Proposal[]; updates: Change[]; source: Source; note?: string; copy: PageMessages; env: AssistantEnv; groups: Record<string, readonly string[]>; groupNames: Record<string, string>;
+function CreateReview({ proposals: rows, onEdit, updates, note, copy, env, groups, groupNames, currencies, money, sourceLabel, onCancel, onConfirm, answerText, answerData }: {
+  proposals: Proposal[]; onEdit(rows: Proposal[]): void; updates: Change[]; source: Source; note?: string; copy: PageMessages; env: AssistantEnv; groups: Record<string, readonly string[]>; groupNames: Record<string, string>;
   currencies: readonly string[]; money(minor: number, currency: string): string; sourceLabel: ReactNode; onCancel(): void; onConfirm(proposals: Proposal[]): void;
   answerText?: string; answerData?: unknown;
 }) {
   const a = copy.assistant;
   const q = copy.quick;
   const i = copy.intelligence;
-  const [rows, setRows] = useState(initial);
-  const edit = (key: string, patch: Partial<Proposal>) => setRows((old) => ("include" in patch ? selectProposal(old, key, patch.include!) : old).map((p) => (p.key === key ? { ...p, ...patch, include: "include" in patch ? patch.include! : p.include } : p)));
+  const edit = (key: string, patch: Partial<Proposal>) => onEdit(("include" in patch ? selectProposal(rows, key, patch.include!) : rows).map((p) => (p.key === key ? { ...p, ...patch, include: "include" in patch ? patch.include! : p.include } : p)));
   const chosen = rows.filter((p) => p.include && p.role !== "card");
   const overLimit = (p: Proposal) => p.role === "facility" && Boolean(p.creditLimit && p.availableCredit) && utilizedCredit(normalizeAmount(p.creditLimit!) ?? "", normalizeAmount(p.availableCredit!) ?? "") === null;
   const invalid = chosen.some((p) => !p.type || !p.name.trim() || normalizeAmount(p.amount) === null || (p.last4 && !/^\d{4}$/.test(p.last4)) ||
     (p.role === "facility" && (normalizeAmount(p.creditLimit ?? "") === null || normalizeAmount(p.availableCredit ?? "") === null || overLimit(p))));
-  const unknownList = (p: Proposal) => (p.unknowns ?? []).filter((u) => u !== "last4" && !(u === "balance" && p.amount)).map((u) => i.unknownNames[u as keyof typeof i.unknownNames] ?? u);
+  const unknownList = (p: Proposal) => (p.unknowns ?? []).filter((u) => u !== "last4" && u !== "account_type" && !(u === "balance" && p.amount)).map((u) => i.unknownNames[u as keyof typeof i.unknownNames] ?? u);
   return (
     <div className="ba-review">
       {sourceLabel}
