@@ -19,6 +19,11 @@ ko:
         FinancingScenario: 금융 시나리오
         LoanRepayment: "대출 상환"
     financing_engine:
+      review:
+        title: "%{year}년 대출 상환"
+        paid_line: "원금 %{principal} · 수수료와 에스크로 %{fees} · %{count}건 (금액은 이자)"
+        unallocated: "이전 상환 %{count}건이 아직 전액 원금으로 계산됩니다"
+        unallocated_help: "금융 → 기존 상환 분할에서 확인하세요."
       title: 파이낸싱 엔진
       back_to_assets: 고정 자산
       close: 닫기

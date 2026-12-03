@@ -19,6 +19,11 @@ es:
         FinancingScenario: Escenario de financiación
         LoanRepayment: "Pago de préstamo"
     financing_engine:
+      review:
+        title: "Pagos de préstamos en %{year}"
+        paid_line: "Capital %{principal} · comisiones y depósito %{fees} · %{count} pagos (se muestra el interés)"
+        unallocated: "%{count} pagos anteriores aún cuentan enteros como capital"
+        unallocated_help: "Abre Financiación → Dividir un pago existente para revisarlos."
       title: Motor de financiación
       back_to_assets: Activos fijos
       close: Cerrar

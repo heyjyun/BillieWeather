@@ -19,6 +19,11 @@ en:
         FinancingScenario: Financing scenario
         LoanRepayment: "Loan repayment"
     financing_engine:
+      review:
+        title: "Loan payments in %{year}"
+        paid_line: "Principal %{principal} · fees and escrow %{fees} · %{count} payments (interest shown)"
+        unallocated: "%{count} earlier payments still count entirely as principal"
+        unallocated_help: "Open Financing → Split an existing payment to review them."
       title: Financing Engine
       back_to_assets: Fixed Assets
       close: Close

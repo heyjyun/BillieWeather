@@ -19,7 +19,7 @@ module BillieCommand
     def commands = Registry::COMMANDS.select { |command| ids.include?(command.id) }
 
     def ids = %w[fixed_asset.create fixed_asset.update fixed_asset.valuation.record fixed_asset.valuation.estimate fixed_asset.loan.link
-      fixed_asset.dispose fixed_asset.depreciation.query financing.simulate]
+      fixed_asset.dispose fixed_asset.depreciation.query financing.simulate financing.repayment.record financing.repayment.review]
 
     def build(c, p)
     asset_types = Finance::FixedAssets::Taxonomy::TYPES.keys
@@ -69,7 +69,19 @@ module BillieCommand
         params: [p.new(name: "principal", type: "decimal", required: true), p.new(name: "annual_rate", type: "decimal", required: true, description: "nominal annual rate in percent, e.g. 6.5"),
           p.new(name: "term_months", type: "integer", required: true, min: 1, max: 600), p.new(name: "frequency", type: "enum", values: FREQUENCIES),
           p.new(name: "currency", type: "currency")],
-        examples: ["贷款30万，利率6.5%，30年，月供多少", "What would the payment be on a $40,000 car loan at 5% for 60 months?"])
+        examples: ["贷款30万，利率6.5%，30年，月供多少", "What would the payment be on a $40,000 car loan at 5% for 60 months?"]),
+      c.new(id: "financing.repayment.record", type: "action", risk: "medium", undo: "reversible", handler: "FinancingRepaymentRecord", module_id: "fixed_assets",
+        description: "Record ONE loan payment the person already made. The Financing Engine splits it into principal (reduces the loan) and interest / fees / escrow (expenses). Pass interest only when the person stated it (e.g. from the lender's statement); otherwise the engine estimates it from the loan terms or asks. Never invent an interest amount.",
+        params: [p.new(name: "loan", type: "account", required: true, max: 80, description: "the loan account the person named"),
+          p.new(name: "amount", type: "decimal", required: true, description: "total paid"), p.new(name: "date", type: "date"),
+          p.new(name: "interest", type: "decimal", description: "only when stated by the person"), p.new(name: "fees", type: "decimal"),
+          p.new(name: "escrow", type: "decimal"), p.new(name: "from_account", type: "account", max: 80, description: "account it was paid from, when stated"),
+          p.new(name: "payment_type", type: "enum", values: Finance::Financing::RepaymentSplit::PAYMENT_TYPES,
+            description: "principal_only for an extra / early repayment of principal; partial when less than what was due")],
+        examples: ["我这个月还了房贷1500，其中利息900", "I paid $450 on my car loan today", "Extra $2,000 principal payment on the mortgage"]),
+      c.new(id: "financing.repayment.review", type: "query", risk: "read", handler: "FinancingRepaymentReview", module_id: "fixed_assets",
+        description: "What the person actually paid on their loans this year (principal, interest, fees, escrow) from recorded repayments, and earlier payments that still count entirely as principal and need a split.",
+        params: [], examples: ["今年房贷利息付了多少", "How much loan interest have I paid this year?", "Which loan payments need to be split?"])
     ]
     end
   end

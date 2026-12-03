@@ -19,6 +19,11 @@ ja:
         FinancingScenario: 資金計画シナリオ
         LoanRepayment: "ローン返済"
     financing_engine:
+      review:
+        title: "%{year}年のローン返済"
+        paid_line: "元金 %{principal}・手数料とエスクロー %{fees}・%{count}件（金額は利息）"
+        unallocated: "以前の支払い %{count} 件がまだ全額元金として計上されています"
+        unallocated_help: "「資金調達」→「既存の支払いを分割」で確認してください。"
       title: ファイナンスエンジン
       back_to_assets: 固定資産
       close: 閉じる
